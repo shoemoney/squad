@@ -265,9 +265,99 @@ def validate_options(options, recovery=False):
                         output_proof(field)
 
 
+def validate_delivery(value):
+    def observe(field, valid):
+        check(valid, "invalid/missing delivery field: " + field)
+        output_proof(field)
+    if value.get("code") == "RESPONSE_TRUNCATED":
+        observe("code", True)
+        observe("truncated", value.get("truncated") is True)
+        observe("result_id", isinstance(value.get("result_id"), str) and bool(uuid.UUID(value["result_id"])))
+        observe("total_bytes", type(value.get("total_bytes")) is int and value["total_bytes"] > 0)
+        observe("expires_in_seconds", value.get("expires_in_seconds") == 300)
+        observe("encoding", value.get("encoding") == "utf-8-json")
+        observe("next_call", "next_call" in value and value.get("next_call") == {"name":"squad_result_read","arguments":{"result_id":value["result_id"],"offset":0}})
+    if "data" in value:
+        observe("data", isinstance(value.get("data"),str) and len(value["data"].encode()) <= 4096)
+        observe("result_id", isinstance(value.get("result_id"),str) and bool(uuid.UUID(value["result_id"])))
+        observe("offset", type(value.get("offset")) is int and value["offset"] >= 0)
+        observe("total_bytes", type(value.get("total_bytes")) is int and value["total_bytes"] >= 0)
+        observe("next_offset", value.get("next_offset") == value["offset"] + len(value["data"].encode()))
+        observe("done", type(value.get("done")) is bool and value["done"] == (value["next_offset"] == value["total_bytes"]))
+        observe("encoding", value.get("encoding") == "utf-8-json")
+        observe("next_call", "next_call" in value and value.get("next_call") == (None if value["done"] else {"name":"squad_result_read","arguments":{"result_id":value["result_id"],"offset":value["next_offset"]}}))
+    if "freeQuota" in value:
+        observe("freeQuota", isinstance(value["freeQuota"],dict))
+        check(value["freeQuota"].get("next_call") == {"name":"squad_contest_status","arguments":{"run_id":value["runId"]}}, "quota recovery call mismatch")
+        output_proof("next_call")
+        output_proof("run_id")
+        check(value["freeQuota"].get("code") == "FREE_QUOTA_EXHAUSTED", "quota code missing")
+        validate_delivery(value["freeQuota"])
+        output_proof("code", "freequota")
+        output_proof("reset_at", "freequota")
+    if value.get("code") == "FREE_QUOTA_EXHAUSTED":
+        observe("code", True)
+        timestamp(value.get("reset_at"))
+        observe("reset_at", isinstance(value.get("reset_at"),str))
+        observe("paid_continuation", value.get("paid_continuation") is False)
+        options = value.get("options",[])
+        observe("options", len(options) == 2 and {o.get("action") for o in options} == {"wait_until", "cancel"})
+        observe("at", any(o.get("action") == "wait_until" and o.get("at") == value["reset_at"] for o in options))
+        observe("tool", any(o.get("action") == "cancel" and o.get("tool") == "squad_contest_cancel" for o in options))
+    if "result_recovery" in value:
+        recovery = value["result_recovery"]
+        observe("result_recovery", isinstance(recovery,dict))
+        observe("durable_mcp", recovery.get("durable_mcp") is False)
+        observe("task_retention_seconds", recovery.get("task_retention_seconds") == 300)
+        observe("instructions", all(fragment in recovery.get("instructions", "") for fragment in (
+            "Save this complete answer", "cannot be fetched through MCP after task expiry", "server restart",
+            "MCP-only clients need their own saved copy", "Repeating a review starts new potentially paid work", "fresh authorization")))
+        observe("report_path", recovery.get("report_path") == value.get("report_path") and isinstance(recovery.get("report_path"),str))
+
+async def delivery_case(transport, quota=False):
+    with tempfile.TemporaryDirectory(prefix="squad-delivery-") as directory:
+        async with Provider() as provider:
+            with BillingProxy(provider, delivery="quota" if quota else "large") as wire:
+                async with Server(directory, provider, transport) as server:
+                    run = await server.tool("squad_ask", {"prompt":"Explain only delivery", "participants":["member0"]})
+                    marker = None
+                    for _ in range(300):
+                        value = await server.tool("squad_contest_status", {"run_id":run["runId"]})
+                        if quota and "freeQuota" in value:
+                            break
+                        if not quota and value.get("truncated"):
+                            marker = value
+                            break
+                        await asyncio.sleep(.02)
+                    else:
+                        raise AssertionError("delivery contract never observed")
+                    if quota:
+                        check(value["freeQuota"]["code"] == "FREE_QUOTA_EXHAUSTED", "quota code missing")
+                        before = len(wire.posts)
+                        refusal = await server.tool("squad_grill", {"subject":"Review this plan", "members":["member0","member1"]}, error=True)
+                        check(refusal.get("code") == "FREE_QUOTA_EXHAUSTED", "direct quota refusal missing")
+                        check(refusal.get("reset_at") == value["freeQuota"]["reset_at"], "direct reset differs")
+                        check(len(wire.posts) == before, "quota refusal dispatched work")
+                        await server.tool("squad_contest_cancel", {"run_id":run["runId"]})
+                    else:
+                        check(marker.get("code") == "RESPONSE_TRUNCATED", "truncation code missing")
+                        joined = ""
+                        call = marker["next_call"]
+                        before = len(wire.posts)
+                        while True:
+                            chunk = await server.tool(call["name"],call["arguments"])
+                            joined += chunk["data"]
+                            if chunk["done"]: break
+                            call = chunk["next_call"]
+                        original = json.loads(joined)
+                        check(json.loads(original["content"][0]["text"]) == original["structuredContent"], "joined mirrors disagree")
+                        check(len(wire.posts) == before, "reading started generation")
+
+
 def validate_output(value, home):
     """Independent field contracts; observed fields earn proof only if the case passes."""
     global INVENTORY_TEXT
+    validate_delivery(value)
     if INVENTORY_TEXT is None:
         INVENTORY_TEXT = (ROOT / "docs/e2e/features-mcp-data.md").read_text()
     for key in value:
@@ -289,7 +379,7 @@ def validate_output(value, home):
         output_proof("code")
     if "status" in value:
         check(value["status"] in ("COMPLETE", "PARTIAL", "FAILED", "STOPPED", "running", "complete", "completed",
-                                  "pending_confirmation", "cancelled", "failed", "expired", "stopped"), "unknown run status")
+                                  "pending_confirmation", "blocked_by_free_quota", "cancelled", "failed", "expired", "stopped"), "unknown run status")
         output_proof("status")
     for field in ("runId", "contestId"):
         if value.get(field) is not None:
@@ -471,7 +561,7 @@ def validate_output(value, home):
     if "replies" in value:
         check(isinstance(value["replies"], list), "reply collection is not an array")
         output_proof("replies")
-    if "options" in value:
+    if "options" in value and value.get("code") != "FREE_QUOTA_EXHAUSTED":
         validate_options(value["options"])
     if isinstance(value.get("recovery"), dict):
         validate_options(value["recovery"]["options"], recovery=True)
@@ -583,7 +673,7 @@ class Provider:
 class BillingProxy:
     """Loopback fixture adapter with deterministic charges near the daily cap."""
     def __init__(self, provider, charge=.02, hold_catalog=False, context=None, rich_reports=False, pricing_extra=None,
-                 reflect_credential=False, reflect_error=False):
+                 reflect_credential=False, reflect_error=False, delivery=None):
         self.provider, self.charge = provider, charge
         self.posts = []
         self.hold_catalog = hold_catalog
@@ -591,6 +681,7 @@ class BillingProxy:
         self.rich_reports = rich_reports
         self.pricing_extra = pricing_extra
         self.reflect_credential = reflect_credential
+        self.delivery = delivery
         self.reflect_error = reflect_error
         self.catalog_started, self.catalog_release = threading.Event(), threading.Event()
 
@@ -603,6 +694,7 @@ class BillingProxy:
         rich_reports = self.rich_reports
         pricing_extra = self.pricing_extra
         reflect_credential = self.reflect_credential
+        delivery = self.delivery
         reflect_error = self.reflect_error
 
         class Handler(BaseHTTPRequestHandler):
@@ -625,6 +717,26 @@ class BillingProxy:
                 body = self.rfile.read(int(self.headers.get("Content-Length", "0")))
                 if self.command == "POST":
                     posts.append(self.path)
+                    if delivery:
+                        if delivery == "quota":
+                            reset = int(time.time() * 1000) + 3600000
+                            status = 429
+                            data = json.dumps({"error":{"code":429,"message":"free-models-per-day", "metadata":{"limit_source":"openrouter_free_tier_daily","quota_reset_ms":reset}}}).encode()
+                            content_type = "application/json"
+                        else:
+                            status = 200
+                            events = [{"id":"gen-delivery","model":"fixture/member0","choices":[{"index":0,"delta":{"content":"Delivery evidence 🔑 " * 10000},"finish_reason":None}]},
+                                      {"choices":[{"index":0,"delta":{},"finish_reason":"stop"}]},
+                                      {"usage":{"prompt_tokens":10,"completion_tokens":20,"total_tokens":30,"cost":0}}]
+                            data = ("".join("data: " + json.dumps(e) + "\n\n" for e in events) + "data: [DONE]\n\n").encode()
+                            content_type = "text/event-stream"
+                        self.send_response(status)
+                        self.send_header("Content-Type",content_type)
+                        self.send_header("Content-Length",str(len(data)))
+                        self.end_headers()
+                        self.wfile.write(data)
+                        return
+
                 request = urllib.request.Request(upstream + self.path.lstrip("/"),
                     data=body if self.command == "POST" else None, method=self.command,
                     headers={"Content-Type": "application/json", "Authorization": "Bearer fixture-key"})
@@ -647,6 +759,11 @@ class BillingProxy:
                                 model["supported_parameters"] = [p for p in model["supported_parameters"] if p != "reasoning"]
                             if pricing_extra is not None:
                                 model["pricing"].update(pricing_extra)
+                        data = json.dumps(catalog).encode()
+                    if delivery == "quota" and self.path.startswith("/api/v1/models"):
+                        catalog = json.loads(data)
+                        for model in catalog["data"]:
+                            model["pricing"] = {"prompt":"0","completion":"0"}
                         data = json.dumps(catalog).encode()
                     # Both streamed usage and the accounting lookup agree.
                     if charge is not None:
@@ -1019,7 +1136,13 @@ class Server:
         for block in blocks:
             check(block.get("type") == "text" and isinstance(block.get("text"), str), "invalid tool content block")
             check(json.loads(block["text"]) == content, "text and structured results disagree")
+            output_proof("text")
         validate_output(content, self.home)
+        if name == "squad_result_read" and not error:
+            check(content["result_id"] == args["result_id"], "reader ignored result_id")
+            check(content["offset"] == args.get("offset",0), "reader ignored offset")
+            for field in ("result-id", "offset"):
+                OUTPUT_PROOFS.setdefault("mcp-input-readresultargs-"+field,set()).add(ACTIVE_FEATURE.get())
         return content
 
     async def __aexit__(self, *_):
@@ -1136,7 +1259,7 @@ async def protocol_case(transport, name):
             if name in DIRECT:
                 result = await server.tool(name, direct_args(name))
                 check(result["status"] == "COMPLETE", f"incomplete direct result: {result}")
-                for field in ("summary", "status", "report_path", "findings", "cost"):
+                for field in ("summary", "status", "report_path", "findings", "cost", "result_recovery"):
                     check(field in result, f"missing {field}")
                 check(result["cost"]["calls"] > 0, "missing call count")
                 check(result["cost"]["costUsd"] > 0, "synthetic paid call not counted")
@@ -1947,7 +2070,9 @@ async def existing_mcp_case():
     """Reuse the retained wire-level regression matrix against the supplied binary."""
     PINS["binary"].verify()
     PINS["companion"].verify()
-    required = {"stdio_quota_barrier_exposes_reset_and_never_substitutes_paid_work",
+    required = {"http_snapshots_are_private_to_the_creating_session",
+                "final_wire_sdk_errors_and_rpc_ids_are_scrubbed_and_bounded_on_both_transports",
+                "stdio_quota_barrier_exposes_reset_and_never_substitutes_paid_work",
                 "stdio_large_history_is_bounded_and_readable_without_new_generation",
                 "conformance_stdio_every_direct_tool_schema_validity_and_refusals"}
     check(required <= set(COMPANION_TEST_NAMES), "companion omits delivery/quota/recovery regressions")
@@ -2422,9 +2547,16 @@ ALIASES = {
 }
 
 
-# These contracts are exercised by the supplied-binary companion's quota,
-# oversized-history chunk roundtrip, and direct-review conformance tests.
-NEW_DELIVERY_ROWS = ['mcp-output-at', 'mcp-output-data', 'mcp-output-done', 'mcp-output-durable-mcp', 'mcp-output-encoding', 'mcp-output-expires-in-seconds', 'mcp-output-freequota', 'mcp-output-instructions', 'mcp-output-next-call', 'mcp-output-next-offset', 'mcp-output-offset', 'mcp-output-paid-continuation', 'mcp-output-reset-at', 'mcp-output-result-id', 'mcp-output-result-recovery', 'mcp-output-run-id', 'mcp-output-task-retention-seconds', 'mcp-output-text', 'mcp-output-tool', 'mcp-output-total-bytes', 'mcp-output-truncated']
+
+# Delivery rows require direct field observations on both transports. There is
+# deliberately no fallback to a companion suite, alias, or prose proof column.
+DELIVERY_CONTRACT_ROWS = {
+    "mcp-output-" + field for field in (
+        "data", "done", "durable-mcp", "encoding", "expires-in-seconds", "instructions",
+        "next-call", "next-offset", "offset", "result-id", "result-recovery", "task-retention-seconds",
+        "total-bytes", "truncated", "at", "freequota", "paid-continuation", "reset-at", "run-id", "text", "tool",
+        "freequota-code", "freequota-reset-at")
+} | {"mcp-input-readresultargs-result-id", "mcp-input-readresultargs-offset"}
 
 def inventory_results():
     """Include uncovered feature rows in the machine-readable release result."""
@@ -2439,11 +2571,9 @@ def inventory_results():
             RESULTS[identifier] = {"status": "NOT_APPLICABLE", "detail": proof.strip()}
             continue
         dependencies = ALIASES.get(identifier)
-        if identifier in NEW_DELIVERY_ROWS:
-            dependencies = ["mcp-existing-binary-suite"]
         observed = OUTPUT_PROOFS.get(identifier, set())
         passing_observations = sorted(case for case in observed if RESULTS.get(case, {}).get("status") == "PASS")
-        if identifier.startswith("mcp-output-") and observed:
+        if identifier in DELIVERY_CONTRACT_ROWS or identifier.startswith("mcp-output-") and observed:
             transport_evidence = {transport: sorted(case for case in observed
                 if case.startswith("mcp-"+transport+"-") and RESULTS.get(case,{}).get("status")=="PASS")
                 for transport in ("stdio","http")}
@@ -2454,7 +2584,7 @@ def inventory_results():
 
         if passing_observations:
             dependencies = passing_observations
-        if identifier.startswith("mcp-input-"):
+        if identifier.startswith("mcp-input-") and not identifier.startswith("mcp-input-readresultargs-"):
             dependencies = ["mcp-stdio-fields", "mcp-http-fields", "mcp-existing-binary-suite"]
         if identifier.startswith("data-save-") and identifier != "data-save-room":
             dependencies = [identifier.replace("data-save-", "data-export-", 1)]
@@ -2696,7 +2826,9 @@ async def main():
     await case("data-harness-negative-proofs", negative_checks, sys.modules[__name__])
     for transport in ("stdio", "http"):
         for name in DIRECT + LEGACY:
-            await case(f"mcp-{transport}-{name.removeprefix('squad_').replace('_', '-')}", protocol_case, transport, name)
+            suffix = name.removeprefix('squad_').replace('_', '-')
+            if name == "squad_result_read": suffix += "-arguments"
+            await case(f"mcp-{transport}-{suffix}", protocol_case, transport, name)
         await case(f"mcp-{transport}-daily-limit", daily_case, transport)
         await case(f"mcp-{transport}-cumulative-daily", cumulative_daily_case, transport)
         await case(f"mcp-{transport}-context-recovery", context_recovery_case, transport)
@@ -2734,6 +2866,8 @@ async def main():
         await case(f"mcp-{transport}-rich-report", rich_report_case, transport)
         await case(f"mcp-{transport}-ceiling", ceiling_case, transport)
         await case(f"mcp-{transport}-fields", fields_case, transport)
+        await case(f"mcp-{transport}-result-read", delivery_case, transport)
+        await case(f"mcp-{transport}-delivery-quota", delivery_case, transport, True)
     await case("data-logs", logs_case)
     await case("data-session-list", sessions_case)
     await case("data-session-delete-confirmed", confirmed_delete_case)

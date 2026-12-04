@@ -10,6 +10,8 @@ Changes since v0.9.0-beta.1.
 
 ### MCP
 
+- **Fixed:** Check each answer-delivery and quota field on both MCP transports before counting release coverage.
+
 - **Fixed:** Hide your key in malformed-request errors and protocol metadata.
 - **Fixed:** Bound complete protocol messages, including task updates and library errors.
 

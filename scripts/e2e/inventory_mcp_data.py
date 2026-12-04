@@ -68,6 +68,18 @@ def inventory():
         for transport in ("stdio", "http"):
             add(f"mcp-{transport}-{name}", module, text[:match.start()].count("\n") + 1,
                 f"{match[1]} over {transport}: valid, invalid and hostile arguments")
+    for transport in ("stdio", "http"):
+        for suffix in ("result-read-arguments", "delivery-quota"):
+            harness = "scripts/e2e/mcp_data.py"
+            function = "async def protocol_case" if suffix.endswith("arguments") else "async def delivery_case"
+            line = (ROOT / harness).read_text().split(function)[0].count("\n") + 1
+            add(f"mcp-{transport}-{suffix}", harness, line,
+                f"{transport} delivery contract: observed reader arguments or quota code/reset without paid continuation")
+    for field in ("code", "reset_at"):
+        backend = "crates/squad-cli/src/mcp/backend.rs"
+        line = (ROOT / backend).read_text().split("pub(super) fn quota_response")[0].count("\n") + 1
+        add(f"mcp-output-freequota-{slug(field)}", backend, line,
+            f"Nested freeQuota.{field}: observed stable quota barrier contract on each transport")
     # Include phase-dependent JSON projections and dynamically assigned keys,
     # including nested finding/recovery fields absent from the broad SDK schema.
     for file in ["crates/squad-cli/src/mcp/backend.rs",
