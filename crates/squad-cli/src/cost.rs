@@ -242,6 +242,24 @@ pub async fn bounded_send(
     args: &Send,
     output: &mut Output<'_>,
 ) -> Result<Admission, RoomError> {
+    if args.max_usd.is_none()
+        && !matches!(
+            &request,
+            Request::UserMessage {
+                parsed: ParsedInput::Message { .. },
+                ..
+            } | Request::QuestionStart {
+                parsed: ParsedInput::Message { .. },
+                ..
+            } | Request::Retry { .. }
+                | Request::Regen { .. }
+                | Request::QuestionConfirm { .. }
+                | Request::QuestionCancel { .. }
+        )
+    {
+        room.gate.allow(None);
+        return Ok(Admission::submitted(room.room.submit(request).await));
+    }
     if !room.gate.idle()? {
         return Err(error(
             ErrorCode::INVALID_STATE_TRANSITION,
@@ -266,10 +284,6 @@ pub async fn bounded_send(
         Request::Retry { .. } | Request::Regen { .. } => {}
         Request::QuestionConfirm { .. } | Request::QuestionCancel { .. } => {
             return Ok(Admission::submitted(room.submit(request).await));
-        }
-        _ if args.max_usd.is_none() => {
-            room.gate.allow(None);
-            return Ok(Admission::submitted(room.room.submit(request).await));
         }
         Request::UserMessage {
             parsed: ParsedInput::QuestionFirst { .. },
