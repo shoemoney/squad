@@ -6,6 +6,8 @@ All notable changes to Squad will be documented in this file, following
 
 ## Unreleased
 
+- **Changed:** Use session-limit wording in paid warnings and capped quote explanations while retaining stored warnings and quote authority.
+
 - **Fixed:** Describe guided-review arrows as highlighting, and keep Enter and explicit approval labels consistent at every highlighted choice.
 
 - **Fixed:** Retire stale paid preflight panels and keys when their exact plans finish, while preserving fresh changed-plan and judge-only repair quotes.

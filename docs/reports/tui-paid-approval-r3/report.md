@@ -62,4 +62,25 @@ guided_confirmation_limit9, guided_visibility5, owned_limit_scope5 and
 guided_chain_forecast5 pass26 cases. Snapshots retain the above-limit default
 and existing full-price frames. Crate fmt and all-target Clippy pass.
 
+
+## Remaining owned warning/disclosure wording
+
+The preflight warning still repeated the Core producer's daily cap phrase, and
+a received capped quote still repeated Today's remaining budget. Four rendered
+assertions failed first at80x24/120x36. The owned renderer/callback now project
+those known ledger phrases to session limit and Session remaining through one
+shared display helper. Stored warning text and retained quote authority are not
+rewritten; explicit approval still sends the original quote ID/fingerprint. No
+price, admission arithmetic, setting key or provider account-quota term changed.
+
+New preflight_warning_words2 and capped quote assertions pass alongside the full
+quoted_followup_visibility21, preflight17, owned_limit_scope5, paid_visibility10
+and stale_preflight26 targets:81 tests. Crate fmt and all-target Clippy pass.
+
+The source-checked unowned-strings.md supplies exact file/line replacements for
+the remaining Core recovery, legacy menu, help and CLI routes from fix-check-tui.
+They remain outside the explicit file/function boundary. No help, recovery,
+Session::reduce, budget, chooser or CLI producer was edited. Broader precision
+leftovers are not silently claimed fixed by a downstream wording projection.
+
 verified

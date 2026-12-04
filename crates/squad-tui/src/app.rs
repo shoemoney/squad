@@ -942,7 +942,7 @@ impl App {
                         menu.title.push(disclosure);
                     }
                     for title in &mut menu.title {
-                        *title = title.replace("daily spending limit", "session limit");
+                        *title = crate::widgets::preflight::session_limit_words(title);
                     }
                     menu.title
                         .retain(|title| title != "The session limit still applies.");

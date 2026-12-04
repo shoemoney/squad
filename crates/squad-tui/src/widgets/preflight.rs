@@ -55,6 +55,14 @@ pub fn restored_status<'a>(status: &PreflightStatus, prior: &'a str) -> Option<&
     )
     .then_some(prior)
 }
+/// Project known session-ledger phrases without changing stored evidence.
+pub(crate) fn session_limit_words(text: &str) -> String {
+    text.replace("Today's remaining budget", "Session remaining")
+        .replace("daily spending limit", "session limit")
+        .replace("daily cap", "session limit")
+        .replace("Daily cap", "Session limit")
+}
+
 impl PreflightView {
     pub fn plan_id(&self) -> PlanId {
         match &self.plan {
@@ -286,7 +294,7 @@ impl PreflightView {
     }
     /// Tournaments are blind and never swap judges, so a substitution warning is
     /// never displayed for them even if one arrives.
-    fn visible_warning<'a>(&self, warning: Option<&'a Text>) -> &'a str {
+    fn visible_warning(&self, warning: Option<&Text>) -> String {
         let text = warning.map(Text::as_str).unwrap_or("");
         let tournament = matches!(
             &self.plan,
@@ -294,9 +302,9 @@ impl PreflightView {
         );
         let lower = text.to_ascii_lowercase();
         if tournament && (lower.contains("substitut") || lower.contains("swap")) {
-            ""
+            String::new()
         } else {
-            text
+            session_limit_words(text)
         }
     }
     pub fn text(&self) -> String {
@@ -352,7 +360,7 @@ impl PreflightView {
         ];
         lines.extend(self.sources());
         lines.extend(post_pick.map(PostPick::text));
-        lines.push(self.visible_warning(warning).to_owned());
+        lines.push(self.visible_warning(warning));
         lines.push(
             if self.pending {
                 "Waiting for acknowledgement…"

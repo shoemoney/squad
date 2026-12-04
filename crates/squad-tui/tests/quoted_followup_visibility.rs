@@ -20,6 +20,15 @@ fn key(app: &mut App, code: KeyCode) {
     );
 }
 fn quoted(width: u16, height: u16, limit: f64, estimated: f64) -> (App, FollowupQuoteAuthority) {
+    quoted_with_disclosure(width, height, limit, estimated, None)
+}
+fn quoted_with_disclosure(
+    width: u16,
+    height: u16,
+    limit: f64,
+    estimated: f64,
+    disclosure: Option<String>,
+) -> (App, FollowupQuoteAuthority) {
     let mut app = App::new(TerminalCaps::resolve(|_| None, false, (120, 36).into()).unwrap());
     app.guided.screen = None;
     app.confirmation_limit_usd = limit;
@@ -89,7 +98,7 @@ fn quoted(width: u16, height: u16, limit: f64, estimated: f64) -> (App, Followup
     let authority = FollowupQuoteAuthority {
         quote_request_id: request_id,
         fingerprint: "ab".repeat(32),
-        disclosure: None,
+        disclosure,
     };
     app.acknowledge(RequestResult::Internal(InternalResult::FollowupQuote {
         approval: Some(authority.clone()),
@@ -313,4 +322,44 @@ fn saved_followup_names_session_limit_and_separate_ledgers() {
         assert!(!normalized.contains("daily spending limit"), "{normalized}");
         assert!(!normalized.contains("Remaining today"), "{normalized}");
     }
+}
+
+fn capped_scope(width: u16, height: u16) {
+    let raw = "Today's remaining budget is a hard remaining-budget cap; the daily spending limit applies.";
+    let (mut app, authority) = quoted_with_disclosure(width, height, 2., 0.5, Some(raw.into()));
+    let visible = draw(&mut app, width, height);
+    let normalized = visible
+        .replace('│', " ")
+        .split_whitespace()
+        .collect::<Vec<_>>()
+        .join(" ");
+    assert!(
+        !normalized.contains("Today's remaining budget"),
+        "{normalized}"
+    );
+    assert!(!normalized.contains("daily spending limit"), "{normalized}");
+    assert!(
+        normalized.contains("Session remaining is a hard remaining-budget cap"),
+        "{normalized}"
+    );
+    assert!(
+        normalized.contains("the session limit applies"),
+        "{normalized}"
+    );
+    assert!(
+        app.pending.is_none(),
+        "displaying corrected scope cannot approve work"
+    );
+    key(&mut app, KeyCode::Char('y'));
+    assert!(
+        matches!(&app.pending,Some(Request::FollowupApprove {quote_request_id,fingerprint,..}) if *quote_request_id==authority.quote_request_id && *fingerprint==authority.fingerprint)
+    );
+}
+#[test]
+fn capped_scope_80x24() {
+    capped_scope(80, 24);
+}
+#[test]
+fn capped_scope_120x36() {
+    capped_scope(120, 36);
 }
