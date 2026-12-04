@@ -128,3 +128,4 @@ Fourth wave: `fix-check-spend-2.md` (second read of spend admission, 6411ce4b2),
 | fix-check-core-unit-5.md | core unit: held-only paid quotes, seven rewritten tests | 2dd15b7d7..50e0f335d |
 | fix-check-linux-release-checks-2.md | Linux release checks, second pass: change first | bdd0e3fc1 |
 | claim-shards/ | docs claim check, shards 2-8: 1,175 true, 252 false, 829 cannot tell | release-1.0.0 |
+| fix-check-tournament-peers-default.md | Tournament: participants judging by default (Kimi read) | a739bdad5 |
