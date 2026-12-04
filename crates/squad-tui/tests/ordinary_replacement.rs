@@ -367,3 +367,86 @@ fn ambiguous_queued_successors_cannot_retire_a_failure() {
         assert!(!frame(&mut app, width, height).contains("(replaced)"));
     }
 }
+
+#[test]
+fn replaced_member_retains_other_queued_work_count_120x36() {
+    let (width, height) = (120, 36);
+    let mut app = app(width, height);
+    let trigger = EventId::new();
+    let predecessor = WorkId::new();
+    let successor = WorkId::new();
+    feed_group(
+        &mut app,
+        vec![
+            EnvelopePayload::WorkState(state(
+                predecessor,
+                trigger,
+                "member3",
+                WorkStatus::Failed,
+                Some(patch_failure(predecessor)),
+            )),
+            EnvelopePayload::WorkState(state(
+                successor,
+                trigger,
+                "member4",
+                WorkStatus::Queued,
+                None,
+            )),
+            EnvelopePayload::SystemNotice(SystemNotice {
+                code: "MODEL_FAILOVER".parse().unwrap(),
+                text: "member3 could not answer. member4 is patching instead."
+                    .parse()
+                    .unwrap(),
+                work_id: Some(predecessor),
+                debate_id: None,
+                case_id: None,
+                contest_id: None,
+            }),
+        ],
+    );
+    feed_group(
+        &mut app,
+        vec![EnvelopePayload::WorkState(state(
+            successor,
+            trigger,
+            "member4",
+            WorkStatus::Completed,
+            None,
+        ))],
+    );
+    // The predecessor's stale error presence can carry an authoritative queue
+    // count for independent work on the same physical seat.
+    for _ in 0..2 {
+        feed_group(
+            &mut app,
+            vec![EnvelopePayload::WorkState(state(
+                WorkId::new(),
+                EventId::new(),
+                "member3",
+                WorkStatus::Queued,
+                None,
+            ))],
+        );
+    }
+    feed_group(
+        &mut app,
+        vec![EnvelopePayload::Presence(Presence {
+            nick: "member3".parse().unwrap(),
+            status: PresenceStatus::Error,
+            work_id: Some(predecessor),
+            queue_depth: 2,
+            error_code: Some(ErrorCode::MODE_INVALID_OUTPUT),
+            observed_at: std::time::SystemTime::now().into(),
+        })],
+    );
+    presence(&mut app, "member4", successor, PresenceStatus::Idle);
+    app.expire(Duration::ZERO);
+    let visible = frame(&mut app, width, height);
+    assert!(visible.contains("replaced"), "{visible}");
+    assert!(
+        visible.contains("q2"),
+        "independent queue depth was hidden: {visible}"
+    );
+    assert!(app.session.error_payload.is_none());
+    assert!(app.pending.is_none());
+}

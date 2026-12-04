@@ -6,6 +6,8 @@ All notable changes to Squad will be documented in this file, following
 
 ## Unreleased
 
+- **Fixed:** Retain other queued work counts on a replaced reply seat.
+
 - **Fixed:** Preserve Patch recovery choices and show superseded reply seats as replaced after automatic failover, without retaining an obsolete failure modal.
 
 - **Fixed:** Keep hidden-model counts and the selected-free summary visible at 80 columns while retaining the recommended Save cue.

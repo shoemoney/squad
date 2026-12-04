@@ -1611,11 +1611,7 @@ fn participant_models(app: &App) -> Vec<crate::widgets::participants::Participan
                         }
                     })
                 },
-                queue_depth: if replaced_by.is_some() {
-                    0
-                } else {
-                    presence.map_or(0, |p| p.queue_depth)
-                },
+                queue_depth: presence.map_or(0, |p| p.queue_depth),
                 replaced_by,
                 contest: app.session.probe_participant_status(nick),
                 tokens,

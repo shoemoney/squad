@@ -58,6 +58,10 @@ ordinary_replacement8, ordinary_failure_choices4 and participants5 pass17 tests.
 Logs: /tmp/paid-r7-ordinary-red.log and /tmp/paid-r7-ordinary-green.log.
 The docs-only2d015fc74 clarification was also merged without restarting tests.
 
+The follow-up replaced_member_retains_other_queued_work_count_120x36 fails
+first when replacement projection clears the seat queue. Preserving authoritative
+Presence queue depth fixes it; all18 replacement/failure/participant cases pass.
+
 Full CLI/onramp/tool-server validation is pending.
 
 unverified
