@@ -73,7 +73,7 @@ exact combined tree once. Source reports live under
 ## Owner liveness and next candidates
 
 - Saved-documents owner on hueb is active: at11:50 UTC its fa4d998a4 gate was progressing without failures. A provenance correction for accepted PRD/Nancy reviews follows; do not certify the intermediate head.
-- Coordinator confirmed r10b owner on dev4 finished at4dbc33574 (report says each guided journey passed ten times). Current-head source and receipt re-audit is in progress for a combined gate; earlier holds are not automatically carried forward or waived.
+- Coordinator confirmed r10b owner on dev4 finished at4dbc33574 (report says each guided journey passed ten times). Current-head source and receipt re-audit is complete; prepared merge073f2340a preserves quota controls and editor state. Static checks pass, but a combined gate remains required. See `docs/reports/v1.0.0-r10b-integration-review.md`.
 - Coordinator confirmed flake-hunt owner on mediabox alive at11:56 UTC, with2,081 passes and no failures so far. Dead scratch-mount reclamation remains queued. This lane is not the separately completed dev1 audit.
 - Question-first quote ffa0be01a has focused validation, not a full workspace receipt. Independent review is pending. Its Router process/drive and pick collection/refresh changes must reconcile with the core owner’s quota and paid-stall work.
 - dev4 and mediabox are not linked from this integrator. Ask the coordinator for owner liveness rather than inferring that a missing thread is dead.
