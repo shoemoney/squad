@@ -287,3 +287,9 @@ Native acceptance rerun on exact6734f8fc0/wordsb7a87a690 PASS1/1/0ignored, origi
 4. `c23e239e8` updates README with fresh printed approval, safe review-only navigation/Enter, ignored modified Enter and Markdown preservation. Source version remains0.9.0-beta.1 until tagging.
 
 Exact `c23e239e8` / wordsb7a87a690 focused runtime completed19:20:12.465359Z: all three tests PASS (3/0/0), original deadlines. Both y/Y complete chains verify the exact total receipt delta and both identified receipts; native preflight proves the original command ordering and every acceptance guard. FEATURES839 and TUI785/11gaps checks also pass. `pre-main-review-repairs-focused.json` pins source/command/counts/log hash. This is focused validation only: paid small-context Enter-only remains unchanged/red, no qualifying gate or trunk push is authorized.
+
+## Both final requested acceptances pass on frozen wordsd4a22c4e6
+
+Exact unionb75120a50 contains trunk0dd, wordsd4a22c4e6, all four accepted integrator pre-gate repairs, reviewedflow2a5036e56 and Markdown84e200624. The only merge conflict was CHANGELOG.md: retain the accepted single approval-policy entry and add one distinct same-class/visible-layer recovery entry. No product/source-lock conflicts; FEATURES839 and TUI785/11gaps checks pass.
+
+Both requested PTY acceptances PASS (2/0/0), original deadlines and Enter keys unchanged: native Ctrl+Enter preserves its genuine quote with zero extra receipts/attempts, and the paid small-context Enter-only chain reaches a saved PRD. The `forecast $` wait was not changed. Runtime sourceb75120a50 / wordsd4a22c4e6 released19:25:08.821818Z. `words-d4-acceptance-focused.json` pins source, command, counts and log hash. No qualifying gate is authorized until the coordinator sends go; no trunk push.

@@ -1,0 +1,32 @@
+{
+  "source": "b75120a50e1ee858de34d2602e64c66696264abc",
+  "words": "d4a22c4e6",
+  "scope": "2requestedacceptancesONLY-newrecovery-notqualifier",
+  "tests": [
+    "guided_pty::native_paid_preflight_control_enter_never_starts_work",
+    "guided_pty::enter_only_paid_small_context_chaos_chain_saves_prd"
+  ],
+  "command": [
+    "cargo",
+    "test",
+    "--locked",
+    "-p",
+    "squad-cli",
+    "--test",
+    "pty",
+    "--no-fail-fast",
+    "--",
+    "--exact",
+    "guided_pty::native_paid_preflight_control_enter_never_starts_work",
+    "guided_pty::enter_only_paid_small_context_chaos_chain_saves_prd"
+  ],
+  "started_utc": "2026-12-04T19:24:35.575073+00:00",
+  "exit_code": 0,
+  "finished_utc": "2026-12-04T19:25:08.821818+00:00",
+  "counts": {
+    "passed": 2,
+    "failed": 0,
+    "ignored": 0
+  },
+  "log_sha256": "53c383b0167d2cd89b2617f75469980d727c08f90c60846b66ff7aaabf5f18b0"
+}
