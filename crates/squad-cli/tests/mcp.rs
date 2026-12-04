@@ -3341,7 +3341,12 @@ async fn final_wire_sdk_errors_and_rpc_ids_are_scrubbed_and_bounded_on_both_tran
     for http in [false, true] {
         let root = tempfile::tempdir().unwrap();
         let mut command = squad(root.path(), &provider);
-        command.env("OPENROUTER_API_KEY", &key);
+        command.env("OPENROUTER_API_KEY", &key).envs([
+            ("SQUAD_MODEL_A", MODEL),
+            ("SQUAD_MODEL_B", MODEL),
+            ("SQUAD_MODEL_C", MODEL),
+            ("SQUAD_JUDGE_MODEL", JUDGE),
+        ]);
         let mut stdio = if http {
             None
         } else {
