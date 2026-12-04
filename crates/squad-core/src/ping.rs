@@ -571,8 +571,10 @@ async fn check_model(
         let status = [400, 401, 402, 403, 404, 408, 422, 429, 500, 502, 503, 504]
             .into_iter()
             .find(|code| text.contains(&code.to_string()));
-        result.detail = if text.contains("price unavailable") {
-            "price unavailable; no current price is known, so no model checks were sent".into()
+        result.detail = if text.contains("price unavailable")
+            || text.contains("no enforceable probe price")
+        {
+            "price unavailable; local catalog pricing cannot bound this check, so Squad sent no model request. Refresh the catalog (r: Retry scan), or go Back (Esc) to choose a priced concrete model or cancel setup".into()
         } else if text.contains("paid scan not approved") {
             "provider error; paid scan not approved".into()
         } else if text.contains("alias needs a concrete model choice") {
@@ -1235,6 +1237,44 @@ mod startup_price_ceiling_tests {
     use squad_protocol::config::LoadOptions;
     use std::collections::BTreeMap;
     use wiremock::{Mock, MockServer, ResponseTemplate, matchers::method};
+
+    #[tokio::test]
+    async fn startup_unpriced_alias_reports_local_price_refusal() {
+        let root = tempfile::tempdir().unwrap();
+        let config = SquadConfig::load_with_env(
+            &LoadOptions {
+                env_file: None,
+                data_dir: Some(root.path().into()),
+                working_dir: root.path().into(),
+                config_dir: None,
+                default_data_dir: root.path().into(),
+            },
+            &BTreeMap::from([("OPENROUTER_API_KEY".into(), "fixture".into())]),
+        )
+        .unwrap();
+        let store = Store::open(":memory:").unwrap();
+        let server = MockServer::start().await;
+        let client =
+            OpenRouterClient::new(&format!("{}/api/v1/", server.uri()), "fixture").unwrap();
+        let cache = squad_store::model_ping::PingCache::open(&root.path().join("ping.db")).unwrap();
+        let seat = PinnedModel { nick: "a".into(), configured: "fixture/alias".into(), free: true,
+            error: Some("no enforceable probe price for fixture/alias. Refresh the catalog, choose a priced concrete model, or cancel".into()),
+            probes: vec![], model: None };
+        let result = check_model(&client, &config, &seat, &store, &cache, 500, false)
+            .await
+            .unwrap();
+        assert!(
+            result.detail.starts_with("price unavailable"),
+            "{}",
+            result.detail
+        );
+        assert_eq!(
+            FailureKind::from_detail(&result.detail).short(),
+            "price unavailable"
+        );
+        assert!(result.detail.contains("Refresh the catalog"));
+        assert!(server.received_requests().await.unwrap().is_empty());
+    }
 
     #[tokio::test]
     async fn startup_ping_uses_the_prices_held_by_before_probe() {
