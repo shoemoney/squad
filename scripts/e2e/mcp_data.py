@@ -2153,7 +2153,12 @@ async def default_roster_case():
             expected = [b"claude", b"fable", b"openai", b"gemini", b"grok", b"muse", b"perplexity"]
             members = re.findall(rb"^  ([a-z][a-z0-9_]*): ([^\s]+)$", out, re.M)
             check([nick for nick, _ in members] == expected, "default paid roster names/order changed without a test update")
-            check(b"judge model:" in out, "default judge missing")
+            definition = re.search(r"pub const DEFAULT_MODELS:.*?= \[(.*?)\];", (ROOT / "crates/squad-protocol/src/config.rs").read_text(), re.S)
+            check(definition is not None, "shipped roster definition could not be read")
+            shipped = [(nick.lower().encode(), model.encode()) for nick, model in re.findall(r'\("([^\"]+)", "([^\"]+)"\)', definition[1])]
+            check(shipped and members == shipped, "default roster model IDs/order differ from the shipped source")
+            judge = re.search(r'pub const DEFAULT_FREE_JUDGE: &str = "([^\"]+)";', (ROOT / "crates/squad-protocol/src/roster.rs").read_text())
+            check(judge is not None and re.findall(rb"^\s*judge model: (\S+)", out, re.M) == [judge[1].encode()], "default judge differs from the shipped free judge")
             check(not await provider.traffic(), "offline default roster check generated completions")
 
 
