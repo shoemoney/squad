@@ -391,6 +391,10 @@ fn every_binding_drives_real_dispatch() {
             a = quota_fixture::app(4_102_444_800_000);
             let quoted = quota_fixture::quote(&mut a);
             assert_eq!(a.help_context(), HelpContext::FreeQuota);
+            let mut terminal = Terminal::new(TestBackend::new(80, 24)).unwrap();
+            terminal
+                .draw(|f| squad_tui::ui::render(&mut a, f, Duration::ZERO))
+                .unwrap();
             a.handle(
                 Event::Key(KeyEvent::new(binding.code, binding.modifiers)),
                 Duration::ZERO,
@@ -405,6 +409,11 @@ fn every_binding_drives_real_dispatch() {
                     Some(Request::FreeQuotaPaid { quote_id: Some(id), .. }) if id == quoted
                 )),
                 "q" => assert!(a.quit && a.pending.is_none()),
+                "b" => {
+                    assert!(!squad_tui::free_quota::visible(&a));
+                    assert!(squad_tui::free_quota::reset(&a).is_some());
+                    assert!(a.pending.is_none() && !a.quit);
+                }
                 _ => panic!("unexercised quota binding: {}", binding.key),
             }
             assert!(a.help.is_none());
