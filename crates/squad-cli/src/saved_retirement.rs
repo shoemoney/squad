@@ -4,7 +4,7 @@ use squad_core::room::{RoomError, RoomHandle};
 use squad_protocol::{ErrorCode, OpenMode, SquadConfig};
 
 /// Resolve retirement choices before a plain command can start work. Keep is
-/// verified against fresh metadata and scoped to the returned room's client.
+/// proved under an explicit maximum and committed to this session's ledger.
 pub async fn open(
     config: SquadConfig,
     mode: OpenMode,
@@ -17,8 +17,14 @@ pub async fn open(
         && std::io::stderr().is_terminal();
     let client = OpenRouterClient::from_config(&config)
         .map_err(|error| RoomError::new(ErrorCode::CONFIG_INVALID, error.to_string()))?;
+    let maximum = crate::retirement_backend::Backend::proof_limit(&config);
     open_with_choice(config, mode, client, |id, inventory| {
-        squad_agents::catalog::retirement::choose(id, inventory, interactive)
+        squad_agents::catalog::retirement::choose_with_proof_limit(
+            id,
+            inventory,
+            interactive,
+            Some(maximum),
+        )
     })
     .await
 }
@@ -26,7 +32,7 @@ pub async fn open(
 async fn open_with_choice(
     mut config: SquadConfig,
     mode: OpenMode,
-    mut client: OpenRouterClient,
+    client: OpenRouterClient,
     mut choose: impl FnMut(&str, &Catalog) -> Result<String, String>,
 ) -> Result<RoomHandle, RoomError> {
     let mut persisted = config.clone();
@@ -122,12 +128,20 @@ async fn open_with_choice(
             return Err(refusal);
         }
         if keep {
-            // Freeze an alias to the exact approved concrete identity for this
-            // run, while retaining the alias bytes in the saved roster.
-            client = client.with_retired_model_for_run(&id).await
-                .map_err(|error| RoomError::new(ErrorCode::MODEL_UNAVAILABLE,
-                    format!("{}\nKeep could not be verified: {error}. Run `squad setup`, then retry.", refusal.message)))?;
+            // Freeze the run to the chosen identity; preserve the saved alias
+            // and atomically commit its successful proof receipt.
+            let maximum = crate::retirement_backend::Backend::proof_limit(&config);
+            let receipt = squad_core::prove_retired(&config, &id, maximum).await?;
+            let paid = crate::sessions::saved_paid_class(&persisted).unwrap_or(false)
+                || !selected.is_free();
+            let roster = crate::sessions::roster_value(&persisted, paid)?;
+            squad_core::retirement::commit_roster(&persisted, roster, Some((&id, &receipt)))?;
         } else {
+            let paid = crate::sessions::saved_paid_class(&persisted).unwrap_or(false)
+                || !selected.is_free();
+            let roster = crate::sessions::roster_value(&persisted, paid)?;
+            squad_core::retirement::commit_roster(&persisted, roster, None)?;
+            crate::sessions::remember_selected_config(&persisted, paid)?;
             replaced = true;
         }
     }
@@ -164,6 +178,25 @@ mod tests {
         matchers::{body_partial_json, method},
     };
 
+    struct StrictProof;
+    impl wiremock::Respond for StrictProof {
+        fn respond(&self, request: &wiremock::Request) -> ResponseTemplate {
+            let body: serde_json::Value = serde_json::from_slice(&request.body).unwrap();
+            let text = body["messages"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .filter_map(|m| m["content"].as_str())
+                .collect::<String>();
+            let probe = squad_agents::readiness::Probe::ALL
+                .into_iter()
+                .find(|probe| text.contains(probe.prompt()))
+                .unwrap();
+            let prompt = probe.prompt();
+            let content = &prompt[prompt.find('{').unwrap()..=prompt.rfind('}').unwrap()];
+            ResponseTemplate::new(200).set_body_json(serde_json::json!({"id":uuid::Uuid::new_v4().to_string(),"model":"openrouter/free","usage":{"cost":0},"choices":[{"message":{"content":content}}]}))
+        }
+    }
     #[tokio::test]
     async fn staged_decisions_preserve_or_replace_the_exact_saved_seat() {
         for alias in [false, true] {
@@ -223,7 +256,7 @@ mod tests {
                 ]}))).mount(&server).await;
                 Mock::given(method("POST"))
                     .and(body_partial_json(
-                        serde_json::json!({"model":"openrouter/free"}),
+                        serde_json::json!({"model":"openrouter/free","stream":true}),
                     ))
                     .respond_with(ResponseTemplate::new(500))
                     .expect(0)
@@ -232,6 +265,19 @@ mod tests {
                 Mock::given(method("POST")).and(body_partial_json(serde_json::json!({"model":"fixture/retired-latest"})))
                     .respond_with(ResponseTemplate::new(200).set_body_json(serde_json::json!({"id":"fixture","model":if choice == "paid-target" {"aaa/paid"} else {"openrouter/free"},"usage":{"cost":0},"choices":[{"message":{"content":"OK"}}]})))
                     .expect(if alias {1} else {0}).mount(&server).await;
+                Mock::given(method("POST"))
+                    .and(body_partial_json(
+                        serde_json::json!({"model":"openrouter/free","stream":false}),
+                    ))
+                    .respond_with(StrictProof)
+                    .with_priority(1)
+                    .expect(if matches!(choice, "keep" | "mixed") {
+                        4
+                    } else {
+                        0
+                    })
+                    .mount(&server)
+                    .await;
                 let client = OpenRouterClient::from_config(&cfg).unwrap();
                 let mut prompts = 0;
                 let result = open_with_choice(cfg, OpenMode::OneShot, client, |id, inventory| {
@@ -304,7 +350,12 @@ mod tests {
                     .filter(|request| request.method == "POST")
                 {
                     let body: serde_json::Value = serde_json::from_slice(&request.body).unwrap();
-                    assert_eq!(body["model"], "fixture/retired-latest");
+                    if body["model"] == "openrouter/free" {
+                        assert_eq!(body["stream"], false);
+                        assert_eq!(body["max_tokens"], 512);
+                    } else {
+                        assert_eq!(body["model"], "fixture/retired-latest");
+                    }
                     for price in ["prompt", "completion", "request"] {
                         assert_eq!(body["provider"]["max_price"][price].as_f64(), Some(0.));
                     }

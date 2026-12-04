@@ -25,9 +25,16 @@ struct SavedRoster {
     judge: String,
     judge_effort: squad_protocol::config::ReasoningEffort,
     paid: bool,
+    #[serde(default)]
+    price_classes: std::collections::BTreeMap<String, bool>,
 }
 
 fn saved_roster(directory: &Path) -> Result<Option<SavedRoster>, RoomError> {
+    if let Some(roster) = squad_core::retirement::saved_roster(directory)? {
+        return serde_json::from_value(roster)
+            .map(Some)
+            .map_err(unavailable);
+    }
     match std::fs::read(directory.join("session-roster.json")) {
         Ok(bytes) => serde_json::from_slice(&bytes).map(Some).map_err(|_| unavailable("Saved session roster is unreadable. Choose another session or run squad to start a new one.")),
         Err(error) if error.kind() == std::io::ErrorKind::NotFound => Ok(None),
@@ -40,6 +47,27 @@ pub(crate) fn saved_paid_class(config: &squad_protocol::SquadConfig) -> Option<b
         .ok()
         .flatten()
         .map(|roster| roster.paid)
+}
+
+/// Class evidence belongs to the committed selection, never a provisional scan.
+pub(crate) fn saved_classes(
+    config: &squad_protocol::SquadConfig,
+) -> Result<std::collections::BTreeMap<String, bool>, RoomError> {
+    let Some(roster) = saved_roster(&config.data_dir)? else {
+        return Ok(Default::default());
+    };
+    if !roster.price_classes.is_empty() {
+        return Ok(roster.price_classes);
+    }
+    if !roster.paid {
+        return Ok(roster
+            .members
+            .into_iter()
+            .map(|m| (m.model, true))
+            .chain(std::iter::once((roster.judge, true)))
+            .collect());
+    }
+    Ok(Default::default())
 }
 
 /// The scan snapshot is provisional. Keep the active roster separately so
@@ -90,21 +118,9 @@ pub(crate) fn remember_selected_config(
     paid: bool,
 ) -> Result<(), RoomError> {
     use std::io::Write;
-    let roster = SavedRoster {
-        members: config
-            .agents
-            .iter()
-            .map(|agent| SavedMember {
-                nick: agent.nick.to_string(),
-                model: agent.model.clone(),
-                effort: agent.reasoning_effort,
-            })
-            .collect(),
-        judge: config.judge.model.clone(),
-        judge_effort: config.judge.reasoning_effort,
-        paid,
-    };
+    let roster = roster_value(config, paid)?;
     let bytes = serde_json::to_vec(&roster).map_err(unavailable)?;
+    squad_core::retirement::update_saved_roster(&config.data_dir, &roster)?;
     let temp = config
         .data_dir
         .join(format!(".session-roster-{}", uuid::Uuid::new_v4()));
@@ -126,6 +142,51 @@ pub(crate) fn remember_selected_config(
         let _ = std::fs::remove_file(temp);
     }
     result
+}
+
+pub(crate) fn roster_value(
+    config: &squad_protocol::SquadConfig,
+    paid: bool,
+) -> Result<serde_json::Value, RoomError> {
+    let mut price_classes = saved_classes(config)?;
+    let snapshot = saved_resolution(&config.data_dir)?;
+    for id in config
+        .agents
+        .iter()
+        .map(|a| &a.model)
+        .chain(std::iter::once(&config.judge.model))
+    {
+        if !price_classes.contains_key(id)
+            && let Some(model) = snapshot
+                .as_ref()
+                .and_then(|snapshot| {
+                    snapshot
+                        .members
+                        .iter()
+                        .chain(std::iter::once(&snapshot.judge))
+                        .find(|seat| &seat.configured == id)
+                })
+                .and_then(|seat| seat.model.as_ref())
+        {
+            price_classes.insert(id.clone(), model.is_free());
+        }
+    }
+    let roster = SavedRoster {
+        members: config
+            .agents
+            .iter()
+            .map(|agent| SavedMember {
+                nick: agent.nick.to_string(),
+                model: agent.model.clone(),
+                effort: agent.reasoning_effort,
+            })
+            .collect(),
+        judge: config.judge.model.clone(),
+        judge_effort: config.judge.reasoning_effort,
+        paid,
+        price_classes,
+    };
+    serde_json::to_value(roster).map_err(unavailable)
 }
 
 /// Resume the selected room's bindings before startup checks. Credentials,
@@ -1616,6 +1677,55 @@ impl squad_tui::session_picker::SessionNavigation for Navigation {
     }
     fn files_location(&self, id: &str) -> String {
         files_location(&self.root, id)
+    }
+    fn retirement_review<'a>(
+        &'a self,
+        id: &'a str,
+    ) -> squad_tui::session::RoomFuture<
+        'a,
+        Result<Option<squad_tui::retired_chooser::PreparedRetirement>, String>,
+    > {
+        Box::pin(async move {
+            let session = select(&self.root, Some(id), false).map_err(|e| e.message)?;
+            let mut config = self.config.clone();
+            config.data_dir = session.data_dir;
+            restore_config(&mut config).map_err(|e| e.message)?;
+            let backend = crate::retirement_backend::Backend::prepare(&config).await?;
+            Ok(Some(squad_tui::retired_chooser::PreparedRetirement {
+                config,
+                backend: std::sync::Arc::new(backend),
+                minimum_seats: 1,
+            }))
+        })
+    }
+    fn open_reviewed<'a>(
+        &'a self,
+        id: &'a str,
+        config: squad_protocol::SquadConfig,
+    ) -> squad_tui::session::RoomFuture<'a, squad_tui::session_picker::OpenSession> {
+        Box::pin(async move {
+            let expected = select(&self.root, Some(id), false).map_err(|e| e.message)?;
+            if config.data_dir != expected.data_dir {
+                return Err("Reviewed roster belongs to another session.".into());
+            }
+            let room = squad_core::RoomHandle::open(
+                config.clone(),
+                "main",
+                squad_protocol::OpenMode::Interactive,
+            )
+            .await
+            .map_err(|e| e.message)?;
+            if let Err(error) = remember_config(&config)
+                .and_then(|()| select(&self.root, Some(id), true).map(|_| ()))
+            {
+                let _ = room.shutdown().await;
+                return Err(error.message);
+            }
+            Ok((
+                config,
+                std::sync::Arc::new(room) as std::sync::Arc<dyn squad_tui::session::RoomPort>,
+            ))
+        })
     }
     fn open(
         &self,

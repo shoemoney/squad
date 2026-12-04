@@ -4636,3 +4636,150 @@ async fn blocked_free_setup_explicit_key_save_preserves_all_model_settings() {
     assert!(!String::from_utf8_lossy(&pty.raw()).contains("fixture-key"));
     assert_restored(&pty);
 }
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn saved_retirement_startup_calls_the_production_chooser_before_any_model_request() {
+    if pty_deadline::run_test(
+        "saved_retirement_startup_calls_the_production_chooser_before_any_model_request",
+    ) {
+        return;
+    }
+    struct Strict;
+    impl wiremock::Respond for Strict {
+        fn respond(&self, request: &wiremock::Request) -> wiremock::ResponseTemplate {
+            let body: serde_json::Value = serde_json::from_slice(&request.body).unwrap();
+            assert_eq!(body["model"], "openrouter/free");
+            assert_eq!(body["stream"], false);
+            let text = body["messages"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .filter_map(|m| m["content"].as_str())
+                .collect::<String>();
+            let prompt = squad_agents::readiness::Probe::ALL
+                .into_iter()
+                .find(|probe| text.contains(probe.prompt()))
+                .unwrap()
+                .prompt();
+            let content = &prompt[prompt.find('{').unwrap()..=prompt.rfind('}').unwrap()];
+            wiremock::ResponseTemplate::new(200).set_body_json(serde_json::json!({"id":uuid::Uuid::new_v4().to_string(),"model":"openrouter/free","usage":{"cost":0},"choices":[{"message":{"content":content}}]}))
+        }
+    }
+    for alias in [false, true] {
+        for choice in ["replace", "keep", "cancel"] {
+            let server = FakeOpenRouter::start().await;
+            let raw = serde_json::json!({"data":[
+                {"id":"openrouter/free","context_length":131072,"pricing":{"prompt":"0","completion":"0"}},
+                {"id":"nvidia/nemotron-3.5-super-vl:free","context_length":131072,"pricing":{"prompt":"0","completion":"0"}},
+                {"id":MODEL,"context_length":131072,"pricing":{"prompt":"0","completion":"0"}}
+            ]});
+            server.catalog(raw.clone()).await;
+            wiremock::Mock::given(wiremock::matchers::method("POST"))
+                .respond_with(Strict)
+                .expect(if choice == "keep" { 4 } else { 0 })
+                .mount(&server.server)
+                .await;
+            let root = tempfile::tempdir().unwrap();
+            let session =
+                squad_cli::sessions::select(&root.path().join("data"), None, true).unwrap();
+            let selected = if alias {
+                "~fixture/retired"
+            } else {
+                "openrouter/free"
+            };
+            let saved = serde_json::json!({"members":[{"nick":"a","model":selected,"effort":null}],"judge":MODEL,"judge_effort":"low","paid":false});
+            std::fs::write(
+                session.data_dir.join("session-roster.json"),
+                serde_json::to_vec(&saved).unwrap(),
+            )
+            .unwrap();
+            if alias {
+                let store = squad_store::Store::open(session.data_dir.join("squad.db")).unwrap();
+                let model = squad_agents::resolver::normalize_catalog(raw)
+                    .unwrap()
+                    .remove("openrouter/free")
+                    .unwrap();
+                let provider = server.base_url();
+                store
+                    .call(move |db| {
+                        db.execute(
+                            "INSERT INTO alias_cache VALUES (?,?,?,?)",
+                            rusqlite::params![
+                                provider,
+                                "~fixture/retired",
+                                serde_json::to_string(&model).unwrap(),
+                                chrono::Utc::now().timestamp()
+                            ],
+                        )?;
+                        Ok(())
+                    })
+                    .unwrap();
+            }
+            let mut pty = Pty::spawn(
+                root.path(),
+                Some(&server),
+                &[
+                    ("SQUAD_PTY_ENV_FILE", "/dev/null"),
+                    ("SQUAD_CATALOG", "off"),
+                    ("SQUAD_DAILY_MAX_USD", "0"),
+                    ("SQUAD_FX", "off"),
+                ],
+            );
+            pty.wait_for("live retirement chooser", |screen| {
+                screen.contains("Roster retirement review")
+                    && screen.contains("openrouter/free")
+                    && screen.contains("Pick another model")
+            });
+            assert!(server.captured_bodies().await.is_empty());
+            match choice {
+                "cancel" => {
+                    pty.send(b"\x1b");
+                    assert_eq!(pty.wait_exit().exit_code(), 130);
+                    assert_restored(&pty);
+                    continue;
+                }
+                "keep" => {
+                    pty.send(b"4");
+                    pty.wait_for("Keep selected", |screen| {
+                        screen
+                            .lines()
+                            .any(|line| line.contains("> selected") && line.contains("Keep"))
+                    });
+                    pty.send(b"\r");
+                    pty.wait_for("explicit proof consent", |screen| {
+                        screen.contains("Explicit proof limit: $0.000000")
+                            && screen.contains("Back without proof")
+                    });
+                    assert!(server.captured_bodies().await.is_empty());
+                    pty.send(b"\x1b[B");
+                    pty.wait_for("proof selected", |screen| {
+                        screen.lines().any(|line| {
+                            line.contains("> selected") && line.contains("Run explicit proof")
+                        })
+                    });
+                    pty.send(b"\r");
+                }
+                _ => pty.send(b"\r"),
+            }
+            pty.wait_for("reviewed room", ready_screen);
+            let actual = squad_core::retirement::saved_roster(&session.data_dir)
+                .unwrap()
+                .unwrap();
+            assert_eq!(
+                actual["members"][0]["model"],
+                if choice == "replace" {
+                    "nvidia/nemotron-3.5-super-vl:free"
+                } else {
+                    selected
+                }
+            );
+            assert_eq!(
+                server.captured_bodies().await.len(),
+                if choice == "keep" { 4 } else { 0 }
+            );
+            pty.send(b"\x03");
+            assert_eq!(pty.wait_exit().exit_code(), 0);
+            assert_restored(&pty);
+        }
+    }
+}

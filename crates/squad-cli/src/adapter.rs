@@ -588,6 +588,24 @@ impl Runtime {
         let mut reopening_room = session_id.is_some();
         'room: loop {
             let (room, guard, terminal) = loop {
+                let backend = crate::retirement_backend::Backend::prepare(&config)
+                    .await
+                    .map_err(|message| RoomError {
+                        code: ErrorCode::MODEL_UNAVAILABLE,
+                        message,
+                        retryable: false,
+                    })?;
+                match startup
+                    .review_retired(&mut config, &backend, 1)
+                    .await
+                    .map_err(|message| RoomError {
+                        code: ErrorCode::MODEL_UNAVAILABLE,
+                        message,
+                        retryable: false,
+                    })? {
+                    squad_tui::retired_chooser::Outcome::Ready => {}
+                    squad_tui::retired_chooser::Outcome::Cancelled => return Ok((130, session_id)),
+                }
                 let (tx, rx) = tokio::sync::mpsc::unbounded_channel();
                 let progress = |seat: &squad_agents::resolver::PinnedModel| {
                     let _ = tx.send(squad_tui::startup::SeatProgress {
