@@ -1,5 +1,11 @@
 # Squad 1.0 integration state — 2026-12-04
 
+## Current hold — words withdrawn
+
+Main and release-1.0.0 now both equal0dd4b95f5; CI47340246490 passed all9 jobs on the first attempt. Main CI47345822583 is running on that same head; hold any trunk push while either Linux shard runs.
+
+Words646 candidate gate was interrupted after24 observed failures and three product regressions. It is not qualified, and neither646 nor a successor is to be re-gated until the words owner supplies its repaired product head. The test-only branch origin/wip/batch25-reservation-repair contains intent-backed adaptations and the complete matrix at `docs/reports/v1.0.0-batch25-integration/matrix.md`. Core owns the free box for authorized focused work; root has no Cargo queued. Historical frozen-candidate notes below do not override this hold.
+
 ## Trunk and qualification
 
 - `release-1.0.0` is `0dd4b95f5`, pushed after exact gate4,884 top-level passes/0failed/17ignored, fmt/strict Clippy, all four same-head scripts and a valid fresh CLI run:54 cases PASS,388 feature PASS, two Windows N/A, zero failures or CLI gaps. [CI47340246490](https://github.com/shoemoney/squad/actions/runs/47340246490) is starting on that head. Previous9b [CI47323729185](https://github.com/shoemoney/squad/actions/runs/47323729185) completed with all nine jobs green after the coordinator’s controlled pre-test infrastructure retry. No old run was cancelled by this push. Main remains under coordinator control; the next exact candidate adds settled wordsb7e2988c4.
