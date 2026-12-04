@@ -41,6 +41,8 @@ class Standalone(unittest.TestCase):
                 removal += '\ntouch "$PWD/leftover-staging"'
             if failure == 'tmp-residue':
                 removal += '\ntouch "$TMPDIR/leftover-staging"'
+            if failure == 'fifo-residue':
+                removal += '\nmkfifo "$TMPDIR/leftover-pipe"'
             install.write_text('#!/bin/bash\nif [[ $1 == --uninstall ]]; then\n' + removal + '\nexit 0\nfi\nmkdir -p "$HOME/.local/bin"\ncp ' + shlex.quote(str(binary)) + ' "$HOME/.local/bin/squad"\nchmod +x "$HOME/.local/bin/squad"\n' + ('printf "\\n" >> "$HOME/.local/bin/squad"\n' if failure == 'hash' else '') + ('exit 7\n' if failure == 'install-exit' else 'exit 0\n'))
             report = root / 'report'
             rc = subprocess.run([sys.executable, str(Path(check.__file__)), '--artifacts-dir', str(root), '--installer', str(install), '--tag', 'v1.0.0', '--target', target, '--source-commit', source, '--report', str(report)], capture_output=True, text=True).returncode
@@ -54,12 +56,12 @@ class Standalone(unittest.TestCase):
         self.assertEqual(receipt['files_after_uninstall'], [])
 
     def test_each_bad_exit_hash_and_residue_fails_before_cleanup(self):
-        reasons = {'install-exit': 'install exited 7', 'uninstall-exit': 'uninstall exited 9', 'hash': 'installed binary hash differs', 'residue': 'files remain after uninstall', 'cwd-residue': 'files remain after uninstall', 'tmp-residue': 'files remain after uninstall', 'checksum': 'archive checksum mismatch'}
+        reasons = {'install-exit': 'install exited 7', 'uninstall-exit': 'uninstall exited 9', 'hash': 'installed binary hash differs', 'residue': 'files remain after uninstall', 'cwd-residue': 'files remain after uninstall', 'tmp-residue': 'files remain after uninstall', 'fifo-residue': 'files remain after uninstall', 'checksum': 'archive checksum mismatch'}
         for failure, expected in reasons.items():
             with self.subTest(failure=failure):
                 rc, receipt = self.probe(failure)
                 self.assertNotEqual(rc, 0)
                 self.assertEqual(receipt['status'], 'FAIL')
                 self.assertTrue(any(expected in error for error in receipt['errors']), receipt)
-                if failure in ('residue', 'cwd-residue', 'tmp-residue', 'uninstall-exit'):
+                if failure in ('residue', 'cwd-residue', 'tmp-residue', 'fifo-residue', 'uninstall-exit'):
                     self.assertTrue(receipt['files_after_uninstall'])

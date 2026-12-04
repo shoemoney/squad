@@ -25,10 +25,12 @@ B — Advanced manual source compilation is unverified; check prerequisites:
 C — Cancel; nothing installed."""
 
 
-def version_matches(output, tag):
+def version_matches(output, tag, target):
     expected = tag.removeprefix("v")
     match = VERSION.fullmatch(output.rstrip("\n"))
     if not match or match["version"] != expected:
+        return False
+    if match["target"] is not None and match["target"] != target:
         return False
     date = match["date"]
     if date and "T" in date and date.endswith("Z"):
@@ -45,18 +47,30 @@ def clean_musl_refusal(output, returncode):
     return returncode == 1 and ("\n" + MUSL_REFUSAL + "\n") in ("\n" + output + "\n")
 
 
+def doctor_missing_api_key(output, returncode):
+    # Doctor emits this status only when the missing key is its sole failure.
+    statuses = [line for line in output.splitlines() if line.startswith("SQUAD_DOCTOR_STATUS=")]
+    return returncode == 1 and statuses == ["SQUAD_DOCTOR_STATUS=missing_api_key"]
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     sub = parser.add_subparsers(dest="command", required=True)
     version = sub.add_parser("version")
     version.add_argument("tag")
+    version.add_argument("target")
     version.add_argument("output")
     refusal = sub.add_parser("musl-refusal")
     refusal.add_argument("returncode", type=int)
     refusal.add_argument("log", type=Path)
+    doctor = sub.add_parser("doctor")
+    doctor.add_argument("returncode", type=int)
+    doctor.add_argument("log", type=Path)
     args = parser.parse_args()
     if args.command == "version":
-        ok = version_matches(args.output, args.tag)
+        ok = version_matches(args.output, args.tag, args.target)
+    elif args.command == "doctor":
+        ok = doctor_missing_api_key(args.log.read_text(), args.returncode)
     else:
         ok = clean_musl_refusal(args.log.read_text(), args.returncode)
     return 0 if ok else 1

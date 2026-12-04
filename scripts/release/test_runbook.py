@@ -1,10 +1,16 @@
-"""Parse documented commands without executing controllers, builds or providers."""
+"""Exercise documented commands without building Squad or calling providers."""
 import contextlib
+import hashlib
 import io
+import json
 import os
 from pathlib import Path
 import shlex
+import shutil
+import subprocess
+import tarfile
 import tempfile
+import textwrap
 import unittest
 from unittest.mock import patch
 
@@ -19,21 +25,149 @@ OVERRIDES = (
 )
 
 
-def published_commands():
+def runbook_snippet(name):
     text = (ROOT / 'docs/release/v1.0.0-runbook.md').read_text()
-    start = '<!-- published-verification-commands:start -->'
-    end = '<!-- published-verification-commands:end -->'
+    start = f'<!-- {name}:start -->'
+    end = f'<!-- {name}:end -->'
     if text.count(start) != 1 or text.count(end) != 1:
-        raise AssertionError('published commands need one marked snippet')
-    snippet = text.split(start)[1].split(end)[0]
-    commands = []
-    for line in snippet.splitlines():
-        if line.strip() and not line.startswith(('#', '```')):
-            commands.append(shlex.split(line))
-    return commands
+        raise AssertionError(f'{name} needs one marked snippet')
+    snippet = text.split(start)[1].split(end)[0].strip()
+    lines = snippet.splitlines()
+    if len(lines) < 3 or lines[0] != '```bash' or lines[-1] != '```':
+        raise AssertionError(f'{name} needs one Bash code fence')
+    return '\n'.join(lines[1:-1])
+
+
+def published_commands():
+    return [
+        shlex.split(line)
+        for line in runbook_snippet('published-verification-commands').splitlines()
+        if line.strip() and not line.startswith('#')
+    ]
 
 
 class Runbook(unittest.TestCase):
+    def test_native_builds_bind_inventory_and_render_local_formula(self):
+        # The only build stand-in is dist. Its build command packages the pin
+        # that the real prepare_inventory command generated from this source.
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            for name in ('release', 'e2e'):
+                shutil.copytree(ROOT / 'scripts' / name, root / 'scripts' / name)
+            shutil.copy(ROOT / 'scripts/installer_matrix_contracts.py', root / 'scripts')
+            shutil.copytree(ROOT / 'dist/homebrew', root / 'dist/homebrew')
+            shutil.copy(ROOT / 'Cargo.toml', root)
+            (root / 'crates').symlink_to(ROOT / 'crates', target_is_directory=True)
+            commit = subprocess.check_output(['git', 'rev-parse', 'HEAD'], cwd=ROOT, text=True).strip()
+            git_dir = subprocess.check_output(['git', 'rev-parse', '--absolute-git-dir'], cwd=ROOT, text=True).strip()
+            dist = root / 'dist-stub'
+            dist.write_text(textwrap.dedent('''\
+                #!/usr/bin/env python3
+                import hashlib
+                import json
+                from pathlib import Path
+                import shlex
+                import sys
+                import tarfile
+
+                args = sys.argv[1:]
+                if args == ['plan', '--tag', 'v1.0.0', '--output-format=json']:
+                    print('{}')
+                    sys.exit()
+                action, tag_option, tag, artifacts, target_option, target, linkage, output = args
+                assert (action, tag_option, tag, artifacts, target_option, linkage, output) == (
+                    'build', '--tag', 'v1.0.0', '--artifacts=local', '--target',
+                    '--print=linkage', '--output-format=json')
+                pin = Path('target/release-inventory/cli-inventory.json')
+                commit = json.loads(pin.read_text())['source_commit']
+                prefix = 'squad-cli-' + target
+                stage = Path('target/distrib') / prefix
+                stage.mkdir(parents=True)
+                binary = stage / 'squad'
+                version = f'squad 1.0.0 (commit {commit}; built 2026-12-04T12:01:02Z; target {target})'
+                binary.write_text('#!/bin/sh\\n[ "$1" = --version ] || exit 2\\nprintf "%s\\\\n" ' + shlex.quote(version) + '\\n')
+                binary.chmod(0o755)
+                archive = stage.with_suffix('.tar.xz')
+                with tarfile.open(archive, 'w:xz') as package:
+                    package.add(binary, arcname=prefix + '/squad')
+                    package.add(pin, arcname=prefix + '/cli-inventory.json')
+                digest = hashlib.sha256(archive.read_bytes()).hexdigest()
+                sidecar = archive.with_name(archive.name + '.sha256')
+                sidecar.write_text(digest + '  ' + archive.name + '\\n')
+                print(json.dumps({'archive': digest, 'sidecar': hashlib.sha256(sidecar.read_bytes()).hexdigest()}))
+                '''))
+            dist.chmod(0o755)
+            env = dict(PATH=os.environ['PATH'], HOME=directory, GIT_DIR=git_dir, DIST=str(dist))
+            dist_dir = root / 'target/distrib'
+            pin_path = root / 'target/release-inventory/cli-inventory.json'
+            for host, target, scratch_var in (
+                ('linux', 'x86_64-unknown-linux-gnu', 'REHEARSAL'),
+                ('mac', 'aarch64-apple-darwin', 'MAC_DIST'),
+            ):
+                with self.subTest(host=host):
+                    scratch = root / host
+                    scratch.mkdir()
+                    pin_path.unlink(missing_ok=True)
+                    build = runbook_snippet(f'{host}-native-build')
+                    identity = runbook_snippet('native-executable-identity')
+                    native_env = dict(env, **{scratch_var: str(scratch)})
+                    result = subprocess.run(['bash', '-c', build + '\n' + identity], cwd=root,
+                                            env=native_env, text=True, capture_output=True, timeout=30)
+                    self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+                    source_pin = json.loads(pin_path.read_text())
+                    self.assertEqual(source_pin['source_commit'], commit)
+                    self.assertTrue(source_pin['ids'])
+                    prefix = 'squad-cli-' + target
+                    archive = dist_dir / (prefix + '.tar.xz')
+                    sidecar = archive.with_name(archive.name + '.sha256')
+                    archive_hash = hashlib.sha256(archive.read_bytes()).hexdigest()
+                    self.assertEqual(sidecar.read_text(), f'{archive_hash}  {archive.name}\n')
+                    self.assertEqual(json.loads((scratch / 'build.json').read_text()), {
+                        'archive': archive_hash,
+                        'sidecar': hashlib.sha256(sidecar.read_bytes()).hexdigest(),
+                    })
+                    with tarfile.open(archive, 'r:xz') as package:
+                        pin = json.load(package.extractfile(prefix + '/cli-inventory.json'))
+                        binary = package.extractfile(prefix + '/squad').read()
+                    self.assertEqual(pin.pop('artifact'), {
+                        'sha256': hashlib.sha256(binary).hexdigest(),
+                        'version': f'squad 1.0.0 (commit {commit}; built 2026-12-04T12:01:02Z; target {target})',
+                        'target': target,
+                    })
+                    self.assertEqual(pin, source_pin)
+            mac_archive = dist_dir / 'squad-cli-aarch64-apple-darwin.tar.xz'
+            result = subprocess.run(['bash', '-c', runbook_snippet('mac-local-formula')], cwd=root,
+                                    env=env, text=True, capture_output=True, timeout=30)
+            self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+            formula = (root / 'target/homebrew/squad.rb').read_text()
+            self.assertIn('LOCAL REHEARSAL ONLY', formula)
+            self.assertIn(mac_archive.name, formula)
+            self.assertIn(hashlib.sha256(mac_archive.read_bytes()).hexdigest(), formula)
+            self.assertNotIn('on_linux', formula)
+
+    def test_native_executable_identity_rejects_mismatched_provenance(self):
+        commit = subprocess.check_output(['git', 'rev-parse', 'HEAD'], cwd=ROOT, text=True).strip()
+        target = 'x86_64-unknown-linux-gnu'
+        identity = runbook_snippet('native-executable-identity')
+        with tempfile.TemporaryDirectory() as directory:
+            binary = Path(directory) / 'squad'
+            binary.write_text('#!/bin/sh\nprintf "%s\\n" "$FIXTURE_VERSION"\n')
+            binary.chmod(0o755)
+            base_env = dict(os.environ, BIN=str(binary), TAG='v1.0.0', TARGET=target)
+            for version, sha, date, triple in (
+                ('1.0.1', commit, '2026-12-04T12:01:02Z', target),
+                ('1.0.0', '0' * 40, '2026-12-04T12:01:02Z', target),
+                ('1.0.0', commit, '2026-02-31T12:01:02Z', target),
+                ('1.0.0', commit, '2026-12-04T12:01:02Z', 'aarch64-apple-darwin'),
+            ):
+                output = f'squad {version} (commit {sha}; built {date}; target {triple})'
+                with self.subTest(output=output):
+                    result = subprocess.run(['bash', '-c', identity], cwd=ROOT,
+                                            env=dict(base_env, FIXTURE_VERSION=output),
+                                            text=True, capture_output=True, timeout=10)
+                    self.assertEqual(result.returncode, 1)
+                    self.assertIn('got ' + repr(output), result.stderr)
+
     def test_exact_published_commands_parse_with_clean_environment(self):
         commands = published_commands()
         self.assertEqual(len(commands), 4)

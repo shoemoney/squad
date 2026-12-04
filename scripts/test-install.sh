@@ -3,22 +3,31 @@
 # server and piped into bash inside clean Docker images, exactly as a user
 # would run it, once with only curl and once with only wget.
 #
-#   scripts/test-install.sh            # whole matrix
-#   SQUAD_TEST_VERSION=v0.6.0 scripts/test-install.sh
+#   scripts/test-install.sh            # all cases required
+#   SQUAD_TEST_VERSION=v0.8.0 scripts/test-install.sh
 #
 # Needs: python3, shellcheck, curl, tar, network access to github.com.
 # Linux also needs xz; macOS system tar reads .xz without it.
-# Docker runs the Linux x64 matrix; on macOS without Docker, native cases
-# still run and the unavailable container cases are reported as skipped.
+# Docker runs the Linux x64 matrix. Run as an unprivileged user to cover
+# permission refusal. Use SQUAD_TEST_HOST_ONLY=1 to deliberately omit Docker.
 # Docker Desktop uses host.docker.internal; override SQUAD_TEST_DOCKER_HOST
 # when using a different VM. SQUAD_TEST_HOST_ONLY=1 runs native cases only.
-# Builds nothing. Nothing is installed on the host outside a temp directory.
+# Tests the checkout's installer with a published release resolved once per run.
+# For exact-byte qualification of a local build, use the strict release verifier
+# or release/check_installer_archive.py. The host installs into a temp directory.
 
 # shellcheck disable=SC2015,SC2012
 set -euo pipefail
 
 if [[ ${1:-} == --help ]]; then
-  echo 'Usage: scripts/test-install.sh; needs Python 3, shellcheck, curl, tar and network access. SQUAD_TEST_HOST_ONLY=1 skips Docker; SQUAD_TEST_VERSION pins the release.'
+  cat <<'EOF'
+Usage: scripts/test-install.sh
+Run as an unprivileged user with Python 3, shellcheck, curl, tar and network access.
+  Full matrix (default)   Start Docker and run every case against one published release.
+  Native-only matrix     Set SQUAD_TEST_HOST_ONLY=1 to omit the seven Docker cases.
+Set SQUAD_TEST_VERSION to select a published tag. The default resolves latest once.
+Use scripts/release/verify_release.py for local candidate qualification.
+EOF
   exit 0
 fi
 for tool in python3 shellcheck curl tar; do
@@ -34,6 +43,8 @@ SERVER_PID=""
 ACTIVE_CONTAINER=""
 HOST_OS=$(uname -s)
 HOST_TARGET=x86_64-unknown-linux-gnu
+DOCKER_TARGET=x86_64-unknown-linux-gnu
+EXPECTED_SKIPS=0
 SERVER_BIND=127.0.0.1
 DOCKER_HOST_ADDRESS=${SQUAD_TEST_DOCKER_HOST:-127.0.0.1}
 DOCKER_OPTIONS=(--platform linux/amd64 --network host)
@@ -80,6 +91,7 @@ if shellcheck -s bash "$ROOT/install.sh"; then record shellcheck 0 clean; else r
 
 # Release assets for the mirror-based cases.
 TAG="${SQUAD_TEST_VERSION:-$(curl -fsSLI -o /dev/null -w '%{url_effective}' https://github.com/shoemoney/squad/releases/latest | sed 's|.*/||')}"
+TAG="v${TAG#v}"
 A="squad-cli-$HOST_TARGET.tar.xz"
 for target in x86_64-unknown-linux-gnu aarch64-apple-darwin; do
   archive="squad-cli-$target.tar.xz"
@@ -101,7 +113,7 @@ prep() { # prep <image> <tool>
 snapshot_container() {
   docker exec "$ACTIVE_CONTAINER" sh -c '
     set -e
-    for root in /home/tester /tmp /var/tmp; do
+    for root in /home/tester /tmp /var/tmp /dev/shm; do
       if [ -d "$root" ]; then
         find "$root" -exec ls -ldn {} \;
         find "$root" -type f -exec cksum {} \;
@@ -113,10 +125,8 @@ snapshot_container() {
 docker_case() { # docker_case <image> <tool> <expect: ok|refuse>
   local image=$1 tool=$2 expect=$3 log="$WORK/$1-$2.log" url="http://$DOCKER_HOST_ADDRESS:$PORT/install.sh" pipe rc install_args state_rc=1 version
   if [ "$tool" = curl ]; then pipe="curl -fsSL $url | bash"; else pipe="wget -qO- $url | bash"; fi
-  if [[ -n ${SQUAD_TEST_VERSION:-} ]]; then
-    printf -v install_args ' -s -- --version %q' "$TAG"
-    pipe+=$install_args
-  fi
+  printf -v install_args ' -s -- --version %q' "$TAG"
+  pipe+=$install_args
   set +e
   ACTIVE_CONTAINER="squad-install-test-${WORK##*.}-${image//[:\/]/_}-$tool"
   docker run -d --name "$ACTIVE_CONTAINER" --cpus 2 --memory 4g "${DOCKER_OPTIONS[@]}" "$image" sleep infinity >"$log" 2>&1
@@ -148,18 +158,34 @@ docker_case() { # docker_case <image> <tool> <expect: ok|refuse>
   fi
   if [ "$rc" -eq 0 ]; then
     docker exec --user 1000:1000 --workdir /home/tester "$ACTIVE_CONTAINER" env -i HOME=/home/tester PATH=/usr/local/bin:/usr/bin:/bin TERM=xterm bash -c "
-    set -e
+    set -eo pipefail
     $pipe
-    echo '--- squad --version'; /home/tester/.local/bin/squad --version
-    echo '--- squad doctor'; set +e; /home/tester/.local/bin/squad doctor; echo \"doctor_rc=\$?\"
   " >"$log.install" 2>&1
     rc=$?
     cat "$log.install" >>"$log"
     if [ "$expect" = refuse ]; then
-      # Inspect this live container before removing it. Refusal must not leave
-      # binaries, settings, staging directories, or temporary downloads behind.
+      # Compare the audited home and temp directories before container removal.
       snapshot_container >"$log.after" 2>>"$log" && cmp -s "$log.before" "$log.after"
       state_rc=$?
+    fi
+  fi
+  if [ "$rc" -eq 0 ] && [ "$expect" = ok ]; then
+    local -a installed=(docker exec --user 1000:1000 --workdir /home/tester "$ACTIVE_CONTAINER"
+      env -i HOME=/home/tester PATH=/usr/local/bin:/usr/bin:/bin TERM=xterm /home/tester/.local/bin/squad)
+    version=$("${installed[@]}" --version 2>>"$log")
+    rc=$?
+    printf '%s\n' "$version" >>"$log"
+    if [ "$rc" -eq 0 ]; then
+      python3 "$ROOT/scripts/installer_matrix_contracts.py" version "$TAG" "$DOCKER_TARGET" "$version" >>"$log" 2>&1
+      rc=$?
+    fi
+    if [ "$rc" -eq 0 ]; then
+      "${installed[@]}" doctor --setup-status >"$log.doctor" 2>&1
+      rc=$?
+      cat "$log.doctor" >>"$log"
+      printf 'doctor_rc=%s\n' "$rc" >>"$log"
+      python3 "$ROOT/scripts/installer_matrix_contracts.py" doctor "$rc" "$log.doctor"
+      rc=$?
     fi
   fi
   # Run the same offline regression contracts inside each supported image.
@@ -187,9 +213,8 @@ docker_case() { # docker_case <image> <tool> <expect: ok|refuse>
   ACTIVE_CONTAINER=""
   set -e
   if [ "$expect" = ok ]; then
-    version=$(sed -n '/^--- squad --version$/,/^--- squad doctor$/{ /^--- squad --version$/d; /^--- squad doctor$/d; p; }' "$log.install" 2>/dev/null || true)
-    if [ $rc -eq 0 ] && python3 "$ROOT/scripts/installer_matrix_contracts.py" version "$TAG" "$version" && grep -q '^doctor_rc=' "$log.install"; then
-      record "$image/$tool" 0 "$(grep '^squad ' "$log" | head -1), $(grep '^doctor_rc=' "$log")"
+    if [ "$rc" -eq 0 ]; then
+      record "$image/$tool" 0 "$version, doctor diagnosed missing API key"
     else
       record "$image/$tool" 1 "see $log"; tail -20 "$log"
     fi
@@ -197,15 +222,16 @@ docker_case() { # docker_case <image> <tool> <expect: ok|refuse>
     if [ "$state_rc" -eq 0 ] && [ -f "$log.install" ] && python3 "$ROOT/scripts/installer_matrix_contracts.py" musl-refusal "$rc" "$log.install"; then
       record "$image/$tool" 0 "refused: $(grep -i -m1 'musl' "$log")"
     else
-      record "$image/$tool" 1 "expected a clean refusal; see $log"; tail -20 "$log"
+      record "$image/$tool" 1 "expected musl refusal with unchanged /home/tester, /tmp, /var/tmp and /dev/shm; see $log"; tail -20 "$log"
     fi
   fi
 }
 
 # Run sequentially: CI may share this Docker daemon with other jobs.
 if [[ ${SQUAD_TEST_HOST_ONLY:-0} == 1 ]]; then
-  SKIP=7
-  printf 'SKIP Linux container matrix: SQUAD_TEST_HOST_ONLY=1; native mirror cases still run.\n'
+  EXPECTED_SKIPS=7
+  SKIP=$EXPECTED_SKIPS
+  printf 'NOT_RUN  Linux container matrix  7 cases omitted in native-only mode\n'
 elif command -v docker >/dev/null && docker info >/dev/null 2>&1; then
   for image in ubuntu:24.04 debian:12 fedora:latest; do
     for tool in curl wget; do
@@ -214,9 +240,6 @@ elif command -v docker >/dev/null && docker info >/dev/null 2>&1; then
   done
   docker_case alpine:latest curl refuse >"$WORK/out-alpine" 2>&1
   cat "$WORK"/out-*
-elif [[ $HOST_OS == Darwin ]]; then
-  SKIP=7
-  printf 'SKIP Linux container matrix: Docker unavailable on macOS; native mirror cases still run.\n'
 else
   printf 'Docker is required for the Linux container matrix. Start Docker, or use SQUAD_TEST_HOST_ONLY=1 for native checks.\n' >&2
   exit 1
@@ -233,7 +256,7 @@ ln -s "$WORK/mirror" "$WORK/serve/mirror"
 run() { env -i HOME="$HOME" PATH=/usr/bin:/bin:/usr/sbin:/sbin TERM=xterm-256color SQUAD_BASE_URL="$SQUAD_BASE_URL" SQUAD_VERSION="$TAG" /bin/bash "$ROOT/install.sh" "$@"; }
 
 D="$WORK/inst"
-if out=$(run --dir "$D" 2>&1) && [ -x "$D/squad" ] && version=$("$D/squad" --version) && python3 "$ROOT/scripts/installer_matrix_contracts.py" version "$TAG" "$version"; then
+if out=$(run --dir "$D" 2>&1) && [ -x "$D/squad" ] && version=$("$D/squad" --version) && python3 "$ROOT/scripts/installer_matrix_contracts.py" version "$TAG" "$HOST_TARGET" "$version"; then
   record host/install 0 "$version"
 else
   record host/install 1 "$out"
@@ -251,7 +274,7 @@ cp "$WORK/mirror/$A.sha256" "$WORK/bad/"
 { cat "$WORK/mirror/$A"; printf 'x'; } >"$WORK/bad/$A"
 ln -s "$WORK/bad" "$WORK/serve/bad"
 set +e
-out=$(SQUAD_BASE_URL="http://127.0.0.1:$PORT/bad" SQUAD_VERSION="$TAG" "$BASH" "$ROOT/install.sh" --dir "$WORK/badinst" 2>&1)
+out=$(SQUAD_BASE_URL="http://127.0.0.1:$PORT/bad" run --dir "$WORK/badinst" 2>&1)
 rc=$?
 set -e
 if [ $rc -ne 0 ] && grep -q 'checksum mismatch' <<< "$out" && [ ! -e "$WORK/badinst/squad" ]; then
@@ -272,10 +295,10 @@ else record host/non-writable-dir 1 "$out"; fi
 
 # HOME unset, no --dir.
 set +e
-out=$(env -u HOME SQUAD_VERSION="$TAG" "$BASH" "$ROOT/install.sh" 2>&1); rc=$?
+out=$(env -i PATH=/usr/bin:/bin:/usr/sbin:/sbin SQUAD_BASE_URL="$SQUAD_BASE_URL" SQUAD_VERSION="$TAG" /bin/bash "$ROOT/install.sh" 2>&1); rc=$?
 set -e
 if [ $rc -ne 0 ] && grep -q 'HOME is not set' <<< "$out"; then record host/home-unset 0 "refused cleanly"; else record host/home-unset 1 "$out"; fi
-out=$(env -u HOME "$BASH" "$ROOT/install.sh" --dir "$WORK/nohome" 2>&1) && [ -x "$WORK/nohome/squad" ] && record host/home-unset-with-dir 0 "installed with --dir" || record host/home-unset-with-dir 1 "$out"
+out=$(env -i PATH=/usr/bin:/bin:/usr/sbin:/sbin SQUAD_BASE_URL="$SQUAD_BASE_URL" SQUAD_VERSION="$TAG" /bin/bash "$ROOT/install.sh" --dir "$WORK/nohome" 2>&1) && [ -x "$WORK/nohome/squad" ] && record host/home-unset-with-dir 0 "installed with --dir" || record host/home-unset-with-dir 1 "$out"
 
 # Uninstall removes only the binary.
 touch "$D/other-file"
@@ -314,4 +337,8 @@ out=$(PATH="$WORK/fake:$PATH" "$BASH" "$ROOT/install.sh" --dry-run 2>&1) && grep
 
 echo
 echo "passed: $PASS  failed: $FAIL  skipped: $SKIP"
+if [ "$SKIP" -ne "$EXPECTED_SKIPS" ]; then
+  printf 'Required coverage is incomplete. Run as an unprivileged user and rerun the selected matrix.\n' >&2
+  exit 1
+fi
 [ "$FAIL" -eq 0 ]

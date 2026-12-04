@@ -68,5 +68,39 @@
     "missing-dash.log": "4a31ad5e9da00c4ed786425be9c9d7bc6fcbe88372992851cc975a0c681b4076",
     "installer-unit.log": "1679e7fddeb3cc701b0e73e64a1263fdaf820c5b71eece6884f580d8635a573f",
     "release-tests.log": "f5e4def979701b0db8ddd8005380f5a5e6578996f387a7eee99c83a76671f413"
+  },
+  "round2": {
+    "script_tests": {
+      "release_python": 68,
+      "matrix_contracts": 9,
+      "stock_machine": 8,
+      "installer_contracts": 115
+    },
+    "missing_dash": {
+      "not_run": 3,
+      "expected_suite_exit": 1
+    },
+    "final_eight_image_elf": {
+      "status": "NOT_RUN",
+      "reason": "Integrated Ubuntu 22.04 candidate archive unavailable under script-only scope"
+    },
+    "hosted_gate": {
+      "status": "NOT_RUN"
+    },
+    "production_timeout": {
+      "status": "PASS",
+      "implementation": "GNU coreutils 9.1",
+      "cases": 4,
+      "evidence": "timeout-check.log"
+    },
+    "historical_elf": {
+      "ubuntu_24_04_musl_tools": "PASS",
+      "debian_12_musl_tools": "FAIL: GLIBC_2.39 weak-version warning at staged execution"
+    },
+    "refusal_checks": {
+      "alpine": "PASS",
+      "debian_missing_ldd": "PASS"
+    },
+    "evidence_dir": "/var/tmp/squad-linux-evidence-6b14858459f13f72d3f9549dd9866b7e33a31fbf/round2"
   }
 }

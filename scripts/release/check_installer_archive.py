@@ -56,7 +56,7 @@ def check(artifacts, installer, tag, target, source, report):
             pin = json.load(package.extractfile(prefix + 'cli-inventory.json'))
         binding = pin['artifact']
         parsed = VERSION.fullmatch(binding['version'])
-        if not re.fullmatch('[0-9a-f]{40}', source) or pin['source_commit'] != source or binding['sha256'] != expected or binding['target'] != target or not version_matches(binding['version'], tag) or not parsed or parsed['commit'] != source or parsed['target'] != target:
+        if not re.fullmatch('[0-9a-f]{40}', source) or pin['source_commit'] != source or binding['sha256'] != expected or binding['target'] != target or not version_matches(binding['version'], tag, target) or not parsed or parsed['commit'] != source:
             raise RuntimeError('archive source/version/target/binary binding mismatch')
         receipt['expected_binary_sha256'] = expected
 
@@ -93,8 +93,8 @@ def check(artifacts, installer, tag, target, source, report):
             except Exception as error:
                 receipt['errors'].append('uninstall failed: ' + str(error))
         # Audit before removing the disposable sandbox: deletion cannot hide a failed uninstall.
-        residue = [str(p.relative_to(work)) for p in work.rglob('*') if p.is_file() or p.is_symlink()]
-        receipt['residue_scope'] = 'entire owned sandbox, including HOME, cwd and TMPDIR'
+        residue = [str(p.relative_to(work)) for p in work.rglob('*') if p.is_symlink() or not p.is_dir()]
+        receipt['residue_scope'] = 'non-directory entries in owned HOME, cwd and TMPDIR'
         receipt['files_after_uninstall'] = residue
         if residue:
             receipt['errors'].append('files remain after uninstall: ' + ', '.join(residue))

@@ -175,13 +175,16 @@ def apply_shipping_proofs(raw, proofs, required):
         raise RuntimeError('shipping contract proof row set differs from required set')
     for identifier in required:
         prior = dict(original.get(identifier, {}))
-        proof = dict(observed[identifier])
+        supplemental = dict(observed[identifier])
+        status = str(prior.get('status', 'NOT_RUN')).upper().replace(' ', '_')
+        if status in ('PASS', 'NOT_APPLICABLE'):
+            proof = dict(supplemental)
+            if proof.get('status') not in ('PASS', 'FAIL', 'GAP', 'NOT_RUN'):
+                proof.update(status='NOT_RUN', detail='required shipping proof did not execute')
+        else:
+            proof = dict(prior, status=status)
         proof['legacy_inventory_projection'] = prior
-        if not prior or prior.get('status') in ('FAIL', 'NOT_RUN', 'GAP', 'XFAIL'):
-            proof['shipping_contract_observation'] = dict(observed[identifier])
-            proof['status'] = prior.get('status', 'NOT_RUN')
-        if proof.get('status') not in ('PASS', 'FAIL', 'GAP', 'NOT_RUN'):
-            proof.update(status='NOT_RUN',detail='required shipping proof did not execute')
+        proof['shipping_contract_observation'] = supplemental
         proof['area'] = 'cli'
         original[identifier] = proof
     return dict(raw, features=original)
@@ -301,7 +304,15 @@ def merge_development(shipping, observed, selected, binary, sha256, commit, poli
         elif proof['shipping_counterpart']['status'] != 'PASS':
             proof.update(status='NOT_RUN', reason='passing shipping counterpart required')
         features[identifier] = proof
-    return dict(shipping, features=features, additional_observations=extra, journeys=[],
+    additional = dict(shipping.get('additional_observations', {}))
+    for identifier, observation in extra.items():
+        key = identifier
+        suffix = 2
+        while key in additional:
+            key = f'{identifier}::{suffix}'
+            suffix += 1
+        additional[key] = observation
+    return dict(shipping, features=features, additional_observations=additional, journeys=[],
                 shipping_journeys=shipping.get('journeys', []),
                 development_journeys=observed.get('journeys', []))
 

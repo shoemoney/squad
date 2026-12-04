@@ -26,12 +26,34 @@ class ContractRows(unittest.TestCase):
 
     def test_runtime_proof_cannot_rescue_failure_or_missing_row(self):
         proof={'features':{'env.APPDATA':dict(status='PASS')}}
-        for features in ({'env.APPDATA':dict(status='FAIL')},{}):
-            result=gate.apply_shipping_proofs(dict(features=features),proof,['env.APPDATA'])
-            self.assertNotEqual(result['features']['env.APPDATA']['status'],'PASS')
+        for status in ('FAIL', 'NOT_RUN', 'SKIP', 'SKIPPED', 'GAP', 'XFAIL', None):
+            with self.subTest(status=status):
+                prior = dict(status=status, reason='original observation') if status else {}
+                features = {'env.APPDATA': prior} if status else {}
+                result = gate.apply_shipping_proofs(dict(features=features), proof, ['env.APPDATA'])
+                row = result['features']['env.APPDATA']
+                self.assertEqual(row['status'], status or 'NOT_RUN')
+                self.assertEqual(row['legacy_inventory_projection'], prior)
+                self.assertEqual(row['shipping_contract_observation']['status'], 'PASS')
+                self.assertEqual(gate.normalize(result, ['env.APPDATA'])['status'], 'FAIL')
+                if status:
+                    self.assertEqual(row['reason'], 'original observation')
         result=gate.apply_shipping_proofs(dict(features={'env.APPDATA':dict(status='NOT_APPLICABLE')}),proof,['env.APPDATA'])
         self.assertEqual(result['features']['env.APPDATA']['status'],'PASS')
         self.assertIn('legacy_inventory_projection',result['features']['env.APPDATA'])
+
+    def test_development_merge_keeps_earlier_additional_skip(self):
+        prior = {'status': 'SKIP', 'reason': 'missing earlier prerequisite'}
+        shipping = {'features': {'deep': {'status': 'NEEDS_DEV_BUILD'}, 'shallow': {'status': 'PASS'}},
+                    'additional_observations': {'shallow': prior}}
+        observed = {'features': {'deep': {'status': 'PASS'}, 'shallow': {'status': 'PASS'}}}
+        policy = {'deep': {'execution': 'development', 'shipping_counterpart': 'shallow'},
+                  'shallow': {'execution': 'shipping'}}
+        merged = gate.merge_development(shipping, observed, ['deep'], Path('/dev'), 'hash', '1' * 40, policy)
+        normalized = gate.normalize(merged, list(policy))
+        self.assertEqual(normalized['rows']['development::shallow'], prior)
+        self.assertEqual(normalized['rows']['development::shallow::2']['status'], 'PASS')
+        self.assertEqual(normalized['status'], 'FAIL')
 
     def schema_module(self,mutate,early=False):
         m=types.SimpleNamespace(CURRENT_SCHEMA=7,BINARY=Path('/shipping/squad'),RELEASE_EVIDENCE={})

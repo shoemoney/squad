@@ -591,6 +591,42 @@ test('F3/loader-failure',lambda c:cannot_run(c,False))
 test('F3/noexec-staging',lambda c:cannot_run(c,True))
 
 
+def cannot_replace(case, existing):
+    target = case.dest / 'squad'
+    if existing:
+        case.dest.mkdir()
+        script(target, "printf 'squad 1.0.0\\n'\n")
+        before = target.read_bytes()
+    archive_payload(case, body='''
+[ "$#" -eq 1 ] && [ "$1" = --version ] || exit 1
+printf '%s\\n' "$0" > "$HOME/staged-probe"
+printf 'squad 99.88.77\\n'
+''')
+    case.env['EXPECTED_DEST'] = str(target)
+    script(case.bin / 'mv', '''
+if [ "$#" -eq 3 ] && [ "$1" = -f ] && [ "$3" = "$EXPECTED_DEST" ]; then
+    IFS= read -r staged < "$HOME/staged-probe"
+    [ "$2" = "$staged" ] && [ -x "$staged" ] || exit 90
+    printf 'replacement attempted\\n' > "$HOME/mv-attempt"
+    exit 91
+fi
+exec ''' + shlex.quote(REAL['mv']) + ''' "$@"
+''')
+    case.run()
+    case.check((case.home / 'mv-attempt').is_file(), 'final mv did not follow a successful staged probe')
+    case.check(case.result.returncode != 0 and 'cannot replace' in case.result.stdout
+               and 'Installed squad' not in case.result.stdout, 'failed replacement reported success')
+    if existing:
+        case.check(target.is_file() and target.read_bytes() == before, 'failed mv modified the old binary')
+    expected = [target] if existing else []
+    case.check(case.dest.is_dir() and list(case.dest.iterdir()) == expected, 'unexpected files in install prefix')
+    case.check(not list(case.root.glob('squad-install.*')), 'download directory left after failed mv')
+
+
+test('F3/replacement-failure-existing', lambda c: cannot_replace(c, True))
+test('F3/replacement-failure-fresh-prefix', lambda c: cannot_replace(c, False))
+
+
 def brew_link(case, uninstall, broken=False, override=False):
     (case.bin/'readlink').symlink_to(required_tool('readlink'))
     managed=case.root/'brew/Cellar/squad/1.0.0/bin/squad'; managed.parent.mkdir(parents=True)
