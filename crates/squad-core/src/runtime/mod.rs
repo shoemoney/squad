@@ -20,13 +20,32 @@ pub(crate) fn render_member_system(
     member_config: &squad_protocol::config::AgentConfig,
     model: &str,
 ) -> Result<String, ReaderError> {
-    let renderer = member::Renderer {
+    render_member_instruction(
+        pack,
+        config,
+        member_config,
+        model,
+        "room.system",
+        &Default::default(),
+    )
+}
+
+/// Render the same configured member instruction used during dispatch.
+pub(crate) fn render_member_instruction(
+    pack: &PromptPack,
+    config: &SquadConfig,
+    member_config: &squad_protocol::config::AgentConfig,
+    model: &str,
+    id: &str,
+    values: &std::collections::BTreeMap<String, String>,
+) -> Result<String, ReaderError> {
+    member::Renderer {
         pack: Arc::new(pack.clone()),
         config: config.clone(),
         member: member_config.clone(),
         model: model.into(),
-    };
-    renderer.render(&prompt(pack, config, "room.system"), &Default::default())
+    }
+    .render(&prompt(pack, config, id), values)
 }
 
 pub struct RuntimeHandle {

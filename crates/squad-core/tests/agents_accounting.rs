@@ -473,10 +473,18 @@ async fn capped_dispatch_returns_a_funded_visible_ceiling_including_reasoning_an
     // not an unapproved free-to-paid catalog transition.
     fixture.use_paid_prices();
     let (work_id, case) = fixture.final_case();
-    let queued_class: String = fixture.store.call(move |db| Ok(db.query_row(
+    let queued_class: String = fixture
+        .store
+        .call(move |db| {
+            Ok(db.query_row(
         "SELECT json_extract(scheduling_meta,'$.selectedPriceClass') FROM work WHERE work_id=?",
-        [work_id.to_string()], |row| row.get(0))?)).unwrap();
-    assert_eq!(queued_class, "paid", "a fresh case without a saved plan must record its current paid choice at queue time");
+        [work_id.to_string()], |row| row.get(0))?)
+        })
+        .unwrap();
+    assert_eq!(
+        queued_class, "paid",
+        "a fresh case without a saved plan must record its current paid choice at queue time"
+    );
     let plan = PlanId::new();
     let day = chrono::Local::now().format("%Y-%m-%d").to_string();
     let reserve_day = day.clone();

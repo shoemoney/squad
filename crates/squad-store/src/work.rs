@@ -211,7 +211,19 @@ pub fn insert(
             if calls == 0 {
                 return Err(invalid("Missing plan call reservation"));
             }
-            let share = frozen_share.unwrap_or(total / i64::from(calls));
+            let debate_quote = debate_attempt_quote(db, work)?;
+            if debate_quote
+                .as_ref()
+                .is_some_and(|quote| quote.plan_id != plan_id)
+            {
+                return Err(invalid(
+                    "Frozen Debate quote does not match the approved plan",
+                ));
+            }
+            let share = debate_quote
+                .map(|quote| quote.amount_micros)
+                .or(frozen_share)
+                .unwrap_or(total / i64::from(calls));
             meta["planId"] = serde_json::json!(plan_id);
             meta["attemptReservationMicros"] = serde_json::json!(share);
         }
@@ -221,6 +233,149 @@ pub fn insert(
     crate::prompt_provenance::record(db, work, binding)?;
     Ok(())
 }
+/// One immutable Debate invocation, priced from the accepted engine quote.
+/// First and repair attempts retain their own allowances; averaging the whole
+/// debate loses the larger final judge's authorization.
+pub(crate) struct DebateAttemptQuote {
+    pub plan_id: PlanId,
+    pub amount_micros: i64,
+    pub input_bound: u64,
+}
+
+pub(crate) fn debate_attempt_quote(
+    db: &Connection,
+    work: &Work,
+) -> Result<Option<DebateAttemptQuote>> {
+    if !matches!(
+        work.kind,
+        WorkKind::DebateTurn | WorkKind::JudgeRound | WorkKind::Judge
+    ) || work.debate_id.is_none()
+        || work.debate_id != work.contest_id
+    {
+        return Ok(None);
+    }
+    let raw: Option<String> = db.query_row(
+        "SELECT map_json FROM contest_private_maps WHERE contest_id=? AND scope_key='engine.plan'",
+        [work.contest_id.map(|id|id.to_string())], |r|r.get(0),
+    ).optional()?;
+    let Some(raw) = raw else {
+        return Ok(None);
+    };
+    #[derive(serde::Deserialize)]
+    struct Call {
+        kind: WorkKind,
+        round: Option<u32>,
+        actor: Target,
+        input_tokens: u64,
+        visible_tokens: u32,
+        reasoning_tokens: u32,
+        attempts: u32,
+        estimated_usd: f64,
+    }
+    #[derive(serde::Deserialize)]
+    struct Model {
+        nick: Option<MemberNick>,
+        input_usd_per_million: f64,
+        output_usd_per_million: f64,
+        #[serde(default)]
+        fixed_usd_per_call: f64,
+    }
+    #[derive(serde::Deserialize)]
+    struct Quote {
+        preflight: DebatePreflight,
+        calls: Vec<Call>,
+        members: Vec<Model>,
+        judge: Option<Model>,
+    }
+    let quote: Quote = decode(raw)?;
+    let mut matching = quote
+        .calls
+        .iter()
+        .filter(|c| c.kind == work.kind && c.round == work.round && c.actor == work.target);
+    let call = matching
+        .next()
+        .ok_or_else(|| invalid("Missing frozen Debate invocation"))?;
+    if matching.next().is_some() || work.attempt.max(1) > call.attempts {
+        return Err(invalid("Ambiguous or exhausted frozen Debate invocation"));
+    }
+    let price = |call: &Call, repair: bool| -> Result<(i64, u64)> {
+        let model = match &call.actor {
+            Target::Judge => quote.judge.as_ref(),
+            Target::Member(nick) => quote.members.iter().find(|m| m.nick.as_ref() == Some(nick)),
+        }
+        .ok_or_else(|| invalid("Missing frozen Debate model prices"))?;
+        if ![
+            model.input_usd_per_million,
+            model.output_usd_per_million,
+            model.fixed_usd_per_call,
+            call.estimated_usd,
+        ]
+        .iter()
+        .all(|v| v.is_finite() && *v >= 0.0)
+        {
+            return Err(invalid("Invalid frozen Debate prices"));
+        }
+        let repair = repair && call.kind != WorkKind::DebateTurn;
+        let input_bound = call
+            .input_tokens
+            .checked_add(if repair {
+                u64::from(call.visible_tokens)
+            } else {
+                0
+            })
+            .ok_or_else(|| invalid("Frozen Debate input bound overflow"))?;
+        let usd = if repair {
+            (input_bound as f64 * model.input_usd_per_million
+                + (u64::from(call.visible_tokens) + u64::from(call.reasoning_tokens)) as f64
+                    * model.output_usd_per_million)
+                / 1_000_000.0
+                + model.fixed_usd_per_call
+        } else {
+            call.estimated_usd
+        };
+        let amount_micros = crate::accounting::reservation_micros(usd)
+            .map_err(|_| invalid("Invalid frozen Debate attempt amount"))?;
+        Ok((amount_micros, input_bound))
+    };
+    let mut total = 0i64;
+    for invocation in &quote.calls {
+        let first = price(invocation, false)?.0;
+        let repairs = price(invocation, true)?
+            .0
+            .checked_mul(i64::from(
+                invocation
+                    .attempts
+                    .checked_sub(1)
+                    .ok_or_else(|| invalid("Invalid frozen Debate attempt count"))?,
+            ))
+            .ok_or_else(|| invalid("Frozen Debate amount overflow"))?;
+        total = total
+            .checked_add(first)
+            .and_then(|v| v.checked_add(repairs))
+            .ok_or_else(|| invalid("Frozen Debate amount overflow"))?;
+    }
+    let approved: String = db.query_row(
+        "SELECT plan_json FROM contests WHERE contest_id=?",
+        [work.contest_id.map(|id| id.to_string())],
+        |r| r.get(0),
+    )?;
+    let approved: DebatePreflight = decode(approved)?;
+    let approved_micros = crate::accounting::reservation_micros(approved.estimate.reserved_usd)
+        .map_err(|_| invalid("Invalid approved Debate amount"))?;
+    if approved.plan_id != quote.preflight.plan_id || total > approved_micros {
+        return Err(crate::StoreError::Domain(
+            ErrorCode::COST_UNKNOWN,
+            "The saved Debate quote does not cover its per-attempt amounts. Review a fresh quote (recommended), choose different models, or cancel; no provider call was started.",
+        ));
+    }
+    let (amount_micros, input_bound) = price(call, work.attempt > 1)?;
+    Ok(Some(DebateAttemptQuote {
+        plan_id: quote.preflight.plan_id,
+        amount_micros,
+        input_bound,
+    }))
+}
+
 fn freeze_selected_price_class(
     db: &Connection,
     work: &Work,
@@ -331,15 +486,38 @@ pub(crate) fn quoted_price_class(plan: &serde_json::Value, model: &str) -> Optio
     // serde field names of orchestrator::types::FrozenModel. A positive
     // recorded rate proves paid; free requires every recorded rate to be zero.
     if let Some(models) = base.get("resolvedModels") {
-        let members = models.get("members").and_then(serde_json::Value::as_array)
-            .into_iter().flatten();
+        let members = models
+            .get("members")
+            .and_then(serde_json::Value::as_array)
+            .into_iter()
+            .flatten();
         for quoted in members.chain(models.get("judge")) {
-            if quoted.get("resolved_slug").and_then(serde_json::Value::as_str) != Some(model) { continue; }
-            let rates=["input_usd_per_million","output_usd_per_million","fixed_usd_per_call"]
-                .map(|field|quoted.get(field).and_then(serde_json::Value::as_f64));
-            if rates.iter().flatten().any(|rate| !rate.is_finite() || *rate < 0.0) { return None; }
-            if rates.iter().flatten().any(|rate| *rate > 0.0) { return Some("paid".into()); }
-            if rates.iter().all(|rate| *rate == Some(0.0)) { return Some("free".into()); }
+            if quoted
+                .get("resolved_slug")
+                .and_then(serde_json::Value::as_str)
+                != Some(model)
+            {
+                continue;
+            }
+            let rates = [
+                "input_usd_per_million",
+                "output_usd_per_million",
+                "fixed_usd_per_call",
+            ]
+            .map(|field| quoted.get(field).and_then(serde_json::Value::as_f64));
+            if rates
+                .iter()
+                .flatten()
+                .any(|rate| !rate.is_finite() || *rate < 0.0)
+            {
+                return None;
+            }
+            if rates.iter().flatten().any(|rate| *rate > 0.0) {
+                return Some("paid".into());
+            }
+            if rates.iter().all(|rate| *rate == Some(0.0)) {
+                return Some("free".into());
+            }
         }
     }
     let estimate = &base["estimate"];
@@ -479,14 +657,14 @@ mod quoted_class_tests {
     use super::*;
     #[test]
     fn mixed_legacy_debate_quotes_keep_per_model_paid_and_free_evidence() {
-        let plan=serde_json::json!({"estimate":{"estimatedUsd":1.0,"reservedUsd":2.0},
+        let plan = serde_json::json!({"estimate":{"estimatedUsd":1.0,"reservedUsd":2.0},
             "resolvedModels":{"members":[
                 {"resolved_slug":"old/free","input_usd_per_million":0.0,"output_usd_per_million":0.0,"fixed_usd_per_call":0.0},
                 {"resolved_slug":"old/paid","input_usd_per_million":1.0,"output_usd_per_million":2.0,"fixed_usd_per_call":0.0}],
                 "judge":{"resolved_slug":"old/judge","input_usd_per_million":0.0,"output_usd_per_million":0.0,"fixed_usd_per_call":0.01}}});
-        assert_eq!(quoted_price_class(&plan,"old/free"),Some("free".into()));
-        assert_eq!(quoted_price_class(&plan,"old/paid"),Some("paid".into()));
-        assert_eq!(quoted_price_class(&plan,"old/judge"),Some("paid".into()));
-        assert_eq!(quoted_price_class(&plan,"unquoted/model"),None);
+        assert_eq!(quoted_price_class(&plan, "old/free"), Some("free".into()));
+        assert_eq!(quoted_price_class(&plan, "old/paid"), Some("paid".into()));
+        assert_eq!(quoted_price_class(&plan, "old/judge"), Some("paid".into()));
+        assert_eq!(quoted_price_class(&plan, "unquoted/model"), None);
     }
 }

@@ -323,14 +323,10 @@ impl OpenRouterClient {
                 .and_then(squad_protocol::free_quota::reset_millis)
                 .unwrap_or(received_ms);
             diagnostic["error"]["metadata"]["quota_received_ms"] = json!(received);
+            diagnostic["error"]["metadata"]["limit_source"] = json!("openrouter_free_tier_daily");
             // Billing envelopes retain the daily barrier's numeric reset facts.
             if let Some(reset) = daily_reset(error) {
-                if !diagnostic["error"]["metadata"].is_object() {
-                    diagnostic["error"]["metadata"] = json!({});
-                }
                 diagnostic["error"]["metadata"]["quota_reset_ms"] = json!(reset);
-                diagnostic["error"]["metadata"]["limit_source"] =
-                    json!("openrouter_free_tier_daily");
             }
         }
         TransportError::Failure {
@@ -482,6 +478,77 @@ mod escaped_credential_tests {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn typed_daily_quota_without_reset_preserves_source_in_billing_receipts() {
+        let client = OpenRouterClient::new("http://127.0.0.1:1/", "fixture-key").unwrap();
+        let received = 1_800_000_000_000;
+        let mut evidence = Vec::new();
+        for billing in [
+            json!({"id":"gen-quota-no-reset"}),
+            json!({"usage":{"prompt_tokens":3,"completion_tokens":0,"total_tokens":3,"cost":0.0}}),
+            json!({"id":"gen-quota-with-usage","usage":{"prompt_tokens":3,"completion_tokens":0,"total_tokens":3,"cost":0.0}}),
+        ] {
+            let mut value = json!({"error":{"code":429,"message":"Too many requests","metadata":{"limit_source":"openrouter_free_tier_daily"}}});
+            for (key, field) in billing.as_object().unwrap() {
+                value[key] = field.clone();
+            }
+            let error = client.provider_error_at(&value, Some(429), &value.to_string(), received);
+            assert_eq!(
+                error.failure_kind(),
+                Some(ProviderFailureKind::FreeQuotaExhausted)
+            );
+            assert!(!error.retryable());
+            assert_eq!(error.free_quota_reset_ms(), None);
+            let diagnostic: Value = serde_json::from_str(error.provider_raw().unwrap()).unwrap();
+            assert_eq!(
+                diagnostic
+                    .pointer("/error/metadata/limit_source")
+                    .and_then(Value::as_str),
+                Some("openrouter_free_tier_daily"),
+                "typed allowance source must survive the compact billing envelope: {diagnostic}"
+            );
+            assert_eq!(
+                diagnostic.pointer("/error/metadata/quota_received_ms"),
+                Some(&json!(received))
+            );
+            if let Some(id) = billing.get("id") {
+                assert_eq!(diagnostic.get("id"), Some(id));
+            }
+            if billing.get("usage").is_some() {
+                assert_eq!(diagnostic.pointer("/usage/prompt_tokens"), Some(&json!(3)));
+            }
+            assert!(
+                diagnostic
+                    .pointer("/error/metadata/quota_reset_ms")
+                    .is_none(),
+                "normalization must not invent a reset"
+            );
+            let payload:squad_protocol::ErrorPayload=serde_json::from_value(json!({"code":"RATE_LIMITED","text":error.to_string(),"retryable":false,"providerStatus":429,"providerMessage":error.provider_raw().unwrap()})).unwrap();
+            assert!(!payload.text.as_str().contains("free-models-per-day"));
+            assert!(!payload.text.as_str().contains("openrouter_free_tier_daily"));
+            assert_eq!(
+                squad_protocol::free_quota::reset_at(&payload, received),
+                None
+            );
+            // Exercise the existing reset parser as a recognition control. Only
+            // this test copy gains a reset; the real normalized receipt has none.
+            let mut control = diagnostic.clone();
+            control["error"]["metadata"]["quota_reset_ms"] = json!(received + 86_400_000);
+            let mut with_reset = payload.clone();
+            with_reset.provider_message = Some(control.to_string());
+            assert_eq!(
+                squad_protocol::free_quota::reset_at(&with_reset, received)
+                    .map(|at| at.timestamp_millis()),
+                Some(received + 86_400_000)
+            );
+            evidence.push(payload);
+        }
+        println!(
+            "QUOTA_BILLING_EVIDENCE:{}",
+            serde_json::to_string(&evidence).unwrap()
+        );
+    }
+
     fn captured_daily_limit() -> Value {
         // provider-daily-limit.json, 2026-12-03-242939d7. No Retry-After.
         json!({"error":{"message":"Rate limit exceeded: free-models-per-day-high-balance. ",

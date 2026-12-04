@@ -2266,3 +2266,61 @@ async fn member_wire_schema_context_overflow_never_reaches_transport() {
     assert!(server.captured_bodies().await.is_empty());
     assert!(f.requests.lock().unwrap().iter().any(|r| matches!(r, ExecutorRequest::Failed { error, .. } if error.code == ErrorCode::CONTEXT_TOO_LARGE)));
 }
+
+#[tokio::test]
+async fn authoritative_cost_survives_missing_token_counters() {
+    let fixture = Fixture::new("alice", "current");
+    let grant = fixture.grant.lock().unwrap().clone();
+    let server = fake::FakeOpenRouter::start().await;
+    let client = OpenRouterClient::new(&server.base_url(), "fixture-key").unwrap();
+    for (index, payload) in [
+        serde_json::json!({"total_cost":0.1}),
+        serde_json::json!({"total_cost":0.1,"native_tokens_prompt":17}),
+        serde_json::json!({"total_cost":0.1,"native_tokens_completion":19}),
+    ]
+    .into_iter()
+    .enumerate()
+    {
+        let mut account = AttemptAccounting::new(&grant, chrono::Utc::now(), "2026-12-04".into());
+        let id = format!("gen-partial-{index}");
+        account.metadata(Some(id.clone()), None);
+        server.generation(&id, payload).await;
+        account.reconcile(&client).await.unwrap();
+        assert!(
+            account.record.usage.is_none(),
+            "missing counters remain unknown"
+        );
+        assert_eq!(
+            account
+                .record
+                .provider_metadata
+                .get("authoritative_cost_usd")
+                .and_then(serde_json::Value::as_f64),
+            Some(0.1)
+        );
+        account.submit(fixture.as_ref()).await.unwrap();
+    }
+    let mut stream = AttemptAccounting::new(&grant, chrono::Utc::now(), "2026-12-04".into());
+    stream.usage(
+        &serde_json::from_value(serde_json::json!({"prompt_tokens":17,"cost":0.125})).unwrap(),
+    );
+    assert!(stream.record.usage.is_none());
+    assert_eq!(
+        stream
+            .record
+            .provider_metadata
+            .get("authoritative_cost_usd")
+            .and_then(serde_json::Value::as_f64),
+        Some(0.125)
+    );
+    let mut restored =
+        AttemptAccounting::from_record(stream.record.clone(), 0, grant.epoch).unwrap();
+    assert!(restored.record.usage.is_none());
+    let lookups = server.server.received_requests().await.unwrap().len();
+    restored.reconcile(&client).await.unwrap();
+    assert_eq!(
+        server.server.received_requests().await.unwrap().len(),
+        lookups,
+        "restored cost evidence needs no further lookup"
+    );
+}
