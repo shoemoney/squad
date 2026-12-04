@@ -70,17 +70,16 @@ pub(super) fn native_source(
     if sources.next().transpose()?.is_some() {
         return Err(source_mismatch());
     }
-    if source.is_none() {
-        if explicit.is_some()
+    if source.is_none()
+        && (explicit.is_some()
             || db.query_row(
                 "SELECT EXISTS(SELECT 1 FROM admission_starts
                             WHERE generation_work_id=? AND generation_attempt=?)",
                 params![record.work_id.to_string(), record.attempt],
                 |row| row.get::<_, bool>(0),
-            )?
-        {
-            return Err(source_mismatch());
-        }
+            )?)
+    {
+        return Err(source_mismatch());
     }
     Ok(source)
 }

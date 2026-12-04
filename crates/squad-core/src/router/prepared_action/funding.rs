@@ -1,0 +1,174 @@
+//! Materialize a complete ordinary job and its native funding together.
+use super::*;
+use crate::admission::{
+    AdmissionDecision, AdmissionPolicy, AdmissionRequest, ApprovalReason, ApprovalToken, Refusal,
+    ReviewQuote, RunBudget, decide_admission_in,
+};
+use rusqlite::{Transaction, params};
+use squad_store::commit::CommitGroup;
+
+/// A review locates the exact whole-job quote. Only Run creates queued work.
+pub enum PreparedOrdinaryDecision {
+    Run(Vec<WorkId>),
+    NeedsApproval {
+        review: ReviewQuote,
+        reason: ApprovalReason,
+    },
+    Refuse(Refusal),
+}
+
+impl PreparedAction {
+    /// Join the caller's Store commit. An error must roll that commit back,
+    /// including the work and event writes. No provider is started here.
+    pub fn fund_ordinary_in(
+        &self,
+        tx: &Transaction<'_>,
+        group: &mut CommitGroup,
+        run: &mut RunBudget,
+        config: &SquadConfig,
+        policy: &AdmissionPolicy,
+        approval: Option<ApprovalToken>,
+    ) -> Result<PreparedOrdinaryDecision> {
+        let job = self.ordinary_job(tx, config)?;
+        if self
+            .parent_financial_sources
+            .iter()
+            .any(|(parent_run, _)| parent_run != run.id())
+        {
+            return Ok(PreparedOrdinaryDecision::Refuse(Refusal::InvalidQuote));
+        }
+        let slots = self.ordinary_slots(tx)?;
+        let preserved_free = self.planned.iter().any(|entry| entry.selected_free);
+        let policy = AdmissionPolicy {
+            daily_limit_micros: policy.daily_limit_micros,
+            confirmation_threshold_micros: policy.confirmation_threshold_micros,
+            force_review: policy.force_review
+                || preserved_free
+                    && job.quote().price_class() == crate::admission::PriceClass::Paid,
+        };
+        match decide_admission_in(tx, run, AdmissionRequest::Job(job), &policy, approval) {
+            AdmissionDecision::Run(_) => (),
+            AdmissionDecision::NeedsApproval { review, reason } => {
+                return Ok(PreparedOrdinaryDecision::NeedsApproval { review, reason });
+            }
+            AdmissionDecision::Refuse(reason) => {
+                return Ok(PreparedOrdinaryDecision::Refuse(reason));
+            }
+        }
+        let after: i64 = tx.query_row("SELECT COALESCE(MAX(rowid),0) FROM work", [], |row| {
+            row.get(0)
+        })?;
+        let id = super::super::request_id(&self.action);
+        match self.action.clone() {
+            Request::UserMessage { input, parsed, .. }
+            | Request::QuestionStart { input, parsed, .. } => {
+                let bindings = bindings(tx, config)?;
+                let roster: Vec<_> = config.agents.iter().map(|a| a.nick.clone()).collect();
+                super::super::ordinary_message(tx, group, id, input, parsed, &roster, &bindings)?;
+            }
+            Request::Retry { work_id, .. } => super::super::retry::apply(tx, group, id, work_id)?,
+            Request::Regen { message_id, .. } => {
+                super::super::regen::apply(tx, group, id, message_id)?
+            }
+            _ => return Err(refuse("This action has no complete ordinary materializer")),
+        }
+
+        let mut query = tx.prepare(
+            "SELECT work_id,target,context_id,held_by_contest_id
+             FROM work WHERE rowid>? ORDER BY rowid",
+        )?;
+        let rows = query
+            .query_map([after], |row| {
+                Ok((
+                    row.get::<_, String>(0)?,
+                    row.get::<_, String>(1)?,
+                    row.get::<_, String>(2)?,
+                    row.get::<_, Option<String>>(3)?,
+                ))
+            })?
+            .collect::<rusqlite::Result<Vec<_>>>()?;
+        if rows.len() != slots.len() {
+            return Err(refuse(
+                "The selected work changed before funding was committed",
+            ));
+        }
+        let mut materialized = Vec::with_capacity(rows.len());
+        let mut slots = slots;
+        for (work, target, context, held) in rows {
+            let expected = slots
+                .remove(&target)
+                .filter(|_| held.is_none())
+                .ok_or_else(|| refuse("The selected work changed before funding was committed"))?;
+            let work_id: WorkId = work.parse().map_err(|_| StoreError::Unavailable)?;
+            let boundary: i64 = tx.query_row(
+                "SELECT COALESCE(history_through,(SELECT MAX(pos) FROM history WHERE context_id=?1 AND excluded=0)) FROM work WHERE work_id=?2",
+                params![context, work],
+                |row| row.get(0),
+            )?;
+            tx.execute(
+                "UPDATE work SET history_through=?,scheduling_meta=json_set(scheduling_meta,'$.work.historyThrough',?) WHERE work_id=?",
+                params![boundary, boundary.to_string(), work],
+            )?;
+            let request = super::super::ordinary_render::render(tx, config, work_id)?;
+            let actual = self.scope_contracts(tx, &target, &request)?;
+            let actual = scope_facts(&actual);
+            if actual != expected {
+                return Err(refuse(
+                    "The rendered request changed. [r] Get a new quote (recommended); [Esc] Cancel.",
+                ));
+            }
+            let paid = actual.values().any(|fact| fact["amountMicros"] != json!(0));
+            let provenance = json!({"runId":run.id(),"jobId":id,"scopes":actual});
+            tx.execute(
+                "UPDATE work SET scheduling_meta=json_set(scheduling_meta,'$.nativeJob',json(?),'$.selectedPriceClass',?) WHERE work_id=?",
+                params![provenance.to_string(), if paid {"paid"} else {"free"}, work],
+            )?;
+            materialized.push(work_id);
+        }
+        let day = group
+            .accepted_at
+            .with_timezone(&chrono::Local)
+            .format("%Y-%m-%d")
+            .to_string();
+        let maximum = i64::try_from(policy.daily_limit_micros)
+            .map_err(|_| refuse("Invalid configured daily budget"))?;
+        group.push(
+            tx,
+            crate::router::envelope(
+                id,
+                Actor::System,
+                vec![Recipient::Me],
+                EnvelopePayload::BudgetState(squad_store::accounting::budget(tx, &day, maximum)?),
+            ),
+        )?;
+        Ok(PreparedOrdinaryDecision::Run(materialized))
+    }
+
+    fn ordinary_slots(&self, db: &Connection) -> Result<BTreeMap<String, BTreeMap<String, Value>>> {
+        self.planned
+            .iter()
+            .map(|entry| {
+                let target = entry.work.target.to_string();
+                let contracts = self.scope_contracts(db, &target, entry.request())?;
+                Ok((target, scope_facts(&contracts)))
+            })
+            .collect()
+    }
+}
+
+fn scope_facts(contracts: &[DispatchContract]) -> BTreeMap<String, Value> {
+    contracts
+        .iter()
+        .enumerate()
+        .map(|(index, contract)| {
+            (
+                (index + 1).to_string(),
+                json!({
+                    "scope":contract.scope(),
+                    "fingerprint":contract.quote().fingerprint(),
+                    "amountMicros":contract.quote().upper_bound_micros(),
+                }),
+            )
+        })
+        .collect()
+}
