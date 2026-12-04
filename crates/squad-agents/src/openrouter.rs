@@ -1486,11 +1486,26 @@ mod tests {
             )
             .collect::<Vec<_>>()
             .await;
+        // Sanitized recorded generation response: retain provider/cost/token field shapes.
+        Mock::given(method("GET"))
+            .respond_with(ResponseTemplate::new(200).set_body_json(json!({"data": {
+                "id":"gen-recorded-overrun","provider_name":"Nebius","tokens_prompt":2655,
+                "tokens_completion":8192,"native_tokens_reasoning":8192,"total_cost":0.0106269,
+                "finish_reason":"length","streamed":true
+            }})))
+            .expect(1)
+            .mount(&server)
+            .await;
+        let receipt = client.generation("gen-recorded-overrun").await.unwrap();
+        assert_eq!(receipt["data"]["provider_name"], "Nebius");
+        assert_eq!(receipt["data"]["total_cost"], json!(0.0106269));
         // Recorded receipt: 2,655 input / 8,192 output tokens, Nebius $0.30/$1.20.
-        let recorded = 2655.0 * 0.30 / 1e6 + 8192.0 * 1.20 / 1e6;
+        let input = receipt["data"]["tokens_prompt"].as_u64().unwrap() as f64;
+        let output = receipt["data"]["tokens_completion"].as_u64().unwrap() as f64;
+        let recorded = input * 0.30 / 1e6 + output * 1.20 / 1e6;
         assert!((recorded - 0.0106269_f64).abs() < 1e-12);
         assert!(recorded > 0.003384);
-        assert!(2655.0 * 0.02 / 1e6 + 8192.0 * 0.20 / 1e6 < 0.003384);
+        assert!(input * 0.02 / 1e6 + output * 0.20 / 1e6 < 0.003384);
         server.verify().await;
     }
 

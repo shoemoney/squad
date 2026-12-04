@@ -193,7 +193,7 @@ async fn result_work_history_and_actual_cost_commit_once() {
     let RequestResult::Internal(InternalResult::Claimed(grant)) = claimed.result else {
         panic!("claim")
     };
-    router
+    let started = router
         .process(
             Request::Internal(InternalRequest::Executor(ExecutorRequest::StartAttempt {
                 input_tokens: None,
@@ -204,6 +204,13 @@ async fn result_work_history_and_actual_cost_commit_once() {
             Some(owner.clone()),
         )
         .unwrap();
+    let RequestResult::Internal(InternalResult::Started(started)) = started.result else {
+        panic!("start");
+    };
+    assert_eq!(
+        started.price_ceiling,
+        Some(serde_json::json!({"prompt":0.0,"completion":0.0,"request":0}))
+    );
     let reply = Completion {
         completed: CompletedGeneration {
             generation: GenerationIdentity {

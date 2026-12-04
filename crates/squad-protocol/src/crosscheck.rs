@@ -707,7 +707,7 @@ impl CrosscheckNormalization {
             .collect::<Vec<_>>();
         ensure(
             self.priority_order.len() == candidates.len() && actual == candidates,
-            &format!(
+            format!(
                 "priority order must cover every candidate exactly once (expected {}, received {}): missing keys {:?}; unexpected keys {:?}. Use single:ID and pair:LOWER_ID+HIGHER_ID with literal lexical order; cross-lens pairs only.",
                 candidates.len(),
                 self.priority_order.len(),

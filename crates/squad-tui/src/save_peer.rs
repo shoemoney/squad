@@ -6,10 +6,11 @@ pub(super) fn cost(events: &[CommittedEnvelope], id: ContestId) -> Option<f64> {
         if let EnvelopePayload::UsageRecord(u) = &event.content
             && u.contest_id == Some(id)
             && let Some(cost) = u.usage.as_ref().and_then(|u| u.cost_usd)
+            && cost.is_finite()
+            && cost >= 0.0
+            && cost * 1_000_000.0 < i64::MAX as f64
         {
-            if cost.is_finite() && cost >= 0.0 && cost * 1_000_000.0 < i64::MAX as f64 {
-                costs.insert((u.work_id, u.attempt), (cost * 1_000_000.0).round() as i64);
-            }
+            costs.insert((u.work_id, u.attempt), (cost * 1_000_000.0).round() as i64);
         }
     }
     if costs.is_empty() {
