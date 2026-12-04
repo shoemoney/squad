@@ -51,7 +51,6 @@ mod daily_identifier_tests {
     }
 }
 
-
 /// Durable screen facts carried in `ErrorPayload.recovery.details.freeQuotaHold`.
 /// Eligibility is not proof that a provider call started.
 #[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
@@ -350,11 +349,20 @@ mod tests {
     fn unit_review5_high_balance_saved_refusal_is_daily() {
         let received = 1_800_000_000_000;
         let reset = received + 43_200_000;
-        for message in ["free-models-per-day-high-balance", "Rate limit exceeded: FREE-MODELS-PER-DAY-HIGH-BALANCE."] {
+        for message in [
+            "free-models-per-day-high-balance",
+            "Rate limit exceeded: FREE-MODELS-PER-DAY-HIGH-BALANCE.",
+        ] {
             let provider = json!({"error":{"message":message,"metadata":{"quota_received_ms":received,"quota_reset_ms":reset}}});
             let failure: ErrorPayload=serde_json::from_value(json!({"code":"RATE_LIMITED","text":"Provider rate limit","retryable":false,"providerStatus":429,"providerMessage":provider.to_string()})).unwrap();
-            assert!(is_allowance_refusal(&failure), "the captured high-balance resource is daily");
-            assert_eq!(reset_at(&failure,received).map(|v|v.timestamp_millis()),Some(reset));
+            assert!(
+                is_allowance_refusal(&failure),
+                "the captured high-balance resource is daily"
+            );
+            assert_eq!(
+                reset_at(&failure, received).map(|v| v.timestamp_millis()),
+                Some(reset)
+            );
             let legacy: ErrorPayload=serde_json::from_value(json!({"code":"RATE_LIMITED","text":message,"retryable":false,"providerStatus":429})).unwrap();
             assert!(is_allowance_refusal(&legacy));
         }

@@ -8,6 +8,8 @@ All notable changes to Squad will be documented in this file, following
 
 Changes since v0.9.0-beta.1.
 
+- **Fixed:** Recognize both daily free-request resources, including the real high-balance allowance, in HTTP headers, provider messages and saved pauses; unrelated prefixed and per-minute resources stay ordinary throttles.
+
 - **Fixed:** Release only unused future-call reservations when a started result becomes unknown; keep the original possible charge counted without reserving an automatic resend.
 
 - **Fixed:** Keep rejected provider output out of public usage, snapshots and replay; retain private per-attempt proof with at most 4,096 UTF-8 bytes of raw text plus status, cost facts and full-text digests.

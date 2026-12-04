@@ -620,7 +620,12 @@ impl OpenRouterClient {
                 .and_then(|value| value.to_str().ok())
                 .is_some_and(|value| {
                     let value = value.trim();
-                    value.len() == "free-models-per-day".len() && daily_resource_in_message(value)
+                    // The resource header is one identifier, unlike prose in
+                    // an error body. The shared matcher owns the closed list.
+                    value
+                        .bytes()
+                        .all(|byte| byte.is_ascii_alphanumeric() || matches!(byte, b'_' | b'-'))
+                        && daily_resource_in_message(value)
                 });
         let quota_reset = response
             .headers()
