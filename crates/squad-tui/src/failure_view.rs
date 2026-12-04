@@ -90,6 +90,10 @@ pub fn prepare(app: &mut crate::app::App) {
                 if let Some(case) = work.case_id.and_then(|id| app.session.cases.get_mut(&id)) {
                     case.failure = Some(public.text.to_string());
                 }
+                let retry_hint = app
+                    .session
+                    .can_retry(work.work_id)
+                    .then(|| app.session.retry_next_action(work.work_id));
                 let mut changed = Vec::new();
                 for card in app
                     .session
@@ -100,6 +104,10 @@ pub fn prepare(app: &mut crate::app::App) {
                 {
                     if let Some((body, _)) = card.text.split_once("\n\nError: ") {
                         card.text = format!("{body}\n\nError: {}", public.text);
+                        if let Some(hint) = retry_hint {
+                            card.text.push_str("\nOptional retry (may cost money): ");
+                            card.text.push_str(hint);
+                        }
                         changed.push(card.id);
                     }
                 }

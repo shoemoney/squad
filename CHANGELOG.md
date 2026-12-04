@@ -26,6 +26,8 @@ Changes since v0.9.0-beta.1.
 
 ### First run and setup
 
+- **Fixed:** Keep the optional keyboard retry control on eligible failed replies when cleaning their diagnostic text.
+
 - **Fixed:** Keep cleaned call-failure references and charge disclosures in shareable result files.
 
 - **Fixed:** Retain charge warnings alongside terminal recovery help and require a typed transport cause before reporting that a request was never sent.
