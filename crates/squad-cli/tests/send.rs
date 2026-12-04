@@ -789,7 +789,7 @@ async fn headless_context_refusal_keeps_structured_choices_and_never_prompts() {
         record["error"]["message"]
             .as_str()
             .unwrap()
-            .contains("exceeds a selected model")
+            .contains("131072")
     );
     assert_eq!(record["error"]["recovery"]["options"][0]["selected"], false);
     assert_eq!(
@@ -815,7 +815,7 @@ async fn headless_parser_member_count_refusal_has_selected_edit_and_cancel_optio
         record["error"]["message"]
             .as_str()
             .unwrap()
-            .contains("Recommended")
+            .contains("2 selected; at least 3 distinct configured members are required")
     );
     assert_eq!(record["error"]["recovery"]["options"][0]["selected"], true);
     assert_eq!(

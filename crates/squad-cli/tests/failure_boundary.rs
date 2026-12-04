@@ -269,7 +269,7 @@ fn forfeit_diagnostics_are_translated_in_text_and_json() {
 
 #[test]
 fn usage_records_state_whether_final_cost_is_known() {
-    for (unknown, expected) in [(0, "Known cost $0.250000"), (1, "Cost unknown")] {
+    for (unknown, expected) in [(0, "Known cost $0.25"), (1, "Cost unknown")] {
         let (mut stdout, mut stderr) = (Vec::new(), Vec::new());
         Output {
             quiet: false,
@@ -431,7 +431,7 @@ fn proof_failures_respect_receipts_and_dispatch_state() {
     );
     assert!(proof_transport_failure(&T::Deadline, None).contains("Cost unknown:"));
     let known = proof_transport_failure(&T::Disconnected, Some(0.25));
-    assert!(known.contains("Known cost $0.250000"));
+    assert!(known.contains("Known cost $0.25."));
     assert!(!known.contains("Cost unknown:"));
 }
 
@@ -535,5 +535,100 @@ fn real_input_failures_preserve_missing_encoding_empty_and_size_causes() {
         assert!(text.contains("Recommended"));
         assert!(!text.contains("squad send"));
         assert!(!text.contains("database"));
+    }
+}
+
+#[test]
+fn round_three_all_judge_failures_and_wrapped_errors_disclose_charge_uncertainty() {
+    for code in [
+        ErrorCode::JUDGE_INVALID_VERDICT,
+        ErrorCode::JUDGE_INVALID_RANKING,
+        ErrorCode::INTERNAL_ERROR,
+        ErrorCode::CONTEXT_TOO_LARGE,
+        ErrorCode::RATE_LIMITED,
+    ] {
+        let error = serde_json::from_value(
+            json!({"code":code,"text":"wrapped dependency: INTERNAL_BODY","retryable":false}),
+        )
+        .unwrap();
+        let text = failure::render_payload(&error);
+        assert!(text.contains("Cost unknown:"), "{text}");
+        assert!(!text.contains("INTERNAL_BODY"));
+    }
+}
+#[test]
+fn round_three_first_run_and_local_input_state_no_model_charge_for_this_attempt() {
+    for (code, diagnostic) in [
+        (
+            ErrorCode::CREDENTIALS_MISSING,
+            "No OpenRouter key is configured.",
+        ),
+        (ErrorCode::CONFIG_INVALID, "Paste a key without whitespace."),
+        (ErrorCode::CONFIG_INVALID, failure::KEY_REFUSED),
+        (ErrorCode::INVALID_COMMAND, "Input file does not exist"),
+    ] {
+        let text = failure::render(code, diagnostic);
+        assert!(
+            text.contains("No model call was started for this operation"),
+            "{text}"
+        );
+    }
+}
+#[test]
+fn round_three_panic_child() {
+    if std::env::var_os("SQUAD_TEST_PRIVATE_PANIC").is_some() {
+        failure::install_panic_boundary();
+        panic!("INTERNAL_BODY sk-or-v1-not-a-real-key");
+    }
+}
+#[test]
+fn round_three_panic_withholds_payload_and_discloses_unknown_charges() {
+    let result = std::process::Command::new(std::env::current_exe().unwrap())
+        .args(["--exact", "round_three_panic_child", "--nocapture"])
+        .env("SQUAD_TEST_PRIVATE_PANIC", "1")
+        .output()
+        .unwrap();
+    let text = String::from_utf8_lossy(&result.stderr);
+    assert!(!text.contains("INTERNAL_BODY"));
+    assert!(text.contains("Cost unknown:"), "{text}");
+}
+
+#[tokio::test]
+async fn account_connection_and_service_failures_are_distinct_and_unbilled() {
+    use wiremock::{Mock, MockServer, ResponseTemplate, matchers::method};
+    let network = squad_cli::wizard::validate_key("http://127.0.0.1:1/", PRIVATE)
+        .await
+        .unwrap_err();
+    let server = MockServer::start().await;
+    Mock::given(method("GET"))
+        .respond_with(ResponseTemplate::new(503).set_body_string("INTERNAL_BODY"))
+        .mount(&server)
+        .await;
+    let service = squad_cli::wizard::validate_key(&format!("{}/", server.uri()), PRIVATE)
+        .await
+        .unwrap_err();
+    assert!(network.contains("could not reach"), "{network}");
+    assert!(
+        service.contains("service is temporarily unavailable"),
+        "{service}"
+    );
+    for text in [network, service] {
+        assert!(text.contains("No model call was started"));
+        assert!(!text.contains("INTERNAL_BODY"));
+    }
+}
+
+#[test]
+fn shared_money_display_never_erases_a_known_nonzero_charge() {
+    assert!(
+        failure::charge_text(failure::Charge::Known(0.000001)).starts_with("Known cost $0.000001.")
+    );
+    assert!(failure::charge_text(failure::Charge::Known(0.25)).starts_with("Known cost $0.25."));
+}
+
+#[test]
+fn invalid_receipts_cannot_be_described_as_known_costs() {
+    for amount in [f64::NAN, f64::INFINITY, -1.0] {
+        assert!(failure::charge_text(failure::Charge::Known(amount)).contains("Cost unknown:"));
     }
 }

@@ -152,7 +152,9 @@ fn catalog_down_explains_cause_retry_cache_and_doctor() {
     });
     assert_explained(&output, "catalog down");
     let text = String::from_utf8_lossy(&output.stderr);
-    assert!(text.contains("load the model list"), "{text}");
+    assert!(text.contains("temporarily unavailable"), "{text}");
+    assert!(text.contains("HTTP 503"), "{text}");
+    assert!(text.contains("included or cached model list"), "{text}");
     assert!(text.contains("Recommended"), "{text}");
     assert!(!text.contains("upstream unavailable"), "{text}");
     assert!(!text.contains("@all hi"), "{text}");

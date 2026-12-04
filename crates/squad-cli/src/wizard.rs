@@ -59,12 +59,13 @@ async fn validate_key_inner(base: &str, key: &str) -> Result<bool, String> {
         .header(reqwest::header::AUTHORIZATION, header)
         .send()
         .await
-        .map_err(|_| "OpenRouter could not complete this account check.")?;
+        .map_err(|_| "Network request failed during the free account check.")?;
     if !response.status().is_success() {
         return Err(match response.status().as_u16() {
             401 => crate::failure::KEY_REFUSED,
             403 => crate::failure::ACCESS_REFUSED,
             429 => "The provider is rate limiting this request.",
+            500..=599 => "OpenRouter's account check service is temporarily unavailable.",
             _ => "OpenRouter could not complete this account check.",
         }
         .into());

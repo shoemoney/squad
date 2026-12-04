@@ -75,8 +75,15 @@ pub enum Charge {
 pub fn charge_text(charge: Charge) -> String {
     match charge {
         Charge::Unknown => squad_protocol::public_failure::UNKNOWN_CHARGE.into(),
+        Charge::Known(amount) if !amount.is_finite() || amount < 0.0 => {
+            charge_text(Charge::Unknown)
+        }
         Charge::Known(amount) => format!(
-            "Known cost ${amount:.6}. Check OpenRouter usage at https://openrouter.ai/activity before retrying; a retry starts a new potentially billable call."
+            "Known cost {}. Check OpenRouter usage at https://openrouter.ai/activity before retrying; a retry starts a new potentially billable call.",
+            squad_protocol::human_money::usd(
+                amount,
+                squad_protocol::human_money::Rounding::Nearest
+            )
         ),
         Charge::NotStarted => {
             "No work started; no new provider charge is possible for this refused request.".into()
@@ -147,6 +154,14 @@ fn summary(code: ErrorCode) -> &'static str {
 /// contain the stable error code rather than potentially reflected private input.
 pub fn render(code: ErrorCode, diagnostic: &str) -> String {
     use ErrorCode::*;
+    let facts = numeric_facts(code, diagnostic);
+    let catalog_status = diagnostic
+        .lines()
+        .find_map(|line| {
+            line.strip_prefix("details: HTTP ")
+                .and_then(|status| status.parse::<u16>().ok())
+        })
+        .filter(|status| (100..600).contains(status));
     let (code, nested_status) = squad_protocol::public_failure::unwrap_error(code, diagnostic);
     let diagnostic = match nested_status {
         Some(401) => KEY_REFUSED,
@@ -262,6 +277,12 @@ pub fn render(code: ErrorCode, diagnostic: &str) -> String {
             "Keep the session files and inspect an existing backup without rerunning work",
             "Exit and report the saved result reference",
         )
+    } else if diagnostic.starts_with("Could not save data directory writer version") {
+        (
+            "The data folder writer-version marker could not be saved; existing files are kept.",
+            "Inspect the selected data folder permissions and writer-version marker locally before opening work",
+            "Use a separate data folder only after reviewing its settings: squad --help",
+        )
     } else if lower.contains("writer version could not be read") {
         (
             "The saved writer-version marker could not be read; existing files are kept.",
@@ -363,6 +384,12 @@ pub fn render(code: ErrorCode, diagnostic: &str) -> String {
             "The configured OpenRouter key has an invalid format.",
             "Correct the key locally before any account check: squad setup",
             "Review the key settings: https://openrouter.ai/keys",
+        )
+    } else if diagnostic == "OpenRouter's account check service is temporarily unavailable." {
+        (
+            "OpenRouter's account check service is temporarily unavailable.",
+            "Inspect provider service status before another free account check: https://status.openrouter.ai",
+            "Keep settings and exit; no model call was made for this check",
         )
     } else if lower.contains("network request failed") {
         (
@@ -895,16 +922,28 @@ pub fn render(code: ErrorCode, diagnostic: &str) -> String {
         {
             text.push_str(&format!("\nReference: selected session {id}"));
         }
-        if let Some(path) = diagnostic
-            .split("store is damaged or missing: ")
-            .nth(1)
-            .and_then(|tail| tail.split(". Cause:").next())
-        {
-            text.push_str(&format!(
-                "\ndetails: saved store location {}",
-                squad_protocol::public_failure::redact_text(path)
-            ));
-        }
+    }
+    if let Some(destination) = diagnostic
+        .strip_prefix("Cannot write plan output to ")
+        .and_then(|text| {
+            text.split_once(". The completed PRD remains at ")
+                .map(|(destination, _)| destination)
+        })
+    {
+        text.push_str(&format!(
+            "\nDestination: {}",
+            squad_protocol::public_failure::redact_text(destination)
+        ));
+    }
+    if let Some(path) = diagnostic
+        .strip_prefix("Configuration: ")
+        .unwrap_or(diagnostic)
+        .strip_prefix("Environment file not found: ")
+    {
+        text.push_str(&format!(
+            "\nReference: selected environment file {}",
+            squad_protocol::public_failure::redact_text(path.trim_end_matches('.'))
+        ));
     }
     if diagnostic.starts_with("Cannot write plan output to")
         && let Some(saved) = diagnostic
@@ -922,6 +961,41 @@ pub fn render(code: ErrorCode, diagnostic: &str) -> String {
             &charge_text(Charge::Unknown),
             "No request was sent; no provider charge is possible for this attempt.",
         );
+    }
+    if let Some(facts) = facts {
+        text.push_str(&format!("\n{facts}"));
+    }
+    if code == MODEL_CATALOG_UNAVAILABLE
+        && let Some(status) = catalog_status
+    {
+        text.push_str(&format!("\ndetails: HTTP {status}; inspect the local included or cached model list without a check: squad catalog"));
+        if status >= 500 {
+            text = text.replacen(
+                "Could not reach OpenRouter to load the model list.",
+                "OpenRouter's model list service is temporarily unavailable.",
+                1,
+            );
+        }
+    }
+    if !text.contains("Cost unknown:") && !text.contains("no provider charge is possible") {
+        let local = matches!(
+            code,
+            CREDENTIALS_MISSING
+                | CONFIG_INVALID
+                | INVALID_COMMAND
+                | MODEL_CATALOG_UNAVAILABLE
+                | SESSION_NOT_FOUND
+                | CONTEST_NOT_FOUND
+                | DEBATE_NOT_FOUND
+                | CASE_NOT_FOUND
+        ) || diagnostic.starts_with("Input ")
+            || diagnostic.starts_with("Cannot read input");
+        text.push_str("\n");
+        text.push_str(if local {
+            squad_protocol::public_failure::NO_MODEL_CHARGE
+        } else {
+            squad_protocol::public_failure::UNKNOWN_CHARGE
+        });
     }
     squad_protocol::public_failure::redact_text(&text)
 }
@@ -1026,7 +1100,7 @@ mod tests {
             assert!(!text.contains("No work started"));
         }
         assert!(charge_text(Charge::NotStarted).contains("no new provider charge"));
-        assert!(charge_text(Charge::Known(0.25)).contains("$0.250000"));
+        assert!(charge_text(Charge::Known(0.25)).contains("$0.25"));
     }
 }
 
@@ -1103,14 +1177,7 @@ pub fn model_checks(report: &squad_core::ping::PingReport) -> String {
         "Inspect the available models without checking them: squad catalog"
     };
     text.push_str(&format!("\n1. Recommended — {recommended}\n2. Edit the selected model settings locally; a later paid check needs separate approval.\n3. Exit; keep settings and saved work.\nFix: {recommended}\ndetails: model check response bodies withheld."));
-    if failed.iter().any(|m| {
-        matches!(m.failure(), Some(Kind::TimedOut | Kind::Connection))
-            && !m
-                .detail
-                .starts_with("connection failed before a request was sent")
-    }) {
-        text.push_str(&format!("\n{}", charge_text(Charge::Unknown)));
-    }
+    text.push_str(&format!("\n{}", report.charge_message()));
     text
 }
 
@@ -1138,7 +1205,20 @@ pub fn render_payload(error: &squad_protocol::ErrorPayload) -> String {
         return text;
     }
     let hint = error.provider_message.as_deref().unwrap_or("");
-    let cause = squad_protocol::public_failure::cause(code, status, hint);
+    let cause = if !matches!(
+        code,
+        ErrorCode::CONTEXT_TOO_LARGE | ErrorCode::MESSAGE_TOO_LARGE
+    ) {
+        error
+            .text
+            .as_str()
+            .lines()
+            .next()
+            .and_then(squad_protocol::public_failure::recognized_cause)
+    } else {
+        None
+    }
+    .unwrap_or_else(|| squad_protocol::public_failure::cause(code, status, hint));
     let (recommended, alternative) = match status {
         Some(401) => (
             "Correct the rejected key before any further call: squad setup",
@@ -1158,14 +1238,9 @@ pub fn render_payload(error: &squad_protocol::ErrorPayload) -> String {
     );
     if hint == squad_protocol::public_failure::NOT_SENT {
         text.push_str("\nNo request was sent; no provider charge is possible for this attempt.");
-    } else if matches!(
-        code,
-        ErrorCode::PROVIDER_ERROR
-            | ErrorCode::PROVIDER_TIMEOUT
-            | ErrorCode::PROVIDER_NETWORK_ERROR
-            | ErrorCode::MODE_INVALID_OUTPUT
-            | ErrorCode::JUDGE_INVALID_MODE_OUTPUT
-    ) {
+    } else {
+        // A provider status can accompany any stable code. No receipt reached
+        // this boundary, so even a size/policy rejection cannot prove zero cost.
         text.push_str(&format!("\n{}", charge_text(Charge::Unknown)));
     }
     if let Some(work) = error.work_id {
@@ -1255,7 +1330,11 @@ pub fn install_panic_boundary() {
     std::panic::set_hook(Box::new(|_| {
         use std::io::Write;
         let text = "Squad stopped because an operation failed unexpectedly.\n1. Recommended: keep saved files and inspect the session before restarting.\n2. Report the failure with the session identifier, without credentials or request bodies.\n3. Exit; do not repeat paid work until usage has been checked.\ndetails: unexpected operation failure; private panic payload withheld.";
-        let _ = writeln!(std::io::stderr().lock(), "{text}");
+        let _ = writeln!(
+            std::io::stderr().lock(),
+            "{text}\n{}",
+            squad_protocol::public_failure::UNKNOWN_CHARGE
+        );
     }));
 }
 
@@ -1306,7 +1385,8 @@ pub fn proof_transport_failure(
     let charge = if matches!(error, T::RequestNotSent) {
         Charge::NotStarted
     } else {
-        cost.map_or(Charge::Unknown, Charge::Known)
+        cost.filter(|cost| cost.is_finite() && *cost >= 0.0)
+            .map_or(Charge::Unknown, Charge::Known)
     };
     let code = match error {
         T::FirstTokenTimeout { .. } | T::IdleTimeout | T::Deadline => ErrorCode::PROVIDER_TIMEOUT,
@@ -1381,6 +1461,62 @@ pub fn arguments() -> Result<crate::args::Cli, u8> {
             _ => "The command could not be used with these arguments.",
         }
     };
-    let _ = output.error(None, ErrorCode::INVALID_COMMAND, diagnostic, false);
+    let _ = output.argument_error(&error, diagnostic);
     Err(2)
+}
+
+/// Only bounded numeric facts from known local refusal templates survive.
+fn numeric_facts(code: ErrorCode, text: &str) -> Option<String> {
+    fn number(text: &str, prefix: &str) -> Option<u64> {
+        text.split_once(prefix)?
+            .1
+            .split(|c: char| !c.is_ascii_digit())
+            .next()?
+            .parse()
+            .ok()
+    }
+    match code {
+        ErrorCode::CONTEXT_TOO_LARGE
+            if text.split_once(": context ").is_some_and(|(model, _)| {
+                !model.is_empty()
+                    && model.chars().all(|c| {
+                        c.is_ascii_alphanumeric() || matches!(c, '/' | '-' | '_' | '.' | ':')
+                    })
+            }) =>
+        {
+            Some(format!(
+                "The model's context limit is {} tokens; this step needs {} tokens ({} over the limit).",
+                number(text, "context ")?,
+                number(text, "requires ")?,
+                number(text, "over by ")?
+            ))
+        }
+        ErrorCode::TOURNAMENT_ENTRANTS_REQUIRED
+            if text.starts_with("Tournament needs at least 3 entrants; ") =>
+        {
+            Some(format!(
+                "{} selected; at least 3 distinct configured members are required.",
+                number(text, "entrants; ")?
+            ))
+        }
+        _ => None,
+    }
+}
+
+pub fn argument_message(error: &clap::Error, diagnostic: &str) -> String {
+    // The last line is appended from command-tree names, never rejected values.
+    let args = std::env::args_os()
+        .map(|arg| arg.to_string_lossy().into_owned())
+        .collect::<Vec<_>>();
+    let legacy = crate::args::argument_error(error, &args);
+    let help = legacy
+        .lines()
+        .last()
+        .and_then(|line| line.strip_prefix("Fix: run "))
+        .unwrap_or("squad --help.");
+    format!(
+        "{}\nCommand help: {}",
+        render(ErrorCode::INVALID_COMMAND, diagnostic),
+        help
+    )
 }

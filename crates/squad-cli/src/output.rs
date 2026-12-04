@@ -158,6 +158,23 @@ impl Output<'_> {
         retryable: bool,
     ) -> io::Result<()> {
         let message = crate::failure::render(code, message);
+        self.presented_error(id, code, &message, retryable)
+    }
+    pub fn argument_error(&mut self, error: &clap::Error, diagnostic: &str) -> io::Result<()> {
+        self.presented_error(
+            None,
+            ErrorCode::INVALID_COMMAND,
+            &crate::failure::argument_message(error, diagnostic),
+            false,
+        )
+    }
+    fn presented_error(
+        &mut self,
+        id: Option<EventId>,
+        code: ErrorCode,
+        message: &str,
+        retryable: bool,
+    ) -> io::Result<()> {
         if self.json {
             let mut value = json!({"type":"error","error":{"code":code,"message":message,"retryable":retryable}});
             let text = if message.is_empty() {
@@ -202,7 +219,8 @@ impl Output<'_> {
     pub fn refusal(&mut self, id: EventId, error: &ErrorPayload, message: &str) -> io::Result<()> {
         let message = format!(
             "{}\n{}",
-            crate::failure::render(error.code, message),
+            crate::failure::render(error.code, message)
+                .replace(squad_protocol::public_failure::UNKNOWN_CHARGE, ""),
             crate::failure::charge_text(crate::failure::Charge::NotStarted)
         );
         if self.json {
@@ -639,7 +657,7 @@ impl Output<'_> {
                         if outcome["reasonCode"] == "timeout" {
                             ErrorCode::PROVIDER_TIMEOUT
                         } else {
-                            ErrorCode::MODE_INVALID_OUTPUT
+                            ErrorCode::PROVIDER_ERROR
                         },
                         "",
                         false,

@@ -58,7 +58,9 @@ fn release_binary() -> PathBuf {
     BINARY.with(|binary| {
         binary
             .get_or_init(|| {
-                let cargo = std::env::var("CARGO").unwrap_or_else(|_| "cargo".into());
+                let cargo = std::env::var("SQUAD_TEST_CARGO")
+                    .or_else(|_| std::env::var("CARGO"))
+                    .unwrap_or_else(|_| "cargo".into());
                 // Ask Cargo so config-file and relative target directories work too.
                 let metadata = Command::new(&cargo)
                     .args([

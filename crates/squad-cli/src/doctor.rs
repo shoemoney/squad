@@ -640,7 +640,21 @@ mod tests {
                 .iter()
                 .position(|line| line.starts_with(label))
                 .expect(&report.text);
-            assert!(lines[i + 1].starts_with("Fix:"), "{}", report.text);
+            let block = lines[i + 1..]
+                .iter()
+                .take_while(|line| !line.contains(": FAIL - "))
+                .copied()
+                .collect::<Vec<_>>();
+            assert!(
+                block.iter().any(|line| line.starts_with("1. Recommended")),
+                "{}",
+                report.text
+            );
+            assert!(
+                block.iter().any(|line| line.starts_with("Fix:")),
+                "{}",
+                report.text
+            );
         }
         assert!(!report.text.contains("offline-fixture-key"));
     }
@@ -702,12 +716,12 @@ mod tests {
             true,
         );
         assert_eq!(report.code, 1);
+        assert!(report.text.contains("No OpenRouter key is configured."));
         assert!(
             report
                 .text
-                .contains(&ConfigError::MissingApiKey.to_string())
+                .contains("Credential presence: FAIL - No OpenRouter key is configured.")
         );
-        assert!(report.text.contains("Credential presence: FAIL - missing"));
         assert!(report.text.contains("Data directory: FAIL"));
         assert!(report.text.contains("Terminal capabilities:"));
         assert!(report.text.contains("SQUAD_REASONING_EFFORT_<NICK>"));

@@ -124,12 +124,12 @@ async fn plan_destination_error_is_storage_failure_and_retains_the_prd() {
     let message = record["error"]["message"].as_str().unwrap();
     assert!(message.contains(destination.to_string_lossy().as_ref()));
     let retained = message
-        .split_once("The completed PRD remains at ")
+        .split_once("Reference: retained PRD ")
         .unwrap()
         .1
-        .split_once(". Choose a writable destination")
-        .unwrap()
-        .0;
+        .lines()
+        .next()
+        .unwrap();
     let saved = std::fs::read_to_string(retained).unwrap();
     assert!(saved.starts_with("# "));
     assert!(saved.contains("## Requirements"));
@@ -429,7 +429,7 @@ async fn quiet_provider_failure_keeps_diagnostics_and_exits_5() {
     assert_eq!(out.status.code(), Some(5));
     assert!(out.stdout.is_empty());
     assert!(
-        String::from_utf8_lossy(&out.stderr).contains("401"),
+        String::from_utf8_lossy(&out.stderr).contains("Key rejected; OpenRouter refused this key."),
         "{}",
         String::from_utf8_lossy(&out.stderr)
     );
@@ -1174,9 +1174,9 @@ async fn free_proof_retains_reported_charges_and_stops_before_another_call() {
         );
         assert!(
             shown.contains(if unknown == 0 {
-                "nonzero charge; stopped"
+                "nonzero charge; checks stopped"
             } else {
-                "invalid accounting; stopped"
+                "invalid accounting; checks stopped"
             }),
             "{shown}"
         );

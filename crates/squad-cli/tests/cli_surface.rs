@@ -227,6 +227,6 @@ fn json_argument_errors_never_echo_arbitrary_values_before_configuration_load() 
     assert!(stderr.is_empty(), "{stderr}");
     let value: serde_json::Value = serde_json::from_str(&stdout).unwrap();
     assert!(value.to_string().contains("INVALID_COMMAND"), "{value}");
-    assert!(stdout.contains("squad --help"), "{stdout}");
+    assert!(stdout.contains("squad catalog prove --help"), "{stdout}");
     assert!(stdout.contains("value is not accepted"), "{stdout}");
 }
