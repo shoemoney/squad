@@ -987,10 +987,11 @@ impl OpenRouterClient {
                     && !generation_started && error.http_status() == Some(404)
                     && error.provider_reason().is_some_and(|reason| reason.to_ascii_lowercase().contains("no endpoints found"))
                     && let TransportError::Failure { kind, .. } = &mut error
+                    && *kind == ProviderFailureKind::ModelUnavailable
                 {
                     *kind = ProviderFailureKind::UnsupportedParameters;
                 }
-                if error.failure_kind() == Some(ProviderFailureKind::UnsupportedParameters)
+                if matches!(error.failure_kind(), Some(ProviderFailureKind::UnsupportedParameters | ProviderFailureKind::ParameterCombinationRejected))
                     && !generation_started && !optional_parameters_removed
                 {
                     // Keep the role's schema, tools and output budget. Only remove
@@ -1781,7 +1782,7 @@ mod property_tests {
 }
 
 #[cfg(test)]
-mod property_tests {
+mod fit_reply_property_tests {
     use super::*;
     use proptest::prelude::*;
     proptest! {

@@ -105,7 +105,8 @@ impl HelpState {
         )
     }
     fn prompt_available(app: &crate::app::App) -> bool {
-        !(app.awaiting_ack
+        !(crate::free_quota::reset(app).is_some()
+            || app.awaiting_ack
             || !app.session.snapshot.preflights.is_empty()
             || app.guided.screen.is_some()
             || app.now_what.menu.is_some()
@@ -144,6 +145,7 @@ impl HelpState {
             && app.palette.is_none()
             && app.theme_picker.is_none()
             && !app.quit_confirmation
+            && routed != HelpContext::FreeQuota
         {
             HelpContext::Transcript
         } else {

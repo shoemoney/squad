@@ -51,7 +51,13 @@ fn paint_theme_picker(
 }
 
 pub fn render(app: &mut App, frame: &mut Frame<'_>, now: Duration) {
-    if !crate::free_quota::render(app, frame) {
+    app.viewport_size = frame.area().as_size();
+    if crate::free_quota::render(app, frame) {
+        let area = frame.area();
+        paint_quit_confirmation(app, area, frame, &app.theme);
+        paint_help(app, area, frame, &app.theme);
+        app.theme.palette.finish_buffer(frame.buffer_mut());
+    } else {
         render_with_waits(app, frame, now, &squad_core::waiting_notices());
     }
     crate::markdown::sanitize_buffer(frame.buffer_mut());
@@ -1380,6 +1386,18 @@ fn render_with_waits(app: &mut App, frame: &mut Frame<'_>, now: Duration, waits:
         crate::widgets::palette::render_themed(palette, area, frame.buffer_mut(), &theme);
     }
     paint_theme_picker(app, area, outcome_area, frame, &theme);
+    paint_quit_confirmation(app, area, frame, &theme);
+    // Help owns input and the final visual layer above every room modal.
+    paint_help(app, area, frame, &theme);
+    theme.palette.finish_buffer(frame.buffer_mut());
+}
+
+fn paint_quit_confirmation(
+    app: &App,
+    area: Rect,
+    frame: &mut Frame<'_>,
+    theme: &crate::theme::Theme,
+) {
     if app.quit_confirmation {
         let rect = Rect::new(
             area.x + area.width.saturating_sub(66) / 2,
@@ -1394,9 +1412,6 @@ fn render_with_waits(app: &mut App, frame: &mut Frame<'_>, now: Duration, waits:
             .wrap(Wrap { trim: false })
             .render(rect, frame.buffer_mut());
     }
-    // Help owns input and the final visual layer above every room modal.
-    paint_help(app, area, frame, &theme);
-    theme.palette.finish_buffer(frame.buffer_mut());
 }
 
 fn subtract_graphics(row: Rect, graphics: &[Rect]) -> Vec<Rect> {

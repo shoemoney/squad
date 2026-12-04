@@ -35,6 +35,8 @@ Changes since v0.9.0-beta.1.
 
 ### Money and limits
 
+- **Fixed:** Preserve quota-paused sessions and paid quotes through contextual help and Esc, with the normal cancel-first and unsaved-draft guards.
+
 - **Fixed:** Persist each funded attempt's price ceiling across repeated starts and catalogue refreshes, and convert decimal token rates exactly into provider wire units.
 - **Fixed:** Count saved terminal costs once per attempt using reported charges and the ledger's micro-dollar rounding.
 - **Fixed:** Constrain contest provider routing to the admission catalogue token prices; retain the price ceiling on retries and refuse unpriced replacement models.

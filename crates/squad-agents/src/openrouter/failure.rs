@@ -39,7 +39,10 @@ pub enum ProviderFailureKind {
     InFlightBudget,
     Moderation,
     ModelUnavailable,
+    // Legacy routing prose: optional hints may be retried, then switch model.
     UnsupportedParameters,
+    // Canonical endpoint metadata identifies an incompatible combination.
+    ParameterCombinationRejected,
     ContextLength,
     RateLimited,
     FreeQuotaExhausted,
@@ -119,14 +122,20 @@ impl ProviderFailureKind {
         if let Some(kind) = typed {
             return kind;
         }
-        // A routing rejection says nothing about whether the model exists.
-        // This recorded discriminator is more precise than the generic 404.
+        // Preserve the precise combination rejection separately from legacy
+        // prose so its edit-request recovery survives optional-hint retries.
         if status == Some(404)
-            && (error
+            && error
                 .pointer("/metadata/failed_routing_step")
                 .and_then(Value::as_str)
                 == Some("Filter by Parameters")
-                || message.contains("no endpoints found that can handle the requested parameters")
+        {
+            return Self::ParameterCombinationRejected;
+        }
+        // A routing rejection says nothing about whether the model exists.
+        // This recorded discriminator is more precise than the generic 404.
+        if status == Some(404)
+            && (message.contains("no endpoints found that can handle the requested parameters")
                 || message.contains("no endpoints support the requested parameters")
                 || message.contains("filter by parameters")
                 || message.contains("filtering by parameters"))
@@ -191,6 +200,7 @@ impl ProviderFailureKind {
             Self::BudgetExceeded | Self::PermissionDenied => RecoveryClass::ContactAdmin,
             Self::ModelUnavailable | Self::UnsupportedParameters => RecoveryClass::SwitchModel,
             Self::InvalidPrompt
+            | Self::ParameterCombinationRejected
             | Self::MaxTokens
             | Self::TokenBudget
             | Self::StringTooLong
@@ -273,12 +283,15 @@ impl ProviderFailureKind {
             Self::UnsupportedParameters => {
                 "This model cannot take this kind of request right now. Retry without optional parameters or choose another model"
             }
+            Self::ParameterCombinationRejected => {
+                "No endpoint supports this parameter combination. Check endpoint capabilities, use validated prompt-only output when permitted, or choose a compatible model"
+            }
             Self::ModelUnavailable => "This model is missing or retired. Choose another model",
             Self::ContextLength => {
                 "The request exceeds the model's context limit. Shorten it or choose a model with a larger context"
             }
             Self::FreeQuotaExhausted => {
-                "The account daily free-request quota is exhausted. Completed work is saved; wait for the reset or review a paid roster quote"
+                "The account daily free-request quota is exhausted. Stop free calls. Completed work is saved; wait for the reset or review a paid roster quote"
             }
             Self::RateLimited => "Too many requests. Wait before retrying",
             Self::Timeout => "The provider timed out. Retry the request",
@@ -385,6 +398,20 @@ mod tests {
 #[cfg(test)]
 mod parameter_routing_tests {
     use super::*;
+    #[test]
+    fn canonical_type_outranks_misleading_parameter_routing_prose() {
+        let message = "No endpoints found that can handle the requested parameters";
+        let error = serde_json::json!({
+            "code": 404,
+            "message": message,
+            "metadata": { "error_type": "context_length_exceeded" }
+        });
+        assert_eq!(
+            ProviderFailureKind::classify(Some(404), &error, message),
+            ProviderFailureKind::ContextLength
+        );
+    }
+
     #[test]
     fn routing_404_is_not_a_missing_catalog_model() {
         for message in [

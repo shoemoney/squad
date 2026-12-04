@@ -70,3 +70,9 @@ This candidate improves setup, spending reviews, recovery and saved results sinc
 - Failover remains selective, with peer ballots retaining their assigned voter and Tune retaining its executor.
 - Interactive plain mode and Linux ARM64 or static musl archives are reserved for a release after 1.0.
 - Human screen-reader and broader native-terminal verification remain incomplete.
+
+## Quota and recorded outcomes
+
+- Pause at the account-wide daily free quota with saved work and a separate paid-continuation review.
+- Retain the funded price ceiling across retries and report each billed attempt once.
+- Keep substantive numbers in anonymous Tournament evidence and align attack status instructions with the schema.

@@ -1,3 +1,5 @@
+#[path = "support/quota_fixture.rs"]
+mod quota_fixture;
 #[path = "support/saved_followups.rs"]
 mod saved_followups;
 use crossterm::event::{Event, KeyCode, KeyEvent, KeyModifiers};
@@ -385,6 +387,29 @@ fn every_binding_drives_real_dispatch() {
     {
         let mut a = app();
         a.focus_input = false;
+        if binding.context == Some(HelpContext::FreeQuota) {
+            a = quota_fixture::app(4_102_444_800_000);
+            let quoted = quota_fixture::quote(&mut a);
+            assert_eq!(a.help_context(), HelpContext::FreeQuota);
+            a.handle(
+                Event::Key(KeyEvent::new(binding.code, binding.modifiers)),
+                Duration::ZERO,
+            );
+            match binding.key {
+                "p" => assert!(matches!(
+                    a.pending,
+                    Some(Request::FreeQuotaPaid { quote_id: None, .. })
+                )),
+                "c" => assert!(matches!(
+                    a.pending,
+                    Some(Request::FreeQuotaPaid { quote_id: Some(id), .. }) if id == quoted
+                )),
+                "q" => assert!(a.quit && a.pending.is_none()),
+                _ => panic!("unexercised quota binding: {}", binding.key),
+            }
+            assert!(a.help.is_none());
+            continue;
+        }
         if binding.context == Some(HelpContext::ResultReader) {
             use squad_tui::widgets::menu::{Menu, OptionRow};
             a.now_what.menu = Some(Menu::new(

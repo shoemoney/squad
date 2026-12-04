@@ -74,6 +74,7 @@ Search => room,
 Typeahead => room,
 Confirm => room,
 QuitConfirm => room,
+FreeQuota => room,
 AdmissionWaiting => room,
 ExportPath => room,
 Pick => room,
@@ -824,6 +825,9 @@ pub fn surface_context(app: &crate::app::App, fallback: HelpContext) -> HelpCont
     }
     if app.quit_confirmation {
         return HelpContext::QuitConfirm;
+    }
+    if crate::free_quota::reset(app).is_some() {
+        return HelpContext::FreeQuota;
     }
     if app.readiness_admission.pending.is_some() {
         return HelpContext::ReadinessGate;

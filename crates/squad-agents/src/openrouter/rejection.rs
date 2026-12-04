@@ -461,7 +461,7 @@ mod tests {
             let error = client.provider_error(&body, status, &body.to_string());
             assert_eq!(
                 error.failure_kind(),
-                Some(ProviderFailureKind::UnsupportedParameters)
+                Some(ProviderFailureKind::ParameterCombinationRejected)
             );
             assert_eq!(error.recovery_class(), RecoveryClass::EditRequest);
             assert!(error.request_rejected());
