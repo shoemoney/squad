@@ -1,34 +1,108 @@
 {
-  "round": 3,
-  "scope": "Never-guess lane; integration remains unverified pending protected hooks, admission API and markdown owner",
-  "squad_tui": {
-    "command": "cargo test -p squad-tui --no-fail-fast",
-    "registered_tests": 1405,
-    "ignored": 13,
-    "second_full_run_failed_targets": [
-      "chain_d",
-      "ux_c_layout"
-    ],
-    "second_full_run_failures": 3,
-    "complete_recheck": {
-      "chain_d_passed": 9,
-      "failed": 0,
-      "ux_c_layout_passed": 10
+  "round": "admission follow-up",
+  "admission_base": "676486e66",
+  "historical_round_three": {
+    "round": 3,
+    "scope": "Never-guess lane; integration remains unverified pending protected hooks, admission API and markdown owner",
+    "squad_tui": {
+      "command": "cargo test -p squad-tui --no-fail-fast",
+      "registered_tests": 1405,
+      "ignored": 13,
+      "second_full_run_failed_targets": [
+        "chain_d",
+        "ux_c_layout"
+      ],
+      "second_full_run_failures": 3,
+      "complete_recheck": {
+        "chain_d_passed": 9,
+        "failed": 0,
+        "ux_c_layout_passed": 10
+      },
+      "remaining_failures_after_rechecks": 0
     },
-    "remaining_failures_after_rechecks": 0
-  },
-  "squad_cli": {
-    "command": "cargo test -p squad-cli --no-fail-fast",
-    "registered_tests": 808,
-    "ignored": 2,
-    "initial_failed_target": "pty",
-    "initial_pty_passed": 74,
-    "initial_pty_failed": 9,
-    "final_complete_pty_recheck": {
-      "passed": 83,
+    "squad_cli": {
+      "command": "cargo test -p squad-cli --no-fail-fast",
+      "registered_tests": 808,
+      "ignored": 2,
+      "initial_failed_target": "pty",
+      "initial_pty_passed": 74,
+      "initial_pty_failed": 9,
+      "final_complete_pty_recheck": {
+        "passed": 83,
+        "failed": 0
+      },
+      "remaining_failures_after_rechecks": 0
+    },
+    "onramp": {
+      "passed": 54,
       "failed": 0
     },
-    "remaining_failures_after_rechecks": 0
+    "tool_server": {
+      "mcp_passed": 42,
+      "shutdown_passed": 2,
+      "failed": 0
+    },
+    "all_menu_callers": {
+      "tui_passed": 1,
+      "cli_passed": 1,
+      "sizes": [
+        "80x24"
+      ],
+      "checks": "AST catalogue with extra plain-constructor and alias mutations; actual factories; all cursor positions; actual option-row mark; recompute API policy refresh",
+      "companion_layout_tests": "80x24 and 160x50"
+    },
+    "fmt": "passed",
+    "clippy": "workspace/all-targets -D warnings passed",
+    "generated_audits": {
+      "tui_rows": 785,
+      "tui_existing_gaps": 11,
+      "help_sites": 774,
+      "help_contracts": 717,
+      "cli_features": 837,
+      "mcp_data_rows": 489,
+      "checks": "passed"
+    },
+    "known_slow_workflows": "all-menu and large follow-up tournament passed at default timeout multiplier; deadlines unchanged",
+    "mcp_concurrency_note": "Round-three full CLI MCP 42/42 and shutdown 2/2 passed without serial rerun",
+    "unicode": {
+      "clean_trunk": "0dd4b95f5daa056b899ea27b00b6c35d39b1383c",
+      "reproduced": true,
+      "actual_rows": 12,
+      "expected_rows": 13,
+      "owner_hook": "crates/squad-tui/src/markdown.rs:1222; nonempty FEFF row mistaken for empty by cells == row_indent"
+    },
+    "row21": "ignored red regression; wiring paused by explicit instruction pending revised decide_admission signature",
+    "build_target_deleted": true,
+    "providers": "offline fixtures only",
+    "integration_status": "unverified",
+    "red_first_limitation": "Row location, empty judge and failed saved result failures reproduced; not every row-six test was executed red before implementation"
+  },
+  "row21": "fixed; active native admission regression; both sizes; no local comparison",
+  "quota": "exact protocol daily identifier; look-alike regression",
+  "wizard": {
+    "passed": 59,
+    "failed": 0
+  },
+  "squad_tui": {
+    "registered": 1405,
+    "ignored": 13,
+    "failed": 0
+  },
+  "squad_cli": {
+    "registered": 820,
+    "ignored": 1,
+    "remaining_failed_targets": [
+      "e2e_inventory",
+      "export",
+      "onboarding",
+      "pty",
+      "ux_r4_cli",
+      "ux_r4_recovery"
+    ],
+    "latest_pty": {
+      "passed": 81,
+      "failed": 2
+    }
   },
   "onramp": {
     "passed": 54,
@@ -39,38 +113,18 @@
     "shutdown_passed": 2,
     "failed": 0
   },
-  "all_menu_callers": {
-    "tui_passed": 1,
-    "cli_passed": 1,
-    "sizes": [
-      "80x24"
-    ],
-    "checks": "AST catalogue with extra plain-constructor and alias mutations; actual factories; all cursor positions; actual option-row mark; recompute API policy refresh",
-    "companion_layout_tests": "80x24 and 160x50"
-  },
   "fmt": "passed",
   "clippy": "workspace/all-targets -D warnings passed",
   "generated_audits": {
     "tui_rows": 785,
-    "tui_existing_gaps": 11,
-    "help_sites": 774,
-    "help_contracts": 717,
-    "cli_features": 837,
+    "existing_gaps": 11,
+    "help_sites": 776,
+    "help_contracts": 719,
+    "cli_features": 848,
     "mcp_data_rows": 489,
     "checks": "passed"
   },
-  "known_slow_workflows": "all-menu and large follow-up tournament passed at default timeout multiplier; deadlines unchanged",
-  "mcp_concurrency_note": "Round-three full CLI MCP 42/42 and shutdown 2/2 passed without serial rerun",
-  "unicode": {
-    "clean_trunk": "0dd4b95f5daa056b899ea27b00b6c35d39b1383c",
-    "reproduced": true,
-    "actual_rows": 12,
-    "expected_rows": 13,
-    "owner_hook": "crates/squad-tui/src/markdown.rs:1222; nonempty FEFF row mistaken for empty by cells == row_indent"
-  },
-  "row21": "ignored red regression; wiring paused by explicit instruction pending revised decide_admission signature",
-  "build_target_deleted": true,
   "providers": "offline fixtures only",
   "integration_status": "unverified",
-  "red_first_limitation": "Row location, empty judge and failed saved result failures reproduced; not every row-six test was executed red before implementation"
+  "build_target_deleted": true
 }
