@@ -118,9 +118,9 @@
   },
   "guided_pty": {
     "first_pass": "18/18 in full CLI gate; 17 journeys and one split-draw check",
-    "remaining_repetitions": 5,
+    "remaining_repetitions": 4,
     "status": "completed rounds pass; continuing serially",
-    "completed_runs_per_journey": 5
+    "completed_runs_per_journey": 6
   },
   "cli": {
     "selected": 782,
