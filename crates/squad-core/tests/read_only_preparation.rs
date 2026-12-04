@@ -703,3 +703,49 @@ async fn exact_ordinary_preparation_keeps_the_available_recipient_when_an_unrela
     );
     assert!(f.fake.captured_bodies().await.is_empty());
 }
+
+#[tokio::test]
+async fn refreshed_question_replaces_the_review_without_sending() {
+    use squad_core::room::QuestionAdmissionOptions;
+    let f = Fixture::with_roster(1).await;
+    let room = f.open(OpenMode::Interactive).await;
+    squad_core::admission::RunBudget::open(&mut f.db(), "native-room", None).unwrap();
+    let result = room
+        .submit_bounded_question(
+            question(&f, "@member0 review before sending"),
+            QuestionAdmissionOptions {
+                ceiling_micros: Some(20_000_000),
+                force_review: true,
+            },
+        )
+        .await;
+    let RequestResult::PendingConfirmation {
+        preflight: PendingPreflight::Question(original),
+        ..
+    } = result
+    else {
+        panic!("expected a review: {result:?}");
+    };
+    let refreshed = room.refresh_question(original.run_id).await;
+    let RequestResult::PendingConfirmation {
+        preflight: PendingPreflight::Question(fresh),
+        ..
+    } = refreshed
+    else {
+        panic!("expected a replacement review: {refreshed:?}");
+    };
+    assert_ne!(original.run_id, fresh.run_id);
+    assert_ne!(original.receipt_id, fresh.receipt_id);
+    assert!(matches!(
+        room.submit(Request::QuestionConfirm {
+            request_id: EventId::new(),
+            run_id: original.run_id,
+            confirm: true,
+        })
+        .await,
+        RequestResult::Rejected { .. }
+    ));
+    assert_eq!(f.scalar("SELECT COUNT(*) FROM work"), 0);
+    assert!(f.fake.captured_bodies().await.is_empty());
+    room.shutdown().await.unwrap();
+}

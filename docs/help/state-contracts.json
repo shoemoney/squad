@@ -132,6 +132,36 @@
     "sites": 1
   },
   {
+    "key": "detail/QuestionReviewReason/AboveThreshold",
+    "state": "detail/QuestionReviewReason/AboveThreshold",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "detail/QuestionReviewReason/Changed",
+    "state": "detail/QuestionReviewReason/Changed",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "detail/QuestionReviewReason/Expired",
+    "state": "detail/QuestionReviewReason/Expired",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "detail/QuestionReviewReason/PriceClassChange",
+    "state": "detail/QuestionReviewReason/PriceClassChange",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "detail/QuestionReviewReason/Requested",
+    "state": "detail/QuestionReviewReason/Requested",
+    "cause": "",
+    "sites": 1
+  },
+  {
     "key": "detail/ReasonStatus/FixedByRevision",
     "state": "detail/ReasonStatus/FixedByRevision",
     "cause": "",
@@ -2550,6 +2580,12 @@
     "sites": 1
   },
   {
+    "key": "refusal/COST_EXCEEDED_APPROVAL",
+    "state": "refusal/COST_EXCEEDED_APPROVAL",
+    "cause": "",
+    "sites": 1
+  },
+  {
     "key": "refusal/COST_UNKNOWN",
     "state": "refusal/COST_UNKNOWN",
     "cause": "",
@@ -4297,13 +4333,13 @@
   },
   {
     "key": "terminal/tournament_recovery/dynamic reason (inspect assignment)",
-    "state": "terminal/tournament_recovery/484/dynamic reason (inspect assignment)",
+    "state": "terminal/tournament_recovery/519/dynamic reason (inspect assignment)",
     "cause": "",
     "sites": 1
   },
   {
     "key": "terminal/tournament_recovery/fixture",
-    "state": "terminal/tournament_recovery/858/fixture",
+    "state": "terminal/tournament_recovery/893/fixture",
     "cause": "",
     "sites": 1
   },

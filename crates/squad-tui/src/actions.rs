@@ -3,6 +3,15 @@ use squad_protocol::*;
 pub fn preflight(plan: &PendingPreflight, confirm: bool) -> Request {
     let request_id = EventId::new();
     match plan {
+        PendingPreflight::Question(p) if confirm => Request::QuestionConfirm {
+            request_id,
+            run_id: p.run_id,
+            confirm: true,
+        },
+        PendingPreflight::Question(p) => Request::QuestionCancel {
+            request_id,
+            run_id: p.run_id,
+        },
         PendingPreflight::Debate(p) if confirm => Request::DebateConfirm {
             request_id,
             debate_id: p.debate_id,

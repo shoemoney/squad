@@ -45,6 +45,7 @@ pub const ERRORS: &[ErrorCode] = &[
     ErrorCode::STALE_WORK_ATTEMPT,
     ErrorCode::WORK_CANCELLED,
     ErrorCode::COST_UNKNOWN,
+    ErrorCode::COST_EXCEEDED_APPROVAL,
     ErrorCode::DAILY_MAX_REACHED,
     ErrorCode::STORAGE_LIMIT,
     ErrorCode::DATA_DIR_NOT_WRITABLE,
@@ -77,6 +78,9 @@ pub const ERRORS: &[ErrorCode] = &[
 pub fn repair(code: ErrorCode) -> &'static str {
     use ErrorCode::*;
     match code {
+        ErrorCode::COST_EXCEEDED_APPROVAL => {
+            "The provider charged more than the approved maximum. Review the recorded spend before starting more work."
+        }
         INVALID_ENVELOPE | UNSUPPORTED_VERSION => {
             "The client and server disagree about the request format. Update both to compatible versions and reconnect."
         }

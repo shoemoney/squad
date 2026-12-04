@@ -140,6 +140,17 @@ pub trait RoomPort: Send + Sync {
     }
 
     fn submit(&self, request: Request) -> RoomFuture<'_, RequestResult>;
+    fn refresh_question(&self, _run_id: EventId) -> RoomFuture<'_, RequestResult> {
+        Box::pin(async {
+            squad_core::router::rejected(
+                EventId::new(),
+                squad_store::StoreError::Domain(
+                    ErrorCode::NOT_READY,
+                    "Question quote refresh is unavailable. Press Esc to cancel.",
+                ),
+            )
+        })
+    }
     fn subscribe(&self, after: Option<Cursor>) -> Result<RoomFeed, RoomError>;
     fn page_events(
         &self,
@@ -807,6 +818,11 @@ impl Session {
             } else {
                 self.snapshot.preflights.first().map(|p| {
                     let estimate = match p {
+                        PendingPreflight::Question(p) => {
+                            return self.snapshot.daily_spend.spent_usd
+                                + self.snapshot.daily_spend.reserved_usd
+                                + p.quote.upper_bound_micros as f64 / 1_000_000.;
+                        }
                         PendingPreflight::Debate(p) => &p.estimate,
                         PendingPreflight::Contest(p) => &p.estimate,
                     };
