@@ -141,3 +141,110 @@ fn every_work_kind_settles_when_abandoned_exhausted_or_expired() {
         }
     }
 }
+
+#[test]
+fn quota_wait_preserves_unstarted_crosscheck_and_resumes_with_fresh_deadline() {
+    use rusqlite::params;
+    let store = squad_store::Store::open(":memory:").unwrap();
+    let binding = ExecutorBinding {
+        model: Text::new("fixture/free").unwrap(),
+        effort: ReasoningEffort::Low,
+    };
+    let mut router = Router::new(
+        store.clone(),
+        vec!["bob".parse().unwrap()],
+        BTreeMap::from([("bob".into(), binding.clone())]),
+        1_000_000,
+    )
+    .unwrap();
+    let now = chrono::Utc::now();
+    let reset = now + chrono::Duration::hours(12);
+    let work_id = WorkId::new();
+    let id = EventId::new();
+    store.commit(id, "fixture".into(), "quota-crosscheck".into(), move |tx, group| {
+        let event = squad_core::router::envelope(id, Actor::System, vec![Recipient::Me], EnvelopePayload::SystemNotice(SystemNotice { code: Text::new("FIXTURE").unwrap(), text: Text::new("Committed Crosscheck input").unwrap(), work_id: None, debate_id: None, case_id: None, contest_id: None }));
+        let trigger = event.base.id;
+        let seq = group.push(tx, event)?;
+        let contest = ContestId::new();
+        let step = StepId::new();
+        let target = Target::Member("bob".parse().unwrap());
+        let context = ContextId(format!("contest:{contest}:{step}:bob"));
+        tx.execute("INSERT INTO contests(contest_id,kind,epoch,state_version,state_json,active) VALUES (?,'crosscheck',1,1,'{}',0)", [contest.to_string()])?;
+        tx.execute("INSERT INTO history(pos,context_id,event_seq,origin_event_id,projection_key,role,content,meta) VALUES (1,?,?,?,'fixture','user','retained plan','{}')", params![context.0,seq.get(),trigger.to_string()])?;
+        let work = Work { work_id, message_id: MessageId::new(), in_reply_to_message_id: None, kind: WorkKind::CrosscheckInventory, target: target.clone(), context_id: context.clone(), trigger_event_id: trigger, history_through: HistoryPosition::new(1).unwrap(), attempt: 1, debate_id: None, round: None, replay: None, case_id: None, prompt_ref: None, max_output_tokens: Some(2048), contest_id: Some(contest), step_id: Some(step) };
+        squad_store::contest_steps::insert(tx, &ContestStep { contest_id: contest, step_id: step, ordinal: 1, script_version: Text::new("fixture").unwrap(), move_name: ContestMove::Fanout, inputs: vec![], assignments: vec![ContestAssignment {target, context_id:context, payload_refs:vec![], work_id:Some(work_id)}] }, seq)?;
+        squad_store::work::insert(tx, &work, &binding, None)?;
+        tx.execute("UPDATE work SET execution_deadline=? WHERE work_id=?", params![(now+chrono::Duration::seconds(180)).to_rfc3339(),work_id.to_string()])?;
+        tx.execute("INSERT INTO catalog VALUES ('fixture/free',1000000,65536,'{\"prompt\":\"0\",\"completion\":\"0\"}','[]',?)",[now.to_rfc3339()])?;
+        // A committed failed sibling is the durable account-wide quota barrier.
+        let mut failure = squad_core::router::error(ErrorCode::RATE_LIMITED, "Daily quota exhausted");
+        failure.provider_status = Some(429);
+        failure.provider_message = Some(serde_json::json!({"error":{"message":"free-models-per-day-high-balance","metadata":{"quota_reset_ms":reset.timestamp_millis()}}}).to_string());
+        let failed = Work { work_id:WorkId::new(),message_id:MessageId::new(),kind:WorkKind::Reply,target:Target::Member("alice".parse().unwrap()),context_id:ContextId("alice".into()),in_reply_to_message_id:Some(MessageId::new()),contest_id:None,step_id:None,..work.clone() };
+        squad_store::work::insert(tx,&failed,&binding,None)?;
+        tx.execute("UPDATE work SET status='failed',runnable=0,error_json=? WHERE work_id=?",params![serde_json::to_string(&failure)?,failed.work_id.to_string()])?;
+        Ok(group.accepted(id))
+    }).unwrap();
+    watchdog::sweep(&mut router, now + chrono::Duration::seconds(181)).unwrap();
+    let record = store
+        .call(move |db| squad_store::work::record(db, work_id))
+        .unwrap()
+        .unwrap();
+    assert_eq!(
+        record.status,
+        WorkStatus::Queued,
+        "quota wait must not forfeit an unstarted sibling"
+    );
+    assert!(
+        record.deadline.is_none(),
+        "quota waiting time must not consume execution time"
+    );
+    let grant = store
+        .call(move |db| {
+            assert!(
+                !squad_store::leases::eligible_at(db, now + chrono::Duration::seconds(182))?
+                    .iter()
+                    .any(|w| w.work_id == work_id)
+            );
+            assert!(
+                squad_store::leases::eligible_at(db, reset + chrono::Duration::seconds(1))?
+                    .iter()
+                    .any(|w| w.work_id == work_id)
+            );
+            squad_store::leases::claim(
+                db,
+                work_id,
+                &ExecutorKey::Member("bob".parse().unwrap()),
+                reset + chrono::Duration::seconds(1),
+                None,
+            )
+        })
+        .unwrap()
+        .unwrap();
+    assert_eq!(grant.work.attempt, 1);
+    let started_at = chrono::Utc::now();
+    let started = squad_core::router::executor::start(
+        &store,
+        grant.owner,
+        work_id,
+        1,
+        grant.fence,
+        Some(10),
+        1_000_000,
+    )
+    .unwrap();
+    let RequestResult::Internal(InternalResult::Started(started)) = started.result else {
+        panic!("expected provider start")
+    };
+    assert!(started.deadline.unwrap() >= started_at + chrono::Duration::seconds(180));
+    // The quota barrier must not suspend a genuinely running provider call.
+    watchdog::sweep(&mut router, reset + chrono::Duration::seconds(2)).unwrap();
+    assert_ne!(
+        store
+            .call(move |db| squad_store::work::record(db, work_id))
+            .unwrap()
+            .unwrap()
+            .status,
+        WorkStatus::Running
+    );
+}

@@ -463,6 +463,14 @@ pub(crate) fn start_with_budget(
             tx.execute("UPDATE work SET execution_deadline=? WHERE work_id=?", params![record.deadline.map(|d| d.to_rfc3339()), work_id.to_string()])?;
         }
         let mut work = squad_store::work::check_fence(tx, work_id, &owner, record.attempt, fence, epoch as u64, group.accepted_at)?;
+        // Crosscheck may wait on a daily quota barrier for hours. Its execution
+        // allowance starts with the provider attempt, not queue allocation.
+        if work.kind.is_crosscheck() && record.deadline.is_none() {
+            let ms = if work.kind.is_crosscheck_judge() { 300_000 } else { 180_000 };
+            let deadline = crate::orchestrator::rounds::checked_deadline(group.accepted_at, ms)?;
+            tx.execute("UPDATE work SET execution_deadline=? WHERE work_id=?", params![deadline.to_rfc3339(), work_id.to_string()])?;
+            record.deadline = Some(deadline);
+        }
         let original_attempt = work.attempt;
         if attempt != work.attempt {
             // Completed replies may advance only for the single tournament reminder.
