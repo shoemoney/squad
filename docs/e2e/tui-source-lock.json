@@ -1,7 +1,7 @@
 {
   "crates/squad-cli/src/cli.rs": "f1a9c3c139b459475aa56a9fd0901c087d9d4cdcf7b8ccd2cda8ff458af721e9",
   "crates/squad-cli/src/lib.rs": "2409defa2ede548b46eecc871950df7e1b9071ecc76031a5f1ef7b653bd6db35",
-  "crates/squad-cli/src/main.rs": "cec6ffe52eb85f90ecfe658d567aeca36717fbdf6887d9b2552eb972860289b2",
+  "crates/squad-cli/src/main.rs": "96e5bbe8fc9707c7b395fd12aa081a40a5faa612a2677dfe1d4ca5be8662de9c",
   "crates/squad-cli/src/models.rs": "b098a12609d5a8c25b86cf72bc9ddf63384cfa17f402d3d6aaecc5d3ff070f9b",
   "crates/squad-cli/src/onboarding.rs": "8a157e362c24fad29fb721b55e6e2eab48c04b4da2a2646be6bb4bb31601ad65",
   "crates/squad-cli/src/sessions.rs": "a7d86efdd528b777cb9eed2c3e105369bc7657ac49b25a94e454814e233e0463",
@@ -69,7 +69,7 @@
   "crates/squad-tui/src/help/content/startup.rs": "f238ed150ffef4f0da24b6c5e62790197bb4db541d1ff51424621d7588c436e0",
   "crates/squad-tui/src/help/costs.rs": "a222baeac5781ecf704dbd8ff012a8b311c06d248f8556ee08e55afed89b5d51",
   "crates/squad-tui/src/help/details.rs": "4b5524c6b8825b65225841ab691a1440f49c7b31e818b2c2db9993a49f97f81b",
-  "crates/squad-tui/src/help/mcp.rs": "f141482c1f45541abef06078a48bdc475624013a3b13cdd9b650dea6547d9fc6",
+  "crates/squad-tui/src/help/mcp.rs": "e6f9e2057f1fc9b08d77c910de8b6d4550565a369c91224b2c36f46c88dbb652",
   "crates/squad-tui/src/help/menus.rs": "8b93cba6310ae12c5d284feef9b4119390b21a07b2f570c8e818c09236ffc7b1",
   "crates/squad-tui/src/help/mod.rs": "5a116771af7631794cc0dab81269be8de4935ec2466a41ba1a2e0d526202dd56",
   "crates/squad-tui/src/help/recovery.rs": "1da7f29edaa93cd0a1dec150c97e3c5006c1643d58c46cc853284ad765e6680a",

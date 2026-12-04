@@ -1,0 +1,379 @@
+{
+  "schemaVersion": 1,
+  "artifacts": {
+    "binary": {
+      "role": "binary",
+      "version": "0.9.0-beta.1",
+      "sourceCommit": "a2e6b6f55ed261db6c58d62b6d38158325116220",
+      "sourceEvidence": "embedded build metadata",
+      "path": "/private/tmp/squad-round3-lifecycle-candidate",
+      "snapshot": "/var/folders/1_/1m1_h1hx11l93by48kcgn_gc0000gn/T/squad-e2e-binary-jis5sitz/squad",
+      "sha256": "aebcfc1f830ad216ec435b412f32201d376c6cf38dc0645cea9a1e2fd39ede4c"
+    },
+    "fixture": {
+      "role": "fixture",
+      "sourceCommit": "a2e6b6f55ed261db6c58d62b6d38158325116220",
+      "version": "0.9.0-beta.1",
+      "path": "/Users/shoemoney/squad-targets/e2e-data/debug/examples/mock_openrouter",
+      "snapshot": "/var/folders/1_/1m1_h1hx11l93by48kcgn_gc0000gn/T/squad-e2e-binary-jis5sitz/mock_openrouter",
+      "sha256": "09013cfcdfcbec814327caee4b6bbd8d94299edabc0a35d1cef46b9784403725",
+      "sourceFingerprint": "6fc5c3f477424ff075ec6334e80d2091feb547d7766ba97bf91159d5ae6e93dc"
+    },
+    "companion": {
+      "role": "companion",
+      "sourceCommit": "a2e6b6f55ed261db6c58d62b6d38158325116220",
+      "version": "0.9.0-beta.1",
+      "path": "/Users/shoemoney/squad-targets/e2e-data/debug/squad-mcp-companion",
+      "snapshot": "/var/folders/1_/1m1_h1hx11l93by48kcgn_gc0000gn/T/squad-e2e-binary-jis5sitz/mcp-companion",
+      "sha256": "58dd93bdf7b61ec327d25446f03f952b8c0c64a8fdfeadbadaf6c060f2488ca4",
+      "sourceFingerprint": "6fc5c3f477424ff075ec6334e80d2091feb547d7766ba97bf91159d5ae6e93dc"
+    }
+  },
+  "negativeChecks": [
+    {
+      "item": "missing-ca-file",
+      "seed": 1817,
+      "observedRefusal": "could not read MCP OAuth CA file",
+      "entryCleaned": true
+    },
+    {
+      "item": "malformed-ca-file",
+      "seed": 1817,
+      "observedRefusal": "invalid MCP OAuth CA file",
+      "entryCleaned": true
+    },
+    {
+      "item": "untrusted-ca",
+      "seed": 1817,
+      "observedRefusal": "could not fetch MCP OAuth provider metadata",
+      "entryCleaned": true
+    },
+    {
+      "item": "wrong-discovery-issuer",
+      "seed": 1817,
+      "observedRefusal": "issuer did not match configured issuer",
+      "entryCleaned": true
+    },
+    {
+      "item": "failed-entry-after-binding",
+      "seed": 1817,
+      "observedRefusal": "HTTP 403",
+      "entryCleaned": true
+    },
+    {
+      "item": "wrong-token-issuer",
+      "seed": 1817,
+      "status": 401,
+      "wwwAuthenticate": "Bearer resource_metadata=\"https://squad.example/.well-known/oauth-protected-resource/mcp\""
+    },
+    {
+      "item": "wrong-audience",
+      "seed": 1817,
+      "status": 401,
+      "wwwAuthenticate": "Bearer resource_metadata=\"https://squad.example/.well-known/oauth-protected-resource/mcp\""
+    },
+    {
+      "item": "wrong-subject",
+      "seed": 1817,
+      "status": 401,
+      "wwwAuthenticate": "Bearer resource_metadata=\"https://squad.example/.well-known/oauth-protected-resource/mcp\""
+    },
+    {
+      "item": "expired-token",
+      "seed": 1817,
+      "status": 401,
+      "wwwAuthenticate": "Bearer resource_metadata=\"https://squad.example/.well-known/oauth-protected-resource/mcp\""
+    },
+    {
+      "item": "future-token",
+      "seed": 1817,
+      "status": 401,
+      "wwwAuthenticate": "Bearer resource_metadata=\"https://squad.example/.well-known/oauth-protected-resource/mcp\""
+    },
+    {
+      "item": "tampered-signature",
+      "seed": 1817,
+      "status": 401,
+      "wwwAuthenticate": "Bearer resource_metadata=\"https://squad.example/.well-known/oauth-protected-resource/mcp\""
+    },
+    {
+      "item": "old-key-relabeled-as-new",
+      "seed": 1817,
+      "status": 401,
+      "wwwAuthenticate": "Bearer resource_metadata=\"https://squad.example/.well-known/oauth-protected-resource/mcp\""
+    },
+    {
+      "item": "retired-key",
+      "seed": 1817,
+      "status": 401,
+      "wwwAuthenticate": "Bearer resource_metadata=\"https://squad.example/.well-known/oauth-protected-resource/mcp\""
+    }
+  ],
+  "deleteSafetyEvidence": [],
+  "transports": {
+    "mcp-output-task-error": {
+      "stdio": {
+        "status": "PASS"
+      },
+      "http": {
+        "status": "PASS"
+      }
+    },
+    "mcp-material-directory-swap": {
+      "stdio": {
+        "status": "PASS"
+      },
+      "http": {
+        "status": "PASS"
+      }
+    },
+    "mcp-oauth": {
+      "http": {
+        "status": "PASS"
+      }
+    }
+  },
+  "binary": "/private/tmp/squad-round3-lifecycle-candidate",
+  "executionSnapshot": true,
+  "completeInventory": false,
+  "diagnosticFilter": "^(mcp-existing-binary-suite|mcp-output-task-error|mcp-material-directory-swap|mcp-http-oauth)$",
+  "seededFault": null,
+  "inputMode": "positional",
+  "needsDevBuildCount": 0,
+  "binarySha256": "aebcfc1f830ad216ec435b412f32201d376c6cf38dc0645cea9a1e2fd39ede4c",
+  "features": {
+    "data-e2e-prerequisites": {
+      "status": "PASS",
+      "seconds": 5.63
+    },
+    "mcp-output-task-error": {
+      "status": "PASS",
+      "seconds": 1.163,
+      "claimedTransports": [
+        "stdio",
+        "http"
+      ]
+    },
+    "mcp-material-directory-swap": {
+      "status": "PASS",
+      "seconds": 0.587,
+      "claimedTransports": [
+        "stdio",
+        "http"
+      ]
+    },
+    "mcp-http-oauth": {
+      "status": "PASS",
+      "seconds": 2.704,
+      "claimedTransports": [
+        "http"
+      ]
+    },
+    "mcp-existing-binary-suite": {
+      "status": "PASS",
+      "seconds": 48.857
+    }
+  },
+  "historicalSchemaShapes": {},
+  "releasedUpgrade": {},
+  "outputFieldEvidence": {
+    "mcp-output-task-taskid": [
+      "mcp-output-task-error"
+    ],
+    "mcp-output-task-status": [
+      "mcp-output-task-error"
+    ],
+    "mcp-output-task-createdat": [
+      "mcp-output-task-error"
+    ],
+    "mcp-output-task-lastupdatedat": [
+      "mcp-output-task-error"
+    ],
+    "mcp-output-task-ttlms": [
+      "mcp-output-task-error"
+    ],
+    "mcp-output-task-pollintervalms": [
+      "mcp-output-task-error"
+    ],
+    "mcp-output-task-resulttype": [
+      "mcp-output-task-error"
+    ],
+    "mcp-output-task-error": [
+      "mcp-output-task-error"
+    ],
+    "mcp-output-message": [
+      "mcp-material-directory-swap"
+    ],
+    "mcp-output-fix": [
+      "mcp-material-directory-swap"
+    ],
+    "mcp-output-code": [
+      "mcp-material-directory-swap"
+    ],
+    "mcp-output-options": [
+      "mcp-material-directory-swap"
+    ],
+    "mcp-output-label": [
+      "mcp-material-directory-swap"
+    ],
+    "mcp-output-description": [
+      "mcp-material-directory-swap"
+    ],
+    "mcp-output-selected": [
+      "mcp-material-directory-swap"
+    ],
+    "mcp-output-call": [
+      "mcp-material-directory-swap"
+    ],
+    "mcp-output-name": [
+      "mcp-material-directory-swap"
+    ],
+    "mcp-output-arguments": [
+      "mcp-material-directory-swap"
+    ],
+    "mcp-output-path": [
+      "mcp-material-directory-swap"
+    ],
+    "mcp-output-rounds": [
+      "mcp-material-directory-swap"
+    ],
+    "mcp-output-action": [
+      "mcp-material-directory-swap"
+    ],
+    "mcp-output-recoverydecision-options": [
+      "mcp-material-directory-swap"
+    ],
+    "mcp-output-recoveryoption-label": [
+      "mcp-material-directory-swap"
+    ],
+    "mcp-output-recoveryoption-action": [
+      "mcp-material-directory-swap"
+    ],
+    "mcp-output-key": [
+      "mcp-material-directory-swap"
+    ],
+    "mcp-output-recoveryoption-key": [
+      "mcp-material-directory-swap"
+    ],
+    "mcp-output-recoveryoption-selected": [
+      "mcp-material-directory-swap"
+    ],
+    "mcp-output-recoverydecision-details": [
+      "mcp-material-directory-swap"
+    ],
+    "mcp-output-recovery": [
+      "mcp-material-directory-swap"
+    ],
+    "mcp-output-room": [
+      "mcp-http-oauth"
+    ],
+    "mcp-output-trophies": [
+      "mcp-http-oauth"
+    ],
+    "mcp-output-dailyspend-day": [
+      "mcp-http-oauth"
+    ],
+    "mcp-output-dailyspend-spent-usd": [
+      "mcp-http-oauth"
+    ],
+    "mcp-output-dailyspend-reserved-usd": [
+      "mcp-http-oauth"
+    ],
+    "mcp-output-dailyspend-limit-usd": [
+      "mcp-http-oauth"
+    ],
+    "mcp-output-dailyspend-unknown-calls": [
+      "mcp-http-oauth"
+    ],
+    "mcp-output-dailyspend-has-unreconciled-charges": [
+      "mcp-http-oauth"
+    ],
+    "mcp-output-dailyspend": [
+      "mcp-http-oauth"
+    ],
+    "mcp-output-model-nick": [
+      "mcp-http-oauth"
+    ],
+    "mcp-output-model-requested-slug": [
+      "mcp-http-oauth"
+    ],
+    "mcp-output-model-resolved-slug": [
+      "mcp-http-oauth"
+    ],
+    "mcp-output-model-context-length": [
+      "mcp-http-oauth"
+    ],
+    "mcp-output-model-roster-order": [
+      "mcp-http-oauth"
+    ],
+    "mcp-output-model-resolved-at": [
+      "mcp-http-oauth"
+    ],
+    "mcp-output-model-free": [
+      "mcp-http-oauth"
+    ],
+    "mcp-output-model-pricing": [
+      "mcp-http-oauth"
+    ],
+    "mcp-output-models": [
+      "mcp-http-oauth"
+    ],
+    "mcp-output-presence-nick": [
+      "mcp-http-oauth"
+    ],
+    "mcp-output-presence-status": [
+      "mcp-http-oauth"
+    ],
+    "mcp-output-presence-queue-depth": [
+      "mcp-http-oauth"
+    ],
+    "mcp-output-presence-observed-at": [
+      "mcp-http-oauth"
+    ],
+    "mcp-output-participants": [
+      "mcp-http-oauth"
+    ],
+    "mcp-output-pingresult-nick": [
+      "mcp-http-oauth"
+    ],
+    "mcp-output-pingresult-model": [
+      "mcp-http-oauth"
+    ],
+    "mcp-output-pingresult-detail": [
+      "mcp-http-oauth"
+    ],
+    "mcp-output-pingresult-free": [
+      "mcp-http-oauth"
+    ],
+    "mcp-output-pingresult-price-known": [
+      "mcp-http-oauth"
+    ],
+    "mcp-output-pingresult-ok": [
+      "mcp-http-oauth"
+    ],
+    "mcp-output-pingresult-latency-ms": [
+      "mcp-http-oauth"
+    ],
+    "mcp-output-pingresult-response": [
+      "mcp-http-oauth"
+    ],
+    "mcp-output-pingresult-cached-age-seconds": [
+      "mcp-http-oauth"
+    ],
+    "mcp-output-pingresult-readiness": [
+      "mcp-http-oauth"
+    ],
+    "mcp-output-pingreport-models": [
+      "mcp-http-oauth"
+    ],
+    "mcp-output-pingreport-notice": [
+      "mcp-http-oauth"
+    ],
+    "mcp-output-modelchecks": [
+      "mcp-http-oauth"
+    ],
+    "mcp-output-droppedmembers": [
+      "mcp-http-oauth"
+    ]
+  }
+}

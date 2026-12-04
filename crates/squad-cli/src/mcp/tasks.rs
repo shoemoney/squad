@@ -104,7 +104,13 @@ impl Tasks {
             TaskOptions::new()
                 .with_ttl_ms(1_800_000)
                 .with_poll_interval_ms(250),
-            make_future,
+            |context| {
+                #[cfg(feature = "e2e-hooks")]
+                if std::env::var_os("SQUAD_E2E_TASK_PENDING").is_some() {
+                    return Box::pin(std::future::pending());
+                }
+                make_future(context)
+            },
         );
         entries.insert(task.task_id.clone(), manager);
         Ok(task)

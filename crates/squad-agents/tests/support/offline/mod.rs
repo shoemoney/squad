@@ -185,6 +185,7 @@ struct Contracts {
     chaos_failed_models: std::sync::Mutex<std::collections::BTreeMap<String, String>>,
     barrier_reached: std::sync::atomic::AtomicUsize,
     barrier_released: std::sync::atomic::AtomicBool,
+    removed_models: std::sync::Mutex<std::collections::BTreeSet<String>>,
 }
 
 /// Completion traffic seen by the fixture: `(model, HTTP status served)` in arrival order.
@@ -970,7 +971,20 @@ async fn serve(
     let path = headers.split_whitespace().nth(1).unwrap_or("");
     let body = &received[end + 4..];
     let mut claimed = None;
-    let mut reply = if path == "/fixture/release" {
+    let mut reply = if path == "/fixture/traffic" {
+        ResponseTemplate::new(200).set_body_json(json!({
+            "chat": traffic.0.lock().unwrap().clone(),
+        }))
+    } else if path == "/fixture/remove-model" {
+        let model: String = serde_json::from_slice(body).unwrap_or_default();
+        contracts.removed_models.lock().unwrap().insert(model);
+        ResponseTemplate::new(200).set_body_json(json!({"removed":true}))
+    } else if path == "/fixture/catalog-hints" {
+        ResponseTemplate::new(200).set_body_raw(
+            include_str!("../../../src/catalog/builtin-catalog.json").to_owned(),
+            "application/json",
+        )
+    } else if path == "/fixture/release" {
         contracts
             .barrier_released
             .store(true, std::sync::atomic::Ordering::SeqCst);
@@ -1005,6 +1019,13 @@ async fn serve(
                 // C's exact active binding is deliberately independent of shipped defaults.
                 catalog["data"].as_array_mut().unwrap().push(json!({"id":"x-ai/grok-4.3","name":"Session C Grok fixture","context_length":1000000,"top_provider":{"max_completion_tokens":65536},"supported_parameters":["reasoning","tools","response_format","structured_outputs"],"pricing":{"prompt":"0.000001","completion":"0.000002"}}));
             }
+            catalog["data"].as_array_mut().unwrap().retain(|model| {
+                !contracts
+                    .removed_models
+                    .lock()
+                    .unwrap()
+                    .contains(model["id"].as_str().unwrap())
+            });
             if matches!(
                 scenario,
                 "ping-free"
