@@ -43,7 +43,7 @@ DIRECT = ["squad_negative_nancy", "squad_blow_it_up", "squad_tournament",
           "squad_grill", "squad_forge"]
 LEGACY = ["squad_roster", "squad_ask", "squad_tournament_start",
           "squad_contest_confirm", "squad_contest_cancel", "squad_contest_status",
-          "squad_contest_result", "squad_contests_list"]
+          "squad_contest_result", "squad_contests_list", "squad_result_read"]
 BINARY = None
 SOURCE_BINARY = None
 SNAPSHOT = None
@@ -1119,7 +1119,8 @@ async def protocol_case(transport, name):
                         {"run_id": "019a0000-0000-7000-8000-000000000001", "confirm": True}
                         if name == "squad_contest_confirm" else
                         {"run_id": "019a0000-0000-7000-8000-000000000001"}
-                        if name in ("squad_contest_cancel", "squad_contest_status", "squad_contest_result") else {})
+                        if name in ("squad_contest_cancel", "squad_contest_status", "squad_contest_result") else
+                        {"result_id":"not-a-retained-id", "offset":0} if name == "squad_result_read" else {})
             for field, prop in schema.get("properties", {}).items():
                 result = await server.tool(name, {**baseline, field: {"wrong": "type"}}, error=True)
                 check("not found" not in result.get("message", "").lower(), f"{name}.{field} bypassed type validation")
@@ -1127,6 +1128,11 @@ async def protocol_case(transport, name):
                             {"subject": "x", "path": "/etc/passwd"}):
                 await server.tool(name, hostile, error=True)
             check(len(await provider.traffic()) == count, "invalid/hostile input spent money")
+            if name == "squad_result_read":
+                result = await server.tool(name, {"result_id":"not-a-retained-id", "offset":0}, error=True)
+                check(result["code"] == "RESULT_EXPIRED", "reader must refuse unknown IDs without generation")
+                check(len(await provider.traffic()) == count, "reader started provider work")
+                return
             if name in DIRECT:
                 result = await server.tool(name, direct_args(name))
                 check(result["status"] == "COMPLETE", f"incomplete direct result: {result}")
@@ -1941,6 +1947,10 @@ async def existing_mcp_case():
     """Reuse the retained wire-level regression matrix against the supplied binary."""
     PINS["binary"].verify()
     PINS["companion"].verify()
+    required = {"stdio_quota_barrier_exposes_reset_and_never_substitutes_paid_work",
+                "stdio_large_history_is_bounded_and_readable_without_new_generation",
+                "conformance_stdio_every_direct_tool_schema_validity_and_refusals"}
+    check(required <= set(COMPANION_TEST_NAMES), "companion omits delivery/quota/recovery regressions")
     executable = COMPANION
     with tempfile.TemporaryDirectory(prefix="squad-existing-mcp-") as directory:
         process = await asyncio.create_subprocess_exec(
@@ -2412,6 +2422,10 @@ ALIASES = {
 }
 
 
+# These contracts are exercised by the supplied-binary companion's quota,
+# oversized-history chunk roundtrip, and direct-review conformance tests.
+NEW_DELIVERY_ROWS = ['mcp-output-at', 'mcp-output-data', 'mcp-output-done', 'mcp-output-durable-mcp', 'mcp-output-encoding', 'mcp-output-expires-in-seconds', 'mcp-output-freequota', 'mcp-output-instructions', 'mcp-output-next-call', 'mcp-output-next-offset', 'mcp-output-offset', 'mcp-output-paid-continuation', 'mcp-output-reset-at', 'mcp-output-result-id', 'mcp-output-result-recovery', 'mcp-output-run-id', 'mcp-output-task-retention-seconds', 'mcp-output-text', 'mcp-output-tool', 'mcp-output-total-bytes', 'mcp-output-truncated']
+
 def inventory_results():
     """Include uncovered feature rows in the machine-readable release result."""
     for line in (ROOT / "docs/e2e/features-mcp-data.md").read_text().splitlines():
@@ -2425,6 +2439,8 @@ def inventory_results():
             RESULTS[identifier] = {"status": "NOT_APPLICABLE", "detail": proof.strip()}
             continue
         dependencies = ALIASES.get(identifier)
+        if identifier in NEW_DELIVERY_ROWS:
+            dependencies = ["mcp-existing-binary-suite"]
         observed = OUTPUT_PROOFS.get(identifier, set())
         passing_observations = sorted(case for case in observed if RESULTS.get(case, {}).get("status") == "PASS")
         if identifier.startswith("mcp-output-") and observed:

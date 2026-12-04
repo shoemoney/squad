@@ -10,6 +10,8 @@ Changes since v0.9.0-beta.1.
 
 ### MCP
 
+- **Fixed:** Include answer delivery and quota recovery in the supplied-binary release checks.
+
 - **Fixed:** Tool answers and downloadable answer chunks keep your key hidden in both text and structured results.
 
 - **Fixed:** Explain the available approval path for ordinary questions and match the documented tool fields, result shapes and errors to the server.

@@ -165,13 +165,8 @@ fn check_tools(list: &Value) {
     for tool in tools {
         jsonschema::validator_for(&tool["inputSchema"]).expect("valid input schema");
         jsonschema::validator_for(&tool["outputSchema"]).expect("valid output schema");
-        if tool["name"] == "squad_result_read" {
-            assert_eq!(tool["inputSchema"]["required"], json!(["result_id"]));
-            assert_eq!(tool["inputSchema"]["additionalProperties"], false);
-            assert_eq!(tool["inputSchema"]["properties"]["offset"]["default"], 0);
-            continue;
-        }
         let args = match tool["name"].as_str().unwrap() {
+            "squad_result_read" => "readresultargs",
             "squad_ask" => "askargs",
             "squad_tournament_start" => "startargs",
             "squad_contest_confirm" => "confirmargs",
@@ -1540,6 +1535,14 @@ fn assert_review(root: &Path, result: &Value) {
     assert_ne!(result["isError"], true, "{result}");
     let result = &result["structuredContent"];
     assert!(!result["summary"].as_str().unwrap().is_empty());
+    assert_eq!(result["result_recovery"]["durable_mcp"], false);
+    assert_eq!(result["result_recovery"]["task_retention_seconds"], 300);
+    assert!(
+        result["result_recovery"]["instructions"]
+            .as_str()
+            .unwrap()
+            .contains("Save")
+    );
     assert!(!result.to_string().contains("/sessions/"), "{result}");
     assert_eq!(result["status"], "COMPLETE", "{result}");
     assert!(
@@ -1679,6 +1682,14 @@ async fn modes_other_fronts_use_existing_engines() {
         assert_ne!(response["isError"], true, "{name}: {response}");
         let result = &response["structuredContent"];
         assert!(!result["summary"].as_str().unwrap().is_empty());
+        assert_eq!(result["result_recovery"]["durable_mcp"], false);
+        assert_eq!(result["result_recovery"]["task_retention_seconds"], 300);
+        assert!(
+            result["result_recovery"]["instructions"]
+                .as_str()
+                .unwrap()
+                .contains("Save")
+        );
         assert!(!result.to_string().contains("/sessions/"), "{result}");
         let schema = squad_cli::mcp::types::output_schema(true);
         jsonschema::validate(&json!(schema), result).unwrap();
@@ -2686,6 +2697,14 @@ async fn conformance_stdio_every_direct_tool_schema_validity_and_refusals() {
         let result = session.tool(name, args).await;
         jsonschema::validate(&tool["outputSchema"], &result).unwrap();
         assert!(!result["summary"].as_str().unwrap().is_empty());
+        assert_eq!(result["result_recovery"]["durable_mcp"], false);
+        assert_eq!(result["result_recovery"]["task_retention_seconds"], 300);
+        assert!(
+            result["result_recovery"]["instructions"]
+                .as_str()
+                .unwrap()
+                .contains("Save")
+        );
         assert!(!result.to_string().contains("/sessions/"));
         let count = provider.chat_bodies().len();
         for args in [

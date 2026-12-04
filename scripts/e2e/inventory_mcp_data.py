@@ -72,7 +72,7 @@ def inventory():
     # including nested finding/recovery fields absent from the broad SDK schema.
     for file in ["crates/squad-cli/src/mcp/backend.rs",
                  "crates/squad-cli/src/mcp/backend/modes.rs", types,
-                 "crates/squad-cli/src/mcp/tasks.rs", module,
+                 "crates/squad-cli/src/mcp/tasks.rs", "crates/squad-cli/src/mcp/responses.rs", module,
                  "crates/squad-core/src/router/questions.rs"]:
         text = re.split(r"#\[cfg\(test\)\]\s*mod\s", (ROOT / file).read_text(), maxsplit=1)[0]
         for match in re.finditer(r'"([a-zA-Z][a-zA-Z0-9_]*)"\s*:|\["([a-zA-Z][a-zA-Z0-9_]*)"\]\s*=', text):

@@ -583,6 +583,13 @@ async fn shutdown_signal() {
     let _ = tokio::signal::ctrl_c().await;
 }
 
+fn direct_recovery_notice(answer: &mut Value) {
+    answer["result_recovery"] = json!({
+        "durable_mcp":false,"task_retention_seconds":300,"report_path":answer["report_path"],
+        "instructions":"Save this complete answer and report_path now. Full direct results cannot be fetched through MCP after task expiry, eviction or server restart. A server operator with filesystem access can read the saved report under squad-mcp-reports; MCP-only clients need their own saved copy. Repeating a review starts new potentially paid work and needs fresh authorization."
+    });
+}
+
 #[cfg(test)]
 mod ping_error_tests {
     #[test]
@@ -722,12 +729,6 @@ mod recovery_limit_tests {
             "/tmp/synthetic-report.md"
         );
     }
-}
-fn direct_recovery_notice(answer: &mut Value) {
-    answer["result_recovery"] = json!({
-        "durable_mcp":false,"task_retention_seconds":300,"report_path":answer["report_path"],
-        "instructions":"Save this complete answer and report_path now. Full direct results cannot be fetched through MCP after task expiry, eviction or server restart. A server operator with filesystem access can read the saved report under squad-mcp-reports; MCP-only clients need their own saved copy. Repeating a review starts new potentially paid work and needs fresh authorization."
-    });
 }
 
 #[cfg(test)]
