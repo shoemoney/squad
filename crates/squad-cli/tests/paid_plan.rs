@@ -513,3 +513,91 @@ finally:
         "a later paid stage ran without its next approval"
     );
 }
+
+#[cfg(unix)]
+#[tokio::test]
+#[ignore = "Waiting for revised remaining-budget handle; this is a deliberately red contract"]
+async fn a_resumed_chain_does_not_replenish_an_admitted_stage_allowance() {
+    use std::time::Duration;
+    let root = tempfile::tempdir().unwrap();
+    let server = offline::OfflineServer::start_sized("happy", 0, 0, 6)
+        .await
+        .unwrap();
+    let proxy = full_catalog(&server, false).await;
+    let mut cmd = command(root.path(), &server);
+    cmd.env("OPENROUTER_BASE_URL", &proxy.base)
+        .env("SQUAD_DAILY_MAX_USD", "50000")
+        .args([
+            "run",
+            "plan",
+            "Design a durable queue",
+            "--max-usd",
+            "50000",
+            "--json",
+        ])
+        .stdout(Stdio::null())
+        .stderr(Stdio::piped());
+    let mut child = cmd.spawn().unwrap();
+    let journal = tokio::time::timeout(Duration::from_secs(90), async {
+        'found: loop {
+            assert!(
+                child.try_wait().unwrap().is_none(),
+                "plan exited before the admitted tournament finished"
+            );
+            if let Ok(entries) = std::fs::read_dir(root.path().join("data/sessions")) {
+                for entry in entries.flatten() {
+                    let path = entry.path().join("cli-plan.json");
+                    if let Ok(bytes) = std::fs::read(&path)
+                        && let Ok(v) = serde_json::from_slice::<serde_json::Value>(&bytes)
+                        && v["steps"]
+                            .as_array()
+                            .is_some_and(|s| s.iter().any(|s| s["stage"] == 1))
+                    {
+                        break 'found path;
+                    }
+                }
+            }
+            tokio::time::sleep(Duration::from_millis(5)).await;
+        }
+    })
+    .await
+    .unwrap();
+    assert!(
+        std::process::Command::new("kill")
+            .args(["-INT", &child.id().unwrap().to_string()])
+            .status()
+            .unwrap()
+            .success()
+    );
+    assert_eq!(
+        child.wait_with_output().await.unwrap().status.code(),
+        Some(130)
+    );
+    let job: serde_json::Value = serde_json::from_slice(&std::fs::read(&journal).unwrap()).unwrap();
+    let first = job["steps"][0]["authorized"].as_f64().unwrap();
+    let future = job["forecast"].as_array().unwrap()[1..]
+        .iter()
+        .map(|n| n.as_f64().unwrap())
+        .sum::<f64>();
+    let revised = future + 1.0;
+    assert!(first > 1.0, "positive admitted allowance is required");
+    let before = server.chat_bodies().len();
+    let result = command(root.path(), &server)
+        .env("OPENROUTER_BASE_URL", &proxy.base)
+        .env("SQUAD_DAILY_MAX_USD", "50000")
+        .args(["run", "plan", "--max-usd", &revised.to_string(), "--json"])
+        .output()
+        .await
+        .unwrap();
+    assert_eq!(
+        result.status.code(),
+        Some(6),
+        "an admitted allowance was replenished from settled cost: {}",
+        String::from_utf8_lossy(&result.stdout)
+    );
+    assert_eq!(
+        server.chat_bodies().len(),
+        before,
+        "a consumed stage allowance funded additional requests"
+    );
+}

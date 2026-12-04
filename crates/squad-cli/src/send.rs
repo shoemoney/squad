@@ -502,7 +502,11 @@ async fn execute<R: RoomApi>(
                         event.commit.accepted_at.timestamp_millis(),
                     )
                 }) {
-                    if let Some(error)=event_error {output.free_quota(request_id,error,reset).map_err(io_error)?;}
+                    if let Some(error) = event_error {
+                        output
+                            .free_quota(request_id, error, reset)
+                            .map_err(io_error)?;
+                    }
                     return Ok(7);
                 }
                 if let Some(error) = event_error
