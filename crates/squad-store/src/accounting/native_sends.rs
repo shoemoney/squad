@@ -116,12 +116,23 @@ fn atomic<T>(db: &Connection, f: impl FnOnce() -> Result<T>) -> Result<T> {
 /// A recovered lease may reuse the same logical generation only when every
 /// physical send is durably proved unsent or an unbilled HTTP rejection.
 pub fn generation_is_known_unsent(db: &Connection, work: WorkId, attempt: u32) -> Result<bool> {
+    generation_can_recover(db, work, attempt, false)
+}
+
+/// Lease recovery can retain the ordinal while a proven-unsent physical
+/// grant awaits abandonment. The grant must still be abandoned before rebind.
+pub(crate) fn generation_can_recover(
+    db: &Connection,
+    work: WorkId,
+    attempt: u32,
+    allow_prepared: bool,
+) -> Result<bool> {
     let Some(m) = marker(db, work, attempt)? else {
         return Ok(false);
     };
     if (*field(&m, "terminal")) == true
         || (*field(&m, "everUncertain")) == true
-        || !field(&m, "activeStart").is_null()
+        || (!allow_prepared && !field(&m, "activeStart").is_null())
         || !field(&m, "pending").is_null()
     {
         return Ok(false);
@@ -131,8 +142,61 @@ pub fn generation_is_known_unsent(db: &Connection, work: WorkId, attempt: u32) -
         [reservation(work, attempt)],
         |r| r.get(0),
     )?;
-    let unsafe_send:bool=db.query_row("SELECT EXISTS(SELECT 1 FROM admission_starts WHERE generation_work_id=? AND generation_attempt=? AND state<>'abandoned' AND NOT(state='settled' AND estimated=0 AND settled_cost_micros=0 AND generation_no_charge=1))",params![work.to_string(),attempt],|r|r.get(0))?;
+    let unsafe_send:bool=db.query_row("SELECT EXISTS(SELECT 1 FROM admission_starts WHERE generation_work_id=? AND generation_attempt=? AND state<>'abandoned' AND NOT(?3 AND state='prepared') AND NOT(state='settled' AND estimated=0 AND settled_cost_micros=0 AND generation_no_charge=1))",params![work.to_string(),attempt,allow_prepared],|r|r.get(0))?;
     Ok(held && !unsafe_send)
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, serde::Deserialize, serde::Serialize)]
+#[serde(rename_all = "camelCase")]
+pub enum NativeFailureOutcome {
+    Definite,
+    Unconfirmed,
+}
+
+fn failure_outcome(marker: &Value) -> Result<Option<NativeFailureOutcome>> {
+    marker
+        .get("failureOutcome")
+        .map(|value| serde_json::from_value(value.clone()).map_err(Into::into))
+        .transpose()
+}
+
+/// A live transport observed this send terminate. Record that fact separately
+/// from its billing state, which may still be unknown.
+pub fn record_native_failure(
+    db: &Connection,
+    start: &str,
+    outcome: NativeFailureOutcome,
+) -> Result<()> {
+    let Some((work, attempt)) = linked(db, start)? else {
+        return Err(invalid("Missing native failure source"));
+    };
+    let Some(mut current) = marker(db, work, attempt)? else {
+        return Ok(()); // Deleted work has no retry authority.
+    };
+    if field(&current, "activeStart").as_str() != Some(start) {
+        return Err(invalid("Stale native failure source"));
+    }
+    if (*field(&current, "everUncertain")) != true
+        && failure_outcome(&current)? != Some(NativeFailureOutcome::Unconfirmed)
+    {
+        put(&mut current, "failureOutcome", json!(outcome))?;
+        if outcome == NativeFailureOutcome::Unconfirmed {
+            put(&mut current, "everUncertain", json!(true))?;
+        }
+        save_marker(db, work, attempt, &current)?;
+    }
+    Ok(())
+}
+
+/// Whether this physical send ended without a confirmed generation outcome.
+pub fn native_failure_unconfirmed(db: &Connection, start: &str) -> Result<bool> {
+    let Some((work, attempt)) = linked(db, start)? else {
+        return Ok(false);
+    };
+    let Some(current) = marker(db, work, attempt)? else {
+        return Ok(false);
+    };
+    Ok(failure_outcome(&current)? == Some(NativeFailureOutcome::Unconfirmed))
 }
 
 fn check_previous_generations(db: &Connection, work: WorkId, attempt: u32) -> Result<()> {
@@ -153,7 +217,12 @@ fn check_previous_generations(db: &Connection, work: WorkId, attempt: u32) -> Re
             }
             let unresolved:bool=db.query_row("SELECT EXISTS(SELECT 1 FROM admission_starts WHERE generation_work_id=? AND generation_attempt=? AND (state IN ('sending','unknown') OR estimated=1))",params![work.to_string(),old],|r|r.get(0))?;
             let real_generation:bool=db.query_row("SELECT EXISTS(SELECT 1 FROM admission_starts WHERE generation_work_id=? AND generation_attempt=? AND state='settled' AND estimated=0 AND settled_cost_micros IS NOT NULL AND generation_no_charge=0)",params![work.to_string(),old],|r|r.get(0))?;
-            if (*field(m, "everUncertain")) == true || unresolved || !real_generation {
+            let definite = failure_outcome(m)? == Some(NativeFailureOutcome::Definite)
+                && (*field(m, "terminal")) == true;
+            if (*field(m, "everUncertain")) == true
+                || failure_outcome(m)? == Some(NativeFailureOutcome::Unconfirmed)
+                || (!definite && (unresolved || !real_generation))
+            {
                 return Err(invalid(
                     "Previous native generation cannot authorize an automatic resend",
                 ));
@@ -521,6 +590,48 @@ fn release_remainder(db: &Connection, work: WorkId, attempt: u32) -> Result<()> 
     }
     Ok(())
 }
+
+/// Aggregate financial evidence without attributing an older receipt's
+/// provider identity or outcome to the newest physical send.
+fn project_generation_costs(db: &Connection, work: WorkId, attempt: u32) -> Result<()> {
+    let mut query = db.prepare(
+        "SELECT settled_cost_micros, estimated FROM admission_starts
+         WHERE generation_work_id=? AND generation_attempt=? AND state='settled'
+               AND generation_no_charge=0 AND settled_cost_micros IS NOT NULL",
+    )?;
+    let mut actual: Option<i64> = None;
+    let mut estimate: Option<i64> = None;
+    for row in query.query_map(params![work.to_string(), attempt], |row| {
+        Ok((row.get::<_, i64>(0)?, row.get::<_, bool>(1)?))
+    })? {
+        let (amount, estimated) = row?;
+        if amount < 0 {
+            return Err(invalid("Negative physical settlement"));
+        }
+        let bucket = if estimated {
+            &mut estimate
+        } else {
+            &mut actual
+        };
+        *bucket = Some(bucket.unwrap_or(0).saturating_add(amount));
+    }
+    let total = actual
+        .or(estimate)
+        .map(|_| actual.unwrap_or(0).saturating_add(estimate.unwrap_or(0)));
+    db.execute(
+        "UPDATE attempts SET reported_cost_micros=?,settled_cost_micros=?,estimated_cost_usd=?
+         WHERE work_id=? AND attempt=?",
+        params![
+            actual,
+            total,
+            estimate.map(|n| n as f64 / 1e6),
+            work.to_string(),
+            attempt
+        ],
+    )?;
+    Ok(())
+}
+
 /// Called only after the core has durably recorded and settled sealed HTTP
 /// rejection evidence. Status alone cannot manufacture zero-cost authority.
 pub fn finish_generation_send(
@@ -577,34 +688,59 @@ fn finish_inner(db: &Connection, start: &str, zero: bool) -> Result<()> {
             .ok_or_else(|| invalid("Invalid return list"))?
             .push(json!(start));
         put(&mut m, "activeStart", Value::Null)?;
+        if let Some(fields) = m.as_object_mut() {
+            fields.remove("failureOutcome");
+        }
         db.execute("UPDATE attempts SET unresolved=0,outcome='unknown',ended_at=NULL,reported_cost_micros=NULL,settled_cost_micros=NULL,estimated_cost_usd=NULL,provider_request_id=NULL WHERE work_id=? AND attempt=?",params![work.to_string(),attempt])?;
+        project_generation_costs(db, work, attempt)?;
         db.execute(
-            "UPDATE work SET provider_may_have_started=0 WHERE work_id=?",
-            [work.to_string()],
+            "UPDATE work SET provider_may_have_started=0 WHERE work_id=? AND attempt=?",
+            params![work.to_string(), attempt],
         )?;
     } else {
         if !matches!(state.as_str(), "sending" | "unknown" | "settled") {
             return Err(invalid("Physical send has no terminal accounting state"));
         }
         let latest:String=db.query_row("SELECT start_id FROM admission_starts WHERE generation_work_id=? AND generation_attempt=? AND state<>'abandoned' ORDER BY attempt_no DESC LIMIT 1",params![work.to_string(),attempt],|r|r.get(0))?;
+        if latest != start {
+            if state != "settled" {
+                return Err(invalid("Stale physical accounting source"));
+            }
+            return project_generation_costs(db, work, attempt);
+        }
         let returned_latest = field(&m, "activeStart").is_null()
             && m.get("returned")
                 .and_then(Value::as_array)
                 .is_some_and(|ids| ids.iter().any(|id| id.as_str() == Some(start)));
-        if (field(&m, "activeStart").as_str() != Some(start) && !returned_latest) || latest != start
-        {
+        if field(&m, "activeStart").as_str() != Some(start) && !returned_latest {
             return Err(invalid("Stale physical accounting source"));
         }
         release_remainder(db, work, attempt)?;
-        let settled = state == "settled";
-        db.execute("UPDATE attempts SET day=?,unresolved=?,settled_cost_micros=?,reported_cost_micros=?,estimated_cost_usd=?,provider_request_id=COALESCE(?,provider_request_id) WHERE work_id=? AND attempt=?",params![day,!settled,cost,if estimated {None}else{cost},if estimated {cost.map(|n|n as f64/1e6)}else{None},id,work.to_string(),attempt])?;
         db.execute(
-            "UPDATE work SET provider_may_have_started=1 WHERE work_id=?",
-            [work.to_string()],
+            "UPDATE attempts SET day=?,unresolved=?,provider_request_id=COALESCE(?,provider_request_id)
+             WHERE work_id=? AND attempt=?",
+            params![day,state != "settled",id,work.to_string(),attempt],
+        )?;
+        project_generation_costs(db, work, attempt)?;
+        db.execute(
+            "UPDATE work SET provider_may_have_started=1 WHERE work_id=? AND attempt=?",
+            params![work.to_string(), attempt],
         )?;
         put(&mut m, "terminal", json!(true))?;
         if state == "unknown" || estimated {
-            put(&mut m, "everUncertain", json!(true))?;
+            if failure_outcome(&m)? == Some(NativeFailureOutcome::Definite) {
+                db.execute(
+                    "UPDATE attempts SET outcome='failed',ended_at=COALESCE(ended_at,?) WHERE work_id=? AND attempt=?",
+                    params![chrono::Utc::now().to_rfc3339(),work.to_string(),attempt],
+                )?;
+            } else {
+                put(&mut m, "everUncertain", json!(true))?;
+                put(
+                    &mut m,
+                    "failureOutcome",
+                    json!(NativeFailureOutcome::Unconfirmed),
+                )?;
+            }
         }
         put(&mut m, "activeStart", json!(start))?;
         // Retain the one physical source so a late genuine receipt can correct
@@ -644,22 +780,15 @@ pub fn abandon_generation_send(db: &Connection, start: &str) -> Result<()> {
         if field(&m, "activeStart").as_str() != Some(start) {
             return Err(invalid("Stale abandoned send"));
         }
-        let owner: ExecutorKey = serde_json::from_value(field(&m, "owner").clone())?;
-        let live = crate::work::check_fence(
-            db,
-            work,
-            &owner,
-            attempt,
-            (*field(&m, "fence"))
-                .as_u64()
-                .ok_or_else(|| invalid("Invalid fence"))?,
-            (*field(&m, "epoch"))
-                .as_u64()
-                .ok_or_else(|| invalid("Invalid epoch"))?,
-            chrono::Utc::now(),
-        )
-        .is_ok();
-        if live {
+        // Abandonment proves the physical grant never sent. Retain its cash
+        // if the same room still owns unfinished work, even after lease expiry.
+        // Only a new authenticated fence may make a replacement grant.
+        let recoverable: bool = db.query_row(
+            "SELECT EXISTS(SELECT 1 FROM work WHERE work_id=? AND status IN ('queued','running') AND epoch=(SELECT epoch FROM room_meta))",
+            [work.to_string()],
+            |row| row.get(0),
+        )?;
+        if recoverable {
             let (old_day,old):(String,i64)=db.query_row("SELECT day,amount_micros FROM reservations WHERE reservation_id=? AND unresolved=0",[reservation(work,attempt)],|r|Ok((r.get(0)?,r.get(1)?)))?;
             let next = old
                 .checked_add(amount)
@@ -720,6 +849,19 @@ pub fn restore_managed_generations(db: &Connection) -> Result<()> {
         .collect::<rusqlite::Result<Vec<_>>>()?;
     for (id, state, no_charge) in rows {
         finish_generation_send(db, &id, state == "settled" && no_charge)?;
+    }
+    let mut active = db.prepare(
+        "SELECT DISTINCT generation_work_id,generation_attempt FROM admission_starts
+         WHERE generation_work_id IS NOT NULL AND state IN ('prepared','sending')",
+    )?;
+    let unresolved = active
+        .query_map([], |r| Ok((r.get::<_, String>(0)?, r.get::<_, u32>(1)?)))?
+        .collect::<rusqlite::Result<Vec<_>>>()?;
+    for (work, attempt) in unresolved {
+        let work = work
+            .parse()
+            .map_err(|_| invalid("Invalid retained generation identity"))?;
+        project_generation_costs(db, work, attempt)?;
     }
     let mut q=db.prepare("SELECT start_id,generation_work_id,generation_attempt FROM admission_starts WHERE generation_work_id IS NOT NULL AND state='abandoned'")?;
     let abandoned = q
@@ -835,12 +977,17 @@ pub(super) fn reconcile_managed(db: &Connection, record: &UsageRecord) -> Result
     }
     let m = marker(db, record.work_id, record.attempt)?;
     let latest:String=db.query_row("SELECT start_id FROM admission_starts WHERE generation_work_id=? AND generation_attempt=? AND state<>'abandoned' ORDER BY attempt_no DESC LIMIT 1",params![record.work_id.to_string(),record.attempt],|r|r.get(0))?;
+    if latest != start {
+        if state != "settled" {
+            return Err(invalid("Stale physical accounting source"));
+        }
+        return project_generation_costs(db, record.work_id, record.attempt);
+    }
     if state == "settled"
         && cost == Some(0)
         && status == Some(429)
-        && (latest != start
-            || m.as_ref()
-                .is_some_and(|m| field(m, "activeStart").as_str() != Some(start)))
+        && m.as_ref()
+            .is_some_and(|m| field(m, "activeStart").as_str() != Some(start))
     {
         return Ok(());
     }
@@ -1625,6 +1772,57 @@ mod tests {
                 assert_eq!(capped_budget::refresh_pool(&tx,&cap,"2026-12-04",1_000_000)?,if zero {780}else{993},"zero returns legacy cash once; actual7 refunds only213");
                 assert_eq!(daily(&tx,"2026-12-04")?.spent_micros,if zero {0}else{7});
                 assert_eq!(daily(&tx,"2026-12-04")?.reserved_micros,if zero {1000}else{993});
+                tx.commit()?;Ok(())
+            }).unwrap();
+        }
+    }
+
+    #[test]
+    fn late_older_receipt_counts_every_physical_charge_without_replacing_latest_identity_or_hold() {
+        for latest_state in ["prepared", "unknown", "settled"] {
+            let store = crate::Store::open(":memory:").unwrap();
+            store.call(move |db| {
+                let contest=ContestId::new();let plan=PlanId::new();
+                let mut grant=fixture_for_contest(db,Some(contest));let tx=db.transaction()?;
+                tx.execute("UPDATE contests SET plan_id=?,plan_json=? WHERE contest_id=?",params![plan.to_string(),json!({"settings":{"remainingBudgetCapMicros":1000},"estimate":{"reservedUsd":0}}).to_string(),contest.to_string()])?;
+                tx.execute("UPDATE work SET scheduling_meta=json_set(scheduling_meta,'$.planId',?,'$.attemptReservationMicros',220) WHERE work_id=?",params![plan.to_string(),grant.work.work_id.to_string()])?;
+                reserve_capped_plan(&tx,contest,plan,"2026-12-04",1000,0.,1_000_000)?;
+                tx.execute("UPDATE reservations SET plan_id=?,contest_id=? WHERE reservation_id=?",params![plan.to_string(),contest.to_string(),format!("plan:{plan}")])?;
+                let cap=capped_budget::PlanCap {plan,contest,amount:1000};
+                let hold=prepare_generation(&tx,&mut grant,chrono::Utc::now(),"2026-12-04",Some(20),1_000_000)?;
+                prepare_wire(&tx,&hold,"older",220)?;send_wire(&tx,"older")?;
+                settle_wire(&tx,"older",0,Some(429))?;finish_generation_send(&tx,"older",true)?;
+                let hold=GenerationHold::load(&tx,&grant,chrono::Utc::now())?;
+                prepare_wire(&tx,&hold,"latest",220)?;
+                if latest_state!="prepared" {
+                    send_wire(&tx,"latest")?;
+                    tx.execute("UPDATE admission_starts SET provider_request_id='latest-generation' WHERE start_id='latest'",[])?;
+                    if latest_state=="settled" {settle_wire(&tx,"latest",1,None)?;} else {tx.execute("UPDATE admission_starts SET state='unknown' WHERE start_id='latest'",[])?;}
+                    finish_generation_send(&tx,"latest",false)?;
+                }
+                let before:(String,Option<String>)=tx.query_row("SELECT outcome,provider_request_id FROM attempts",[],|r|Ok((r.get(0)?,r.get(1)?)))?;
+                // The public lifecycle already charged this late actual receipt.
+                // Projection must include it without settling/releasing latest.
+                update_daily(&tx,"2026-12-04",7,0,0)?;
+                tx.execute("UPDATE admission_runs SET debited_micros=debited_micros+7 WHERE run_id='native-run'",[])?;
+                tx.execute("UPDATE admission_starts SET settled_cost_micros=7,provider_request_id='older-late-generation',generation_no_charge=0 WHERE start_id='older'",[])?;
+                restore_managed_generations(&tx)?;
+                let logical_cost: Option<i64> = tx.query_row("SELECT reported_cost_micros FROM attempts",[],|r|r.get(0))?;
+                assert_eq!(logical_cost, Some(if latest_state=="settled" {8} else {7}));
+                finish_generation_send(&tx,"older",false)?;
+                finish_generation_send(&tx,"older",false)?;
+                let expected=if latest_state=="settled" {8}else{7};
+                assert_eq!(settled_cost_totals(&tx,Some(contest),None)?,(expected,0));
+                assert_eq!(tx.query_row("SELECT outcome,provider_request_id FROM attempts",[],|r|Ok((r.get::<_,String>(0)?,r.get::<_,Option<String>>(1)?)))?,before,"older accounting must retain latest identity/outcome");
+                assert_eq!(tx.query_row("SELECT state FROM admission_starts WHERE start_id='latest'",[],|r|r.get::<_,String>(0))?,latest_state);
+                assert_eq!(daily(&tx,"2026-12-04")?.unknown_calls,if latest_state=="unknown" {1}else{0});
+                assert_eq!(capped_budget::refresh_pool(&tx,&cap,"2026-12-04",1_000_000)?,if latest_state=="settled" {992}else{773});
+                if latest_state=="prepared" {assert!(validate_generation_send(&tx,"latest",chrono::Utc::now()).is_err());}
+                if latest_state=="unknown" {
+                    settle_wire(&tx,"latest",1,None)?;finish_generation_send(&tx,"latest",false)?;
+                    assert_eq!(settled_cost_totals(&tx,Some(contest),None)?,(8,0));
+                    assert_eq!(capped_budget::refresh_pool(&tx,&cap,"2026-12-04",1_000_000)?,992);
+                }
                 tx.commit()?;Ok(())
             }).unwrap();
         }

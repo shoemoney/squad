@@ -1,6 +1,6 @@
 -- A settled estimate and an actual receipt are different evidence, but both
 -- consume the same integer budget authority. Schema 28 fences older writers.
-ALTER TABLE attempts ADD COLUMN settled_cost_micros INTEGER CHECK (settled_cost_micros >= 0);
+-- The version-28 runner conditionally adds the column before this SQL.
 UPDATE attempts
 SET settled_cost_micros = COALESCE(
     reported_cost_micros,
@@ -14,24 +14,28 @@ SET settled_cost_micros = COALESCE(
     CASE WHEN unresolved = 0 AND estimated_cost_usd IS NOT NULL
               AND estimated_cost_usd * 1000000 BETWEEN 0 AND 1125899906842623
          THEN CAST(ROUND(estimated_cost_usd * 1000000) AS INTEGER) END
-);
+)
+WHERE settled_cost_micros IS NULL
+  AND (reported_cost_micros IS NOT NULL
+       OR (unresolved = 0 AND estimated_cost_usd IS NOT NULL
+           AND estimated_cost_usd * 1000000 BETWEEN 0 AND 1125899906842623));
 
 -- A failed/replaced entrant releases the seat; malformed legacy metadata is live.
-DROP INDEX tournament_work_slot;
-CREATE UNIQUE INDEX tournament_work_slot ON work(contest_id,round,replay,target)
+DROP INDEX IF EXISTS tournament_work_slot;
+CREATE UNIQUE INDEX IF NOT EXISTS tournament_work_slot ON work(contest_id,round,replay,target)
 WHERE kind='reply' AND round IS NOT NULL AND debate_id IS NULL
   AND (CASE WHEN json_valid(scheduling_meta)
             THEN json_type(scheduling_meta,'$.replacedBy') ELSE NULL END) IS NULL;
 
 -- Durable admission owns its job hold in spend_daily. Starting a scope transfers
 -- part of that hold to an attempt; it does not reserve the same money twice.
-CREATE TABLE admission_runs (
+CREATE TABLE IF NOT EXISTS admission_runs (
     run_id TEXT PRIMARY KEY,
     ceiling_micros INTEGER CHECK (ceiling_micros >= 0),
     debited_micros INTEGER NOT NULL DEFAULT 0 CHECK (debited_micros >= 0)
 ) STRICT;
 
-CREATE TABLE admission_jobs (
+CREATE TABLE IF NOT EXISTS admission_jobs (
     run_id TEXT NOT NULL REFERENCES admission_runs(run_id),
     job_id TEXT NOT NULL,
     fingerprint TEXT NOT NULL,
@@ -48,7 +52,7 @@ CREATE TABLE admission_jobs (
     PRIMARY KEY (run_id, job_id)
 ) STRICT;
 
-CREATE TABLE admission_approvals (
+CREATE TABLE IF NOT EXISTS admission_approvals (
     approval_id TEXT PRIMARY KEY,
     run_id TEXT NOT NULL,
     job_id TEXT NOT NULL,
@@ -59,7 +63,7 @@ CREATE TABLE admission_approvals (
     consumed INTEGER NOT NULL DEFAULT 0 CHECK (consumed IN (0, 1))
 ) STRICT;
 
-CREATE TABLE admission_starts (
+CREATE TABLE IF NOT EXISTS admission_starts (
     start_id TEXT PRIMARY KEY,
     run_id TEXT NOT NULL,
     job_id TEXT NOT NULL,
@@ -89,13 +93,13 @@ CREATE TABLE admission_starts (
     CHECK ((generation_work_id IS NULL AND generation_attempt IS NULL) OR
            (generation_work_id IS NOT NULL AND generation_attempt >= 1 AND work_id IS NULL AND attempt IS NULL))
 ) STRICT;
-CREATE UNIQUE INDEX admission_live_scope ON admission_starts(run_id,job_id,scope)
+CREATE UNIQUE INDEX IF NOT EXISTS admission_live_scope ON admission_starts(run_id,job_id,scope)
 WHERE state <> 'abandoned';
 
-CREATE UNIQUE INDEX admission_work_attempt ON admission_starts(work_id,attempt)
+CREATE UNIQUE INDEX IF NOT EXISTS admission_work_attempt ON admission_starts(work_id,attempt)
 WHERE work_id IS NOT NULL AND state <> 'abandoned';
 
-CREATE UNIQUE INDEX admission_generation_send ON admission_starts(generation_work_id,generation_attempt,attempt_no)
+CREATE UNIQUE INDEX IF NOT EXISTS admission_generation_send ON admission_starts(generation_work_id,generation_attempt,attempt_no)
 WHERE generation_work_id IS NOT NULL AND state <> 'abandoned';
 
 -- Upgrade facts only. The migration runner records the verified copy and

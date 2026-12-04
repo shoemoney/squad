@@ -98,7 +98,38 @@ pub fn account(
                         })))?;
                 }
             }
-            let record = stored_usage(tx, record)?;
+            let mut record = stored_usage(tx, record)?;
+            let current = squad_store::work::record(tx, record.work_id)?;
+            let current_epoch:bool=tx.query_row("SELECT epoch=? FROM room_meta",[epoch as i64],|r|r.get(0))?;
+            if !current_epoch || current.is_none() {
+                // Late billing survives Clear/deletion, but visible result text
+                // must never resurrect a cleared conversational answer.
+                for key in ["providerResult","providerTerminalResponse","resultUnknownCause"] { record.provider_metadata.remove(key); }
+            }
+            if current_epoch && current.is_some()
+                && let Some(proof) = private_response_proof(&record)? {
+                let path = format!("$.privateAttemptResults.attempt{}", record.attempt);
+                tx.execute("UPDATE work SET scheduling_meta=json_set(scheduling_meta,?,json(?)) WHERE work_id=? AND epoch=?",params![path,proof.to_string(),record.work_id.to_string(),epoch as i64])?;
+            }
+            if current_epoch && let Some(current)=current
+                && current.status == WorkStatus::Running && current.attempt == record.attempt {
+                if record.provider_metadata.get("resultUnknown") == Some(&serde_json::Value::Bool(true)) {
+                    let mut work = squad_store::work::template(tx, record.work_id)?.ok_or(StoreError::Unavailable)?.0;
+                    work.attempt = record.attempt;
+                    let code=record.provider_metadata.get("resultUnknownCode").cloned().map(serde_json::from_value::<ErrorCode>).transpose()?.unwrap_or(ErrorCode::PROVIDER_ERROR);
+                    let mut cause = error(code, "The provider stream ended without a committed local result");
+                    cause.provider_message = record.provider_metadata.get("resultUnknownCause").and_then(serde_json::Value::as_str).map(str::to_owned);
+                    live_unknown(tx, group, id, &work, cause)?;
+                } else if record.provider_metadata.get("providerResult").is_some_and(|v|v.get("content").is_some_and(serde_json::Value::is_string) && v.get("finishReason").is_some_and(serde_json::Value::is_string))
+                    || record.provider_metadata.get("providerTerminalResponse").is_some_and(|v|v.get("error").is_some_and(serde_json::Value::is_string))
+                    || (record.provider_metadata.get("knownUnsent") == Some(&serde_json::Value::Bool(true)) && record.ended_at.is_some() && record.usage.as_ref().is_some_and(|u| u.input_tokens == 0 && u.output_tokens == 0 && u.cost_usd == Some(0.0))) {
+                    tx.execute("UPDATE work SET scheduling_meta=json_set(scheduling_meta,'$.knownResponseAttempt',?) WHERE work_id=?",params![record.attempt,record.work_id.to_string()])?;
+                }
+            }
+            // Raw terminal text is private attempt proof, not a public usage
+            // diagnostic. An authorized Result publishes only accepted content.
+            record.provider_metadata.remove("providerResult");
+            record.provider_metadata.remove("providerTerminalResponse");
             group.push(
                 tx,
                 envelope(
@@ -124,6 +155,118 @@ pub fn account(
             Ok(group.accepted(id))
         },
     )
+}
+
+/// Total UTF-8 bytes retained across terminal raw-text fields per attempt.
+const PRIVATE_RESULT_TEXT_BYTES: usize = 4096;
+
+fn private_response_proof(record: &UsageRecord) -> Result<Option<serde_json::Value>> {
+    fn prefix(text: &str, maximum: usize) -> &str {
+        let mut end = text.len().min(maximum);
+        while !text.is_char_boundary(end) {
+            end -= 1;
+        }
+        &text[..end]
+    }
+    fn bounded(text: &str, remaining: &mut usize) -> Result<serde_json::Value> {
+        let retained = prefix(text, *remaining);
+        *remaining -= retained.len();
+        Ok(serde_json::json!({
+            "prefix":retained,"bytes":text.len(),"digest":squad_store::commit::digest(&text)?,
+            "truncated":retained.len()!=text.len()
+        }))
+    }
+    let completed = record
+        .provider_metadata
+        .get("providerResult")
+        .filter(|value| value["content"].is_string() && value["finishReason"].is_string());
+    let rejected = record
+        .provider_metadata
+        .get("providerTerminalResponse")
+        .filter(|value| value["error"].is_string());
+    if completed.is_none() && rejected.is_none() {
+        return Ok(None);
+    }
+    let mut remaining = PRIVATE_RESULT_TEXT_BYTES;
+    let mut proof = serde_json::json!({
+        "attempt":record.attempt,"outcome":record.outcome,"model":prefix(record.model.as_str(),256),
+        "modelDeclined":record.provider_metadata.get("modelDeclined").and_then(serde_json::Value::as_bool),
+        "providerRequestId":record.provider_request_id.as_deref().map(|value|prefix(value,256)),
+        "responseModel":record.response_model.as_ref().map(|value|prefix(value.as_str(),256)),
+        "usage":record.usage
+    });
+    if let Some(value) = completed {
+        proof["providerResult"] = serde_json::json!({
+            "finishReason":prefix(value["finishReason"].as_str().expect("checked"),32),
+            "content":bounded(value["content"].as_str().expect("checked"), &mut remaining)?
+        });
+    }
+    if let Some(value) = rejected {
+        proof["providerTerminalResponse"] = serde_json::json!({
+            "status":value["status"].as_u64(),
+            "kind":value["kind"].as_str().map(|kind|prefix(kind,128)),
+            "error":bounded(value["error"].as_str().expect("checked"), &mut remaining)?
+        });
+    }
+    Ok(Some(proof))
+}
+
+fn known_response(db: &rusqlite::Connection, work: &Work) -> Result<bool> {
+    Ok(db.query_row("SELECT EXISTS(SELECT 1 FROM work WHERE work_id=?1 AND json_extract(scheduling_meta,'$.knownResponseAttempt')=?2) OR EXISTS(SELECT 1 FROM judge_repairs WHERE work_id=?1 AND attempt=?2+1) OR EXISTS(SELECT 1 FROM mode_repairs WHERE work_id=?1 AND attempt=?2+1)",params![work.work_id.to_string(),work.attempt],|r|r.get(0))?)
+}
+
+fn live_unknown(
+    tx: &rusqlite::Transaction<'_>,
+    group: &mut CommitGroup,
+    id: EventId,
+    work: &Work,
+    mut failure: ErrorPayload,
+) -> Result<ErrorPayload> {
+    failure.work_id = Some(work.work_id);
+    failure.contest_id = work.contest_id;
+    failure.case_id = work.case_id;
+    failure.debate_id = work.debate_id;
+    failure.retryable = false;
+    failure.retry_action = None;
+    failure.text = Text::diagnostic(format!(
+        "{} This request durably started, but no local result was committed. Its result and possible charge are unknown. It will not be submitted again automatically; saved answers and unresolved charges are retained. Waiting can resolve billing, not retrieve an unsaved answer. Stop before reviewing a fresh request and its price.",
+        failure.text.as_str()
+    ));
+    failure.recovery = Some(RecoveryDecision {
+        options: vec![
+            RecoveryOption {
+                entry_tokens: None,
+                key: "Enter".into(),
+                label:
+                    "Keep saved results; return without another request (recommended, $0 new spend)"
+                        .into(),
+                selected: true,
+                action: RecoveryAction::Cancel,
+                draft: None,
+            },
+            RecoveryOption {
+                entry_tokens: None,
+                key: "m".into(),
+                label: "After Stop: choose models, then submit a fresh request for price review"
+                    .into(),
+                selected: false,
+                action: RecoveryAction::Models,
+                draft: None,
+            },
+            RecoveryOption {
+                entry_tokens: None,
+                key: "s".into(),
+                label: "Stop this saved run; keep answers and charges".into(),
+                selected: false,
+                action: RecoveryAction::Submit,
+                draft: Some("/stop".into()),
+            },
+        ],
+        details: serde_json::json!({"resultUnknown":true,"automaticResubmission":false}),
+    });
+    tx.execute("UPDATE work SET status='failed',runnable=0,lease_owner=NULL,lease_until=NULL,lease_fence=lease_fence+1,execution_deadline=NULL,error_json=?,scheduling_meta=json_set(scheduling_meta,'$.resultUnknown',json('true')) WHERE work_id=?",params![serde_json::to_string(&failure)?,work.work_id.to_string()])?;
+    super::recovery::settle_unknown(tx, group, id, work.work_id)?;
+    Ok(failure)
 }
 
 pub(crate) fn terminal(
@@ -349,11 +492,34 @@ pub fn failed(
         if failure.work_id != Some(work_id) || failure.case_id != work.case_id || failure.contest_id != work.contest_id || failure.debate_id != work.debate_id {
             return Err(super::authorization::forbidden());
         }
-        if squad_protocol::free_quota::reset(&failure).is_some() {
+        // A failed accounting snapshot is not by itself a saved provider
+        // result. Only known-unsent/terminal-response or committed repair facts
+        // can authorize another attempt; live transport loss never can.
+        let started:bool=tx.query_row("SELECT EXISTS(SELECT 1 FROM attempts WHERE work_id=? AND attempt=?)",params![work_id.to_string(),attempt],|r|r.get(0))?;
+        let explicit_response=failure.provider_status.is_some();
+        if explicit_response {
+            // A definitive HTTP rejection is itself a terminal local response;
+            // persist its typed status and exact sanitized cause before retry.
+            tx.execute("UPDATE work SET scheduling_meta=json_set(scheduling_meta,'$.knownResponseAttempt',?,'$.knownProviderRejection',json(?)) WHERE work_id=?",params![attempt,serde_json::to_string(&failure)?,work_id.to_string()])?;
+        }
+        let committed_repair=repair.as_ref().is_some_and(|r|r.attempt==attempt+1 && !r.rejected_output.is_empty());
+        if started && !known_response(tx,&work)? && !explicit_response && !committed_repair && !squad_protocol::free_quota::is_allowance_refusal(&failure) {
+            live_unknown(tx,group,id,&work,failure)?;
+            return Ok(group.accepted(id));
+        }
+        failure = super::quota_pause::normalize(&failure, group.accepted_at);
+        if squad_protocol::free_quota::reset_at(&failure, group.accepted_at.timestamp_millis()).is_some() {
             failure.retryable = false;
             failure.retry_action = None;
             if super::failover::try_next(tx, group, id, &work, &failure)? { return Ok(group.accepted(id)); }
             terminal(tx, group, id, &work, failure)?;
+            return Ok(group.accepted(id));
+        }
+        if work.kind == WorkKind::Reply && work.round.is_some() && failure.code == ErrorCode::MODE_INVALID_OUTPUT
+            && failure.recovery.as_ref().is_some_and(|r|r.details["boundedReminderExhausted"] == true) {
+            terminal(tx,group,id,&work,failure)?;
+            super::tournaments::publish_forfeit(tx,group,id,&work)?;
+            super::picks::refresh(tx,group,id)?;
             return Ok(group.accepted(id));
         }
         // Request rejections cannot succeed unchanged. An executor may admit
@@ -366,6 +532,21 @@ pub fn failed(
             super::tournaments::publish_forfeit(tx, group, id, &work)?;
             super::picks::refresh(tx,group,id)?;
             return Ok(group.accepted(id));
+        }
+        // The native sender owns the complete physical 429 retry budget.
+        // A rate limit returned after a physical send is a terminal outcome.
+        if failure.provider_status == Some(429) {
+            let native_send: bool = tx.query_row(
+                "SELECT EXISTS(SELECT 1 FROM admission_starts WHERE generation_work_id=? AND generation_attempt=? AND state<>'abandoned')",
+                params![work_id.to_string(), attempt],
+                |row| row.get(0),
+            )?;
+            if native_send {
+                terminal(tx,group,id,&work,failure)?;
+                super::tournaments::publish_forfeit(tx,group,id,&work)?;
+                super::picks::refresh(tx,group,id)?;
+                return Ok(group.accepted(id));
+            }
         }
         if (failure.provider_status == Some(429) || failure.code == ErrorCode::PROVIDER_TIMEOUT)
             && super::failover::try_next(tx, group, id, &work, &failure)? {
@@ -526,6 +707,17 @@ pub(crate) fn start_with_budget(
             terminal(tx, group, id, &work, failure.clone())?;
             return Ok(RequestResult::Rejected { request_id: id, error: failure });
         }
+        // Crosscheck may wait on a daily quota barrier for hours. Its execution
+        // allowance starts with the provider attempt, not queue allocation.
+        if work.kind.is_crosscheck() && record.deadline.is_none() {
+            let ms = if work.kind.is_crosscheck_judge() { 300_000 } else { 180_000 };
+            let deadline = crate::orchestrator::rounds::checked_deadline(group.accepted_at, ms)?;
+            tx.execute("UPDATE work SET execution_deadline=? WHERE work_id=?", params![deadline.to_rfc3339(), work_id.to_string()])?;
+            record.deadline = Some(deadline);
+        }
+        if let Some(error)=super::recovery::unknown_result_refusal(tx,work_id,Some(attempt))? {
+            return Ok(RequestResult::Rejected {request_id:id,error});
+        }
         let original_attempt = work.attempt;
         if attempt != work.attempt {
             // Completed replies may advance only for the single tournament reminder.
@@ -533,6 +725,13 @@ pub(crate) fn start_with_budget(
             if !matches!(work.kind, WorkKind::Reply|WorkKind::NegativeNancyAttack) || attempt != work.attempt + 1 || attempt > u32::from(constants::REPLY_ATTEMPTS) || !(prior_ended || reminder) {
                 return Err(StoreError::Domain(ErrorCode::STALE_WORK_ATTEMPT, "Unauthorized attempt"));
             }
+        }
+            if attempt != work.attempt && !known_response(tx,&work)? {
+                let refusal=live_unknown(tx,group,id,&work,error(ErrorCode::PROVIDER_ERROR,"The previous provider attempt has no committed local result"))?;
+                return Ok(RequestResult::Rejected {request_id:id,error:refusal});
+            }
+        if let Some(error) = super::quota_limits::hold_before_start(tx, group, id, &work, attempt)? { return Ok(RequestResult::Rejected { request_id: id, error }); }
+        if attempt != work.attempt {
             tx.execute("UPDATE work SET attempt=? WHERE work_id=?", params![attempt, work_id.to_string()])?;
             work.attempt = attempt;
         }
@@ -544,10 +743,23 @@ pub(crate) fn start_with_budget(
         let mut grant = ExecutionGrant { price_ceiling: None, binding, work, owner, fence, epoch: epoch as u64, lease_until: record.lease_until.ok_or(StoreError::Unavailable)?, deadline: record.deadline };
         let day = day.unwrap_or_else(|| chrono::Local::now().format("%Y-%m-%d").to_string());
         let already_started: bool = tx.query_row("SELECT EXISTS(SELECT 1 FROM attempts WHERE work_id=? AND attempt=?)", params![work_id.to_string(), attempt], |row| row.get(0))?;
-        let start = squad_store::accounting::start_budgeted(tx, &mut grant, group.accepted_at, &day, input_tokens, max)
-            .and_then(|()| freeze_attempt_price(tx, &mut grant, input_tokens, already_started));
+        let owned_runtime: bool = tx.query_row(
+            "SELECT EXISTS(SELECT 1 FROM admission_runs WHERE run_id=?)",
+            [crate::runtime::NATIVE_RUN_ID],
+            |row| row.get(0),
+        )?;
+        let start = if owned_runtime {
+            crate::admission::prepare_native_generation_in(tx, &mut grant, group.accepted_at, &day, input_tokens, max).map(|_| ())
+        } else {
+            // Direct router callers have no installed native sender.
+            squad_store::accounting::start_budgeted(tx, &mut grant, group.accepted_at, &day, input_tokens, max)
+        }.and_then(|()| freeze_attempt_price(tx, &mut grant, input_tokens, already_started));
         match start {
-            Ok(()) => Ok(RequestResult::Internal(InternalResult::Started(grant))),
+            Ok(()) => {
+                if !already_started { tx.execute("UPDATE work SET scheduling_meta=json_remove(scheduling_meta,'$.knownResponseAttempt') WHERE work_id=?",[work_id.to_string()])?; }
+                super::quota_limits::publish_resumed_start(tx, group, id, &grant.work, already_started)?;
+                Ok(RequestResult::Internal(InternalResult::Started(grant)))
+            },
             Err(refusal) if refusal.domain_code().is_some() => {
                 let code = refusal.domain_code().expect("matched domain refusal");
                 let text = refusal.to_string();

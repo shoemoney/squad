@@ -200,10 +200,15 @@ fn recovery_reuses_only_unstarted_ordinals_and_fences_stopped_workers() {
             squad_store::leases::recover(&tx, true, chrono::Utc::now())?;
             tx.commit()?;
             let tx = db.transaction()?;
+            // A durable start without a local result is uncertain, so restart
+            // must not consume another ordinal or silently resubmit it.
             let next =
-                squad_store::leases::claim(&tx, id, &second_copy.owner, chrono::Utc::now(), None)?
-                    .unwrap();
-            assert_eq!(next.work.attempt, 2);
+                squad_store::leases::claim(&tx, id, &second_copy.owner, chrono::Utc::now(), None)?;
+            assert!(next.is_none());
+            let recovered = squad_store::work::record(&tx, id)?.unwrap();
+            assert_eq!(recovered.status, WorkStatus::Failed);
+            assert_eq!(recovered.attempt, 1);
+            assert!(recovered.error.unwrap().text.as_str().contains("unknown"));
             assert_eq!(
                 squad_store::accounting::daily(&tx, "2026-11-24")?.unknown_calls,
                 1
@@ -434,7 +439,7 @@ fn case_lifecycle_double_recovers_repairs_retires_and_spawns_for_a_later_summon(
     store.call(move |db| {
         let tx=db.transaction()?;
         squad_store::accounting::start(&tx,&grant,chrono::Utc::now(),"2026-11-24",20_000_000)?;
-        tx.execute("INSERT INTO judge_repairs VALUES (?1,1,?2,'bad output','[\"schema failure\"]')",rusqlite::params![id.to_string(),case.to_string()])?;
+        tx.execute("INSERT INTO judge_repairs VALUES (?1,2,?2,'bad output','[\"schema failure\"]')",rusqlite::params![id.to_string(),case.to_string()])?;
         tx.commit()?;
         let tx=db.transaction()?;squad_store::leases::recover(&tx,true,chrono::Utc::now())?;tx.commit()?;
         let tx=db.transaction()?;

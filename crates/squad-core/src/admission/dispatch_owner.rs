@@ -195,6 +195,24 @@ impl AdmissionOwner {
         client: &OpenRouterClient,
         cancel: CancellationToken,
     ) -> EventStream {
+        self.stream_owned(permit, client, cancel, None)
+    }
+    pub(super) fn stream_with_native_pacing(
+        &self,
+        permit: RunPermit,
+        client: &OpenRouterClient,
+        cancel: CancellationToken,
+        pacing: NativeStreamPacing,
+    ) -> EventStream {
+        self.stream_owned(permit, client, cancel, Some(pacing))
+    }
+    fn stream_owned(
+        &self,
+        permit: RunPermit,
+        client: &OpenRouterClient,
+        cancel: CancellationToken,
+        pacing: Option<NativeStreamPacing>,
+    ) -> EventStream {
         let deadline = permit
             .native
             .as_ref()
@@ -233,11 +251,22 @@ impl AdmissionOwner {
                 }));
             }
         };
-        let inner = client
+        let client = client
             .clone()
             .with_price_limits(limits)
-            .with_admission_gate(gate)
-            .stream_prepared_until(request, cancel, deadline);
+            .with_admission_gate(gate);
+        let inner = if let Some(pacing) = pacing {
+            client.stream_prepared_with_pacing(
+                request,
+                cancel,
+                Some(pacing.deadline),
+                pacing.strict_deadline,
+                pacing.wait_credit_ms,
+                pacing.send_ordinal,
+            )
+        } else {
+            client.stream_prepared_until(request, cancel, deadline)
+        };
         Box::pin(ObservedStream {
             inner,
             guard,
@@ -286,6 +315,13 @@ impl AdmissionOwner {
     }
 }
 
+#[derive(Clone, Copy)]
+pub(super) struct NativeStreamPacing {
+    pub(super) deadline: tokio::time::Instant,
+    pub(super) strict_deadline: Option<tokio::time::Instant>,
+    pub(super) wait_credit_ms: u64,
+    pub(super) send_ordinal: u32,
+}
 #[derive(Default)]
 struct Observation {
     sending: bool,
@@ -478,6 +514,25 @@ impl ScopeGuard {
         let last_error = status.last_error.clone();
         let proof = status.http_proof.clone();
         let observed_usage = status.usage.is_some();
+        let definite_failure = terminal
+            && last_error.as_ref().is_some_and(|error| {
+                if let Some(proof) = &proof {
+                    return (400..600).contains(&proof.status()) && proof.body_received();
+                }
+                matches!(
+                    error,
+                    TransportError::Failure { .. } | TransportError::EmptyResponse(_)
+                ) || (provider_id.is_some()
+                    && matches!(
+                        error,
+                        TransportError::Network
+                            | TransportError::Disconnected
+                            | TransportError::MalformedEvent
+                            | TransportError::IdleTimeout
+                            | TransportError::FirstTokenTimeout { .. }
+                            | TransportError::Deadline
+                    ))
+            });
         let native = self.native;
         let result = self.store.call(move |db| {
             let operation = || -> Result<(), Refusal> {
@@ -488,6 +543,16 @@ impl ScopeGuard {
                 if !sending {
                     lifecycle::abandon_prepared_in(&tx, &id)?;
                 } else {
+                    if native && terminal && last_error.is_some() {
+                        use squad_store::accounting::NativeFailureOutcome;
+                        let outcome = if definite_failure {
+                            NativeFailureOutcome::Definite
+                        } else {
+                            NativeFailureOutcome::Unconfirmed
+                        };
+                        squad_store::accounting::record_native_failure(&tx, &id, outcome)
+                            .map_err(|_| Refusal::InvalidDailyState)?;
+                    }
                     if let Some(receipt) = receipt.as_ref() {
                         lifecycle::settle_in(&tx, &id, receipt)?;
                     }

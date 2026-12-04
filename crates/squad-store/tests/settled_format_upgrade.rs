@@ -401,7 +401,7 @@ fn seat_row(db: &Connection, id: &str, status: &str) -> rusqlite::Result<usize> 
 fn slot_index_and_reader_treat_nullable_or_malformed_legacy_metadata_as_live() {
     // Stock27 forbids these values. A relaxed legacy shape exercises the belt-and-braces predicate.
     let db = Connection::open_in_memory().unwrap();
-    db.execute_batch("CREATE TABLE attempts(reported_cost_micros INTEGER,estimated_cost_usd REAL,unresolved INTEGER); CREATE TABLE work(work_id TEXT,kind TEXT,contest_id TEXT,round INTEGER,replay INTEGER,target TEXT,debate_id TEXT,scheduling_meta TEXT); CREATE UNIQUE INDEX tournament_work_slot ON work(contest_id,round,replay,target) WHERE kind='reply' AND round IS NOT NULL AND debate_id IS NULL;").unwrap();
+    db.execute_batch("CREATE TABLE attempts(reported_cost_micros INTEGER,estimated_cost_usd REAL,unresolved INTEGER,settled_cost_micros INTEGER); CREATE TABLE work(work_id TEXT,kind TEXT,contest_id TEXT,round INTEGER,replay INTEGER,target TEXT,debate_id TEXT,scheduling_meta TEXT); CREATE UNIQUE INDEX tournament_work_slot ON work(contest_id,round,replay,target) WHERE kind='reply' AND round IS NOT NULL AND debate_id IS NULL;").unwrap();
     let contest = squad_protocol::ContestId::new();
     let cases = [
         None,

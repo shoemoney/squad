@@ -903,7 +903,11 @@ pub fn settled_cost_totals(
     contest: Option<ContestId>,
     day: Option<&str>,
 ) -> Result<(i64, i64)> {
-    let mut query = db.prepare("SELECT reported_cost_micros,settled_cost_micros,estimated_cost_usd,unresolved FROM attempts WHERE (?1 IS NULL OR contest_id=?1) AND (?2 IS NULL OR day=?2)")?;
+    // Native physical receipts belong to one logical row but can have different
+    // billing days and a mixture of actual and estimated charges. Count each
+    // physical settlement once instead of treating the latest logical receipt
+    // as the entire generation's cost.
+    let mut query = db.prepare("SELECT a.reported_cost_micros,a.settled_cost_micros,a.estimated_cost_usd,a.unresolved FROM attempts a WHERE (?1 IS NULL OR a.contest_id=?1) AND (?2 IS NULL OR a.day=?2) AND NOT EXISTS(SELECT 1 FROM admission_starts s WHERE s.generation_work_id=a.work_id AND s.generation_attempt=a.attempt) UNION ALL SELECT CASE WHEN s.estimated=0 THEN s.settled_cost_micros ELSE NULL END,s.settled_cost_micros,NULL,0 FROM admission_starts s JOIN attempts a ON a.work_id=s.generation_work_id AND a.attempt=s.generation_attempt WHERE (?1 IS NULL OR a.contest_id=?1) AND (?2 IS NULL OR s.day=?2) AND s.state='settled'")?;
     let rows = query.query_map(params![contest.map(|id| id.to_string()), day], |row| {
         Ok((
             row.get::<_, Option<i64>>(0)?,

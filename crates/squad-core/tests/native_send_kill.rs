@@ -348,6 +348,24 @@ fn snapshot(db: &Connection) -> Value {
     Value::Object(tables)
 }
 
+fn assert_hold_invariant(db: &Connection) {
+    let mismatched: i64 = db
+        .query_row(
+            "SELECT COUNT(*) FROM spend_daily d WHERE d.reserved_micros <>
+           COALESCE((SELECT SUM(r.amount_micros) FROM reservations r WHERE r.day=d.day),0)
+           + COALESCE((SELECT SUM(j.held_micros) FROM admission_jobs j WHERE j.day=d.day),0)
+           + COALESCE((SELECT SUM(s.amount_micros) FROM admission_starts s
+                       WHERE s.day=d.day AND s.state IN ('prepared','sending','unknown')),0)",
+            [],
+            |row| row.get(0),
+        )
+        .unwrap();
+    assert_eq!(
+        mismatched, 0,
+        "each day's reserved cash has exactly one owner"
+    );
+}
+
 fn verify_recovery(path: &Path, operation: &str, boundary: &str) {
     let mut db = Connection::open(path).unwrap();
     assert_eq!(
@@ -365,7 +383,9 @@ fn verify_recovery(path: &Path, operation: &str, boundary: &str) {
     let before_rows: i64 = db
         .query_row("SELECT COUNT(*) FROM admission_starts", [], |r| r.get(0))
         .unwrap();
+    assert_hold_invariant(&db);
     let recovery = restore_admission(&mut db).unwrap();
+    assert_hold_invariant(&db);
     let first = snapshot(&db);
     let second_recovery = restore_admission(&mut db).unwrap();
     assert_eq!(
@@ -518,4 +538,128 @@ fn every_native_send_write_is_atomic_across_real_process_termination() {
         );
     }
     println!("NATIVE_SEND_KILL_TOTAL checkpoints={total}");
+}
+
+#[test]
+fn provider_id_committed_before_process_death_never_authorizes_retry() {
+    let baseline = tempfile::tempdir().unwrap();
+    let path = baseline.path().join("id-baseline.sqlite");
+    assert!(launch(&path, "receipt", None).status.success());
+    let transactions: Vec<Vec<String>> =
+        serde_json::from_slice(&std::fs::read(path.with_extension("trace.json")).unwrap()).unwrap();
+    let metadata = transactions
+        .iter()
+        .position(|writes| {
+            writes
+                .iter()
+                .any(|sql| sql.starts_with("UPDATE admission_starts SET provider_request_id="))
+        })
+        .expect("provider ID is durable before the receipt");
+
+    let interrupted = tempfile::tempdir().unwrap();
+    let path = interrupted.path().join("id-kill.sqlite");
+    assert_eq!(
+        launch(&path, "receipt", Some((metadata, "after_commit")))
+            .status
+            .code(),
+        Some(73)
+    );
+    let original: ExecutionGrant =
+        serde_json::from_slice(&std::fs::read(path.with_extension("grant.json")).unwrap()).unwrap();
+    let mut db = Connection::open(&path).unwrap();
+    let recovery = restore_admission(&mut db).unwrap();
+    assert_eq!(recovery.len(), 1);
+    assert_eq!(
+        recovery[0].provider_request_id.as_deref(),
+        Some("native-kill-receipt")
+    );
+    assert_eq!(recovery[0].recommended, RecoveryChoice::Reconcile);
+    assert_eq!(recovery[0].choices.len(), 3);
+    assert_hold_invariant(&db);
+    let estimated = finalize_unknown(
+        &mut db,
+        &recovery[0].start_id,
+        chrono::Utc::now().timestamp(),
+        EstimateDecision::CountReservedEstimate,
+    )
+    .unwrap();
+    assert!(estimated.estimated);
+    assert!(unknown_recovery(&db).unwrap().is_empty());
+    assert_hold_invariant(&db);
+    let tx = db.transaction().unwrap();
+    let now = chrono::Utc::now();
+    squad_store::leases::recover(&tx, true, now).unwrap();
+    let mut next =
+        squad_store::leases::claim(&tx, original.work.work_id, &original.owner, now, None)
+            .unwrap()
+            .unwrap();
+    let day = chrono::Local::now().format("%Y-%m-%d").to_string();
+    assert!(
+        prepare_native_generation_in(
+            &tx,
+            &mut next,
+            now,
+            &day,
+            Some(squad_agents::context::estimate_request(&request())),
+            1_000_000
+        )
+        .is_err()
+    );
+}
+
+#[test]
+fn expired_prepared_native_send_preserves_logical_attempt_in_either_recovery_order() {
+    for leases_first in [false, true] {
+        let directory = tempfile::tempdir().unwrap();
+        let path = directory.path().join("expired.sqlite");
+        let baseline = launch(&path, "admit", None);
+        assert!(baseline.status.success());
+        let transactions: Vec<Vec<String>> =
+            serde_json::from_slice(&std::fs::read(path.with_extension("trace.json")).unwrap())
+                .unwrap();
+        let target = select_transaction("admit", &transactions);
+        let directory = tempfile::tempdir().unwrap();
+        let path = directory.path().join("expired.sqlite");
+        let killed = launch(&path, "admit", Some((target, "after_commit")));
+        assert_eq!(killed.status.code(), Some(73));
+        let original: ExecutionGrant =
+            serde_json::from_slice(&std::fs::read(path.with_extension("grant.json")).unwrap())
+                .unwrap();
+        let mut db = Connection::open(&path).unwrap();
+        let now = chrono::Utc::now();
+        db.execute(
+            "UPDATE work SET lease_until=?",
+            [(now - chrono::Duration::seconds(1)).to_rfc3339()],
+        )
+        .unwrap();
+        let tx = db.transaction().unwrap();
+        if leases_first {
+            squad_store::leases::recover(&tx, true, now).unwrap();
+        }
+        assert!(restore_admission_in(&tx).unwrap().is_empty());
+        if !leases_first {
+            squad_store::leases::recover(&tx, true, now).unwrap();
+        }
+        let mut reclaimed =
+            squad_store::leases::claim(&tx, original.work.work_id, &original.owner, now, None)
+                .unwrap()
+                .expect("known-unsent work is reclaimable");
+        assert_eq!(reclaimed.work.attempt, 1, "leases first: {leases_first}");
+        let day = chrono::Local::now().format("%Y-%m-%d").to_string();
+        prepare_native_generation_in(
+            &tx,
+            &mut reclaimed,
+            now,
+            &day,
+            Some(squad_agents::context::estimate_request(&request())),
+            1_000_000,
+        )
+        .unwrap();
+        let mut run = RunBudget::open_in(&tx, "native-kill-run", Some(1_000_000)).unwrap();
+        let decision = decide_native_send_in(&tx, &mut run, &reclaimed, request(), &policy(), None);
+        let NativeSendDecision::Run(send) = decision else {
+            panic!("{decision:?}")
+        };
+        assert_eq!(send.send_ordinal(), 1);
+    }
 }

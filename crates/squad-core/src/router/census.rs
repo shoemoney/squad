@@ -80,6 +80,101 @@ pub fn save(
     }
     Ok(())
 }
+/// Explicit Stop makes already accepted current hunt evidence readable even if
+/// an unknown peer prevents the normal hunt barrier. This is projection only:
+/// it never advances a pass, builds private maps, retries work or publishes raw
+/// rejected output. The original completed artifact remains the authority.
+pub(crate) fn publish_accepted_hunts_on_stop(
+    tx: &Transaction<'_>,
+    group: &mut CommitGroup,
+    id: EventId,
+    state: &CensusState,
+) -> Result<()> {
+    if state.status != CensusStatus::Hunting {
+        return Ok(());
+    }
+    let Some(step) = state.step_id else {
+        return Ok(());
+    };
+    let setup = squad_store::census::setup(tx, state.contest_id)?;
+    for work_id in &state.unfinished_work_ids {
+        let live: bool = tx.query_row(
+            "SELECT EXISTS(SELECT 1 FROM work WHERE work_id=? AND epoch=(SELECT epoch FROM room_meta) AND status='completed' AND (CASE WHEN json_valid(scheduling_meta) THEN json_type(scheduling_meta,'$.replacedBy') IS NULL ELSE 0 END))",
+            [work_id.to_string()], |row| row.get(0),
+        )?;
+        if !live {
+            continue;
+        }
+        let work = squad_store::work::template(tx, *work_id)?
+            .ok_or_else(invalid)?
+            .0;
+        if work.kind != WorkKind::CensusHunt
+            || work.contest_id != Some(state.contest_id)
+            || work.step_id != Some(step)
+        {
+            continue;
+        }
+        let Target::Member(member) = &work.target else {
+            return Err(invalid());
+        };
+        if !setup.participants.contains(member) {
+            return Err(invalid());
+        }
+        let published: bool = tx.query_row(
+            "SELECT EXISTS(SELECT 1 FROM events WHERE kind='census.hunt' AND epoch=(SELECT epoch FROM room_meta) AND json_extract(payload,'$.workId')=?)",
+            [work_id.to_string()], |row| row.get(0),
+        )?;
+        if published {
+            continue;
+        }
+        let seq: i64 = tx.query_row(
+            "SELECT completed_event_seq FROM work WHERE work_id=?",
+            [work_id.to_string()],
+            |row| row.get(0),
+        )?;
+        let event = squad_store::events::at(tx, seq)?;
+        let EnvelopePayload::ContestArtifact(artifact) = event.content else {
+            return Err(invalid());
+        };
+        if artifact.work_id != Some(*work_id)
+            || artifact.contest_id != state.contest_id
+            || artifact.step_id != step
+            || artifact.artifact_kind.as_str() != "census.hunt"
+            || event.base.sender != Actor::Member(member.clone())
+        {
+            return Err(invalid());
+        }
+        squad_store::census::validate_output(tx, &work, &artifact.data)?;
+        let output: CensusHuntOutput = validation::decode(&artifact.data).map_err(|_| invalid())?;
+        let values = squad_store::census::input(tx, *work_id)?;
+        let data: serde_json::Value =
+            serde_json::from_str(values.get("mode_data_json").ok_or_else(invalid)?)?;
+        if data["planVersion"].as_u64() != Some(u64::from(state.plan_version)) {
+            return Err(invalid());
+        }
+        let lens = Text::new(data["lens"].as_str().ok_or_else(invalid)?).map_err(|_| invalid())?;
+        let seq = group.push(
+            tx,
+            envelope(
+                id,
+                Actor::Member(member.clone()),
+                vec![Recipient::Me],
+                EnvelopePayload::CensusHunt(CensusHunt {
+                    contest_id: state.contest_id,
+                    pass: state.pass,
+                    plan_version: state.plan_version,
+                    work_id: *work_id,
+                    member: member.clone(),
+                    lens,
+                    output,
+                }),
+            ),
+        )?;
+        squad_store::contests::associate(tx, state.contest_id, ContestKind::Census, seq)?;
+    }
+    Ok(())
+}
+
 pub fn source(db: &Connection, source: &parser::PlanSource) -> Result<(String, Vec<EventId>)> {
     let event = match source {
         parser::PlanSource::Pasted { text } => return Ok((text.clone(), vec![])),

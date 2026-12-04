@@ -172,11 +172,21 @@ struct LiveRuntime {
     mode: OpenMode,
 }
 fn runtime_error(error: ReaderError) -> RoomError {
-    RoomError::new(
-        ErrorCode::UNAVAILABLE,
-        format!("Executor runtime: {error:?}"),
-    )
+    match error {
+        ReaderError::SubmissionRejected { error } => {
+            RoomError::new(error.code, error.text.to_string())
+        }
+        error @ (ReaderError::StoreUnavailable { .. }
+        | ReaderError::Forbidden
+        | ReaderError::NotFound
+        | ReaderError::NotRunnable
+        | ReaderError::StaleWork) => RoomError::new(
+            ErrorCode::UNAVAILABLE,
+            format!("Executor runtime: {error:?}"),
+        ),
+    }
 }
+
 impl RoomRuntime for LiveRuntime {
     fn ready(&mut self) -> RoomFuture<'_, ()> {
         Box::pin(async {
@@ -835,6 +845,8 @@ impl RoomHandle {
                 for event in events {
                     // Retry and regeneration retain their original trigger event.
                     // Their committed markers identify the newly admitted work.
+                    // Admit those exact IDs; the runtime follows their replacement
+                    // ancestry without waking unrelated work sharing the trigger.
                     if let Some(committed) = squad_store::events::by_id(db, event)? {
                         let allocated = match committed.content {
                             EnvelopePayload::WorkState(state)
@@ -1211,4 +1223,24 @@ pub fn export_offline(
         id,
     )
     .map_err(export_error)
+}
+
+#[cfg(test)]
+mod submission_rejection_runtime_tests {
+    use super::*;
+    #[test]
+    fn runtime_error_retains_submission_cause() {
+        let payload: ErrorPayload = serde_json::from_value(serde_json::json!({
+            "code":"INTERNAL_ERROR", "text":"domain invariant", "retryable":false
+        }))
+        .unwrap();
+        let reader = squad_agents::accounting::acknowledged(RequestResult::Rejected {
+            request_id: EventId::new(),
+            error: payload,
+        })
+        .unwrap_err();
+        let actual = runtime_error(reader);
+        assert_eq!(actual.code, ErrorCode::INTERNAL_ERROR);
+        assert_eq!(actual.message, "domain invariant");
+    }
 }

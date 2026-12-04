@@ -175,39 +175,65 @@ async fn restart_consumes_interrupted_attempt_rejects_stale_grant_and_never_dupl
 }
 
 #[tokio::test]
-async fn ordinary_retry_uses_a_new_started_attempt_and_discards_partial_text() {
+async fn ordinary_lost_stream_keeps_one_unknown_result_without_retry() {
     let f = Fixture::new(2, 20_000_000).await;
     f.fake
-        .completions(vec![disconnected(), streaming("replacement", "stop")])
+        .completions(vec![
+            disconnected(),
+            streaming("must not be purchased", "stop"),
+        ])
         .await;
+    // A real generation receipt can settle the cost while the answer remains
+    // unknown. Known cost is not permission to purchase a replacement answer.
     f.fake
         .generation(
             GENERATION,
             serde_json::json!({"tokens_prompt":11,"tokens_completion":17,"total_cost":0.000025}),
         )
         .await;
-    f.send("@member0 retry").await;
+    let id = f.send("@member0 answer once").await[0];
     let runtime = f.start(OpenMode::Interactive);
-    f.until(|| f.counts().0 == 1).await;
-    let events = f
+    f.until(||f.store.call(move |db|Ok(db.query_row("SELECT status='failed' AND json_extract(scheduling_meta,'$.resultUnknown')=1 FROM work WHERE work_id=?",[id.to_string()],|r|r.get::<_,bool>(0))?)).unwrap() && f.counts().2==25).await;
+    runtime.shutdown().await.unwrap();
+    assert_eq!(f.counts(), (0, 1, 25));
+    assert_eq!(f.fake.captured_bodies().await.len(), 1);
+    let error: ErrorPayload = f
         .store
-        .call(|db| squad_store::events::page(db, None, usize::MAX))
-        .unwrap();
-    let reply = events
-        .iter()
-        .find_map(|e| {
-            if let EnvelopePayload::MessageFinal(r) = &e.content {
-                Some(r)
-            } else {
-                None
-            }
+        .call(move |db| {
+            let raw: String = db.query_row(
+                "SELECT error_json FROM work WHERE work_id=?",
+                [id.to_string()],
+                |r| r.get(0),
+            )?;
+            Ok(serde_json::from_str(&raw)?)
         })
         .unwrap();
-    assert_eq!(reply.content, "replacement");
-    assert_eq!(reply.completed.generation.attempt, 2);
-    assert_eq!(f.counts(), (1, 2, 70));
-    assert_eq!(f.fake.captured_bodies().await.len(), 2);
+    assert_eq!(error.code, ErrorCode::PROVIDER_NETWORK_ERROR);
+    assert!(!error.retryable);
+    assert!(
+        error
+            .recovery
+            .as_ref()
+            .is_some_and(|r| r.details["resultUnknown"] == true)
+    );
+    assert!(
+        error
+            .recovery
+            .as_ref()
+            .unwrap()
+            .options
+            .iter()
+            .any(|o| o.selected)
+    );
+    let runtime = f.start(OpenMode::Interactive);
+    tokio::time::sleep(Duration::from_millis(150)).await;
     runtime.shutdown().await.unwrap();
+    assert_eq!(
+        f.counts(),
+        (0, 1, 25),
+        "restart cannot manufacture a saved answer or buy another call"
+    );
+    assert_eq!(f.fake.captured_bodies().await.len(), 1);
 }
 
 #[tokio::test]

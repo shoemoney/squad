@@ -72,6 +72,16 @@ impl RunBudget {
     }
     /// Read the remaining whole-run authority, including previously funded stages.
     pub fn remaining(&self, db: &Connection) -> Result<Option<MicroUsd>, Refusal> {
+        self.remaining_with_credit(db, 0)
+    }
+
+    /// Exclude only the part of the debit this operation will replace.
+    /// Preserve receipt overage until after removing that covered amount.
+    fn remaining_with_credit(
+        &self,
+        db: &Connection,
+        credit: MicroUsd,
+    ) -> Result<Option<MicroUsd>, Refusal> {
         let (cap, used): (Option<i64>, i64) = db
             .query_row(
                 "SELECT ceiling_micros,debited_micros FROM admission_runs WHERE run_id=?",
@@ -79,8 +89,14 @@ impl RunBudget {
                 |r| Ok((r.get(0)?, r.get(1)?)),
             )
             .map_err(storage)?;
-        cap.map(|v| {
-            u64::try_from(v.saturating_sub(used).max(0)).map_err(|_| Refusal::InvalidDailyState)
+        let uncovered = u64::try_from(used)
+            .ok()
+            .and_then(|debit| debit.checked_sub(credit))
+            .ok_or(Refusal::InvalidDailyState)?;
+        cap.map(|limit| {
+            u64::try_from(limit)
+                .map(|limit| limit.saturating_sub(uncovered))
+                .map_err(|_| Refusal::InvalidDailyState)
         })
         .transpose()
     }
@@ -522,7 +538,16 @@ fn gate_start_in(
             |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)),
         )
         .map_err(storage)?;
-    let remaining = RunBudget { id: run.clone() }.remaining(tx)?;
+    let replacement_credit = if changed {
+        u64::try_from(held).map_err(|_| Refusal::InvalidDailyState)?
+    } else {
+        0
+    };
+    let caller_credit = u64::try_from(amount)
+        .ok()
+        .and_then(|amount| amount.checked_add(replacement_credit))
+        .ok_or(Refusal::InvalidDailyState)?;
+    let remaining = RunBudget { id: run.clone() }.remaining_with_credit(tx, caller_credit)?;
     let replace_credit = if changed && job_day == today { held } else { 0 };
     let reserved = daily
         .reserved_micros
@@ -553,11 +578,7 @@ fn gate_start_in(
         } else {
             Approval::None
         },
-        caller_ceiling_micros: remaining.map(|v| {
-            v.saturating_add(amount as u64)
-                .saturating_add(if changed { held as u64 } else { 0 })
-                .min(MAX_AMOUNT)
-        }),
+        caller_ceiling_micros: remaining,
     });
     let needs = match decision {
         PolicyDecision::Refuse(reason) => return refusal(reason),
@@ -871,7 +892,12 @@ fn decide_on_day_in(
             },
         });
     }
-    let remaining = run.remaining(tx)?;
+    let caller_credit = if dispatch.is_some() && !changed {
+        held.min(bound)
+    } else {
+        held
+    };
+    let remaining = run.remaining_with_credit(tx, caller_credit)?;
     let daily = squad_store::accounting::daily(tx, day).map_err(|_| Refusal::InvalidDailyState)?;
     let limit = squad_store::accounting::effective_daily_max(
         tx,
@@ -939,7 +965,7 @@ fn decide_on_day_in(
         } else {
             Approval::None
         },
-        caller_ceiling_micros: remaining.map(|n| n.saturating_add(held).min(MAX_AMOUNT)),
+        caller_ceiling_micros: remaining,
     });
     match decision {
         PolicyDecision::Refuse(e) => Err(e),
