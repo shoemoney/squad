@@ -1,5 +1,5 @@
 {
-  "round": "admission follow-up",
+  "round": "fourth independent read",
   "admission_base": "676486e66",
   "historical_round_three": {
     "round": 3,
@@ -80,16 +80,20 @@
   "row21": "fixed; active native admission regression; both sizes; no local comparison",
   "quota": "exact protocol daily identifier; look-alike regression",
   "wizard": {
-    "passed": 59,
+    "passed": 60,
     "failed": 0
   },
   "squad_tui": {
-    "registered": 1405,
-    "ignored": 13,
-    "failed": 0
+    "full_run": "completed",
+    "remaining_failed_test": "checked_in_audit_covers_the_runtime_help_inventory",
+    "owner_hook": "help/setup.rs missing Scan needs explicit approval, Scan changed, and test-only fault cause",
+    "passed": 1391,
+    "failed": 1,
+    "ignored": 13
   },
   "squad_cli": {
-    "registered": 820,
+    "passed": 809,
+    "failed": 11,
     "ignored": 1,
     "remaining_failed_targets": [
       "e2e_inventory",
@@ -98,11 +102,7 @@
       "pty",
       "ux_r4_cli",
       "ux_r4_recovery"
-    ],
-    "latest_pty": {
-      "passed": 81,
-      "failed": 2
-    }
+    ]
   },
   "onramp": {
     "passed": 54,
@@ -118,8 +118,8 @@
   "generated_audits": {
     "tui_rows": 785,
     "existing_gaps": 11,
-    "help_sites": 776,
-    "help_contracts": 719,
+    "help_sites": 777,
+    "help_contracts": 720,
     "cli_features": 848,
     "mcp_data_rows": 489,
     "checks": "passed"
