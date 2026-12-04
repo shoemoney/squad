@@ -115,7 +115,20 @@ async fn question_first_chat_pick_preflight_debate_verdict_and_restart() {
         )
         .unwrap(),
     );
-    let result = send(&room, "@all $debate $ROUNDS=1 Compare queue designs").await;
+    let initial = send(&room, "@all $debate $ROUNDS=1 Compare queue designs").await;
+    let RequestResult::PendingConfirmation { preflight, .. } = initial else {
+        panic!("expected whole-job quote: {initial:?}")
+    };
+    let PendingPreflight::Contest(whole_job) = &preflight else {
+        panic!("expected question-first review")
+    };
+    assert_eq!(
+        whole_job.estimate.model_calls, 6,
+        "two first answers plus four contest calls"
+    );
+    assert!(whole_job.confirmation_required && whole_job.estimate.reserved_usd > 0.);
+    assert!(fake.captured_bodies().await.is_empty());
+    let result = room.submit(actions::preflight(&preflight, true)).await;
     assert!(
         matches!(result, RequestResult::Accepted { .. }),
         "{result:?}"
