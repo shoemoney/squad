@@ -1654,3 +1654,47 @@ fn resumed_compact_start_keeps_idle_exit_and_active_cancel_visible() {
         assert!(!active.quit, "active work must cancel before quitting");
     }
 }
+
+#[test]
+fn every_guided_default_is_marked_recommended_with_an_exit() {
+    for screen in keyboard_journey() {
+        let mut a = app();
+        a.guided.selected = usize::from(screen == Screen::Offer);
+        a.guided.screen = Some(screen.clone());
+        let shown = frame(&mut a, 80, 24);
+        assert!(shown.contains("recommended"), "{screen:?}: {shown}");
+        assert!(
+            shown.contains("Esc") && shown.contains("Ctrl+C"),
+            "{screen:?}: {shown}"
+        );
+        assert!(shown.contains('>'), "{screen:?}: {shown}");
+        if matches!(screen, Screen::Input(..)) {
+            assert!(
+                shown.contains("Type below"),
+                "editor readiness cue missing: {screen:?}: {shown}"
+            );
+        }
+        if matches!(screen, Screen::Start | Screen::Modes(_) | Screen::Offer) {
+            assert!(
+                shown
+                    .lines()
+                    .any(|line| line.contains('>') && line.contains("recommended")),
+                "{screen:?}: {shown}"
+            );
+        }
+    }
+}
+
+#[test]
+fn participant_default_describes_the_entered_selection() {
+    let mut a = app();
+    a.guided.screen = Some(Screen::Participants(
+        Door::Build,
+        "$tournament".into(),
+        "Plan".into(),
+    ));
+    paste(&mut a, "1 2 3");
+    let shown = frame(&mut a, 80, 24);
+    assert!(shown.contains("entered models (recommended)"), "{shown}");
+    assert!(!shown.contains("Enter: everyone"), "{shown}");
+}

@@ -317,10 +317,14 @@ impl Composed {
                         .filter(|p| p.contest_id == lifecycle.id)
                         .map(|p| p.prompt.as_str())
                         .unwrap_or_else(|| {
-                            if matches!(&session.snapshot.context.active_contest, Some(ContestState::Census(state)) if state.status == squad_protocol::census::CensusStatus::WaitingForPlan) {
-                                "Review the plan"
-                            } else {
+                            if session
+                                .pick
+                                .as_ref()
+                                .is_some_and(|p| p.request.contest_id == lifecycle.id)
+                            {
                                 "Choose participants"
+                            } else {
+                                crate::pause::review_prompt(lifecycle.kind)
                             }
                         });
                     format!(
@@ -343,7 +347,7 @@ impl Composed {
                         " · {} help",
                         crate::help::bindings::key(crate::help::bindings::Action::Help)
                     );
-                    let actions = crate::pause::default_row(&session.snapshot.context)
+                    let actions = crate::pause::default_row(&session.command_context())
                         .unwrap_or_else(|| lifecycle.next_actions.clone());
                     let available = usize::from(self.outcome_width.unwrap_or(width))
                         .saturating_sub(crate::text::display_width(&suffix));
@@ -981,7 +985,7 @@ impl Composed {
                     models.push(model);
                 }
             }
-            if let Some(pending) = &session.snapshot.context.pending_human {
+            if let Some(pending) = session.pending_human() {
                 let model = TranscriptMessage::new(
                     identity(pending.contest_id),
                     pending.kind.as_str().to_uppercase(),
