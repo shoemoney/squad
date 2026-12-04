@@ -33,7 +33,7 @@ Changes since v0.9.0-beta.1.
 
 ### Judging evidence
 
-- **Fixed:** Include numeric-prose warnings in final Forecast JSON and distinguish explicit probability assignments from nearby counts, dates and versions and from quoted source text.
+- **Fixed:** Include Forecast wording warnings in final JSON. The detector looks for percentages, decimals from 0 to 1 near probability words, and phrases such as “3 in 5 chance.” It skips quoted source text and ignores bare counts.
 
 - **Fixed:** Disclose model grading in Tune score, generation, digest, holdout and legacy archive JSON and in exports before a final archive.
 

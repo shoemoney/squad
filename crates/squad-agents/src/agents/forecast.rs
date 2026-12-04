@@ -251,7 +251,7 @@ pub fn repair_prompt(
 pub fn revision_prose_warning(output: &Value) -> Option<String> {
     let prose = unquoted_prose(output.get("changeReason")?.as_str()?).to_lowercase();
     let tokens: Vec<_> = prose
-        .split(|c: char| !c.is_ascii_alphanumeric() && c != '.' && c != '%' && c != '$' && c != '-')
+        .split(|c: char| !c.is_ascii_alphanumeric() && !matches!(c, '.' | '%' | '$' | '-' | '/'))
         .filter(|s| !s.is_empty())
         .collect();
     let number = |s: &str| {
@@ -268,15 +268,14 @@ pub fn revision_prose_warning(output: &Value) -> Option<String> {
                 && tokens
                     .get(i + 1)
                     .is_some_and(|t| matches!(t.trim_end_matches('.'), "%" | "percent")))
-            || (number(token)
-                && tokens.get(i + 1).is_some_and(|t| {
-                    matches!(
-                        t.trim_end_matches('.'),
-                        "probability" | "chance" | "likelihood"
-                    )
-                }))
-            || (matches!(token, "probability" | "chance" | "likelihood")
-                && probability_value(&tokens[i + 1..], &number))
+            || probability_value_len(&tokens[i..]).is_some_and(|len| {
+                !tokens[i + len - 1].ends_with('.')
+                    && (i == 0 || tokens[i - 1] != "version")
+                    && tokens.get(i + len).is_some_and(|t| probability_word(t))
+            })
+            || (probability_word(token)
+                && !tokens[i].ends_with('.')
+                && probability_assignment(&tokens[i + 1..]))
     });
     explicit.then(|| format!(
         "Revision prose contains an explicit numeric probability form; the structured estimate remains {}%. Review the original prose or keep this run with the warning. This checks wording only.",
@@ -367,19 +366,57 @@ pub fn revision_event_data(output: &Value) -> Value {
     data
 }
 
-// Recognize an explicit value assignment, never arbitrary nearby numbers.
-fn probability_value(tokens: &[&str], number: &impl Fn(&str) -> bool) -> bool {
-    let value = |token: &str| {
-        number(token)
-            && token
-                .trim_matches('.')
-                .parse::<f64>()
-                .is_ok_and(|n| (0.0..=100.0).contains(&n))
+fn probability_word(token: &str) -> bool {
+    matches!(
+        token.trim_end_matches('.'),
+        "probability" | "chance" | "likelihood"
+    )
+}
+
+// A probability word supplies the context for a decimal or an odds phrase.
+fn probability_value_len(tokens: &[&str]) -> Option<usize> {
+    let first = tokens.first()?.trim_end_matches('.');
+    if first.contains('.')
+        && first.bytes().all(|b| b.is_ascii_digit() || b == b'.')
+        && first.parse::<f64>().is_ok_and(|n| (0.0..=1.0).contains(&n))
+    {
+        return Some(1);
+    }
+    let (denominator, len) = match tokens {
+        [_, "in", denominator, ..] => (denominator, 3),
+        [_, "out", "of", denominator, ..] => (denominator, 4),
+        _ => return None,
     };
+    let whole_number = |token: &str| {
+        if token.bytes().all(|b| b.is_ascii_digit()) {
+            token.parse::<u64>().ok()
+        } else {
+            None
+        }
+    };
+    let numerator = whole_number(tokens[0])?;
+    let denominator = whole_number(denominator.trim_end_matches('.'))?;
+    (denominator > 0 && numerator <= denominator).then_some(len)
+}
+
+fn ends_probability_value(tokens: &[&str]) -> bool {
+    probability_value_len(tokens).is_some_and(|len| {
+        // A following noun or unit can make the numeric phrase a count.
+        tokens[len - 1].ends_with('.')
+            || tokens.get(len).is_none_or(|t| {
+                matches!(
+                    *t,
+                    "." | "that" | "because" | "given" | "based" | "and" | "but"
+                )
+            })
+    })
+}
+
+fn probability_assignment(tokens: &[&str]) -> bool {
     let mut rest = tokens;
     if rest.first() == Some(&"of") {
         rest = &rest[1..];
-        if rest.first().is_some_and(|t| value(t)) {
+        if ends_probability_value(rest) {
             return true;
         }
         let Some(at) = rest
@@ -405,5 +442,5 @@ fn probability_value(tokens: &[&str], number: &impl Fn(&str) -> bool) -> bool {
     }) {
         rest = &rest[1..];
     }
-    rest.first().is_some_and(|t| value(t))
+    ends_probability_value(rest)
 }
