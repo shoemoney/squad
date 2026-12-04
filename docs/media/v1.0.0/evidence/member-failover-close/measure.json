@@ -1,0 +1,29 @@
+{
+  "name": "member-failover-close",
+  "seconds": 26.1,
+  "width": 648,
+  "height": 396,
+  "gif_bytes": 188770,
+  "mp4_bytes": 226457,
+  "credential_prefix_matches": {
+    "tape": 0,
+    "gif_frames_text": 0,
+    "mp4_metadata": 0,
+    "gif_bytes": 0
+  },
+  "sha256": {
+    ".gif": "83fce8c7e9644990b3c8f3eab53535d375d3708f3918ed7aeba8c69409119eba",
+    ".mp4": "1525dddc0e69734b58aa7a676a7ea6d8e6a34cf159edbdc8c82d0f6f90e5bbf9"
+  },
+  "full_size_frames": 6,
+  "visual_review": "passed",
+  "tape_sha256": "9160bbad656cb13eefc8905d3dc1a64efba4c2c3b87cdb6d4c7471a841db1922",
+  "review_frames": {
+    "frame-1.png": "8747f7f681abbdac7cb4ead8a815a03efca59fd56acdbe173547236bf871c4ce",
+    "frame-2.png": "a3bccae8ed25e25e5922ecc45c57df08623f79b3cd32b68fa58869a5c550d3ee",
+    "frame-3.png": "2d651ff83194861e8aed5d51f95900d9531434c0f1ca2e038a8619012f22cf5c",
+    "frame-4.png": "988bf94d3752c182c2576149a1f6307ec711114c0704df2884e9cf2644ac38b1",
+    "frame-5.png": "5f2a68fcb78256941dc371ff71d7a1f59530087a2787e18e6aa4be2fcb763ff9",
+    "frame-6.png": "4e7e19c02c7accdd86045ee3d7b32102e6459267a085f3beb5902f74e9ba5272"
+  }
+}
