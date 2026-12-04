@@ -111,7 +111,7 @@ impl Backend {
     ) -> rmcp::model::CallToolResult {
         fn scrub(value: &mut Value, key: &config::OpenRouterApiKey) {
             match value {
-                Value::String(s) => *s = key.redact(s),
+                Value::String(s) => *s = key.redact(&squad_tui::markdown::sanitize(s)),
                 Value::Array(a) => a.iter_mut().for_each(|v| scrub(v, key)),
                 Value::Object(o) => {
                     // Provider material can put credentials in property names,
@@ -119,7 +119,7 @@ impl Backend {
                     let original = std::mem::take(o);
                     for (name, mut value) in original {
                         scrub(&mut value, key);
-                        o.insert(key.redact(&name), value);
+                        o.insert(key.redact(&squad_tui::markdown::sanitize(&name)), value);
                     }
                 }
                 _ => {}

@@ -45,16 +45,18 @@ pub(super) fn redact(text: &str, key: &str) -> String {
 pub(super) struct TextRedactor<'a> {
     key: &'a str,
     pending: String,
+    terminal: TerminalCleaner,
 }
 impl<'a> TextRedactor<'a> {
     pub(super) fn new(key: &'a str) -> Self {
         Self {
             key,
             pending: String::new(),
+            terminal: TerminalCleaner::default(),
         }
     }
     pub(super) fn push(&mut self, text: &str) -> String {
-        self.pending.push_str(text);
+        self.pending.push_str(&self.terminal.push(text));
         if self.key.is_empty() {
             return std::mem::take(&mut self.pending);
         }
@@ -186,5 +188,21 @@ mod decoded_tests {
         let value: Value = serde_json::from_str(&scrub_success(&encoded, &key)).unwrap();
         assert!(!value.to_string().contains(&key));
         assert_eq!(value["reason"], "[REDACTED]");
+    }
+    #[test]
+    fn successful_text_is_scrubbed_after_terminal_cleaning() {
+        let key = key();
+        for separator in ["\0", "\x1b[31m", "\u{200e}", "\x1b]title\x07"] {
+            let input = format!("s{separator}{}", &key[1..]);
+            assert_eq!(scrub_success(&input, &key), "[REDACTED]");
+            for split in input.char_indices().map(|(n, _)| n) {
+                let mut stream = TextRedactor::new(&key);
+                let mut output = stream.push(&input[..split]);
+                output.push_str(&stream.push(&input[split..]));
+                output.push_str(&stream.finish());
+                assert!(!output.contains(&key));
+                assert_eq!(output, "[REDACTED]");
+            }
+        }
     }
 }

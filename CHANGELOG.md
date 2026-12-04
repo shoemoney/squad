@@ -10,6 +10,8 @@ Changes since v0.9.0-beta.1.
 
 ### MCP
 
+- **Fixed:** Keep your key hidden when terminal formatting spans answer chunks.
+
 - **Fixed:** Keep your key out of successful answers after structured text and terminal formatting are processed.
 
 - **Fixed:** Remove your key from review focus text before sending it to models.
