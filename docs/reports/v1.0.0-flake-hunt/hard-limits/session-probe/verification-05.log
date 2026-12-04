@@ -1,0 +1,87 @@
+info: using target runner `/usr/bin/python3 /home/shoemoney/.t3/worktrees/Squad/test-v1.0.0-flake-hunt-63866e6baba8dcdc/scripts/flake-hunt/clock-runner.py` defined by environment variable `CARGO_TARGET_X86_64_UNKNOWN_LINUX_GNU_RUNNER`
+────────────
+ Nextest run ID c4f7d56f-2ff3-4dc1-864b-ae3a487b3295 with nextest profile: ci
+    Starting 20 tests across 2 binaries (81 tests and 435 binaries skipped)
+        FAIL [  35.426s] ( 1/20) squad-cli::pty session_picker_rename_delete_at_both_terminal_sizes
+  output ───
+
+    running 1 test
+
+    thread 'session_picker_rename_delete_at_both_terminal_sizes' (2996466) panicked at crates/squad-cli/tests/../../squad-agents/tests/support/pty_deadline.rs:38:5:
+    PTY test session_picker_rename_delete_at_both_terminal_sizes failed under its scaled overall deadline (multiplier=1, ExitStatus(unix_wait_status(25856))):
+
+
+    running 1 test
+    durable work at /home/shoemoney/squad-targets/flakes-tools/verification-05-kqsosewd/.tmpBv6eal: []
+
+    thread 'session_picker_rename_delete_at_both_terminal_sizes' (2996493) panicked at crates/squad-cli/tests/pty.rs:267:17:
+    timed out waiting for pty.rs completion after 30s (SQUAD_TEST_TIMEOUT_MULTIPLIER=1); state: completion still pending; safe delete confirmation; screen was:
+                                                                                    
+      ┌Sessions · Esc / q close──────────────────────────────────────────────────┐  
+      │Delete session: Renamed fixture · 2026-12-04T00:00:02Z · chat · $0.0000   │  
+      │ID: 01a23e59-cc5b-7443-8ee8-24fa770b5c4c                                  │  
+      │                                                                          │  
+      │Session files:                                                            │  
+      │/home/shoemoney/squad-targets/flakes-tools/verification-05-kqsosewd/.tmpBv│  
+      │6eal/data/sessions/01a23e59-cc5b-7443-8ee8-24fa770b5c4c. Exports saved    │  
+      │elsewhere remain at their chosen paths and are never removed.             │  
+      │                                                                          │  
+      │> Keep                                                                    │  
+      │  Delete conversation; keep files                                         │  
+      │  Delete conversation and session files                                   │  
+      │                                                                          │  
+      │↑/↓ choose · Enter confirms · Esc keeps                                   │  
+      │Daily spend is retained.                                                  │  
+      │                                                                          │  
+      │                                                                          │  
+      │                                                                          │  
+      │                                                                          │  
+      │                                                                          │  
+      │                                                                          │  
+      └↑/↓ choose · Enter switch · r rename · d delete · F1 help · Ctrl+C exit───┘  
+                                                                                    
+    note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+    test session_picker_rename_delete_at_both_terminal_sizes ... FAILED
+
+    failures:
+
+    failures:
+        session_picker_rename_delete_at_both_terminal_sizes
+
+    test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 81 filtered out; finished in 35.26s
+
+
+    note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+    test session_picker_rename_delete_at_both_terminal_sizes ... FAILED
+
+    failures:
+
+    failures:
+        session_picker_rename_delete_at_both_terminal_sizes
+
+    test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 81 filtered out; finished in 35.40s
+
+
+        PASS [   1.217s] ( 2/20) squad-cli::sessions ambiguous_id_returns_stable_code
+        PASS [   3.095s] ( 3/20) squad-cli::sessions bare_launch_creates_second_session_and_preserves_first
+        PASS [   0.136s] ( 4/20) squad-cli::sessions binary_send_without_sessions_creates_nothing
+        PASS [   3.537s] ( 5/20) squad-cli::sessions cli_bare_launch_creates_fresh_and_prefix_export_selects_transcript
+        PASS [   5.514s] ( 6/20) squad-cli::sessions concurrent_launches_serialize_session_index
+        PASS [  11.577s] ( 7/20) squad-cli::sessions deleted_and_corrupt_index_preserve_migration_and_order
+        PASS [   1.413s] ( 8/20) squad-cli::sessions doctor_reports_corrupt_index_and_root_permissions
+        PASS [   1.018s] ( 9/20) squad-cli::sessions healed_store_recovers_recency_after_an_unreadable_index_rebuild
+        PASS [   4.098s] (10/20) squad-cli::sessions legacy_room_migrates_every_event_including_committed_wal
+        PASS [   0.825s] (11/20) squad-cli::sessions missing_session_folder_is_not_recreated
+        PASS [   1.914s] (12/20) squad-cli::sessions one_shot_never_creates_a_session_and_can_select_specific_id
+        PASS [   1.400s] (13/20) squad-cli::sessions removed_session_is_pruned_from_index
+        PASS [   2.651s] (14/20) squad-cli::sessions resume_dispatches_eligible_unfinished_work
+        PASS [   3.547s] (15/20) squad-cli::sessions resume_prefix_reopens_older_and_makes_it_newest
+        PASS [   3.950s] (16/20) squad-cli::sessions resume_reopens_newest_with_transcript_without_repeating_accepted_turns
+        PASS [   1.267s] (17/20) squad-cli::sessions selecting_large_session_does_not_scan_its_contents
+        PASS [   1.114s] (18/20) squad-cli::sessions temporarily_unreadable_store_keeps_its_recency_when_index_rebuilds
+        PASS [   2.565s] (19/20) squad-cli::sessions unknown_id_returns_stable_code_and_recent_prompt
+        PASS [   0.956s] (20/20) squad-cli::sessions wal_without_shared_memory_remains_readable_and_selectable
+────────────
+     Summary [  87.251s] 20 tests run: 19 passed, 1 failed, 81 skipped
+        FAIL [  35.426s] ( 1/20) squad-cli::pty session_picker_rename_delete_at_both_terminal_sizes
+error: test run failed

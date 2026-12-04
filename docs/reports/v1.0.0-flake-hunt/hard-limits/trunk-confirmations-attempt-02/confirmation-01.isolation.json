@@ -1,0 +1,8 @@
+{
+  "max_concurrent_enabled_tests": 16,
+  "serial_tests_observed": 6,
+  "expected_serial_tests": 6,
+  "overlap_violations": [],
+  "unfinished_enabled_tests": [],
+  "unknown_inventory_tests": []
+}

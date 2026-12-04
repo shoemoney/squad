@@ -1,0 +1,19 @@
+Assigned seeded priorities to 4607 listed tests (ties use nextest ordering).
+START verification-02 threads=16 TZ=Pacific/Honolulu stress=True slow=False midnight=False
+END verification-02 exit=0 seconds=612.128
+{"max_concurrent_enabled_tests": 16, "serial_tests_observed": 6, "expected_serial_tests": 6, "overlap_violations": 0, "unfinished_enabled_tests": [], "unknown_inventory_tests": []}
+CONFIRMED confirmation-01 {'started': 4607, 'ok': 4590, 'ignored': 10} source a466b12067a84f7edc93805353ef8dfea9de7b3e
+Assigned seeded priorities to 4607 listed tests (ties use nextest ordering).
+START verification-03 threads=16 TZ=Asia/Tokyo stress=True slow=False midnight=False
+END verification-03 exit=0 seconds=640.87
+{"max_concurrent_enabled_tests": 16, "serial_tests_observed": 6, "expected_serial_tests": 6, "overlap_violations": 0, "unfinished_enabled_tests": [], "unknown_inventory_tests": []}
+CONFIRMED confirmation-02 {'started': 4607, 'ok': 4590, 'ignored': 8} source a466b12067a84f7edc93805353ef8dfea9de7b3e
+Assigned seeded priorities to 4607 listed tests (ties use nextest ordering).
+START verification-05 threads=16 TZ=UTC stress=True slow=True midnight=True
+END verification-05 exit=100 seconds=1966.068
+{"max_concurrent_enabled_tests": 16, "serial_tests_observed": 6, "expected_serial_tests": 6, "overlap_violations": 0, "unfinished_enabled_tests": [], "unknown_inventory_tests": []}
+Traceback (most recent call last):
+  File "/home/shoemoney/squad-targets/flakes-tools/trunk-matrix.py", line 10, in <module>
+    path=out/(name+'.meta.json');meta=json.loads(path.read_text());meta.update(harness_name=meta['name'],name=name,ordinal=number,harness_command=command,qualification_trunk=q['trunk']);path.write_text(json.dumps(meta,indent=2)+'\n');counts=collections.Counter(row.get('event') for row in map(json.loads,gzip.open(out/(name+'.jsonl.gz'),'rt')) if row.get('type')=='test');subprocess.run([sys.executable,'scripts/flake-hunt/check-isolation.py',str(out/(name+'.jsonl.gz')),'--inventory',str(tools/'trunk-tests.json.gz'),'--serial-tests',str(hard/'serialized-tests.json'),'--output',str(out/(name+'.isolation.json'))],check=True);assert code==0 and meta['complete_suite'] and meta['stress'] and meta['head']==q['source'] and counts['ok']==q['enabled_tests'] and not counts['failed'],(name,code,counts);print('CONFIRMED',name,dict(counts),'source',q['source'],flush=True)
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: ('confirmation-03', 100, Counter({'started': 4607, 'ok': 4588, 'ignored': 8, 'failed': 2}))

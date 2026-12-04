@@ -3080,7 +3080,7 @@ async fn session_picker_rename_delete_at_both_terminal_sizes() {
                 && s.contains("> Keep")
                 // The physical temp path can wrap the next sentence at 80
                 // columns. Require the whole notice across display row breaks.
-                && s.split_whitespace().collect::<Vec<_>>().join(" ").contains("Exports saved elsewhere")
+                && s.replace('│', " ").split_whitespace().collect::<Vec<_>>().join(" ").contains("Exports saved elsewhere")
         });
         pty.send(b"\x1b");
         pty.wait_for("delete Escape keeps session", |s| {

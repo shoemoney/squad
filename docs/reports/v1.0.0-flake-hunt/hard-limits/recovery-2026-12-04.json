@@ -1,0 +1,30 @@
+{
+  "at": "2026-12-04T06:51:25.879220+00:00",
+  "previous_code": "a466b12067a84f7edc93805353ef8dfea9de7b3e",
+  "retained_complete_suites": [
+    {
+      "passed": 4590,
+      "failed": 0,
+      "duration_s": 612.128
+    },
+    {
+      "passed": 4590,
+      "failed": 0,
+      "duration_s": 640.87
+    },
+    {
+      "passed": 4588,
+      "failed": 2,
+      "duration_s": 1966.068
+    }
+  ],
+  "last_run_interrupted": false,
+  "provider_interruption_did_not_stop_owned_transient_runner": true,
+  "owned_processes_remaining": [],
+  "shared_build_lock_held_by_this_lane": false,
+  "memory": "               total        used        free      shared  buff/cache   available\nMem:              30          11           0           4          23          18\nSwap:              7           7           0\n",
+  "disk": "Filesystem      Size  Used Avail Use% Mounted on\n/dev/nvme0n1p2  1.8T  698G  1.1T  41% /\ntmpfs            16G   14M   16G   1% /dev/shm\n",
+  "merged_trunk": "c1d41a628747342522c37f8ba848c43489e10df2",
+  "product_regression": "Release merge restored five-second session index polling and removed queued acquisition. Restored queued short index lock while retaining no-follow and regular-file checks; runtime ownership stays nonblocking.",
+  "pty_failure": "Full safe-delete notice wrapped after a long physical temp path; match the entire text across display row whitespace, retaining original30s completion cap."
+}

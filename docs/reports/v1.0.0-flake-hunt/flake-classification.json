@@ -119,6 +119,11 @@
       "cause": "PRODUCT rendering bug: the dependency word wrapper can append a two-column final grapheme beyond a nearly full menu description row. The randomized Unicode input exposed right-edge overflow.",
       "fix": "Use the existing grapheme-safe chrome wrapper for description height measurement and painting, preserving response text and all buffer safety assertions. Retain the generated proptest seed and add a short ASCII/wide-word example. The saved seed failed on the old executable; all four fixed text-surface tests passed, including the seed and fixed wide-word example. Fresh complete-suite confirmation pending.",
       "product_bug": true
+    },
+    "wrapped_pty_notice": {
+      "cause": "Long physical temp paths wrap a complete session-delete notice across bordered terminal rows; matching a contiguous string assumed one display row.",
+      "fix": "Match the complete required notice after removing box borders and joining row whitespace. Preserve selected Keep, full warning, both terminal sizes and original30s guard.",
+      "product_bug": false
     }
   },
   "tests": {
@@ -947,7 +952,8 @@
       "cause": "index_lock",
       "failed_runs": [
         "discovery-04",
-        "discovery-08"
+        "discovery-08",
+        "hard-limits/trunk-confirmations-attempt-02/confirmation-03"
       ],
       "passed_runs": [
         "diagnostic-16",
@@ -979,9 +985,10 @@
         "verification-02",
         "verification-03",
         "verification-04",
-        "verification-05"
+        "verification-05",
+        "hard-limits/session-probe/verification-05"
       ],
-      "disposition": "determinism_fix_retained_pending_revalidation"
+      "disposition": "PRODUCT index-lock contention correction restored after release merge; all original tests/assertions retained."
     },
     "squad-cli::sessions$unknown_id_returns_stable_code_and_recent_prompt": {
       "cause": "opening_date",
@@ -3771,6 +3778,17 @@
         "hard-limits/unicode-overflow/fixed-text-surfaces"
       ],
       "disposition": "PRODUCT fix verified in focused target; fresh full-suite confirmation pending"
+    },
+    "squad-cli::pty$session_picker_rename_delete_at_both_terminal_sizes": {
+      "cause": "wrapped_pty_notice",
+      "failed_runs": [
+        "hard-limits/trunk-confirmations-attempt-02/confirmation-03",
+        "hard-limits/session-probe/verification-05"
+      ],
+      "passed_runs": [
+        "hard-limits/session-picker-probe/verification-05"
+      ],
+      "disposition": "Full-text screen assertion repaired without widening deadline; final complete qualification pending."
     }
   },
   "hard_limit_review": "Original caps restored. First corrected one-thread suite green; next 16-thread suite exposed all-menu TUI CPU sensitivity. Both growing-history TUI scenarios now reserve all nextest slots. Three coordinator Mac cases reproduced in loaded 20-thread native targets; complete workflow fixture capacity is now two, pending after-results and fresh five-run confirmation."

@@ -1,0 +1,2 @@
+START verification-05 threads=16 TZ=UTC stress=True slow=True midnight=True
+END verification-05 exit=100 seconds=87.567

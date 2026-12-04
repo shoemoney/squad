@@ -4,7 +4,7 @@ use crossterm::event::{KeyCode, KeyEvent, KeyModifiers};
 use ratatui::{
     buffer::Buffer,
     layout::Rect,
-    text::{Line, Span, Text},
+    text::{Line, Span},
     widgets::{Clear, Paragraph, Widget, Wrap},
 };
 

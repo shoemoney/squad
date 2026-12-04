@@ -1,0 +1,13 @@
+{
+  "original_total_wait_seconds": 30,
+  "before_failure_seconds": 36.081,
+  "first_incomplete_normalization_failure_seconds": 35.426,
+  "after_complete_bordered_text_match_pass_seconds": 16.737,
+  "conditions": "16 nextest slots, eight CPU processes, two disk loops, slow physical temp syncs, near-midnight UTC",
+  "session_index": {
+    "before_failure_seconds": 5.956,
+    "after_pass_seconds": 5.514,
+    "eight_distinct_sessions_and_rows_retained": true,
+    "product_lease_queue_restored": true
+  }
+}

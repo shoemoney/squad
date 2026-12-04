@@ -49,6 +49,10 @@ for number, (threads, tz, stress, slow, midnight) in enumerate(settings, 1):
     if args.external_stress:
         stress = True
     name = f'{args.phase}-{number:02}'
+    # Capture shared-host capacity immediately before each owned load starts.
+    resources = {"memory": subprocess.check_output(["free", "-g"], text=True),
+                 "disk": subprocess.check_output(["df", "-h", str(Path.home()), "/dev/shm"], text=True)}
+    (results / f'{name}.resources.json').write_text(json.dumps(resources, indent=2) + '\n')
     if (results / f'{name}.meta.json').exists():
         raise SystemExit(f'refusing to overwrite {name}')
     temp_root = tools if slow else Path('/dev/shm/squad-flakes-matrix')
