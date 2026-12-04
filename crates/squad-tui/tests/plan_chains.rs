@@ -222,7 +222,13 @@ fn patch_preserves_ledger_and_recommends_nancy_while_findings_remain() {
     a.now_what.result = Some(r);
     a.rebuild_now_what();
     let m = a.now_what.menu.as_ref().unwrap();
-    assert_eq!(m.options[m.selected].action, Action::Nancy);
+    assert_eq!(m.options[m.selected].action, Action::Read);
+    let nancy = m
+        .options
+        .iter()
+        .position(|row| row.action == Action::Nancy)
+        .unwrap();
+    assert!(!m.unavailable.contains_key(&nancy));
     key(&mut a, 'w');
     assert!(
         matches!(&a.pending,Some(Request::FollowupQuote {source,..}) if source.mode==FollowupMode::Prd)
