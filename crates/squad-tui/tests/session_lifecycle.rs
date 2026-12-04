@@ -88,6 +88,8 @@ fn unicode_rename_help_cancel_safe_delete_and_empty_state() {
     press(&mut app, KeyCode::Down);
     press(&mut app, KeyCode::Enter);
     assert_eq!(*nav.1.lock().unwrap(), vec![true]);
+    press(&mut app, KeyCode::Down);
+    press(&mut app, KeyCode::Enter);
     assert!(app.session_picker.as_ref().unwrap().entries.is_empty());
     let area = ratatui::layout::Rect::new(0, 0, 80, 24);
     let mut buffer = ratatui::buffer::Buffer::empty(area);
@@ -399,7 +401,7 @@ fn failed_creation_returns_to_picker_and_keeps_original_draft() {
         assert_eq!(app.session_id.as_deref(), Some("open"));
         assert!(matches!(
             app.session_picker.as_ref().unwrap().edit,
-            PickerEdit::Delete { .. }
+            PickerEdit::Outcome { choice: 0, .. }
         ));
         assert!(nav.1.lock().unwrap().is_empty());
         let area = ratatui::layout::Rect::new(0, 0, w, h);
@@ -407,7 +409,7 @@ fn failed_creation_returns_to_picker_and_keeps_original_draft() {
         render(app.session_picker.as_ref().unwrap(), area, &mut buffer);
         let screen: String = buffer.content.iter().map(|c| c.symbol()).collect();
         assert!(screen.contains("fixture allocation failed"));
-        assert!(screen.contains("Enter retries"));
+        assert!(screen.contains("Manage sessions / recovery"));
         press(&mut app, KeyCode::Esc);
         assert_eq!(app.input.text(), "original draft");
     }
@@ -502,4 +504,50 @@ fn unclassified_delete_error_never_claims_nothing_was_deleted() {
         Unclassified.delete_outcome("old", true),
         DeletionOutcome::Unknown(_)
     ));
+}
+
+#[test]
+fn rename_question_mark_is_text_and_f1_still_opens_help() {
+    let nav = Arc::new(Navigation(
+        Mutex::new(vec![("other".into(), "Name".into())]),
+        Mutex::default(),
+    ));
+    let mut app = App::new(TerminalCaps::resolve(|_| None, false, (80, 24).into()).unwrap());
+    app.session_navigation = Some(nav);
+    app.open_sessions();
+    press(&mut app, KeyCode::Char('r'));
+    press(&mut app, KeyCode::Char('?'));
+    assert!(app.help.is_none());
+    assert!(
+        matches!(&app.session_picker.as_ref().unwrap().edit,PickerEdit::Rename{text,..} if text=="Name?")
+    );
+    press(&mut app, KeyCode::F(1));
+    assert!(app.help.is_some());
+}
+
+#[test]
+fn every_outcome_opens_a_safe_action_list_at_both_sizes() {
+    for (w, h) in [(80, 24), (120, 36)] {
+        for outcome in [
+            DeletionOutcome::Deleted,
+            DeletionOutcome::Kept("kept".into()),
+            DeletionOutcome::Retired("pending".into()),
+            DeletionOutcome::Unknown("unknown".into()),
+        ] {
+            let mut app = App::new(TerminalCaps::resolve(|_| None, false, (w, h).into()).unwrap());
+            app.show_session_outcome(outcome.notice("old", true));
+            let area = ratatui::layout::Rect::new(0, 0, w, h);
+            let mut buf = ratatui::buffer::Buffer::empty(area);
+            render(app.session_picker.as_ref().unwrap(), area, &mut buf);
+            let screen: String = buf.content.iter().map(|c| c.symbol()).collect();
+            assert!(
+                screen.contains("> Return to room (recommended)")
+                    && screen.contains("Manage sessions / recovery")
+                    && screen.contains("Esc: return")
+            );
+            assert_eq!(screen.matches("(recommended)").count(), 1);
+            press(&mut app, KeyCode::Esc);
+            assert!(app.session_picker.is_none());
+        }
+    }
 }

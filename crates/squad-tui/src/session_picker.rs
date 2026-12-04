@@ -36,19 +36,23 @@ impl DeletionOutcome {
         matches!(self, Self::Deleted | Self::Retired(_))
     }
     pub fn notice(&self, id: &str, files: bool) -> String {
+        let detail = match self {
+            Self::Kept(e) | Self::Retired(e) | Self::Unknown(e) => {
+                if e.contains("Interrupted session deletion") {
+                    "Interrupted deletion requires a recovery decision.".into()
+                } else {
+                    e.replace("(recommended)", "")
+                }
+            }
+            Self::Deleted => String::new(),
+        };
         match self {
             Self::Deleted => deletion_notice(id, files),
-            Self::Kept(error) => {
-                format!(
-                    "Nothing deleted. {error} Esc: Back (recommended); then /sessions: select the session and Delete to retry."
-                )
-            }
-            Self::Retired(error) => format!(
-                "Conversation deleted; file cleanup is incomplete. Spending ledger kept. {error} Esc: return to room; /sessions: manage other sessions. Do not retry conversation deletion."
+            Self::Kept(_) => format!("Nothing deleted. {detail}"),
+            Self::Retired(_) => format!(
+                "Conversation deleted; file cleanup incomplete; spending ledger kept. {detail}"
             ),
-            Self::Unknown(error) => format!(
-                "Deletion status could not be verified. {error} Esc: return; /sessions: inspect saved sessions. Do not retry until storage is repaired."
-            ),
+            Self::Unknown(_) => format!("Deletion status could not be verified. {detail}"),
         }
     }
 }
@@ -72,6 +76,15 @@ pub trait SessionNavigation: Send + Sync {
             Err(error) => DeletionOutcome::Unknown(error),
         }
     }
+    fn was_retired(&self, _id: &str) -> bool {
+        false
+    }
+    fn needs_recovery(&self, _id: &str) -> bool {
+        false
+    }
+    fn recover(&self, _id: &str, _finish: bool) -> Result<String, String> {
+        Err("Recovery unavailable; Back keeps data.".into())
+    }
     fn title(&self, _id: &str) -> Option<String> {
         None
     }
@@ -91,6 +104,13 @@ pub trait SessionNavigation: Send + Sync {
 pub enum PickerEdit {
     #[default]
     Browse,
+    Recovery {
+        choice: usize,
+    },
+    Outcome {
+        choice: usize,
+        message: String,
+    },
     Busy {
         choice: usize,
     },
@@ -111,14 +131,24 @@ pub struct SessionPicker {
     pub edit: PickerEdit,
 }
 impl App {
+    pub fn show_session_outcome(&mut self, message: String) {
+        self.open_sessions();
+        if let Some(picker) = &mut self.session_picker {
+            picker.edit = PickerEdit::Outcome { choice: 0, message };
+        }
+    }
     pub fn session_navigation_failed(&mut self, message: &str) {
         self.session_switching
             .store(false, std::sync::atomic::Ordering::Release);
         self.quit = false;
         if let Some(picker) = &mut self.session_picker {
-            picker.notice = Some(format!(
-                "Could not open destination: {message}. Current room and draft kept. Keep or Esc returns to Sessions; Enter retries."
-            ));
+            picker.edit = PickerEdit::Outcome {
+                choice: 0,
+                message: format!(
+                    "Could not open destination: {message}. Current room and draft kept. Choose Manage sessions to try deletion again."
+                ),
+            };
+            picker.notice = None;
         }
         self.notice = None;
         self.dirty = true;
@@ -185,6 +215,58 @@ impl App {
         }
         if let Some(picker) = &mut self.session_picker {
             match &mut picker.edit {
+                PickerEdit::Outcome { choice, .. } => {
+                    match key.code {
+                        KeyCode::Up | KeyCode::Down | KeyCode::Tab => *choice = 1 - *choice,
+                        KeyCode::Esc => self.session_picker = None,
+                        KeyCode::Enter if *choice == 0 => self.session_picker = None,
+                        KeyCode::Enter => {
+                            picker.edit = PickerEdit::Browse;
+                        }
+                        _ => {}
+                    }
+                    return;
+                }
+                PickerEdit::Recovery { choice } => {
+                    match key.code {
+                        KeyCode::Esc => picker.edit = PickerEdit::Browse,
+                        KeyCode::Up | KeyCode::Down | KeyCode::Tab => *choice = 1 - *choice,
+                        KeyCode::Enter => {
+                            if let Some(entry) = picker.entries.get(picker.selected) {
+                                if self.session_id.as_deref() == Some(&entry.id) {
+                                    if self.awaiting_ack
+                                        || self.session.execution_in_flight()
+                                        || self.session.snapshot.context.active_contest.is_some()
+                                        || !self.session.snapshot.preflights.is_empty()
+                                    {
+                                        picker.edit = PickerEdit::Busy { choice: 0 };
+                                    } else {
+                                        self.switch_session = Some(SessionDestination::New);
+                                        self.session_switching
+                                            .store(true, std::sync::atomic::Ordering::Release);
+                                        self.quit = true;
+                                    }
+                                    return;
+                                }
+                                let result = self
+                                    .session_navigation
+                                    .as_ref()
+                                    .ok_or_else(|| "Recovery unavailable".into())
+                                    .and_then(|n| n.recover(&entry.id, *choice == 1));
+                                let message = result.unwrap_or_else(|error| format!("Recovery incomplete. Inspect the current recovery state before choosing again. {error}"));
+                                if let Some(n) = &self.session_navigation
+                                    && let Ok(rows) = n.list()
+                                {
+                                    picker.entries = rows;
+                                    picker.selected = 0;
+                                }
+                                picker.edit = PickerEdit::Outcome { choice: 0, message };
+                            }
+                        }
+                        _ => {}
+                    }
+                    return;
+                }
                 PickerEdit::Busy { choice } => {
                     match key.code {
                         KeyCode::Esc => picker.edit = PickerEdit::Browse,
@@ -321,7 +403,11 @@ impl App {
                                         picker.selected.min(picker.entries.len().saturating_sub(1));
                                     picker.edit = PickerEdit::Browse;
                                 }
-                                picker.notice = Some(notice);
+                                picker.edit = PickerEdit::Outcome {
+                                    choice: 0,
+                                    message: notice,
+                                };
+                                picker.notice = None;
                             }
                         }
                         _ => {}
@@ -358,6 +444,14 @@ impl App {
             }
             KeyCode::Char('d') | KeyCode::Delete => {
                 if let Some(entry) = picker.entries.get(picker.selected) {
+                    if self
+                        .session_navigation
+                        .as_ref()
+                        .is_some_and(|n| n.needs_recovery(&entry.id))
+                    {
+                        picker.edit = PickerEdit::Recovery { choice: 0 };
+                        return;
+                    }
                     let files = self
                         .session_navigation
                         .as_ref()
@@ -377,7 +471,13 @@ impl App {
             }
             KeyCode::Enter => {
                 if let Some(entry) = picker.entries.get(picker.selected) {
-                    if entry.unavailable {
+                    if self
+                        .session_navigation
+                        .as_ref()
+                        .is_some_and(|n| n.needs_recovery(&entry.id))
+                    {
+                        picker.edit = PickerEdit::Recovery { choice: 0 };
+                    } else if entry.unavailable {
                         picker.notice = Some("Session is damaged. Restore its store from backup or choose another session.".into());
                     } else if self.session_id.as_deref() == Some(&entry.id) {
                         self.session_picker = None;
@@ -416,6 +516,14 @@ pub fn render(picker: &SessionPicker, area: Rect, buffer: &mut Buffer) {
     );
     Clear.render(area, buffer);
     let (title, footer) = match picker.edit {
+        PickerEdit::Outcome { .. } => (
+            "Session outcome",
+            "↑/↓ choose · Enter selects · Esc returns to room",
+        ),
+        PickerEdit::Recovery { .. } => (
+            "Session recovery",
+            "↑/↓ choose · Enter selects · Esc leaves unchanged",
+        ),
         PickerEdit::Browse => (
             "Sessions · Esc / q close",
             "↑/↓ choose · Enter switch · r rename · d delete · F1 help · Ctrl+C exit",
@@ -436,6 +544,38 @@ pub fn render(picker: &SessionPicker, area: Rect, buffer: &mut Buffer) {
     let block = Block::bordered().title(title).title_bottom(footer);
     let inner = block.inner(rect);
     block.render(rect, buffer);
+    if let PickerEdit::Outcome { choice, message } = &picker.edit {
+        let message = crate::markdown::sanitize(message);
+        let text = format!(
+            "{} Return to room (recommended)\n{} Manage sessions / recovery\nEsc: return to room\n\n{message}",
+            if *choice == 0 { ">" } else { " " },
+            if *choice == 1 { ">" } else { " " }
+        );
+        Paragraph::new(text)
+            .wrap(Wrap { trim: false })
+            .render(inner, buffer);
+        return;
+    }
+    if let PickerEdit::Recovery { choice } = &picker.edit {
+        let retired = picker
+            .entries
+            .get(picker.selected)
+            .is_some_and(|e| e.label.contains("Retired"));
+        let restore = if retired {
+            "Restore files into a NEW EMPTY session (recommended)"
+        } else {
+            "Restore session (recommended)"
+        };
+        let text = format!(
+            "{} {restore}\n{} Finish deleting conversation and remaining session files\nEsc: leave unchanged\n\nInterrupted deletion: Restore keeps the conversation.\nAlready deleted: Restore moves remaining files into a NEW EMPTY session. Deleted conversation text cannot be recovered.\nBilling ledger is retained by both actions. If this room is open, a new empty room opens first; restoring keeps its draft for later reopening.",
+            if *choice == 0 { ">" } else { " " },
+            if *choice == 1 { ">" } else { " " }
+        );
+        Paragraph::new(text)
+            .wrap(Wrap { trim: false })
+            .render(inner, buffer);
+        return;
+    }
     if let PickerEdit::Busy { choice } = &picker.edit {
         Paragraph::new(format!("Nothing deleted. This session has running/paused work or a pending plan.\n\n{} Back (recommended)\n{} Stop work / cancel plan and return\n\nEsc: Back. After stopping, /sessions opens deletion choices again.", if *choice == 0 { ">" } else { " " }, if *choice == 1 { ">" } else { " " }))
             .wrap(Wrap { trim: false }).render(inner, buffer);
@@ -499,12 +639,21 @@ pub fn render(picker: &SessionPicker, area: Rect, buffer: &mut Buffer) {
     let count = usize::from(inner.height.saturating_sub(12)).max(1);
     let top = picker.selected.saturating_sub(count - 1);
     let mut lines = vec!["Drafts stay with their sessions while this app is open.".to_owned()];
+    let mut recovery_header = false;
     for (i, entry) in picker.entries.iter().enumerate().skip(top).take(count) {
+        if entry.unavailable && entry.label.starts_with("[Recovery]") && !recovery_header {
+            lines.push("Recovery: interrupted / retired sessions with remaining files".into());
+            recovery_header = true;
+        }
         lines.push(crate::text::help_prefix(
             &format!(
                 "{} {}{}",
                 if i == picker.selected { ">" } else { " " },
-                if entry.unavailable { "[damaged] " } else { "" },
+                if entry.unavailable && !entry.label.starts_with("[Recovery]") {
+                    "[damaged] "
+                } else {
+                    ""
+                },
                 row_label(&entry.label, usize::from(inner.width.saturating_sub(3)))
             ),
             usize::from(inner.width),
@@ -596,3 +745,24 @@ pub type NewSessionWithNotice = Result<
     ),
     String,
 >;
+
+/// The current room must release its lease before either recovery action.
+pub async fn navigate_recovery(
+    navigation: &dyn SessionNavigation,
+    config: squad_protocol::SquadConfig,
+    old_room: &dyn RoomPort,
+    id: &str,
+    finish: bool,
+) -> NewSessionWithNotice {
+    let (next_id, config, room, mut notice, mut retired) =
+        navigate(navigation, &SessionDestination::New, config, old_room, None).await?;
+    if notice.is_none() {
+        notice = Some(
+            navigation
+                .recover(id, finish)
+                .unwrap_or_else(|error| format!("Recovery incomplete. {error}")),
+        );
+        retired = navigation.was_retired(id);
+    }
+    Ok((next_id, config, room, notice, retired))
+}

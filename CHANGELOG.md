@@ -6,6 +6,8 @@ All notable changes to Squad will be documented in this file, following
 
 ## Unreleased
 
+- **Fixed:** Wire session recovery and cleanup actions with safe outcome menus and CLI commands, mark completion selections in text, and allow question marks while renaming sessions.
+
 - **Fixed:** Report committed conversation deletion separately from incomplete file cleanup, and offer safe stop/back and shell deletion choices.
 
 - **Fixed:** Delete the open or only session through safe labelled choices, opening a new empty session first and retaining the spending ledger.
