@@ -85,6 +85,11 @@ pub fn account(
                 // must never resurrect a cleared conversational answer.
                 for key in ["providerResult","providerTerminalResponse","resultUnknownCause"] { record.provider_metadata.remove(key); }
             }
+            if current_epoch && current.is_some()
+                && let Some(proof) = private_response_proof(&record)? {
+                let path = format!("$.privateAttemptResults.attempt{}", record.attempt);
+                tx.execute("UPDATE work SET scheduling_meta=json_set(scheduling_meta,?,json(?)) WHERE work_id=? AND epoch=?",params![path,proof.to_string(),record.work_id.to_string(),epoch as i64])?;
+            }
             if current_epoch && let Some(current)=current
                 && current.status == WorkStatus::Running && current.attempt == record.attempt {
                 if record.provider_metadata.get("resultUnknown") == Some(&serde_json::Value::Bool(true)) {
@@ -100,6 +105,10 @@ pub fn account(
                     tx.execute("UPDATE work SET scheduling_meta=json_set(scheduling_meta,'$.knownResponseAttempt',?) WHERE work_id=?",params![record.attempt,record.work_id.to_string()])?;
                 }
             }
+            // Raw terminal text is private attempt proof, not a public usage
+            // diagnostic. An authorized Result publishes only accepted content.
+            record.provider_metadata.remove("providerResult");
+            record.provider_metadata.remove("providerTerminalResponse");
             group.push(
                 tx,
                 envelope(
@@ -125,6 +134,60 @@ pub fn account(
             Ok(group.accepted(id))
         },
     )
+}
+
+/// Total UTF-8 bytes retained across terminal raw-text fields per attempt.
+const PRIVATE_RESULT_TEXT_BYTES: usize = 4096;
+
+fn private_response_proof(record: &UsageRecord) -> Result<Option<serde_json::Value>> {
+    fn prefix(text: &str, maximum: usize) -> &str {
+        let mut end = text.len().min(maximum);
+        while !text.is_char_boundary(end) {
+            end -= 1;
+        }
+        &text[..end]
+    }
+    fn bounded(text: &str, remaining: &mut usize) -> Result<serde_json::Value> {
+        let retained = prefix(text, *remaining);
+        *remaining -= retained.len();
+        Ok(serde_json::json!({
+            "prefix":retained,"bytes":text.len(),"digest":squad_store::commit::digest(&text)?,
+            "truncated":retained.len()!=text.len()
+        }))
+    }
+    let completed = record
+        .provider_metadata
+        .get("providerResult")
+        .filter(|value| value["content"].is_string() && value["finishReason"].is_string());
+    let rejected = record
+        .provider_metadata
+        .get("providerTerminalResponse")
+        .filter(|value| value["error"].is_string());
+    if completed.is_none() && rejected.is_none() {
+        return Ok(None);
+    }
+    let mut remaining = PRIVATE_RESULT_TEXT_BYTES;
+    let mut proof = serde_json::json!({
+        "attempt":record.attempt,"outcome":record.outcome,"model":prefix(record.model.as_str(),256),
+        "modelDeclined":record.provider_metadata.get("modelDeclined").and_then(serde_json::Value::as_bool),
+        "providerRequestId":record.provider_request_id.as_deref().map(|value|prefix(value,256)),
+        "responseModel":record.response_model.as_ref().map(|value|prefix(value.as_str(),256)),
+        "usage":record.usage
+    });
+    if let Some(value) = completed {
+        proof["providerResult"] = serde_json::json!({
+            "finishReason":prefix(value["finishReason"].as_str().expect("checked"),32),
+            "content":bounded(value["content"].as_str().expect("checked"), &mut remaining)?
+        });
+    }
+    if let Some(value) = rejected {
+        proof["providerTerminalResponse"] = serde_json::json!({
+            "status":value["status"].as_u64(),
+            "kind":value["kind"].as_str().map(|kind|prefix(kind,128)),
+            "error":bounded(value["error"].as_str().expect("checked"), &mut remaining)?
+        });
+    }
+    Ok(Some(proof))
 }
 
 fn known_response(db: &rusqlite::Connection, work: &Work) -> Result<bool> {

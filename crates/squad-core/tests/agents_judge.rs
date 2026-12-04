@@ -64,6 +64,21 @@ async fn invalid_round_repair_is_private_and_next_attempt_is_a_distinct_charge()
         0
     );
 
+    let proof_work = id;
+    let private_proof: String = f
+        .store
+        .call(move |db| {
+            Ok(db.query_row(
+                "SELECT json_extract(scheduling_meta,'$.privateAttemptResults.attempt1') FROM work WHERE work_id=?",
+                [proof_work.to_string()],
+                |r| r.get(0),
+            )?)
+        })
+        .unwrap();
+    assert!(
+        private_proof.contains("PRIVATE_REJECTED_OUTPUT"),
+        "private durable result proof is retained for repair/recovery"
+    );
     let events = f
         .store
         .call(|db| squad_store::events::page(db, None, usize::MAX))
