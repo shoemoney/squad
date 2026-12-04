@@ -23,5 +23,6 @@
     "squad-protocol"
   ],
   "upstream_comparison": "upstream-comparison.json",
-  "reset_independent_helper": "not published at fetched ac420c174560; permitted existing reset classifier fallback + exact one-line switch in README"
+  "reset_independent_helper": "not published at fetched ac420c174560; permitted existing reset classifier fallback + exact one-line switch in README",
+  "superseded_by": "no-reset/summary.json"
 }

@@ -50,9 +50,10 @@ document assembly. Optional review/must-have skips retain their existing behavio
 ## Allowance-history correction
 
 [Quota-history regression and shared-classifier comparison](quota-history/README.md):
-recognized daily allowance refusals stay eligible while genuine failure history
-is kept. The permitted reset-classifier fallback is in use; the report provides
-the exact one-line reset-independent helper switch once that helper is published.
+daily allowance refusals stay eligible, including provider responses without
+reset data, while genuine failure history is kept. The canonical reset-independent
+helper is adopted. [No-reset verification and dependency order](quota-history/no-reset/README.md)
+record the quota-core/spend-admission base carried by this branch.
 
 ## Evidence and verification
 

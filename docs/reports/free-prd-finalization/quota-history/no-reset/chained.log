@@ -1,0 +1,9 @@
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.21s
+     Running unittests src/lib.rs (/home/shoemoney/.cache/squad-free-prd-finalization-target/debug/deps/squad_core-448f5c931d3bc606)
+
+running 2 tests
+test router::failover::coverage::quota_chained_free_resume_keeps_the_substituted_executor ... ok
+test router::failover::coverage::quota_chained_paid_resume_keeps_the_substituted_executor ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 186 filtered out; finished in 0.58s
+

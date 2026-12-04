@@ -1,0 +1,9 @@
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.20s
+     Running tests/bass_ackwards_prd_workflows.rs (/home/shoemoney/.cache/squad-free-prd-finalization-target/debug/deps/bass_ackwards_prd_workflows-fb52ead6e0e5dea4)
+
+running 2 tests
+test prd_retained_quota::quota_retained_merge_readmission_still_excludes_true_model_failure ... ok
+test prd_retained_quota::quota_retained_merge_readmission_preserves_same_physical_judge ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 42 filtered out; finished in 1.98s
+

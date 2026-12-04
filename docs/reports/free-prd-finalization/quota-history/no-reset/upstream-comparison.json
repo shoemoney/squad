@@ -1,0 +1,29 @@
+{
+  "merged_quota_core": "1fdcab2d0d2a5fc28814ee9fc7ea42499441fd97",
+  "included_helper_commit": "2a118c84e5aaef9a30099be9073882b29555b4e2",
+  "included_spend_admission_through": "fda1e2d4456612c9ee947393179a35a30d7516a1",
+  "merge_commit": "585ce03ee7bd3a262261bab204ee9406d1bd137e",
+  "integration_order": [
+    "spend-admission",
+    "quota-core",
+    "PRD recovery"
+  ],
+  "current_collectors": [
+    {
+      "file": "crates/squad-core/src/router/prd_seat_recovery.rs",
+      "line": 103
+    },
+    {
+      "file": "crates/squad-core/src/router/bass_ackwards_prd.rs",
+      "line": 2412
+    }
+  ],
+  "canonical_helper": {
+    "file": "crates/squad-protocol/src/free_quota.rs",
+    "line": 82,
+    "name": "is_allowance_refusal",
+    "same_blob_as_quota_core": true,
+    "blob": "f37b4df427da54e2a17cf7b99de959c6113da905"
+  },
+  "agreement": "Both exclude allowance refusals regardless of reset control and retain genuine prior failures."
+}

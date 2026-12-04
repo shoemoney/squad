@@ -1,0 +1,31 @@
+   Compiling squad-protocol v0.9.0-beta.1 (/home/shoemoney/.t3/worktrees/Squad/fix-v1.0.0-free-prd-fin-83892eda0ad94961/crates/squad-protocol)
+   Compiling rusqlite v0.41.1
+   Compiling squad-agents v0.9.0-beta.1 (/home/shoemoney/.t3/worktrees/Squad/fix-v1.0.0-free-prd-fin-83892eda0ad94961/crates/squad-agents)
+   Compiling squad-store v0.9.0-beta.1 (/home/shoemoney/.t3/worktrees/Squad/fix-v1.0.0-free-prd-fin-83892eda0ad94961/crates/squad-store)
+   Compiling squad-core v0.9.0-beta.1 (/home/shoemoney/.t3/worktrees/Squad/fix-v1.0.0-free-prd-fin-83892eda0ad94961/crates/squad-core)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 52.64s
+     Running tests/bass_ackwards_prd_workflows.rs (/home/shoemoney/.cache/squad-free-prd-finalization-target/debug/deps/bass_ackwards_prd_workflows-fb52ead6e0e5dea4)
+
+running 1 test
+test historical_prd_checkpoint_does_not_blacklist_quota_only_bindings ... FAILED
+
+failures:
+
+---- historical_prd_checkpoint_does_not_blacklist_quota_only_bindings stdout ----
+
+thread 'squad-writer' (1213825) panicked at crates/squad-core/tests/bass_ackwards_prd_workflows.rs:3214:13:
+assertion `left == right` failed: member0, with_reset=false: account quota must not exhaust a model or erase genuine prior history
+  left: Array [String("fixture/member0")]
+ right: Array []
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+thread 'historical_prd_checkpoint_does_not_blacklist_quota_only_bindings' (1213806) panicked at crates/squad-core/tests/bass_ackwards_prd_workflows.rs:3226:8:
+called `Result::unwrap()` on an `Err` value: Unavailable
+
+
+failures:
+    historical_prd_checkpoint_does_not_blacklist_quota_only_bindings
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 43 filtered out; finished in 1.47s
+
+error: test failed, to rerun pass `-p squad-core --test bass_ackwards_prd_workflows`

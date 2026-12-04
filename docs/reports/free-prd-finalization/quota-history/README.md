@@ -13,36 +13,18 @@ The guard is in `crates/squad-core/src/router/prd_seat_recovery.rs:100–106`.
 The fallback is the same `squad_protocol::free_quota::reset` used by the pause
 branch in `crates/squad-core/src/router/executor.rs:301`.
 
-## Shared-helper integration
+## Shared helper adopted
 
-The requested reset-independent helper, `free_quota::is_allowance_refusal`, was
-not present on the fetched core-owner tip when implementation began. The
-explicitly permitted fallback uses the existing classifier; it requires reset
-metadata, so no-reset refusal eligibility remains pending the shared helper.
-No second allowance-classification rule was written.
+The earlier permitted reset-dependent fallback is now superseded. Both PRD
+collectors call the public `free_quota::is_allowance_refusal`, including raw
+refusals that contain no reset. [No-reset tests, dependency order and current
+source comparison](no-reset/README.md) document the completed integration.
 
-Once `origin/fix/v1.0.0-quota-resume-core` carries that helper, replace the current
-`if ... and_then(free_quota::reset).is_none()` condition with this one logical line:
-
-```rust
-if !record.error.as_ref().is_some_and(squad_protocol::free_quota::is_allowance_refusal) {
-```
-
-The fetched core-owner revision `ac420c17456088b825415357c992caac86cde6b4` now has the matching exclusion.
-Both current definitions agree: decode the saved typed error, exclude the current
-binding when `free_quota::reset` recognizes allowance exhaustion, and preserve
-prior genuine failure history. Their shared no-reset limitation is explicit;
-this is not a claim of reset-independent behavior.
-
-| Definition | File | Classifier line |
-| --- | --- | --- |
-| This branch `failed_seats` | `crates/squad-core/src/router/prd_seat_recovery.rs` | 103 |
-| Core-owner `retained_merge_failed_models`, `ac420c174560` | `crates/squad-core/src/router/bass_ackwards_prd.rs` | 2022 |
-| Existing live pause branch | `crates/squad-core/src/router/executor.rs` | 301 |
-
-`upstream-comparison.json` retains the immutable fetched SHA and definition lines.
-The core-owner implementation remains owned by that branch; this branch does not
-overwrite it.
+The helper's commit did not cherry-pick cleanly, so the authorized full merge
+carries quota-core and its spend-admission base. Integrate **spend-admission →
+quota-core → PRD recovery**. The old `upstream-comparison.json` is retained as
+historical evidence for the earlier fallback; the current comparison is in
+`no-reset/upstream-comparison.json`.
 
 ## Offline proof
 

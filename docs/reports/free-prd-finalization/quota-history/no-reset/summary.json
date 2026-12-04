@@ -1,0 +1,47 @@
+{
+  "tested_head": "07126db4d0bd086afb1654deb50c237ce745eb0e",
+  "helper_adopted": true,
+  "no_reset_eligible_pause_same_model_resume_passed": true,
+  "provider_shapes_tested": [
+    "with reset",
+    "without reset"
+  ],
+  "old_reset_guard_red_failed_as_expected": true,
+  "canonical_guard_green_passed": true,
+  "loopback_posts_per_mixed_case": 7,
+  "loopback_posts_both_cases": 14,
+  "known_synthetic_reported_cost_micros_per_case": 45,
+  "conservative_estimate_micros_per_case": 22080,
+  "final_synthetic_settled_micros_per_case": 22125,
+  "final_reserved_micros": 0,
+  "final_unknown_calls": 0,
+  "duplicate_paid_receipt_replays": 2,
+  "second_lost_id_finalization_empty": true,
+  "clock_simulation": [
+    "expire only normalized receipt/reset timestamps equally for one-hour no-reset fallback",
+    "existing five-minute lost-ID grace finalized at simulated +6 minutes"
+  ],
+  "additional_checks": [
+    "PRD 28-call smoke",
+    "six-phase retained table",
+    "retained-merge quota/model-failure pair",
+    "missing-control four-shape pause",
+    "seven-phase PRD budget preservation",
+    "free/paid chained substitution",
+    "four-crate all-target clippy warnings denied",
+    "four-crate fmt check"
+  ],
+  "new_external_requests": 0,
+  "retained_live_free_requests": 83,
+  "free_request_cap": 130,
+  "real_spend_usd": 0,
+  "canonical_classifier_duplicated": false,
+  "credential_prefix_matches": 0,
+  "fmt_passed": true,
+  "clippy_all_targets_warnings_denied_passed": [
+    "squad-protocol",
+    "squad-agents",
+    "squad-core",
+    "squad-tui"
+  ]
+}
