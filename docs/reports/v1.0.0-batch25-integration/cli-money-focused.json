@@ -1,0 +1,55 @@
+{
+  "source": "12ef213067a275f4fac8eaea11e03184cbcea2e3",
+  "words": "34d3ee24c",
+  "repair": "881f1ddbc",
+  "scope": "focused CLI display only, not qualification",
+  "started_utc": "2026-12-04T16:13:26.358093+00:00",
+  "results": [
+    {
+      "command": [
+        "cargo",
+        "test",
+        "--locked",
+        "-p",
+        "squad-cli",
+        "--test",
+        "accessibility_scripting",
+        "--test",
+        "onboarding",
+        "--no-fail-fast"
+      ],
+      "exit_code": 0,
+      "finished_utc": "2026-12-04T16:14:31.878798+00:00"
+    },
+    {
+      "command": [
+        "cargo",
+        "test",
+        "--locked",
+        "-p",
+        "squad-cli",
+        "--test",
+        "pty",
+        "default_roster_upgrade_notice_stays_visible_before_any_provider_call",
+        "--",
+        "--exact"
+      ],
+      "exit_code": 0,
+      "finished_utc": "2026-12-04T16:15:36.234640+00:00"
+    }
+  ],
+  "exit_code": 0,
+  "finished_utc": "2026-12-04T16:15:36.234884+00:00",
+  "counts": {
+    "accessibility_scripting": 60,
+    "onboarding": 12,
+    "exact_notice_pty": 1,
+    "total_passed": 73,
+    "failed": 0,
+    "ignored": 0,
+    "other_pty_filtered": 81
+  },
+  "log_sha256": "d8ff522de96de87a797102b74abe64b5ba8dd0b60479749be777a63411be1f05",
+  "qualification": "NONE; focusedcheckon34dNONFINALwords",
+  "tree": "30a823d078d428202e733a0248815a5bfa8dcb51"
+}
