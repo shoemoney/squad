@@ -2,12 +2,14 @@
 """Bind the final compiled executable to its source inventory, then rechecksum."""
 import argparse
 import copy
+from contextlib import ExitStack
 import hashlib
 import io
 import json
 import os
 from pathlib import Path
 import re
+import stat
 import subprocess
 import tarfile
 import tempfile
@@ -22,12 +24,14 @@ def probe(binary):
         env=dict(HOME=str(binary.parent),PATH='/usr/bin:/bin:/usr/sbin:/sbin'),text=True,stderr=subprocess.STDOUT,timeout=30).strip()
 
 def bind_archive(path,tag,probe_version=probe,source_pin=None):
+    return bind_archives([path], tag, source_pin=source_pin, probe_version=probe_version)
+
+
+def stage_archive(path, output, tag, probe_version, source_pin):
     target=next((t for t in TARGETS if path.name=='squad-cli-'+t+'.tar.xz'),None)
     if target is None:raise RuntimeError('unsupported archive '+path.name)
     prefix='squad-cli-'+target+'/'
     old_archive=path.read_bytes()
-    sidecar=path.with_name(path.name+'.sha256')
-    old_sidecar=sidecar.read_bytes() if sidecar.exists() else None
     with tarfile.open(fileobj=io.BytesIO(old_archive),mode='r:xz') as archive:
         members=archive.getmembers()
         names=[m.name for m in members]
@@ -48,23 +52,14 @@ def bind_archive(path,tag,probe_version=probe,source_pin=None):
         if not version.endswith('; target '+target+')'):raise RuntimeError('embedded target differs from archive')
         pin['artifact']=dict(sha256=sha(binary),version=version,target=target)
         encoded=(json.dumps(pin,indent=2,sort_keys=True)+'\n').encode()
-        with tempfile.NamedTemporaryFile(dir=path.parent,prefix='.'+path.name,delete=False) as temporary:
-            temporary_path=Path(temporary.name)
-        try:
-            with tarfile.open(temporary_path,'w:xz') as bound:
-                for original in members:
-                    member=copy.copy(original)
-                    if member.name==pin_member.name:
-                        member.size=len(encoded);bound.addfile(member,io.BytesIO(encoded))
-                    else:
-                        bound.addfile(member,archive.extractfile(original) if original.isfile() else None)
-            os.replace(temporary_path,path)
-        finally:
-            temporary_path.unlink(missing_ok=True)
-    sidecar.write_text(sha(path.read_bytes())+'  '+path.name+'\n')
-    replacements={sha(old_archive):sha(path.read_bytes())}
-    if old_sidecar is not None:replacements[sha(old_sidecar)]=sha(sidecar.read_bytes())
-    return replacements
+        with tarfile.open(output,'w:xz') as bound:
+            for original in members:
+                member=copy.copy(original)
+                if member.name==pin_member.name:
+                    member.size=len(encoded);bound.addfile(member,io.BytesIO(encoded))
+                else:
+                    bound.addfile(member,archive.extractfile(original) if original.isfile() else None)
+    return sha(old_archive), sha(output.read_bytes())
 
 def validate_manifest(value, archives):
     """Validate cargo-dist's artifact map before changing any compiled archive.
@@ -103,17 +98,61 @@ def bind_archives(archives, tag, manifest=None, source_pin=None, probe_version=p
     if manifest is not None:
         value = json.loads(manifest.read_text(), object_pairs_hook=unique_object)
         validate_manifest(value, archives)
-    for archive in archives:
-        bind_archive(archive, tag, probe_version, source_pin)
-        if value is not None:
-            entry = value['artifacts'][archive.name]
-            entry['checksums']['sha256'] = sha(archive.read_bytes())
+    replacements = {}
+    with ExitStack() as stack:
+        staged = {}
+        for archive in archives:
+            directory = Path(stack.enter_context(tempfile.TemporaryDirectory(
+                dir=archive.parent, prefix='.squad-bind-')))
+            output = directory / archive.name
+            old_digest, digest = stage_archive(archive, output, tag, probe_version, source_pin)
+            replacements[old_digest] = digest
+            staged[archive] = output
             sidecar = archive.with_name(archive.name + '.sha256')
-            checksum = value['artifacts'][sidecar.name]
-            if 'checksums' in checksum:
-                checksum['checksums']['sha256'] = sha(sidecar.read_bytes())
-    if value is not None:
-        manifest.write_text(json.dumps(value, indent=2) + '\n')
+            staged_sidecar = directory / sidecar.name
+            sidecar_bytes = (digest + '  ' + archive.name + '\n').encode()
+            staged_sidecar.write_bytes(sidecar_bytes)
+            staged[sidecar] = staged_sidecar
+            sidecar_digest = sha(sidecar_bytes)
+            if sidecar.exists():
+                replacements[sha(sidecar.read_bytes())] = sidecar_digest
+            if value is not None:
+                value['artifacts'][archive.name]['checksums']['sha256'] = digest
+                checksum = value['artifacts'][sidecar.name]
+                if 'checksums' in checksum:
+                    checksum['checksums']['sha256'] = sidecar_digest
+        if value is not None:
+            directory = Path(stack.enter_context(tempfile.TemporaryDirectory(
+                dir=manifest.parent, prefix='.squad-bind-')))
+            staged_manifest = directory / manifest.name
+            staged_manifest.write_text(json.dumps(value, indent=2) + '\n')
+            staged[manifest] = staged_manifest
+        install_staged(staged)
+    return replacements
+
+
+def install_staged(staged):
+    # Every validation and write is complete before replacing an input. Keep
+    # same-filesystem backups so a failed replacement can also be retried.
+    backups = {}
+    for original, output in staged.items():
+        if original.exists():
+            output.chmod(stat.S_IMODE(original.stat().st_mode))
+            backup = output.parent / ('.original-' + output.name)
+            os.link(original, backup)
+            backups[original] = backup
+    replaced = []
+    try:
+        for original, output in staged.items():
+            os.replace(output, original)
+            replaced.append(original)
+    except OSError:
+        for original in reversed(replaced):
+            if original in backups:
+                os.replace(backups[original], original)
+            else:
+                original.unlink()
+        raise
 
 if __name__=='__main__':
     parser=argparse.ArgumentParser(description=__doc__)

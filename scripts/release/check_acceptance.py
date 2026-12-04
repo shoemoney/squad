@@ -19,7 +19,7 @@ from prepare_inventory import prepare
 from verify_release import SUITES, unique_object, development_identity, check_inventory_manifest
 TARGETS = {'aarch64-apple-darwin': 'Darwin/arm64', 'x86_64-unknown-linux-gnu': 'Linux/x86_64'}
 
-REQUIRED_CHECKS = {'sources', 'checksum', 'archive-integrity', 'packaged-cli-inventory', 'install', 'version', 'help', 'doctor', 'first-screen', 'terminal-restoration', 'offline-saved-result', 'migration-fixture', 'cli-platform-contracts', 'binary-integrity-cli', 'binary-integrity-tui', 'binary-integrity-mcp-data', 'uninstall'}
+REQUIRED_CHECKS = {'sources', 'checksum', 'archive-integrity', 'installer-archive-use', 'packaged-cli-inventory', 'install', 'version', 'help', 'doctor', 'first-screen', 'terminal-restoration', 'offline-saved-result', 'migration-fixture', 'cli-platform-contracts', 'binary-integrity-cli', 'binary-integrity-tui', 'binary-integrity-mcp-data', 'uninstall'}
 
 def validate_summary(summary, tag, commit, policy, archive_sha, binary_sha, version, run_id=None, run_attempt=None):
     run_id = os.environ.get('GITHUB_RUN_ID') if run_id is None else run_id
@@ -41,6 +41,7 @@ def validate_summary(summary, tag, commit, policy, archive_sha, binary_sha, vers
     development_identity(version, commit, tag)
     checks = summary.get('checks', {})
     require(REQUIRED_CHECKS <= set(checks), 'mandatory acceptance check missing')
+    require(checks['installer-archive-use'].get('detail') == archive_sha, 'installer archive receipt digest differs')
     require(checks and all((c.get('status') == 'PASS' for c in checks.values())), 'required check did not pass')
     suites = summary.get('suites', {})
     require(set(suites) == set(SUITES), 'required suite missing/extra')

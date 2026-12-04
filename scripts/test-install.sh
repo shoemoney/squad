@@ -26,6 +26,7 @@ Run as an unprivileged user with Python 3, shellcheck, curl, tar and network acc
   Full matrix (default)   Start Docker and run every case against one published release.
   Native-only matrix     Pass --host-only to omit the seven Docker cases (NOT_RUN).
 Set SQUAD_TEST_VERSION to select a published tag. The default resolves latest once.
+Set SQUAD_TEST_PREVIOUS_VERSION to override the published upgrade base.
 Use scripts/release/verify_release.py for local candidate qualification.
 EOF
   exit 0
@@ -55,6 +56,7 @@ HOST_OS=$(uname -s)
 HOST_TARGET=x86_64-unknown-linux-gnu
 DOCKER_TARGET=x86_64-unknown-linux-gnu
 EXPECTED_SKIPS=0
+CONTAINER_PATH=/usr/local/bin:/usr/bin:/bin
 SERVER_BIND=127.0.0.1
 DOCKER_HOST_ADDRESS=${SQUAD_TEST_DOCKER_HOST:-127.0.0.1}
 DOCKER_OPTIONS=(--platform linux/amd64 --network host)
@@ -93,6 +95,7 @@ record() { # record <name> <rc> <detail>
     SKIP=$((SKIP + 1)); printf 'NOT_RUN  %s  %s\n' "$1" "$3"
   elif [ "$2" -eq 0 ]; then
     local evidence="non-install contract"
+    if [ "$#" -ge 4 ]; then evidence=$4; fi
     case "$1" in
       host/install|host/upgrade-over-existing|host/home-unset-with-dir|host/no-stray-files|host/uninstall*) evidence="archive=${A:-unavailable} sha256=${HOST_ARCHIVE_SHA256:-unavailable}" ;;
       ubuntu*|debian*|fedora*) evidence="archive=squad-cli-${DOCKER_TARGET:-unavailable}.tar.xz sha256=${DOCKER_ARCHIVE_SHA256:-unavailable}" ;;
@@ -128,6 +131,14 @@ if shellcheck -s bash "$ROOT/install.sh"; then record shellcheck 0 clean; else r
 # Release assets for the mirror-based cases.
 TAG="${SQUAD_TEST_VERSION:-$(curl -fsSLI -o /dev/null -w '%{url_effective}' https://github.com/shoemoney/squad/releases/latest | sed 's|.*/||')}"
 TAG="v${TAG#v}"
+DEFAULT_PREVIOUS_TAG=v0.8.0
+if [[ $TAG == "$DEFAULT_PREVIOUS_TAG" ]]; then DEFAULT_PREVIOUS_TAG=v0.7.0; fi
+PREVIOUS_TAG=${SQUAD_TEST_PREVIOUS_VERSION:-$DEFAULT_PREVIOUS_TAG}
+PREVIOUS_TAG="v${PREVIOUS_TAG#v}"
+if [[ $TAG == "$PREVIOUS_TAG" ]]; then
+  printf 'Choose a distinct older published tag with SQUAD_TEST_PREVIOUS_VERSION and rerun (recommended), or cancel.\n' >&2
+  exit 2
+fi
 A="squad-cli-$HOST_TARGET.tar.xz"
 for target in x86_64-unknown-linux-gnu aarch64-apple-darwin; do
   archive="squad-cli-$target.tar.xz"
@@ -139,7 +150,14 @@ python3 "$ROOT/scripts/installer_matrix_contracts.py" pin "$WORK/mirror" >"$WORK
 archive_pin() { python3 "$ROOT/scripts/installer_matrix_contracts.py" digest "$WORK/archive-pins.json" "$1"; }
 HOST_ARCHIVE_SHA256=$(archive_pin "$A")
 DOCKER_ARCHIVE_SHA256=$(archive_pin "squad-cli-$DOCKER_TARGET.tar.xz")
-chmod -R a-w "$WORK/mirror"
+mkdir "$WORK/previous"
+for f in "$A" "$A.sha256"; do
+  curl -fsSL -o "$WORK/previous/$f" "https://github.com/shoemoney/squad/releases/download/$PREVIOUS_TAG/$f"
+done
+python3 "$ROOT/scripts/installer_matrix_contracts.py" pin "$WORK/previous" >"$WORK/previous-pins.json"
+PREVIOUS_SHA256=$(python3 "$ROOT/scripts/installer_matrix_contracts.py" digest "$WORK/previous-pins.json" "$A")
+ln -s "$WORK/previous" "$WORK/serve/previous"
+chmod -R a-w "$WORK/mirror" "$WORK/previous"
 echo "release under test: $TAG"
 cat "$WORK/archive-pins.json"
 
@@ -176,8 +194,8 @@ docker_case() { # docker_case <image> <tool> <expect: ok|refuse>
   if [ "$rc" -eq 0 ]; then
     docker exec "$ACTIVE_CONTAINER" sh -c "
     set -e
-    $(prep "$image" "$tool")
-    PATH=/usr/local/bin:/usr/bin:/bin; export PATH
+    $(prep "$image" "$tool") || { echo 'container provisioning failed' >&2; exit 1; }
+    PATH=\"$CONTAINER_PATH\"; export PATH
     command -v $tool >/dev/null || { echo \"fetcher isolation unavailable: $tool missing\" >&2; exit 77; }
     $( [ "$tool" = wget ] && echo 'if command -v curl >/dev/null; then echo "fetcher isolation unavailable: curl remains" >&2; exit 77; fi' || echo 'if command -v wget >/dev/null; then echo "fetcher isolation unavailable: wget remains" >&2; exit 77; fi' )
     mkdir -p /home/tester
@@ -201,7 +219,7 @@ docker_case() { # docker_case <image> <tool> <expect: ok|refuse>
     rc=$?
   fi
   if [ "$rc" -eq 0 ]; then
-    docker exec --user 1000:1000 --workdir /home/tester "$ACTIVE_CONTAINER" env -i HOME=/home/tester PATH=/usr/local/bin:/usr/bin:/bin TERM=xterm SQUAD_BASE_URL="http://$DOCKER_HOST_ADDRESS:$PORT/mirror" SQUAD_EXPECTED_ARCHIVE_SHA256="$DOCKER_ARCHIVE_SHA256" bash -c "
+    docker exec --user 1000:1000 --workdir /home/tester "$ACTIVE_CONTAINER" env -i HOME=/home/tester PATH="$CONTAINER_PATH" TERM=xterm SQUAD_INSTALL_RECEIPT=/home/tester/.archive-receipt SQUAD_BASE_URL="http://$DOCKER_HOST_ADDRESS:$PORT/mirror" SQUAD_EXPECTED_ARCHIVE_SHA256="$DOCKER_ARCHIVE_SHA256" bash -c "
     set -eo pipefail
     $pipe
   " >"$log.install" 2>&1
@@ -212,6 +230,12 @@ docker_case() { # docker_case <image> <tool> <expect: ok|refuse>
       snapshot_container >"$log.after" 2>>"$log" && cmp -s "$log.before" "$log.after"
       state_rc=$?
     fi
+  fi
+  if [ "$rc" -eq 0 ] && [ "$expect" = ok ]; then
+    docker exec "$ACTIVE_CONTAINER" cat /home/tester/.archive-receipt >"$log.receipt" 2>>"$log" &&
+      python3 "$ROOT/scripts/installer_matrix_contracts.py" receipt "$DOCKER_ARCHIVE_SHA256" "$log.receipt"
+    rc=$?
+    if [ "$rc" -ne 0 ]; then echo "missing or wrong archive-use receipt" >>"$log"; fi
   fi
   if [ "$rc" -eq 0 ] && [ "$expect" = ok ]; then
     local -a installed=(docker exec --user 1000:1000 --workdir /home/tester "$ACTIVE_CONTAINER"
@@ -263,7 +287,7 @@ docker_case() { # docker_case <image> <tool> <expect: ok|refuse>
   fi
   set -e
   if [ "$cleanup_rc" -eq 0 ] && [ "$isolation_missing" -eq 1 ]; then
-    record "$image/$tool" 77 "fetcher isolation prerequisite unavailable; see $log"
+    record "$image/$tool" 77 "fetcher isolation unavailable. A — Repair the image so only $tool is on the test PATH, then rerun scripts/test-install.sh --full (recommended). B — Cancel and keep the NOT_RUN result. See $log."
     return 0
   fi
   if [ "$expect" = ok ]; then
@@ -307,17 +331,36 @@ mkdir -p "$WORK/home"
 export HOME="$WORK/home" SQUAD_MODIFY_PATH=0
 unset SQUAD_INSTALL_DIR SQUAD_VERSION
 export SQUAD_BASE_URL="http://127.0.0.1:$PORT/mirror"
-run() { env -i HOME="$HOME" PATH=/usr/bin:/bin:/usr/sbin:/sbin TERM=xterm-256color SQUAD_BASE_URL="$SQUAD_BASE_URL" SQUAD_VERSION="$TAG" SQUAD_EXPECTED_ARCHIVE_SHA256="$HOST_ARCHIVE_SHA256" /bin/bash "$ROOT/install.sh" "$@"; }
+run() { env -i HOME="$HOME" PATH=/usr/bin:/bin:/usr/sbin:/sbin TERM=xterm-256color SQUAD_BASE_URL="$SQUAD_BASE_URL" SQUAD_VERSION="${INSTALL_TAG:-$TAG}" SQUAD_EXPECTED_ARCHIVE_SHA256="${INSTALL_SHA256:-$HOST_ARCHIVE_SHA256}" SQUAD_INSTALL_RECEIPT="${INSTALL_RECEIPT:-$WORK/native-unused.receipt}" /bin/bash "$ROOT/install.sh" "$@"; }
+check_receipt() { python3 "$ROOT/scripts/installer_matrix_contracts.py" receipt "$1" "$2"; }
+check_version() {
+  local output
+  output=$("$1" --version) && python3 "$ROOT/scripts/installer_matrix_contracts.py" version "$2" "$HOST_TARGET" "$output"
+}
 
 D="$WORK/inst"
-if out=$(run --dir "$D" 2>&1) && [ -x "$D/squad" ] && version=$("$D/squad" --version) && python3 "$ROOT/scripts/installer_matrix_contracts.py" version "$TAG" "$HOST_TARGET" "$version"; then
+if out=$(INSTALL_RECEIPT="$WORK/fresh.receipt" run --dir "$D" 2>&1) && check_receipt "$HOST_ARCHIVE_SHA256" "$WORK/fresh.receipt" && [ -x "$D/squad" ] && version=$("$D/squad" --version) && python3 "$ROOT/scripts/installer_matrix_contracts.py" version "$TAG" "$HOST_TARGET" "$version"; then
   record host/install 0 "$version"
 else
   record host/install 1 "$out"
   printf 'Native install failed; stopping before dependent upgrade/uninstall cases. Fix the error above and rerun.\n' >&2
   exit 1
 fi
-out=$(run --dir "$D" 2>&1) && record host/upgrade-over-existing 0 "reinstalled, $(ls -A "$D" | tr '\n' ' ')" || record host/upgrade-over-existing 1 "$out"
+# Upgrade a separate prefix seeded with a different, independently pinned release.
+U="$WORK/upgrade"
+if out=$(SQUAD_BASE_URL="http://127.0.0.1:$PORT/previous" INSTALL_TAG="$PREVIOUS_TAG" INSTALL_SHA256="$PREVIOUS_SHA256" INSTALL_RECEIPT="$WORK/previous.receipt" run --dir "$U" 2>&1) &&
+  check_receipt "$PREVIOUS_SHA256" "$WORK/previous.receipt" &&
+  check_version "$U/squad" "$PREVIOUS_TAG" &&
+  old_binary_sha256=$(python3 "$ROOT/scripts/installer_matrix_contracts.py" identity "$U/squad") &&
+  out=$(INSTALL_RECEIPT="$WORK/upgrade.receipt" run --dir "$U" 2>&1) &&
+  check_receipt "$HOST_ARCHIVE_SHA256" "$WORK/upgrade.receipt" &&
+  check_version "$U/squad" "$TAG" &&
+  new_binary_sha256=$(python3 "$ROOT/scripts/installer_matrix_contracts.py" identity "$U/squad") &&
+  [ "$old_binary_sha256" != "$new_binary_sha256" ] && [ "$(ls -A "$U")" = squad ]; then
+  record host/upgrade-over-existing 0 "$PREVIOUS_TAG (archive $PREVIOUS_SHA256, binary $old_binary_sha256) replaced by $TAG (binary $new_binary_sha256), only squad remains"
+else
+  record host/upgrade-over-existing 1 "old version, new version, binary replacement or archive receipt check failed; $out"
+fi
 [ "$(ls -A "$D")" = squad ] && record host/no-stray-files 0 "only squad in dir" || record host/no-stray-files 1 "$(ls -A "$D")"
 
 out=$(run --dir "$WORK/dry" --dry-run 2>&1) && [ ! -e "$WORK/dry" ] && record host/dry-run 0 "nothing created" || record host/dry-run 1 "$out"
@@ -352,7 +395,7 @@ set +e
 out=$(env -i PATH=/usr/bin:/bin:/usr/sbin:/sbin SQUAD_BASE_URL="$SQUAD_BASE_URL" SQUAD_VERSION="$TAG" SQUAD_EXPECTED_ARCHIVE_SHA256="$HOST_ARCHIVE_SHA256" /bin/bash "$ROOT/install.sh" 2>&1); rc=$?
 set -e
 if [ "$rc" -eq 1 ] && grep -q 'HOME is not set' <<< "$out"; then record host/home-unset 0 "refused cleanly"; else record host/home-unset 1 "$out"; fi
-out=$(env -i PATH=/usr/bin:/bin:/usr/sbin:/sbin SQUAD_BASE_URL="$SQUAD_BASE_URL" SQUAD_VERSION="$TAG" SQUAD_EXPECTED_ARCHIVE_SHA256="$HOST_ARCHIVE_SHA256" /bin/bash "$ROOT/install.sh" --dir "$WORK/nohome" 2>&1) && [ -x "$WORK/nohome/squad" ] && record host/home-unset-with-dir 0 "installed with --dir" || record host/home-unset-with-dir 1 "$out"
+out=$(env -i PATH=/usr/bin:/bin:/usr/sbin:/sbin SQUAD_BASE_URL="$SQUAD_BASE_URL" SQUAD_VERSION="$TAG" SQUAD_EXPECTED_ARCHIVE_SHA256="$HOST_ARCHIVE_SHA256" SQUAD_INSTALL_RECEIPT="$WORK/nohome.receipt" /bin/bash "$ROOT/install.sh" --dir "$WORK/nohome" 2>&1) && check_receipt "$HOST_ARCHIVE_SHA256" "$WORK/nohome.receipt" && check_version "$WORK/nohome/squad" "$TAG" && record host/home-unset-with-dir 0 "installed with --dir" || record host/home-unset-with-dir 1 "$out"
 
 # Uninstall removes only the binary.
 touch "$D/other-file"
@@ -390,14 +433,15 @@ fake Darwin arm64
 out=$(PATH="$WORK/fake:$PATH" "$BASH" "$ROOT/install.sh" --dry-run 2>&1) && grep -q 'aarch64-apple-darwin' <<< "$out" && record detect/macos-arm64 0 "aarch64-apple-darwin" || record detect/macos-arm64 1 "$out"
 
 echo
-if python3 "$ROOT/scripts/installer_matrix_contracts.py" remeasure "$WORK/mirror" "$WORK/archive-pins.json"; then
-  record archive/end-remeasurement 0 "archive bytes match initial pins (non-install integrity row)"
+if python3 "$ROOT/scripts/installer_matrix_contracts.py" remeasure "$WORK/mirror" "$WORK/archive-pins.json" &&
+   python3 "$ROOT/scripts/installer_matrix_contracts.py" remeasure "$WORK/previous" "$WORK/previous-pins.json"; then
+  record archive/end-remeasurement 0 "archive and sidecar bytes match initial pins" "target=$(cat "$WORK/archive-pins.json") previous=$PREVIOUS_TAG:$(cat "$WORK/previous-pins.json")"
 else
   record archive/end-remeasurement 1 "archive bytes changed; discard this run and retry"
 fi
 echo "passed: $PASS  failed: $FAIL  skipped: $SKIP"
 if [ "$SKIP" -ne "$EXPECTED_SKIPS" ]; then
-  printf 'Required coverage is incomplete. Run as an unprivileged user and rerun the selected matrix.\n' >&2
+  printf 'Required coverage is incomplete. A — Fix each NOT_RUN prerequisite above and rerun the selected matrix (recommended). B — Cancel.\n' >&2
   exit 1
 fi
 [ "$FAIL" -eq 0 ]

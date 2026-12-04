@@ -69,12 +69,13 @@ def pin_archives(directory):
     pins = {}
     for archive in sorted(directory.glob("*.tar.xz")):
         digest = archive_digest(archive)
-        sidecar = archive.with_name(archive.name + ".sha256").read_text().split()
+        sidecar_path = archive.with_name(archive.name + ".sha256")
+        sidecar = sidecar_path.read_text().split()
         if not sidecar or not re.fullmatch(r"[0-9a-fA-F]{64}", sidecar[0]):
             raise ValueError(f"Invalid sidecar for {archive.name}")
         if sidecar[0].lower() != digest:
             raise ValueError(f"Archive/sidecar mismatch: {archive.name}")
-        pins[archive.name] = digest
+        pins[archive.name] = {"sha256": digest, "sidecar_sha256": archive_digest(sidecar_path)}
     if not pins:
         raise ValueError("No archive bytes were captured")
     return pins
@@ -113,6 +114,11 @@ def main():
     digest = sub.add_parser("digest")
     digest.add_argument("pins", type=Path)
     digest.add_argument("archive")
+    receipt = sub.add_parser("receipt")
+    receipt.add_argument("expected")
+    receipt.add_argument("path", type=Path)
+    identity = sub.add_parser("identity")
+    identity.add_argument("path", type=Path)
     server = sub.add_parser("serve")
     server.add_argument("directory", type=Path)
     server.add_argument("bind")
@@ -126,10 +132,15 @@ def main():
         print(json.dumps(pin_archives(args.directory), sort_keys=True))
         return 0
     if args.command == "digest":
-        print(json.loads(args.pins.read_text())[args.archive])
+        print(json.loads(args.pins.read_text())[args.archive]["sha256"])
         return 0
     if args.command == "remeasure":
         return 0 if remeasure_archives(args.directory, json.loads(args.pins.read_text())) else 1
+    if args.command == "identity":
+        print(archive_digest(args.path))
+        return 0
+    if args.command == "receipt":
+        return 0 if args.path.is_file() and args.path.read_text() == args.expected + "\n" else 1
     if args.command == "version":
         ok = version_matches(args.output, args.tag, args.target)
     elif args.command == "doctor":

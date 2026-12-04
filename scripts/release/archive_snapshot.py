@@ -50,3 +50,11 @@ class ArchiveSnapshot:
                 or self.sidecar.read_bytes() != self.sidecar_body):
             raise RuntimeError('pinned archive or sidecar changed during verification')
         return self.sha256
+
+    def confirm_install(self, receipt):
+        if receipt.is_symlink() or not receipt.is_file():
+            raise RuntimeError('installer did not record the archive used for installation')
+        if receipt.read_bytes() != (self.sha256 + '\n').encode('ascii'):
+            raise RuntimeError('installer recorded a different archive SHA-256')
+        self.recheck(require_delivery=True)
+        return self.sha256

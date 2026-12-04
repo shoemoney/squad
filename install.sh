@@ -202,6 +202,7 @@ Environment:
                       is not on PATH. Without it, the exact line is printed.
   SQUAD_BASE_URL      Directory URL that holds the release assets (a mirror).
   SQUAD_EXPECTED_ARCHIVE_SHA256  Optional independently pinned archive digest.
+SQUAD_INSTALL_RECEIPT  Optional new absolute file for the installed archive SHA-256.
   NO_COLOR            Turn off colour.
 
 Supported: macOS on Apple silicon (arm64) and Linux x86_64 with glibc 2.35 or
@@ -725,6 +726,15 @@ main() {
   fi
 
   local target tag archive dir url display_url dest found installed_version="" installed_output="" new_output new_version
+  if [ -n "${SQUAD_INSTALL_RECEIPT:-}" ]; then
+    case "$SQUAD_INSTALL_RECEIPT" in
+      /*) ;;
+      *) die "SQUAD_INSTALL_RECEIPT requires an absolute file path." ;;
+    esac
+    if [ -e "$SQUAD_INSTALL_RECEIPT" ] || [ -L "$SQUAD_INSTALL_RECEIPT" ]; then
+      die "SQUAD_INSTALL_RECEIPT already exists. Choose a new file path."
+    fi
+  fi
   target=$(detect_target)
   dir="${INSTALL_DIR:-$(default_dir)}"
   dir="${dir%/}"
@@ -790,8 +800,8 @@ main() {
   fi
   if [ -n "${SQUAD_EXPECTED_ARCHIVE_SHA256:-}" ] && [ "$got" != "$SQUAD_EXPECTED_ARCHIVE_SHA256" ]; then
     die "archive differs from the independently pinned SHA-256. Nothing was installed.
-A — Verify the pinned archive and its mirror (recommended).
-B — Choose another verified release and pin its checksum.
+A — Verify a trusted copy of $archive (recommended). In its directory run sha256sum $archive or shasum -a 256 $archive, compare the digest with your independent pin, then correct the mirror and retry with the same pin.
+B — Choose another verified release and retry with its independently verified checksum.
 C — Cancel; keep the existing installation."
   fi
   say "Checksum verified."
@@ -819,6 +829,10 @@ C — Cancel."
   protect_package "$dest" install
   mv -f "$STAGED" "$dest" || die "cannot replace $dest. Check directory permissions, then retry. Any existing copy was kept."
   STAGED=""
+  if [ -n "${SQUAD_INSTALL_RECEIPT:-}" ]; then
+    (set -o noclobber; printf '%s\n' "$got" > "$SQUAD_INSTALL_RECEIPT") ||
+      die "Squad was installed, but the archive receipt could not be written. Set SQUAD_INSTALL_RECEIPT to a new file in a writable directory and rerun to record the checksum."
+  fi
 
   ok "Installed $new_output to $dest"
   say "Run squad --version and squad --help for this version; read documentation at its release tag."

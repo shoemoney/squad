@@ -21,11 +21,17 @@ def observe(binary, variable, root, invoke=subprocess.run):
     text=(rejected.stdout+rejected.stderr).decode(errors='replace')
     normal=(valid.stdout+valid.stderr).decode(errors='replace')
     diagnostic=variable+' must contain valid UTF-8'
-    statuses=lambda output:[line for line in output.splitlines() if line.startswith('SQUAD_DOCTOR_STATUS=')]
-    assert valid.returncode == 1 and statuses(normal) == ['SQUAD_DOCTOR_STATUS=missing_api_key'], 'valid-value control did not reach doctor with only the expected missing key'
-    assert diagnostic not in normal, 'valid Windows-path value caused encoding error'
-    assert rejected.returncode == 1 and statuses(text) == ['SQUAD_DOCTOR_STATUS=failed'] and diagnostic in text, 'shared non-UTF8 environment guard did not produce the expected doctor refusal'
-    assert 'never-echo-invalid-value' not in text, 'invalid environment value leaked'
+    def statuses(output):
+        return [line for line in output.splitlines() if line.startswith('SQUAD_DOCTOR_STATUS=')]
+
+    if valid.returncode != 1 or statuses(normal) != ['SQUAD_DOCTOR_STATUS=missing_api_key']:
+        raise RuntimeError('valid-value control did not reach doctor with only the expected missing key')
+    if diagnostic in normal:
+        raise RuntimeError('valid Windows-path value caused encoding error')
+    if rejected.returncode != 1 or statuses(text) != ['SQUAD_DOCTOR_STATUS=failed'] or diagnostic not in text:
+        raise RuntimeError('shared non-UTF8 environment guard did not produce the expected doctor refusal')
+    if 'never-echo-invalid-value' in text:
+        raise RuntimeError('invalid environment value leaked')
     return dict(status='PASS',detail='Valid value reaches doctor with only the expected missing key; non-UTF8 value receives the typed doctor refusal with exit 1',valid_exit=valid.returncode,invalid_exit=rejected.returncode,valid_output=normal,output=text)
 
 def run(binary,output):

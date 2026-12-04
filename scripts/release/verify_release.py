@@ -178,9 +178,9 @@ def apply_shipping_proofs(raw, proofs, required):
         prior = dict(original.get(identifier, {}))
         supplemental = dict(observed[identifier])
         status = str(prior.get('status', 'NOT_RUN')).upper().replace(' ', '_')
-        errors = child_errors(raw, identifier, prior)
-        if errors and status in ('PASS', 'NOT_APPLICABLE'):
-            proof = dict(prior, status='FAIL', detail='\n'.join(errors))
+        child_status, problems = child_problems(raw, identifier, prior)
+        if child_status and status in ('PASS', 'NOT_APPLICABLE'):
+            proof = dict(prior, status=child_status, detail='\n'.join(problems))
         elif status in ('PASS', 'NOT_APPLICABLE'):
             proof = dict(supplemental)
             if proof.get('status') not in ('PASS', 'FAIL', 'GAP', 'NOT_RUN'):
@@ -194,18 +194,42 @@ def apply_shipping_proofs(raw, proofs, required):
     return dict(raw, features=original)
 
 
-def child_errors(raw, identifier, row):
-    """Linked failed executions remain evidence even if their row claims PASS."""
-    errors = []
-    children = [('test ' + str(row['test']), raw.get('tests', {}).get(row['test'], {}))] if row.get('test') else []
-    for journey in raw.get('journeys', []):
-        if identifier in journey.get('feature_ids', []) or journey.get('journey') in row.get('journeys', []):
-            children.append(('journey ' + str(journey.get('journey', '?')), journey))
+def child_problems(raw, identifier, row):
+    """A claimed pass requires every linked execution to be present and passing."""
+    children = []
+    development = row.get('execution', {}).get('role') == 'development'
+    tests = raw.get('development_tests' if development else 'tests', {})
+    # TUI rows use "test" for their registry group and "journeys" for executions.
+    if row.get('test') and ('journeys' not in row or tests):
+        children.append(('test ' + row['test'], tests.get(row['test'])))
+    journeys = raw.get('development_journeys' if development else 'shipping_journeys', raw.get('journeys', []))
+    named = set(row.get('journeys', []))
+    seen = set()
+    for journey in journeys:
+        name = journey.get('journey', '?')
+        if name in named or identifier in journey.get('feature_ids', []):
+            children.append(('journey ' + name, journey))
+            seen.add(name)
+    for name in sorted(named - seen):
+        children.append(('journey ' + name, None))
+    if 'journeys' in row and not children:
+        return 'NOT_RUN', ['no linked journey executed']
+    result = None
+    problems = []
     for label, child in children:
+        if child is None:
+            problems.append(label + ': linked execution missing')
+            result = result or 'NOT_RUN'
+            continue
         status = str(child.get('status', '')).upper().replace(' ', '_')
-        if child.get('error') or status in ('ERROR', 'ERRORED', 'FAIL', 'FAILED'):
-            errors.append(label + ': ' + str(child.get('error') or child.get('reason') or status))
-    return list(dict.fromkeys(errors))
+        if child.get('error') or status in ('ERROR', 'ERRORED', 'FAIL', 'FAILED', 'XFAIL', 'XPASS'):
+            result = 'FAIL'
+        elif status != 'PASS':
+            result = result or 'NOT_RUN'
+        else:
+            continue
+        problems.append(label + ': ' + str(child.get('error') or child.get('reason') or status or 'missing status'))
+    return result, list(dict.fromkeys(problems))
 
 
 def normalize(raw, inventory, exemptions=None, platform_name=None):
@@ -230,11 +254,11 @@ def normalize(raw, inventory, exemptions=None, platform_name=None):
         if observations:
             row['detail'] = '\n'.join(dict.fromkeys(observations))
         status = row.get('status', 'NOT_RUN').upper().replace(' ', '_')
-        errors = child_errors(raw, identifier, row)
-        if errors:
-            row['detail'] = '\n'.join(dict.fromkeys([*observations, *errors]))
+        child_status, problems = child_problems(raw, identifier, row)
+        if child_status:
+            row['detail'] = '\n'.join(dict.fromkeys([*observations, *problems]))
             if status in ('PASS', 'NOT_APPLICABLE'):
-                status = 'FAIL'
+                status = child_status
         # Delegation is only meaningful in the CLI inventory, whose owner rows
         # are selected before this function. An unexpected delegation is a gap.
         if status == 'DELEGATED':
@@ -344,6 +368,7 @@ def merge_development(shipping, observed, selected, binary, sha256, commit, poli
             suffix += 1
         additional[key] = observation
     return dict(shipping, features=features, additional_observations=additional, journeys=[],
+                development_tests=observed.get('tests', {}),
                 shipping_journeys=shipping.get('journeys', []),
                 development_journeys=observed.get('journeys', []))
 
@@ -419,6 +444,7 @@ class Verification:
         self.bin = self.home / '.local/bin/squad'
         self.brew = None
         self.artifact_server = None
+        self.offline_smoke_files = set()
         self.data = dict(schema_version=1, tag=args.tag, method=args.method,
                          platform=platform.platform(), factory_path=FACTORY,
                          checks={}, suites={}, limitations=[], sandbox=str(self.work),
@@ -646,14 +672,17 @@ class Verification:
         if method == 'installer':
             self.artifact_server, self.netenv['SQUAD_BASE_URL'] = snapshot.serve()
             self.netenv['SQUAD_EXPECTED_ARCHIVE_SHA256'] = snapshot.sha256
+            install_receipt = self.work / 'installer-archive.sha256'
+            installer = sp.check_output(['git', '-C', ROOT, 'show', self.data['release_tag_commit'] + ':install.sh'])
             if self.args.artifacts_dir:
-                installer = sp.check_output(['git', '-C', ROOT, 'show', self.data['release_tag_commit'] + ':install.sh'])
                 (self.work / 'install.sh').write_bytes(installer)
             else:
                 self.fetch('https://raw.githubusercontent.com/shoemoney/squad/' + self.args.tag + '/install.sh', self.work / 'install.sh')
+                if (self.work / 'install.sh').read_bytes() != installer:
+                    raise RuntimeError('downloaded installer differs from the selected source commit')
             self.data['installer_sha256'] = digest(self.work / 'install.sh')
             rc = self.run(['/bin/bash', self.work / 'install.sh', '--version', self.args.tag],
-                          'install.log', self.netenv, append=True)
+                          'install.log', dict(self.netenv, SQUAD_INSTALL_RECEIPT=str(install_receipt)), append=True)
         elif method == 'archive':
             self.bin.parent.mkdir(parents=True)
             shutil.copy2(reference, self.bin)
@@ -682,10 +711,15 @@ class Verification:
                 env=self.brewenv, cwd=self.cwd, text=True).strip())
             if not self.brew_archive.is_relative_to(Path(self.brewenv['HOMEBREW_CACHE'])) or digest(self.brew_archive) != snapshot.sha256:
                 raise RuntimeError('Homebrew cached archive differs from independently verified archive')
-        self.data['installer_archive_sha256'] = snapshot.recheck(require_delivery=method == 'installer')
+            self.data['homebrew_cache_sha256'] = digest(self.brew_archive)
+        elif method == 'installer':
+            self.data['installer_archive_sha256'] = snapshot.confirm_install(install_receipt)
+            self.check('installer-archive-use', 'PASS', self.data['installer_archive_sha256'])
+        else:
+            self.data['copied_archive_sha256'] = snapshot.recheck()
         if digest(self.bin) != digest(reference):
             raise RuntimeError('installed binary differs from independently verified archive')
-        self.check('install', 'PASS', 'installed bytes match independently verified release archive')
+        self.check('install', 'PASS', 'installed executable matches the reference executable')
         version = sp.check_output([str(self.bin), '--version'], env=self.env, cwd=self.cwd, text=True, stderr=sp.STDOUT).strip()
         development_identity(version, self.data['release_tag_commit'], self.args.tag)
         embedded = re.search(r'commit ([a-f0-9]{40});', version)
@@ -969,6 +1003,9 @@ class Verification:
                           'smoke-offline.log', env, append=True)
             if rc or not output.is_file() or output.stat().st_size < 50 or output.stat().st_mode & 0o077:
                 raise RuntimeError('offline result was not exported as private nonempty Markdown')
+            expected = (data / 'sessions.db', data / 'sessions.lock', data / 'logs/squad.jsonl',
+                        databases[0], databases[0].with_name('main.lock'))
+            self.offline_smoke_files = {path for path in expected if path.is_file() and path.resolve() == path}
             self.check('offline-saved-result', 'PASS', 'Complete tournament state and private offline-result.md; loopback provider only')
         except Exception as e:
             self.check('offline-saved-result', 'FAIL', e)
@@ -1025,7 +1062,6 @@ class Verification:
                                         'share/zsh/site-functions/_squad', 'share/fish/vendor_completions.d/squad.fish',
                                         'etc/bash_completion.d/squad') for p in prefix.glob(pattern)]
             unexpected += [str(p.relative_to(self.work)) for p in residue]
-        offline_data = self.cwd / 'offline-data'
         working_files = []
         for directory in (self.cwd, self.work / 'tmp'):
             for path in directory.rglob('*'):
@@ -1033,8 +1069,8 @@ class Verification:
                     continue
                 if directory == self.cwd:
                     working_files.append(str(path.relative_to(self.cwd)))
-                    if path.is_relative_to(offline_data) and path.is_file() and not path.is_symlink():
-                        # The verifier explicitly creates this disposable smoke database.
+                    if path in self.offline_smoke_files and path.is_file() and path.resolve() == path:
+                        # Only known files from the completed offline smoke are retained.
                         continue
                 unexpected.append(str(path.relative_to(self.work)))
         self.data['uninstall'] = dict(retained_product_files=kept, unexpected=unexpected,
@@ -1062,12 +1098,16 @@ class Verification:
                 try:
                     method = self.args.method
                     final_hash = self.archive_snapshot.recheck(require_delivery=method == 'installer')
-                    if self.data.get('installer_archive_sha256') != final_hash:
-                        raise RuntimeError('no matching install-time archive measurement')
-                    if method == 'homebrew' and digest(self.brew_archive) != final_hash:
-                        raise RuntimeError('Homebrew cached archive changed')
                     self.data['archive_sha256_after'] = final_hash
-                    self.check('archive-integrity', 'PASS', final_hash)
+                    if method == 'homebrew':
+                        if digest(self.brew_archive) != final_hash:
+                            raise RuntimeError('Homebrew cached archive changed')
+                        self.check('archive-integrity', 'NOT_RUN', 'Homebrew cache observation does not identify the extracted archive')
+                    else:
+                        field = 'installer_archive_sha256' if method == 'installer' else 'copied_archive_sha256'
+                        if self.data.get(field) != final_hash:
+                            raise RuntimeError('no matching install-time archive measurement')
+                        self.check('archive-integrity', 'PASS', final_hash)
                 except Exception as error:
                     self.check('archive-integrity', 'FAIL', error)
             for tree in self.trees:

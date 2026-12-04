@@ -33,6 +33,7 @@ def check(artifacts, installer, tag, target, source, report, inventory_pin):
     server = None
     attempted = False
     snapshot = None
+    install_receipt = work / 'installer-archive.sha256'
     env = dict(HOME=str(home), TMPDIR=str(work / 'tmp'), PATH='/usr/bin:/bin:/usr/sbin:/sbin', SHELL='/bin/bash',
                OPENROUTER_BASE_URL='http://127.0.0.1:9', SQUAD_CATALOG='off', SQUAD_PING='off')
 
@@ -67,12 +68,13 @@ def check(artifacts, installer, tag, target, source, report, inventory_pin):
 
         server, env['SQUAD_BASE_URL'] = snapshot.serve()
         env['SQUAD_EXPECTED_ARCHIVE_SHA256'] = snapshot.sha256
+        env['SQUAD_INSTALL_RECEIPT'] = str(install_receipt)
         attempted = True
         rc = run(['--version', tag, '--dir', str(binary.parent)], 'install.log')
         receipt['install_exit'] = rc
         if rc:
             raise RuntimeError('install exited ' + str(rc))
-        receipt['installer_archive_sha256'] = snapshot.recheck(require_delivery=True)
+        receipt['installer_archive_sha256'] = snapshot.confirm_install(install_receipt)
         actual = digest(binary.read_bytes())
         receipt['binary_sha256'] = actual
         if actual != expected:
@@ -85,6 +87,10 @@ def check(artifacts, installer, tag, target, source, report, inventory_pin):
     except Exception as error:
         receipt['errors'].append(str(error))
     finally:
+        if install_receipt.is_file() and not install_receipt.is_symlink():
+            # This evidence file is owned by the checker. Consume it before the
+            # uninstall audit so an installer-created replacement is still residue.
+            install_receipt.unlink()
         if attempted:
             try:
                 rc = run(['--uninstall', '--dir', str(binary.parent)], 'uninstall.log')

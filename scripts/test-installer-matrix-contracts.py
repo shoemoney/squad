@@ -59,7 +59,7 @@ class MatrixContracts(unittest.TestCase):
         # only Docker's process boundary. No daemon, image, network, or Cargo.
         return self.shell(RECORD + DOCKER + '''
 PASS=0; FAIL=0; SKIP=0; PORT=1; TAG=v1.0.0
-DOCKER_HOST_ADDRESS=127.0.0.1; DOCKER_OPTIONS=(); DOCKER_ARCHIVE_SHA256=fixture
+DOCKER_HOST_ADDRESS=127.0.0.1; DOCKER_OPTIONS=(); CONTAINER_PATH=/usr/local/bin:/usr/bin:/bin; DOCKER_ARCHIVE_SHA256=fixture
 ACTIVE_CONTAINER=""; DOCKER_ARCHIVE_SHA256=fixture
 docker() {
   case "$1" in
@@ -97,7 +97,7 @@ printf 'COUNTS %s %s %s\\n' "$PASS" "$FAIL" "$SKIP"
     def docker_install(self, doctor_status, doctor_output, version="squad 1.0.0"):
         return self.shell(RECORD + DOCKER + r'''
 PASS=0; FAIL=0; SKIP=0; PORT=1; TAG=v1.0.0
-DOCKER_HOST_ADDRESS=127.0.0.1; DOCKER_OPTIONS=(); DOCKER_ARCHIVE_SHA256=fixture
+DOCKER_HOST_ADDRESS=127.0.0.1; DOCKER_OPTIONS=(); CONTAINER_PATH=/usr/local/bin:/usr/bin:/bin; DOCKER_ARCHIVE_SHA256=fixture
 ACTIVE_CONTAINER=""; DOCKER_ARCHIVE_SHA256=fixture
 docker() {
   case "$1" in
@@ -106,6 +106,7 @@ docker() {
       case "$*" in
         *'| bash'*) [[ "$*" == *'| bash -s -- --version v1.0.0'* ]] || return 90
                     touch "$WORK/pinned" ;;
+        *'cat /home/tester/.archive-receipt') printf '%s\n' "$DOCKER_ARCHIVE_SHA256" ;;
         *'/home/tester/.local/bin/squad --version') printf '%s\n' "$FIXTURE_VERSION" ;;
         *'/home/tester/.local/bin/squad doctor --setup-status')
           printf '%s\n' "$FIXTURE_DOCTOR_OUTPUT"; return "$FIXTURE_DOCTOR_STATUS" ;;
@@ -171,8 +172,14 @@ if matrix_mode --unknown; then exit 1; fi
     def test_both_fetchers_are_not_run_before_installation(self):
         self.shell(RECORD + DOCKER + """
 PASS=0; FAIL=0; SKIP=0; PORT=1; TAG=v1.0.0
-DOCKER_HOST_ADDRESS=127.0.0.1; DOCKER_OPTIONS=()
+DOCKER_HOST_ADDRESS=127.0.0.1; DOCKER_OPTIONS=(); CONTAINER_PATH=/usr/local/bin:/usr/bin:/bin
 DOCKER_ARCHIVE_SHA256=fixture; ACTIVE_CONTAINER=""
+mkdir "$WORK/fetchers"
+for executable in curl wget; do
+  printf '#!/bin/sh\\nexit 99\\n' >"$WORK/fetchers/$executable"
+  chmod +x "$WORK/fetchers/$executable"
+done
+CONTAINER_PATH="$WORK/fetchers"
 prep() { echo :; }
 docker() {
   case "$1" in
@@ -187,7 +194,6 @@ docker() {
     rm) return 0 ;;
   esac
 }
-command -v curl; command -v wget
 docker_case ubuntu:24.04 curl ok
 test "$PASS $FAIL $SKIP" = '0 0 1'
 test ! -f "$WORK/ubuntu:24.04-curl.log.install"
@@ -195,6 +201,65 @@ docker_case ubuntu:24.04 wget ok
 test "$PASS $FAIL $SKIP" = '0 0 2'
 test ! -f "$WORK/ubuntu:24.04-wget.log.install"
 """)
+
+    def test_nonfinal_provisioning_failure_stops_before_refusal(self):
+        output = self.shell(RECORD + DOCKER + r"""
+PASS=0; FAIL=0; SKIP=0; PORT=1; TAG=v1.0.0
+DOCKER_HOST_ADDRESS=127.0.0.1; DOCKER_OPTIONS=(); CONTAINER_PATH=/usr/bin:/bin
+DOCKER_ARCHIVE_SHA256=fixture; ACTIVE_CONTAINER=""
+mkdir "$WORK/bin"
+printf '#!/bin/sh\nexit 1\n' >"$WORK/bin/apk"
+chmod +x "$WORK/bin/apk"
+docker() {
+  case "$1" in
+    run|rm) return 0 ;;
+    exec)
+      if [[ "$*" == *'apk add'* ]]; then
+        shift 2
+        PATH="$WORK/bin:/usr/bin:/bin" "$@"
+      else
+        touch "$WORK/unexpected"
+      fi ;;
+  esac
+}
+docker_case alpine:latest curl refuse
+test ! -e "$WORK/unexpected"
+test "$PASS $FAIL $SKIP" = '0 1 0'
+""")
+        self.assertIn('container provisioning failed', output)
+
+    def test_upgrade_requires_replacement_version_receipt_and_no_leftovers(self):
+        helpers = DRIVER[DRIVER.index('check_receipt()'):DRIVER.index('D="$WORK/inst"')]
+        upgrade = DRIVER[DRIVER.index('# Upgrade a separate'):DRIVER.index('[ "$(ls -A "$D")"')]
+        for fixture, pass_expected in [('actual', True), ('no-op', False),
+                                       ('no-op-with-receipt', False), ('missing-receipt', False),
+                                       ('keeps-old-binary', False)]:
+            with self.subTest(fixture=fixture):
+                output = self.shell(RECORD + helpers + r"""
+PASS=0; FAIL=0; SKIP=0; PORT=1
+TAG=v1.0.0; PREVIOUS_TAG=v0.9.0; HOST_ARCHIVE_SHA256=new; PREVIOUS_SHA256=old
+HOST_TARGET=x86_64-unknown-linux-gnu; A="candidate.tar.xz"
+run() {
+  local version=${INSTALL_TAG:-$TAG} destination=$2
+  mkdir -p "$destination"
+  if [[ "$version" == "$TAG" ]]; then
+    if [[ "$FIXTURE" == no-op ]]; then return; fi
+    if [[ "$FIXTURE" == no-op-with-receipt ]]; then
+      printf 'new\n' >"$INSTALL_RECEIPT"
+      return
+    fi
+    if [[ "$FIXTURE" == keeps-old-binary ]]; then
+      cp "$destination/squad" "$destination/squad.old"
+    fi
+  fi
+  printf '#!/bin/sh\necho squad %s\n' "${version#v}" >"$destination/squad"
+  chmod +x "$destination/squad"
+  if [[ "$version" != "$TAG" || "$FIXTURE" != missing-receipt ]]; then
+    printf '%s\n' "${INSTALL_SHA256:-$HOST_ARCHIVE_SHA256}" >"$INSTALL_RECEIPT"
+  fi
+}
+""" + upgrade, FIXTURE=fixture)
+                self.assertIn(('PASS' if pass_expected else 'FAIL') + '  host/upgrade-over-existing', output)
 
     def test_snapshot_checksum_error_and_missing_root_fail_closed(self):
         snapshot = 'snapshot_container() {' + DRIVER.split('snapshot_container() {', 1)[1].split('\n}\n', 1)[0] + '\n}\n'
@@ -219,7 +284,7 @@ if snapshot_container >/dev/null; then exit 1; fi
     def test_cleanup_failure_retains_handle_and_fails_case(self):
         self.shell(RECORD + DOCKER + r"""
 PASS=0; FAIL=0; SKIP=0; PORT=1; TAG=v1.0.0
-DOCKER_HOST_ADDRESS=127.0.0.1; DOCKER_OPTIONS=()
+DOCKER_HOST_ADDRESS=127.0.0.1; DOCKER_OPTIONS=(); CONTAINER_PATH=/usr/local/bin:/usr/bin:/bin
 DOCKER_ARCHIVE_SHA256=fixture; ACTIVE_CONTAINER=""
 docker() {
   case "$1" in
@@ -235,7 +300,7 @@ test "$PASS $FAIL $SKIP" = '0 1 0'
     def test_url_is_single_shell_argument_and_container_pin_is_installed(self):
         self.shell(RECORD + DOCKER + r"""
 PASS=0; FAIL=0; SKIP=0; PORT=1; TAG=v1.0.0
-DOCKER_HOST_ADDRESS='host with spaces; false'; DOCKER_OPTIONS=()
+DOCKER_HOST_ADDRESS='host with spaces; false'; DOCKER_OPTIONS=(); CONTAINER_PATH=/usr/local/bin:/usr/bin:/bin
 DOCKER_ARCHIVE_SHA256=abcdef; DOCKER_TARGET=x86_64-unknown-linux-gnu
 ACTIVE_CONTAINER=""
 docker() {
@@ -247,6 +312,7 @@ docker() {
           [[ "$*" == *'SQUAD_EXPECTED_ARCHIVE_SHA256=abcdef'* ]] || return 91
           [[ "$*" == *'SQUAD_BASE_URL=http://host with spaces; false:1/mirror'* ]] || return 92
           printf '%s' "${@: -1}" >"$WORK/command" ;;
+        *'cat /home/tester/.archive-receipt') printf '%s\n' "$DOCKER_ARCHIVE_SHA256" ;;
         *'/home/tester/.local/bin/squad --version') echo 'squad 1.0.0' ;;
         *'/home/tester/.local/bin/squad doctor --setup-status')
           echo 'SQUAD_DOCTOR_STATUS=missing_api_key'; return 1 ;;
@@ -288,6 +354,25 @@ bash "$WORK/command"
             with self.assertRaises(ValueError):
                 pin_archives(root)
             sidecar.write_text(hashlib.sha256(archive.read_bytes()).hexdigest())
+            self.assertFalse(remeasure_archives(root, pins))
+
+    def test_sidecar_filename_change_and_integrity_line(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            archive = root / 'squad-cli-x86_64-unknown-linux-gnu.tar.xz'
+            sidecar = archive.with_name(archive.name + '.sha256')
+            archive.write_bytes(b'archive bytes')
+            checksum = hashlib.sha256(archive.read_bytes()).hexdigest()
+            sidecar.write_text(f'{checksum}  {archive.name}\n')
+            pins = pin_archives(root)
+            self.assertTrue(remeasure_archives(root, pins))
+            output = self.shell(RECORD + 'PASS=0; FAIL=0; SKIP=0\n' +
+                                'record archive/end-remeasurement 0 complete "$EVIDENCE"\n',
+                                EVIDENCE=str(pins))
+            self.assertIn(archive.name, output)
+            self.assertIn(checksum, output)
+            self.assertIn(pins[archive.name]['sidecar_sha256'], output)
+            sidecar.write_text(f'{checksum}  changed.tar.xz\n')
             self.assertFalse(remeasure_archives(root, pins))
 
     def test_server_port_conflict_and_owned_server(self):

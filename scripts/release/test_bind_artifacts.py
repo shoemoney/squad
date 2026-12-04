@@ -5,6 +5,7 @@ from pathlib import Path
 import tarfile
 import tempfile
 import unittest
+from unittest.mock import patch
 import bind_artifacts as bind
 
 class Binding(unittest.TestCase):
@@ -91,3 +92,60 @@ class Binding(unittest.TestCase):
             self.assertEqual(updated['unrelated'], digest)
             self.assertNotEqual(archive.read_bytes(), before)
             bind.validate_manifest(updated, [archive])
+
+    def test_multiple_archives_can_retry_with_original_manifest(self):
+        commit = '1' * 40
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            manifest = root / 'manifest.json'
+            archives = []
+            artifacts = {}
+            for target in bind.TARGETS:
+                prefix = 'squad-cli-' + target
+                archive = root / (prefix + '.tar.xz')
+                archives.append(archive)
+                with tarfile.open(archive, 'w:xz') as package:
+                    for name, body in [('squad', target.encode()),
+                                       ('cli-inventory.json', json.dumps({'source_commit': commit}).encode())]:
+                        member = tarfile.TarInfo(prefix + '/' + name)
+                        member.size = len(body)
+                        package.addfile(member, io.BytesIO(body))
+                digest = bind.sha(archive.read_bytes())
+                sidecar = archive.with_name(archive.name + '.sha256')
+                sidecar.write_text(digest + '  ' + archive.name + '\n')
+                artifacts[archive.name] = dict(
+                    name=archive.name, kind='executable-zip', target_triples=[target],
+                    path=str(archive), checksum=sidecar.name, checksums={'sha256': digest})
+                artifacts[sidecar.name] = dict(
+                    name=sidecar.name, kind='checksum', target_triples=[target],
+                    path=str(sidecar), checksums={'sha256': bind.sha(sidecar.read_bytes())})
+            manifest.write_text(json.dumps({'artifacts': artifacts}))
+            original = {path: path.read_bytes() for path in root.iterdir()}
+
+            def correct_version(binary):
+                return f'squad 1.0.0 (commit {commit}; built now; target {binary.read_text()})'
+
+            def fail_second_probe(binary):
+                if binary.read_text() == bind.TARGETS[1]:
+                    raise RuntimeError('second target probe failed')
+                return correct_version(binary)
+
+            with self.assertRaisesRegex(RuntimeError, 'second target probe failed'):
+                bind.bind_archives(archives, 'v1.0.0', manifest, probe_version=fail_second_probe)
+            self.assertEqual({path: path.read_bytes() for path in root.iterdir()}, original)
+
+            replace = bind.os.replace
+
+            def fail_second_archive(source, destination):
+                if destination == archives[1]:
+                    raise OSError('second archive replacement failed')
+                replace(source, destination)
+
+            with patch.object(bind.os, 'replace', side_effect=fail_second_archive):
+                with self.assertRaisesRegex(OSError, 'second archive replacement failed'):
+                    bind.bind_archives(archives, 'v1.0.0', manifest, probe_version=correct_version)
+            self.assertEqual({path: path.read_bytes() for path in root.iterdir()}, original)
+
+            bind.bind_archives(archives, 'v1.0.0', manifest, probe_version=correct_version)
+            bind.validate_manifest(json.loads(manifest.read_text()), archives)
+            self.assertTrue(all(path.read_bytes() != original[path] for path in archives))

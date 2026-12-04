@@ -3,6 +3,7 @@ import json
 from pathlib import Path
 import sqlite3
 import subprocess
+import sys
 import tempfile
 import types
 import unittest
@@ -24,7 +25,7 @@ class ContractRows(unittest.TestCase):
             self.assertEqual(cli.observe(Path('/shipping/squad'),'APPDATA',Path(directory),invoke)['status'],'PASS')
             self.assertEqual(calls[1][b'APPDATA'],b'never-echo-invalid-value-\xff')
             def ignores_invalid(*args,**kwargs):return subprocess.CompletedProcess(args,0,b'',b'')
-            with self.assertRaises(AssertionError):cli.observe(Path('/shipping/squad'),'APPDATA',Path(directory),ignores_invalid)
+            with self.assertRaises(RuntimeError):cli.observe(Path('/shipping/squad'),'APPDATA',Path(directory),ignores_invalid)
 
     def test_platform_controls_reject_crash_and_wrong_doctor_status(self):
         for valid_code, invalid_code, valid_status, invalid_status in (
@@ -41,8 +42,20 @@ class ContractRows(unittest.TestCase):
                     status = invalid_status if invalid else valid_status
                     text = ('APPDATA must contain valid UTF-8.\n' if invalid else '') + 'SQUAD_DOCTOR_STATUS=' + status + '\n'
                     return subprocess.CompletedProcess(command, code, text.encode(), b'')
-                with self.assertRaises(AssertionError):
+                with self.assertRaises(RuntimeError):
                     cli.observe(Path('/shipping/squad'), 'APPDATA', Path(directory), invoke)
+
+    def test_optimized_platform_runner_cannot_credit_crash(self):
+        with tempfile.TemporaryDirectory() as directory:
+            binary = Path(directory) / 'squad'
+            binary.write_text('#!/bin/sh\nexit 99\n')
+            binary.chmod(0o700)
+            output = Path(directory) / 'proof.json'
+            result = subprocess.run([sys.executable, '-O', cli.__file__, binary, '--output', output], check=False)
+            self.assertEqual(result.returncode, 1)
+            rows = json.loads(output.read_text())['features']
+            self.assertEqual({key: row['status'] for key, row in rows.items()},
+                             {'env.APPDATA': 'FAIL', 'env.LOCALAPPDATA': 'FAIL'})
 
     def test_errored_children_remain_terminal_after_supplemental_pass(self):
         for status in ('PASS', 'NOT_APPLICABLE'):
@@ -58,6 +71,37 @@ class ContractRows(unittest.TestCase):
     def test_linked_journey_error_is_terminal_even_without_message(self):
         raw = dict(features={'sample': dict(status='PASS')}, journeys=[dict(journey='control', feature_ids=['sample'], status='Errored')])
         self.assertEqual(gate.normalize(raw, ['sample'])['rows']['sample']['status'], 'FAIL')
+
+    def test_linked_observations_cannot_be_skipped_or_missing_behind_pass(self):
+        identifier = 'env.APPDATA'
+        proof = dict(features={identifier: dict(status='PASS')})
+        for child_status in ('SKIP', 'SKIPPED', 'NOT_RUN', None):
+            with self.subTest(child_status=child_status):
+                for raw in (
+                    dict(features={identifier: dict(status='PASS', test='control')},
+                         tests={'control': dict(status=child_status)} if child_status else {}),
+                    dict(features={identifier: dict(status='PASS', journeys=['control'])},
+                         journeys=[dict(journey='control', status=child_status)] if child_status else []),
+                ):
+                    self.assertEqual(gate.normalize(raw, [identifier])['rows'][identifier]['status'], 'NOT_RUN')
+                    merged = gate.apply_shipping_proofs(raw, proof, [identifier])
+                    self.assertEqual(gate.normalize(merged, [identifier])['rows'][identifier]['status'], 'NOT_RUN')
+
+    def test_development_merge_preserves_journey_linkage_by_execution(self):
+        shipping = dict(features={
+            'visible': dict(status='PASS', test='slice-visible', journeys=['shared']),
+            'deep': dict(status='NEEDS_DEV_BUILD', test='slice-deep', journeys=['shared']),
+        }, journeys=[dict(journey='shared', status='PASS', feature_ids=['visible'])])
+        policy = {'visible': dict(execution='shipping'),
+                  'deep': dict(execution='development', shipping_counterpart='visible')}
+        for status in ('PASS', 'SKIPPED'):
+            with self.subTest(status=status):
+                observed = dict(features={'deep': dict(status='PASS', test='slice-deep', journeys=['shared'])},
+                                journeys=[dict(journey='shared', status=status, feature_ids=['deep'])])
+                merged = gate.merge_development(shipping, observed, ['deep'], Path('/dev'), 'hash', '1' * 40, policy)
+                rows = gate.normalize(merged, list(policy))['rows']
+                self.assertEqual(rows['visible']['status'], 'PASS')
+                self.assertEqual(rows['deep']['status'], 'PASS' if status == 'PASS' else 'NOT_RUN')
 
     def test_additional_namespace_cannot_replace_product_skip(self):
         raw = dict(features={'development::sample': dict(status='SKIP')}, additional_observations={'sample': dict(status='PASS')})

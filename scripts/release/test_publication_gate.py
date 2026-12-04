@@ -20,7 +20,7 @@ class PublicationGate(unittest.TestCase):
 
     def summary(self,target,commit,sha,version,policy):
         from check_acceptance import REQUIRED_CHECKS
-        return dict(workflow_run={'id':'123','attempt':'2'},verdict='CANDIDATE_PASS',publication_candidate=True,rehearsal=False,relaxations=[],tag='v1.0.0',release_tag_commit=commit,release_target=target,method='installer',archive_sha256='archive',installer_archive_sha256='archive',archive_sha256_after='archive',binary_sha256=sha,installed_version=version,checks={key:dict(status='PASS') for key in REQUIRED_CHECKS},suites={owner:dict(status='PASS',exit_code=0,development_exit_code=None,expected_row_count=1,product_counts={'PASS':1},rows={'one':dict(status='PASS',execution=dict(role='shipping',source_commit=commit,sha256=sha))}) for owner in policy})
+        return dict(workflow_run={'id':'123','attempt':'2'},verdict='CANDIDATE_PASS',publication_candidate=True,rehearsal=False,relaxations=[],tag='v1.0.0',release_tag_commit=commit,release_target=target,method='installer',archive_sha256='archive',installer_archive_sha256='archive',archive_sha256_after='archive',binary_sha256=sha,installed_version=version,checks={key:dict(status='PASS', detail='archive') for key in REQUIRED_CHECKS},suites={owner:dict(status='PASS',exit_code=0,development_exit_code=None,expected_row_count=1,product_counts={'PASS':1},rows={'one':dict(status='PASS',execution=dict(role='shipping',source_commit=commit,sha256=sha))}) for owner in policy})
 
     def test_candidate_rehearsal_failed_skipped_and_wrong_bytes_refuse(self):
         import copy
@@ -37,6 +37,10 @@ class PublicationGate(unittest.TestCase):
             with self.assertRaises(RuntimeError):gate.validate_summary(bad,'v1.0.0',commit,policy,'archive','binary',version)
         missing_check=copy.deepcopy(good);missing_check['checks'].pop('terminal-restoration')
         with self.assertRaises(RuntimeError):gate.validate_summary(missing_check,'v1.0.0',commit,policy,'archive','binary',version)
+        missing_receipt=copy.deepcopy(good);missing_receipt['checks'].pop('installer-archive-use')
+        with self.assertRaises(RuntimeError):gate.validate_summary(missing_receipt,'v1.0.0',commit,policy,'archive','binary',version)
+        wrong_receipt=copy.deepcopy(good);wrong_receipt['checks']['installer-archive-use']['detail']='other'
+        with self.assertRaises(RuntimeError):gate.validate_summary(wrong_receipt,'v1.0.0',commit,policy,'archive','binary',version)
         bad=copy.deepcopy(good);bad['suites']['cli']['rows']={}
         with self.assertRaises(RuntimeError):gate.validate_summary(bad,'v1.0.0',commit,policy,'archive','binary',version)
 
@@ -99,6 +103,7 @@ class PublicationGate(unittest.TestCase):
                 archive_sha=hashlib.sha256(archive.read_bytes()).hexdigest()
                 archive.with_name(archive.name+'.sha256').write_text(archive_sha+'  '+archive.name)
                 summary=self.summary(target,commit,binary_sha,version,policy);summary.update(archive_sha256=archive_sha, installer_archive_sha256=archive_sha, archive_sha256_after=archive_sha)
+                summary['checks']['installer-archive-use']['detail']=archive_sha
                 folder=reports/target;folder.mkdir(parents=True);(folder/'summary.json').write_text(json.dumps(summary))
             with patch.object(gate.subprocess,'check_output',return_value=commit),patch.object(gate,'prepare',return_value=source):
                 gate.check(reports,artifacts,'v1.0.0',commit,root)

@@ -274,6 +274,12 @@ class Contract(unittest.TestCase):
                 (controller.home / 'unexpected-file').write_text('residue')
                 os.mkfifo(controller.work / 'tmp' / 'unexpected-fifo')
                 (controller.cwd / 'unexpected-state').write_text('residue')
+                offline = controller.cwd / 'offline-data'
+                offline.mkdir()
+                smoke_database = offline / 'sessions.db'
+                smoke_database.write_text('offline smoke')
+                controller.offline_smoke_files.add(smoke_database)
+                (offline / 'unexpected-file').write_text('residue')
                 (controller.home / '.config/squad').mkdir(parents=True)
                 (controller.home / '.config/squad/retained').write_text('config')
                 (controller.home / '.config/squad/unexpected-link').symlink_to('/dev/null')
@@ -281,7 +287,8 @@ class Contract(unittest.TestCase):
                 self.assertEqual(controller.data['checks']['uninstall']['status'], 'FAIL')
                 self.assertCountEqual(controller.data['uninstall']['unexpected'],
                                       ['unexpected-file', '.config/squad/unexpected-link',
-                                       'tmp/unexpected-fifo', 'working/unexpected-state'])
+                                       'tmp/unexpected-fifo', 'working/unexpected-state',
+                                       'working/offline-data/unexpected-file'])
                 self.assertEqual(controller.data['uninstall']['retained_product_files'], ['.config/squad/retained'])
             finally:
                 verify.shutil.rmtree(controller.work)
