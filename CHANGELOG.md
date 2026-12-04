@@ -10,6 +10,8 @@ Changes since v0.9.0-beta.1.
 
 ### Judging evidence
 
+- **Fixed:** Retain the correct preceding-round feedback across tournament recovery jumps without mixing contests.
+
 - **Fixed:** Bound queued tournament dispatch, preserve watchdog retry deadlines and suspend queued clocks atomically during free-quota pauses.
 - **Fixed:** Record an over-limit tournament answer as a forfeited seat with its original charge, while the other entrants keep streaming.
 
