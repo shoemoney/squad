@@ -184,7 +184,7 @@ share a bearer token. Another session cannot read, update or cancel those handle
 Each session retains at most 64 tasks, permits at most 16 running tasks, and removes
 finished results after five minutes or sooner when space is needed. Retention is swept
 when tasks are created or accessed; an idle session still has the same count limit.
-The task runtime has a 30-minute lifetime limit. Keep the server running until
+The task runtime has a 30-minute lifetime limit. A timer cancels the review and its provider-work token even if the client never polls; SDK expiry or a dropped task also cancels the worker. Keep the server running until
 completion or cancellation. The older durable room/run tools share the configured room
 and its history; task isolation does not make those room tools private to a client.
 

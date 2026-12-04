@@ -167,6 +167,7 @@ impl SquadMcp {
         args: types::ModeArgs,
         ctx: RequestContext<RoleServer>,
     ) -> CallToolResult {
+        let _cancel_on_drop = ctx.ct.clone().drop_guard();
         let backend = self.backend.clone();
         // A protocol cancellation may drop the request future. Keep cleanup alive until core has stopped the contest.
         let recovery_args = args.clone();
@@ -450,6 +451,7 @@ impl SquadMcp {
                     // The creating RPC ends immediately; its request token then closes. Tasks have their own lifetime.
                     ctx.ct = tokio_util::sync::CancellationToken::new();
                     let cancellation = ctx.ct.clone();
+                    let _cancel_on_drop = cancellation.clone().drop_guard();
                     let future = async {
                         let tcc = rmcp::handler::server::tool::ToolCallContext::new(
                             &server, request, ctx,

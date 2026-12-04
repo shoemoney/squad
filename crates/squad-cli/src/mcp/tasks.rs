@@ -27,6 +27,7 @@ pub(super) struct Tasks {
     entries: Mutex<HashMap<String, TaskManager>>,
     limit: usize,
     retention: Duration,
+    runtime: Duration,
 }
 impl Default for Tasks {
     fn default() -> Self {
@@ -34,6 +35,7 @@ impl Default for Tasks {
             entries: Mutex::default(),
             limit: MAX_TASKS,
             retention: RETENTION,
+            runtime: Duration::from_secs(1800),
         }
     }
 }
@@ -100,16 +102,28 @@ impl Tasks {
             }
         }
         let manager = TaskManager::new();
+        let runtime = self.runtime;
         let task = manager.spawn(
             TaskOptions::new()
-                .with_ttl_ms(1_800_000)
+                .with_ttl_ms(self.runtime.as_millis() as u64)
                 .with_poll_interval_ms(250),
             |context| {
-                #[cfg(feature = "e2e-hooks")]
-                if std::env::var_os("SQUAD_E2E_TASK_PENDING").is_some() {
-                    return Box::pin(std::future::pending());
-                }
-                make_future(context)
+                let future: TaskFuture = {
+                    #[cfg(feature = "e2e-hooks")]
+                    if std::env::var_os("SQUAD_E2E_TASK_PENDING").is_some() {
+                        Box::pin(std::future::pending())
+                    } else { make_future(context) }
+                    #[cfg(not(feature = "e2e-hooks"))]
+                    make_future(context)
+                };
+                Box::pin(async move {
+                    tokio::select! {
+                        result = future => result,
+                        () = tokio::time::sleep(runtime) => Err(rmcp::task_manager::TaskExit::Error(
+                            ErrorData::internal_error("Task runtime limit reached; review cancelled", None)
+                        )),
+                    }
+                })
             },
         );
         entries.insert(task.task_id.clone(), manager);
@@ -219,6 +233,33 @@ mod tests {
         tokio::time::sleep(Duration::from_millis(10)).await;
         assert!(expired.get_task(&task.task_id).is_err());
         assert!(expired.entries.lock().unwrap().is_empty());
+    }
+    #[tokio::test]
+    async fn expiry_cancels_worker_without_polling_task() {
+        let tasks = Tasks {
+            runtime: Duration::from_millis(40),
+            ..Tasks::default()
+        };
+        let cancelled = std::sync::Arc::new(std::sync::atomic::AtomicBool::new(false));
+        let observed = cancelled.clone();
+        tasks
+            .spawn(move |_context| {
+                Box::pin(async move {
+                    let cancellation = tokio_util::sync::CancellationToken::new();
+                    let _cancel_on_drop = cancellation.clone().drop_guard();
+                    tokio::spawn(async move {
+                        cancellation.cancelled().await;
+                        observed.store(true, std::sync::atomic::Ordering::SeqCst);
+                    });
+                    std::future::pending().await
+                })
+            })
+            .unwrap();
+        tokio::time::sleep(Duration::from_millis(150)).await;
+        assert!(
+            cancelled.load(std::sync::atomic::Ordering::SeqCst),
+            "expiry must cancel work without any tasks/get request"
+        );
     }
     #[tokio::test]
     async fn running_task_limit_refuses_before_starting_more_work() {
