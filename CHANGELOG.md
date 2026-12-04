@@ -16,7 +16,7 @@ Changes since v0.9.0-beta.1.
 
 - **Fixed:** Session deletion retains billing attempt identities, provider receipts, model billing details and unresolved holds alongside totals, and explains what is kept.
 
-- **Fixed:** Publish private saved documents and exports atomically; interrupted writes preserve existing files and never expose a partial new document.
+- **Fixed:** Publish private saved documents and exports atomically; interrupted writes preserve existing files, never expose a partial new document, and leave replaced scratch paths untouched.
 
 ### CLI contracts
 
