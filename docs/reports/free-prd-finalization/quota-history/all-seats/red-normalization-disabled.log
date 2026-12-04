@@ -1,0 +1,31 @@
+warning: function `validation_failure_text` is never used
+   --> crates/squad-agents/src/agents/bass_ackwards_prd.rs:238:4
+    |
+238 | fn validation_failure_text(cut_off: bool, reason: &str) -> Text {
+    |    ^^^^^^^^^^^^^^^^^^^^^^^
+    |
+    = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: `squad-agents` (lib) generated 1 warning
+   Compiling squad-core v0.9.0-beta.1 (/home/shoemoney/.t3/worktrees/Squad/fix-v1.0.0-free-prd-fin-83892eda0ad94961/crates/squad-core)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 31.45s
+     Running tests/bass_ackwards_prd_workflows.rs (/home/shoemoney/.cache/squad-free-prd-finalization-target/debug/deps/bass_ackwards_prd_workflows-88909cf16a35e74a)
+
+running 1 test
+
+thread 'squad-writer' (1335490) panicked at crates/squad-core/tests/support/prd_all_quota.rs:94:9:
+NO-reset refusal must pause the entire account
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+thread 'prd_all_quota::all_prd_seats_no_reset_quota_pause_and_resume_same_bindings_once' (1335472) panicked at crates/squad-core/tests/support/prd_all_quota.rs:110:8:
+called `Result::unwrap()` on an `Err` value: Unavailable
+test prd_all_quota::all_prd_seats_no_reset_quota_pause_and_resume_same_bindings_once ... FAILED
+
+failures:
+
+failures:
+    prd_all_quota::all_prd_seats_no_reset_quota_pause_and_resume_same_bindings_once
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 45 filtered out; finished in 1.23s
+
+error: test failed, to rerun pass `-p squad-core --test bass_ackwards_prd_workflows`

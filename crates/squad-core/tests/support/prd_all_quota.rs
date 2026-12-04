@@ -26,7 +26,7 @@ impl Respond for AllQuotaAnswers {
                 json!({"id":GENERATION,"model":model,"choices":[{"index":0,"delta":{"content":answer.to_string()},"finish_reason":"stop"}]})
             ),
             event(
-                json!({"choices":[],"usage":{"prompt_tokens":11,"completion_tokens":17,"total_tokens":28,"cost":0.}})
+                json!({"choices":[],"usage":{"prompt_tokens":11,"completion_tokens":17,"total_tokens":28,"cost":0.000007}})
             )
         ))
     }
@@ -105,7 +105,7 @@ async fn all_quota_pause(accepted_sibling: bool) {
             assert_eq!(meta.get("failedModels").cloned().unwrap_or(json!([])),json!([]),"every physical model remains eligible");
         }
         let (attempts,unknown,settled):(i64,i64,i64)=db.query_row("SELECT COUNT(*),SUM(unresolved),COALESCE(SUM(settled_cost_micros),0) FROM attempts",[],|r|Ok((r.get(0)?,r.get(1)?,r.get(2)?)))?;
-        assert_eq!((attempts,unknown,settled),(4,refusals as i64,0),"unreceipted refusals remain unknown, not fabricated zero receipts");
+        assert_eq!((attempts,unknown,settled),(4,refusals as i64,if accepted_sibling {7} else {0}),"unreceipted refusals remain unknown, not fabricated zero receipts");
         Ok(())
     }).unwrap();
     h.advance_once();
@@ -184,6 +184,10 @@ async fn all_quota_pause(accepted_sibling: bool) {
             )?)
         })
         .unwrap();
+    assert_eq!(
+        ledger_before.0, 28,
+        "four synthetic seven-microdollar receipts are billed once"
+    );
     // Replay real durable receipts through the same public idempotent accounting path.
     let receipts = h
         .store
