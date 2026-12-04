@@ -6,6 +6,8 @@ All notable changes to Squad will be documented in this file, following
 
 ## Unreleased
 
+- **Fixed:** Match paid preflight notices to the actual Enter default: Run within the confirmation limit, Back above it or without one.
+
 - **Changed:** Mark setup’s low-readiness and retry defaults as recommended while retaining their keys and Back choices.
 
 - **Changed:** Name the spending guard Session limit in setup and refusals, explaining the local-day reset and separate session ledgers.

@@ -836,12 +836,14 @@ impl App {
                     guided_initial_review || self.followup_review_matches(request_id, &preflight);
                 self.observe_guided_chain_plan(&preflight);
                 self.session.snapshot.preflights = vec![preflight];
-                self.notice = Some(if guided_initial_review {
-                    "Review this guided request and its frozen limits · Enter/y confirms (selected) · Esc/n cancels".into()
-                } else if self.recovery_review {
-                    "Review the changed frozen stage plan · Enter/y confirms (selected) · Esc/n cancels".into()
+                let view = crate::widgets::preflight::PreflightView {
+                    plan: self.session.snapshot.preflights[0].clone(),
+                    pending: false,
+                };
+                self.notice = Some(if view.enter_runs(self.confirmation_limit_usd) {
+                    "Run (recommended): Enter/y runs this exact plan; Esc/n goes back. The selected price class stays unchanged.".into()
                 } else {
-                    bindings::admission_hint()
+                    "Back (recommended): Enter/Esc/n goes back; Y explicitly approves this exact plan. The selected price class stays unchanged.".into()
                 });
                 // The direct request and its draft remain pending until admission.
                 self.dirty = true;
