@@ -105,3 +105,4 @@ Fourth wave: `fix-check-spend-2.md` (second read of spend admission, 6411ce4b2),
 | fix-check-store-3.md | store crate delta, third read | a263ffe40 |
 | fix-check-help-truth-5.md | in-app help, final delta | 5cd03e2cb..8650ad4fb |
 | fix-check-words-6.md | terminal money words: checkpoint to approval-key fix | 9ceb72473..766c61277 |
+| fix-check-words-7.md | terminal money words: repairs after the sixth read | 766c61277..f301f2e91 |
