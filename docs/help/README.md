@@ -1,5 +1,7 @@
 # 📚 Help inside Squad
 
+The daily limit applies to one saved session and resets each local calendar day; a new session has its own ledger.
+
 Press F1 on a screen to open its answer. In the room, `?` also opens help when you are not editing text. While editing, `?` stays part of your draft.
 
 The first entry in the unfiltered index is **What can I do here?** It points to the screen where you opened help. Tab opens the index. Up/Down chooses a topic; Enter opens it. `/` searches topic text, commands, keys, repairs and cost notes. Paste also searches. Backspace edits a search; in the reader it returns to the previous topic with its query, answer and scroll position. Esc closes help.

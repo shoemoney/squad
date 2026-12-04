@@ -48,3 +48,12 @@ See [`prompts/`](../crates/squad-core/src/prompts/), [`capabilities.rs`](../crat
 Use the registry rather than a copied template count or output-budget table. Mode modules under [`squad-protocol/src`](../crates/squad-protocol/src/) define output validation; [`constants.rs`](../crates/squad-protocol/src/constants.rs) defines shared limits. [`render.rs`](../crates/squad-core/src/prompts/render.rs) owns template rendering and placeholder validation. Future work belongs in [ROADMAP](../ROADMAP.md).
 
 </details>
+
+## 💸 Spending defaults
+
+| Setting | Default | Meaning |
+|:--|--:|:--|
+| `SQUAD_DAILY_MAX_USD` | `$150` | Daily admission limit |
+| `SQUAD_DEBATE_CONFIRM_USD` | `$2` | Expected-cost threshold for confirmation |
+
+The daily limit applies to one saved session and resets each local calendar day; a new session has its own ledger. These defaults come from [`constants.rs`](../crates/squad-protocol/src/constants.rs); prompt overrides do not change them.

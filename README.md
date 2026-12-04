@@ -438,7 +438,7 @@ One run each; prices move, so the quote the app shows before each step is the nu
 | `SQUAD_DEBATE_CONFIRM_USD` | `2` | Expected cost above this needs approval |
 | `SQUAD_DAILY_MAX_USD` | `150` | Per-session data-folder, local-calendar-day limit; each attempt must fit its reservation before dispatch |
 
-The daily limit applies per session data folder and per local calendar day; it is not shared across sessions, accounts or the machine. Enter runs work inside your limit and never approves work above it: this applies to admission estimates and reservations, not the final provider bill. A final charge can exceed its estimate; further paid attempts are refused when the session’s remaining daily balance cannot fund them.
+The daily limit applies to one saved session and resets each local calendar day; a new session has its own ledger. It is not an account-wide or machine-wide cap. Enter runs work inside your limit and never approves work above it: this applies to admission estimates and reservations, not the final provider bill. A final charge can exceed its estimate; further paid attempts are refused when the session’s remaining daily balance cannot fund them.
 
 The terminal app and `squad send` have a daily limit and confirmation threshold, with no separately configurable per-job ceiling. A terminal per-job ceiling is a 1.1 candidate, not current behavior. <!-- pending: terminal-per-job-1.1 --> A `--max-usd` flag for `squad run plan` and `squad send` is being added; it is not available in the checked trunk. <!-- pending: spend-admission -->
 

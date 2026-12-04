@@ -128,7 +128,7 @@ Configuration exposes only the variables documented below. Timeouts, attempt cou
 | Human message size | 1 through 32,768 UTF-8 bytes |
 | Quotes per message | Maximum 12 |
 | Debate solution selections | Maximum 2, valid only for `$debate` |
-| Daily spending max | Default USD 20 |
+| Daily spending max | Default USD 150; one saved session, reset each local calendar day |
 | Debate confirmation threshold | Default USD 2 |
 | Storage capacity | 1,073,741,824 bytes |
 | Reasoning token budgets | Low 1,024; medium 4,096; high 8,192 |
@@ -635,7 +635,7 @@ An awaiting-pick projection preserves the contest identity, original question, r
 
 Census, crosscheck, survey, and probe do not award debate wins, losses, or tournament trophies. Repeated state reads, report delivery, recovery, and export do not mutate their results.
 
-Daily spend values come from authoritative accounting and reservations for the local calendar day. The daily limit applies per session data folder and per local calendar day; it is not shared across sessions, accounts or the machine. Remaining spend is:
+Daily spend values come from authoritative accounting and reservations for the local calendar day. The daily limit applies to one saved session and resets each local calendar day; a new session has its own ledger. It is not an account-wide or machine-wide cap. Remaining spend is:
 
 ```text
 max(0, limitUsd - spentUsd - reservedUsd)

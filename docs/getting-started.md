@@ -1,5 +1,7 @@
 # 🚀 From first launch to a saved result
 
+The daily limit applies to one saved session and resets each local calendar day; a new session has its own ledger.
+
 [Install](install.md) · [Pricing](pricing-and-limits.md) · [Recovery](troubleshooting.md)
 
 ## 🧰 Ready to begin

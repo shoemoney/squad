@@ -1,6 +1,6 @@
 # 💸 Know the price before you run
 
-> ⚠️ The daily limit applies per session data folder and per local calendar day; it is not shared across sessions, accounts or the machine. `SQUAD_DAILY_MAX_USD` keeps its current name; deletion retains the session ledger. See [session management](session-management.md).
+> ⚠️ The daily limit applies to one saved session and resets each local calendar day; a new session has its own ledger. It is not an account-wide or machine-wide cap. `SQUAD_DAILY_MAX_USD` keeps its current name; deletion retains the session ledger. See [session management](session-management.md).
 
 [First run](getting-started.md) · [Measured examples](costs.md) · [Recovery](troubleshooting.md)
 

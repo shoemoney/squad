@@ -1,5 +1,7 @@
 # 📚 Squad MCP server
 
+The daily limit applies to one saved session and resets each local calendar day; a new session has its own ledger.
+
 Only five modes have their own MCP tool: Negative Nancy, Blow it up, Tournament, Grill and Forge. All 19 modes are reachable through `squad send`.
 
 Start with the [pasteable Claude Code, Codex CLI, Cursor and generic client configurations](mcp-clients.md). The [conformance matrix](reports/mcp-conformance/README.md) records the offline client versions, fixes and verification limits; [fixture examples](mcp-fixture-examples.md) show real synthetic outputs.

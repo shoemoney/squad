@@ -1,5 +1,7 @@
 # Hardening and launch
 
+The daily limit applies to one saved session and resets each local calendar day; a new session has its own ledger.
+
 ### Scope and dependencies
 
 M6 verifies isolation, recovery, cost controls, performance, and terminal safety across the completed product. M7 prepares documentation, release artifacts, release records, and the recorded demonstration.

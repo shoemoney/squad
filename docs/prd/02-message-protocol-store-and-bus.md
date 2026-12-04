@@ -1,5 +1,7 @@
 # Message protocol, store and bus
 
+The daily limit applies to one saved session and resets each local calendar day; a new session has its own ledger.
+
 ### Part 1: Specification
 
 Squad is one self-contained Rust binary running one process, with one front end per room. The persistent room is `main`. Live delivery uses in-process tokio channels. Durable state lives in `<data_dir>/squad.db`, accessed through `rusqlite` with bundled SQLite. Room state and the session-local daily spending ledger share this database so their updates commit atomically. Each session data folder has its own ledger, keyed by local calendar day.
