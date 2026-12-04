@@ -77,9 +77,24 @@ jobs:
               workers=3
             fi
           fi
+          # Compile within the live per-host quota; fixture concurrency is separate.
+          if [[ "$BASELINE" != true && "$RUNNER_ENVIRONMENT" == self-hosted ]]; then
+            build_jobs=6
+            if [[ "$RUNNER_NAME" == squad-ci-linux-2 ]]; then build_jobs=8; fi
+            printf 'CARGO_BUILD_JOBS=%s\n' "$build_jobs" >> "$GITHUB_ENV"
+          fi
           printf 'NEXTEST_TEST_THREADS=%s\n' "$workers" >> "$GITHUB_ENV"
           printf 'Nextest fixture workers: %s; Rust inner threads: %s\n' "$workers" "$RUST_TEST_THREADS"
           if [[ -f /sys/fs/cgroup/cpu.max ]]; then cat /sys/fs/cgroup/cpu.max; fi
+      - name: Configure persistent macOS build storage
+        if: ${{ runner.environment == 'self-hosted' && matrix.os == 'macos-latest' }}
+        run: |
+          printf 'CARGO_TARGET_DIR=%s\n' "${CARGO_TARGET_DIR:-$HOME/target/squad-ci}" >> "$GITHUB_ENV"
+      - name: Bound persistent build storage
+        if: ${{ runner.environment == 'self-hosted' }}
+        run: ./scripts/ci-prune-target.sh
+      - name: Check runner disk space before building
+        run: python3 scripts/ci-disk-space.py --phase before --output ci-evidence/disk-before.json
       - name: Clean stale fixture scratch mounts
         if: ${{ matrix.os == 'ubuntu-latest' && !inputs.baseline }}
         run: ./scripts/ci-nextest-with-tmpfs.sh --cleanup-stale
@@ -91,9 +106,6 @@ jobs:
         run: |
           mkdir -p "$RUNNER_TEMP/squad-ci/data" "$RUNNER_TEMP/squad-ci/config"
           printf 'SQUAD_DATA_DIR=%s\nXDG_CONFIG_HOME=%s\n' "$RUNNER_TEMP/squad-ci/data" "$RUNNER_TEMP/squad-ci/config" >> "$GITHUB_ENV"
-      - name: Bound persistent build storage
-        if: ${{ runner.environment == 'self-hosted' }}
-        run: ./scripts/ci-prune-target.sh
       - name: Check formatting
         if: ${{ matrix.partition != 2 }}
         run: cargo fmt --all -- --check
@@ -128,17 +140,12 @@ jobs:
       - name: Clean fixture scratch mounts
         if: ${{ always() && matrix.os == 'ubuntu-latest' && !inputs.baseline }}
         run: ./scripts/ci-nextest-with-tmpfs.sh --cleanup-stale
-      - name: Save test coverage evidence
-        if: ${{ always() }}
-        uses: actions/upload-artifact@v4
-        with:
-          overwrite: true
-          name: test-inventory-${{ matrix.os }}-${{ matrix.partition }}
-          path: ci-evidence
-          retention-days: 14
       - name: Documentation tests
         if: ${{ matrix.partition != 2 }}
         run: cargo test --workspace --doc --locked
+      - name: Record runner disk use after building
+        if: ${{ always() }}
+        run: python3 scripts/ci-disk-space.py --phase after --output ci-evidence/disk-after.json
       - name: Prune self-hosted build artifacts
         if: ${{ always() && !cancelled() && runner.environment == 'self-hosted' }}
         run: ./scripts/ci-prune-target.sh
@@ -153,6 +160,14 @@ jobs:
             printf 'Build target is absent: %s\n' "$target_dir"
           fi
           free -h
+      - name: Save test coverage evidence
+        if: ${{ always() }}
+        uses: actions/upload-artifact@v4
+        with:
+          overwrite: true
+          name: test-inventory-${{ matrix.os }}-${{ matrix.partition }}
+          path: ci-evidence
+          retention-days: 14
 
   shellcheck:
     runs-on: ${{ fromJSON(inputs.baseline && github.event_name != 'pull_request' && vars.CI_LINUX_RUNNER || '["ubuntu-latest"]') }}
@@ -162,6 +177,10 @@ jobs:
         run: |
           shellcheck_bin=$(./scripts/ci-ensure-shellcheck.sh)
           "$shellcheck_bin" install.sh setup.sh scripts/*.sh scripts/demo/*.sh scripts/ops/*.sh
+      - name: Check CI inventory and disk guards
+        run: |
+          python3 scripts/ci-test-inventory.py --self-test
+          python3 scripts/ci-disk-space.py --self-test
       - name: Check fixture scratch cleanup boundaries
         run: ./scripts/test-ci-nextest-scratch.sh
       - name: Check offline demo script contracts
@@ -182,6 +201,9 @@ jobs:
     runs-on: ${{ fromJSON(inputs.baseline && github.event_name != 'pull_request' && vars[matrix.runner_variable] || format('["{0}"]', matrix.os)) }}
     steps:
       - uses: actions/checkout@v4
+      - name: Check macOS disk space before setup
+        if: ${{ matrix.os == 'macos-latest' }}
+        run: python3 scripts/ci-disk-space.py --phase before --output ci-disk-before.json
       - name: Test installer without host changes
         run: ./scripts/test-setup.sh
       - name: Check installer shell on both platforms

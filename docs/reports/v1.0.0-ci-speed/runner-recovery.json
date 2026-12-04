@@ -98,7 +98,7 @@
     "run_id": 47188611985,
     "lost_linux_job_id": 144547496026,
     "failed_job_rerun_attempt": "HTTP403: This workflow is already running",
-    "next": "No more obsolete-run reruns. Wait remaining priority CI and all four runners idle.",
+    "next": "No more obsolete-run reruns. Idle-window wait stopped by coordinator; integrate partitioned workflow and measure first three real trunk runs.",
     "separate_macos_failure": "preflight/xz: missing prerequisite was accepted",
     "rerun_requested_at": "2026-12-03T20:45:55Z",
     "run_attempt": 2,
@@ -138,5 +138,6 @@
     "final_recheck": "New release CI assignments arrived; final idle check rejected cleanup before TERM.",
     "auxiliary_daemon_touched": false,
     "bridge_health": "passing"
-  }
+  },
+  "deferred_aux_cleanup": "Auxiliary daemon remains unused; earlier final idle gate safely aborted. No active idle-window waiter after coordinator plan change. Cleanup still requires no Linux CI job running."
 }

@@ -18,7 +18,20 @@ fi
 used_kib=$(du -sk "$target" | awk '{print $1}')
 free_kib=$(df -Pk "$target" | awk 'END {print $4}')
 printf 'Build target: %s; used=%s KiB; available=%s KiB\n' "$target" "$used_kib" "$free_kib"
-if (( used_kib > 209715200 || free_kib < 62914560 )); then
+limit_kib=209715200
+if [[ $(uname -s) == Darwin ]]; then
+    # Dedicated CI targets may retain 60 GiB; other users' caches are untouched.
+    limit_kib=62914560
+fi
+if (( used_kib > limit_kib || free_kib < 62914560 )); then
+    if [[ $(uname -s) == Darwin ]]; then
+        active_status=0
+        pgrep -u "$(id -u)" -x 'cargo|rustc|cargo-nextest' >/dev/null || active_status=$?
+        if (( active_status != 1 )); then
+            printf 'Compiler/test-runner activity exists or could not be checked; leaving artifacts intact. Disk preflight will refuse another build if space is low.\n'
+            exit 0
+        fi
+    fi
     printf 'Disk limit reached; pruning Cargo artifacts. Next run rebuilds automatically.\n'
     cargo clean --offline
 else

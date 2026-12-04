@@ -284,6 +284,18 @@ def collect(run_id, output, legacy_baseline=False):
             # gh puts a single matched artifact directly in --dir on some versions.
             if not artifact.is_dir() and (temporary / "nextest.log").exists() and len(rust_jobs) == 1:
                 artifact = temporary
+            # Retain disk diagnostics even when preflight prevented inventory generation.
+            disk = {}
+            for filename in ("disk-before.json", "disk-after.json"):
+                path = artifact / filename
+                if path.is_file():
+                    try:
+                        disk[filename] = json.loads(path.read_text(encoding="utf-8"))
+                    except (OSError, ValueError) as error:
+                        errors.append(f"Invalid disk evidence in {job['name']}: {filename}: {error}")
+            if disk:
+                proof["disk"] = disk
+                save_json(output / f"disk-{label}.json", disk)
             try:
                 reference = names(artifact / "reference-tests.txt")
                 expected = names(artifact / ("reference-tests.txt" if partition == 0
