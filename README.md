@@ -66,13 +66,15 @@ squad
 | 📥 Other ways to install | Command or page |
 |:--|:--|
 | 🍺 Homebrew, stable formula | `brew install shoemoney/tap/squad` |
-| 🧪 The published beta, in its own folder (optional) | Three commands, just below; see the [install guide](docs/install.md) |
+| 🧪 The published beta, in its own folder (optional) | Five commands, just below; see the [install guide](docs/install.md) |
 | 🦀 Source | [Locked build](docs/install.md#from-source), Rust 1.99.1 |
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/shoemoney/squad/main/install.sh -o install.sh
 bash install.sh --version v0.9.0-beta.1 --dir "$HOME/.local/bin/squad-beta"
 "$HOME/.local/bin/squad-beta/squad" --version
+"$HOME/.local/bin/squad-beta/squad" setup
+"$HOME/.local/bin/squad-beta/squad"
 ```
 
 To resume a specific session, use `squad -r <session-id>` with its UUID or a unique
