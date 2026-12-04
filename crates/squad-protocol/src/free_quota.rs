@@ -1,6 +1,50 @@
 //! Durable account-wide daily free quota facts shared by clients and scheduler.
 use crate::*;
 
+/// Durable screen facts carried in `ErrorPayload.recovery.details.freeQuotaHold`.
+/// Eligibility is not proof that a provider call started.
+#[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct FreeQuotaHoldFacts {
+    pub work_id: WorkId,
+    pub marker_epoch: u64,
+    pub marker_seq: Cursor,
+    pub expected_reset_at: Option<DateTime>,
+    pub reset_received_at: Option<DateTime>,
+    pub check_after: Option<DateTime>,
+    pub reset_kind: FreeQuotaResetKind,
+    pub state: FreeQuotaHoldState,
+}
+
+#[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum FreeQuotaResetKind {
+    Provider,
+    Fallback,
+    Unknown,
+}
+
+#[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum FreeQuotaHoldState {
+    Held,
+    Rearmed,
+}
+
+impl FreeQuotaHoldFacts {
+    pub fn from_error(error: &ErrorPayload) -> Option<Self> {
+        serde_json::from_value(
+            error
+                .recovery
+                .as_ref()?
+                .details
+                .get("freeQuotaHold")?
+                .clone(),
+        )
+        .ok()
+    }
+}
+
 /// Accept only positive, representable Unix-millisecond quota resets.
 pub fn reset_millis(value: &serde_json::Value) -> Option<i64> {
     let millis = value.as_i64().or_else(|| value.as_str()?.parse().ok())?;
