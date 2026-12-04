@@ -893,12 +893,22 @@ fn deletion_discloses_retained_recovery_copies_before_and_after_confirmation() {
             .join("squad.db.recovery-v26-before-v27-fixture.db");
         std::fs::write(&backup, b"earlier conversation").unwrap();
         let preview = squad_cli::sessions::files_location(&data, &session.id);
+        assert!(preview.contains("1 recovery copies remain"), "{preview}");
+        assert!(preview.contains("rm -i --"), "{preview}");
         assert!(preview.contains("Recovery copies"), "{preview}");
         assert!(preview.contains("earlier conversations"), "{preview}");
         let notice = squad_cli::sessions::delete(&data, &session.id, with_files).unwrap();
         assert!(notice.contains("Recovery copies"), "{notice}");
         assert!(
             notice.contains("active conversation was deleted"),
+            "{notice}"
+        );
+        assert!(
+            notice.contains(if with_files {
+                "0 recovery copies remain"
+            } else {
+                "1 recovery copies remain"
+            }),
             "{notice}"
         );
         assert_eq!(backup.exists(), !with_files);

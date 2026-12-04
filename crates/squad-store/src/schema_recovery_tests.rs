@@ -682,5 +682,7 @@ fn injected_disk_full_during_recovery_prevents_upgrade() {
 
 #[test]
 fn documented_rollback_words_match_the_upgrade_notice() {
-    assert!(include_str!("../../../docs/data-compatibility.md").contains(crate::schema::ROLLBACK_STEPS));
+    assert!(
+        include_str!("../../../docs/data-compatibility.md").contains(crate::schema::ROLLBACK_STEPS)
+    );
 }

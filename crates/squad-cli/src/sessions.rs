@@ -402,29 +402,58 @@ impl Drop for SessionLease {
 /// One-shot commands always select an existing session. Index writes serialize
 /// selection/migration; the runtime retains its own per-session room lock.
 fn check_session_version(session: &Session) -> Result<(), RoomError> {
-    let db = crate::export::open_readonly(&session.data_dir).map_err(|e| store_failure(session,e))?;
-    let version: i64 = db.query_row("PRAGMA user_version",[],|row|row.get(0)).map_err(|e|store_failure(session,e))?;
+    let db =
+        crate::export::open_readonly(&session.data_dir).map_err(|e| store_failure(session, e))?;
+    let version: i64 = db
+        .query_row("PRAGMA user_version", [], |row| row.get(0))
+        .map_err(|e| store_failure(session, e))?;
     if version > squad_store::schema::CURRENT_VERSION {
-        return Err(store_failure(session,rusqlite::Error::InvalidParameterName("squad-newer-schema".into())));
+        return Err(store_failure(
+            session,
+            rusqlite::Error::InvalidParameterName("squad-newer-schema".into()),
+        ));
     }
     Ok(())
 }
 fn preflight_resume_version(root: &Path, prefix: &str) -> Result<(), RoomError> {
+    let prefix = prefix.to_ascii_lowercase();
+    if !prefix.is_empty() && prefix.len() < 8 {
+        return Ok(());
+    }
     let mut candidates = Vec::new();
     for id in session_folders(root)? {
-        if !prefix.is_empty() && !id.starts_with(prefix) { continue; }
-        let data_dir=root.join("sessions").join(&id);
-        let opened=crate::export::open_readonly(&data_dir).and_then(|db|db.query_row("SELECT opened FROM session_meta LIMIT 1",[],|row|row.get::<_,i64>(0))).unwrap_or(0);
-        candidates.push((opened,id,data_dir));
+        if !prefix.is_empty() && !id.starts_with(prefix.as_str()) {
+            continue;
+        }
+        let data_dir = root.join("sessions").join(&id);
+        if squad_store::session_lifecycle::is_deleted(&data_dir) {
+            continue;
+        }
+        let opened = crate::export::open_readonly(&data_dir)
+            .and_then(|db| {
+                db.query_row("SELECT opened FROM session_meta LIMIT 1", [], |row| {
+                    row.get::<_, i64>(0)
+                })
+            })
+            .unwrap_or(0);
+        candidates.push((opened, id, data_dir));
     }
     candidates.sort();
-    if (prefix.is_empty() || candidates.len()==1) && let Some((_,id,data_dir))=candidates.pop() {
-        check_session_version(&Session{id,data_dir,notices:Vec::new()})?;
+    if (prefix.is_empty() || candidates.len() == 1)
+        && let Some((_, id, data_dir)) = candidates.pop()
+    {
+        check_session_version(&Session {
+            id,
+            data_dir,
+            notices: Vec::new(),
+        })?;
     }
     Ok(())
 }
 pub fn select(root: &Path, resume: Option<&str>, interactive: bool) -> Result<Session, RoomError> {
-    if let Some(prefix)=resume { preflight_resume_version(root,prefix)?; }
+    if let Some(prefix) = resume.or((!interactive).then_some("")) {
+        preflight_resume_version(root, prefix)?;
+    }
     if !interactive
         && !root.join("sessions").exists()
         && !root.join("squad.db").exists()
@@ -737,7 +766,9 @@ fn marker(root: &Path, value: &str) -> Result<(), RoomError> {
     sync(root)
 }
 fn metadata(session: &Session, opened: i64) -> Result<(), RoomError> {
-    if session.data_dir.join("squad.db").is_file() { check_session_version(session)?; }
+    if session.data_dir.join("squad.db").is_file() {
+        check_session_version(session)?;
+    }
     // Allocation and legacy migration initialize metadata. Existing metadata
     // must agree before the writer open; never repair a conflicting identity.
     if session.data_dir.join("squad.db").exists() {
@@ -1170,11 +1201,56 @@ fn session_cost(dir: &Path) -> i64 {
         .unwrap_or(0)
 }
 pub fn files_location(root: &Path, id: &str) -> String {
+    let dir = root.join("sessions").join(id);
+    let mut copies = Vec::new();
+    match std::fs::read_dir(&dir) {
+        Ok(entries) => {
+            for entry in entries {
+                let Ok(entry) = entry else {
+                    return format!(
+                        "Recovery copies could not be counted at {}. Inspect this directory before claiming all conversation copies were removed.",
+                        dir.display()
+                    );
+                };
+                if entry
+                    .file_name()
+                    .to_string_lossy()
+                    .starts_with("squad.db.recovery-v")
+                {
+                    copies.push(entry.path());
+                }
+            }
+        }
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => {}
+        Err(_) => {
+            return format!(
+                "Recovery copies could not be counted at {}. Inspect this directory before claiming all conversation copies were removed.",
+                dir.display()
+            );
+        }
+    }
+    copies.sort();
+    let command = if copies.is_empty() {
+        String::new()
+    } else {
+        format!(
+            " Remove only these recovery copies with:\nrm -i -- {}\n",
+            copies
+                .iter()
+                .map(|path| format!("'{}'", path.to_string_lossy().replace('\'', "'\\''")))
+                .collect::<Vec<_>>()
+                .join(" ")
+        )
+    };
     format!(
-        "Recovery copies can contain earlier conversations. Keeping session files keeps those copies. Session files: {}. Exports saved elsewhere are never removed.",
-        root.join("sessions").join(id).display()
+        "Recovery copies can contain earlier conversations. Keeping session files keeps those copies. {} recovery copies remain at {} and are kept indefinitely until explicitly removed.{} Session files: {}. Exports saved elsewhere are never removed.",
+        copies.len(),
+        dir.display(),
+        command,
+        dir.display()
     )
 }
+
 /// Management commands require an explicit id; an empty shell variable must
 /// never inherit the resume selector's intentional "newest session" shortcut.
 pub fn select_named(root: &Path, prefix: &str) -> Result<Session, RoomError> {
@@ -1689,17 +1765,42 @@ mod tests {
     use super::*;
 
     #[test]
+    fn retained_copy_notice_counts_and_names_only_this_sessions_copies() {
+        let root = tempfile::tempdir().unwrap();
+        let dir = root.path().join("sessions").join("example");
+        std::fs::create_dir_all(&dir).unwrap();
+        std::fs::write(
+            dir.join("squad.db.recovery-v26-before-v28-one.db"),
+            b"old conversation",
+        )
+        .unwrap();
+        let text = files_location(root.path(), "example");
+        assert!(text.contains("1 recovery copies remain"));
+        assert!(text.contains("rm -i --"));
+        assert!(text.contains("kept indefinitely"));
+        assert!(text.contains("squad.db.recovery-v26-before-v28-one.db"));
+    }
+    #[test]
     fn newer_session_interactive_refusal_preserves_database_and_index_bytes() {
-        let root=tempfile::tempdir().unwrap();
-        let session=select(root.path(),None,true).unwrap();
-        let db=Connection::open(session.data_dir.join("squad.db")).unwrap();
-        db.pragma_update(None,"user_version",squad_store::schema::CURRENT_VERSION+1).unwrap();drop(db);
-        let path=session.data_dir.join("squad.db");
-        let before=std::fs::read(&path).unwrap();
-        let index=std::fs::read(root.path().join("sessions.db")).unwrap();
-        assert!(select(root.path(),Some(&session.id),true).is_err());
-        assert_eq!(std::fs::read(path).unwrap(),before);
-        assert_eq!(std::fs::read(root.path().join("sessions.db")).unwrap(),index);
+        let root = tempfile::tempdir().unwrap();
+        let session = select(root.path(), None, true).unwrap();
+        let db = Connection::open(session.data_dir.join("squad.db")).unwrap();
+        db.pragma_update(
+            None,
+            "user_version",
+            squad_store::schema::CURRENT_VERSION + 1,
+        )
+        .unwrap();
+        drop(db);
+        let path = session.data_dir.join("squad.db");
+        let before = std::fs::read(&path).unwrap();
+        let index = std::fs::read(root.path().join("sessions.db")).unwrap();
+        assert!(select(root.path(), Some(&session.id), true).is_err());
+        assert_eq!(std::fs::read(path).unwrap(), before);
+        assert_eq!(
+            std::fs::read(root.path().join("sessions.db")).unwrap(),
+            index
+        );
     }
     #[test]
     fn picker_preserves_microdollars_and_separate_session_ledgers() {
