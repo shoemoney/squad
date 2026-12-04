@@ -1,0 +1,212 @@
+{
+  "qualified_source": {
+    "source": "81441d6ddee489f1236de09f4bf809367b5457bd",
+    "trunk": "fbb574f5f91cff68e6a4467a8c462c9611e15ae9",
+    "cargo_target_dir": "/home/shoemoney/squad-targets/flakes",
+    "cargo_build_jobs": 8,
+    "required_loaded_suites": 3,
+    "enabled_tests": 4590,
+    "ignored_tests": 17
+  },
+  "original_budget_reference": "a8dfd63161d32c83c863bd0e2d572dc7130d5efc; historical full byte comparisons in hard-limits/deadline-audit.json",
+  "checks": [
+    {
+      "file": "crates/squad-core/tests/bass_ackwards_prd_workflows.rs",
+      "line": 99,
+      "function": "async fn wait(",
+      "original_seconds": 90,
+      "merged_seconds": 90,
+      "total_scope_preserved": true,
+      "body_sha256": "771c03d35a74069279e6110070c04292a9b808e59616a07d25a2d9f65c41fcda"
+    },
+    {
+      "file": "crates/squad-core/tests/blow_it_up_workflows.rs",
+      "line": 182,
+      "function": "async fn wait(",
+      "original_seconds": 25,
+      "merged_seconds": 25,
+      "total_scope_preserved": true,
+      "body_sha256": "be6817324b02fb8c1cbaa01dfb80be914ed9527c83dcfd23bb5e9542bfbb5c45"
+    },
+    {
+      "file": "crates/squad-core/tests/census_workflows.rs",
+      "line": 106,
+      "function": "async fn wait(",
+      "original_seconds": 15,
+      "merged_seconds": 15,
+      "total_scope_preserved": true,
+      "body_sha256": "3c7515d0fbc888355986175015318dfa1cb93ba2b6969636ba8c766bd2c15299"
+    },
+    {
+      "file": "crates/squad-core/tests/decide_workflows.rs",
+      "line": 99,
+      "function": "async fn wait(",
+      "original_seconds": 90,
+      "merged_seconds": 90,
+      "total_scope_preserved": true,
+      "body_sha256": "69732df9040b5ee58159d41a362d278363b8d8d07969a6f807bbc727eada4261"
+    },
+    {
+      "file": "crates/squad-core/tests/forecast_workflows.rs",
+      "line": 105,
+      "function": "async fn wait(",
+      "original_seconds": 15,
+      "merged_seconds": 15,
+      "total_scope_preserved": true,
+      "body_sha256": "daec81e70edf8b778a20c7fa5bd883448e55b14324b71f63d2c2ff20737ff5b0"
+    },
+    {
+      "file": "crates/squad-core/tests/forge_workflows.rs",
+      "line": 102,
+      "function": "async fn wait(",
+      "original_seconds": 15,
+      "merged_seconds": 15,
+      "total_scope_preserved": true,
+      "body_sha256": "df9d2c80c3dd3bd1beb43e6635f753fe58f7e4893dec8556740d3fc1260dd756"
+    },
+    {
+      "file": "crates/squad-core/tests/grill_workflows.rs",
+      "line": 112,
+      "function": "async fn wait(",
+      "original_seconds": 15,
+      "merged_seconds": 15,
+      "total_scope_preserved": true,
+      "body_sha256": "0de6b91e92869e17b5f6321aab03936897b7a4f129288eadb89b91916759fafb"
+    },
+    {
+      "file": "crates/squad-core/tests/negative_nancy_workflows.rs",
+      "line": 226,
+      "function": "async fn wait(",
+      "original_seconds": 25,
+      "merged_seconds": 25,
+      "total_scope_preserved": true,
+      "body_sha256": "e60a7a3a93fd5018ed0b1bff3229fd986aded22f2f00b17e9da0139aeb4e7b00"
+    },
+    {
+      "file": "crates/squad-core/tests/probe_workflows.rs",
+      "line": 113,
+      "function": "async fn wait(",
+      "original_seconds": 15,
+      "merged_seconds": 15,
+      "total_scope_preserved": true,
+      "body_sha256": "7acc007245d5c179947f1f8ab21bfd8c0dae3724cf0af53f0a1a2a5e2253c1b1"
+    },
+    {
+      "file": "crates/squad-core/tests/readback_workflows.rs",
+      "line": 103,
+      "function": "async fn wait(",
+      "original_seconds": 15,
+      "merged_seconds": 15,
+      "total_scope_preserved": true,
+      "body_sha256": "45af75c7f9d31b002480fe1346d2b960978d5ecbf8fd79f76113a1602c8496db"
+    },
+    {
+      "file": "crates/squad-core/tests/survey_workflows.rs",
+      "line": 106,
+      "function": "async fn wait(",
+      "original_seconds": 15,
+      "merged_seconds": 15,
+      "total_scope_preserved": true,
+      "body_sha256": "b53f2ec67a6c132af8354e89ab2d9a3cfcb5bf81eaa8273286de8aa194fff1ce"
+    },
+    {
+      "file": "crates/squad-core/tests/tune_workflows.rs",
+      "line": 141,
+      "function": "async fn wait(",
+      "original_seconds": 15,
+      "merged_seconds": 15,
+      "total_scope_preserved": true,
+      "body_sha256": "04800ff0b04377a3d7f092a4b1b4d7d5aec425e3873abc6135ad32f03e017b0b"
+    },
+    {
+      "file": "crates/squad-core/tests/e2e_room.rs",
+      "line": 111,
+      "function": "async fn wait(",
+      "original_seconds": 15,
+      "merged_seconds": 15,
+      "total_scope_preserved": true,
+      "body_sha256": "7f784643e841f072ba9667ecc1281773e503b1835d244a19e013b0725faea428"
+    },
+    {
+      "file": "crates/squad-core/tests/support/m6_room.rs",
+      "line": 89,
+      "function": "async fn wait(",
+      "original_seconds": 15,
+      "merged_seconds": 15,
+      "total_scope_preserved": true,
+      "body_sha256": "e72e04c6a5b8aca5f9f41e36bb3052fd3745bf056828ca94c24a2b79363c934f"
+    },
+    {
+      "file": "crates/squad-core/tests/support/tournament_fixture.rs",
+      "line": 105,
+      "function": "async fn wait(",
+      "original_seconds": 15,
+      "merged_seconds": 15,
+      "total_scope_preserved": true,
+      "body_sha256": "5f64f4741ffcdbd68b31bc06a5e12898da91e28a8aa545f73458a7e6574b390a"
+    },
+    {
+      "file": "crates/squad-cli/tests/mcp.rs",
+      "line": 237,
+      "function": "async fn call(&mut self",
+      "original_seconds": 10,
+      "merged_seconds": 10,
+      "total_scope_preserved": true,
+      "body_sha256": "7459c2ed3702462878ed80cff71321f698ae795fbbc43c38de8545d58f6689b5"
+    },
+    {
+      "file": "crates/squad-cli/tests/mcp.rs",
+      "line": 957,
+      "function": "async fn http_message(response:",
+      "original_seconds": 5,
+      "merged_seconds": 5,
+      "total_scope_preserved": true,
+      "body_sha256": "472ea296cdbd2b0ce3bcf0174278be63ae54bc4ccf8983e348b7c7cc442d5a2f"
+    },
+    {
+      "file": "crates/squad-cli/tests/mcp.rs",
+      "line": 1349,
+      "function": "async fn stdio_peer_jury_argument_estimate_and_vote_export(",
+      "original_seconds": 15,
+      "merged_seconds": 15,
+      "total_scope_preserved": true,
+      "body_sha256": "03f6cf03f7e7b276853fe6e32e290d84d139e27182dbe5d0072a25d9cffe72c7"
+    },
+    {
+      "file": "crates/squad-core/tests/agents_worker.rs",
+      "line": 214,
+      "function": "async fn full_capacity_one_mailbox_never_blocks_bounded_ingress_or_loses_durable_work(",
+      "original_seconds": 5,
+      "merged_seconds": 5,
+      "total_scope_preserved": true,
+      "body_sha256": "641529842c006e111804bf3ad5fefe02a0147e794101739d1bbd79b842885c48"
+    },
+    {
+      "file": "crates/squad-tui/tests/now_what_workflows.rs",
+      "line": 86,
+      "function": "async fn settle(",
+      "original_seconds": 45,
+      "merged_seconds": 45,
+      "total_scope_preserved": true,
+      "body_sha256": "6b2f4b90a4b20827ce89473a502c216da422cb395c1f57f8388e81d8354f5598"
+    },
+    {
+      "file": "crates/squad-cli/tests/support/guided_pty.rs",
+      "line": 1812,
+      "original_seconds": 45,
+      "merged_seconds": 45,
+      "total_scope_preserved": true,
+      "notes": "Assigned once before chain observation; failure diagnostics run only after expiry."
+    },
+    {
+      "file": "crates/squad-agents/tests/support/pty_deadline.py",
+      "supervisor_fixed_total": true,
+      "notes": "No checkpoint renewal; Rust PTY run_test supplies original 60-second budget; setup/I/O/cleanup/reaping supervised."
+    },
+    {
+      "file": "crates/squad-core/tests/support/committed_progress.rs",
+      "additional_inactivity_observation_inside_fixed_outer_budget": true,
+      "notes": "Used only by two enabled corrected trunk guard regressions; commits cannot extend outer budget."
+    }
+  ]
+}
