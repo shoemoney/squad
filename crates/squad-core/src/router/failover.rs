@@ -407,9 +407,19 @@ pub(crate) fn try_next(
         }
         replacement_meta["failedModels"] = serde_json::json!(tried);
         if quota {
-            replacement_meta
-                .as_object_mut()
-                .map(|m| m.remove("failedModels"));
+            if work.kind == WorkKind::BassAckwardsPrdFinalize {
+                // Waiting for the daily reset does not make earlier invalid
+                // finalizers fresh again. Do not count the paused binding as
+                // failed, but retain its already-consumed predecessor budget.
+                replacement_meta["failedModels"] = meta
+                    .get("failedModels")
+                    .cloned()
+                    .unwrap_or_else(|| serde_json::json!([]));
+            } else {
+                replacement_meta
+                    .as_object_mut()
+                    .map(|m| m.remove("failedModels"));
+            }
         }
         replacement_meta["fallbackBudgetMicros"] = serde_json::json!(fallback_budget);
         if let Some(data) = fallback_data {
