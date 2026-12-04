@@ -21,4 +21,5 @@ for name in sys.argv[1:]:
  with tempfile.NamedTemporaryFile(suffix='.tape',mode='w') as resolved:
   resolved.write(tape); resolved.flush()
   with (d/'capture.log').open('w') as log: subprocess.run(['vhs',resolved.name],cwd=repo,env=env,stdout=log,stderr=subprocess.STDOUT,check=True)
+ if name=='hero': subprocess.run([sys.executable,str(base/'edit-hero.py')],check=True)
  print('captured '+name,flush=True)
