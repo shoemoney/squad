@@ -8,7 +8,7 @@ All notable changes to Squad will be documented in this file, following
 
 ### Added
 
-- Interactive plain mode with numbered line-input menus, hidden key setup, engine cost approvals, saved results and guided follow-ons, session resume, and append-only model progress.
+- Interactive plain mode with numbered menus, hidden key setup, fresh-input cost approvals, literal and multiline input, addressed chat, speakable result pages, guided follow-ons, session resume, and append-only model progress.
 
 ### Fixed
 

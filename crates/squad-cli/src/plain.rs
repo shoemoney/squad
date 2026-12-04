@@ -15,7 +15,8 @@ pub const HELP: &str = "Plain mode uses numbered choices and one line of input a
 Press Enter for the option marked default.
 Type a number or the option name, then Enter.
 Type back to return to the previous step.
-Type quit to save the session and leave.
+Type quit to leave. Committed session work is kept.
+Setup credentials are saved only by a labelled save choice.
 Type ? or help at any prompt to read these commands.
 Press Ctrl+C to leave.
 Resume command:
@@ -25,6 +26,13 @@ Text prompts accept numeric answers literally.
 At text prompts prefix a literal command word with a backslash.
 For example, \\back enters the word back.
 Task entry accepts backslash n for a line break.
+Use file: followed by a regular UTF-8 file path for literal multiline text.
+The input limit is 65536 bytes per line or one mebibyte per file.
+Every prompt discards type-ahead and requires a fresh answer.
+Choose Just chat for ordinary addressed room messages.
+Type stop during model work to stop the current work.
+Choose Preferences to switch between guided choices and expert room input.
+Follow-up action numbers remain the same across result menus.
 Document prompts offer more, skip to section, and done.
 Pipes keep the non-interactive command behavior.
 Headless commands: squad send, squad run plan, squad sessions, squad modes.";
@@ -51,6 +59,20 @@ fn say(text: &str) -> Result<(), RoomError> {
     out.flush().map_err(io_error)
 }
 
+fn preview_text(text: &str, limit: usize) -> Result<(), RoomError> {
+    let shown = text.chars().take(limit).collect::<String>();
+    for line in shown.lines() {
+        let mut lines = Vec::new();
+        reading::wrapped(line, &mut lines);
+        for line in lines {
+            say(&line)?;
+        }
+    }
+    if text.chars().count() > limit {
+        say("The complete text is retained. This is a preview.")?;
+    }
+    Ok(())
+}
 fn narration(text: &str) -> String {
     let text = text
         .replace('·', ".")
@@ -78,7 +100,16 @@ fn narration(text: &str) -> String {
             output.push(c);
         }
     }
-    output.trim().replace(". ", ".\n").replace("; ", ".\n")
+    output
+        .replace(" .", ".")
+        .replace("Write PRD", "Write the PRD")
+        .trim()
+        .replace(". ", ".\n")
+        .replace("; ", ".\n")
+        .lines()
+        .filter(|line| line.chars().any(char::is_alphanumeric))
+        .collect::<Vec<_>>()
+        .join("\n")
 }
 
 #[derive(Debug, PartialEq)]
@@ -93,6 +124,9 @@ struct Input {
     returning: bool,
     models: bool,
     fresh: bool,
+    ids: Option<Vec<usize>>,
+    working_line: Vec<u8>,
+    file_text: bool,
 }
 impl Input {
     async fn line(
@@ -103,7 +137,8 @@ impl Input {
     ) -> Result<Answer, RoomError> {
         loop {
             let _echo = if secret { Some(Echo::hide()?) } else { None };
-            if self.fresh {
+            self.working_line.clear();
+            {
                 #[cfg(unix)]
                 rustix::termios::tcflush(io::stdin(), rustix::termios::QueueSelector::IFlush)
                     .map_err(|_| error("Cannot discard queued approval input."))?;
@@ -129,7 +164,8 @@ impl Input {
                 continue;
             }
             if !secret && !line.trim().is_empty() {
-                say(&line)?;
+                say("Entered text:")?;
+                preview_text(&line, 200)?;
             }
             if count == 0 {
                 self.quitting = true;
@@ -166,6 +202,15 @@ impl Input {
         secret: bool,
     ) -> Result<Answer, RoomError> {
         self.fresh = false;
+        self.file_text = false;
+        if !secret {
+            if default.is_empty() {
+                say("Enter uses the consequence stated for this question.")?;
+            } else {
+                say("Default text:")?;
+                preview_text(default, 1000)?;
+            }
+        }
         say("Text prompt. Enter uses the displayed default.
 Type back to return or quit to leave.
 Prefix a literal answer with a backslash to enter command words literally.")?;
@@ -176,15 +221,30 @@ Prefix a literal answer with a backslash to enter command words literally.")?;
                 && let Some(path) = text.strip_prefix("file:")
             {
                 match std::fs::metadata(path).and_then(|metadata| {
-                    if metadata.len() > 1024 * 1024 {
+                    if !metadata.is_file() || metadata.len() > 1024 * 1024 {
                         return Err(io::Error::new(
                             io::ErrorKind::InvalidInput,
                             "file too large",
                         ));
                     }
-                    std::fs::read_to_string(path)
+                    let file = std::fs::File::open(path)?;
+                    let mut text = String::new();
+                    std::io::Read::read_to_string(
+                        &mut std::io::Read::take(file, 1024 * 1024 + 1),
+                        &mut text,
+                    )?;
+                    if text.len() > 1024 * 1024 {
+                        return Err(io::Error::new(
+                            io::ErrorKind::InvalidInput,
+                            "file too large",
+                        ));
+                    }
+                    Ok(text)
                 }) {
-                    Ok(text) => return Ok(Answer::Text(text)),
+                    Ok(text) => {
+                        self.file_text = true;
+                        return Ok(Answer::Text(text));
+                    }
                     Err(_) => {
                         say(
                             "Cannot read that UTF-8 file. Limit: one mebibyte. Enter another path or text.",
@@ -202,19 +262,31 @@ Prefix a literal answer with a backslash to enter command words literally.")?;
         options: &[String],
         default: usize,
     ) -> Result<Answer, RoomError> {
+        let stable = self.ids.is_some();
+        let ids = self
+            .ids
+            .take()
+            .unwrap_or_else(|| (1..=options.len()).collect());
+        let back = if stable { 98 } else { options.len() + 1 };
+        let quit = if stable { 99 } else { options.len() + 2 };
         loop {
             say("Choice prompt. Enter chooses the marked default.")?;
             say(&narration(title))?;
-            for (index, option) in options.iter().enumerate() {
+            let mut order = (0..options.len()).collect::<Vec<_>>();
+            if stable {
+                order.sort_by_key(|index| ids[*index]);
+            }
+            for index in order {
+                let option = &options[index];
                 say(&format!(
                     "{}. {}{}",
-                    index + 1,
+                    ids[index],
                     narration(option),
                     if index == default { " (default)" } else { "" }
                 ))?;
             }
-            say(&format!("{}. Back", options.len() + 1))?;
-            say(&format!("{}. Quit", options.len() + 2))?;
+            say(&format!("{back}. Back"))?;
+            say(&format!("{quit}. Quit"))?;
             self.fresh = matches!(
                 title,
                 "Approve work"
@@ -229,25 +301,28 @@ Prefix a literal answer with a backslash to enter command words literally.")?;
                 say("Queued input is discarded. Enter a fresh answer after the prompt.")?;
             }
             match self
-                .line("Choice:", &(default + 1).to_string(), false)
+                .line("Choice:", &ids[default].to_string(), false)
                 .await?
             {
                 Answer::Text(text) => {
-                    if text == (options.len() + 1).to_string() {
+                    if text == back.to_string() {
                         return Ok(Answer::Back);
                     }
-                    if text == (options.len() + 2).to_string() {
+                    if text == quit.to_string() {
                         self.quitting = true;
                         return Ok(Answer::Quit);
                     }
                     if let Some(index) = text
                         .parse::<usize>()
                         .ok()
-                        .filter(|i| *i > 0 && *i <= options.len())
-                        .map(|i| i - 1)
+                        .and_then(|id| ids.iter().position(|listed| *listed == id))
                         .or_else(|| {
                             options.iter().position(|option| {
                                 option.eq_ignore_ascii_case(&text)
+                                    || (option.starts_with("Write the PRD")
+                                        && text == "bass_ackwards_prd")
+                                    || (option.starts_with("Build a plan") && text == "tournament")
+                                    || (option == "Stop work" && text == "stop")
                                     || option
                                         .replace('_', " ")
                                         .eq_ignore_ascii_case(&text.replace('_', " "))
@@ -474,7 +549,16 @@ async fn launch(
             match RoomHandle::open(config.clone(), "main", OpenMode::Interactive).await {
                 Ok(room) => break std::sync::Arc::new(room),
                 Err(failure) => {
-                    say(&failure.message)?;
+                    if let Ok(report) =
+                        serde_json::from_str::<squad_core::ping::PingReport>(&failure.message)
+                    {
+                        say("Models could not start. No work was approved.")?;
+                        for model in &report.models {
+                            say(&format!("{}: {}", model.nick, model.short_reason()))?;
+                        }
+                    } else {
+                        say(&failure.message)?;
+                    }
                     match input
                         .menu(
                             "Opening models failed",
@@ -527,6 +611,56 @@ async fn launch(
         }
     }
 }
+async fn save_key_later(
+    input: &mut Input,
+    options: &LoadOptions,
+    path: &mut std::path::PathBuf,
+    key: &str,
+) -> Result<bool, RoomError> {
+    let mut approved = true;
+    loop {
+        if approved {
+            match crate::wizard::setup_destination::prepare_destination(path)
+                .and_then(|()| crate::wizard::credential::save(path, key))
+            {
+                Ok(()) => return Ok(true),
+                Err(reason) => say(&reason)?,
+            }
+        }
+        approved = false;
+        match input
+            .menu(
+                "Key could not be saved",
+                &choices(&["Choose another file", "Leave without saving"]),
+                0,
+            )
+            .await?
+        {
+            Answer::Text(choice) if choice == "0" => {
+                let Answer::Text(file) = input
+                    .text("Settings file:", "squad-settings.conf", false)
+                    .await?
+                else {
+                    return Ok(false);
+                };
+                *path = options.working_dir.join(file);
+                if let Err(reason) = crate::wizard::setup_destination::prepare_destination(path) {
+                    say(&reason)?;
+                    continue;
+                }
+                match input
+                    .menu("Save key for later", &choices(&["Save my key"]), 0)
+                    .await?
+                {
+                    Answer::Text(choice) if choice == "0" => approved = true,
+                    Answer::Back => {}
+                    _ => return Ok(false),
+                }
+            }
+            _ => return Ok(false),
+        }
+    }
+}
 async fn setup_plain(
     input: &mut Input,
     options: &mut LoadOptions,
@@ -575,255 +709,342 @@ async fn setup_plain(
     } else {
         path.clone()
     });
-    let key = loop {
-        let key = match input.text("Key:", "", true).await? {
-            Answer::Text(s) if !s.is_empty() => s,
-            _ => return Ok(false),
+    let mut key_default = String::new();
+    let mut force_scan = false;
+    'key: loop {
+        let (key, free_only) = loop {
+            let key = match input.text("Key:", &key_default, true).await? {
+                Answer::Text(s) if !s.is_empty() => s,
+                _ => return Ok(false),
+            };
+            key_default.clone_from(&key);
+            say("Checking the key. No model reply is generated.")?;
+            let base = environment
+                .get("OPENROUTER_BASE_URL")
+                .map(String::as_str)
+                .unwrap_or("https://openrouter.ai/api/v1");
+            match crate::wizard::validate_key(base, &key).await {
+                Ok(free_only) => break (key, free_only),
+                Err(message) => say(&message)?,
+            }
         };
-        let base = environment
-            .get("OPENROUTER_BASE_URL")
-            .map(String::as_str)
-            .unwrap_or("https://openrouter.ai/api/v1");
-        match crate::wizard::validate_key(base, &key).await {
-            Ok(_) => break key,
-            Err(message) => say(&message)?,
-        }
-    };
-    let mut free = match input
-        .menu(
-            "Choose model prices",
-            &choices(&["Free models", "Paid models"]),
-            0,
-        )
-        .await?
-    {
-        Answer::Text(n) => n == "0",
-        _ => return Ok(false),
-    };
-    let base = environment
-        .get("OPENROUTER_BASE_URL")
-        .map(String::as_str)
-        .unwrap_or("https://openrouter.ai/api/v1");
-    let catalog = crate::catalog::for_setup(options, environment, base).await;
-    let candidates = loop {
-        let candidates = crate::catalog::picker_candidates(&catalog)
-            .into_iter()
-            .filter(|c| c.free == free)
-            .collect::<Vec<_>>();
-        let mut scan_env = environment.clone();
-        scan_env.insert("OPENROUTER_API_KEY".into(), key.clone());
-        let mut scan =
-            crate::wizard::accepted_scan_config(options, &scan_env, None).map_err(error)?;
-        let judge = catalog
-            .candidates
-            .iter()
-            .find(|c| c.free == free && c.recommended_judge)
-            .or_else(|| catalog.candidates.iter().find(|c| c.free == free))
-            .ok_or_else(|| error("No setup judge is available."))?;
-        scan.judge.model = judge.model_id.clone();
-        let metadata = squad_core::ping::scan_catalog(&scan)
-            .await
-            .map_err(|e| error(e.message))?;
-        let plan = crate::wizard::scan_plan::ScanPlan::build(
-            metadata,
-            &candidates,
-            &scan.judge.model,
-            !free,
-        );
-        say(&narration(&plan.consent(scan.budget.daily_max_usd)))?;
-        if input
-            .menu(
-                "Model checks",
-                &choices(&["Check models", "Cancel setup without saving"]),
-                0,
-            )
-            .await?
-            != Answer::Text("0".into())
-        {
-            return Ok(false);
-        }
-        if free {
-            scan.budget.daily_max_usd = 0.0;
-        }
-        let report =
-            squad_core::ping::diagnose_snapshot_with_progress(&scan, &plan.snapshot, &|_| {})
-                .await
-                .map_err(|e| error(e.message))?;
-        if let Some(notice) = crate::wizard::quota::for_report(&report, chrono::Utc::now()) {
-            say(&notice.message())?;
-            if notice.all_free_blocked {
+        'prices: loop {
+            let mut free = match input
+                .menu(
+                    "Choose model prices",
+                    &choices(&["Free models", "Paid models"]),
+                    0,
+                )
+                .await?
+            {
+                Answer::Text(n) => n == "0",
+                Answer::Back => continue 'key,
+                Answer::Quit => return Ok(false),
+            };
+            let base = environment
+                .get("OPENROUTER_BASE_URL")
+                .map(String::as_str)
+                .unwrap_or("https://openrouter.ai/api/v1");
+            if !free && free_only {
+                say(
+                    "This key has no paid credits. Enter a funded key before paid checks. Nothing has been saved.",
+                )?;
+                continue 'key;
+            }
+            let catalog = crate::catalog::for_setup(options, environment, base).await;
+            let (candidates, report, prices) = loop {
+                let candidates = crate::catalog::picker_candidates(&catalog)
+                    .into_iter()
+                    .filter(|c| c.free == free)
+                    .collect::<Vec<_>>();
+                let mut scan_env = environment.clone();
+                scan_env.insert("OPENROUTER_API_KEY".into(), key.clone());
+                let mut scan =
+                    crate::wizard::accepted_scan_config(options, &scan_env, None).map_err(error)?;
+                scan.ping.force |= force_scan;
+                scan.judge.model =
+                    crate::wizard::scan_judge_model(&catalog, None, !free).map_err(error)?;
+                let metadata = squad_core::ping::scan_catalog(&scan)
+                    .await
+                    .map_err(|e| error(e.message))?;
+                let plan = crate::wizard::scan_plan::ScanPlan::build(
+                    metadata,
+                    &candidates,
+                    &scan.judge.model,
+                    !free,
+                );
+                say(&narration(&plan.consent(scan.budget.daily_max_usd)))?;
                 match input
                     .menu(
-                        "Free model quota exhausted",
-                        &choices(&[
-                            "Save my key and try again later",
-                            "Choose paid models",
-                            "Quit without saving",
-                        ]),
+                        "Model checks",
+                        &choices(&["Check models", "Cancel setup without saving"]),
                         0,
                     )
                     .await?
                 {
-                    Answer::Text(n) if n == "0" => {
-                        if !session_only {
-                            crate::wizard::save(
-                                &path,
-                                &key,
-                                &candidates,
-                                &vec![true; candidates.len()],
-                                &scan.judge.model,
-                            )
-                            .map_err(error)?;
-                        }
-                        say("No work started. Try setup again later.")?;
-                        return Ok(false);
-                    }
-                    Answer::Text(n) if n == "1" => {
-                        free = false;
-                        continue;
-                    }
+                    Answer::Text(n) if n == "0" => {}
+                    Answer::Back => continue 'prices,
                     _ => return Ok(false),
                 }
+                if free {
+                    scan.budget.daily_max_usd = 0.0;
+                }
+                let report = squad_core::ping::diagnose_snapshot_with_progress(
+                    &scan,
+                    &plan.snapshot,
+                    &|_| {},
+                )
+                .await
+                .map_err(|e| error(e.message))?;
+                let notice = crate::wizard::quota::for_report(&report, chrono::Utc::now());
+                if let Some(notice) = &notice {
+                    say(&notice.message())?;
+                }
+                let availability =
+                    crate::wizard::Picker::new(candidates.clone(), report.clone(), free);
+                if crate::wizard::unavailable::no_usable(&availability) {
+                    say(
+                        "No models passed the approved availability and readiness checks. No model selections were saved.",
+                    )?;
+                    match input
+                        .menu(
+                            if notice
+                                .as_ref()
+                                .is_some_and(|notice| notice.all_free_blocked)
+                            {
+                                "Free model quota exhausted"
+                            } else {
+                                "No usable models"
+                            },
+                            &choices(&[
+                                if session_only {
+                                    "Leave without saving"
+                                } else {
+                                    "Save my key and try again later"
+                                },
+                                "Choose paid models",
+                                "Quit without saving",
+                            ]),
+                            0,
+                        )
+                        .await?
+                    {
+                        Answer::Text(n) if n == "0" => {
+                            if !session_only {
+                                if !save_key_later(input, options, &mut path, &key).await? {
+                                    return Ok(false);
+                                }
+                                say("Key saved for later. No roster was changed.")?;
+                            }
+                            say("No work started. Try setup again later.")?;
+                            return Ok(false);
+                        }
+                        Answer::Text(n) if n == "1" => {
+                            if free_only {
+                                say(
+                                    "This key has no paid credits. Enter a funded key before paid checks.",
+                                )?;
+                                continue 'key;
+                            }
+                            free = false;
+                            continue;
+                        }
+                        Answer::Back => continue 'prices,
+                        _ => return Ok(false),
+                    }
+                }
+                break (candidates, report, plan.snapshot.catalog.models);
+            };
+            if candidates.is_empty() {
+                say("No models are available.\nSetup was not saved.")?;
+                return Ok(false);
             }
-        }
-        break candidates;
-    };
-    if candidates.is_empty() {
-        say("No models are available.\nSetup was not saved.")?;
-        return Ok(false);
-    }
-    let default = if candidates.len() <= constants::MAX_MEMBERS {
-        "all".into()
-    } else {
-        (1..=constants::MAX_MEMBERS)
-            .map(|n| n.to_string())
-            .collect::<Vec<_>>()
-            .join(" ")
-    };
-    say("Roster.\nEnter uses the listed default.\nOr type model numbers separated by spaces.")?;
-    for (i, c) in candidates.iter().enumerate() {
-        say(&format!("{}. {}", i + 1, c.nick))?;
-    }
-    say(&format!("Default models: {default}."))?;
-    let checked = loop {
-        let chosen = match input.text("Models (default all):", &default, false).await? {
-            Answer::Text(s) => s,
-            _ => return Ok(false),
-        };
-        let checked = candidates
-            .iter()
-            .enumerate()
-            .map(|(i, _)| {
-                chosen == "all"
-                    || chosen
-                        .split_whitespace()
-                        .any(|n| n.parse::<usize>().ok() == Some(i + 1))
-            })
-            .collect::<Vec<_>>();
-        if (constants::MIN_MEMBERS..=constants::MAX_MEMBERS)
-            .contains(&checked.iter().filter(|c| **c).count())
-        {
-            break checked;
-        }
-        say(&format!(
-            "Choose {} to {} models.",
-            constants::MIN_MEMBERS,
-            constants::MAX_MEMBERS
-        ))?;
-    };
-    let judge = if free {
-        catalog
-            .candidates
-            .iter()
-            .find(|c| c.recommended_judge && c.free)
-            .or_else(|| catalog.candidates.iter().find(|c| c.free))
-            .map(|c| c.model_id.as_str())
-            .ok_or_else(|| error("No free judge is available."))?
-    } else {
-        squad_protocol::config::DEFAULT_MODELS[0].1
-    };
-    if input
-        .menu(
-            "Save key and roster",
-            &choices(&[if session_only {
-                "Use setup for this session only"
-            } else {
-                "Save setup"
-            }]),
-            0,
-        )
-        .await?
-        != Answer::Text("0".into())
-    {
-        return Ok(false);
-    }
-    while !session_only {
-        match crate::wizard::setup_destination::prepare_destination(&path)
-            .and_then(|()| crate::wizard::save(&path, &key, &candidates, &checked, judge))
-        {
-            Ok(()) => break,
-            Err(reason) => say(&reason)?,
-        }
-        match input
-            .menu(
-                "Setup could not be saved",
-                &choices(&[
-                    "Choose another file",
-                    "This session only",
-                    "Quit without saving",
-                ]),
-                0,
-            )
-            .await?
-        {
-            Answer::Text(n) if n == "0" => {
-                let Answer::Text(file) = input
-                    .text("Settings file:", "squad-settings.conf", false)
-                    .await?
-                else {
-                    return Ok(false);
+            let mut picker = crate::wizard::Picker::new(candidates, report, free);
+            picker.preferred_judge = catalog
+                .candidates
+                .iter()
+                .find(|c| c.recommended_judge && c.free == free)
+                .map(|c| c.model_id.clone());
+            picker.apply_proven(catalog.proven.clone());
+            crate::wizard::annotate_picker_prices(&mut picker, &prices);
+            if !free {
+                picker.apply_paid_price_class(squad_tui::wizard::PaidPriceClass::Mid);
+            }
+            let candidates = picker.candidates.clone();
+            'roster: loop {
+                let default = picker
+                    .checked
+                    .iter()
+                    .enumerate()
+                    .filter_map(|(i, checked)| checked.then_some((i + 1).to_string()))
+                    .collect::<Vec<_>>()
+                    .join(" ");
+                say(
+                    "Roster.\nEnter uses the listed default.\nOr type model numbers separated by spaces.\nOther commands: free, cheap, mid, premium, expert, retry.",
+                )?;
+                for (i, c) in candidates.iter().enumerate() {
+                    let result = &picker.results[i];
+                    let price = if c.free {
+                        "Free. Zero dollars per reply.".into()
+                    } else {
+                        picker.reply_prices.get(&c.nick).map(|price| format!("Approximately {price:.6} dollars per reply, assuming 500 input and 500 output tokens.")).unwrap_or_else(|| "Per-reply price is not confirmed. Not selectable.".into())
+                    };
+                    say(&format!(
+                        "{}. {}. Model {}. {} Readiness: {}. {}",
+                        i + 1,
+                        c.nick,
+                        c.id,
+                        price,
+                        result.short_reason(),
+                        c.note.as_deref().unwrap_or("")
+                    ))?;
+                }
+                say(&format!("Default models: {default}."))?;
+                let checked = loop {
+                    let chosen = match input
+                        .text("Models (default shown):", &default, false)
+                        .await?
+                    {
+                        Answer::Text(s) => s,
+                        Answer::Back => continue 'prices,
+                        Answer::Quit => return Ok(false),
+                    };
+                    match chosen.as_str() {
+                        "retry" => {
+                            force_scan = true;
+                            continue 'prices;
+                        }
+                        "expert" => {
+                            picker.toggle_expert();
+                            continue 'roster;
+                        }
+                        "free" => {
+                            picker.select_free();
+                            continue 'roster;
+                        }
+                        "cheap" | "mid" | "premium" => {
+                            let class = match chosen.as_str() {
+                                "cheap" => squad_tui::wizard::PaidPriceClass::Cheap,
+                                "premium" => squad_tui::wizard::PaidPriceClass::Premium,
+                                _ => squad_tui::wizard::PaidPriceClass::Mid,
+                            };
+                            picker.apply_paid_price_class(class);
+                            continue 'roster;
+                        }
+                        _ => {}
+                    }
+                    let checked = candidates
+                        .iter()
+                        .enumerate()
+                        .map(|(i, _)| {
+                            chosen == "all"
+                                || chosen
+                                    .split_whitespace()
+                                    .any(|n| n.parse::<usize>().ok() == Some(i + 1))
+                        })
+                        .collect::<Vec<_>>();
+                    picker.checked.clone_from(&checked);
+                    if picker.valid() {
+                        break checked;
+                    }
+                    say(&format!(
+                        "Choose {} to {} models.",
+                        constants::MIN_MEMBERS,
+                        constants::MAX_MEMBERS
+                    ))?;
                 };
-                path = options.working_dir.join(file);
-                if let Err(reason) = crate::wizard::setup_destination::prepare_destination(&path) {
-                    say(&reason)?;
-                    continue;
-                }
-                if input
-                    .menu("Save key and roster", &choices(&["Save setup"]), 0)
+                let judge = crate::wizard::debate_judge(&picker)
+                    .map(|(judge, _)| judge.to_owned())
+                    .ok_or_else(|| error("No working judge is ready."))?;
+                say(&format!("Judge: {judge}."))?;
+                match input
+                    .menu(
+                        "Save key and roster",
+                        &choices(&[if session_only {
+                            "Use setup for this session only"
+                        } else {
+                            "Save setup"
+                        }]),
+                        0,
+                    )
                     .await?
-                    != Answer::Text("0".into())
                 {
-                    return Ok(false);
+                    Answer::Text(n) if n == "0" => {}
+                    Answer::Back => continue 'roster,
+                    _ => return Ok(false),
                 }
+                while !session_only {
+                    match crate::wizard::setup_destination::prepare_destination(&path).and_then(
+                        |()| crate::wizard::save(&path, &key, &candidates, &checked, &judge),
+                    ) {
+                        Ok(()) => break,
+                        Err(reason) => say(&reason)?,
+                    }
+                    match input
+                        .menu(
+                            "Setup could not be saved",
+                            &choices(&[
+                                "Choose another file",
+                                "This session only",
+                                "Quit without saving",
+                            ]),
+                            0,
+                        )
+                        .await?
+                    {
+                        Answer::Text(n) if n == "0" => {
+                            let Answer::Text(file) = input
+                                .text("Settings file:", "squad-settings.conf", false)
+                                .await?
+                            else {
+                                return Ok(false);
+                            };
+                            path = options.working_dir.join(file);
+                            if let Err(reason) =
+                                crate::wizard::setup_destination::prepare_destination(&path)
+                            {
+                                say(&reason)?;
+                                continue;
+                            }
+                            if input
+                                .menu("Save key and roster", &choices(&["Save setup"]), 0)
+                                .await?
+                                != Answer::Text("0".into())
+                            {
+                                return Ok(false);
+                            }
+                        }
+                        Answer::Text(n) if n == "1" => session_only = true,
+                        _ => return Ok(false),
+                    }
+                }
+                // The process snapshot takes precedence over files; remove its old roster.
+                environment.retain(|name, _| {
+                    !name.starts_with("SQUAD_MODEL_")
+                        && name != "OPENROUTER_API_KEY"
+                        && name != "SQUAD_JUDGE_MODEL"
+                        && name != "SQUAD_JUDGE_FALLBACKS"
+                });
+                if session_only {
+                    environment.insert("OPENROUTER_API_KEY".into(), key);
+                    for (candidate, checked) in candidates.iter().zip(&checked) {
+                        if *checked {
+                            environment.insert(
+                                format!("SQUAD_MODEL_{}", candidate.nick.to_uppercase()),
+                                candidate.id.clone(),
+                            );
+                        }
+                    }
+                    environment.insert("SQUAD_JUDGE_MODEL".into(), judge);
+                    say("Setup is available for this session only. Nothing was saved.")?;
+                } else {
+                    options.env_file = Some(path);
+                    say("Setup saved.")?;
+                }
+                return Ok(true);
             }
-            Answer::Text(n) if n == "1" => session_only = true,
-            _ => return Ok(false),
         }
     }
-    // The process snapshot takes precedence over files; remove its old roster.
-    environment.retain(|name, _| {
-        !name.starts_with("SQUAD_MODEL_")
-            && name != "OPENROUTER_API_KEY"
-            && name != "SQUAD_JUDGE_MODEL"
-            && name != "SQUAD_JUDGE_FALLBACKS"
-    });
-    if session_only {
-        environment.insert("OPENROUTER_API_KEY".into(), key);
-        for (candidate, checked) in candidates.iter().zip(&checked) {
-            if *checked {
-                environment.insert(
-                    format!("SQUAD_MODEL_{}", candidate.nick.to_uppercase()),
-                    candidate.id.clone(),
-                );
-            }
-        }
-        environment.insert("SQUAD_JUDGE_MODEL".into(), judge.into());
-        say("Setup is available for this session only. Nothing was saved.")?;
-    } else {
-        options.env_file = Some(path);
-        say("Setup saved.")?;
-    }
-    Ok(true)
 }
 
 fn app(config: &SquadConfig, id: &str) -> Result<App, RoomError> {
@@ -834,7 +1055,7 @@ fn app(config: &SquadConfig, id: &str) -> Result<App, RoomError> {
     let mut app = App::new(caps);
     app.session_id = Some(id.into());
     app.configure_readiness(config);
-    app.configure_plan_chains(&config.data_dir);
+    app.configure_guidance(&config.data_dir, None);
     Ok(app)
 }
 fn parse_request(state: &crate::adapter::State, message: &str) -> Result<Request, RoomError> {
@@ -853,7 +1074,8 @@ async fn session_loop(
     let mut app = app(config, id)?;
     let mut next: Option<Request> = None;
     let mut draft: Option<String> = None;
-    let mut chatting = false;
+    let mut chatting = !app.guided_menus_enabled();
+    let mut mode_default = "tournament".to_owned();
     // Restore durable pending approvals and human pauses before offering new work.
     let state = RoomApi::state(room).await;
     let snapshot = squad_tui::room_adapter::snapshot(&state.room, state.events.clone());
@@ -883,7 +1105,7 @@ async fn session_loop(
             wait(input, room, event.base.id).await?;
         }
     }
-    loop {
+    'session: loop {
         if let Some(request) = next.take() {
             let mut request = request;
             loop {
@@ -938,10 +1160,7 @@ async fn session_loop(
                                 .lines()
                                 .next()
                                 .unwrap_or("That answer is not valid."))?;
-                            match input
-                                .text("Answer (Enter continues with defaults):", "", false)
-                                .await?
-                            {
+                            match input.text("Answer:", "", false).await? {
                                 Answer::Text(text) => {
                                     request = Request::HumanAnswer {
                                         request_id: EventId::new(),
@@ -1017,7 +1236,13 @@ async fn session_loop(
                         .unwrap_or_default();
                     format!(
                         "{}. {}{}{}",
-                        row.label,
+                        match row.action {
+                            Action::Patch => "Patch",
+                            Action::Prd => "Write the PRD",
+                            Action::Nancy => "Negative Nancy",
+                            Action::BlowUp => "Blow it up",
+                            _ => row.label.as_str(),
+                        },
                         row.description,
                         row.price
                             .as_ref()
@@ -1031,6 +1256,7 @@ async fn session_loop(
                 .folded_primary
                 .unwrap_or(menu.selected)
                 .min(rows.len().saturating_sub(1));
+            input.ids = Some(rows.iter().map(|row| 101 + row.action as usize).collect());
             match input.menu("Next step", &labels, default).await? {
                 Answer::Quit => return Ok(0),
                 Answer::Back => {
@@ -1134,17 +1360,29 @@ async fn session_loop(
         }
         if let Some(saved) = draft.take() {
             say("Draft request. Mode, targets and text are retained.")?;
-            say(&saved)?;
+            preview_text(&saved, 1000)?;
             match input
                 .menu(
                     "Draft request",
-                    &choices(&["Edit request", "Run request", "Discard request"]),
+                    &choices(&[
+                        "Edit request",
+                        "Run request",
+                        "Discard request",
+                        "Read complete request",
+                    ]),
                     0,
                 )
                 .await?
             {
                 Answer::Quit => return Ok(0),
                 Answer::Back => {
+                    draft = Some(saved);
+                    continue;
+                }
+                Answer::Text(n) if n == "3" => {
+                    if !document(input, &format!("```text\n{saved}\n``` ")).await? {
+                        return Ok(0);
+                    }
                     draft = Some(saved);
                     continue;
                 }
@@ -1155,7 +1393,13 @@ async fn session_loop(
                             "Edit the complete request, including targets and mode. Type backslash n for a line break.",
                         )?;
                         match input.text("Request:", &saved, false).await? {
-                            Answer::Text(text) => text.replace("\\n", "\n"),
+                            Answer::Text(text) => {
+                                if input.file_text || text == saved {
+                                    text
+                                } else {
+                                    text.replace("\\n", "\n")
+                                }
+                            }
                             Answer::Back => {
                                 draft = Some(saved);
                                 continue;
@@ -1178,7 +1422,7 @@ async fn session_loop(
         let modes = parser::export_scopes()
             .into_iter()
             .filter(|name| *name != "room")
-            .chain(std::iter::once("chat"))
+            .chain(["chat", "break", "preferences"])
             .map(str::to_owned)
             .collect::<Vec<_>>();
         let labels = modes
@@ -1186,6 +1430,12 @@ async fn session_loop(
             .map(|mode| {
                 if mode == "chat" {
                     "Just chat".into()
+                } else if mode == "break" {
+                    "Break something".into()
+                } else if mode == "preferences" {
+                    "Preferences".into()
+                } else if mode == "tournament" {
+                    "Build a plan. Tournament".into()
                 } else if mode == "bass_ackwards_prd" {
                     "Write the PRD".into()
                 } else {
@@ -1193,11 +1443,11 @@ async fn session_loop(
                 }
             })
             .collect::<Vec<_>>();
-        let mode = match input
+        let mut mode = match input
             .menu(
                 "Choose a mode",
                 &labels,
-                modes.iter().position(|m| m == "tournament").unwrap_or(0),
+                modes.iter().position(|m| m == &mode_default).unwrap_or(0),
             )
             .await?
         {
@@ -1208,64 +1458,160 @@ async fn session_loop(
             Answer::Back => return Ok(1),
             Answer::Quit => return Ok(0),
         };
+        if mode != "preferences" {
+            mode_default.clone_from(&mode);
+        }
+        if mode == "preferences" {
+            if let Answer::Text(choice) = input
+                .menu(
+                    "Preferences",
+                    &choices(&["Guided choices", "Expert room input"]),
+                    usize::from(!app.guided_menus_enabled()),
+                )
+                .await?
+            {
+                let enabled = choice == "0";
+                if enabled != app.guided_menus_enabled() {
+                    app.toggle_guidance();
+                }
+                chatting = !enabled;
+            }
+            if input.quitting {
+                return Ok(0);
+            }
+            continue;
+        }
+        if mode == "break" {
+            let modes = squad_tui::guided::modes(squad_tui::guided::Door::Break);
+            let labels = modes
+                .iter()
+                .map(|(token, description)| {
+                    format!(
+                        "{}. {description}",
+                        token.trim_start_matches('$').replace('_', " ")
+                    )
+                })
+                .collect::<Vec<_>>();
+            match input.menu("Break something", &labels, 0).await? {
+                Answer::Text(choice) => {
+                    mode = modes[choice
+                        .parse::<usize>()
+                        .map_err(|_| error("Invalid mode."))?]
+                    .0
+                    .trim_start_matches('$')
+                    .into()
+                }
+                Answer::Back => continue,
+                Answer::Quit => return Ok(0),
+            }
+        }
         if mode == "chat" {
             chatting = true;
             continue;
         }
         say(
-            "Type the task on one line.\nUse backslash n for a line break.\nOptionally begin with target names such as @member0.\nEnter uses Build a task service.\nType back to choose a mode, or quit to leave.",
+            "Type the task on one line.\nUse backslash n for a line break.\nOptionally begin with target names such as @member0.\nEnter uses the displayed task.\nType back to choose a mode, or quit to leave.",
         )?;
-        let task = match input.text("Task:", "Build a task service", false).await? {
-            Answer::Text(s) => s,
-            Answer::Back => continue,
-            Answer::Quit => return Ok(0),
-        };
-        let task = task.replace("\\n", "\n");
-        let mut offset = 0;
-        while task[offset..].starts_with('@') {
-            let Some(end) = task[offset..].find(' ') else {
-                break;
-            };
-            offset += end + 1;
-        }
-        let (targets, task) = if offset > 0 {
-            (&task[..offset - 1], &task[offset..])
-        } else {
-            ("@all", task.as_str())
-        };
-        let state = RoomApi::state(room).await;
-        let message = if matches!(mode.as_str(), "crosscheck" | "rank" | "trace" | "tune") {
-            let default = if mode == "rank" {
-                "Repair data loss; Improve search; Refresh icons"
-            } else {
-                "Keep the service reliable."
-            };
-            say(
-                "Provide source material on one line.\nFor rank, separate items with semicolons.\nEnter uses the example material.",
-            )?;
-            let material = match input.text("Material:", default, false).await? {
+        let mut task_default = "Build a task service".to_owned();
+        'task: loop {
+            let task = match input.text("Task:", &task_default, false).await? {
                 Answer::Text(s) => s,
-                Answer::Back => continue,
+                Answer::Back => continue 'session,
                 Answer::Quit => return Ok(0),
             };
-            let material = if mode == "rank" {
-                material.replace(';', "\n")
+            let literal = input.file_text || task == task_default;
+            task_default.clone_from(&task);
+            let task = if literal {
+                task
             } else {
-                material
+                task.replace("\\n", "\n")
             };
-            let task = if mode == "tune" {
-                format!("PROMPT {task}")
+            let mut offset = 0;
+            while task[offset..].starts_with('@') {
+                let Some(end) = task[offset..].find(' ') else {
+                    break;
+                };
+                offset += end + 1;
+            }
+            let (targets, task) = if offset > 0 {
+                (&task[..offset - 1], &task[offset..])
             } else {
-                task.to_owned()
+                ("@all", task.as_str())
             };
-            format!("{targets} ${mode} {task}\n--\n{material}")
-        } else {
-            format!("{targets} ${mode} {task}")
-        };
-        draft = Some(message.clone());
-        match parse_request(&state, &message) {
-            Ok(request) => next = Some(request),
-            Err(message) => say(&message.message)?,
+            say(&format!("Who takes part in {}?", mode.replace('_', " ")))?;
+            for (i, agent) in config.agents.iter().enumerate() {
+                say(&format!(
+                    "{}. {}. Model {}.",
+                    i + 1,
+                    agent.nick,
+                    agent.model
+                ))?;
+            }
+            say("Type model numbers separated by spaces, or @names. Everyone is the default.")?;
+            let targets = loop {
+                match input.text("Participants:", targets, false).await? {
+                    Answer::Text(answer) if answer == "all" || answer == "everyone" => {
+                        break "@all".to_owned();
+                    }
+                    Answer::Text(answer) if answer.starts_with('@') => break answer,
+                    Answer::Text(answer) => {
+                        let selected = answer
+                            .split_whitespace()
+                            .map(|n| {
+                                n.parse::<usize>()
+                                    .ok()
+                                    .and_then(|n| n.checked_sub(1))
+                                    .and_then(|n| config.agents.get(n))
+                                    .map(|agent| format!("@{}", agent.nick))
+                            })
+                            .collect::<Option<Vec<_>>>();
+                        if let Some(selected) = selected
+                            && !selected.is_empty()
+                        {
+                            break selected.join(" ");
+                        }
+                        say("Choose listed model numbers or names.")?;
+                    }
+                    Answer::Back => continue 'task,
+                    Answer::Quit => return Ok(0),
+                }
+            };
+            let state = RoomApi::state(room).await;
+            let message = if matches!(mode.as_str(), "crosscheck" | "rank" | "trace" | "tune") {
+                let default = if mode == "rank" {
+                    "Repair data loss; Improve search; Refresh icons"
+                } else {
+                    "Keep the service reliable."
+                };
+                say(
+                    "Provide source material on one line.\nFor rank, separate items with semicolons.\nEnter uses the example material.",
+                )?;
+                say(&format!("Default material: {default}"))?;
+                let material = match input.text("Material:", default, false).await? {
+                    Answer::Text(s) => s,
+                    Answer::Back => continue 'task,
+                    Answer::Quit => return Ok(0),
+                };
+                let material = if mode == "rank" {
+                    material.replace(';', "\n")
+                } else {
+                    material
+                };
+                let task = if mode == "tune" {
+                    format!("PROMPT {task}")
+                } else {
+                    task.to_owned()
+                };
+                format!("{targets} ${mode} {task}\n--\n{material}")
+            } else {
+                format!("{targets} ${mode} {task}")
+            };
+            draft = Some(message.clone());
+            match parse_request(&state, &message) {
+                Ok(request) => next = Some(request),
+                Err(message) => say(&message.message)?,
+            }
+            break;
         }
     }
 }
@@ -1283,6 +1629,17 @@ fn select_result(app: &mut App, index: usize) -> Option<Request> {
     app.pending.take()
 }
 
+fn money(value: f64) -> String {
+    if value == 0.0 {
+        "0".into()
+    } else if value > 0.0 && value < 0.000001 {
+        "less than 0.000001".into()
+    } else if value.abs() < 0.01 {
+        format!("{value:.6}").trim_end_matches('0').to_owned()
+    } else {
+        format!("{value:.2}")
+    }
+}
 async fn approve(
     input: &mut Input,
     preflight: &PendingPreflight,
@@ -1292,8 +1649,11 @@ async fn approve(
         PendingPreflight::Debate(p) => &p.estimate,
     };
     say(&format!(
-        "Cost preview.\nEstimated cost {:.6} dollars.\nReserved cost {:.6} dollars.\nRemaining daily limit {:.6} dollars.\nModel calls {}.\nEnter approves only within your daily limit.",
-        estimate.estimated_usd, estimate.reserved_usd, estimate.remaining_usd, estimate.model_calls
+        "Cost preview.\nEstimated cost {} dollars.\nReserved cost {} dollars.\nRemaining daily limit {} dollars.\nModel calls {}.\nEnter approves only within your daily limit.",
+        money(estimate.estimated_usd),
+        money(estimate.reserved_usd),
+        money(estimate.remaining_usd),
+        estimate.model_calls
     ))?;
     let answer = input
         .menu("Approve work", &choices(&["Run work", "Cancel work"]), 0)
@@ -1338,16 +1698,20 @@ async fn human(
         say(&pending.prompt)?;
         for (i, item) in pending.items.iter().enumerate() {
             say(&format!("Item {}. {item}", i + 1))?;
-            if let Some(options) = pending.choices.get(i) {
-                for (j, option) in options.iter().enumerate() {
-                    say(&format!("{}. {option}", j + 1))?;
-                }
-            }
         }
         match input
             .menu(
                 "Human input",
-                &choices(&["Continue with defaults", "Answer"]),
+                &choices(&[
+                    match &context.active_contest {
+                        Some(ContestState::Debugging(_)) => "Continue with an unknown test result",
+                        Some(ContestState::Readback(_)) => "Leave these questions unresolved",
+                        _ => "Continue without additional human notes",
+                    },
+                    "Answer",
+                    "Stop work",
+                    "Room input",
+                ]),
                 0,
             )
             .await?
@@ -1360,11 +1724,25 @@ async fn human(
                     text: None,
                 }));
             }
+            Answer::Text(n) if n == "2" => return parse_request(state, "/stop").map(Some),
+            Answer::Text(n) if n == "3" => match input.text("Room message:", "", false).await? {
+                Answer::Text(text) if !text.is_empty() => match parse_request(state, &text) {
+                    Ok(request) => return Ok(Some(request)),
+                    Err(reason) => {
+                        say(&reason.message)?;
+                        return Ok(None);
+                    }
+                },
+                _ => return Ok(None),
+            },
             Answer::Text(_) => loop {
-                match input
-                    .text("Answer (Enter continues with defaults):", "", false)
-                    .await?
-                {
+                say(match &context.active_contest {
+                    Some(ContestState::Debugging(_)) => "Enter reports an unknown test result.",
+                    Some(ContestState::Readback(_)) => "Enter leaves these questions unresolved.",
+                    _ => "Enter continues without additional human notes.",
+                })?;
+
+                match input.text("Answer:", "", false).await? {
                     Answer::Text(text) => {
                         let message = if text.is_empty() {
                             "/continue".into()
@@ -1387,6 +1765,14 @@ async fn human(
         }
     }
     if let Some(pick) = &context.pending_pick {
+        if let Some(ContestState::Selection(selection)) = &context.active_contest {
+            for answer in &selection.answers {
+                say(&format!("Answer from {}.", answer.nick))?;
+                if !document(input, &answer.text).await? {
+                    return Ok(None);
+                }
+            }
+        }
         let required = match &context.active_contest {
             Some(ContestState::Selection(s)) => usize::from(s.required_picks),
             _ => 1,
@@ -1440,36 +1826,113 @@ async fn human(
             .await?
         {
             Answer::Text(n) if n == "0" => parse_request(state, "/continue").map(Some),
-            Answer::Text(_) => match input
-                .text("Plan (Enter keeps the saved plan):", "", false)
-                .await?
-            {
-                Answer::Text(plan) => parse_request(
-                    state,
-                    &if plan.is_empty() {
-                        "/continue".into()
-                    } else {
-                        format!(
-                            "/continue {}",
-                            serde_json::to_string(&plan)
-                                .map_err(|_| error("Cannot encode plan."))?
-                        )
-                    },
-                )
-                .map(Some),
-                _ => Ok(None),
+            Answer::Text(_) => loop {
+                match input
+                    .text("Plan (Enter keeps the saved plan):", "", false)
+                    .await?
+                {
+                    Answer::Text(plan) => {
+                        let message = if plan.is_empty() {
+                            "/continue".into()
+                        } else {
+                            format!(
+                                "/continue {}",
+                                serde_json::to_string(&plan)
+                                    .map_err(|_| error("Cannot encode plan."))?
+                            )
+                        };
+                        match parse_request(state, &message) {
+                            Ok(request) => break Ok(Some(request)),
+                            Err(reason) => say(reason
+                                .message
+                                .lines()
+                                .next()
+                                .unwrap_or("That plan is not valid."))?,
+                        }
+                    }
+                    _ => break Ok(None),
+                }
             },
             _ => Ok(None),
         };
     }
     Ok(None)
 }
+fn work_commands(input: &mut Input) -> Result<Vec<String>, RoomError> {
+    let mut commands = Vec::new();
+    #[cfg(unix)]
+    {
+        let available = rustix::io::ioctl_fionread(io::stdin())
+            .map_err(|_| error("Cannot read work controls."))?;
+        if available > 0 {
+            let mut bytes = vec![0; available.min(65536) as usize];
+            let count = rustix::io::read(io::stdin(), &mut bytes)
+                .map_err(|_| error("Cannot read work controls."))?;
+            for byte in &bytes[..count] {
+                if *byte == b'\n' {
+                    commands.push(
+                        String::from_utf8_lossy(&std::mem::take(&mut input.working_line))
+                            .trim()
+                            .to_owned(),
+                    );
+                } else if input.working_line.len() < 65536 {
+                    input.working_line.push(*byte);
+                }
+            }
+        }
+    }
+    Ok(commands)
+}
 async fn wait(input: &mut Input, room: &RoomHandle, mut id: EventId) -> Result<(), RoomError> {
     let mut seen = BTreeSet::new();
+    let mut stage = String::new();
+    say(
+        "Models are working. Type stop to stop this work, quit to leave, or ? for help. Other input during work is discarded.",
+    )?;
     loop {
         let state = RoomApi::state(room).await;
         let related = crate::adapter::related(&state, id);
         let mut updates = Vec::new();
+        let mut ignored = false;
+        for command in work_commands(input)? {
+            match command.as_str() {
+                "stop" => {
+                    let request = parse_request(&state, "/stop")?;
+                    match room.submit(request).await {
+                        RequestResult::Rejected { error, .. } => say(error.text.as_str())?,
+                        _ => say("Stopping work. Saved evidence is kept.")?,
+                    }
+                }
+                "quit" | "exit" => {
+                    input.quitting = true;
+                    return Ok(());
+                }
+                "?" | "help" => say(HELP)?,
+                _ => ignored = true,
+            }
+        }
+        if ignored {
+            updates.push("Input during work was discarded. Use stop, quit, or help.".into());
+        }
+        let context = RoomHandle::parse_context(&state);
+        if let Some(contest) = &context.active_contest
+            && let Ok(value) = serde_json::to_value(contest)
+        {
+            let phase = value["state"]["state"]
+                .as_str()
+                .or_else(|| value["state"]["status"].as_str())
+                .unwrap_or("working");
+            let current = format!(
+                "Stage: {}. {}.",
+                value["kind"].as_str().unwrap_or("models").replace('_', " "),
+                phase.replace('_', " ")
+            );
+            if current != stage {
+                stage = current;
+                updates.push(stage.clone());
+            }
+        }
+
         for event in &state.events {
             if !related.contains(&event.base.id) || !seen.insert(event.base.id) {
                 continue;
@@ -1504,8 +1967,10 @@ async fn wait(input: &mut Input, room: &RoomHandle, mut id: EventId) -> Result<(
             || matches!(&context.active_contest, Some(ContestState::Census(s)) if s.status == CensusStatus::WaitingForPlan)
         {
             let Some(mut request) = human(input, &state).await? else {
-                input.returning = !input.quitting;
-                return Ok(());
+                if input.quitting {
+                    return Ok(());
+                }
+                continue;
             };
             loop {
                 match room.submit(request).await {
@@ -1537,8 +2002,10 @@ async fn wait(input: &mut Input, room: &RoomHandle, mut id: EventId) -> Result<(
                     _ => {}
                 },
                 Ok(None) => {
-                    input.returning = !input.quitting;
-                    return Ok(());
+                    if input.quitting {
+                        return Ok(());
+                    }
+                    continue;
                 }
                 Err(message) => say(&message.message)?,
             },
@@ -1599,8 +2066,9 @@ async fn wait(input: &mut Input, room: &RoomHandle, mut id: EventId) -> Result<(
     }
 }
 async fn document(input: &mut Input, markdown: &str) -> Result<bool, RoomError> {
-    let rendered = reading::render(markdown);
-    let lines = &rendered.lines;
+    let (body, details) = squad_tui::markdown::split_run_details(markdown);
+    let mut technical = false;
+    let mut rendered = reading::render(&body);
     say("Document sections.")?;
     if rendered.sections.is_empty() {
         say("This document has no section headings.")?;
@@ -1610,23 +2078,42 @@ async fn document(input: &mut Input, markdown: &str) -> Result<bool, RoomError> 
     }
     let mut offset = 0;
     loop {
+        let lines = &rendered.lines;
         let end = (offset + 10).min(lines.len());
         say(&lines[offset..end].join("\n"))?;
         offset = end;
         if offset == lines.len() {
             say("End of document.")?;
-            return Ok(true);
+            if details.is_none() {
+                return Ok(true);
+            }
         }
-        match input
-            .menu(
-                "Read document",
-                &choices(&["More", "Skip to section", "Done"]),
-                0,
-            )
-            .await?
-        {
+        let mut options = choices(&["More", "Skip to section", "Done"]);
+        if details.is_some() {
+            options.push(if technical {
+                "Hide technical details".into()
+            } else {
+                "Show technical details".into()
+            });
+        }
+        match input.menu("Read document", &options, 0).await? {
             Answer::Quit => return Ok(false),
             Answer::Back => return Ok(true),
+            Answer::Text(n) if n == "0" && offset == lines.len() => return Ok(true),
+            Answer::Text(n) if n == "3" => {
+                technical = !technical;
+                rendered = reading::render(if technical {
+                    details.as_deref().unwrap_or("")
+                } else {
+                    &body
+                });
+                offset = 0;
+                say(if technical {
+                    "Technical details."
+                } else {
+                    "Document body."
+                })?;
+            }
             Answer::Text(n) if n == "2" => return Ok(true),
             Answer::Text(n) if n == "1" => {
                 let headings = &rendered.sections;

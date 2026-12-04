@@ -7,7 +7,7 @@ pub(super) enum Decision {
     Paid,
     Quit,
 }
-pub(super) fn no_usable(picker: &Picker) -> bool {
+pub(crate) fn no_usable(picker: &Picker) -> bool {
     !picker.results.iter().any(|result| {
         result.ok
             && result.price_known

@@ -324,7 +324,9 @@ the key with `squad setup` first. Model progress is appended without
 colour, cursor movement, redraws, or a terminal-size requirement. Results are
 saved with the same writers as the full-screen app and can be read a page or
 section at a time. Use `squad --plain -r` to resume after leaving or Ctrl+C.
-Piped input keeps the existing non-interactive behavior.
+Each prompt requires fresh input, so pasted lines cannot approve a later quote.
+Choose Just chat for room messages. Use `file:/path/to/task.txt` for literal
+multiline input. Piped input keeps the existing non-interactive behavior.
 
 [Real error messages and recovery commands](docs/troubleshooting.md) · [Terminal support](docs/terminal-support.md) · [Accessibility and scripting](docs/accessibility-and-scripting.md).
 

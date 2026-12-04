@@ -5,7 +5,7 @@ pub(super) struct Document {
     pub lines: Vec<String>,
     pub sections: Vec<(usize, String)>,
 }
-fn wrapped(text: &str, lines: &mut Vec<String>) {
+pub(super) fn wrapped(text: &str, lines: &mut Vec<String>) {
     let mut line = String::new();
     for word in text.split_whitespace() {
         for part in word.chars().collect::<Vec<_>>().chunks(100) {
@@ -37,7 +37,7 @@ pub(super) fn render(markdown: &str) -> Document {
     let flush = |block: &mut String, doc: &mut Document, heading: bool| {
         if heading && !block.trim().is_empty() {
             doc.sections
-                .push((doc.lines.len(), block.trim().to_owned()));
+                .push((doc.lines.len(), block.trim().chars().take(80).collect()));
         }
         wrapped(block, &mut doc.lines);
         block.clear();

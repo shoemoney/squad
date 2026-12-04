@@ -1,7 +1,7 @@
 //! Persist only a validated credential; model selection is a separate decision.
 use super::*;
 
-pub(super) fn save(path: &Path, key: &str) -> Result<(), String> {
+pub(crate) fn save(path: &Path, key: &str) -> Result<(), String> {
     if key.is_empty()
         || !key
             .bytes()

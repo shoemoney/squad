@@ -113,8 +113,10 @@ committed results remain exportable; the CLI does not launch detached workers.
 
 `squad --plain` runs a line-oriented session, including first-run setup, mode
 selection, cost approvals, human pauses, saved results, follow-on choices and
-sessions. It uses canonical terminal input. Key entry disables echo and restores
-it on completion, cancellation or Ctrl+C. Hidden key entry currently uses Unix
+sessions and ordinary addressed chat. Its bounded line reader disables canonical
+buffering and terminal echo while active, then appends a text confirmation after
+Enter. Backspace edits without cursor movement. Terminal attributes are restored
+on completion, cancellation or Ctrl+C. Keys are never echoed. Hidden key entry currently uses Unix
 termios; on non-Unix systems configure the key with `squad setup` first.
 Plain mode never enters an alternate screen or
 uses cursor movement, colour, box drawing, terminal probes or a pager.
@@ -127,8 +129,11 @@ remaining daily limit in dollars. The engine still enforces the daily limit.
 Raising a limit is never the default recovery choice.
 
 Progress is emitted in appended batches at most once per second, with member
-names and work status. Saved documents use the existing result writers. The
-reader offers More, Skip to section and Done without launching a pager. The
+names, stage and work status. Type `stop` during work to stop it without leaving
+the session; `quit` leaves. Other input during work is discarded. Saved documents use the existing result writers. The
+reader lists sections first, then offers More, Skip to section and Done without
+launching a pager. Pages contain at most ten 100-character lines. Markdown tables
+become labelled row sentences. Generated run details are hidden until requested. The
 existing result controller supplies follow-on choices and guided-chain lineage.
 
 Use `squad --plain -r` to resume the newest session, or
@@ -146,6 +151,8 @@ Choice prompts accept numbered options and named commands.
 Text prompts keep numeric answers and whitespace literally.
 At a text prompt, `back` returns and `quit` leaves; prefix any answer with a
 backslash to enter it literally, for example `\back`, `\quit`, or `\?`.
+Every prompt discards queued input before asking for a fresh line. Pasted blank
+lines or option numbers cannot approve a later quote or secret save.
 Enter uses the displayed default. Task entry supports `\n` for a line break
 and leading target names such as `@member0 @member1 @member2`.
 Cancelling a cost preview retains the complete request and offers Edit request,
@@ -156,3 +163,22 @@ An unavailable destination offers another file, this session only, or quitting.
 Model checks disclose their price bound and require a labelled approval.
 A free-quota refusal offers saving the key for later, choosing paid checks, or
 quitting without saving. Only the labelled save action writes credentials.
+
+For literal multiline input, type `file:` followed by a regular UTF-8 file path.
+File text is preserved literally, including backslashes. Lines are limited to
+65,536 bytes and files to one mebibyte. Oversize or invalid input gets a verbal
+explanation and another prompt. It never rings the terminal bell.
+
+Before work, choose participants by model numbers or names; Enter uses everyone.
+Preliminary answers are available before choosing a Debate pair or Grill lead.
+Follow-up action numbers stay the same across result menus; their order is stable.
+The shared result controller still decides which actions are available and which
+is the default. Human-answer prompts state what Enter does, and invalid answers
+repeat the same question. Back at an answer returns to its human-input choices.
+
+Choose Just chat for ordinary room messages such as `@all hello`, or address one
+member. Preferences selects guided choices or expert room input using the same
+saved preference as the full-screen app. Setup uses the shared picker defaults,
+readiness, judge selection and paid-price presets. It states per-reply prices with
+their token assumptions. Saving a key for later after a quota refusal saves only
+the key and preserves the existing roster.

@@ -1,8 +1,8 @@
 //! Setup writes credentials only after an explicit save choice.
-mod credential;
+pub(crate) mod credential;
 pub(crate) mod quota;
 pub(crate) mod setup_destination;
-mod unavailable;
+pub(crate) mod unavailable;
 static KEY_SAVED: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
 use crossterm::event::{self, Event, KeyCode, KeyEventKind, KeyModifiers};
 use ratatui::{
@@ -1274,23 +1274,7 @@ Close help to return to key entry.", crate::explain::scrub(cause), squad_tui::he
             );
         }
         if let Some(prices) = prices {
-            for c in &picker.candidates {
-                if c.free {
-                    continue;
-                }
-                let r = picker.results.iter().find(|r| r.nick == c.nick);
-                if let Some(model) = r
-                    .and_then(|r| prices.get(&r.model))
-                    .or_else(|| prices.get(c.id.trim_start_matches('~')))
-                    && let Ok(p) = squad_store::accounting::CatalogPrices::for_model(
-                        &model.id,
-                        &model.pricing,
-                        &model.supported_parameters,
-                    )
-                {
-                    picker.reply_prices.insert(c.nick.clone(), p.cost(500, 500));
-                }
-            }
+            annotate_picker_prices(&mut picker, &prices);
         }
 
         if include_paid && minimum_context.is_none() && excluded_patch_models.is_empty() {
@@ -1956,6 +1940,29 @@ fn prepare_scan_session(
     Ok(())
 }
 
+pub(crate) fn annotate_picker_prices(
+    picker: &mut Picker,
+    prices: &squad_agents::resolver::Catalog,
+) {
+    for c in &picker.candidates {
+        if c.free {
+            continue;
+        }
+        let r = picker.results.iter().find(|r| r.nick == c.nick);
+        if let Some(model) = r
+            .and_then(|r| prices.get(&r.model))
+            .or_else(|| prices.get(c.id.trim_start_matches('~')))
+            && let Ok(p) = squad_store::accounting::CatalogPrices::for_model(
+                &model.id,
+                &model.pricing,
+                &model.supported_parameters,
+            )
+        {
+            picker.reply_prices.insert(c.nick.clone(), p.cost(500, 500));
+        }
+    }
+}
+
 pub(crate) fn accepted_scan_config(
     options: &LoadOptions,
     env: &BTreeMap<String, String>,
@@ -2375,7 +2382,7 @@ fn restore_picker_selection(picker: &mut Picker, existing: Option<&SquadConfig>)
     }
 }
 
-fn scan_judge_model(
+pub(crate) fn scan_judge_model(
     catalog: &squad_agents::catalog::LoadedCatalog,
     existing: Option<&SquadConfig>,
     include_paid: bool,

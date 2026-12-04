@@ -22,7 +22,7 @@ impl Plain {
         Self::start_setup(root, base, resume, budget, false)
     }
     fn start_setup(root: &Path, base: &str, resume: bool, budget: &str, setup: bool) -> Self {
-        Self::start_options(root, base, resume, budget, setup, false)
+        Self::start_options(root, base, resume, budget, setup, false, false)
     }
     fn start_options(
         root: &Path,
@@ -31,6 +31,7 @@ impl Plain {
         budget: &str,
         setup: bool,
         human_review: bool,
+        ping: bool,
     ) -> Self {
         let pair = native_pty_system()
             .openpty(PtySize {
@@ -53,7 +54,7 @@ impl Plain {
         }
         command.env("OPENROUTER_BASE_URL", base);
         command.env("SQUAD_CATALOG", "off");
-        command.env("SQUAD_PING", "off");
+        command.env("SQUAD_PING", if ping { "on" } else { "off" });
         command.env("SQUAD_ROUNDS", "1");
         command.env("SQUAD_GRILL_ROUNDS", "1");
         if human_review {
@@ -128,7 +129,7 @@ impl Plain {
         let deadline = Instant::now() + Duration::from_secs(90);
         loop {
             let text = self.text();
-            let needles = ["Choice:", "Answer (Enter continues with defaults):"];
+            let needles = ["Choice:", "Answer:"];
             if let Some(needle) = needles
                 .iter()
                 .filter_map(|needle| {
@@ -165,6 +166,14 @@ impl Plain {
             std::thread::sleep(Duration::from_millis(10));
         }
         assert!(!self.text().contains('\x1b'));
+        assert!(
+            self.output
+                .lock()
+                .unwrap()
+                .iter()
+                .all(|byte| !byte.is_ascii_control() || matches!(*byte, b'\n' | b'\r')),
+            "Unexpected terminal control byte"
+        );
     }
 }
 impl Drop for Plain {
@@ -189,6 +198,8 @@ async fn guided_chain_enter_only_and_resume() {
         p.send("\n");
         p.until("Task:");
         p.send("\n");
+        p.until("Participants:");
+        p.send("\n");
         let mut prd = false;
         for _ in 0..160 {
             let chunk = p.until("Choice:");
@@ -209,6 +220,15 @@ async fn guided_chain_enter_only_and_resume() {
         }
         assert!(transcript.contains("Saved file:"));
         assert!(transcript.contains("Patch"));
+        let patch_numbers = transcript
+            .lines()
+            .filter(|line| line.contains("Patch."))
+            .filter_map(|line| {
+                line.split_once(". ")
+                    .and_then(|(number, _)| number.parse::<usize>().ok())
+            })
+            .collect::<std::collections::BTreeSet<_>>();
+        assert_eq!(patch_numbers, std::collections::BTreeSet::from([106]));
         assert!(transcript.contains("Negative Nancy"));
         let files = std::fs::read_dir(root.path())
             .unwrap()
@@ -261,6 +281,8 @@ async fn twelve_modes_have_saved_results_without_escape_sequences() {
             p.send(&format!("{mode}\n"));
             p.until("Task:");
             p.send("Build a reliable task service -- Keep it simple\n");
+            p.until("Participants:");
+            p.send("\n");
             if ["tune", "trace", "rank", "crosscheck"].contains(&mode) {
                 p.until("Material:");
                 p.send("\n");
@@ -296,6 +318,8 @@ async fn help_budget_refusal_and_interrupt_leave_resumable_session() {
         p.send("\n");
         p.until("Task:");
         p.send("\n");
+        p.until("Participants:");
+        p.send("\n");
         p.until("Choice:");
         assert!(
             p.text().contains("not started") || p.text().contains("Work stopped"),
@@ -329,7 +353,7 @@ async fn first_run_hides_key_and_saves_free_roster() {
         p.send("\n");
         p.until("Choice:");
         p.send("\n");
-        p.until("Models (default all):");
+        p.until("Models (default shown):");
         p.send("\n");
         p.until("Choice:");
         p.send("\n");
@@ -338,6 +362,8 @@ async fn first_run_hides_key_and_saves_free_roster() {
         p.until("Choice:");
         p.send("forge\n");
         p.until("Task:");
+        p.send("\n");
+        p.until("Participants:");
         p.send("\n");
         for _ in 0..30 {
             p.until("Choice:");
@@ -384,6 +410,8 @@ async fn interrupt_at_each_initial_prompt_and_resume() {
             }
             if stage > 2 {
                 p.send("\n");
+                p.until("Participants:");
+                p.send("\n");
                 p.until("Choice:");
             }
             p.send("\x03");
@@ -422,6 +450,8 @@ async fn member_failure_keeps_results_and_offers_recovery() {
         p.send("forge\n");
         p.until("Task:");
         p.send("Write a service announcement\n");
+        p.until("Participants:");
+        p.send("\n");
         for _ in 0..50 {
             let chunk = p.until("Choice:");
             if chunk.contains("Next step") || chunk.contains("Recovery") {
@@ -460,6 +490,8 @@ async fn human_pause_and_two_answer_selection_are_line_oriented() {
             p.send(&format!("{mode}\n"));
             p.until("Task:");
             p.send("The resolver returned no address. The operator checks DNS.\n");
+            p.until("Participants:");
+            p.send("\n");
             for _ in 0..60 {
                 let chunk = p.until("Choice:");
                 if p.text().contains("Saved file:") {
@@ -469,7 +501,7 @@ async fn human_pause_and_two_answer_selection_are_line_oriented() {
                 }
                 if chunk.contains("Human input") && mode == "debug" {
                     p.send("2\n");
-                    p.until("Answer (Enter continues with defaults):");
+                    p.until("Answer:");
                     p.send("O1 resolver returned no address\n");
                 } else {
                     p.send("\n");
@@ -478,6 +510,10 @@ async fn human_pause_and_two_answer_selection_are_line_oriented() {
             assert!(p.text().contains("Saved file:"), "{mode}: {}", p.text());
             if mode == "debate" {
                 assert!(p.text().contains("Choose answers"));
+                assert!(
+                    p.text().find("Answer from member0.").unwrap()
+                        < p.text().find("Choose answers").unwrap()
+                );
             }
             if mode == "debug" {
                 assert!(p.text().contains("Human input"));
@@ -490,7 +526,9 @@ async fn human_pause_and_two_answer_selection_are_line_oriented() {
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn interrupt_setup_roster_and_save_prompts_without_writing_credentials() {
-    let server = offline::OfflineServer::start("happy", 0, 0).await.unwrap();
+    let server = offline::OfflineServer::start("wizard-free", 0, 0)
+        .await
+        .unwrap();
     let base = server.base_url.clone();
     tokio::task::spawn_blocking(move || {
         for stage in 0..3 {
@@ -503,7 +541,7 @@ async fn interrupt_setup_roster_and_save_prompts_without_writing_credentials() {
                 p.send("\n");
                 p.until("Choice:");
                 p.send("\n");
-                p.until("Models (default all):");
+                p.until("Models (default shown):");
             }
             if stage > 1 {
                 p.send("\n");
@@ -540,12 +578,14 @@ async fn interrupt_document_section_result_quote_and_human_prompts() {
             p.send(&format!("{mode}\n"));
             p.until("Task:");
             p.send("DNS resolution fails\n");
+            p.until("Participants:");
+            p.send("\n");
             for _ in 0..40 {
                 let chunk = p.until("Choice:");
                 if chunk.contains("Human input") {
                     if target == "answer" {
                         p.send("2\n");
-                        p.until("Answer (Enter continues with defaults):");
+                        p.until("Answer:");
                     }
                     break;
                 }
@@ -632,6 +672,8 @@ async fn resume_after_attack_continues_patch_nancy_and_prd() {
         p.send("\n");
         p.until("Task:");
         p.send("\n");
+        p.until("Participants:");
+        p.send("\n");
         for _ in 0..60 {
             let chunk = p.until("Choice:");
             if p.text().matches("Saved file:").count() >= 2 && chunk.contains("Next step") {
@@ -644,7 +686,7 @@ async fn resume_after_attack_continues_patch_nancy_and_prd() {
         let mut resumed = Plain::start(root.path(), &base, true, "200");
         let menu = resumed.until("Choice:");
         assert!(
-            menu.contains("Next step") && menu.contains("Patch the holes"),
+            menu.contains("Next step") && menu.contains("Patch."),
             "{menu}"
         );
         resumed.send("\n");
@@ -693,6 +735,8 @@ async fn text_answers_are_literal_and_cancelled_requests_keep_the_draft() {
                 p.send(&format!("{mode}\n"));
                 p.until("Task:");
                 p.send(&format!("{typed}\n"));
+                p.until("Participants:");
+                p.send("\n");
                 let preview = p.until("Choice:");
                 assert!(preview.contains("Cost preview"), "{preview}");
                 p.send("2\n");
@@ -778,13 +822,15 @@ async fn human_text_prompts_accept_numbers_defaults_and_literal_command_words() 
         for mode in ["readback", "debug", "bass_ackwards_prd"] {
             for answer in ["1", "2", "3", "back", "quit", "", "\\back", "\\quit"] {
                 let root = tempfile::tempdir().unwrap();
-                let mut p = Plain::start_options(root.path(), &base, false, "200", false, mode == "bass_ackwards_prd");
+                let mut p = Plain::start_options(root.path(), &base, false, "200", false, mode == "bass_ackwards_prd", false);
                 p.until("Choice:");
                 p.send("\n");
                 p.until("Choice:");
                 p.send(&format!("{mode}\n"));
                 p.until("Task:");
                 p.send(if mode == "readback" { "The service retains records. The operator deletes backups. The client retries requests.\n" } else { "The resolver returned no address. The operator checks DNS.\n" });
+                p.until("Participants:");
+                p.send("\n");
                 loop {
                     let menu = p.until("Choice:");
                     if menu.contains("Human input") {
@@ -797,7 +843,7 @@ async fn human_text_prompts_accept_numbers_defaults_and_literal_command_words() 
                     p.send("\n");
                 }
                 p.send("2\n");
-                let prompt = p.until("Answer (Enter continues with defaults):");
+                let prompt = p.until("Answer:");
                 assert!(prompt.contains("Text prompt"), "{prompt}");
                 p.send(&format!("{answer}\n"));
                 if answer != "quit" {
@@ -834,6 +880,8 @@ async fn pasted_task_lines_cannot_approve_a_future_quote() {
             p.send("survey\n");
             p.until("Task:");
             p.send(paste);
+            p.until("Participants:");
+            p.send("\n");
             let quote = p.until("Choice:");
             assert!(quote.contains("Cost preview"), "{quote}");
             std::thread::sleep(Duration::from_millis(500));
@@ -867,11 +915,18 @@ async fn typeahead_during_progress_cannot_start_the_next_paid_step() {
         p.send("\n");
         p.until("Task:");
         p.send("\n");
+        p.until("Participants:");
+        p.send("\n");
         p.until("Choice:");
         p.send("\n");
         p.send(&"1\n".repeat(100));
-        p.until("Next step");
-        p.until("Choice:");
+        loop {
+            let menu = p.until("Choice:");
+            if menu.contains("Next step") {
+                break;
+            }
+            p.send("\n");
+        }
         std::thread::sleep(Duration::from_millis(500));
         assert_eq!(p.text().matches("Saved file:").count(), 1, "{}", p.text());
         p.send("quit\n");
@@ -896,6 +951,8 @@ async fn invalid_debug_answers_repeat_the_same_question() {
         p.send("debug\n");
         p.until("Task:");
         p.send("DNS resolution fails\n");
+        p.until("Participants:");
+        p.send("\n");
         loop {
             let menu = p.until("Choice:");
             if menu.contains("Human input") {
@@ -904,13 +961,14 @@ async fn invalid_debug_answers_repeat_the_same_question() {
             p.send("\n");
         }
         p.send("2\n");
-        p.until("Answer (Enter continues with defaults):");
+        p.until("Answer:");
         for answer in ["999".to_owned(), "banana".to_owned(), "Z".repeat(600)] {
             p.send(&format!("{answer}\n"));
-            p.until("Answer (Enter continues with defaults):");
+            p.until("Answer:");
         }
         p.send("banana\nO1 resolver returned no address\n");
-        p.until("Answer (Enter continues with defaults):");
+        p.until("Answer:");
+        p.send("O1 resolver returned no address\n");
         p.until("Choice:");
         p.send("quit\n");
         p.finish(0);
@@ -941,13 +999,20 @@ async fn long_lines_and_file_tasks_do_not_lock_navigation_or_ring_a_bell() {
         p.send("survey\n");
         p.until("Task:");
         let path = root.path().join("task.txt");
-        std::fs::write(&path, "Why test software?\nA second line.\n").unwrap();
+        std::fs::write(
+            &path,
+            "Why test software?\nA second line.\nLiteral backslash n: \\n\n",
+        )
+        .unwrap();
         p.send(&format!("file:{}\n", path.display()));
+        p.until("Participants:");
+        p.send("\n");
         p.until("Choice:");
         p.send("2\n");
         let draft = p.until("Choice:");
         assert!(
-            draft.contains("Why test software?\r\nA second line."),
+            draft.contains("Why test software?\r\nA second line.")
+                && draft.contains("Literal backslash n: \\n"),
             "{draft}"
         );
         p.send("quit\n");
@@ -975,6 +1040,8 @@ async fn large_result_pages_are_speakable_and_bounded_before_navigation() {
         p.until("Choice:");
         p.send("\n");
         p.until("Task:");
+        p.send("\n");
+        p.until("Participants:");
         p.send("\n");
         p.until("Choice:");
         p.send("\n");
@@ -1033,6 +1100,213 @@ async fn just_chat_sends_addressed_messages_and_prints_replies() {
         );
         p.send("quit\n");
         p.finish(0);
+    })
+    .await
+    .unwrap();
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn paid_roster_numbers_and_setup_back_steps_are_unambiguous() {
+    let server = offline::OfflineServer::start("wizard-paid", 0, 0)
+        .await
+        .unwrap();
+    let base = server.base_url.clone();
+    tokio::task::spawn_blocking(move || {
+        let root = tempfile::tempdir().unwrap();
+        let mut p = Plain::start_setup(root.path(), &base, false, "200", true);
+        p.until("Key:");
+        p.send("sk-or-v1-paid-review-synthetic-only\n");
+        p.until("Choice:");
+        p.send("2\n");
+        p.until("Choice:");
+        p.send("\n");
+        let roster = p.until("Models (default shown):");
+        assert!(
+            roster.contains("dollars per reply")
+                && roster.contains("500 input and 500 output tokens")
+                && roster.contains("Readiness:"),
+            "{roster}"
+        );
+        assert!(
+            !roster.contains("2. Back") && !roster.contains("3. Quit"),
+            "{roster}"
+        );
+        p.send("2\n");
+        p.until("Choice:");
+        p.send("back\n");
+        let saved_selection = p.until("Models (default shown):");
+        assert!(
+            saved_selection.contains("Default models: 2."),
+            "{saved_selection}"
+        );
+        p.send("back\n");
+        let prices = p.until("Choice:");
+        assert!(prices.contains("Choose model prices"));
+        p.send("back\n");
+        p.until("Key:");
+        p.send("quit\n");
+        p.finish(0);
+        assert!(!root.path().join("setup.env").exists());
+        assert!(!p.text().contains("sk-or-v1-paid-review-synthetic-only"));
+    })
+    .await
+    .unwrap();
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn material_back_returns_to_the_retained_task() {
+    let server = offline::OfflineServer::start("happy", 0, 0).await.unwrap();
+    let base = server.base_url.clone();
+    tokio::task::spawn_blocking(move || {
+        let root = tempfile::tempdir().unwrap();
+        let mut p = Plain::start(root.path(), &base, false, "200");
+        p.until("Choice:");
+        p.send("\n");
+        p.until("Choice:");
+        p.send("trace\n");
+        p.until("Task:");
+        p.send("Build a database service\n");
+        p.until("Participants:");
+        p.send("\n");
+        let material = p.until("Material:");
+        assert!(material.contains("Keep the service reliable."));
+        p.send("back\n");
+        let task = p.until("Task:");
+        assert!(task.contains("Build a database service"));
+        p.send("back\n");
+        p.until("Choice:");
+        p.send("quit\n");
+        p.finish(0);
+    })
+    .await
+    .unwrap();
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn startup_budget_refusal_uses_words_instead_of_json() {
+    let server = offline::OfflineServer::start("happy", 0, 0).await.unwrap();
+    let base = server.base_url.clone();
+    tokio::task::spawn_blocking(move || {
+        let root = tempfile::tempdir().unwrap();
+        let mut p = Plain::start_options(root.path(), &base, false, "0", false, false, true);
+        p.until("Choice:");
+        p.send("\n");
+        let refusal = p.until("Choice:");
+        assert!(refusal.contains("Opening models failed"), "{refusal}");
+        assert!(
+            !refusal.contains("\"models\"") && !refusal.contains("cachedAgeSeconds"),
+            "{refusal}"
+        );
+        p.send("quit\n");
+        p.finish(0);
+    })
+    .await
+    .unwrap();
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn stop_during_progress_keeps_the_plain_session_open() {
+    let server = offline::OfflineServer::start("happy", 0, 1000)
+        .await
+        .unwrap();
+    let base = server.base_url.clone();
+    tokio::task::spawn_blocking(move || {
+        let root = tempfile::tempdir().unwrap();
+        let mut p = Plain::start(root.path(), &base, false, "200");
+        p.until("Choice:");
+        p.send("\n");
+        p.until("Choice:");
+        p.send("survey\n");
+        p.until("Task:");
+        p.send("Why test software?\n");
+        p.until("Participants:");
+        p.send("\n");
+        p.until("Choice:");
+        p.send("\n");
+        p.until("Models are working.");
+        p.send("stop\n");
+        let next = p.until("Choice:");
+        assert!(next.contains("Stopping work."), "{next}");
+        p.send("quit\n");
+        p.finish(0);
+    })
+    .await
+    .unwrap();
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn selected_participants_reach_the_engine_without_unselected_models() {
+    let server = offline::OfflineServer::start("happy", 0, 0).await.unwrap();
+    let base = server.base_url.clone();
+    tokio::task::spawn_blocking(move || {
+        let root = tempfile::tempdir().unwrap();
+        let mut p = Plain::start(root.path(), &base, false, "200");
+        p.until("Choice:");
+        p.send("\n");
+        let doors = p.until("Choice:");
+        assert!(
+            doors.contains("Build a plan")
+                && doors.contains("Break something")
+                && doors.contains("Just chat")
+        );
+        p.send("survey\n");
+        p.until("Task:");
+        p.send("Why test software?\n");
+        let participants = p.until("Participants:");
+        assert!(participants.contains("Who takes part"));
+        p.send("1 2 3\n");
+        p.until("Choice:");
+        p.send("\n");
+        loop {
+            let menu = p.until("Choice:");
+            if p.text().contains("Saved file:") {
+                p.send("quit\n");
+                break;
+            }
+            assert!(!menu.contains("Recovery"), "{menu}");
+            p.send("\n");
+        }
+        p.finish(0);
+    })
+    .await
+    .unwrap();
+    let probes = server.chat_bodies();
+    assert!(
+        probes
+            .iter()
+            .any(|request| request["model"] == "fixture/member0")
+    );
+    assert!(!probes.iter().any(|request| matches!(
+        request["model"].as_str(),
+        Some("fixture/member3" | "fixture/member4" | "fixture/member5")
+    )));
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn failed_setup_checks_offer_a_safe_default_and_quit_without_saving() {
+    let server = offline::OfflineServer::start("wizard-all-fail", 0, 0)
+        .await
+        .unwrap();
+    let base = server.base_url.clone();
+    tokio::task::spawn_blocking(move || {
+        let root = tempfile::tempdir().unwrap();
+        let mut p = Plain::start_setup(root.path(), &base, false, "200", true);
+        p.until("Key:");
+        p.send("fixture-key\n");
+        p.until("Choice:");
+        p.send("\n");
+        p.until("Choice:");
+        p.send("\n");
+        let failed = p.until("Choice:");
+        assert!(
+            failed.contains("No usable models")
+                && failed.contains("Save my key and try again later (default)"),
+            "{failed}"
+        );
+        assert!(!root.path().join("setup.env").exists());
+        p.send("quit\n");
+        p.finish(0);
+        assert!(!root.path().join("setup.env").exists());
     })
     .await
     .unwrap();
