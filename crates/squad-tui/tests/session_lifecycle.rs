@@ -551,3 +551,107 @@ fn every_outcome_opens_a_safe_action_list_at_both_sizes() {
         }
     }
 }
+
+#[test]
+fn manage_after_partial_delete_keeps_pending_recovery_visible_at_both_sizes() {
+    struct Pending(std::sync::atomic::AtomicBool);
+    impl SessionNavigation for Pending {
+        fn list(&self) -> Result<Vec<SessionEntry>, String> {
+            Ok(vec![SessionEntry {
+                id: "old".into(),
+                label: if self.0.load(std::sync::atomic::Ordering::SeqCst) {
+                    "[Recovery] Retired: cleanup pending"
+                } else {
+                    "Old"
+                }
+                .into(),
+                unavailable: false,
+            }])
+        }
+        fn delete_outcome(&self, _: &str, _: bool) -> DeletionOutcome {
+            self.0.store(true, std::sync::atomic::Ordering::SeqCst);
+            DeletionOutcome::Retired("cleanup fault".into())
+        }
+        fn open(&self, _: &str) -> squad_tui::session::RoomFuture<'_, OpenSession> {
+            Box::pin(async { Err("unused".into()) })
+        }
+    }
+    for (w, h) in [(80, 24), (120, 36)] {
+        let mut app = App::new(TerminalCaps::resolve(|_| None, false, (w, h).into()).unwrap());
+        app.session_navigation = Some(Arc::new(Pending(std::sync::atomic::AtomicBool::new(false))));
+        app.open_sessions();
+        press(&mut app, KeyCode::Char('d'));
+        press(&mut app, KeyCode::Down);
+        press(&mut app, KeyCode::Enter);
+        press(&mut app, KeyCode::Down);
+        press(&mut app, KeyCode::Enter);
+        let picker = app.session_picker.as_ref().unwrap();
+        assert!(matches!(picker.edit, PickerEdit::Browse));
+        assert!(
+            picker
+                .entries
+                .iter()
+                .any(|r| r.id == "old" && r.label.contains("cleanup pending"))
+        );
+    }
+}
+
+#[test]
+fn unavailable_path_actions_never_read_or_mutate_the_store_at_both_sizes() {
+    struct Unavailable;
+    impl SessionNavigation for Unavailable {
+        fn list(&self) -> Result<Vec<SessionEntry>, String> {
+            Ok(vec![SessionEntry {
+                id: "bad".into(),
+                label: format!("[Recovery] Unavailable: {}", "obstructed path ".repeat(200)),
+                unavailable: true,
+            }])
+        }
+        fn needs_recovery(&self, _: &str) -> bool {
+            true
+        }
+        fn name(&self, _: &str) -> String {
+            panic!("must not inspect an unavailable path")
+        }
+        fn rename(&self, _: &str, _: &str) -> Result<(), String> {
+            panic!("must not rename an unavailable path")
+        }
+        fn recover(&self, _: &str, _: bool) -> Result<String, String> {
+            panic!("must not recover an unavailable path")
+        }
+        fn delete_outcome(&self, _: &str, _: bool) -> DeletionOutcome {
+            panic!("must not delete an unavailable path")
+        }
+        fn open(&self, _: &str) -> squad_tui::session::RoomFuture<'_, OpenSession> {
+            panic!("must not open an unavailable path")
+        }
+    }
+    for (w, h) in [(80, 24), (120, 36)] {
+        let mut app = App::new(TerminalCaps::resolve(|_| None, false, (w, h).into()).unwrap());
+        app.session_navigation = Some(Arc::new(Unavailable));
+        app.open_sessions();
+        for code in [KeyCode::Char('r'), KeyCode::Char('d'), KeyCode::Enter] {
+            press(&mut app, code);
+            assert!(matches!(
+                app.session_picker.as_ref().unwrap().edit,
+                PickerEdit::Recovery { .. }
+            ));
+            let area = ratatui::layout::Rect::new(0, 0, w, h);
+            let mut buf = ratatui::buffer::Buffer::empty(area);
+            render(app.session_picker.as_ref().unwrap(), area, &mut buf);
+            let screen: String = buf.content.iter().map(|c| c.symbol()).collect();
+            assert!(
+                screen.contains("> Back to session management (recommended)")
+                    && screen.contains("Esc: leave this path unchanged")
+            );
+            press(&mut app, KeyCode::Enter);
+            assert!(matches!(
+                app.session_picker.as_ref().unwrap().edit,
+                PickerEdit::Browse
+            ));
+            assert!(!app.quit && app.switch_session.is_none());
+        }
+        press(&mut app, KeyCode::Esc);
+        assert!(app.session_picker.is_none());
+    }
+}

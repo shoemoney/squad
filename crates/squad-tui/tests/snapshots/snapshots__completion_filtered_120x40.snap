@@ -36,8 +36,8 @@ ready
 
 
 
-  @gemini
-  @grok
+  > @gemini
+    @grok
 Next: Write @all and a question, then press Enter. · F7 details · Esc close
 ─ Input · To squad ─────────────────────────────────────────────────────────────────────────────────────────────────────
 > @g

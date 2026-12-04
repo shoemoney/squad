@@ -15,13 +15,13 @@ Members · claude · gemini · grok · openai
 
 
   Build a plan
-  $tournament  Elimination rounds to choose a winner
-  $forge  Blind drafts fused into one best artifact
-  $debate  Head-to-head arguments and a judge
-  $decide  Score options on a frozen rubric and see what flips it
-  $forecast  A pooled probability with cruxes and signposts
-  $bass_ackwards_prd  Plan backward from the end result into a saved PRD
-  $negotiate  Prepare and rehearse a negotiation
+  > $tournament  Elimination rounds to choose a winner
+    $forge  Blind drafts fused into one best artifact
+    $debate  Head-to-head arguments and a judge
+    $decide  Score options on a frozen rubric and see what flips it
+    $forecast  A pooled probability with cruxes and signposts
+    $bass_ackwards_prd  Plan backward from the end result into a saved PRD
+    $negotiate  Prepare and rehearse a negotiation
 Next: Write @all and a question, then press Enter. · F7 details · Esc close
 ─ Input · To squad ─────────────────────────────────────────────────────────────
 > $

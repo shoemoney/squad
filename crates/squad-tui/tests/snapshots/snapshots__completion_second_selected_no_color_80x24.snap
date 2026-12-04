@@ -17,11 +17,11 @@ Members · claude · gemini · grok · openai
 
 
 
-  @claude
-  @gemini
-  @grok
-  @openai
-  @all  Every room member
+    @claude
+  > @gemini
+    @grok
+    @openai
+    @all  Every room member
 Next: Write @all and a question, then press Enter. · F7 details · Esc close
 ─ Input · To squad ─────────────────────────────────────────────────────────────
 > @

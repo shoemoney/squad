@@ -6,6 +6,8 @@ All notable changes to Squad will be documented in this file, following
 
 ## Unreleased
 
+- **Fixed:** Validate partial restore destinations before every file move, preserve obstructed and pending recovery rows, restore database-prefixed documents, and disclose that deleted text cannot return.
+
 - **Fixed:** Wire session recovery and cleanup actions with safe outcome menus and CLI commands, mark completion selections in text, and allow question marks while renaming sessions.
 
 - **Fixed:** Report committed conversation deletion separately from incomplete file cleanup, and offer safe stop/back and shell deletion choices.
