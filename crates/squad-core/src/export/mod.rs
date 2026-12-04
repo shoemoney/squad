@@ -133,9 +133,14 @@ pub fn export(
         && let Some(id) = id
     {
         let evidence = tournament::verbatim_exchange(&snapshot.events, id);
-        if !evidence.is_empty() {
-            output.push_str("\n### Tournament exchange (verbatim)\n\n");
-            readable::verbatim(&mut output, &evidence);
+        if !evidence.is_empty()
+            && let Some(record) = output.find("\n## Complete record\n")
+        {
+            // Keep the source exchange in the visible export, ahead of the
+            // diagnostic appendix stripped by the CLI's human presentation.
+            let mut archive = String::from("\n### Tournament exchange (verbatim)\n\n");
+            readable::verbatim(&mut archive, &evidence);
+            output.insert_str(record, &archive);
         }
     }
     let originals = snapshot
