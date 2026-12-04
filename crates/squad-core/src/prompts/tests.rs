@@ -452,7 +452,5 @@ fn quality_prompts_preserve_constraints_and_qualify_risks() {
     assert!(!nancy.contains("plan will fail"));
     let rank = pack.template("rank.explain").unwrap();
     assert!(rank.contains("only when the supplied result has more than one component"));
-    assert!(rank.contains(
-        "Label effort or prevalence assumptions as unsupported when absent from the brief"
-    ));
+    assert!(!rank.contains("Label effort or prevalence assumptions"));
 }
