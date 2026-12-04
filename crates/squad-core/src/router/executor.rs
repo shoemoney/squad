@@ -495,7 +495,19 @@ pub fn failed(
         // A failed accounting snapshot is not by itself a saved provider
         // result. Only known-unsent/terminal-response or committed repair facts
         // can authorize another attempt; live transport loss never can.
-        let started:bool=tx.query_row("SELECT EXISTS(SELECT 1 FROM attempts WHERE work_id=? AND attempt=?)",params![work_id.to_string(),attempt],|r|r.get(0))?;
+        let (legacy_start, managed, physical_send): (bool, bool, bool) = tx.query_row(
+            "SELECT EXISTS(SELECT 1 FROM attempts WHERE work_id=?1 AND attempt=?2),
+                    EXISTS(SELECT 1 FROM work WHERE work_id=?1 AND json_type(scheduling_meta,?3)='object'),
+                    EXISTS(SELECT 1 FROM admission_starts WHERE generation_work_id=?1
+                           AND generation_attempt=?2 AND state IN ('sending','unknown','settled'))",
+            params![work_id.to_string(), attempt, format!("$.nativeGenerations.\"{attempt}\"")],
+            |row| Ok((row.get(0)?, row.get(1)?, row.get(2)?)),
+        )?;
+        let may_have_sent = if managed {
+            physical_send && !squad_store::accounting::generation_is_known_unsent(tx, work_id, attempt)?
+        } else {
+            legacy_start
+        };
         let explicit_response=failure.provider_status.is_some();
         if explicit_response {
             // A definitive HTTP rejection is itself a terminal local response;
@@ -503,8 +515,14 @@ pub fn failed(
             tx.execute("UPDATE work SET scheduling_meta=json_set(scheduling_meta,'$.knownResponseAttempt',?,'$.knownProviderRejection',json(?)) WHERE work_id=?",params![attempt,serde_json::to_string(&failure)?,work_id.to_string()])?;
         }
         let committed_repair=repair.as_ref().is_some_and(|r|r.attempt==attempt+1 && !r.rejected_output.is_empty());
-        if started && !known_response(tx,&work)? && !explicit_response && !committed_repair && !squad_protocol::free_quota::is_allowance_refusal(&failure) {
+        if may_have_sent && !known_response(tx,&work)? && !explicit_response && !committed_repair && !squad_protocol::free_quota::is_allowance_refusal(&failure) {
             live_unknown(tx,group,id,&work,failure)?;
+            return Ok(group.accepted(id));
+        }
+        if managed && !may_have_sent && !explicit_response && failure.code == ErrorCode::COST_UNKNOWN {
+            // Local admission refusals need review. Do not rewrite their cause
+            // as an unknown outcome or send them into provider retry policy.
+            terminal(tx, group, id, &work, failure)?;
             return Ok(group.accepted(id));
         }
         failure = super::quota_pause::normalize(&failure, group.accepted_at);
