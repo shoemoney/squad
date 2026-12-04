@@ -40,7 +40,7 @@ pub struct DailySpend {
     pub reserved_micros: i64,
     pub unknown_calls: u32,
 }
-pub fn daily(db: &Connection, day: &str) -> Result<DailySpend> {
+fn daily_local(db: &Connection, day: &str) -> Result<DailySpend> {
     let row = db
         .query_row(
             "SELECT spent_micros,reserved_micros,unknown_calls FROM spend_daily WHERE day=?",
@@ -59,10 +59,120 @@ pub fn daily(db: &Connection, day: &str) -> Result<DailySpend> {
         unknown_calls: row.2,
     })
 }
+/// Active rooms count retained retired ledgers without importing their balances.
+/// Scan sources before archives so forward archive publication cannot hide spend.
+pub fn daily(db: &Connection, day: &str) -> Result<DailySpend> {
+    let mut total = daily_local(db, day)?;
+    let Some(path) = db.path().map(std::path::Path::new) else {
+        return Ok(total);
+    };
+    if path.file_name() != Some(std::ffi::OsStr::new("squad.db")) {
+        return Ok(total);
+    }
+    let Some(dir) = path.parent() else {
+        return Ok(total);
+    };
+    let Some(sessions) = dir
+        .parent()
+        .filter(|p| p.file_name() == Some(std::ffi::OsStr::new("sessions")))
+    else {
+        return Ok(total);
+    };
+    if crate::session_lifecycle::delete_committed(dir).unwrap_or(false) {
+        return Ok(total);
+    }
+    let Some(root) = sessions.parent() else {
+        return Ok(total);
+    };
+    let mut seen = std::collections::BTreeSet::new();
+    for (parent, leaf, archived) in [
+        (sessions.to_path_buf(), "squad.db", false),
+        (root.join("deleted-sessions"), "ledger.db", true),
+    ] {
+        match std::fs::symlink_metadata(&parent) {
+            Ok(meta) if meta.is_dir() && !meta.file_type().is_symlink() => {}
+            Err(error) if error.kind() == std::io::ErrorKind::NotFound => continue,
+            _ => return Err(StoreError::Unavailable),
+        }
+        let entries = match std::fs::read_dir(&parent) {
+            Ok(v) => v,
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => continue,
+            Err(_) => return Err(StoreError::Unavailable),
+        };
+        for entry in entries {
+            let entry = entry.map_err(|_| StoreError::Unavailable)?;
+            let kind = entry.file_type().map_err(|_| StoreError::Unavailable)?;
+            if kind.is_symlink() {
+                if archived {
+                    return Err(StoreError::Unavailable);
+                } else {
+                    continue;
+                }
+            }
+            if !kind.is_dir() || entry.path() == dir {
+                continue;
+            }
+            let candidate = entry.path().join(leaf);
+            let meta = match std::fs::symlink_metadata(&candidate) {
+                Ok(v) => v,
+                Err(e) if e.kind() == std::io::ErrorKind::NotFound => continue,
+                Err(_) => return Err(StoreError::Unavailable),
+            };
+            if !meta.is_file() || meta.file_type().is_symlink() {
+                if archived {
+                    return Err(StoreError::Unavailable);
+                } else {
+                    continue;
+                }
+            }
+            #[cfg(unix)]
+            let identity = {
+                use std::os::unix::fs::MetadataExt;
+                (meta.dev(), meta.ino())
+            };
+            #[cfg(not(unix))]
+            let identity = entry.file_name();
+            if !archived
+                && !crate::session_lifecycle::delete_committed(&entry.path()).unwrap_or(false)
+            {
+                continue;
+            }
+            if !seen.insert(identity) {
+                continue;
+            }
+            let ledger =
+                Connection::open_with_flags(candidate, rusqlite::OpenFlags::SQLITE_OPEN_READ_ONLY)?;
+            if archived
+                && !ledger.query_row(
+                    "SELECT deleted FROM session_lifecycle WHERE singleton=1",
+                    [],
+                    |r| r.get::<_, bool>(0),
+                )?
+            {
+                return Err(StoreError::Unavailable);
+            }
+            let value = daily_local(&ledger, day)?;
+            total.spent_micros = total
+                .spent_micros
+                .checked_add(value.spent_micros)
+                .ok_or_else(|| invalid("Daily total overflow"))?;
+            total.reserved_micros = total
+                .reserved_micros
+                .checked_add(value.reserved_micros)
+                .ok_or_else(|| invalid("Daily total overflow"))?;
+            total.unknown_calls = total
+                .unknown_calls
+                .checked_add(value.unknown_calls)
+                .ok_or_else(|| invalid("Daily total overflow"))?;
+        }
+    }
+    Ok(total)
+}
+
 // Do arithmetic in Rust: SQLite silently promotes overflowing INTEGERs to REAL.
 // Callers serialize ledger changes in the store transaction.
 fn update_daily(db: &Connection, day: &str, spent: i64, reserved: i64, unknown: i64) -> Result<()> {
-    let current = daily(db, day)?;
+    let current = daily_local(db, day)?;
     let checked = |value: i64, delta: i64| {
         value
             .checked_add(delta)
@@ -1150,5 +1260,45 @@ mod corrupt_balance_tests {
         }
         assert!(nonnegative_difference(i64::MAX, -1).is_err());
         assert!(nonnegative_difference(0, 1).is_err());
+    }
+}
+
+#[cfg(test)]
+mod deleted_total_tests {
+    #[test]
+    fn deleted_spending_counts_in_replacement_total_and_limit() {
+        let root = tempfile::tempdir().unwrap();
+        let live = root.path().join("sessions/live");
+        let dead = root.path().join("deleted-sessions/dead");
+        std::fs::create_dir_all(&live).unwrap();
+        std::fs::create_dir_all(&dead).unwrap();
+        let mut old = crate::open(dead.join("ledger.db")).unwrap();
+        crate::schema::migrate(&mut old).unwrap();
+        old.execute("INSERT INTO spend_daily VALUES ('2026-12-04',42,0,0)", [])
+            .unwrap();
+        crate::session_lifecycle::delete(&mut old).unwrap();
+        drop(old);
+        let mut db = crate::open(live.join("squad.db")).unwrap();
+        crate::schema::migrate(&mut db).unwrap();
+        assert_eq!(super::daily(&db, "2026-12-04").unwrap().spent_micros, 42);
+        assert!(super::reserve(&db, "paid", None, "2026-12-04", 1, 42).is_err());
+        assert_eq!(
+            db.query_row("SELECT count(*) FROM reservations", [], |r| r
+                .get::<_, i64>(0))
+                .unwrap(),
+            0
+        );
+        super::ensure_day(&db, "2026-12-04").unwrap();
+        super::update_daily(&db, "2026-12-04", 1, 0, 0).unwrap();
+        assert_eq!(
+            super::daily_local(&db, "2026-12-04").unwrap().spent_micros,
+            1
+        );
+        let source = root.path().join("sessions/dead");
+        std::fs::create_dir_all(&source).unwrap();
+        std::fs::hard_link(dead.join("ledger.db"), source.join("squad.db")).unwrap();
+        assert_eq!(super::daily(&db, "2026-12-04").unwrap().spent_micros, 43);
+        std::fs::remove_file(source.join("squad.db")).unwrap();
+        assert_eq!(super::daily(&db, "2026-12-04").unwrap().spent_micros, 43);
     }
 }
