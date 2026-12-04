@@ -98,3 +98,4 @@ Fourth wave: `fix-check-spend-2.md` (second read of spend admission, 6411ce4b2),
 | fix-check-small-lanes-2.md | free-chain PRD finalization and free-model quality edits, second read | c5bffd3db, 4c575571b |
 | review-journal-contents.md | what the terminal review journal can write, before it ships in the release build | 0dd4b95f5 |
 | fix-check-docs-2.md | README, changelog and upgrade notes, second read | 81152d37f |
+| fix-check-help-truth-4.md | in-app help, fourth read | 0b48db51b..5cd03e2cb |
