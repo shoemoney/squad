@@ -30,25 +30,95 @@ pub fn save(
     squad_store::contests::save_debate(tx, state, expected, seq)?;
     squad_store::contests::associate(tx, state.debate_id, ContestKind::Debate, seq)?;
     if state.state.is_terminal() {
-        let mut reservations=tx.prepare("SELECT reservation_id,day,amount_micros FROM reservations WHERE contest_id=? AND work_id IS NULL AND unresolved=0")?;
-        let rows = reservations
-            .query_map([state.debate_id.to_string()], |r| {
-                Ok((
-                    r.get::<_, String>(0)?,
-                    r.get::<_, String>(1)?,
-                    r.get::<_, i64>(2)?,
-                ))
-            })?
+        if state.state == DebateStatus::Failed {
+            cancel_unsent(tx, group, id, state.debate_id)?;
+        }
+        release_terminal_plan(tx, state.debate_id)?;
+        squad_store::history::release(tx, state.debate_id)?;
+        tx.execute("UPDATE work SET held_by_contest_id=NULL,runnable=1 WHERE held_by_contest_id=? AND status='queued'", [state.debate_id.to_string()])?;
+    }
+    Ok(())
+}
+
+fn cancel_unsent(
+    tx: &Transaction<'_>,
+    group: &mut CommitGroup,
+    id: EventId,
+    debate: DebateId,
+) -> Result<()> {
+    let mut work = tx.prepare(
+        "SELECT w.work_id FROM work w
+         WHERE w.debate_id=? AND w.status IN ('queued','running')
+           AND NOT EXISTS(SELECT 1 FROM attempts a WHERE a.work_id=w.work_id
+               AND a.attempt=w.attempt AND a.unresolved=1)
+           AND NOT EXISTS(SELECT 1 FROM admission_starts s
+               WHERE s.generation_work_id=w.work_id AND s.state='sending')
+         ORDER BY w.trigger_event_seq,w.work_id",
+    )?;
+    let ids = work
+        .query_map([debate.to_string()], |row| row.get::<_, String>(0))?
+        .collect::<std::result::Result<Vec<_>, _>>()?;
+    let mut prepared = tx.prepare(
+        "SELECT start_id FROM admission_starts WHERE generation_work_id=? AND state='prepared'
+           AND sent_at IS NULL AND provider_request_id IS NULL",
+    )?;
+    for work in &ids {
+        let starts = prepared
+            .query_map([work], |row| row.get::<_, String>(0))?
             .collect::<std::result::Result<Vec<_>, _>>()?;
-        for (reservation, day, amount) in rows {
+        for start in starts {
+            crate::admission::abandon_prepared_in(tx, &start)
+                .map_err(|_| StoreError::Unavailable)?;
+        }
+    }
+    super::stop::cancel_work(tx, group, id, ids)
+}
+
+/// Return unused cash. Keep the plan identity until outstanding sends settle.
+pub(crate) fn release_terminal_plan(tx: &Transaction<'_>, debate: DebateId) -> Result<()> {
+    let debate = debate.to_string();
+    let mut reservations = tx.prepare(
+        "SELECT r.reservation_id,r.day,r.amount_micros FROM reservations r
+         JOIN contests c ON c.contest_id=r.contest_id
+         WHERE c.contest_id=? AND c.kind='debate' AND c.active=0
+           AND r.work_id IS NULL AND r.unresolved=0",
+    )?;
+    let rows = reservations
+        .query_map([&debate], |row| {
+            Ok((
+                row.get::<_, String>(0)?,
+                row.get::<_, String>(1)?,
+                row.get::<_, i64>(2)?,
+            ))
+        })?
+        .collect::<std::result::Result<Vec<_>, _>>()?;
+    if rows.is_empty() {
+        return Ok(());
+    }
+    let in_flight: bool = tx.query_row(
+        "SELECT EXISTS(SELECT 1 FROM attempts a
+         WHERE a.debate_id=?1 AND (a.unresolved=1 OR EXISTS(
+             SELECT 1 FROM admission_starts s WHERE s.state IN ('sending','unknown')
+             AND ((s.generation_work_id=a.work_id AND s.generation_attempt=a.attempt)
+               OR (s.work_id=a.work_id AND s.attempt=a.attempt)))))",
+        [&debate],
+        |row| row.get(0),
+    )?;
+    for (reservation, day, amount) in rows {
+        if amount != 0 {
             squad_store::accounting::release_daily(tx, &day, amount)?;
+        }
+        if in_flight {
+            tx.execute(
+                "UPDATE reservations SET amount_micros=0,amount_usd=0 WHERE reservation_id=?",
+                [reservation],
+            )?;
+        } else {
             tx.execute(
                 "DELETE FROM reservations WHERE reservation_id=?",
                 [reservation],
             )?;
         }
-        squad_store::history::release(tx, state.debate_id)?;
-        tx.execute("UPDATE work SET held_by_contest_id=NULL,runnable=1 WHERE held_by_contest_id=? AND status='queued'", [state.debate_id.to_string()])?;
     }
     Ok(())
 }
@@ -405,6 +475,20 @@ mod plan_teardown_tests {
                     |row| Ok((row.get(0)?, row.get(1)?)),
                 )?;
                 assert_eq!(physical, (phase.to_owned(), 40));
+
+                tx.execute("UPDATE admission_starts SET state='settled',settled_cost_micros=11 WHERE generation_work_id=?", [&work])?;
+                tx.execute("UPDATE attempts SET outcome='completed',unresolved=0,reported_cost_micros=11 WHERE work_id=?", [&work])?;
+                tx.execute("UPDATE spend_daily SET spent_micros=11,reserved_micros=0,unknown_calls=0 WHERE day=?", [day])?;
+                release_terminal_plan(&tx, contest)?;
+                release_terminal_plan(&tx, contest)?;
+                let removed: bool = tx.query_row(
+                    "SELECT NOT EXISTS(SELECT 1 FROM reservations WHERE reservation_id=?)",
+                    [&pool],
+                    |row| row.get(0),
+                )?;
+                assert!(removed);
+                let settled = squad_store::accounting::daily(&tx, day)?;
+                assert_eq!((settled.spent_micros,settled.reserved_micros,settled.unknown_calls),(11,0,0));
                 Ok(())
             }).unwrap();
         }
