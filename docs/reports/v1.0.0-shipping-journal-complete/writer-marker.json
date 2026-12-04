@@ -1,0 +1,56 @@
+{
+  "schemaVersion": 1,
+  "artifacts": {
+    "binary": {
+      "role": "binary",
+      "version": "1.0.0",
+      "sourceCommit": "7a0b219647190b9873834dc9f4af2769fc5610fd",
+      "sourceEvidence": "embedded build metadata",
+      "path": "/private/var/tmp/squad-journal-privacy-binary-7a0b21964",
+      "snapshot": "/tmp/squad-e2e-binary-uajpmzue/squad",
+      "sha256": "34cd8db1bd64a432dfc5cbb20495b6fdf743f89afd5edb65568fd990317f1998"
+    },
+    "fixture": {
+      "role": "fixture",
+      "sourceCommit": "7a0b219647190b9873834dc9f4af2769fc5610fd",
+      "version": "1.0.0",
+      "path": "/private/var/tmp/squad-journal-privacy-provider-7a0b21964",
+      "snapshot": "/tmp/squad-e2e-binary-uajpmzue/mock_openrouter",
+      "sha256": "0235b8b41dc35d969cff8f2b1f4d418071b89eb95f0a270d95f82061139f0311",
+      "sourceFingerprint": "8ee0506d38ab23634fe627e6f594e05ef689eecdd1ad2d99a7f17982bdf5581a"
+    },
+    "companion": {
+      "role": "companion",
+      "sourceCommit": "7a0b219647190b9873834dc9f4af2769fc5610fd",
+      "version": "1.0.0",
+      "path": "/Users/shoemoney/squad-build/release-verifier-mac/debug/squad-mcp-companion",
+      "snapshot": "/tmp/squad-e2e-binary-uajpmzue/mcp-companion",
+      "sha256": "a0814a1b7c9f02f0ef8e0276c3e6a35824245c5d31ed5d7e53f77a3d9fcebc7d",
+      "sourceFingerprint": "8ee0506d38ab23634fe627e6f594e05ef689eecdd1ad2d99a7f17982bdf5581a"
+    }
+  },
+  "negativeChecks": [],
+  "deleteSafetyEvidence": [],
+  "transports": {},
+  "binary": "/private/var/tmp/squad-journal-privacy-binary-7a0b21964",
+  "executionSnapshot": true,
+  "completeInventory": false,
+  "diagnosticFilter": "^data-writer-version-marker$",
+  "seededFault": null,
+  "inputMode": "positional",
+  "needsDevBuildCount": 0,
+  "binarySha256": "34cd8db1bd64a432dfc5cbb20495b6fdf743f89afd5edb65568fd990317f1998",
+  "features": {
+    "data-e2e-prerequisites": {
+      "status": "PASS",
+      "seconds": 5.614
+    },
+    "data-writer-version-marker": {
+      "status": "PASS",
+      "seconds": 1.111
+    }
+  },
+  "historicalSchemaShapes": {},
+  "releasedUpgrade": {},
+  "outputFieldEvidence": {}
+}

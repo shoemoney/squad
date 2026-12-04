@@ -1,0 +1,1306 @@
+{
+  "source_commit": "7a0b219647190b9873834dc9f4af2769fc5610fd",
+  "version": "squad 1.0.0 (commit 7a0b219647190b9873834dc9f4af2769fc5610fd; built 2026-12-04T19:40:20Z; target aarch64-apple-darwin)",
+  "provider_sha256": "0235b8b41dc35d969cff8f2b1f4d418071b89eb95f0a270d95f82061139f0311",
+  "helper_receipt_sha256": "17849a3f2ac1bd59bf968fb36c4140eec54e36936287853fe0bd6c18cd2032bd",
+  "binary_sha256": "34cd8db1bd64a432dfc5cbb20495b6fdf743f89afd5edb65568fd990317f1998",
+  "required_screens": [
+    "contest.running",
+    "cost.confirmation",
+    "decision.admission",
+    "decision.ready",
+    "details.status",
+    "failure.ready",
+    "models.details",
+    "palette",
+    "quit.confirmation",
+    "reader.ready",
+    "room.ready",
+    "setup.consent",
+    "setup.destination",
+    "setup.key",
+    "setup.key-check",
+    "setup.picker",
+    "setup.quit",
+    "setup.scan",
+    "setup.unavailable",
+    "surface:cancellation",
+    "surface:help",
+    "surface:search",
+    "terminal.small",
+    "theme.picker",
+    "wizard.expert_offer",
+    "wizard.input",
+    "wizard.modes",
+    "wizard.participants",
+    "wizard.start"
+  ],
+  "complete": true,
+  "rows": [
+    {
+      "screen": "contest.running",
+      "status": "PASS",
+      "before_state": {
+        "id": "contest.running",
+        "surface": "composer",
+        "help": null
+      },
+      "after_state": {
+        "id": "contest.running",
+        "surface": "help",
+        "help": {
+          "filter_length": 0,
+          "filtering": false,
+          "globals": false,
+          "index": false,
+          "origin": "tournament",
+          "scroll": 0,
+          "selected": 0,
+          "topic": "tournament"
+        }
+      },
+      "input_delivery": "one bracketed paste on the captured screen; menus may ignore it or leave the screen",
+      "typed_categories": [
+        "question",
+        "session",
+        "search",
+        "path",
+        "key"
+      ],
+      "six_character_matches": 0,
+      "journals": [
+        {
+          "path": "/var/tmp/squad-journal-privacy-7a0b21964/contest.running-running/states.jsonl",
+          "sha256": "b949312fae19c34261bd027701e6cae4d671c4deacb7f6738448cd7eb0878e99",
+          "bytes": 20248
+        },
+        {
+          "path": "/var/tmp/squad-journal-privacy-7a0b21964/contest.running-running/frames.jsonl",
+          "sha256": "a6ee2d55240aaf628c05a9b4f106066778a63c2326438722276e69e778231ce2",
+          "bytes": 16890
+        }
+      ]
+    },
+    {
+      "screen": "cost.confirmation",
+      "status": "PASS",
+      "before_state": {
+        "id": "cost.confirmation",
+        "surface": "composer",
+        "help": null
+      },
+      "after_state": {
+        "id": "cost.confirmation",
+        "surface": "help",
+        "help": {
+          "filter_length": 0,
+          "filtering": false,
+          "globals": false,
+          "index": false,
+          "origin": "guided-menus",
+          "scroll": 0,
+          "selected": 0,
+          "topic": "guided-menus"
+        }
+      },
+      "input_delivery": "one bracketed paste on the captured screen; menus may ignore it or leave the screen",
+      "typed_categories": [
+        "question",
+        "session",
+        "search",
+        "path",
+        "key"
+      ],
+      "six_character_matches": 0,
+      "journals": [
+        {
+          "path": "/var/tmp/squad-journal-privacy-7a0b21964/cost.confirmation-cost/states.jsonl",
+          "sha256": "68c8d8e445c8ec77d36a47b992c05c3a7829cafe5019755b8ffa6554d070ead5",
+          "bytes": 10991
+        },
+        {
+          "path": "/var/tmp/squad-journal-privacy-7a0b21964/cost.confirmation-cost/frames.jsonl",
+          "sha256": "214a68b1d24079b3abb21f191a9d1606903001f8a386b1ea4d8557f67c2b032a",
+          "bytes": 10120
+        }
+      ]
+    },
+    {
+      "screen": "decision.admission",
+      "status": "PASS",
+      "before_state": {
+        "id": "decision.admission",
+        "surface": "decision",
+        "help": null
+      },
+      "after_state": {
+        "id": "decision.admission",
+        "surface": "help",
+        "help": {
+          "filter_length": 0,
+          "filtering": false,
+          "globals": false,
+          "index": false,
+          "origin": "composer",
+          "scroll": 0,
+          "selected": 0,
+          "topic": "composer"
+        }
+      },
+      "input_delivery": "one bracketed paste on the captured screen; menus may ignore it or leave the screen",
+      "typed_categories": [
+        "question",
+        "session",
+        "search",
+        "path",
+        "key"
+      ],
+      "six_character_matches": 0,
+      "journals": [
+        {
+          "path": "/var/tmp/squad-journal-privacy-7a0b21964/decision.admission-review/states.jsonl",
+          "sha256": "c0d7674dc6eb5476cd52b186f69f0e7c3b63ec78e55f8e81ed3bf1fae5104ae5",
+          "bytes": 29207
+        },
+        {
+          "path": "/var/tmp/squad-journal-privacy-7a0b21964/decision.admission-review/frames.jsonl",
+          "sha256": "8962be141a18d1cd8f70a5ade78d9888c3bd80109110186297c1fb595023bbc2",
+          "bytes": 24585
+        }
+      ]
+    },
+    {
+      "screen": "decision.ready",
+      "status": "PASS",
+      "before_state": {
+        "id": "decision.ready",
+        "surface": "decision",
+        "help": null
+      },
+      "after_state": {
+        "id": "room.ready",
+        "surface": "help",
+        "help": {
+          "filter_length": 0,
+          "filtering": false,
+          "globals": false,
+          "index": false,
+          "origin": "composer",
+          "scroll": 0,
+          "selected": 0,
+          "topic": "composer"
+        }
+      },
+      "input_delivery": "one bracketed paste on the captured screen; menus may ignore it or leave the screen",
+      "typed_categories": [
+        "question",
+        "session",
+        "search",
+        "path",
+        "key"
+      ],
+      "six_character_matches": 0,
+      "journals": [
+        {
+          "path": "/var/tmp/squad-journal-privacy-7a0b21964/decision.ready-review/states.jsonl",
+          "sha256": "2a1f47a386c9521ab3850a7310e8c5f3f8070b21089b9651b9c24ad7548c369d",
+          "bytes": 24823
+        },
+        {
+          "path": "/var/tmp/squad-journal-privacy-7a0b21964/decision.ready-review/frames.jsonl",
+          "sha256": "0c4f87506030cb724753b3d807c35573ddc2d7f7de6186e696d734ee6662dc09",
+          "bytes": 22078
+        }
+      ]
+    },
+    {
+      "screen": "details.status",
+      "status": "PASS",
+      "before_state": {
+        "id": "details.status",
+        "surface": "composer",
+        "help": null
+      },
+      "after_state": {
+        "id": "details.status",
+        "surface": "help",
+        "help": {
+          "filter_length": 0,
+          "filtering": false,
+          "globals": false,
+          "index": false,
+          "origin": "status-details",
+          "scroll": 0,
+          "selected": 0,
+          "topic": "status-details"
+        }
+      },
+      "input_delivery": "one bracketed paste on the captured screen; menus may ignore it or leave the screen",
+      "typed_categories": [
+        "question",
+        "session",
+        "search",
+        "path",
+        "key"
+      ],
+      "six_character_matches": 0,
+      "journals": [
+        {
+          "path": "/var/tmp/squad-journal-privacy-7a0b21964/details.status-status/states.jsonl",
+          "sha256": "35fd1861f7c9d6f4d48661cd44fe4cbfccbc1ab50acc5df9ac153d3c1ebe042f",
+          "bytes": 5440
+        },
+        {
+          "path": "/var/tmp/squad-journal-privacy-7a0b21964/details.status-status/frames.jsonl",
+          "sha256": "09d339ae5c2a7251f29046f15852a28ca67b62e3e084185c4d99de1ffc1a4c08",
+          "bytes": 4416
+        }
+      ]
+    },
+    {
+      "screen": "failure.ready",
+      "status": "PASS",
+      "before_state": {
+        "id": "failure.ready",
+        "surface": "composer",
+        "help": null
+      },
+      "after_state": {
+        "id": "failure.ready",
+        "surface": "help",
+        "help": {
+          "filter_length": 0,
+          "filtering": false,
+          "globals": false,
+          "index": false,
+          "origin": "error",
+          "scroll": 0,
+          "selected": 0,
+          "topic": "error"
+        }
+      },
+      "input_delivery": "one bracketed paste on the captured screen; menus may ignore it or leave the screen",
+      "typed_categories": [
+        "question",
+        "session",
+        "search",
+        "path",
+        "key"
+      ],
+      "six_character_matches": 0,
+      "journals": [
+        {
+          "path": "/var/tmp/squad-journal-privacy-7a0b21964/failure.ready-failure/states.jsonl",
+          "sha256": "1d3f1d6face55977cdfc3247154fa572cf3d47779fb4301f5082ddaf33d121e7",
+          "bytes": 9845
+        },
+        {
+          "path": "/var/tmp/squad-journal-privacy-7a0b21964/failure.ready-failure/frames.jsonl",
+          "sha256": "82a960372506e7fc3110b366838563588dc03c1e9c6cc931e26313b506619ca8",
+          "bytes": 12449
+        }
+      ]
+    },
+    {
+      "screen": "models.details",
+      "status": "PASS",
+      "before_state": {
+        "id": "models.details",
+        "surface": "models",
+        "help": null
+      },
+      "after_state": {
+        "id": "models.details",
+        "surface": "help",
+        "help": {
+          "filter_length": 0,
+          "filtering": false,
+          "globals": false,
+          "index": false,
+          "origin": "participants",
+          "scroll": 0,
+          "selected": 0,
+          "topic": "participants"
+        }
+      },
+      "input_delivery": "one bracketed paste on the captured screen; menus may ignore it or leave the screen",
+      "typed_categories": [
+        "question",
+        "session",
+        "search",
+        "path",
+        "key"
+      ],
+      "six_character_matches": 0,
+      "journals": [
+        {
+          "path": "/var/tmp/squad-journal-privacy-7a0b21964/models.details-models/states.jsonl",
+          "sha256": "9be1bc580d5072be8d1df4e8d2013617b16af025c73fdb734ce070dec5b584ab",
+          "bytes": 5424
+        },
+        {
+          "path": "/var/tmp/squad-journal-privacy-7a0b21964/models.details-models/frames.jsonl",
+          "sha256": "905e94466afc7ebb3e4107a45dff565f50b3e58d4d3db734805db49549abb595",
+          "bytes": 4408
+        }
+      ]
+    },
+    {
+      "screen": "palette",
+      "status": "PASS",
+      "before_state": {
+        "id": "palette",
+        "surface": "palette",
+        "help": null
+      },
+      "after_state": {
+        "id": "palette",
+        "surface": "help",
+        "help": {
+          "filter_length": 0,
+          "filtering": false,
+          "globals": false,
+          "index": false,
+          "origin": "palette",
+          "scroll": 0,
+          "selected": 0,
+          "topic": "palette"
+        }
+      },
+      "input_delivery": "one bracketed paste on the captured screen; menus may ignore it or leave the screen",
+      "typed_categories": [
+        "question",
+        "session",
+        "search",
+        "path",
+        "key"
+      ],
+      "six_character_matches": 0,
+      "journals": [
+        {
+          "path": "/var/tmp/squad-journal-privacy-7a0b21964/palette-navigation/states.jsonl",
+          "sha256": "50121be6065d0370e553618bb1b1d367ac88506ef1e5014036d08d255f2b7225",
+          "bytes": 15177
+        },
+        {
+          "path": "/var/tmp/squad-journal-privacy-7a0b21964/palette-navigation/frames.jsonl",
+          "sha256": "5f65fb5183a814ce593583ae66831ad13d43bdbbdaf6e21dacb1497fbe094f1a",
+          "bytes": 14067
+        }
+      ]
+    },
+    {
+      "screen": "quit.confirmation",
+      "status": "PASS",
+      "before_state": {
+        "id": "quit.confirmation",
+        "surface": "quit-confirmation",
+        "help": null
+      },
+      "after_state": {
+        "id": "quit.confirmation",
+        "surface": "quit-confirmation",
+        "help": {
+          "filter_length": 0,
+          "filtering": false,
+          "globals": false,
+          "index": false,
+          "origin": "quit-confirm",
+          "scroll": 0,
+          "selected": 0,
+          "topic": "quit-confirm"
+        }
+      },
+      "input_delivery": "one bracketed paste on the captured screen; menus may ignore it or leave the screen",
+      "typed_categories": [
+        "question",
+        "session",
+        "search",
+        "path",
+        "key"
+      ],
+      "six_character_matches": 0,
+      "journals": [
+        {
+          "path": "/var/tmp/squad-journal-privacy-7a0b21964/quit.confirmation-quit/states.jsonl",
+          "sha256": "06177cbf02fc5b63f923c00ba289141bdd11691f2604d27010a39cfc5131a0f7",
+          "bytes": 16889
+        },
+        {
+          "path": "/var/tmp/squad-journal-privacy-7a0b21964/quit.confirmation-quit/frames.jsonl",
+          "sha256": "ab1b9a3dd4f773b3cc266a28cefabc81821cc0506f77cc4fd6a3b0fb612f8538",
+          "bytes": 7474
+        }
+      ]
+    },
+    {
+      "screen": "reader.ready",
+      "status": "PASS",
+      "before_state": {
+        "id": "reader.ready",
+        "surface": "reader",
+        "help": null
+      },
+      "after_state": {
+        "id": "reader.ready",
+        "surface": "help",
+        "help": {
+          "filter_length": 0,
+          "filtering": false,
+          "globals": false,
+          "index": false,
+          "origin": "read-result",
+          "scroll": 0,
+          "selected": 0,
+          "topic": "read-result"
+        }
+      },
+      "input_delivery": "one bracketed paste on the captured screen; menus may ignore it or leave the screen",
+      "typed_categories": [
+        "question",
+        "session",
+        "search",
+        "path",
+        "key"
+      ],
+      "six_character_matches": 0,
+      "journals": [
+        {
+          "path": "/var/tmp/squad-journal-privacy-7a0b21964/reader.ready-review/states.jsonl",
+          "sha256": "2d3c7b1521df12c2d96c2d32536f0f124144d562b9ac5b47df6cc4369312d6fe",
+          "bytes": 25716
+        },
+        {
+          "path": "/var/tmp/squad-journal-privacy-7a0b21964/reader.ready-review/frames.jsonl",
+          "sha256": "92508c41d3ad0f858aa0ec404fbac12656f73dca311d63cdeff452acea50690d",
+          "bytes": 22937
+        }
+      ]
+    },
+    {
+      "screen": "room.ready",
+      "status": "PASS",
+      "before_state": {
+        "id": "room.ready",
+        "surface": "composer",
+        "help": null
+      },
+      "after_state": {
+        "id": "room.ready",
+        "surface": "help",
+        "help": {
+          "filter_length": 0,
+          "filtering": false,
+          "globals": false,
+          "index": false,
+          "origin": "composer",
+          "scroll": 0,
+          "selected": 0,
+          "topic": "composer"
+        }
+      },
+      "input_delivery": "one bracketed paste on the captured screen; menus may ignore it or leave the screen",
+      "typed_categories": [
+        "question",
+        "session",
+        "search",
+        "path",
+        "key"
+      ],
+      "six_character_matches": 0,
+      "journals": [
+        {
+          "path": "/var/tmp/squad-journal-privacy-7a0b21964/room.ready-navigation/states.jsonl",
+          "sha256": "51f3126da6393079361d6f9d1e842d0dc2391855f3b3837790fe95ae97d9de78",
+          "bytes": 10257
+        },
+        {
+          "path": "/var/tmp/squad-journal-privacy-7a0b21964/room.ready-navigation/frames.jsonl",
+          "sha256": "da20baa597b465a2b2259b12e2aaf1286ec1f9e4f241ab7f6e5eb3f737c0b498",
+          "bytes": 9212
+        }
+      ]
+    },
+    {
+      "screen": "setup.consent",
+      "status": "PASS",
+      "before_state": {
+        "id": "setup.consent",
+        "surface": "setup",
+        "help": null
+      },
+      "after_state": {
+        "id": "setup.consent",
+        "surface": "setup",
+        "help": {
+          "filter_length": 0,
+          "filtering": false,
+          "globals": false,
+          "index": false,
+          "origin": "scan-approval",
+          "scroll": 0,
+          "selected": 0,
+          "topic": "scan-approval"
+        }
+      },
+      "input_delivery": "one bracketed paste on the captured screen; menus may ignore it or leave the screen",
+      "typed_categories": [
+        "question",
+        "session",
+        "search",
+        "path",
+        "key"
+      ],
+      "six_character_matches": 0,
+      "journals": [
+        {
+          "path": "/var/tmp/squad-journal-privacy-7a0b21964/setup.consent-paid-scan/states.jsonl",
+          "sha256": "b1281f36bc4049fe169231ba8026d7bf5edbf12b82b95bfec5e1b6cdd3dc910d",
+          "bytes": 3662
+        },
+        {
+          "path": "/var/tmp/squad-journal-privacy-7a0b21964/setup.consent-paid-scan/frames.jsonl",
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "bytes": 0
+        }
+      ]
+    },
+    {
+      "screen": "setup.destination",
+      "status": "PASS",
+      "before_state": {
+        "id": "setup.destination",
+        "surface": "setup",
+        "help": null
+      },
+      "after_state": {
+        "id": "setup.destination",
+        "surface": "setup",
+        "help": {
+          "filter_length": 0,
+          "filtering": false,
+          "globals": false,
+          "index": false,
+          "origin": "setup-key",
+          "scroll": 0,
+          "selected": 0,
+          "topic": "setup-key"
+        }
+      },
+      "input_delivery": "one bracketed paste on the captured screen; menus may ignore it or leave the screen",
+      "typed_categories": [
+        "question",
+        "session",
+        "search",
+        "path",
+        "key"
+      ],
+      "six_character_matches": 0,
+      "journals": [
+        {
+          "path": "/var/tmp/squad-journal-privacy-7a0b21964/setup.destination-destination/states.jsonl",
+          "sha256": "60729a5ff20f7fd6eb6f64033bae51e07a6a8d9232544de56ce09491a06fb6ad",
+          "bytes": 1379
+        },
+        {
+          "path": "/var/tmp/squad-journal-privacy-7a0b21964/setup.destination-destination/frames.jsonl",
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "bytes": 0
+        }
+      ]
+    },
+    {
+      "screen": "setup.key",
+      "status": "PASS",
+      "before_state": {
+        "id": "setup.key",
+        "surface": "setup",
+        "help": null
+      },
+      "after_state": {
+        "id": "setup.key",
+        "surface": "setup",
+        "help": {
+          "filter_length": 0,
+          "filtering": false,
+          "globals": false,
+          "index": false,
+          "origin": "setup-key",
+          "scroll": 0,
+          "selected": 0,
+          "topic": "setup-key"
+        }
+      },
+      "input_delivery": "one bracketed paste on the captured screen; menus may ignore it or leave the screen",
+      "typed_categories": [
+        "question",
+        "session",
+        "search",
+        "path",
+        "key"
+      ],
+      "six_character_matches": 0,
+      "journals": [
+        {
+          "path": "/var/tmp/squad-journal-privacy-7a0b21964/setup.key-setup/states.jsonl",
+          "sha256": "fd726dfc332db4d475ec9725e19fd51d5a777547703c774864f76b17181dd85d",
+          "bytes": 702
+        },
+        {
+          "path": "/var/tmp/squad-journal-privacy-7a0b21964/setup.key-setup/frames.jsonl",
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "bytes": 0
+        }
+      ]
+    },
+    {
+      "screen": "setup.key-check",
+      "status": "PASS",
+      "before_state": {
+        "id": "setup.key-check",
+        "surface": "setup",
+        "help": null
+      },
+      "after_state": {
+        "id": "setup.key-check",
+        "surface": "setup",
+        "help": {
+          "filter_length": 0,
+          "filtering": false,
+          "globals": false,
+          "index": false,
+          "origin": "key-check",
+          "scroll": 0,
+          "selected": 0,
+          "topic": "key-check"
+        }
+      },
+      "input_delivery": "one bracketed paste on the captured screen; menus may ignore it or leave the screen",
+      "typed_categories": [
+        "question",
+        "session",
+        "search",
+        "path",
+        "key"
+      ],
+      "six_character_matches": 0,
+      "journals": [
+        {
+          "path": "/var/tmp/squad-journal-privacy-7a0b21964/setup.key-check-key-check/states.jsonl",
+          "sha256": "2d0b12c2340a9166ee324e3b5d59ca0e04f0f62b31624a7f5b202e862e91e135",
+          "bytes": 12313
+        },
+        {
+          "path": "/var/tmp/squad-journal-privacy-7a0b21964/setup.key-check-key-check/frames.jsonl",
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "bytes": 0
+        }
+      ]
+    },
+    {
+      "screen": "setup.picker",
+      "status": "PASS",
+      "before_state": {
+        "id": "setup.picker",
+        "surface": "setup",
+        "help": null
+      },
+      "after_state": {
+        "id": "setup.picker",
+        "surface": "setup",
+        "help": {
+          "filter_length": 0,
+          "filtering": false,
+          "globals": false,
+          "index": false,
+          "origin": "models",
+          "scroll": 0,
+          "selected": 0,
+          "topic": "models"
+        }
+      },
+      "input_delivery": "one bracketed paste on the captured screen; menus may ignore it or leave the screen",
+      "typed_categories": [
+        "question",
+        "session",
+        "search",
+        "path",
+        "key"
+      ],
+      "six_character_matches": 0,
+      "journals": [
+        {
+          "path": "/var/tmp/squad-journal-privacy-7a0b21964/setup.picker-setup/states.jsonl",
+          "sha256": "026cea1fa17e120ef843bb026216444ba94b0077ba43a15ae53220a769eab890",
+          "bytes": 6000
+        },
+        {
+          "path": "/var/tmp/squad-journal-privacy-7a0b21964/setup.picker-setup/frames.jsonl",
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "bytes": 0
+        }
+      ]
+    },
+    {
+      "screen": "setup.quit",
+      "status": "PASS",
+      "before_state": {
+        "id": "setup.quit",
+        "surface": "setup"
+      },
+      "after_state": {
+        "id": "setup.quit",
+        "surface": "setup"
+      },
+      "input_delivery": "one bracketed paste on the captured screen; menus may ignore it or leave the screen",
+      "typed_categories": [
+        "question",
+        "session",
+        "search",
+        "path",
+        "key"
+      ],
+      "six_character_matches": 0,
+      "journals": [
+        {
+          "path": "/var/tmp/squad-journal-privacy-7a0b21964/setup.quit-setup-quit/states.jsonl",
+          "sha256": "c02a51116b79cf4f6dc10d8ae9c881e6da0e2bbb7bc4841bccb6ef83844a8b56",
+          "bytes": 3586
+        },
+        {
+          "path": "/var/tmp/squad-journal-privacy-7a0b21964/setup.quit-setup-quit/frames.jsonl",
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "bytes": 0
+        }
+      ]
+    },
+    {
+      "screen": "setup.scan",
+      "status": "PASS",
+      "before_state": {
+        "id": "setup.scan",
+        "surface": "setup",
+        "help": null
+      },
+      "after_state": {
+        "id": "setup.scan",
+        "surface": "setup",
+        "help": {
+          "filter_length": 0,
+          "filtering": false,
+          "globals": false,
+          "index": false,
+          "origin": "model-scan",
+          "scroll": 0,
+          "selected": 0,
+          "topic": "model-scan"
+        }
+      },
+      "input_delivery": "one bracketed paste on the captured screen; menus may ignore it or leave the screen",
+      "typed_categories": [
+        "question",
+        "session",
+        "search",
+        "path",
+        "key"
+      ],
+      "six_character_matches": 0,
+      "journals": [
+        {
+          "path": "/var/tmp/squad-journal-privacy-7a0b21964/setup.scan-scan/states.jsonl",
+          "sha256": "819269e210657638fd9bd354ed83d6e61b4fdfd34bcb9226c0edd7b877f1e88c",
+          "bytes": 10984
+        },
+        {
+          "path": "/var/tmp/squad-journal-privacy-7a0b21964/setup.scan-scan/frames.jsonl",
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "bytes": 0
+        }
+      ]
+    },
+    {
+      "screen": "setup.unavailable",
+      "status": "PASS",
+      "before_state": {
+        "id": "setup.unavailable",
+        "surface": "setup",
+        "help": null
+      },
+      "after_state": {
+        "id": "setup.unavailable",
+        "surface": "setup",
+        "help": {
+          "filter_length": 0,
+          "filtering": false,
+          "globals": false,
+          "index": false,
+          "origin": "models",
+          "scroll": 0,
+          "selected": 0,
+          "topic": "models"
+        }
+      },
+      "input_delivery": "one bracketed paste on the captured screen; menus may ignore it or leave the screen",
+      "typed_categories": [
+        "question",
+        "session",
+        "search",
+        "path",
+        "key"
+      ],
+      "six_character_matches": 0,
+      "journals": [
+        {
+          "path": "/var/tmp/squad-journal-privacy-7a0b21964/setup.unavailable-unavailable/states.jsonl",
+          "sha256": "9cddea2801501cb5f559676066eceade7c367fce8951a91bcda1095253378fe4",
+          "bytes": 4563
+        },
+        {
+          "path": "/var/tmp/squad-journal-privacy-7a0b21964/setup.unavailable-unavailable/frames.jsonl",
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "bytes": 0
+        }
+      ]
+    },
+    {
+      "screen": "surface:cancellation",
+      "status": "PASS",
+      "before_state": {
+        "id": "contest.running",
+        "surface": "cancellation",
+        "help": null
+      },
+      "after_state": {
+        "id": "contest.running",
+        "surface": "help",
+        "help": {
+          "filter_length": 0,
+          "filtering": false,
+          "globals": false,
+          "index": false,
+          "origin": "confirm",
+          "scroll": 0,
+          "selected": 0,
+          "topic": "confirm"
+        }
+      },
+      "input_delivery": "one bracketed paste on the captured screen; menus may ignore it or leave the screen",
+      "typed_categories": [
+        "question",
+        "session",
+        "search",
+        "path",
+        "key"
+      ],
+      "six_character_matches": 0,
+      "journals": [
+        {
+          "path": "/var/tmp/squad-journal-privacy-7a0b21964/surface-cancellation-cancel/states.jsonl",
+          "sha256": "620bae0efa43367e1bc3436bd654a3cbb8dd461996eb511c1109df9d5a8ba973",
+          "bytes": 19143
+        },
+        {
+          "path": "/var/tmp/squad-journal-privacy-7a0b21964/surface-cancellation-cancel/frames.jsonl",
+          "sha256": "accb50e391608b7c886f26bd32e268b7965dd4a32a1cfb46bcdf98ac88b3eb10",
+          "bytes": 18828
+        }
+      ]
+    },
+    {
+      "screen": "surface:help",
+      "status": "PASS",
+      "before_state": {
+        "id": "wizard.start",
+        "surface": "help",
+        "help": {
+          "filter_length": 0,
+          "filtering": false,
+          "globals": false,
+          "index": false,
+          "origin": "guided-start",
+          "scroll": 0,
+          "selected": 0,
+          "topic": "guided-start"
+        }
+      },
+      "after_state": {
+        "id": "wizard.start",
+        "surface": "wizard",
+        "help": null
+      },
+      "input_delivery": "one bracketed paste on the captured screen; menus may ignore it or leave the screen",
+      "typed_categories": [
+        "question",
+        "session",
+        "search",
+        "path",
+        "key"
+      ],
+      "six_character_matches": 0,
+      "journals": [
+        {
+          "path": "/var/tmp/squad-journal-privacy-7a0b21964/surface-help-navigation/states.jsonl",
+          "sha256": "965a7de8b387ea1303f27967d630b088ca6737c1049d4690df3977df8a465b84",
+          "bytes": 4550
+        },
+        {
+          "path": "/var/tmp/squad-journal-privacy-7a0b21964/surface-help-navigation/frames.jsonl",
+          "sha256": "3cbe53542b0e3faf95d35944b407a2d30ce53cdd072bf70c6a1a8153163248d5",
+          "bytes": 3677
+        }
+      ]
+    },
+    {
+      "screen": "surface:search",
+      "status": "PASS",
+      "before_state": {
+        "id": "room.ready",
+        "surface": "search",
+        "help": null
+      },
+      "after_state": {
+        "id": "room.ready",
+        "surface": "help",
+        "help": {
+          "filter_length": 0,
+          "filtering": false,
+          "globals": false,
+          "index": false,
+          "origin": "search",
+          "scroll": 0,
+          "selected": 0,
+          "topic": "search"
+        }
+      },
+      "input_delivery": "one bracketed paste on the captured screen; menus may ignore it or leave the screen",
+      "typed_categories": [
+        "question",
+        "session",
+        "search",
+        "path",
+        "key"
+      ],
+      "six_character_matches": 0,
+      "journals": [
+        {
+          "path": "/var/tmp/squad-journal-privacy-7a0b21964/surface-search-search/states.jsonl",
+          "sha256": "c003cad9941a5f4bd0401f20798fb56b64c1e1ec112cdea52c62440fbc423a47",
+          "bytes": 5382
+        },
+        {
+          "path": "/var/tmp/squad-journal-privacy-7a0b21964/surface-search-search/frames.jsonl",
+          "sha256": "07f1bb17d8c0c6468c1f1e638242e13d01870454729c329c6a50896c7d8cc897",
+          "bytes": 4371
+        }
+      ]
+    },
+    {
+      "screen": "terminal.small",
+      "status": "PASS",
+      "before_state": {
+        "id": "terminal.small",
+        "surface": "composer",
+        "help": null
+      },
+      "after_state": {
+        "id": "terminal.small",
+        "surface": "help",
+        "help": {
+          "filter_length": 0,
+          "filtering": false,
+          "globals": false,
+          "index": false,
+          "origin": "toosmall",
+          "scroll": 0,
+          "selected": 0,
+          "topic": "toosmall"
+        }
+      },
+      "input_delivery": "one bracketed paste on the captured screen; menus may ignore it or leave the screen",
+      "typed_categories": [
+        "question",
+        "session",
+        "search",
+        "path",
+        "key"
+      ],
+      "six_character_matches": 0,
+      "journals": [
+        {
+          "path": "/var/tmp/squad-journal-privacy-7a0b21964/terminal.small-navigation/states.jsonl",
+          "sha256": "6062769c9e769e1d38e7ad682f310bd5fd74e6a423cb21efa5aad0388c285ec8",
+          "bytes": 28363
+        },
+        {
+          "path": "/var/tmp/squad-journal-privacy-7a0b21964/terminal.small-navigation/frames.jsonl",
+          "sha256": "6cb88dd1957928fb5def671ed0d113d2b0d7845fdf11fa3e95c2a8db84f02523",
+          "bytes": 23421
+        }
+      ]
+    },
+    {
+      "screen": "theme.picker",
+      "status": "PASS",
+      "before_state": {
+        "id": "theme.picker",
+        "surface": "theme",
+        "help": null
+      },
+      "after_state": {
+        "id": "theme.picker",
+        "surface": "help",
+        "help": {
+          "filter_length": 0,
+          "filtering": false,
+          "globals": false,
+          "index": false,
+          "origin": "theme-picker",
+          "scroll": 0,
+          "selected": 0,
+          "topic": "theme-picker"
+        }
+      },
+      "input_delivery": "one bracketed paste on the captured screen; menus may ignore it or leave the screen",
+      "typed_categories": [
+        "question",
+        "session",
+        "search",
+        "path",
+        "key"
+      ],
+      "six_character_matches": 0,
+      "journals": [
+        {
+          "path": "/var/tmp/squad-journal-privacy-7a0b21964/theme.picker-navigation/states.jsonl",
+          "sha256": "1a8fc9f52299aeb267fbdb5e95b4288401774977bbad874cf9bd3159ab9b0839",
+          "bytes": 23766
+        },
+        {
+          "path": "/var/tmp/squad-journal-privacy-7a0b21964/theme.picker-navigation/frames.jsonl",
+          "sha256": "11823f6d7681130511455b8d09a5844ea6931340a83a120250545cf4512d2188",
+          "bytes": 17876
+        }
+      ]
+    },
+    {
+      "screen": "wizard.expert_offer",
+      "status": "PASS",
+      "before_state": {
+        "id": "wizard.expert_offer",
+        "surface": "wizard",
+        "help": null
+      },
+      "after_state": {
+        "id": "room.ready",
+        "surface": "help",
+        "help": {
+          "filter_length": 0,
+          "filtering": false,
+          "globals": false,
+          "index": false,
+          "origin": "composer",
+          "scroll": 0,
+          "selected": 0,
+          "topic": "composer"
+        }
+      },
+      "input_delivery": "one bracketed paste on the captured screen; menus may ignore it or leave the screen",
+      "typed_categories": [
+        "question",
+        "session",
+        "search",
+        "path",
+        "key"
+      ],
+      "six_character_matches": 0,
+      "journals": [
+        {
+          "path": "/var/tmp/squad-journal-privacy-7a0b21964/wizard.expert_offer-expert-offer/states.jsonl",
+          "sha256": "dfca9322783c81e4f1458b796b0e7f1da7d66257ee7d2c2261e4137bfc09e2d1",
+          "bytes": 6689
+        },
+        {
+          "path": "/var/tmp/squad-journal-privacy-7a0b21964/wizard.expert_offer-expert-offer/frames.jsonl",
+          "sha256": "51d9ae69896f36c8e5a8f97c74a940a949ba2078b0995bcd8618e4ec4a26124f",
+          "bytes": 5654
+        }
+      ]
+    },
+    {
+      "screen": "wizard.input",
+      "status": "PASS",
+      "before_state": {
+        "id": "wizard.input",
+        "surface": "wizard",
+        "help": null
+      },
+      "after_state": {
+        "id": "wizard.input",
+        "surface": "help",
+        "help": {
+          "filter_length": 0,
+          "filtering": false,
+          "globals": false,
+          "index": false,
+          "origin": "tournament",
+          "scroll": 0,
+          "selected": 0,
+          "topic": "tournament"
+        }
+      },
+      "input_delivery": "one bracketed paste on the captured screen; menus may ignore it or leave the screen",
+      "typed_categories": [
+        "question",
+        "session",
+        "search",
+        "path",
+        "key"
+      ],
+      "six_character_matches": 0,
+      "journals": [
+        {
+          "path": "/var/tmp/squad-journal-privacy-7a0b21964/wizard.input-guided/states.jsonl",
+          "sha256": "e1758b7c34fb90f834516003d068821f05010391c78b39b460ee941c6a4dfccb",
+          "bytes": 6476
+        },
+        {
+          "path": "/var/tmp/squad-journal-privacy-7a0b21964/wizard.input-guided/frames.jsonl",
+          "sha256": "c8cf809f17beffa01e283ee6e0231b336d376f25a130ac10252e1540d2ccd048",
+          "bytes": 7429
+        }
+      ]
+    },
+    {
+      "screen": "wizard.modes",
+      "status": "PASS",
+      "before_state": {
+        "id": "wizard.modes",
+        "surface": "wizard",
+        "help": null
+      },
+      "after_state": {
+        "id": "room.ready",
+        "surface": "help",
+        "help": {
+          "filter_length": 0,
+          "filtering": false,
+          "globals": false,
+          "index": false,
+          "origin": "composer",
+          "scroll": 0,
+          "selected": 0,
+          "topic": "composer"
+        }
+      },
+      "input_delivery": "one bracketed paste on the captured screen; menus may ignore it or leave the screen",
+      "typed_categories": [
+        "question",
+        "session",
+        "search",
+        "path",
+        "key"
+      ],
+      "six_character_matches": 0,
+      "journals": [
+        {
+          "path": "/var/tmp/squad-journal-privacy-7a0b21964/wizard.modes-guided/states.jsonl",
+          "sha256": "7941192dfa459939569aecea10d1a9df77b9ba11c00c80c46bd6a9fe44e4295b",
+          "bytes": 7545
+        },
+        {
+          "path": "/var/tmp/squad-journal-privacy-7a0b21964/wizard.modes-guided/frames.jsonl",
+          "sha256": "00dc7b360121947451f5c31164ab1ccf9ae37c7025563ee80deccba2b6e9606a",
+          "bytes": 6492
+        }
+      ]
+    },
+    {
+      "screen": "wizard.participants",
+      "status": "PASS",
+      "before_state": {
+        "id": "wizard.participants",
+        "surface": "wizard",
+        "help": null
+      },
+      "after_state": {
+        "id": "wizard.participants",
+        "surface": "help",
+        "help": {
+          "filter_length": 0,
+          "filtering": false,
+          "globals": false,
+          "index": false,
+          "origin": "guided-participants",
+          "scroll": 0,
+          "selected": 0,
+          "topic": "guided-participants"
+        }
+      },
+      "input_delivery": "one bracketed paste on the captured screen; menus may ignore it or leave the screen",
+      "typed_categories": [
+        "question",
+        "session",
+        "search",
+        "path",
+        "key"
+      ],
+      "six_character_matches": 0,
+      "journals": [
+        {
+          "path": "/var/tmp/squad-journal-privacy-7a0b21964/wizard.participants-guided/states.jsonl",
+          "sha256": "d496ed0fc26324000f30e1fb20351deb9c921bc24c0e7503106e44402de03cea",
+          "bytes": 8298
+        },
+        {
+          "path": "/var/tmp/squad-journal-privacy-7a0b21964/wizard.participants-guided/frames.jsonl",
+          "sha256": "5f48e32f65091133b2ba37d43a79d62ad1f92f1a0bcda74e04df55fe83bc53e8",
+          "bytes": 9300
+        }
+      ]
+    },
+    {
+      "screen": "wizard.start",
+      "status": "PASS",
+      "before_state": {
+        "id": "wizard.start",
+        "surface": "wizard",
+        "help": null
+      },
+      "after_state": {
+        "id": "room.ready",
+        "surface": "help",
+        "help": {
+          "filter_length": 0,
+          "filtering": false,
+          "globals": false,
+          "index": false,
+          "origin": "composer",
+          "scroll": 0,
+          "selected": 0,
+          "topic": "composer"
+        }
+      },
+      "input_delivery": "one bracketed paste on the captured screen; menus may ignore it or leave the screen",
+      "typed_categories": [
+        "question",
+        "session",
+        "search",
+        "path",
+        "key"
+      ],
+      "six_character_matches": 0,
+      "journals": [
+        {
+          "path": "/var/tmp/squad-journal-privacy-7a0b21964/wizard.start-navigation/states.jsonl",
+          "sha256": "3fb1c6cad28f1bad1b5c22efa11e3b53f5d7a8fdeb3dbcbf76b12cc65ce88447",
+          "bytes": 6682
+        },
+        {
+          "path": "/var/tmp/squad-journal-privacy-7a0b21964/wizard.start-navigation/frames.jsonl",
+          "sha256": "fcc924640270257709c6dd81aa666ff00c4e9c4bcdac7a881cb33a2dd90c7a11",
+          "bytes": 5638
+        }
+      ]
+    }
+  ]
+}

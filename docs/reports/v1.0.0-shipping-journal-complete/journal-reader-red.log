@@ -1,0 +1,23 @@
+FF
+======================================================================
+FAIL: test_relaunch_retains_old_file_and_reads_new_file_from_zero (scripts.release.test_journal_reader.JournalReader.test_relaunch_retains_old_file_and_reads_new_file_from_zero) (module='modes_a')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/shoemoney/.t3/worktrees/Squad/fix-v1.0.0-release-veri-5092d55493c1b4c6/scripts/release/test_journal_reader.py", line 17, in test_relaunch_retains_old_file_and_reads_new_file_from_zero
+    self.assertEqual(r.offset,0)
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^
+AssertionError: 900 != 0
+
+======================================================================
+FAIL: test_relaunch_retains_old_file_and_reads_new_file_from_zero (scripts.release.test_journal_reader.JournalReader.test_relaunch_retains_old_file_and_reads_new_file_from_zero) (module='modes_c')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/shoemoney/.t3/worktrees/Squad/fix-v1.0.0-release-veri-5092d55493c1b4c6/scripts/release/test_journal_reader.py", line 17, in test_relaunch_retains_old_file_and_reads_new_file_from_zero
+    self.assertEqual(r.offset,0)
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^
+AssertionError: 900 != 0
+
+----------------------------------------------------------------------
+Ran 1 test in 0.002s
+
+FAILED (failures=2)

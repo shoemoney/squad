@@ -1,0 +1,15 @@
+{
+  "source_commit": "d15ef775081ec6021ccea9301f18459aa438d811",
+  "binary_sha256": "3ea89c3a9327e5ff3f261f6ec1a57c7c4f43672a5d30780d29adcb70fde84e6f",
+  "helper_sha256": "e0367155512c682e23a96d05db20f44e64e219f0b89f7bcc43f54bb17be4ae78",
+  "results": [
+    {
+      "test": "help_setup_key_and_picker_restore_exact_input_and_selection",
+      "exit_code": 0
+    },
+    {
+      "test": "help_coverage_live_setup_topics_and_origin_roundtrip",
+      "exit_code": 0
+    }
+  ]
+}

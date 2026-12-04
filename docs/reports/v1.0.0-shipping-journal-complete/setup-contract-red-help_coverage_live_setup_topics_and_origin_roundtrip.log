@@ -1,0 +1,56 @@
+
+running 1 test
+
+thread 'help_coverage_live_setup_topics_and_origin_roundtrip' (20953385) panicked at crates/squad-cli/tests/../../squad-agents/tests/support/pty_deadline.rs:39:5:
+PTY test help_coverage_live_setup_topics_and_origin_roundtrip failed under its scaled overall deadline (multiplier=1, ExitStatus(unix_wait_status(25856))):
+
+
+running 1 test
+work diagnostics unavailable: unable to open database file: /Users/shoemoney/.t3/worktrees/Squad/fix-v1.0.0-release-veri-5092d55493c1b4c6/.release-sandboxes/squad-release-n8cccy1b/tmp/.tmpi3Kqcg/data/sessions.db
+
+thread 'help_coverage_live_setup_topics_and_origin_roundtrip' (20953394) panicked at crates/squad-cli/tests/pty.rs:268:17:
+timed out waiting for pty.rs completion after 30s (SQUAD_TEST_TIMEOUT_MULTIPLIER=1); state: completion still pending; literal question mark in key; screen was:
+┌ Squad setup · 1 of 3 · Your OpenRouter key ──────────────────────────────────┐
+│ Squad needs one OpenRouter key for free and paid models.                     │
+│ Creating a key is free.                                                      │
+│                                                                              │
+│ Get one here: https://openrouter.ai/keys                                     │
+│                                                                              │
+│ ╭ Key: paste it here ──────────────────────────────────────╮                 │
+│ │ ▏                                                        │                 │
+│ ╰──────────────────────────────────────────────────────────╯                 │
+│ > [Enter] Check this key                                                     │
+│ Saved only when you finish setup or choose Save my key and try again later:  │
+│ ~/Library/Application Support/squad/.env                                     │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│ Alt+o Open key page · Enter Check key · Esc Quit setup options · F1 Help     │
+└──────────────────────────────────────────────────────────────────────────────┘
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+test help_coverage_live_setup_topics_and_origin_roundtrip ... FAILED
+
+failures:
+
+failures:
+    help_coverage_live_setup_topics_and_origin_roundtrip
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 81 filtered out; finished in 30.28s
+
+
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+test help_coverage_live_setup_topics_and_origin_roundtrip ... FAILED
+
+failures:
+
+failures:
+    help_coverage_live_setup_topics_and_origin_roundtrip
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 81 filtered out; finished in 30.36s

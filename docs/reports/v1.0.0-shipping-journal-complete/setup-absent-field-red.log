@@ -1,0 +1,33 @@
+
+running 1 test
+
+thread 'help_coverage_live_setup_topics_and_origin_roundtrip' (21064381) panicked at crates/squad-cli/tests/../../squad-agents/tests/support/pty_deadline.rs:39:5:
+PTY test help_coverage_live_setup_topics_and_origin_roundtrip failed under its scaled overall deadline (multiplier=1, ExitStatus(unix_wait_status(25856))):
+
+
+running 1 test
+
+thread 'help_coverage_live_setup_topics_and_origin_roundtrip' (21064495) panicked at crates/squad-cli/tests/pty.rs:2821:5:
+assertion `left == right` failed
+  left: Null
+ right: 0
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+test help_coverage_live_setup_topics_and_origin_roundtrip ... FAILED
+
+failures:
+
+failures:
+    help_coverage_live_setup_topics_and_origin_roundtrip
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 81 filtered out; finished in 0.33s
+
+
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+test help_coverage_live_setup_topics_and_origin_roundtrip ... FAILED
+
+failures:
+
+failures:
+    help_coverage_live_setup_topics_and_origin_roundtrip
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 81 filtered out; finished in 0.61s

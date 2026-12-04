@@ -1,0 +1,26 @@
+$ /Users/shoemoney/squad-build/release-verifier-mac/venv/bin/python3 /Users/shoemoney/.t3/worktrees/Squad/fix-v1.0.0-release-veri-5092d55493c1b4c6/scripts/release/journal_privacy.py /Users/shoemoney/.t3/worktrees/Squad/fix-v1.0.0-release-veri-5092d55493c1b4c6/.release-sandboxes/squad-release-4_jtt5kr/home/.local/bin/squad
+{
+  "binary_sha256": "3ea89c3a9327e5ff3f261f6ec1a57c7c4f43672a5d30780d29adcb70fde84e6f",
+  "observations": [
+    {
+      "enabled": true,
+      "typed_observed": true,
+      "journal_created": true,
+      "sensitive_matches": 0
+    },
+    {
+      "enabled": false,
+      "typed_observed": false,
+      "journal_created": false,
+      "sensitive_matches": 0
+    }
+  ],
+  "setup": {
+    "screens": [
+      "setup.destination",
+      "setup.key"
+    ],
+    "sensitive_matches": 0,
+    "key_length_recorded": false
+  }
+}

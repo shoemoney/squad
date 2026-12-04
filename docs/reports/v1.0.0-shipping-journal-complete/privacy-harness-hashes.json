@@ -1,0 +1,6 @@
+{
+  "scripts/release/journal_privacy.py": "4d7f87435990626f8bf953c6443513ecff8289d070ecb81c09a6b09581a880e4",
+  "scripts/release/journal_screen_privacy.py": "d92f3dec93d430d321304fd0fa87a9ef69385126e56d8dee58f7ed3c7bba11f0",
+  "scripts/release/journal_overlay_privacy.py": "9ada11c1f83be62100e90bfdb113fc7eebe0c214c2fb276b2c64f6675a2a7dd6",
+  "scripts/release/journal_screen_contract.py": "bf10e78f74d86c6eb116a7479110ee27687eb79b02ab8dd2ecbe687534750fd0"
+}

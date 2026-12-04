@@ -1,0 +1,23 @@
+ SQUAD / Select service Options: Build Buy · FREE: member0, member1, member2
+Free models: no charge
+Members · member0 · member1 · member2
+   SCORES (* contested: score range ≥ 4)
+   Criterion   │ Build │ Buy
+   Cost        │  8.00 │ 5.00
+┌ Preflight ───────────────────────────────────────────────────────────────────┐
+│ Members    member0 vs member1 vs member2                                     │
+│ Mode       decide                                                            │
+│ Cost       8 calls · Free (provider request limits apply)                    │
+│ Search     Search fees: Sonar Pro Search per request; unbounded fees         │
+│            refused.                                                          │
+│ Core auto-confirmed                                                          │
+└──────────────────────────────────────────────────────────────────────────────┘
+   Evidence gaps
+   • Validate cost estimates
+   /save · /export decide · F7 details
+
+decide · Complete · Winner: Build
+/save · /export decide · F7 details · Esc dismiss
+Your terminal did not report its background colour, so… · F7 details · Esc close
+─ Input · To squad ─────────────────────────────────────────────────────────────
+> @all your question…

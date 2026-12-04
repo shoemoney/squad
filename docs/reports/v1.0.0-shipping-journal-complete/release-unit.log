@@ -1,0 +1,11 @@
+.................................127.0.0.1 - - [04/Dec/2026 13:29:03] "GET /squad-cli-aarch64-apple-darwin.tar.xz HTTP/1.1" 200 -
+127.0.0.1 - - [04/Dec/2026 13:29:03] "GET /squad-cli-aarch64-apple-darwin.tar.xz.sha256 HTTP/1.1" 200 -
+...............offline-saved-result: FAIL: Released archives omit mock_openrouter; supply SQUAD_VERIFY_FIXTURE to prove a complete loopback-backed run and export
+Running suite: cli
+binary-integrity-cli: FAIL: Installed candidate changed; refusing further execution
+..................uninstall: FAIL: exit 0; retained config/data: []; unexpected: ['unexpected-file']
+......
+----------------------------------------------------------------------
+Ran 72 tests in 1.544s
+
+OK

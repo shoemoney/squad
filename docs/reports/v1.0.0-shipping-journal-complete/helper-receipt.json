@@ -1,0 +1,14 @@
+{
+  "sourceCommit": "7a0b219647190b9873834dc9f4af2769fc5610fd",
+  "sourceFingerprint": "8ee0506d38ab23634fe627e6f594e05ef689eecdd1ad2d99a7f17982bdf5581a",
+  "artifacts": {
+    "fixture": {
+      "path": "/Users/shoemoney/squad-build/release-verifier-mac/debug/examples/mock_openrouter",
+      "sha256": "0235b8b41dc35d969cff8f2b1f4d418071b89eb95f0a270d95f82061139f0311"
+    },
+    "companion": {
+      "path": "/Users/shoemoney/squad-build/release-verifier-mac/debug/squad-mcp-companion",
+      "sha256": "a0814a1b7c9f02f0ef8e0276c3e6a35824245c5d31ed5d7e53f77a3d9fcebc7d"
+    }
+  }
+}

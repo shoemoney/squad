@@ -1,0 +1,2888 @@
+{
+  "candidate_source": "d15ef775081ec6021ccea9301f18459aa438d811",
+  "controller_source": "d15ef775081ec6021ccea9301f18459aa438d811",
+  "verdict": "FAIL",
+  "counts_by_owner": {
+    "cli": {
+      "four_counts": {
+        "PASS": 390,
+        "FAIL": 0,
+        "NOT_RUN": 0,
+        "GAP": 0
+      },
+      "raw_counts": {
+        "PASS": 390
+      },
+      "expected_row_count": 390
+    },
+    "tui": {
+      "four_counts": {
+        "PASS": 519,
+        "FAIL": 255,
+        "NOT_RUN": 0,
+        "GAP": 11
+      },
+      "raw_counts": {
+        "FAIL": 255,
+        "PASS": 519,
+        "GAP": 11
+      },
+      "expected_row_count": 785
+    },
+    "mcp-data": {
+      "four_counts": {
+        "PASS": 479,
+        "FAIL": 1,
+        "NOT_RUN": 2,
+        "GAP": 1
+      },
+      "raw_counts": {
+        "PASS": 479,
+        "FAIL": 1,
+        "NOT_RUN": 2,
+        "GAP": 1
+      },
+      "expected_row_count": 483
+    }
+  },
+  "observations_by_binary": {
+    "cli": {
+      "shipping": {
+        "PASS": 390
+      }
+    },
+    "tui": {
+      "shipping": {
+        "PASS": 519,
+        "FAIL": 15
+      }
+    },
+    "mcp-data": {
+      "shipping": {
+        "PASS": 479,
+        "FAIL": 1
+      }
+    }
+  },
+  "nonpass_rows": [
+    {
+      "owner": "terminal-app owner",
+      "suite": "tui",
+      "id": "tui-binding-actions-q-escape",
+      "status": "FAIL",
+      "reason": "slice-c:actions-(80, 24): 24 minute suite launch budget exhausted\nslice-c:actions-(120, 36): 24 minute suite launch budget exhausted",
+      "source": "crates/squad-tui/src/help/bindings.rs:429",
+      "test": "slice-c:actions",
+      "contains_unstarted_journeys": true
+    },
+    {
+      "owner": "terminal-app owner",
+      "suite": "tui",
+      "id": "tui-binding-case-header-enter-help",
+      "status": "FAIL",
+      "reason": "slice-c:case-card-(80, 24): 24 minute suite launch budget exhausted\nslice-c:case-card-(120, 36): 24 minute suite launch budget exhausted",
+      "source": "crates/squad-tui/src/app.rs:1276",
+      "test": "slice-c:case-card",
+      "contains_unstarted_journeys": true
+    },
+    {
+      "owner": "terminal-app owner",
+      "suite": "tui",
+      "id": "tui-binding-commands-g-globals",
+      "status": "FAIL",
+      "reason": "slice-c:help-controls-(80, 24): 24 minute suite launch budget exhausted\nslice-c:help-controls-(120, 36): 24 minute suite launch budget exhausted",
+      "source": "crates/squad-tui/src/help/bindings.rs:397",
+      "test": "slice-c:help-controls",
+      "contains_unstarted_journeys": true
+    },
+    {
+      "owner": "terminal-app owner",
+      "suite": "tui",
+      "id": "tui-binding-commands-tab-editor",
+      "status": "FAIL",
+      "reason": "slice-c:help-controls-(80, 24): 24 minute suite launch budget exhausted\nslice-c:help-controls-(120, 36): 24 minute suite launch budget exhausted",
+      "source": "crates/squad-tui/src/help/bindings.rs:453",
+      "test": "slice-c:help-controls",
+      "contains_unstarted_journeys": true
+    },
+    {
+      "owner": "terminal-app owner",
+      "suite": "tui",
+      "id": "tui-binding-composer-ctrl-r-editor",
+      "status": "FAIL",
+      "reason": "slice-c:composer-(80, 24): 24 minute suite launch budget exhausted\nslice-c:composer-(120, 36): 24 minute suite launch budget exhausted",
+      "source": "crates/squad-tui/src/help/bindings.rs:389",
+      "test": "slice-c:composer",
+      "contains_unstarted_journeys": true
+    },
+    {
+      "owner": "terminal-app owner",
+      "suite": "tui",
+      "id": "tui-binding-composer-esc-editor",
+      "status": "FAIL",
+      "reason": "slice-c:composer-(80, 24): 24 minute suite launch budget exhausted\nslice-c:composer-(120, 36): 24 minute suite launch budget exhausted",
+      "source": "crates/squad-tui/src/help/bindings.rs:301",
+      "test": "slice-c:composer",
+      "contains_unstarted_journeys": true
+    },
+    {
+      "owner": "terminal-app owner",
+      "suite": "tui",
+      "id": "tui-binding-composer-mouse-wheel-editor",
+      "status": "FAIL",
+      "reason": "slice-c:transcript-controls-(80, 24): 24 minute suite launch budget exhausted\nslice-c:transcript-controls-(120, 36): 24 minute suite launch budget exhausted",
+      "source": "crates/squad-tui/src/help/bindings.rs:373",
+      "test": "slice-c:transcript-controls",
+      "contains_unstarted_journeys": true
+    },
+    {
+      "owner": "terminal-app owner",
+      "suite": "tui",
+      "id": "tui-binding-composer-shift-down-editor",
+      "status": "FAIL",
+      "reason": "slice-c:composer-(80, 24): 24 minute suite launch budget exhausted\nslice-c:composer-(120, 36): 24 minute suite launch budget exhausted",
+      "source": "crates/squad-tui/src/help/bindings.rs:341",
+      "test": "slice-c:composer",
+      "contains_unstarted_journeys": true
+    },
+    {
+      "owner": "terminal-app owner",
+      "suite": "tui",
+      "id": "tui-binding-composer-shift-tab-editor",
+      "status": "FAIL",
+      "reason": "slice-c:composer-(80, 24): 24 minute suite launch budget exhausted\nslice-c:composer-(120, 36): 24 minute suite launch budget exhausted",
+      "source": "crates/squad-tui/src/help/bindings.rs:365",
+      "test": "slice-c:composer",
+      "contains_unstarted_journeys": true
+    },
+    {
+      "owner": "terminal-app owner",
+      "suite": "tui",
+      "id": "tui-binding-composer-shift-up-editor",
+      "status": "FAIL",
+      "reason": "slice-c:composer-(80, 24): 24 minute suite launch budget exhausted\nslice-c:composer-(120, 36): 24 minute suite launch budget exhausted",
+      "source": "crates/squad-tui/src/help/bindings.rs:333",
+      "test": "slice-c:composer",
+      "contains_unstarted_journeys": true
+    },
+    {
+      "owner": "terminal-app owner",
+      "suite": "tui",
+      "id": "tui-binding-confirm-q-cancel",
+      "status": "FAIL",
+      "reason": "slice-c:confirm-q-(80, 24): 24 minute suite launch budget exhausted\nslice-c:confirm-q-(120, 36): 24 minute suite launch budget exhausted",
+      "source": "crates/squad-tui/src/help/bindings.rs:437",
+      "test": "slice-c:confirm-q",
+      "contains_unstarted_journeys": true
+    },
+    {
+      "owner": "terminal-app owner",
+      "suite": "tui",
+      "id": "tui-binding-contest-report-enter-help",
+      "status": "FAIL",
+      "reason": "slice-c:report-tournament-(80, 24): 24 minute suite launch budget exhausted\nslice-c:report-tournament-(120, 36): 24 minute suite launch budget exhausted",
+      "source": "crates/squad-tui/src/app.rs:1276",
+      "test": "slice-c:report-tournament",
+      "contains_unstarted_journeys": true
+    },
+    {
+      "owner": "terminal-app owner",
+      "suite": "tui",
+      "id": "tui-binding-debug-q-escape",
+      "status": "FAIL",
+      "reason": "slice-c:room-help-(80, 24): 24 minute suite launch budget exhausted\nslice-c:room-help-(120, 36): 24 minute suite launch budget exhausted",
+      "source": "crates/squad-tui/src/help/bindings.rs:413",
+      "test": "slice-c:room-help",
+      "contains_unstarted_journeys": true
+    },
+    {
+      "owner": "terminal-app owner",
+      "suite": "tui",
+      "id": "tui-binding-freequota-c-confirm",
+      "status": "GAP",
+      "reason": "Tagged inventory declares a coverage gap; no registered supplied-artifact journey",
+      "source": "crates/squad-tui/src/help/bindings.rs:573",
+      "test": "GAP",
+      "contains_unstarted_journeys": false
+    },
+    {
+      "owner": "terminal-app owner",
+      "suite": "tui",
+      "id": "tui-binding-freequota-p-menuchoice",
+      "status": "GAP",
+      "reason": "Tagged inventory declares a coverage gap; no registered supplied-artifact journey",
+      "source": "crates/squad-tui/src/help/bindings.rs:565",
+      "test": "GAP",
+      "contains_unstarted_journeys": false
+    },
+    {
+      "owner": "terminal-app owner",
+      "suite": "tui",
+      "id": "tui-binding-freequota-q-cancel",
+      "status": "GAP",
+      "reason": "Tagged inventory declares a coverage gap; no registered supplied-artifact journey",
+      "source": "crates/squad-tui/src/help/bindings.rs:581",
+      "test": "GAP",
+      "contains_unstarted_journeys": false
+    },
+    {
+      "owner": "terminal-app owner",
+      "suite": "tui",
+      "id": "tui-binding-global-ctrl-l-redraw",
+      "status": "FAIL",
+      "reason": "slice-c:redraw-(80, 24): 24 minute suite launch budget exhausted\nslice-c:redraw-(120, 36): 24 minute suite launch budget exhausted",
+      "source": "crates/squad-tui/src/help/bindings.rs:164",
+      "test": "slice-c:redraw",
+      "contains_unstarted_journeys": true
+    },
+    {
+      "owner": "terminal-app owner",
+      "suite": "tui",
+      "id": "tui-binding-global-ctrl-y-copy",
+      "status": "FAIL",
+      "reason": "slice-c:actions-(80, 24): 24 minute suite launch budget exhausted\nslice-c:actions-(120, 36): 24 minute suite launch budget exhausted",
+      "source": "crates/squad-tui/src/help/bindings.rs:203",
+      "test": "slice-c:actions",
+      "contains_unstarted_journeys": true
+    },
+    {
+      "owner": "terminal-app owner",
+      "suite": "tui",
+      "id": "tui-binding-global-f12-debug",
+      "status": "FAIL",
+      "reason": "slice-c:room-help-(80, 24): 24 minute suite launch budget exhausted\nslice-c:room-help-(120, 36): 24 minute suite launch budget exhausted",
+      "source": "crates/squad-tui/src/help/bindings.rs:198",
+      "test": "slice-c:room-help",
+      "contains_unstarted_journeys": true
+    },
+    {
+      "owner": "terminal-app owner",
+      "suite": "tui",
+      "id": "tui-binding-global-f5-grid",
+      "status": "FAIL",
+      "reason": "slice-c:grid-collapse-(80, 24): 24 minute suite launch budget exhausted\nslice-c:grid-collapse-(120, 36): 24 minute suite launch budget exhausted",
+      "source": "crates/squad-tui/src/help/bindings.rs:196",
+      "test": "slice-c:grid-collapse",
+      "contains_unstarted_journeys": true
+    },
+    {
+      "owner": "terminal-app owner",
+      "suite": "tui",
+      "id": "tui-binding-global-f7-detail",
+      "status": "FAIL",
+      "reason": "slice-c:details-(80, 24): 24 minute suite launch budget exhausted\nslice-c:details-(120, 36): 24 minute suite launch budget exhausted",
+      "source": "crates/squad-tui/src/help/bindings.rs:195",
+      "test": "slice-c:details",
+      "contains_unstarted_journeys": true
+    },
+    {
+      "owner": "terminal-app owner",
+      "suite": "tui",
+      "id": "tui-binding-global-f8-participants",
+      "status": "FAIL",
+      "reason": "slice-c:room-help-(80, 24): 24 minute suite launch budget exhausted\nslice-c:room-help-(120, 36): 24 minute suite launch budget exhausted",
+      "source": "crates/squad-tui/src/help/bindings.rs:188",
+      "test": "slice-c:room-help",
+      "contains_unstarted_journeys": true
+    },
+    {
+      "owner": "terminal-app owner",
+      "suite": "tui",
+      "id": "tui-binding-global-f9-trace",
+      "status": "FAIL",
+      "reason": "slice-c:report-trace-(80, 24): 24 minute suite launch budget exhausted\nslice-c:report-trace-(120, 36): 24 minute suite launch budget exhausted",
+      "source": "crates/squad-tui/src/help/bindings.rs:197",
+      "test": "slice-c:report-trace",
+      "contains_unstarted_journeys": true
+    },
+    {
+      "owner": "terminal-app owner",
+      "suite": "tui",
+      "id": "tui-binding-global-n-cancel",
+      "status": "FAIL",
+      "reason": "slice-c:confirm-n-(80, 24): 24 minute suite launch budget exhausted\nslice-c:confirm-n-(120, 36): 24 minute suite launch budget exhausted",
+      "source": "crates/squad-tui/src/help/bindings.rs:234",
+      "test": "slice-c:confirm-n",
+      "contains_unstarted_journeys": true
+    },
+    {
+      "owner": "terminal-app owner",
+      "suite": "tui",
+      "id": "tui-binding-global-pgdn-pagedown",
+      "status": "FAIL",
+      "reason": "slice-c:transcript-controls-(80, 24): 24 minute suite launch budget exhausted\nslice-c:transcript-controls-(120, 36): 24 minute suite launch budget exhausted",
+      "source": "crates/squad-tui/src/help/bindings.rs:200",
+      "test": "slice-c:transcript-controls",
+      "contains_unstarted_journeys": true
+    },
+    {
+      "owner": "terminal-app owner",
+      "suite": "tui",
+      "id": "tui-binding-global-pgup-pageup",
+      "status": "FAIL",
+      "reason": "slice-c:transcript-controls-(80, 24): 24 minute suite launch budget exhausted\nslice-c:transcript-controls-(120, 36): 24 minute suite launch budget exhausted",
+      "source": "crates/squad-tui/src/help/bindings.rs:199",
+      "test": "slice-c:transcript-controls",
+      "contains_unstarted_journeys": true
+    },
+    {
+      "owner": "terminal-app owner",
+      "suite": "tui",
+      "id": "tui-binding-global-shift-enter-searchprevious",
+      "status": "FAIL",
+      "reason": "slice-c:transcript-controls-(80, 24): 24 minute suite launch budget exhausted\nslice-c:transcript-controls-(120, 36): 24 minute suite launch budget exhausted",
+      "source": "crates/squad-tui/src/help/bindings.rs:249",
+      "test": "slice-c:transcript-controls",
+      "contains_unstarted_journeys": true
+    },
+    {
+      "owner": "terminal-app owner",
+      "suite": "tui",
+      "id": "tui-binding-global-t-retry",
+      "status": "FAIL",
+      "reason": "slice-c:retry-reply-(80, 24): 24 minute suite launch budget exhausted\nslice-c:retry-reply-(120, 36): 24 minute suite launch budget exhausted",
+      "source": "crates/squad-tui/src/help/bindings.rs:224",
+      "test": "slice-c:retry-reply",
+      "contains_unstarted_journeys": true
+    },
+    {
+      "owner": "terminal-app owner",
+      "suite": "tui",
+      "id": "tui-binding-global-tab-complete",
+      "status": "FAIL",
+      "reason": "slice-c:composer-(80, 24): 24 minute suite launch budget exhausted\nslice-c:composer-(120, 36): 24 minute suite launch budget exhausted",
+      "source": "crates/squad-tui/src/help/bindings.rs:222",
+      "test": "slice-c:composer",
+      "contains_unstarted_journeys": true
+    },
+    {
+      "owner": "terminal-app owner",
+      "suite": "tui",
+      "id": "tui-binding-global-u002f-filter",
+      "status": "FAIL",
+      "reason": "slice-c:help-controls-(80, 24): 24 minute suite launch budget exhausted\nslice-c:help-controls-(120, 36): 24 minute suite launch budget exhausted",
+      "source": "crates/squad-tui/src/help/bindings.rs:214",
+      "test": "slice-c:help-controls",
+      "contains_unstarted_journeys": true
+    },
+    {
+      "owner": "terminal-app owner",
+      "suite": "tui",
+      "id": "tui-binding-global-x-stop",
+      "status": "FAIL",
+      "reason": "slice-c:stop-reply-(80, 24): 24 minute suite launch budget exhausted\nslice-c:stop-reply-enter-(80, 24): 24 minute suite launch budget exhausted\nslice-c:stop-reply-(120, 36): 24 minute suite launch budget exhausted\nslice-c:stop-reply-enter-(120, 36): 24 minute suite launch budget exhausted",
+      "source": "crates/squad-tui/src/help/bindings.rs:232",
+      "test": "slice-c:stop-reply",
+      "contains_unstarted_journeys": true
+    },
+    {
+      "owner": "terminal-app owner",
+      "suite": "tui",
+      "id": "tui-binding-guidedmenus-0-setup",
+      "status": "FAIL",
+      "reason": "slice-c:guided-(80, 24): 24 minute suite launch budget exhausted\nslice-c:guided-member-(80, 24): 24 minute suite launch budget exhausted\nslice-c:guided-offer-(80, 24): 24 minute suite launch budget exhausted\nslice-c:guided-(120, 36): 24 minute suite launch budget exhausted\nslice-c:guided-member-(120, 36): 24 minute suite launch budget exhausted\nslice-c:guided-offer-(120, 36): 24 minute suite launch budget exhausted",
+      "source": "crates/squad-tui/src/help/bindings.rs:142",
+      "test": "slice-c:guided",
+      "contains_unstarted_journeys": true
+    },
+    {
+      "owner": "terminal-app owner",
+      "suite": "tui",
+      "id": "tui-binding-guidedmenus-u0024-setup",
+      "status": "FAIL",
+      "reason": "slice-c:guided-(80, 24): 24 minute suite launch budget exhausted\nslice-c:guided-member-(80, 24): 24 minute suite launch budget exhausted\nslice-c:guided-offer-(80, 24): 24 minute suite launch budget exhausted\nslice-c:guided-(120, 36): 24 minute suite launch budget exhausted\nslice-c:guided-member-(120, 36): 24 minute suite launch budget exhausted\nslice-c:guided-offer-(120, 36): 24 minute suite launch budget exhausted",
+      "source": "crates/squad-tui/src/help/bindings.rs:70",
+      "test": "slice-c:guided",
+      "contains_unstarted_journeys": true
+    },
+    {
+      "owner": "terminal-app owner",
+      "suite": "tui",
+      "id": "tui-binding-guidedmenus-u0040-setup",
+      "status": "FAIL",
+      "reason": "slice-c:guided-member-(80, 24): 24 minute suite launch budget exhausted\nslice-c:guided-member-(120, 36): 24 minute suite launch budget exhausted",
+      "source": "crates/squad-tui/src/help/bindings.rs:78",
+      "test": "slice-c:guided-member",
+      "contains_unstarted_journeys": true
+    },
+    {
+      "owner": "terminal-app owner",
+      "suite": "tui",
+      "id": "tui-binding-guidedmenus-w-menuchoice",
+      "status": "FAIL",
+      "reason": "slice-c:reader-(80, 24): 24 minute suite launch budget exhausted\nslice-c:reader-(120, 36): 24 minute suite launch budget exhausted",
+      "source": "crates/squad-tui/src/help/bindings.rs:517",
+      "test": "slice-c:reader",
+      "contains_unstarted_journeys": true
+    },
+    {
+      "owner": "terminal-app owner",
+      "suite": "tui",
+      "id": "tui-binding-modelpicker-e-setup",
+      "status": "FAIL",
+      "reason": "slice-c:setup-picker-(80, 24): 24 minute suite launch budget exhausted\nslice-c:setup-picker-(120, 36): 24 minute suite launch budget exhausted",
+      "source": "crates/squad-tui/src/help/bindings.rs:94",
+      "test": "slice-c:setup-picker",
+      "contains_unstarted_journeys": true
+    },
+    {
+      "owner": "terminal-app owner",
+      "suite": "tui",
+      "id": "tui-binding-modelpicker-f-setup",
+      "status": "FAIL",
+      "reason": "slice-c:setup-picker-(80, 24): 24 minute suite launch budget exhausted\nslice-c:setup-picker-(120, 36): 24 minute suite launch budget exhausted",
+      "source": "crates/squad-tui/src/help/bindings.rs:102",
+      "test": "slice-c:setup-picker",
+      "contains_unstarted_journeys": true
+    },
+    {
+      "owner": "terminal-app owner",
+      "suite": "tui",
+      "id": "tui-binding-modelpicker-j-setup",
+      "status": "FAIL",
+      "reason": "slice-c:setup-picker-(80, 24): 24 minute suite launch budget exhausted\nslice-c:setup-picker-(120, 36): 24 minute suite launch budget exhausted",
+      "source": "crates/squad-tui/src/help/bindings.rs:126",
+      "test": "slice-c:setup-picker",
+      "contains_unstarted_journeys": true
+    },
+    {
+      "owner": "terminal-app owner",
+      "suite": "tui",
+      "id": "tui-binding-modelpicker-k-setup",
+      "status": "FAIL",
+      "reason": "slice-c:setup-picker-(80, 24): 24 minute suite launch budget exhausted\nslice-c:setup-picker-(120, 36): 24 minute suite launch budget exhausted",
+      "source": "crates/squad-tui/src/help/bindings.rs:134",
+      "test": "slice-c:setup-picker",
+      "contains_unstarted_journeys": true
+    },
+    {
+      "owner": "terminal-app owner",
+      "suite": "tui",
+      "id": "tui-binding-modelpicker-s-setup",
+      "status": "FAIL",
+      "reason": "slice-c:include-shaky-(80, 24): 24 minute suite launch budget exhausted\nslice-c:include-shaky-(120, 36): 24 minute suite launch budget exhausted",
+      "source": "crates/squad-tui/src/help/bindings.rs:118",
+      "test": "slice-c:include-shaky",
+      "contains_unstarted_journeys": true
+    },
+    {
+      "owner": "terminal-app owner",
+      "suite": "tui",
+      "id": "tui-binding-modelpicker-u-setup",
+      "status": "FAIL",
+      "reason": "slice-c:use-ready-(80, 24): 24 minute suite launch budget exhausted\nslice-c:use-ready-(120, 36): 24 minute suite launch budget exhausted",
+      "source": "crates/squad-tui/src/help/bindings.rs:110",
+      "test": "slice-c:use-ready",
+      "contains_unstarted_journeys": true
+    },
+    {
+      "owner": "terminal-app owner",
+      "suite": "tui",
+      "id": "tui-binding-participants-q-escape",
+      "status": "FAIL",
+      "reason": "slice-c:room-help-(80, 24): 24 minute suite launch budget exhausted\nslice-c:room-help-(120, 36): 24 minute suite launch budget exhausted",
+      "source": "crates/squad-tui/src/help/bindings.rs:405",
+      "test": "slice-c:room-help",
+      "contains_unstarted_journeys": true
+    },
+    {
+      "owner": "terminal-app owner",
+      "suite": "tui",
+      "id": "tui-binding-resultreader-d-resultdetails",
+      "status": "FAIL",
+      "reason": "slice-c:reader-(80, 24): 24 minute suite launch budget exhausted\nslice-c:reader-(120, 36): 24 minute suite launch budget exhausted",
+      "source": "crates/squad-tui/src/help/bindings.rs:525",
+      "test": "slice-c:reader",
+      "contains_unstarted_journeys": true
+    },
+    {
+      "owner": "terminal-app owner",
+      "suite": "tui",
+      "id": "tui-binding-resultreader-end-end",
+      "status": "FAIL",
+      "reason": "slice-c:reader-(80, 24): 24 minute suite launch budget exhausted\nslice-c:reader-(120, 36): 24 minute suite launch budget exhausted",
+      "source": "crates/squad-tui/src/help/bindings.rs:549",
+      "test": "slice-c:reader",
+      "contains_unstarted_journeys": true
+    },
+    {
+      "owner": "terminal-app owner",
+      "suite": "tui",
+      "id": "tui-binding-resultreader-g-end",
+      "status": "FAIL",
+      "reason": "slice-c:reader-(80, 24): 24 minute suite launch budget exhausted\nslice-c:reader-(120, 36): 24 minute suite launch budget exhausted",
+      "source": "crates/squad-tui/src/help/bindings.rs:557",
+      "test": "slice-c:reader",
+      "contains_unstarted_journeys": true
+    },
+    {
+      "owner": "terminal-app owner",
+      "suite": "tui",
+      "id": "tui-binding-resultreader-g-up",
+      "status": "FAIL",
+      "reason": "slice-c:reader-(80, 24): 24 minute suite launch budget exhausted\nslice-c:reader-(120, 36): 24 minute suite launch budget exhausted",
+      "source": "crates/squad-tui/src/help/bindings.rs:541",
+      "test": "slice-c:reader",
+      "contains_unstarted_journeys": true
+    },
+    {
+      "owner": "terminal-app owner",
+      "suite": "tui",
+      "id": "tui-binding-resultreader-home-up",
+      "status": "FAIL",
+      "reason": "slice-c:reader-(80, 24): 24 minute suite launch budget exhausted\nslice-c:reader-(120, 36): 24 minute suite launch budget exhausted",
+      "source": "crates/squad-tui/src/help/bindings.rs:533",
+      "test": "slice-c:reader",
+      "contains_unstarted_journeys": true
+    },
+    {
+      "owner": "terminal-app owner",
+      "suite": "tui",
+      "id": "tui-binding-scanconsent-a-confirm",
+      "status": "FAIL",
+      "reason": "slice-c:setup-picker-(80, 24): 24 minute suite launch budget exhausted\nslice-c:setup-picker-(120, 36): 24 minute suite launch budget exhausted",
+      "source": "crates/squad-tui/src/help/bindings.rs:509",
+      "test": "slice-c:setup-picker",
+      "contains_unstarted_journeys": true
+    },
+    {
+      "owner": "terminal-app owner",
+      "suite": "tui",
+      "id": "tui-binding-scanconsent-f-select",
+      "status": "FAIL",
+      "reason": "slice-c:setup-scan-free-(80, 24): 24 minute suite launch budget exhausted\nslice-c:setup-scan-free-(120, 36): 24 minute suite launch budget exhausted",
+      "source": "crates/squad-tui/src/help/bindings.rs:501",
+      "test": "slice-c:setup-scan-free",
+      "contains_unstarted_journeys": true
+    },
+    {
+      "owner": "terminal-app owner",
+      "suite": "tui",
+      "id": "tui-binding-settings-q-escape",
+      "status": "FAIL",
+      "reason": "slice-c:room-help-(80, 24): 24 minute suite launch budget exhausted\nslice-c:room-help-(120, 36): 24 minute suite launch budget exhausted",
+      "source": "crates/squad-tui/src/help/bindings.rs:421",
+      "test": "slice-c:room-help",
+      "contains_unstarted_journeys": true
+    },
+    {
+      "owner": "terminal-app owner",
+      "suite": "tui",
+      "id": "tui-binding-streaming-enter-stop",
+      "status": "FAIL",
+      "reason": "slice-c:stop-reply-enter-(80, 24): 24 minute suite launch budget exhausted\nslice-c:stop-reply-enter-(120, 36): 24 minute suite launch budget exhausted",
+      "source": "crates/squad-tui/src/app.rs:1276",
+      "test": "slice-c:stop-reply-enter",
+      "contains_unstarted_journeys": true
+    },
+    {
+      "owner": "terminal-app owner",
+      "suite": "tui",
+      "id": "tui-binding-transcript-q-quit",
+      "status": "FAIL",
+      "reason": "slice-c:transcript-quit-(80, 24): 24 minute suite launch budget exhausted\nslice-c:transcript-quit-(120, 36): 24 minute suite launch budget exhausted",
+      "source": "crates/squad-tui/src/help/bindings.rs:445",
+      "test": "slice-c:transcript-quit",
+      "contains_unstarted_journeys": true
+    },
+    {
+      "owner": "terminal-app owner",
+      "suite": "tui",
+      "id": "tui-binding-wizardkey-alt-o-setup",
+      "status": "FAIL",
+      "reason": "slice-c:open-key-page-(80, 24): 24 minute suite launch budget exhausted\nslice-c:open-key-page-(120, 36): 24 minute suite launch budget exhausted",
+      "source": "crates/squad-tui/src/help/bindings.rs:86",
+      "test": "slice-c:open-key-page",
+      "contains_unstarted_journeys": true
+    },
+    {
+      "owner": "terminal-app owner",
+      "suite": "tui",
+      "id": "tui-help-account-credits",
+      "status": "FAIL",
+      "reason": "slice-c:startup-credits-(80, 24): 24 minute suite launch budget exhausted\nslice-c:startup-credits-(120, 36): 24 minute suite launch budget exhausted",
+      "source": "crates/squad-tui/src/help/content/startup.rs:172",
+      "test": "slice-c:startup-credits",
+      "contains_unstarted_journeys": true
+    },
+    {
+      "owner": "terminal-app owner",
+      "suite": "tui",
+      "id": "tui-help-actions",
+      "status": "FAIL",
+      "reason": "slice-c:actions-(80, 24): 24 minute suite launch budget exhausted\nslice-c:actions-(120, 36): 24 minute suite launch budget exhausted",
+      "source": "crates/squad-tui/src/help/content/panels.rs:95",
+      "test": "slice-c:actions",
+      "contains_unstarted_journeys": true
+    },
+    {
+      "owner": "terminal-app owner",
+      "suite": "tui",
+      "id": "tui-help-admission-wait",
+      "status": "FAIL",
+      "reason": "slice-c:admission-wait-(80, 24): 24 minute suite launch budget exhausted\nslice-c:admission-wait-(120, 36): 24 minute suite launch budget exhausted",
+      "source": "crates/squad-tui/src/help/content/room.rs:227",
+      "test": "slice-c:admission-wait",
+      "contains_unstarted_journeys": true
+    },
+    {
+      "owner": "terminal-app owner",
+      "suite": "tui",
+      "id": "tui-help-case",
+      "status": "FAIL",
+      "reason": "slice-c:case-card-(80, 24): 24 minute suite launch budget exhausted\nslice-c:case-card-(120, 36): 24 minute suite launch budget exhausted",
+      "source": "crates/squad-tui/src/help/content/panels.rs:110",
+      "test": "slice-c:case-card",
+      "contains_unstarted_journeys": true
+    },
+    {
+      "owner": "terminal-app owner",
+      "suite": "tui",
+      "id": "tui-help-catalog-wait",
+      "status": "FAIL",
+      "reason": "slice-c:catalog-wait-(80, 24): 24 minute suite launch budget exhausted\nslice-c:catalog-wait-(120, 36): 24 minute suite launch budget exhausted",
+      "source": "crates/squad-tui/src/help/content/startup.rs:156",
+      "test": "slice-c:catalog-wait",
+      "contains_unstarted_journeys": true
+    },
+    {
+      "owner": "terminal-app owner",
+      "suite": "tui",
+      "id": "tui-help-censusreport",
+      "status": "FAIL",
+      "reason": "slice-c:report-census-(80, 24): 24 minute suite launch budget exhausted\nslice-c:report-census-(120, 36): 24 minute suite launch budget exhausted",
+      "source": "crates/squad-tui/src/help/content/panels.rs:127",
+      "test": "slice-c:report-census",
+      "contains_unstarted_journeys": true
+    },
+    {
+      "owner": "terminal-app owner",
+      "suite": "tui",
+      "id": "tui-help-commands",
+      "status": "FAIL",
+      "reason": "slice-c:help-controls-(80, 24): 24 minute suite launch budget exhausted\nslice-c:help-controls-(120, 36): 24 minute suite launch budget exhausted",
+      "source": "crates/squad-tui/src/help/content/room.rs:167",
+      "test": "slice-c:help-controls",
+      "contains_unstarted_journeys": true
+    },
+    {
+      "owner": "terminal-app owner",
+      "suite": "tui",
+      "id": "tui-help-composer",
+      "status": "FAIL",
+      "reason": "slice-c:room-help-(80, 24): 24 minute suite launch budget exhausted\nslice-c:room-help-(120, 36): 24 minute suite launch budget exhausted",
+      "source": "crates/squad-tui/src/help/content/room.rs:4",
+      "test": "slice-c:room-help",
+      "contains_unstarted_journeys": true
+    },
+    {
+      "owner": "terminal-app owner",
+      "suite": "tui",
+      "id": "tui-help-confirm",
+      "status": "FAIL",
+      "reason": "slice-c:confirm-n-(80, 24): 24 minute suite launch budget exhausted\nslice-c:confirm-n-(120, 36): 24 minute suite launch budget exhausted",
+      "source": "crates/squad-tui/src/help/content/room.rs:69",
+      "test": "slice-c:confirm-n",
+      "contains_unstarted_journeys": true
+    },
+    {
+      "owner": "terminal-app owner",
+      "suite": "tui",
+      "id": "tui-help-contest-readiness",
+      "status": "FAIL",
+      "reason": "slice-c:readiness-(80, 24): 24 minute suite launch budget exhausted\nslice-c:readiness-(120, 36): 24 minute suite launch budget exhausted",
+      "source": "crates/squad-tui/src/help/content/startup.rs:191",
+      "test": "slice-c:readiness",
+      "contains_unstarted_journeys": true
+    },
+    {
+      "owner": "terminal-app owner",
+      "suite": "tui",
+      "id": "tui-help-crosscheckreport",
+      "status": "FAIL",
+      "reason": "slice-c:report-crosscheck-(80, 24): 24 minute suite launch budget exhausted\nslice-c:report-crosscheck-(120, 36): 24 minute suite launch budget exhausted",
+      "source": "crates/squad-tui/src/help/content/panels.rs:147",
+      "test": "slice-c:report-crosscheck",
+      "contains_unstarted_journeys": true
+    },
+    {
+      "owner": "terminal-app owner",
+      "suite": "tui",
+      "id": "tui-help-debug-panel",
+      "status": "FAIL",
+      "reason": "slice-c:room-help-(80, 24): 24 minute suite launch budget exhausted\nslice-c:room-help-(120, 36): 24 minute suite launch budget exhausted",
+      "source": "crates/squad-tui/src/help/content/panels.rs:21",
+      "test": "slice-c:room-help",
+      "contains_unstarted_journeys": true
+    },
+    {
+      "owner": "terminal-app owner",
+      "suite": "tui",
+      "id": "tui-help-detail",
+      "status": "FAIL",
+      "reason": "slice-c:report-survey-(80, 24): 24 minute suite launch budget exhausted\nslice-c:report-survey-(120, 36): 24 minute suite launch budget exhausted",
+      "source": "crates/squad-tui/src/help/content/panels.rs:45",
+      "test": "slice-c:report-survey",
+      "contains_unstarted_journeys": true
+    },
+    {
+      "owner": "terminal-app owner",
+      "suite": "tui",
+      "id": "tui-help-error",
+      "status": "FAIL",
+      "reason": "slice-c:error-(80, 24): 24 minute suite launch budget exhausted\nslice-c:error-(120, 36): 24 minute suite launch budget exhausted",
+      "source": "crates/squad-tui/src/help/content/errors.rs:4",
+      "test": "slice-c:error",
+      "contains_unstarted_journeys": true
+    },
+    {
+      "owner": "terminal-app owner",
+      "suite": "tui",
+      "id": "tui-help-exportpath",
+      "status": "FAIL",
+      "reason": "slice-c:export-(80, 24): 24 minute suite launch budget exhausted\nslice-c:export-(120, 36): 24 minute suite launch budget exhausted",
+      "source": "crates/squad-tui/src/help/content/room.rs:114",
+      "test": "slice-c:export",
+      "contains_unstarted_journeys": true
+    },
+    {
+      "owner": "terminal-app owner",
+      "suite": "tui",
+      "id": "tui-help-followup-approval",
+      "status": "FAIL",
+      "reason": "slice-c:reader-(80, 24): 24 minute suite launch budget exhausted\nslice-c:reader-(120, 36): 24 minute suite launch budget exhausted",
+      "source": "crates/squad-tui/src/help/content/guided.rs:142",
+      "test": "slice-c:reader",
+      "contains_unstarted_journeys": true
+    },
+    {
+      "owner": "terminal-app owner",
+      "suite": "tui",
+      "id": "tui-help-free-quota",
+      "status": "GAP",
+      "reason": "Tagged inventory declares a coverage gap; no registered supplied-artifact journey",
+      "source": "crates/squad-tui/src/help/content/room.rs:331",
+      "test": "GAP",
+      "contains_unstarted_journeys": false
+    },
+    {
+      "owner": "terminal-app owner",
+      "suite": "tui",
+      "id": "tui-help-grid",
+      "status": "FAIL",
+      "reason": "slice-c:report-crosscheck-(80, 24): 24 minute suite launch budget exhausted\nslice-c:report-crosscheck-(120, 36): 24 minute suite launch budget exhausted",
+      "source": "crates/squad-tui/src/help/content/panels.rs:33",
+      "test": "slice-c:report-crosscheck",
+      "contains_unstarted_journeys": true
+    },
+    {
+      "owner": "terminal-app owner",
+      "suite": "tui",
+      "id": "tui-help-guided-break",
+      "status": "FAIL",
+      "reason": "slice-c:guided-(80, 24): 24 minute suite launch budget exhausted\nslice-c:guided-member-(80, 24): 24 minute suite launch budget exhausted\nslice-c:guided-offer-(80, 24): 24 minute suite launch budget exhausted\nslice-c:guided-(120, 36): 24 minute suite launch budget exhausted\nslice-c:guided-member-(120, 36): 24 minute suite launch budget exhausted\nslice-c:guided-offer-(120, 36): 24 minute suite launch budget exhausted",
+      "source": "crates/squad-tui/src/help/content/guided.rs:46",
+      "test": "slice-c:guided",
+      "contains_unstarted_journeys": true
+    },
+    {
+      "owner": "terminal-app owner",
+      "suite": "tui",
+      "id": "tui-help-guided-build",
+      "status": "FAIL",
+      "reason": "slice-c:guided-(80, 24): 24 minute suite launch budget exhausted\nslice-c:guided-member-(80, 24): 24 minute suite launch budget exhausted\nslice-c:guided-offer-(80, 24): 24 minute suite launch budget exhausted\nslice-c:guided-(120, 36): 24 minute suite launch budget exhausted\nslice-c:guided-member-(120, 36): 24 minute suite launch budget exhausted\nslice-c:guided-offer-(120, 36): 24 minute suite launch budget exhausted",
+      "source": "crates/squad-tui/src/help/content/guided.rs:27",
+      "test": "slice-c:guided",
+      "contains_unstarted_journeys": true
+    },
+    {
+      "owner": "terminal-app owner",
+      "suite": "tui",
+      "id": "tui-help-guided-offer",
+      "status": "FAIL",
+      "reason": "slice-c:guided-offer-(80, 24): 24 minute suite launch budget exhausted\nslice-c:guided-offer-(120, 36): 24 minute suite launch budget exhausted",
+      "source": "crates/squad-tui/src/help/content/guided.rs:99",
+      "test": "slice-c:guided-offer",
+      "contains_unstarted_journeys": true
+    },
+    {
+      "owner": "terminal-app owner",
+      "suite": "tui",
+      "id": "tui-help-humanstep",
+      "status": "FAIL",
+      "reason": "slice-c:human-step-(80, 24): 24 minute suite launch budget exhausted\nslice-c:human-step-(120, 36): 24 minute suite launch budget exhausted",
+      "source": "crates/squad-tui/src/help/content/room.rs:144",
+      "test": "slice-c:human-step",
+      "contains_unstarted_journeys": true
+    },
+    {
+      "owner": "terminal-app owner",
+      "suite": "tui",
+      "id": "tui-help-key-check",
+      "status": "FAIL",
+      "reason": "slice-c:setup-key-check-(80, 24): 24 minute suite launch budget exhausted\nslice-c:setup-key-check-(120, 36): 24 minute suite launch budget exhausted",
+      "source": "crates/squad-tui/src/help/content/startup.rs:140",
+      "test": "slice-c:setup-key-check",
+      "contains_unstarted_journeys": true
+    },
+    {
+      "owner": "terminal-app owner",
+      "suite": "tui",
+      "id": "tui-help-model-scan",
+      "status": "FAIL",
+      "reason": "slice-c:setup-scan-free-(80, 24): 24 minute suite launch budget exhausted\nslice-c:setup-scan-free-(120, 36): 24 minute suite launch budget exhausted",
+      "source": "crates/squad-tui/src/help/content/startup.rs:125",
+      "test": "slice-c:setup-scan-free",
+      "contains_unstarted_journeys": true
+    },
+    {
+      "owner": "terminal-app owner",
+      "suite": "tui",
+      "id": "tui-help-palette",
+      "status": "FAIL",
+      "reason": "slice-c:room-help-(80, 24): 24 minute suite launch budget exhausted\nslice-c:room-help-(120, 36): 24 minute suite launch budget exhausted",
+      "source": "crates/squad-tui/src/help/content/palette.rs:7",
+      "test": "slice-c:room-help",
+      "contains_unstarted_journeys": true
+    },
+    {
+      "owner": "terminal-app owner",
+      "suite": "tui",
+      "id": "tui-help-participants",
+      "status": "FAIL",
+      "reason": "slice-c:room-help-(80, 24): 24 minute suite launch budget exhausted\nslice-c:room-help-(120, 36): 24 minute suite launch budget exhausted",
+      "source": "crates/squad-tui/src/help/content/panels.rs:4",
+      "test": "slice-c:room-help",
+      "contains_unstarted_journeys": true
+    },
+    {
+      "owner": "terminal-app owner",
+      "suite": "tui",
+      "id": "tui-help-patch-running",
+      "status": "FAIL",
+      "reason": "slice-c:patch-running-(80, 24): 24 minute suite launch budget exhausted\nslice-c:patch-running-(120, 36): 24 minute suite launch budget exhausted",
+      "source": "crates/squad-tui/src/help/content/room.rs:313",
+      "test": "slice-c:patch-running",
+      "contains_unstarted_journeys": true
+    },
+    {
+      "owner": "terminal-app owner",
+      "suite": "tui",
+      "id": "tui-help-pick",
+      "status": "FAIL",
+      "reason": "slice-c:pick-(80, 24): 24 minute suite launch budget exhausted\nslice-c:pick-(120, 36): 24 minute suite launch budget exhausted",
+      "source": "crates/squad-tui/src/help/content/room.rs:132",
+      "test": "slice-c:pick",
+      "contains_unstarted_journeys": true
+    },
+    {
+      "owner": "terminal-app owner",
+      "suite": "tui",
+      "id": "tui-help-probereport",
+      "status": "FAIL",
+      "reason": "slice-c:report-probe-(80, 24): 24 minute suite launch budget exhausted\nslice-c:report-probe-(120, 36): 24 minute suite launch budget exhausted",
+      "source": "crates/squad-tui/src/help/content/panels.rs:187",
+      "test": "slice-c:report-probe",
+      "contains_unstarted_journeys": true
+    },
+    {
+      "owner": "terminal-app owner",
+      "suite": "tui",
+      "id": "tui-help-quit-confirm",
+      "status": "FAIL",
+      "reason": "slice-c:room-help-(80, 24): 24 minute suite launch budget exhausted\nslice-c:room-help-(120, 36): 24 minute suite launch budget exhausted",
+      "source": "crates/squad-tui/src/help/content/room.rs:83",
+      "test": "slice-c:room-help",
+      "contains_unstarted_journeys": true
+    },
+    {
+      "owner": "terminal-app owner",
+      "suite": "tui",
+      "id": "tui-help-reports",
+      "status": "FAIL",
+      "reason": "slice-c:report-tournament-(80, 24): 24 minute suite launch budget exhausted\nslice-c:report-tournament-(120, 36): 24 minute suite launch budget exhausted",
+      "source": "crates/squad-tui/src/help/content/panels.rs:81",
+      "test": "slice-c:report-tournament",
+      "contains_unstarted_journeys": true
+    },
+    {
+      "owner": "terminal-app owner",
+      "suite": "tui",
+      "id": "tui-help-search",
+      "status": "FAIL",
+      "reason": "slice-c:room-help-(80, 24): 24 minute suite launch budget exhausted\nslice-c:room-help-(120, 36): 24 minute suite launch budget exhausted",
+      "source": "crates/squad-tui/src/help/content/room.rs:37",
+      "test": "slice-c:room-help",
+      "contains_unstarted_journeys": true
+    },
+    {
+      "owner": "terminal-app owner",
+      "suite": "tui",
+      "id": "tui-help-sessions",
+      "status": "FAIL",
+      "reason": "slice-c:room-help-(80, 24): 24 minute suite launch budget exhausted\nslice-c:room-help-(120, 36): 24 minute suite launch budget exhausted",
+      "source": "crates/squad-tui/src/help/content/room.rs:189",
+      "test": "slice-c:room-help",
+      "contains_unstarted_journeys": true
+    },
+    {
+      "owner": "terminal-app owner",
+      "suite": "tui",
+      "id": "tui-help-settings",
+      "status": "FAIL",
+      "reason": "slice-c:room-help-(80, 24): 24 minute suite launch budget exhausted\nslice-c:room-help-(120, 36): 24 minute suite launch budget exhausted",
+      "source": "crates/squad-tui/src/help/content/room.rs:178",
+      "test": "slice-c:room-help",
+      "contains_unstarted_journeys": true
+    },
+    {
+      "owner": "terminal-app owner",
+      "suite": "tui",
+      "id": "tui-help-startup",
+      "status": "FAIL",
+      "reason": "slice-c:startup-credits-(80, 24): 24 minute suite launch budget exhausted\nslice-c:startup-credits-(120, 36): 24 minute suite launch budget exhausted",
+      "source": "crates/squad-tui/src/help/content/startup.rs:4",
+      "test": "slice-c:startup-credits",
+      "contains_unstarted_journeys": true
+    },
+    {
+      "owner": "terminal-app owner",
+      "suite": "tui",
+      "id": "tui-help-status-details",
+      "status": "FAIL",
+      "reason": "slice-c:room-help-(80, 24): 24 minute suite launch budget exhausted\nslice-c:room-help-(120, 36): 24 minute suite launch budget exhausted",
+      "source": "crates/squad-tui/src/help/content/room.rs:293",
+      "test": "slice-c:room-help",
+      "contains_unstarted_journeys": true
+    },
+    {
+      "owner": "terminal-app owner",
+      "suite": "tui",
+      "id": "tui-help-surveyreport",
+      "status": "FAIL",
+      "reason": "slice-c:report-survey-(80, 24): 24 minute suite launch budget exhausted\nslice-c:report-survey-(120, 36): 24 minute suite launch budget exhausted",
+      "source": "crates/squad-tui/src/help/content/panels.rs:167",
+      "test": "slice-c:report-survey",
+      "contains_unstarted_journeys": true
+    },
+    {
+      "owner": "terminal-app owner",
+      "suite": "tui",
+      "id": "tui-help-theme-picker",
+      "status": "FAIL",
+      "reason": "slice-c:room-help-(80, 24): 24 minute suite launch budget exhausted\nslice-c:room-help-(120, 36): 24 minute suite launch budget exhausted",
+      "source": "crates/squad-tui/src/help/content/room.rs:273",
+      "test": "slice-c:room-help",
+      "contains_unstarted_journeys": true
+    },
+    {
+      "owner": "terminal-app owner",
+      "suite": "tui",
+      "id": "tui-help-toosmall",
+      "status": "FAIL",
+      "reason": "slice-c:small-(80, 24): 24 minute suite launch budget exhausted\nslice-c:small-(120, 36): 24 minute suite launch budget exhausted",
+      "source": "crates/squad-tui/src/help/content/startup.rs:30",
+      "test": "slice-c:small",
+      "contains_unstarted_journeys": true
+    },
+    {
+      "owner": "terminal-app owner",
+      "suite": "tui",
+      "id": "tui-help-traceclaim",
+      "status": "FAIL",
+      "reason": "slice-c:report-trace-(80, 24): 24 minute suite launch budget exhausted\nslice-c:report-trace-(120, 36): 24 minute suite launch budget exhausted",
+      "source": "crates/squad-tui/src/help/content/panels.rs:57",
+      "test": "slice-c:report-trace",
+      "contains_unstarted_journeys": true
+    },
+    {
+      "owner": "terminal-app owner",
+      "suite": "tui",
+      "id": "tui-help-typeahead",
+      "status": "FAIL",
+      "reason": "slice-c:room-help-(80, 24): 24 minute suite launch budget exhausted\nslice-c:room-help-(120, 36): 24 minute suite launch budget exhausted",
+      "source": "crates/squad-tui/src/help/content/room.rs:53",
+      "test": "slice-c:room-help",
+      "contains_unstarted_journeys": true
+    },
+    {
+      "owner": "terminal-app owner",
+      "suite": "tui",
+      "id": "tui-help-verdict",
+      "status": "FAIL",
+      "reason": "slice-c:verdict-(80, 24): 24 minute suite launch budget exhausted\nslice-c:verdict-(120, 36): 24 minute suite launch budget exhausted",
+      "source": "crates/squad-tui/src/help/content/panels.rs:69",
+      "test": "slice-c:verdict",
+      "contains_unstarted_journeys": true
+    },
+    {
+      "owner": "terminal-app owner",
+      "suite": "tui",
+      "id": "tui-hint-actions-copy",
+      "status": "FAIL",
+      "reason": "slice-a:controls-(80, 24): 24 minute suite launch budget exhausted\nslice-a:controls-(120, 36): 24 minute suite launch budget exhausted",
+      "source": "crates/squad-tui/src/help/content/panels.rs:94",
+      "test": "slice-a:controls",
+      "contains_unstarted_journeys": true
+    },
+    {
+      "owner": "terminal-app owner",
+      "suite": "tui",
+      "id": "tui-hint-actions-enter",
+      "status": "FAIL",
+      "reason": "slice-a:controls-(80, 24): 24 minute suite launch budget exhausted\nslice-a:controls-(120, 36): 24 minute suite launch budget exhausted",
+      "source": "crates/squad-tui/src/help/content/panels.rs:94",
+      "test": "slice-a:controls",
+      "contains_unstarted_journeys": true
+    },
+    {
+      "owner": "terminal-app owner",
+      "suite": "tui",
+      "id": "tui-hint-actions-select",
+      "status": "FAIL",
+      "reason": "slice-a:controls-(80, 24): 24 minute suite launch budget exhausted\nslice-a:controls-(120, 36): 24 minute suite launch budget exhausted",
+      "source": "crates/squad-tui/src/help/content/panels.rs:94",
+      "test": "slice-a:controls",
+      "contains_unstarted_journeys": true
+    },
+    {
+      "owner": "terminal-app owner",
+      "suite": "tui",
+      "id": "tui-hint-admissionwaiting-help",
+      "status": "FAIL",
+      "reason": "slice-a:admission-(80, 24): 24 minute suite launch budget exhausted\nslice-a:admission-(120, 36): 24 minute suite launch budget exhausted",
+      "source": "crates/squad-tui/src/help/content/room.rs:226",
+      "test": "slice-a:admission",
+      "contains_unstarted_journeys": true
+    },
+    {
+      "owner": "terminal-app owner",
+      "suite": "tui",
+      "id": "tui-hint-admissionwaiting-quit",
+      "status": "FAIL",
+      "reason": "slice-a:admission-(80, 24): 24 minute suite launch budget exhausted\nslice-a:admission-(120, 36): 24 minute suite launch budget exhausted",
+      "source": "crates/squad-tui/src/help/content/room.rs:226",
+      "test": "slice-a:admission",
+      "contains_unstarted_journeys": true
+    },
+    {
+      "owner": "terminal-app owner",
+      "suite": "tui",
+      "id": "tui-hint-bassackwardsprd-pagedown",
+      "status": "FAIL",
+      "reason": "slice-a:paging-bass_ackwards_prd-(80, 24): 24 minute suite launch budget exhausted\nslice-a:paging-bass_ackwards_prd-(120, 36): 24 minute suite launch budget exhausted",
+      "source": "crates/squad-tui/src/help/content/modes.rs:539",
+      "test": "slice-a:paging-bass_ackwards_prd",
+      "contains_unstarted_journeys": true
+    },
+    {
+      "owner": "terminal-app owner",
+      "suite": "tui",
+      "id": "tui-hint-bassackwardsprd-pageup",
+      "status": "FAIL",
+      "reason": "slice-a:paging-bass_ackwards_prd-(80, 24): 24 minute suite launch budget exhausted\nslice-a:paging-bass_ackwards_prd-(120, 36): 24 minute suite launch budget exhausted",
+      "source": "crates/squad-tui/src/help/content/modes.rs:539",
+      "test": "slice-a:paging-bass_ackwards_prd",
+      "contains_unstarted_journeys": true
+    },
+    {
+      "owner": "terminal-app owner",
+      "suite": "tui",
+      "id": "tui-hint-blowitup-pagedown",
+      "status": "FAIL",
+      "reason": "slice-a:paging-blow_it_up-(80, 24): 24 minute suite launch budget exhausted\nslice-a:paging-blow_it_up-(120, 36): 24 minute suite launch budget exhausted",
+      "source": "crates/squad-tui/src/help/content/modes.rs:326",
+      "test": "slice-a:paging-blow_it_up",
+      "contains_unstarted_journeys": true
+    },
+    {
+      "owner": "terminal-app owner",
+      "suite": "tui",
+      "id": "tui-hint-blowitup-pageup",
+      "status": "FAIL",
+      "reason": "slice-a:paging-blow_it_up-(80, 24): 24 minute suite launch budget exhausted\nslice-a:paging-blow_it_up-(120, 36): 24 minute suite launch budget exhausted",
+      "source": "crates/squad-tui/src/help/content/modes.rs:326",
+      "test": "slice-a:paging-blow_it_up",
+      "contains_unstarted_journeys": true
+    },
+    {
+      "owner": "terminal-app owner",
+      "suite": "tui",
+      "id": "tui-hint-case-help",
+      "status": "FAIL",
+      "reason": "slice-a:report-debate-(80, 24): 24 minute suite launch budget exhausted\nslice-a:report-debate-(120, 36): 24 minute suite launch budget exhausted",
+      "source": "crates/squad-tui/src/help/content/panels.rs:109",
+      "test": "slice-a:report-debate",
+      "contains_unstarted_journeys": true
+    },
+    {
+      "owner": "terminal-app owner",
+      "suite": "tui",
+      "id": "tui-hint-case-pagedown",
+      "status": "FAIL",
+      "reason": "slice-a:report-debate-(80, 24): 24 minute suite launch budget exhausted\nslice-a:report-debate-(120, 36): 24 minute suite launch budget exhausted",
+      "source": "crates/squad-tui/src/help/content/panels.rs:109",
+      "test": "slice-a:report-debate",
+      "contains_unstarted_journeys": true
+    },
+    {
+      "owner": "terminal-app owner",
+      "suite": "tui",
+      "id": "tui-hint-catalogwait-help",
+      "status": "FAIL",
+      "reason": "slice-a:catalogwait-(80, 24): 24 minute suite launch budget exhausted\nslice-a:catalogwait-(120, 36): 24 minute suite launch budget exhausted",
+      "source": "crates/squad-tui/src/help/content/startup.rs:155",
+      "test": "slice-a:catalogwait",
+      "contains_unstarted_journeys": true
+    },
+    {
+      "owner": "terminal-app owner",
+      "suite": "tui",
+      "id": "tui-hint-catalogwait-quit",
+      "status": "FAIL",
+      "reason": "slice-a:catalogwait-(80, 24): 24 minute suite launch budget exhausted\nslice-a:catalogwait-(120, 36): 24 minute suite launch budget exhausted",
+      "source": "crates/squad-tui/src/help/content/startup.rs:155",
+      "test": "slice-a:catalogwait",
+      "contains_unstarted_journeys": true
+    },
+    {
+      "owner": "terminal-app owner",
+      "suite": "tui",
+      "id": "tui-hint-census-pagedown",
+      "status": "FAIL",
+      "reason": "slice-a:paging-census-(80, 24): 24 minute suite launch budget exhausted\nslice-a:paging-census-(120, 36): 24 minute suite launch budget exhausted",
+      "source": "crates/squad-tui/src/help/content/modes.rs:92",
+      "test": "slice-a:paging-census",
+      "contains_unstarted_journeys": true
+    },
+    {
+      "owner": "terminal-app owner",
+      "suite": "tui",
+      "id": "tui-hint-census-pageup",
+      "status": "FAIL",
+      "reason": "slice-a:paging-census-(80, 24): 24 minute suite launch budget exhausted\nslice-a:paging-census-(120, 36): 24 minute suite launch budget exhausted",
+      "source": "crates/squad-tui/src/help/content/modes.rs:92",
+      "test": "slice-a:paging-census",
+      "contains_unstarted_journeys": true
+    },
+    {
+      "owner": "terminal-app owner",
+      "suite": "tui",
+      "id": "tui-hint-censusreport-help",
+      "status": "FAIL",
+      "reason": "slice-a:report-census-(80, 24): 24 minute suite launch budget exhausted\nslice-a:report-census-(120, 36): 24 minute suite launch budget exhausted",
+      "source": "crates/squad-tui/src/help/content/panels.rs:126",
+      "test": "slice-a:report-census",
+      "contains_unstarted_journeys": true
+    },
+    {
+      "owner": "terminal-app owner",
+      "suite": "tui",
+      "id": "tui-hint-censusreport-pagedown",
+      "status": "FAIL",
+      "reason": "slice-a:report-census-(80, 24): 24 minute suite launch budget exhausted\nslice-a:report-census-(120, 36): 24 minute suite launch budget exhausted",
+      "source": "crates/squad-tui/src/help/content/panels.rs:126",
+      "test": "slice-a:report-census",
+      "contains_unstarted_journeys": true
+    },
+    {
+      "owner": "terminal-app owner",
+      "suite": "tui",
+      "id": "tui-hint-commands-ctrl-c",
+      "status": "FAIL",
+      "reason": "Required row did not execute",
+      "source": "crates/squad-tui/src/help/content/room.rs:166",
+      "test": "slice-d:overlay-quits",
+      "contains_unstarted_journeys": false
+    },
+    {
+      "owner": "terminal-app owner",
+      "suite": "tui",
+      "id": "tui-hint-commands-f1",
+      "status": "FAIL",
+      "reason": "Required row did not execute",
+      "source": "crates/squad-tui/src/help/content/room.rs:166",
+      "test": "slice-d:overlay-quits",
+      "contains_unstarted_journeys": false
+    },
+    {
+      "owner": "terminal-app owner",
+      "suite": "tui",
+      "id": "tui-hint-composer-complete",
+      "status": "FAIL",
+      "reason": "slice-a:controls-(80, 24): 24 minute suite launch budget exhausted\nslice-a:controls-(120, 36): 24 minute suite launch budget exhausted",
+      "source": "crates/squad-tui/src/help/content/room.rs:3",
+      "test": "slice-a:controls",
+      "contains_unstarted_journeys": true
+    },
+    {
+      "owner": "terminal-app owner",
+      "suite": "tui",
+      "id": "tui-hint-confirm-cancel",
+      "status": "FAIL",
+      "reason": "slice-a:confirm-(80, 24): 24 minute suite launch budget exhausted\nslice-a:confirm-(120, 36): 24 minute suite launch budget exhausted",
+      "source": "crates/squad-tui/src/help/content/room.rs:68",
+      "test": "slice-a:confirm",
+      "contains_unstarted_journeys": true
+    },
+    {
+      "owner": "terminal-app owner",
+      "suite": "tui",
+      "id": "tui-hint-confirm-confirm",
+      "status": "FAIL",
+      "reason": "slice-a:confirm-(80, 24): 24 minute suite launch budget exhausted\nslice-a:confirm-(120, 36): 24 minute suite launch budget exhausted",
+      "source": "crates/squad-tui/src/help/content/room.rs:68",
+      "test": "slice-a:confirm",
+      "contains_unstarted_journeys": true
+    },
+    {
+      "owner": "terminal-app owner",
+      "suite": "tui",
+      "id": "tui-hint-confirm-escape",
+      "status": "FAIL",
+      "reason": "slice-a:confirm-(80, 24): 24 minute suite launch budget exhausted\nslice-a:confirm-(120, 36): 24 minute suite launch budget exhausted",
+      "source": "crates/squad-tui/src/help/content/room.rs:68",
+      "test": "slice-a:confirm",
+      "contains_unstarted_journeys": true
+    },
+    {
+      "owner": "terminal-app owner",
+      "suite": "tui",
+      "id": "tui-hint-creditslink-ctrl-c",
+      "status": "FAIL",
+      "reason": "slice-a:credits-(80, 24): 24 minute suite launch budget exhausted\nslice-a:credits-(120, 36): 24 minute suite launch budget exhausted",
+      "source": "crates/squad-tui/src/help/content/startup.rs:171",
+      "test": "slice-a:credits",
+      "contains_unstarted_journeys": true
+    },
+    {
+      "owner": "terminal-app owner",
+      "suite": "tui",
+      "id": "tui-hint-creditslink-enter",
+      "status": "FAIL",
+      "reason": "slice-a:credits-(80, 24): 24 minute suite launch budget exhausted\nslice-a:credits-(120, 36): 24 minute suite launch budget exhausted",
+      "source": "crates/squad-tui/src/help/content/startup.rs:171",
+      "test": "slice-a:credits",
+      "contains_unstarted_journeys": true
+    },
+    {
+      "owner": "terminal-app owner",
+      "suite": "tui",
+      "id": "tui-hint-creditslink-esc",
+      "status": "FAIL",
+      "reason": "slice-a:credits-(80, 24): 24 minute suite launch budget exhausted\nslice-a:credits-(120, 36): 24 minute suite launch budget exhausted",
+      "source": "crates/squad-tui/src/help/content/startup.rs:171",
+      "test": "slice-a:credits",
+      "contains_unstarted_journeys": true
+    },
+    {
+      "owner": "terminal-app owner",
+      "suite": "tui",
+      "id": "tui-hint-creditslink-f1",
+      "status": "FAIL",
+      "reason": "slice-a:credits-(80, 24): 24 minute suite launch budget exhausted\nslice-a:credits-(120, 36): 24 minute suite launch budget exhausted",
+      "source": "crates/squad-tui/src/help/content/startup.rs:171",
+      "test": "slice-a:credits",
+      "contains_unstarted_journeys": true
+    },
+    {
+      "owner": "terminal-app owner",
+      "suite": "tui",
+      "id": "tui-hint-creditslink-q",
+      "status": "FAIL",
+      "reason": "slice-a:credits-(80, 24): 24 minute suite launch budget exhausted\nslice-a:credits-(120, 36): 24 minute suite launch budget exhausted",
+      "source": "crates/squad-tui/src/help/content/startup.rs:171",
+      "test": "slice-a:credits",
+      "contains_unstarted_journeys": true
+    },
+    {
+      "owner": "terminal-app owner",
+      "suite": "tui",
+      "id": "tui-hint-crosscheck-pagedown",
+      "status": "FAIL",
+      "reason": "slice-a:paging-crosscheck-(80, 24): 24 minute suite launch budget exhausted\nslice-a:paging-crosscheck-(120, 36): 24 minute suite launch budget exhausted",
+      "source": "crates/squad-tui/src/help/content/modes.rs:121",
+      "test": "slice-a:paging-crosscheck",
+      "contains_unstarted_journeys": true
+    },
+    {
+      "owner": "terminal-app owner",
+      "suite": "tui",
+      "id": "tui-hint-crosscheck-pageup",
+      "status": "FAIL",
+      "reason": "slice-a:paging-crosscheck-(80, 24): 24 minute suite launch budget exhausted\nslice-a:paging-crosscheck-(120, 36): 24 minute suite launch budget exhausted",
+      "source": "crates/squad-tui/src/help/content/modes.rs:121",
+      "test": "slice-a:paging-crosscheck",
+      "contains_unstarted_journeys": true
+    },
+    {
+      "owner": "terminal-app owner",
+      "suite": "tui",
+      "id": "tui-hint-crosscheckreport-help",
+      "status": "FAIL",
+      "reason": "slice-a:report-crosscheck-(80, 24): 24 minute suite launch budget exhausted\nslice-a:report-crosscheck-(120, 36): 24 minute suite launch budget exhausted",
+      "source": "crates/squad-tui/src/help/content/panels.rs:146",
+      "test": "slice-a:report-crosscheck",
+      "contains_unstarted_journeys": true
+    },
+    {
+      "owner": "terminal-app owner",
+      "suite": "tui",
+      "id": "tui-hint-crosscheckreport-pagedown",
+      "status": "FAIL",
+      "reason": "slice-a:report-crosscheck-(80, 24): 24 minute suite launch budget exhausted\nslice-a:report-crosscheck-(120, 36): 24 minute suite launch budget exhausted",
+      "source": "crates/squad-tui/src/help/content/panels.rs:146",
+      "test": "slice-a:report-crosscheck",
+      "contains_unstarted_journeys": true
+    },
+    {
+      "owner": "terminal-app owner",
+      "suite": "tui",
+      "id": "tui-hint-debate-pagedown",
+      "status": "FAIL",
+      "reason": "slice-a:paging-debate-(80, 24): 24 minute suite launch budget exhausted\nslice-a:paging-debate-(120, 36): 24 minute suite launch budget exhausted",
+      "source": "crates/squad-tui/src/help/content/modes.rs:3",
+      "test": "slice-a:paging-debate",
+      "contains_unstarted_journeys": true
+    },
+    {
+      "owner": "terminal-app owner",
+      "suite": "tui",
+      "id": "tui-hint-debate-pageup",
+      "status": "FAIL",
+      "reason": "slice-a:paging-debate-(80, 24): 24 minute suite launch budget exhausted\nslice-a:paging-debate-(120, 36): 24 minute suite launch budget exhausted",
+      "source": "crates/squad-tui/src/help/content/modes.rs:3",
+      "test": "slice-a:paging-debate",
+      "contains_unstarted_journeys": true
+    },
+    {
+      "owner": "terminal-app owner",
+      "suite": "tui",
+      "id": "tui-hint-debug-debug",
+      "status": "FAIL",
+      "reason": "slice-a:controls-(80, 24): 24 minute suite launch budget exhausted\nslice-a:controls-(120, 36): 24 minute suite launch budget exhausted",
+      "source": "crates/squad-tui/src/help/content/panels.rs:20",
+      "test": "slice-a:controls",
+      "contains_unstarted_journeys": true
+    },
+    {
+      "owner": "terminal-app owner",
+      "suite": "tui",
+      "id": "tui-hint-debugging-pagedown",
+      "status": "FAIL",
+      "reason": "slice-a:paging-debug-(80, 24): 24 minute suite launch budget exhausted\nslice-a:paging-debug-(120, 36): 24 minute suite launch budget exhausted",
+      "source": "crates/squad-tui/src/help/content/modes.rs:420",
+      "test": "slice-a:paging-debug",
+      "contains_unstarted_journeys": true
+    },
+    {
+      "owner": "terminal-app owner",
+      "suite": "tui",
+      "id": "tui-hint-debugging-pageup",
+      "status": "FAIL",
+      "reason": "slice-a:paging-debug-(80, 24): 24 minute suite launch budget exhausted\nslice-a:paging-debug-(120, 36): 24 minute suite launch budget exhausted",
+      "source": "crates/squad-tui/src/help/content/modes.rs:420",
+      "test": "slice-a:paging-debug",
+      "contains_unstarted_journeys": true
+    },
+    {
+      "owner": "terminal-app owner",
+      "suite": "tui",
+      "id": "tui-hint-decide-pagedown",
+      "status": "FAIL",
+      "reason": "slice-a:paging-decide-(80, 24): 24 minute suite launch budget exhausted\nslice-a:paging-decide-(120, 36): 24 minute suite launch budget exhausted",
+      "source": "crates/squad-tui/src/help/content/modes.rs:268",
+      "test": "slice-a:paging-decide",
+      "contains_unstarted_journeys": true
+    },
+    {
+      "owner": "terminal-app owner",
+      "suite": "tui",
+      "id": "tui-hint-decide-pageup",
+      "status": "FAIL",
+      "reason": "slice-a:paging-decide-(80, 24): 24 minute suite launch budget exhausted\nslice-a:paging-decide-(120, 36): 24 minute suite launch budget exhausted",
+      "source": "crates/squad-tui/src/help/content/modes.rs:268",
+      "test": "slice-a:paging-decide",
+      "contains_unstarted_journeys": true
+    },
+    {
+      "owner": "terminal-app owner",
+      "suite": "tui",
+      "id": "tui-hint-detail-detail",
+      "status": "FAIL",
+      "reason": "slice-a:detail-(80, 24): 24 minute suite launch budget exhausted\nslice-a:detail-(120, 36): 24 minute suite launch budget exhausted",
+      "source": "crates/squad-tui/src/help/content/panels.rs:44",
+      "test": "slice-a:detail",
+      "contains_unstarted_journeys": true
+    },
+    {
+      "owner": "terminal-app owner",
+      "suite": "tui",
+      "id": "tui-hint-error-escape",
+      "status": "FAIL",
+      "reason": "slice-a:error-(80, 24): 24 minute suite launch budget exhausted\nslice-a:error-(120, 36): 24 minute suite launch budget exhausted",
+      "source": "crates/squad-tui/src/help/content/errors.rs:3",
+      "test": "slice-a:error",
+      "contains_unstarted_journeys": true
+    },
+    {
+      "owner": "terminal-app owner",
+      "suite": "tui",
+      "id": "tui-hint-error-focus",
+      "status": "FAIL",
+      "reason": "slice-a:error-(80, 24): 24 minute suite launch budget exhausted\nslice-a:error-(120, 36): 24 minute suite launch budget exhausted",
+      "source": "crates/squad-tui/src/help/content/errors.rs:3",
+      "test": "slice-a:error",
+      "contains_unstarted_journeys": true
+    },
+    {
+      "owner": "terminal-app owner",
+      "suite": "tui",
+      "id": "tui-hint-error-help",
+      "status": "FAIL",
+      "reason": "slice-a:error-(80, 24): 24 minute suite launch budget exhausted\nslice-a:error-(120, 36): 24 minute suite launch budget exhausted",
+      "source": "crates/squad-tui/src/help/content/errors.rs:3",
+      "test": "slice-a:error",
+      "contains_unstarted_journeys": true
+    },
+    {
+      "owner": "terminal-app owner",
+      "suite": "tui",
+      "id": "tui-hint-exportpath-enter",
+      "status": "FAIL",
+      "reason": "slice-a:controls-(80, 24): 24 minute suite launch budget exhausted\nslice-a:controls-(120, 36): 24 minute suite launch budget exhausted",
+      "source": "crates/squad-tui/src/help/content/room.rs:113",
+      "test": "slice-a:controls",
+      "contains_unstarted_journeys": true
+    },
+    {
+      "owner": "terminal-app owner",
+      "suite": "tui",
+      "id": "tui-hint-exportpath-escape",
+      "status": "FAIL",
+      "reason": "slice-a:controls-(80, 24): 24 minute suite launch budget exhausted\nslice-a:controls-(120, 36): 24 minute suite launch budget exhausted",
+      "source": "crates/squad-tui/src/help/content/room.rs:113",
+      "test": "slice-a:controls",
+      "contains_unstarted_journeys": true
+    },
+    {
+      "owner": "terminal-app owner",
+      "suite": "tui",
+      "id": "tui-hint-followupconfirm-ctrl-c",
+      "status": "FAIL",
+      "reason": "slice-a:followup-C-c-(80, 24): 24 minute suite launch budget exhausted\nslice-a:followup-C-c-(120, 36): 24 minute suite launch budget exhausted",
+      "source": "crates/squad-tui/src/help/content/guided.rs:141",
+      "test": "slice-a:followup-C-c",
+      "contains_unstarted_journeys": true
+    },
+    {
+      "owner": "terminal-app owner",
+      "suite": "tui",
+      "id": "tui-hint-followupconfirm-down",
+      "status": "FAIL",
+      "reason": "slice-a:followup-Enter-(80, 24): 24 minute suite launch budget exhausted\nslice-a:followup-Enter-(120, 36): 24 minute suite launch budget exhausted",
+      "source": "crates/squad-tui/src/help/content/guided.rs:141",
+      "test": "slice-a:followup-Enter",
+      "contains_unstarted_journeys": true
+    },
+    {
+      "owner": "terminal-app owner",
+      "suite": "tui",
+      "id": "tui-hint-followupconfirm-enter",
+      "status": "FAIL",
+      "reason": "slice-a:followup-Enter-(80, 24): 24 minute suite launch budget exhausted\nslice-a:followup-Enter-(120, 36): 24 minute suite launch budget exhausted",
+      "source": "crates/squad-tui/src/help/content/guided.rs:141",
+      "test": "slice-a:followup-Enter",
+      "contains_unstarted_journeys": true
+    },
+    {
+      "owner": "terminal-app owner",
+      "suite": "tui",
+      "id": "tui-hint-followupconfirm-esc",
+      "status": "FAIL",
+      "reason": "slice-a:followup-Enter-(80, 24): 24 minute suite launch budget exhausted\nslice-a:followup-Enter-(120, 36): 24 minute suite launch budget exhausted",
+      "source": "crates/squad-tui/src/help/content/guided.rs:141",
+      "test": "slice-a:followup-Enter",
+      "contains_unstarted_journeys": true
+    },
+    {
+      "owner": "terminal-app owner",
+      "suite": "tui",
+      "id": "tui-hint-followupconfirm-f1",
+      "status": "FAIL",
+      "reason": "slice-a:followup-Enter-(80, 24): 24 minute suite launch budget exhausted\nslice-a:followup-Enter-(120, 36): 24 minute suite launch budget exhausted",
+      "source": "crates/squad-tui/src/help/content/guided.rs:141",
+      "test": "slice-a:followup-Enter",
+      "contains_unstarted_journeys": true
+    },
+    {
+      "owner": "terminal-app owner",
+      "suite": "tui",
+      "id": "tui-hint-followupconfirm-q",
+      "status": "FAIL",
+      "reason": "slice-a:followup-Enter-(80, 24): 24 minute suite launch budget exhausted\nslice-a:followup-Enter-(120, 36): 24 minute suite launch budget exhausted",
+      "source": "crates/squad-tui/src/help/content/guided.rs:141",
+      "test": "slice-a:followup-Enter",
+      "contains_unstarted_journeys": true
+    },
+    {
+      "owner": "terminal-app owner",
+      "suite": "tui",
+      "id": "tui-hint-followupconfirm-up",
+      "status": "FAIL",
+      "reason": "slice-a:followup-Enter-(80, 24): 24 minute suite launch budget exhausted\nslice-a:followup-Enter-(120, 36): 24 minute suite launch budget exhausted",
+      "source": "crates/squad-tui/src/help/content/guided.rs:141",
+      "test": "slice-a:followup-Enter",
+      "contains_unstarted_journeys": true
+    },
+    {
+      "owner": "terminal-app owner",
+      "suite": "tui",
+      "id": "tui-hint-followupconfirm-y",
+      "status": "FAIL",
+      "reason": "slice-a:followup-y-(80, 24): 24 minute suite launch budget exhausted\nslice-a:followup-y-(120, 36): 24 minute suite launch budget exhausted",
+      "source": "crates/squad-tui/src/help/content/guided.rs:141",
+      "test": "slice-a:followup-y",
+      "contains_unstarted_journeys": true
+    },
+    {
+      "owner": "terminal-app owner",
+      "suite": "tui",
+      "id": "tui-hint-forecast-pagedown",
+      "status": "FAIL",
+      "reason": "slice-a:paging-forecast-(80, 24): 24 minute suite launch budget exhausted\nslice-a:paging-forecast-(120, 36): 24 minute suite launch budget exhausted",
+      "source": "crates/squad-tui/src/help/content/modes.rs:239",
+      "test": "slice-a:paging-forecast",
+      "contains_unstarted_journeys": true
+    },
+    {
+      "owner": "terminal-app owner",
+      "suite": "tui",
+      "id": "tui-hint-forecast-pageup",
+      "status": "FAIL",
+      "reason": "slice-a:paging-forecast-(80, 24): 24 minute suite launch budget exhausted\nslice-a:paging-forecast-(120, 36): 24 minute suite launch budget exhausted",
+      "source": "crates/squad-tui/src/help/content/modes.rs:239",
+      "test": "slice-a:paging-forecast",
+      "contains_unstarted_journeys": true
+    },
+    {
+      "owner": "terminal-app owner",
+      "suite": "tui",
+      "id": "tui-hint-forge-pagedown",
+      "status": "FAIL",
+      "reason": "slice-a:paging-forge-(80, 24): 24 minute suite launch budget exhausted\nslice-a:paging-forge-(120, 36): 24 minute suite launch budget exhausted",
+      "source": "crates/squad-tui/src/help/content/modes.rs:210",
+      "test": "slice-a:paging-forge",
+      "contains_unstarted_journeys": true
+    },
+    {
+      "owner": "terminal-app owner",
+      "suite": "tui",
+      "id": "tui-hint-forge-pageup",
+      "status": "FAIL",
+      "reason": "slice-a:paging-forge-(80, 24): 24 minute suite launch budget exhausted\nslice-a:paging-forge-(120, 36): 24 minute suite launch budget exhausted",
+      "source": "crates/squad-tui/src/help/content/modes.rs:210",
+      "test": "slice-a:paging-forge",
+      "contains_unstarted_journeys": true
+    },
+    {
+      "owner": "terminal-app owner",
+      "suite": "tui",
+      "id": "tui-hint-freequota-c",
+      "status": "GAP",
+      "reason": "Tagged inventory declares a coverage gap; no registered supplied-artifact journey",
+      "source": "crates/squad-tui/src/help/content/room.rs:330",
+      "test": "GAP",
+      "contains_unstarted_journeys": false
+    },
+    {
+      "owner": "terminal-app owner",
+      "suite": "tui",
+      "id": "tui-hint-freequota-ctrl-c",
+      "status": "GAP",
+      "reason": "Tagged inventory declares a coverage gap; no registered supplied-artifact journey",
+      "source": "crates/squad-tui/src/help/content/room.rs:330",
+      "test": "GAP",
+      "contains_unstarted_journeys": false
+    },
+    {
+      "owner": "terminal-app owner",
+      "suite": "tui",
+      "id": "tui-hint-freequota-enter",
+      "status": "GAP",
+      "reason": "Tagged inventory declares a coverage gap; no registered supplied-artifact journey",
+      "source": "crates/squad-tui/src/help/content/room.rs:330",
+      "test": "GAP",
+      "contains_unstarted_journeys": false
+    },
+    {
+      "owner": "terminal-app owner",
+      "suite": "tui",
+      "id": "tui-hint-freequota-esc",
+      "status": "GAP",
+      "reason": "Tagged inventory declares a coverage gap; no registered supplied-artifact journey",
+      "source": "crates/squad-tui/src/help/content/room.rs:330",
+      "test": "GAP",
+      "contains_unstarted_journeys": false
+    },
+    {
+      "owner": "terminal-app owner",
+      "suite": "tui",
+      "id": "tui-hint-freequota-f1",
+      "status": "GAP",
+      "reason": "Tagged inventory declares a coverage gap; no registered supplied-artifact journey",
+      "source": "crates/squad-tui/src/help/content/room.rs:330",
+      "test": "GAP",
+      "contains_unstarted_journeys": false
+    },
+    {
+      "owner": "terminal-app owner",
+      "suite": "tui",
+      "id": "tui-hint-freequota-p",
+      "status": "GAP",
+      "reason": "Tagged inventory declares a coverage gap; no registered supplied-artifact journey",
+      "source": "crates/squad-tui/src/help/content/room.rs:330",
+      "test": "GAP",
+      "contains_unstarted_journeys": false
+    },
+    {
+      "owner": "terminal-app owner",
+      "suite": "tui",
+      "id": "tui-hint-freequota-q",
+      "status": "GAP",
+      "reason": "Tagged inventory declares a coverage gap; no registered supplied-artifact journey",
+      "source": "crates/squad-tui/src/help/content/room.rs:330",
+      "test": "GAP",
+      "contains_unstarted_journeys": false
+    },
+    {
+      "owner": "terminal-app owner",
+      "suite": "tui",
+      "id": "tui-hint-grid-grid",
+      "status": "FAIL",
+      "reason": "slice-a:grid-(80, 24): 24 minute suite launch budget exhausted\nslice-a:grid-(120, 36): 24 minute suite launch budget exhausted",
+      "source": "crates/squad-tui/src/help/content/panels.rs:32",
+      "test": "slice-a:grid",
+      "contains_unstarted_journeys": true
+    },
+    {
+      "owner": "terminal-app owner",
+      "suite": "tui",
+      "id": "tui-hint-grill-pagedown",
+      "status": "FAIL",
+      "reason": "slice-a:paging-grill-(80, 24): 24 minute suite launch budget exhausted\nslice-a:paging-grill-(120, 36): 24 minute suite launch budget exhausted",
+      "source": "crates/squad-tui/src/help/content/modes.rs:32",
+      "test": "slice-a:paging-grill",
+      "contains_unstarted_journeys": true
+    },
+    {
+      "owner": "terminal-app owner",
+      "suite": "tui",
+      "id": "tui-hint-grill-pageup",
+      "status": "FAIL",
+      "reason": "slice-a:paging-grill-(80, 24): 24 minute suite launch budget exhausted\nslice-a:paging-grill-(120, 36): 24 minute suite launch budget exhausted",
+      "source": "crates/squad-tui/src/help/content/modes.rs:32",
+      "test": "slice-a:paging-grill",
+      "contains_unstarted_journeys": true
+    },
+    {
+      "owner": "terminal-app owner",
+      "suite": "tui",
+      "id": "tui-hint-humanstep-help",
+      "status": "FAIL",
+      "reason": "slice-a:human-(80, 24): 24 minute suite launch budget exhausted\nslice-a:human-(120, 36): 24 minute suite launch budget exhausted",
+      "source": "crates/squad-tui/src/help/content/room.rs:143",
+      "test": "slice-a:human",
+      "contains_unstarted_journeys": true
+    },
+    {
+      "owner": "terminal-app owner",
+      "suite": "tui",
+      "id": "tui-hint-keycheck-help",
+      "status": "FAIL",
+      "reason": "slice-a:keycheck-(80, 24): 24 minute suite launch budget exhausted\nslice-a:keycheck-(120, 36): 24 minute suite launch budget exhausted",
+      "source": "crates/squad-tui/src/help/content/startup.rs:139",
+      "test": "slice-a:keycheck",
+      "contains_unstarted_journeys": true
+    },
+    {
+      "owner": "terminal-app owner",
+      "suite": "tui",
+      "id": "tui-hint-keycheck-quit",
+      "status": "FAIL",
+      "reason": "slice-a:keycheck-(80, 24): 24 minute suite launch budget exhausted\nslice-a:keycheck-(120, 36): 24 minute suite launch budget exhausted",
+      "source": "crates/squad-tui/src/help/content/startup.rs:139",
+      "test": "slice-a:keycheck",
+      "contains_unstarted_journeys": true
+    },
+    {
+      "owner": "terminal-app owner",
+      "suite": "tui",
+      "id": "tui-hint-modelcheck-quit",
+      "status": "FAIL",
+      "reason": "slice-a:modelcheck-(80, 24): 24 minute suite launch budget exhausted\nslice-a:modelcheck-(120, 36): 24 minute suite launch budget exhausted",
+      "source": "crates/squad-tui/src/help/content/startup.rs:91",
+      "test": "slice-a:modelcheck",
+      "contains_unstarted_journeys": true
+    },
+    {
+      "owner": "terminal-app owner",
+      "suite": "tui",
+      "id": "tui-hint-modelscan-help",
+      "status": "FAIL",
+      "reason": "slice-a:modelscan-(80, 24): 24 minute suite launch budget exhausted\nslice-a:modelscan-(120, 36): 24 minute suite launch budget exhausted",
+      "source": "crates/squad-tui/src/help/content/startup.rs:124",
+      "test": "slice-a:modelscan",
+      "contains_unstarted_journeys": true
+    },
+    {
+      "owner": "terminal-app owner",
+      "suite": "tui",
+      "id": "tui-hint-modelscan-quit",
+      "status": "FAIL",
+      "reason": "slice-a:modelscan-(80, 24): 24 minute suite launch budget exhausted\nslice-a:modelscan-(120, 36): 24 minute suite launch budget exhausted",
+      "source": "crates/squad-tui/src/help/content/startup.rs:124",
+      "test": "slice-a:modelscan",
+      "contains_unstarted_journeys": true
+    },
+    {
+      "owner": "terminal-app owner",
+      "suite": "tui",
+      "id": "tui-hint-negativenancy-pagedown",
+      "status": "FAIL",
+      "reason": "slice-b:paging-negative_nancy-(80, 24): 24 minute suite launch budget exhausted\nslice-b:paging-negative_nancy-(120, 36): 24 minute suite launch budget exhausted",
+      "source": "crates/squad-tui/src/help/content/modes.rs:355",
+      "test": "slice-b:paging-negative_nancy",
+      "contains_unstarted_journeys": true
+    },
+    {
+      "owner": "terminal-app owner",
+      "suite": "tui",
+      "id": "tui-hint-negativenancy-pageup",
+      "status": "FAIL",
+      "reason": "slice-b:paging-negative_nancy-(80, 24): 24 minute suite launch budget exhausted\nslice-b:paging-negative_nancy-(120, 36): 24 minute suite launch budget exhausted",
+      "source": "crates/squad-tui/src/help/content/modes.rs:355",
+      "test": "slice-b:paging-negative_nancy",
+      "contains_unstarted_journeys": true
+    },
+    {
+      "owner": "terminal-app owner",
+      "suite": "tui",
+      "id": "tui-hint-negotiate-pagedown",
+      "status": "FAIL",
+      "reason": "slice-b:paging-negotiate-(80, 24): 24 minute suite launch budget exhausted\nslice-b:paging-negotiate-(120, 36): 24 minute suite launch budget exhausted",
+      "source": "crates/squad-tui/src/help/content/modes.rs:297",
+      "test": "slice-b:paging-negotiate",
+      "contains_unstarted_journeys": true
+    },
+    {
+      "owner": "terminal-app owner",
+      "suite": "tui",
+      "id": "tui-hint-negotiate-pageup",
+      "status": "FAIL",
+      "reason": "slice-b:paging-negotiate-(80, 24): 24 minute suite launch budget exhausted\nslice-b:paging-negotiate-(120, 36): 24 minute suite launch budget exhausted",
+      "source": "crates/squad-tui/src/help/content/modes.rs:297",
+      "test": "slice-b:paging-negotiate",
+      "contains_unstarted_journeys": true
+    },
+    {
+      "owner": "terminal-app owner",
+      "suite": "tui",
+      "id": "tui-hint-participants-down",
+      "status": "FAIL",
+      "reason": "slice-b:participants-(80, 24): 24 minute suite launch budget exhausted\nslice-b:participants-(120, 36): 24 minute suite launch budget exhausted",
+      "source": "crates/squad-tui/src/help/content/panels.rs:3",
+      "test": "slice-b:participants",
+      "contains_unstarted_journeys": true
+    },
+    {
+      "owner": "terminal-app owner",
+      "suite": "tui",
+      "id": "tui-hint-participants-participants",
+      "status": "FAIL",
+      "reason": "slice-b:participants-(80, 24): 24 minute suite launch budget exhausted\nslice-b:participants-(120, 36): 24 minute suite launch budget exhausted",
+      "source": "crates/squad-tui/src/help/content/panels.rs:3",
+      "test": "slice-b:participants",
+      "contains_unstarted_journeys": true
+    },
+    {
+      "owner": "terminal-app owner",
+      "suite": "tui",
+      "id": "tui-hint-participants-up",
+      "status": "FAIL",
+      "reason": "slice-b:participants-(80, 24): 24 minute suite launch budget exhausted\nslice-b:participants-(120, 36): 24 minute suite launch budget exhausted",
+      "source": "crates/squad-tui/src/help/content/panels.rs:3",
+      "test": "slice-b:participants",
+      "contains_unstarted_journeys": true
+    },
+    {
+      "owner": "terminal-app owner",
+      "suite": "tui",
+      "id": "tui-hint-patchrunning-ctrl-c",
+      "status": "FAIL",
+      "reason": "slice-b:patch-interrupt-(80, 24): 24 minute suite launch budget exhausted\nslice-b:patch-interrupt-(120, 36): 24 minute suite launch budget exhausted",
+      "source": "crates/squad-tui/src/help/content/room.rs:312",
+      "test": "slice-b:patch-interrupt",
+      "contains_unstarted_journeys": true
+    },
+    {
+      "owner": "terminal-app owner",
+      "suite": "tui",
+      "id": "tui-hint-patchrunning-enter",
+      "status": "FAIL",
+      "reason": "slice-b:patch-(80, 24): 24 minute suite launch budget exhausted\nslice-b:patch-interrupt-(80, 24): 24 minute suite launch budget exhausted\nslice-b:patch-(120, 36): 24 minute suite launch budget exhausted\nslice-b:patch-interrupt-(120, 36): 24 minute suite launch budget exhausted",
+      "source": "crates/squad-tui/src/help/content/room.rs:312",
+      "test": "slice-b:patch",
+      "contains_unstarted_journeys": true
+    },
+    {
+      "owner": "terminal-app owner",
+      "suite": "tui",
+      "id": "tui-hint-patchrunning-esc",
+      "status": "FAIL",
+      "reason": "slice-b:patch-(80, 24): 24 minute suite launch budget exhausted\nslice-b:patch-interrupt-(80, 24): 24 minute suite launch budget exhausted\nslice-b:patch-(120, 36): 24 minute suite launch budget exhausted\nslice-b:patch-interrupt-(120, 36): 24 minute suite launch budget exhausted",
+      "source": "crates/squad-tui/src/help/content/room.rs:312",
+      "test": "slice-b:patch",
+      "contains_unstarted_journeys": true
+    },
+    {
+      "owner": "terminal-app owner",
+      "suite": "tui",
+      "id": "tui-hint-patchrunning-f1",
+      "status": "FAIL",
+      "reason": "slice-b:patch-(80, 24): 24 minute suite launch budget exhausted\nslice-b:patch-interrupt-(80, 24): 24 minute suite launch budget exhausted\nslice-b:patch-(120, 36): 24 minute suite launch budget exhausted\nslice-b:patch-interrupt-(120, 36): 24 minute suite launch budget exhausted",
+      "source": "crates/squad-tui/src/help/content/room.rs:312",
+      "test": "slice-b:patch",
+      "contains_unstarted_journeys": true
+    },
+    {
+      "owner": "terminal-app owner",
+      "suite": "tui",
+      "id": "tui-hint-pick-help",
+      "status": "FAIL",
+      "reason": "slice-b:pick-(80, 24): 24 minute suite launch budget exhausted\nslice-b:pick-(120, 36): 24 minute suite launch budget exhausted",
+      "source": "crates/squad-tui/src/help/content/room.rs:131",
+      "test": "slice-b:pick",
+      "contains_unstarted_journeys": true
+    },
+    {
+      "owner": "terminal-app owner",
+      "suite": "tui",
+      "id": "tui-hint-probe-pagedown",
+      "status": "FAIL",
+      "reason": "slice-b:paging-probe-(80, 24): 24 minute suite launch budget exhausted\nslice-b:paging-probe-(120, 36): 24 minute suite launch budget exhausted",
+      "source": "crates/squad-tui/src/help/content/modes.rs:180",
+      "test": "slice-b:paging-probe",
+      "contains_unstarted_journeys": true
+    },
+    {
+      "owner": "terminal-app owner",
+      "suite": "tui",
+      "id": "tui-hint-probe-pageup",
+      "status": "FAIL",
+      "reason": "slice-b:paging-probe-(80, 24): 24 minute suite launch budget exhausted\nslice-b:paging-probe-(120, 36): 24 minute suite launch budget exhausted",
+      "source": "crates/squad-tui/src/help/content/modes.rs:180",
+      "test": "slice-b:paging-probe",
+      "contains_unstarted_journeys": true
+    },
+    {
+      "owner": "terminal-app owner",
+      "suite": "tui",
+      "id": "tui-hint-probereport-help",
+      "status": "FAIL",
+      "reason": "slice-b:paging-probe-(80, 24): 24 minute suite launch budget exhausted\nslice-b:paging-probe-(120, 36): 24 minute suite launch budget exhausted",
+      "source": "crates/squad-tui/src/help/content/panels.rs:186",
+      "test": "slice-b:paging-probe",
+      "contains_unstarted_journeys": true
+    },
+    {
+      "owner": "terminal-app owner",
+      "suite": "tui",
+      "id": "tui-hint-probereport-pagedown",
+      "status": "FAIL",
+      "reason": "slice-b:paging-probe-(80, 24): 24 minute suite launch budget exhausted\nslice-b:paging-probe-(120, 36): 24 minute suite launch budget exhausted",
+      "source": "crates/squad-tui/src/help/content/panels.rs:186",
+      "test": "slice-b:paging-probe",
+      "contains_unstarted_journeys": true
+    },
+    {
+      "owner": "terminal-app owner",
+      "suite": "tui",
+      "id": "tui-hint-quitconfirm-cancel",
+      "status": "FAIL",
+      "reason": "slice-b:quit-cancel-(80, 24): 24 minute suite launch budget exhausted\nslice-b:quit-cancel-(120, 36): 24 minute suite launch budget exhausted",
+      "source": "crates/squad-tui/src/help/content/room.rs:82",
+      "test": "slice-b:quit-cancel",
+      "contains_unstarted_journeys": true
+    },
+    {
+      "owner": "terminal-app owner",
+      "suite": "tui",
+      "id": "tui-hint-quitconfirm-escape",
+      "status": "FAIL",
+      "reason": "slice-b:quit-cancel-(80, 24): 24 minute suite launch budget exhausted\nslice-b:quit-cancel-(120, 36): 24 minute suite launch budget exhausted",
+      "source": "crates/squad-tui/src/help/content/room.rs:82",
+      "test": "slice-b:quit-cancel",
+      "contains_unstarted_journeys": true
+    },
+    {
+      "owner": "terminal-app owner",
+      "suite": "tui",
+      "id": "tui-hint-rank-pagedown",
+      "status": "FAIL",
+      "reason": "slice-b:paging-rank-(80, 24): 24 minute suite launch budget exhausted\nslice-b:paging-rank-(120, 36): 24 minute suite launch budget exhausted",
+      "source": "crates/squad-tui/src/help/content/modes.rs:480",
+      "test": "slice-b:paging-rank",
+      "contains_unstarted_journeys": true
+    },
+    {
+      "owner": "terminal-app owner",
+      "suite": "tui",
+      "id": "tui-hint-rank-pageup",
+      "status": "FAIL",
+      "reason": "slice-b:paging-rank-(80, 24): 24 minute suite launch budget exhausted\nslice-b:paging-rank-(120, 36): 24 minute suite launch budget exhausted",
+      "source": "crates/squad-tui/src/help/content/modes.rs:480",
+      "test": "slice-b:paging-rank",
+      "contains_unstarted_journeys": true
+    },
+    {
+      "owner": "terminal-app owner",
+      "suite": "tui",
+      "id": "tui-hint-readback-pagedown",
+      "status": "FAIL",
+      "reason": "slice-b:paging-readback-(80, 24): 24 minute suite launch budget exhausted\nslice-b:paging-readback-(120, 36): 24 minute suite launch budget exhausted",
+      "source": "crates/squad-tui/src/help/content/modes.rs:390",
+      "test": "slice-b:paging-readback",
+      "contains_unstarted_journeys": true
+    },
+    {
+      "owner": "terminal-app owner",
+      "suite": "tui",
+      "id": "tui-hint-readback-pageup",
+      "status": "FAIL",
+      "reason": "slice-b:paging-readback-(80, 24): 24 minute suite launch budget exhausted\nslice-b:paging-readback-(120, 36): 24 minute suite launch budget exhausted",
+      "source": "crates/squad-tui/src/help/content/modes.rs:390",
+      "test": "slice-b:paging-readback",
+      "contains_unstarted_journeys": true
+    },
+    {
+      "owner": "terminal-app owner",
+      "suite": "tui",
+      "id": "tui-hint-readinessgate-ctrl-c",
+      "status": "FAIL",
+      "reason": "slice-b:readiness-exit-(80, 24): 24 minute suite launch budget exhausted\nslice-b:readiness-exit-(120, 36): 24 minute suite launch budget exhausted",
+      "source": "crates/squad-tui/src/help/content/startup.rs:190",
+      "test": "slice-b:readiness-exit",
+      "contains_unstarted_journeys": true
+    },
+    {
+      "owner": "terminal-app owner",
+      "suite": "tui",
+      "id": "tui-hint-readinessgate-down",
+      "status": "FAIL",
+      "reason": "slice-b:readiness-(80, 24): 24 minute suite launch budget exhausted\nslice-b:readiness-exit-(80, 24): 24 minute suite launch budget exhausted\nslice-b:readiness-(120, 36): 24 minute suite launch budget exhausted\nslice-b:readiness-exit-(120, 36): 24 minute suite launch budget exhausted",
+      "source": "crates/squad-tui/src/help/content/startup.rs:190",
+      "test": "slice-b:readiness",
+      "contains_unstarted_journeys": true
+    },
+    {
+      "owner": "terminal-app owner",
+      "suite": "tui",
+      "id": "tui-hint-readinessgate-enter",
+      "status": "FAIL",
+      "reason": "slice-b:readiness-(80, 24): 24 minute suite launch budget exhausted\nslice-b:readiness-exit-(80, 24): 24 minute suite launch budget exhausted\nslice-b:readiness-(120, 36): 24 minute suite launch budget exhausted\nslice-b:readiness-exit-(120, 36): 24 minute suite launch budget exhausted",
+      "source": "crates/squad-tui/src/help/content/startup.rs:190",
+      "test": "slice-b:readiness",
+      "contains_unstarted_journeys": true
+    },
+    {
+      "owner": "terminal-app owner",
+      "suite": "tui",
+      "id": "tui-hint-readinessgate-esc",
+      "status": "FAIL",
+      "reason": "slice-b:readiness-(80, 24): 24 minute suite launch budget exhausted\nslice-b:readiness-exit-(80, 24): 24 minute suite launch budget exhausted\nslice-b:readiness-(120, 36): 24 minute suite launch budget exhausted\nslice-b:readiness-exit-(120, 36): 24 minute suite launch budget exhausted",
+      "source": "crates/squad-tui/src/help/content/startup.rs:190",
+      "test": "slice-b:readiness",
+      "contains_unstarted_journeys": true
+    },
+    {
+      "owner": "terminal-app owner",
+      "suite": "tui",
+      "id": "tui-hint-readinessgate-f1",
+      "status": "FAIL",
+      "reason": "slice-b:readiness-(80, 24): 24 minute suite launch budget exhausted\nslice-b:readiness-exit-(80, 24): 24 minute suite launch budget exhausted\nslice-b:readiness-(120, 36): 24 minute suite launch budget exhausted\nslice-b:readiness-exit-(120, 36): 24 minute suite launch budget exhausted",
+      "source": "crates/squad-tui/src/help/content/startup.rs:190",
+      "test": "slice-b:readiness",
+      "contains_unstarted_journeys": true
+    },
+    {
+      "owner": "terminal-app owner",
+      "suite": "tui",
+      "id": "tui-hint-readinessgate-up",
+      "status": "FAIL",
+      "reason": "slice-b:readiness-(80, 24): 24 minute suite launch budget exhausted\nslice-b:readiness-exit-(80, 24): 24 minute suite launch budget exhausted\nslice-b:readiness-(120, 36): 24 minute suite launch budget exhausted\nslice-b:readiness-exit-(120, 36): 24 minute suite launch budget exhausted",
+      "source": "crates/squad-tui/src/help/content/startup.rs:190",
+      "test": "slice-b:readiness",
+      "contains_unstarted_journeys": true
+    },
+    {
+      "owner": "terminal-app owner",
+      "suite": "tui",
+      "id": "tui-hint-reports-pagedown",
+      "status": "FAIL",
+      "reason": "slice-b:paging-probe-(80, 24): 24 minute suite launch budget exhausted\nslice-b:paging-probe-(120, 36): 24 minute suite launch budget exhausted",
+      "source": "crates/squad-tui/src/help/content/panels.rs:80",
+      "test": "slice-b:paging-probe",
+      "contains_unstarted_journeys": true
+    },
+    {
+      "owner": "terminal-app owner",
+      "suite": "tui",
+      "id": "tui-hint-reports-pageup",
+      "status": "FAIL",
+      "reason": "slice-b:paging-probe-(80, 24): 24 minute suite launch budget exhausted\nslice-b:paging-probe-(120, 36): 24 minute suite launch budget exhausted",
+      "source": "crates/squad-tui/src/help/content/panels.rs:80",
+      "test": "slice-b:paging-probe",
+      "contains_unstarted_journeys": true
+    },
+    {
+      "owner": "terminal-app owner",
+      "suite": "tui",
+      "id": "tui-hint-reports-search",
+      "status": "FAIL",
+      "reason": "slice-b:paging-probe-(80, 24): 24 minute suite launch budget exhausted\nslice-b:paging-probe-(120, 36): 24 minute suite launch budget exhausted",
+      "source": "crates/squad-tui/src/help/content/panels.rs:80",
+      "test": "slice-b:paging-probe",
+      "contains_unstarted_journeys": true
+    },
+    {
+      "owner": "terminal-app owner",
+      "suite": "tui",
+      "id": "tui-hint-resultreader-ctrl-c",
+      "status": "FAIL",
+      "reason": "slice-b:exit-reader-(80, 24): 24 minute suite launch budget exhausted\nslice-b:exit-reader-(120, 36): 24 minute suite launch budget exhausted",
+      "source": "crates/squad-tui/src/help/content/room.rs:245",
+      "test": "slice-b:exit-reader",
+      "contains_unstarted_journeys": true
+    },
+    {
+      "owner": "terminal-app owner",
+      "suite": "tui",
+      "id": "tui-hint-retry-down",
+      "status": "FAIL",
+      "reason": "slice-b:retry-(80, 24): 24 minute suite launch budget exhausted\nslice-b:retry-(120, 36): 24 minute suite launch budget exhausted",
+      "source": "crates/squad-tui/src/help/content/errors.rs:25",
+      "test": "slice-b:retry",
+      "contains_unstarted_journeys": true
+    },
+    {
+      "owner": "terminal-app owner",
+      "suite": "tui",
+      "id": "tui-hint-retry-focus",
+      "status": "FAIL",
+      "reason": "slice-b:retry-(80, 24): 24 minute suite launch budget exhausted\nslice-b:retry-(120, 36): 24 minute suite launch budget exhausted",
+      "source": "crates/squad-tui/src/help/content/errors.rs:25",
+      "test": "slice-b:retry",
+      "contains_unstarted_journeys": true
+    },
+    {
+      "owner": "terminal-app owner",
+      "suite": "tui",
+      "id": "tui-hint-retry-retry",
+      "status": "FAIL",
+      "reason": "slice-b:retry-(80, 24): 24 minute suite launch budget exhausted\nslice-b:retry-(120, 36): 24 minute suite launch budget exhausted",
+      "source": "crates/squad-tui/src/help/content/errors.rs:25",
+      "test": "slice-b:retry",
+      "contains_unstarted_journeys": true
+    },
+    {
+      "owner": "terminal-app owner",
+      "suite": "tui",
+      "id": "tui-hint-retry-up",
+      "status": "FAIL",
+      "reason": "slice-b:retry-(80, 24): 24 minute suite launch budget exhausted\nslice-b:retry-(120, 36): 24 minute suite launch budget exhausted",
+      "source": "crates/squad-tui/src/help/content/errors.rs:25",
+      "test": "slice-b:retry",
+      "contains_unstarted_journeys": true
+    },
+    {
+      "owner": "terminal-app owner",
+      "suite": "tui",
+      "id": "tui-hint-scanconsent-a",
+      "status": "FAIL",
+      "reason": "slice-b:scan-paid-(80, 24): 24 minute suite launch budget exhausted\nslice-b:scan-paid-(120, 36): 24 minute suite launch budget exhausted",
+      "source": "crates/squad-tui/src/help/content/startup.rs:107",
+      "test": "slice-b:scan-paid",
+      "contains_unstarted_journeys": true
+    },
+    {
+      "owner": "terminal-app owner",
+      "suite": "tui",
+      "id": "tui-hint-scanconsent-esc",
+      "status": "FAIL",
+      "reason": "slice-b:scan-paid-(80, 24): 24 minute suite launch budget exhausted\nslice-b:scan-paid-(120, 36): 24 minute suite launch budget exhausted",
+      "source": "crates/squad-tui/src/help/content/startup.rs:107",
+      "test": "slice-b:scan-paid",
+      "contains_unstarted_journeys": true
+    },
+    {
+      "owner": "terminal-app owner",
+      "suite": "tui",
+      "id": "tui-hint-scanconsent-f",
+      "status": "FAIL",
+      "reason": "slice-b:scan-free-(80, 24): 24 minute suite launch budget exhausted\nslice-b:scan-free-(120, 36): 24 minute suite launch budget exhausted",
+      "source": "crates/squad-tui/src/help/content/startup.rs:107",
+      "test": "slice-b:scan-free",
+      "contains_unstarted_journeys": true
+    },
+    {
+      "owner": "terminal-app owner",
+      "suite": "tui",
+      "id": "tui-hint-scanconsent-q",
+      "status": "FAIL",
+      "reason": "slice-b:scan-paid-(80, 24): 24 minute suite launch budget exhausted\nslice-b:scan-paid-(120, 36): 24 minute suite launch budget exhausted",
+      "source": "crates/squad-tui/src/help/content/startup.rs:107",
+      "test": "slice-b:scan-paid",
+      "contains_unstarted_journeys": true
+    },
+    {
+      "owner": "terminal-app owner",
+      "suite": "tui",
+      "id": "tui-hint-scanconsent-u003f",
+      "status": "FAIL",
+      "reason": "slice-b:scan-paid-(80, 24): 24 minute suite launch budget exhausted\nslice-b:scan-paid-(120, 36): 24 minute suite launch budget exhausted",
+      "source": "crates/squad-tui/src/help/content/startup.rs:107",
+      "test": "slice-b:scan-paid",
+      "contains_unstarted_journeys": true
+    },
+    {
+      "owner": "terminal-app owner",
+      "suite": "tui",
+      "id": "tui-hint-search-down",
+      "status": "FAIL",
+      "reason": "slice-b:search-(80, 24): 24 minute suite launch budget exhausted\nslice-b:search-(120, 36): 24 minute suite launch budget exhausted",
+      "source": "crates/squad-tui/src/help/content/room.rs:36",
+      "test": "slice-b:search",
+      "contains_unstarted_journeys": true
+    },
+    {
+      "owner": "terminal-app owner",
+      "suite": "tui",
+      "id": "tui-hint-search-up",
+      "status": "FAIL",
+      "reason": "slice-b:search-(80, 24): 24 minute suite launch budget exhausted\nslice-b:search-(120, 36): 24 minute suite launch budget exhausted",
+      "source": "crates/squad-tui/src/help/content/room.rs:36",
+      "test": "slice-b:search",
+      "contains_unstarted_journeys": true
+    },
+    {
+      "owner": "terminal-app owner",
+      "suite": "tui",
+      "id": "tui-hint-sessions-ctrl-c",
+      "status": "FAIL",
+      "reason": "Required row did not execute",
+      "source": "crates/squad-tui/src/help/content/room.rs:188",
+      "test": "slice-d:overlay-quits",
+      "contains_unstarted_journeys": false
+    },
+    {
+      "owner": "terminal-app owner",
+      "suite": "tui",
+      "id": "tui-hint-sessions-f1",
+      "status": "FAIL",
+      "reason": "Required row did not execute",
+      "source": "crates/squad-tui/src/help/content/room.rs:188",
+      "test": "slice-d:overlay-quits",
+      "contains_unstarted_journeys": false
+    },
+    {
+      "owner": "terminal-app owner",
+      "suite": "tui",
+      "id": "tui-hint-settings-ctrl-c",
+      "status": "FAIL",
+      "reason": "Required row did not execute",
+      "source": "crates/squad-tui/src/help/content/room.rs:177",
+      "test": "slice-d:overlay-quits",
+      "contains_unstarted_journeys": false
+    },
+    {
+      "owner": "terminal-app owner",
+      "suite": "tui",
+      "id": "tui-hint-settings-f1",
+      "status": "FAIL",
+      "reason": "Required row did not execute",
+      "source": "crates/squad-tui/src/help/content/room.rs:177",
+      "test": "slice-d:overlay-quits",
+      "contains_unstarted_journeys": false
+    },
+    {
+      "owner": "terminal-app owner",
+      "suite": "tui",
+      "id": "tui-hint-startup-help",
+      "status": "FAIL",
+      "reason": "slice-b:startup-(80, 24): 24 minute suite launch budget exhausted\nslice-b:startup-(120, 36): 24 minute suite launch budget exhausted",
+      "source": "crates/squad-tui/src/help/content/startup.rs:3",
+      "test": "slice-b:startup",
+      "contains_unstarted_journeys": true
+    },
+    {
+      "owner": "terminal-app owner",
+      "suite": "tui",
+      "id": "tui-hint-startup-quit",
+      "status": "FAIL",
+      "reason": "slice-b:startup-(80, 24): 24 minute suite launch budget exhausted\nslice-b:startup-(120, 36): 24 minute suite launch budget exhausted",
+      "source": "crates/squad-tui/src/help/content/startup.rs:3",
+      "test": "slice-b:startup",
+      "contains_unstarted_journeys": true
+    },
+    {
+      "owner": "terminal-app owner",
+      "suite": "tui",
+      "id": "tui-hint-statusdetails-down",
+      "status": "FAIL",
+      "reason": "slice-b:details-(80, 24): 24 minute suite launch budget exhausted\nslice-b:details-(120, 36): 24 minute suite launch budget exhausted",
+      "source": "crates/squad-tui/src/help/content/room.rs:292",
+      "test": "slice-b:details",
+      "contains_unstarted_journeys": true
+    },
+    {
+      "owner": "terminal-app owner",
+      "suite": "tui",
+      "id": "tui-hint-statusdetails-esc",
+      "status": "FAIL",
+      "reason": "slice-b:details-(80, 24): 24 minute suite launch budget exhausted\nslice-b:details-(120, 36): 24 minute suite launch budget exhausted",
+      "source": "crates/squad-tui/src/help/content/room.rs:292",
+      "test": "slice-b:details",
+      "contains_unstarted_journeys": true
+    },
+    {
+      "owner": "terminal-app owner",
+      "suite": "tui",
+      "id": "tui-hint-statusdetails-f1",
+      "status": "FAIL",
+      "reason": "slice-b:details-(80, 24): 24 minute suite launch budget exhausted\nslice-b:details-(120, 36): 24 minute suite launch budget exhausted",
+      "source": "crates/squad-tui/src/help/content/room.rs:292",
+      "test": "slice-b:details",
+      "contains_unstarted_journeys": true
+    },
+    {
+      "owner": "terminal-app owner",
+      "suite": "tui",
+      "id": "tui-hint-statusdetails-pgdn",
+      "status": "FAIL",
+      "reason": "slice-b:details-(80, 24): 24 minute suite launch budget exhausted\nslice-b:details-(120, 36): 24 minute suite launch budget exhausted",
+      "source": "crates/squad-tui/src/help/content/room.rs:292",
+      "test": "slice-b:details",
+      "contains_unstarted_journeys": true
+    },
+    {
+      "owner": "terminal-app owner",
+      "suite": "tui",
+      "id": "tui-hint-statusdetails-pgup",
+      "status": "FAIL",
+      "reason": "slice-b:details-(80, 24): 24 minute suite launch budget exhausted\nslice-b:details-(120, 36): 24 minute suite launch budget exhausted",
+      "source": "crates/squad-tui/src/help/content/room.rs:292",
+      "test": "slice-b:details",
+      "contains_unstarted_journeys": true
+    },
+    {
+      "owner": "terminal-app owner",
+      "suite": "tui",
+      "id": "tui-hint-statusdetails-up",
+      "status": "FAIL",
+      "reason": "slice-b:details-(80, 24): 24 minute suite launch budget exhausted\nslice-b:details-(120, 36): 24 minute suite launch budget exhausted",
+      "source": "crates/squad-tui/src/help/content/room.rs:292",
+      "test": "slice-b:details",
+      "contains_unstarted_journeys": true
+    },
+    {
+      "owner": "terminal-app owner",
+      "suite": "tui",
+      "id": "tui-hint-survey-pagedown",
+      "status": "FAIL",
+      "reason": "slice-b:paging-survey-(80, 24): 24 minute suite launch budget exhausted\nslice-b:paging-survey-(120, 36): 24 minute suite launch budget exhausted",
+      "source": "crates/squad-tui/src/help/content/modes.rs:151",
+      "test": "slice-b:paging-survey",
+      "contains_unstarted_journeys": true
+    },
+    {
+      "owner": "terminal-app owner",
+      "suite": "tui",
+      "id": "tui-hint-survey-pageup",
+      "status": "FAIL",
+      "reason": "slice-b:paging-survey-(80, 24): 24 minute suite launch budget exhausted\nslice-b:paging-survey-(120, 36): 24 minute suite launch budget exhausted",
+      "source": "crates/squad-tui/src/help/content/modes.rs:151",
+      "test": "slice-b:paging-survey",
+      "contains_unstarted_journeys": true
+    },
+    {
+      "owner": "terminal-app owner",
+      "suite": "tui",
+      "id": "tui-hint-surveyreport-help",
+      "status": "FAIL",
+      "reason": "slice-b:paging-survey-(80, 24): 24 minute suite launch budget exhausted\nslice-b:paging-survey-(120, 36): 24 minute suite launch budget exhausted",
+      "source": "crates/squad-tui/src/help/content/panels.rs:166",
+      "test": "slice-b:paging-survey",
+      "contains_unstarted_journeys": true
+    },
+    {
+      "owner": "terminal-app owner",
+      "suite": "tui",
+      "id": "tui-hint-surveyreport-pagedown",
+      "status": "FAIL",
+      "reason": "slice-b:paging-survey-(80, 24): 24 minute suite launch budget exhausted\nslice-b:paging-survey-(120, 36): 24 minute suite launch budget exhausted",
+      "source": "crates/squad-tui/src/help/content/panels.rs:166",
+      "test": "slice-b:paging-survey",
+      "contains_unstarted_journeys": true
+    },
+    {
+      "owner": "terminal-app owner",
+      "suite": "tui",
+      "id": "tui-hint-themepicker-ctrl-c",
+      "status": "FAIL",
+      "reason": "slice-b:exit-theme-(80, 24): 24 minute suite launch budget exhausted\nslice-b:exit-theme-(120, 36): 24 minute suite launch budget exhausted",
+      "source": "crates/squad-tui/src/help/content/room.rs:272",
+      "test": "slice-b:exit-theme",
+      "contains_unstarted_journeys": true
+    },
+    {
+      "owner": "terminal-app owner",
+      "suite": "tui",
+      "id": "tui-hint-toosmall-quit",
+      "status": "FAIL",
+      "reason": "slice-b:exit-small-(80, 24): 24 minute suite launch budget exhausted\nslice-b:exit-small-(120, 36): 24 minute suite launch budget exhausted",
+      "source": "crates/squad-tui/src/help/content/startup.rs:29",
+      "test": "slice-b:exit-small",
+      "contains_unstarted_journeys": true
+    },
+    {
+      "owner": "terminal-app owner",
+      "suite": "tui",
+      "id": "tui-hint-tournament-pagedown",
+      "status": "FAIL",
+      "reason": "slice-b:paging-tournament-(80, 24): 24 minute suite launch budget exhausted\nslice-b:paging-tournament-(120, 36): 24 minute suite launch budget exhausted",
+      "source": "crates/squad-tui/src/help/content/modes.rs:62",
+      "test": "slice-b:paging-tournament",
+      "contains_unstarted_journeys": true
+    },
+    {
+      "owner": "terminal-app owner",
+      "suite": "tui",
+      "id": "tui-hint-tournament-pageup",
+      "status": "FAIL",
+      "reason": "slice-b:paging-tournament-(80, 24): 24 minute suite launch budget exhausted\nslice-b:paging-tournament-(120, 36): 24 minute suite launch budget exhausted",
+      "source": "crates/squad-tui/src/help/content/modes.rs:62",
+      "test": "slice-b:paging-tournament",
+      "contains_unstarted_journeys": true
+    },
+    {
+      "owner": "terminal-app owner",
+      "suite": "tui",
+      "id": "tui-hint-trace-pagedown",
+      "status": "FAIL",
+      "reason": "slice-b:paging-trace-(80, 24): 24 minute suite launch budget exhausted\nslice-b:paging-trace-(120, 36): 24 minute suite launch budget exhausted",
+      "source": "crates/squad-tui/src/help/content/modes.rs:450",
+      "test": "slice-b:paging-trace",
+      "contains_unstarted_journeys": true
+    },
+    {
+      "owner": "terminal-app owner",
+      "suite": "tui",
+      "id": "tui-hint-trace-pageup",
+      "status": "FAIL",
+      "reason": "slice-b:paging-trace-(80, 24): 24 minute suite launch budget exhausted\nslice-b:paging-trace-(120, 36): 24 minute suite launch budget exhausted",
+      "source": "crates/squad-tui/src/help/content/modes.rs:450",
+      "test": "slice-b:paging-trace",
+      "contains_unstarted_journeys": true
+    },
+    {
+      "owner": "terminal-app owner",
+      "suite": "tui",
+      "id": "tui-hint-traceclaim-trace",
+      "status": "FAIL",
+      "reason": "slice-b:paging-trace-(80, 24): 24 minute suite launch budget exhausted\nslice-b:paging-trace-(120, 36): 24 minute suite launch budget exhausted",
+      "source": "crates/squad-tui/src/help/content/panels.rs:56",
+      "test": "slice-b:paging-trace",
+      "contains_unstarted_journeys": true
+    },
+    {
+      "owner": "terminal-app owner",
+      "suite": "tui",
+      "id": "tui-hint-transcript-copy",
+      "status": "FAIL",
+      "reason": "slice-b:copy-(80, 24): 24 minute suite launch budget exhausted\nslice-b:copy-(120, 36): 24 minute suite launch budget exhausted",
+      "source": "crates/squad-tui/src/help/content/room.rs:19",
+      "test": "slice-b:copy",
+      "contains_unstarted_journeys": true
+    },
+    {
+      "owner": "terminal-app owner",
+      "suite": "tui",
+      "id": "tui-hint-transcript-retry",
+      "status": "FAIL",
+      "reason": "slice-b:retry-(80, 24): 24 minute suite launch budget exhausted\nslice-b:retry-(120, 36): 24 minute suite launch budget exhausted",
+      "source": "crates/squad-tui/src/help/content/room.rs:19",
+      "test": "slice-b:retry",
+      "contains_unstarted_journeys": true
+    },
+    {
+      "owner": "terminal-app owner",
+      "suite": "tui",
+      "id": "tui-hint-transcript-stop",
+      "status": "FAIL",
+      "reason": "slice-b:stop-(80, 24): 24 minute suite launch budget exhausted\nslice-b:stop-(120, 36): 24 minute suite launch budget exhausted",
+      "source": "crates/squad-tui/src/help/content/room.rs:19",
+      "test": "slice-b:stop",
+      "contains_unstarted_journeys": true
+    },
+    {
+      "owner": "terminal-app owner",
+      "suite": "tui",
+      "id": "tui-hint-tune-pagedown",
+      "status": "FAIL",
+      "reason": "slice-b:paging-tune-(80, 24): 24 minute suite launch budget exhausted\nslice-b:paging-tune-(120, 36): 24 minute suite launch budget exhausted",
+      "source": "crates/squad-tui/src/help/content/modes.rs:509",
+      "test": "slice-b:paging-tune",
+      "contains_unstarted_journeys": true
+    },
+    {
+      "owner": "terminal-app owner",
+      "suite": "tui",
+      "id": "tui-hint-tune-pageup",
+      "status": "FAIL",
+      "reason": "slice-b:paging-tune-(80, 24): 24 minute suite launch budget exhausted\nslice-b:paging-tune-(120, 36): 24 minute suite launch budget exhausted",
+      "source": "crates/squad-tui/src/help/content/modes.rs:509",
+      "test": "slice-b:paging-tune",
+      "contains_unstarted_journeys": true
+    },
+    {
+      "owner": "terminal-app owner",
+      "suite": "tui",
+      "id": "tui-hint-typeahead-complete",
+      "status": "FAIL",
+      "reason": "slice-b:typeahead-(80, 24): 24 minute suite launch budget exhausted\nslice-b:typeahead-(120, 36): 24 minute suite launch budget exhausted",
+      "source": "crates/squad-tui/src/help/content/room.rs:52",
+      "test": "slice-b:typeahead",
+      "contains_unstarted_journeys": true
+    },
+    {
+      "owner": "terminal-app owner",
+      "suite": "tui",
+      "id": "tui-hint-typeahead-down",
+      "status": "FAIL",
+      "reason": "slice-b:typeahead-(80, 24): 24 minute suite launch budget exhausted\nslice-b:typeahead-(120, 36): 24 minute suite launch budget exhausted",
+      "source": "crates/squad-tui/src/help/content/room.rs:52",
+      "test": "slice-b:typeahead",
+      "contains_unstarted_journeys": true
+    },
+    {
+      "owner": "terminal-app owner",
+      "suite": "tui",
+      "id": "tui-hint-typeahead-enter",
+      "status": "FAIL",
+      "reason": "slice-b:typeahead-(80, 24): 24 minute suite launch budget exhausted\nslice-b:typeahead-(120, 36): 24 minute suite launch budget exhausted",
+      "source": "crates/squad-tui/src/help/content/room.rs:52",
+      "test": "slice-b:typeahead",
+      "contains_unstarted_journeys": true
+    },
+    {
+      "owner": "terminal-app owner",
+      "suite": "tui",
+      "id": "tui-hint-typeahead-escape",
+      "status": "FAIL",
+      "reason": "slice-b:typeahead-(80, 24): 24 minute suite launch budget exhausted\nslice-b:typeahead-(120, 36): 24 minute suite launch budget exhausted",
+      "source": "crates/squad-tui/src/help/content/room.rs:52",
+      "test": "slice-b:typeahead",
+      "contains_unstarted_journeys": true
+    },
+    {
+      "owner": "terminal-app owner",
+      "suite": "tui",
+      "id": "tui-hint-typeahead-up",
+      "status": "FAIL",
+      "reason": "slice-b:typeahead-(80, 24): 24 minute suite launch budget exhausted\nslice-b:typeahead-(120, 36): 24 minute suite launch budget exhausted",
+      "source": "crates/squad-tui/src/help/content/room.rs:52",
+      "test": "slice-b:typeahead",
+      "contains_unstarted_journeys": true
+    },
+    {
+      "owner": "terminal-app owner",
+      "suite": "tui",
+      "id": "tui-hint-verdict-detail",
+      "status": "FAIL",
+      "reason": "slice-b:verdict-(80, 24): 24 minute suite launch budget exhausted\nslice-b:verdict-(120, 36): 24 minute suite launch budget exhausted",
+      "source": "crates/squad-tui/src/help/content/panels.rs:68",
+      "test": "slice-b:verdict",
+      "contains_unstarted_journeys": true
+    },
+    {
+      "owner": "terminal-app owner",
+      "suite": "tui",
+      "id": "tui-mode-crosscheck-failure",
+      "status": "FAIL",
+      "reason": "slice-d:failure-crosscheck-80x24: 24 minute suite launch budget exhausted\nslice-d:failure-crosscheck-120x36: 24 minute suite launch budget exhausted",
+      "source": "crates/squad-tui/src/typeahead.rs:44",
+      "test": "slice-d:failure-crosscheck",
+      "contains_unstarted_journeys": true
+    },
+    {
+      "owner": "terminal-app owner",
+      "suite": "tui",
+      "id": "tui-mode-probe-failure",
+      "status": "FAIL",
+      "reason": "slice-d:failure-probe-80x24: 24 minute suite launch budget exhausted\nslice-d:failure-probe-120x36: 24 minute suite launch budget exhausted",
+      "source": "crates/squad-tui/src/typeahead.rs:43",
+      "test": "slice-d:failure-probe",
+      "contains_unstarted_journeys": true
+    },
+    {
+      "owner": "terminal-app owner",
+      "suite": "tui",
+      "id": "tui-mode-readback-failure",
+      "status": "FAIL",
+      "reason": "slice-d:failure-readback-80x24: 24 minute suite launch budget exhausted\nslice-d:failure-readback-120x36: 24 minute suite launch budget exhausted",
+      "source": "crates/squad-tui/src/typeahead.rs:45",
+      "test": "slice-d:failure-readback",
+      "contains_unstarted_journeys": true
+    },
+    {
+      "owner": "terminal-app owner",
+      "suite": "tui",
+      "id": "tui-mode-trace-failure",
+      "status": "FAIL",
+      "reason": "slice-d:failure-trace-120x36: 24 minute suite launch budget exhausted",
+      "source": "crates/squad-tui/src/typeahead.rs:40",
+      "test": "slice-d:failure-trace",
+      "contains_unstarted_journeys": true
+    },
+    {
+      "owner": "terminal-app owner",
+      "suite": "tui",
+      "id": "tui-mode-tune-failure",
+      "status": "FAIL",
+      "reason": "slice-d:failure-tune-80x24: 24 minute suite launch budget exhausted\nslice-d:failure-tune-120x36: 24 minute suite launch budget exhausted",
+      "source": "crates/squad-tui/src/typeahead.rs:46",
+      "test": "slice-d:failure-tune",
+      "contains_unstarted_journeys": true
+    },
+    {
+      "owner": "terminal-app owner",
+      "suite": "tui",
+      "id": "tui-overlay-action-menu",
+      "status": "FAIL",
+      "reason": "slice-c:actions-(80, 24): 24 minute suite launch budget exhausted\nslice-c:actions-(120, 36): 24 minute suite launch budget exhausted",
+      "source": "crates/squad-tui/src/app.rs:105",
+      "test": "slice-c:actions",
+      "contains_unstarted_journeys": true
+    },
+    {
+      "owner": "terminal-app owner",
+      "suite": "tui",
+      "id": "tui-palette-case-enter-help",
+      "status": "FAIL",
+      "reason": "slice-c:case-card-(80, 24): 24 minute suite launch budget exhausted\nslice-c:case-card-(120, 36): 24 minute suite launch budget exhausted",
+      "source": "crates/squad-tui/src/app.rs:1276",
+      "test": "slice-c:case-card",
+      "contains_unstarted_journeys": true
+    },
+    {
+      "owner": "terminal-app owner",
+      "suite": "tui",
+      "id": "tui-palette-report-enter-help",
+      "status": "FAIL",
+      "reason": "slice-c:report-tournament-(80, 24): 24 minute suite launch budget exhausted\nslice-c:report-tournament-(120, 36): 24 minute suite launch budget exhausted",
+      "source": "crates/squad-tui/src/app.rs:1276",
+      "test": "slice-c:report-tournament",
+      "contains_unstarted_journeys": true
+    },
+    {
+      "owner": "terminal-app owner",
+      "suite": "tui",
+      "id": "tui-quota-paid-quote",
+      "status": "FAIL",
+      "reason": "slice-d:quota-lifecycle-80x24: Contest did not reach structural decision: {\"action\": \"Read\", \"action_menu\": false, \"awaiting_ack\": false, \"completion_open\": false, \"completion_selected\": 0, \"cursor\": 0, \"error\": false, \"export_open\": false, \"focus_input\": true, \"help\": null, \"id\": \"cost.confirmation\", \"input_length\": 0, \"menu_selected\": 8, \"message_focus\": null, \"message_focused\": false, \"mode\": null, \"outcome\": \"Complete\", \"palette_entry\": null, \"palette_filter_length\": null, \"palette_selected\": null, \"participant_selected\": 0, \"patch_running\": false, \"pending_human\": false, \"pending_pick\": false, \"quit\": false, \"reader_scroll\": 0, \"readiness_pending\": false, \"recovery_menu\": false, \"save_failed\": false, \"saving\": false, \"schema\": 1, \"search_current\": null, \"search_matches\": 0, \"selected\": 0, \"status_scroll\": 0, \"stop_confirmation\": false, \"surface\": \"decision\", \"theme_selected\": null, \"transcript_follow\": true, \"transcript_top\": 15}\nslice-d:quota-lifecycle-120x36: Contest did not reach structural decision: {\"action\": \"Read\", \"action_menu\": false, \"awaiting_ack\": false, \"completion_open\": false, \"completion_selected\": 0, \"cursor\": 0, \"error\": false, \"export_open\": false, \"focus_input\": true, \"help\": null, \"id\": \"cost.confirmation\", \"input_length\": 0, \"menu_selected\": 8, \"message_focus\": null, \"message_focused\": false, \"mode\": null, \"outcome\": \"Complete\", \"palette_entry\": null, \"palette_filter_length\": null, \"palette_selected\": null, \"participant_selected\": 0, \"patch_running\": false, \"pending_human\": false, \"pending_pick\": false, \"quit\": false, \"reader_scroll\": 0, \"readiness_pending\": false, \"recovery_menu\": false, \"save_failed\": false, \"saving\": false, \"schema\": 1, \"search_current\": null, \"search_matches\": 0, \"selected\": 0, \"status_scroll\": 0, \"stop_confirmation\": false, \"surface\": \"decision\", \"theme_selected\": null, \"transcript_follow\": true, \"transcript_top\": 2}",
+      "source": "crates/squad-tui/src/free_quota.rs:87",
+      "test": "slice-d:quota",
+      "contains_unstarted_journeys": false
+    },
+    {
+      "owner": "terminal-app owner",
+      "suite": "tui",
+      "id": "tui-quota-pause",
+      "status": "FAIL",
+      "reason": "slice-d:quota-lifecycle-80x24: Contest did not reach structural decision: {\"action\": \"Read\", \"action_menu\": false, \"awaiting_ack\": false, \"completion_open\": false, \"completion_selected\": 0, \"cursor\": 0, \"error\": false, \"export_open\": false, \"focus_input\": true, \"help\": null, \"id\": \"cost.confirmation\", \"input_length\": 0, \"menu_selected\": 8, \"message_focus\": null, \"message_focused\": false, \"mode\": null, \"outcome\": \"Complete\", \"palette_entry\": null, \"palette_filter_length\": null, \"palette_selected\": null, \"participant_selected\": 0, \"patch_running\": false, \"pending_human\": false, \"pending_pick\": false, \"quit\": false, \"reader_scroll\": 0, \"readiness_pending\": false, \"recovery_menu\": false, \"save_failed\": false, \"saving\": false, \"schema\": 1, \"search_current\": null, \"search_matches\": 0, \"selected\": 0, \"status_scroll\": 0, \"stop_confirmation\": false, \"surface\": \"decision\", \"theme_selected\": null, \"transcript_follow\": true, \"transcript_top\": 15}\nslice-d:quota-lifecycle-120x36: Contest did not reach structural decision: {\"action\": \"Read\", \"action_menu\": false, \"awaiting_ack\": false, \"completion_open\": false, \"completion_selected\": 0, \"cursor\": 0, \"error\": false, \"export_open\": false, \"focus_input\": true, \"help\": null, \"id\": \"cost.confirmation\", \"input_length\": 0, \"menu_selected\": 8, \"message_focus\": null, \"message_focused\": false, \"mode\": null, \"outcome\": \"Complete\", \"palette_entry\": null, \"palette_filter_length\": null, \"palette_selected\": null, \"participant_selected\": 0, \"patch_running\": false, \"pending_human\": false, \"pending_pick\": false, \"quit\": false, \"reader_scroll\": 0, \"readiness_pending\": false, \"recovery_menu\": false, \"save_failed\": false, \"saving\": false, \"schema\": 1, \"search_current\": null, \"search_matches\": 0, \"selected\": 0, \"status_scroll\": 0, \"stop_confirmation\": false, \"surface\": \"decision\", \"theme_selected\": null, \"transcript_follow\": true, \"transcript_top\": 2}",
+      "source": "crates/squad-tui/src/free_quota.rs:87",
+      "test": "slice-d:quota-lifecycle",
+      "contains_unstarted_journeys": false
+    },
+    {
+      "owner": "terminal-app owner",
+      "suite": "tui",
+      "id": "tui-quota-quit",
+      "status": "FAIL",
+      "reason": "slice-d:quota-lifecycle-80x24: Contest did not reach structural decision: {\"action\": \"Read\", \"action_menu\": false, \"awaiting_ack\": false, \"completion_open\": false, \"completion_selected\": 0, \"cursor\": 0, \"error\": false, \"export_open\": false, \"focus_input\": true, \"help\": null, \"id\": \"cost.confirmation\", \"input_length\": 0, \"menu_selected\": 8, \"message_focus\": null, \"message_focused\": false, \"mode\": null, \"outcome\": \"Complete\", \"palette_entry\": null, \"palette_filter_length\": null, \"palette_selected\": null, \"participant_selected\": 0, \"patch_running\": false, \"pending_human\": false, \"pending_pick\": false, \"quit\": false, \"reader_scroll\": 0, \"readiness_pending\": false, \"recovery_menu\": false, \"save_failed\": false, \"saving\": false, \"schema\": 1, \"search_current\": null, \"search_matches\": 0, \"selected\": 0, \"status_scroll\": 0, \"stop_confirmation\": false, \"surface\": \"decision\", \"theme_selected\": null, \"transcript_follow\": true, \"transcript_top\": 15}\nslice-d:quota-lifecycle-120x36: Contest did not reach structural decision: {\"action\": \"Read\", \"action_menu\": false, \"awaiting_ack\": false, \"completion_open\": false, \"completion_selected\": 0, \"cursor\": 0, \"error\": false, \"export_open\": false, \"focus_input\": true, \"help\": null, \"id\": \"cost.confirmation\", \"input_length\": 0, \"menu_selected\": 8, \"message_focus\": null, \"message_focused\": false, \"mode\": null, \"outcome\": \"Complete\", \"palette_entry\": null, \"palette_filter_length\": null, \"palette_selected\": null, \"participant_selected\": 0, \"patch_running\": false, \"pending_human\": false, \"pending_pick\": false, \"quit\": false, \"reader_scroll\": 0, \"readiness_pending\": false, \"recovery_menu\": false, \"save_failed\": false, \"saving\": false, \"schema\": 1, \"search_current\": null, \"search_matches\": 0, \"selected\": 0, \"status_scroll\": 0, \"stop_confirmation\": false, \"surface\": \"decision\", \"theme_selected\": null, \"transcript_follow\": true, \"transcript_top\": 2}",
+      "source": "crates/squad-tui/src/free_quota.rs:87",
+      "test": "slice-d:quota-lifecycle",
+      "contains_unstarted_journeys": false
+    },
+    {
+      "owner": "terminal-app owner",
+      "suite": "tui",
+      "id": "tui-quota-wait-resume",
+      "status": "FAIL",
+      "reason": "slice-d:quota-lifecycle-80x24: Contest did not reach structural decision: {\"action\": \"Read\", \"action_menu\": false, \"awaiting_ack\": false, \"completion_open\": false, \"completion_selected\": 0, \"cursor\": 0, \"error\": false, \"export_open\": false, \"focus_input\": true, \"help\": null, \"id\": \"cost.confirmation\", \"input_length\": 0, \"menu_selected\": 8, \"message_focus\": null, \"message_focused\": false, \"mode\": null, \"outcome\": \"Complete\", \"palette_entry\": null, \"palette_filter_length\": null, \"palette_selected\": null, \"participant_selected\": 0, \"patch_running\": false, \"pending_human\": false, \"pending_pick\": false, \"quit\": false, \"reader_scroll\": 0, \"readiness_pending\": false, \"recovery_menu\": false, \"save_failed\": false, \"saving\": false, \"schema\": 1, \"search_current\": null, \"search_matches\": 0, \"selected\": 0, \"status_scroll\": 0, \"stop_confirmation\": false, \"surface\": \"decision\", \"theme_selected\": null, \"transcript_follow\": true, \"transcript_top\": 15}\nslice-d:quota-lifecycle-120x36: Contest did not reach structural decision: {\"action\": \"Read\", \"action_menu\": false, \"awaiting_ack\": false, \"completion_open\": false, \"completion_selected\": 0, \"cursor\": 0, \"error\": false, \"export_open\": false, \"focus_input\": true, \"help\": null, \"id\": \"cost.confirmation\", \"input_length\": 0, \"menu_selected\": 8, \"message_focus\": null, \"message_focused\": false, \"mode\": null, \"outcome\": \"Complete\", \"palette_entry\": null, \"palette_filter_length\": null, \"palette_selected\": null, \"participant_selected\": 0, \"patch_running\": false, \"pending_human\": false, \"pending_pick\": false, \"quit\": false, \"reader_scroll\": 0, \"readiness_pending\": false, \"recovery_menu\": false, \"save_failed\": false, \"saving\": false, \"schema\": 1, \"search_current\": null, \"search_matches\": 0, \"selected\": 0, \"status_scroll\": 0, \"stop_confirmation\": false, \"surface\": \"decision\", \"theme_selected\": null, \"transcript_follow\": true, \"transcript_top\": 2}",
+      "source": "crates/squad-tui/src/free_quota.rs:87",
+      "test": "slice-d:quota-lifecycle",
+      "contains_unstarted_journeys": false
+    },
+    {
+      "owner": "terminal-app owner",
+      "suite": "tui",
+      "id": "tui-recovery-error",
+      "status": "FAIL",
+      "reason": "slice-a:error-(80, 24): 24 minute suite launch budget exhausted\nslice-a:error-(120, 36): 24 minute suite launch budget exhausted",
+      "source": "crates/squad-tui/src/help/mod.rs:118",
+      "test": "slice-a:error",
+      "contains_unstarted_journeys": true
+    },
+    {
+      "owner": "terminal-app owner",
+      "suite": "tui",
+      "id": "tui-recovery-pingfailure",
+      "status": "FAIL",
+      "reason": "slice-a:modelcheck-(80, 24): 24 minute suite launch budget exhausted\nslice-a:modelcheck-(120, 36): 24 minute suite launch budget exhausted",
+      "source": "crates/squad-tui/src/help/mod.rs:118",
+      "test": "slice-a:modelcheck",
+      "contains_unstarted_journeys": true
+    },
+    {
+      "owner": "terminal-app owner",
+      "suite": "tui",
+      "id": "tui-result-action-ask",
+      "status": "FAIL",
+      "reason": "slice-d:result-ask-80x24: [Errno 2] No such file or directory: '/Users/shoemoney/.t3/worktrees/Squad/fix-v1.0.0-release-veri-5092d55493c1b4c6/.release-sandboxes/squad-release-4_jtt5kr/home/.local/bin/examples/mock_openrouter'\nslice-d:result-ask-120x36: [Errno 2] No such file or directory: '/Users/shoemoney/.t3/worktrees/Squad/fix-v1.0.0-release-veri-5092d55493c1b4c6/.release-sandboxes/squad-release-4_jtt5kr/home/.local/bin/examples/mock_openrouter'",
+      "source": "crates/squad-tui/src/now_what.rs:30",
+      "test": "slice-d:result-ask",
+      "contains_unstarted_journeys": false
+    },
+    {
+      "owner": "terminal-app owner",
+      "suite": "tui",
+      "id": "tui-result-action-back",
+      "status": "FAIL",
+      "reason": "slice-d:result-forge-80x24: [Errno 2] No such file or directory: '/Users/shoemoney/.t3/worktrees/Squad/fix-v1.0.0-release-veri-5092d55493c1b4c6/.release-sandboxes/squad-release-4_jtt5kr/home/.local/bin/examples/mock_openrouter'\nslice-d:result-forge-120x36: [Errno 2] No such file or directory: '/Users/shoemoney/.t3/worktrees/Squad/fix-v1.0.0-release-veri-5092d55493c1b4c6/.release-sandboxes/squad-release-4_jtt5kr/home/.local/bin/examples/mock_openrouter'",
+      "source": "crates/squad-tui/src/now_what.rs:36",
+      "test": "slice-d:result-forge",
+      "contains_unstarted_journeys": false
+    },
+    {
+      "owner": "terminal-app owner",
+      "suite": "tui",
+      "id": "tui-result-action-forge",
+      "status": "FAIL",
+      "reason": "slice-d:result-forge-80x24: [Errno 2] No such file or directory: '/Users/shoemoney/.t3/worktrees/Squad/fix-v1.0.0-release-veri-5092d55493c1b4c6/.release-sandboxes/squad-release-4_jtt5kr/home/.local/bin/examples/mock_openrouter'\nslice-d:result-forge-120x36: [Errno 2] No such file or directory: '/Users/shoemoney/.t3/worktrees/Squad/fix-v1.0.0-release-veri-5092d55493c1b4c6/.release-sandboxes/squad-release-4_jtt5kr/home/.local/bin/examples/mock_openrouter'",
+      "source": "crates/squad-tui/src/now_what.rs:27",
+      "test": "slice-d:result-forge",
+      "contains_unstarted_journeys": false
+    },
+    {
+      "owner": "terminal-app owner",
+      "suite": "tui",
+      "id": "tui-result-action-grill",
+      "status": "FAIL",
+      "reason": "slice-d:result-grill-80x24: [Errno 2] No such file or directory: '/Users/shoemoney/.t3/worktrees/Squad/fix-v1.0.0-release-veri-5092d55493c1b4c6/.release-sandboxes/squad-release-4_jtt5kr/home/.local/bin/examples/mock_openrouter'\nslice-d:result-grill-120x36: [Errno 2] No such file or directory: '/Users/shoemoney/.t3/worktrees/Squad/fix-v1.0.0-release-veri-5092d55493c1b4c6/.release-sandboxes/squad-release-4_jtt5kr/home/.local/bin/examples/mock_openrouter'",
+      "source": "crates/squad-tui/src/now_what.rs:25",
+      "test": "slice-d:result-grill",
+      "contains_unstarted_journeys": false
+    },
+    {
+      "owner": "terminal-app owner",
+      "suite": "tui",
+      "id": "tui-result-action-leave",
+      "status": "FAIL",
+      "reason": "slice-d:result-forge-80x24: [Errno 2] No such file or directory: '/Users/shoemoney/.t3/worktrees/Squad/fix-v1.0.0-release-veri-5092d55493c1b4c6/.release-sandboxes/squad-release-4_jtt5kr/home/.local/bin/examples/mock_openrouter'\nslice-d:result-forge-120x36: [Errno 2] No such file or directory: '/Users/shoemoney/.t3/worktrees/Squad/fix-v1.0.0-release-veri-5092d55493c1b4c6/.release-sandboxes/squad-release-4_jtt5kr/home/.local/bin/examples/mock_openrouter'",
+      "source": "crates/squad-tui/src/now_what.rs:35",
+      "test": "slice-d:result-forge",
+      "contains_unstarted_journeys": false
+    },
+    {
+      "owner": "terminal-app owner",
+      "suite": "tui",
+      "id": "tui-state-setup-scan",
+      "status": "FAIL",
+      "reason": "slice-c:setup-scan-free-(80, 24): 24 minute suite launch budget exhausted\nslice-c:setup-scan-free-(120, 36): 24 minute suite launch budget exhausted",
+      "source": "crates/squad-cli/src/wizard.rs:1155",
+      "test": "slice-c:setup-scan-free",
+      "contains_unstarted_journeys": true
+    },
+    {
+      "owner": "terminal-app owner",
+      "suite": "tui",
+      "id": "tui-state-wizard-expert-offer",
+      "status": "FAIL",
+      "reason": "slice-c:guided-offer-(80, 24): 24 minute suite launch budget exhausted\nslice-c:guided-offer-(120, 36): 24 minute suite launch budget exhausted",
+      "source": "crates/squad-tui/src/review_state.rs:60",
+      "test": "slice-c:guided-offer",
+      "contains_unstarted_journeys": true
+    },
+    {
+      "owner": "tool-server/data owner",
+      "suite": "mcp-data",
+      "id": "data-writer-version-marker",
+      "status": "FAIL",
+      "reason": "JSONDecodeError: Extra data: line 2 column 1 (char 150) (decoder.py:361)",
+      "execution": {
+        "role": "shipping",
+        "binary": "/Users/shoemoney/.t3/worktrees/Squad/fix-v1.0.0-release-veri-5092d55493c1b4c6/.release-sandboxes/squad-release-4_jtt5kr/home/.local/bin/squad",
+        "sha256": "3ea89c3a9327e5ff3f261f6ec1a57c7c4f43672a5d30780d29adcb70fde84e6f",
+        "source_commit": "d15ef775081ec6021ccea9301f18459aa438d811",
+        "shipping_commit": "d15ef775081ec6021ccea9301f18459aa438d811",
+        "development_commit": null
+      },
+      "source": null,
+      "test": null,
+      "row_policy_record": {
+        "owner": "mcp-data",
+        "execution": "shipping"
+      },
+      "row_policy_action": "No relaxation is justified by failure; any eligibility correction requires advance owner review and an honest shipping counterpart.",
+      "action": "Fix the product or its observable test contract at the referenced source/test; retain this failed or unrun observation.",
+      "contains_unstarted_journeys": false
+    },
+    {
+      "owner": "tool-server/data owner",
+      "suite": "mcp-data",
+      "id": "mcp-material-directory-swap",
+      "status": "NOT_RUN",
+      "reason": "runtime development request outside tagged owner policy",
+      "execution": {
+        "role": "shipping",
+        "binary": "/Users/shoemoney/.t3/worktrees/Squad/fix-v1.0.0-release-veri-5092d55493c1b4c6/.release-sandboxes/squad-release-4_jtt5kr/home/.local/bin/squad",
+        "sha256": "3ea89c3a9327e5ff3f261f6ec1a57c7c4f43672a5d30780d29adcb70fde84e6f",
+        "source_commit": "d15ef775081ec6021ccea9301f18459aa438d811",
+        "shipping_commit": "d15ef775081ec6021ccea9301f18459aa438d811",
+        "development_commit": null
+      },
+      "source": null,
+      "test": null,
+      "row_policy_record": {
+        "owner": "mcp-data",
+        "execution": "shipping",
+        "approval_gap": {
+          "status": "NOT_APPROVED",
+          "reviewed_source": "8fb0bcad87ffa2653e1b204f7991456a3a0c183f",
+          "proposed_hooks": [
+            "SQUAD_E2E_RACE_BARRIER"
+          ],
+          "reason": "Deterministically pause between path-policy validation and descriptor traversal to test a swapped directory; shipping build has no barrier.",
+          "proposed_shipping_counterpart": "mcp-path-rules",
+          "required_shipping_journey": "Run paths_case on stdio and HTTP with a symlink to an outside sentinel: INVALID_REFERENCE, no outside content and no provider completion; also accept a normal allowed file. Pin a passing qualified candidate observation first.",
+          "missing": "No passing observation on qualified supplied candidate; execution remains shipping, not development."
+        }
+      },
+      "row_policy_action": "Owner-reviewed execution/hooks/reason/shipping_counterpart record only after actual shipping counterpart proof; do not infer eligibility from this result.",
+      "action": "Owner must supply the shipping journey/counterpart described by this existing gap record before any approval. No not-applicable waiver.",
+      "contains_unstarted_journeys": false
+    },
+    {
+      "owner": "tool-server/data owner",
+      "suite": "mcp-data",
+      "id": "mcp-output-presence-error-code",
+      "status": "GAP",
+      "reason": "None/errorCode omission is observed on both transports; Some(MODEL_UNAVAILABLE) cannot be emitted by current MCP startup. No non-platform waiver; product exposure/contract owner decision required.",
+      "execution": {
+        "role": "shipping",
+        "binary": "/Users/shoemoney/.t3/worktrees/Squad/fix-v1.0.0-release-veri-5092d55493c1b4c6/.release-sandboxes/squad-release-4_jtt5kr/home/.local/bin/squad",
+        "sha256": "3ea89c3a9327e5ff3f261f6ec1a57c7c4f43672a5d30780d29adcb70fde84e6f",
+        "source_commit": "d15ef775081ec6021ccea9301f18459aa438d811",
+        "shipping_commit": "d15ef775081ec6021ccea9301f18459aa438d811",
+        "development_commit": null
+      },
+      "source": null,
+      "test": null,
+      "row_policy_record": {
+        "owner": "mcp-data",
+        "execution": "shipping",
+        "approval_gap": {
+          "status": "GAP",
+          "reason": "None omission is reachable on MCP; Some(MODEL_UNAVAILABLE) requires unavailable seats, while MCP disables startup probes and refuses missing-model startup. No platform exemption.",
+          "required_product_change": "Expose a supported unavailable-seat presence with non-null errorCode through MCP roster/result without hidden probes; or have its owner explicitly revise the inventory to the reachable omission/refusal contract. Current broad Option field row stays GAP; omission alone does not prove Some serialization."
+        }
+      },
+      "row_policy_action": "Owner-reviewed execution/hooks/reason/shipping_counterpart record only after actual shipping counterpart proof; do not infer eligibility from this result.",
+      "action": "Owner must supply the shipping journey/counterpart described by this existing gap record before any approval. No not-applicable waiver.",
+      "contains_unstarted_journeys": false
+    },
+    {
+      "owner": "tool-server/data owner",
+      "suite": "mcp-data",
+      "id": "mcp-output-task-error",
+      "status": "NOT_RUN",
+      "reason": "runtime development request outside tagged owner policy",
+      "execution": {
+        "role": "shipping",
+        "binary": "/Users/shoemoney/.t3/worktrees/Squad/fix-v1.0.0-release-veri-5092d55493c1b4c6/.release-sandboxes/squad-release-4_jtt5kr/home/.local/bin/squad",
+        "sha256": "3ea89c3a9327e5ff3f261f6ec1a57c7c4f43672a5d30780d29adcb70fde84e6f",
+        "source_commit": "d15ef775081ec6021ccea9301f18459aa438d811",
+        "shipping_commit": "d15ef775081ec6021ccea9301f18459aa438d811",
+        "development_commit": null
+      },
+      "source": null,
+      "test": null,
+      "row_policy_record": {
+        "owner": "mcp-data",
+        "execution": "shipping",
+        "approval_gap": {
+          "status": "NOT_APPROVED",
+          "reviewed_source": "8fb0bcad87ffa2653e1b204f7991456a3a0c183f",
+          "proposed_hooks": [
+            "SQUAD_E2E_TASK_PENDING",
+            "SQUAD_E2E_CLOCK_FILE",
+            "macOS monotonic clock interposition"
+          ],
+          "reason": "Hold a task pending and advance monotonic time to the unchanged 1800000ms SDK TTL; shipping builds lack the pending hook.",
+          "proposed_shipping_counterpart": "none approved: task status/completion/cancel does not observe error",
+          "required_shipping_journey": "Use a supported admitted multi-round review with ordinary delayed loopback responses and enough work to remain pending for real 1800000ms; each response must stay within the provider timeout. A single hung request or existing ten-second catalog hold is insufficient. Check working before TTL and failed plus nonempty SDK error after it on both transports, without time acceleration, pending hooks or changed TTL. No such workload has passed yet; if production bounds prevent it, the owner must define a reachable error-field contract instead.",
+          "missing": "No passing observation on qualified supplied candidate; execution remains shipping, not development."
+        }
+      },
+      "row_policy_action": "Owner-reviewed execution/hooks/reason/shipping_counterpart record only after actual shipping counterpart proof; do not infer eligibility from this result.",
+      "action": "Owner must supply the shipping journey/counterpart described by this existing gap record before any approval. No not-applicable waiver.",
+      "contains_unstarted_journeys": false
+    }
+  ],
+  "inventory_failures": {
+    "mcp-data": {
+      "duplicate_ids": [
+        "data-migration-01",
+        "data-migration-02",
+        "data-migration-03",
+        "data-migration-04",
+        "data-migration-05",
+        "data-migration-06",
+        "data-migration-07",
+        "data-migration-08",
+        "data-migration-09",
+        "data-migration-10",
+        "data-migration-11",
+        "data-migration-12",
+        "data-migration-13",
+        "data-migration-14",
+        "data-migration-15",
+        "data-migration-16",
+        "data-migration-17",
+        "data-migration-18",
+        "data-migration-19",
+        "data-older-binary-newer-schema",
+        "data-session-rename",
+        "data-session-delete",
+        "data-session-delete-directory-refusal",
+        "data-session-delete-database-refusal",
+        "data-session-delete-hardlink-refusal",
+        "data-session-delete-receipt-exclusive",
+        "data-session-delete-confirmation-clean"
+      ]
+    }
+  },
+  "baseline_terminal_routing": "The terminal owner owns UI journeys and declared gaps. The verifier owns the interrupted scheduling budget, supplied-provider path and credential-journal mapping. Preserve all statuses in this baseline."
+}
