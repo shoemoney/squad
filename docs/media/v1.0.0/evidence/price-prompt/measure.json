@@ -1,0 +1,20 @@
+{
+  "name": "price-prompt",
+  "seconds": 14.76,
+  "width": 1312,
+  "height": 1120,
+  "gif_bytes": 943909,
+  "mp4_bytes": 677091,
+  "credential_prefix_matches": {
+    "tape": 0,
+    "gif_frames_text": 0,
+    "mp4_metadata": 0,
+    "gif_bytes": 0
+  },
+  "sha256": {
+    ".gif": "cfa6554a22bc7365ab79f3951eb1a60a60fe99f63f176dcabe96bf21445580c3",
+    ".mp4": "1ba1d05e9383b17678d6c307ede5c907708662575cb04565024aa21719f2c2d4"
+  },
+  "full_size_frames": 6,
+  "visual_review": "passed"
+}

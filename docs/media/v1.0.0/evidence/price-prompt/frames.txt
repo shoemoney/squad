@@ -1,0 +1,308 @@
+coe
+
+Whole guided path
+
+before paid work
+
+Tournament: Likely $0.17; at most $0.25
+
+Remaining $0.50. Planned full-attempt bounds: $14.04.
+
+The whole chain's worst case, $14.04, is above your $0.50 limit; running one
+
+stage at a time.
+
+PRD projection uses partial source coverage; approval is required later.
+
+1/f Free models
+
+$0; keep the brief
+
+2/c Choose cheaper paid models; keep the brief
+
+> 3/t Keep chosen models
+
+run stage by stage
+
+4/q Cancel
+
+keep the brief
+
+tournament: first-pass bound $0.68; all attempts $4.40
+
+attack: first-pass bound $1.01; all attempts $2.47
+
+patch: first-pass bound $0.31; all attempts $0.65
+
+nancy: first-pass bound $1.59; all attempts $3.62
+
+prd: first-pass bound $1.10; all attempts $2.90
+
+Future source sizes are projected from output ceilings; each stage is
+
+checked again. These are bounds, not charges.
+
+t/1 Choose
+
+Enter Use selected
+
+Esc/q Cancel
+
+Fl Help
+
+
+coo
+
+Whole guided path
+
+before paid work
+
+Tournament: Likely $0.17; at most $0.25
+
+Remaining $0.50. Planned full-attempt bounds: $14.04.
+
+The whole chain's worst case, $14.04, is above your $0.50 limit; running one
+
+stage at a time.
+
+PRD projection uses partial source coverage; approval is required later.
+
+1/f Free models
+
+$0; keep the brief
+
+2/c Choose cheaper paid models; keep the brief
+
+> 3/t Keep chosen models
+
+run stage by stage
+
+4/q Cancel
+
+keep the brief
+
+tournament: first-pass bound $0.68; all attempts $4.40
+
+attack: first-pass bound $1.01; all attempts $2.47
+
+patch: first-pass bound $0.31; all attempts $0.65
+
+nancy: first-pass bound $1.59; all attempts $3.62
+
+prd: first-pass bound $1.10; all attempts $2.90
+
+Future source sizes are projected from output ceilings; each stage is
+
+checked again. These are bounds, not charges.
+
+t/1 Choose
+
+Enter Use selected
+
+Esc/q Cancel
+
+Fl Help
+
+
+eee
+
+SQUAD / Save a job safely after a
+
+~$0.00  caccee $0.50
+
+pending $0.13
+
+remaining $0.36
+
+2 unknown
+
+Members
+
+claude
+
+gemini
+
+openai
+
+- A lost disk loses every job.
+
+score 9
+
+1. @claude
+
+Stale worker can commit twice.
+
+2. @openai
+
+score 8
+
+A lost disk loses all jobs.
+
+3. @gemini
+
+score 6 - ELIMINATED
+
+Claimed jobs vanish after a crash.
+
+vy FINAL
+
+@claude
+
+waiting
+
+@openai
+
+waiting
+
+vy Judged
+
+@judge
+
+Judge: judge
+
+Tournament
+
+round 1
+
+Save a job safely after a worker crash
+
+@claude
+
+advanced
+
+score 9
+
+@openai
+
+advanced
+
+score 8
+
+@gemini
+
+cut
+
+score 6
+
+openai: this attempt 0:00 / 10 min
+
+> Wait
+
+/stop cancels
+
+— Input
+
+To squad
+
+& Galt your question...
+
+INPUT
+
+Ctrl+F search
+
+Fé focus
+
+Fl hetp
+
+Ctrl+C stop
+
+Ctrl+P commands
+
+
+eee
+
+For: Attack the plan
+
+Using: Claude's final plan; word count: 38
+
+Likely $0.07; at most $0.50. Remaining today: $0.50.
+
+The daily spending limit still applies.
+
+Likely $0.07; uncapped maximum $0.89. This request has a hard remaining-budget
+
+cap of $0.50. Calls stop before exceeding it, so the saved result may be
+
+partial. Today's limit is unchanged.
+
+> 1. [y] Run this step - Enter starts paid work - at most $0.50
+
+2
+
+[q] Back to my result
+
+free
+
+Enter continue
+
+q/Esc Back
+
+Fl help
+
+Ctrl+C exit
+
+
+eee
+
+For: Attack the plan
+
+Using: Claude's final plan; word count: 38
+
+Likely $0.07; at most $0.50. Remaining today: $0.50.
+
+The daily spending limit still applies.
+
+Likely $0.07; uncapped maximum $0.89. This request has a hard remaining-budget
+
+cap of $0.50. Calls stop before exceeding it, so the saved result may be
+
+partial. Today's limit is unchanged.
+
+> 1. [y] Run this step - Enter starts paid work - at most $0.50
+
+2
+
+[q] Back to my result
+
+free
+
+Enter continue
+
+q/Esc Back
+
+Fl help
+
+Ctrl+C exit
+
+
+eee
+
+For: Attack the plan
+
+Using: Claude's final plan; word count: 38
+
+Likely $0.07; at most $0.50. Remaining today: $0.50.
+
+The daily spending limit still applies.
+
+Likely $0.07; uncapped maximum $0.89. This request has a hard remaining-budget
+
+cap of $0.50. Calls stop before exceeding it, so the saved result may be
+
+partial. Today's limit is unchanged.
+
+> 1. [y] Run this step - Enter starts paid work - at most $0.50
+
+2
+
+[q] Back to my result
+
+free
+
+Enter continue
+
+q/Esc Back
+
+Fl help
+
+Ctrl+C exit
