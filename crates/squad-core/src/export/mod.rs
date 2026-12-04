@@ -187,7 +187,7 @@ pub fn saved_document(
     }
     let full = export(&Frozen(snapshot.clone()), scope.clone(), id)?;
     let Some(kind) = scope_kind(&scope) else {
-        return Ok(result::render_room(&full));
+        return Ok(result::render_room(&full, &snapshot.events));
     };
     let id = id.ok_or(ExportError::ContestIdRequired)?;
     let meta = document_metadata(&snapshot, kind, id)?;

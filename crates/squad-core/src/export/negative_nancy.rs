@@ -114,6 +114,12 @@ fn report_text_for(r: &NegativeNancyReport, expanded: bool, controls: bool) -> S
 }
 /// The native saved file uses the same human boundary as terminal Save.
 pub fn saved_report_text(report: &NegativeNancyReport) -> String {
+    saved_report_with_contributors(report, Vec::new())
+}
+pub fn saved_report_with_contributors(
+    report: &NegativeNancyReport,
+    changes: Vec<super::result::ContributorChange>,
+) -> String {
     let full = report_text_for(report, true, false);
     super::result::render(
         &full,
@@ -122,6 +128,7 @@ pub fn saved_report_text(report: &NegativeNancyReport) -> String {
             label: "Negative Nancy".into(),
             scope: "negative_nancy".into(),
             topic: "Revision and remaining risks".into(),
+            contributor_changes: changes,
             ..Default::default()
         },
     )

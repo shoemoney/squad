@@ -52,6 +52,11 @@ pub fn save_file(router: &mut crate::router::Router, contest: ContestId) -> Resu
         crate::orchestrator::bass_ackwards_prd::slug(&doc.title)
     );
     report.markdown = crate::export::bass_ackwards_prd::saved_report_text(&report);
+    let events = router
+        .store
+        .call(|db| squad_store::events::page(db, None, usize::MAX))?;
+    let changes = crate::export::result::contributor_changes(&events, Some(contest), None, "PRD");
+    crate::export::result::append_contributor_changes(&mut report.markdown, &changes);
     let write = crate::export::write_export_file(
         std::path::Path::new(&setup.data_dir),
         &filename,

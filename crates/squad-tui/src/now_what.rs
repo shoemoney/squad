@@ -852,7 +852,15 @@ impl App {
             prompt: prior.question,
             cwd: path.parent()?.to_path_buf(),
             explicit: Some(next),
-            meta: Default::default(),
+            meta: squad_core::export::result::reply_metadata(
+                &self.session.snapshot.events,
+                trigger,
+                if action == Action::Patch {
+                    "Patch"
+                } else {
+                    "Follow-up answer"
+                },
+            ),
         };
         self.now_what.retry_save = Some((id, job.clone()));
         self.now_what.saving = true;

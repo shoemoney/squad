@@ -498,3 +498,85 @@ fn nancy_evidence_uses_stage_and_round_rather_than_serialization_order() {
     assert!(history.contains("Evidence from @alpha, after revision round 1:"));
     assert!(history.contains("Earlier revised-plan evidence."));
 }
+
+#[test]
+fn committed_takeover_keeps_its_stage_and_excludes_another_run() {
+    use squad_protocol::*;
+    let directory = tempfile::tempdir().unwrap();
+    let store = squad_store::Store::open(directory.path().join("room.db")).unwrap();
+    let contest = ContestId::new();
+    let other = ContestId::new();
+    let request = EventId::new();
+    let notice = "alpha could not answer. beta is answering instead.";
+    let events = store
+        .commit(
+            request,
+            "fixture".into(),
+            "takeover".into(),
+            move |tx, group| {
+                for payload in [
+                    EnvelopePayload::ReadbackState(readback::ReadbackState {
+                        contest_id: contest,
+                        state_version: 1,
+                        state: readback::ReadbackStatus::Interpreting,
+                        step_id: None,
+                        round: 1,
+                        artifact_event_ids: vec![],
+                        terminal_reason: None,
+                    }),
+                    EnvelopePayload::SystemNotice(SystemNotice {
+                        code: Text::new("MODEL_FAILOVER").unwrap(),
+                        text: Text::new(notice).unwrap(),
+                        work_id: Some(WorkId::new()),
+                        debate_id: None,
+                        case_id: None,
+                        contest_id: Some(contest),
+                    }),
+                    EnvelopePayload::SystemNotice(SystemNotice {
+                        code: Text::new("MODEL_FAILOVER").unwrap(),
+                        text: Text::new("gamma could not answer. delta is answering instead.")
+                            .unwrap(),
+                        work_id: Some(WorkId::new()),
+                        debate_id: None,
+                        case_id: None,
+                        contest_id: Some(other),
+                    }),
+                ] {
+                    group.push(
+                        tx,
+                        squad_core::router::envelope(
+                            request,
+                            Actor::System,
+                            vec![Recipient::Me],
+                            payload,
+                        ),
+                    )?;
+                }
+                Ok(group.accepted(request))
+            },
+        )
+        .unwrap()
+        .events;
+    let meta = result::metadata(
+        &events,
+        contest,
+        ContestKind::Readback,
+        "A service spec",
+        false,
+    );
+    assert_eq!(meta.contributor_changes.len(), 1);
+    let saved = result::render(
+        include_str!("fixtures/results/readback.healthy.md"),
+        ContestKind::Readback,
+        &meta,
+    );
+    let (body, details) = saved.split_once(result::APPENDIX_HEADING).unwrap();
+    for section in [body, details] {
+        assert!(section.contains("readback — interpreting"), "{section}");
+        assert!(section.contains(notice), "{section}");
+        assert!(
+            !section.contains("gamma") && !section.contains("delta"),
+            "{section}"
+        );
+    }
+}

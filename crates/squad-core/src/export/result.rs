@@ -23,6 +23,12 @@ pub fn export_note() -> String {
         "{EXPORT_NOTE_PREFIX} · complete transcript and evidence. For the shareable result, open Squad’s terminal UI and choose Save (/save).\n"
     )
 }
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
+pub struct ContributorChange {
+    pub step: String,
+    pub explanation: String,
+}
+
 /// Run facts the exporter cannot see; the caller reads them from its session.
 #[derive(Debug, Clone, Default, serde::Serialize, serde::Deserialize)]
 pub struct ResultMeta {
@@ -39,6 +45,8 @@ pub struct ResultMeta {
     pub date: Option<String>,
     pub session_id: Option<String>,
     pub contest_id: Option<String>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub contributor_changes: Vec<ContributorChange>,
 }
 
 /// Committed run facts shared by terminal saves and headless document writers.
@@ -130,6 +138,95 @@ pub fn metadata(
         date,
         session_id: None,
         contest_id: Some(id.to_string()),
+        contributor_changes: contributor_changes(
+            events,
+            Some(id),
+            None,
+            &squad_protocol::human::label(&kind),
+        ),
+    }
+}
+
+/// Only committed controller notices are contributor changes; model prose is
+/// never searched for names or rewritten. A work association scopes ordinary
+/// follow-up replies independently from contests.
+pub fn contributor_changes(
+    events: &[CommittedEnvelope],
+    contest: Option<ContestId>,
+    trigger: Option<EventId>,
+    step: &str,
+) -> Vec<ContributorChange> {
+    events.iter().enumerate().filter_map(|(index, event)| {
+        let EnvelopePayload::SystemNotice(notice) = &event.content else { return None; };
+        if notice.code.as_str() != "MODEL_FAILOVER" { return None; }
+        let notice_contest = notice.contest_id.or(notice.debate_id);
+        if contest.is_some() && notice_contest != contest { return None; }
+        if let Some(trigger) = trigger {
+            let associated = events.iter().any(|event| matches!(&event.content,
+                EnvelopePayload::WorkState(work) if Some(work.work_id) == notice.work_id && work.trigger_event_id == trigger));
+            if !associated { return None; }
+        }
+        let stage = notice_contest.and_then(|id| events[..index].iter().rev().find_map(|event| {
+            if super::contest_id(&event.content) != Some(id) { return None; }
+            let value = serde_json::to_value(event).ok()?;
+            let kind = value["kind"].as_str()?;
+            if !kind.ends_with(".state") || matches!(kind, "work.state" | "budget.state") { return None; }
+            let status = value["payload"]["state"].as_str().or_else(|| value["payload"]["status"].as_str())?;
+            Some(format!("{} — {}", squad_protocol::human::humanize(kind.trim_end_matches(".state")), squad_protocol::human::humanize(status)))
+        })).unwrap_or_else(|| step.to_owned());
+        Some(ContributorChange { step: stage, explanation: notice.text.to_string() })
+    }).collect()
+}
+
+pub fn reply_metadata(events: &[CommittedEnvelope], trigger: EventId, step: &str) -> ResultMeta {
+    ResultMeta {
+        contributor_changes: contributor_changes(events, None, Some(trigger), step),
+        ..Default::default()
+    }
+}
+
+pub fn answer_metadata(events: &[CommittedEnvelope], answer: EventId) -> ResultMeta {
+    let work = events.iter().find_map(|event| {
+        if event.base.id != answer {
+            return None;
+        }
+        match &event.content {
+            EnvelopePayload::MessageFinal(reply) | EnvelopePayload::AgentReply(reply) => {
+                Some(reply.completed.generation.work_id)
+            }
+            _ => None,
+        }
+    });
+    let trigger = events.iter().find_map(|event| match &event.content {
+        EnvelopePayload::WorkState(state) if Some(state.work_id) == work => {
+            Some(state.trigger_event_id)
+        }
+        _ => None,
+    });
+    trigger
+        .map(|trigger| reply_metadata(events, trigger, "Answer"))
+        .unwrap_or_default()
+}
+
+fn contributor_prose(changes: &[ContributorChange]) -> String {
+    changes
+        .iter()
+        .map(|change| format!("- During {}: {}\n", change.step, change.explanation))
+        .collect()
+}
+
+/// Plain answer and native sidecar writers retain their authored deliverable,
+/// then emit the same committed contributor facts as the mode document builder.
+pub fn append_contributor_changes(document: &mut String, changes: &[ContributorChange]) {
+    if changes.is_empty() {
+        return;
+    }
+    let prose = contributor_prose(changes);
+    let notes = format!(
+        "\n\n## Contributor changes\n\n{prose}\n## Run details\n\n### Contributor changes\n\n{prose}"
+    );
+    if !document.ends_with(&notes) {
+        document.push_str(&notes);
     }
 }
 
@@ -2523,7 +2620,18 @@ pub fn render(full: &str, kind: ContestKind, meta: &ResultMeta) -> String {
             } else {
                 rest
             };
-            prd = format!("{title}\n\n{}\n\n{rest}", summary_lines(&parts.summary));
+            let changes = if meta.contributor_changes.is_empty() {
+                String::new()
+            } else {
+                format!(
+                    "### Contributor changes\n\n{}\n",
+                    contributor_prose(&meta.contributor_changes)
+                )
+            };
+            prd = format!(
+                "{title}\n\n{}\n\n{changes}{rest}",
+                summary_lines(&parts.summary)
+            );
         }
         // Validation findings are part of the deliverable, including single-source
         // checks and uncovered acceptance items. Keep them before run metadata.
@@ -2583,7 +2691,7 @@ fn finish_saved(markdown: &str, meta: &ResultMeta) -> String {
 }
 
 /// A room file is a readable conversation rather than a machine archive.
-pub(super) fn render_room(full: &str) -> String {
+pub(super) fn render_room(full: &str, events: &[CommittedEnvelope]) -> String {
     let mut doc = parse(strip_note(full));
     if let Some(details) = doc.index("Run details") {
         doc.secs.truncate(details);
@@ -2592,6 +2700,7 @@ pub(super) fn render_room(full: &str) -> String {
         label: "Room transcript".into(),
         topic: "Accepted conversation".into(),
         scope: "room".into(),
+        contributor_changes: contributor_changes(events, None, None, "Room answer"),
         ..Default::default()
     };
     finish_saved(&compose(unrecognised(&doc, &meta), &meta), &meta)
@@ -2713,6 +2822,13 @@ fn compose(parts: Parts, meta: &ResultMeta) -> String {
     };
     let _ = write!(out, "# {prefix}{}: {topic}\n\n", meta.label);
     let _ = write!(out, "{}\n\n", summary_lines(&parts.summary));
+    if !meta.contributor_changes.is_empty() {
+        let _ = write!(
+            out,
+            "### Contributor changes\n\n{}\n",
+            contributor_prose(&meta.contributor_changes)
+        );
+    }
     if meta.partial {
         let _ = write!(
             out,
@@ -2751,6 +2867,13 @@ fn compose(parts: Parts, meta: &ResultMeta) -> String {
         meta.members.join(", ")
     };
     let _ = writeln!(out, "- **Members:** {members}");
+    for change in &meta.contributor_changes {
+        let _ = writeln!(
+            out,
+            "- **Contributor change during {}:** {}",
+            change.step, change.explanation
+        );
+    }
     if let Some(judge) = &meta.judge {
         let _ = writeln!(
             out,

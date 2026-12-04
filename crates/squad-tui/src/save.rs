@@ -319,7 +319,7 @@ pub fn plan(
         prompt: message.content.clone(),
         explicit,
         cwd,
-        meta: ResultMeta::default(),
+        meta: result::answer_metadata(&session.snapshot.events, message.event_id),
     })
 }
 
@@ -514,7 +514,10 @@ async fn prepare_artifact(
             result::render_answers(text, &meta)
         }
         (SaveSource::Text(text) | SaveSource::PartialText(text), _) => {
-            squad_protocol::human::deduplicate_finding_descriptions(text.trim()) + "\n"
+            let mut document =
+                squad_protocol::human::deduplicate_finding_descriptions(text.trim()) + "\n";
+            result::append_contributor_changes(&mut document, &meta.contributor_changes);
+            document
         }
         (SaveSource::Partial { .. }, Some(Ok(md))) if !md.trim().is_empty() => {
             result::render(&md, kind, &meta)
