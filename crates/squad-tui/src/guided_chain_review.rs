@@ -18,6 +18,7 @@ pub struct Review {
     plan: PendingPreflight,
     pub forecast: Forecast,
     selected: usize,
+    enter_runs: bool,
     changing: Option<(EventId, Change)>,
 }
 impl App {
@@ -91,9 +92,15 @@ impl App {
             stages:vec![],reserved_usd:None,remaining_usd:tournament.estimate.remaining_usd,affordable:false,next_stage_affordable:false,
             method:"The remaining guided stages could not be priced. Keep the chosen models and review each stage when it is reached; changing models remains an explicit choice.".into(),
         });
+        let enter_runs = crate::widgets::preflight::PreflightView {
+            plan: plan.clone(),
+            pending: false,
+        }
+        .enter_runs(self.confirmation_limit_usd);
         self.guided_chain_review = Some(Review {
             plan: plan.clone(),
-            selected: 2,
+            selected: if enter_runs { 2 } else { 3 },
+            enter_runs,
             forecast,
             changing: None,
         });
@@ -137,6 +144,11 @@ impl App {
         if review.changing.is_some() {
             return true;
         }
+        review.enter_runs = crate::widgets::preflight::PreflightView {
+            plan: review.plan.clone(),
+            pending: false,
+        }
+        .enter_runs(self.confirmation_limit_usd);
         let action = match key.code {
             KeyCode::Up => {
                 review.selected = review.selected.saturating_sub(1);
@@ -146,7 +158,11 @@ impl App {
                 review.selected = (review.selected + 1).min(3);
                 None
             }
-            KeyCode::Enter => Some(review.selected),
+            KeyCode::Enter => Some(if review.enter_runs {
+                review.selected
+            } else {
+                3
+            }),
             KeyCode::Char('f') | KeyCode::Char('1') => Some(0),
             KeyCode::Char('c') | KeyCode::Char('2') => Some(1),
             KeyCode::Char('t') | KeyCode::Char('3') => Some(2),
@@ -169,7 +185,7 @@ impl App {
                     })
                     .collect::<String>();
                 help.notice = Some(format!(
-                    "{}{details}\n1/f Choose free models ($0); explicitly replace the chosen roster\n2/c Choose cheaper paid models\n3/t Keep chosen models (selected); approve this tournament, then quote each later stage\n4/q/Esc Cancel and keep the brief",
+                    "{}{details}\n1/f Choose free models ($0); explicitly replace the chosen roster\n2/c Choose cheaper paid models\n3/t Keep chosen models; explicitly approve this tournament, then quote each later stage\nAbove your confirmation limit or without one: Enter cancels; use 3/t to approve.\n4/q/Esc Cancel and keep the brief",
                     review.forecast.method
                 ));
                 self.help = Some(help);
@@ -282,6 +298,11 @@ pub fn render(review: &Review, theme: &crate::theme::Theme, area: Rect, buffer: 
             theme.warning(),
         ));
     }
+    if !review.enter_runs {
+        lines.push(Line::raw(
+            "Explicit paid approval required: Enter goes back; 3/t approves this plan.",
+        ));
+    }
     let labels = [
         "1/f Free models · $0; keep the brief",
         "2/c Choose cheaper paid models; keep the brief",
@@ -295,8 +316,13 @@ pub fn render(review: &Review, theme: &crate::theme::Theme, area: Rect, buffer: 
     for (index, label) in labels.iter().enumerate() {
         lines.push(Line::styled(
             format!(
-                "{} {label}",
-                if review.selected == index { ">" } else { " " }
+                "{} {label}{}",
+                if review.selected == index { ">" } else { " " },
+                if index == if review.enter_runs { 2 } else { 3 } {
+                    " (recommended)"
+                } else {
+                    ""
+                }
             ),
             if review.selected == index {
                 theme.selected()

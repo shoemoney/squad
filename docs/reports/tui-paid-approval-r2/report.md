@@ -16,3 +16,12 @@ failed before that notice change and passes afterward. The seven-case
 unchanged; above/no allowance Enter cancels while explicit y confirms normally.
 
 The original six negative receipts remain in the preceding round's report.
+
+## 2. Guided confirmation threshold (S4)
+
+Four size/state regressions failed before the change; the seven-case
+`guided_confirmation_limit` target passes afterward. Whole-path review now
+preselects Cancel above the confirmation limit or with none set. Enter never
+approves above it, even after moving to the Run row. Explicit3/t still selects
+the exact paid plan. Inside the limit, Run stays recommended. Free/cheaper
+rosters remain deliberate alternatives and are never selected by this policy.
