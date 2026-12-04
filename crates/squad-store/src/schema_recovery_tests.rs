@@ -88,13 +88,20 @@ fn assert_copy(path: &Path, version: i64, count: i64) {
         );
     }
 }
-fn future() -> Vec<(i64, &'static str)> {
+fn future(
+    db: &mut Connection,
+    checkpoint: &mut impl FnMut(&str, i64) -> rusqlite::Result<()>,
+) -> rusqlite::Result<Option<UpgradeNotice>> {
+    // Keep all actual 0028 requirements, including durable notice facts, and
+    // append a visible mutation to prove rollback and pre-migration copying.
+    let sql = format!(
+        "{}\nALTER TABLE recovery_proof ADD COLUMN upgraded INTEGER; UPDATE recovery_proof SET value='upgraded';",
+        migration_sql(28, NUMBERED_MIGRATIONS)?
+    );
     let mut catalog = NUMBERED_MIGRATIONS.to_vec();
-    // Keep this runner contract test independent of the billing owner's actual
-    // 0028 contents; their populated-27 test exercises that migration itself.
     catalog.retain(|(version, _)| *version != 28);
-    catalog.push((28,"ALTER TABLE recovery_proof ADD COLUMN upgraded INTEGER; UPDATE recovery_proof SET value='upgraded';"));
-    catalog
+    catalog.push((28, sql.as_str()));
+    migrate_with(db, 28, &catalog, checkpoint)
 }
 
 #[test]
@@ -117,7 +124,7 @@ fn upgrading_a_populated_store_keeps_a_standalone_pre_migration_copy() {
 fn v27_copy_is_durable_before_the_first_v28_statement() {
     let (root, _, mut db) = fixture(27);
     let mut observed = false;
-    migrate_with(&mut db, 28, &future(), &mut |stage, version| {
+    future(&mut db, &mut |stage, version| {
         if stage == "before_migration" && version == 28 {
             let saved = copies(root.path());
             assert_eq!(saved.len(), 1);
@@ -154,12 +161,13 @@ fn failure_at_each_copy_and_upgrade_boundary_keeps_old_or_committed_state() {
         "copy_directory_synced",
         "before_migration",
         "after_migration",
+        "notice_recorded",
         "before_commit",
         "committed",
     ] {
         let (root, _, mut db) = fixture(27);
         assert!(
-            migrate_with(&mut db, 28, &future(), &mut |stage, _| {
+            future(&mut db, &mut |stage, _| {
                 if stage == stop {
                     Err(rusqlite::Error::InvalidQuery)
                 } else {
@@ -193,12 +201,20 @@ fn failure_at_each_copy_and_upgrade_boundary_keeps_old_or_committed_state() {
             1,
             "{stop}"
         );
+        assert_eq!(
+            crate::upgrade_notice::pending_upgrade_notice(&db)
+                .unwrap()
+                .is_some(),
+            committed,
+            "{stop}"
+        );
         let published = matches!(
             stop,
             "copy_published"
                 | "copy_directory_synced"
                 | "before_migration"
                 | "after_migration"
+                | "notice_recorded"
                 | "before_commit"
                 | "committed"
         );
@@ -214,7 +230,7 @@ fn failure_at_each_copy_and_upgrade_boundary_keeps_old_or_committed_state() {
 fn failed_upgrade_retry_keeps_both_snapshots_without_overwriting() {
     let (root, _, mut db) = fixture(27);
     assert!(
-        migrate_with(&mut db, 28, &future(), &mut |stage, _| {
+        future(&mut db, &mut |stage, _| {
             if stage == "after_migration" {
                 Err(rusqlite::Error::InvalidQuery)
             } else {
@@ -230,7 +246,7 @@ fn failed_upgrade_retry_keeps_both_snapshots_without_overwriting() {
         [],
     )
     .unwrap();
-    migrate_with(&mut db, 28, &future(), &mut |_, _| Ok(())).unwrap();
+    future(&mut db, &mut |_, _| Ok(())).unwrap();
     let saved = copies(root.path());
     assert_eq!(saved.len(), 2);
     assert_eq!(std::fs::read(&first).unwrap(), original);
@@ -832,21 +848,12 @@ fn committed_upgrade_persists_pending_notice_without_a_writer_or_display() {
     );
 }
 
-// Provisional integration catalog: the billing owner alone edits numbered 0028.
-const NOTICE_DDL: &str = "CREATE TABLE IF NOT EXISTS upgrade_notice_pending (
- singleton INTEGER PRIMARY KEY CHECK(singleton=1), from_version INTEGER NOT NULL,
- to_version INTEGER NOT NULL, recovery_path BLOB, copy_error TEXT, created_at TEXT NOT NULL,
- CHECK ((recovery_path IS NOT NULL) != (copy_error IS NOT NULL))) STRICT;";
+// Exercise the published numbered schema now that its owner has landed DDL.
 fn migrate_with_pending_contract(
     db: &mut Connection,
     checkpoint: &mut impl FnMut(&str, i64) -> rusqlite::Result<()>,
 ) -> rusqlite::Result<Option<UpgradeNotice>> {
-    let sql = format!("{}\n{NOTICE_DDL}", migration_sql(28, NUMBERED_MIGRATIONS)?);
-    let catalog: Vec<_> = NUMBERED_MIGRATIONS
-        .iter()
-        .map(|(v, original)| (*v, if *v == 28 { sql.as_str() } else { *original }))
-        .collect();
-    migrate_with(db, 28, &catalog, checkpoint)
+    migrate_with(db, 28, NUMBERED_MIGRATIONS, checkpoint)
 }
 
 #[test]

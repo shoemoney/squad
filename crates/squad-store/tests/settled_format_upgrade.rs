@@ -10,7 +10,10 @@ mod schema_v27;
 fn saved26_and27_upgrade_create_durable_pending_notice_with_the_verified_copy() {
     for from in [26, 27] {
         let dir = tempfile::tempdir().unwrap();
-        let path = dir.path().join("squad.db");
+        // SQLite resolves /var to /private/var on macOS. Start with that
+        // physical directory so exact stored path-byte assertions stay exact.
+        let root = dir.path().canonicalize().unwrap();
+        let path = root.join("squad.db");
         let mut db = Connection::open(&path).unwrap();
         if from == 26 {
             schema_v27::migrate26(&mut db).unwrap();
@@ -24,7 +27,7 @@ fn saved26_and27_upgrade_create_durable_pending_notice_with_the_verified_copy() 
         assert_eq!((notice.0, notice.1), (from, 28));
         assert_eq!(notice.3, None);
         assert!(!notice.4.is_empty());
-        let copies = recovery_copies_for(dir.path(), from);
+        let copies = recovery_copies_for(&root, from);
         assert_eq!(copies.len(), 1);
         #[cfg(unix)]
         {
