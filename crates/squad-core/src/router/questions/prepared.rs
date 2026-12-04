@@ -2,8 +2,8 @@
 use super::*;
 use crate::{
     admission::{
-        AdmissionPolicy, ApprovalReason, PriceClass, Quote, RunBudget, ceiling_from_usd,
-        lookup_review,
+        AdmissionPolicy, ApprovalReason, DEFAULT_ORDINARY_CONFIRMATION_MICROS, PriceClass, Quote,
+        RunBudget, lookup_review,
     },
     router::{
         prepared_action::{PreparedOrdinaryDecision, prepare_action},
@@ -131,7 +131,6 @@ pub(crate) fn process(
     config: &SquadConfig,
     request: &Request,
     daily_max: i64,
-    threshold: f64,
     storage_capacity: u64,
     options: Option<crate::room::QuestionAdmissionOptions>,
 ) -> Result<Option<CommitOutcome>> {
@@ -214,7 +213,7 @@ pub(crate) fn process(
     let config = config.clone();
     let policy = AdmissionPolicy {
         daily_limit_micros: u64::try_from(daily_max).map_err(|_| invalid())?,
-        confirmation_threshold_micros: ceiling_from_usd(threshold).map_err(|_| invalid())?,
+        confirmation_threshold_micros: DEFAULT_ORDINARY_CONFIRMATION_MICROS,
         force_review: options.is_some_and(|options| options.force_review),
     };
     store.commit(id, "me".into(), digest, move |tx, group| {

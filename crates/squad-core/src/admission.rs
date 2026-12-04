@@ -19,6 +19,9 @@ pub use contract::{DispatchContract, DispatchSpec, NonstreamSpec};
 
 /// One millionth of a US dollar. Every input must fit the signed ledger range.
 pub type MicroUsd = u64;
+
+/// Default confirmation threshold for the complete ordinary reply quote ($2).
+pub const DEFAULT_ORDINARY_CONFIRMATION_MICROS: MicroUsd = 2_000_000;
 const MAX_AMOUNT: MicroUsd = i64::MAX as u64;
 
 /// Convert a complete USD bound upward using the ledger's one reservation rule.
