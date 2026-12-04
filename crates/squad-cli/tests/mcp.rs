@@ -4029,6 +4029,8 @@ async fn paid_contests_stay_unstarted_when_exact_quoting_is_unavailable() {
         )
         .await;
     assert_eq!(refusal["code"], "COST_UNKNOWN");
+    let fix = refusal["fix"].as_str().unwrap();
+    assert!(fix.contains("terminal app") && fix.contains("verified-free roster"));
     assert!(provider.captured_bodies().await.is_empty());
     session.finish().await;
 
@@ -4046,6 +4048,8 @@ async fn paid_contests_stay_unstarted_when_exact_quoting_is_unavailable() {
             .tool_error(tool, json!({"subject":"Plan","max_usd":100}))
             .await;
         assert_eq!(refusal["code"], "COST_UNKNOWN", "{tool}: {refusal}");
+        let fix = refusal["fix"].as_str().unwrap();
+        assert!(fix.contains("terminal app") && fix.contains("verified-free roster"));
         assert!(provider.chat_bodies().is_empty(), "{tool}");
         session.finish().await;
     }

@@ -997,9 +997,9 @@ fn check_submission(result: RequestResult) -> Result<(), BackendError> {
 fn contest_quote_unavailable() -> BackendError {
     BackendError::new(
         ErrorCode::COST_UNKNOWN,
-        "Squad could not provide an exact quote for this contest. This call started no work. Cancel the preview or use a verified free direct review.",
+        "An exact quote for the whole contest is unavailable in MCP. This call started no work. Run it in the terminal app, or choose a verified-free roster for a direct review.",
     ).with_response(json!({
-        "fix": "Cancel any open tournament preview, choose a verified free direct review, or stop.",
+        "fix": "Recommended: cancel any open preview and run the contest in the terminal app. You can also use a verified-free roster for a direct review or stop here.",
     }))
 }
 
