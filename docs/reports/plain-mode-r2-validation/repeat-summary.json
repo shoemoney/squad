@@ -1,0 +1,122 @@
+[
+  {
+    "suite": "acceptance",
+    "iteration": 1,
+    "passed": 49,
+    "failed": 0
+  },
+  {
+    "suite": "acceptance",
+    "iteration": 2,
+    "passed": 49,
+    "failed": 0
+  },
+  {
+    "suite": "acceptance",
+    "iteration": 3,
+    "passed": 49,
+    "failed": 0
+  },
+  {
+    "suite": "acceptance",
+    "iteration": 4,
+    "passed": 49,
+    "failed": 0
+  },
+  {
+    "suite": "acceptance",
+    "iteration": 5,
+    "passed": 49,
+    "failed": 0
+  },
+  {
+    "suite": "acceptance",
+    "iteration": 6,
+    "passed": 49,
+    "failed": 0
+  },
+  {
+    "suite": "acceptance",
+    "iteration": 7,
+    "passed": 49,
+    "failed": 0
+  },
+  {
+    "suite": "acceptance",
+    "iteration": 8,
+    "passed": 49,
+    "failed": 0
+  },
+  {
+    "suite": "acceptance",
+    "iteration": 9,
+    "passed": 49,
+    "failed": 0
+  },
+  {
+    "suite": "acceptance",
+    "iteration": 10,
+    "passed": 49,
+    "failed": 0
+  },
+  {
+    "suite": "session-picker",
+    "iteration": 1,
+    "passed": 1,
+    "failed": 0
+  },
+  {
+    "suite": "session-picker",
+    "iteration": 2,
+    "passed": 1,
+    "failed": 0
+  },
+  {
+    "suite": "session-picker",
+    "iteration": 3,
+    "passed": 1,
+    "failed": 0
+  },
+  {
+    "suite": "session-picker",
+    "iteration": 4,
+    "passed": 1,
+    "failed": 0
+  },
+  {
+    "suite": "session-picker",
+    "iteration": 5,
+    "passed": 1,
+    "failed": 0
+  },
+  {
+    "suite": "session-picker",
+    "iteration": 6,
+    "passed": 1,
+    "failed": 0
+  },
+  {
+    "suite": "session-picker",
+    "iteration": 7,
+    "passed": 1,
+    "failed": 0
+  },
+  {
+    "suite": "session-picker",
+    "iteration": 8,
+    "passed": 1,
+    "failed": 0
+  },
+  {
+    "suite": "session-picker",
+    "iteration": 9,
+    "passed": 1,
+    "failed": 0
+  },
+  {
+    "suite": "session-picker",
+    "iteration": 10,
+    "passed": 1,
+    "failed": 0
+  }
+]

@@ -2002,28 +2002,34 @@ async fn r2_enter_at_budget_refusal_never_dispatches_or_raises_the_limit() {
     let server = offline::OfflineServer::start("happy", 0, 0).await.unwrap();
     let base = server.base_url.clone();
     tokio::task::spawn_blocking(move || {
-        let root = tempfile::tempdir().unwrap();
-        let mut p = Plain::start(root.path(), &base, false, "0.000001");
-        p.until("Choice:");
-        p.send("\n");
-        p.until("Choice:");
-        p.send("survey\n");
-        p.until("Task:");
-        p.send("Why test software?\n");
-        p.until("Participants:");
-        p.send("\n");
-        let refusal = p.until("Choice:");
-        assert!(refusal.contains("Recovery"), "{refusal}");
-        assert!(
-            refusal.contains("not started") || refusal.contains("Work stopped"),
-            "{refusal}"
-        );
-        p.send("\n");
-        let next = p.until("Choice:");
-        assert!(!next.contains("Models are working."), "{next}");
-        p.send("quit\n");
-        p.finish(0);
-        assert!(!p.text().contains("Work completed."));
+        for budget in ["0.01", "0.000001"] {
+            let root = tempfile::tempdir().unwrap();
+            let mut p = Plain::start(root.path(), &base, false, budget);
+            p.until("Choice:");
+            p.send("\n");
+            p.until("Choice:");
+            p.send("survey\n");
+            p.until("Task:");
+            p.send("Why test software?\n");
+            p.until("Participants:");
+            p.send("\n");
+            let mut refusal = p.until("Choice:");
+            if refusal.contains("Approve work") {
+                p.send("\n");
+                refusal = p.until("Choice:");
+            }
+            assert!(refusal.contains("Recovery"), "{refusal}");
+            assert!(
+                refusal.contains("not started") || refusal.contains("Work stopped"),
+                "{refusal}"
+            );
+            p.send("\n");
+            let next = p.until("Choice:");
+            assert!(!next.contains("Models are working."), "{next}");
+            p.send("quit\n");
+            p.finish(0);
+            assert!(!p.text().contains("Work completed."));
+        }
     })
     .await
     .unwrap();
@@ -2313,4 +2319,81 @@ async fn r2_invalid_key_has_a_safe_named_default_and_enter_leaves() {
     .unwrap();
     assert!(server.chat_bodies().is_empty());
     assert!(server.ping_requests().is_empty());
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn r2_session_list_enter_resumes_the_same_room_and_history() {
+    let server = Arc::new(offline::OfflineServer::start("happy", 0, 0).await.unwrap());
+    let fixture = server.clone();
+    let base = server.base_url.clone();
+    tokio::task::spawn_blocking(move || {
+        let root = tempfile::tempdir().unwrap();
+        let data = root.path().join("data");
+        let mut p = Plain::start(root.path(), &base, false, "200");
+        p.until("Choice:");
+        p.send("2\n");
+        let empty = p.until("Choice:");
+        assert!(
+            empty.contains("No saved sessions.") && empty.contains("New session"),
+            "{empty}"
+        );
+        p.send("\n");
+        p.until("Choice:");
+        p.send("survey\n");
+        p.until("Task:");
+        p.send("Why test software?\n");
+        p.until("Participants:");
+        p.send("\n");
+        for _ in 0..40 {
+            let choice = p.until("Choice:");
+            assert!(!choice.contains("Recovery"), "{choice}");
+            if p.text().contains("Saved file:") {
+                p.send("quit\n");
+                break;
+            }
+            p.send("\n");
+        }
+        assert!(p.text().contains("Saved file:"), "{}", p.text());
+        p.finish(0);
+        assert_mode_outcome(root.path(), "survey");
+        let before = squad_cli::sessions::list(&data).unwrap();
+        assert_eq!(before.len(), 1);
+        assert!(before[0].messages > 0 && !before[0].damaged);
+        let requests = fixture.chat_bodies().len();
+        assert!(requests > 0);
+        let mut listed = Plain::start(root.path(), &base, false, "200");
+        listed.until("Choice:");
+        listed.send("2\n");
+        let menu = listed.until("Choice:");
+        assert!(
+            menu.contains("Sessions")
+                && menu.contains("opened")
+                && menu.contains("(default) (recommended)"),
+            "{menu}"
+        );
+        listed.send("\n");
+        let restored = listed.until("Choice:");
+        assert!(restored.contains(&before[0].id), "{restored}");
+        assert!(
+            restored.contains("Read document")
+                || restored.contains("Next step")
+                || restored.contains("Choose a mode"),
+            "{restored}"
+        );
+        listed.send("quit\n");
+        listed.finish(0);
+        let after = squad_cli::sessions::list(&data).unwrap();
+        assert_eq!(after.len(), 1, "Enter created another room");
+        assert_eq!(after[0].id, before[0].id);
+        assert_eq!(after[0].store_path, before[0].store_path);
+        assert_eq!(after[0].first_prompt, before[0].first_prompt);
+        assert!(after[0].messages >= before[0].messages && !after[0].damaged);
+        assert_eq!(
+            fixture.chat_bodies().len(),
+            requests,
+            "Resume dispatched new work"
+        );
+    })
+    .await
+    .unwrap();
 }

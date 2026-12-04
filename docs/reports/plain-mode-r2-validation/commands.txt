@@ -1,7 +1,11 @@
-Host: dev2. One Cargo invocation at a time; CARGO_BUILD_JOBS=4.
-Target directory: worktree/target-plain-r2 (removed after verification).
-Every test command runs with NO_COLOR, COLORTERM, SQUAD_THEME and COLORFGBG unset;
-individual environment-specific cases set their own explicit overrides.
+Run from the Squad worktree root. Host used: dev2 Linux.
+One Cargo invocation at a time; one owned target directory.
+
+set -eu
+
+unset NO_COLOR COLORTERM SQUAD_THEME COLORFGBG
+export CARGO_BUILD_JOBS=4
+export CARGO_TARGET_DIR="$PWD/target-plain-r2"
 
 cargo fmt --all --check
 cargo clippy --workspace --all-targets -- -D warnings
@@ -9,9 +13,20 @@ cargo test -p squad-cli -p squad-agents --no-fail-fast -- --test-threads=4
 cargo test -p squad-tui --test e2e_inventory
 python3 scripts/e2e/tui_inventory.py --check
 
-Ten consecutive invocations, stopping immediately on any failure:
-cargo test -p squad-cli --test plain_interactive --test plain_pipes_r2 -- --test-threads=4
+Ten consecutive invocations, stopping on the first failure:
+for iteration in {1..10}; do
+  cargo test -p squad-cli --test plain_interactive --test plain_pipes_r2 -- --test-threads=4
+done
+
+Recorded validation was staged: the original 49-check suite ran ten times,
+then its added session-picker journey ran ten times separately with:
+cargo test -p squad-cli --test plain_interactive r2_session_list_enter -- --nocapture
+The final combined suite contains all 50 checks; each was run ten times.
 
 The real squad binary runs with isolated temporary HOME/data directories and
 loopback offline fixtures. It receives no real provider credentials or .env input.
 The TERM=dumb pipe pairs use plain pipes rather than pseudo-terminals.
+Existing environment-specific cases set their own explicit overrides.
+
+After checks, record fingerprints, then remove exactly the owned target:
+test "$CARGO_TARGET_DIR" = "$PWD/target-plain-r2" && rm -rf -- "$CARGO_TARGET_DIR"

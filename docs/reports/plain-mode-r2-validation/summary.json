@@ -1,0 +1,59 @@
+{
+  "branch": "feat/v1.0.x-plain-interactive-r2",
+  "validated_implementation_commit": "919385628701ff753b2b57bd8b9e02064975c9ca",
+  "release_base": "8db7fb8bb0ab9893f0c53d8f3e39776157a474d3",
+  "host": "dev2 Linux",
+  "full_changed_crate_gate": {
+    "passed": 1058,
+    "failed": 0,
+    "ignored": 2
+  },
+  "terminal_pty": {
+    "passed": 84,
+    "failed": 0
+  },
+  "inventory_tests": {
+    "passed": 2,
+    "failed": 0
+  },
+  "repeat_checks": {
+    "passed": 500,
+    "failed": 0,
+    "base_suite": {
+      "iterations": 10,
+      "tests_per_iteration": 49
+    },
+    "session_picker": {
+      "iterations": 10,
+      "tests_per_iteration": 1
+    }
+  },
+  "current_plain_tests": 47,
+  "current_pipe_tests": 3,
+  "source_sha256": {
+    "crates/squad-cli/src/plain.rs": "2d18abb575ec4c6290594993e45adeb57c242ef211552c2b2e9b419dbd266155",
+    "crates/squad-cli/src/plain_document.rs": "79427f5812078d838bf06e10bf35fc47df3dfb346da6bd15f3f2da87f68d6661",
+    "crates/squad-cli/src/main.rs": "336530b929db81116a775a259040486a38725ccd8607c31b5f7cd07c34ec8754",
+    "crates/squad-cli/src/wizard.rs": "8d23b4b26bb76dc790c31ca8879e449c14383ef01b8896b05f7ac4db8572c0b0",
+    "crates/squad-cli/tests/plain_interactive.rs": "1e5e6e59d601140f994c343903043a14330831fb7e54af1a2c7d239e4198aff4",
+    "crates/squad-cli/tests/plain_pipes_r2.rs": "43e7f5c10827aaa5a55051b9474a1b7473cf3b931126824bd3a880b5e30af44e",
+    "crates/squad-cli/tests/pty.rs": "d3a6a5623fd660b2798fe7cffc7549aa5c1c1f350b634fa1742107bb0f86f2dc",
+    "crates/squad-cli/tests/ux_r5_install.rs": "c2f2794b7204e4991aa0d71791181c70db7d132187d2a133f062420d3547071e",
+    "crates/squad-agents/tests/support/offline/mod.rs": "c56fa34b5d79efea447de23f2167a406231ed6e6d795173443f26c7b48a2610e",
+    "scripts/test-installer-unit.sh": "9429433772e0849845a2e40d6b7354d8a7faadf8313b859c9536df8e7bb0f9fa",
+    "scripts/test-stock-machine.py": "715b0fd5b72b5dd6055fa5c014e35c68f1a624503700a3e2cf9d798833e9f602"
+  },
+  "binary_sha256_after_final_gate": {
+    "debug": "f693e9e9473bd86b5ec2f2873f241b8ab24f2bfbbeaf4418e4a9cf6ec1b3ee47",
+    "release": "2e6c2ca5e6cf3a3da0ce4e4561fe6d31d6c399b785f0bc4bbcec6d8eab0f4df7"
+  },
+  "owned_target": "target-plain-r2",
+  "owned_target_removed": true,
+  "unverified": [
+    "real assistive technology",
+    "macOS terminal overflow reproduction",
+    "real provider availability and billing"
+  ],
+  "removed_target_logical_kib": 39037908,
+  "recorded_utc": "2026-12-04 08:29:37 UTC"
+}
