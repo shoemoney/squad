@@ -1,0 +1,6 @@
+Read-only independent source review of 614bf00: no concrete bugs found.
+Participant predicates preserved; changed signatures wake once, unchanged gates do not spin.
+Receipt notices pair against exact in-flight work and clear after lookup.
+Latest durable attempt start survives late old usage records and progress changes.
+Receipt/participant priority and F7 retained detail checked by source inspection.
+No additional build or external request performed by reviewer.
