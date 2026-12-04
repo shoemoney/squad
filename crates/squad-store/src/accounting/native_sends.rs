@@ -135,6 +135,59 @@ pub fn generation_is_known_unsent(db: &Connection, work: WorkId, attempt: u32) -
     Ok(held && !unsafe_send)
 }
 
+#[derive(Clone, Copy, Debug, PartialEq, Eq, serde::Deserialize, serde::Serialize)]
+#[serde(rename_all = "camelCase")]
+pub enum NativeFailureOutcome {
+    Definite,
+    Unconfirmed,
+}
+
+fn failure_outcome(marker: &Value) -> Result<Option<NativeFailureOutcome>> {
+    marker
+        .get("failureOutcome")
+        .map(|value| serde_json::from_value(value.clone()).map_err(Into::into))
+        .transpose()
+}
+
+/// A live transport observed this send terminate. Record that fact separately
+/// from its billing state, which may still be unknown.
+pub fn record_native_failure(
+    db: &Connection,
+    start: &str,
+    outcome: NativeFailureOutcome,
+) -> Result<()> {
+    let Some((work, attempt)) = linked(db, start)? else {
+        return Err(invalid("Missing native failure source"));
+    };
+    let Some(mut current) = marker(db, work, attempt)? else {
+        return Ok(()); // Deleted work has no retry authority.
+    };
+    if field(&current, "activeStart").as_str() != Some(start) {
+        return Err(invalid("Stale native failure source"));
+    }
+    if (*field(&current, "everUncertain")) != true
+        && failure_outcome(&current)? != Some(NativeFailureOutcome::Unconfirmed)
+    {
+        put(&mut current, "failureOutcome", json!(outcome))?;
+        if outcome == NativeFailureOutcome::Unconfirmed {
+            put(&mut current, "everUncertain", json!(true))?;
+        }
+        save_marker(db, work, attempt, &current)?;
+    }
+    Ok(())
+}
+
+/// Whether this physical send ended without a confirmed generation outcome.
+pub fn native_failure_unconfirmed(db: &Connection, start: &str) -> Result<bool> {
+    let Some((work, attempt)) = linked(db, start)? else {
+        return Ok(false);
+    };
+    let Some(current) = marker(db, work, attempt)? else {
+        return Ok(false);
+    };
+    Ok(failure_outcome(&current)? == Some(NativeFailureOutcome::Unconfirmed))
+}
+
 fn check_previous_generations(db: &Connection, work: WorkId, attempt: u32) -> Result<()> {
     let raw: String = db.query_row(
         "SELECT scheduling_meta FROM work WHERE work_id=?",
@@ -153,7 +206,12 @@ fn check_previous_generations(db: &Connection, work: WorkId, attempt: u32) -> Re
             }
             let unresolved:bool=db.query_row("SELECT EXISTS(SELECT 1 FROM admission_starts WHERE generation_work_id=? AND generation_attempt=? AND (state IN ('sending','unknown') OR estimated=1))",params![work.to_string(),old],|r|r.get(0))?;
             let real_generation:bool=db.query_row("SELECT EXISTS(SELECT 1 FROM admission_starts WHERE generation_work_id=? AND generation_attempt=? AND state='settled' AND estimated=0 AND settled_cost_micros IS NOT NULL AND generation_no_charge=0)",params![work.to_string(),old],|r|r.get(0))?;
-            if (*field(m, "everUncertain")) == true || unresolved || !real_generation {
+            let definite = failure_outcome(m)? == Some(NativeFailureOutcome::Definite)
+                && (*field(m, "terminal")) == true;
+            if (*field(m, "everUncertain")) == true
+                || failure_outcome(m)? == Some(NativeFailureOutcome::Unconfirmed)
+                || (!definite && (unresolved || !real_generation))
+            {
                 return Err(invalid(
                     "Previous native generation cannot authorize an automatic resend",
                 ));
@@ -577,6 +635,9 @@ fn finish_inner(db: &Connection, start: &str, zero: bool) -> Result<()> {
             .ok_or_else(|| invalid("Invalid return list"))?
             .push(json!(start));
         put(&mut m, "activeStart", Value::Null)?;
+        if let Some(fields) = m.as_object_mut() {
+            fields.remove("failureOutcome");
+        }
         db.execute("UPDATE attempts SET unresolved=0,outcome='unknown',ended_at=NULL,reported_cost_micros=NULL,settled_cost_micros=NULL,estimated_cost_usd=NULL,provider_request_id=NULL WHERE work_id=? AND attempt=?",params![work.to_string(),attempt])?;
         db.execute(
             "UPDATE work SET provider_may_have_started=0 WHERE work_id=?",
@@ -604,7 +665,19 @@ fn finish_inner(db: &Connection, start: &str, zero: bool) -> Result<()> {
         )?;
         put(&mut m, "terminal", json!(true))?;
         if state == "unknown" || estimated {
-            put(&mut m, "everUncertain", json!(true))?;
+            if failure_outcome(&m)? == Some(NativeFailureOutcome::Definite) {
+                db.execute(
+                    "UPDATE attempts SET outcome='failed',ended_at=COALESCE(ended_at,?) WHERE work_id=? AND attempt=?",
+                    params![chrono::Utc::now().to_rfc3339(),work.to_string(),attempt],
+                )?;
+            } else {
+                put(&mut m, "everUncertain", json!(true))?;
+                put(
+                    &mut m,
+                    "failureOutcome",
+                    json!(NativeFailureOutcome::Unconfirmed),
+                )?;
+            }
         }
         put(&mut m, "activeStart", json!(start))?;
         // Retain the one physical source so a late genuine receipt can correct

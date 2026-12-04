@@ -10,8 +10,6 @@ Changes since v0.9.0-beta.1.
 
 - **Fixed:** Legacy and targeted paid-continuation requests both require the selected contest’s own current held work; an unrelated account pause cannot quote or convert unheld free work.
 
-- **Fixed:** Ordinary judge rate-limit responses are saved before retrying under a fresh durable attempt within the original limit, rather than relying on hidden client retries or failing after the first throttle.
-
 - **Fixed:** Context-sized PRD summaries and stages subtract the same prompt and separately emitted schema allowance used by request admission, then freeze smaller stage limits that fit the selected models.
 
 - **Fixed:** Stopping an interrupted Census makes each already accepted hunt readable once without resending the unknown request or advancing the blocked pass.
@@ -93,6 +91,10 @@ Changes since v0.9.0-beta.1.
 - **Fixed:** Failed paid tournament recovery requires a separate one-use approval above the configured forecast threshold, with Stop selected and fresh price and daily-cap checks before work starts.
 - **Fixed:** Tournament cutoffs, empty or filtered answers, and exhausted non-answer reminders forfeit only their seat while retaining actual provider usage.
 - **Fixed:** Unclaimed ordinary replies stop blocking tournaments after two minutes, pause their dispatch clock during free-account quota waits, and offer safe dismissal or editing the original question.
+- **Fixed:** An above-quote provider receipt reduces capacity for every later send, including scopes funded or prepared earlier.
+
+- **Fixed:** A definite native failure can retry within its attempt and spending limits while its possible charge stays reserved for reconciliation.
+
 - **Fixed:** Complete HTTP 429 rejections can release their holds when the provider omits a message and supplies no billing evidence.
 
 - **Fixed:** Saved-data upgrade 28 can resume or replay existing schema objects without overwriting corrected charges.

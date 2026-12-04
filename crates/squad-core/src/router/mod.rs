@@ -1495,6 +1495,21 @@ fn settle_usage(
         response_model: None,
         day,
     };
+    let native: bool = tx.query_row(
+        "SELECT EXISTS(SELECT 1 FROM work WHERE work_id=? AND json_type(scheduling_meta,?)='object')",
+        params![work.work_id.to_string(), format!("$.nativeGenerations.\"{}\"", work.attempt)],
+        |row| row.get(0),
+    )?;
+    if native {
+        let saved = executor::stored_usage(tx, record)?;
+        if saved.outcome != UsageOutcome::Completed {
+            return Err(StoreError::Domain(
+                ErrorCode::INVALID_STATE_TRANSITION,
+                "Native result requires a committed completion",
+            ));
+        }
+        return Ok(saved);
+    }
     squad_store::accounting::reconcile(tx, &record)?;
     Ok(record)
 }

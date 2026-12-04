@@ -705,21 +705,31 @@ pub(super) fn record_http_rejection_in(
             retry_safe: !saved.estimated && proof.is_some_and(|proof| proof.status() == *status),
         });
     }
+    let native: bool = tx
+        .query_row(
+            "SELECT generation_work_id IS NOT NULL FROM admission_starts WHERE start_id=?",
+            [id],
+            |row| row.get(0),
+        )
+        .map_err(storage)?;
     let rate_rejection = *status == 429;
     let allowed = rate_rejection
-        || matches!(
-            (*status, *kind),
-            (
-                400,
-                Kind::BadRequest | Kind::UnsupportedParameters | Kind::ParameterCombinationRejected
-            ) | (
-                404,
-                Kind::ModelUnavailable
-                    | Kind::NoProviderWithinPrice
-                    | Kind::UnsupportedParameters
-                    | Kind::ParameterCombinationRejected
-            ) | (402, Kind::InFlightBudget)
-        );
+        || (!native
+            && matches!(
+                (*status, *kind),
+                (
+                    400,
+                    Kind::BadRequest
+                        | Kind::UnsupportedParameters
+                        | Kind::ParameterCombinationRejected
+                ) | (
+                    404,
+                    Kind::ModelUnavailable
+                        | Kind::NoProviderWithinPrice
+                        | Kind::UnsupportedParameters
+                        | Kind::ParameterCombinationRejected
+                ) | (402, Kind::InFlightBudget)
+            ));
     let structured = proof
         .filter(|proof| proof.status() == *status)
         .map(|proof| proof.body());
