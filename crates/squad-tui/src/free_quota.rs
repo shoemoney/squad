@@ -133,17 +133,35 @@ fn money_width(text: &str) -> usize {
         .unwrap_or(0)
 }
 
+// The themed frame has padding as well as borders. Share its exact geometry
+// with both the renderer and the approval guard, so no money token can split.
+fn quote_body(app: &App, size: Size) -> Rect {
+    app.theme
+        .panel_focused("Account free quota exhausted")
+        .inner(Rect::new(0, 0, size.width, size.height))
+}
+
 fn required_size(app: &App, reset: DateTime, quote: Option<&str>, width: u16) -> Size {
     let content = content(app, reset, quote);
-    let width = usize::from(width.max(crate::layout::MIN_WIDTH))
-        .max(money_width(&content).saturating_add(2))
+    let size = Size::new(
+        width.max(crate::layout::MIN_WIDTH),
+        crate::layout::MIN_HEIGHT,
+    );
+    let body = quote_body(app, size);
+    let width = usize::from(size.width)
+        .max(
+            money_width(&content)
+                .saturating_add(usize::from(size.width.saturating_sub(body.width))),
+        )
         .min(usize::from(u16::MAX)) as u16;
+    let size = Size::new(width, crate::layout::MIN_HEIGHT);
+    let body = quote_body(app, size);
     let rows = Paragraph::new(content)
         .wrap(Wrap { trim: false })
-        .line_count(width.saturating_sub(2));
+        .line_count(body.width.max(1));
     Size::new(
         width,
-        rows.saturating_add(2)
+        rows.saturating_add(usize::from(size.height.saturating_sub(body.height)))
             .max(usize::from(crate::layout::MIN_HEIGHT))
             .min(usize::from(u16::MAX)) as u16,
     )
@@ -151,13 +169,14 @@ fn required_size(app: &App, reset: DateTime, quote: Option<&str>, width: u16) ->
 
 fn disclosure_fits(app: &App, reset: DateTime, quote: Option<&str>, size: Size) -> bool {
     let content = content(app, reset, quote);
+    let body = quote_body(app, size);
     size.width >= crate::layout::MIN_WIDTH
         && size.height >= crate::layout::MIN_HEIGHT
-        && money_width(&content) <= usize::from(size.width.saturating_sub(2))
+        && money_width(&content) <= usize::from(body.width)
         && Paragraph::new(content)
             .wrap(Wrap { trim: false })
-            .line_count(size.width.saturating_sub(2))
-            <= usize::from(size.height.saturating_sub(2))
+            .line_count(body.width.max(1))
+            <= usize::from(body.height)
 }
 
 pub fn render(app: &mut App, frame: &mut Frame<'_>) -> bool {

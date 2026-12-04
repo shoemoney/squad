@@ -220,3 +220,59 @@ fn quota_never_breaks_a_money_token_to_make_approval_fit() {
         ));
     }
 }
+
+fn quota_padded_body_contract(width: u16, height: u16) {
+    let (mut app, id) = quoted(width, height, false);
+    // One cell wider than the themed panel's padded body, but narrower
+    // than its border-only width. A border-only calculation split digits.
+    let amount = format!("${}.000001", "7".repeat(usize::from(width - 11)));
+    let EnvelopePayload::SystemNotice(notice) =
+        &mut app.session.snapshot.events.last_mut().unwrap().content
+    else {
+        unreachable!()
+    };
+    notice.text = Text::diagnostic(format!(
+        "Paid quote: up to {amount}\nFinal term: exact price."
+    ));
+    let visible = draw(&mut app, width, height);
+    assert!(
+        visible.contains("Window too small"),
+        "{width}x{height}: {visible}"
+    );
+    assert!(
+        !visible.contains("$777"),
+        "partial monetary token: {visible}"
+    );
+    approve(&mut app);
+    assert!(app.pending.is_none(), "clipped price was approved");
+    let needed = visible
+        .split("needs ")
+        .nth(1)
+        .unwrap()
+        .split_whitespace()
+        .next()
+        .unwrap()
+        .trim_end_matches(';');
+    let (needed_width, needed_height) = needed.split_once('×').unwrap();
+    let needed_width: u16 = needed_width.parse().unwrap();
+    let needed_height: u16 = needed_height.parse().unwrap();
+    app.handle(Event::Resize(needed_width, needed_height), Duration::ZERO);
+    let visible = draw(&mut app, needed_width, needed_height);
+    assert!(
+        visible.contains(&amount),
+        "advertised dimensions must show full amount: {visible}"
+    );
+    approve(&mut app);
+    assert!(
+        matches!(app.pending,Some(Request::FreeQuotaPaid {quote_id:Some(actual),..}) if actual==id)
+    );
+}
+
+#[test]
+fn quota_measures_actual_padded_body_80x24() {
+    quota_padded_body_contract(80, 24);
+}
+#[test]
+fn quota_measures_actual_padded_body_120x36() {
+    quota_padded_body_contract(120, 36);
+}

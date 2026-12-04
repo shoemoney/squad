@@ -213,3 +213,83 @@ fn a_long_confirmation_limit_is_not_split_mid_number() {
         assert!(a.pending.is_none());
     }
 }
+#[test]
+fn preflight_uses_its_actual_padded_width_for_money_tokens() {
+    let mut a = paid((80, 24));
+    let PendingPreflight::Debate(plan) = &mut a.session.snapshot.preflights[0] else {
+        unreachable!()
+    };
+    plan.estimate.estimated_usd = 1e55;
+    plan.estimate.reserved_usd = 1e56;
+    plan.estimate.remaining_usd = 1e57;
+    let amount = format!("${:.6}", plan.estimate.remaining_usd);
+    let visible = draw(&mut a, (80, 24));
+    assert!(
+        visible.contains("needs") || visible.contains(&amount),
+        "money split inside padded value column: {visible}"
+    );
+    if visible.contains("needs") {
+        let width: u16 = visible
+            .split("needs ")
+            .nth(1)
+            .unwrap()
+            .split('×')
+            .next()
+            .unwrap()
+            .parse()
+            .unwrap();
+        a.handle(Event::Resize(width, 24), std::time::Duration::ZERO);
+        let visible = draw(&mut a, (width, 24));
+        assert!(
+            visible.contains(&amount),
+            "advertised width must show full token: {visible}"
+        );
+        key(&mut a, KeyCode::Char('y'));
+        assert!(matches!(a.pending, Some(Request::DebateConfirm { .. })));
+    }
+}
+
+#[test]
+fn covered_preflight_leaves_export_filename_keys_to_visible_editor() {
+    for size in [(80, 24), (120, 36)] {
+        let mut a = paid(size);
+        a.export_path = Some(squad_tui::widgets::input::InputState::new());
+        draw(&mut a, size);
+        key(&mut a, KeyCode::Char('y'));
+        assert_eq!(a.export_path.as_ref().unwrap().text(), "y");
+        assert!(a.pending.is_none());
+    }
+}
+
+#[test]
+fn advertised_size_recovers_a_long_actual_confirmation_limit() {
+    for size in [(80, 24), (120, 36)] {
+        let mut a = paid(size);
+        a.confirmation_limit_usd = 1e-100;
+        let mut visible = draw(&mut a, size);
+        if visible.contains("needs ") {
+            let dimensions = visible
+                .split("needs ")
+                .nth(1)
+                .unwrap()
+                .split_whitespace()
+                .next()
+                .unwrap()
+                .trim_end_matches('.');
+            let (width, height) = dimensions.split_once('×').unwrap();
+            let width: u16 = width.parse().unwrap();
+            let height: u16 = height.parse().unwrap();
+            a.handle(Event::Resize(width, height), std::time::Duration::ZERO);
+            visible = draw(&mut a, (width, height));
+        }
+        assert!(
+            visible.contains(&format!("${}", a.confirmation_limit_usd)),
+            "advertised size cannot recover actual-limit disclosure: {visible}"
+        );
+        key(&mut a, KeyCode::Char('y'));
+        assert!(
+            matches!(a.pending, Some(Request::DebateConfirm { .. })),
+            "{visible}"
+        );
+    }
+}

@@ -68,3 +68,62 @@ sets dirty before any modal handles input. Four resize regressions failed before
 and pass after across all six requested sizes, including Sessions browse/delete
 and rename bytes/cursor preservation. No session-navigation function was edited.
 The setup/model regression batch passes46 tests; four hostile-surface checks pass.
+
+## Supplemental paid-quote review
+
+Saved-result follow-up quote keys reach the result-menu controller before native
+preflight dispatch. The independent17-case fixture reproduced11 unsafe cases
+(three tiny windows, no first draw, resize-back, long quote context, and a zero
+estimate with a paid reservation and no allowance); six visible explicit-Y
+controls passed on the old dispatch. The new gate binds the exact quote request,
+result, action and financial values to a fully displayed frame. It preserves
+quoted-stage fingerprints and the existing stale-authority rejection. Legacy
+unquoted actions continue through fresh core admission with preconfirmed:false;
+they cannot reuse a quote authority. No result-menu source function was edited.
+
+A boundary-width preflight regression additionally reproduced money splitting
+because themed horizontal padding was missing from measurement. The measurement
+now derives the exact inner rectangle from the actual theme block. Quota received
+the corresponding independent padding-boundary review.
+
+## 5. Remaining owned session-limit copy
+
+Preflight and whole-path review now share the exact scope sentence: "Applies to
+this session only; resets each local calendar day. New sessions have separate
+ledgers." Session limit follows Cost before optional roster/source details; its
+wrapped height is mandatory. Five scope assertions failed first, covering both
+standard sizes and a twelve-member long roster. Follow-up quote menus had their
+own failing rendered scope assertion and now use the same sentence, session
+remaining amounts and six-decimal prices. Confirmation limit is named separately.
+No stored setting, ledger field, error code or admission arithmetic was renamed.
+Quota's account-wide free-request quota retains its distinct account wording.
+
+The actual-threshold sizing regression also failed: an advertised122-column
+window still created a100-column dialog. The new limit-aware sizing helper uses
+the actual threshold token and mandatory height; the old public wrapper remains
+compatible. The native UI calls the new helper.
+
+## Strings/functions still owned elsewhere
+
+These are concrete handoffs, not edits in this lane:
+
+- `crates/squad-tui/src/session.rs:53`: format string `Session limit · today {}{} / {} · pending {} · remaining {}`.
+- `crates/squad-tui/src/now_what.rs:2387`: `Session limit: Applies to this session only; resets each local calendar day. New sessions have separate ledgers.` (quoted paid menus project the corrected text in the owned callback; unquoted legacy menus still originate here).
+- `crates/squad-tui/src/now_what.rs:2426`: `Session remaining: ${:.6}.`
+- `crates/squad-tui/src/widgets/help.rs:323`: use `!crate::paid_disclosure::within_limit(cost, app.confirmation_limit_usd)` so the existing `Above your allowance or with none set: Enter goes back; Y explicitly approves this plan.` explanation follows the same policy for zero estimates/no limit and insufficient remaining funds.
+- `crates/squad-tui/src/help/mod.rs:209`: `Raise SQUAD_DAILY_MAX_USD in configuration and restart, or wait for the next local calendar day. This session has its own ledger; new sessions have separate ledgers.`
+- `crates/squad-cli/src/wizard.rs:2477` (test helper): `Paid option only: about ${:.2} at most for {priced} models{missing}. Session limit: ${budget:.2} (this session; resets each local calendar day).`
+- `crates/squad-cli/src/wizard.rs:2483` (test helper): `Scan price unavailable right now; session limit bounds it to ${budget:.2}.`
+
+## Focused final verification
+
+All13 financial/scope targets now pass113 tests. The first matrix exposed one
+obsolete polish fixture: it demanded the old12-row layout at unsupported62x20
+and assumed Members came before Cost. That fixture now checks complete six-digit
+monetary fields, aligned columns and controls at80x24/120x36; its six tests pass.
+The strengthened hidden-Enter assertion failed first because a class change
+remained scheduled after cancellation; it now passes across all five sizes.
+Saved quote snapshots also prove underlying room text is cleared.
+
+`cargo fmt -p squad-tui -- --check` and `cargo clippy -p squad-tui
+--all-targets -- -D warnings` pass. Full changed-crate validation follows below.

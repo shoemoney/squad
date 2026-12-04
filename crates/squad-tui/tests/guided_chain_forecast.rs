@@ -334,7 +334,7 @@ fn cheap_mid_and_premium_keep_the_chosen_paid_roster_stage_by_stage_above_or_bel
                         .join(" ");
                     let paragraph = paragraph.split_whitespace().collect::<Vec<_>>().join(" ");
                     assert!(
-                        paragraph.contains("The whole chain's worst case, $17.384600, is above your $4.000000 limit; running one stage at a time."),
+                        paragraph.contains("Whole path worst case $17.384600 exceeds available session funds $4.000000; quote stages separately."),
                         "state the actual frozen bound versus available cap and the selected forward path: {screen}"
                     );
                 }

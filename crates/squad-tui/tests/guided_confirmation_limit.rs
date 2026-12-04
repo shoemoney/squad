@@ -126,3 +126,69 @@ fn moving_to_run_does_not_let_enter_bypass_confirmation_limit() {
         );
     }
 }
+
+#[test]
+fn covered_guided_review_leaves_escape_to_visible_session_picker() {
+    for size in [(80, 24), (120, 36)] {
+        let mut a = app();
+        a.viewport_size = size.into();
+        a.acknowledge(RequestResult::PendingConfirmation {
+            request_id: EventId::new(),
+            preflight: paid_plan(),
+            cursor: Cursor::new(1).unwrap(),
+        });
+        a.session_picker = Some(Default::default());
+        let mut t =
+            ratatui::Terminal::new(ratatui::backend::TestBackend::new(size.0, size.1)).unwrap();
+        t.draw(|f| squad_tui::ui::render(&mut a, f, Duration::ZERO))
+            .unwrap();
+        a.handle(
+            Event::Key(KeyEvent::new(KeyCode::Esc, KeyModifiers::NONE)),
+            Duration::ZERO,
+        );
+        assert!(
+            a.session_picker.is_none(),
+            "visible picker must receive Escape"
+        );
+        assert!(
+            a.guided_chain_review.is_some(),
+            "hidden paid review must remain pending"
+        );
+        assert!(a.pending.is_none());
+    }
+}
+
+#[test]
+fn hidden_guided_enter_cancels_even_after_selecting_a_different_price_class() {
+    for size in [(60, 20), (80, 15), (40, 24), (80, 24), (120, 36)] {
+        let mut a = app();
+        a.confirmation_limit_usd = 3.;
+        a.acknowledge(RequestResult::PendingConfirmation {
+            request_id: EventId::new(),
+            preflight: paid_plan(),
+            cursor: Cursor::new(1).unwrap(),
+        });
+        // Choosing a different class requires its visible, deliberate action.
+        for _ in 0..2 {
+            a.handle(
+                Event::Key(KeyEvent::new(KeyCode::Up, KeyModifiers::NONE)),
+                Duration::ZERO,
+            );
+        }
+        a.handle(Event::Resize(size.0, size.1), Duration::ZERO);
+        // No draw at the new size: Enter must take safe Back, not change classes.
+        a.handle(
+            Event::Key(KeyEvent::new(KeyCode::Enter, KeyModifiers::NONE)),
+            Duration::ZERO,
+        );
+        assert!(
+            matches!(a.pending, Some(Request::ContestCancel { .. })),
+            "{size:?}: {:?}",
+            a.pending
+        );
+        assert!(
+            a.guided_chain_review.is_none(),
+            "hidden Enter must not schedule a price-class change"
+        );
+    }
+}

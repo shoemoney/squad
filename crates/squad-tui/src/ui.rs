@@ -62,19 +62,11 @@ pub fn render(app: &mut App, frame: &mut Frame<'_>, now: Duration) {
     } else {
         render_with_waits(app, frame, now, &squad_core::waiting_notices());
     }
-    let covered = app.help.is_some()
-        || app.quit_confirmation
-        || (!quota_screen
-            && (app.transient.is_some()
-                || app.palette.is_some()
-                || app.theme_picker.is_some()
-                || app.session_picker.is_some()
-                || app.participant_details
-                || app.debug_open
-                || app.export_path.is_some()
-                || app.readiness_admission.pending.is_some()
-                || app.debate_repair.is_some()
-                || crate::recovery::decision(app).is_some()));
+    let covered = if quota_screen {
+        app.help.is_some() || app.quit_confirmation
+    } else {
+        app.paid_review_covered()
+    };
     if covered {
         app.paid_disclosure = None;
     }
@@ -117,7 +109,8 @@ fn render_with_waits(app: &mut App, frame: &mut Frame<'_>, now: Duration, waits:
         } else {
             "Quit"
         };
-        if app.cost_review().is_some() && !app.awaiting_ack {
+        if (app.cost_review().is_some() || app.now_what.confirmation.is_some()) && !app.awaiting_ack
+        {
             crate::paid_disclosure::render_too_small(area, frame.buffer_mut());
         } else {
             crate::screens::terminal_too_small_with_controls(
@@ -1035,7 +1028,13 @@ fn render_with_waits(app: &mut App, frame: &mut Frame<'_>, now: Duration, waits:
             pending: app.awaiting_ack,
         };
         let source = preflight::source_preview(plan, &app.session);
-        let rect = preflight::dialog_rect(&view, &source, area, &theme);
+        let rect = preflight::dialog_rect_with_limit(
+            &view,
+            &source,
+            area,
+            &theme,
+            app.confirmation_limit_usd,
+        );
         dialog = Some(rect);
         clear_overlay_rows(rect, area, frame.buffer_mut());
         let price_visible = preflight::render_themed_with_limit(
@@ -1363,6 +1362,13 @@ fn render_with_waits(app: &mut App, frame: &mut Frame<'_>, now: Duration, waits:
                     Rect::new(area.x, area.bottom().saturating_sub(1), area.width, 1),
                     frame.buffer_mut(),
                 );
+            }
+        } else if app.now_what.confirmation.is_some() && app.now_what.quoted_cost.is_some() {
+            let id = app.followup_disclosure_id();
+            if crate::paid_disclosure::render_followup(app, area, frame.buffer_mut(), &theme)
+                && let Some(id) = id
+            {
+                app.mark_price_drawn(id);
             }
         } else {
             menu.render(

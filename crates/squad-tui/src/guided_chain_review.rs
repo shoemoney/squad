@@ -139,7 +139,7 @@ impl App {
         }
     }
     pub(crate) fn guided_chain_event(&mut self, event: &Event) -> bool {
-        if self.help.is_some() || self.guided_chain_review.is_none() {
+        if self.paid_review_covered() || self.guided_chain_review.is_none() {
             return false;
         }
         let Event::Key(key) = event else {
@@ -205,7 +205,7 @@ impl App {
             _ => None,
         };
         if let Some(mut action) = action {
-            if action == 2
+            if (action == 2 || key.code == KeyCode::Enter)
                 && !self.price_was_drawn(
                     self.guided_chain_review
                         .as_ref()
@@ -285,11 +285,11 @@ pub fn render(
     let body = crate::wizard::frame_body(theme, area, &footer);
     let mut lines = vec![Line::raw(match review.forecast.reserved_usd {
         Some(reserve) => format!(
-            "Remaining ${:.6}. Planned full-attempt bounds: ${reserve:.6}.",
+            "Session remaining ${:.6} · full path at most ${reserve:.6}.",
             review.forecast.remaining_usd
         ),
         None => format!(
-            "Remaining ${:.6}. This roster cannot quote the complete path.",
+            "Session remaining ${:.6}. This roster cannot quote the full path.",
             review.forecast.remaining_usd
         ),
     })];
@@ -302,11 +302,15 @@ pub fn render(
             )),
         );
     }
+    lines.push(Line::raw(format!(
+        "Session limit: {}",
+        crate::widgets::preflight::SESSION_LIMIT_SCOPE
+    )));
     if !review.forecast.affordable {
         lines.push(Line::styled(
             match review.forecast.reserved_usd {
                 Some(bound) => format!(
-                    "The whole chain's worst case, ${bound:.6}, is above your ${:.6} limit; running one stage at a time.",
+                    "Whole path worst case ${bound:.6} exceeds available session funds ${:.6}; quote stages separately.",
                     review.forecast.remaining_usd
                 ),
                 None => "Future stages could not be priced; keeping your models and quoting each stage. F1 shows the reason.".into(),
@@ -358,7 +362,6 @@ pub fn render(
             },
         ));
     }
-    lines.push(Line::raw(""));
     for stage in &review.forecast.stages {
         lines.push(Line::raw(
             match (stage.first_pass_bound_usd, stage.reserved_usd) {
@@ -382,7 +385,7 @@ pub fn render(
         lines.push(Line::raw("Future maximum inputs may need a summary or different model; actual source is checked before each stage. F1: details."));
     }
     lines.push(Line::raw(
-        "F1: price assumptions and source projections. Each later stage is quoted again.",
+        "F1: assumptions and projections; each later stage is quoted again.",
     ));
     if review.changing.is_some() {
         lines.insert(

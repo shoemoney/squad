@@ -336,7 +336,7 @@ fn over_limit_review_explains_y_and_keeps_enter_as_editing() {
     let view = debate(3, true, false, false, 10);
     assert_eq!(
         view.approval_reason(0.000001),
-        "Y approval needed: above your $0.000001 limit."
+        "Y approval needed: above your $0.000001 confirmation limit."
     );
     assert!(view.text().contains("Enter: Back (recommended)"));
     for context in [

@@ -4,19 +4,19 @@ expression: visible
 ---
 ┌ Whole guided path · before paid work ────────────────────────────────────────────────────────────────────────────────┐
 │ Tournament: Likely $2.349800; at most $3.524600                                                                      │
-│ Remaining $4.000000. Planned full-attempt bounds: $17.384600.                                                        │
-│ The whole chain's worst case, $17.384600, is above your $4.000000 limit; running one stage at a time.                │
+│ Session remaining $4.000000 · full path at most $17.384600.                                                          │
+│ Session limit: Applies to this session only; resets each local calendar day. New sessions have separate ledgers.     │
+│ Whole path worst case $17.384600 exceeds available session funds $4.000000; quote stages separately.                 │
 │   1/f Free models · $0; keep the brief                                                                               │
 │   2/c Choose cheaper paid models; keep the brief                                                                     │
 │ > 3/t Keep chosen models · run stage by stage (recommended)                                                          │
 │   4/q Cancel · keep the brief                                                                                        │
-│                                                                                                                      │
 │ tournament: first-pass $2.349800; all attempts $3.524600                                                             │
 │ attack: first-pass $4.740000; all attempts $12.660000                                                                │
 │ patch: first-pass $0.100000; all attempts $0.200000                                                                  │
 │ nancy: first-pass $0.200000; all attempts $0.400000                                                                  │
 │ prd: first-pass $0.300000; all attempts $0.600000                                                                    │
-│ F1: price assumptions and source projections. Each later stage is quoted again.                                      │
+│ F1: assumptions and projections; each later stage is quoted again.                                                   │
 │                                                                                                                      │
 │                                                                                                                      │
 │                                                                                                                      │

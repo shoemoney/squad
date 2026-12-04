@@ -6,6 +6,8 @@ use ratatui::{
     widgets::{Paragraph, Widget, Wrap},
 };
 use squad_protocol::*;
+/// The spending ledger belongs to one session store, with a local-day reset.
+pub const SESSION_LIMIT_SCOPE: &str = "Applies to this session only; resets each local calendar day. New sessions have separate ledgers.";
 #[derive(Debug, Clone)]
 pub struct PreflightView {
     pub plan: PendingPreflight,
@@ -79,16 +81,7 @@ impl PreflightView {
             PendingPreflight::Debate(plan) => &plan.estimate,
             PendingPreflight::Contest(plan) => &plan.estimate,
         };
-        !self.pending
-            && limit.is_finite()
-            && limit > 0.0
-            && estimate.estimated_usd.is_finite()
-            && estimate.estimated_usd >= 0.0
-            && estimate.estimated_usd <= limit
-            && estimate.reserved_usd.is_finite()
-            && estimate.reserved_usd >= 0.0
-            && estimate.remaining_usd.is_finite()
-            && estimate.reserved_usd <= estimate.remaining_usd
+        !self.pending && crate::paid_disclosure::within_limit(estimate, limit)
     }
     pub fn approval_reason(&self, limit: f64) -> String {
         let estimate = match &self.plan {
@@ -96,9 +89,9 @@ impl PreflightView {
             PendingPreflight::Contest(plan) => &plan.estimate,
         };
         if !limit.is_finite() || limit <= 0.0 {
-            "No run allowance set: choose Y Run explicitly, or Enter to go back.".into()
+            "No confirmation limit set: choose Y Run explicitly, or Enter to go back.".into()
         } else if estimate.estimated_usd > limit {
-            format!("Y approval needed: above your ${limit} limit.")
+            format!("Y approval needed: above your ${limit} confirmation limit.")
         } else {
             "Review this exact plan; approval cannot bypass the session limit.".into()
         }
@@ -349,12 +342,13 @@ impl PreflightView {
                 )
             } else {
                 format!(
-                    "{} calls · estimate ${:.6} · reserve ${:.6} · remaining ${:.6}",
+                    "{} calls · estimate ${:.6} · reserve ${:.6} · session remaining ${:.6}",
                     e.model_calls, e.estimated_usd, e.reserved_usd, e.remaining_usd
                 )
             },
             "Search fees: Sonar Pro Search per request; unbounded fees refused.".into(),
             self.breakdown(),
+            SESSION_LIMIT_SCOPE.into(),
         ];
         lines.extend(self.sources());
         lines.extend(post_pick.map(PostPick::text));
@@ -446,8 +440,15 @@ pub fn render_with_source(view: &PreflightView, source: &str, area: Rect, buffer
 }
 
 /// Label column of the confirmation table; values start two columns after it.
-const LABEL_WIDTH: usize = 9;
-const LABELS: [&str; 5] = ["Members", "Mode", "Cost", "Search", "Breakdown"];
+const LABEL_WIDTH: usize = 13;
+const LABELS: [&str; 6] = [
+    "Members",
+    "Mode",
+    "Cost",
+    "Search",
+    "Breakdown",
+    "Session limit",
+];
 
 /// Greedy fill that only breaks between the phrases of a line (` · ` or ` vs `), so a figure
 /// is never cut in half. A phrase wider than the line falls back to word wrapping.
@@ -515,8 +516,12 @@ fn table(
     let mut extra = 0;
     let all = body.lines().chain((!source.is_empty()).then_some(source));
     let mut fields: Vec<_> = all.enumerate().collect();
-    // Price precedes optional roster/source detail, even with twelve long names.
-    fields.sort_by_key(|(index, _)| if *index == 2 { 0 } else { index + 1 });
+    // Price and limit scope precede optional roster/source detail.
+    fields.sort_by_key(|(index, _)| match *index {
+        2 => 0,
+        5 => 1,
+        _ => index + 2,
+    });
     for (index, line) in fields {
         if line.is_empty() {
             continue;
@@ -551,7 +556,12 @@ fn table(
 }
 
 /// Minimum geometry for unbroken price tokens plus full reason/answer controls.
-fn price_space(view: &PreflightView, width: u16, limit: f64) -> (u16, u16) {
+fn price_space(
+    view: &PreflightView,
+    width: u16,
+    limit: f64,
+    theme: &crate::theme::Theme,
+) -> (u16, u16) {
     use unicode_width::UnicodeWidthStr;
     let text = view.text();
     let cost = text.lines().nth(2).unwrap_or_default();
@@ -563,21 +573,31 @@ fn price_space(view: &PreflightView, width: u16, limit: f64) -> (u16, u16) {
         .map(UnicodeWidthStr::width)
         .max()
         .unwrap_or(0);
-    let needed_width = (token + LABEL_WIDTH + 4).min(usize::from(u16::MAX)) as u16;
-    let value_width = usize::from(width.saturating_sub(2))
+    let outer = Rect::new(0, 0, width, crate::layout::MIN_HEIGHT);
+    let inner = theme.overlay("Preflight").inner(outer);
+    let needed_width =
+        (token + LABEL_WIDTH + 2 + usize::from(outer.width.saturating_sub(inner.width)))
+            .min(usize::from(u16::MAX)) as u16;
+    let value_width = usize::from(inner.width)
         .saturating_sub(LABEL_WIDTH + 2)
         .max(8);
     let price_rows = wrap_phrases(cost, value_width).len();
+    let scope_rows = wrap_phrases(SESSION_LIMIT_SCOPE, value_width).len();
     let reason_rows = Paragraph::new(reason)
         .wrap(Wrap { trim: false })
-        .line_count(width.saturating_sub(2).max(1));
+        .line_count(inner.width.max(1));
     (
         needed_width.max(crate::layout::MIN_WIDTH),
-        (price_rows + reason_rows + 3).min(usize::from(u16::MAX)) as u16,
+        (price_rows
+            + scope_rows
+            + reason_rows
+            + 1
+            + usize::from(outer.height.saturating_sub(inner.height)))
+        .min(usize::from(u16::MAX)) as u16,
     )
 }
-pub fn price_fits(view: &PreflightView, area: Rect, limit: f64) -> bool {
-    let (width, height) = price_space(view, area.width, limit);
+fn price_fits(view: &PreflightView, area: Rect, limit: f64, theme: &crate::theme::Theme) -> bool {
+    let (width, height) = price_space(view, area.width, limit, theme);
     let e = match &view.plan {
         PendingPreflight::Debate(p) => &p.estimate,
         PendingPreflight::Contest(p) => &p.estimate,
@@ -589,30 +609,52 @@ pub fn price_fits(view: &PreflightView, area: Rect, limit: f64) -> bool {
             .all(|v| v.is_finite() && v >= 0.)
 }
 
-/// The dialog's rectangle inside `area`: as tall as its table needs, at most 100 columns,
-/// centred. The rest of the screen stays, quieted, behind it.
+/// The centred dialog normally uses at most 100 columns, expanding for complete
+/// price tokens. The rest of the screen stays quieted behind it.
 pub fn dialog_rect(
     view: &PreflightView,
     source: &str,
     area: Rect,
     theme: &crate::theme::Theme,
 ) -> Rect {
+    dialog_rect_with_limit(
+        view,
+        source,
+        area,
+        theme,
+        squad_protocol::constants::DEFAULT_DEBATE_CONFIRM_USD,
+    )
+}
+
+/// Size the actual confirmation reason as well as every price token.
+pub fn dialog_rect_with_limit(
+    view: &PreflightView,
+    source: &str,
+    area: Rect,
+    theme: &crate::theme::Theme,
+    limit: f64,
+) -> Rect {
     let width = area.width.min(100).max(
-        price_space(
-            view,
-            area.width,
-            squad_protocol::constants::DEFAULT_DEBATE_CONFIRM_USD,
-        )
-        .0
-        .min(area.width),
+        price_space(view, area.width, limit, theme)
+            .0
+            .min(area.width),
     );
-    let (rows, _) = table(view, source, width.saturating_sub(2), theme);
+    let required_height = usize::from(price_space(view, width, limit, theme).1);
+    let table_width = theme
+        .overlay("Preflight")
+        .inner(Rect::new(0, 0, width, crate::layout::MIN_HEIGHT))
+        .width;
+    let (rows, _) = table(view, source, table_width, theme);
     let footer_rows = if !view.pending && view.confirmation_required() {
         5
     } else {
         3
     };
-    let height = (rows.len() as u16 + footer_rows).min(area.height);
+    let height = rows
+        .len()
+        .saturating_add(footer_rows)
+        .max(required_height)
+        .min(usize::from(area.height)) as u16;
     Rect::new(
         area.x + (area.width - width) / 2,
         area.y + (area.height - height) / 2,
@@ -665,8 +707,8 @@ pub fn render_themed_with_limit(
     if inner.height == 0 {
         return false;
     }
-    if !price_fits(view, area, limit) {
-        let (width, height) = price_space(view, area.width, limit);
+    if !price_fits(view, area, limit, theme) {
+        let (width, height) = price_space(view, area.width, limit, theme);
         Paragraph::new(format!("Price cannot be approved: window needs {width}×{}.\nResize to read it.\n▶ [Enter/Esc/n] Back (recommended) · F1 Help",height.max(crate::layout::MIN_HEIGHT)))
             .wrap(Wrap{trim:false}).render(inner,buffer);
         return false;

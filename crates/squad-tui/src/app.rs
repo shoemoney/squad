@@ -861,6 +861,7 @@ impl App {
                 return;
             }
             RequestResult::Internal(InternalResult::FollowupQuote { estimate, approval }) => {
+                self.paid_disclosure = None;
                 let disclosure = approval
                     .as_ref()
                     .and_then(|authority| authority.disclosure.clone());
@@ -884,7 +885,8 @@ impl App {
                 let quote_expected = std::mem::take(&mut self.now_what.quote_pending)
                     && self.now_what.confirmation.is_some();
                 self.now_what.quoted_cost = quote_expected.then(|| estimate.clone());
-                let over_limit = estimate.estimated_usd > self.confirmation_limit_usd;
+                let over_limit =
+                    !crate::paid_disclosure::within_limit(&estimate, self.confirmation_limit_usd);
                 if quote_expected
                     && let Some(menu) = self.now_what.menu.as_mut()
                     && let Some(line) = menu
@@ -899,17 +901,17 @@ impl App {
                         capped.to_owned()
                     } else if estimate.reserved_usd == 0.0 {
                         format!(
-                            "Free with free models. Remaining today: ${:.2}.",
+                            "Free with free models. Session remaining: ${:.6}.",
                             estimate.remaining_usd
                         )
                     } else {
                         format!(
-                            "Likely ${:.2}; at most ${:.2}. Remaining today: ${:.2}.{}",
+                            "Likely ${:.6}; at most ${:.6}. Session remaining: ${:.6}.{}",
                             estimate.estimated_usd,
-                            (estimate.reserved_usd * 100.0).ceil() / 100.0,
+                            estimate.reserved_usd,
                             estimate.remaining_usd,
                             if estimate.reserved_usd > estimate.remaining_usd {
-                                " This exceeds the remaining daily limit; choose a smaller version at admission."
+                                " This exceeds available session funds; choose a smaller version at admission."
                             } else {
                                 ""
                             }
@@ -932,6 +934,15 @@ impl App {
                     {
                         menu.title.push(disclosure);
                     }
+                    for title in &mut menu.title {
+                        *title = title.replace("daily spending limit", "session limit");
+                    }
+                    menu.title
+                        .retain(|title| title != "The session limit still applies.");
+                    menu.title.push(format!(
+                        "Session limit: {}",
+                        crate::widgets::preflight::SESSION_LIMIT_SCOPE
+                    ));
                     menu.options[0].label = if estimate.reserved_usd == 0.0 {
                         "Run this step".into()
                     } else {
@@ -941,18 +952,18 @@ impl App {
                     menu.options[0].price = Some(if estimate.reserved_usd == 0.0 {
                         "free".into()
                     } else {
-                        format!(
-                            "at most ${:.2}",
-                            (estimate.reserved_usd * 100.0).ceil() / 100.0
-                        )
+                        format!("at most ${:.6}", estimate.reserved_usd)
                     });
                     menu.unavailable.remove(&0);
                     menu.selected = 0;
                     if over_limit {
-                        menu.title.push(format!(
-                            "Approval needs Y: above your ${} limit.",
-                            self.confirmation_limit_usd
-                        ));
+                        menu.title.push(if !self.confirmation_limit_usd.is_finite() || self.confirmation_limit_usd <= 0. {
+                            "No confirmation limit is set. Enter goes back; Y explicitly approves.".into()
+                        } else if estimate.estimated_usd > self.confirmation_limit_usd {
+                            format!("Approval needs Y: above your ${} confirmation limit.", self.confirmation_limit_usd)
+                        } else {
+                            "Reservation exceeds available session funds. Enter goes back; Y explicitly approves.".into()
+                        });
                         menu.selected = 1;
                         menu.options[1].label = "Back to the result".into();
                         menu.options[1].compact_label = Some("Back to the result".into());
@@ -2175,7 +2186,10 @@ impl App {
             self.dirty = true;
             return;
         }
-        if self.help.is_none() && self.palette.is_none() && self.now_what_event(&event) {
+        if self.help.is_none()
+            && self.palette.is_none()
+            && (self.paid_followup_event(&event) || self.now_what_event(&event))
+        {
             return;
         }
         if let Event::Resize(width, height) = event {
