@@ -69,6 +69,17 @@
       "status": "both fail at unchanged 45-second guards",
       "every_option_seconds": 99.149,
       "large_tournament_seconds": 80.043
+    },
+    "dev2": {
+      "selected": 1351,
+      "passed": 1349,
+      "failed": 2,
+      "skipped": 14,
+      "seconds": 289.041,
+      "failures": "same two baseline-reproducible workflow guards",
+      "strict_registry": "passed",
+      "new_waiting_regression": "passed",
+      "snapshot_updates": false
     }
   },
   "baseline_cache_probe": {
@@ -88,7 +99,7 @@
     "build_jobs": 2,
     "nice": 10,
     "boost": 0,
-    "status": "full TUI compiling; full CLI and doctests serialized behind it",
+    "status": "Full TUI complete; CLI compiling; doctests queued",
     "interrupted_attempt": "16-job parallel linking caused memory pressure; only owned processes stopped before any tests; no result counted",
     "profile_environment": {
       "CARGO_PROFILE_DEV_DEBUG": 0,

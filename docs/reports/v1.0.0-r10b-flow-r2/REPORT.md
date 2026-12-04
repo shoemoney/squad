@@ -119,7 +119,8 @@ unchanged. The full workspace runtime suite is reserved for the integrator.
 | Composed snapshot follow-up | Both diffs reviewed: recommendation suffix only. Strict test passed. |
 | Two dev4 workflow failures, each rerun alone | Same unchanged 45-second guards failed (80.151s / 98.729s total). |
 | Pinned release control for those workflows | Both fail on `c1d41a628` too (80.043s / 99.149s), with byte-identical test sources. |
-| Full TUI / CLI on dev2 | In progress. |
+| Full TUI on dev2 | 1,349 passed / 2 failed / 14 skipped; 289.041s. Same two workflow guards, 76.812s / 96.636s. |
+| Full CLI on dev2 | In progress. |
 | Doctests and ten repetitions of every guided PTY | Pending. |
 
 The Census regression was observed before implementation, together with the
@@ -162,3 +163,8 @@ target was deleted. The fresh validation uses `CARGO_PROFILE_DEV_DEBUG=0` and
 optimization, fixture content, test code, deadlines and timeout multipliers
 remain unchanged. This build-profile difference is explicit; the integrator
 runs its normal combined gate elsewhere.
+
+The dev2 strict lifecycle registry and new waiting-state agreement regression
+both pass. Its only TUI failures are the two workflows already reproduced on
+pinned trunk. The compilation was paused before runtime tests while two other
+fleet builds occupied the host, then resumed when both finished.
