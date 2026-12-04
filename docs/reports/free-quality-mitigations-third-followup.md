@@ -38,4 +38,12 @@ The numeric grammar now requires an explicit probability-value construction rath
 | 14 | Saved-data version remains 27; additive JSON fields and existing-table private records are described above. Old strict readers are not promised to understand new JSON fields. |
 | 15 | No price formula, probability pool, grading, promotion, cap or deadline change. The special missing-source refusal terminates locally instead of treating configuration loss as a transport retry. |
 | 16 | No Forecast/Tune tool-server mode was added; MCP suite execution is not claimed as a nonexistent mode-specific result route. |
-| 17 | Local verification commands/counts will be recorded below; independent reproduction remains a separate reader's task. No authorship/credit lines added. |
+| 17 | Local verification results are recorded below. |
+
+## Verification
+
+Tested code head `90f760cb8` locally with offline fixtures. Formatting, Clippy with `-D warnings` across all targets of the six touched crates, and the TUI, CLI and MCP/data inventory checks passed. Cargo emitted its existing redundant CLI homepage metadata warning.
+
+The full test command selected `squad-agents`, `squad-core`, `squad-cli`, `squad-tui`, `squad-protocol` and `squad-store` with `--offline --no-fail-fast`. It recorded 4,894 passes, four timeouts in the core `tune_workflows` suite, 15 ignored tests and 13 filtered tests across 454 suites. Both known TUI workflow timeout cases passed.
+
+All 13 tests in `cargo test --offline -p squad-core --test tune_workflows` passed on a serial rerun with `RUST_TEST_THREADS=1` and `SQUAD_TEST_TIMEOUT_MULTIPLIER=1`. All Cargo commands used the internal mitigations target directory and at most eight build jobs. The test deadlines stayed the same.
