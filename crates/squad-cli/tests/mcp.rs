@@ -3559,6 +3559,7 @@ async fn final_wire_sdk_errors_and_rpc_ids_are_scrubbed_and_bounded_on_both_tran
             (json!("x".repeat(200000)), "ping", json!({})),
             (json!(key), "tasks/get", json!({"taskId":key})),
         ] {
+            let oversized_id = id.as_str().is_some_and(|value| value.len() > 512);
             let request = json!({"jsonrpc":"2.0","id":id,"method":method,"params":params});
             let encoded = if let Some(web) = &web {
                 let response = web.post().json(&request).send().await.unwrap();
@@ -3572,16 +3573,20 @@ async fn final_wire_sdk_errors_and_rpc_ids_are_scrubbed_and_bounded_on_both_tran
                 client.write(request).await;
                 client.output.next_line().await.unwrap().unwrap()
             };
+            let response: Value = serde_json::from_str(&encoded).unwrap_or_else(|_| {
+                encoded
+                    .lines()
+                    .find_map(|line| {
+                        line.strip_prefix("data:")
+                            .and_then(|data| serde_json::from_str(data).ok())
+                    })
+                    .unwrap()
+            });
+            if oversized_id {
+                assert_eq!(response["id"], Value::Null);
+                assert_eq!(response["error"]["code"], -32600, "{response}");
+            }
             if method == "tools/call" {
-                let response: Value = serde_json::from_str(&encoded).unwrap_or_else(|_| {
-                    encoded
-                        .lines()
-                        .find_map(|line| {
-                            line.strip_prefix("data:")
-                                .and_then(|data| serde_json::from_str(data).ok())
-                        })
-                        .unwrap()
-                });
                 assert_eq!(
                     response["result"]["isError"], true,
                     "oversized SDK tool errors retain isError"

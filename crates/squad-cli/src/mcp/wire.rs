@@ -83,7 +83,12 @@ pub(super) fn oversized_bytes(prefix: &[u8]) -> Vec<u8> {
         fn visit_map<M: MapAccess<'de>>(self, mut map: M) -> Result<(), M::Error> {
             while let Some(key) = map.next_key::<String>()? {
                 match key.as_str() {
-                    "id" => self.0.id = Some(map.next_value()?),
+                    "id" => {
+                        // Preserve the fact that this is a response even when
+                        // the retained prefix ends inside its oversized ID.
+                        self.0.id = Some(serde_json::Value::Null);
+                        self.0.id = Some(map.next_value()?);
+                    }
                     "result" => {
                         self.0.tool = true;
                         return Ok(());
@@ -192,6 +197,21 @@ impl<T: Transport<RoleServer>> Transport<RoleServer> for Guard<T> {
 mod tests {
     use super::*;
     use serde_json::json;
+    #[test]
+    fn oversized_rpc_id_gets_a_bounded_error_even_when_its_prefix_is_incomplete() {
+        let prefix = format!(r#"{{"jsonrpc":"2.0","id":"{}"#, "x".repeat(MAX_WIRE_BYTES));
+        let bytes = oversized_bytes(prefix.as_bytes());
+        let response: serde_json::Value = serde_json::from_slice(&bytes).unwrap();
+        assert_eq!(response["id"], serde_json::Value::Null);
+        assert_eq!(response["error"]["code"], -32600);
+        assert!(
+            response["error"]["message"]
+                .as_str()
+                .unwrap()
+                .contains("WIRE_MESSAGE_TOO_LARGE")
+        );
+        assert!(bytes.len() < MAX_WIRE_BYTES);
+    }
     #[test]
     fn oversized_notifications_are_suppressed_without_a_new_capability() {
         let backend = Backend::new(Err("fixture".into()), false);
