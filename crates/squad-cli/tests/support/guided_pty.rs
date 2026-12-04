@@ -2049,8 +2049,17 @@ async fn enter_only_8192_paid_roster_repairs_from_first_tournament_and_saves_prd
                 price_change_frames.remove(0);
             }
         }
+        let visible_words = screen
+            .lines()
+            .map(|line| line.replace('│', " "))
+            .collect::<Vec<_>>()
+            .join(" ");
+        let visible_words = visible_words
+            .split_whitespace()
+            .collect::<Vec<_>>()
+            .join(" ");
         disclosed_price_change |=
-            screen.contains("replacing the paid roster") && screen.contains("$0");
+            visible_words.contains("replacing the paid roster") && screen.contains("$0");
         if screen.contains("PRD saved:") && screen.contains("Now what?") {
             break;
         }

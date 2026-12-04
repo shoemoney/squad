@@ -234,3 +234,7 @@ The noninteractive Census preflight now requires the full exact human line `cens
 ## Tiny paid price token adaptation, cause9499088a3
 
 The paid picker test now requires literal `about $0.000010 per reply` and `Ticked replies: about $0.000010;`, independently retains the raw `reply_prices["paid"] ==0.00001` value and checks every complete currency token has a nonzero digit. This rejects zero-valued tokens of any precision without incorrectly rejecting a nonzero amount merely because it starts `$0.000`. The original paid-model selection and frame remain; no formatter call or product edit. Runtime pending.
+
+## Wrapped price-class disclosure, cause9499088a3
+
+The8192 Enter-only chain's disclosure tracker strips only vertical border glyphs row by row and collapses whitespace for the single full phrase `replacing the paid roster`. It still requires the visible zero-price disclosure, and every original before-save class, Enter/Esc, progress, model/charge and original45-second deadline guard remains. `$0.00` changed the wrap position; no word or action was removed. Other screen predicates are untouched. Runtime pending.
