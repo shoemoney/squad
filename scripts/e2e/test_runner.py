@@ -25,6 +25,19 @@ from observations import bus_log, completed_message, deferred_ack, doctor_check,
 from suite import Room
 
 
+class InventoryDecisions(unittest.TestCase):
+    def test_session_delete_retains_recommended_keep_as_a_required_choice(self):
+        choices = {row['id']: row for row in inventory.derive()
+                   if row['id'].startswith('tui.session-picker.delete-choice.')}
+        self.assertEqual(set(choices), {
+            'tui.session-picker.delete-choice.keep',
+            'tui.session-picker.delete-choice.delete-conversation-keep-files',
+            'tui.session-picker.delete-choice.delete-conversation-and-session-files',
+        })
+        self.assertIn('Keep (recommended)',
+                      choices['tui.session-picker.delete-choice.keep']['feature'])
+
+
 class InstalledRunner(unittest.TestCase):
     def setUp(self):
         self.temp = tempfile.TemporaryDirectory(prefix='squad runner with spaces ')

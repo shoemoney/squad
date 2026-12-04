@@ -224,8 +224,8 @@ def derive():
         for state in re.findall(r'^    ([A-Z]\w*)(?:,|\s*\{)', states, re.M):
             rows.append(dict(id='tui.session-picker.state.' + state.lower(), feature='Session picker: ' + state,
                              area='tui', source=location(picker_path, '    ' + state)))
-    for label in sorted(set(re.findall(r'"(Keep|Delete conversation[^"\n]*)"', picker))):
-        rows.append(dict(id='tui.session-picker.delete-choice.' + re.sub('[^a-z0-9]+', '-', label.lower()),
+    for label in sorted(set(re.findall(r'"(Keep(?: \(recommended\))?|Delete conversation[^"\n]*)"', picker))):
+        rows.append(dict(id='tui.session-picker.delete-choice.' + re.sub('[^a-z0-9]+', '-', label.split(' (recommended)', 1)[0].lower()),
                          feature='Session delete choice: ' + label, area='tui', source=location(picker_path, '"' + label + '"')))
     extras = {
         'cli.exit.0': ('Success', 'crates/squad-cli/src/main.rs', 'fn main'),
