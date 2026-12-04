@@ -907,7 +907,10 @@ fn nonspending_recovery_over_hidden_quote(size: (u16, u16), saved: bool) {
         app.session.last_error = Some(error.text.to_string());
         app.session.error_payload = Some(error);
         let covered = draw(&mut app, size.0, size.1);
-        assert!(covered.contains("Edit the brief (recommended)"), "{covered}");
+        assert!(
+            covered.contains("Edit the brief (recommended)"),
+            "{covered}"
+        );
         assert!(covered.contains("Cancel"), "{covered}");
         assert!(
             !covered.contains("Preflight") && !covered.contains("Run this step"),
@@ -928,7 +931,10 @@ fn nonspending_recovery_over_hidden_quote(size: (u16, u16), saved: bool) {
         assert!(app.session.last_error.is_none());
         assert_eq!(app.input.text(), "Retained brief to edit");
         assert!(app.focus_input);
-        assert!(app.pending.is_none(), "editing must not approve or start work");
+        assert!(
+            app.pending.is_none(),
+            "editing must not approve or start work"
+        );
         assert!(app.now_what.pending_request.is_none());
         assert_eq!(app.session.snapshot.preflights, frozen_preflights);
     }
