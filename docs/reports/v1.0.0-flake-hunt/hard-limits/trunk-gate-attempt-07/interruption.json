@@ -1,0 +1,11 @@
+{
+  "source": "4b13cf5c56797e0ac7a13dac2e8bdac1bc175b46",
+  "at": "2026-12-04T10:16:48.993150+00:00",
+  "complete": false,
+  "qualifying_receipt": false,
+  "reason": "Cancelled only this owned superseded failed Cargo job after identifying a partial-PTY-frame readiness assumption. Full qualifying gate will run after the fix.",
+  "observed_failure": "squad-cli::pty$mixed_free_quota_keeps_the_actual_usable_model_selectable",
+  "failed_assertion": "screen contains 1 ticked.",
+  "unchanged_stage_wait_seconds": 30,
+  "no_services_or_other_workers_stopped": true
+}

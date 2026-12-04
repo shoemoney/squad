@@ -1,0 +1,10 @@
+{
+  "config": "scripts/flake-hunt/real-disk-nextest.toml",
+  "sha256": "b954b5099d5ee0e23b450bafebf444c9f651b724fc63ba9c7be378fdcb38ecd4",
+  "profile": "real-disk",
+  "show_config_test_groups_exit": 0,
+  "named_test_groups": [],
+  "normal_workers": 4,
+  "test_retries": 0,
+  "gate_config_not_loaded": true
+}
