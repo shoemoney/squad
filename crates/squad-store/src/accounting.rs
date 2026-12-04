@@ -281,31 +281,16 @@ fn freeze_plan_price_classes(db: &Connection, reservation: &str) -> Result<()> {
     if contests.is_empty() {
         return Ok(());
     }
-    let mut query = db.prepare("SELECT slug,pricing_json FROM catalog")?;
-    let prices = query
-        .query_map([], |row| {
-            Ok((row.get::<_, String>(0)?, row.get::<_, String>(1)?))
-        })?
+    let mut query = db.prepare("SELECT slug FROM catalog")?;
+    let models = query.query_map([], |row| row.get::<_, String>(0))?
         .collect::<std::result::Result<Vec<_>, _>>()?;
-    let classes = prices
-        .into_iter()
-        .map(|(model, raw)| {
-            let class = match serde_json::from_str::<serde_json::Value>(&raw) {
-                Ok(price) if provider_price_ceiling(&price).is_some() => {
-                    if pricing_is_free(&price) {
-                        "free"
-                    } else {
-                        "paid"
-                    }
-                }
-                _ => "unknown",
-            };
-            (model, class)
-        })
-        .collect::<std::collections::BTreeMap<_, _>>();
-    let fallback = serde_json::to_value(&classes)?;
     for (contest, plan_json) in contests {
         let saved = plan_json.and_then(|raw| serde_json::from_str::<serde_json::Value>(&raw).ok());
+        let fallback = serde_json::to_value(models.iter().map(|model| {
+            let class = saved.as_ref().and_then(|plan| crate::work::quoted_price_class(plan, model))
+                .unwrap_or_else(|| "legacy".into());
+            (model, class)
+        }).collect::<std::collections::BTreeMap<_, _>>())?;
         let quoted = saved
             .as_ref()
             .and_then(|plan| {

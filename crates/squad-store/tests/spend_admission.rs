@@ -194,3 +194,33 @@ fn legacy_queued_work_without_price_class_uses_ordinary_admission() {
             .unwrap();
     }
 }
+
+#[test]
+fn legacy_free_plan_class_survives_refresh_before_later_allocation() {
+    let store = Store::open(":memory:").unwrap();
+    let event = support::event(&store);
+    let mut grant = grant(event.base.id);
+    store.call(move |db| {
+        let tx=db.transaction()?;
+        tx.execute("INSERT INTO catalog VALUES ('test/price',4096,512,?,'[]',?)",params![json!({"prompt":"0","completion":"0"}).to_string(),chrono::Utc::now().to_rfc3339()])?;
+        let contest=ContestId::new();let plan=PlanId::new();
+        let preflight=DebatePreflight {judge_only:false,debate_id:contest.to_string().parse().unwrap(),plan_id:plan,
+            expires_at:chrono::Utc::now()+chrono::Duration::hours(1),estimate:DebateEstimate {estimated_usd:0.0,reserved_usd:0.0,remaining_usd:1.0,model_calls:4},
+            judge_model:None,warning:None,confirmation_required:false,debaters:["alice".parse().unwrap(),"bob".parse().unwrap()],
+            rounds:1,judge_requested:false,opening_round_required:false};
+        let quoted=serde_json::to_value(&preflight)?;
+
+        tx.execute("INSERT INTO contests(contest_id,kind,epoch,state_version,state_json,active,plan_id,plan_json) VALUES (?,'debate',1,1,'{}',0,?,?)",params![contest.to_string(),plan.to_string(),quoted.to_string()])?;
+        // The quoted class must survive even a refresh between preview and confirmation.
+        tx.execute("UPDATE catalog SET pricing_json=? WHERE slug='test/price'",[json!({"prompt":"0.000001","completion":"0.000002"}).to_string()])?;
+
+        grant.work.contest_id=Some(contest);
+        squad_store::work::insert(&tx,&grant.work,&grant.binding,None)?;
+        tx.execute("UPDATE work SET attempt=1 WHERE work_id=?",[grant.work.work_id.to_string()])?;
+        assert_eq!(tx.query_row("SELECT json_extract(scheduling_meta,'$.selectedPriceClass') FROM work WHERE work_id=?",[grant.work.work_id.to_string()],|r|r.get::<_,String>(0))?,"free");
+        let error=a::start_priced(&tx,&grant,chrono::Utc::now(),"2026-12-04",Some(20),1000000).unwrap_err();
+        assert!(error.to_string().contains("selected as free"),"{error:?}");
+        assert_eq!(tx.query_row("SELECT json_extract(scheduling_meta,'$.selectedPriceClass') FROM work WHERE work_id=?",[grant.work.work_id.to_string()],|r|r.get::<_,String>(0))?,"free");
+        tx.commit()?;Ok(())
+    }).unwrap();
+}

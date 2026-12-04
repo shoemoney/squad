@@ -236,6 +236,15 @@ fn freeze_selected_price_class(
             .transpose()?
             .and_then(|m| m.get(binding.model.as_str()).cloned());
     }
+    if class.is_none()
+        && let Some(contest) = work.contest_id
+    {
+        // Older plans lack the admission map. Recover their own quoted facts,
+        // never turn today's catalogue price into historical paid consent.
+        class = historical_plan_price_class(db, contest, binding.model.as_str())?
+            .map(serde_json::Value::String)
+            .or_else(|| Some(serde_json::json!("legacy")));
+    }
     if class.is_none() {
         let raw: Option<String> = db
             .query_row(
