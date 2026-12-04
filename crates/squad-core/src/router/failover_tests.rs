@@ -1157,7 +1157,7 @@ fn paid_quote_for_stopped_a_cannot_switch_unreviewed_b_with_identical_price_and_
                 [a.contest_id.unwrap().to_string()],
             )?;
             tx.execute(
-                "UPDATE work SET status='cancelled',runnable=0 WHERE contest_id=?",
+                "UPDATE work SET status='cancelled',runnable=0 WHERE contest_id=? AND status='queued'",
                 [a.contest_id.unwrap().to_string()],
             )?;
             let b = paid_review_fixture(&tx, &mut group)?;

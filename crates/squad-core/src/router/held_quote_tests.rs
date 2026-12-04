@@ -992,10 +992,56 @@ fn unit_review7_paid_contest_mapping_covers_a_later_unheld_stage_without_new_quo
             "fixture/selected:free",
             "saved original binding stays free; the approved contest mapping supplies paid dispatch"
         );
+        let step = StepId::new();
         later.kind = WorkKind::ForgeRank;
         later.work_id = WorkId::new();
         later.message_id = MessageId::new();
+        later.step_id = Some(step);
+        later.in_reply_to_message_id = None;
+        later.context_id = ContextId(format!("contest:{}:{step}:alice", j.contest));
+        later.prompt_ref = Some(PromptRef {
+            template_id: Text::new("forge.rank").unwrap(),
+            pack_version: Text::new("1.0.0").unwrap(),
+            template_hash: Text::new("frozen").unwrap(),
+        });
+        let source = squad_store::events::by_id(tx, later.trigger_event_id)?.unwrap();
+        let seq = source.commit.seq;
+        squad_store::history::project(
+            tx,
+            &squad_store::history::attributed(
+                &source,
+                later.context_id.clone(),
+                "fixture",
+                HistoryRole::User,
+                None,
+                "Frozen material for the next Forge stage".into(),
+            )?,
+        )?;
+        later.history_through = HistoryPosition::new(tx.query_row(
+            "SELECT MAX(pos) FROM history WHERE context_id=?",
+            [&later.context_id.0],
+            |row| row.get::<_, i64>(0),
+        )?)
+        .unwrap();
         let later_id = later.work_id;
+        squad_store::contest_steps::insert(
+            tx,
+            &ContestStep {
+                contest_id: j.contest,
+                step_id: step,
+                ordinal: 1,
+                script_version: Text::new("fixture").unwrap(),
+                move_name: ContestMove::Fanout,
+                inputs: vec![],
+                assignments: vec![ContestAssignment {
+                    target: later.target.clone(),
+                    context_id: later.context_id.clone(),
+                    payload_refs: vec![],
+                    work_id: Some(later_id),
+                }],
+            },
+            seq,
+        )?;
         squad_store::work::insert(tx, &later, &binding, None)?;
         let meta: serde_json::Value = serde_json::from_str(&snapshot(tx, later_id)?)?;
         assert_ne!(
