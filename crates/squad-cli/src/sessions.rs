@@ -1206,7 +1206,7 @@ impl DeleteReceipt {
             options.mode(0o600).custom_flags(libc::O_NOFOLLOW);
         }
         let file = options.open(&path).map_err(|error| unavailable(format!(
-            "Could not reserve session deletion; session data was kept. Existing receipts are never replaced. Restore the session from backup or choose another session. Cause: {error}"
+            "Could not reserve session deletion; session data was kept. Existing receipts are never replaced. Cause: {error}\nKeep data (recommended): choose another session or leave this one unchanged.\nRecover: restore this session from backup before retrying deletion."
         )))?;
         let mut receipt = Self {
             path,
@@ -1261,44 +1261,6 @@ impl Drop for DeleteReceipt {
     }
 }
 
-// Caller holds the index and room leases and has checked the persisted identity.
-// Only our recognizable abandoned precommit reservation may be reclaimed.
-fn recover_pending_delete(session: &Session) -> Result<(), RoomError> {
-    use std::io::Read;
-    let path = session.data_dir.join(".deleted");
-    if !path.exists() || is_deleted(&session.data_dir) {
-        return Ok(());
-    }
-    let mut options = std::fs::OpenOptions::new();
-    options.read(true);
-    #[cfg(unix)]
-    {
-        use std::os::unix::fs::OpenOptionsExt;
-        options.custom_flags(libc::O_NOFOLLOW | libc::O_NONBLOCK);
-    }
-    let file = options.open(&path).map_err(unavailable)?;
-    let mut token = String::new();
-    (&file)
-        .take(128)
-        .read_to_string(&mut token)
-        .map_err(unavailable)?;
-    let recognized = token
-        .strip_prefix(PENDING_DELETE)
-        .and_then(|id| id.strip_suffix('\n'))
-        .is_some_and(|id| uuid::Uuid::parse_str(id).is_ok());
-    if recognized {
-        let reservation = DeleteReceipt {
-            path,
-            file,
-            token,
-            committed: false,
-        };
-        // Drop checks the inode again and never removes a replacement receipt.
-        drop(reservation);
-    }
-    Ok(())
-}
-
 /// Retain the ledger under a retired UUID; a disposable index rebuild cannot
 /// resurrect a tombstoned database. The room lease also excludes other processes.
 pub fn delete(root: &Path, prefix: &str, with_files: bool) -> Result<String, RoomError> {
@@ -1320,7 +1282,6 @@ pub fn delete(root: &Path, prefix: &str, with_files: bool) -> Result<String, Roo
         ));
     }
     prepare_writer(root)?;
-    recover_pending_delete(&session)?;
     let mut receipt = DeleteReceipt::claim(&session.data_dir)?;
     managed_directory(&root.join("deleted-sessions"), true)?;
     managed_directory(&archive, true)?;

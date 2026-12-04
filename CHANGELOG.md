@@ -11,7 +11,7 @@ Changes since v0.9.0-beta.1.
 ### CLI contracts
 
 - **Fixed:** Keep damaged-session JSON output clean on stderr and include the session, store path, and labelled recovery choices in its `diagnostic` field.
-- **Verified:** Session deletion reserves its receipt exclusively before scrubbing data; existing receipts are never overwritten, including concurrent collisions.
+- **Fixed:** Refuse every existing session-deletion receipt, including pending receipts from interrupted attempts, and preserve it and session data. New receipts are reserved exclusively before scrubbing, including concurrent collisions.
 
 ### Judging evidence
 
