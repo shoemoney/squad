@@ -43,7 +43,15 @@ Evidence: /tmp/paid-r4-baseline.log and /tmp/paid-r4-warning-green.log.
 
 ## Remaining owned spending words
 
-Pending validation.
+Paid F1 uses six-decimal prices, session remaining and the shared exact scope
+sentence. One recommended choice is derived from within_limit, including
+reservation funding and absent-limit cases; the complete-price requirement
+is explicit. Follow-up help uses the same policy rather than estimate alone.
+Four new cases failed first; help_paid_words4, help_live_review4 and
+paid_dispatch7 pass15 after at80x24/120x36.
+Evidence: /tmp/paid-r4-baseline.log and /tmp/paid-r4-help-words-green.log.
+Historical r3 handoffs for these newly owned hooks are marked superseded.
+Other exact Core, CLI, help-module and legacy-menu strings remain there.
 
 ## Checks and limits
 

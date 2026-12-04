@@ -262,13 +262,23 @@ impl HelpState {
                 ),
             };
             let topic = help::topic(help::kind_context(kind));
+            let choices = if crate::paid_disclosure::within_limit(
+                estimate,
+                app.confirmation_limit_usd,
+            ) {
+                "Run (recommended): Enter / Y runs this exact plan inside your confirmation limit and available session funds.\nBack: Esc / n / q."
+            } else {
+                "Back (recommended): Enter / Esc / n / q.\nRun: Y explicitly approves this exact plan. Enter never approves outside your confirmation limit or available session funds, or with no confirmation limit set."
+            };
             help.notice = Some(format!(
-                "Review {} before starting.\nMembers: {}\nExpected cost: ${:.4}; upper bound: ${:.4}; remaining daily budget: ${:.4}.\nRun (recommended): Enter runs this exact plan inside your allowance. Above it or with no allowance, Back (recommended): Enter / Esc / n / q goes back; Y explicitly approves. Enter never changes the selected price class. The session limit still applies.",
+                "Review {} before starting.\nMembers: {}\nExpected cost: ${:.6}; upper bound: ${:.6}; session remaining: ${:.6}.\n{}\n{}\nApproval requires the complete price on screen. Close help to review it. Enter never changes the selected price class.",
                 topic.title,
                 participants.join(", "),
                 estimate.estimated_usd,
                 estimate.reserved_usd,
-                estimate.remaining_usd
+                estimate.remaining_usd,
+                crate::widgets::preflight::SESSION_LIMIT_SCOPE,
+                choices,
             ));
         }
         if routed == HelpContext::ReadinessGate && app.readiness_admission.pending.is_some() {
@@ -316,13 +326,10 @@ impl HelpState {
                 format!(
                     "Approve the next step: {}. {}; q/Esc goes back; Ctrl+C cancels work; idle Ctrl+C quits.",
                     help::menus::action_label(action),
-                    if app
-                        .now_what
-                        .quoted_cost
-                        .as_ref()
-                        .is_some_and(|cost| cost.estimated_usd > app.confirmation_limit_usd)
-                    {
-                        "Above your allowance or with none set: Enter goes back; Y explicitly approves this plan."
+                    if app.now_what.quoted_cost.as_ref().is_some_and(|cost| {
+                        !crate::paid_disclosure::within_limit(cost, app.confirmation_limit_usd)
+                    }) {
+                        "Outside your confirmation limit or available session funds, or with no confirmation limit set: Enter goes back; Y explicitly approves this plan."
                     } else {
                         "Enter chooses the highlighted option"
                     }

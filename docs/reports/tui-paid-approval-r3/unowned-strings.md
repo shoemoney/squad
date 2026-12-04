@@ -1,5 +1,9 @@
 # Remaining display strings: ownership handoff
 
+Round4 ownership supersedes the widgets/help.rs and navigation handoffs below.
+Those selectors and paid-help words are now fixed in ../tui-paid-approval-r4/;
+the remaining Core, CLI, help-module and legacy-menu producers stay outside scope.
+
 Source inspection on 2026-12-04, after `86486ab22`. The earlier fix-check report
 reviewed words revision `012a3fe3`; this list rechecks the current producers.
 Only this document was authored for this handoff. No source changes, builds,
