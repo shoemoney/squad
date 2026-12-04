@@ -507,8 +507,10 @@ fn run(mut cli: Cli) -> Result<u8, CliFailure> {
             }
             return Ok(0);
         }
-        let listed = if *json || cli.quiet {
+        let listed = if cli.quiet {
             squad_cli::sessions::list_silent(&root)
+        } else if *json {
+            squad_cli::sessions::list_json(&root)
         } else {
             squad_cli::sessions::list(&root)
         };

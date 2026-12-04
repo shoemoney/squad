@@ -876,23 +876,27 @@ pub fn short_id(id: &str, all: &[String]) -> String {
 /// Newest first. Opens no room and creates no session, but applies the same
 /// migration and index repair as every other command.
 pub fn list(root: &Path) -> Result<Vec<Summary>, RoomError> {
-    list_impl(root, true)
+    list_impl(root, true, true)
 }
-/// JSON and quiet callers receive the same data without human progress messages.
+/// JSON omits progress but retains actionable damaged-store diagnostics.
+pub fn list_json(root: &Path) -> Result<Vec<Summary>, RoomError> {
+    list_impl(root, true, false)
+}
+/// Quiet callers receive the same data without human messages.
 pub fn list_silent(root: &Path) -> Result<Vec<Summary>, RoomError> {
-    list_impl(root, false)
+    list_impl(root, false, false)
 }
-fn list_impl(root: &Path, diagnostics: bool) -> Result<Vec<Summary>, RoomError> {
+fn list_impl(root: &Path, diagnostics: bool, progress: bool) -> Result<Vec<Summary>, RoomError> {
     match select(root, Some(""), false) {
         Ok(session) => {
             for notice in session.notices {
-                if diagnostics {
+                if progress {
                     eprintln!("{notice}");
                 }
             }
         }
         Err(error) if error.code == ErrorCode::SESSION_NOT_FOUND => {
-            if diagnostics && root.join("sessions.db").exists() {
+            if progress && root.join("sessions.db").exists() {
                 eprintln!("{}", error.message);
             }
             if !root.join("sessions.db").exists() {
@@ -1296,7 +1300,7 @@ pub struct Navigation {
 }
 impl squad_tui::session_picker::SessionNavigation for Navigation {
     fn list(&self) -> Result<Vec<squad_tui::session_picker::SessionEntry>, String> {
-        list_impl(&self.root, false)
+        list_impl(&self.root, false, false)
             .map(|rows| {
                 rows.into_iter()
                     .map(|row| squad_tui::session_picker::SessionEntry {

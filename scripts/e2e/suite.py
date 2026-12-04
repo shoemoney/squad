@@ -307,6 +307,13 @@ def sessions(room):
     room.invoke('sessions', 'unexpected', code=2)
     out = room.invoke('--quiet', 'sessions')
     assert not out.stdout and not out.stderr
+    Path(entry['storePath']).unlink()
+    out = room.invoke('sessions', '--json')
+    damaged = json.loads(out.stdout)['sessions']
+    assert len(damaged) == 1 and damaged[0]['id'] == entry['id'] and damaged[0]['damaged'] is True
+    assert entry['id'] in out.stderr and entry['storePath'] in out.stderr and 'Fix: restore' in out.stderr
+    out = room.invoke('--quiet', 'sessions')
+    assert not out.stdout and not out.stderr
 
 
 def clone_session(room, source_id):
