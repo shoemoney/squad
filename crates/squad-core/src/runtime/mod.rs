@@ -397,11 +397,21 @@ pub mod trace;
 pub mod rank;
 
 /// A store outage inside a new-mode executor must stop the worker like every other
-/// path; any other failure is a work-level `NotRunnable`.
+/// path. Submission rejections retain their cause for work-local reporting;
+/// other execution failures are work-level `NotRunnable`.
 fn new_mode_error(error: squad_agents::agents::ExecutionError) -> ReaderError {
     match error {
-        squad_agents::agents::ExecutionError::Reader(e @ ReaderError::StoreUnavailable { .. }) => e,
-        _ => ReaderError::NotRunnable,
+        squad_agents::agents::ExecutionError::Reader(
+            e @ (ReaderError::StoreUnavailable { .. } | ReaderError::SubmissionRejected { .. }),
+        ) => e,
+        squad_agents::agents::ExecutionError::Reader(
+            ReaderError::Forbidden
+            | ReaderError::NotFound
+            | ReaderError::NotRunnable
+            | ReaderError::StaleWork,
+        )
+        | squad_agents::agents::ExecutionError::Transport(_)
+        | squad_agents::agents::ExecutionError::RetryAfter(_, _) => ReaderError::NotRunnable,
     }
 }
 
@@ -464,4 +474,26 @@ pub(crate) fn test_render_member_system(
         model: model.into(),
     };
     renderer.render(&prompt(pack, config, "room.system"), &Default::default())
+}
+
+#[cfg(test)]
+mod submission_rejection_tests {
+    use super::*;
+    #[test]
+    fn new_mode_keeps_the_original_submission_rejection() {
+        let payload: ErrorPayload = serde_json::from_value(serde_json::json!({
+            "code":"INTERNAL_ERROR", "text":"domain invariant", "retryable":false
+        }))
+        .unwrap();
+        let reader = squad_agents::accounting::acknowledged(RequestResult::Rejected {
+            request_id: EventId::new(),
+            error: payload.clone(),
+        })
+        .unwrap_err();
+        let actual = new_mode_error(squad_agents::agents::ExecutionError::Reader(reader));
+        assert_eq!(
+            serde_json::to_value(actual).unwrap(),
+            serde_json::json!({"SubmissionRejected":{"error":payload}})
+        );
+    }
 }
