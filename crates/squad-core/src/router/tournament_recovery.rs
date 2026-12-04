@@ -310,7 +310,7 @@ pub fn offer(
             || "Retry failed seats (quote unavailable)".into(),
             |q| {
                 if paid_cap_stop {
-                    format!("Review a new quote to retry failed seats (at most ${}; keep accepted answers)", dollars(q.micros))
+                    format!("Approve a new amount to retry failed seats (at most ${}; keep accepted answers)", dollars(q.micros))
                 } else {
                     format!("Retry failed seats (at most ${}; keep accepted answers)", dollars(q.micros))
                 }
@@ -325,7 +325,7 @@ pub fn offer(
             |q| {
                 if paid_cap_stop {
                     format!(
-                        "Review a new quote to continue with existing answers (at most ${})",
+                        "Approve a new amount to continue with existing answers (at most ${})",
                         dollars(q.micros)
                     )
                 } else {

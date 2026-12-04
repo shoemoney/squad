@@ -2261,7 +2261,7 @@ async fn held_paid_tournament_later_round(raise_price: bool) {
         assert!(
             options
                 .iter()
-                .any(|item| item.label.contains("Review a new quote") && item.draft.is_some())
+                .any(|item| item.label.contains("Approve a new amount") && item.draft.is_some())
         );
         assert!(
             options
