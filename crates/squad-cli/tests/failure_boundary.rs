@@ -169,7 +169,7 @@ fn first_run_command_failures_end_with_copyable_setup_choices() {
             .envs(squad_test_support::isolated_process_environment())
             .env("HOME", root.path())
             .current_dir(root.path())
-            .arg("models");
+            .args(["send", "@all hello"]);
         if malformed {
             command.env("OPENROUTER_API_KEY", "bad key");
         }
@@ -208,7 +208,7 @@ fn unknown_future_price_is_distinct_from_a_missing_final_receipt() {
 #[test]
 fn setup_renders_labelled_failure_choices_on_separate_lines() {
     use ratatui::{buffer::Buffer, layout::Rect};
-    let area = Rect::new(0, 0, 80, 30);
+    let area = Rect::new(0, 0, 80, 24);
     let mut buffer = Buffer::empty(area);
     let message = failure::render(ErrorCode::CONFIG_INVALID, failure::KEY_REFUSED);
     squad_cli::wizard::render_key(area, &mut buffer, 0, &message);
@@ -305,4 +305,17 @@ fn startup_timeout_discloses_uncertain_check_charges() {
     assert!(text.contains("Cost unknown"), "{text}");
     assert!(text.contains("openrouter.ai/activity"));
     assert!(!text.contains("no new provider charge"));
+}
+
+#[test]
+fn configuration_repair_that_restores_defaults_is_not_a_store_failure() {
+    let text = failure::render(
+        ErrorCode::CONFIG_INVALID,
+        "SQUAD_MODEL_MEMBER must contain a model slug. Fix: remove this setting to restore its default.",
+    );
+    assert!(
+        text.starts_with("The configuration contains an invalid setting."),
+        "{text}"
+    );
+    assert!(!text.contains("session data could not be accessed"));
 }

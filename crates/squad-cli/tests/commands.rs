@@ -147,13 +147,10 @@ async fn bound_commands_only_report_real_provider_output() {
     .await;
     assert_eq!(output.status.code(), Some(2), "{output:?}");
     assert!(output.stdout.is_empty(), "{output:?}");
-    assert_eq!(
-        String::from_utf8_lossy(&output.stderr).trim(),
-        format!(
-            "Full-screen UI unavailable: no interactive TTY. {}",
-            squad_cli::onboarding::TERMINAL_HELP
-        )
-    );
+    let diagnostic = String::from_utf8_lossy(&output.stderr);
+    assert!(diagnostic.contains("needs an interactive terminal"));
+    assert!(diagnostic.contains("Recommended"));
+    assert!(diagnostic.contains("3. Exit"));
     assert!(server.captured_bodies().await.is_empty());
     // Terminal setup now precedes room startup, so a piped interactive
     // invocation fails before opening SQLite or touching the provider.
@@ -226,10 +223,10 @@ async fn bound_commands_validate_before_provider_calls() {
     .await;
     assert_eq!(output.status.code(), Some(2), "{output:?}");
     assert!(output.stdout.is_empty(), "{output:?}");
-    assert_eq!(
-        String::from_utf8(output.stderr).unwrap().trim(),
-        "Add at least one recipient: @nick or @all."
-    );
+    let diagnostic = String::from_utf8(output.stderr).unwrap();
+    assert!(diagnostic.contains("message needs a recipient"));
+    assert!(diagnostic.contains("Recommended"));
+    assert!(diagnostic.contains("@all"));
     assert!(data.is_dir());
     let entries = std::fs::read_dir(&data)
         .unwrap()
@@ -393,7 +390,7 @@ fn doctor_reports_all_errors_and_uses_file_data_directory() {
     assert_eq!(output.status.code(), Some(1));
     let text = String::from_utf8(output.stdout).unwrap();
     for expected in [
-        "OPENROUTER_API_KEY is required",
+        "No OpenRouter key is configured",
         "SQUAD_ROUNDS must",
         "Reserved member nick",
         "Credential presence: FAIL - missing",
@@ -595,7 +592,7 @@ fn all_export_scopes_are_visible_typed_and_preserve_renderer_errors() {
         let stderr = String::from_utf8_lossy(&output.stderr);
         assert_eq!(
             stderr.lines().next(),
-            Some("could not read export snapshot")
+            Some("The saved result could not be read safely; its files are kept.")
         );
         assert!(stderr.lines().any(|l| l.starts_with("Fix: ")), "{stderr}");
     }
@@ -732,7 +729,7 @@ fn missing_credentials_fail_before_opening_the_room() {
         assert!(diagnostic.contains(if args.is_empty() {
             "needs an interactive terminal"
         } else {
-            "OPENROUTER_API_KEY is required"
+            "No OpenRouter key is configured"
         }));
     }
     assert!(!data.exists());

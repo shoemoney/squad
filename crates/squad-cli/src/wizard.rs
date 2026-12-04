@@ -33,7 +33,10 @@ pub async fn validate_key(base: &str, key: &str) -> Result<bool, String> {
 }
 
 async fn validate_key_inner(base: &str, key: &str) -> Result<bool, String> {
-    if key.trim() != key || key.is_empty() || key.chars().any(char::is_control) {
+    if key.trim() != key
+        || key.is_empty()
+        || key.chars().any(|ch| ch.is_control() || ch.is_whitespace())
+    {
         return Err("Paste a key without whitespace.".into());
     }
     let url = reqwest::Url::parse(base).map_err(|_| "Invalid provider URL.")?;

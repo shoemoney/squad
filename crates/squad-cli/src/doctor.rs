@@ -128,11 +128,26 @@ pub fn run(
                 );
             }
             for error in errors {
-                let _ = writeln!(
-                    text,
-                    "Configuration: FAIL - {error}\nFix: {}",
-                    squad_cli::onboarding::config_fix(error, options)
-                );
+                if matches!(
+                    error,
+                    ConfigError::MissingApiKey | ConfigError::InvalidApiKey
+                ) {
+                    let rendered = squad_cli::failure::render(
+                        if *error == ConfigError::MissingApiKey {
+                            ErrorCode::CREDENTIALS_MISSING
+                        } else {
+                            ErrorCode::CONFIG_INVALID
+                        },
+                        &error.to_string(),
+                    );
+                    let _ = writeln!(text, "Configuration: FAIL - {rendered}");
+                } else {
+                    let _ = writeln!(
+                        text,
+                        "Configuration: FAIL - {error}\nFix: {}",
+                        squad_cli::onboarding::config_fix(error, options)
+                    );
+                }
             }
             if errors.iter().any(|error| {
                 matches!(

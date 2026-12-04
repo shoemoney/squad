@@ -71,11 +71,11 @@ fn summary(code: ErrorCode) -> &'static str {
         RECIPIENT_REQUIRED => "The message needs a recipient.",
         UNKNOWN_RECIPIENT => "This recipient is not a configured room member.",
         INVALID_REFERENCE | JUDGE_QUOTE_REQUIRED => {
-            "The request needs an available saved reply to quote."
+            "This saved reference could not be used; choose an available saved reply to quote."
         }
         ROOM_NOT_FOUND | SESSION_NOT_FOUND => "This saved session could not be found.",
         ROOM_CLEARED => "The room was cleared; this request belongs to its earlier state.",
-        PRODUCER_FORBIDDEN => "Another Squad process owns this session.",
+        PRODUCER_FORBIDDEN => "This action is not allowed from this room connection.",
         IDEMPOTENCY_CONFLICT => {
             "This request identifier already belongs to a different submission."
         }
@@ -175,6 +175,12 @@ pub fn render(code: ErrorCode, diagnostic: &str) -> String {
             "Configure a key: squad setup",
             "Check configuration: squad doctor",
         )
+    } else if lower.contains("openrouter_api_key must contain valid utf-8") {
+        (
+            "OPENROUTER_API_KEY must contain valid UTF-8.",
+            "Replace the unreadable key: squad setup",
+            "Check the corrected key: squad doctor --online",
+        )
     } else if lower.contains("invalid key")
         || lower.contains("key has an invalid format")
         || lower.contains("whitespace")
@@ -262,9 +268,23 @@ pub fn render(code: ErrorCode, diagnostic: &str) -> String {
         )
     } else if lower.contains("input file") || lower.contains("readable utf-8") {
         (
-            "The input file could not be read as UTF-8 text.",
+            "The input could not be read as UTF-8 text.",
             "Choose a readable text file: squad send --file <path>",
             "Supply a message: squad send '<message>'",
+        )
+    } else if lower.contains("could not read export snapshot")
+        || lower.contains("invalid committed export snapshot")
+    {
+        (
+            "The saved result could not be read safely; its files are kept.",
+            "Inspect saved sessions before restoring a backup: squad sessions list",
+            "Open another session: squad",
+        )
+    } else if lower.contains("report path is not valid utf-8") {
+        (
+            "The export destination name could not be read as UTF-8 text.",
+            "Choose a simple destination name: squad export room -o transcript.md",
+            "Inspect saved sessions: squad sessions list",
         )
     } else if lower.contains("could not write export output") {
         (
@@ -288,14 +308,19 @@ pub fn render(code: ErrorCode, diagnostic: &str) -> String {
             "Check connection and access: squad doctor --online",
             "Choose models later: squad setup",
         )
-    } else if code == MODEL_UNAVAILABLE
-        || lower.contains("model_resolution_failed")
+    } else if lower.contains("model_resolution_failed")
         || lower.starts_with("unknown model")
         || lower.starts_with("unknown openrouter model")
     {
         (
             "This model name could not be resolved.",
             "Choose a current catalog model: squad setup",
+            "Check connection and access: squad doctor --online",
+        )
+    } else if code == MODEL_UNAVAILABLE {
+        (
+            "A selected model is unavailable.",
+            "Choose a current available model: squad setup",
             "Check connection and access: squad doctor --online",
         )
     } else if matches!(code, PROVIDER_TIMEOUT | PROVIDER_NETWORK_ERROR)
@@ -344,8 +369,28 @@ pub fn render(code: ErrorCode, diagnostic: &str) -> String {
             "Close the other Squad process before reopening this session",
             "Start another session: squad",
         )
+    } else if lower.starts_with("no sessions yet") {
+        (
+            "No sessions yet.",
+            "Create a session: run squad in an interactive terminal",
+            "Read help: squad --help",
+        )
+    } else if lower.starts_with("confirmation required") {
+        (
+            "Confirmation required. Review the request and its cost before approving work.",
+            "Review the preview above before explicitly approving its cost",
+            "Change models before requesting another preview: squad setup",
+        )
+    } else if code == CONFIG_INVALID {
+        (
+            "The configuration contains an invalid setting.",
+            "Find and correct the setting: squad doctor",
+            "Review accepted settings: squad doctor --env",
+        )
     } else if code == SESSION_NOT_FOUND
-        || lower.contains("store")
+        || lower
+            .split(|ch: char| !ch.is_ascii_alphanumeric())
+            .any(|word| word == "store")
         || lower.contains("database")
         || lower.contains("wal sidecar")
     {
@@ -378,19 +423,13 @@ pub fn render(code: ErrorCode, diagnostic: &str) -> String {
         (
             "Squad needs an interactive terminal to open the room.",
             "Open an interactive terminal and run: squad",
-            "Use headless commands: squad send '@all <question>'; squad run plan '<request>' -o <path>",
+            "Use headless commands: squad send '@all <question>'; squad export room; squad doctor; squad run plan '<request>' -o <path>",
         )
     } else if matches!(code, CONTEST_NOT_FOUND | DEBATE_NOT_FOUND | CASE_NOT_FOUND) {
         (
             "Run not found.",
             "Inspect saved history: squad export room",
             "Inspect sessions: squad sessions list",
-        )
-    } else if code == CONFIG_INVALID {
-        (
-            "The configuration contains an invalid setting.",
-            "Find and correct the setting: squad doctor",
-            "Review accepted settings: squad doctor --env",
         )
     } else if code == COST_UNKNOWN
         && (lower.contains("pricing is unavailable")
@@ -473,6 +512,16 @@ pub fn render(code: ErrorCode, diagnostic: &str) -> String {
     text.push_str(&format!(
         "\nFix: {recommended}\ndetails: {code:?}; private diagnostic withheld."
     ));
+    if lower.contains("already open in another squad process")
+        && let Some(pid) = lower
+            .split("pid ")
+            .nth(1)
+            .and_then(|tail| tail.split(|ch: char| !ch.is_ascii_digit()).next())
+            .and_then(|digits| digits.parse::<u32>().ok())
+    {
+        text.push_str(&format!("\ndetails: owner pid {pid}"));
+    }
+
     text
 }
 

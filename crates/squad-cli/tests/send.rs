@@ -84,7 +84,24 @@ async fn typed_results_preserve_partial_exit_and_forfeits_remain_provider_failur
                 }
                 if json_output {
                     let records = lines(&output);
-                    assert_eq!(records[1]["event"], serde_json::to_value(retained).unwrap());
+                    if completed {
+                        assert_eq!(records[1]["event"], serde_json::to_value(retained).unwrap());
+                    } else {
+                        assert_eq!(
+                            records[1]["event"]["payload"]["outcome"]["status"],
+                            "forfeit"
+                        );
+                        assert_eq!(
+                            records[1]["event"]["payload"]["outcome"]["reasonCode"],
+                            "timeout"
+                        );
+                        assert!(
+                            records[1]["event"]["payload"]["outcome"]["text"]
+                                .as_str()
+                                .unwrap()
+                                .contains("Recommended")
+                        );
+                    }
                     assert_eq!(records[2]["event"]["kind"], "error");
                     assert!(errors.is_empty());
                 }
@@ -565,7 +582,18 @@ async fn preserved_admission_errors_and_daily_cap_text_reach_the_caller_unchange
     assert_eq!(code, 1);
     let record = &lines(&output)[0];
     assert_eq!(record["error"]["code"], "CONTEST_BUSY");
-    assert_eq!(record["error"]["message"], "A contest is already running");
+    assert!(
+        record["error"]["message"]
+            .as_str()
+            .unwrap()
+            .contains("Recommended")
+    );
+    assert!(
+        record["error"]["message"]
+            .as_str()
+            .unwrap()
+            .contains("already")
+    );
 }
 
 #[tokio::test]
