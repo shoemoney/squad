@@ -211,7 +211,13 @@ pub const BINDINGS: &[Binding] = &[
     b!("Up", KeyCode::Up, M::NONE, Up, "Previous"),
     b!("Down", KeyCode::Down, M::NONE, Down, "Next"),
     b!("Enter", KeyCode::Enter, M::NONE, Enter, "Open / submit"),
-    b!("/", KeyCode::Char('/'), M::NONE, Filter, "Filter topics"),
+    b!(
+        "/",
+        KeyCode::Char('/'),
+        M::NONE,
+        Filter,
+        "Help reader: filter topics; composer: start a slash command"
+    ),
     b!(
         "Ctrl+U",
         KeyCode::Char('u'),
@@ -600,7 +606,13 @@ pub fn admission_hint() -> String {
 pub fn help_quit_hint() -> String {
     format!("{} help · {} quit", key(Action::Help), key(Action::Quit))
 }
-pub const RECOVERY_KEYS: &[(&str, &str)] = &[("F1", "Help"), ("Ctrl+C", "Cancel work/plan; otherwise quit (draft: confirm)")];
+pub const RECOVERY_KEYS: &[(&str, &str)] = &[
+    ("F1", "Help"),
+    (
+        "Ctrl+C",
+        "Cancel work/plan; otherwise quit (draft: confirm)",
+    ),
+];
 pub fn parse(key: &str) -> Option<&'static Binding> {
     BINDINGS.iter().find(|b| b.key == key)
 }

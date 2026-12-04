@@ -183,14 +183,23 @@ pub fn render_key_at_destination(
 ) {
     let checking = matches!(tone, Tone::Working);
     let entry_keys = &[
-            ("Alt+o", "Open key page"),
-            ("Enter", "Check key"),
-            ("Esc", "Quit setup options"),
-            ("F1", "Help"),
-        ];
-    let checking_keys = &[("Esc", "Back to key"), ("Ctrl+C", "Back to key"), ("F1", "Help")];
-    let body = frame(theme, area, buffer, "Squad setup · 1 of 3 · Your OpenRouter key",
-        if checking { checking_keys } else { entry_keys });
+        ("Alt+o", "Open key page"),
+        ("Enter", "Check key"),
+        ("Esc", "Quit setup options"),
+        ("F1", "Help"),
+    ];
+    let checking_keys = &[
+        ("Esc", "Back to key"),
+        ("Ctrl+C", "Back to key"),
+        ("F1", "Help"),
+    ];
+    let body = frame(
+        theme,
+        area,
+        buffer,
+        "Squad setup · 1 of 3 · Your OpenRouter key",
+        if checking { checking_keys } else { entry_keys },
+    );
     let link = match theme.palette.role(Role::Link) {
         Color::Reset => Style::default().add_modifier(Modifier::UNDERLINED),
         colour => Style::default()
@@ -231,7 +240,11 @@ pub fn render_key_at_destination(
     if action_y < body.bottom() {
         Paragraph::new(format!(
             "{:<width$}",
-            if checking { "Keep waiting · Esc back to key" } else { "> [Enter] Check this key" },
+            if checking {
+                "Keep waiting · Esc back to key"
+            } else {
+                "> [Enter] Check this key"
+            },
             width = body.width as usize
         ))
         .style(theme.selected())

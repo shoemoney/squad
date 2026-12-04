@@ -393,7 +393,7 @@ impl App {
         self.submitted_draft = None;
         self.focus_input = true;
         self.notice = Some(format!(
-            "{}Enter: review the edited PRD goal · Esc: choices · Ctrl+C: exit. Full source plan and findings remain saved.",
+            "{}Enter: review the edited PRD goal · Esc: dismiss overlays first · Ctrl+C: quit (work: stop; draft: confirm). Full source plan and findings remain saved.",
             if shortened {
                 "Editing a bounded outline (partial coverage). "
             } else {

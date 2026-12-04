@@ -7,7 +7,7 @@ Both owner branches were fetched and their dispatch, disclosure and recovery cha
 
 Text fixed: 6 FALSE audit rows (two Confirm claims; Confirm Ctrl+C footer; Pick Esc claim, including repeated placeholder; two ModelScan setup notice claims). Startup recovery Esc DEAD claim removed. Shared setup and Sessions topics now qualify destination Enter/Esc, judge/exhausted Enter, low-ready arrows, and rename q. These resolve 5 more FALSE rows and 4 DEAD rows by naming the actual substate. The remaining model-picker f and key-saving FALSE rows are corrected alongside those paragraphs.
 
-## Behaviour to change
+## behaviour to change
 
 - app.rs:2686: Enter must approve only within the confirmation limit, including recovery review; above/no limit must return to editing. Owner branches implement the replacement contract; integrate their tests and dispatch before changing transitional Confirm text.
 - app.rs:2028: draft discard is y-only rather than a labelled selectable list. Add recommended Keep editing and explicit discard choice; Enter follows safe choice. r2 owner adds that list.
@@ -24,7 +24,7 @@ Text fixed: 6 FALSE audit rows (two Confirm claims; Confirm Ctrl+C footer; Pick 
 - widgets/preflight.rs:347: after owner integration use the owner’s limit-aware Run/Back recommendation and explicit y approval; never claim all Enter presses approve.
 - widgets/help.rs:408: remove unconditional `Enter / y approves the displayed plan and cost`; use the same limit-aware notice as dispatch after integration.
 - help/mod.rs:130: `open its page with Alt+o` (plain o edits the credential).
-- help/mod.rs:786: composer `/` means `Start a slash command`; only the help reader filters topics.
+- help/mod.rs:786: composer slash reference is fixed through bindings.rs: Filter description now distinguishes help-reader filtering from composer slash commands.
 - session_picker.rs: browser footer add `PgUp/PgDn page`; rename add `Left/Right/Home/End move · Delete next character`; delete add `Left/Right/Tab choose`.
 
 ## Group 2 — remaining FALSE and DEAD
@@ -53,7 +53,7 @@ Remaining exact copy handoffs (reserved or outside assigned content/footer scope
 
 ## Group 4 — missing controls
 
-Sessions summary now advertises page movement, rename cursor/Delete semantics and deletion choice aliases. Theme advertises q restore. Palette advertises Backspace. These are all seven MISSING table rows (the audit headline says six; two rename rows are separate). Session footer edits remain the reserved-file handoff above.
+Sessions summary now advertises page movement, rename cursor/Delete semantics and deletion choice aliases. Theme advertises q restore. Palette advertises Backspace. These are all six MISSING table rows (including two separate rename rows). Session footer edits remain the reserved-file handoff above.
 
 ## Group 5 — topics, terminology, stale instructions
 
@@ -61,4 +61,12 @@ All 75 existing topics and all 19 mode mappings remain intact. Static topics now
 
 Routing work cannot be implemented within this branch's ownership: new contexts and F1 selection require help/mod.rs, app.rs or CLI dispatch. The behaviour list above identifies each missing route, including catalog wait, roster acknowledgement, destination, judge/exhausted/no-usable setup, session edits and recovery focus. Dedicated contexts that already exist on r2 should be merged, not recreated here. No reachable dedicated topic is claimed for these states. Chain recovery needs a dedicated context replacing ResultMenu; generic informational/credential status needs a context replacing Settings. Below 60×16 the help renderer requires an owner change to show a visible exit.
 
-The previously listed help/setup.rs, details.rs and states.rs copy handoffs were subsequently fixed here as hint builders. They are no longer outstanding. help/mod.rs, widgets/help.rs, recovery and session picker remain untouched.
+The previously listed help/setup.rs, details.rs and states.rs copy handoffs were subsequently fixed here as hint builders. They are no longer outstanding. help/mod.rs, widgets/help.rs, recovery and session picker remain untouched. The composer slash reference is corrected through its shared binding description, without editing help/mod.rs.
+
+## Guard coverage and limits
+
+`help_truth_guard` walks every registry topic, resolves its key rows, requires a final return hint, and verifies Esc/F1 and non-execution of money/destruction keys inside every read-only topic. Dispatch probes compare room footer claims against 11 modal owners plus composer/transcript focus. Plan cases test Enter/y/n/q/Ctrl+C with ordinary and recovery origins; discard cases test Enter/Esc/n/y and idle Ctrl+C with/without a draft. These are real offline App dispatch calls, not provider calls or snapshots of the implementation. Existing help_coverage additionally exercises all canonical action bindings and 19 guided mode routes.
+
+This is not a complete semantic parser for prose. It does not prove every command's admission conditions or all high-risk keys in setup, quota quotes, guided whole-chain review, every result-menu variant, or reserved session/recovery substates. Those remain integration dependencies on the owners' dispatch tests. It cannot satisfy the requested every-screen high-risk fallback without their coordinated state fixtures. The explicit tests preserve the base's known recovery-Enter exception so merging the behavior repair requires a simultaneous copy/test review.
+
+Row ledger totals: FALSE 42 corrected in text, 1 reserved copy handoff; DEAD 32 removed/qualified, 2 reserved handoffs; CONDITIONAL 107 qualified, 11 reserved copy/route handoffs; MISSING 6 advertised. Registry/routing handoffs are separately enumerated above and are not counted as implemented.

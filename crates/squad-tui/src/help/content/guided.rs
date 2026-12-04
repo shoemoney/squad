@@ -152,12 +152,18 @@ pub static FollowupConfirm: HelpTopic = HelpTopic {
     keys: &[
         ("Up", "Previous choice"),
         ("Down", "Next choice"),
-        ("Enter", "Ready quote within limit: highlighted choice; above limit: back"),
+        (
+            "Enter",
+            "Ready quote within limit: highlighted choice; above limit: back",
+        ),
         ("y", "Run only after the price is ready"),
         ("q", "Back to the result"),
         ("Esc", "Back to the result"),
         ("F1", "Help"),
-        ("Ctrl+C", "Cancel work/plan; otherwise quit (draft: confirm)"),
+        (
+            "Ctrl+C",
+            "Cancel work/plan; otherwise quit (draft: confirm)",
+        ),
     ],
     commands: &[],
     tips: &[

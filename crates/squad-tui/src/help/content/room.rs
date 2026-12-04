@@ -12,7 +12,10 @@ pub static Composer: HelpTopic = HelpTopic {
         super::super::bindings::hint(super::super::bindings::Action::Help),
     ],
     commands: &[("/help", "Open contextual help")],
-    tips: &["Esc dismisses the outcome bar after overlays and active stop actions.", "Esc or F1 closes help and returns to the same screen."],
+    tips: &[
+        "Esc dismisses the outcome bar after overlays and active stop actions.",
+        "Esc or F1 closes help and returns to the same screen.",
+    ],
     see_also: &[HelpContext::Composer, HelpContext::Palette],
 };
 #[allow(non_upper_case_globals)]
@@ -61,7 +64,10 @@ pub static Typeahead: HelpTopic = HelpTopic {
         super::super::bindings::hint(super::super::bindings::Action::Escape),
     ],
     commands: &[("/help", "Open contextual help")],
-    tips: &["Shift+Tab selects the previous suggestion.", "Esc or F1 closes help and returns to the same screen."],
+    tips: &[
+        "Shift+Tab selects the previous suggestion.",
+        "Esc or F1 closes help and returns to the same screen.",
+    ],
     see_also: &[HelpContext::Composer],
 };
 #[allow(non_upper_case_globals)]
@@ -86,7 +92,7 @@ pub static QuitConfirm: HelpTopic = HelpTopic {
     keys: &[
         (
             super::super::bindings::hint(super::super::bindings::Action::Enter).0,
-            "Keep editing (default)",
+            "Room: keep editing; setup: highlighted choice (Keep initially)",
         ),
         (
             super::super::bindings::hint(super::super::bindings::Action::Escape).0,
@@ -106,7 +112,10 @@ pub static QuitConfirm: HelpTopic = HelpTopic {
         ),
     ],
     commands: &[],
-    tips: &["Opening help never approves discarding a draft.", "Esc or F1 closes help and returns to the same screen."],
+    tips: &[
+        "Opening help never approves discarding a draft.",
+        "Esc or F1 closes help and returns to the same screen.",
+    ],
     see_also: &[HelpContext::Composer],
 };
 #[allow(non_upper_case_globals)]
@@ -208,8 +217,11 @@ pub static GuidedMenus: HelpTopic = HelpTopic {
         ("F1", "Open help"),
         ("?", "Help outside text fields"),
         ("Tab", "Expand compact action menu"),
-        ("q", "Quit root / back from submenu"),
-        ("Ctrl+C", "Cancel work; otherwise quit"),
+        ("q", "Root: quit (draft: confirm); submenu: back"),
+        (
+            "Ctrl+C",
+            "Cancel work/plan; otherwise quit (draft: confirm)",
+        ),
     ],
     commands: &[
         ("$", "Every mode, grouped by purpose"),
@@ -261,7 +273,10 @@ pub static ResultReader: HelpTopic = HelpTopic {
         ("G", "End of document"),
         ("Esc", "Details: back to result; result: back to options"),
         ("F1", "Help"),
-        ("Ctrl+C", "Cancel work/plan; otherwise quit (draft: confirm)"),
+        (
+            "Ctrl+C",
+            "Cancel work/plan; otherwise quit (draft: confirm)",
+        ),
     ],
     commands: &[],
     tips: &[
@@ -284,7 +299,10 @@ pub static ThemePicker: HelpTopic = HelpTopic {
         ("Esc", "Restore the previous theme (also q)"),
         ("q", "Restore the previous theme"),
         ("F1", "Help"),
-        ("Ctrl+C", "Cancel work/plan; otherwise quit (draft: confirm)"),
+        (
+            "Ctrl+C",
+            "Cancel work/plan; otherwise quit (draft: confirm)",
+        ),
     ],
     commands: &[("/theme", "Open theme selection")],
     tips: &[

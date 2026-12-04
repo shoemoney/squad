@@ -16,7 +16,10 @@ pub static Debate: HelpTopic = HelpTopic {
             "Start (use your configured roster)",
         ),
         ("/stop", "Stop active work"),
-        ("/save", "Save latest finished/picked contest; otherwise focused message"),
+        (
+            "/save",
+            "Save latest finished/picked contest; otherwise focused message",
+        ),
         (
             "/export debate",
             "Export latest contest transcript and evidence for this mode",
@@ -46,7 +49,10 @@ pub static Grill: HelpTopic = HelpTopic {
             "Start (use your configured roster)",
         ),
         ("/stop", "Stop active work"),
-        ("/save", "Save latest finished/picked contest; otherwise focused message"),
+        (
+            "/save",
+            "Save latest finished/picked contest; otherwise focused message",
+        ),
         (
             "/export grill",
             "Export latest contest transcript and evidence for this mode",
@@ -77,7 +83,10 @@ pub static Tournament: HelpTopic = HelpTopic {
             "Start with all entrants voting; omit @peers for one judge",
         ),
         ("/stop", "Stop active work"),
-        ("/save", "Save latest finished/picked contest; otherwise focused message"),
+        (
+            "/save",
+            "Save latest finished/picked contest; otherwise focused message",
+        ),
         (
             "/export tournament",
             "Export latest contest transcript and evidence for this mode",
@@ -108,7 +117,10 @@ pub static Census: HelpTopic = HelpTopic {
             "Start (use your configured roster)",
         ),
         ("/stop", "Stop active work"),
-        ("/save", "Save latest finished/picked contest; otherwise focused message"),
+        (
+            "/save",
+            "Save latest finished/picked contest; otherwise focused message",
+        ),
         (
             "/export census",
             "Export latest contest transcript and evidence for this mode",
@@ -138,7 +150,10 @@ pub static Crosscheck: HelpTopic = HelpTopic {
             "Start (use your configured roster)",
         ),
         ("/stop", "Stop active work"),
-        ("/save", "Save latest finished/picked contest; otherwise focused message"),
+        (
+            "/save",
+            "Save latest finished/picked contest; otherwise focused message",
+        ),
         (
             "/export crosscheck",
             "Export latest contest transcript and evidence for this mode",
@@ -169,7 +184,10 @@ pub static Survey: HelpTopic = HelpTopic {
             "Start (use your configured roster)",
         ),
         ("/stop", "Stop active work"),
-        ("/save", "Save latest finished/picked contest; otherwise focused message"),
+        (
+            "/save",
+            "Save latest finished/picked contest; otherwise focused message",
+        ),
         (
             "/export survey",
             "Export latest contest transcript and evidence for this mode",
@@ -199,7 +217,10 @@ pub static Probe: HelpTopic = HelpTopic {
             "Start (use your configured roster)",
         ),
         ("/stop", "Stop active work"),
-        ("/save", "Save latest finished/picked contest; otherwise focused message"),
+        (
+            "/save",
+            "Save latest finished/picked contest; otherwise focused message",
+        ),
         (
             "/export probe",
             "Export latest contest transcript and evidence for this mode",
@@ -230,7 +251,10 @@ pub static Forge: HelpTopic = HelpTopic {
             "Start (use your configured roster)",
         ),
         ("/stop", "Stop active work"),
-        ("/save", "Save latest finished/picked contest; otherwise focused message"),
+        (
+            "/save",
+            "Save latest finished/picked contest; otherwise focused message",
+        ),
         (
             "/export forge",
             "Export latest contest transcript and evidence for this mode",
@@ -260,7 +284,10 @@ pub static Forecast: HelpTopic = HelpTopic {
             "Start (use your configured roster)",
         ),
         ("/stop", "Stop active work"),
-        ("/save", "Save latest finished/picked contest; otherwise focused message"),
+        (
+            "/save",
+            "Save latest finished/picked contest; otherwise focused message",
+        ),
         (
             "/export forecast",
             "Export latest contest transcript and evidence for this mode",
@@ -290,7 +317,10 @@ pub static Decide: HelpTopic = HelpTopic {
             "Start (use your configured roster)",
         ),
         ("/stop", "Stop active work"),
-        ("/save", "Save latest finished/picked contest; otherwise focused message"),
+        (
+            "/save",
+            "Save latest finished/picked contest; otherwise focused message",
+        ),
         (
             "/export decide",
             "Export latest contest transcript and evidence for this mode",
@@ -320,7 +350,10 @@ pub static Negotiate: HelpTopic = HelpTopic {
             "Start (use your configured roster)",
         ),
         ("/stop", "Stop active work"),
-        ("/save", "Save latest finished/picked contest; otherwise focused message"),
+        (
+            "/save",
+            "Save latest finished/picked contest; otherwise focused message",
+        ),
         (
             "/export negotiate",
             "Export latest contest transcript and evidence for this mode",
@@ -350,7 +383,10 @@ pub static BlowItUp: HelpTopic = HelpTopic {
             "Start (use your configured roster)",
         ),
         ("/stop", "Stop active work"),
-        ("/save", "Save latest finished/picked contest; otherwise focused message"),
+        (
+            "/save",
+            "Save latest finished/picked contest; otherwise focused message",
+        ),
         (
             "/export blow_it_up",
             "Export latest contest transcript and evidence for this mode",
@@ -384,7 +420,10 @@ pub static NegativeNancy: HelpTopic = HelpTopic {
             "Start (use your configured roster)",
         ),
         ("/stop", "Stop active work"),
-        ("/save", "Save latest finished/picked contest; otherwise focused message"),
+        (
+            "/save",
+            "Save latest finished/picked contest; otherwise focused message",
+        ),
         (
             "/export negative_nancy",
             "Export latest contest transcript and evidence for this mode",
@@ -416,7 +455,10 @@ pub static Readback: HelpTopic = HelpTopic {
             "Start (use your configured roster)",
         ),
         ("/stop", "Stop active work"),
-        ("/save", "Save latest finished/picked contest; otherwise focused message"),
+        (
+            "/save",
+            "Save latest finished/picked contest; otherwise focused message",
+        ),
         (
             "/export readback",
             "Export latest contest transcript and evidence for this mode",
@@ -447,7 +489,10 @@ pub static Debugging: HelpTopic = HelpTopic {
             "Start (use your configured roster)",
         ),
         ("/stop", "Stop active work"),
-        ("/save", "Save latest finished/picked contest; otherwise focused message"),
+        (
+            "/save",
+            "Save latest finished/picked contest; otherwise focused message",
+        ),
         (
             "/export debug",
             "Export latest contest transcript and evidence for this mode",
@@ -478,7 +523,10 @@ pub static Trace: HelpTopic = HelpTopic {
             "Start (use your configured roster)",
         ),
         ("/stop", "Stop active work"),
-        ("/save", "Save latest finished/picked contest; otherwise focused message"),
+        (
+            "/save",
+            "Save latest finished/picked contest; otherwise focused message",
+        ),
         (
             "/export trace",
             "Export latest contest transcript and evidence for this mode",
@@ -509,7 +557,10 @@ pub static Rank: HelpTopic = HelpTopic {
             "Start (use your configured roster)",
         ),
         ("/stop", "Stop active work"),
-        ("/save", "Save latest finished/picked contest; otherwise focused message"),
+        (
+            "/save",
+            "Save latest finished/picked contest; otherwise focused message",
+        ),
         (
             "/export rank",
             "Export latest contest transcript and evidence for this mode",
@@ -539,7 +590,10 @@ pub static Tune: HelpTopic = HelpTopic {
             "Start (use your configured roster)",
         ),
         ("/stop", "Stop active work"),
-        ("/save", "Save latest finished/picked contest; otherwise focused message"),
+        (
+            "/save",
+            "Save latest finished/picked contest; otherwise focused message",
+        ),
         (
             "/export tune",
             "Export latest contest transcript and evidence for this mode",
@@ -570,7 +624,10 @@ pub static BassAckwardsPrd: HelpTopic = HelpTopic {
             "Start (use your configured roster)",
         ),
         ("/stop", "Stop active work"),
-        ("/save", "Save latest finished/picked contest; otherwise focused message"),
+        (
+            "/save",
+            "Save latest finished/picked contest; otherwise focused message",
+        ),
         (
             "/export bass_ackwards_prd",
             "Export latest contest transcript and evidence for this mode",

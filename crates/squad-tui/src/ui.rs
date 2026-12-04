@@ -872,7 +872,8 @@ fn render_with_waits(app: &mut App, frame: &mut Frame<'_>, now: Duration, waits:
     let commands = format!(" · {} commands", bindings::key(bindings::Action::Palette));
     let used = prefix.chars().count() + footer.chars().count();
     let footer = if room_navigation_available(app)
-        && used + commands.chars().count() <= usize::from(geometry.help.width) {
+        && used + commands.chars().count() <= usize::from(geometry.help.width)
+    {
         format!("{prefix}{footer}{commands}")
     } else {
         format!("{prefix}{footer}")
@@ -885,7 +886,7 @@ fn render_with_waits(app: &mut App, frame: &mut Frame<'_>, now: Duration, waits:
         && !app.quit_confirmation
     {
         String::new()
-    } else if complete_room && !app.quit_confirmation {
+    } else if complete_room && room_navigation_available(app) {
         completion_hints(
             app.session
                 .latest_lifecycle()
@@ -1842,9 +1843,10 @@ pub fn room_key_help(app: &App) -> String {
     if app.help.is_some() {
         return "HELP · Esc / F1 close help".into();
     }
-    let interrupt = if !app.session.snapshot.preflights.is_empty() {
+    let interrupt = if !app.session.snapshot.preflights.is_empty() && !app.awaiting_ack {
         "Ctrl+C cancel plan"
-    } else if app.session.active_contest() || app.session.execution_in_flight() || app.awaiting_ack {
+    } else if app.session.active_contest() || app.session.execution_in_flight() || app.awaiting_ack
+    {
         "Ctrl+C stop"
     } else {
         "Ctrl+C quit (draft: confirm)"
@@ -1857,6 +1859,8 @@ pub fn room_key_help(app: &App) -> String {
         } else {
             "EXPORT · Enter write · Esc cancel · F1 help".to_owned()
         }
+    } else if !app.session.snapshot.preflights.is_empty() && app.awaiting_ack {
+        "PLAN · Waiting for acknowledgement · F1 help".to_owned()
     } else if !app.session.snapshot.preflights.is_empty() {
         "PLAN · y approve · n / q cancel · Esc back · F1 help".to_owned()
     } else if app.read_only_surface() {
@@ -1869,7 +1873,11 @@ pub fn room_key_help(app: &App) -> String {
 }
 
 fn room_navigation_available(app: &App) -> bool {
-    !app.read_only_surface() && !app.search_open && app.export_path.is_none()
-        && app.help.is_none() && !app.quit_confirmation
-        && app.palette.is_none() && app.guided_chain_review.is_none()
+    !app.read_only_surface()
+        && !app.search_open
+        && app.export_path.is_none()
+        && app.help.is_none()
+        && !app.quit_confirmation
+        && app.palette.is_none()
+        && app.guided_chain_review.is_none()
 }
