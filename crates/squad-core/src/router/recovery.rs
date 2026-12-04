@@ -28,9 +28,12 @@ pub fn recover_on_open_mode(
     now: DateTime,
 ) -> Result<RecoveryReport> {
     let report=store.call(move |db| {
-        let tx=db.transaction_with_behavior(rusqlite::TransactionBehavior::Immediate)?;
-        super::bass_ackwards_prd::retire_historical_admissions(&tx)?;
-        let interrupted=squad_store::leases::recover(&tx,true,now)?;
+        let recovery_id=EventId::new();
+        let mut recovered_report=None;
+        squad_store::commit::commit(db,recovery_id,"startup-recovery","startup-recovery",|tx,group| {
+        super::bass_ackwards_prd::retire_historical_admissions(tx)?;
+        let interrupted=squad_store::leases::recover(tx,true,now)?;
+        for work_id in pending_unknown(tx)? { settle_unknown(tx,group,recovery_id,work_id)?; }
         if mode==OpenMode::OneShot {
             // Preserve the original flag across repeated OneShot invocations.
             tx.execute_batch("UPDATE work SET scheduling_meta=json_set(scheduling_meta,'$.openModeDormant',runnable),runnable=0 WHERE status IN ('queued','running') AND json_type(scheduling_meta,'$.openModeDormant') IS NULL;")?;
@@ -41,14 +44,19 @@ pub fn recover_on_open_mode(
         let modes=q.query_map([],|r|Ok((r.get::<_,String>(0)?,r.get::<_,String>(1)?)))?.collect::<rusqlite::Result<Vec<_>>>()?;
         drop(q);
         for (id,kind) in modes {let kind:ContestKind=serde_json::from_value(serde_json::Value::String(kind))?;
-            if matches!(kind,ContestKind::Tune|ContestKind::BassAckwardsPrd|ContestKind::Forge|ContestKind::Forecast|ContestKind::Decide|ContestKind::Negotiate|ContestKind::BlowItUp|ContestKind::NegativeNancy|ContestKind::Readback|ContestKind::Debugging|ContestKind::Trace|ContestKind::Rank) {super::new_mode_recover(kind,&tx,id.parse().map_err(|_|StoreError::Unavailable)?)?;}
+            if matches!(kind,ContestKind::Tune|ContestKind::BassAckwardsPrd|ContestKind::Forge|ContestKind::Forecast|ContestKind::Decide|ContestKind::Negotiate|ContestKind::BlowItUp|ContestKind::NegativeNancy|ContestKind::Readback|ContestKind::Debugging|ContestKind::Trace|ContestKind::Rank) {super::new_mode_recover(kind,tx,id.parse().map_err(|_|StoreError::Unavailable)?)?;}
         }
+        if mode == OpenMode::Interactive { super::quota_limits::reopen(tx, group, recovery_id, now)?; }
         let epoch:i64=tx.query_row("SELECT epoch FROM room_meta",[],|r|r.get(0))?;
-        let boundaries=squad_store::events::boundaries(&tx)?;
-        let eligible=if mode==OpenMode::Interactive {squad_store::leases::eligible_at(&tx,now)?}else{Vec::new()};
-        let cases=eligible.iter().map(|r|Ok(squad_store::work::template(&tx,r.work_id)?.and_then(|(w,_)|w.case_id))).collect::<Result<Vec<_>>>()?.into_iter().flatten().collect::<BTreeSet<_>>().into_iter().collect();
-        tx.commit()?;
-        Ok(RecoveryReport {epoch:epoch as u64,boundaries,interrupted,eligible,cases})
+        let boundaries=squad_store::events::boundaries(tx)?;
+        let eligible=if mode==OpenMode::Interactive {squad_store::leases::eligible_at(tx,now)?}else{Vec::new()};
+        let cases=eligible.iter().map(|r|Ok(squad_store::work::template(tx,r.work_id)?.and_then(|(w,_)|w.case_id))).collect::<Result<Vec<_>>>()?.into_iter().flatten().collect::<BTreeSet<_>>().into_iter().collect();
+        recovered_report=Some(RecoveryReport {epoch:epoch as u64,boundaries,interrupted,eligible,cases});
+        Ok(group.accepted(recovery_id))
+        })?;
+        let mut report=recovered_report.ok_or(StoreError::Unavailable)?;
+        report.boundaries=squad_store::events::boundaries(db)?;
+        Ok(report)
     })?;
     tracing::info!(
         epoch = report.epoch,
@@ -125,13 +133,25 @@ impl<H: CaseExecutors> RuntimeHarness<H> {
         let mode = self.mode.clone();
         let allowed = self.invocation_work.clone();
         let work = self.router.store.call(move |db| {
-            let tx = db.transaction_with_behavior(rusqlite::TransactionBehavior::Immediate)?;
-            // Startup already fenced all previous owners. Any running lease here
-            // belongs to this invocation, including in OneShot mode.
-            squad_store::leases::recover(&tx, false, chrono::Utc::now())?;
-            let records = squad_store::leases::eligible(&tx)?;
-            tx.commit()?;
-            Ok(records
+            let id = EventId::new();
+            let mut pending = Vec::new();
+            squad_store::commit::commit(
+                db,
+                id,
+                "lease-recovery",
+                "lease-recovery",
+                |tx, group| {
+                    // Startup already fenced all previous owners. Any running lease here
+                    // belongs to this invocation, including in OneShot mode.
+                    squad_store::leases::recover(tx, false, chrono::Utc::now())?;
+                    for work_id in pending_unknown(tx)? {
+                        settle_unknown(tx, group, id, work_id)?;
+                    }
+                    pending = squad_store::leases::eligible(tx)?;
+                    Ok(group.accepted(id))
+                },
+            )?;
+            Ok(pending
                 .into_iter()
                 .filter(|w| mode == OpenMode::Interactive || allowed.contains(&w.work_id))
                 .collect::<Vec<_>>())
@@ -214,8 +234,13 @@ impl<H: CaseExecutors> RuntimeHarness<H> {
             let scope = self.invocation_work.iter().copied().collect::<Vec<_>>();
             let result = self.router.store.call(move |db| {
                 let tx = db.transaction_with_behavior(rusqlite::TransactionBehavior::Immediate)?;
-                let grant =
-                    squad_store::leases::claim(&tx, id, &key, chrono::Utc::now(), Some(&scope))?;
+                let grant = crate::router::quota_limits::claim(
+                    &tx,
+                    id,
+                    &key,
+                    chrono::Utc::now(),
+                    Some(&scope),
+                )?;
                 tx.commit()?;
                 Ok(RequestResult::Internal(
                     grant.map_or(InternalResult::NoWork, InternalResult::Claimed),
@@ -273,4 +298,143 @@ impl<H: CaseExecutors> Drop for RuntimeHarness<H> {
             self.hooks.retire(*case);
         }
     }
+}
+
+/// Publish a lost started result without converting uncertainty into a retry.
+/// The lease layer already fenced this work and retained the original attempt.
+pub(crate) fn settle_unknown(
+    tx: &rusqlite::Transaction<'_>,
+    group: &mut squad_store::commit::CommitGroup,
+    id: EventId,
+    work_id: WorkId,
+) -> Result<()> {
+    let unknown: bool=tx.query_row("SELECT COALESCE(json_extract(scheduling_meta,'$.resultUnknown'),0)=1 AND completed_event_seq IS NULL FROM work WHERE work_id=?",[work_id.to_string()],|r|r.get(0))?;
+    if !unknown {
+        return Ok(());
+    }
+    // The original started attempt remains unknown and payable. Its unused
+    // future retry capacity cannot be spent automatically and is released by
+    // the same accounting primitive used for every other terminal work row.
+    squad_store::accounting::release_unstarted_work(tx, work_id)?;
+    let record = squad_store::work::record(tx, work_id)?.ok_or(StoreError::Unavailable)?;
+    let mut work = squad_store::work::template(tx, work_id)?
+        .ok_or(StoreError::Unavailable)?
+        .0;
+    work.attempt = record.attempt;
+    let raw: String = tx.query_row(
+        "SELECT error_json FROM work WHERE work_id=?",
+        [work_id.to_string()],
+        |r| r.get(0),
+    )?;
+    let failure: ErrorPayload = serde_json::from_str(&raw)?;
+    let seq = group.push(
+        tx,
+        super::envelope(
+            id,
+            Actor::System,
+            vec![Recipient::Me],
+            EnvelopePayload::WorkState(WorkStateEvent {
+                work_id,
+                trigger_event_id: work.trigger_event_id,
+                target: work.target.clone(),
+                context_id: work.context_id.clone(),
+                attempt: work.attempt,
+                status: WorkStatus::Failed,
+                error: Some(failure.clone()),
+                debate_id: work.debate_id,
+                case_id: work.case_id,
+                contest_id: work.contest_id,
+            }),
+        ),
+    )?;
+    group.push(
+        tx,
+        super::envelope(
+            id,
+            Actor::System,
+            vec![Recipient::Me],
+            EnvelopePayload::Error(failure.clone()),
+        ),
+    )?;
+    tx.execute(
+        "UPDATE work SET completed_event_seq=? WHERE work_id=?",
+        rusqlite::params![seq.get(), work_id.to_string()],
+    )?;
+    super::tournaments::publish_forfeit(tx, group, id, &work)?;
+    if let Some(contest) = work.contest_id {
+        let tournament: bool = tx.query_row(
+            "SELECT kind='tournament' FROM contests WHERE contest_id=?",
+            [contest.to_string()],
+            |r| r.get(0),
+        )?;
+        if !tournament {
+            tx.execute("INSERT INTO contest_private_maps(contest_id,scope_key,map_json) VALUES (?,'resultUnknown',?) ON CONFLICT(contest_id,scope_key) DO NOTHING",rusqlite::params![contest.to_string(),serde_json::json!({"workId":work_id,"error":failure,"newProviderStartsPaused":true}).to_string()])?;
+        }
+    }
+    // An unknown judge result must not activate the ordinary invalid-ballot
+    // replay, which would automatically buy an equivalent provider request.
+    if work.kind == WorkKind::JudgeTournament
+        && let Some(contest) = work.contest_id
+    {
+        let mut state = squad_store::tournaments::state(tx, contest)?;
+        if !state.state.is_terminal() {
+            let version = state.state_version;
+            state.state_version += 1;
+            state.state = TournamentStatus::Failed;
+            state.terminal_reason=Some("RESULT_UNKNOWN: judging started but no local result was committed; no automatic replay".into());
+            super::tournaments::save(tx, group, id, &state, Some(version))?;
+        }
+    }
+    Ok(())
+}
+
+/// A lost result pauses new calls in this contest. Already-started peers retain
+/// their own authenticated result/accounting path and existing admission.
+pub(crate) fn unknown_result_refusal(
+    db: &rusqlite::Connection,
+    work_id: WorkId,
+    attempt: Option<u32>,
+) -> Result<Option<ErrorPayload>> {
+    use rusqlite::OptionalExtension;
+    if let Some(attempt) = attempt {
+        let started: bool = db.query_row(
+            "SELECT EXISTS(SELECT 1 FROM attempts WHERE work_id=? AND attempt=?)",
+            rusqlite::params![work_id.to_string(), attempt],
+            |r| r.get(0),
+        )?;
+        if started {
+            return Ok(None);
+        }
+    }
+    let raw:Option<String>=db.query_row("SELECT json_extract(m.map_json,'$.error') FROM work w JOIN contest_private_maps m ON m.contest_id=w.contest_id AND m.scope_key='resultUnknown' WHERE w.work_id=?",[work_id.to_string()],|r|r.get(0)).optional()?;
+    let Some(raw) = raw else {
+        return Ok(None);
+    };
+    let cause: ErrorPayload = serde_json::from_str(&raw)?;
+    let work = squad_store::work::template(db, work_id)?
+        .ok_or(StoreError::Unavailable)?
+        .0;
+    let mut refusal = super::error(
+        ErrorCode::INVALID_STATE_TRANSITION,
+        "This saved run is paused because an earlier request has no committed local result. This request has not been sent. Keep the saved results, or Stop before reviewing a fresh request and its price.",
+    );
+    refusal.work_id = Some(work_id);
+    refusal.contest_id = work.contest_id;
+    refusal.debate_id = work.debate_id;
+    refusal.case_id = work.case_id;
+    refusal.related_event_id = cause.related_event_id;
+    refusal.recovery = cause.recovery.clone();
+    if let Some(recovery) = &mut refusal.recovery {
+        recovery.details["previousRequestCause"] = serde_json::to_value(cause)?;
+    }
+    Ok(Some(refusal))
+}
+
+pub(crate) fn pending_unknown(db: &rusqlite::Connection) -> Result<Vec<WorkId>> {
+    let mut q=db.prepare("SELECT work_id FROM work WHERE json_extract(scheduling_meta,'$.resultUnknown')=1 AND completed_event_seq IS NULL ORDER BY rowid")?;
+    q.query_map([], |r| r.get::<_, String>(0))?
+        .collect::<rusqlite::Result<Vec<_>>>()?
+        .into_iter()
+        .map(|raw| raw.parse().map_err(|_| StoreError::Unavailable))
+        .collect()
 }

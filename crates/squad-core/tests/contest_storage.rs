@@ -118,7 +118,7 @@ async fn answer(store: &Store, router: &mut Router, name: &str) {
 }
 
 async fn fail(store: &Store, router: &mut Router, name: &str) {
-    // Transport failures are retried once before they are terminal.
+    // Definitively unsent model failures may use their admitted fallback allowance.
     for _ in 0..3 {
         let owner = ExecutorKey::Member(nick(name));
         let reader = squad_store::readers::ScopedReaders::new(store.clone(), owner.clone(), 1);
@@ -126,7 +126,41 @@ async fn fail(store: &Store, router: &mut Router, name: &str) {
             return;
         }
         let grant = grant_for(store, router, name).await;
-        let mut failure = error(ErrorCode::MODEL_UNAVAILABLE, "model went away");
+        // This collection/quorum fixture models local loss of model access
+        // before HTTP dispatch, not an accepted request with a lost answer.
+        let now = chrono::Utc::now();
+        let mut account = squad_agents::accounting::AttemptAccounting::new(
+            &grant,
+            now,
+            now.with_timezone(&chrono::Local)
+                .format("%Y-%m-%d")
+                .to_string(),
+        );
+        account
+            .record
+            .provider_metadata
+            .insert("knownUnsent".into(), serde_json::json!(true));
+        account.record.usage = Some(Usage {
+            input_tokens: 0,
+            output_tokens: 0,
+            cost_usd: Some(0.0),
+        });
+        account.finish(UsageOutcome::Failed, now);
+        let accepted = router
+            .process(
+                Request::Internal(InternalRequest::Executor(ExecutorRequest::Account {
+                    record: account.record,
+                    fence: grant.fence,
+                    epoch: grant.epoch,
+                })),
+                Some(owner.clone()),
+            )
+            .unwrap();
+        assert!(matches!(accepted.result, RequestResult::Accepted { .. }));
+        let mut failure = error(
+            ErrorCode::MODEL_UNAVAILABLE,
+            "model went away before dispatch",
+        );
         failure.work_id = Some(grant.work.work_id);
         failure.contest_id = grant.work.contest_id;
         failure.debate_id = grant.work.debate_id;

@@ -90,12 +90,14 @@ async fn contest_activity_counts_durable_starts_and_ledger_settlements_after_reo
         })
         .unwrap();
 
+    // m0 ended Failed with neither a receipt nor known-unsent proof, while m2
+    // has no settlement at all. Both calls remain unknown; missing ID is not zero.
     let activity = room.contest_activity(contest_id).await.unwrap();
     assert_eq!(
         serde_json::to_value(&activity).unwrap(),
         serde_json::json!({
             "work": {"queued": 1, "running": 3, "completed": 0, "failed": 0, "cancelled": 0},
-            "usage": {"calls": 3, "inputTokens": 11, "outputTokens": 17, "costUsd": 0.000001, "unknownCalls": 1}
+            "usage": {"calls": 3, "inputTokens": 11, "outputTokens": 17, "costUsd": 0.000001, "unknownCalls": 2}
         })
     );
     room.shutdown().await.unwrap();
@@ -125,8 +127,8 @@ async fn contest_activity_counts_durable_starts_and_ledger_settlements_after_reo
         .unwrap();
     assert_eq!(daily.unknown_calls, u64::from(current_unknown));
     assert_eq!(
-        lifetime_unknown, 1,
-        "clear preserves the unresolved attempt across days"
+        lifetime_unknown, 2,
+        "clear preserves both unresolved attempts across days"
     );
     room.shutdown().await.unwrap();
 }

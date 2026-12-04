@@ -2,6 +2,8 @@
 mod committed_progress;
 #[path = "../../squad-agents/tests/support/fake_openrouter.rs"]
 mod fake_openrouter;
+#[path = "support/ledger.rs"]
+mod ledger;
 use fake_openrouter::*;
 use squad_agents::openrouter::OpenRouterClient;
 use squad_core::room::RoomHandle;
@@ -80,35 +82,7 @@ impl Fixture {
             .unwrap()
     }
     fn assert_ledger(&self) {
-        let mut db = self.db();
-        let tx = db.transaction().unwrap();
-        let (spent,reserved,unknown):(i64,i64,i64)=tx.query_row("SELECT COALESCE(SUM(spent_micros),0),COALESCE(SUM(reserved_micros),0),COALESCE(SUM(unknown_calls),0) FROM spend_daily",[],|r|Ok((r.get(0)?,r.get(1)?,r.get(2)?))).unwrap();
-        let actual: i64 = tx
-            .query_row(
-                "SELECT COALESCE(SUM(reported_cost_micros),0) FROM attempts",
-                [],
-                |r| r.get(0),
-            )
-            .unwrap();
-        let held: i64 = tx
-            .query_row(
-                "SELECT COALESCE(SUM(amount_micros),0) FROM reservations",
-                [],
-                |r| r.get(0),
-            )
-            .unwrap();
-        let pending: i64 = tx
-            .query_row(
-                "SELECT COUNT(*) FROM attempts WHERE unresolved=1",
-                [],
-                |r| r.get(0),
-            )
-            .unwrap();
-        assert_eq!(
-            (spent, reserved, unknown),
-            (actual + self.seeded_spend_micros, held, pending)
-        );
-        assert!(spent >= 0 && reserved >= 0);
+        ledger::assert_ledger(&self.db(), self.seeded_spend_micros);
     }
     async fn wait(&self, check: impl Fn() -> bool) {
         let db = self.db();
@@ -494,6 +468,27 @@ async fn alias_failure_degrades_one_member_and_persists_billed_probes_and_catalo
     use wiremock::matchers::body_partial_json;
     let mut f = Fixture::new().await;
     f.config.ping.enabled = false; // Explicitly exercise the opt-out legacy degradation path.
+    // This test exercises a sent alias probe, which must have a held catalog price.
+    let models = f
+        .config
+        .agents
+        .iter()
+        .map(|a| a.model.clone())
+        .chain(std::iter::once(f.config.judge.model.clone()))
+        .chain(std::iter::once("~fixture/offline-latest".into()))
+        .map(|id| {
+            serde_json::json!({"id":id,"context_length":1000000,
+            "top_provider":{"max_completion_tokens":65536},
+            "supported_parameters":["reasoning","response_format","structured_outputs"],
+            "pricing":{"prompt":"0.000001","completion":"0.000002"}})
+        })
+        .collect::<Vec<_>>();
+    Mock::given(method("GET"))
+        .and(path("/api/v1/models"))
+        .respond_with(ResponseTemplate::new(200).set_body_json(serde_json::json!({"data":models})))
+        .with_priority(2)
+        .mount(&f.fake.server)
+        .await;
     f.config.agents[0].model = "~fixture/offline-latest".into();
     // Identity probes need an enforceable alias price just like concrete calls.
     let models = f

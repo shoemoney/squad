@@ -55,6 +55,7 @@ impl MemberExecutor {
         .await;
         match prepared {
             Ok(bound) => Ok(bound),
+            Err(ContextError::Reader(error @ ReaderError::StoreUnavailable { .. })) => Err(error),
             Err(error) => {
                 failed(
                     context,
@@ -177,13 +178,12 @@ impl WorkExecutor for MemberExecutor {
             }
             let ordinary_deadline = tokio::time::Instant::now()
                 + std::time::Duration::from_millis(constants::TOTAL_TIMEOUT_MS);
-            let mut fallback = None;
             let mut shorter_feedback = false;
             let mut shorter_entry = false;
             let patch_validation = context.work.patch_validation(grant.work.work_id).await?;
             let mut patch_reminder: Option<String> = None;
             let mut patch_cut_off = false;
-            let result = async {
+            async {
                 loop {
                     if cancel.is_cancelled() {
                         abandon(context, &grant).await;
@@ -206,10 +206,15 @@ impl WorkExecutor for MemberExecutor {
                     .await
                     {
                         Ok(messages) => messages,
+                        // This attempt has not polled the provider: release its unsent
+                        // reservation, but retain the original outage even if that write fails.
+                        Err(ContextError::Reader(error @ ReaderError::StoreUnavailable { .. })) => {
+                            abandon(context, &grant).await;
+                            return Err(error);
+                        }
                         Err(error) => {
                             tracing::error!(?error, work_id=%grant.work.work_id, "Member context preparation failed");
                             abandon(context, &grant).await;
-                            if fallback.is_some() { return Err(ReaderError::NotRunnable); }
                             failed(
                                 context,
                                 &grant,
@@ -229,7 +234,6 @@ impl WorkExecutor for MemberExecutor {
                     if crate::context::enforce_request_budget(&request,
                         crate::context::input_budget(self.context_length, reservation)).is_err() {
                         abandon(context, &grant).await;
-                        if fallback.is_some() { return Err(ReaderError::NotRunnable); }
                         failed(context, &grant, ErrorCode::CONTEXT_TOO_LARGE).await?;
                         return Err(ReaderError::NotRunnable);
                     }
@@ -252,9 +256,7 @@ impl WorkExecutor for MemberExecutor {
                                 _ = tokio::time::sleep_until(ordinary_deadline) => {
                                     attempt_cancel.cancel();
                                     let _ = (&mut call).await;
-                                    if fallback.is_none() {
-                                        failed(context, &grant, ErrorCode::PROVIDER_TIMEOUT).await?;
-                                    }
+                                    failed(context, &grant, ErrorCode::PROVIDER_TIMEOUT).await?;
                                     return Err(ReaderError::NotRunnable);
                                 },
                                 outcome = &mut call => outcome,
@@ -271,7 +273,7 @@ impl WorkExecutor for MemberExecutor {
                         other => (other, std::time::Duration::ZERO),
                     };
                     match outcome {
-                        Ok(mut output) => {
+                        Ok(output) => {
                             if patch && (output.finish_reason == FinishReason::Length || !usable_patch(&output.content, expected_patch_ids.unwrap_or_default())) {
                                 patch_cut_off |= output.finish_reason == FinishReason::Length;
                                 if output.finish_reason == FinishReason::Length && grant.work.attempt == 1 {
@@ -301,30 +303,6 @@ impl WorkExecutor for MemberExecutor {
                                 grant = super::tournament::remind_completed_answer(context, &grant, Some(bound)).await?;
                                 shorter_entry = true;
                                 continue;
-                            }
-                            let non_answer = if tournament {
-                                let previous =
-                                    super::tournament::previous_entry(context, &grant).await?;
-                                super::tournament::is_non_answer(&output.content, previous.as_deref())
-                            } else {
-                                false
-                            };
-                            if non_answer && grant.work.attempt < u32::from(constants::REPLY_ATTEMPTS) {
-                                fallback = Some(output);
-                                let input_tokens = Some(self.retry_input(context, &grant, patch_validation.as_ref(),
-                                    patch_reminder.as_deref(), shorter_entry, shorter_feedback).await?);
-                                grant = super::tournament::remind_completed_answer(
-                                    context,
-                                    &grant,
-                                    input_tokens,
-                                )
-                                .await?;
-                                // A fallback belongs to the new attempt's accounting identity.
-                                if let Some(output) = fallback.as_mut() { output.usage = None; }
-                                continue;
-                            }
-                            if non_answer {
-                                output.content = format!("Did not answer: {}", output.content);
                             }
                             let payload = match &grant.work.target {
                                 Target::Member(entrant)
@@ -379,21 +357,17 @@ impl WorkExecutor for MemberExecutor {
                                     .await,
                             );
                         }
-                        Err(ExecutionError::Reader(error)) => return Err(error),
+                        Err(ExecutionError::Reader(error)) => {
+                            return Err(error);
+                        },
                         Err(ExecutionError::RetryAfter(_, _)) => unreachable!("normalized retry delay"),
                         Err(ExecutionError::Transport(error)) => {
-                            if fallback.is_some() {
-                                if error.request_rejected() {
-                                    provider_status(context, &grant, false, format!("{}'s provider rejected the request: {}. Keeping the first answer; provider details are retained.", grant.work.target, error.provider_reason().unwrap_or("invalid provider request"))).await?;
-                                }
-                                return Err(ReaderError::NotRunnable);
-                            }
                             if error.size_rejected() && grant.work.kind == WorkKind::Reply && grant.work.round.is_some()
                                 && !shorter_feedback && grant.work.attempt < u32::from(constants::REPLY_ATTEMPTS)
                             {
                                 let mut next = grant.clone();
                                 next.work.attempt += 1;
-                                if let Ok(next_request) = crate::context::member_messages_with_feedback_limit(
+                                let prepared = crate::context::member_messages_with_feedback_limit(
                                     context, &next, &self.prompt, self.context_length, reservation,
                                     visible_tokens(&self.shaped(&next)), Some(256),
                                 ).await.and_then(|mut messages| {
@@ -404,7 +378,13 @@ impl WorkExecutor for MemberExecutor {
                                     crate::context::enforce_request_budget(&next_request,
                                         crate::context::input_budget(self.context_length, reservation))?;
                                     Ok::<_, ContextError>(next_request)
-                                }) && crate::context::estimate_request(&next_request) < input_size {
+                                });
+                                let next_request = match prepared {
+                                    Err(ContextError::Reader(error @ ReaderError::StoreUnavailable { .. })) => return Err(error),
+                                    other => other,
+                                };
+                                if let Ok(next_request) = next_request
+                                    && crate::context::estimate_request(&next_request) < input_size {
                                     let smaller = crate::context::estimate_request(&next_request);
                                     provider_status(context, &grant, false, format!(
                                         "{}'s provider rejected the oversized request: {}. Retrying once with critiques shortened to 256 JSON bytes (input bound {input_size} to {smaller}); question and own plans kept. Full feedback remains in the report.",
@@ -462,26 +442,7 @@ impl WorkExecutor for MemberExecutor {
                         }
                     }
                 }
-            }.await;
-            if result.is_err()
-                && let Some(mut output) = fallback
-                && let Target::Member(entrant) = &grant.work.target
-            {
-                output.content = format!("Did not answer: {}", output.content);
-                return acknowledged(
-                    context
-                        .submit
-                        .submit(ExecutorRequest::Result {
-                            work_id: grant.work.work_id,
-                            attempt: grant.work.attempt,
-                            fence: grant.fence,
-                            epoch: grant.epoch,
-                            output: super::tournament::entry(&grant, entrant.clone(), output)?,
-                        })
-                        .await,
-                );
-            }
-            result
+            }.await
         })
     }
 }

@@ -19,6 +19,19 @@ pub enum Request {
         /// One-use opaque identity of the exact contest/material/mapping/amount reviewed.
         quote_id: Option<EventId>,
     },
+    /// Quote or approve only the explicitly selected held contest/job.
+    FreeQuotaPaidFor {
+        request_id: EventId,
+        quote_id: Option<EventId>,
+        contest_id: Option<ContestId>,
+        work_id: Option<WorkId>,
+    },
+    /// Cancel only the saved job identified by its current durable hold marker.
+    CancelHeldWork {
+        request_id: EventId,
+        work_id: WorkId,
+        marker_seq: Cursor,
+    },
     /// Engine-loaded canonical result parts. Human command byte limits are unchanged.
     RaiseDailyLimit {
         request_id: EventId,
