@@ -2900,8 +2900,9 @@ fn dumb_terminal_offers_plain_setup_without_fullscreen() {
     pty.wait_for("plain key prompt", |s| s.contains("Key:"));
     pty.send(b"?\n");
     pty.wait_for("plain help", |s| s.contains("Headless commands:"));
-    pty.wait_for("fresh key question after help", |s| {
-        s.matches("Key:").count() >= 2
+    pty.wait_for("fresh key question after help", |screen| {
+        screen.trim_end().ends_with("Key:")
+            && String::from_utf8_lossy(&pty.raw()).matches("Key:").count() >= 2
     });
     pty.send(b"\n");
     assert_eq!(pty.wait_exit().exit_code(), 0);
