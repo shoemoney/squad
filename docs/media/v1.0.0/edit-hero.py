@@ -1,9 +1,9 @@
 #!/usr/bin/python3
 """Shorten peer-vote waits at screenshot anchors, with measured on-screen cut labels."""
-import hashlib,json,math,subprocess,tempfile
+import hashlib,json,math,os,subprocess,tempfile
 from pathlib import Path
 from PIL import Image,ImageChops,ImageStat
-b=Path(__file__).resolve().parent;media=b/'hero.mp4';e=b/'evidence/hero'
+b=Path(__file__).resolve().parent;media=Path(os.environ.get('REC_HERO_MEDIA',str(b/'hero.mp4')));e=Path(os.environ.get('REC_HERO_EVIDENCE',str(b/'evidence/hero')))
 run=lambda *a:subprocess.check_output(a,stderr=subprocess.PIPE)
 duration=float(run('ffprobe','-v','error','-show_entries','format=duration','-of','csv=p=0',str(media)))
 source_hash=hashlib.sha256(media.read_bytes()).hexdigest()
