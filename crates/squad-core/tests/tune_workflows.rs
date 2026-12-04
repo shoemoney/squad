@@ -1257,3 +1257,58 @@ async fn stalled_contest_deadline_diagnostic() {
     }
     println!("Expected stalled-contest failure:\n{diagnostic}");
 }
+#[tokio::test]
+async fn structured_capable_tune_candidate_prices_and_sends_plain_wire_request() {
+    let f = Fixture::scenario(6, Scenario::Happy).await;
+    let room = f.open(OpenMode::Interactive).await;
+    let admitted = f.admit(&room, false).await;
+    assert!(
+        matches!(admitted, RequestResult::Accepted { .. }),
+        "{admitted:?}"
+    );
+    let db = f.db();
+    let status = || {
+        db.query_row(
+            "SELECT w.status FROM work w
+             WHERE w.kind='tune.execute' AND w.status IN ('completed','failed')
+             ORDER BY w.rowid LIMIT 1",
+            [],
+            |row| row.get::<_, String>(0),
+        )
+    };
+    committed_progress::wait(
+        &db,
+        Duration::from_secs(15),
+        "first Tune candidate receipt",
+        || status().is_ok(),
+        || {},
+        Duration::from_millis(20),
+    )
+    .await
+    .unwrap();
+    assert_eq!(status().unwrap(), "completed");
+    let priced: bool = db.query_row(
+        "SELECT EXISTS(SELECT 1 FROM admission_starts s JOIN work w ON w.work_id=s.generation_work_id
+                      WHERE w.kind='tune.execute' AND w.status='completed' AND s.amount_micros>0
+                        AND s.state='settled')",
+        [],
+        |row| row.get(0),
+    ).unwrap();
+    assert!(priced);
+    let bodies = f.fake.captured_bodies().await;
+    let candidates = bodies
+        .iter()
+        .filter(|body| {
+            body["messages"][0]["content"]
+                .as_str()
+                .is_some_and(|text| text.starts_with("PROMPT"))
+        })
+        .collect::<Vec<_>>();
+    assert!(!candidates.is_empty());
+    assert!(
+        candidates
+            .iter()
+            .all(|body| body.get("response_format").is_none())
+    );
+    room.shutdown().await.unwrap();
+}
