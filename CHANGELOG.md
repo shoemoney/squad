@@ -8,6 +8,8 @@ All notable changes to Squad will be documented in this file, following
 
 Changes since v0.9.0-beta.1.
 
+- **Fixed:** Release only unused future-call reservations when a started result becomes unknown; keep the original possible charge counted without reserving an automatic resend.
+
 - **Fixed:** Keep rejected provider output out of public usage, snapshots and replay; retain private per-attempt proof with at most 4,096 UTF-8 bytes of raw text plus status, cost facts and full-text digests.
 
 - **Fixed:** Publish matching held-work release facts for manual reopening and explicit paid approval, retaining original reset evidence and distinguishing eligibility from a provider start.

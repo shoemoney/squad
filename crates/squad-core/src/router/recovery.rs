@@ -312,6 +312,10 @@ pub(crate) fn settle_unknown(
     if !unknown {
         return Ok(());
     }
+    // The original started attempt remains unknown and payable. Its unused
+    // future retry capacity cannot be spent automatically and is released by
+    // the same accounting primitive used for every other terminal work row.
+    squad_store::accounting::release_unstarted_work(tx, work_id)?;
     let record = squad_store::work::record(tx, work_id)?.ok_or(StoreError::Unavailable)?;
     let mut work = squad_store::work::template(tx, work_id)?
         .ok_or(StoreError::Unavailable)?
