@@ -517,6 +517,15 @@ async fn changed_or_expired_question_review_has_recovery_and_creates_no_work() {
 
 #[tokio::test]
 async fn approved_ordinary_job_transfers_its_scope_to_the_native_post_without_charging_twice() {
+    assert_ordinary_prepaid_native_send(true).await;
+}
+
+#[tokio::test]
+async fn ordinary_job_admitted_at_its_quote_needs_no_second_review_to_send() {
+    assert_ordinary_prepaid_native_send(false).await;
+}
+
+async fn assert_ordinary_prepaid_native_send(approve: bool) {
     use futures::StreamExt;
     use squad_agents::openrouter::{OpenRouterClient, StreamEvent};
     use squad_core::admission::{
@@ -525,7 +534,7 @@ async fn approved_ordinary_job_transfers_its_scope_to_the_native_post_without_ch
     };
 
     let f = Fixture::with_roster(1).await;
-    let mut router = prepared_question_router(&f, 0.0).await;
+    let mut router = prepared_question_router(&f, if approve { 0.0 } else { 1.0 }).await;
     let action = question(&f, "@member0 run with only the original funded scopes");
     let id = squad_core::router::request_id(&action);
     let prepared = prepare_action(&readonly(&f), &f.config, action.clone()).unwrap();
@@ -535,21 +544,26 @@ async fn approved_ordinary_job_transfers_its_scope_to_the_native_post_without_ch
         .unwrap()
         .upper_bound_micros();
     let outcome = router.process(action, None).unwrap();
-    assert!(matches!(
-        outcome.result,
-        RequestResult::PendingConfirmation { .. }
-    ));
-    let confirmed = router
-        .process(
-            Request::QuestionConfirm {
-                request_id: EventId::new(),
-                run_id: id,
-                confirm: true,
-            },
-            None,
-        )
-        .unwrap();
-    assert!(matches!(confirmed.result, RequestResult::Accepted { .. }));
+    if approve {
+        assert!(matches!(
+            outcome.result,
+            RequestResult::PendingConfirmation { .. }
+        ));
+        let confirmed = router
+            .process(
+                Request::QuestionConfirm {
+                    request_id: EventId::new(),
+                    run_id: id,
+                    confirm: true,
+                },
+                None,
+            )
+            .unwrap();
+        assert!(matches!(confirmed.result, RequestResult::Accepted { .. }));
+    } else {
+        assert!(matches!(outcome.result, RequestResult::Accepted { .. }));
+        assert_eq!(f.scalar("SELECT COUNT(*) FROM admission_approvals"), 0);
+    }
     drop(router);
     let mut db = f.db();
     let now = chrono::Utc::now();

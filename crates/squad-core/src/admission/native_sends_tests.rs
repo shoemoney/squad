@@ -781,7 +781,7 @@ async fn owned_final_gate_review_can_resume_after_cleanup() {
     let first_id = first.start_id().to_owned();
     tx.commit().unwrap();
     let owner = AdmissionOwner::new(store.clone(), policy.clone());
-    policy.confirmation_threshold_micros = 0;
+    policy.force_review = true;
     owner.set_policy(policy.clone());
     let mock = wiremock::MockServer::start().await;
     let client = OpenRouterClient::new(&mock.uri(), "fixture").unwrap();
@@ -1492,4 +1492,158 @@ async fn competing_admission_cannot_take_the_gap_after_a_committed_zero() {
         "{events:?}"
     );
     assert_eq!(server.received_requests().await.unwrap().len(), 2);
+}
+
+#[tokio::test]
+async fn admitted_native_grant_sends_at_either_side_of_the_room_threshold() {
+    use futures::StreamExt;
+    use squad_agents::openrouter::{OpenRouterClient, StreamEvent};
+    use wiremock::{Mock, MockServer, ResponseTemplate, matchers::method};
+
+    for threshold in [0, 1_000_000] {
+        let (_dir, store, mut db, mut grant) = fixture();
+        let now = chrono::Utc::now();
+        let day = now
+            .with_timezone(&chrono::Local)
+            .format("%Y-%m-%d")
+            .to_string();
+        let request = request();
+        let mut policy = AdmissionPolicy {
+            confirmation_threshold_micros: 1_000_000,
+            daily_limit_micros: 1_000_000,
+            force_review: false,
+        };
+        let tx = db.transaction().unwrap();
+        let mut run = RunBudget::open_in(&tx, "threshold-grant", None).unwrap();
+        assert!(matches!(
+            decide_native_send_in(&tx, &mut run, &grant, request.clone(), &policy, None),
+            NativeSendDecision::Refuse(Refusal::StaleWork)
+        ));
+        prepare_native_generation_in(
+            &tx,
+            &mut grant,
+            now,
+            &day,
+            Some(squad_agents::context::estimate_request(&request)),
+            1_000_000,
+        )
+        .unwrap();
+        let mut wrong = grant.clone();
+        wrong.fence += 1;
+        assert!(matches!(
+            decide_native_send_in(&tx, &mut run, &wrong, request.clone(), &policy, None),
+            NativeSendDecision::Refuse(Refusal::StaleWork)
+        ));
+        let NativeSendDecision::Run(send) =
+            decide_native_send_in(&tx, &mut run, &grant, request, &policy, None)
+        else {
+            panic!("logical quote fits")
+        };
+        tx.commit().unwrap();
+
+        policy.confirmation_threshold_micros = threshold;
+        let owner = AdmissionOwner::new(store, policy);
+        let server = MockServer::start().await;
+        Mock::given(method("POST")).respond_with(ResponseTemplate::new(200)
+            .insert_header("content-type","text/event-stream")
+            .set_body_string("data: {\"id\":\"threshold\",\"choices\":[{\"delta\":{\"content\":\"done\"},\"finish_reason\":\"stop\"}],\"usage\":{\"cost\":0.000001}}\n\ndata: [DONE]\n\n"))
+            .mount(&server).await;
+        let client = OpenRouterClient::new(&server.uri(), "fixture").unwrap();
+        let events = send
+            .start_provider(&owner, &client, CancellationToken::new())
+            .collect::<Vec<_>>()
+            .await;
+        assert!(
+            events
+                .iter()
+                .any(|event| matches!(event, StreamEvent::Complete { .. })),
+            "{events:?}"
+        );
+        assert_eq!(server.received_requests().await.unwrap().len(), 1);
+    }
+}
+
+#[test]
+fn admitted_native_grant_cannot_bypass_class_changes_or_lowered_daily_limits() {
+    let free = r#"{"prompt":"0","completion":"0"}"#;
+    let paid = r#"{"prompt":"0.000001","completion":"0.000002"}"#;
+
+    for reprice in [false, true] {
+        let (_dir, _store, mut db, mut grant) = fixture();
+        if reprice {
+            db.execute("UPDATE catalog SET pricing_json=?", [free])
+                .unwrap();
+            db.execute("UPDATE work SET scheduling_meta=json_set(scheduling_meta,'$.selectedPriceClass','free')", []).unwrap();
+        }
+        let now = chrono::Utc::now();
+        let day = now
+            .with_timezone(&chrono::Local)
+            .format("%Y-%m-%d")
+            .to_string();
+        let request = request();
+        let mut policy = AdmissionPolicy {
+            confirmation_threshold_micros: 1_000_000,
+            daily_limit_micros: 1_000_000,
+            force_review: false,
+        };
+        let tx = db.transaction().unwrap();
+        prepare_native_generation_in(
+            &tx,
+            &mut grant,
+            now,
+            &day,
+            Some(squad_agents::context::estimate_request(&request)),
+            1_000_000,
+        )
+        .unwrap();
+        let mut run = RunBudget::open_in(&tx, "threshold-still-bounded", None).unwrap();
+        let contract = DispatchContract::build(
+            &tx,
+            DispatchSpec {
+                request: request.clone(),
+                job_id: format!(
+                    "native:{}:attempt:{}",
+                    grant.work.work_id, grant.work.attempt
+                ),
+                scope: "native-generation".into(),
+            },
+        )
+        .unwrap();
+        let NativeSendDecision::Run(send) =
+            decide_native_send_in(&tx, &mut run, &grant, request, &policy, None)
+        else {
+            panic!("initial quote fits")
+        };
+        tx.commit().unwrap();
+
+        policy.confirmation_threshold_micros = 0;
+        if reprice {
+            db.execute("UPDATE catalog SET pricing_json=?", [paid])
+                .unwrap();
+            assert!(matches!(
+                send_gate(&mut db, send.start_id(), &contract, &policy, None).unwrap(),
+                GateDecision::Refused {
+                    reason: Refusal::ApprovalRequired,
+                    receipt_id: Some(_)
+                },
+            ));
+        } else {
+            policy.daily_limit_micros = 0;
+            assert!(matches!(
+                send_gate(&mut db, send.start_id(), &contract, &policy, None).unwrap(),
+                GateDecision::Refused {
+                    reason: Refusal::DailyLimitReached,
+                    receipt_id: None
+                },
+            ));
+        }
+        let state: String = db
+            .query_row(
+                "SELECT state FROM admission_starts WHERE start_id=?",
+                [send.start_id()],
+                |row| row.get(0),
+            )
+            .unwrap();
+        assert_eq!(state, "abandoned");
+    }
 }

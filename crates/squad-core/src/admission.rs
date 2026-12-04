@@ -138,9 +138,20 @@ enum Approval<'a> {
     CurrentQuote,
 }
 
+#[derive(Debug)]
+#[cfg_attr(test, derive(Clone, Copy))]
+enum ConfirmationCheck {
+    AtQuote,
+    AlreadyAdmitted {
+        _grant: authority::native_sends::ValidatedLogicalGrant,
+    },
+}
+
 /// Complete policy inputs for a job admission or an invocation within that job.
-#[derive(Debug, Clone, Copy)]
+#[derive(Debug)]
+#[cfg_attr(test, derive(Clone, Copy))]
 struct AdmissionInput<'a> {
+    confirmation: ConfirmationCheck,
     /// Whole job bound at initial admission; complete invocation bound at dispatch.
     pub upper_bound_micros: MicroUsd,
     /// Equality auto-admits; only strictly more than this amount asks.
@@ -335,7 +346,9 @@ fn evaluate_policy(input: AdmissionInput<'_>) -> PolicyDecision {
                     reason: ApprovalReason::ForcedReview,
                 };
             }
-            if quote.upper_bound_micros > input.confirmation_threshold_micros {
+            if matches!(input.confirmation, ConfirmationCheck::AtQuote)
+                && quote.upper_bound_micros > input.confirmation_threshold_micros
+            {
                 return NeedsApproval {
                     quote: quote.clone(),
                     reason: ApprovalReason::AboveThreshold,
@@ -372,6 +385,7 @@ mod tests {
     }
     fn input(quote: &Quote) -> AdmissionInput<'_> {
         AdmissionInput {
+            confirmation: ConfirmationCheck::AtQuote,
             upper_bound_micros: quote.upper_bound_micros(),
             confirmation_threshold_micros: 10,
             force_review: false,
