@@ -856,7 +856,7 @@ impl Router {
                 }
                 Request::QuestionStart {input,parsed,preconfirmed} => {
                     questions::prepare(tx,group,id,input,parsed,preconfirmed,&roster,&bindings,
-                        engine_config.as_ref().ok_or(StoreError::Unavailable)?,max,threshold)?;
+                        engine_config.as_ref().ok_or(StoreError::Unavailable)?,max)?;
                 }
                 Request::QuestionConfirm {run_id,confirm,..} => {
                     questions::resolve(tx,group,id,run_id,confirm,&roster,&bindings)?;

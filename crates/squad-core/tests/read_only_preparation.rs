@@ -737,3 +737,37 @@ async fn exact_ordinary_preparation_keeps_the_available_recipient_when_an_unrela
     );
     assert!(f.fake.captured_bodies().await.is_empty());
 }
+
+#[tokio::test]
+async fn configured_half_dollar_threshold_reviews_a_one_dollar_ordinary_quote() {
+    let mut f = Fixture::with_roster(1).await;
+    f.config.budget.ordinary_confirm_micros = 500_000;
+    let mut router = prepared_question_router(&f, 20.0).await;
+    let action = question(&f, "@member0 quote exactly a dollar");
+    let prepared = prepare_action(&readonly(&f), &f.config, action.clone()).unwrap();
+    let output = prepared.work()[0].request().body().unwrap()["max_tokens"]
+        .as_u64()
+        .unwrap();
+    // Put each retry scope inside the half-dollar rounding interval.
+    let scope_usd = (500_000.0 - 0.25) / 1_000_000.0;
+    let rate = format!("{:.15}", scope_usd / output as f64);
+    f.db()
+        .execute(
+            "UPDATE catalog SET pricing_json=json_set(pricing_json,'$.prompt','0','$.completion',?)
+         WHERE slug='fixture/member0'",
+            [rate],
+        )
+        .unwrap();
+    let outcome = router.process(action, None).unwrap();
+    let RequestResult::PendingConfirmation {
+        preflight: PendingPreflight::Question(review),
+        ..
+    } = outcome.result
+    else {
+        panic!("ordinary review missing: {:?}", outcome.result)
+    };
+    assert_eq!(review.reason, QuestionReviewReason::AboveThreshold);
+    assert_eq!(review.quote.upper_bound_micros, 1_000_000);
+    assert_eq!(f.scalar("SELECT COUNT(*) FROM work"), 0);
+    assert!(f.fake.captured_bodies().await.is_empty());
+}

@@ -8,6 +8,10 @@ All notable changes to Squad will be documented in this file, following
 
 Changes since v0.9.0-beta.1.
 
+- **Fixed:** When a debate fails, unused funding returns immediately and its plan stays available for settling requests already sent.
+
+- **Fixed:** Native judge and Tune candidate requests validate the pinned model’s capabilities without adding a response format to their provider requests.
+
 - **Fixed:** Paid quota continuation keeps a contest within its accepted quote across later calls. A tournament that needs more money pauses with a new quote or a choice to keep its saved answers.
 
 - **Fixed:** Legacy and targeted paid-continuation requests both require the selected contest’s own current held work; an unrelated account pause cannot quote or convert unheld free work.
@@ -93,6 +97,13 @@ Changes since v0.9.0-beta.1.
 - **Fixed:** Failed paid tournament recovery requires a separate one-use approval above the configured forecast threshold, with Stop selected and fresh price and daily-cap checks before work starts.
 - **Fixed:** Tournament cutoffs, empty or filtered answers, and exhausted non-answer reminders forfeit only their seat while retaining actual provider usage.
 - **Fixed:** Unclaimed ordinary replies stop blocking tournaments after two minutes, pause their dispatch clock during free-account quota waits, and offer safe dismissal or editing the original question.
+- **Fixed:** An overbilled contest returns unused and provably unsent holds immediately while keeping possible charges from requests already sent.
+- **Fixed:** Reopened native work keeps its original spending run across retries.
+- **Fixed:** A contest with exhausted approval requires a fresh explicit receipt before paid work can resume.
+- **Fixed:** Cancelling or failing work after sealed zero-charge rejections returns its logical reply attempt without erasing the send history.
+
+- **Added:** Set `SQUAD_CONFIRM_USD` to change the ordinary confirmation threshold. The default is $2.00, and `squad doctor` shows the effective value.
+
 - **Fixed:** Native provider sends use the confirmation already granted for their logical quote while continuing to enforce the current spending limits.
 
 - **Added:** Exact ordinary Question reviews carry the full reply and retry quote, recover after reopening and move the same hold to the provider call.

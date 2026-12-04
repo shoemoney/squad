@@ -1193,7 +1193,7 @@ async fn stdio_ordinary_question_confirms_reopens_and_returns_each_reply() {
     let root = tempfile::tempdir().unwrap();
     let provider = tournament_provider().await;
     let mut command = configured_squad(root.path(), &provider);
-    command.env("SQUAD_DAILY_MAX_USD", "0.1");
+    command.envs([("SQUAD_DAILY_MAX_USD", "0.1"), ("SQUAD_CONFIRM_USD", "0")]);
     let mut session = StdioMcp::start(&mut command).await;
     let args = json!({"prompt":"Explain @all $tournament literally", "participants":["a","b"],"request_id":"019a0000-0000-7000-8000-000000000004"});
     let start = session.tool("squad_ask", args.clone()).await;
@@ -1211,7 +1211,7 @@ async fn stdio_ordinary_question_confirms_reopens_and_returns_each_reply() {
         .await;
     session.finish().await;
     let mut command = configured_squad(root.path(), &provider);
-    command.env("SQUAD_DAILY_MAX_USD", "0.1");
+    command.envs([("SQUAD_DAILY_MAX_USD", "0.1"), ("SQUAD_CONFIRM_USD", "0")]);
     let mut session = StdioMcp::start(&mut command).await;
     let approval = json!({"run_id":start["runId"],"confirm":true});
     session
@@ -1262,12 +1262,9 @@ async fn stdio_ordinary_question_confirms_reopens_and_returns_each_reply() {
 async fn stdio_ordinary_question_confirmation_policy_and_scoped_cancellation() {
     let root = tempfile::tempdir().unwrap();
     let provider = tournament_provider().await;
-    let mut session = StdioMcp::start(&mut configured_squad_with_policy(
-        root.path(),
-        &provider,
-        false,
-    ))
-    .await;
+    let mut command = configured_squad_with_policy(root.path(), &provider, false);
+    command.env("SQUAD_CONFIRM_USD", "0");
+    let mut session = StdioMcp::start(&mut command).await;
     session
         .assert_tool_error(
             "squad_ask",
@@ -1308,7 +1305,7 @@ async fn stdio_ordinary_question_confirmation_policy_and_scoped_cancellation() {
         .await;
 
     let mut command = configured_squad(root.path(), &provider);
-    command.env("SQUAD_DEBATE_CONFIRM_USD", "100000");
+    command.env("SQUAD_CONFIRM_USD", "100000");
     let mut session = StdioMcp::start(&mut command).await;
     let first = session
         .tool("squad_ask", json!({"prompt":"First","participants":["a"]}))
@@ -1361,7 +1358,9 @@ async fn stdio_ordinary_question_confirmation_policy_and_scoped_cancellation() {
 async fn stdio_ordinary_question_expiry_is_durable_and_validates_recipients() {
     let root = tempfile::tempdir().unwrap();
     let provider = tournament_provider().await;
-    let mut session = StdioMcp::start(&mut configured_squad(root.path(), &provider)).await;
+    let mut command = configured_squad(root.path(), &provider);
+    command.env("SQUAD_CONFIRM_USD", "0");
+    let mut session = StdioMcp::start(&mut command).await;
     session
         .assert_tool_error(
             "squad_ask",
@@ -1403,7 +1402,9 @@ async fn stdio_ordinary_question_expiry_is_durable_and_validates_recipients() {
         )
         .await;
     session.finish().await;
-    let mut session = StdioMcp::start(&mut configured_squad(root.path(), &provider)).await;
+    let mut command = configured_squad(root.path(), &provider);
+    command.env("SQUAD_CONFIRM_USD", "0");
+    let mut session = StdioMcp::start(&mut command).await;
     assert_eq!(
         session.tool("squad_contest_status", run_args(&start)).await["status"],
         "expired"

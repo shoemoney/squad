@@ -7,7 +7,7 @@ pub use admission::{
 };
 mod capped_budget;
 pub use capped_budget::{
-    refresh_capped_plan_pool, reserve_capped_plan, start_budgeted,
+    accept_contest_paid_receipt_in, refresh_capped_plan_pool, reserve_capped_plan, start_budgeted,
     trim_native_contest_pool_after_receipt,
 };
 mod native_pacing;
@@ -1044,6 +1044,14 @@ pub fn budget(db: &Connection, day: &str, max: i64) -> Result<BudgetStateEvent> 
         day: day.into(),
         unknown_calls: spend.unknown_calls,
     })
+}
+
+/// Return prepaid funding that is proved unsent before permanently deleting
+/// this work. Call while the work row still exists, in the caller's deletion
+/// transaction. Repeating the call is safe. Sending and unknown holds remain
+/// in the ledger for settlement.
+pub fn release_prepaid_work_in(tx: &rusqlite::Transaction<'_>, work: WorkId) -> Result<()> {
+    native_prepaid::release_before_delete(tx, work)
 }
 
 /// Terminal work releases only calls that never received a durable provider start.
