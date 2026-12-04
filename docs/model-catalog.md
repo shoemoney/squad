@@ -1,4 +1,4 @@
-# Free model catalog
+# 📚 Free model catalog
 
 OpenRouter's public `https://openrouter.ai/api/v1/models` endpoint decides which
 models exist, support `tools`, and have every advertised price component
@@ -17,12 +17,12 @@ without a note. Hidden models are excluded. Ranked hints come first, followed by
 OpenRouter's order. Equal ranks preserve endpoint order. Judge hints are suggestions,
 not changes to a configured judge.
 
-## Contest readiness and proof
+## 📚 Contest readiness and proof
 
 The additive `proof_version: 1` extension keeps `schema_version: 1`: older clients
 ignore proof fields, while new clients accept catalogs without them. A model can carry
 `proven: {"ballot": true, "attack": true, "ruling": true, "revise": true,
-"checked": "2026-12-02"}`. Only four passes plus a valid date earn the proven label.
+"checked": "2026-12-02", "squad_version": "1.0.0"}`. Only four passes plus a valid date earn the proven label. `squad_version` is optional release provenance.
 An unsupported proof version hides proof without discarding ordinary catalog hints.
 
 Startup checks a tiny two-entry ballot against the real tournament schema. Strict
@@ -51,25 +51,27 @@ when none are ready, the useful available recovery is preselected. Contest admis
 names not-ready members and defaults to swapping them for ready members. If no
 replacement is in the roster, it opens model selection. Chat stays available.
 
-## Commands and privacy
+## 📚 Commands and privacy
 
-- `squad catalog`: show candidates and status, without credentials or a session.
-- `squad catalog --refresh`: ignore the caches for both sources.
-- `squad --no-catalog-update catalog`: inspect local copies only.
-- `squad doctor`: include local catalog status; this inspection never refreshes it.
+- 🔹 `squad catalog`: show candidates and status, without credentials or a session.
+- 🔹 `squad catalog --refresh`: ignore the caches for both sources.
+- 🔹 `squad --no-catalog-update catalog`: inspect local copies only.
+- 🔹 `squad doctor`: include local catalog status; this inspection never refreshes it.
 
-Both sources are cached for 86,400 seconds under `<data-dir>/catalog/` using the
+Both sources have a cache TTL of 86,400 seconds under `<data-dir>/catalog/` using the
 existing data-dir/config precedence. Each GET runs concurrently with a three-second
 total deadline and a two-second connection timeout. A failed, timed-out, oversized,
 malformed or unsupported fetch uses that source's last good copy, then the compiled
-snapshot. Cache write failures never prevent discovery. Status reports updated counts,
-unchanged, disabled, or fallback with its reason. New/gone counts compare offered IDs
+snapshot. Failed hint downloads are suppressed for six hours unless `--refresh` bypasses the failure cache. Cache write failures never prevent discovery. Status distinguishes downloads, unchanged sources, disabled updates and fallback
+with its reason. The CLI also prints the count of proven candidates. New/gone counts compare offered IDs
 with the previous saved selection from live OpenRouter data; first discovery has no
 baseline and reports zero new/gone. Disabling or falling back to stale model data does
 not overwrite that baseline.
 
-No key, user identifier, request body, app headers or other user data is sent in
-either GET; the user agent is `squad-catalog`, and redirects are not followed.
+Neither GET sends a key, user identifier or request body. The user agent is
+`squad-catalog`, and redirects are not followed. The models request adds
+`HTTP-Referer` with the package repository URL and `X-OpenRouter-Title: Squad`.
+The repository-hints request sends no application attribution headers.
 Set `SQUAD_CATALOG=off` in the selected config file (`--env-file` also works) or
 process environment, or pass `--no-catalog-update`. Process settings override file
 settings; the CLI off flag wins over both and over `--refresh`. `off`, `0`, and
@@ -84,7 +86,7 @@ excluded. Last-good data is validated again on every read. Compiled snapshots ar
 release-time fallbacks and can be stale: the normal startup ping should check the
 selected models before use.
 
-## Integration seam
+## 📚 Integration seam
 
 Startup and setup load the catalog before constructing the picker. `LoadedCatalog`
 contains filtered free candidates plus all complete proof IDs, including paid ones.
@@ -101,14 +103,20 @@ for candidate in loaded.candidates {
 }
 ```
 
-`Status` is `Updated { count, new, gone }`, `Unchanged { count }`,
-`Fallback { count, built_in, reason }` or `Disabled { count }`.
+| `Status` variant | Fields |
+| --- | --- |
+| `Updated` | `models_fetched`, `notes_fetched`, `count`, `new`, `gone` |
+| `NotesFallback` | `count`, `built_in`, `reason` |
+| `Unchanged` | `count` |
+| `Fallback` | `count`, `built_in`, `reason`, `unreadable` |
+| `Disabled` | `count` |
+
 `load_with(options, fetcher, now_epoch_seconds)` and the `Fetcher` trait provide an
 offline transport/clock seam. `parse_catalog(bytes)` and `merge(model_bytes, hints)`
 are pure validation/merge helpers. No function takes credentials, roster or budget
 capabilities. This is a discovery catalog; the existing alias resolver is separate.
 
-## Maintenance workflow
+## 📚 Maintenance workflow
 
 `.github/workflows/model-catalog.yml` runs daily at 09:23 UTC and via manual dispatch.
 It tests the comparison, fetches the public endpoint once, and runs
@@ -116,7 +124,7 @@ It tests the comparison, fetches the public endpoint once, and runs
 note, order, hide and proof field is preserved, including paid/non-tool models.
 New free tool-capable models receive `Needs a note: newly discovered free
 tool-capable model.` Reviewers must supply a useful opinion before merging.
-Exact IDs missing upstream are listed in a separate **Proposed removals — review
+Exact IDs missing upstream are listed in a separate **Proposed removals: review
 separately (NOT applied)** PR-body section. Reviewers decide whether to remove
 them manually; eligibility changes alone never propose deletion of curated hints.
 Runtime discovery still uses upstream pricing/tools and availability as described above.
@@ -165,7 +173,7 @@ need for fallback. The initial brief's 473 model count had already drifted to 47
 
 The exact dry-run patch is saved in [the report](reports/model-catalog-dry-run.diff).
 
-## Offline acceptance endpoints
+## 📚 Offline acceptance endpoints
 
 For tests only, set both `SQUAD_TEST_CATALOG_MODELS_URL` and
 `SQUAD_TEST_CATALOG_HINTS_URL` to explicit HTTP(S) loopback URLs. The CLI then
@@ -184,3 +192,43 @@ schema rejection reasons. The driver fails if any indexed case is unreached.
 The overrides also apply to the credential-free `squad catalog --refresh` command.
 A partial or invalid override pair disables catalog networking, rather than
 silently falling through to public endpoints.
+
+## 🔄 Catalog update flow
+
+```mermaid
+flowchart TD
+    A[Startup or catalog command] --> B{Updates enabled?}
+    B -->|Yes| C[Fetch public models and repository hints concurrently]
+    B -->|No| D[Read validated local cache or built-in snapshot]
+    C --> E{Each source valid?}
+    E -->|Yes| F[Save source cache]
+    E -->|No| D
+    F --> G[Merge exact IDs, eligibility, hints and proof]
+    D --> G
+    G --> H[Show discovery candidates; preserve configured roster]
+```
+
+| Cache file under `<data-dir>/catalog/` | Purpose |
+| --- | --- |
+| `models.json` | Last good model-source cache envelope |
+| `hints.json` | Last good repository-hint cache envelope |
+| `hints-failed.json` | Hint fetch failure timestamp |
+| `previous.json` | Previous successful offered-ID baseline |
+
+## 📐 Repository hint and cache formats
+
+| Field | Type and default | Meaning |
+| --- | --- | --- |
+| `schema_version` | Integer, required; supported value `1` | Repository catalog format |
+| `proof_version` | Integer, defaults to `1` | Unsupported versions hide proof only |
+| `models` | Object keyed by exact model ID | Per-model hints |
+| `note` | String, defaults empty | Sanitized display note |
+| `order` | Optional unsigned integer | Lower ranks sort first |
+| `hidden` | Boolean, defaults false | Exclude from discovery |
+| `recommended_judge` | Boolean, defaults false | Display a judge suggestion |
+| `proven` | Optional object | `ballot`, `attack`, `ruling`, `revise`, `checked`, optional `squad_version` |
+
+Source cache envelopes contain `fetched_at` (epoch seconds) and `body` (the source
+JSON serialized as a string). `hints-failed.json` contains an epoch-seconds timestamp.
+`previous.json` holds the previous offered model-ID array. These are cache formats,
+not user configuration. The JSON Schema at the top describes the curated source.
