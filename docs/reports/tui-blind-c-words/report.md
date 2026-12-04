@@ -183,3 +183,19 @@ nonfinite or nonpositive confirmation limits as explicit approval cases, not onl
 `estimated_usd > confirmation_limit_usd`. Keep that condition aligned with the
 new Enter dispatch. CLI test `crates/squad-cli/src/wizard.rs:3661` should expect
 `Passed the recorded plan contest` after its notice source is updated.
+
+
+Check receipts: `validation.json`, `store-final.log`, `tui-final.log`,
+`clippy-final.log` and `setup-final.log`. The final full TUI log validates the
+product before the last label-only follow-up; that follow-up has its independent
+18-case passing receipt and final all-target Clippy/format checks.
+
+The task-owned `/data/cache/targets/blind-c-words` directory was deleted and its
+absence verified. No sibling target was removed. No `.snap.new` remains.
+
+Next integration work is concrete: apply the reserved dispatch/UI/help/header/
+recovery changes above, run the six-case dispatch contract, and regenerate the
+interactive inventory against the merged source. PF-03 and those reserved copy
+surfaces remain open; this branch does not claim complete product-rule compliance.
+
+blocked
