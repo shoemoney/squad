@@ -218,7 +218,7 @@ mod tests {
                     bytes.len()
                 )
                 .unwrap();
-                write!(file, "{bytes}<!-- squad-end {} -->\n", event.base.id).unwrap();
+                writeln!(file, "{bytes}<!-- squad-end {} -->", event.base.id).unwrap();
             }
         }
         file.flush().unwrap();

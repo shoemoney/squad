@@ -1024,11 +1024,11 @@ async fn peer_invalid_and_failed_ballots_are_recorded_and_quorum_survives() {
         );
     }
     let log_path = room.full_log_path();
-    let live_log = std::fs::read_to_string(&log_path).unwrap();
     let exported = room
         .export(ExportScope::Tournament, Some(rounds[0].contest_id))
         .await
         .unwrap();
+    let live_log = std::fs::read_to_string(&log_path).unwrap();
     // Follow the durable event order, including the eliminated entries and
     // failed ballots. Every complete fixture entry and critique is exported.
     let mut events = room.page_events(None, 500).await.unwrap();

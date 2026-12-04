@@ -174,3 +174,21 @@ fn plain(text: &str) -> String {
     let text = ANSI.replace_all(text, "");
     SECRETS.replace_all(&text, "[REDACTED]").into_owned()
 }
+
+#[cfg(test)]
+mod tests {
+    use super::plain;
+
+    #[test]
+    fn strips_terminal_controls_and_credentials_without_reflowing_feedback() {
+        let input = "  proposed plan | details  \n\x1b[31mRound 3 · cut @pretend\x1b[0m\n\x1b]8;;https://fixture.invalid\x07label\x1b]8;;\x07\n";
+        assert_eq!(
+            plain(input),
+            "  proposed plan | details  \nRound 3 · cut @pretend\nlabel\n"
+        );
+        assert_eq!(
+            plain("export OPENROUTER_API_KEY=redaction-fixture\nplain text"),
+            "[REDACTED]\nplain text"
+        );
+    }
+}

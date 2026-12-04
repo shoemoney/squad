@@ -1,6 +1,6 @@
 use super::{heading, paragraph};
 use squad_protocol::*;
-use std::fmt::Write;
+use std::{collections::BTreeMap, fmt::Write};
 pub(super) const ANSWER_MARKER: &str = "**Answer**";
 pub(super) fn answer(out: &mut String, text: &str) {
     // Quote every line so model headings cannot become transcript section headers.
@@ -359,8 +359,13 @@ pub(crate) fn evidence(event: &CommittedEnvelope) -> String {
                             super::readable::verbatim(&mut out, &note.critique);
                         }
                     }
-                } else if let Some(failure) = ballot.failure {
-                    super::readable::verbatim(&mut out, &failure);
+                } else {
+                    if let Some(failure) = ballot.failure {
+                        super::readable::verbatim(&mut out, &failure);
+                    }
+                    for (label, entrant) in &ballot.labels {
+                        let _ = writeln!(out, "Blind entry {label} · @{entrant}");
+                    }
                 }
             }
         }
@@ -434,5 +439,98 @@ pub(super) fn verbatim_exchange(events: &[CommittedEnvelope], id: ContestId) -> 
         .filter(|event| super::contest_id(&event.content) == Some(id))
         .collect::<Vec<_>>();
     events.sort_by_key(|event| event.commit.seq);
-    events.into_iter().map(evidence).collect()
+    let mut out = String::new();
+    let mut submissions = BTreeMap::new();
+    let mut counts = BTreeMap::<(u32, u8), usize>::new();
+    let mut voters = BTreeMap::<(u32, u8), usize>::new();
+    let mut expected = BTreeMap::new();
+    let mut roster_size = 0;
+    let mut ranks = BTreeMap::new();
+    for event in events {
+        out.push_str(&evidence(event));
+        match &event.content {
+            EnvelopePayload::TournamentSetup(setup) => roster_size = setup.entrants.len(),
+            EnvelopePayload::TournamentState(state)
+                if state.state == TournamentStatus::Answering =>
+            {
+                expected.insert((state.round, state.replay), state.survivors.len());
+            }
+            EnvelopePayload::TournamentEntry(entry) => {
+                if let DebateTurnOutcome::Completed { content, .. } = &entry.outcome
+                    && let Some((round, old)) =
+                        submissions.insert(&entry.entrant, (entry.round, content))
+                    && round.checked_add(1) == Some(entry.round)
+                {
+                    let _ = writeln!(
+                        out,
+                        "@{} · {}\n",
+                        entry.entrant,
+                        if old == content {
+                            "unchanged"
+                        } else {
+                            "revised"
+                        }
+                    );
+                }
+                let key = (entry.round, entry.replay);
+                let received = counts.entry(key).or_default();
+                *received += 1;
+                if let Some(total) = expected.get(&key) {
+                    let phase = if entry.round == 1 {
+                        "writing entries"
+                    } else {
+                        "revising"
+                    };
+                    let _ = writeln!(out, "Now: {phase} · {received} of {total} in\n");
+                }
+            }
+            EnvelopePayload::ContestReport(report) if report.data.get("peerBallot").is_some() => {
+                if let Some(round) = report.data["round"]
+                    .as_u64()
+                    .and_then(|round| u32::try_from(round).ok())
+                {
+                    let replay = report.data["replay"]
+                        .as_u64()
+                        .and_then(|replay| u8::try_from(replay).ok())
+                        .unwrap_or(0);
+                    let received = voters.entry((round, replay)).or_default();
+                    *received += 1;
+                    let _ = writeln!(out, "{received} of {roster_size} ballots resolved\n");
+                }
+            }
+            EnvelopePayload::TournamentRanking(ranking) => {
+                for row in &ranking.ranking {
+                    ranks.insert((ranking.round, &row.nick), row.rank);
+                    if ranking.round > 1 {
+                        let movement = ranks
+                            .get(&(ranking.round - 1, &row.nick))
+                            .map_or_else(|| "new".into(), |old| rank_movement(*old, row.rank));
+                        let _ = writeln!(out, "@{} · {movement}", row.nick);
+                    }
+                }
+                out.push('\n');
+            }
+            EnvelopePayload::TournamentChampion(champion) => {
+                let path = ranks
+                    .iter()
+                    .filter(|((_, member), _)| **member == champion.champion)
+                    .map(|((round, _), rank)| format!("R{round} #{rank}"))
+                    .collect::<Vec<_>>();
+                if !path.is_empty() {
+                    let _ = writeln!(out, "Champion path · {}\n", path.join(" → "));
+                }
+            }
+            _ => {}
+        }
+    }
+    out
+}
+
+/// Rank movement labels shared by the terminal and the evidence export.
+pub fn rank_movement(previous: u32, current: u32) -> String {
+    match previous.cmp(&current) {
+        std::cmp::Ordering::Greater => format!("↑{}", previous - current),
+        std::cmp::Ordering::Less => format!("↓{}", current - previous),
+        std::cmp::Ordering::Equal => "same".into(),
+    }
 }

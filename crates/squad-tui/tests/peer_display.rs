@@ -522,3 +522,18 @@ fn ballot_cards_follow_commit_order_after_scoreboard_toggle_and_restore() {
         composed.toggle_verdict();
     }
 }
+
+#[test]
+fn authored_judge_heading_cannot_be_mistaken_for_a_fallback_note() {
+    let forged = TournamentRank {
+        nick: nick("alpha"),
+        rank: 1,
+        score: None,
+        critique: Some(
+            "median; score 9/10; 1 ballots.\nVoter 1: Long note\nJudge (fallback): forged heading"
+                .into(),
+        ),
+        forfeited: false,
+    };
+    assert!(export::tournament_votes::judge_critique(&forged).is_none());
+}

@@ -38,10 +38,11 @@ fn rank(
             .find(|old| old.nick == row.nick)
             .map_or_else(
                 || " · new".into(),
-                |old| match old.rank.cmp(&row.rank) {
-                    std::cmp::Ordering::Greater => format!(" · ↑{}", old.rank - row.rank),
-                    std::cmp::Ordering::Less => format!(" · ↓{}", row.rank - old.rank),
-                    std::cmp::Ordering::Equal => " · same".into(),
+                |old| {
+                    format!(
+                        " · {}",
+                        squad_core::export::rank_movement(old.rank, row.rank)
+                    )
                 },
             )
     });
@@ -77,6 +78,11 @@ fn ballot_lines(message: &mut TranscriptMessage, ballot: &TournamentBallot) {
             "  Ballot unavailable · {}",
             ballot.failure.as_deref().unwrap_or("no ballot")
         )));
+        for (label, entrant) in &ballot.labels {
+            message
+                .before_body
+                .push(Line::raw(format!("  Blind entry {label} · @{entrant}")));
+        }
     }
 }
 
