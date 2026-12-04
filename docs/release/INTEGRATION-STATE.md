@@ -1,3 +1,40 @@
+# Current qualification and required follow-ups — 2026-12-04
+
+Main and release trunk remain `8db7fb8bb`, with all nine CI jobs green.
+The combined gate on `7c16464e7` is still running. Three PTY failures are
+established: two scan expectations include retired Flint (nine instead of the
+eight eligible free physical IDs), and the paid 8K chaos fixture assigned its
+malformed attack only to a now-absent entrant. The prepared correction
+`acfaa65ab` preserves the exact scan-ID assertion, all attack/replacement/save
+assertions and the original 45-second chain deadline. It moves this scenario's
+malformed attack to participating Nano, leaving every other stage unchanged.
+It also restores the inventory's stable Keep choice after its label became
+“Keep (recommended)”; failing-before/passing-after evidence is retained.
+The successor must pass a fresh exact gate and four scripts before trunk push.
+Frozen successors are published on `wip/batch-next` without triggering CI.
+
+Read-through reports are at `review/v1.0.0-readthroughs` (`0df4438af`), under
+`docs/reports/v1.0.0-readthroughs/`. Their findings have assigned owners; this
+integrator does not duplicate those fixes:
+
+| Required input | Owner / scope | Final-candidate requirement |
+|---|---|---|
+| `fix/v1.0.0-price-ceiling-all-requests` | dev2; ping/alias ceilings and quota reset | Reconcile with the already merged probe ceiling repair; qualify all request paths. |
+| `fix/v1.0.0-quota-resume-core` | dev3; six core pause/resume defects | **Required:** frozen paid bindings, ruling pause, retained answer, Crosscheck queue, question state and Debate/Grill quotes. Uses the shared Cargo lock between gates. |
+| `fix/v1.0.0-tui-blind-c-r2` | wick; C2–C6 app/help/quote findings | **C2–C4 required:** visible discard, readable paid approval and read-only review acknowledgement. Preserve this branch's queued-work exit guard; also reconcile stale result/help ownership. |
+| `fix/v1.0.0-cli-contract-reconcile` | reek; quota JSON/exit-7 docs and false-positive rows | Prove the real CLI contracts; no native-test substitution for supplied-binary evidence. |
+| `fix/v1.0.0-catalog-refresh` follow-up | hueb; hidden IDs and daily audit | The first d7 refresh is merged; qualify the follow-up separately. |
+| `fix/v1.0.0-free-prd-finalization` | dev4; failed stranger free PRD finalization | Repair the eight rejected outputs and repeat the real acceptance on the final candidate. |
+
+These are required before the final candidate, even though the coordinator
+authorizes pushing a green intermediate successor before the owners finish.
+Saved-documents, r10b, flake-hunt, blind-review F6/wording, the Mac release
+verifier and final docs remain in the next batches. Final docs merge last.
+Interactive plain and Linux ARM64/musl remain outside 1.0. Never push main,
+force-push, tag, call real providers or inspect credential files from this run.
+
+## Previous qualification history
+
 # Combined batch 19 and ready batch 20 qualification
 
 Trunk and main are `8db7fb8bb`; CI 47285468960 completed with all nine jobs green.
