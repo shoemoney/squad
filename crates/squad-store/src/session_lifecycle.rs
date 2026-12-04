@@ -303,7 +303,7 @@ fn delete_with(
             WHERE json_extract(w.scheduling_meta,'$.selectedPriceClass') IN ('free','paid','unknown')
                 OR json_type(w.scheduling_meta,'$.selectedPriceModel')='text'", [])?;
         checkpoint("billing_evidence_saved")?;
-        let tables = tx.prepare("SELECT name FROM sqlite_schema WHERE type='table' AND name NOT LIKE 'sqlite_%' AND name NOT IN ('session_lifecycle','spend_daily','attempts','reservations','retired_billing_evidence')")?
+        let tables = tx.prepare("SELECT name FROM sqlite_schema WHERE type='table' AND name NOT LIKE 'sqlite_%' AND name NOT IN ('session_lifecycle','spend_daily','attempts','reservations','retired_billing_evidence','billing_receipt_evidence','billing_receipt_conflicts')")?
             .query_map([], |row| row.get::<_, String>(0))?.collect::<rusqlite::Result<Vec<_>>>()?;
         for table in tables {
             tx.execute(
@@ -326,6 +326,59 @@ fn delete_with(
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn deletion_retains_receipt_evidence_and_conflicts_when_present_or_absent() {
+        for present in [false, true] {
+            let mut db = Connection::open_in_memory().unwrap();
+            crate::schema::migrate(&mut db).unwrap();
+            // Stay valid after the billing migration lands on this branch too.
+            db.execute_batch("DROP TABLE IF EXISTS billing_receipt_conflicts; DROP TABLE IF EXISTS billing_receipt_evidence;").unwrap();
+            // The billing owner supplies these tables in its migration. This
+            // deletion contract must not depend on their column layout.
+            if present {
+                db.execute_batch("CREATE TABLE billing_receipt_evidence(fingerprint TEXT PRIMARY KEY,cost_micros INTEGER NOT NULL) STRICT;
+                    CREATE TABLE billing_receipt_conflicts(fingerprint TEXT NOT NULL,previous_cost_micros INTEGER NOT NULL,received_cost_micros INTEGER NOT NULL) STRICT;
+                    INSERT INTO billing_receipt_evidence VALUES('receipt-fingerprint',12345);
+                    INSERT INTO billing_receipt_conflicts VALUES('receipt-fingerprint',12345,12000);").unwrap();
+            }
+            db.execute_batch("CREATE TABLE conversation_probe(body TEXT); INSERT INTO conversation_probe VALUES('private conversation');
+                INSERT INTO spend_daily VALUES('2026-12-04',12345,0,0);").unwrap();
+            super::delete(&mut db).unwrap();
+            assert_eq!(
+                db.query_row("SELECT COUNT(*) FROM conversation_probe", [], |row| row
+                    .get::<_, i64>(0))
+                    .unwrap(),
+                0
+            );
+            assert_eq!(
+                db.query_row("SELECT spent_micros FROM spend_daily", [], |row| row
+                    .get::<_, i64>(0))
+                    .unwrap(),
+                12345
+            );
+            super::delete(&mut db).unwrap();
+            if present {
+                assert_eq!(
+                    db.query_row(
+                        "SELECT fingerprint,cost_micros FROM billing_receipt_evidence",
+                        [],
+                        |row| Ok((row.get::<_, String>(0)?, row.get::<_, i64>(1)?))
+                    )
+                    .unwrap(),
+                    ("receipt-fingerprint".into(), 12345)
+                );
+                assert_eq!(db.query_row("SELECT fingerprint,previous_cost_micros,received_cost_micros FROM billing_receipt_conflicts",[],|row|Ok((row.get::<_,String>(0)?,row.get::<_,i64>(1)?,row.get::<_,i64>(2)?))).unwrap(),("receipt-fingerprint".into(),12345,12000));
+            } else {
+                assert_eq!(db.query_row("SELECT COUNT(*) FROM sqlite_schema WHERE name IN ('billing_receipt_evidence','billing_receipt_conflicts')",[],|row|row.get::<_,i64>(0)).unwrap(),0);
+            }
+            assert_eq!(
+                db.query_row("SELECT deleted FROM session_lifecycle", [], |row| row
+                    .get::<_, i64>(0))
+                    .unwrap(),
+                1
+            );
+        }
+    }
     #[test]
     fn pending_receipt_defers_to_commit_and_unknown_receipts_remain_final() {
         let root = tempfile::tempdir().unwrap();
