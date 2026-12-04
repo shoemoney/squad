@@ -30,13 +30,13 @@ flowchart TD
     S[✅ Shipped] --> N[🔨 Now: 1.0.0]
     N --> X[⬜ Next: after 1.0]
     X --> L[⬜ Later: planned]
-    N -.-> E[💭 Exploring]
+    L --> E[💭 Exploring]
     E ~~~ Z1[" "] ~~~ Z2[" "]
     style Z1 fill:none,stroke:none
     style Z2 fill:none,stroke:none
 ```
 
-<sub>In words: Shipped leads to Now (1.0.0), then Next, then Later; Exploring hangs off Now with no commitment.</sub>
+<sub>In words: Shipped, then Now (1.0.0), then Next, then Later, with Exploring last because it carries no commitment.</sub>
 
 ## ✅ Shipped
 
@@ -100,14 +100,11 @@ Nothing here starts before 1.0 is out.
 The first three items are one piece of work: a layer that decides where each member's answer comes from, with three sources behind it.
 
 ```mermaid
-flowchart TD
-    R[Room with many seats] --> L{Where does each answer come from?}
-    L --> A[🏠 Local model]
-    L --> B[🤖 Coding-plan client]
+flowchart LR
+    R[Seat] --> L{Source?}
+    L --> A[🏠 Local]
+    L --> B[🤖 CLI]
     L --> C[🌐 OpenRouter]
-    C ~~~ Z1[" "] ~~~ Z2[" "]
-    style Z1 fill:none,stroke:none
-    style Z2 fill:none,stroke:none
 ```
 
 <sub>In words: each seat's answer comes from a local model, from a coding-plan client you already pay for, or from OpenRouter, and one room can mix all three.</sub>
@@ -120,17 +117,6 @@ flowchart TD
 
 ### 🌐 How the web front end will work
 
-```mermaid
-flowchart TD
-    B[Squad binary] --> W[Your browser]
-    B --> D[(SQLite)]
-    B -.-> R[Optional Redis bus]
-    R ~~~ Z1[" "] ~~~ Z2[" "]
-    style Z1 fill:none,stroke:none
-    style Z2 fill:none,stroke:none
-```
-
-<sub>In words: the binary serves the page and streams room events to your browser, with SQLite as the source of truth; a Redis bus is an optional extra.</sub>
 
 The first choice is for the binary to serve the page itself: one process, nothing else to install, the same one-command setup. A Redis-backed bus is an option only if the front end later becomes its own service with several Squad instances or many viewers. It would be off by default, and SQLite stays the source of truth either way. The web front end shares plumbing with the seats work, since both involve members and viewers that are not in the same process.
 
