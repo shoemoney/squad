@@ -8,11 +8,11 @@
     "command": "flock ~/.cache/squad-dev4-cargo.lock env CARGO_BUILD_JOBS=16 nice -n 10 cargo fmt --all -- --check"
   },
   "remaining": [
-    "two isolated TUI workflows",
+    "dev2 validation of timing cases",
     "full squad-cli tests",
     "doctests",
     "guided PTYs ten times each",
-    "target cleanup"
+    "remote target cleanup"
   ],
   "clippy": {
     "status": "passed",
@@ -64,6 +64,25 @@
       "guard_seconds": 45,
       "multiplier": 1,
       "next": "release-trunk baseline comparison"
+    },
+    "baseline": {
+      "source_commit": "c1d41a628",
+      "fresh_tui_rebuild": true,
+      "lane_only_is_human_wait_symbol_present": false,
+      "test_source_sha256": "1a8d777805816451e79796e0a8d507c2797ff61181c7605b4cd9265574335a2b",
+      "status": "both fail at unchanged 45-second guards",
+      "every_option_seconds": 99.149,
+      "large_tournament_seconds": 80.043
     }
+  },
+  "baseline_cache_probe": {
+    "status": "invalid; not a baseline result",
+    "evidence": "Archived source lacks is_human_wait, but the reused workflow executables contain that lane-only symbol",
+    "next": "clean only the owned target squad-tui artifacts and force baseline rebuild; clean/rebuild lane after comparison"
+  },
+  "dev4_cleanup": {
+    "target_removed": true,
+    "baseline_source_removed": true,
+    "target_size_before_cleanup": "32G"
   }
 }

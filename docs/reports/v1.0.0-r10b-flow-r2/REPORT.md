@@ -158,3 +158,14 @@ The every-option workflow also failed alone in 98.729 seconds at its unchanged
 45-second follow-up guard. A source-only archive of pinned trunk `c1d41a628`,
 excluding every `.env` path, is prepared for control testing. The branch is not
 switched; the control uses the same single build target and shared Cargo lock.
+
+A forced clean/rebuild made the pinned-trunk control valid: its executable lacks
+the lane-only `is_human_wait` symbol, and both workflow tests use byte-identical
+test source. Trunk also fails the same 45-second guards here (99.149 seconds for
+every-option and 80.043 seconds for large tournament). The initial cached archive
+probe is explicitly invalid and is not counted as baseline evidence. These two
+failures are baseline-reproducible on dev4, rather than introduced by this lane.
+
+The remaining validation is moving to quiet dev2. Dev4's owned Cargo target and
+source-only baseline are removed before a fresh remote target is created. Code
+continues to move through Git; no protected branch is checked out or pushed.
