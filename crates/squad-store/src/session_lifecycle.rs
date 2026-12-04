@@ -2,6 +2,24 @@
 //! the room lease. Daily accounting survives retirement in the same database.
 use rusqlite::Connection;
 
+// Lifecycle/store owner: session_lifecycle and upgrade_notice_pending.
+// Billing owner: every other entry;
+// these contain only totals, holds, receipt evidence and spending admission facts.
+const RETAINED_TABLES: &[&str] = &[
+    "session_lifecycle",
+    "upgrade_notice_pending",
+    "spend_daily",
+    "attempts",
+    "reservations",
+    "retired_billing_evidence",
+    "billing_receipt_evidence",
+    "billing_receipt_conflicts",
+    "admission_runs",
+    "admission_jobs",
+    "admission_approvals",
+    "admission_starts",
+];
+
 pub const PENDING_DELETE_RECEIPT: &str = "squad-delete-pending-v1:";
 
 /// Recognize only a bounded, regular, unaliased reservation created by this
@@ -94,6 +112,9 @@ fn receipt_bytes(dir: &std::path::Path) -> Option<Vec<u8>> {
 /// current-version transactional decision allows recovery; arbitrary legacy
 /// markers, unsafe leaves and damaged stores keep their final-marker meaning.
 pub fn interrupted_deletion(dir: &std::path::Path) -> bool {
+    if crate::format_guard::check(&dir.join("squad.db")).is_err() {
+        return false;
+    }
     let Some(bytes) = receipt_bytes(dir) else {
         return false;
     };
@@ -116,6 +137,32 @@ pub fn interrupted_deletion(dir: &std::path::Path) -> bool {
     .is_ok_and(|deleted| !deleted)
 }
 
+pub fn recovery_message(dir: &std::path::Path) -> String {
+    let id = dir.file_name().unwrap_or_default().to_string_lossy();
+    let root = dir.parent().and_then(|p| p.parent()).unwrap_or(dir);
+    let quoted = format!("'{}'", root.to_string_lossy().replace('\'', "'\\''"));
+    format!(
+        "Interrupted session deletion.\n1. Finish deleting: remove active conversation data; retain billing evidence. Saved files follow the durable deletion choice, otherwise they are kept. Run: squad --data-dir {quoted} sessions recover {id} --action finish\n2. Restore session (recommended): keep the conversation and cancel deletion. Run: squad --data-dir {quoted} sessions recover {id} --action restore\n3. Decide later: leave the session unchanged and choose another session or exit. Run: squad --data-dir {quoted} sessions recover {id} --action later"
+    )
+}
+pub fn ensure_resumable(dir: &std::path::Path) -> crate::Result<()> {
+    crate::format_guard::check(&dir.join("squad.db"))
+        .map_err(|error| crate::StoreError::from(error).at_path(&dir.join("squad.db")))?;
+    if interrupted_deletion(dir) {
+        return Err(crate::StoreError::DomainOwned(
+            squad_protocol::ErrorCode::NOT_READY,
+            recovery_message(dir),
+        ));
+    }
+    if is_deleted(dir) {
+        return Err(crate::StoreError::Domain(
+            squad_protocol::ErrorCode::SESSION_NOT_FOUND,
+            "This session was deleted. Run squad sessions to finish pending file cleanup, or start a new session.",
+        ));
+    }
+    Ok(())
+}
+
 pub const DELETION_RECOVERY_CHOICES: &str = "Interrupted session deletion.\n1. Finish deleting: remove conversation data; keep billing evidence.\n2. Restore session (recommended): keep the conversation and cancel deletion.\n3. Decide later: leave everything unchanged and choose another session or exit.";
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -132,6 +179,15 @@ pub fn recover_deletion(
     dir: &std::path::Path,
     choice: DeletionRecoveryChoice,
 ) -> std::io::Result<()> {
+    recover_deletion_with_intent(dir, choice, || Ok(()))
+}
+/// Reserve the room, recheck the pending decision, durably record cleanup
+/// intent, then commit retirement. The intent callback never runs on a busy room.
+pub fn recover_deletion_with_intent(
+    dir: &std::path::Path,
+    choice: DeletionRecoveryChoice,
+    before_finish: impl FnOnce() -> std::io::Result<()>,
+) -> std::io::Result<()> {
     if choice == DeletionRecoveryChoice::DecideLater {
         return Ok(());
     }
@@ -147,6 +203,7 @@ pub fn recover_deletion(
             crate::document::sync_parent(&dir.join(".deleted"))
         }
         DeletionRecoveryChoice::FinishDeleting => {
+            before_finish()?;
             let mut db = crate::open(dir.join("squad.db")).map_err(std::io::Error::other)?;
             delete(&mut db).map_err(std::io::Error::other)
         }
@@ -156,6 +213,7 @@ pub fn recover_deletion(
 
 /// Read the transactional decision independently of any receipt reservation.
 pub fn delete_committed(dir: &std::path::Path) -> rusqlite::Result<bool> {
+    crate::format_guard::check(&dir.join("squad.db"))?;
     let db = Connection::open_with_flags(
         dir.join("squad.db"),
         rusqlite::OpenFlags::SQLITE_OPEN_READ_ONLY,
@@ -175,6 +233,9 @@ pub fn delete_committed(dir: &std::path::Path) -> rusqlite::Result<bool> {
 /// Receipts cover interrupted cleanup; the retained ledger covers --with-files
 /// even when a stale selector recreates the removed directory.
 pub fn is_deleted(dir: &std::path::Path) -> bool {
+    if crate::format_guard::check(&dir.join("squad.db")).is_err() {
+        return dir.join(".deleted").exists();
+    }
     let receipt = match std::fs::symlink_metadata(dir.join(".deleted")) {
         Ok(_) => true,
         Err(error) => error.kind() != std::io::ErrorKind::NotFound,
@@ -234,6 +295,13 @@ fn delete_with(
     db: &mut Connection,
     mut checkpoint: impl FnMut(&str) -> rusqlite::Result<()>,
 ) -> rusqlite::Result<()> {
+    let version: i64 = db.query_row("PRAGMA user_version", [], |row| row.get(0))?;
+    if version != crate::schema::CURRENT_VERSION {
+        return Err(rusqlite::Error::InvalidParameterName(format!(
+            "Deletion requires saved-data version {} (found {version}).\n1. Upgrade this session with this build and retry (recommended).\n2. Cancel and keep the session unchanged.",
+            crate::schema::CURRENT_VERSION
+        )));
+    }
     db.pragma_update(None, "foreign_keys", false)?;
     let result = (|| {
         checkpoint("foreign_keys_disabled")?;
@@ -242,14 +310,6 @@ fn delete_with(
         // Snapshot only billing facts from work before conversation scheduling
         // state is scrubbed. No prompt, validation input or arbitrary metadata
         // belongs in the retired ledger.
-        tx.execute_batch(
-            "CREATE TABLE IF NOT EXISTS retired_billing_evidence (
-            work_id TEXT NOT NULL, attempt INTEGER NOT NULL,
-            selected_price_class TEXT, selected_price_model TEXT,
-            PRIMARY KEY(work_id,attempt)
-        ) STRICT;",
-        )?;
-        checkpoint("billing_evidence_table_created")?;
         tx.execute("INSERT OR IGNORE INTO retired_billing_evidence
             SELECT a.work_id,a.attempt,
                 CASE WHEN json_extract(w.scheduling_meta,'$.selectedPriceClass') IN ('free','paid','unknown')
@@ -260,8 +320,15 @@ fn delete_with(
             WHERE json_extract(w.scheduling_meta,'$.selectedPriceClass') IN ('free','paid','unknown')
                 OR json_type(w.scheduling_meta,'$.selectedPriceModel')='text'", [])?;
         checkpoint("billing_evidence_saved")?;
-        let tables = tx.prepare("SELECT name FROM sqlite_schema WHERE type='table' AND name NOT LIKE 'sqlite_%' AND name NOT IN ('session_lifecycle','spend_daily','attempts','reservations','retired_billing_evidence')")?
-            .query_map([], |row| row.get::<_, String>(0))?.collect::<rusqlite::Result<Vec<_>>>()?;
+        let tables = tx
+            .prepare(
+                "SELECT name FROM sqlite_schema WHERE type='table' AND name NOT GLOB 'sqlite_*'",
+            )?
+            .query_map([], |row| row.get::<_, String>(0))?
+            .collect::<rusqlite::Result<Vec<_>>>()?;
+        let tables = tables
+            .into_iter()
+            .filter(|table| !RETAINED_TABLES.contains(&table.as_str()));
         for table in tables {
             tx.execute(
                 &format!("DELETE FROM \"{}\"", table.replace('"', "\"\"")),
@@ -283,6 +350,292 @@ fn delete_with(
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn retired_evidence_is_migrated_empty_and_reopen_creates_no_tables() {
+        let mut db = Connection::open_in_memory().unwrap();
+        crate::schema::recovery_tests::published_beta::migrate(&mut db).unwrap();
+        db.execute_batch(include_str!("../migrations/0027_session_lifecycle.sql"))
+            .unwrap();
+        db.pragma_update(None, "user_version", 27).unwrap();
+        crate::schema::migrate(&mut db).unwrap();
+        assert_eq!(
+            db.query_row("SELECT COUNT(*) FROM retired_billing_evidence", [], |r| r
+                .get::<_, i64>(
+                0
+            ))
+            .unwrap(),
+            0
+        );
+        let creations = std::sync::Arc::new(std::sync::Mutex::new(Vec::new()));
+        let observed = creations.clone();
+        db.authorizer(Some(move |context: rusqlite::hooks::AuthContext<'_>| {
+            if let rusqlite::hooks::AuthAction::CreateTable { table_name } = context.action {
+                observed.lock().unwrap().push(table_name.to_owned());
+            }
+            rusqlite::hooks::Authorization::Allow
+        }))
+        .unwrap();
+        crate::schema::migrate(&mut db).unwrap();
+        assert!(creations.lock().unwrap().is_empty());
+    }
+
+    #[test]
+    fn deletion_of_unopened_v27_refuses_without_side_table_creation() {
+        let mut db = Connection::open_in_memory().unwrap();
+        crate::schema::recovery_tests::published_beta::migrate(&mut db).unwrap();
+        db.execute_batch(include_str!("../migrations/0027_session_lifecycle.sql"))
+            .unwrap();
+        db.pragma_update(None, "user_version", 27).unwrap();
+        let error = super::delete(&mut db).unwrap_err().to_string();
+        assert!(
+            error.contains("Upgrade this session with this build and retry (recommended)"),
+            "{error}"
+        );
+        assert!(error.contains("Cancel"));
+        assert_eq!(
+            db.query_row(
+                "SELECT COUNT(*) FROM sqlite_schema WHERE name='retired_billing_evidence'",
+                [],
+                |r| r.get::<_, i64>(0)
+            )
+            .unwrap(),
+            0
+        );
+        assert_eq!(
+            db.query_row("PRAGMA user_version", [], |r| r.get::<_, i64>(0))
+                .unwrap(),
+            27
+        );
+        assert_eq!(
+            db.query_row("SELECT deleted FROM session_lifecycle", [], |r| r
+                .get::<_, i64>(0))
+                .unwrap(),
+            0
+        );
+    }
+
+    #[test]
+    fn deletion_retains_receipt_evidence_and_conflicts_when_present_or_absent() {
+        for present in [false, true] {
+            let mut db = Connection::open_in_memory().unwrap();
+            crate::schema::migrate(&mut db).unwrap();
+            // Stay valid after the billing migration lands on this branch too.
+            db.execute_batch("DROP TABLE IF EXISTS billing_receipt_conflicts; DROP TABLE IF EXISTS billing_receipt_evidence;").unwrap();
+            // The billing owner supplies these tables in its migration. This
+            // deletion contract must not depend on their column layout.
+            if present {
+                db.execute_batch("CREATE TABLE billing_receipt_evidence(fingerprint TEXT PRIMARY KEY,cost_micros INTEGER NOT NULL) STRICT;
+                    CREATE TABLE billing_receipt_conflicts(fingerprint TEXT NOT NULL,previous_cost_micros INTEGER NOT NULL,received_cost_micros INTEGER NOT NULL) STRICT;
+                    INSERT INTO billing_receipt_evidence VALUES('receipt-fingerprint',12345);
+                    INSERT INTO billing_receipt_conflicts VALUES('receipt-fingerprint',12345,12000);").unwrap();
+            }
+            db.execute_batch("CREATE TABLE conversation_probe(body TEXT); INSERT INTO conversation_probe VALUES('private conversation');
+                INSERT INTO spend_daily VALUES('2026-12-04',12345,0,0);").unwrap();
+            super::delete(&mut db).unwrap();
+            assert_eq!(
+                db.query_row("SELECT COUNT(*) FROM conversation_probe", [], |row| row
+                    .get::<_, i64>(0))
+                    .unwrap(),
+                0
+            );
+            assert_eq!(
+                db.query_row("SELECT spent_micros FROM spend_daily", [], |row| row
+                    .get::<_, i64>(0))
+                    .unwrap(),
+                12345
+            );
+            super::delete(&mut db).unwrap();
+            if present {
+                assert_eq!(
+                    db.query_row(
+                        "SELECT fingerprint,cost_micros FROM billing_receipt_evidence",
+                        [],
+                        |row| Ok((row.get::<_, String>(0)?, row.get::<_, i64>(1)?))
+                    )
+                    .unwrap(),
+                    ("receipt-fingerprint".into(), 12345)
+                );
+                assert_eq!(db.query_row("SELECT fingerprint,previous_cost_micros,received_cost_micros FROM billing_receipt_conflicts",[],|row|Ok((row.get::<_,String>(0)?,row.get::<_,i64>(1)?,row.get::<_,i64>(2)?))).unwrap(),("receipt-fingerprint".into(),12345,12000));
+            } else {
+                assert_eq!(db.query_row("SELECT COUNT(*) FROM sqlite_schema WHERE name IN ('billing_receipt_evidence','billing_receipt_conflicts')",[],|row|row.get::<_,i64>(0)).unwrap(),0);
+            }
+            assert_eq!(
+                db.query_row("SELECT deleted FROM session_lifecycle", [], |row| row
+                    .get::<_, i64>(0))
+                    .unwrap(),
+                1
+            );
+        }
+    }
+    #[test]
+    fn deletion_retains_all_six_billing_tables_present_or_absent() {
+        let names = [
+            "billing_receipt_evidence",
+            "billing_receipt_conflicts",
+            "admission_runs",
+            "admission_jobs",
+            "admission_approvals",
+            "admission_starts",
+        ];
+        for present in [false, true] {
+            let mut db = Connection::open_in_memory().unwrap();
+            crate::schema::migrate(&mut db).unwrap();
+            db.pragma_update(None, "foreign_keys", false).unwrap();
+            for name in names.iter().rev() {
+                db.execute_batch(&format!("DROP TABLE IF EXISTS {name}"))
+                    .unwrap();
+            }
+            if present {
+                for name in names {
+                    db.execute_batch(&format!("CREATE TABLE {name}(fact TEXT PRIMARY KEY, amount INTEGER) STRICT; INSERT INTO {name} VALUES('billing-only',12345)")).unwrap();
+                }
+            }
+            for _ in 0..2 {
+                super::delete(&mut db).unwrap();
+            }
+            for name in names {
+                if present {
+                    assert_eq!(
+                        db.query_row(&format!("SELECT fact,amount FROM {name}"), [], |r| Ok((
+                            r.get::<_, String>(0)?,
+                            r.get::<_, i64>(1)?
+                        )))
+                        .unwrap(),
+                        ("billing-only".into(), 12345)
+                    );
+                } else {
+                    assert_eq!(
+                        db.query_row(
+                            "SELECT COUNT(*) FROM sqlite_schema WHERE name=?1",
+                            [name],
+                            |r| r.get::<_, i64>(0)
+                        )
+                        .unwrap(),
+                        0
+                    );
+                }
+            }
+        }
+    }
+
+    // New 0028 tables intended for conversation scrubbing must be listed here
+    // explicitly. Billing owns the migration; lifecycle owns this policy audit.
+    const MIGRATION_28_DELETED_TABLES: &[&str] = &[];
+
+    fn unclassified_28_tables(extra_sql: &str) -> Vec<String> {
+        let mut db = Connection::open_in_memory().unwrap();
+        crate::schema::recovery_tests::published_beta::migrate(&mut db).unwrap();
+        db.execute_batch(include_str!("../migrations/0027_session_lifecycle.sql"))
+            .unwrap();
+        let tables = |db: &Connection| {
+            db.prepare(
+                "SELECT name FROM sqlite_schema WHERE type='table' AND name NOT GLOB 'sqlite_*'
+                 UNION SELECT name FROM sqlite_temp_schema WHERE type='table' AND name NOT GLOB 'sqlite_*'",
+            )
+            .unwrap()
+            .query_map([], |r| r.get::<_, String>(0))
+            .unwrap()
+            .collect::<rusqlite::Result<std::collections::BTreeSet<_>>>()
+            .unwrap()
+        };
+        let before = tables(&db);
+        // Observe SQLite itself, not CREATE spellings. This also catches
+        // virtual/shadow and temporary tables dropped before the final catalog.
+        let created = std::sync::Arc::new(std::sync::Mutex::new(std::collections::BTreeSet::new()));
+        let observed = created.clone();
+        db.authorizer(Some(move |context: rusqlite::hooks::AuthContext<'_>| {
+            use rusqlite::hooks::{AuthAction, Authorization};
+            match context.action {
+                AuthAction::CreateTable { table_name }
+                | AuthAction::CreateTempTable { table_name }
+                | AuthAction::CreateVtable { table_name, .. }
+                    if !table_name.to_ascii_lowercase().starts_with("sqlite_") =>
+                {
+                    observed.lock().unwrap().insert(table_name.to_owned());
+                }
+                _ => {}
+            }
+            Authorization::Allow
+        }))
+        .unwrap();
+        db.execute_batch(include_str!("../migrations/0028_settled_cost.sql"))
+            .unwrap();
+        db.execute_batch(extra_sql).unwrap();
+        let mut discovered = created.lock().unwrap().clone();
+        // Renames are not CREATE events. Include final names from both schemas.
+        discovered.extend(tables(&db).difference(&before).cloned());
+        discovered
+            .into_iter()
+            .filter(|name| {
+                !super::RETAINED_TABLES.contains(&name.as_str())
+                    && !MIGRATION_28_DELETED_TABLES.contains(&name.as_str())
+            })
+            .collect()
+    }
+
+    #[test]
+    fn migration_28_tables_have_explicit_deletion_policy() {
+        assert_eq!(
+            unclassified_28_tables(""),
+            Vec::<String>::new(),
+            "classify each new 0028 table as retained or explicitly deleted"
+        );
+        // Prove that a future unclassified table trips the same audit.
+        assert_eq!(
+            unclassified_28_tables("CREATE TABLE forgotten_billing_fact(id INTEGER)"),
+            vec!["forgotten_billing_fact"]
+        );
+    }
+
+    #[test]
+    fn migration_policy_discovers_every_table_form_and_literal_sqlite_prefix() {
+        for (sql, name) in [
+            (
+                "CREATE TABLE IF NOT EXISTS sqliteXforgotten_fact(id INTEGER)",
+                "sqliteXforgotten_fact",
+            ),
+            (
+                "CREATE TABLE no_rowid_fact(id INTEGER PRIMARY KEY) WITHOUT ROWID",
+                "no_rowid_fact",
+            ),
+            (
+                "CREATE VIRTUAL TABLE virtual_fact USING fts5(body)",
+                "virtual_fact",
+            ),
+            (
+                "CREATE TEMP TABLE temp_fact(id INTEGER); ALTER TABLE temp_fact RENAME TO renamed_temp_fact",
+                "renamed_temp_fact",
+            ),
+            (
+                "CREATE TABLE staging_fact(id INTEGER); ALTER TABLE staging_fact RENAME TO renamed_fact",
+                "renamed_fact",
+            ),
+            (
+                "CREATE TEMP TABLE transient_fact(id INTEGER); DROP TABLE transient_fact",
+                "transient_fact",
+            ),
+        ] {
+            assert!(
+                unclassified_28_tables(sql).contains(&name.to_owned()),
+                "missed {name}"
+            );
+        }
+    }
+
+    #[test]
+    fn deletion_scrubs_user_tables_with_sqlite_lookalike_names() {
+        let mut db = Connection::open_in_memory().unwrap();
+        crate::schema::migrate(&mut db).unwrap();
+        db.execute_batch("CREATE TABLE sqliteXprivate_fact(body TEXT); INSERT INTO sqliteXprivate_fact VALUES('private conversation')").unwrap();
+        super::delete(&mut db).unwrap();
+        assert_eq!(
+            db.query_row("SELECT COUNT(*) FROM sqliteXprivate_fact", [], |r| r
+                .get::<_, i64>(0))
+                .unwrap(),
+            0
+        );
+    }
+
     #[test]
     fn pending_receipt_defers_to_commit_and_unknown_receipts_remain_final() {
         let root = tempfile::tempdir().unwrap();
@@ -354,22 +707,7 @@ mod tests {
     #[test]
     fn migration_from_26_and_delete_preserve_spend() {
         let mut db = Connection::open_in_memory().unwrap();
-        crate::schema::migrate(&mut db).unwrap();
-        // Reconstruct format 26 physically; relabelling format 28 leaves its
-        // added column in place and is not a valid old-store migration test.
-        assert_eq!(
-            db.query_row("PRAGMA user_version", [], |row| row.get::<_, i64>(0))
-                .unwrap(),
-            28
-        );
-        db.execute_batch(
-            "ALTER TABLE attempts DROP COLUMN settled_cost_micros;
-            DROP INDEX tournament_work_slot;
-            CREATE UNIQUE INDEX tournament_work_slot ON work(contest_id,round,replay,target)
-                WHERE kind='reply' AND round IS NOT NULL AND debate_id IS NULL;
-            DROP TABLE session_lifecycle; PRAGMA user_version=26;",
-        )
-        .unwrap();
+        crate::schema::recovery_tests::published_beta::migrate(&mut db).unwrap();
         crate::schema::migrate(&mut db).unwrap();
         assert_eq!(
             db.query_row("PRAGMA user_version", [], |row| row.get::<_, i64>(0))

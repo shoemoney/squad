@@ -1076,6 +1076,15 @@ mod malformed_export_matches {
 /// Manage saved sessions without opening a provider connection.
 #[derive(Debug, clap::Subcommand)]
 pub enum SessionCommand {
+    /// Resolve an interrupted deletion before reopening the session
+    Recover {
+        id: String,
+        #[arg(long, value_parser=["restore","finish","later"])]
+        action: String,
+        /// Finish removing saved files from a committed deletion
+        #[arg(long, requires = "action")]
+        with_files: bool,
+    },
     /// List saved sessions (also the default for `squad sessions`)
     #[command(after_help = "Examples:\n  squad sessions list\n  squad sessions list --json")]
     List,

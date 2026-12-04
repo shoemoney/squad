@@ -17,7 +17,59 @@ impl std::fmt::Display for StoreError {
             Self::DomainOwned(_, message) => f.write_str(message),
             Self::Domain(_, message) => f.write_str(message),
             Self::Sql(error) => write!(f, "Storage operation failed: {}", sql_remedy(error)),
-            Self::AtPath(path, error) => write!(f, "{} [store: {}]", error, path.display()),
+            Self::AtPath(path, error) => {
+                write!(f, "{} [store: {}]", error, path.display())?;
+                if matches!(error.as_ref(),Self::Sql(rusqlite::Error::InvalidParameterName(name)) if name=="squad-newer-schema")
+                {
+                    let mut found = false;
+                    let prefix = format!(
+                        "{}.recovery-v",
+                        path.file_name().unwrap_or_default().to_string_lossy()
+                    );
+                    if let Some(parent) = path.parent()
+                        && let Ok(entries) = std::fs::read_dir(parent)
+                    {
+                        let mut paths = entries
+                            .filter_map(|entry| entry.ok())
+                            .filter(|entry| entry.file_type().is_ok_and(|kind| kind.is_file()))
+                            .filter(|entry| {
+                                entry
+                                    .file_name()
+                                    .to_str()
+                                    .and_then(|name| name.strip_prefix(prefix.as_str()))
+                                    .and_then(|rest| rest.split("-before-v").next())
+                                    .and_then(|number| number.parse::<i64>().ok())
+                                    .is_some_and(|version| {
+                                        version <= crate::schema::CURRENT_VERSION
+                                    })
+                            })
+                            .map(|entry| entry.path())
+                            .collect::<Vec<_>>();
+                        paths.sort();
+                        for copy in paths {
+                            found = true;
+                            write!(
+                                f,
+                                "\nCompatible-version recovery candidate: {:?}",
+                                copy.as_os_str()
+                            )?;
+                        }
+                    }
+                    if found {
+                        write!(
+                            f,
+                            "\nRestore only into a separate data-directory copy:\n{}",
+                            crate::schema::ROLLBACK_STEPS
+                        )?;
+                    } else {
+                        write!(
+                            f,
+                            "\nNo compatible-version recovery file was found beside this store. Use a compatible newer build (recommended), restore an external backup into a separate directory, or cancel."
+                        )?;
+                    }
+                }
+                Ok(())
+            }
             Self::Json(_) => f.write_str("Invalid stored contract"),
             Self::Unavailable => f.write_str("Store unavailable"),
         }
@@ -67,7 +119,7 @@ fn sql_remedy(error: &rusqlite::Error) -> &'static str {
     use rusqlite::ErrorCode as E;
     if matches!(error, rusqlite::Error::InvalidParameterName(name) if name == "squad-newer-schema")
     {
-        return "this database was created by a newer version of Squad. Upgrade Squad before opening this session. Keep the database; do not delete it or start over.";
+        return "this database was created by a newer version of Squad. Upgrade Squad before opening this session. Keep the database; do not delete it or start over.\n1. Use a compatible newer Squad build (recommended).\n2. Restore a compatible recovery copy into a separate data directory, retaining this upgraded directory for billing reconciliation.\n3. Cancel and leave this directory unchanged.";
     }
     if matches!(error, rusqlite::Error::InvalidParameterName(name) if name == "squad-development-schema")
     {
@@ -75,11 +127,15 @@ fn sql_remedy(error: &rusqlite::Error) -> &'static str {
     }
     if matches!(error, rusqlite::Error::InvalidParameterName(name) if name == "squad-migration-recovery")
     {
-        return "the schema upgrade was not started because its recovery copy could not be saved. The original session is unchanged.\nRetry upgrade (recommended): free disk space and make the session folder writable, then retry.\nDecide later: exit and keep the original store unchanged.";
+        return "the schema upgrade was not started because its recovery copy could not be saved. The original session is unchanged.\nFree space and retry (recommended): free disk space and make the session folder writable, then retry.\nCancel: exit and keep the original store unchanged; a read-only launch is unavailable.";
     }
     match error.sqlite_error_code() {
-        Some(E::DiskFull) => "disk is full. Free space on the data drive, then retry.",
-        Some(E::ReadOnly) => "storage is read-only. Make the data directory writable, then retry.",
+        Some(E::DiskFull) => {
+            "disk is full.\nFree space and retry (recommended): free space on the data drive, then retry.\nCancel: exit and keep the session; a read-only launch is unavailable."
+        }
+        Some(E::ReadOnly) => {
+            "storage is read-only.\nFree space and retry (recommended): check free space. Make the data directory writable, then retry.\nCancel: exit and keep the session; a read-only launch is unavailable."
+        }
         Some(E::PermissionDenied | E::AuthorizationForStatementDenied) => {
             "permission denied. Restore your write permission on the data directory, then retry."
         }

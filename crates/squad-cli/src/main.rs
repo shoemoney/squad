@@ -543,6 +543,7 @@ fn run(mut cli: Cli) -> Result<u8, CliFailure> {
         let root = root.map_err(|error| error.to_string())?;
         use squad_cli::args::SessionCommand;
         let outcome = match command {
+            Some(SessionCommand::Recover {id,action,with_files}) => squad_cli::sessions::recover_with_files(&root,id,action,*with_files),
             Some(SessionCommand::Rename { id, name }) => {
                 squad_cli::sessions::rename(&root, id, name).map(|()| format!("Renamed session {id} to {}.", name.trim()))
             }
@@ -566,8 +567,10 @@ fn run(mut cli: Cli) -> Result<u8, CliFailure> {
         if !outcome.is_empty() {
             // Lifecycle commands also write data. The advisory read above has
             // already displayed any downgrade notice; retain the highest writer.
-            squad_cli::writer_version::observe(&root, env!("CARGO_PKG_VERSION"), true)
-                .map_err(|_| "Could not record data directory writer version.")?;
+            if !matches!(command,Some(SessionCommand::Recover{action,..}) if action=="later") {
+                squad_cli::writer_version::observe(&root, env!("CARGO_PKG_VERSION"), true)
+                    .map_err(|_| "Could not record data directory writer version.")?;
+            }
             if *json {
                 emit_record(serde_json::json!({"type":"session.updated","message":outcome}))?;
             } else {
@@ -611,6 +614,16 @@ fn run(mut cli: Cli) -> Result<u8, CliFailure> {
         && !matches!(cli.command, Some(Command::Doctor { .. }))
         && let Ok(root) = &root
     {
+        squad_cli::sessions::preflight_format(
+            root,
+            cli.resume.as_deref(),
+            cli.resume.is_none() && cli.command.is_none(),
+        )
+        .map_err(|error| CliFailure {
+            session_reference: None,
+            code: error.code,
+            message: error.message,
+        })?;
         squad_core::room::check_data_dir(root).map_err(|error| CliFailure {
             session_reference: None,
             code: error.code,
@@ -652,6 +665,15 @@ fn run(mut cli: Cli) -> Result<u8, CliFailure> {
             }
         }
     };
+    if !diagnostic && let Some(session) = &session {
+        squad_store::session_lifecycle::ensure_resumable(&session.data_dir).map_err(|error| {
+            CliFailure {
+                session_reference: None,
+                code: error.domain_code().unwrap_or(ErrorCode::NOT_READY),
+                message: error.to_string(),
+            }
+        })?;
+    }
     let mut startup_allocation = if cli.command.is_none() && cli.resume.is_none() {
         log_dir
             .as_ref()
@@ -754,11 +776,12 @@ fn run(mut cli: Cli) -> Result<u8, CliFailure> {
             .data_dir(&options)
             .map_err(|error| error.to_string())?;
         let mut bytes = Vec::new();
-        squad_cli::export::run(&data_dir, export, &mut bytes).map_err(|error| CliFailure {
-            session_reference: None,
-            code: error.code,
-            message: error.message,
-        })?;
+        squad_cli::export::run_with_prompt(&data_dir, export, &mut bytes, !cli.json && !cli.quiet)
+            .map_err(|error| CliFailure {
+                session_reference: None,
+                code: error.code,
+                message: error.message,
+            })?;
         // A saved filename is a filesystem value, not a protocol reference.
         // Keep it copyable even when it contains UUIDs or non-ASCII characters.
         if !cli.json && export.output.is_some() {

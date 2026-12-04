@@ -63,32 +63,70 @@ pub(crate) fn create(
             | OpenFlags::SQLITE_OPEN_NOFOLLOW,
     )?;
     reader.busy_timeout(std::time::Duration::from_secs(5))?;
-    let mut destination = Connection::open_with_flags(
+    let mut wal_name = source.as_os_str().to_owned();
+    wal_name.push("-wal");
+    let live_wal = match std::fs::metadata(Path::new(&wal_name)) {
+        Ok(metadata) => metadata.len() > 32,
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => false,
+        Err(error) => return Err(io_error(error)),
+    };
+    if live_wal {
+        // Committed WAL pages are part of the database. A main-file-only copy
+        // would silently omit them, so use SQLite's consistent snapshot API.
+        let mut destination = Connection::open_with_flags(
+            scratch.path(),
+            OpenFlags::SQLITE_OPEN_READ_WRITE
+                | OpenFlags::SQLITE_OPEN_NO_MUTEX
+                | OpenFlags::SQLITE_OPEN_NOFOLLOW,
+        )?;
+        destination.execute_batch("PRAGMA journal_mode=DELETE; PRAGMA synchronous=FULL;")?;
+        {
+            let backup = Backup::new(&reader, &mut destination)?;
+            loop {
+                match backup.step(64)? {
+                    StepResult::Done => {
+                        checkpoint("copy_chunk")?;
+                        break;
+                    }
+                    StepResult::More => checkpoint("copy_chunk")?,
+                    _ => return Err(failure()),
+                }
+            }
+        }
+        destination.execute_batch("PRAGMA journal_mode=DELETE;")?;
+        destination.close().map_err(|(_, error)| error)?;
+    } else {
+        // A closed/checkpointed beta store needs no page rewriting: preserve
+        // its exact bytes, including the WAL-format header, for rollback.
+        use std::io::{Read, Write};
+        let mut input = std::fs::File::open(&source).map_err(io_error)?;
+        let mut output = scratch.as_file();
+        let mut buffer = [0_u8; 65536];
+        loop {
+            let count = input.read(&mut buffer).map_err(io_error)?;
+            if count == 0 {
+                break;
+            }
+            output.write_all(&buffer[..count]).map_err(io_error)?;
+            checkpoint("copy_chunk")?;
+        }
+        output.flush().map_err(io_error)?;
+    }
+    // Reopen the completed image independently before it can authorize DDL.
+    // Read-only verification preserves a raw beta image byte for byte.
+    let verified = Connection::open_with_flags(
         scratch.path(),
-        OpenFlags::SQLITE_OPEN_READ_WRITE
+        OpenFlags::SQLITE_OPEN_READ_ONLY
             | OpenFlags::SQLITE_OPEN_NO_MUTEX
             | OpenFlags::SQLITE_OPEN_NOFOLLOW,
     )?;
-    destination.execute_batch("PRAGMA journal_mode=DELETE; PRAGMA synchronous=FULL;")?;
-    {
-        let backup = Backup::new(&reader, &mut destination)?;
-        loop {
-            match backup.step(64)? {
-                StepResult::Done => {
-                    checkpoint("copy_chunk")?;
-                    break;
-                }
-                StepResult::More => checkpoint("copy_chunk")?,
-                _ => return Err(failure()),
-            }
-        }
-    }
-    destination.execute_batch("PRAGMA journal_mode=DELETE;")?;
-    let version: i64 = destination.query_row("PRAGMA user_version", [], |row| row.get(0))?;
-    if version != from {
+    let version: i64 = verified.query_row("PRAGMA user_version", [], |row| row.get(0))?;
+    let integrity: String = verified.query_row("PRAGMA quick_check", [], |row| row.get(0))?;
+    if version != from || integrity != "ok" {
         return Err(failure());
     }
-    destination.close().map_err(|(_, error)| error)?;
+    verified.close().map_err(|(_, error)| error)?;
+    checkpoint("copy_verified")?;
     checkpoint("copy_complete")?;
     scratch.as_file().sync_all().map_err(io_error)?;
     checkpoint("copy_file_synced")?;

@@ -56,7 +56,7 @@ impl ProviderFailureKind {
     pub(super) fn classify(status: Option<u16>, error: &Value, message: &str) -> Self {
         let message = message.to_ascii_lowercase();
         if status == Some(429)
-            && (message.contains("free-models-per-day")
+            && (squad_protocol::free_quota::is_daily_identifier(&message)
                 || error
                     .pointer("/metadata/limit_source")
                     .and_then(Value::as_str)
