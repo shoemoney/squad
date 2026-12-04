@@ -68,6 +68,7 @@ fn write_with(
         file.write_all(&bytes[split..])?;
         checkpoint("written")?;
         file.flush()?;
+        checkpoint("flushed")?;
         file.sync_all()?;
         checkpoint("file_synced")?;
         check_destination(path)?;
@@ -76,6 +77,7 @@ fn write_with(
         } else {
             // link is an atomic no-replace publication on Linux and macOS.
             fs::hard_link(&scratch, path)?;
+            checkpoint("linked")?;
             fs::remove_file(&scratch)?;
         }
         checkpoint("published")?;
@@ -97,10 +99,15 @@ mod tests {
                 "created",
                 "partial",
                 "written",
+                "flushed",
                 "file_synced",
+                "linked",
                 "published",
                 "directory_synced",
             ] {
+                if replace && stop == "linked" {
+                    continue;
+                }
                 let root = tempfile::tempdir().unwrap();
                 let path = root.path().join("report.md");
                 if replace {
@@ -114,7 +121,15 @@ mod tests {
                     }
                 });
                 assert!(result.is_err(), "checkpoint {stop} must be reached");
-                let published = matches!(stop, "published" | "directory_synced");
+                #[cfg(unix)]
+                if path.exists() && matches!(stop, "linked" | "published" | "directory_synced") {
+                    use std::os::unix::fs::PermissionsExt;
+                    assert_eq!(
+                        fs::metadata(&path).unwrap().permissions().mode() & 0o777,
+                        0o600
+                    );
+                }
+                let published = matches!(stop, "linked" | "published" | "directory_synced");
                 if published {
                     assert_eq!(fs::read(&path).unwrap(), b"complete replacement");
                 } else if replace {
@@ -141,7 +156,9 @@ mod tests {
                 "created",
                 "partial",
                 "written",
+                "flushed",
                 "file_synced",
+                "linked",
                 "published",
                 "directory_synced"
             ]
@@ -151,5 +168,55 @@ mod tests {
             io::ErrorKind::AlreadyExists
         );
         assert_eq!(fs::read(&path).unwrap(), b"complete");
+    }
+}
+
+/// Publish a caller-owned, completely written settings scratch file.
+pub fn replace_synced(temporary: &Path, destination: &Path) -> io::Result<()> {
+    replace_with(temporary, destination, |_| Ok(()))
+}
+fn replace_with(
+    temporary: &Path,
+    destination: &Path,
+    mut checkpoint: impl FnMut(&str) -> io::Result<()>,
+) -> io::Result<()> {
+    fs::File::open(temporary)?.sync_all()?;
+    checkpoint("file_synced")?;
+    fs::rename(temporary, destination)?;
+    checkpoint("renamed")?;
+    sync_parent(destination)?;
+    checkpoint("directory_synced")
+}
+#[cfg(test)]
+mod replacement_tests {
+    use super::*;
+    #[test]
+    fn settings_acknowledgement_requires_directory_sync() {
+        for stop in ["file_synced", "renamed", "directory_synced", "success"] {
+            let root = tempfile::tempdir().unwrap();
+            let temp = root.path().join("scratch");
+            let dest = root.path().join("settings");
+            fs::write(&temp, "new").unwrap();
+            fs::write(&dest, "old").unwrap();
+            let mut steps = Vec::new();
+            let result = replace_with(&temp, &dest, |step| {
+                steps.push(step.to_owned());
+                if step == stop {
+                    Err(io::Error::other("injected failure"))
+                } else {
+                    Ok(())
+                }
+            });
+            if stop == "success" {
+                result.unwrap();
+                assert_eq!(steps, ["file_synced", "renamed", "directory_synced"]);
+            } else {
+                assert!(result.is_err(), "missing {stop}");
+            }
+            assert_eq!(
+                fs::read_to_string(&dest).unwrap(),
+                if stop == "file_synced" { "old" } else { "new" }
+            );
+        }
     }
 }

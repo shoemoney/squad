@@ -111,7 +111,7 @@ pub(crate) fn remember_config(config: &squad_protocol::SquadConfig) -> Result<()
         file.write_all(&bytes)
             .and_then(|()| file.sync_all())
             .map_err(unavailable)?;
-        std::fs::rename(&temp, config.data_dir.join("session-roster.json")).map_err(unavailable)
+        squad_store::document::replace_synced(&temp, &config.data_dir.join("session-roster.json")).map_err(unavailable)
     })();
     if result.is_err() {
         let _ = std::fs::remove_file(temp);
