@@ -418,6 +418,47 @@ async fn entrant_quota_failure_can_replace_its_own_tournament_slot() {
         matches!(outcome.result, RequestResult::Accepted { .. }),
         "{outcome:?}"
     );
-    // Keep the fixture alive until the exact rejection has been rendered above.
+    let original = work.work_id;
+    let expected_model = grant.binding.model.to_string();
+    f.store
+        .call(move |db| {
+            let replaced: Option<String> = db.query_row(
+                "SELECT json_extract(scheduling_meta,'$.replacedBy') FROM work WHERE work_id=?",
+                [original.to_string()],
+                |row| row.get(0),
+            )?;
+            let replacement: WorkId = replaced
+                .expect(
+                    "accepted quota failure must actually replace the seat, not use generic retry",
+                )
+                .parse()
+                .unwrap();
+            assert_ne!(replacement, original);
+            assert_eq!(
+                squad_store::work::record(db, original)?.unwrap().status,
+                WorkStatus::Failed
+            );
+            let row = squad_store::work::record(db, replacement)?.unwrap();
+            assert_eq!(row.status, WorkStatus::Queued);
+            assert_eq!(row.attempt, 0);
+            let (work, binding) = squad_store::work::template(db, replacement)?.unwrap();
+            assert_eq!(binding.model.as_str(), expected_model.as_str());
+            assert!(
+                squad_store::free_quota::active(db, chrono::Utc::now())?.is_some(),
+                "the replacement must be protected by the durable allowance barrier"
+            );
+            assert!(
+                squad_store::leases::claim(
+                    db,
+                    replacement,
+                    &squad_store::work::owner(&work)?,
+                    chrono::Utc::now(),
+                    None
+                )?
+                .is_none()
+            );
+            Ok(())
+        })
+        .unwrap();
     drop(f);
 }
