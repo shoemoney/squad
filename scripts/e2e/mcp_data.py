@@ -2158,7 +2158,7 @@ async def default_roster_case():
             shipped = [(nick.lower().encode(), model.encode()) for nick, model in re.findall(r'\("([^\"]+)", "([^\"]+)"\)', definition[1])]
             check(shipped and members == shipped, "default roster model IDs/order differ from the shipped source")
             judge = re.search(r'pub const DEFAULT_FREE_JUDGE: &str = "([^\"]+)";', (ROOT / "crates/squad-protocol/src/roster.rs").read_text())
-            check(judge is not None and re.findall(rb"^\s*judge model: (\S+)", out, re.M) == [judge[1].encode()], "default judge differs from the shipped free judge")
+            check(judge is not None and re.findall(rb"judge model: (\S+)", out) == [judge[1].encode()], "default judge differs from the shipped free judge")
             check(not await provider.traffic(), "offline default roster check generated completions")
 
 
