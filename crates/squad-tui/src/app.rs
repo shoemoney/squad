@@ -1963,6 +1963,16 @@ impl App {
             && self.viewport_size.height >= crate::layout::MIN_HEIGHT
     }
     pub fn handle(&mut self, event: Event, now: Duration) {
+        if self.help.is_none()
+            && self.palette.is_none()
+            && !self.quit_confirmation
+            && self
+                .session_picker
+                .as_ref()
+                .is_some_and(|p| !p.accepts_event(&event))
+        {
+            return;
+        }
         if crate::free_quota::reset(self).is_some() {
             self.handle_review_inner(event, now);
             return;
