@@ -68,5 +68,6 @@ This candidate improves setup, spending reviews, recovery and saved results sinc
 - An OpenRouter key is required even for free models, and rate limits, availability, context limits and spending caps can still stop work.
 - Review saved findings and unresolved criteria because model agreement and automated document checks do not establish correctness.
 - Failover remains selective, with peer ballots retaining their assigned voter and Tune retaining its executor.
-- Interactive plain mode and Linux ARM64 or static musl archives are reserved for a release after 1.0.
+- Interactive plain mode is planned for the first release after 1.0.
+- Linux ARM64 and static musl archives are planned for 2.0, not promised; no date is committed.
 - Human screen-reader and broader native-terminal verification remain incomplete.

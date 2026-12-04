@@ -15,28 +15,30 @@
 
 ## ⚡ The thirty-second version
 
-How sure each level is: **Now** is a commitment being finished. **Next** is planned and already built, with no dates. **Later** and **Exploring** carry no commitment.
+How sure each level is: **Now** is a commitment being finished. **Next** is planned and already built, with no dates. **2.0**, **Later** and **Exploring** carry no commitment.
 
 | Horizon | What it is, and how sure |
 |:--|:--|
 | ✅ **Shipped**<br>0.1.0 to 0.9.0-beta.1 | Nineteen modes, the guided chain to a saved PRD, member fail-over, a tool server for coding agents. **Done and published.** |
-| 🔨 **Now**<br>1.0.0 | Prove it on real models and clean machines, then release. **A commitment being finished.** |
-| ⬜ **Next**<br>after 1.0 | Linux ARM64 and static builds; a plain interactive mode. **Planned for the first releases after 1.0, already built and in verification; no dates.** |
-| ⬜ **Later**<br>after that | Local models, coding-plan clients, mixed rooms, media tournaments, a web front end. **Planned, no commitment.** |
+| **Now**<br>1.0.0 | Prove it on real models and clean machines, then release. **A commitment being finished.** |
+| ⬜ **Next**<br>after 1.0 | Plain interactive mode. **Planned for the first release after 1.0; no date promised.** |
+| ⬜ **2.0** | Linux ARM64 and static (musl) builds. **Planned, not promised; no date.** |
+| ⬜ **Later**<br>unscheduled | Local models, coding-plan clients, mixed rooms, media tournaments, a web front end. **Planned, no commitment.** |
 | 💭 **Exploring**<br>unscheduled | Sign in with OpenRouter instead of pasting a key. **Not committed.** |
 
 ```mermaid
 flowchart TD
-    S[✅ Shipped<br/>chain, fail-over] --> N[🔨 Now<br/>1.0.0 qualification]
-    N --> X[⬜ Next<br/>ARM64, plain mode]
-    X --> L[⬜ Later<br/>seats, media, web]
+    S[✅ Shipped<br/>chain, fail-over] --> N[Now<br/>1.0.0 qualification]
+    N --> X[⬜ Next<br/>plain mode]
+    X --> V[⬜ 2.0 planned<br/>Linux ARM64, musl]
+    V --> L[⬜ Later<br/>seats, media, web]
     L -.->|no commitment| E[💭 Exploring<br/>OpenRouter sign-in]
     E ~~~ Z1[" "] ~~~ Z2[" "]
     style Z1 fill:none,stroke:none
     style Z2 fill:none,stroke:none
 ```
 
-<sub>In words: Shipped, then Now (1.0.0), then Next, then Later; Exploring hangs off the end with a dotted line because it carries no commitment.</sub>
+<sub>In words: Shipped, then Now (1.0.0), then Next (plain mode), then planned 2.0 (Linux ARM64 and musl), then Later; Exploring hangs off the end with a dotted line because it carries no commitment.</sub>
 
 ## ✅ Shipped
 
@@ -74,14 +76,19 @@ Real releases, published on [GitHub Releases](https://github.com/shoemoney/squad
 
 [Qualification checkpoint](docs/release/INTEGRATION-STATE.md#batch-eight-local-source-and-completed-focus) · [Draft 1.0 notes](docs/release/notes-v1.0.0.md) · [Live acceptance receipts](https://github.com/shoemoney/squad/blob/225c05835/docs/reports/v1.0.0-first-run-live.md#round-five-b--full-mid-chain-at-30-same-frozen-binary)
 
-## ⬜ Next: planned for the first releases after 1.0
+## ⬜ Next: plain mode, planned for the first release after 1.0
 
 Planned, already built and in verification. No dates and no version numbers.
 
 | 🎁 What you get | 📊 Status |
 |:--|:--|
-| 🐧 **Linux ARM64 and static (musl) builds.** Squad on ARM boards and Alpine, with no glibc requirement | Built and verified on Pi 5 at `5173c0b7b` ([runtime matrix and scope](https://github.com/shoemoney/squad/blob/95e065f27/docs/reports/v1.0.x-linux-arm64.md#runtime-method-and-final-matrix)). Planned for the first releases after 1.0 |
-| 🔢 **Plain interactive mode.** A linear, numbered journey for screen readers and basic terminals | Built, in independent usability testing. Planned for after 1.0, when that test is clean |
+| 🔢 **Plain interactive mode.** A linear, numbered journey for screen readers and basic terminals | Built, in independent usability testing. Planned for the first release after 1.0, when that test is clean; not promised |
+
+## ⬜ 2.0: Linux ARM64 and musl, planned, not promised
+
+| 🎁 Planned support | 📊 Status |
+|:--|:--|
+| 🐧 **Linux ARM64 and static (musl) builds.** Squad on ARM boards and Alpine, with no glibc requirement | Built and verified on Pi 5 at `5173c0b7b` ([runtime matrix and scope](https://github.com/shoemoney/squad/blob/95e065f27/docs/reports/v1.0.x-linux-arm64.md#runtime-method-and-final-matrix)). Planned for 2.0, not promised; no date. Earlier branch evidence does not schedule a release |
 
 ## ⬜ Later: planned, no commitment
 
@@ -147,7 +154,7 @@ flowchart TD
 
 <sub>In words: an idea starts as Exploring, becomes Planned, is built and verified, and only then ships. Items can stop at any step.</sub>
 
-Only **Now** is a commitment. **Next** is planned work that is already built and in verification, with no dates. **Later** and **Exploring** are intent: order can change and items can drop.
+Only **Now** is a commitment. **Next** is planned work that is already built and in verification, with no dates. **2.0**, **Later** and **Exploring** are intent: order can change and items can drop.
 
 💡 **Want something on this page, or something that is not?** [Open an issue on `shoemoney/squad`](https://github.com/shoemoney/squad/issues) and say what you are trying to do. The working list for the Later items lives in [docs/plans/after-v1-todo.md](docs/plans/after-v1-todo.md).
 

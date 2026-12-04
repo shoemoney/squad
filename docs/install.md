@@ -8,7 +8,8 @@
 |:--|:--|:--|
 | 🍎 macOS Apple silicon | arm64 | Bash, system curl, CA certificates, system tar and shasum |
 | 🐧 Linux x64 | GNU/glibc **2.35+** | Bash, curl or wget, CA certificates, tar, xz, coreutils and ldd |
-| 🛠️ Intel Mac, Linux arm64, Windows, Alpine/musl | No prebuilt installer target | See [source/development guidance](../README.md) and [future work](../ROADMAP.md) |
+| 🛠️ Intel Mac, Windows | No prebuilt installer target | See [source/development guidance](../README.md) |
+| 🐧 Linux ARM64, Alpine/musl | Planned for 2.0, not promised; no prebuilt installer target in 1.0 | See [future work](../ROADMAP.md) |
 
 The installer needs standard file utilities and either `sha256sum` or `shasum`. macOS system tar handles xz without a separate xz command. Rosetta detection uses system `sysctl`. An OpenRouter key is needed for the app, including free models, but **not for installation**.
 

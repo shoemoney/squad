@@ -531,7 +531,7 @@ Command inventory checked against `crates/squad-cli/src/args.rs` at `c1d41a628`;
 
 | 🍎 macOS arm64 | 🐧 Linux x64 | 🦀 Source | ⏳ Not shipped |
 |:--|:--|:--|:--|
-| [Installer or archive](docs/install.md) | [Installer or archive](docs/install.md), glibc 2.35+ | [Locked build](docs/install.md#from-source), Rust 1.99.1 | Intel Mac, Windows, Linux arm64, musl/Alpine. See the [roadmap](ROADMAP.md) |
+| [Installer or archive](docs/install.md) | [Installer or archive](docs/install.md), glibc 2.35+ | [Locked build](docs/install.md#from-source), Rust 1.99.1 | Intel Mac and Windows; Linux ARM64 and musl/Alpine are planned for 2.0, not promised. See the [roadmap](ROADMAP.md) |
 
 Homebrew installs the published stable formula; the tap has no beta formula. No awk is required, and missing commands are diagnosed before anything downloads. Source needs Git, Rust 1.99.1 and a C compiler and linker (Xcode Command Line Tools on macOS). [Copy-paste instructions and install transcripts](docs/install.md)
 
@@ -566,8 +566,9 @@ Homebrew installs the published stable formula; the tap has no beta formula. No 
 ```mermaid
 flowchart TD
     A[✅ Shipped<br/>chain, fail-over] --> B[🔨 Now<br/>1.0.0 qualification]
-    B --> C[⬜ Next<br/>ARM64, plain mode]
-    C --> D[⬜ Later<br/>seats, media, web]
+    B --> C[⬜ Next<br/>plain mode]
+    C --> V[⬜ 2.0 planned<br/>Linux ARM64, musl]
+    V --> D[⬜ Later<br/>seats, media, web]
     D ~~~ Z1[" "] ~~~ Z2[" "]
     style Z1 fill:none,stroke:none
     style Z2 fill:none,stroke:none
@@ -577,7 +578,8 @@ flowchart TD
 |:--|:--|:--|
 | ✅ **Shipped** | Guided chain, 19 modes, fail-over, tool server | Published as `v0.9.0-beta.1` |
 | 🔨 **Now** | 1.0.0: every mode completes on real free models, a stranger gets from install to a saved result, installers verified on clean machines | A commitment being finished: release qualification |
-| ⬜ **Next** | Linux ARM64 and static builds; a plain numbered interactive mode | Planned for the first releases after 1.0, already built and in verification; no dates |
+| ⬜ **Next** | Plain numbered interactive mode | Planned for the first release after 1.0; no date promised |
+| ⬜ **2.0** | Linux ARM64 and static (musl) builds | Planned, not promised; no date |
 | ⬜ **Later** | Local models, coding-plan clients and mixed rooms; media tournaments; a web front end | Planned, no commitment |
 | 💭 **Exploring** | Sign in with OpenRouter instead of pasting a key | Not committed |
 
