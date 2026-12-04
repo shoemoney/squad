@@ -37,6 +37,14 @@ The existing transport retry allowance remains unchanged; the four-call bound
 is for ordinary invalid-output recovery, while the two-binding limit persists
 through transport/quota handling.
 
+## Owned wait follow-up
+
+PRD repairs/replacements and Nancy retries retain exact causes and attempt clocks.
+Receipt lookups show their 15-second limit, and participant barriers name earlier
+replies and total wait age. [Coverage, checks and unchanged budget ranks](owned-waits/README.md).
+No additional external requests were used. The broader rank-3 circuit breaker
+outside PRD Finalizing remains unimplemented.
+
 ## Evidence and verification
 
 - [Live result, comparison and capture details](live-r2/README.md)

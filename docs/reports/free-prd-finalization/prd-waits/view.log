@@ -1,0 +1,11 @@
+   Compiling squad-tui v0.9.0-beta.1 (/home/shoemoney/.t3/worktrees/Squad/fix-v1.0.0-free-prd-fin-83892eda0ad94961/crates/squad-tui)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.45s
+     Running tests/bass_ackwards_prd_view.rs (/home/shoemoney/.cache/squad-free-prd-finalization-target/debug/deps/bass_ackwards_prd_view-b4bb9b84467b8980)
+
+running 3 tests
+test view_has_house_dividers_collapsed_trees_last_look_and_saved_path ... ok
+test prd_replacement_notice_selects_its_own_work_among_concurrent_members ... ok
+test prd_member_and_judge_retry_cause_survives_provider_timer_reset_until_work_finishes ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+

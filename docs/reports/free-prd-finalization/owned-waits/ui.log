@@ -1,0 +1,13 @@
+   Compiling squad-core v0.9.0-beta.1 (/home/shoemoney/.t3/worktrees/Squad/fix-v1.0.0-free-prd-fin-83892eda0ad94961/crates/squad-core)
+   Compiling squad-tui v0.9.0-beta.1 (/home/shoemoney/.t3/worktrees/Squad/fix-v1.0.0-free-prd-fin-83892eda0ad94961/crates/squad-tui)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 29.87s
+     Running tests/owned_waits_view.rs (/home/shoemoney/.cache/squad-free-prd-finalization-target/debug/deps/owned_waits_view-98c32c119d187515)
+
+running 4 tests
+test owned_retry_clock_uses_durable_attempt_not_progress_tick_or_late_receipt ... ok
+test long_owned_wait_keeps_details_and_stop_controls_visible ... ok
+test owned_participant_barrier_names_work_and_keeps_total_wait_age ... ok
+test owned_cost_receipt_wait_has_actor_elapsed_limit_and_clears ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
+
