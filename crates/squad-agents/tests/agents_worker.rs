@@ -628,3 +628,166 @@ async fn rejected_thinking_fails_only_its_work_without_polling_executor() {
     assert!(requests.iter().any(|r| matches!(r, ExecutorRequest::Account { record, .. } if record.work_id == ids[0] && record.usage == Some(Usage {input_tokens:0, output_tokens:0, cost_usd:Some(0.0)}))));
     assert_eq!(requests.iter().filter(|r| matches!(r, ExecutorRequest::Presence(p) if p.status == PresenceStatus::Thinking && p.work_id == Some(ids[0]))).count(),1, "do not retry rejected presence recursively");
 }
+
+#[tokio::test]
+async fn member_initial_context_preserves_store_outage_without_fabricated_settlement() {
+    member_context_outage(false, false).await;
+}
+
+#[tokio::test]
+async fn member_retry_context_preserves_store_outage_without_fabricated_failure() {
+    member_context_outage(true, false).await;
+}
+
+struct HistoryOutageOnRetry(std::sync::atomic::AtomicUsize);
+impl HistoryReader for HistoryOutageOnRetry {
+    fn for_work(&self, _: WorkId) -> ReaderFuture<'_, Vec<HistoryEntry>> {
+        Box::pin(async {
+            if self.0.fetch_add(1, std::sync::atomic::Ordering::SeqCst) == 0 {
+                return Ok(vec![serde_json::from_value(serde_json::json!({
+                    "position":"1", "role":"user", "content":"Design a bridge",
+                    "meta":{"originEventId":EventId::new(),"originSeq":"1","author":"me","projectionKey":"fixture"}
+                })).unwrap()]);
+            }
+            Err(ReaderError::StoreUnavailable {
+                message: "history disk unavailable".into(),
+            })
+        })
+    }
+}
+
+#[tokio::test]
+async fn member_initial_context_retains_original_outage_when_zero_account_is_rejected() {
+    member_context_outage(false, true).await;
+}
+
+struct RejectUnsentAccount(Arc<Harness>);
+impl ExecutorSubmit for RejectUnsentAccount {
+    fn submit(&self, request: ExecutorRequest) -> SubmitFuture<'_> {
+        Box::pin(async move {
+            if matches!(request, ExecutorRequest::Account { .. }) {
+                self.0.requests.lock().unwrap().push(request);
+                return RequestResult::Rejected {
+                    request_id: EventId::new(),
+                    error: rejection(ErrorCode::UNAVAILABLE),
+                };
+            }
+            self.0.submit(request).await
+        })
+    }
+}
+
+async fn member_context_outage(on_retry: bool, reject_account: bool) {
+    use squad_agents::{
+        agents::member::MemberExecutor,
+        context::MemberPrompt,
+        openrouter::{ChatRequest, DeadlineClass, ExecutionPolicy, OpenRouterClient},
+    };
+    let h = Harness::new(1);
+    let (mut ctx, _tx) = h.context();
+    if reject_account {
+        ctx.submit = Arc::new(RejectUnsentAccount(h.clone()));
+    }
+    ctx.history = if on_retry {
+        Arc::new(HistoryOutageOnRetry(std::sync::atomic::AtomicUsize::new(0)))
+    } else {
+        Arc::new(HistoryOutage)
+    };
+    let grant = h.jobs.lock().unwrap()[0].grant.clone();
+    let server = wiremock::MockServer::start().await;
+    if on_retry {
+        wiremock::Mock::given(wiremock::matchers::method("POST"))
+            .respond_with(wiremock::ResponseTemplate::new(500).set_body_json(
+                serde_json::json!({"error":{"code":500,"message":"provider unavailable"}}),
+            ))
+            .expect(1)
+            .mount(&server)
+            .await;
+    }
+    let executor = MemberExecutor {
+        client: OpenRouterClient::new(&format!("{}/api/v1/", server.uri()), "fixture-key").unwrap(),
+        request: ChatRequest {
+            model: grant.binding.model.to_string(),
+            messages: vec![],
+            visible_ceiling: 100,
+            published_output_limit: 8192,
+            supports_reasoning: true,
+            supports_structured_output: true,
+            reasoning_effort: ReasoningEffort::Low,
+            reasoning_explicit: false,
+            response_format: None,
+            policy: ExecutionPolicy::SingleAttempt(DeadlineClass::Ordinary),
+        },
+        prompt: MemberPrompt {
+            system: PromptRef {
+                template_id: Text::new("room.system.md").unwrap(),
+                pack_version: Text::new("fixture").unwrap(),
+                template_hash: Text::new("fixture").unwrap(),
+            },
+            roster: vec![MemberNick::new("alice").unwrap()],
+            user_name: "Jeremy".into(),
+            persona: "precise".into(),
+        },
+        context_length: 100_000,
+    };
+    // Writes remain healthy: this must exercise the history read itself.
+    assert!(matches!(
+        ctx.submit
+            .submit(ExecutorRequest::Claim {
+                work_id: grant.work.work_id,
+            })
+            .await,
+        RequestResult::Internal(InternalResult::Claimed(_))
+    ));
+    h.requests.lock().unwrap().clear();
+    assert_eq!(
+        executor
+            .execute(&ctx, grant, CancellationToken::new())
+            .await,
+        Err(ReaderError::StoreUnavailable {
+            message: "history disk unavailable".into()
+        })
+    );
+    let requests = h.requests.lock().unwrap();
+    assert!(
+        !requests.iter().any(|r| matches!(
+            r,
+            ExecutorRequest::Failed { .. } | ExecutorRequest::Result { .. }
+        )),
+        "a genuine read outage must not fabricate INTERNAL_ERROR or Result/forfeit"
+    );
+    if !on_retry {
+        assert_eq!(
+            requests.len(),
+            1,
+            "only the known-unsent attempt is settled"
+        );
+        let ExecutorRequest::Account { record, .. } = &requests[0] else {
+            panic!("initial context outage must settle its admitted unsent attempt");
+        };
+        assert_eq!(record.outcome, UsageOutcome::Cancelled);
+        assert!(record.provider_request_id.is_none());
+        assert_eq!(
+            record.usage,
+            Some(Usage {
+                input_tokens: 0,
+                output_tokens: 0,
+                cost_usd: Some(0.0),
+            })
+        );
+    } else {
+        assert!(
+            !requests
+                .iter()
+                .any(|r| matches!(r, ExecutorRequest::StartAttempt { .. })),
+            "retry must not start before its context is available"
+        );
+        assert!(!requests.iter().any(|r| matches!(r, ExecutorRequest::Account { record, .. }
+            if record.usage == Some(Usage { input_tokens: 0, output_tokens: 0, cost_usd: Some(0.0) }))),
+            "retry context outage must not overwrite a prior provider call with known zero");
+    }
+    assert_eq!(
+        server.received_requests().await.unwrap().len(),
+        usize::from(on_retry)
+    );
+}

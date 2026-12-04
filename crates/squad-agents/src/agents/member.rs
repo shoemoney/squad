@@ -55,6 +55,7 @@ impl MemberExecutor {
         .await;
         match prepared {
             Ok(bound) => Ok(bound),
+            Err(ContextError::Reader(error @ ReaderError::StoreUnavailable { .. })) => Err(error),
             Err(error) => {
                 failed(
                     context,
@@ -206,6 +207,12 @@ impl WorkExecutor for MemberExecutor {
                     .await
                     {
                         Ok(messages) => messages,
+                        // This attempt has not polled the provider: release its unsent
+                        // reservation, but retain the original outage even if that write fails.
+                        Err(ContextError::Reader(error @ ReaderError::StoreUnavailable { .. })) => {
+                            abandon(context, &grant).await;
+                            return Err(error);
+                        }
                         Err(error) => {
                             tracing::error!(?error, work_id=%grant.work.work_id, "Member context preparation failed");
                             abandon(context, &grant).await;
@@ -404,7 +411,7 @@ impl WorkExecutor for MemberExecutor {
                             {
                                 let mut next = grant.clone();
                                 next.work.attempt += 1;
-                                if let Ok(next_request) = crate::context::member_messages_with_feedback_limit(
+                                let prepared = crate::context::member_messages_with_feedback_limit(
                                     context, &next, &self.prompt, self.context_length, reservation,
                                     visible_tokens(&self.shaped(&next)), Some(256),
                                 ).await.and_then(|mut messages| {
@@ -415,7 +422,13 @@ impl WorkExecutor for MemberExecutor {
                                     crate::context::enforce_request_budget(&next_request,
                                         crate::context::input_budget(self.context_length, reservation))?;
                                     Ok::<_, ContextError>(next_request)
-                                }) && crate::context::estimate_request(&next_request) < input_size {
+                                });
+                                let next_request = match prepared {
+                                    Err(ContextError::Reader(error @ ReaderError::StoreUnavailable { .. })) => return Err(error),
+                                    other => other,
+                                };
+                                if let Ok(next_request) = next_request
+                                    && crate::context::estimate_request(&next_request) < input_size {
                                     let smaller = crate::context::estimate_request(&next_request);
                                     provider_status(context, &grant, false, format!(
                                         "{}'s provider rejected the oversized request: {}. Retrying once with critiques shortened to 256 JSON bytes (input bound {input_size} to {smaller}); question and own plans kept. Full feedback remains in the report.",
@@ -474,6 +487,10 @@ impl WorkExecutor for MemberExecutor {
                     }
                 }
             }.await;
+            // A saved first answer must never conceal an unavailable history store.
+            if matches!(result, Err(ReaderError::StoreUnavailable { .. })) {
+                return result;
+            }
             if result.is_err()
                 && let Some(mut output) = fallback
                 && let Target::Member(entrant) = &grant.work.target
