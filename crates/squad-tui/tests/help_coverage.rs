@@ -3064,7 +3064,7 @@ fn failure_help_leads_with_repair_and_returns_to_the_same_choice() {
             LifecycleStatus::Failed,
             Some(ErrorCode::PROVIDER_ERROR),
             Some(401),
-            "OpenRouter refused this key",
+            "Key rejected; OpenRouter refused this key.",
         ),
         (
             LifecycleStatus::Failed,
