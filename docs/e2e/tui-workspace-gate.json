@@ -18,16 +18,16 @@
     "CARGO_BUILD_JOBS": "8",
     "CARGO_INCREMENTAL": "0"
   },
-  "workspace_revision": "662820e80ef23dece174f4e0b62a232f82c1d3d1",
+  "workspace_revision": "625400a2fd2438285f990592b08754896d934ba2",
   "host": {
     "system": "Darwin",
     "machine": "arm64"
   },
-  "started_utc": "20261204T012825Z",
-  "seconds": 610.678,
-  "exit_code": -15,
-  "log": "/tmp/squad-tui-workspace-gate-20261204T012825Z.log",
-  "log_sha256": "4157d3a3a62f452977dc74b27a5221fe2c729bb9bdda0208549102ff780b4703",
+  "started_utc": "20261204T024118Z",
+  "seconds": 34.983,
+  "exit_code": 101,
+  "log": "/tmp/squad-tui-workspace-gate-20261204T024118Z.log",
+  "log_sha256": "a0928746a811ddcfbf2554145297e4f7e5b2b2f57172e03cabc67ae46bd371d1",
   "attempts": [
     {
       "command": [
@@ -267,7 +267,71 @@
       "log": "/tmp/squad-tui-workspace-gate-20261204T012825Z.log",
       "log_sha256": "4157d3a3a62f452977dc74b27a5221fe2c729bb9bdda0208549102ff780b4703",
       "verification_note": "Stopped after the original stage-admission disclosure assertion caught an omitted unchanged-limit phrase. Restore that phrase within the three-line disclosure, keep the assertion, and rerun complete proof and gate."
+    },
+    {
+      "command": [
+        "env",
+        "-u",
+        "NO_COLOR",
+        "-u",
+        "COLORTERM",
+        "-u",
+        "SQUAD_THEME",
+        "-u",
+        "COLORFGBG",
+        "bash",
+        "-c",
+        "cargo fmt --all --check && cargo clippy --workspace --all-targets -- -D warnings && cargo test --workspace --no-fail-fast"
+      ],
+      "cargo_environment": {
+        "CARGO_TARGET_DIR": "/Users/shoemoney/squad-targets/e2e-tui",
+        "CARGO_BUILD_JOBS": "8",
+        "CARGO_INCREMENTAL": "0"
+      },
+      "workspace_revision": "43740573f4eb35c78945569a1dfbf13f3d5b77d6",
+      "host": {
+        "system": "Darwin",
+        "machine": "arm64"
+      },
+      "started_utc": "20261204T015559Z",
+      "seconds": 1611.596,
+      "exit_code": 101,
+      "log": "/tmp/squad-tui-workspace-gate-20261204T015559Z.log",
+      "log_sha256": "b70b42fe7ef6fa1df8adba0ba2e0deabaab5ff256938ced7f76fe56bb88c9811",
+      "verification_note": "Complete frozen-source gate caught context-only Ctrl+J in the Global keys reference. Retain the original negative assertion; filter the reference to room actions while preserving contextual chord overrides, then rerun frozen proof and the full gate."
+    },
+    {
+      "command": [
+        "env",
+        "-u",
+        "NO_COLOR",
+        "-u",
+        "COLORTERM",
+        "-u",
+        "SQUAD_THEME",
+        "-u",
+        "COLORFGBG",
+        "bash",
+        "-c",
+        "cargo fmt --all --check && cargo clippy --workspace --all-targets -- -D warnings && cargo test --workspace --no-fail-fast"
+      ],
+      "cargo_environment": {
+        "CARGO_TARGET_DIR": "/Users/shoemoney/squad-targets/e2e-tui",
+        "CARGO_BUILD_JOBS": "8",
+        "CARGO_INCREMENTAL": "0"
+      },
+      "workspace_revision": "625400a2fd2438285f990592b08754896d934ba2",
+      "host": {
+        "system": "Darwin",
+        "machine": "arm64"
+      },
+      "started_utc": "20261204T024118Z",
+      "seconds": 34.983,
+      "exit_code": 101,
+      "log": "/tmp/squad-tui-workspace-gate-20261204T024118Z.log",
+      "log_sha256": "a0928746a811ddcfbf2554145297e4f7e5b2b2f57172e03cabc67ae46bd371d1",
+      "verification_note": "The external SSD disappeared before Clippy could start. /Volumes/storage is absent, ~/squad-targets is a dangling symlink to /Volumes/storage/squad/targets, and diskutil list external lists no disk. No alternate internal build or symlink change was attempted. The required gate and dedicated-cache cleanup remain blocked until the SSD is available."
     }
   ],
-  "verification_note": "Stopped after the original stage-admission disclosure assertion caught an omitted unchanged-limit phrase. Restore that phrase within the three-line disclosure, keep the assertion, and rerun complete proof and gate."
+  "verification_note": "The external SSD disappeared before Clippy could start. /Volumes/storage is absent, ~/squad-targets is a dangling symlink to /Volumes/storage/squad/targets, and diskutil list external lists no disk. No alternate internal build or symlink change was attempted. The required gate and dedicated-cache cleanup remain blocked until the SSD is available."
 }
