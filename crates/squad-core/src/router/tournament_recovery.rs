@@ -650,11 +650,12 @@ fn submit_choice(
             "recoveryQuoteId".into(),
             serde_json::to_value(choice.token)?,
         );
-        // Cap dispatch using actual current prices as well as the frozen quote.
+        // Use the same settled ledger as provider-start admission, including
+        // conservative missing-ID estimates as well as actual receipts.
         // Existing unresolved attempts reduce available headroom until settled;
         // their later refunds cannot authorize more than the new quote.
         let spent: i64 = tx.query_row(
-            "SELECT COALESCE(SUM(reported_cost_micros),0) FROM attempts WHERE contest_id=?",
+            "SELECT COALESCE(SUM(settled_cost_micros),0) FROM attempts WHERE contest_id=?",
             [s.contest_id.to_string()],
             |r| r.get(0),
         )?;
