@@ -914,6 +914,7 @@ async fn account_quota_mid_mode_keeps_completed_output_and_exits_seven_once() {
                 1
             );
             assert!(errors.contains("Resets") && errors.contains("resume this session"));
+            assert!(!errors.contains("failed; no result"), "{errors}");
         }
     }
 }
