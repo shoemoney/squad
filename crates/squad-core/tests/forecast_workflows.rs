@@ -262,6 +262,12 @@ async fn six_members_fourteen_calls_reserves_thirty_and_exports_blind_bundles() 
             .contains("Revise your own")
     }) {
         let text = b["messages"][1]["content"].as_str().unwrap();
+        assert!(
+            text.starts_with(
+                "Revise your own first forecast after reading the anonymous peer reasons."
+            ),
+            "provider-facing task must describe this admitted revision without a once-only execution claim: {text}"
+        );
         let d = extract_data(text);
         assert_eq!(d["others"].as_array().unwrap().len(), 5);
         let others = d["others"].to_string();

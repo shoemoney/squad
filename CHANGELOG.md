@@ -8,6 +8,8 @@ All notable changes to Squad will be documented in this file, following
 
 Changes since v0.9.0-beta.1.
 
+- **Changed:** New Forecast revision prompts describe the admitted task without once-only execution wording; previously saved prompt sources remain frozen.
+
 - **Fixed:** Treat only exact daily-allowance identifiers as an account-wide pause; similarly named per-minute resources remain ordinary rate limits, including saved legacy errors.
 
 - **Fixed:** Keep normally finished nonempty tournament replies as answers without wording-based reminders, forfeits or extra provider calls; only structured output facts decide unusable answers.
