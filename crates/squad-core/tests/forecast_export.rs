@@ -47,6 +47,9 @@ fn failed_crux_export_preserves_app_number_and_unrounded_inputs() {
         ..Default::default()
     };
     let out = render(&snapshot, id).unwrap();
+    assert!(
+        out.find("not externally calibrated").unwrap() < out.find("Pooled probability").unwrap()
+    );
     assert!(out.contains("Partial run"));
     assert!(out.contains("The room is split."));
     assert!(out.contains("Pooled probability: **50.0%**"));

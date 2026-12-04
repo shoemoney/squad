@@ -95,9 +95,33 @@ fn pooled_bar_keeps_spread_band_and_individual_ticks() {
             source_refs: vec![],
         }),
     );
-    assert!(render(&v).iter().any(|s| s.contains("Pooled 50.0%")));
+    let mut crux = v.artifacts.values().next().unwrap().clone();
+    crux.artifact_kind = Text::new("forecast.cruxes").unwrap();
+    crux.body = Some(
+        serde_json::json!({"cruxes":[],"signposts":[],"sharedAssumptions":["Staffing unconfirmed"],"weakEvidence":["No staffing evidence"]}),
+    );
+    v.apply(EventId::new(), &EnvelopePayload::ContestArtifact(crux));
+    let text = render(&v).join("\n");
+    assert!(text.find("not externally calibrated").unwrap() < text.find("Pooled 50.0%").unwrap());
+    assert!(text.find("No staffing evidence").unwrap() < text.find("Pooled 50.0%").unwrap());
+    let mut revision = v.artifacts.values().next().unwrap().clone();
+    revision.artifact_kind = Text::new("forecast.revise").unwrap();
+    revision.body = Some(
+        serde_json::json!({"probabilityPct":50,"changeReason":"My estimate is 50%.","citedLabels":[]}),
+    );
+    v.apply(EventId::new(), &EnvelopePayload::ContestArtifact(revision));
+    assert!(
+        render(&v)
+            .join("\n")
+            .contains("structured estimate remains 50%")
+    );
     let final_aggregate = squad_core::orchestrator::forecast::aggregate(&[60, 70, 80]).unwrap();
-    let mut final_artifact = v.artifacts.values().next().unwrap().clone();
+    let mut final_artifact = v
+        .artifacts
+        .values()
+        .find(|a| a.artifact_kind.as_str() == "forecast.aggregate")
+        .unwrap()
+        .clone();
     final_artifact.body = Some(serde_json::to_value(&final_aggregate).unwrap());
     v.apply(
         "ffffffff-ffff-7fff-bfff-ffffffffffff".parse().unwrap(),

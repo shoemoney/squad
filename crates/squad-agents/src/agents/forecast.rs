@@ -265,6 +265,13 @@ pub fn revision_prose_warning(output: &Value) -> Option<String> {
                     .get(i + 1)
                     .is_some_and(|t| matches!(t.trim_end_matches('.'), "%" | "percent")))
             || (token == "probability"
+                && tokens.get(i + 1) == Some(&"of")
+                && tokens[i + 2..]
+                    .iter()
+                    .take(6)
+                    .position(|t| *t == "is")
+                    .is_some_and(|at| tokens.get(i + 3 + at).is_some_and(|t| number(t))))
+            || (token == "probability"
                 && tokens[i + 1..]
                     .iter()
                     .take_while(|t| {

@@ -127,7 +127,7 @@
   "crates/squad-tui/src/widgets/debug.rs": "e5779313afa5167c93bfd8ef4df3ba898126b8dcca240aa75b73f2a134e08487",
   "crates/squad-tui/src/widgets/debugging.rs": "396f1fbd4c9d7a78a2692a645cb5a4ffffdf39494f702fbf60cc9f3f738dcff8",
   "crates/squad-tui/src/widgets/decide.rs": "78bdb15efb4845ab788bde103f82e82e63a12fce2e3717500654efb38b85f40e",
-  "crates/squad-tui/src/widgets/forecast.rs": "e31244117c95bbca70bb75d388fb18c118ae16a8c587234b38d565f4e3b739ff",
+  "crates/squad-tui/src/widgets/forecast.rs": "a00c0891df823045ceaa5f099a44fd2eeb37b839ff6545fb0cd17b38e7b306a4",
   "crates/squad-tui/src/widgets/forge.rs": "f496c1cdec2ded5e53224f1f8222409a192c8a5779be5caacc82643fba01fe1c",
   "crates/squad-tui/src/widgets/grill.rs": "6b37b8d18a58a51919ba813d8a4229d41aa5637b986f0775090b99c47de3dce2",
   "crates/squad-tui/src/widgets/help.rs": "07391d2e8566e461c5b198e1d67b8b5deffec5df9d4e6447f9ff1bc579644404",

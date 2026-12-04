@@ -1,4 +1,5 @@
 //! Human report and reproducible audit export from committed events only.
+pub use squad_agents::agents::forecast::revision_prose_warning;
 use squad_protocol::{forecast::*, *};
 use std::fmt::Write;
 pub fn report_text(r: &ForecastReport) -> String {
@@ -22,17 +23,7 @@ pub fn report_text(r: &ForecastReport) -> String {
     for warning in &r.constraint_warnings {
         let _ = writeln!(out, "Constraint review: {warning}\n");
     }
-    out.push_str("Model estimates, not externally calibrated probabilities; resource sufficiency is an assumption to confirm.\n\n");
-    if let Some(c) = &r.cruxes {
-        out.push_str("\n## Shared assumptions\n\nModels share training data and blind spots.\n");
-        for assumption in &c.shared_assumptions {
-            let _ = writeln!(out, "- {assumption}");
-        }
-        out.push_str("\n## Weak evidence\n");
-        for item in &c.weak_evidence {
-            let _ = writeln!(out, "- {item}");
-        }
-    }
+    out.push_str(&qualification_text(r.cruxes.as_ref()));
     for m in &r.members {
         if let Some(revision) = &m.revision {
             let body = serde_json::to_value(revision).expect("revision serializes");
@@ -123,6 +114,22 @@ pub fn report_text(r: &ForecastReport) -> String {
     }
     out
 }
+/// Evidence limits shown before pooled estimates, including partial runs.
+pub fn qualification_text(cruxes: Option<&ForecastCruxes>) -> String {
+    let mut out = String::new();
+    out.push_str("Model estimates, not externally calibrated probabilities; resource sufficiency is an assumption to confirm.\n\n");
+    if let Some(c) = cruxes {
+        out.push_str("\n## Shared assumptions\n\nModels share training data and blind spots.\n");
+        for assumption in &c.shared_assumptions {
+            let _ = writeln!(out, "- {assumption}");
+        }
+        out.push_str("\n## Weak evidence\n");
+        for item in &c.weak_evidence {
+            let _ = writeln!(out, "- {item}");
+        }
+    }
+    out
+}
 pub fn aggregate_text(a: &ForecastAggregate) -> String {
     let mut out = String::new();
     if let Some(split) = &a.split {
@@ -193,6 +200,18 @@ pub fn render(
                 if a.artifact_kind.as_str() == "forecast.aggregate" && report.is_none() {
                     let aggregate: ForecastAggregate = serde_json::from_value(body.clone())
                         .map_err(|_| super::ExportError::InvalidSnapshot)?;
+                    let cruxes = snapshot.events.iter().rev().find_map(|e| match &e.content {
+                        EnvelopePayload::ContestArtifact(a)
+                            if a.contest_id == id
+                                && a.artifact_kind.as_str() == "forecast.cruxes" =>
+                        {
+                            a.body.as_ref().and_then(|v| {
+                                serde_json::from_value::<ForecastCruxes>(v.clone()).ok()
+                            })
+                        }
+                        _ => None,
+                    });
+                    out.push_str(&qualification_text(cruxes.as_ref()));
                     out.push_str(&aggregate_text(&aggregate));
                 }
                 if a.artifact_kind.as_str() == "forecast.revise"

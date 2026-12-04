@@ -62,6 +62,7 @@ fn numeric_revision_prose_warns_without_rejecting_or_changing_estimates() {
         "My estimate is 50%.",
         "I assign 50 percent.",
         "The probability is 0.5.",
+        "The probability of success is 0.5.",
         "Probability: 50",
         "A 12.5% chance.",
         "About 50 %.",

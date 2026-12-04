@@ -70,6 +70,15 @@ pub fn render(view: &View) -> Vec<String> {
         return vec!["FORECAST".into(), "Waiting for committed state".into()];
     };
     let mut out = lines(state);
+    let cruxes = view.artifacts.values().rev().find_map(|a| {
+        (a.contest_id == state.contest_id && a.artifact_kind.as_str() == "forecast.cruxes")
+            .then(|| {
+                a.body
+                    .as_ref()
+                    .and_then(|v| validation::decode::<ForecastCruxes>(v).ok())
+            })
+            .flatten()
+    });
     let latest_aggregate = view
         .artifacts
         .iter()
@@ -116,6 +125,11 @@ pub fn render(view: &View) -> Vec<String> {
                 }
                 "forecast.revise" => {
                     if let Ok(r) = validation::decode::<ForecastRevision>(body) {
+                        if let Some(warning) =
+                            squad_core::export::forecast::revision_prose_warning(body)
+                        {
+                            out.push(warning);
+                        }
                         out.push(format!(
                             "{}: revised {}%",
                             a.actor
@@ -128,6 +142,11 @@ pub fn render(view: &View) -> Vec<String> {
                 }
                 "forecast.aggregate" => {
                     if let Ok(aggregate) = validation::decode::<ForecastAggregate>(body) {
+                        out.extend(
+                            squad_core::export::forecast::qualification_text(cruxes.as_ref())
+                                .lines()
+                                .map(str::to_owned),
+                        );
                         out.push("POOLED".into());
                         if let Some(split) = &aggregate.split {
                             out.push("The room is split.".into());
