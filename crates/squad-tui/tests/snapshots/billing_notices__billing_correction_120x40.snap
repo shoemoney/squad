@@ -5,10 +5,10 @@ expression: actual
  SQUAD / New room · Resumed: 1 message
 Paid work blocked until day ends or limit changes: SQUAD_DAILY_MAX_USD
 ······ · 5.5          system · complete
-ready                   A provider receipt corrected work: spend for 2026-12-04 is now $1.42, above its $1.00 daily
-····· · 5.2             limit.
-ready
-······ · 6.2-sol
+ready                   A provider receipt corrected work 01900000-0000-7000-8000-000000000001: spend for 2026-12-04
+····· · 5.2             is now $1.420000, above its $1.000000 daily limit. The actual charge is recorded; further paid
+ready                   requests are blocked. Review your provider receipts, choose free models, or stop the run.
+······ · 6.2-sol        Raising the limit requires a separate explicit choice.
 ready
 ······ · 4-neon
 ready

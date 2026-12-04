@@ -6,11 +6,11 @@ expression: actual
 Paid work blocked until day ends or limit changes: SQUAD_DAILY_MAX_USD
 Members · claude · fable · openai · gemini · grok · muse · perplexity
  system · complete
-   A provider receipt corrected work: spend for 2026-12-04 is now $1.42, above
-   its $1.00 daily limit.
-
-
-
+   A provider receipt corrected work 01900000-0000-7000-8000-000000000001:
+   spend for 2026-12-04 is now $1.420000, above its $1.000000 daily limit. The
+   actual charge is recorded; further paid requests are blocked. Review your
+   provider receipts, choose free models, or stop the run. Raising the limit
+   requires a separate explicit choice.
 
 
 

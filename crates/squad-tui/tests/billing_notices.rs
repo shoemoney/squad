@@ -75,40 +75,132 @@ fn screen_state(session: &mut Session, width: u16, height: u16) -> String {
 }
 #[tokio::test]
 async fn billing_notices_render_live_and_reopened_once() {
-    for (name, code, text) in [
-        ("estimate", billing::ESTIMATE_NOTICE_CODE, "Estimated charge: $0.42; estimate, not a provider receipt. A later receipt corrects it.".to_owned()),
-        ("correction", billing::CORRECTION_NOTICE_CODE, format!("A provider receipt corrected work: spend for {} is now $1.42, above its $1.00 daily limit.", local_day())),
+    let work: WorkId = "01900000-0000-7000-8000-000000000001".parse().unwrap();
+    for (name, code, text, spent, estimated, settled) in [
+        (
+            "estimate",
+            billing::ESTIMATE_NOTICE_CODE,
+            billing::estimate_notice_text(work, 500_000),
+            0.5,
+            0.5,
+            None,
+        ),
+        (
+            "correction",
+            billing::CORRECTION_NOTICE_CODE,
+            billing::correction_notice_text(work, &local_day(), 1_420_000, 1_000_000),
+            1.42,
+            0.,
+            None,
+        ),
+        // The producer's ordinary-correction event is a separate owner hand-off.
+        // Exercise the terminal contract with a hand-built event and its budget.
+        (
+            "ordinary_correction",
+            billing::CORRECTION_NOTICE_CODE,
+            format!(
+                "A provider receipt corrected work {work}: spend for {} is now $0.125000, within its $1.000000 daily limit. The $0.500000 estimate was replaced by the settled provider charge of $0.125000.",
+                local_day()
+            ),
+            0.5,
+            0.5,
+            Some(0.125),
+        ),
     ] {
+        assert!(billing::is_notice(code));
         let room = FakeRoom::new();
-        room.commit(Actor::System, budget(&local_day(), 1.42, 0.42));
+        room.commit(Actor::System, budget(&local_day(), spent, estimated));
         room.commit(Actor::System, notice(code, &text));
+        if let Some(actual) = settled {
+            // Core corrections precede the original day's budget in the commit.
+            room.commit(Actor::System, budget(&local_day(), actual, 0.));
+        }
         let snapshot = room.state().await;
         let mut live = Session::default();
         live.snapshot.context = snapshot.context.clone();
         live.snapshot.models = snapshot.models.clone();
-        for e in snapshot.events.clone() { reduce(&mut live, e); }
-        let duplicate = snapshot.events.last().unwrap().clone();
+        for e in snapshot.events.clone() {
+            reduce(&mut live, e);
+        }
+        let duplicate = snapshot
+            .events
+            .iter()
+            .find(
+                |e| matches!(&e.content,EnvelopePayload::SystemNotice(n) if n.code.as_str()==code),
+            )
+            .unwrap()
+            .clone();
         reduce(&mut live, duplicate.clone());
-        assert_eq!(live.transcript.cards.values().filter(|c| c.text == text).count(), 1);
-        assert!(live.snapshot.context.records.iter().any(|r| r.kind.as_str() == "billing.report"));
+        assert_eq!(
+            live.transcript
+                .cards
+                .values()
+                .filter(|c| c.text == text)
+                .count(),
+            1
+        );
+        assert!(
+            live.snapshot
+                .context
+                .records
+                .iter()
+                .any(|r| r.kind.as_str() == "billing.report")
+        );
         let mut reopened = Session::default();
         reopened.restore(snapshot);
         reduce(&mut reopened, duplicate);
-        assert_eq!(reopened.transcript.cards.values().filter(|c| c.text == text).count(), 1);
-        for (w,h) in [(80,24),(120,40)] {
+        assert_eq!(
+            reopened
+                .transcript
+                .cards
+                .values()
+                .filter(|c| c.text == text)
+                .count(),
+            1
+        );
+        for (w, h) in [(80, 24), (120, 40)] {
             // Replace the local date so the reviewed screen is stable on every day.
-            let actual = screen(reopened_session(&reopened),w,h).replace(&local_day(), "2026-12-04");
-            assert!(actual.contains("Estimated charge") || actual.contains("provider receipt corrected"), "{actual}");
+            let actual =
+                screen(reopened_session(&reopened), w, h).replace(&local_day(), "2026-12-04");
+            assert!(
+                actual.contains("Billing estimate finalized")
+                    || actual.contains("provider receipt corrected"),
+                "{actual}"
+            );
+            if name == "estimate" {
+                assert!(
+                    actual.lines().nth(1).unwrap().starts_with("~$0.50"),
+                    "{actual}"
+                );
+            }
+            if name == "ordinary_correction" {
+                assert!(actual.contains("$0.125000"), "{actual}");
+                assert!(
+                    !actual.lines().nth(1).unwrap().contains("Paid work blocked"),
+                    "{actual}"
+                );
+                assert_eq!(reopened.snapshot.daily_spend.estimated, Some(0));
+            }
             if name == "correction" {
-                assert!(actual.contains("Paid work blocked until day ends or limit changes: SQUAD_DAILY_MAX_USD"), "{actual}");
+                assert!(
+                    actual.contains(
+                        "Paid work blocked until day ends or limit changes: SQUAD_DAILY_MAX_USD"
+                    ),
+                    "{actual}"
+                );
             }
             let mut live_render = Session::default();
             live_render.snapshot.context = live.snapshot.context.clone();
             live_render.snapshot.models = live.snapshot.models.clone();
-            for event in live.snapshot.events.clone() { reduce(&mut live_render, event); }
-            let live_screen = screen(live_render,w,h).replace(&local_day(), "2026-12-04");
-            assert_eq!(actual.lines().skip(1).collect::<Vec<_>>(), live_screen.lines().skip(1).collect::<Vec<_>>());
-            insta::assert_snapshot!(format!("billing_{name}_{w}x{h}"),actual);
+            for event in live.snapshot.events.clone() {
+                reduce(&mut live_render, event);
+            }
+            let live_screen = screen(live_render, w, h).replace(&local_day(), "2026-12-04");
+            assert_eq!(
+                actual.lines().skip(1).collect::<Vec<_>>(),
+                live_screen.lines().skip(1).collect::<Vec<_>>()
+            );
+            insta::assert_snapshot!(format!("billing_{name}_{w}x{h}"), actual);
         }
     }
 }

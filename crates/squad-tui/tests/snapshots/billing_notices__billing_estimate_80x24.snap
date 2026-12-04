@@ -3,15 +3,15 @@ source: crates/squad-tui/tests/billing_notices.rs
 expression: actual
 ---
  SQUAD / New room · Resumed: 1 message
-~$1.42 (estimated $0.42)  $1.00 · pending $0.00 · remaining $0.00
+~$0.50 (estimated $0.50)  $1.00 · pending $0.00 · remaining $0.50
 Members · claude · fable · openai · gemini · grok · muse · perplexity
  system · complete
-   Estimated charge: $0.42; estimate, not a provider receipt. A later receipt
-   corrects it.
-
-
-
-
+   Billing estimate finalized: $0.500000 for work 01900000-0000-7000-8000-
+   000000000001. No authoritative provider receipt arrived within five
+   minutes. The full reserved maximum now counts toward the original day's
+   spend; this is an estimate, not a provider receipt. A later receipt
+   corrects it automatically. No action is required; continue within the
+   remaining limit, review your provider receipts, or stop the run.
 
 
 

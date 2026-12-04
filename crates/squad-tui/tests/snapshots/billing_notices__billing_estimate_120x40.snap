@@ -3,13 +3,13 @@ source: crates/squad-tui/tests/billing_notices.rs
 expression: actual
 ---
  SQUAD / New room · Resumed: 1 message
-~$1.42 (estimated $0.42) ▰▰▰▰▰▰▰▰ $1.00 · DAILY_MAX_REACHED · pending $0.00 · remaining $0.00
+~$0.50 (estimated $0.50) ▰▰▰▰▱▱▱▱ $1.00 · pending $0.00 · remaining $0.50
 ······ · 5.5          system · complete
-ready                   Estimated charge: $0.42; estimate, not a provider receipt. A later receipt corrects it.
-····· · 5.2
-ready
-······ · 6.2-sol
-ready
+ready                   Billing estimate finalized: $0.500000 for work 01900000-0000-7000-8000-000000000001. No
+····· · 5.2             authoritative provider receipt arrived within five minutes. The full reserved maximum now
+ready                   counts toward the original day's spend; this is an estimate, not a provider receipt. A later
+······ · 6.2-sol        receipt corrects it automatically. No action is required; continue within the remaining limit,
+ready                   review your provider receipts, or stop the run.
 ······ · 4-neon
 ready
 ···· · 4.7

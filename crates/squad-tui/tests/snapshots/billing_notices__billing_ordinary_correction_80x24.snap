@@ -1,0 +1,28 @@
+---
+source: crates/squad-tui/tests/billing_notices.rs
+expression: actual
+---
+ SQUAD / New room · Resumed: 1 message
+$0.12 ▰▱▱▱▱▱▱▱ $1.00 · pending $0.00 · remaining $0.87
+Members · claude · fable · openai · gemini · grok · muse · perplexity
+ system · complete
+   A provider receipt corrected work 01900000-0000-7000-8000-000000000001:
+   spend for 2026-12-04 is now $0.125000, within its $1.000000 daily limit.
+   The $0.500000 estimate was replaced by the settled provider charge of $
+   0.125000.
+
+
+
+
+
+
+
+
+
+
+
+
+
+─ Input · To squad ─────────────────────────────────────────────────────────────
+> @all your question…
+INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C quit · Ctrl+P commands
