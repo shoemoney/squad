@@ -4,29 +4,29 @@
     "binary": {
       "role": "binary",
       "version": "0.9.0-beta.1",
-      "sourceCommit": "a2e6b6f55ed261db6c58d62b6d38158325116220",
+      "sourceCommit": "a6a38393ce8defde8326a872a050da65455dee56",
       "sourceEvidence": "embedded build metadata",
-      "path": "/private/tmp/squad-round3-lifecycle-candidate",
-      "snapshot": "/var/folders/1_/1m1_h1hx11l93by48kcgn_gc0000gn/T/squad-e2e-binary-rih54uas/squad",
-      "sha256": "aebcfc1f830ad216ec435b412f32201d376c6cf38dc0645cea9a1e2fd39ede4c"
+      "path": "/private/tmp/squad-round3-final-candidate",
+      "snapshot": "/var/folders/1_/1m1_h1hx11l93by48kcgn_gc0000gn/T/squad-e2e-binary-po_9_hmh/squad",
+      "sha256": "ecb9d9a971fb738f90697b370db3ecfd89730906502cfd519455d0d4cd4f4a35"
     },
     "fixture": {
       "role": "fixture",
-      "sourceCommit": "a2e6b6f55ed261db6c58d62b6d38158325116220",
+      "sourceCommit": "a6a38393ce8defde8326a872a050da65455dee56",
       "version": "0.9.0-beta.1",
       "path": "/Users/shoemoney/squad-targets/e2e-data/debug/examples/mock_openrouter",
-      "snapshot": "/var/folders/1_/1m1_h1hx11l93by48kcgn_gc0000gn/T/squad-e2e-binary-rih54uas/mock_openrouter",
-      "sha256": "09013cfcdfcbec814327caee4b6bbd8d94299edabc0a35d1cef46b9784403725",
-      "sourceFingerprint": "6fc5c3f477424ff075ec6334e80d2091feb547d7766ba97bf91159d5ae6e93dc"
+      "snapshot": "/var/folders/1_/1m1_h1hx11l93by48kcgn_gc0000gn/T/squad-e2e-binary-po_9_hmh/mock_openrouter",
+      "sha256": "6681a4249f550d99bd4275aa0e15a45f5335f70ca5dbdc28949522c6ca3ee2e6",
+      "sourceFingerprint": "ce7186b1af6b926b45ec1829b74400d1c6279d5a13b79b05bf27b6042bb1c101"
     },
     "companion": {
       "role": "companion",
-      "sourceCommit": "a2e6b6f55ed261db6c58d62b6d38158325116220",
+      "sourceCommit": "a6a38393ce8defde8326a872a050da65455dee56",
       "version": "0.9.0-beta.1",
       "path": "/Users/shoemoney/squad-targets/e2e-data/debug/squad-mcp-companion",
-      "snapshot": "/var/folders/1_/1m1_h1hx11l93by48kcgn_gc0000gn/T/squad-e2e-binary-rih54uas/mcp-companion",
-      "sha256": "58dd93bdf7b61ec327d25446f03f952b8c0c64a8fdfeadbadaf6c060f2488ca4",
-      "sourceFingerprint": "6fc5c3f477424ff075ec6334e80d2091feb547d7766ba97bf91159d5ae6e93dc"
+      "snapshot": "/var/folders/1_/1m1_h1hx11l93by48kcgn_gc0000gn/T/squad-e2e-binary-po_9_hmh/mcp-companion",
+      "sha256": "47d084b825ea2e3b4d54add4dee722b1708f51f6158ce20a524bde29870c0745",
+      "sourceFingerprint": "ce7186b1af6b926b45ec1829b74400d1c6279d5a13b79b05bf27b6042bb1c101"
     }
   },
   "negativeChecks": [
@@ -237,7 +237,7 @@
       "attack": "directory-link",
       "exitCode": 0,
       "protectedDatabaseExists": false,
-      "beforeSha256": "57044db2bb18f34fd0654e384ee278bdf800865a5ecf56223465a7f54a0942e0",
+      "beforeSha256": "3f4ebe8aa0b7806d9feb8ace9a4e3fafa563195c279a68bbd727e03b689046a0",
       "afterSha256": null
     },
     {
@@ -245,15 +245,15 @@
       "attack": "database-link",
       "exitCode": 0,
       "protectedDatabaseExists": true,
-      "beforeSha256": "1ea7facafb15bf6c136307f1fbcd7b88d9f7d05375732992a43455b2d60b68dc",
-      "afterSha256": "c2ce15d8ed65a917d196c24b6e58f1c4d56ba71096e925a7be6ce5310041bf18"
+      "beforeSha256": "588466c2ddda867559453eaf612da2755b06a2af847a33b27311359819782d38",
+      "afterSha256": "dde014b3654c2c6c90ca72c8fe5417b76468090e051275639305684133ed3920"
     },
     {
       "feature": "data-session-delete-hardlink-refusal",
       "attack": "database-hardlink",
       "exitCode": 0,
       "protectedDatabaseExists": false,
-      "beforeSha256": "81fb71c0203b7a9543d3e2273c75a10d12853604eb0e9d374b44236c95153a70",
+      "beforeSha256": "78c2dd6d124da9121a2128466e77db8857c7acab4528768e83bfc49a183e7bf1",
       "afterSha256": null
     },
     {
@@ -547,286 +547,286 @@
       }
     }
   },
-  "binary": "/private/tmp/squad-round3-lifecycle-candidate",
+  "binary": "/private/tmp/squad-round3-final-candidate",
   "executionSnapshot": true,
   "completeInventory": true,
   "diagnosticFilter": null,
   "seededFault": null,
   "inputMode": "positional",
   "needsDevBuildCount": 0,
-  "binarySha256": "aebcfc1f830ad216ec435b412f32201d376c6cf38dc0645cea9a1e2fd39ede4c",
+  "binarySha256": "ecb9d9a971fb738f90697b370db3ecfd89730906502cfd519455d0d4cd4f4a35",
   "features": {
     "data-e2e-prerequisites": {
       "status": "PASS",
-      "seconds": 5.563
+      "seconds": 5.796
     },
     "data-harness-negative-proofs": {
       "status": "PASS",
-      "seconds": 154.695
+      "seconds": 152.468
     },
     "mcp-stdio-negative-nancy": {
       "status": "PASS",
-      "seconds": 1.115,
+      "seconds": 0.9,
       "claimedTransports": [
         "stdio"
       ]
     },
     "mcp-stdio-blow-it-up": {
       "status": "PASS",
-      "seconds": 1.022,
+      "seconds": 0.961,
       "claimedTransports": [
         "stdio"
       ]
     },
     "mcp-stdio-tournament": {
       "status": "PASS",
-      "seconds": 1.544,
+      "seconds": 1.37,
       "claimedTransports": [
         "stdio"
       ]
     },
     "mcp-stdio-grill": {
       "status": "PASS",
-      "seconds": 0.995,
+      "seconds": 0.914,
       "claimedTransports": [
         "stdio"
       ]
     },
     "mcp-stdio-forge": {
       "status": "PASS",
-      "seconds": 1.543,
+      "seconds": 1.244,
       "claimedTransports": [
         "stdio"
       ]
     },
     "mcp-stdio-roster": {
       "status": "PASS",
-      "seconds": 0.651,
+      "seconds": 0.577,
       "claimedTransports": [
         "stdio"
       ]
     },
     "mcp-stdio-ask": {
       "status": "PASS",
-      "seconds": 0.751,
+      "seconds": 0.725,
       "claimedTransports": [
         "stdio"
       ]
     },
     "mcp-stdio-tournament-start": {
       "status": "PASS",
-      "seconds": 1.127,
+      "seconds": 0.946,
       "claimedTransports": [
         "stdio"
       ]
     },
     "mcp-stdio-contest-confirm": {
       "status": "PASS",
-      "seconds": 0.783,
+      "seconds": 0.662,
       "claimedTransports": [
         "stdio"
       ]
     },
     "mcp-stdio-contest-cancel": {
       "status": "PASS",
-      "seconds": 0.676,
+      "seconds": 0.549,
       "claimedTransports": [
         "stdio"
       ]
     },
     "mcp-stdio-contest-status": {
       "status": "PASS",
-      "seconds": 0.76,
+      "seconds": 0.693,
       "claimedTransports": [
         "stdio"
       ]
     },
     "mcp-stdio-contest-result": {
       "status": "PASS",
-      "seconds": 0.825,
+      "seconds": 0.723,
       "claimedTransports": [
         "stdio"
       ]
     },
     "mcp-stdio-contests-list": {
       "status": "PASS",
-      "seconds": 0.57,
+      "seconds": 0.591,
       "claimedTransports": [
         "stdio"
       ]
     },
     "mcp-stdio-daily-limit": {
       "status": "PASS",
-      "seconds": 0.694,
+      "seconds": 0.559,
       "claimedTransports": [
         "stdio"
       ]
     },
     "mcp-stdio-cumulative-daily": {
       "status": "PASS",
-      "seconds": 1.267,
+      "seconds": 1.048,
       "claimedTransports": [
         "stdio"
       ]
     },
     "mcp-stdio-context-recovery": {
       "status": "PASS",
-      "seconds": 0.993,
+      "seconds": 0.944,
       "claimedTransports": [
         "stdio"
       ]
     },
     "mcp-stdio-concurrent": {
       "status": "PASS",
-      "seconds": 0.565,
+      "seconds": 0.525,
       "claimedTransports": [
         "stdio"
       ]
     },
     "mcp-stdio-cancel-spend": {
       "status": "PASS",
-      "seconds": 4.654,
+      "seconds": 4.539,
       "claimedTransports": [
         "stdio"
       ]
     },
     "mcp-http-negative-nancy": {
       "status": "PASS",
-      "seconds": 1.244,
+      "seconds": 1.041,
       "claimedTransports": [
         "http"
       ]
     },
     "mcp-http-blow-it-up": {
       "status": "PASS",
-      "seconds": 1.172,
+      "seconds": 1.115,
       "claimedTransports": [
         "http"
       ]
     },
     "mcp-http-tournament": {
       "status": "PASS",
-      "seconds": 1.749,
+      "seconds": 1.538,
       "claimedTransports": [
         "http"
       ]
     },
     "mcp-http-grill": {
       "status": "PASS",
-      "seconds": 1.174,
+      "seconds": 1.071,
       "claimedTransports": [
         "http"
       ]
     },
     "mcp-http-forge": {
       "status": "PASS",
-      "seconds": 1.479,
+      "seconds": 1.369,
       "claimedTransports": [
         "http"
       ]
     },
     "mcp-http-roster": {
       "status": "PASS",
-      "seconds": 0.694,
+      "seconds": 0.648,
       "claimedTransports": [
         "http"
       ]
     },
     "mcp-http-ask": {
       "status": "PASS",
-      "seconds": 0.909,
+      "seconds": 0.784,
       "claimedTransports": [
         "http"
       ]
     },
     "mcp-http-tournament-start": {
       "status": "PASS",
-      "seconds": 1.253,
+      "seconds": 1.221,
       "claimedTransports": [
         "http"
       ]
     },
     "mcp-http-contest-confirm": {
       "status": "PASS",
-      "seconds": 0.852,
+      "seconds": 0.77,
       "claimedTransports": [
         "http"
       ]
     },
     "mcp-http-contest-cancel": {
       "status": "PASS",
-      "seconds": 0.685,
+      "seconds": 0.634,
       "claimedTransports": [
         "http"
       ]
     },
     "mcp-http-contest-status": {
       "status": "PASS",
-      "seconds": 0.841,
+      "seconds": 0.767,
       "claimedTransports": [
         "http"
       ]
     },
     "mcp-http-contest-result": {
       "status": "PASS",
-      "seconds": 0.881,
+      "seconds": 0.816,
       "claimedTransports": [
         "http"
       ]
     },
     "mcp-http-contests-list": {
       "status": "PASS",
-      "seconds": 0.659,
+      "seconds": 0.614,
       "claimedTransports": [
         "http"
       ]
     },
     "mcp-http-daily-limit": {
       "status": "PASS",
-      "seconds": 0.813,
+      "seconds": 0.65,
       "claimedTransports": [
         "http"
       ]
     },
     "mcp-http-cumulative-daily": {
       "status": "PASS",
-      "seconds": 1.089,
+      "seconds": 1.097,
       "claimedTransports": [
         "http"
       ]
     },
     "mcp-http-context-recovery": {
       "status": "PASS",
-      "seconds": 0.99,
+      "seconds": 0.956,
       "claimedTransports": [
         "http"
       ]
     },
     "mcp-http-concurrent": {
       "status": "PASS",
-      "seconds": 0.627,
+      "seconds": 0.584,
       "claimedTransports": [
         "http"
       ]
     },
     "mcp-http-cancel-spend": {
       "status": "PASS",
-      "seconds": 4.644,
+      "seconds": 4.67,
       "claimedTransports": [
         "http"
       ]
     },
     "data-export-room-roundtrip": {
       "status": "PASS",
-      "seconds": 6.005
+      "seconds": 6.007
     },
     "data-money-stateful-property": {
       "status": "PASS",
-      "seconds": 34.881
+      "seconds": 37.581
     },
     "data-released-v080-upgrade": {
       "status": "PASS",
-      "seconds": 0.921
+      "seconds": 0.979
     },
     "data-released-v080-version-step": {
       "status": "PASS",
@@ -834,123 +834,123 @@
     },
     "data-newer-schema-diagnostic": {
       "status": "PASS",
-      "seconds": 0.643
+      "seconds": 0.637
     },
     "data-migration-01": {
       "status": "PASS",
-      "seconds": 0.958
+      "seconds": 1.009
     },
     "data-migration-02": {
       "status": "PASS",
-      "seconds": 1.093
+      "seconds": 1.048
     },
     "data-migration-03": {
       "status": "PASS",
-      "seconds": 1.007
+      "seconds": 1.068
     },
     "data-migration-04": {
       "status": "PASS",
-      "seconds": 1.088
+      "seconds": 1.07
     },
     "data-migration-05": {
       "status": "PASS",
-      "seconds": 1.015
+      "seconds": 1.091
     },
     "data-migration-06": {
       "status": "PASS",
-      "seconds": 1.062
+      "seconds": 1.086
     },
     "data-migration-07": {
       "status": "PASS",
-      "seconds": 1.025
+      "seconds": 1.067
     },
     "data-migration-08": {
       "status": "PASS",
-      "seconds": 1.063
+      "seconds": 1.162
     },
     "data-migration-09": {
       "status": "PASS",
-      "seconds": 1.028
+      "seconds": 1.112
     },
     "data-migration-10": {
       "status": "PASS",
-      "seconds": 1.034
+      "seconds": 1.162
     },
     "data-migration-11": {
       "status": "PASS",
-      "seconds": 1.112
+      "seconds": 1.317
     },
     "data-migration-12": {
       "status": "PASS",
-      "seconds": 1.057
+      "seconds": 1.236
     },
     "data-migration-13": {
       "status": "PASS",
-      "seconds": 1.106
+      "seconds": 1.064
     },
     "data-migration-14": {
       "status": "PASS",
-      "seconds": 1.079
+      "seconds": 1.19
     },
     "data-migration-15": {
       "status": "PASS",
-      "seconds": 1.083
+      "seconds": 1.408
     },
     "data-migration-16": {
       "status": "PASS",
-      "seconds": 1.112
+      "seconds": 1.335
     },
     "data-migration-17": {
       "status": "PASS",
-      "seconds": 1.124
+      "seconds": 1.108
     },
     "data-migration-18": {
       "status": "PASS",
-      "seconds": 1.116
+      "seconds": 1.065
     },
     "data-migration-19": {
       "status": "PASS",
-      "seconds": 1.157
+      "seconds": 1.123
     },
     "data-migration-20": {
       "status": "PASS",
-      "seconds": 1.077
+      "seconds": 1.239
     },
     "data-migration-21": {
       "status": "PASS",
-      "seconds": 1.128
+      "seconds": 1.376
     },
     "data-migration-22": {
       "status": "PASS",
-      "seconds": 1.275
+      "seconds": 1.071
     },
     "data-migration-23": {
       "status": "PASS",
-      "seconds": 1.018
+      "seconds": 1.063
     },
     "data-migration-24": {
       "status": "PASS",
-      "seconds": 1.052
+      "seconds": 1.107
     },
     "data-migration-25": {
       "status": "PASS",
-      "seconds": 1.239
+      "seconds": 1.169
     },
     "data-migration-26": {
       "status": "PASS",
-      "seconds": 1.033
+      "seconds": 1.181
     },
     "data-migration-27": {
       "status": "PASS",
-      "seconds": 1.189
+      "seconds": 1.133
     },
     "data-migration-24-nancy-branch": {
       "status": "PASS",
-      "seconds": 1.087
+      "seconds": 1.166
     },
     "mcp-output-task-error": {
       "status": "PASS",
-      "seconds": 1.149,
+      "seconds": 1.249,
       "claimedTransports": [
         "stdio",
         "http"
@@ -958,7 +958,7 @@
     },
     "mcp-material-directory-swap": {
       "status": "PASS",
-      "seconds": 0.666,
+      "seconds": 0.704,
       "claimedTransports": [
         "stdio",
         "http"
@@ -966,373 +966,373 @@
     },
     "mcp-http-oauth": {
       "status": "PASS",
-      "seconds": 2.925,
+      "seconds": 2.754,
       "claimedTransports": [
         "http"
       ]
     },
     "mcp-http-auth": {
       "status": "PASS",
-      "seconds": 0.308,
+      "seconds": 0.306,
       "claimedTransports": [
         "http"
       ]
     },
     "mcp-http-bind-policy": {
       "status": "PASS",
-      "seconds": 1.506,
+      "seconds": 1.44,
       "claimedTransports": [
         "http"
       ]
     },
     "data-model-catalog-removed": {
       "status": "PASS",
-      "seconds": 0.694
+      "seconds": 0.691
     },
     "data-model-catalog-load": {
       "status": "PASS",
-      "seconds": 0.622
+      "seconds": 0.581
     },
     "data-model-proven": {
       "status": "PASS",
-      "seconds": 1.123
+      "seconds": 1.118
     },
     "data-model-failover-exhaustion": {
       "status": "PASS",
-      "seconds": 3.221
+      "seconds": 3.165
     },
     "data-model-judge-fallback": {
       "status": "PASS",
-      "seconds": 7.767
+      "seconds": 7.736
     },
     "mcp-stdio-path-rules": {
       "status": "PASS",
-      "seconds": 1.084,
+      "seconds": 1.019,
       "claimedTransports": [
         "stdio"
       ]
     },
     "mcp-stdio-free-paid": {
       "status": "PASS",
-      "seconds": 1.194,
+      "seconds": 1.21,
       "claimedTransports": [
         "stdio"
       ]
     },
     "mcp-stdio-alias-pin-refusal": {
       "status": "PASS",
-      "seconds": 0.531,
+      "seconds": 0.536,
       "claimedTransports": [
         "stdio"
       ]
     },
     "mcp-stdio-startup-no-probes": {
       "status": "PASS",
-      "seconds": 0.995,
+      "seconds": 1.011,
       "claimedTransports": [
         "stdio"
       ]
     },
     "mcp-stdio-redaction": {
       "status": "PASS",
-      "seconds": 1.459,
+      "seconds": 1.47,
       "claimedTransports": [
         "stdio"
       ]
     },
     "mcp-stdio-reflected-credential": {
       "status": "PASS",
-      "seconds": 2.226,
+      "seconds": 2.641,
       "claimedTransports": [
         "stdio"
       ]
     },
     "mcp-stdio-attack-recovery": {
       "status": "PASS",
-      "seconds": 3.333,
+      "seconds": 3.428,
       "claimedTransports": [
         "stdio"
       ]
     },
     "mcp-stdio-rich-report": {
       "status": "PASS",
-      "seconds": 2.748,
+      "seconds": 2.837,
       "claimedTransports": [
         "stdio"
       ]
     },
     "mcp-stdio-ceiling": {
       "status": "PASS",
-      "seconds": 0.79,
+      "seconds": 0.816,
       "claimedTransports": [
         "stdio"
       ]
     },
     "mcp-stdio-fields": {
       "status": "PASS",
-      "seconds": 1.909,
+      "seconds": 2.17,
       "claimedTransports": [
         "stdio"
       ]
     },
     "mcp-http-path-rules": {
       "status": "PASS",
-      "seconds": 1.121,
+      "seconds": 1.182,
       "claimedTransports": [
         "http"
       ]
     },
     "mcp-http-free-paid": {
       "status": "PASS",
-      "seconds": 1.219,
+      "seconds": 1.349,
       "claimedTransports": [
         "http"
       ]
     },
     "mcp-http-alias-pin-refusal": {
       "status": "PASS",
-      "seconds": 0.532,
+      "seconds": 0.536,
       "claimedTransports": [
         "http"
       ]
     },
     "mcp-http-startup-no-probes": {
       "status": "PASS",
-      "seconds": 0.986,
+      "seconds": 0.973,
       "claimedTransports": [
         "http"
       ]
     },
     "mcp-http-redaction": {
       "status": "PASS",
-      "seconds": 1.532,
+      "seconds": 1.54,
       "claimedTransports": [
         "http"
       ]
     },
     "mcp-http-reflected-credential": {
       "status": "PASS",
-      "seconds": 2.425,
+      "seconds": 2.233,
       "claimedTransports": [
         "http"
       ]
     },
     "mcp-http-attack-recovery": {
       "status": "PASS",
-      "seconds": 3.353,
+      "seconds": 3.709,
       "claimedTransports": [
         "http"
       ]
     },
     "mcp-http-rich-report": {
       "status": "PASS",
-      "seconds": 2.744,
+      "seconds": 2.817,
       "claimedTransports": [
         "http"
       ]
     },
     "mcp-http-ceiling": {
       "status": "PASS",
-      "seconds": 0.935,
+      "seconds": 0.897,
       "claimedTransports": [
         "http"
       ]
     },
     "mcp-http-fields": {
       "status": "PASS",
-      "seconds": 1.99,
+      "seconds": 2.023,
       "claimedTransports": [
         "http"
       ]
     },
     "data-logs": {
       "status": "PASS",
-      "seconds": 1.764
+      "seconds": 1.709
     },
     "data-session-list": {
       "status": "PASS",
-      "seconds": 1.345
+      "seconds": 1.247
     },
     "data-session-delete-confirmed": {
       "status": "PASS",
-      "seconds": 2.632
+      "seconds": 2.657
     },
     "data-session-rename": {
       "status": "PASS",
-      "seconds": 1.163
+      "seconds": 1.129
     },
     "data-session-rename-history": {
       "status": "PASS",
-      "seconds": 1.117
+      "seconds": 1.113
     },
     "data-session-delete-confirmation": {
       "status": "PASS",
-      "seconds": 1.755
+      "seconds": 1.814
     },
     "data-session-delete-file-policy": {
       "status": "PASS",
-      "seconds": 4.752
+      "seconds": 4.777
     },
     "data-session-writer-metadata": {
       "status": "PASS",
-      "seconds": 1.33
+      "seconds": 2.791
     },
     "data-session-delete-directory-refusal": {
       "status": "XFAIL",
       "detail": "AssertionError: E2E-DATA-005: directory-link removed the protected database (mcp_data.py:73)",
-      "seconds": 1.168
+      "seconds": 2.658
     },
     "data-session-delete-database-refusal": {
       "status": "XFAIL",
       "detail": "AssertionError: E2E-DATA-005: database-link touched protected data before refusal (mcp_data.py:73)",
-      "seconds": 1.235
+      "seconds": 2.586
     },
     "data-session-delete-hardlink-refusal": {
       "status": "XFAIL",
       "detail": "AssertionError: E2E-DATA-005: database-hardlink removed the protected database (mcp_data.py:73)",
-      "seconds": 1.133
+      "seconds": 2.709
     },
     "data-session-delete-receipt-exclusive": {
       "status": "XFAIL",
       "detail": "AssertionError: E2E-DATA-005: receipt syscall did not use exclusive creation (mcp_data.py:73)",
-      "seconds": 1.315
+      "seconds": 2.823
     },
     "data-session-delete-confirmation-clean": {
       "status": "XFAIL",
       "detail": "AssertionError: E2E-DATA-005: confirmation emitted untrusted terminal controls (mcp_data.py:73)",
-      "seconds": 1.118
+      "seconds": 1.14
     },
     "data-config-storage": {
       "status": "PASS",
-      "seconds": 0.436
+      "seconds": 0.403
     },
     "data-credential-storage": {
       "status": "PASS",
-      "seconds": 0.806
+      "seconds": 0.822
     },
     "data-model-roster-edit": {
       "status": "PASS",
-      "seconds": 0.842
+      "seconds": 0.822
     },
     "data-model-default-roster": {
       "status": "PASS",
-      "seconds": 0.089
+      "seconds": 0.083
     },
     "data-writer-version-marker": {
       "status": "PASS",
-      "seconds": 1.809
+      "seconds": 1.805
     },
     "data-export-debate": {
       "status": "PASS",
-      "seconds": 5.743
+      "seconds": 5.763
     },
     "data-export-tournament": {
       "status": "PASS",
-      "seconds": 5.96
+      "seconds": 5.958
     },
     "data-export-grill": {
       "status": "PASS",
-      "seconds": 5.353
+      "seconds": 5.305
     },
     "data-export-census": {
       "status": "PASS",
-      "seconds": 6.606
+      "seconds": 6.594
     },
     "data-export-crosscheck": {
       "status": "PASS",
-      "seconds": 8.104
+      "seconds": 7.964
     },
     "data-export-survey": {
       "status": "PASS",
-      "seconds": 6.772
+      "seconds": 6.639
     },
     "data-export-probe": {
       "status": "PASS",
-      "seconds": 5.92
+      "seconds": 5.7
     },
     "data-export-forge": {
       "status": "PASS",
-      "seconds": 5.73
+      "seconds": 5.576
     },
     "data-export-forecast": {
       "status": "PASS",
-      "seconds": 7.068
+      "seconds": 6.841
     },
     "data-export-decide": {
       "status": "PASS",
-      "seconds": 7.028
+      "seconds": 6.855
     },
     "data-export-negotiate": {
       "status": "PASS",
-      "seconds": 9.407
+      "seconds": 9.258
     },
     "data-export-blow-it-up": {
       "status": "PASS",
-      "seconds": 5.445
+      "seconds": 5.529
     },
     "data-export-negative-nancy": {
       "status": "PASS",
-      "seconds": 5.339
+      "seconds": 5.435
     },
     "data-export-readback": {
       "status": "PASS",
-      "seconds": 5.954
+      "seconds": 5.844
     },
     "data-export-debug": {
       "status": "PASS",
-      "seconds": 7.038
+      "seconds": 6.844
     },
     "data-export-bass-ackwards-prd": {
       "status": "PASS",
-      "seconds": 9.954
+      "seconds": 9.509
     },
     "data-export-trace": {
       "status": "PASS",
-      "seconds": 6.218
+      "seconds": 6.018
     },
     "data-export-rank": {
       "status": "PASS",
-      "seconds": 5.796
+      "seconds": 5.585
     },
     "data-export-tune": {
       "status": "PASS",
-      "seconds": 10.5
+      "seconds": 10.478
     },
     "mcp-existing-binary-suite": {
       "status": "PASS",
-      "seconds": 61.721
+      "seconds": 47.032
     },
     "mcp-stdio-running-task-limit": {
       "status": "PASS",
-      "seconds": 1.11,
+      "seconds": 1.016,
       "claimedTransports": [
         "stdio"
       ]
     },
     "mcp-http-running-task-limit": {
       "status": "PASS",
-      "seconds": 1.672,
+      "seconds": 1.575,
       "claimedTransports": [
         "http"
       ]
     },
     "mcp-http-idle-session": {
       "status": "PASS",
-      "seconds": 301.914,
+      "seconds": 301.847,
       "claimedTransports": [
         "http"
       ]
     },
     "mcp-stdio-retained-task-limit": {
       "status": "PASS",
-      "seconds": 302.972,
+      "seconds": 302.757,
       "claimedTransports": [
         "stdio"
       ]
     },
     "mcp-http-retained-task-limit": {
       "status": "PASS",
-      "seconds": 303.753,
+      "seconds": 303.402,
       "claimedTransports": [
         "http"
       ]

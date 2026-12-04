@@ -1,0 +1,15 @@
+{
+  "frozenSourceCommit": "a6a38393ce8defde8326a872a050da65455dee56",
+  "releaseBase": "2475c59818b9b17a1479f9477197ad264800e796",
+  "qualifiedMerges": [
+    {
+      "commit": "6c073cf96f78dba471eb6b464284955e9f5556c0",
+      "ancestorOfCurrentHead": true
+    },
+    {
+      "commit": "1badf85c6a8f41c2396cda3fb97e2b4b1b8a20de",
+      "ancestorOfCurrentHead": true
+    }
+  ],
+  "deleteSafetyRepair": "pending integrator push; five E2E-DATA-005 real-process regressions remain XFAIL"
+}
