@@ -250,13 +250,14 @@ test("install/refuse-directory-destination", directory_destination)
 def download_failure(case):
     case.dest.mkdir()
     original = case.dest / "squad"
-    original.write_text("existing copy")
+    script(original, "printf 'squad 1.0.0\\n'\n")
+    before = original.read_bytes()
     script(case.bin / "curl", "exit 7\n")
     case.run()
     case.check(case.result.returncode != 0, "failed download accepted")
     case.check("connection/proxy" in case.result.stdout and "--version" in case.result.stdout,
                "missing network recovery advice")
-    case.check(original.read_text() == "existing copy", "failed download replaced existing copy")
+    case.check(original.read_bytes() == before, "failed download replaced existing copy")
     case.check(list(case.dest.iterdir()) == [original], "failed download left staged files")
 
 
@@ -525,6 +526,88 @@ test('F1/manual-download-failure', lambda c: manual_failure(c, False))
 test('F1/manual-checksum-failure', lambda c: manual_failure(c, True))
 test('F6/bash-guard', bash_guard)
 test('F9/invocation-truncation', truncation)
+
+def archive_payload(case, version=None, body=None):
+    payload = ("#!" + BASH + "\n" + (body or "printf 'squad " + version + "\\n'\n")).encode()
+    with tarfile.open(case.mirror / ARCHIVE, 'w:xz') as archive:
+        entry = tarfile.TarInfo('squad-cli-' + TARGET + '/squad'); entry.size = len(payload); entry.mode = 0o755
+        archive.addfile(entry, io.BytesIO(payload))
+    case.checksum(hashlib.sha256((case.mirror / ARCHIVE).read_bytes()).hexdigest()+'  '+ARCHIVE+'\n')
+
+
+def downgrade(case, old, new='99.88.77'):
+    case.dest.mkdir(); target=case.dest/'squad'
+    script(target, "printf 'squad " + old + "\\n'\n")
+    before=target.read_bytes(); archive_payload(case, version=new); case.env['SQUAD_VERSION']='v'+new
+    case.run()
+    case.check(case.result.returncode != 0 and target.read_bytes()==before, 'newer installation overwritten')
+    case.check('recommended' in case.result.stdout and '--allow-downgrade' in case.result.stdout and 'Cancel' in case.result.stdout, 'downgrade choices incomplete')
+    case.run('--allow-downgrade'); case.installed()
+    case.check(new in subprocess.check_output([str(target),'--version'],text=True), 'override did not install requested version')
+
+
+for old,new in [('100.0.0','99.88.77'),('99.89.0','99.88.77'),('99.88.78','99.88.77'),('99.88.77','99.88.77-beta.2'),('99.88.77-beta.10','99.88.77-beta.2'),('99.88.77-beta.x','99.88.77-beta.2')]:
+    test('F2/downgrade-'+old,lambda c,old=old,new=new:downgrade(c,old,new))
+
+
+def cannot_run(case, noexec):
+    case.dest.mkdir(); target=case.dest/'squad'; script(target,"printf 'squad 1.0.0\\n'\n"); before=target.read_bytes()
+    if noexec:
+        script(case.bin/'chmod','exit 0\n')
+    else:
+        archive_payload(case,body="printf 'loader unavailable\\n' >&2; exit 126\n")
+    case.run()
+    case.check(case.result.returncode != 0 and target.read_bytes()==before,'unrunnable candidate replaced working install')
+    case.check('Installed squad' not in case.result.stdout and ('staged' in case.result.stdout or 'cannot run' in case.result.stdout), 'false success/missing execution diagnostic')
+    case.check(list(case.dest.iterdir())==[target], 'staged file left after failed probe')
+
+
+test('F3/loader-failure',lambda c:cannot_run(c,False))
+test('F3/noexec-staging',lambda c:cannot_run(c,True))
+
+
+def brew_link(case, uninstall, broken=False, override=False):
+    (case.bin/'readlink').symlink_to(shutil.which('readlink'))
+    managed=case.root/'brew/Cellar/squad/1.0.0/bin/squad'; managed.parent.mkdir(parents=True)
+    if not broken:script(managed,"printf 'squad 1.0.0\\n'\n")
+    case.dest.mkdir(); link=case.dest/'squad'; link.symlink_to(managed)
+    args = ['--uninstall'] if uninstall else []
+    if override: args += ['--force-uninstall'] if uninstall else ['--allow-downgrade']
+    case.run(*args)
+    case.check(case.result.returncode != 0 and link.is_symlink(), 'Homebrew link modified')
+    case.check('brew' in case.result.stdout and 'recommended' in case.result.stdout,'package-manager recovery absent')
+    case.no_downloads()
+    if not broken:case.check('1.0.0' in managed.read_text(),'Homebrew target modified')
+
+
+test('F4/install-managed-link',lambda c:brew_link(c,False))
+test('F4/uninstall-managed-link',lambda c:brew_link(c,True))
+test('F4/broken-managed-link',lambda c:brew_link(c,True,True))
+test('F4/override-install-managed-link',lambda c:brew_link(c,False,override=True))
+test('F4/override-uninstall-managed-link',lambda c:brew_link(c,True,override=True))
+
+
+def broken_uninstall(case):
+    case.dest.mkdir(); target=case.dest/'squad'; script(target,'echo broken >&2; exit 126\n')
+    case.run('--uninstall')
+    case.check(case.result.returncode != 0 and target.exists(),'broken binary not retained for confirmation')
+    case.check('probe failed' in case.result.stdout and '--force-uninstall' in case.result.stdout,'missing probe explanation/override')
+    case.run('--uninstall','--force-uninstall')
+    case.check(case.result.returncode==0 and not target.exists(),'confirmed broken binary could not be removed')
+    case.no_downloads()
+
+
+test('F8/broken-uninstall-explicit-override',broken_uninstall)
+
+def force_without_probe(case):
+    case.dest.mkdir(); target=case.dest/'squad'
+    script(target,'printf invoked > "$HOME/probed"; exit 126\n')
+    case.run('--uninstall','--force-uninstall')
+    case.check(case.result.returncode==0 and not target.exists(), 'forced uninstall failed')
+    case.check(not (case.home/'probed').exists(), 'force override still executed broken file')
+
+
+test('F8/force-skips-broken-probe',force_without_probe)
 
 print("\nOffline installer contracts: %d passed, %d failed, %d skipped" % (PASS, FAIL, SKIP))
 sys.exit(1 if FAIL else 0)

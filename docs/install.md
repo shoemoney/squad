@@ -204,3 +204,30 @@ For a blocked browser download, the choices are:
 The [quarantine receipt](reports/v1.0.0-release-rehearsal-macos/evidence/quarantine-rehearsal.json)
 records the exact attribute, inherited executable attribute, signature and launch
 result. Gatekeeper checks are not disabled globally by any of these instructions.
+
+## Safe replacement and removal
+
+The installer prints the installed and requested versions. It refuses a downgrade
+(including stable-to-prerelease downgrades) by default. Choose:
+
+- **A — Keep the newer copy (recommended).** Leave the destination unchanged.
+- **B — Replace anyway.** Back up the complete data directory, then repeat the
+  installer command with `--allow-downgrade`. Older versions may not open newer saved data.
+- **C — Cancel.** Make no installation changes.
+
+The staged executable must successfully report a valid Squad version from the
+chosen destination filesystem before the old file is replaced. An incompatible
+loader or a noexec destination fails without removing the old copy.
+
+Homebrew-owned links and Cellar/opt paths are protected even with overrides.
+Use `brew upgrade squad` or `brew uninstall squad`; do not point this installer
+at Homebrew's bin directory to replace or remove its link.
+
+If the existing executable's version probe fails, uninstall leaves it alone:
+
+- **A — Inspect the exact file first (recommended).** Confirm that you installed it as Squad.
+- **B — Remove that confirmed regular file only:**
+  `bash install.sh --uninstall --dir /exact/install/directory --force-uninstall`.
+  This skips the broken executable's probe and leaves config and sessions alone.
+  An explicit directory is required; directories and symlinks are refused.
+- **C — Cancel.** Keep the existing file.

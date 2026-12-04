@@ -22,6 +22,8 @@ MIN_GLIBC="2.35"
 
 DRY_RUN=0
 UNINSTALL=0
+ALLOW_DOWNGRADE=0
+FORCE_UNINSTALL=0
 VERSION="${SQUAD_VERSION:-}"
 INSTALL_DIR="${SQUAD_INSTALL_DIR:-}"
 BASE_URL="${SQUAD_BASE_URL:-}"
@@ -69,6 +71,9 @@ Usage: install.sh [options]
   --dry-run         Print what would happen. Downloads and changes nothing.
   --uninstall       Remove the squad binary from the install directory.
                     Your config, key and data are left alone.
+  --allow-downgrade Replace a newer/unknown existing version after your backup.
+  --force-uninstall With --uninstall --dir, remove a confirmed regular Squad file
+                    even if its version probe fails. Never removes package links.
   --help            Show this help.
 
 Environment:
@@ -109,6 +114,8 @@ parse_args() {
       --dir=*) INSTALL_DIR="${1#--dir=}" ;;
       --dry-run) DRY_RUN=1 ;;
       --uninstall) UNINSTALL=1 ;;
+      --allow-downgrade) ALLOW_DOWNGRADE=1 ;;
+      --force-uninstall) FORCE_UNINSTALL=1 ;;
       *) die "unknown option: $1 (try --help)" ;;
     esac
     shift
@@ -382,22 +389,130 @@ path_advice() {
   fi
 }
 
+# No external sorting tools or bounded integer arithmetic: Bash 3.2 / SemVer.
+valid_version() {
+  local pattern='^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z-]+(\.[0-9A-Za-z-]+)*)?(\+[0-9A-Za-z-]+(\.[0-9A-Za-z-]+)*)?$'
+  local version="${1%%+*}" number pre
+  local -a parts
+  [[ $1 =~ $pattern ]] || return 1
+  IFS=. read -r -a parts <<< "${version%%-*}"
+  for number in "${parts[@]}"; do
+    if [ "${#number}" -gt 1 ] && [[ $number == 0* ]]; then return 1; fi
+  done
+  if [[ $version == *-* ]]; then
+    pre=${version#*-}; IFS=. read -r -a parts <<< "$pre"
+    for number in "${parts[@]}"; do
+      if [[ $number != *[!0-9]* && $number == 0* ]] && [ "${#number}" -gt 1 ]; then return 1; fi
+    done
+  fi
+  return 0
+}
+
+numeric_newer() {
+  [ "${#1}" -gt "${#2}" ] || { [ "${#1}" -eq "${#2}" ] && [[ $1 > $2 ]]; }
+}
+
+version_newer() {
+  local a="${1%%+*}" b="${2%%+*}" ac bc ap="" bp="" i x y LC_ALL=C
+  local -a aa bb
+  ac=${a%%-*}; bc=${b%%-*}
+  [[ $a != *-* ]] || ap=${a#*-}
+  [[ $b != *-* ]] || bp=${b#*-}
+  IFS=. read -r -a aa <<< "$ac"
+  IFS=. read -r -a bb <<< "$bc"
+  for i in 0 1 2; do
+    if [ "${aa[$i]}" != "${bb[$i]}" ]; then numeric_newer "${aa[$i]}" "${bb[$i]}"; return; fi
+  done
+  [ "$ap" != "$bp" ] || return 1
+  [ -n "$ap" ] || return 0
+  [ -n "$bp" ] || return 1
+  IFS=. read -r -a aa <<< "$ap"
+  IFS=. read -r -a bb <<< "$bp"
+  i=0
+  while [ "$i" -lt "${#aa[@]}" ] && [ "$i" -lt "${#bb[@]}" ]; do
+    x=${aa[$i]}; y=${bb[$i]}
+    if [ "$x" != "$y" ]; then
+      if [[ $x != *[!0-9]* && $y != *[!0-9]* ]]; then numeric_newer "$x" "$y"; return; fi
+      [[ $x == *[!0-9]* ]] || return 1
+      [[ $y == *[!0-9]* ]] || return 0
+      [[ $x > $y ]]; return
+    fi
+    i=$((i + 1))
+  done
+  [ "${#aa[@]}" -gt "${#bb[@]}" ]
+}
+
+version_token() {
+  local product version rest
+  case "$1" in *$'\n'*) return 1 ;; esac
+  read -r product version rest <<< "$1"
+  [ "$product" = squad ] && valid_version "$version" || return 1
+  printf '%s\n' "$version"
+}
+
+protect_package() {
+  local target="$1" operation="$2" current="$1" link count=0 parent
+  if [ -d "${target%/*}" ]; then
+    parent=$(cd -P "${target%/*}" && pwd) || die "cannot inspect destination. A — Keep it (recommended). B — Cancel."
+    current="$parent/${target##*/}"
+  fi
+  while :; do
+    case "$current" in
+      */Cellar/squad/*|*/opt/squad/*)
+        if [ "$operation" = uninstall ]; then
+          die "Homebrew owns $target. A — Use brew uninstall squad (recommended). B — Cancel; no files removed."
+        fi
+        die "Homebrew owns $target. A — Use brew upgrade squad (recommended). B — Install separately with --dir a-user-directory. C — Cancel; nothing changed."
+        ;;
+    esac
+    [ -L "$current" ] || break
+    have readlink || die "cannot inspect symlink $target without readlink. A — Keep it and restore readlink (recommended). B — Cancel."
+    link=$(readlink "$current") || die "cannot inspect $target. A — Keep it (recommended). B — Cancel."
+    case "$link" in /*) current="$link" ;; *) current="${current%/*}/$link" ;; esac
+    count=$((count + 1))
+    [ "$count" -lt 40 ] || die "symlink chain is too long. A — Keep it (recommended). B — Cancel."
+  done
+}
+
+replacement_guard() {
+  local installed="$1" requested="$2"
+  [ -n "$installed" ] || return 0
+  say "Installed version: $installed; requested version: $requested."
+  if ! valid_version "$installed" || version_newer "$installed" "$requested"; then
+    if [ "$ALLOW_DOWNGRADE" != 1 ]; then
+      die "existing installation is newer or its version is unknown; nothing replaced.
+A — Keep the existing copy (recommended).
+B — Back up the complete data directory, then repeat with --allow-downgrade. Older versions may not open newer saved data.
+C — Cancel this installation."
+    fi
+    warn "Explicit replacement override accepted. Older versions may not open newer saved data; keep your backup."
+  fi
+}
+
 do_uninstall() {
-  local dir target out
+  local dir target out probe_rc=0
   dir="${INSTALL_DIR:-$(default_dir)}"
   target="$dir/squad"
-  if [ ! -e "$target" ]; then
+  protect_package "$target" uninstall
+  if [ ! -e "$target" ] && [ ! -L "$target" ]; then
     if [ -z "$INSTALL_DIR" ]; then
       die "no Squad found at the default location $target. If you installed with --dir, repeat --uninstall --dir <that-directory>. To inspect installer options, use --help. No files were removed."
     fi
     say "No squad found at $target. Nothing to remove."
     return 0
   fi
-  out=$("$target" --version 2>/dev/null || true)
-  case "$out" in
-    squad*) ;;
-    *) die "$target does not look like Squad ('squad --version' printed '${out:-nothing}'). Left it alone." ;;
-  esac
+  [ -f "$target" ] && [ ! -L "$target" ] || die "refusing non-regular file $target. A — Inspect it (recommended). B — Cancel."
+  out="version probe skipped by explicit removal override"
+  if [ "$FORCE_UNINSTALL" != 1 ]; then
+    out=$("$target" --version 2>&1) || probe_rc=$?
+    if [ "$probe_rc" != 0 ]; then
+      die "version probe failed for $target (exit $probe_rc): $out
+A — Inspect and confirm this is your Squad file (recommended).
+B — Remove only this confirmed file: repeat --uninstall --dir with --force-uninstall.
+C — Cancel; no files removed."
+    fi
+    case "$out" in squad*) ;; *) die "$target does not look like Squad. A — Inspect it (recommended). B — For a confirmed Squad file, repeat --uninstall --dir with --force-uninstall. C — Cancel." ;; esac
+  fi
   if [ "$DRY_RUN" = 1 ]; then
     say "[dry run] would remove $target ($out)"
     return 0
@@ -414,6 +529,9 @@ main() {
   trap cleanup EXIT
   setup_colour
   parse_args "$@"
+  if [ "$FORCE_UNINSTALL" = 1 ] && { [ "$UNINSTALL" != 1 ] || [ -z "$INSTALL_DIR" ]; }; then
+    die "--force-uninstall requires --uninstall and an explicit --dir. A — Inspect the exact file first (recommended). B — Cancel."
+  fi
 
   if [ "$UNINSTALL" = 1 ]; then
     need rm
@@ -421,11 +539,17 @@ main() {
     return 0
   fi
 
-  local target tag archive dir url dest found
+  local target tag archive dir url dest found installed_version="" installed_output="" new_output new_version
   target=$(detect_target)
   dir="${INSTALL_DIR:-$(default_dir)}"
   dir="${dir%/}"
   [ -n "$dir" ] || die "install directory resolves to /; choose another with --dir."
+  dest="$dir/squad"
+  protect_package "$dest" install
+  if [ -f "$dest" ]; then
+    installed_output=$("$dest" --version 2>&1) || true
+    installed_version=$(version_token "$installed_output") || installed_version=unknown
+  fi
   archive="squad-cli-$target.tar.xz"
 
   # Check every mandatory external command before creating staging or fetching.
@@ -442,6 +566,8 @@ main() {
     tag=$(resolve_latest)
     say "Latest published stable release: $tag (development README features may be newer)."
   fi
+
+  if valid_version "${tag#v}"; then replacement_guard "$installed_version" "${tag#v}"; fi
 
   if [ -n "$BASE_URL" ]; then
     url="${BASE_URL%/}"
@@ -492,10 +618,16 @@ main() {
   if [ "$(uname -s)" = Darwin ] && have xattr; then
     xattr -d com.apple.quarantine "$STAGED" 2>/dev/null || true
   fi
+  new_output=$("$STAGED" --version 2>&1) || die "cannot run staged binary in $dir: $new_output. Any existing copy was kept.
+A — Use a compatible executable filesystem/platform (recommended).
+B — Retry with --dir a-compatible-directory.
+C — Cancel."
+  new_version=$(version_token "$new_output") || die "staged binary did not report a valid Squad version: $new_output. Any existing copy was kept. A — Choose a compatible release (recommended). B — Cancel."
+  replacement_guard "$installed_version" "$new_version"
   mv -f "$STAGED" "$dest" || die "cannot replace $dest. Check directory permissions, then retry. Any existing copy was kept."
   STAGED=""
 
-  ok "Installed $("$dest" --version 2>/dev/null || echo squad) to $dest"
+  ok "Installed $new_output to $dest"
   say "Run squad --version and squad --help for this version; read documentation at its release tag."
 
   if ! on_path "$dir"; then
