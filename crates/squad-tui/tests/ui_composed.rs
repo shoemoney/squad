@@ -136,14 +136,34 @@ async fn composed_screens() {
                 for key in [
                     "/save",
                     "/export debate",
-                    "F7",
-                    "Ctrl+G",
+                    "F1 help",
                     "End: back to live",
                     "Ctrl+C quit",
                 ] {
                     assert!(
                         footer.contains(key),
                         "lost expanded-result control {key}: {footer}"
+                    );
+                }
+                for (key, item) in [
+                    ("F7", "F7 details"),
+                    ("Ctrl+G", "Ctrl+G mode"),
+                    ("F1", "F1 help"),
+                    ("F6", "F6 focus"),
+                    ("Ctrl+F", "Ctrl+F search"),
+                    ("Ctrl+P", "Ctrl+P commands"),
+                ] {
+                    if footer.contains(key) {
+                        assert!(
+                            footer.split(" · ").any(|part| part == item),
+                            "unlabelled footer item {key}: {footer}"
+                        );
+                    }
+                }
+                if width == 140 {
+                    assert!(
+                        footer.contains("F7 details") && footer.contains("Ctrl+G mode"),
+                        "{footer}"
                     );
                 }
                 let anchor = app.composed.anchor;

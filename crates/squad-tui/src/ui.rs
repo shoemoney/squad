@@ -2002,9 +2002,9 @@ pub fn fit_room_footer(app: &App, controls: &str, width: usize) -> String {
         for extra in [
             "/save".to_owned(),
             format!("/export {scope}"),
-            "F7".into(),
-            "Ctrl+G".into(),
             "F1 help".into(),
+            "F7 details".into(),
+            "Ctrl+G mode".into(),
             "F6 focus".into(),
             "Ctrl+F search".into(),
             "Ctrl+P commands".into(),
