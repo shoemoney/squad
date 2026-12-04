@@ -194,6 +194,17 @@ async fn domain_rejection_reaches_durable_work_state_and_next_job() {
         first_attempts, 1,
         "domain rejection never automatically resends the missing answer"
     );
+    let unresolved_charge: (i64, i64) = f.store.call(move |db| {
+        Ok(db.query_row(
+            "SELECT COUNT(*),COALESCE(SUM(reserved_micros),0) FROM attempts WHERE work_id=? AND unresolved=1",
+            [first.to_string()], |r| Ok((r.get(0)?,r.get(1)?))
+        )?)
+    }).unwrap();
+    assert_eq!(unresolved_charge.0, 1);
+    assert!(
+        unresolved_charge.1 > 0,
+        "rejection cannot turn the possible charge into zero"
+    );
     assert_eq!(actual.work_id, Some(first));
     assert_eq!(actual.contest_id, None);
     assert_eq!(actual.case_id, None);
