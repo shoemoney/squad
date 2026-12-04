@@ -197,3 +197,17 @@ fn leftover_debate_case_describes_committed_phase() {
         );
     }
 }
+
+#[test]
+fn failed_judging_names_repair_and_exit() {
+    let mut view = CaseView::from(&opened());
+    view.failure = Some("Timed out".into());
+    for (width, height) in [(80, 24), (160, 50)] {
+        let area = Rect::new(0, 0, width, height);
+        let mut buffer = Buffer::empty(area);
+        render(&view, area, &mut buffer, &Palette::new(ColorTier::NoColor));
+        let text = screen(&buffer);
+        assert!(text.contains("/judge"), "{text}");
+        assert!(text.contains("Ctrl+C"), "{text}");
+    }
+}

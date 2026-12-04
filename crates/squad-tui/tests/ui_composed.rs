@@ -357,12 +357,26 @@ fn captured_c_superseded_refusal_replaces_a_previously_cached_failed_history_car
 
 #[test]
 fn unsaved_quit_recommends_keep_editing() {
-    for (width,height) in [(80,24),(160,50)] {
-        let mut app=App::new(TerminalCaps::resolve(|_|None,false,(width,height).into()).unwrap());
-        app.quit_confirmation=true;
-        let output=screen(&mut app,width,height);
-        assert!(output.contains("Keep editing (recommended)"),"{output}");
+    for (width, height) in [(80, 24), (160, 50)] {
+        let mut app =
+            App::new(TerminalCaps::resolve(|_| None, false, (width, height).into()).unwrap());
+        app.quit_confirmation = true;
+        let output = screen(&mut app, width, height);
+        assert!(output.contains("Keep editing (recommended)"), "{output}");
         assert!(output.contains("Discard and quit"));
         assert!(output.contains("Esc"));
+    }
+}
+
+#[test]
+fn human_pause_default_fits_with_exit_at_eighty_columns() {
+    for (width,height) in [(80,24),(160,50)] {
+        let mut app=App::new(TerminalCaps::resolve(|_|None,false,(width,height).into()).unwrap());
+        app.session.snapshot.context.pending_human=Some(parser::PendingHuman {
+            contest_id:ContestId::new(),kind:ContestKind::Readback,state_version:1,step_id:StepId::new(),
+            prompt:"A long review question ".repeat(12),items:vec![],choices:vec![],outcome_labels:vec![],answers:Default::default(),
+        });
+        let output=screen(&mut app,width,height);
+        assert!(output.lines().any(|line|line.contains("(recommended)") && line.contains("/stop")),"{output}");
     }
 }

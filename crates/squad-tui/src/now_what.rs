@@ -1773,6 +1773,14 @@ impl App {
                 })
                 .unwrap_or(menu.exit);
         }
+        if saving {
+            let wait = menu.selected;
+            menu.options[wait].label = "Wait".into();
+            menu.options[wait].compact_label = Some("Wait".into());
+            menu.options[wait].description = "Saving result… Enter keeps waiting; Esc leaves while saving continues.".into();
+            menu.options[wait].price = None;
+            menu.unavailable.remove(&wait);
+        }
         menu.recommended = Some(menu.selected);
         menu.folded_primary = Some(menu.selected);
         menu.hint =
@@ -1980,6 +1988,11 @@ impl App {
     }
 
     pub(crate) fn choose_now_what(&mut self, action: Action) {
+        if (self.now_what.saving || self.now_what.retry_save_requested) && action != Action::Leave {
+            self.notice = Some("Saving result… Wait (recommended) · Esc back to room".into());
+            self.dirty = true;
+            return;
+        }
         if self.now_what.chain_error.is_some() {
             self.recover_plan_chain(action);
             return;
@@ -2132,13 +2145,6 @@ impl App {
                 self.focus_input = true;
             }
             self.track_completed_contests();
-            self.dirty = true;
-            return;
-        }
-        if self.now_what.saving {
-            self.notice = Some(
-                "Saving result… wait for the saved files · Esc: back to the room · $ prompt".into(),
-            );
             self.dirty = true;
             return;
         }

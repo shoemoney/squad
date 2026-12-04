@@ -8,6 +8,8 @@ All notable changes to Squad will be documented in this file, following
 
 Changes since v0.9.0-beta.1.
 
+- **Fixed:** Narrow setup and human-pause controls retain exits; incomplete replies and failed judging show next steps; saving results explicitly recommends Wait.
+
 - **Fixed:** Retained failed-contest cards name prompt commands and exit controls instead of claiming result-menu shortcuts own input.
 
 - **Fixed:** Saved-key checks use cancellable input handling; checking, retry editing and judge paging show controls that match their actions.

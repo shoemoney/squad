@@ -23,6 +23,54 @@ pub(super) async fn choose(
     guard: &mut squad_tui::terminal::TerminalGuard,
     pending: &mut std::collections::VecDeque<Event>,
 ) -> Result<Decision, String> {
+    let mut menu = menu(cause, session_only);
+    let mut help = None;
+    loop {
+        let theme = setup_theme(guard.capabilities().background);
+        squad_tui::review_state::observe_setup(
+            "setup.unavailable",
+            help.as_ref(),
+            menu.selected,
+            0,
+            true,
+            &[],
+        );
+        terminal
+            .draw(|frame| {
+                menu.render(frame.area(), frame.buffer_mut(), &theme, false);
+                if let Some(help) = &help {
+                    squad_tui::widgets::help::render_themed(
+                        help,
+                        frame.area(),
+                        frame.buffer_mut(),
+                        &theme,
+                    );
+                }
+            })
+            .map_err(|_| "Cannot draw model availability choices.")?;
+        let input = next_event(guard, pending)
+            .await
+            .map_err(|_| "Cannot read model availability choices.")?;
+        if interrupted(&input) {
+            return Ok(Decision::Quit);
+        }
+        // Handle help before Esc so closing help never dismisses this decision.
+        if member_recovery_help_event(&mut help, &input, &menu, picker) {
+            continue;
+        }
+        if stopped(&input) {
+            return Ok(Decision::Quit);
+        }
+        if let Event::Key(key) = input
+            && key.kind != KeyEventKind::Release
+            && let Choice::Selected(action) = menu.key(key)
+        {
+            return Ok(action);
+        }
+    }
+}
+
+fn menu(cause: Option<&quota::QuotaNotice>, session_only: bool) -> Menu<Decision> {
     let row = |key, label: &str, description: &str, action| OptionRow {
         key,
         label: label.into(),
@@ -75,49 +123,27 @@ pub(super) async fn choose(
         2,
     );
     menu.selected = 0;
-    menu.hint="↑/↓ choose · Enter selected action · s save and try later · p paid consent · Esc/q quit · F1/? help".into();
-    let mut help = None;
-    loop {
-        let theme = setup_theme(guard.capabilities().background);
-        squad_tui::review_state::observe_setup(
-            "setup.unavailable",
-            help.as_ref(),
-            menu.selected,
-            0,
-            true,
-            &[],
-        );
-        terminal
-            .draw(|frame| {
-                menu.render(frame.area(), frame.buffer_mut(), &theme, false);
-                if let Some(help) = &help {
-                    squad_tui::widgets::help::render_themed(
-                        help,
-                        frame.area(),
-                        frame.buffer_mut(),
-                        &theme,
-                    );
-                }
-            })
-            .map_err(|_| "Cannot draw model availability choices.")?;
-        let input = next_event(guard, pending)
-            .await
-            .map_err(|_| "Cannot read model availability choices.")?;
-        if interrupted(&input) {
-            return Ok(Decision::Quit);
-        }
-        // Handle help before Esc so closing help never dismisses this decision.
-        if member_recovery_help_event(&mut help, &input, &menu, picker) {
-            continue;
-        }
-        if stopped(&input) {
-            return Ok(Decision::Quit);
-        }
-        if let Event::Key(key) = input
-            && key.kind != KeyEventKind::Release
-            && let Choice::Selected(action) = menu.key(key)
-        {
-            return Ok(action);
+    menu.hint="↑/↓ choose · Enter selected action · Esc/q quit · F1/? help".into();
+    menu
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn no_models_footer_keeps_exit_and_help_at_all_sizes() {
+        for (width, height) in [(80, 24), (160, 50)] {
+            let menu = menu(None, false);
+            let area = ratatui::layout::Rect::new(0, 0, width, height);
+            let mut buffer = ratatui::buffer::Buffer::empty(area);
+            menu.render(area, &mut buffer, &setup_theme(None), false);
+            let screen = buffer
+                .content
+                .iter()
+                .map(|c| c.symbol())
+                .collect::<String>();
+            assert!(screen.contains("Esc/q quit"), "{screen}");
+            assert!(screen.contains("F1/? help"), "{screen}");
         }
     }
 }

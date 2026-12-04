@@ -115,8 +115,12 @@ pub fn default_row(context: &ParseContext) -> Option<String> {
             return UNAVAILABLE_ROW.into();
         }
         format!(
-            "> [Enter] {} (recommended) · or type {} · /stop cancels",
-            next.label, next.command
+            "> Enter {} (recommended) · /stop cancels",
+            match next.command.as_str() {
+                "/continue" => "Continue".to_owned(),
+                "/stop" => "Cancel".to_owned(),
+                _ => next.label,
+            }
         )
     })
 }

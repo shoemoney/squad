@@ -198,7 +198,7 @@ pub fn render(view: &CaseView, area: Rect, buf: &mut Buffer, palette: &Palette) 
             CaseEntry::Followup { event, text } => {
                 c.line("Follow-up", accent);
                 out.followups.push(c.line(text, body));
-                if !view.entries.iter().any(|e| matches!(e, CaseEntry::Ruling(r) if r.judge_invocation_id == event.judge_invocation_id)) { c.line(if view.settled || view.failure.is_some() { "Follow-up ended without a ruling" } else { "@judge · awaiting follow-up ruling" }, body); }
+                if !view.entries.iter().any(|e| matches!(e, CaseEntry::Ruling(r) if r.judge_invocation_id == event.judge_invocation_id)) { c.line(if view.settled || view.failure.is_some() { "Follow-up ended without a ruling · resend your @judge question" } else { "@judge · awaiting follow-up ruling" }, body); }
             }
         }
     }
@@ -248,6 +248,8 @@ pub fn render(view: &CaseView, area: Rect, buf: &mut Buffer, palette: &Palette) 
     }
     if let Some(error) = &view.failure {
         c.line(&format!("Judging failed: {error}"), body);
+        c.line("> Retry (recommended): quote the source and ask @judge again", body);
+        c.line("Debate: /judge · New debate: $debate · Exit: Ctrl+C", body);
     }
     if view.original_verdict.is_some()
         || view

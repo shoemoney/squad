@@ -1319,7 +1319,7 @@ fn saving_menus_keep_options_visible_but_wait_until_followups_are_ready() {
     for (index, option) in menu.options.iter().enumerate() {
         assert_eq!(
             menu.unavailable.contains_key(&index),
-            option.action != Action::Leave
+            option.action != Action::Leave && index != menu.selected
         );
     }
     assert!(menu.compact().contains("[w]"));
@@ -3814,7 +3814,8 @@ fn enter_during_a_failed_stage_save_waits_instead_of_leaving_the_chain() {
     app.rebuild_now_what();
     let menu = app.now_what.menu.as_ref().unwrap();
     assert_ne!(menu.options[menu.selected].action, Action::Leave);
-    assert!(menu.unavailable.contains_key(&menu.selected));
+    assert_eq!(menu.options[menu.selected].label, "Wait");
+    assert!(!menu.unavailable.contains_key(&menu.selected));
     app.handle(key(KeyCode::Enter), std::time::Duration::ZERO);
     assert!(app.now_what.menu.is_some());
     assert_eq!(app.now_what.result.as_ref().unwrap().id, id);
@@ -4045,5 +4046,36 @@ fn fresh_grill_debate_and_forge_trails_name_the_completed_mode() {
             )
         );
         assert!(!trail.contains("Tournament"));
+    }
+}
+
+#[test]
+fn pending_save_draws_recommended_wait_and_active_leave() {
+    for (width, height) in [(80, 24), (160, 50)] {
+        let mut app = app();
+        let mut result = plan(ContestKind::Tournament, LifecycleStatus::Complete);
+        saved_followups::attach(&mut app, &mut result);
+        result.saved = None;
+        app.now_what.result = Some(result);
+        app.now_what.saving = true;
+        app.rebuild_now_what();
+        let area = Rect::new(0, 0, width, height);
+        let mut buffer = Buffer::empty(area);
+        app.now_what.menu.as_ref().unwrap().render(
+            area,
+            &mut buffer,
+            &squad_tui::theme::Theme::new(ColorTier::NoColor),
+            false,
+        );
+        let screen = buffer
+            .content
+            .iter()
+            .map(|c| c.symbol())
+            .collect::<String>();
+        assert!(screen.contains("Wait (recommended)"), "{screen}");
+        assert!(screen.contains("Esc"), "{screen}");
+        app.handle(key(KeyCode::Enter), std::time::Duration::ZERO);
+        assert!(app.pending.is_none());
+        assert!(app.now_what.menu.is_some());
     }
 }
