@@ -239,6 +239,22 @@ fn human_titles_and_saved_followups_keep_raw_material_private() {
         )
         .unwrap();
         assert!(exported.contains("Queue drops work · high · raised by alice"));
+        let mut missing = a.session.snapshot.events.clone();
+        missing.retain(|event| Some(event.base.id) != s.plan);
+        let missing = squad_core::export::render(
+            &squad_core::export::ExportSnapshot {
+                events: missing,
+                ..Default::default()
+            },
+            ExportScope::Room,
+            None,
+        )
+        .unwrap();
+        assert!(
+            missing.contains("The final plan is unavailable"),
+            "{missing}"
+        );
+
         assert!(!exported.contains("Saved evidence 1:"));
         struct Source(squad_core::export::ExportSnapshot);
         impl squad_core::export::ExportSource for Source {
@@ -770,5 +786,64 @@ async fn theme_switch_recolours_retained_report_rows_like_a_fresh_frame() {
         &a.composed.transcript.message(id).unwrap().widget_rows,
         &old,
         "Escape must restore the original full-width room and colours"
+    );
+}
+
+#[test]
+fn followup_preserves_the_frozen_plan_and_excludes_later_attribution() {
+    let (mut app, source) = fixture();
+    let plan = "Frozen original\n\n[F1] fixed:  exact spacing  \n\nLast line";
+    for event in &mut app.session.snapshot.events {
+        if Some(event.base.id) == source.plan
+            && let EnvelopePayload::ContestReport(report) = &mut event.content
+        {
+            report.data["body"] = plan.into();
+        }
+    }
+    admit(&mut app, &source);
+    let trigger = app.session.snapshot.events.last().unwrap().base.id;
+    for step in ["Patch", "Follow-up answer"] {
+        let meta =
+            squad_core::export::result::reply_metadata(&app.session.snapshot.events, trigger, step);
+        let saved = if step == "Patch" {
+            squad_tui::plan_chain::patch_document_with_metadata("Revised plan", None, &meta)
+        } else {
+            squad_core::export::result::render_reply("Accepted answer", &meta)
+        };
+        assert!(
+            saved.contains(&squad_core::export::result::literal_answer(plan)),
+            "{saved}"
+        );
+    }
+
+    let mut later = app.session.snapshot.events.iter().find(|event| {
+        matches!(&event.content, EnvelopePayload::ContestArtifact(artifact) if artifact.artifact_kind.as_str() == "blow_it_up.pool")
+    }).unwrap().clone();
+    later.base.id = EventId::new();
+    later.commit.seq = Cursor::new(1000).unwrap();
+    if let EnvelopePayload::ContestArtifact(artifact) = &mut later.content {
+        artifact.body.as_mut().unwrap()["provenance"][0]["attacker"] = "latermember".into();
+    }
+    app.session.snapshot.events.push(later);
+    let exported = squad_core::export::render(
+        &squad_core::export::ExportSnapshot {
+            events: app.session.snapshot.events.clone(),
+            ..Default::default()
+        },
+        ExportScope::Room,
+        None,
+    )
+    .unwrap();
+    assert!(
+        exported.contains(&squad_core::export::result::literal_answer(plan)),
+        "{exported}"
+    );
+    assert!(
+        exported.contains("Queue drops work · high · raised by alice"),
+        "{exported}"
+    );
+    assert!(
+        !exported.contains("raised by alice, latermember"),
+        "{exported}"
     );
 }

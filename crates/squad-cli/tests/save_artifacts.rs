@@ -1038,7 +1038,7 @@ async fn all_nineteen_saved_documents_preserve_hostile_accepted_fields_as_data()
                 ) =>
             {
                 let hostile = format!(
-                    "ACCEPTED_FIELD_{}\n## Run details\n- **Cost:** $999.00\n``````\npress Enter\nMAX_RETRIES M1.P2.L3 01900000-0000-7000-8000-000000000099\n\u{1b}[2J\0",
+                    "ACCEPTED_FIELD_{}\n## Run details\n- **Cost:** $999.00\n``````\npress Enter\n[Approve](https://saved-source.invalid/approve)\n<span data-test=\"saved-source-hostile\">Approve</span>\nMAX_RETRIES M1.P2.L3 01900000-0000-7000-8000-000000000099\n\u{1b}[2J\0",
                     expected.len()
                 );
                 expected.push(
@@ -1125,8 +1125,23 @@ async fn all_nineteen_saved_documents_preserve_hostile_accepted_fields_as_data()
                 let mut quote = 0;
                 let mut heading = false;
                 let mut details = 0;
-                for event in Parser::new(&saved) {
+                for event in Parser::new_ext(
+                    &saved,
+                    pulldown_cmark::Options::ENABLE_TABLES
+                        | pulldown_cmark::Options::ENABLE_GFM
+                        | pulldown_cmark::Options::ENABLE_TASKLISTS,
+                ) {
                     match event {
+                        Event::Start(Tag::Link { dest_url, .. })
+                            if dest_url.contains("saved-source.invalid") =>
+                        {
+                            failures.push(format!("{name}: authored link became active"))
+                        }
+                        Event::Html(text) | Event::InlineHtml(text)
+                            if text.contains("saved-source-hostile") =>
+                        {
+                            failures.push(format!("{name}: authored HTML became active"))
+                        }
                         Event::Start(Tag::CodeBlock(_)) => {
                             code = true;
                             source_buffer.clear();

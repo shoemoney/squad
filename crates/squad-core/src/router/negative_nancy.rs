@@ -686,7 +686,7 @@ fn complete_stage(
         .is_empty()
     {
         s.state = NegativeNancyStatus::Failed;
-        s.terminal_reason=Some(Text::new("The rewrite could not be completed within the admitted attempts and budget. /save keeps partial evidence; start Nancy again to retry; /quit leaves.").map_err(|_| invalid())?);
+        s.terminal_reason=Some(Text::new("The rewrite could not be completed within the admitted attempts and budget. Partial evidence was retained.").map_err(|_| invalid())?);
     } else if s.round == 2 * u32::from(setup.rounds) + 1 {
         let mut report = script::report(tx, &setup)?;
         let events = squad_store::events::page(tx, None, usize::MAX)?;

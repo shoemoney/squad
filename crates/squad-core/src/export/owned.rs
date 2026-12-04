@@ -881,6 +881,32 @@ fn restore_archives(markdown: &str, sources: &[Source]) -> String {
     out
 }
 
+fn has_literal(markdown: &str, visible: &str, encoded: &str) -> bool {
+    use pulldown_cmark::{Event, Parser, Tag, TagEnd};
+    let mut code = None;
+    for event in Parser::new(markdown) {
+        match event {
+            Event::Code(text) if text.as_ref() == encoded => return true,
+            Event::Start(Tag::CodeBlock(_)) => code = Some(String::new()),
+            Event::Text(text) => {
+                if let Some(code) = &mut code {
+                    code.push_str(&text);
+                }
+            }
+            Event::End(TagEnd::CodeBlock) => {
+                if let Some(code) = code.take()
+                    && (code.strip_suffix('\n').unwrap_or(&code) == visible
+                        || code.contains(encoded))
+                {
+                    return true;
+                }
+            }
+            _ => {}
+        }
+    }
+    false
+}
+
 /// Fill registered writer slots only after all structural transformations.
 pub fn restore(markdown: &str, sources: &[Source]) -> String {
     let mut out = restore_archives(markdown, sources);
@@ -916,7 +942,9 @@ pub fn restore(markdown: &str, sources: &[Source]) -> String {
                 1,
             );
             out = out.replace(&source.token, &format!("Source excerpt {}", index + 1));
-        } else if !out.contains(&visible) && !out.contains(&encoded) {
+        } else if !(out.contains(&visible) || out.contains(&encoded))
+            || !has_literal(&out, &visible, &encoded)
+        {
             let _ = writeln!(
                 missing,
                 "### Source excerpt {}\n\n{}\n",
@@ -1009,5 +1037,20 @@ mod tests {
         assert_eq!(registry.sources.len(), 1);
         assert_eq!(registry.sources[0].text, "literal");
         assert_eq!(value["payload"]["text"], registry.sources[0].token);
+    }
+}
+
+#[cfg(test)]
+mod restoration_tests {
+    #[test]
+    fn generated_label_does_not_substitute_for_attributed_source() {
+        let source = super::Source {
+            token: "unused source slot".into(),
+            text: "Run details".into(),
+            contexts: vec!["Accepted member evidence".into()],
+        };
+        let saved = super::restore("# Result\n\n## Run details\n\nCharge: none.\n", &[source]);
+        assert!(saved.contains("Accepted member evidence"), "{saved}");
+        assert!(saved.contains("````markdown\nRun details\n````"), "{saved}");
     }
 }

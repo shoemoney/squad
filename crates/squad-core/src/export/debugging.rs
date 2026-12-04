@@ -297,7 +297,7 @@ pub fn render(
                 let _ = writeln!(
                     out,
                     "\nRaw answer: {}",
-                    a.text.as_deref().unwrap_or("/continue")
+                    a.text.as_deref().unwrap_or("No observation was supplied.")
                 );
             }
             _ => {}

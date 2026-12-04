@@ -369,7 +369,7 @@ fn public_probe_label(text: &str, kind: &str, number: usize) -> String {
         return format!("{kind} {number}");
     }
     if first.graphemes(true).count() <= 64 && text.lines().count() == 1 {
-        return first;
+        return readable::inline(&first);
     }
     let mut excerpt = String::new();
     for word in first.split_whitespace() {
@@ -386,50 +386,72 @@ fn public_probe_label(text: &str, kind: &str, number: usize) -> String {
     if excerpt.is_empty() {
         format!("{kind} {number}")
     } else {
-        format!("{kind} {number}: {excerpt} …")
+        format!("{kind} {number}: {} …", readable::inline(&excerpt))
     }
 }
 
 fn followup_document(input: &UserMessageInput, events: &[CommittedEnvelope]) -> Option<String> {
     let source = saved_followup_source(input.text.as_str())?;
-    let display = followup_display(input, events)?;
-    let content = resolve_saved_followup(&source, |id| {
+    let content = match resolve_saved_followup(&source, |id| {
         events
             .iter()
             .find(|event| event.base.id == id)
             .map(|event| event.content.clone())
-    })
-    .ok()?;
-    let mut findings = BTreeMap::new();
-    for finding in &content.findings {
-        if let Ok(value) = serde_json::from_str::<serde_json::Value>(finding)
-            && let (Some(id), Some(title)) =
-                (value["id"].as_str(), value["detail"]["title"].as_str())
-        {
-            findings.insert(id.to_owned(), title.to_owned());
-        }
-    }
-    let plan = content
-        .plan
-        .split_inclusive('\n')
-        .map(|raw| {
-            let line = raw.strip_suffix('\n').unwrap_or(raw);
-            if let Some((id, disposition)) = line
-                .trim()
-                .strip_prefix('[')
-                .and_then(|line| line.split_once(']'))
-                && let Some(title) = findings.get(id)
-            {
-                format!(
-                    "{title}:{}{}",
-                    disposition,
-                    if raw.ends_with('\n') { "\n" } else { "" }
-                )
-            } else {
-                raw.to_owned()
+    }) {
+        Ok(content) => content,
+        Err(reason) => {
+            let mut retained = format!("Frozen input unavailable. {reason}\n");
+            let event = |id| {
+                events
+                    .iter()
+                    .find(|event| event.base.id == id)
+                    .map(|event| &event.content)
+            };
+            let mut inputs = vec![(
+                "Original question".into(),
+                event(source.question).and_then(stored_question),
+            )];
+            if let Some(plan) = source.plan {
+                inputs.push(("Saved plan".into(), event(plan).and_then(stored_plan)));
             }
+            for (index, id) in source.final_entries.iter().enumerate() {
+                inputs.push((
+                    format!("Final entry {}", index + 1),
+                    event(*id).and_then(stored_plan),
+                ));
+            }
+            for (label, text) in inputs {
+                let text = text
+                    .as_deref()
+                    .map(result::literal_answer)
+                    .unwrap_or_else(|| "Unavailable in the saved record.\n".into());
+                let _ = writeln!(retained, "\n{label}:\n\n{text}");
+            }
+            for (index, id) in source.findings.iter().enumerate() {
+                if event(*id).is_none() {
+                    let _ = writeln!(retained, "\nFinding evidence {} is unavailable.", index + 1);
+                }
+            }
+            return Some(retained);
+        }
+    };
+    let finding_contests: BTreeSet<_> = events
+        .iter()
+        .filter(|event| source.findings.contains(&event.base.id))
+        .filter_map(|event| contest_id(&event.content))
+        .collect();
+    let display_events: Vec<_> = events
+        .iter()
+        .filter(|event| {
+            !matches!(&event.content, EnvelopePayload::ContestArtifact(artifact)
+                if !finding_contests.contains(&artifact.contest_id)
+                    && !source.findings.contains(&event.base.id)
+                    && source.plan != Some(event.base.id)
+                    && !source.final_entries.contains(&event.base.id))
         })
-        .collect::<String>();
+        .cloned()
+        .collect();
+    let display = followup_display(input, &display_events)?;
     // The display projection resolves member attribution from the source
     // vector ledger. Preserve it as evidence without granting its titles
     // any authority over document structure.
@@ -481,7 +503,12 @@ fn followup_document(input: &UserMessageInput, events: &[CommittedEnvelope]) -> 
         "Original question:\n\n{}",
         result::literal_answer(&content.question)
     ));
-    rows.push(format!("Saved plan:\n\n{}", result::literal_answer(&plan)));
+    if !content.plan.is_empty() {
+        rows.push(format!(
+            "Saved plan:\n\n{}",
+            result::literal_answer(&content.plan)
+        ));
+    }
     for (i, entry) in content.final_entries.iter().enumerate() {
         rows.push(format!(
             "Final entry {}:\n\n{}",
@@ -490,6 +517,19 @@ fn followup_document(input: &UserMessageInput, events: &[CommittedEnvelope]) -> 
         ));
     }
     Some(format!("{}\n\n{}", display.message, rows.join("\n")))
+}
+
+fn admitted_followup(event: &CommittedEnvelope, events: &[CommittedEnvelope]) -> Option<String> {
+    let EnvelopePayload::UserMessage(message) = &event.content else {
+        return None;
+    };
+    saved_followup_source(message.input.text.as_str())?;
+    let admitted: Vec<_> = events
+        .iter()
+        .filter(|candidate| candidate.commit.seq <= event.commit.seq)
+        .cloned()
+        .collect();
+    followup_document(&message.input, &admitted)
 }
 
 pub fn render(
@@ -502,10 +542,9 @@ pub fn render(
         let EnvelopePayload::UserMessage(m) = &e.content else {
             continue;
         };
-        let Some(display) = followup_display(&m.input, &snapshot.events) else {
+        let Some(material) = admitted_followup(e, &snapshot.events) else {
             continue;
         };
-        let material = followup_document(&m.input, &snapshot.events).unwrap_or(display.message);
         let contest = m
             .contest_id
             .or(m.debate_id)

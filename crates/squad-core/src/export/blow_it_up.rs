@@ -11,7 +11,7 @@ pub fn report_text(report: &BlowItUpReport, expanded: bool) -> String {
         );
     }
     if report.unruled {
-        out.push_str("Unruled: treat as surviving. No accepted ruling is available; Patch the holes works from these raised findings, without a verified verdict.\n\n");
+        out.push_str("Unruled: treat as surviving. No accepted ruling is available; The raised findings remain available as evidence without a verified verdict.\n\n");
     }
     if let (Some(attacks), Some(challenges), Some(participants)) = (
         report.attack_answers,

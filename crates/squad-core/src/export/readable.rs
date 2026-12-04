@@ -343,7 +343,11 @@ pub(super) fn visible_controls(text: &str) -> String {
 
 /// A source-owned table cell or short label cannot introduce Markdown syntax.
 pub(crate) fn inline(source: &str) -> String {
-    if source.starts_with("squadsourcefield") && source.ends_with("end") {
+    if source
+        .strip_prefix("squadsourcefield")
+        .and_then(|value| value.strip_suffix("end"))
+        .is_some_and(|digest| digest.len() == 64 && digest.bytes().all(|b| b.is_ascii_hexdigit()))
+    {
         return source.to_owned();
     }
     let source = serde_json::to_string(&visible_controls(source)).expect("string serialization");
@@ -774,6 +778,15 @@ mod tests {
 
 #[cfg(test)]
 mod inline_fence_regression {
+    #[test]
+    fn slot_shaped_authored_link_remains_literal() {
+        let source = "squadsourcefield[approval](https://example.invalid)end";
+        let rendered = super::inline(source);
+        assert!(pulldown_cmark::Parser::new(&rendered).any(|event| {
+            matches!(event, pulldown_cmark::Event::Code(value) if value.as_ref() == format!("\"{source}\""))
+        }), "{rendered}");
+    }
+
     #[test]
     fn inline_code_does_not_hide_following_technical_headings() {
         let rendered = super::document(

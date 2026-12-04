@@ -42,6 +42,8 @@ pub struct ResultMeta {
     pub sources: Vec<super::owned::Source>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub source_document: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub frozen_inputs: Option<String>,
     pub members: Vec<String>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub planned_members: Vec<String>,
@@ -214,6 +216,7 @@ pub fn metadata(
         rounds: rounds.and_then(|r| u32::try_from(r).ok()),
         sources: Vec::new(),
         source_document: None,
+        frozen_inputs: None,
         cost_usd: cost,
         charge_usd,
         estimate_usd,
@@ -267,6 +270,10 @@ pub fn contributor_changes(
 pub fn reply_metadata(events: &[CommittedEnvelope], trigger: EventId, step: &str) -> ResultMeta {
     ResultMeta {
         label: step.into(),
+        frozen_inputs: events
+            .iter()
+            .find(|event| event.base.id == trigger)
+            .and_then(|event| super::admitted_followup(event, events)),
         contributor_changes: contributor_changes(events, None, Some(trigger), step),
         provenance: super::advice::reply_provenance(events, trigger),
         ..Default::default()
@@ -2431,7 +2438,19 @@ fn failure_summary(doc: &Doc) -> Vec<String> {
             let message = raw.as_ref().and_then(|v| v.pointer("/error/message"))
                 .or_else(|| value.pointer("/error/message"))
                 .or_else(|| value.get("error"))?.as_str()?;
-            Some(format!("{member}'s provider {provider} rejected the request: {}; that reply did not contribute to the result.", message))
+            let provider = if provider.len() <= 48
+                && provider.bytes().all(|b| b.is_ascii_alphanumeric() || matches!(b, b'-' | b' ' | b'_'))
+            {
+                format!("provider {provider}")
+            } else {
+                "provider".into()
+            };
+            let detail = if message.eq_ignore_ascii_case("unsupported message role") {
+                ": unsupported message role"
+            } else {
+                ""
+            };
+            Some(format!("{member}'s {provider} rejected the request{detail}; that reply did not contribute to the result."))
         });
         members.insert(
             member.to_owned(),
@@ -2835,8 +2854,7 @@ pub fn render(full: &str, kind: ContestKind, meta: &ResultMeta) -> String {
                     .filter_map(|line| {
                         if line.starts_with("DEGRADED ·") {
                             Some("Reduced participation.")
-                        } else if line.starts_with("Not re-voted ")
-                            || line.starts_with("Members without usable comparisons:")
+                        } else if line.starts_with("Members without usable comparisons:")
                             || (line.starts_with("Missing:") && kind != ContestKind::Census)
                             || line.starts_with("Skipped")
                         {
@@ -3053,6 +3071,9 @@ pub fn render_reply(reply: &str, meta: &ResultMeta) -> String {
     }
     let mut body = String::new();
     super::readable::verbatim(&mut body, reply);
+    if let Some(frozen) = &meta.frozen_inputs {
+        let _ = write!(body, "\n### Frozen inputs\n\n{frozen}\n");
+    }
     finish_saved(
         &compose(
             Parts {
@@ -3216,6 +3237,14 @@ fn compose(parts: Parts, meta: &ResultMeta) -> String {
     }
     if let Some(reason) = &meta.status_reason {
         out.push_str("### Recorded status reason\n\n");
+        let reason = if meta.scope == "negative_nancy"
+            && reason
+                == "The rewrite could not be completed within the admitted attempts and budget. /save keeps partial evidence; start Nancy again to retry; /quit leaves."
+        {
+            "The rewrite could not be completed within the admitted attempts and budget. Partial evidence was retained."
+        } else {
+            reason
+        };
         super::readable::verbatim(&mut out, reason);
     }
     let heading = if meta.partial {
@@ -3223,13 +3252,12 @@ fn compose(parts: Parts, meta: &ResultMeta) -> String {
     } else {
         "Full result"
     };
-    let _ = write!(
-        out,
-        "## {heading}\n\n{}\n\n",
-        retain_identities(&squad_protocol::human::deduplicate_finding_descriptions(
-            parts.body.trim()
-        ))
-    );
+    let body = retain_identities(&squad_protocol::human::deduplicate_finding_descriptions(
+        parts.body.trim(),
+    ));
+    if !body.trim().is_empty() {
+        let _ = write!(out, "## {heading}\n\n{body}\n\n");
+    }
     let (appendix, provenance) = parts
         .appendix
         .split_once("\n### Run provenance\n\n")

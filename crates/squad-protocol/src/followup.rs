@@ -374,12 +374,35 @@ pub fn stored_findings(payload: &EnvelopePayload) -> Option<String> {
         }
         EnvelopePayload::ContestReport(r) if r.data.get("findings").is_some()||r.data.get("reasons").is_some()=>Some(serde_json::json!({"findings":r.data.get("findings"),"reasons":r.data.get("reasons"),"dispositions":r.data.pointer("/revision/dispositions"),"provenance":r.data.get("provenance")}).to_string()),
         EnvelopePayload::MessageFinal(m)=>{
-            let lines=m.content.as_str().lines().filter(|l|l.trim_start().starts_with("[F")).collect::<Vec<_>>().join("\n");
+            let lines=disposition_lines(m.content.as_str()).filter(|l|l.trim_start().starts_with("[F")).map(|line| line.trim_end_matches('\n')).collect::<Vec<_>>().join("\n");
             (!lines.is_empty()).then_some(lines)
         },
         _=>None,
     }
 }
+/// Lines eligible for structured dispositions. Examples in code, quotes
+/// and HTML are source material, not ledger updates.
+pub fn disposition_lines(text: &str) -> impl Iterator<Item = &str> {
+    use pulldown_cmark::{Event, Parser, Tag};
+    let excluded: Vec<_> = Parser::new(text)
+        .into_offset_iter()
+        .filter_map(|(event, range)| match event {
+            Event::Start(Tag::CodeBlock(_) | Tag::BlockQuote(_) | Tag::HtmlBlock)
+            | Event::Html(_)
+            | Event::InlineHtml(_) => Some(range),
+            _ => None,
+        })
+        .collect();
+    let mut offset = 0;
+    text.split_inclusive('\n').filter(move |line| {
+        let start = offset;
+        offset += line.len();
+        !excluded
+            .iter()
+            .any(|range| range.start < offset && start < range.end)
+    })
+}
+
 pub fn resolve_saved_followup(
     s: &SavedFollowup,
     mut load: impl FnMut(EventId) -> Option<EnvelopePayload>,
@@ -473,7 +496,7 @@ pub fn resolve_saved_followup(
                 }
             }
             EnvelopePayload::MessageFinal(reply) => {
-                for line in reply.content.lines() {
+                for line in disposition_lines(reply.content.as_str()) {
                     let Some((tag, disposition)) = line
                         .trim_start()
                         .strip_prefix('[')
@@ -777,4 +800,16 @@ pub fn readable_material(text: &str) -> String {
 /// Shared byte ceiling for explicitly disclosed context-sized source summaries.
 pub fn context_summary_byte_budget(smallest_context: i64) -> usize {
     (smallest_context / 32).clamp(512, 8192) as usize
+}
+
+#[cfg(test)]
+mod disposition_source_tests {
+    #[test]
+    fn disposition_examples_cannot_update_frozen_findings() {
+        let text = "[F1] fixed: actual disposition\n\n````markdown\n[F2] fixed: an example\n````\n\n> [F3] fixed: quoted example\n";
+        let lines: Vec<_> = super::disposition_lines(text)
+            .filter(|line| line.contains("fixed:"))
+            .collect();
+        assert_eq!(lines, ["[F1] fixed: actual disposition\n"]);
+    }
 }
