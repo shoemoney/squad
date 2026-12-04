@@ -167,7 +167,7 @@
     "variable": "SQUAD_TEST_CARGO",
     "purpose": "Optional test-only Cargo executable override; all four nested Cargo producers in tests/release.rs use it. Ordinary CI keeps normal CARGO behavior.",
     "sourceSha256": "d11d3612db826e450dd2820fe4de576d61dc55c53809bae68ffacb714757a35a",
-    "patch": "cargo-wrapper-support.patch",
+    "patch": "cargo-wrapper-support.patch.gz",
     "validation": "21 release tests and four inventory guards passed with the override; nested metadata/package/build calls appear in cargo-invocations.jsonl at nice 15 after CI checks."
   },
   "provenance": "The release binary uses product/test-gate commit 0c474c3c1. The tested optional Cargo override and README documentation were working-tree test-support changes during validation and are committed with this report. No production Rust differs from that commit after mutation restoration.",
