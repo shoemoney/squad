@@ -101,11 +101,12 @@ The first three items are one piece of work: a layer that decides where each mem
 
 
 ```mermaid
+%%{init: {"flowchart": {"nodeSpacing": 8, "rankSpacing": 22, "padding": 3}}}%%
 flowchart TD
-    A[Member seat] --> B{Answer source?}
-    B --> C[Local model]
-    C -.->|or| D[Coding-plan client]
-    D -.->|or| E[OpenRouter]
+    A[Seat] --> B{Source?}
+    B -->|or| C[Local]
+    B -->|or| D[Client]
+    B -->|or| E[OpenRouter]
     E ~~~ Z1[" "] ~~~ Z2[" "]
     style Z1 fill:none,stroke:none
     style Z2 fill:none,stroke:none
