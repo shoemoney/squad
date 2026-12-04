@@ -1697,11 +1697,13 @@ async fn saved_budget_refusal_offers_a_computed_roster_raise_and_back() {
         "a duplicate approval returns its original receipt"
     );
     assert_eq!(room.state().await.daily_spend.limit_usd, limit as f64 / 1e6);
+    // Approval belongs to the room's writer connection; this separate writer
+    // still honors its lower configured cap rather than a persisted higher one.
     assert_eq!(
         store
             .call(move |db| squad_store::accounting::effective_daily_max(db, &day, 200_000_000))
             .unwrap(),
-        limit
+        200_000_000
     );
     assert_eq!(
         store
