@@ -733,6 +733,12 @@ pub fn render(app: &App, area: Rect, buf: &mut Buffer) {
         _ => unreachable!("decision menus rendered above"),
     };
     let price = crate::now_what::mode_price_preview(app, mode, bytes);
+    if matches!(
+        mode,
+        "$tournament" | "$blow_it_up" | "$negative_nancy" | "$bass_ackwards_prd"
+    ) {
+        lines.push(crate::chain_limit_recovery::start_consent());
+    }
     match screen {
         Screen::Input(_, m) => {
             lines.push(format!("{} · {price}", mode_label(m)));

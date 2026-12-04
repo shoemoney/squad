@@ -6,6 +6,8 @@ mod fake_openrouter;
 mod prd_all_quota;
 #[path = "support/prd_chain_limits.rs"]
 mod prd_chain_limits;
+#[path = "support/prd_rejection_disclosure.rs"]
+mod prd_rejection_disclosure;
 #[path = "support/prd_retained_quota.rs"]
 mod prd_retained_quota;
 use fake_openrouter::*;

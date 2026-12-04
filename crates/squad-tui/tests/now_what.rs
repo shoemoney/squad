@@ -25,6 +25,25 @@ fn plan(kind: ContestKind, status: LifecycleStatus) -> ResultPlan {
 fn key(code: KeyCode) -> Event {
     Event::Key(KeyEvent::new(code, KeyModifiers::NONE))
 }
+// Recovery remains available, but exercising it is an explicit choice.
+fn recovery_row(menu: &Menu<Action>, action: Action) -> &OptionRow<Action> {
+    assert_eq!(menu.options[menu.selected].action, Action::Leave);
+    let (index, row) = menu
+        .options
+        .iter()
+        .enumerate()
+        .find(|(_, row)| row.action == action)
+        .unwrap();
+    assert!(
+        !menu.unavailable.contains_key(&index),
+        "{action:?} must remain available"
+    );
+    row
+}
+fn choose_recovery(app: &mut App, action: Action) {
+    let letter = recovery_row(app.now_what.menu.as_ref().unwrap(), action).key;
+    app.handle(key(KeyCode::Char(letter)), std::time::Duration::ZERO);
+}
 fn catalog(template: Model) -> Vec<Model> {
     (0..4)
         .map(|i| Actor::Member(format!("member{i}").parse().unwrap()))
@@ -634,7 +653,7 @@ fn a_long_failed_plan_cannot_push_the_menu_and_exit_off_screen() {
         .iter()
         .map(|c| c.symbol())
         .collect::<String>();
-    assert!(text.contains("[q] →  Back to the room"));
+    assert!(text.contains("[q] →  Keep what exists and stop"));
     assert!(text.contains("Suggested path: Recover"));
     assert!(text.contains("normal prompt; result kept"));
 }
@@ -1627,7 +1646,7 @@ fn read_result_is_local_scrollable_and_returns_without_losing_choices() {
 }
 
 #[test]
-fn failed_reply_and_revision_preselect_and_name_retry_in_both_forms() {
+fn failed_reply_and_revision_keep_by_default_and_name_explicit_retry_in_both_forms() {
     for action in [Action::Ask, Action::Patch] {
         let mut app = app();
         let mut result = plan(ContestKind::Tournament, LifecycleStatus::Failed);
@@ -1637,14 +1656,15 @@ fn failed_reply_and_revision_preselect_and_name_retry_in_both_forms() {
         app.now_what.result = Some(result);
         app.rebuild_now_what();
         let menu = app.now_what.menu.as_ref().unwrap();
-        assert_eq!(menu.options[menu.selected].key, 'r');
+        assert_eq!(menu.options[menu.selected].action, Action::Leave);
+        let retry = menu.options.iter().find(|row| row.key == 'r').unwrap();
         let expected = if action == Action::Patch {
-            "Retry with Member1"
+            "Try again with Member1"
         } else {
-            "Retry with Member0"
+            "Try again with Member0"
         };
-        assert_eq!(menu.options[menu.selected].label, expected);
-        assert!(menu.compact().contains(&format!(">[r]{expected}")));
+        assert_eq!(retry.label, expected);
+        assert!(menu.compact().contains("Keep what exists"));
         if action == Action::Patch {
             let source = squad_tui::followup_sources::source(
                 app.now_what.result.as_ref().unwrap(),
@@ -2043,14 +2063,18 @@ fn retry_keeps_exact_admitted_material_and_rebinds_to_the_current_roster_after_r
     app.now_what.result = Some(result);
     app.rebuild_now_what();
     let menu = app.now_what.menu.as_ref().unwrap();
-    assert_eq!(menu.options[menu.selected].action, Action::Rematch);
-    assert!(menu.options[menu.selected].label.contains("Newalpha"));
+    assert_eq!(recovery_row(menu, Action::Rematch).action, Action::Rematch);
     assert!(
-        menu.options[menu.selected]
+        recovery_row(menu, Action::Rematch)
+            .label
+            .contains("Newalpha")
+    );
+    assert!(
+        recovery_row(menu, Action::Rematch)
             .description
             .contains("previous member is gone; using the current room")
     );
-    app.handle(key(KeyCode::Enter), std::time::Duration::ZERO);
+    choose_recovery(&mut app, Action::Rematch);
     // Rematch retains the same Nancy mode, so it gets a real admission quote.
     assert!(app.now_what.confirmation.is_some() || app.pending.is_some());
     assert!(
@@ -2664,7 +2688,7 @@ fn patch_menu_defaults_advance_failed_bindings_then_models_and_accept_rebound_ni
     app.now_what.result = Some(result);
     app.rebuild_now_what();
     let menu = app.now_what.menu.as_ref().unwrap();
-    assert_eq!(menu.options[menu.selected].action, Action::Models);
+    assert_eq!(recovery_row(menu, Action::Models).action, Action::Models);
     assert!(
         menu.options
             .iter()
@@ -2681,8 +2705,8 @@ fn patch_menu_defaults_advance_failed_bindings_then_models_and_accept_rebound_ni
     assert_eq!(source.findings, canonical.findings);
     app.rebuild_now_what();
     let menu = app.now_what.menu.as_ref().unwrap();
-    assert_eq!(menu.options[menu.selected].action, Action::Patch);
-    assert!(menu.options[menu.selected].label.contains("Member0"));
+    assert_eq!(recovery_row(menu, Action::Patch).action, Action::Patch);
+    assert!(recovery_row(menu, Action::Patch).label.contains("Member0"));
 }
 
 #[test]
@@ -3083,8 +3107,8 @@ fn run13_patch_author_sequence(with_usage: bool) {
     shell.now_what.result = Some(result.clone());
     shell.rebuild_now_what();
     let menu = shell.now_what.menu.as_ref().unwrap();
-    assert_eq!(menu.options[menu.selected].action, Action::Patch);
-    assert!(menu.options[menu.selected].label.contains("Member1"));
+    assert_eq!(recovery_row(menu, Action::Patch).action, Action::Patch);
+    assert!(recovery_row(menu, Action::Patch).label.contains("Member1"));
     let retry = make_request(1);
     let retry_id = retry.base.id;
     shell.session.snapshot.events.push(retry);
@@ -3122,8 +3146,8 @@ fn run13_patch_author_sequence(with_usage: bool) {
     }
     shell.rebuild_now_what();
     let menu = shell.now_what.menu.as_ref().unwrap();
-    assert_eq!(menu.options[menu.selected].action, Action::Models);
-    assert_eq!(menu.options[menu.selected].description, stop_reason);
+    assert_eq!(recovery_row(menu, Action::Models).action, Action::Models);
+    assert_eq!(recovery_row(menu, Action::Models).description, stop_reason);
     assert!(
         menu.options
             .iter()
@@ -3140,17 +3164,17 @@ fn run13_patch_author_sequence(with_usage: bool) {
     shell.rebuild_now_what();
     let menu = shell.now_what.menu.as_ref().unwrap();
     assert_eq!(
-        menu.options[menu.selected].action,
+        recovery_row(menu, Action::Patch).action,
         Action::Patch,
         "keeping seated untried bindings in checkbox repair clears the historical stop"
     );
-    assert!(menu.options[menu.selected].label.contains("Member2"));
+    assert!(recovery_row(menu, Action::Patch).label.contains("Member2"));
     shell.session.snapshot.models = before_checkbox_repair;
     shell.session.snapshot.models[2].resolved_slug = Text::new("fixture/fresh_member2").unwrap();
     shell.rebuild_now_what();
     let menu = shell.now_what.menu.as_ref().unwrap();
     assert_eq!(
-        menu.options[menu.selected].action,
+        recovery_row(menu, Action::Patch).action,
         Action::Patch,
         "fresh physical bindings clear the historical automatic-stop recommendation"
     );
@@ -3178,8 +3202,8 @@ fn run13_patch_author_sequence(with_usage: bool) {
     // A third untried physical author remains a valid retry after both previous authors fail.
     shell.rebuild_now_what();
     let menu = shell.now_what.menu.as_ref().unwrap();
-    assert_eq!(menu.options[menu.selected].action, Action::Patch);
-    assert!(menu.options[menu.selected].label.contains("Member2"));
+    assert_eq!(recovery_row(menu, Action::Patch).action, Action::Patch);
+    assert!(recovery_row(menu, Action::Patch).label.contains("Member2"));
     let third = make_request(2);
     let third_id = third.base.id;
     shell.session.snapshot.events.push(third);
@@ -3194,11 +3218,13 @@ fn run13_patch_author_sequence(with_usage: bool) {
     resumed.rebuild_now_what();
     let menu = resumed.now_what.menu.as_ref().unwrap();
     assert_eq!(
-        menu.options[menu.selected].action,
+        recovery_row(menu, Action::Models).action,
         Action::Models,
         "a retained retry must not repeat either failed physical author"
     );
-    let reason = menu.options[menu.selected].description.to_lowercase();
+    let reason = recovery_row(menu, Action::Models)
+        .description
+        .to_lowercase();
     assert!(
         reason.contains("failed") && reason.contains("saved"),
         "the selected model-change row must explain author exhaustion and retained evidence: {reason}"
@@ -3210,7 +3236,7 @@ fn run13_patch_author_sequence(with_usage: bool) {
             .filter(|(_, row)| row.action == Action::Patch)
             .all(|(index, _)| menu.unavailable.contains_key(&index))
     );
-    resumed.handle(key(KeyCode::Enter), std::time::Duration::ZERO);
+    choose_recovery(&mut resumed, Action::Models);
     assert!(resumed.picker_requested && resumed.quit);
     let draft = squad_tui::room_adapter::RoomDraft::capture(&resumed);
     assert_eq!(
@@ -3279,7 +3305,17 @@ fn every_stage_failure_menu_moves_forward_after_an_identical_failed_request() {
         let menu = app.now_what.menu.as_ref().unwrap();
         assert_eq!(
             menu.options[menu.selected].action,
-            Action::Models,
+            if matches!(
+                kind,
+                ContestKind::Tournament
+                    | ContestKind::BlowItUp
+                    | ContestKind::NegativeNancy
+                    | ContestKind::BassAckwardsPrd
+            ) {
+                Action::Leave
+            } else {
+                Action::Models
+            },
             "{kind:?}"
         );
         assert!(!menu.unavailable.contains_key(&menu.selected));
@@ -3291,7 +3327,7 @@ fn every_stage_failure_menu_moves_forward_after_an_identical_failed_request() {
 }
 
 #[test]
-fn failed_attack_with_one_usable_finding_defaults_to_continuing_the_kept_findings() {
+fn failed_attack_keeps_by_default_and_offers_continuing_the_partial_findings() {
     let mut app = app();
     let mut result = plan(ContestKind::BlowItUp, LifecycleStatus::Failed);
     result.findings = Some("F1: an unauthenticated buyer can change the seller payout".into());
@@ -3313,10 +3349,10 @@ fn failed_attack_with_one_usable_finding_defaults_to_continuing_the_kept_finding
     app.now_what.result = Some(result);
     app.rebuild_now_what();
     let menu = app.now_what.menu.as_ref().unwrap();
-    let row = &menu.options[menu.selected];
+    let row = recovery_row(menu, Action::Patch);
     assert_eq!(row.action, Action::Patch);
     assert_eq!(row.label, "Continue with the partial findings");
-    assert!(!menu.unavailable.contains_key(&menu.selected));
+    assert_eq!(menu.options[menu.selected].action, Action::Leave);
 }
 
 #[test]
@@ -3393,8 +3429,8 @@ fn unchanged_model_repair_and_resume_cannot_reselect_the_same_failed_retry() {
     app.now_what.result = Some(result);
     app.rebuild_now_what();
     let menu = app.now_what.menu.as_ref().unwrap();
-    assert_eq!(menu.options[menu.selected].action, Action::Models);
-    app.now_what_event(&key(KeyCode::Enter));
+    assert_eq!(recovery_row(menu, Action::Models).action, Action::Models);
+    choose_recovery(&mut app, Action::Models);
     assert!(app.picker_requested);
     // Saving identical checkboxes is not a changed request. The durable choice
     // history survives restarting the process with the same persisted stage.
@@ -3403,7 +3439,7 @@ fn unchanged_model_repair_and_resume_cannot_reselect_the_same_failed_retry() {
     resumed.configure_plan_chains(root.path());
     resumed.rebuild_now_what();
     let menu = resumed.now_what.menu.as_ref().unwrap();
-    assert_eq!(menu.options[menu.selected].action, Action::Prd);
+    assert_eq!(recovery_row(menu, Action::Prd).action, Action::Prd);
     assert!(
         menu.options
             .iter()
@@ -3449,7 +3485,7 @@ fn changing_the_physical_judge_is_a_new_recovery_request() {
     app.now_what.result = Some(result);
     app.rebuild_now_what();
     let menu = app.now_what.menu.as_ref().unwrap();
-    assert_eq!(menu.options[menu.selected].action, Action::Rematch);
+    assert_eq!(recovery_row(menu, Action::Rematch).action, Action::Rematch);
 }
 
 #[test]
@@ -3469,7 +3505,15 @@ fn selecting_rematch_does_not_reset_a_stages_failure_history() {
     app.now_what.result = Some(result);
     app.rebuild_now_what();
     let menu = app.now_what.menu.as_ref().unwrap();
-    assert_eq!(menu.options[menu.selected].action, Action::Models);
+    assert_eq!(recovery_row(menu, Action::Models).action, Action::Models);
+    assert!(
+        menu.options
+            .iter()
+            .enumerate()
+            .any(|(index, row)| row.action == Action::Rematch
+                && menu.unavailable.contains_key(&index)),
+        "the same failed request stays unavailable even though Keep is now the default"
+    );
 }
 
 #[test]
@@ -3485,7 +3529,7 @@ fn new_physical_attack_members_get_a_changed_retry_without_recycling_failed_bind
     result.repeat.as_mut().unwrap().summary = true;
     app.now_what.result = Some(result.clone());
     app.rebuild_now_what();
-    app.now_what_event(&key(KeyCode::Enter));
+    choose_recovery(&mut app, Action::Models);
     assert!(app.picker_requested);
     let original = app.session.snapshot.models.clone();
     for model in &mut app.session.snapshot.models {
@@ -3495,13 +3539,13 @@ fn new_physical_attack_members_get_a_changed_retry_without_recycling_failed_bind
     }
     app.rebuild_now_what();
     let menu = app.now_what.menu.as_ref().unwrap();
-    assert_eq!(menu.options[menu.selected].action, Action::Rematch);
+    assert_eq!(recovery_row(menu, Action::Rematch).action, Action::Rematch);
     assert!(!menu.unavailable.contains_key(&menu.selected));
     // Returning to the exact previously failed bindings is not another repair.
     app.session.snapshot.models = original;
     app.rebuild_now_what();
     let menu = app.now_what.menu.as_ref().unwrap();
-    assert_eq!(menu.options[menu.selected].action, Action::Prd);
+    assert_eq!(recovery_row(menu, Action::Prd).action, Action::Prd);
     assert!(
         menu.options
             .iter()
@@ -3747,7 +3791,7 @@ fn a_shorter_free_attack_requires_explicit_partial_coverage_approval_and_authori
     saved_followups::attach(&mut app, &mut result);
     app.now_what.result = Some(result);
     app.rebuild_now_what();
-    app.now_what_event(&key(KeyCode::Enter));
+    app.now_what_event(&key(KeyCode::Char('r')));
     let menu = app.now_what.menu.as_ref().unwrap();
     assert!(menu.title.join(" ").contains("partial coverage"));
     assert!(
@@ -4082,11 +4126,11 @@ fn stopped_finalization_app(free: bool) -> App {
 }
 
 #[test]
-fn stopped_finalization_menu_defaults_to_free_quote_and_keeps_a_saved_way_out() {
+fn stopped_finalization_menu_defaults_to_keep_and_free_retry_requires_explicit_choice() {
     let mut app = stopped_finalization_app(true);
     let menu = app.now_what.menu.as_ref().unwrap();
     assert_eq!(menu.options.len(), 3);
-    assert_eq!(menu.options[menu.selected].action, Action::Rematch);
+    assert_eq!(menu.options[menu.selected].action, Action::Leave);
     assert!(menu.options[0].label.contains("stronger free"));
     assert_eq!(menu.options[0].price.as_deref(), Some("$0"));
     assert!(menu.options[1].label.contains("paid finalization quote"));
@@ -4117,7 +4161,7 @@ fn stopped_finalization_menu_defaults_to_free_quote_and_keeps_a_saved_way_out() 
             assert!(text.contains(label), "{label} missing: {text}");
         }
     }
-    app.now_what_event(&key(KeyCode::Enter));
+    app.now_what_event(&key(KeyCode::Char('r')));
     let Some(Request::FollowupQuote { source, .. }) = app.pending else {
         panic!("Enter may only review a free retained-stage quote");
     };
@@ -4268,12 +4312,12 @@ fn stopped_prd_stage_app(saved: bool) -> App {
 }
 
 #[test]
-fn retained_prd_step_menu_keeps_pre_document_inputs_and_free_quote_default() {
+fn retained_prd_step_menu_keeps_pre_document_inputs_and_explicit_free_quote() {
     for saved in [false, true] {
         let mut app = stopped_prd_stage_app(saved);
         let menu = app.now_what.menu.as_ref().unwrap();
         assert_eq!(menu.options.len(), 3);
-        assert_eq!(menu.options[menu.selected].action, Action::Rematch);
+        assert_eq!(menu.options[menu.selected].action, Action::Leave);
         assert_eq!(menu.options[menu.exit].action, Action::Leave);
         assert_eq!(menu.options[0].price.as_deref(), Some("$0"));
         assert!(
@@ -4309,7 +4353,7 @@ fn retained_prd_step_menu_keeps_pre_document_inputs_and_free_quote_default() {
                 assert!(text.contains(visible), "{visible}: {text}");
             }
         }
-        app.now_what_event(&key(KeyCode::Enter));
+        app.now_what_event(&key(KeyCode::Char('r')));
         let Some(Request::FollowupQuote { source, .. }) = app.pending else {
             panic!("Enter must request only a checked free retained-step quote")
         };
@@ -4395,7 +4439,7 @@ fn retained_prd_free_choices_use_current_seat_history_instead_of_other_phases() 
     app.rebuild_now_what();
     let menu = app.now_what.menu.as_ref().unwrap();
     assert_eq!(
-        menu.options[menu.selected].action,
+        recovery_row(menu, Action::Rematch).action,
         Action::Rematch,
         "each seat has a different eligible free model; earlier failures cannot exhaust this seat"
     );
@@ -4491,5 +4535,114 @@ fn retained_human_review_restores_original_policy_even_when_every_model_is_exhau
         assert!(app.now_what.confirmation.is_none());
         assert!(app.now_what.quoted_cost.is_none());
         assert!(!app.now_what.prd_recovery.finalization_paid_quote);
+    }
+}
+
+#[test]
+fn review_tie_exhausted_prd_defaults_to_keep_even_with_untried_free_models() {
+    for (retained, free) in [(false, false), (false, true), (true, false), (true, true)] {
+        let mut app = if retained {
+            stopped_prd_stage_app(true)
+        } else {
+            stopped_finalization_app(free)
+        };
+        if !free {
+            for model in &mut app.session.snapshot.models {
+                model.pricing = serde_json::json!({"prompt":"0.001","completion":"0.002"});
+            }
+        }
+        app.now_what
+            .result
+            .as_mut()
+            .unwrap()
+            .repeat
+            .as_mut()
+            .unwrap()
+            .prd_free_roster = free;
+        let original = app.now_what.result.as_ref().unwrap().repeat.clone();
+        app.rebuild_now_what();
+        let menu = app.now_what.menu.as_ref().unwrap();
+        assert_eq!(menu.options[menu.selected].action, Action::Leave);
+        assert!(
+            menu.options[menu.selected]
+                .label
+                .contains("Keep what exists")
+        );
+        assert!(menu.options[menu.selected].label.contains("recommended"));
+        assert!(
+            menu.options
+                .iter()
+                .any(|row| row.key == 'r' && row.label.contains("Try again"))
+        );
+        assert!(
+            menu.options
+                .iter()
+                .any(|row| row.key == 'h' && row.label.contains("paid"))
+        );
+        let models = app.session.snapshot.models.clone();
+        app.now_what_event(&key(KeyCode::Enter));
+        assert!(app.pending.is_none());
+        assert!(!app.picker_requested);
+        assert_eq!(app.session.snapshot.models, models);
+        assert_eq!(app.now_what.result.as_ref().unwrap().repeat, original);
+    }
+}
+
+#[test]
+fn review_tie_exhausted_prd_counts_recorded_attempts_without_counting_receipt_replays() {
+    let mut app = stopped_finalization_app(true);
+    let id = app.now_what.result.as_ref().unwrap().id;
+    for _ in 0..2 {
+        let work = WorkId::new();
+        let event=serde_json::from_value::<WorkStateEvent>(serde_json::json!({"workId":work,"triggerEventId":EventId::new(),"target":"judge","contextId":"judge","attempt":2,"status":"failed","contestId":id})).unwrap();
+        for _ in 0..2 {
+            app.session.snapshot.events.push(saved_followups::committed(
+                EnvelopePayload::WorkState(event.clone()),
+            ));
+        }
+    }
+    app.rebuild_now_what();
+    let title = app.now_what.menu.as_ref().unwrap().title.join(" ");
+    assert!(
+        title.contains("4 recorded work attempts") && title.contains("2 failed work items"),
+        "{title}"
+    );
+    assert!(
+        title.contains("4 model generation attempts per failed seat"),
+        "{title}"
+    );
+}
+
+#[test]
+fn review_tie_guided_failed_stage_defaults_to_keep_without_implicit_retry() {
+    for kind in [
+        ContestKind::Tournament,
+        ContestKind::BlowItUp,
+        ContestKind::NegativeNancy,
+    ] {
+        let mut app = app();
+        let mut result = plan(kind, LifecycleStatus::Failed);
+        saved_followups::attach(&mut app, &mut result);
+        app.now_what.result = Some(result);
+        app.rebuild_now_what();
+        let menu = app.now_what.menu.as_ref().unwrap();
+        assert_eq!(
+            menu.options[menu.selected].action,
+            Action::Leave,
+            "{kind:?}"
+        );
+        assert!(
+            menu.options[menu.selected]
+                .label
+                .contains("Keep what exists")
+        );
+        assert!(menu.title.join(" ").contains("recorded work attempts"));
+        assert!(
+            menu.compact().contains("Try again"),
+            "retry must be visible beside Keep"
+        );
+        app.now_what_event(&key(KeyCode::Enter));
+        assert!(app.pending.is_none());
+        assert!(!app.picker_requested);
     }
 }

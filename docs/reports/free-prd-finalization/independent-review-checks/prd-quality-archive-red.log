@@ -1,0 +1,19 @@
+   Compiling squad-core v0.9.0-beta.1 (/home/shoemoney/.t3/worktrees/Squad/fix-v1.0.0-free-prd-fin-83892eda0ad94961/crates/squad-core)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 28.88s
+     Running unittests src/lib.rs (/home/shoemoney/.cache/squad-free-prd-finalization-target/debug/deps/squad_core-04c64173338121f6)
+
+running 1 test
+
+thread 'runtime::bass_ackwards_prd::quality_submit_tests::quality_failure_after_transport_retries_never_requests_an_unauthorized_attempt' (2300962) panicked at crates/squad-core/src/runtime/bass_ackwards_prd.rs:404:17:
+exhausted quality rejection must name archive failure: The reply is missing required structure or a required build detail. PRD structure checks failed: Original request terms missing from requirements/tasks: export, offline, recovery. Specify the complete build on the patched plan; integrate findings without narrowing scope..
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+test runtime::bass_ackwards_prd::quality_submit_tests::quality_failure_after_transport_retries_never_requests_an_unauthorized_attempt ... FAILED
+
+failures:
+
+failures:
+    runtime::bass_ackwards_prd::quality_submit_tests::quality_failure_after_transport_retries_never_requests_an_unauthorized_attempt
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 193 filtered out; finished in 0.52s
+
+error: test failed, to rerun pass `-p squad-core --lib`

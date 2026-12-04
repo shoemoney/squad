@@ -1,0 +1,9 @@
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.21s
+     Running unittests src/lib.rs (/home/shoemoney/.cache/squad-free-prd-finalization-target/debug/deps/squad_core-04c64173338121f6)
+
+running 2 tests
+test runtime::bass_ackwards_prd::quality_submit_tests::transport_evidence_preserves_provider_classification_and_existing_recovery ... ok
+test runtime::bass_ackwards_prd::quality_submit_tests::quality_failure_after_transport_retries_never_requests_an_unauthorized_attempt ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 197 filtered out; finished in 0.79s
+

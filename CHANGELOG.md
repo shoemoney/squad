@@ -8,6 +8,11 @@ All notable changes to Squad will be documented in this file, following
 
 Changes since v0.9.0-beta.1.
 
+- **Fixed:** PRD prerequisite checks abstain on optional, negated, conditional and incidental key mentions, preserving valid plans and dependency direction.
+- **Fixed:** PRD transport and quality failures show the private rejected-reply location or archive failure; partial documents retain the latest cause beside older evidence.
+- **Changed:** Exhausted PRD recovery recommends keeping saved work, states the four-generation-attempt bound, and requires an explicit retry or paid quote choice.
+- **Changed:** Guided free and paid chains disclose the 100-request / 60-minute ceiling before their first tournament starts.
+
 ### Compatibility and scripting
 
 - **Changed:** Opening a beta session upgrades its database from schema 26 to 27. Back up the complete data directory while Squad is closed; restore that backup to return to the beta.

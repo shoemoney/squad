@@ -1,0 +1,25 @@
+   Compiling squad-core v0.9.0-beta.1 (/home/shoemoney/.t3/worktrees/Squad/fix-v1.0.0-free-prd-fin-83892eda0ad94961/crates/squad-core)
+   Compiling squad-tui v0.9.0-beta.1 (/home/shoemoney/.t3/worktrees/Squad/fix-v1.0.0-free-prd-fin-83892eda0ad94961/crates/squad-tui)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 32.07s
+     Running tests/now_what.rs (/home/shoemoney/.cache/squad-free-prd-finalization-target/debug/deps/now_what-352ae61c55743783)
+
+running 1 test
+test review_tie_guided_failed_stage_defaults_to_keep_without_implicit_retry ... FAILED
+
+failures:
+
+---- review_tie_guided_failed_stage_defaults_to_keep_without_implicit_retry stdout ----
+
+thread 'review_tie_guided_failed_stage_defaults_to_keep_without_implicit_retry' (2313267) panicked at crates/squad-tui/tests/now_what.rs:4566:9:
+assertion `left == right` failed: Tournament
+  left: Rematch
+ right: Leave
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    review_tie_guided_failed_stage_defaults_to_keep_without_implicit_retry
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 89 filtered out; finished in 0.03s
+
+error: test failed, to rerun pass `-p squad-tui --test now_what`

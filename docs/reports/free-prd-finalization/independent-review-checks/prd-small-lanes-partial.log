@@ -1,0 +1,10 @@
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.20s
+     Running unittests src/lib.rs (/home/shoemoney/.cache/squad-free-prd-finalization-target/debug/deps/squad_core-04c64173338121f6)
+
+running 3 tests
+test router::prd_partial_recovery::tests::partial_reopen_command_quotes_the_proven_session_root_and_identifies_work ... ok
+test router::prd_partial_recovery::tests::partial_legacy_import_and_nonstandard_layout_explain_the_exact_next_step ... ok
+test router::prd_partial_recovery::tests::partial_failure_details_keep_full_rules_and_only_the_private_body_pointer ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 196 filtered out; finished in 0.01s
+

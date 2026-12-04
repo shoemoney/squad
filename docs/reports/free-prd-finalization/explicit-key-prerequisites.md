@@ -22,3 +22,7 @@ Before implementation, both new tests fail specifically because the located miss
 - `cargo fmt --check -p squad-core` and `cargo clippy -p squad-core --all-targets -- -D warnings`: **passed**.
 
 Logs: `/tmp/prd-explicit-keys-{red,green,final-tests,workflows,fmt,clippy}.log`. Every Cargo command used the shared build lock, `CARGO_BUILD_JOBS=16` and nice 10. Credential-prefix scan of these outputs: **0**. New external requests: **0**; the earlier live total remains 83/130 free requests and $0.
+
+## Independent-review correction
+
+The original implementation in `129626c87e19` was too broad: it treated optional key mentions as prerequisites and reversed negated “before” clauses. The follow-up recognizes only closed affirmative prerequisite/readiness declarations, abstaining on negation, alternatives, conditional or incidental prose. Bare natural-language local aliases require explicit key/task/section or quoted notation. “Complete before K3” retains its affirmative direction; “Do not start before K3” preserves the document's existing correct edge without inventing one. Passing captured-document variants cover both review counterexamples and optional, conditional, incidental and alias wording. The earlier nine-test result did not establish these properties.

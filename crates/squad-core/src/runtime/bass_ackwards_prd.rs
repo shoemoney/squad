@@ -72,8 +72,28 @@ struct QualitySubmit {
     evidence: Option<std::sync::Arc<squad_agents::prd_rejections::Evidence>>,
 }
 impl ExecutorSubmit for QualitySubmit {
-    fn submit(&self, request: ExecutorRequest) -> SubmitFuture<'_> {
+    fn submit(&self, mut request: ExecutorRequest) -> SubmitFuture<'_> {
         Box::pin(async move {
+            if let ExecutorRequest::Failed { error, .. } = &mut request
+                && let Some(summary) = self
+                    .evidence
+                    .as_ref()
+                    .and_then(|sink| sink.latest_rejection())
+                && !error.recovery.as_ref().is_some_and(|recovery| {
+                    recovery.details.get("prdRejectionEvidence") == Some(&summary)
+                })
+            {
+                let rules = summary["rules"].as_str().unwrap_or_default();
+                error.text = Text::diagnostic(format!(
+                    "{}. Rejected reply: {rules}.{}",
+                    error.text,
+                    squad_agents::prd_rejections::disclosure(&summary)
+                ));
+                let recovery = error
+                    .recovery
+                    .get_or_insert_with(|| squad_agents::prd_rejections::recovery(summary.clone()));
+                recovery.details["prdRejectionEvidence"] = summary;
+            }
             if let ExecutorRequest::Result {
                 work_id,
                 attempt,
@@ -96,8 +116,7 @@ impl ExecutorSubmit for QualitySubmit {
                     let explanation = squad_agents::prd_rejections::explanation(&findings[0]);
                     let location = evidence
                         .as_ref()
-                        .and_then(|value| value["path"].as_str())
-                        .map(|path| format!(" Full cause and reply: {path}."))
+                        .map(squad_agents::prd_rejections::disclosure)
                         .unwrap_or_default();
                     let detail = findings[0].split_whitespace().collect::<Vec<_>>().join(" ");
                     let detail: String = detail.chars().take(240).collect();
@@ -302,6 +321,92 @@ mod quality_submit_tests {
         }
     }
     #[tokio::test]
+    async fn transport_evidence_preserves_provider_classification_and_existing_recovery() {
+        let directory = tempfile::tempdir().unwrap();
+        let config = SquadConfig::load_with_env(
+            &config::LoadOptions {
+                env_file: None,
+                data_dir: None,
+                working_dir: directory.path().into(),
+                config_dir: None,
+                default_data_dir: directory.path().into(),
+            },
+            &std::collections::BTreeMap::from([(
+                "OPENROUTER_API_KEY".into(),
+                "fixture-key".into(),
+            )]),
+        )
+        .unwrap();
+        let work_id = WorkId::new();
+        let evidence = Arc::new(squad_agents::prd_rejections::Evidence::for_attempt(
+            directory.path(),
+            config.openrouter_api_key,
+            work_id,
+            3,
+            "fixture/model".into(),
+            WorkKind::BassAckwardsPrdMerge,
+        ));
+        evidence.remember_partial("PRIVATE TRANSPORT FRAGMENT");
+        evidence.reject(
+            "transport",
+            &["The reply ended before completion: connection closed".into()],
+            "",
+        );
+        let inner = Arc::new(CapturedSubmit::default());
+        let submit = QualitySubmit {
+            inner: inner.clone(),
+            work: Arc::new(NoEarlierRepair),
+            kind: WorkKind::BassAckwardsPrdMerge,
+            data: serde_json::json!({}),
+            trigger: EventId::new(),
+            case: None,
+            contest: None,
+            evidence: Some(evidence),
+        };
+        let mut original =
+            crate::router::error(ErrorCode::RATE_LIMITED, "Original provider failure");
+        original.provider_status = Some(429);
+        original.provider_message=Some(serde_json::json!({"error":{"message":"Rate limit exceeded: free-models-per-day-high-balance.","metadata":{"limit_source":"openrouter_free_tier_daily"}}}).to_string());
+        original.recovery = Some(squad_agents::prd_rejections::recovery(
+            serde_json::json!({}),
+        ));
+        original.recovery.as_mut().unwrap().details["existing"] = serde_json::json!("kept");
+        assert!(free_quota::is_allowance_refusal(&original));
+        submit
+            .submit(ExecutorRequest::Failed {
+                work_id,
+                attempt: 3,
+                fence: 7,
+                epoch: 9,
+                error: original.clone(),
+                repair: None,
+            })
+            .await;
+        let requests = inner.0.lock().unwrap();
+        let ExecutorRequest::Failed { error, repair, .. } = &requests[0] else {
+            panic!("failure was replaced")
+        };
+        assert_eq!(error.code, original.code);
+        assert_eq!(error.provider_status, original.provider_status);
+        assert_eq!(error.provider_message, original.provider_message);
+        assert_eq!(error.retryable, original.retryable);
+        assert_eq!(error.retry_action, original.retry_action);
+        assert!(free_quota::is_allowance_refusal(error));
+        assert!(repair.is_none());
+        assert_eq!(
+            error.recovery.as_ref().unwrap().options,
+            original.recovery.as_ref().unwrap().options
+        );
+        assert_eq!(error.recovery.as_ref().unwrap().details["existing"], "kept");
+        assert!(error.text.as_str().contains("Full cause and reply:"));
+        assert!(
+            !serde_json::to_string(error)
+                .unwrap()
+                .contains("PRIVATE TRANSPORT FRAGMENT")
+        );
+    }
+
+    #[tokio::test]
     async fn quality_failure_after_transport_retries_never_requests_an_unauthorized_attempt() {
         let captured: serde_json::Value = serde_json::from_str(include_str!(
             "../../tests/fixtures/prd-quality/captured-task-tracker.json"
@@ -316,7 +421,7 @@ mod quality_submit_tests {
             !crate::orchestrator::bass_ackwards_prd::quality_findings(&kind, &data, &body)
                 .is_empty()
         );
-        for attempt in [1, limit] {
+        for (attempt, archive_fails) in [(1, false), (limit, false), (limit, true)] {
             let inner = Arc::new(CapturedSubmit::default());
             let work_id = WorkId::new();
             let directory = tempfile::tempdir().unwrap();
@@ -334,6 +439,9 @@ mod quality_submit_tests {
                 )]),
             )
             .unwrap();
+            if archive_fails {
+                std::fs::write(directory.path().join("rejections"), "occupied").unwrap();
+            }
             let evidence = Arc::new(squad_agents::prd_rejections::Evidence::for_attempt(
                 directory.path(),
                 config.openrouter_api_key,
@@ -395,26 +503,39 @@ mod quality_submit_tests {
                 (work_id, attempt, 7, 9)
             );
             assert_eq!(error.code, ErrorCode::JUDGE_INVALID_MODE_OUTPUT);
-            assert!(
-                error.recovery.as_ref().is_some_and(|recovery| {
-                    recovery.details["prdRejectionEvidence"]["path"].is_string()
-                }),
-                "every rejected quality reply, including the exhausted attempt, needs private evidence"
-            );
             let summary = &error.recovery.as_ref().unwrap().details["prdRejectionEvidence"];
-            let archive: serde_json::Value =
-                serde_json::from_slice(&std::fs::read(summary["path"].as_str().unwrap()).unwrap())
-                    .unwrap();
-            assert_eq!(
-                archive["body"], raw_reply,
-                "quality must preserve exact transport bytes rather than reserialize the object"
-            );
-            assert_eq!(archive["finishReason"], "length");
-            assert_eq!(archive["attempt"], attempt);
-            assert_eq!(archive["layer"], "quality");
-            let findings =
-                crate::orchestrator::bass_ackwards_prd::quality_findings(&kind, &data, &body);
-            assert_eq!(archive["rules"], findings.join("\n"));
+            if archive_fails {
+                assert!(summary["archiveError"].is_string());
+                assert!(
+                    error
+                        .text
+                        .as_str()
+                        .contains("Private rejection evidence could not be saved"),
+                    "exhausted quality rejection must name archive failure: {}",
+                    error.text
+                );
+            } else {
+                assert!(
+                    error.recovery.as_ref().is_some_and(|recovery| {
+                        recovery.details["prdRejectionEvidence"]["path"].is_string()
+                    }),
+                    "every rejected quality reply, including the exhausted attempt, needs private evidence"
+                );
+                let archive: serde_json::Value = serde_json::from_slice(
+                    &std::fs::read(summary["path"].as_str().unwrap()).unwrap(),
+                )
+                .unwrap();
+                assert_eq!(
+                    archive["body"], raw_reply,
+                    "quality must preserve exact transport bytes rather than reserialize the object"
+                );
+                assert_eq!(archive["finishReason"], "length");
+                assert_eq!(archive["attempt"], attempt);
+                assert_eq!(archive["layer"], "quality");
+                let findings =
+                    crate::orchestrator::bass_ackwards_prd::quality_findings(&kind, &data, &body);
+                assert_eq!(archive["rules"], findings.join("\n"));
+            }
             assert!(
                 summary.get("body").is_none(),
                 "raw reply must never enter session events or exports"

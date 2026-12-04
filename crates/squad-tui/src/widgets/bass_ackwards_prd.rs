@@ -15,7 +15,7 @@ pub fn retry_notice(session: &crate::session::Session) -> Option<(WorkId, String
             return None;
         };
         let work = notice.work_id?;
-        if notice.code.as_str() != "PRD_STEP_RETRY" || !session.work_in_flight(work) {
+        if !matches!(notice.code.as_str(), "PRD_STEP_RETRY" | "PROVIDER_RETRY") || !session.work_in_flight(work) {
             return None;
         }
         let view = session.contests.get(&notice.contest_id?)?;

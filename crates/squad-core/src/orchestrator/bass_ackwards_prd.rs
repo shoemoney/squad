@@ -492,7 +492,11 @@ pub fn dependency_findings(d: &BassAckwardsPrdDocument) -> Vec<String> {
     let mut findings = vec![];
     let mut reported_edges = BTreeSet::new();
     let identifier = r"[\p{L}\p{N}_][\p{L}\p{N}_:-]*(?:\.[\p{L}\p{N}_:-]+)*";
-    let references = regex::Regex::new(&format!(r"(?i:\b(before|after|requires?|needs?|depends on|blocked by)\s+(?:(?:the )?(task|key|section)\s+)?)[`\[]?({identifier}(?:(?:`|\]|\s)*(?i:and|,)\s*[`\[]?{identifier})*)")).expect("constant key reference pattern");
+    let list = format!(r"{identifier}(?:(?:`|\]|\s)*(?i:and|,)\s*[`\[]?{identifier})*");
+    // Closed declarations only. A mention in free prose is not proof of an edge.
+    let references = regex::Regex::new(&format!(r"(?i)^\s*(?:(?P<before>(?:complete|finish|deliver)(?:\s+(?:this\s+)?(?:task|step|section))?\s+before)|(?:after|requires?|needs?|depends\s+on|blocked\s+by))\s+(?:(?:the\s+)?(?P<named>task|key|section)\s+)?[`\[]?(?P<ids>{list})(?:`|\])?\s*\.?\s*$")).expect("constant prerequisite declaration");
+    let ready = regex::Regex::new(&format!(r"(?i)^\s*[`\[]?(?P<ids>{list})(?:`|\])?\s+(?:is|are)\s+(?:ready|complete|completed|present|available|done)\s*\.?\s*$")).expect("constant readiness declaration");
+    let uncertain = regex::Regex::new(r"(?i)\b(?:not|no|never|without|optional|optionally|may|might|could|unless|if|either|or|except|example|hypothetical)\b|n['’]t\b").expect("constant abstention markers");
     fn tokens(text: &str) -> impl Iterator<Item = &str> {
         text.split(|c: char| !c.is_alphanumeric() && !"_.:-".contains(c))
     }
@@ -516,27 +520,39 @@ pub fn dependency_findings(d: &BassAckwardsPrdDocument) -> Vec<String> {
             ("precondition", line.precondition.as_str()),
         ] {
             let at = format!("{}.{field}", identity(&line.key, &line.local_id));
-            let mut refs = references
-                .captures_iter(prose)
-                .flat_map(|c| {
-                    let before = c
-                        .get(1)
-                        .is_some_and(|m| m.as_str().eq_ignore_ascii_case("before"));
-                    let named = c.get(2).is_some();
-                    tokens(c.get(3).expect("reference").as_str())
-                        .filter(|t| !t.is_empty() && !t.eq_ignore_ascii_case("and"))
-                        .enumerate()
-                        .map(move |(n, id)| (id, before, named && n == 0))
-                })
-                .collect::<Vec<_>>();
-            for token in tokens(prose).map(|s| s.trim_end_matches('.')) {
-                if !refs.iter().any(|(id, _, _)| *id == token)
-                    && (field == "precondition" || stable_key(token) && !sections.contains(token))
-                {
-                    refs.push((token, false, false));
-                }
+            if uncertain.is_match(prose) {
+                continue;
             }
+            let refs = prose
+                .split([';', '\n'])
+                .filter_map(|clause| {
+                    if let Some(c) = references.captures(clause) {
+                        Some((
+                            c.name("ids").expect("references").as_str(),
+                            c.name("before").is_some(),
+                            c.name("named").is_some(),
+                        ))
+                    } else if field == "precondition" {
+                        ready
+                            .captures(clause)
+                            .and_then(|c| c.name("ids"))
+                            .map(|m| (m.as_str(), false, false))
+                    } else {
+                        None
+                    }
+                })
+                .flat_map(|(ids, before, named)| {
+                    tokens(ids)
+                        .filter(|t| !t.is_empty() && !t.eq_ignore_ascii_case("and"))
+                        .map(move |id| (id, before, named))
+                });
             for (reference, before, named) in refs {
+                let explicit_alias = named
+                    || prose.contains(&format!("`{reference}`"))
+                    || prose.contains(&format!("[{reference}]"));
+                if !stable_key(reference) && !explicit_alias {
+                    continue;
+                }
                 let targets = lines
                     .iter()
                     .filter(|l| l.key.as_deref() == Some(reference) || l.local_id == reference)
@@ -1118,6 +1134,109 @@ mod quality_regressions {
             "../../tests/fixtures/prd-quality/captured-task-tracker.json"
         ))
         .unwrap()
+    }
+    fn dependency_valid_capture() -> BassAckwardsPrdDocument {
+        let mut d: BassAckwardsPrdDocument =
+            serde_json::from_value(captured()["document"].clone()).unwrap();
+        for l in d
+            .milestones
+            .iter_mut()
+            .flat_map(|m| &mut m.phases)
+            .flat_map(|p| &mut p.line_items)
+        {
+            let needed: &[&str] = match l.key.as_deref().unwrap() {
+                "K3" => &["K15"],
+                "K11" | "K18" => &["K17"],
+                "K14" => &["K18"],
+                "K19" => &["K18", "K17"],
+                _ => &[],
+            };
+            l.depends_on.extend(needed.iter().map(|s| s.to_string()));
+        }
+        d
+    }
+    fn keyed_line<'a>(
+        d: &'a mut BassAckwardsPrdDocument,
+        key: &str,
+    ) -> &'a mut BassAckwardsPrdLineItem {
+        d.milestones
+            .iter_mut()
+            .flat_map(|m| &mut m.phases)
+            .flat_map(|p| &mut p.line_items)
+            .find(|l| l.key.as_deref() == Some(key))
+            .unwrap()
+    }
+    #[test]
+    fn valid_captured_variants_abstain_on_optional_negated_and_incidental_keys() {
+        for (field, prose, needs_k3) in [
+            (
+                "precondition",
+                "K3 is optional; this task can start without it",
+                false,
+            ),
+            ("text", "Do not implement K999", false),
+            ("precondition", "Do not start before K3", true),
+            ("precondition", "Does not require K3", false),
+            ("precondition", "Requires K3 or K11", false),
+            (
+                "precondition",
+                "Requires K3 only if offline sync is enabled",
+                false,
+            ),
+            ("text", "Example: requires key K999", false),
+        ] {
+            let mut d = dependency_valid_capture();
+            assert!(dependency_findings(&d).is_empty());
+            let line = keyed_line(&mut d, "K19");
+            if field == "text" {
+                line.text = prose.into();
+            } else {
+                line.precondition = prose.into();
+            }
+            if needs_k3 {
+                line.depends_on.push("K3".into());
+            }
+            let findings = dependency_findings(&d);
+            assert!(findings.is_empty(), "valid {field}: {prose}: {findings:?}");
+            let done = serde_json::from_value(captured()["done"].clone()).unwrap();
+            assert!(checks(&d, &done).dependencies);
+            assert!(checks(&d, &done).acyclic);
+        }
+    }
+    #[test]
+    fn valid_unmarked_alias_words_are_not_inferred_as_task_references() {
+        let mut d = dependency_valid_capture();
+        keyed_line(&mut d, "K3").local_id = "authentication".into();
+        keyed_line(&mut d, "K19").precondition = "Requires authentication".into();
+        assert!(dependency_findings(&d).is_empty());
+        keyed_line(&mut d, "K19").precondition = "Requires key authentication".into();
+        assert!(
+            dependency_findings(&d)
+                .iter()
+                .any(|f| f.contains("K19.dependsOn lacks K3"))
+        );
+        keyed_line(&mut d, "K19").depends_on.push("K3".into());
+        assert!(dependency_findings(&d).is_empty());
+    }
+    #[test]
+    fn valid_negated_before_wait_preserves_the_existing_dependency_direction() {
+        let mut d = dependency_valid_capture();
+        keyed_line(&mut d, "K19").precondition = "Do not start before K3".into();
+        keyed_line(&mut d, "K19").depends_on.push("K3".into());
+        let findings = dependency_findings(&d);
+        assert!(findings.is_empty(), "{findings:?}");
+    }
+    #[test]
+    fn affirmative_before_key_has_the_opposite_relation_to_a_negated_wait() {
+        let mut d = dependency_valid_capture();
+        keyed_line(&mut d, "K19").precondition = "Complete before K3".into();
+        assert!(
+            dependency_findings(&d)
+                .iter()
+                .any(|f| f.contains("K3.dependsOn lacks K19"))
+        );
+        keyed_line(&mut d, "K3").depends_on.push("K19".into());
+        assert!(dependency_findings(&d).is_empty());
     }
     #[test]
     fn captured_variant_explicit_prerequisite_keys_reach_quality_repair() {

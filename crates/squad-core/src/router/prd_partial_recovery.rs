@@ -146,16 +146,20 @@ pub(super) fn failure_details(
         }
     }
     for (id, error) in errors {
-        if archived.contains(&id) {
+        let evidence = error
+            .recovery
+            .as_ref()
+            .and_then(|recovery| recovery.details.get("prdRejectionEvidence"));
+        if archived.contains(&id)
+            && evidence
+                .and_then(|evidence| evidence.get("archiveError"))
+                .is_none()
+        {
             continue;
         }
         out.push_str(&format!("Work `{id}`:\n\n"));
         text_block(&mut out, error.text.as_str());
-        if let Some(evidence) = error
-            .recovery
-            .as_ref()
-            .and_then(|recovery| recovery.details.get("prdRejectionEvidence"))
-        {
+        if let Some(evidence) = evidence {
             if let Some(rules) = evidence["rules"].as_str() {
                 text_block(&mut out, rules);
             }
@@ -262,6 +266,36 @@ mod tests {
         );
         assert!(text.contains(&path.to_string_lossy().to_string()));
         assert!(!text.contains("PRIVATE BODY MUST STAY LOCAL"));
+        // An earlier archived reply cannot stand in for the exhausted reply
+        // whose private evidence could not be saved.
+        std::fs::write(&path,serde_json::to_vec(&serde_json::json!({"workId":work,"attempt":1,"rules":rule,"body":"PRIVATE BODY MUST STAY LOCAL"})).unwrap()).unwrap();
+        let archive_error = "Attempt 2 rejection evidence could not be saved: permission denied";
+        let latest_rule = "Attempt 2 omitted the final H2 decision";
+        let mut latest = failure.clone();
+        latest.recovery = Some(RecoveryDecision {
+            options: vec![],
+            details: serde_json::json!({"prdRejectionEvidence":{"rules":latest_rule,"archiveError":archive_error}}),
+        });
+        db.execute(
+            "UPDATE work SET error_json=? WHERE work_id=?",
+            rusqlite::params![serde_json::to_string(&latest).unwrap(), work],
+        )
+        .unwrap();
+        let mixed = failure_details(&db, &setup, Some(BassAckwardsPrdStatus::Finalizing)).unwrap();
+        assert!(
+            mixed.contains(&rule),
+            "the earlier archived checks stay accessible"
+        );
+        assert!(mixed.contains(&path.to_string_lossy().to_string()));
+        assert!(
+            mixed.contains(archive_error),
+            "the latest archive failure must remain visible beside an earlier archive"
+        );
+        assert!(
+            mixed.contains(latest_rule),
+            "the exhausted reply's checks cannot be replaced by an older reply"
+        );
+        assert!(!mixed.contains("PRIVATE BODY MUST STAY LOCAL"));
         std::fs::remove_file(path).unwrap();
         let fallback =
             failure_details(&db, &setup, Some(BassAckwardsPrdStatus::Finalizing)).unwrap();

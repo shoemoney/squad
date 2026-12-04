@@ -1,4 +1,4 @@
-//! A guided path is reviewed before approving its first paid tournament.
+//! A guided path is reviewed before approving its first tournament.
 use crate::{actions, app::App, wizard::PaidPriceClass};
 use crossterm::event::{Event, KeyCode, KeyEventKind, KeyModifiers};
 use ratatui::{
@@ -23,7 +23,6 @@ pub struct Review {
 impl App {
     pub(crate) fn guided_chain_forecast_required(&self, request: &Request) -> bool {
         self.guided.enabled
-            && !self.free_room()
             && matches!(
                 request,
                 Request::UserMessage {
@@ -40,7 +39,7 @@ impl App {
                 ..
             } = request
         {
-            // Existing entry-ceiling consent forces a preview even below the paid threshold.
+            // Existing entry-ceiling consent also discloses resource limits for free work.
             input
                 .tournament_entry_tokens
                 .get_or_insert(constants::TOURNAMENT_ENTRY_VISIBLE_TOKENS);
@@ -79,7 +78,6 @@ impl App {
         };
         if !self.guided.enabled
             || tournament.kind != ContestKind::Tournament
-            || tournament.estimate.reserved_usd == 0.
             // The kind alone is not authority to replace a native review or
             // another guided editor. Only the planner's whole-chain contract
             // owns this overlay; legacy previews keep their normal controls.
@@ -170,7 +168,7 @@ impl App {
                     })
                     .collect::<String>();
                 help.notice = Some(format!(
-                    "{}{details}\n1/f Choose free models ($0); explicitly replace the chosen roster\n2/c Choose cheaper paid models\n3/t Keep chosen models (selected); approve this tournament, then quote each later stage\n4/q/Esc Cancel and keep the brief",
+                    "{}{details}\n1/f Choose free models ($0); explicitly replace the chosen roster\n2/c Review paid models (explicit price choice)\n3/t Keep chosen models (selected); approve this tournament, then quote each later stage\n4/q/Esc Cancel and keep the brief",
                     review.forecast.method
                 ));
                 self.help = Some(help);
@@ -233,7 +231,7 @@ pub fn render(review: &Review, theme: &crate::theme::Theme, area: Rect, buffer: 
         theme,
         area,
         buffer,
-        "Whole guided path · before paid work",
+        "Whole guided path · before work",
         &[
             ("↑/↓", "Choose"),
             ("Enter", "Use selected"),
@@ -260,6 +258,7 @@ pub fn render(review: &Review, theme: &crate::theme::Theme, area: Rect, buffer: 
             )),
         );
     }
+    lines.push(Line::raw(crate::chain_limit_recovery::start_consent()));
     if !review.forecast.affordable {
         lines.push(Line::styled(
             match review.forecast.reserved_usd {
@@ -285,11 +284,11 @@ pub fn render(review: &Review, theme: &crate::theme::Theme, area: Rect, buffer: 
     }
     let labels = [
         "1/f Free models · $0; keep the brief",
-        "2/c Choose cheaper paid models; keep the brief",
+        "2/c Review paid models (explicit price choice); keep the brief",
         if review.forecast.affordable {
-            "3/t Continue to the paid tournament"
+            "3/t Continue with the chosen models (recommended)"
         } else {
-            "3/t Keep chosen models · run stage by stage"
+            "3/t Keep chosen models · run stage by stage (recommended)"
         },
         "4/q Cancel · keep the brief",
     ];

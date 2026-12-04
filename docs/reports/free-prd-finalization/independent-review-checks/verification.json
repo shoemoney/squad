@@ -1,0 +1,17 @@
+{
+  "focused_tests_passed": 190,
+  "format": "passed",
+  "all_target_clippy": [
+    "squad-agents",
+    "squad-core",
+    "squad-tui"
+  ],
+  "new_external_requests": 0,
+  "retained_live_free_requests": 83,
+  "free_cap": 130,
+  "spent_usd": 0,
+  "credential_prefix_matches": 0,
+  "scanned_files": 1414,
+  "historical_failure_cause": "unproven; rejected c1 replies unavailable",
+  "unowned_hook": "crates/squad-cli/src/send.rs:220 pre-admission ceiling disclosure"
+}

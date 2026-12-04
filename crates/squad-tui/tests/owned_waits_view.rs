@@ -322,3 +322,86 @@ fn long_owned_wait_keeps_details_and_stop_controls_visible() {
         );
     }
 }
+
+fn f7_details(session: Session, width: u16, height: u16) -> (String, String) {
+    use crossterm::event::{Event, KeyCode, KeyEvent, KeyModifiers};
+    let mut app = App::new(TerminalCaps::resolve(|_| None, false, (width, height).into()).unwrap());
+    app.guided.enabled = false;
+    app.session = session;
+    let mut terminal =
+        ratatui::Terminal::new(ratatui::backend::TestBackend::new(width, height)).unwrap();
+    terminal
+        .draw(|f| squad_tui::ui::render(&mut app, f, Duration::ZERO))
+        .unwrap();
+    app.handle(
+        Event::Key(KeyEvent::new(KeyCode::F(7), KeyModifiers::NONE)),
+        Duration::ZERO,
+    );
+    let details = app
+        .transient
+        .clone()
+        .expect("F7 must open details for the current call");
+    terminal
+        .draw(|f| squad_tui::ui::render(&mut app, f, Duration::ZERO))
+        .unwrap();
+    let screen = terminal
+        .backend()
+        .buffer()
+        .content
+        .chunks(width as usize)
+        .map(|row| row.iter().map(|cell| cell.symbol()).collect::<String>())
+        .collect::<Vec<_>>()
+        .join("\n");
+    (details, screen)
+}
+#[test]
+fn review_tie_provider_retry_f7_shows_full_cause_and_private_evidence_path() {
+    for (width, height) in [(80, 24), (120, 36)] {
+        let at = DateTime::from(std::time::SystemTime::now());
+        let (mut session, id) = setup(false, false, at);
+        let work = work(&mut session, id, at);
+        notice(
+            &mut session,
+            id,
+            Some(work.work_id),
+            "PROVIDER_RETRY",
+            "PRD merge: reply ended before completion; trying a repair. Full cause and reply: /tmp/rejections/prd/rejected.json",
+            at,
+        );
+        let (details, screen) = f7_details(session, width, height);
+        let visible = screen
+            .replace('│', " ")
+            .split_whitespace()
+            .collect::<Vec<_>>()
+            .join(" ");
+        for text in [
+            "reply ended before completion",
+            "/tmp/rejections/prd/rejected.json",
+        ] {
+            assert!(details.contains(text), "{details}");
+            assert!(visible.contains(text), "{screen}");
+        }
+    }
+}
+#[test]
+fn review_tie_provider_terminal_f7_names_private_archive_failure() {
+    for (width, height) in [(80, 24), (120, 36)] {
+        let at = DateTime::from(std::time::SystemTime::now());
+        let (mut session, id) = setup(false, false, at);
+        let mut work = work(&mut session, id, at);
+        work.attempt = 2;
+        work.status = WorkStatus::Failed;
+        work.error=Some(serde_json::from_value(serde_json::json!({"code":"JUDGE_INVALID_MODE_OUTPUT","text":"The reply ended before completion. Private rejection evidence could not be saved (PermissionDenied).","retryable":false,"workId":work.work_id,"contestId":id})).unwrap());
+        deliver(&mut session, EnvelopePayload::WorkState(work), at);
+        let (details, screen) = f7_details(session, width, height);
+        let visible = screen
+            .replace('│', " ")
+            .split_whitespace()
+            .collect::<Vec<_>>()
+            .join(" ");
+        for text in ["reply ended before completion", "PermissionDenied"] {
+            assert!(details.contains(text), "{details}");
+            assert!(visible.contains(text), "{screen}");
+        }
+    }
+}

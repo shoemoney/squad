@@ -36,6 +36,7 @@ pub struct Evidence {
     model: String,
     kind: WorkKind,
     reply: Mutex<Option<Reply>>,
+    rejection: Mutex<Option<Value>>,
 }
 
 impl Evidence {
@@ -66,7 +67,16 @@ impl Evidence {
             model,
             kind,
             reply: Mutex::new(None),
+            rejection: Mutex::new(None),
         }
+    }
+
+    /// Sanitized local pointer and checks only; never the rejected reply body.
+    pub fn latest_rejection(&self) -> Option<Value> {
+        self.rejection
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .clone()
     }
 
     pub fn enabled(&self) -> bool {
@@ -146,7 +156,7 @@ impl Evidence {
         let saved = serde_json::to_vec_pretty(&record)
             .map_err(io::Error::other)
             .and_then(|bytes| write_private(&self.root, &filename, &bytes));
-        match saved {
+        let summary = match saved {
             Ok(()) => {
                 json!({"path":path, "rules":rule_text, "rulesTruncated":rules_truncated, "explanation":human})
             }
@@ -154,7 +164,23 @@ impl Evidence {
                 json!({"path":null,"rules":rule_text,"rulesTruncated":rules_truncated,"explanation":human,
                 "archiveError":format!("Private rejection evidence could not be saved ({:?})",error.kind())})
             }
-        }
+        };
+        *self
+            .rejection
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner) = Some(summary.clone());
+        summary
+    }
+}
+
+/// Human-visible pointer or explicit storage failure, with no raw reply data.
+pub fn disclosure(summary: &Value) -> String {
+    if let Some(path) = summary["path"].as_str() {
+        format!(" Full cause and reply: {path}.")
+    } else if let Some(error) = summary["archiveError"].as_str() {
+        format!(" {error}.")
+    } else {
+        String::new()
     }
 }
 
@@ -337,6 +363,7 @@ mod tests {
                 let summary =
                     evidence.reject("protocol", std::slice::from_ref(&rule), "wrong fallback");
                 let saved = archived(&summary);
+                assert_eq!(evidence.latest_rejection(), Some(summary.clone()));
                 assert_eq!(saved["body"], raw);
                 assert_eq!(saved["rules"], rule);
                 assert_eq!(saved["attempt"], attempt);

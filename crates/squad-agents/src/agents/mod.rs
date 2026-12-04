@@ -656,11 +656,25 @@ pub(super) async fn stream_attempt_observed(
         && let Some(evidence) = evidence.filter(|evidence| evidence.enabled())
     {
         evidence.remember_partial(&content);
-        let _ = evidence.reject(
+        let summary = evidence.reject(
             "transport",
             &[format!("The reply ended before completion: {error}")],
             &content,
         );
+        // A retry has no terminal work error yet. Keep this pointer/failure
+        // visible immediately in the existing status/F7 surface. A concurrent
+        // stop may fence this notice; accounting cleanup must still run.
+        let _ = provider_status(
+            context,
+            grant,
+            false,
+            format!(
+                "{}{}",
+                summary["rules"].as_str().unwrap_or_default(),
+                crate::prd_rejections::disclosure(&summary)
+            ),
+        )
+        .await;
     }
     if !transport_started {
         account.record.usage = Some(squad_protocol::Usage {

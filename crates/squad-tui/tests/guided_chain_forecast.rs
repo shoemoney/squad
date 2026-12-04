@@ -60,11 +60,15 @@ fn captured_paid_tournament_cannot_spend_before_explicit_free_repair() {
 }
 
 #[test]
-fn guided_paid_tournament_requires_preview_even_below_the_normal_confirmation_threshold() {
+fn guided_tournament_requires_preview_when_free_or_below_the_normal_confirmation_threshold() {
     for (paid, explicit, expected) in [
         (true, None, Some(constants::TOURNAMENT_ENTRY_VISIBLE_TOKENS)),
         (true, Some(512), Some(512)),
-        (false, None, None),
+        (
+            false,
+            None,
+            Some(constants::TOURNAMENT_ENTRY_VISIBLE_TOKENS),
+        ),
     ] {
         let mut app = app();
         app.session.snapshot.context.roster =
@@ -292,7 +296,7 @@ fn cheap_mid_and_premium_keep_the_chosen_paid_roster_stage_by_stage_above_or_bel
                 );
                 for choice in [
                     "1/f Free models · $0; keep the brief",
-                    "2/c Choose cheaper paid models; keep the brief",
+                    "2/c Review paid models (explicit price choice); keep the brief",
                     "4/q Cancel · keep the brief",
                     "Enter Use selected",
                 ] {
@@ -357,4 +361,112 @@ fn cheap_mid_and_premium_keep_the_chosen_paid_roster_stage_by_stage_above_or_bel
             assert_eq!(live.settings["guidedChain"], frozen_projection);
         }
     }
+}
+
+#[test]
+fn review_tie_start_consent_discloses_chain_ceiling_before_free_or_paid_work() {
+    use squad_tui::guided::{Door, Screen};
+    for paid in [false, true] {
+        let mut app = app();
+        app.session.snapshot.context.roster =
+            ["a", "b", "c"].map(|nick| nick.parse().unwrap()).into();
+        app.session.snapshot.models = ["a", "b", "c"].into_iter().map(|nick| serde_json::from_value(serde_json::json!({"nick":nick,"requestedSlug":"fixture/model","resolvedSlug":"fixture/model","contextLength":1000000,"pricing":{"prompt":if paid {"0.000001"}else{"0"},"completion":if paid {"0.000002"}else{"0"}},"resolvedAt":"2026-12-03T00:00:00Z"})).unwrap()).collect();
+        app.guided.screen = Some(Screen::Participants(
+            Door::Build,
+            "$tournament".into(),
+            "Build a task tracker".into(),
+        ));
+        for (width, height) in [(80, 24), (120, 36)] {
+            let area = ratatui::layout::Rect::new(0, 0, width, height);
+            let mut buffer = ratatui::buffer::Buffer::empty(area);
+            squad_tui::guided::render(&app, area, &mut buffer);
+            let screen = buffer
+                .content
+                .chunks(width as usize)
+                .map(|row| row.iter().map(|cell| cell.symbol()).collect::<String>())
+                .collect::<Vec<_>>()
+                .join("\n");
+            let flat = screen
+                .replace('│', " ")
+                .split_whitespace()
+                .collect::<Vec<_>>()
+                .join(" ");
+            assert!(
+                flat.contains("100 provider requests") && flat.contains("60 minutes"),
+                "paid={paid}: {screen}"
+            );
+            assert!(flat.contains("explicit approval"), "{screen}");
+            assert!(app.pending.is_none(), "display is never start consent");
+        }
+    }
+}
+
+#[test]
+fn review_tie_paid_confirmation_keeps_chain_ceiling_visible_before_approval() {
+    let mut app = app();
+    app.acknowledge(RequestResult::PendingConfirmation {
+        request_id: EventId::new(),
+        preflight: paid_plan(),
+        cursor: Cursor::new(1).unwrap(),
+    });
+    for (width, height) in [(80, 24), (120, 36)] {
+        let mut term =
+            ratatui::Terminal::new(ratatui::backend::TestBackend::new(width, height)).unwrap();
+        term.draw(|frame| squad_tui::ui::render(&mut app, frame, Duration::ZERO))
+            .unwrap();
+        let screen = term
+            .backend()
+            .buffer()
+            .content
+            .chunks(width as usize)
+            .map(|row| row.iter().map(|cell| cell.symbol()).collect::<String>())
+            .collect::<Vec<_>>()
+            .join("\n");
+        let flat = screen
+            .replace('│', " ")
+            .split_whitespace()
+            .collect::<Vec<_>>()
+            .join(" ");
+        assert!(
+            flat.contains("100 provider requests") && flat.contains("60 minutes"),
+            "{screen}"
+        );
+        assert!(app.pending.is_none());
+    }
+}
+
+#[test]
+fn review_tie_free_native_preflight_discloses_ceiling_and_preserves_chosen_price_class() {
+    let mut app = app();
+    app.session.snapshot.context.roster = ["a", "b", "c"].map(|nick| nick.parse().unwrap()).into();
+    app.session.snapshot.models = ["a", "b", "c"].into_iter().map(|nick| serde_json::from_value(serde_json::json!({"nick":nick,"requestedSlug":"fixture/free","resolvedSlug":"fixture/free","contextLength":1000000,"pricing":{"prompt":"0","completion":"0"},"resolvedAt":"2026-12-03T00:00:00Z"})).unwrap()).collect();
+    let mut preflight = paid_plan();
+    let PendingPreflight::Contest(plan) = &mut preflight else {
+        unreachable!()
+    };
+    plan.estimate.estimated_usd = 0.;
+    plan.estimate.reserved_usd = 0.;
+    plan.settings["guidedChain"]["reservedUsd"] = 0.into();
+    plan.settings["guidedChain"]["affordable"] = true.into();
+    let (contest, plan_id) = (plan.contest_id, plan.plan_id);
+    app.acknowledge(RequestResult::PendingConfirmation {
+        request_id: EventId::new(),
+        preflight,
+        cursor: Cursor::new(1).unwrap(),
+    });
+    assert!(
+        app.guided_chain_review.is_some(),
+        "free start must also disclose its enforced resource ceiling"
+    );
+    assert!(app.pending.is_none());
+    let models = app.session.snapshot.models.clone();
+    app.handle(
+        Event::Key(KeyEvent::new(KeyCode::Enter, KeyModifiers::NONE)),
+        Duration::ZERO,
+    );
+    assert!(
+        matches!(app.pending,Some(Request::ContestConfirm{contest_id,plan_id:actual,..}) if contest_id==contest && actual==plan_id)
+    );
+    assert_eq!(app.session.snapshot.models, models);
+    assert!(!app.picker_requested);
 }

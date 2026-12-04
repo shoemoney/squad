@@ -1,0 +1,128 @@
+   Compiling squad-core v0.9.0-beta.1 (/home/shoemoney/.t3/worktrees/Squad/fix-v1.0.0-free-prd-fin-83892eda0ad94961/crates/squad-core)
+   Compiling squad-tui v0.9.0-beta.1 (/home/shoemoney/.t3/worktrees/Squad/fix-v1.0.0-free-prd-fin-83892eda0ad94961/crates/squad-tui)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 32.44s
+     Running tests/chain_limit_recovery.rs (/home/shoemoney/.cache/squad-free-prd-finalization-target/debug/deps/chain_limit_recovery-e34fab81822e4c97)
+
+running 9 tests
+test resource_menu_retires_old_quote_authority_and_enter_still_keeps_work ... ok
+test inspect_saved_work_and_unrelated_chain_notices_do_not_approve_or_change_models ... ok
+test feed_before_ack_and_leaving_pending_approval_never_resurrect_the_menu ... ok
+test reopening_a_pending_resource_menu_receives_its_ack_without_sticking ... ok
+test approved_allowance_opens_separate_retry_choices_without_dispatch ... ok
+test unrelated_ack_is_ignored_and_rejected_extension_keeps_a_safe_menu ... ok
+test explicit_renewal_preserves_price_class_and_ack_does_not_retry_work ... ok
+test chain_limit_menu_defaults_to_keep_saved_work_and_never_dispatches ... ok
+test chain_limit_choices_remain_readable_at_supported_terminal_sizes ... ok
+
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+     Running tests/guided_chain_forecast.rs (/home/shoemoney/.cache/squad-free-prd-finalization-target/debug/deps/guided_chain_forecast-9f25ce8cf0a55a8c)
+
+running 8 tests
+test completed_external_confirmation_retires_only_its_stale_chain_review ... ok
+test captured_paid_tournament_cannot_spend_before_explicit_free_repair ... ok
+test review_tie_free_native_preflight_discloses_ceiling_and_preserves_chosen_price_class ... ok
+test guided_tournament_requires_preview_when_free_or_below_the_normal_confirmation_threshold ... ok
+test review_tie_paid_confirmation_keeps_chain_ceiling_visible_before_approval ... ok
+test first_paid_tournament_confirmation_shows_current_numeric_likely_and_max_after_roster_repair ... ok
+test review_tie_start_consent_discloses_chain_ceiling_before_free_or_paid_work ... ok
+test cheap_mid_and_premium_keep_the_chosen_paid_roster_stage_by_stage_above_or_below_full_path_bound ... ok
+
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.12s
+
+     Running tests/now_what.rs (/home/shoemoney/.cache/squad-free-prd-finalization-target/debug/deps/now_what-352ae61c55743783)
+
+running 90 tests
+test a_disabled_menu_option_never_dispatches_on_enter_or_its_shortcut ... ok
+test failed_attack_retry_changes_saved_material_instead_of_replaying_original_setup ... ok
+test failed_attack_model_recovery_carries_only_actual_current_attack_bindings_without_usage ... ok
+test captured_c_admission_refusal_becomes_superseded_when_a_real_recovery_is_admitted_live_and_resume ... ok
+test expert_offer_waits_until_the_result_menu_is_dismissed ... ok
+test expert_paid_confirmation_names_the_approval_and_keeps_its_price ... ok
+test failed_contest_with_saved_material_does_not_offer_save_recovery ... ok
+test failed_cost_quote_keeps_the_cause_and_model_repair_choices ... ok
+test followups_have_only_the_saved_material_and_original_question ... ok
+test free_rooms_label_followups_free_and_patch_requires_findings ... ok
+test champion_preview_cannot_forge_participation_failures ... ok
+test layout_review_captures ... ok
+test folded_result_help_lists_direct_keys_and_context_notice_wraps ... ok
+test menu_keys_preselection_and_escape_exit ... ok
+test failed_champion_reply_has_failure_wording_and_retries_the_same_action ... ok
+test enter_during_a_failed_stage_save_waits_instead_of_leaving_the_chain ... ok
+test attack_warning_prose_is_not_a_usable_partial_finding ... ok
+test nested_authored_run_details_stays_in_result_before_generated_provenance ... ok
+test failed_attack_keeps_by_default_and_offers_continuing_the_partial_findings ... ok
+test editing_a_failed_stage_opens_human_material_without_dispatching_or_leaking_reference_commands ... ok
+test background_save_keeps_the_start_menu_open_after_leaving_the_result ... ok
+test a_long_failed_plan_cannot_push_the_menu_and_exit_off_screen ... ok
+test a_shorter_free_attack_requires_explicit_partial_coverage_approval_and_authoritative_quote ... ok
+test prd_failures_explain_the_cause_without_reason_codes ... ok
+test a_cancelled_cost_quotes_late_reply_cannot_edit_the_result_menu ... ok
+test backing_out_of_an_authoritative_refusal_returns_to_an_executable_default ... ok
+test changing_the_physical_judge_is_a_new_recovery_request ... ok
+test r10_participation_counts_distinct_members_from_reader_details ... ok
+test cost_is_visible_before_a_paid_followup_and_confirmation_can_back_out ... ok
+test failed_reply_and_revision_keep_by_default_and_name_explicit_retry_in_both_forms ... ok
+test leaving_a_result_waits_for_presence_then_returns_with_the_draft_intact ... ok
+test free_retry_in_a_mixed_room_never_claims_enter_starts_paid_work ... ok
+test nancy_is_live_in_both_result_menu_and_break_door ... ok
+test icons_and_expert_choices_preserve_unavailable_style_and_reason ... ok
+test reusable_input_step_has_visible_continue_and_back_controls ... ok
+test forging_a_new_plan_retires_findings_about_the_old_plan ... ok
+test failed_champion_save_retries_the_exact_job_without_a_contest_lifecycle ... ok
+test captured_c_nancy_result_and_confirmation_share_cumulative_findings_without_dropping_prior_risk ... ok
+test interrupting_an_idle_cost_quote_never_stops_provider_work_or_defers_a_stop ... ok
+test oversized_plan_keeps_choices_and_recovery_changes_input_before_retry ... ok
+test one_to_one_actions_use_only_their_recipient_for_context_and_price ... ok
+test fresh_grill_debate_and_forge_trails_name_the_completed_mode ... ok
+test patch_menu_defaults_advance_failed_bindings_then_models_and_accept_rebound_nick ... ok
+test a_restored_result_never_masks_newer_chat_and_current_reply_results_still_restore ... ok
+test retry_keeps_exact_admitted_material_and_rebinds_to_the_current_roster_after_resume ... ok
+test restored_result_keeps_startup_choices_from_covering_its_keys ... ok
+test deterministic_failures_select_repair_and_disable_unchanged_retry ... ok
+test saved_reader_end_hides_provenance_until_explicit_details_without_changing_export ... ok
+test paid_patch_quote_states_how_many_bounded_alternate_authors_it_covers ... ok
+test selected_details_do_not_move_action_rows_and_icons_are_single_code_points ... ok
+test read_result_is_local_scrollable_and_returns_without_losing_choices ... ok
+test help_coverage_commands_and_palette_leave_the_menu_without_losing_result ... ok
+test new_physical_attack_members_get_a_changed_retry_without_recycling_failed_bindings ... ok
+test r10_champion_menu_discloses_failed_participation_from_saved_reader ... ok
+test saving_menus_keep_options_visible_but_wait_until_followups_are_ready ... ok
+test review_tie_exhausted_prd_counts_recorded_attempts_without_counting_receipt_replays ... ok
+test typing_a_command_cancels_deferred_return_and_its_waiting_notice ... ok
+test tenth_and_later_menu_rows_use_aligned_letter_keys_only ... ok
+test startup_defers_paid_prices_until_material_admission ... ok
+test followup_authorization_is_one_review_inside_and_above_the_limit ... ok
+test nancy_patch_targets_revised_plan_and_remains_listed_without_findings ... ok
+test historical_refused_prd_preflight_cannot_trap_saved_reader_idle_exit_or_reopen ... ok
+test review_tie_guided_failed_stage_defaults_to_keep_without_implicit_retry ... ok
+test selecting_rematch_does_not_reset_a_stages_failure_history ... ok
+test session_c_failed_prd_offers_a_direct_judge_only_repair ... ok
+test shared_guidance_setting_controls_result_menus_and_leave_destination ... ok
+test scripted_results_restore_without_a_user_event_but_late_updates_do_not_mask_new_work ... ok
+test stopped_finalization_exhausted_free_bindings_recommends_saved_partial_not_paid ... ok
+test retained_prd_step_paid_choice_is_explicit_and_recovered_menu_retires ... ok
+test retained_prd_free_choices_use_current_seat_history_instead_of_other_phases ... ok
+test technical_details_restore_result_scroll_help_origin_and_menu_selection ... ok
+test unchanged_model_repair_and_resume_cannot_reselect_the_same_failed_retry ... ok
+test stopped_finalization_recovered_checkpoint_is_not_offered_again ... ok
+test run13_patch_author_failure_binding_survives_resume_without_usage_record ... ok
+test stopped_finalization_menu_defaults_to_keep_and_free_retry_requires_explicit_choice ... ok
+test run13_patch_author_retry_and_automatic_failure_survive_resume_without_recycling ... ok
+test every_paid_chain_stage_waits_for_numeric_likely_and_maximum_quotes_before_and_after_model_repair ... ok
+test keyboard_contract_cost_dialog_returns_to_the_chosen_nondefault_action ... ok
+test stopped_finalization_paid_choice_requires_model_selection_then_exact_quote ... ok
+test suggested_path_follows_findings_then_patch_nancy_and_build_spec ... ok
+test retained_prd_step_menu_keeps_pre_document_inputs_and_explicit_free_quote ... ok
+test retained_human_review_restores_original_policy_even_when_every_model_is_exhausted ... ok
+test review_tie_exhausted_prd_defaults_to_keep_even_with_untried_free_models ... ok
+test menu_snapshots_all_themes_sizes_and_end_states ... ok
+test review_results_default_to_read_with_their_own_trail_and_failure_recovery ... ok
+test every_stage_failure_menu_moves_forward_after_an_identical_failed_request ... ok
+test provenance_heading_detection_preserves_fenced_literals_and_later_result_sections ... ok
+test every_result_kind_has_identical_visible_actions_in_both_forms_at_both_sizes ... ok
+test visible_result_menu_hints_execute_in_every_terminal_state_and_mode ... ok
+test keyboard_contract_result_journeys_keep_menu_reader_and_selection ... ok
+
+test result: ok. 90 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 36.69s
+

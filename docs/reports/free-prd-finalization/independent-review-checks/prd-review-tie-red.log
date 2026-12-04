@@ -1,0 +1,76 @@
+   Compiling squad-core v0.9.0-beta.1 (/home/shoemoney/.t3/worktrees/Squad/fix-v1.0.0-free-prd-fin-83892eda0ad94961/crates/squad-core)
+   Compiling squad-tui v0.9.0-beta.1 (/home/shoemoney/.t3/worktrees/Squad/fix-v1.0.0-free-prd-fin-83892eda0ad94961/crates/squad-tui)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 32.10s
+     Running tests/guided_chain_forecast.rs (/home/shoemoney/.cache/squad-free-prd-finalization-target/debug/deps/guided_chain_forecast-9f25ce8cf0a55a8c)
+
+running 2 tests
+test review_tie_start_consent_discloses_chain_ceiling_before_free_or_paid_work ... FAILED
+test review_tie_paid_confirmation_keeps_chain_ceiling_visible_before_approval ... FAILED
+
+failures:
+
+---- review_tie_start_consent_discloses_chain_ceiling_before_free_or_paid_work stdout ----
+
+thread 'review_tie_start_consent_discloses_chain_ceiling_before_free_or_paid_work' (2291079) panicked at crates/squad-tui/tests/guided_chain_forecast.rs:383:13:
+paid=false: ╭ Start here ──────────────────────────────────────────────────────────────────╮
+│ Who takes part in Tournament? · quote at start                               │
+│ > Enter: everyone (all) · or type model numbers below                        │
+│ Available:                                                                   │
+│ Enter starts via normal cost approval · Esc back · Ctrl+C exits              │
+│ $ / @: normal prompt · Ctrl+P commands · F1 help · Ctrl+G: expert/guided     │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+╰──────────────────────────────────────────────────────────────────────────────╯
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- review_tie_paid_confirmation_keeps_chain_ceiling_visible_before_approval stdout ----
+
+thread 'review_tie_paid_confirmation_keeps_chain_ceiling_visible_before_approval' (2291078) panicked at crates/squad-tui/tests/guided_chain_forecast.rs:415:9:
+┌ Whole guided path · before paid work ────────────────────────────────────────┐
+│ Tournament: Likely $2.35; at most $3.52                                      │
+│ Remaining $4.00. Planned full-attempt bounds: $17.38.                        │
+│ The whole chain's worst case, $17.38, is above your $4.00 limit; running one │
+│ stage at a time.                                                             │
+│   1/f Free models · $0; keep the brief                                       │
+│   2/c Choose cheaper paid models; keep the brief                             │
+│ > 3/t Keep chosen models · run stage by stage                                │
+│   4/q Cancel · keep the brief                                                │
+│                                                                              │
+│ tournament: first-pass bound $2.35; all attempts $3.52                       │
+│ attack: first-pass bound $4.74; all attempts $12.66                          │
+│ patch: first-pass bound $0.10; all attempts $0.20                            │
+│ nancy: first-pass bound $0.20; all attempts $0.40                            │
+│ prd: first-pass bound $0.30; all attempts $0.60                              │
+│ Future source sizes are projected from output ceilings; each stage is        │
+│ checked again. These are bounds, not charges.                                │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│ ↑/↓ Choose · Enter Use selected · Esc/q Cancel · F1 Help                     │
+└──────────────────────────────────────────────────────────────────────────────┘
+
+
+failures:
+    review_tie_paid_confirmation_keeps_chain_ceiling_visible_before_approval
+    review_tie_start_consent_discloses_chain_ceiling_before_free_or_paid_work
+
+test result: FAILED. 0 passed; 2 failed; 0 ignored; 0 measured; 5 filtered out; finished in 0.01s
+
+error: test failed, to rerun pass `-p squad-tui --test guided_chain_forecast`

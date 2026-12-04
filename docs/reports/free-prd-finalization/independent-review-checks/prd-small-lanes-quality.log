@@ -1,0 +1,20 @@
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.20s
+     Running unittests src/lib.rs (/home/shoemoney/.cache/squad-free-prd-finalization-target/debug/deps/squad_core-04c64173338121f6)
+
+running 13 tests
+test orchestrator::bass_ackwards_prd::quality_regressions::request_capability_with_single_support_stays_in_main_requirements ... ok
+test orchestrator::bass_ackwards_prd::quality_regressions::shared_generic_words_never_authorize_contrary_single_source_scope ... ok
+test orchestrator::bass_ackwards_prd::quality_regressions::structured_acceptance_tests_do_not_need_to_echo_the_word_test ... ok
+test orchestrator::bass_ackwards_prd::quality_regressions::valid_negated_before_wait_preserves_the_existing_dependency_direction ... ok
+test orchestrator::bass_ackwards_prd::quality_regressions::captured_producer_diagnostics_cover_each_missing_edge_once ... ok
+test orchestrator::bass_ackwards_prd::quality_regressions::captured_prd_does_not_pass_declared_dependency_check ... ok
+test orchestrator::bass_ackwards_prd::quality_regressions::captured_producer_edges_put_consumers_at_later_levels ... ok
+test orchestrator::bass_ackwards_prd::quality_regressions::captured_prd_does_not_cover_original_request ... ok
+test orchestrator::bass_ackwards_prd::quality_regressions::affirmative_before_key_has_the_opposite_relation_to_a_negated_wait ... ok
+test orchestrator::bass_ackwards_prd::quality_regressions::valid_unmarked_alias_words_are_not_inferred_as_task_references ... ok
+test orchestrator::bass_ackwards_prd::quality_regressions::captured_variant_unknown_keys_are_located_without_guessing_dependencies ... ok
+test orchestrator::bass_ackwards_prd::quality_regressions::captured_variant_explicit_prerequisite_keys_reach_quality_repair ... ok
+test orchestrator::bass_ackwards_prd::quality_regressions::valid_captured_variants_abstain_on_optional_negated_and_incidental_keys ... ok
+
+test result: ok. 13 passed; 0 failed; 0 ignored; 0 measured; 186 filtered out; finished in 3.19s
+

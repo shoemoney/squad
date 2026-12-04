@@ -1,0 +1,22 @@
+   Compiling squad-core v0.9.0-beta.1 (/home/shoemoney/.t3/worktrees/Squad/fix-v1.0.0-free-prd-fin-83892eda0ad94961/crates/squad-core)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 28.19s
+     Running unittests src/lib.rs (/home/shoemoney/.cache/squad-free-prd-finalization-target/debug/deps/squad_core-04c64173338121f6)
+
+running 1 test
+test orchestrator::bass_ackwards_prd::quality_regressions::valid_negated_before_wait_preserves_the_existing_dependency_direction ... FAILED
+
+failures:
+
+---- orchestrator::bass_ackwards_prd::quality_regressions::valid_negated_before_wait_preserves_the_existing_dependency_direction stdout ----
+
+thread 'orchestrator::bass_ackwards_prd::quality_regressions::valid_negated_before_wait_preserves_the_existing_dependency_direction' (2315491) panicked at crates/squad-core/src/orchestrator/bass_ackwards_prd.rs:1166:9:
+["Dependency review required: K19.precondition names K3, but K3.dependsOn lacks K19. Add K19, inspect the retained plan, or stop; levels are provisional."]
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    orchestrator::bass_ackwards_prd::quality_regressions::valid_negated_before_wait_preserves_the_existing_dependency_direction
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 196 filtered out; finished in 0.08s
+
+error: test failed, to rerun pass `-p squad-core --lib`

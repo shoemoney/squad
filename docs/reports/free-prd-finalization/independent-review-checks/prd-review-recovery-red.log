@@ -1,0 +1,30 @@
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.25s
+     Running tests/now_what.rs (/home/shoemoney/.cache/squad-free-prd-finalization-target/debug/deps/now_what-352ae61c55743783)
+
+running 2 tests
+test review_tie_exhausted_prd_defaults_to_keep_even_with_untried_free_models ... FAILED
+test review_tie_exhausted_prd_counts_recorded_attempts_without_counting_receipt_replays ... FAILED
+
+failures:
+
+---- review_tie_exhausted_prd_defaults_to_keep_even_with_untried_free_models stdout ----
+
+thread 'review_tie_exhausted_prd_defaults_to_keep_even_with_untried_free_models' (2291966) panicked at crates/squad-tui/tests/now_what.rs:4506:9:
+assertion `left == right` failed
+  left: Rematch
+ right: Leave
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- review_tie_exhausted_prd_counts_recorded_attempts_without_counting_receipt_replays stdout ----
+
+thread 'review_tie_exhausted_prd_counts_recorded_attempts_without_counting_receipt_replays' (2291965) panicked at crates/squad-tui/tests/now_what.rs:4546:5:
+Finalization stopped; your last validated PRD is saved. Final must-have decisions were not applied. Choose the next step.
+
+
+failures:
+    review_tie_exhausted_prd_counts_recorded_attempts_without_counting_receipt_replays
+    review_tie_exhausted_prd_defaults_to_keep_even_with_untried_free_models
+
+test result: FAILED. 0 passed; 2 failed; 0 ignored; 0 measured; 87 filtered out; finished in 0.09s
+
+error: test failed, to rerun pass `-p squad-tui --test now_what`

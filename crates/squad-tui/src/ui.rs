@@ -169,6 +169,7 @@ fn render_with_waits(app: &mut App, frame: &mut Frame<'_>, now: Duration, waits:
     let wait_now = squad_protocol::DateTime::from(std::time::SystemTime::now());
     let owned_retry = crate::widgets::negative_nancy::retry_notice(&app.session)
         .or_else(|| crate::widgets::bass_ackwards_prd::retry_notice(&app.session));
+    let retry_details = owned_retry.is_some();
     let owned_primary = crate::widgets::owned_waits::receipt_notice(&app.session, wait_now)
         .or_else(|| crate::widgets::owned_waits::participant_notice(&app.session, wait_now))
         .or_else(|| {
@@ -226,6 +227,13 @@ fn render_with_waits(app: &mut App, frame: &mut Frame<'_>, now: Duration, waits:
         notices.push(phase.clone());
     }
     app.status_notices.clone_from(&notices);
+    // A short retry still promises the same full F7 details as a clipped one.
+    if retry_details
+        && let Some(primary) = &primary
+        && !app.status_notices.contains(primary)
+    {
+        app.status_notices.push(primary.clone());
+    }
     if let Some(menu) = &app.now_what.menu {
         app.status_notices.extend(menu.title.iter().cloned());
         if let Some(error) = app.now_what.result.as_ref().and_then(|r| r.error.as_ref()) {

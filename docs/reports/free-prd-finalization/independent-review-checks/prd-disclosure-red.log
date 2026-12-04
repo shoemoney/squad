@@ -1,0 +1,24 @@
+   Compiling squad-core v0.9.0-beta.1 (/home/shoemoney/.t3/worktrees/Squad/fix-v1.0.0-free-prd-fin-83892eda0ad94961/crates/squad-core)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 31.67s
+     Running tests/bass_ackwards_prd_workflows.rs (/home/shoemoney/.cache/squad-free-prd-finalization-target/debug/deps/bass_ackwards_prd_workflows-88909cf16a35e74a)
+
+running 2 tests
+
+thread 'prd_rejection_disclosure::merge_eof_names_private_archive_failure_on_supported_unix' (2310715) panicked at crates/squad-core/tests/support/prd_rejection_disclosure.rs:57:5:
+full transport cause must be visible: The model could not finish this step
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+test prd_rejection_disclosure::merge_eof_names_private_archive_failure_on_supported_unix ... FAILED
+
+thread 'prd_rejection_disclosure::merge_eof_discloses_private_reply_path_before_any_document_exists' (2310714) panicked at crates/squad-core/tests/support/prd_rejection_disclosure.rs:57:5:
+full transport cause must be visible: The model could not finish this step
+test prd_rejection_disclosure::merge_eof_discloses_private_reply_path_before_any_document_exists ... FAILED
+
+failures:
+
+failures:
+    prd_rejection_disclosure::merge_eof_discloses_private_reply_path_before_any_document_exists
+    prd_rejection_disclosure::merge_eof_names_private_archive_failure_on_supported_unix
+
+test result: FAILED. 0 passed; 2 failed; 0 ignored; 0 measured; 53 filtered out; finished in 1.90s
+
+error: test failed, to rerun pass `-p squad-core --test bass_ackwards_prd_workflows`

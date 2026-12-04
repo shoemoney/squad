@@ -8,6 +8,15 @@ use squad_protocol::*;
 use std::collections::{BTreeMap, BTreeSet};
 const LIMIT_TITLE: &str = "Plan-chain limit reached; saved work is kept.";
 
+/// The same defaults enforced by the shared backend budget, shown before consent.
+pub(crate) fn start_consent() -> String {
+    format!(
+        "Plan-chain ceiling: {} provider requests / {} minutes. Saved work is kept at the ceiling; continuing needs explicit approval. The chosen price class stays fixed.",
+        squad_core::router::chain_limits::REQUEST_LIMIT,
+        squad_core::router::chain_limits::ELAPSED_SECONDS / 60
+    )
+}
+
 #[derive(Clone)]
 struct Limit {
     question: EventId,

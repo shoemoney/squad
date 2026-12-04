@@ -182,6 +182,31 @@ impl App {
         Ok(())
     }
 
+    pub(crate) fn recorded_failure_attempts(&self, contest: ContestId) -> String {
+        let mut failed = std::collections::BTreeMap::<WorkId, u32>::new();
+        for event in &self.session.snapshot.events {
+            if let EnvelopePayload::WorkState(work) = &event.content
+                && work.contest_id == Some(contest)
+                && work.status == WorkStatus::Failed
+            {
+                failed
+                    .entry(work.work_id)
+                    .and_modify(|attempt| *attempt = (*attempt).max(work.attempt))
+                    .or_insert(work.attempt);
+            }
+        }
+        let attempts: u64 = failed.values().map(|attempt| u64::from(*attempt)).sum();
+        if failed.is_empty() {
+            "0 recorded work attempts in this view; the earlier attempt count is unavailable."
+                .into()
+        } else {
+            format!(
+                "{attempts} recorded work attempts across {} failed work items. Receipt replays are counted once.",
+                failed.len()
+            )
+        }
+    }
+
     pub fn finalization_recovery_menu(&self) -> Option<Menu<Action>> {
         if !self.failed_prd_finalization() {
             return None;
@@ -205,13 +230,6 @@ impl App {
             menu.hint = "Enter/r restore review · v inspect · q/Esc keep work and stop".into();
             return Some(menu);
         }
-        let current_free = self
-            .session
-            .snapshot
-            .models
-            .iter()
-            .find(|model| model.nick == Actor::Judge)
-            .is_some_and(Model::free);
         let result_id = self.now_what.result.as_ref()?.id;
         let mut failed = BTreeSet::new();
         for error in self.session.contest_work_errors(result_id).chain(
@@ -269,18 +287,18 @@ impl App {
         );
         let options = if retained_stage.is_some() {
             vec![
-                OptionRow { key:'r', label:"Retry the retained PRD step with another free model".into(), compact_label:Some("Retry this PRD step with a free model".into()), description:"Use an untried free model. Completed sibling replies and the failed seat's exact inputs stay kept; no completed work repeats.".into(), price:Some("$0".into()), action:Action::Rematch },
+                OptionRow { key:'r', label:"Try again: run the retained PRD step with another free model".into(), compact_label:Some("Try again with a free model".into()), description:"Use an untried free model. Completed sibling replies and the failed seat's exact inputs stay kept; no completed work repeats.".into(), price:Some("$0".into()), action:Action::Rematch },
                 OptionRow { key:'h', label:"Review a paid PRD step quote".into(), compact_label:None, description:"Explicitly choose a paid model, then review the saved-step and remaining-work quote. Back cancels; choosing this never starts a paid request.".into(), price:None, action:Action::ChangeJudge },
-                OptionRow { key:'q', label:if saved {"Keep the saved partial PRD and stop".into()} else {"Keep saved inputs and replies, and stop".into()}, compact_label:None, description:if saved {"The incomplete PRD names what is missing. Return to the room; saved work stays available.".into()} else {"No PRD document has been assembled yet. Return to the room; completed replies and exact stage inputs remain saved for later.".into()}, price:Some("$0".into()), action:Action::Leave },
+                OptionRow { key:'q', label:if saved {"Keep what exists: saved partial PRD; stop".into()} else {"Keep what exists: saved inputs and replies; stop".into()}, compact_label:None, description:if saved {"The incomplete PRD names what is missing. Return to the room; saved work stays available.".into()} else {"No PRD document has been assembled yet. Return to the room; completed replies and exact stage inputs remain saved for later.".into()}, price:Some("$0".into()), action:Action::Leave },
             ]
         } else {
             vec![
-            OptionRow { key:'r', label:"Retry finalization with a stronger free model".into(), compact_label:None, description:"Use an untried free judge with the largest advertised context. Only the retained finalization runs; no earlier stage repeats.".into(), price:Some("$0".into()), action:Action::Rematch },
+            OptionRow { key:'r', label:"Try again: finalize with a stronger free model".into(), compact_label:None, description:"Use an untried free judge with the largest advertised context. Only the retained finalization runs; no earlier stage repeats.".into(), price:Some("$0".into()), action:Action::Rematch },
             OptionRow { key:'h', label:"Review a paid finalization quote".into(), compact_label:None, description:"Choose a paid judge explicitly, then review its exact saved-stage quote before any finalization request. Back cancels the quote.".into(), price:None, action:Action::ChangeJudge },
-            OptionRow { key:'q', label:"Keep the saved partial PRD and stop".into(), compact_label:None, description:"Final must-have decisions are missing. Return to the room; the clearly marked incomplete file stays saved.".into(), price:Some("$0".into()), action:Action::Leave },
+            OptionRow { key:'q', label:"Keep what exists: saved partial PRD; stop".into(), compact_label:None, description:"Final must-have decisions are missing. Return to the room; the clearly marked incomplete file stays saved.".into(), price:Some("$0".into()), action:Action::Leave },
         ]
         };
-        let title = if let Some(notice) = retained_stage {
+        let mut title = if let Some(notice) = retained_stage {
             vec![
                 notice.text.to_string(),
                 "Completed work and exact step inputs are kept. Choose the next step.".into(),
@@ -291,8 +309,10 @@ impl App {
                 "Final must-have decisions were not applied. Choose the next step.".into(),
             ]
         };
+        title.push(self.recorded_failure_attempts(result_id));
+        title.push("Automatic recovery stops after at most 4 model generation attempts per failed seat: one original model and one replacement, with one format repair each. Transport retries share the 100-request / 60-minute chain ceiling.".into());
         let mut menu = Menu::new(title, options, 2);
-        menu.selected = if current_free && fresh_free { 0 } else { 2 };
+        menu.selected = 2;
         menu.options[menu.selected].label.push_str(" (recommended)");
         if !fresh_free {
             menu.unavailable.insert(0, "No untried free model remains in this room. Keep the saved work, return to the room and choose a different free model before retrying.".into());

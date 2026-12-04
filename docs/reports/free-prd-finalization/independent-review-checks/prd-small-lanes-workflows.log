@@ -1,0 +1,63 @@
+   Compiling squad-core v0.9.0-beta.1 (/home/shoemoney/.t3/worktrees/Squad/fix-v1.0.0-free-prd-fin-83892eda0ad94961/crates/squad-core)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 32.42s
+     Running tests/bass_ackwards_prd_workflows.rs (/home/shoemoney/.cache/squad-free-prd-finalization-target/debug/deps/bass_ackwards_prd_workflows-88909cf16a35e74a)
+
+running 55 tests
+test fixtures::schemas_are_available_for_all_nine_work_kinds ... ok
+test fixtures::empty_quote_is_an_accepted_comment_for_app_drop_without_repair ... ok
+test fixtures::freeze_cannot_reword_or_omit_a_proposal ... ok
+test fixtures::tree_rejects_unknown_parent_cycle_depth_five_and_unmapped_node ... ok
+test fixtures::tree_node_cap_and_uninvented_keys_are_enforced ... ok
+test fixtures::recovery_artifact_requires_current_seat_history_without_relaxing_model_outputs ... ok
+test fixtures::sparse_edit_schema_uses_provider_supported_disjoint_unions ... ok
+test fixtures::document_requires_sources_dod_and_forward_acyclic_dependencies ... ok
+test captured_free_finalization_accepts_real_reply_and_preserves_immutable_guards ... ok
+test cancelled_prd_admission_retires_execution_intent_but_restores_exact_input ... ok
+test captured_c_merge_exhaustion_retains_failed_step_without_regenerating_trees ... ok
+test captured_c_merge_requests_the_actual_frozen_word_and_token_limits ... ok
+test captured_c_changed_judge_reuses_admitted_material_and_trees_after_legacy_restart ... ok
+test nancy_participant_gate_wakes_to_name_blocker_without_polling_or_dispatch ... ok
+test captured_prd_quality_exhaustion_keeps_diagnostics_and_retained_step ... ok
+test empty_rounds_release_calls_and_save_failure_retains_report ... ok
+test every_stage_checkpoint_and_report_before_write_survive_reopen ... ok
+test invalid_member_output_repairs_once_then_fails_quorum_without_file ... ok
+test accepted_sparse_revision_and_final_addition_are_saved ... ok
+test retained_rehearsal_input_allows_explicit_rejection_without_weakening_guards ... ok
+test default_six_members_save_one_file_blind_and_restart_without_calls ... ok
+test completed_finalization_is_not_reoffered_when_later_human_note_application_fails ... ok
+test prd_all_quota::all_prd_seats_no_reset_quota_pause_and_resume_same_bindings_once ... ok
+test finalization_transport_eof_keeps_exact_partial_reply_private ... ok
+test startup_repairs_historical_prd_admissions_without_dispatch_or_mutating_history ... ok
+test prd_chain_limits::prd_chain_deadline_cancels_unapproved_preflight_without_work_or_charge ... ok
+test owned_engine_and_handlers_complete_28_calls_and_persist_file ... ok
+test finalization_stops_after_two_free_bindings_and_retries_only_retained_checkpoint ... ok
+test prd_all_quota::no_reset_quota_preserves_completed_prd_sibling_bytes_and_billing ... ok
+test prd_chain_limits::prd_chain_request_ceiling_denies_next_post_and_explicitly_resumes_saved_seats ... ok
+test prd_chain_limits::prd_chain_deadline_expires_during_unstarted_wait_without_a_provider_post ... ok
+test captured_task_tracker_merge_replays_offline_through_quality_repair ... ok
+test captured_report_editorial_conflicts_use_existing_repair_path ... ok
+test prd_rejection_disclosure::merge_eof_discloses_private_reply_path_before_any_document_exists ... ok
+test prd_rejection_disclosure::merge_eof_names_private_archive_failure_on_supported_unix ... ok
+test prd_retained_quota::quota_retained_merge_readmission_preserves_same_physical_judge ... ok
+test prd_retained_quota::quota_retained_merge_readmission_still_excludes_true_model_failure ... ok
+test prd_chain_limits::prd_chain_expiry_keeps_local_partial_and_finalizer_checkpoint_without_posts ... ok
+test prd_chain_limits::prd_chain_paid_human_resume_requires_separate_positive_apply_quote ... ok
+test prd_chain_limits::prd_chain_deadline_stops_human_wait_and_restores_it_without_recomputing ... ok
+test historical_prd_checkpoint_does_not_blacklist_quota_only_bindings ... ok
+test rejected_five_member_prd_then_smaller_saved_prd_reopens_without_pending_preflight ... ok
+test retained_explicit_failed_free_judge_never_selects_paid_room_alternatives ... ok
+test unusable_retained_grouping_keeps_both_checkpoints_and_current_recovery_visible ... ok
+test optional_human_notes_resume_and_conflicts_are_saved ... ok
+test prd_cost_receipt_wait_is_named_before_result_without_repeating_generation ... ok
+test mixed_prd_quota_resumes_same_seat_while_real_failure_alone_replaces_and_bills_once ... ok
+test prd_participant_wait_names_blocker_once_and_preserves_queued_work ... ok
+test optional_prd_review_and_must_have_failures_keep_existing_skip_policy ... ok
+test stop_waiting_human_releases_claim_and_fences_future_work ... ok
+test reported_aggregate_fixes_and_open_risk_state_use_existing_repair ... ok
+test reported_fixed_limits_and_snapshot_remedies_use_existing_repair ... ok
+test reported_native_remedies_and_prerequisite_prose_use_bounded_repair ... ok
+test revision_exhaustion_saves_last_good_version_and_keeps_failure ... ok
+test every_retained_prd_stage_retries_failed_seats_with_exact_inputs_and_keeps_siblings ... ok
+
+test result: ok. 55 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 56.52s
+

@@ -1,0 +1,19 @@
+   Compiling squad-core v0.9.0-beta.1 (/home/shoemoney/.t3/worktrees/Squad/fix-v1.0.0-free-prd-fin-83892eda0ad94961/crates/squad-core)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 28.74s
+     Running unittests src/lib.rs (/home/shoemoney/.cache/squad-free-prd-finalization-target/debug/deps/squad_core-04c64173338121f6)
+
+running 1 test
+
+thread 'router::prd_partial_recovery::tests::partial_failure_details_keep_full_rules_and_only_the_private_body_pointer' (2351904) panicked at crates/squad-core/src/router/prd_partial_recovery.rs:286:9:
+the latest archive failure must remain visible beside an earlier archive
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+test router::prd_partial_recovery::tests::partial_failure_details_keep_full_rules_and_only_the_private_body_pointer ... FAILED
+
+failures:
+
+failures:
+    router::prd_partial_recovery::tests::partial_failure_details_keep_full_rules_and_only_the_private_body_pointer
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 198 filtered out; finished in 0.00s
+
+error: test failed, to rerun pass `-p squad-core --lib`

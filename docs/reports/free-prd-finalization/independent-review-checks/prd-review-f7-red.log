@@ -1,0 +1,52 @@
+   Compiling squad-tui v0.9.0-beta.1 (/home/shoemoney/.t3/worktrees/Squad/fix-v1.0.0-free-prd-fin-83892eda0ad94961/crates/squad-tui)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.62s
+     Running tests/owned_waits_view.rs (/home/shoemoney/.cache/squad-free-prd-finalization-target/debug/deps/owned_waits_view-0a68183868a1bf47)
+
+running 2 tests
+test review_tie_provider_retry_f7_shows_full_cause_and_private_evidence_path ... FAILED
+test review_tie_provider_terminal_f7_names_private_archive_failure ... FAILED
+
+failures:
+
+---- review_tie_provider_retry_f7_shows_full_cause_and_private_evidence_path stdout ----
+
+thread 'review_tie_provider_retry_f7_shows_full_cause_and_private_evidence_path' (2363027) panicked at crates/squad-tui/tests/owned_waits_view.rs:343:10:
+F7 must open details for the current call
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- review_tie_provider_terminal_f7_names_private_archive_failure stdout ----
+
+thread 'review_tie_provider_terminal_f7_names_private_archive_failure' (2363028) panicked at crates/squad-tui/tests/owned_waits_view.rs:394:13:
+ SQUAD / New room                                                               
+Free · paid requests disabled · request limits apply                            
+No members · /models to choose                                                  
+┌ ↑/↓ PgUp/PgDn Home/End scroll · F7/Esc/q close ──────────────────────────────┐
+│   Status details                                                             │
+│   @super failed: super · contest call failed: its answer could not be used   │
+│   for this step. F7 details.                                                 │
+│   Next: The contest continues; remaining work is still running.              │
+│   super · attempt 2 · code JUDGE_INVALID_MODE_OUTPUT: The reply ended        │
+│   before completion. Private rejection evidence could not be saved (         │
+│   PermissionDenied).                                                         │
+│   Esc: close · Ctrl+C: cancel / quit                                         │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+└──────────────────────────────────────────────────────────────────────────────┘
+  @super failed: super · contest call failed: its answer could not be used for  
+  this step. F7 details.Next: The contest continues; remaining work is still    
+  running. · F7 details · Esc close                                             
+─ Input · To squad ─────────────────────────────────────────────────────────────
+> @all your question…                                                           
+PANEL · Ctrl+F search · F6 focus · ? help · Ctrl+C stop · Ctrl+P commands       
+
+
+failures:
+    review_tie_provider_retry_f7_shows_full_cause_and_private_evidence_path
+    review_tie_provider_terminal_f7_names_private_archive_failure
+
+test result: FAILED. 0 passed; 2 failed; 0 ignored; 0 measured; 4 filtered out; finished in 0.01s
+
+error: test failed, to rerun pass `-p squad-tui --test owned_waits_view`
