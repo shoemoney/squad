@@ -329,6 +329,30 @@ pub async fn check(
     check_impl(client, config, snapshot, store, progress, false).await
 }
 
+fn check_retired_snapshot(snapshot: &ResolutionSnapshot) -> Result<(), RoomError> {
+    for seat in snapshot
+        .members
+        .iter()
+        .chain(std::iter::once(&snapshot.judge))
+    {
+        let id = seat
+            .model
+            .as_ref()
+            .map_or(seat.configured.as_str(), |model| model.id.as_str());
+        if let Some(reason) = squad_agents::catalog::retirement::reason(id) {
+            return Err(RoomError::new(
+                ErrorCode::MODEL_UNAVAILABLE,
+                squad_agents::catalog::retirement::message(
+                    id,
+                    &reason,
+                    snapshot.catalog.models.contains_key(id),
+                ),
+            ));
+        }
+    }
+    Ok(())
+}
+
 async fn check_impl(
     client: &OpenRouterClient,
     config: &SquadConfig,
@@ -337,6 +361,7 @@ async fn check_impl(
     progress: &(dyn Fn(&PinnedModel) + Send + Sync),
     approved_paid: bool,
 ) -> Result<PingReport, RoomError> {
+    check_retired_snapshot(snapshot)?;
     if !config.ping.enabled {
         let models = snapshot
             .members
@@ -746,6 +771,7 @@ pub async fn diagnose_snapshot_with_progress(
     snapshot: &ResolutionSnapshot,
     progress: &(dyn Fn(&PinnedModel) + Send + Sync),
 ) -> Result<PingReport, RoomError> {
+    check_retired_snapshot(snapshot)?;
     crate::room::check_data_dir(&config.data_dir)?;
     let _lock = squad_store::room_lock::RoomLock::acquire(&config.data_dir.join("main.lock"))
         .map_err(|error| RoomError::new(ErrorCode::UNAVAILABLE, error.to_string()))?;
@@ -850,6 +876,9 @@ impl ProofLedger {
         model: &squad_agents::resolver::Model,
         probe: squad_agents::readiness::Probe,
     ) -> Result<Result<serde_json::Value, TransportError>, RoomError> {
+        client
+            .check_model_retirement(&model.id)
+            .map_err(|error| RoomError::new(ErrorCode::MODEL_UNAVAILABLE, error.to_string()))?;
         let nick = format!("contest-proof:{}:{}", model.id, probe.name());
         let tokens = squad_agents::readiness::TOKENS.min(model.output_limit);
         self.ledger.before_probe(&nick, &model.id, 1, tokens)?;

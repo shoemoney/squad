@@ -36,6 +36,78 @@ fn fixture() -> (Store, Router) {
     let router = Router::new(store.clone(), roster, bindings, 20_000_000).unwrap();
     (store, router)
 }
+#[tokio::test]
+async fn old_durable_binding_is_refused_even_when_current_roster_is_allowed() {
+    let (store, mut router) = fixture();
+    router
+        .process(message("@alice old saved work", EventId::new()), None)
+        .unwrap();
+    let record = first_work(store.clone(), "alice").await;
+    let work_id = record.work_id;
+    // Simulate an older alias binding X while the current roster resolves to Y.
+    store.call(move |db| {
+        db.execute("UPDATE work SET scheduling_meta=json_set(scheduling_meta,'$.binding.model','openrouter/free') WHERE work_id=?",[work_id.to_string()])?;
+        db.execute("INSERT INTO catalog VALUES ('openrouter/free',131072,65536,'{\"prompt\":\"0\",\"completion\":\"0\"}','[]','2026-12-04T00:00:00Z')",[])?;
+        Ok(())
+    }).unwrap();
+    let owner = ExecutorKey::Member(nick("alice"));
+    let claim = router
+        .process(
+            Request::Internal(InternalRequest::Executor(ExecutorRequest::Claim {
+                work_id,
+            })),
+            Some(owner.clone()),
+        )
+        .unwrap();
+    let RequestResult::Internal(InternalResult::Claimed(grant)) = claim.result else {
+        panic!("claim failed")
+    };
+    assert_eq!(grant.binding.model.as_str(), "openrouter/free");
+    let outcome = router
+        .process(
+            Request::Internal(InternalRequest::Executor(ExecutorRequest::StartAttempt {
+                input_tokens: None,
+                work_id,
+                attempt: 1,
+                fence: grant.fence,
+            })),
+            Some(owner),
+        )
+        .unwrap();
+    let mut requests_formed = 0;
+    if matches!(
+        outcome.result,
+        RequestResult::Internal(InternalResult::Started(_))
+    ) {
+        requests_formed += 1;
+    }
+    assert_eq!(
+        requests_formed, 0,
+        "an executor request was authorized from the retired frozen binding"
+    );
+    let RequestResult::Rejected { error, .. } = outcome.result else {
+        panic!("not refused")
+    };
+    assert_eq!(error.code, ErrorCode::MODEL_UNAVAILABLE);
+    assert!(error.text.as_str().contains("MODEL_RETIRED"));
+    store
+        .call(move |db| {
+            let attempts: i64 = db.query_row(
+                "SELECT COUNT(*) FROM attempts WHERE work_id=?",
+                [work_id.to_string()],
+                |r| r.get(0),
+            )?;
+            assert_eq!(attempts, 0);
+            let (_, binding) = squad_store::work::template(db, work_id)?.unwrap();
+            assert_eq!(
+                binding.model.as_str(),
+                "openrouter/free",
+                "the binding was silently replaced"
+            );
+            Ok(())
+        })
+        .unwrap();
+}
 fn message(text: &str, id: EventId) -> Request {
     let meta = parser::SubmissionMeta::default();
     let ctx = parser::ParseContext {

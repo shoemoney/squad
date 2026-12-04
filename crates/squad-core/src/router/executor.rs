@@ -463,6 +463,15 @@ pub(crate) fn start_with_budget(
             tx.execute("UPDATE work SET execution_deadline=? WHERE work_id=?", params![record.deadline.map(|d| d.to_rfc3339()), work_id.to_string()])?;
         }
         let mut work = squad_store::work::check_fence(tx, work_id, &owner, record.attempt, fence, epoch as u64, group.accepted_at)?;
+        let (_, binding) = squad_store::work::template(tx, work_id)?.ok_or(StoreError::Unavailable)?;
+        if let Some(reason) = squad_agents::catalog::retirement::reason(binding.model.as_str()) {
+            let listed: bool = tx.query_row("SELECT EXISTS(SELECT 1 FROM catalog WHERE slug=?)", params![binding.model.as_str()], |row| row.get(0))?;
+            let mut failure = error(ErrorCode::MODEL_UNAVAILABLE,
+                squad_agents::catalog::retirement::message(binding.model.as_str(), &reason, listed));
+            failure.work_id = Some(work_id);
+            terminal(tx, group, id, &work, failure.clone())?;
+            return Ok(RequestResult::Rejected { request_id: id, error: failure });
+        }
         let original_attempt = work.attempt;
         if attempt != work.attempt {
             // Completed replies may advance only for the single tournament reminder.
@@ -478,7 +487,6 @@ pub(crate) fn start_with_budget(
             let deadline=record.deadline.unwrap_or(group.accepted_at+chrono::Duration::milliseconds(ms as i64));
             tx.execute("UPDATE work SET execution_deadline=COALESCE(execution_deadline,?) WHERE work_id=?",params![deadline.to_rfc3339(),work_id.to_string()])?;record.deadline=Some(deadline);
         }
-        let (_, binding) = squad_store::work::template(tx, work_id)?.ok_or(StoreError::Unavailable)?;
         let mut grant = ExecutionGrant { price_ceiling: None, binding, work, owner, fence, epoch: epoch as u64, lease_until: record.lease_until.ok_or(StoreError::Unavailable)?, deadline: record.deadline };
         let day = day.unwrap_or_else(|| chrono::Local::now().format("%Y-%m-%d").to_string());
         let already_started: bool = tx.query_row("SELECT EXISTS(SELECT 1 FROM attempts WHERE work_id=? AND attempt=?)", params![work_id.to_string(), attempt], |row| row.get(0))?;

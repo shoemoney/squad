@@ -11,7 +11,7 @@ pub fn message(id: &str, reason: &str, listed: bool) -> String {
     let keep = if listed {
         "2. Keep using it for this run (provider still lists it)\n"
     } else {
-        "Keep using it for this run is unavailable: the provider does not list it.\n"
+        "Keep using it for this run is unavailable: the current provider listing has not confirmed it.\n"
     };
     format!(
         "MODEL_RETIRED: {id} was retired from the built-in list: {reason}.\n1. Pick a replacement (recommended, preselected)\n{keep}3. Cancel\nNo model or price class has been changed.\nRun `squad setup` to choose a replacement, then retry with that selection. Explicit proofs can name a replacement from `squad catalog`."
@@ -97,4 +97,21 @@ pub fn choose(id: &str, inventory: &Catalog, interactive: bool) -> Result<String
         }
         _ => Err(notice),
     }
+}
+
+/// Refuse a known retirement before constructing a provider request.
+pub fn check(
+    id: &str,
+    listed: bool,
+    permitted: bool,
+) -> Result<(), crate::openrouter::TransportError> {
+    if !permitted && let Some(reason) = reason(id) {
+        return Err(crate::openrouter::TransportError::Failure {
+            kind: crate::openrouter::ProviderFailureKind::ModelUnavailable,
+            status: None,
+            message: message(id, &reason, listed),
+            raw: String::new(),
+        });
+    }
+    Ok(())
 }

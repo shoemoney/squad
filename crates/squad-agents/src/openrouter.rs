@@ -174,6 +174,11 @@ pub struct ChatRequest {
 impl ChatRequest {
     /// Reserve reasoning first, then clamp visible output to the remaining limit.
     pub fn body(&self) -> Result<Value, TransportError> {
+        crate::catalog::retirement::check(&self.model, false, false)?;
+        self.body_for_allowed_model()
+    }
+
+    fn body_for_allowed_model(&self) -> Result<Value, TransportError> {
         if self.model.is_empty()
             || self.model.starts_with('~')
             || !self.model.contains('/')
@@ -511,6 +516,7 @@ pub struct OpenRouterClient {
     authorization: HeaderValue,
     model_recovery: Option<std::sync::Arc<dyn ModelRecovery>>,
     price_limits: Option<std::sync::Arc<std::collections::BTreeMap<String, Value>>>,
+    retired_for_run: std::collections::BTreeSet<String>,
 }
 impl fmt::Debug for OpenRouterClient {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
@@ -522,6 +528,29 @@ impl fmt::Debug for OpenRouterClient {
 pub type EventStream = Pin<Box<dyn Stream<Item = StreamEvent> + Send>>;
 
 impl OpenRouterClient {
+    pub fn check_model_retirement(&self, id: &str) -> Result<(), TransportError> {
+        crate::catalog::retirement::check(
+            id,
+            self.price_limits
+                .as_ref()
+                .is_some_and(|prices| prices.contains_key(id)),
+            self.retired_for_run.contains(id),
+        )
+    }
+
+    /// Only the caller's explicit Keep decision may authorize this client clone.
+    /// Reconfirm the exact id using metadata; never persist this permission.
+    pub async fn with_retired_model_for_run(mut self, id: &str) -> Result<Self, TransportError> {
+        let inventory = crate::resolver::normalize_catalog(self.fetch_catalog().await?)
+            .map_err(|_| TransportError::InvalidConfiguration)?;
+        if !inventory.contains_key(id) {
+            crate::catalog::retirement::check(id, false, false)?;
+            return Err(TransportError::ModelNotFound);
+        }
+        self.retired_for_run.insert(id.to_owned());
+        Ok(self)
+    }
+
     /// Bind all retries and provider fallbacks to the catalog used for admission.
     pub fn with_price_limits(mut self, limits: std::collections::BTreeMap<String, Value>) -> Self {
         self.price_limits = Some(std::sync::Arc::new(limits));
@@ -580,6 +609,7 @@ impl OpenRouterClient {
             authorization,
             model_recovery: None,
             price_limits: None,
+            retired_for_run: Default::default(),
         })
     }
 
@@ -677,6 +707,7 @@ impl OpenRouterClient {
         max_tokens: u32,
         effort: Option<&str>,
     ) -> Result<Value, TransportError> {
+        self.check_model_retirement(alias)?;
         if alias.split(':').any(|v| v == "online")
             || !alias.starts_with('~')
             || !alias.contains('/')
@@ -734,6 +765,7 @@ impl OpenRouterClient {
         timeout: Duration,
         cancel: &CancellationToken,
     ) -> Result<Value, TransportError> {
+        self.check_model_retirement(model)?;
         if model.split(':').any(|v| v == "online") {
             return Err(TransportError::InvalidModel);
         }
@@ -762,6 +794,7 @@ impl OpenRouterClient {
         effort: Option<&str>,
         timeout: Duration,
     ) -> Result<Value, TransportError> {
+        self.check_model_retirement(&model.id)?;
         if model.id.split(':').any(|v| v == "online") {
             return Err(TransportError::InvalidModel);
         }
@@ -910,7 +943,7 @@ impl OpenRouterClient {
     ) -> EventStream {
         let this = self.clone();
         Box::pin(async_stream::stream! {
-            let mut body = match request.body() {
+            let mut body = match this.check_model_retirement(&request.model).and_then(|()| request.body_for_allowed_model()) {
                 Ok(body) => body,
                 Err(error) => { yield StreamEvent::AttemptFailed { attempt: 0, error }; return; }
             };

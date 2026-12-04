@@ -1,5 +1,63 @@
 #[path = "room_support.rs"]
 mod support;
+#[tokio::test]
+async fn setup_snapshot_cannot_ping_a_retired_saved_judge_or_member() {
+    use squad_agents::resolver::{
+        CatalogSnapshot, PinnedModel, ResolutionSnapshot, normalize_catalog,
+    };
+    use wiremock::{Mock, MockServer, ResponseTemplate, matchers::method};
+    for (judge_only, ping_enabled) in [(false, true), (true, true), (false, false), (true, false)] {
+        let root = tempfile::tempdir().unwrap();
+        let server = MockServer::start().await;
+        Mock::given(method("POST"))
+            .respond_with(
+                ResponseTemplate::new(200)
+                    .set_body_json(serde_json::json!({"choices":[{"message":{"content":"ping"}}]})),
+            )
+            .expect(0)
+            .mount(&server)
+            .await;
+        let mut cfg = support::config(root.path());
+        cfg.ping.enabled = ping_enabled;
+        cfg.openrouter_base_url = format!("{}/", server.uri());
+        let models = normalize_catalog(serde_json::json!({"data":[{"id":"openrouter/free","context_length":1024,"pricing":{"prompt":"0","completion":"0"}}]})).unwrap();
+        let seat = |nick: &str| PinnedModel {
+            nick: nick.into(),
+            configured: "openrouter/free".into(),
+            model: models.get("openrouter/free").cloned(),
+            free: true,
+            error: None,
+            probes: vec![],
+        };
+        let snapshot = ResolutionSnapshot {
+            catalog: CatalogSnapshot {
+                fetched_at: 1,
+                models: models.clone(),
+            },
+            cached: false,
+            members: if judge_only {
+                vec![]
+            } else {
+                vec![seat("saved")]
+            },
+            judge: if judge_only {
+                seat("judge")
+            } else {
+                PinnedModel {
+                    configured: "test/judge".into(),
+                    model: None,
+                    ..seat("judge")
+                }
+            },
+            diagnostics: vec![],
+        };
+        let result =
+            squad_core::ping::diagnose_snapshot_with_progress(&cfg, &snapshot, &|_| {}).await;
+        assert!(result.is_err(), "a retired setup snapshot was admitted");
+        assert!(server.received_requests().await.unwrap().is_empty());
+        assert!(result.unwrap_err().message.contains("MODEL_RETIRED"));
+    }
+}
 use squad_core::room::RoomHandle;
 use squad_protocol::{ErrorCode, OpenMode};
 use support::*;

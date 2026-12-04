@@ -38,37 +38,51 @@ impl ScanPlan {
                 .map(|prices| (model, prices))
             });
             let mut error = None;
-            let model = match priced {
-                Some((model, _)) if !include_paid && !model.is_free() => {
-                    error = Some("not checked; paid scan not approved".into());
-                    None
-                }
-                Some((model, prices)) => {
-                    if !model.is_free() {
-                        paid_roles += 1;
-                        paid_models.insert(model.id.clone());
-                        // One reachability ping, then a ballot and at most one
-                        // repair. The ping's 32/2048 allowance also covers the
-                        // smaller nonreasoning ping. Fixed/search fees are in cost().
-                        bound_usd += prices.cost(32, u64::from(model.output_limit.min(2048)))
-                            + 2. * prices.cost(
-                                u64::from(squad_agents::readiness::INPUT_TOKENS),
-                                u64::from(model.output_limit.min(squad_agents::readiness::TOKENS)),
-                            );
+            let retired = squad_agents::catalog::retirement::reason(requested);
+            let model = if let Some(reason) = retired {
+                let notice = squad_agents::catalog::retirement::message(
+                    requested,
+                    &reason,
+                    listed.is_some(),
+                );
+                skipped.push(format!("{nick}: {notice}"));
+                error = Some(notice);
+                None
+            } else {
+                match priced {
+                    Some((model, _)) if !include_paid && !model.is_free() => {
+                        error = Some("not checked; paid scan not approved".into());
+                        None
                     }
-                    Some(model.clone())
-                }
-                None => {
-                    let reason = if requested.starts_with('~') {
-                        "alias needs a concrete model choice"
-                    } else if listed.is_some() {
-                        "price unavailable"
-                    } else {
-                        "not found"
-                    };
-                    skipped.push(format!("{nick}: {reason}"));
-                    error = Some(format!("not checked; {reason} in the quoted catalog"));
-                    None
+                    Some((model, prices)) => {
+                        if !model.is_free() {
+                            paid_roles += 1;
+                            paid_models.insert(model.id.clone());
+                            // One reachability ping, then a ballot and at most one
+                            // repair. The ping's 32/2048 allowance also covers the
+                            // smaller nonreasoning ping. Fixed/search fees are in cost().
+                            bound_usd += prices.cost(32, u64::from(model.output_limit.min(2048)))
+                                + 2. * prices.cost(
+                                    u64::from(squad_agents::readiness::INPUT_TOKENS),
+                                    u64::from(
+                                        model.output_limit.min(squad_agents::readiness::TOKENS),
+                                    ),
+                                );
+                        }
+                        Some(model.clone())
+                    }
+                    None => {
+                        let reason = if requested.starts_with('~') {
+                            "alias needs a concrete model choice"
+                        } else if listed.is_some() {
+                            "price unavailable"
+                        } else {
+                            "not found"
+                        };
+                        skipped.push(format!("{nick}: {reason}"));
+                        error = Some(format!("not checked; {reason} in the quoted catalog"));
+                        None
+                    }
                 }
             };
             PinnedModel {
@@ -142,6 +156,32 @@ mod tests {
             note: None,
             order: 0,
         }
+    }
+    #[test]
+    fn retired_saved_member_and_judge_have_no_scan_request_target() {
+        let retired = model(
+            "openrouter/free",
+            serde_json::json!({"prompt":"0","completion":"0"}),
+        );
+        let plan = ScanPlan::build(
+            CatalogSnapshot {
+                fetched_at: 1,
+                models: BTreeMap::from([(retired.id.clone(), retired)]),
+            },
+            &[candidate("saved", "openrouter/free")],
+            "openrouter/free",
+            true,
+        );
+        assert!(
+            plan.snapshot.members[0].model.is_none(),
+            "a member request target was formed"
+        );
+        assert!(
+            plan.snapshot.judge.model.is_none(),
+            "a judge request target was formed"
+        );
+        assert_eq!(plan.bound_usd, 0.);
+        assert!(plan.skipped.iter().any(|v| v.contains("MODEL_RETIRED")));
     }
     fn model(id: &str, pricing: serde_json::Value) -> Model {
         Model {
