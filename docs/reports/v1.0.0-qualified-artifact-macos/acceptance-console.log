@@ -1,0 +1,29 @@
+WARNING: REHEARSAL OVERRIDES ACTIVE: --rehearsal-source, controller-policy-scripts-overlay
+inventory-mcp-data: FAIL: tagged policy/inventory row set differs or duplicates exist; duplicate IDs: data-migration-01, data-migration-02, data-migration-03, data-migration-04, data-migration-05, data-migration-06, data-migration-07, data-migration-08, data-migration-09, data-migration-10, data-migration-11, data-migration-12, data-migration-13, data-migration-14, data-migration-15, data-migration-16, data-migration-17, data-migration-18, data-migration-19, data-older-binary-newer-schema, data-session-rename, data-session-delete, data-session-delete-directory-refusal, data-session-delete-database-refusal, data-session-delete-hardlink-refusal, data-session-delete-receipt-exclusive, data-session-delete-confirmation-clean
+sources: PASS: separate detached worktrees; source SHAs in summary.json
+127.0.0.1 - - [04/Dec/2026 09:06:16] "GET /squad-cli-aarch64-apple-darwin.tar.xz HTTP/1.1" 200 -
+127.0.0.1 - - [04/Dec/2026 09:06:17] "GET /squad-cli-aarch64-apple-darwin.tar.xz.sha256 HTTP/1.1" 200 -
+checksum: PASS: 682e00e14efb842be96ba5952a9c6f406b5e8967573cee9295758cee936f6ee9
+packaged-cli-inventory: PASS: bd560de04aefab7542390f519bf032f02892beae2eb008e6a7ea95acfaa2e3a0
+127.0.0.1 - - [04/Dec/2026 09:06:18] "GET /squad-cli-aarch64-apple-darwin.tar.xz HTTP/1.1" 200 -
+127.0.0.1 - - [04/Dec/2026 09:06:18] "GET /squad-cli-aarch64-apple-darwin.tar.xz.sha256 HTTP/1.1" 200 -
+install: PASS: installed bytes match independently verified release archive
+version: PASS: squad 0.9.0-beta.1 (commit 0dd4b95f5daa056b899ea27b00b6c35d39b1383c; built 2026-12-04T14:56:44Z; target aarch64-apple-darwin)
+help: PASS: exit 0; see smoke log
+doctor: PASS: exit 1; missing-key diagnostic expected
+terminal-restoration: PASS: termios attributes equal before launch and after quit
+first-screen: PASS: 80x24 controlling PTY rendered Squad; Esc, q exited 0 (130 means setup cancelled)
+offline-saved-result: PASS: Complete tournament state and private offline-result.md; loopback provider only
+Running suite: cli
+cli-platform-contracts: PASS: Runnable shared Unix non-UTF8 environment guard; no platform waiver
+binary-integrity-cli: PASS: 09dd51499c99b9dcc89da973f29c28f408040a43001acc8b5719eaa5f31d0fb9
+Running suite: tui
+development-tui: FAIL: runtime development request outside tagged owner policy
+binary-integrity-tui: PASS: 09dd51499c99b9dcc89da973f29c28f408040a43001acc8b5719eaa5f31d0fb9
+Running suite: mcp-data
+migration-fixture: PASS: independently verified published v0.8.0; receipt and hashes retained
+development-mcp-data: FAIL: runtime development request outside tagged owner policy
+binary-integrity-mcp-data: PASS: 09dd51499c99b9dcc89da973f29c28f408040a43001acc8b5719eaa5f31d0fb9
+uninstall: PASS: exit 0; retained config/data: []; unexpected: []
+Report: /private/var/tmp/squad-acceptance-0dd4b95f5/REPORT.md
+Overall: FAIL

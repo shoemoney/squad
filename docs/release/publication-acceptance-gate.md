@@ -64,3 +64,30 @@ policy denominator and continues collecting all suite observations. The FAIL is
 never removed and the final gate cannot pass. Published and strict tagged
 publication-candidate mode still stop on duplicate inventories. This continuation
 exists to report useful artifact evidence without waiving the duplicate check.
+
+
+## Local two-platform Homebrew rehearsal
+
+With both bound rehearsal archives in one directory, render the same formula for
+macOS ARM64 and Linux x86_64 glibc without publishing a tap:
+
+```sh
+python3 dist/homebrew/render.py --rehearsal \
+  --artifacts-dir /path/to/rehearsal-artifacts \
+  --base-url http://127.0.0.1:49195
+```
+
+Serve that directory privately on the stated loopback address on each test host.
+Use the resulting `target/homebrew/squad.rb` unchanged in both local taps. The
+renderer requires both archives and their binary-bound inventory receipts, checks
+both executable hashes and platform identities, and requires one common version and source commit.
+The version comes from those receipts, so a controller branch cannot label an
+older qualified artifact as a newer release. Missing Linux bytes refuse rendering;
+a single-platform rehearsal does not establish the two-platform contract.
+
+Run `ruby -c`, `brew audit --strict`, install, `brew test`, `squad --version` and an
+offline command, then uninstall and remove the local tap. Capture `brew list
+--versions` and `brew tap` before and after; both diffs must be empty. A
+`--rehearsal-target` formula is explicitly limited to its one platform. Neither
+rehearsal formula may be published. Production rendering still requires both
+release archives and uses the release workspace version.

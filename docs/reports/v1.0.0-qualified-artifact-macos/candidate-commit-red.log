@@ -1,0 +1,14 @@
+F
+======================================================================
+FAIL: test_two_platform_source_commits_must_match (scripts.release.test_homebrew_render.Renderer.test_two_platform_source_commits_must_match)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/shoemoney/.t3/worktrees/Squad/fix-v1.0.0-release-veri-5092d55493c1b4c6/scripts/release/test_homebrew_render.py", line 89, in test_two_platform_source_commits_must_match
+    self.assertNotEqual(self.render(root,'--rehearsal').returncode,0)
+    ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 0 == 0
+
+----------------------------------------------------------------------
+Ran 1 test in 0.057s
+
+FAILED (failures=1)

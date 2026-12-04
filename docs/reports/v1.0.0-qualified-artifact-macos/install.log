@@ -1,0 +1,25 @@
+$ /usr/bin/curl -qfsSL --retry 2 --connect-timeout 20 --max-time 120 -o /Users/shoemoney/.t3/worktrees/Squad/fix-v1.0.0-release-veri-5092d55493c1b4c6/.release-sandboxes/squad-release-g3dhh0y8/squad-cli-aarch64-apple-darwin.tar.xz http://127.0.0.1:27600/squad-cli-aarch64-apple-darwin.tar.xz
+$ /usr/bin/curl -qfsSL --retry 2 --connect-timeout 20 --max-time 120 -o /Users/shoemoney/.t3/worktrees/Squad/fix-v1.0.0-release-veri-5092d55493c1b4c6/.release-sandboxes/squad-release-g3dhh0y8/squad-cli-aarch64-apple-darwin.tar.xz.sha256 http://127.0.0.1:27600/squad-cli-aarch64-apple-darwin.tar.xz.sha256
+$ /usr/bin/tar -xJf /Users/shoemoney/.t3/worktrees/Squad/fix-v1.0.0-release-veri-5092d55493c1b4c6/.release-sandboxes/squad-release-g3dhh0y8/squad-cli-aarch64-apple-darwin.tar.xz -C /Users/shoemoney/.t3/worktrees/Squad/fix-v1.0.0-release-veri-5092d55493c1b4c6/.release-sandboxes/squad-release-g3dhh0y8
+$ /bin/bash /Users/shoemoney/.t3/worktrees/Squad/fix-v1.0.0-release-veri-5092d55493c1b4c6/.release-sandboxes/squad-release-g3dhh0y8/install.sh --version v0.9.0-beta.1
+Installing squad v0.9.0-beta.1 for aarch64-apple-darwin
+Checksum verified.
+Installed squad 0.9.0-beta.1 (commit 0dd4b95f5daa056b899ea27b00b6c35d39b1383c; built 2026-12-04T14:56:44Z; target aarch64-apple-darwin) to /Users/shoemoney/.t3/worktrees/Squad/fix-v1.0.0-release-veri-5092d55493c1b4c6/.release-sandboxes/squad-release-g3dhh0y8/home/.local/bin/squad
+Run squad --version and squad --help for this version; read documentation at its release tag.
+
+/Users/shoemoney/.t3/worktrees/Squad/fix-v1.0.0-release-veri-5092d55493c1b4c6/.release-sandboxes/squad-release-g3dhh0y8/home/.local/bin is not on your PATH. Add this line to /Users/shoemoney/.t3/worktrees/Squad/fix-v1.0.0-release-veri-5092d55493c1b4c6/.release-sandboxes/squad-release-g3dhh0y8/home/.bash_profile, then open a new terminal:
+
+  export PATH=/Users/shoemoney/.t3/worktrees/Squad/fix-v1.0.0-release-veri-5092d55493c1b4c6/.release-sandboxes/squad-release-g3dhh0y8/home/.local/bin:"$PATH"
+
+Or run the installer again with SQUAD_MODIFY_PATH=1 and it will add it for you.
+
+Next:
+  1. Put your OpenRouter key where Squad reads it (https://openrouter.ai/keys): OPENROUTER_API_KEY in
+     ~/.config/squad/.env on Linux or ~/Library/Application Support/squad/.env on macOS.
+  2. Run: squad doctor     (it checks your setup and says what to fix)
+  3. Run: squad            (opens the room)
+
+To remove this copy (your config and sessions are kept):
+  curl -fsSL https://raw.githubusercontent.com/shoemoney/squad/main/install.sh | bash -s -- --uninstall --dir /Users/shoemoney/.t3/worktrees/Squad/fix-v1.0.0-release-veri-5092d55493c1b4c6/.release-sandboxes/squad-release-g3dhh0y8/home/.local/bin --version v0.9.0-beta.1
+$ /usr/bin/curl -qfsSL --retry 2 --connect-timeout 20 --max-time 120 -o /Users/shoemoney/.t3/worktrees/Squad/fix-v1.0.0-release-veri-5092d55493c1b4c6/.release-sandboxes/squad-release-g3dhh0y8/migration-fixture/squad-cli-aarch64-apple-darwin.tar.xz https://github.com/shoemoney/squad/releases/download/v0.8.0/squad-cli-aarch64-apple-darwin.tar.xz
+$ /usr/bin/curl -qfsSL --retry 2 --connect-timeout 20 --max-time 120 -o /Users/shoemoney/.t3/worktrees/Squad/fix-v1.0.0-release-veri-5092d55493c1b4c6/.release-sandboxes/squad-release-g3dhh0y8/migration-fixture/squad-cli-aarch64-apple-darwin.tar.xz.sha256 https://github.com/shoemoney/squad/releases/download/v0.8.0/squad-cli-aarch64-apple-darwin.tar.xz.sha256
