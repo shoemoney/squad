@@ -4,6 +4,8 @@ The workflow files in [`.github/workflows`](../.github/workflows/) define the ch
 
 ## 🖥️ Runner routing
 
+Pull requests use hosted runners. Other Rust runs use `CI_LINUX_RUNNER` / `CI_MACOS_RUNNER` when configured, falling back to hosted OS labels. Each OS normally has two test partitions; baseline dispatch uses one. The named inventory below is a dated observation, not a hardcoded routing promise.
+
 | Pool | Registered names | Labels used for routing |
 |---|---|---|
 | Linux | `squad-ci-linux`, `squad-ci-linux-2` | `self-hosted`, `Linux`, `X64`, `squad-ci` |
@@ -33,13 +35,13 @@ flowchart TD
 | `setup` | Installer fixtures, shellcheck, offline Homebrew updater tests, full setup with dummy key, doctor setup tests |
 | `setup-containers` | Full setup and doctor tests as a non-root installer user in Debian and Fedora |
 
-The CI environment clears `OPENROUTER_API_KEY`. Installer checks use a dummy credential. `CARGO_BUILD_JOBS`, `RUST_TEST_THREADS` and `NEXTEST_TEST_THREADS` are set in the workflow. Self-hosted Rust and native setup jobs run `cargo clean --offline` even after failure.
+The CI environment clears `OPENROUTER_API_KEY`. Installer checks use a dummy credential. `CARGO_BUILD_JOBS`, `RUST_TEST_THREADS` and `NEXTEST_TEST_THREADS` are set in the workflow. Self-hosted jobs bound persistent target storage with `scripts/ci-prune-target.sh`; they do not promise a full clean after every run.
 
 ## ⏱️ Completion guards
 
 The Rust job sets `SQUAD_TEST_TIMEOUT_MULTIPLIER=10` only for non-PR Linux runs with `CI_LINUX_RUNNER` configured; other Rust legs use `1`. This scales fixture completion budgets, not product provider deadlines. [Test support](../crates/squad-test-support/src/lib.rs) owns that behavior.
 
-[Nextest configuration](../.config/nextest.toml) uses one CI test worker, no retries, and a slow timeout with a 60-second period that terminates after 20 periods. The [dated wait audit](ci-wait-audit.md) retains the investigation that led to these settings.
+[Nextest configuration](../.config/nextest.toml) defaults to two CI test workers and no retries; workflow environment overrides select one in baseline mode, three on macOS, and a runner-dependent two to four on Linux. It uses and a slow timeout with a 60-second period that terminates after 20 periods. The [dated wait audit](ci-wait-audit.md) retains the investigation that led to these settings.
 
 ## 📦 Other workflows
 
