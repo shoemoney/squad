@@ -118,6 +118,8 @@ Changes since v0.9.0-beta.1.
 
 ### Reliability
 
+- **Fixed:** Lead reader help with reading controls, distinguish session edit/confirmation footers, clarify model details and help search, use compatible overlay borders, and preserve sub-cent amounts. Correct Debate speaker advice and explain session spending scope and the absence of a packaged no-key demo.
+
 - **Fixed:** Distinguish parameter-routing 404 responses from retired models; retry once without optional hints while preserving required schemas and explicit reasoning settings.
 
 - **Fixed:** Keep key references unique to their actual context, including panel-close and transcript-quit actions.

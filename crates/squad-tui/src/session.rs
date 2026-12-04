@@ -50,12 +50,14 @@ impl DailySpendView {
             return "Free · paid requests disabled".into();
         }
         format!(
-            "Today {}${:.4} / ${:.2} · pending ${:.4} · remaining ${:.4}",
+            "Today {}{} / {} · pending {} · remaining {}",
             if self.unknown_calls > 0 { "~" } else { "" },
-            self.spent_usd,
-            self.limit_usd,
-            self.reserved_usd,
-            (self.limit_usd - self.spent_usd - self.reserved_usd).max(0.)
+            crate::widgets::budget::usd(self.spent_usd),
+            crate::widgets::budget::usd(self.limit_usd),
+            crate::widgets::budget::usd(self.reserved_usd),
+            crate::widgets::budget::usd(
+                (self.limit_usd - self.spent_usd - self.reserved_usd).max(0.)
+            )
         )
     }
 }
