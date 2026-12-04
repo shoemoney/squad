@@ -329,6 +329,14 @@ pub const REPAIRS: &[(&str, &str)] = &[
         "pick a free loopback address, for example squad mcp --http 127.0.0.1:8790 --token-file <file>.",
     ),
     (
+        "could not read MCP OAuth CA file",
+        "Set SSL_CERT_FILE to a readable PEM CA bundle for the private issuer, or unset it to use normal system trust. Restart the MCP server without disabling TLS verification.",
+    ),
+    (
+        "invalid MCP OAuth CA file",
+        "Replace SSL_CERT_FILE with a nonempty PEM bundle containing the private issuer’s trusted CA certificates, then restart the MCP server and retry authenticated discovery.",
+    ),
+    (
         "could not create MCP OAuth discovery client",
         "check system TLS certificates and the --oauth-issuer URL, then restart squad mcp.",
     ),
