@@ -98,17 +98,53 @@ This candidate improves setup, spending reviews, recovery and saved results sinc
 Each call’s settled charge is stored as one whole-number amount in millionths of a dollar, with provider receipts kept separately from estimates. <!-- pending: schema-28 -->
 A replaced tournament seat no longer blocks its replacement. <!-- pending: schema-28 -->
 
-1. **Close every Squad process before upgrading.** Keep an extra copy of the complete data directory if possible; the automatic recovery copy covers a session database, not settings or exported files. <!-- pending: schema-28 -->
-2. **Open the session with the updated candidate.** Before its first incompatible database write, Squad saves a private recovery copy beside that session’s `squad.db`, then upgrades from 26 or 27 to 28. <!-- pending: schema-28 --> The migration runner discovers numbered migration files automatically rather than requiring a separate hand-maintained list. <!-- pending: schema-28 -->
-3. **Locate the recovery copy before attempting a rollback.** Its path is `<data-dir>/sessions/<UUID>/squad.db.recovery-v26-before-v28-<nonce>.db` or `<data-dir>/sessions/<UUID>/squad.db.recovery-v27-before-v28-<nonce>.db`, matching the session’s version before upgrade. <!-- pending: schema-28 --> An ordinary reopen after a successful upgrade does not make another migration copy. <!-- pending: schema-28 -->
-4. **To go back, close every Squad process again.** Keep any results created after the upgrade separately; restoring the recovery copy restores the earlier session state. <!-- pending: schema-28 -->
-5. **In that session’s directory, move the upgraded `squad.db` and any `squad.db-wal` / `squad.db-shm` files into a separate safety folder.** Copy the matching recovery file back as `squad.db`, preserving its private permissions and keeping the original recovery file. <!-- pending: schema-28 --> Repeat for each upgraded session you need to restore. <!-- pending: schema-28 -->
-6. **Reopen with the build that supports the recovered version, using the same data root and session ID**, for example `squad --data-dir /absolute/path/to/data -r <session-id>`. A version-26 recovery copy can be reopened with v0.9.0-beta.1; a version-27 copy needs a version-27-compatible build, not the beta. <!-- pending: schema-28 --> Neither the beta nor a build limited to version 27 can open the upgraded version-28 database. <!-- pending: schema-28 -->
+1. **Before upgrading, close every Squad process, including MCP servers.** Opening the updated candidate saves a private recovery copy before the first incompatible write and upgrades versions 26 or 27 to 28. <!-- pending: schema-28 --> The copy covers this session database, not settings or exports. <!-- pending: schema-28 -->
+2. **Identify the exact recovery file printed by the upgrade notice.** It is `<data-dir>/sessions/<UUID>/squad.db.recovery-v26-before-v28-<nonce>.db` or `squad.db.recovery-v27-before-v28-<nonce>.db` in that same session folder. <!-- pending: schema-28 --> The old version in the filename determines which older build can read it; a normal successful reopen does not create another migration copy. <!-- pending: schema-28 -->
+3. **To roll back, close all Squad processes again and keep the full upgraded root unchanged for later results and billing reconciliation.** Make a separate rollback root; substitute your absolute paths, full session UUID and exact recovery filename below. <!-- pending: schema-28 -->
+
+   ```bash
+   DATA='/absolute/path/to/upgraded-data'
+   ROLLBACK='/absolute/path/to/rollback-data'
+   SESSION='full-session-UUID'
+   RECOVERY='squad.db.recovery-v26-before-v28-exact-nonce.db'
+   test -d "$DATA/sessions/$SESSION" && test ! -e "$ROLLBACK" &&
+     cp -Rp "$DATA" "$ROLLBACK"
+   ```
+
+   **You should see:** no error; the new rollback directory contains a copy of the upgraded root, while the original stays unchanged. Do not proceed if the copy fails or the destination already existed.
+4. **In the separate copy only, move the upgraded database and all SQLite sidecars aside, then restore the named recovery image as `squad.db`.** Keep the original recovery file and mode `0600`; never lower `user_version`. <!-- pending: schema-28 -->
+
+   ```bash
+   (
+     set -eu
+     cd "$ROLLBACK/sessions/$SESSION"
+     test -f "$RECOVERY"
+     mkdir rollback-safety
+     for suffix in '' -wal -shm -journal; do
+       if [ -e "squad.db$suffix" ]; then
+         mv "squad.db$suffix" rollback-safety/
+       fi
+     done
+     cp -p "$RECOVERY" squad.db
+     chmod 600 squad.db
+     cmp "$RECOVERY" squad.db
+     ls -l squad.db "$RECOVERY"
+   )
+   ```
+
+   **You should see:** `cmp` prints nothing, and `ls` shows both files; the restored `squad.db` starts with `-rw-------`. The safety folder holds the upgraded database and any sidecars that existed. <!-- pending: schema-28 --> Repeat in the separate copy for each session you need to restore. <!-- pending: schema-28 -->
+5. **Use a compatible older executable to open the separate rollback root.** For a version-26 recovery image, use v0.9.0-beta.1; version 27 needs a version-27-compatible build, not the beta. <!-- pending: schema-28 --> With that older executable selected on PATH, run:
+
+   ```bash
+   squad --data-dir "$ROLLBACK" -r "$SESSION"
+   ```
+
+   **You should see:** the session at its pre-upgrade snapshot; later changes are absent there and remain in the untouched upgraded root. <!-- pending: schema-28 --> Neither the beta nor a version-27-only build can open the upgraded version-28 database. <!-- pending: schema-28 -->
 
 Explicit model settings and saved rosters stay in use; existing settings and keys need no format change or move. Session-only keys must be supplied again after exit. With no explicit judge setting, the default judge is the free Ernie model; paid setup starts with Mid-price and offers Cheap and Premium. The writer-version warning is advisory and cannot reverse a database upgrade.
 
 The default data root is `~/Library/Application Support/squad` on macOS or `~/.local/share/squad` on Linux; use your actual root if overridden by `--data-dir`, `SQUAD_DATA_DIR` or `XDG_DATA_HOME`.
-Use the updated build to continue new tournament recovery actions; an older schema-27 build can omit mapped round feedback or reject saved recovery choices. <!-- pending: schema-28 -->
+If `fix/v1.0.0-paid-tournament-stall` is integrated, use that updated build for its new tournament recovery actions; older schema-27 builds can omit mapped round feedback or reject those saved choices. <!-- pending: schema-28 --> <!-- pending: fix/v1.0.0-paid-tournament-stall -->
 See [data compatibility](../data-compatibility.md) and [session controls](../session-management.md) for the shared upgrade and recovery guidance.
 
 ## Upgrade and limitations

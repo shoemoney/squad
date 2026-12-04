@@ -10,6 +10,10 @@ Changes since v0.9.0-beta.1.
 
 ### 💥 Breaking changes
 
+- **Changed:** The checked release trunk upgrades saved-data version 26 to 27; the beta cannot reopen version 27. The version-28 plan below remains pending integration.
+- **Changed:** Paid setup starts with Mid-price; choose Cheap, Mid-price or Premium, or select models yourself if a preset has too few proven models.
+- **Changed:** Retired saved models and alias bindings require an explicit replacement, keep or cancel choice; unattended execution can refuse. Explicit retired model IDs in `catalog prove` also require a choice and fail in noninteractive use, even if the provider still lists them.
+- **Changed:** Plain `--version` now includes commit, build date and target after the package version; strict parsers must accept the expanded text.
 - **Planned for 1.0:** Opening saved-data version 26 or 27 upgrades it to 28 after a private recovery copy is saved beside the session database. <!-- pending: schema-28 -->
 - Follow the [upgrade and recovery-copy rollback walkthrough](docs/release/notes-v1.0.0.md#-upgrade-from-v090-beta1); the beta cannot open upgraded version-28 data. <!-- pending: schema-28 -->
 - **Changed:** When `SQUAD_JUDGE_MODEL` is unset, use `baidu/ernie-5.5-flash-preview:free` as judge; an explicit saved or environment setting still wins.
@@ -31,7 +35,6 @@ Changes since v0.9.0-beta.1.
 
 ### First run and setup
 
-- **Changed:** Paid setup starts with Mid-price; choose Cheap, Mid-price or Premium, or select models yourself if a preset has too few proven models.
 
 - **Fixed:** Show the exact key-save destination and visibly refuse early input while the room is still opening.
 

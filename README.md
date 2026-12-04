@@ -376,12 +376,12 @@ flowchart TD
     style Z2 fill:none,stroke:none
 ```
 
-<sub>In words: a quote shows a likely and a maximum price; inside your remaining limit, Enter runs the step; above it, the step is offered as a run capped at your limit, or you go back; estimates must fit before dispatch. Squad never starts work whose estimate would pass your limit; if a provider’s final charge comes in higher than estimated, Squad records it, tells you, and blocks further paid work until the limit changes or the day ends.</sub>
+<sub>In words: a quote shows a likely and a maximum price; inside your remaining limit, Enter runs the step; above it, the step is offered as a run capped at your limit, or you go back; estimates must fit before dispatch. Enter runs work inside your limit and never approves work above it: this applies to admission estimates and reservations, not the final provider bill. A final charge can exceed its estimate; further paid attempts are refused when the session’s remaining daily balance cannot fund them.</sub>
 
 | 🔒 Rule | What it means |
 |:--|:--|
 | 🏷️ **Quote first** | Every paid step shows a likely price and a maximum price before it runs |
-| ⏎ **Guided Enter stays inside your limit** | Enter takes the highlighted checked action. Ordinary expert confirmation preselects Back; Y approves. Approval never raises the daily admission cap |
+| ⏎ **Guided Enter approves fitting estimates** | Enter takes the highlighted checked action. Ordinary expert confirmation preselects Back; Y approves. Approval never raises the daily admission cap |
 | 🎚️ **Enter never changes your class** | The price class you picked stays until you change it |
 | 🆓 **Catalog-priced free** | OpenRouter determines free-model account eligibility, subject to provider rate limits |
 
@@ -438,9 +438,9 @@ One run each; prices move, so the quote the app shows before each step is the nu
 | `SQUAD_DEBATE_CONFIRM_USD` | `2` | Expected cost above this needs approval |
 | `SQUAD_DAILY_MAX_USD` | `150` | Per-session data-folder, local-calendar-day limit; each attempt must fit its reservation before dispatch |
 
-The daily limit applies per session data folder and per local calendar day; it is not shared across sessions, accounts or the machine. Squad never starts work whose estimate would pass your limit; if a provider’s final charge comes in higher than estimated, Squad records it, tells you, and blocks further paid work until the limit changes or the day ends.
+The daily limit applies per session data folder and per local calendar day; it is not shared across sessions, accounts or the machine. Enter runs work inside your limit and never approves work above it: this applies to admission estimates and reservations, not the final provider bill. A final charge can exceed its estimate; further paid attempts are refused when the session’s remaining daily balance cannot fund them.
 
-The terminal app and `squad send` have a daily limit and confirmation threshold, with no separate per-job ceiling. A `--max-usd` flag for `squad run plan` and `squad send` is being added; it is not available in the checked trunk. <!-- pending: spend-admission -->
+The terminal app and `squad send` have a daily limit and confirmation threshold, with no separately configurable per-job ceiling. A terminal per-job ceiling is a 1.1 candidate, not current behavior. <!-- pending: terminal-per-job-1.1 --> A `--max-usd` flag for `squad run plan` and `squad send` is being added; it is not available in the checked trunk. <!-- pending: spend-admission -->
 
 Only five modes have their own MCP tool: Negative Nancy, Blow it up, Tournament, Grill and Forge. All 19 modes are reachable through `squad send`.
 

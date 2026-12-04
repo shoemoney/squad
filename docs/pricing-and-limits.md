@@ -8,9 +8,9 @@
 
 Squad uses your OpenRouter key and credit. A free roster still needs a key and working free models. Catalog pricing determines whether a model is free; its name alone does not.
 
-Squad never starts work whose estimate would pass your limit; if a provider’s final charge comes in higher than estimated, Squad records it, tells you, and blocks further paid work until the limit changes or the day ends.
+Enter runs work inside your limit and never approves work above it: this applies to admission estimates and reservations, not the final provider bill. A final charge can exceed its estimate; further paid attempts are refused when the session’s remaining daily balance cannot fund them.
 
-The terminal app and `squad send` have a daily limit and confirmation threshold, with no separate per-job ceiling. `--max-usd` for `squad run plan` and `squad send` is pending and is not available in the checked trunk. <!-- pending: spend-admission -->
+The terminal app and `squad send` have a daily limit and confirmation threshold, with no separately configurable per-job ceiling. A terminal per-job ceiling is a 1.1 candidate, not current behavior. <!-- pending: terminal-per-job-1.1 --> `--max-usd` for `squad run plan` and `squad send` is pending and is not available in the checked trunk. <!-- pending: spend-admission -->
 
 ## 💰 Read the quote
 
