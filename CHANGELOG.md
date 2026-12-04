@@ -10,109 +10,143 @@ Changes since v0.9.0-beta.1.
 
 ### PRD quality
 
-- **Fixed:** Bound PRD quality repair by the remaining attempt allowance and reject contrary scope promoted from a single source.
-- **Fixed:** Keep guided PRDs anchored to the complete original request and patched plan; repair missing named capabilities and declared producer dependencies, and disclose remaining coverage gaps.
-- **Fixed:** Reconcile PRD review remedies, risk state, questions and prose prerequisites with final tasks through bounded repair; preserve historical evidence and keep planned decisions open.
-- **Fixed:** Label PRD stage spend from reconciled attempt microdollars and disclose unresolved receipts.
+- **Fixed:** Limit PRD repairs to the retries already allowed.
+- **Fixed:** Do not turn one planner’s suggestion into a requirement when it conflicts with your request.
+- **Fixed:** Keep your original request and revised plan when writing the product requirements document (PRD).
+- **Fixed:** Check for missing requested features and tasks that depend on another task’s output; list gaps that remain.
+- **Fixed:** Check that final tasks match earlier proposed fixes, risks, open questions and stated prerequisites.
+- **Fixed:** Keep old review findings as history and leave undecided choices open.
+- **Fixed:** Show the provider-reported cost of the PRD stage and how many call charges are still unknown.
 
 ### First run and setup
+
+- **Changed:** When `SQUAD_JUDGE_MODEL` is unset, use `baidu/ernie-5.5-flash-preview:free` as judge; an explicit saved or environment setting still wins.
+- **Changed:** Pin the default Claude, Fable, OpenAI and Grok models to `anthropic/claude-opus-5.5`, `anthropic/claude-fable-5.2`, `openai/gpt-6.2-sol` and `x-ai/grok-4.7`; explicit model settings are retained.
+- **Changed:** Paid setup starts with Mid-price; choose Cheap, Mid-price or Premium, or select models yourself if a preset has too few proven models.
 
 - **Fixed:** Show the exact key-save destination and visibly refuse early input while the room is still opening.
 
 - **Fixed:** Find spending help by searching for cost or budget, and see how to configure custom models.
 - **Fixed:** Check a shared member and judge model once during setup instead of paying for duplicate checks.
 - **Fixed:** Complete guided model setup on a first launch even when your key is already supplied by the environment.
-- **Fixed:** Approve paid model checks against the same model list that setup actually scans.
+- **Fixed:** Approve paid model checks for the exact models setup will check.
 - **Fixed:** Choose a usable settings destination or a session-only setup before any provider check.
 - **Added:** Save a validated key for later only by completing setup or choosing the explicit save action when quota blocks setup.
-- **Fixed:** See current model failures and dated proof in the picker instead of a stale cached success.
-- **Fixed:** Use the ready-model action without ending up with an empty selection.
+- **Fixed:** Show current model failures and the dates of earlier checks, so an old success does not hide a new failure.
+- **Fixed:** Choosing Use ready selects the models that passed their checks.
 
 ### Money and limits
 
-- **Fixed:** State capped follow-up cost once in three lines, preserving the Back default and spending guards.
+- **Fixed:** Show the estimated cost, maximum and remaining budget together.
+- **Fixed:** Keep Back selected in ordinary cost confirmation; approving does not raise the spending limit.
 
 - **Fixed:** Keep provider-reported charges for failed replies and model checks even when token counts are missing.
-- **Fixed:** Stop a supposedly free model proof if a response reports an unexpected or invalid charge.
+- **Fixed:** Stop catalog model tests if a model listed as free reports a charge or invalid cost.
 - **Fixed:** Run an explicitly free Census even when the paid spending cap is exhausted.
-- **Fixed:** See the outcome and reported cost of headless planning and model proofs.
+- **Fixed:** Show the outcome and reported cost of `squad run plan` and `squad catalog prove`.
 - **Added:** Review the paid guided chain before starting and see a likely price and maximum before each stage, including Patch.
-- **Fixed:** Keep your selected paid models when accepting stage-by-stage review above the projected whole-chain limit.
-- **Fixed:** Keep each stage within its approved remaining budget and output allowance, including reasoning and request fees.
-- **Fixed:** Price Patch from its actual rendered prompt and include only runnable eligible replacement authors in its maximum.
-- **Fixed:** Approve the exact quoted follow-up and receive a fresh review if its material or price changes.
+- **Fixed:** Keep your selected paid models when you choose to review and approve each stage separately.
+- **Fixed:** Limit each stage’s requests to its approved budget and reply size, including reasoning tokens and per-request fees.
+- **Fixed:** Estimate Patch from the text it will send and count only replacement models that can run that step.
+- **Fixed:** Approve the follow-up at the price shown.
+- **Fixed:** Ask for approval again if its input or price changes.
 
 ### The guided chain
 
-- **Fixed:** Try eligible untried Patch authors without cycling through authors that already failed on the retained material.
-- **Fixed:** Wait for a complete committed replacement before declaring Patch failed.
-- **Fixed:** Resume checked follow-up recovery with its admission and cancellation choices intact, clear completed PRD recovery prompts and keep current recovery ahead of older replacement notices.
-- **Fixed:** Accept source-backed attack quotations with harmless formatting differences while rejecting invented evidence and changing retry input.
-- **Fixed:** Keep completed PRD planning trees through judge repair and restart, with a disclosed local assembly if eligible merge judges are exhausted.
-- **Fixed:** Continue exact reviewed recovery after a model change and stop offering retries for superseded refusals.
+- **Fixed:** Try other eligible Patch models without repeating models that already failed on the same input.
+- **Fixed:** Wait until the replacement model’s full reply is saved before marking Patch as failed.
+- **Fixed:** After a restart, keep the reviewed retry and cancel choices.
+- **Fixed:** Remove completed PRD recovery prompts and show the current problem before old replacement notices.
+- **Fixed:** Accept quoted attack evidence despite harmless formatting changes.
+- **Fixed:** Reject invented quotations and update retry instructions to request a valid quotation.
+- **Fixed:** Keep completed PRD outlines after a restart or judge failure.
+- **Fixed:** If no suitable judge can combine them, assemble them locally and say so.
+- **Fixed:** After a model change, keep the reviewed retry choices and remove retries for outdated refusals.
 
 ### Results and saved documents
 
-- **Fixed:** Read human command results without protocol records unless you request JSON or diagnostics.
+- **Fixed:** Show readable command results by default.
+- **Fixed:** Use `--json` for machine-readable records, or request diagnostics separately.
 - **Fixed:** Keep exact export filenames, literal links, code fences and Survey prose in saved output.
-- **Fixed:** See result totals drawn from accepted evidence and Nancy findings labelled by their recorded stage.
-- **Fixed:** See missing Crosscheck remediation stated explicitly instead of a repeated risk presented as a proposed fix.
+- **Fixed:** Count only results the run accepted.
+- **Fixed:** Show which Negative Nancy stage recorded each finding.
+- **Fixed:** When Crosscheck has no proposed fix, say so instead of repeating the risk as though it were a fix.
 
 ### Modes
 
-- **Fixed:** Retry failed Debug, Trace and Census runs from their committed task fields.
-- **Fixed:** Complete, edit or cancel PRD human review without leaving acknowledgement stuck.
+- **Fixed:** Retry Debug, Trace and Census using their saved inputs.
+- **Fixed:** Let PRD review finish, return to editing or cancel without getting stuck.
 
 - **Fixed:** Keep supplied Forecast rules, deadlines and as-of dates fixed across restart and preserve Grill constraints during rebuilds.
-- **Fixed:** Use structured separator input normally and get a roster-change choice when Probe or Negotiate needs another participant.
-- **Fixed:** Retain Tune proposals and the winning prompt in human output without candidate internals, with clearer damaged-history recovery.
+- **Fixed:** Keep separator lines in pasted mode input.
+- **Fixed:** If Probe or Negotiate needs more models, offer model selection before retrying.
+- **Fixed:** Keep Tune’s proposed and winning prompts in readable output.
+- **Fixed:** Explain how to recover if Tune’s saved history is damaged.
 - **Fixed:** Treat cut-off negotiation output as incomplete instead of accepting it as a finished agreement.
 
 ### Sessions
 
+- **Changed:** Opening a beta session upgrades its database from schema 26 to 27; close Squad and back up the complete data directory first, then restore that backup to return to the beta.
+- **Added:** Record the newest Squad version that writes a data directory and warn older updated builds about newer data; this warning does not make database upgrades reversible.
+
 - **Fixed:** Keep quit and stop controls visible alongside the compact start choices in resumed sessions.
 
-- **Fixed:** Refuse copied session identities before changing data and reserve deletion safely before clearing conversation records.
+- **Fixed:** Refuse copied sessions whose saved identity does not match their folder.
+- **Fixed:** If deletion cannot safely record that a session is being removed, keep its data.
 
 - **Added:** Rename sessions and confirm deletion from the session picker or the sessions commands.
 - **Fixed:** Keep saved files by default, external exports and recorded daily spending when deleting a session, and refuse deletion of an open session.
-- **Fixed:** Prevent stale resumes from reopening deleted sessions and keep the ledger recoverable when cleanup is blocked.
+- **Fixed:** Keep deleted sessions from being reopened by an earlier resume request.
+- **Fixed:** Retain their spending records if cleanup cannot finish.
 - **Fixed:** Restore the resumed room's saved models and serialize concurrent session selection safely.
 
 ### The tool server
 
+- **Added:** Use `SSL_CERT_FILE` to trust a private MCP OAuth issuer with a PEM CA bundle; fix or unset an unreadable, invalid or empty bundle before restarting the server.
+
 - **Fixed:** Close the tool server's room even when graceful cancellation cleanup times out.
-- **Fixed:** Keep credentials out of helper process environments and validate the HTTP server's bearer token as visible ASCII.
+- **Fixed:** Keep credentials out of child-process environment variables.
+- **Fixed:** Reject HTTP tokens containing spaces, control characters or non-ASCII characters.
 
 ### Install and platforms
 
-- **Added:** Generate shell completions and a manual page, and inspect build identity and clearer doctor checks.
+- **Changed:** `squad catalog prove` requires `--free`, `--cheap` or explicit model IDs; invalid selections and negative or nonfinite `--max-usd` values fail as usage errors (exit 2).
+- **Changed:** With `--json`, `--help` and `--version` return versioned JSON records instead of plain text; scripts should read the record’s `text` field.
+
+- **Added:** Generate Bash, Zsh and Fish completions with `squad completions` and a manual with `squad man`.
+- **Added:** Use `--version` to see the source commit, build date and target.
+- **Added:** Get clearer checks and fixes from `squad doctor`.
 - **Changed:** Use consistent output-file flags and command-specific suggestions for invalid choices.
 - **Fixed:** Install on stock macOS without a separate xz command when tar already supports it, with clearer prerequisite and staging failures.
 - **Fixed:** Run the installer without awk and keep your custom installation path in removal instructions.
 
 ### Reliability
 
+- **Changed:** Identify Squad with its name and repository headers on OpenRouter requests, including public catalog requests; catalog requests send no key or prompt, and these headers are kept off the repository-hints host.
+
 - **Fixed:** Keep key references unique to their actual context, including panel-close and transcript-quit actions.
 
-- **Fixed:** Respect provider cooldowns and structured-output support, and hide credentials echoed in failed-response metadata.
-- **Fixed:** Reject incomplete saved event groups and damaged saved rosters instead of resuming an inconsistent room.
+- **Fixed:** Wait for provider cooldowns.
+- **Fixed:** Request structured replies only where the provider supports them.
+- **Fixed:** Hide credentials echoed in error details.
+- **Fixed:** Refuse sessions with incomplete saved history or damaged model selections instead of reopening inconsistent data.
 - **Fixed:** Keep Shift+End selection working and handle empty Markdown viewports safely.
-- **Changed:** Reuse transcript layouts and decode saved events in batches to reduce repeated work during resize and resume.
+- **Changed:** Reduce repeated work when resizing long conversations or reopening saved history.
 - **Fixed:** Reach case cards, reports, streaming replies, copying and contextual help through their advertised controls.
 - **Fixed:** Keep prior results when a follow-up is cancelled and explain actual pause, stop and approval actions without losing overlay help.
 - **Fixed:** Distinguish selected rows across built-in themes and name the completed mode correctly in navigation.
 
 ### Documentation
 
-- Refresh recorded walkthroughs, installation guidance and generated command references; recordings retain their original version labels.
+- Refresh walkthroughs, installation instructions and command help.
+- Keep each recording labelled with the version it shows.
 - Document a one-command installed-release verification procedure with explicit failure and evidence reporting.
 
 ### Development checks
 
-- **Changed:** Partition CI across both runners per platform with exact inventory and disk-space checks.
-- **Fixed:** Reject stale terminal-journey evidence after assertion helpers, mappings or source inputs change.
-- **Fixed:** Compare help restoration against completed terminal frames, preserving all structural state checks.
+- **Changed:** Split CI tests into two groups per platform and check that all tests ran with enough disk space.
+- **Fixed:** Invalidate terminal-test evidence when its test helpers, mappings or source code change.
+- **Fixed:** Compare help return behavior only after the screen finishes drawing, while still checking that the screen’s state is preserved.
 
 ## [0.9.0-beta.1] - 2026-12-03
 

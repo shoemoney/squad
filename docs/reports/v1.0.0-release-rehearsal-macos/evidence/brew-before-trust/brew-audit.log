@@ -1,0 +1,3 @@
+$ brew audit --strict squad-rehearsal/local-verifier-mac/squad
+Error: Refusing to load formula squad-rehearsal/local-verifier-mac/squad from untrusted tap squad-rehearsal/local-verifier-mac.
+Run `brew trust --formula squad-rehearsal/local-verifier-mac/squad` or `brew trust squad-rehearsal/local-verifier-mac` to trust it.

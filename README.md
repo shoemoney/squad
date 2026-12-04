@@ -42,6 +42,8 @@ curl -fsSL https://raw.githubusercontent.com/shoemoney/squad/main/install.sh | b
 
 ## 🚀 Quick start
 
+💾 **Upgrading from the beta?** Read the [backup, first-start changes and rollback steps](docs/release/notes-v1.0.0.md#-upgrade-from-v090-beta1) before opening your saved sessions.
+
 **Today, with the latest stable release (v0.8.0).** You need:
 
 | 🧰 Before you start | |

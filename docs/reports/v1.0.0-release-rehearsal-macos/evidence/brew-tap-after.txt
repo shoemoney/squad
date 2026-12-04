@@ -1,0 +1,7 @@
+akka/brew
+atomicjar/tap
+felixkratz/formulae
+jundot/omlx
+redis-stack/redis-stack
+redis/redis
+universal-ctags/universal-ctags

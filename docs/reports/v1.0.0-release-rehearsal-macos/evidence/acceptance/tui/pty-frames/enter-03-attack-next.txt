@@ -1,0 +1,24 @@
+For: Patch the surviving findings
+Using: Member2's final plan; word count: 1, 1 surviving finding, 0 fixed
+Likely $0.00; at most $0.22. Remaining today: $200.00.
+The daily spending limit still applies.
+Maximum covers 2 alternate authors with the existing bounded repair allowance.
+
+> 1. [y] Run this step · Enter starts paid work · at most $0.22
+  2. [q] Back to my result · free
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+Enter run · q/Esc Back · F1 help · Ctrl+C exit

@@ -1,0 +1,10 @@
+squad-cli-aarch64-apple-darwin/
+squad-cli-aarch64-apple-darwin/squad.bash
+squad-cli-aarch64-apple-darwin/_squad
+squad-cli-aarch64-apple-darwin/squad
+squad-cli-aarch64-apple-darwin/README.md
+squad-cli-aarch64-apple-darwin/NOTICE
+squad-cli-aarch64-apple-darwin/squad.fish
+squad-cli-aarch64-apple-darwin/CHANGELOG.md
+squad-cli-aarch64-apple-darwin/LICENSE
+squad-cli-aarch64-apple-darwin/squad.1

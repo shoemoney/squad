@@ -1,0 +1,17 @@
+{
+  "source_commit": "e89e8f21bedd3fbd51eb21ce1bc2a46586497267",
+  "merged_release_trunk": "8db7fb8bb",
+  "archive_bytes": 16793040,
+  "binary_bytes": 97867904,
+  "archive_sha256": "de3859c0d8ece86c6c03993badd4bdfcff81b7819ee5af98eb905846ee86cf18",
+  "binary_sha256": "919f5eb2bca88389ca3689fc8e8b605191a2fc78ce2cfec8bc6e747be4582bf5",
+  "factory_path": "/usr/bin:/bin:/usr/sbin:/sbin",
+  "build_target": "aarch64-apple-darwin",
+  "cargo_target_dir": "/Users/shoemoney/squad-build/release-verifier-mac",
+  "cargo_build_jobs": 6,
+  "version": "squad 1.0.0 (commit e89e8f21bedd3fbd51eb21ce1bc2a46586497267; built 2026-12-04T07:09:58Z; target aarch64-apple-darwin)",
+  "stock_tar": "bsdtar 3.5.3 - libarchive 3.7.4 zlib/1.2.12 liblzma/5.4.3 bz2lib/1.0.8",
+  "host": "Darwin reek.shoemoney.ai 27.2.0 Darwin Kernel Version 27.2.0: Thu Oct 15 00:02:46 PDT 2026; root:xnu-13432.41.4~25/RELEASE_ARM64_T6000 arm64",
+  "merge_commit_after_message_reword": "be863296016672854552b58145b41de81f8e2d4b",
+  "merge_tree_unchanged": true
+}

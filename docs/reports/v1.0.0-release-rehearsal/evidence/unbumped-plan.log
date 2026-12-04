@@ -1,0 +1,8 @@
+  × This workspace doesn't have anything for dist to Release!
+  help: You may need to pass the current version as --tag, or need to give all your packages the same version
+
+        Here are some options:
+
+        --tag=v0.9.0-beta.1 will Announce: squad-cli
+
+        you can also request any single package with --tag=squad-cli-v0.9.0-beta.1

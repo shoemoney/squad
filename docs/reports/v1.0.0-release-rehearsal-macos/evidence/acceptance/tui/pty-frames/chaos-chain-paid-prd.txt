@@ -1,0 +1,24 @@
+PRD saved: no-consensus-design-1-prd.md
+A PRD with 2 milestones and 12 acceptance checks. Checks have findings; review
+the PRD structure checks below. judge returned an unusable reply; that reply did
+not contribute to the result. member1 could not complete a reply; that reply did
+not contribute to the result.
+Now what?
+Tournament → Blow it up → Patch → Negative Nancy → [PRD]
+
+> [v] ▤  Read the PRD · free
+  [b] 💣 Blow it up · quote at start
+  [n] !  Negative Nancy · quote at start
+  [q] →  Back to the room · free
+  More actions · Enter expands · Tab folds
+
+    Open the saved report
+
+
+
+
+
+
+
+
+↓ Enter · Tab more · [q]/Esc · Ctrl+C quit · F1 · $/@ normal prompt; result kept

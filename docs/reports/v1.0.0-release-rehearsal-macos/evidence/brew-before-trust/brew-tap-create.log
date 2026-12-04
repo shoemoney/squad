@@ -1,0 +1,11 @@
+$ brew tap-new --no-git squad-rehearsal/local-verifier-mac
+==> Downloading Homebrew API data
+✔︎ JSON API packages.arm64_golden_gate.jws.json
+==> Created squad-rehearsal/local-verifier-mac
+/opt/homebrew/Library/Taps/squad-rehearsal/homebrew-local-verifier-mac
+
+When a cask-only pull request passes CI, you can merge it directly.
+For formula changes, you can publish the built bottles once CI passes.
+To do so, run `brew pr-pull` locally or run the `brew pr-pull`
+workflow with the pull request number and, optionally, the pull
+request's expected head commit SHA.

@@ -1,0 +1,24 @@
+Negative Nancy revised and tested the plan
+1 failure reason remains. Review the findings before using the revised plan.
+This describes the Nancy stage only.
+1 surviving finding, 2 fixed in the plan chain. This Nancy stage: 1 open
+reasons; 0 earlier findings are retained.
+Saved to design-a-bounded-off-1-nancy.md
+Now what?
+Tournament → Blow it up → Patch → [Negative Nancy] → PRD
+
+> [w] ▤  Write the PRD (build spec) · quote at start
+  [b] 💣 Blow it up · quote at start
+  [n] !  Negative Nancy · quote at start
+  [q] →  Back to the room · free
+  More actions · Enter expands · Tab folds
+
+    Turn everything so far into a build spec and save it
+
+
+
+
+
+
+
+↓ Enter · Tab more · [q]/Esc · Ctrl+C quit · F1 · $/@ normal prompt; result kept

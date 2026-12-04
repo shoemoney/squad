@@ -1,0 +1,357 @@
+{
+  "module_sha256": "8a3f7cc7a5be93038fd28c3c6715c24b2aefaa955a9960fce0c8e37a6db5acd4",
+  "mapping_sha256": "1fb3bcd53a9b899bfae8683e6679bdbcde95a3ce9ee7e2b86ffbf67537741a62",
+  "sizes": [
+    [
+      80,
+      24
+    ],
+    [
+      120,
+      36
+    ]
+  ],
+  "cases": [
+    {
+      "name": "room-help",
+      "feature_ids": [
+        "tui-help-composer",
+        "tui-help-palette",
+        "tui-help-theme-picker",
+        "tui-help-sessions",
+        "tui-help-settings",
+        "tui-help-status-details",
+        "tui-help-participants",
+        "tui-help-debug-panel",
+        "tui-help-search",
+        "tui-help-typeahead",
+        "tui-help-quit-confirm",
+        "tui-binding-global-f8-participants",
+        "tui-binding-global-f12-debug",
+        "tui-binding-participants-q-escape",
+        "tui-binding-debug-q-escape",
+        "tui-binding-settings-q-escape"
+      ],
+      "defect": null
+    },
+    {
+      "name": "guided",
+      "feature_ids": [
+        "tui-help-guided-build",
+        "tui-help-guided-break",
+        "tui-binding-guidedmenus-0-setup",
+        "tui-binding-guidedmenus-u0024-setup"
+      ],
+      "defect": null
+    },
+    {
+      "name": "help-controls",
+      "feature_ids": [
+        "tui-help-commands",
+        "tui-binding-commands-g-globals",
+        "tui-binding-commands-tab-editor",
+        "tui-binding-global-u002f-filter"
+      ],
+      "defect": null
+    },
+    {
+      "name": "composer",
+      "feature_ids": [
+        "tui-binding-composer-esc-editor",
+        "tui-binding-composer-ctrl-r-editor",
+        "tui-binding-composer-shift-up-editor",
+        "tui-binding-composer-shift-down-editor",
+        "tui-binding-composer-shift-tab-editor",
+        "tui-binding-global-tab-complete"
+      ],
+      "defect": null
+    },
+    {
+      "name": "reader",
+      "feature_ids": [
+        "tui-binding-resultreader-d-resultdetails",
+        "tui-binding-resultreader-end-end",
+        "tui-binding-resultreader-g-end",
+        "tui-binding-resultreader-g-up",
+        "tui-binding-resultreader-home-up",
+        "tui-help-followup-approval",
+        "tui-binding-guidedmenus-w-menuchoice"
+      ],
+      "defect": null
+    },
+    {
+      "name": "confirm-n",
+      "feature_ids": [
+        "tui-help-confirm",
+        "tui-binding-global-n-cancel"
+      ],
+      "defect": null
+    },
+    {
+      "name": "confirm-q",
+      "feature_ids": [
+        "tui-binding-confirm-q-cancel"
+      ],
+      "defect": null
+    },
+    {
+      "name": "export",
+      "feature_ids": [
+        "tui-help-exportpath"
+      ],
+      "defect": null
+    },
+    {
+      "name": "small",
+      "feature_ids": [
+        "tui-help-toosmall"
+      ],
+      "defect": null
+    },
+    {
+      "name": "setup-key-check",
+      "feature_ids": [
+        "tui-help-key-check"
+      ],
+      "defect": null
+    },
+    {
+      "name": "setup-scan-free",
+      "feature_ids": [
+        "tui-help-model-scan",
+        "tui-binding-scanconsent-f-select"
+      ],
+      "defect": null
+    },
+    {
+      "name": "setup-picker",
+      "feature_ids": [
+        "tui-binding-scanconsent-a-confirm",
+        "tui-binding-modelpicker-e-setup",
+        "tui-binding-modelpicker-f-setup",
+        "tui-binding-modelpicker-j-setup",
+        "tui-binding-modelpicker-k-setup"
+      ],
+      "defect": null
+    },
+    {
+      "name": "actions",
+      "feature_ids": [
+        "tui-help-actions",
+        "tui-binding-actions-q-escape",
+        "tui-binding-global-ctrl-y-copy"
+      ],
+      "defect": null
+    },
+    {
+      "name": "transcript-quit",
+      "feature_ids": [
+        "tui-binding-transcript-q-quit"
+      ],
+      "defect": null
+    },
+    {
+      "name": "error",
+      "feature_ids": [
+        "tui-help-error"
+      ],
+      "defect": null
+    },
+    {
+      "name": "details",
+      "feature_ids": [
+        "tui-binding-global-f7-detail"
+      ],
+      "defect": null
+    },
+    {
+      "name": "report-crosscheck",
+      "feature_ids": [
+        "tui-help-crosscheckreport",
+        "tui-help-grid"
+      ],
+      "defect": null
+    },
+    {
+      "name": "report-survey",
+      "feature_ids": [
+        "tui-help-surveyreport",
+        "tui-help-detail"
+      ],
+      "defect": null
+    },
+    {
+      "name": "report-probe",
+      "feature_ids": [
+        "tui-help-probereport"
+      ],
+      "defect": null
+    },
+    {
+      "name": "report-census",
+      "feature_ids": [
+        "tui-help-censusreport"
+      ],
+      "defect": null
+    },
+    {
+      "name": "report-tournament",
+      "feature_ids": [
+        "tui-help-reports"
+      ],
+      "defect": null
+    },
+    {
+      "name": "report-trace",
+      "feature_ids": [
+        "tui-help-traceclaim",
+        "tui-binding-global-f9-trace"
+      ],
+      "defect": null
+    },
+    {
+      "name": "verdict",
+      "feature_ids": [
+        "tui-help-verdict"
+      ],
+      "defect": null
+    },
+    {
+      "name": "human-step",
+      "feature_ids": [
+        "tui-help-humanstep"
+      ],
+      "defect": null
+    },
+    {
+      "name": "case-card",
+      "feature_ids": [
+        "tui-help-case"
+      ],
+      "defect": null
+    },
+    {
+      "name": "grid-collapse",
+      "feature_ids": [
+        "tui-binding-global-f5-grid"
+      ],
+      "defect": null
+    },
+    {
+      "name": "patch-running",
+      "feature_ids": [
+        "tui-help-patch-running"
+      ],
+      "defect": null
+    },
+    {
+      "name": "pick",
+      "feature_ids": [
+        "tui-help-pick"
+      ],
+      "defect": null
+    },
+    {
+      "name": "readiness",
+      "feature_ids": [
+        "tui-help-contest-readiness"
+      ],
+      "defect": null
+    },
+    {
+      "name": "transcript-controls",
+      "feature_ids": [
+        "tui-binding-global-pgup-pageup",
+        "tui-binding-global-pgdn-pagedown",
+        "tui-binding-composer-mouse-wheel-editor",
+        "tui-binding-global-shift-enter-searchprevious"
+      ],
+      "defect": null
+    },
+    {
+      "name": "retry-reply",
+      "feature_ids": [
+        "tui-binding-global-t-retry"
+      ],
+      "defect": null
+    },
+    {
+      "name": "stop-reply",
+      "feature_ids": [
+        "tui-binding-global-x-stop"
+      ],
+      "defect": null
+    },
+    {
+      "name": "stop-reply-enter",
+      "feature_ids": [
+        "tui-binding-streaming-enter-stop"
+      ],
+      "defect": null
+    },
+    {
+      "name": "redraw",
+      "feature_ids": [
+        "tui-binding-global-ctrl-l-redraw"
+      ],
+      "defect": null
+    },
+    {
+      "name": "open-key-page",
+      "feature_ids": [
+        "tui-binding-wizardkey-alt-o-setup"
+      ],
+      "defect": null
+    },
+    {
+      "name": "guided-member",
+      "feature_ids": [
+        "tui-binding-guidedmenus-u0040-setup"
+      ],
+      "defect": null
+    },
+    {
+      "name": "catalog-wait",
+      "feature_ids": [
+        "tui-help-catalog-wait"
+      ],
+      "defect": null
+    },
+    {
+      "name": "startup-credits",
+      "feature_ids": [
+        "tui-help-startup",
+        "tui-help-account-credits"
+      ],
+      "defect": null
+    },
+    {
+      "name": "include-shaky",
+      "feature_ids": [
+        "tui-binding-modelpicker-s-setup"
+      ],
+      "defect": null
+    },
+    {
+      "name": "use-ready",
+      "feature_ids": [
+        "tui-binding-modelpicker-u-setup"
+      ],
+      "defect": null
+    },
+    {
+      "name": "guided-offer",
+      "feature_ids": [
+        "tui-help-guided-offer"
+      ],
+      "defect": null
+    },
+    {
+      "name": "admission-wait",
+      "feature_ids": [
+        "tui-help-admission-wait"
+      ],
+      "defect": null
+    }
+  ]
+}

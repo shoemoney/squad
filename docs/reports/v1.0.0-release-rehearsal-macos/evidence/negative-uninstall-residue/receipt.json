@@ -1,0 +1,104 @@
+{
+  "schema_version": 1,
+  "tag": "v1.0.0",
+  "method": "archive",
+  "platform": "macOS-27.2.1-arm64-arm-64bit-Mach-O",
+  "factory_path": "/usr/bin:/bin:/usr/sbin:/sbin",
+  "checks": {
+    "checksum": {
+      "status": "PASS",
+      "detail": "de3859c0d8ece86c6c03993badd4bdfcff81b7819ee5af98eb905846ee86cf18"
+    },
+    "install": {
+      "status": "PASS",
+      "detail": "installed bytes match independently verified release archive"
+    },
+    "version": {
+      "status": "PASS",
+      "detail": "squad 1.0.0 (commit e89e8f21bedd3fbd51eb21ce1bc2a46586497267; built 2026-12-04T07:09:58Z; target aarch64-apple-darwin)"
+    },
+    "uninstall": {
+      "status": "FAIL",
+      "detail": "exit 0; retained config/data: []; unexpected: ['unexpected-proof']"
+    }
+  },
+  "suites": {
+    "cli": {
+      "status": "FAIL",
+      "counts": {
+        "NOT_RUN": 1
+      },
+      "skipped": 1,
+      "failing_row_ids": [
+        "harness-cli-inventory"
+      ],
+      "missing_test_support_row_ids": [],
+      "needs_dev_build_row_ids": [],
+      "rows": {
+        "harness-cli-inventory": {
+          "status": "NOT_RUN"
+        }
+      },
+      "detail": "Source inventory unavailable; suite not executed"
+    },
+    "tui": {
+      "status": "FAIL",
+      "counts": {
+        "NOT_RUN": 1
+      },
+      "skipped": 1,
+      "failing_row_ids": [
+        "harness-tui-inventory"
+      ],
+      "missing_test_support_row_ids": [],
+      "needs_dev_build_row_ids": [],
+      "rows": {
+        "harness-tui-inventory": {
+          "status": "NOT_RUN"
+        }
+      },
+      "detail": "Source inventory unavailable; suite not executed"
+    },
+    "mcp-data": {
+      "status": "FAIL",
+      "counts": {
+        "NOT_RUN": 1
+      },
+      "skipped": 1,
+      "failing_row_ids": [
+        "harness-mcp-data-inventory"
+      ],
+      "missing_test_support_row_ids": [],
+      "needs_dev_build_row_ids": [],
+      "rows": {
+        "harness-mcp-data-inventory": {
+          "status": "NOT_RUN"
+        }
+      },
+      "detail": "Source inventory unavailable; suite not executed"
+    }
+  },
+  "limitations": [],
+  "sandbox": "/Users/shoemoney/.t3/worktrees/Squad/fix-v1.0.0-release-veri-5092d55493c1b4c6/.release-sandboxes/squad-release-k29u29vn",
+  "execution_uid": 501,
+  "os_release": null,
+  "controller_sha": "be863296016672854552b58145b41de81f8e2d4b",
+  "tool_versions": {
+    "python": "3.15.2 (main, Oct 25 2026, 16:57:51) [Clang 21.0.0 (clang-2100.3.34.2)]",
+    "bash": "GNU bash, version 3.2.57(1)-release (arm64-apple-darwin26)"
+  },
+  "controller_sha256": "2c77bf6a046d8013fee73a265adc063836c1c7c5bdaee805fa5ec9123ff2df5a",
+  "release_tag_commit": "e89e8f21bedd3fbd51eb21ce1bc2a46586497267",
+  "release_target": "aarch64-apple-darwin",
+  "artifact_directory": "/Users/shoemoney/.t3/worktrees/Squad/fix-v1.0.0-release-veri-5092d55493c1b4c6/target/distrib",
+  "archive_sha256": "de3859c0d8ece86c6c03993badd4bdfcff81b7819ee5af98eb905846ee86cf18",
+  "binary_sha256": "919f5eb2bca88389ca3689fc8e8b605191a2fc78ce2cfec8bc6e747be4582bf5",
+  "installed_version": "squad 1.0.0 (commit e89e8f21bedd3fbd51eb21ce1bc2a46586497267; built 2026-12-04T07:09:58Z; target aarch64-apple-darwin)",
+  "uninstall": {
+    "retained_product_files": [],
+    "unexpected": [
+      "unexpected-proof"
+    ],
+    "working_directory_files": []
+  }
+}

@@ -1,0 +1,3 @@
+/Users/shoemoney/squad-build/release-verifier-mac/debug/examples/mock_openrouter
+/Users/shoemoney/squad-build/release-verifier-mac/debug/squad-mcp-companion
+/Users/shoemoney/squad-build/release-verifier-mac/debug/squad-e2e-tools.json

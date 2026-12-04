@@ -1,0 +1,23 @@
+
+ Request cannot start as configured
+
+ The selected configuration exceeds the remaining funds. Choose a fitting
+ option below, reduce the request, or wait for the next daily reset. Approval
+ cannot bypass the daily limit.
+
+ This PRD requires up to $218.82; $0.99 is available. Choose a checked way to
+ produce the PRD; complete originals remain saved.
+
+ [1] Use an extractive summary sized to these models — unavailable: PRD maximum
+
+ > [m] Scan for a cheaper proven free PRD roster (paid → free; review before r…
+   [1] Use an extractive summary sized to these models · unavailable
+   [2] Generate smaller PRD stages and assemble the document · unavailable
+   [q] Back to the saved result
+   More actions · Enter expands · Tab folds
+
+     Currently selected: Scan for a cheaper proven free PRD roster (paid → free
+     ; review before running)
+
+
+ ↑/↓ Enter · Tab more · PgUp/PgDn read · F1 help · Esc cancel · Ctrl+C exit
