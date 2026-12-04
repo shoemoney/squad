@@ -142,3 +142,4 @@ Fourth wave: `fix-check-spend-2.md` (second read of spend admission, 6411ce4b2),
 | fix-check-saved-documents-2.md | saved documents second pass: change first | a010afe59 |
 | fix-check-catalog-3.md | model catalog third pass: change first | 92ba22ccb..7d9fa0a5a |
 | fix-check-forecast-warning.md | Forecast numeric warning fix (Kimi read): change first | 988f8568d..eb2defb00 |
+| fix-check-core-unit-7.md | squad-core bridge wiring seventh pass | 234870c3d..09690bcb4 |
