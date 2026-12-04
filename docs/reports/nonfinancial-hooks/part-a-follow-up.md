@@ -65,3 +65,13 @@ TUI totals: 0 same-way baseline failures, 4 intended copy/default, 0 defects in 
 - `/tmp/blind-resume-cli.log` records the five-target run. CLI lib passed 160 with one ignored fixture. Paid scan passed 7/13, PTY passed 62/87, release passed 20/21, and stage admission passed 5/7. The originally reported native teardown case passed. The existing above-threshold Tune assertion failed before any test deadline or expected price was changed.
 - `/tmp/blind-resume-tui.log` records all four guided copy/default failures and 12 passing recovery review navigation tests. Full-suite logs follow below.
 - The inventory generator updated the source hashes for App, ordinary recovery and the merged recovery policy. TUI inventory remains 823 rows and 49 gaps, CLI inventory 844 features, and Help audit 779 source sites against 722 contracts.
+
+## Final verification
+
+- `squad-cli` full suite: 52 test targets, 798 passed, 34 failed and 2 ignored.
+- `squad-tui` full suite: 203 test targets, 1,838 passed, 6 failed and 13 ignored.
+- Format, workspace Clippy with warnings denied, both inventories and the Help audit passed.
+- The full run failed eight targets. CLI: `paid_scan_intent`, `pty`, `release`, `stage_admission`. TUI: `guided_confirmation_limit`, `guided_footer`, `guided_safe_highlight`, `quoted_followup_visibility`. The two new TUI regressions, the judge picker, and all twelve recovery navigation cases passed.
+- The approval blocker is in the shared `paid_disclosure::within_limit` seam. It compares the likely estimate to the confirmation threshold and the reserve to session funds. The reproduced Tune fixture shows $4.68 likely and $10.38 at most, then emits a confirming request on plain Enter. Acceptance of the merged Part B protocol must make the displayed ceiling and the Enter route agree. The original assertions remain in place.
+
+Full command: `cargo test --offline -p squad-cli -p squad-tui --no-fail-fast`. Format and lint commands: `cargo fmt --all --check` and `cargo clippy --offline --workspace --all-targets -- -D warnings`. Logs: `/tmp/blind-resume-full.log` and `/tmp/blind-resume-clippy.log`.
