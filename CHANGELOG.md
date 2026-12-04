@@ -8,6 +8,8 @@ All notable changes to Squad will be documented in this file, following
 
 Changes since v0.9.0-beta.1.
 
+- **Fixed:** Late billing corrections for another day preserve today’s fixed over-limit warning, including after reopening, until today’s limit changes or the day rolls over.
+
 - **Fixed:** Terminal billing estimates, over-limit corrections and ignored quota resets survive reopening; daily figures roll over on render and late prior-day receipts cannot replace today’s balance.
 - **Fixed:** Legacy quota receipts match native saved errors regardless of JSON key order, preserving the original daily-reset barrier across replay.
 

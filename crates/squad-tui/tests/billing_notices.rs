@@ -46,14 +46,17 @@ fn budget(day: &str, spent: f64, estimated: f64) -> EnvelopePayload {
         unresolved_attempts: 0,
     })
 }
-fn screen(session: Session, width: u16, height: u16) -> String {
+fn screen(mut session: Session, width: u16, height: u16) -> String {
+    screen_state(&mut session, width, height)
+}
+fn screen_state(session: &mut Session, width: u16, height: u16) -> String {
     let mut app = App::new(TerminalCaps::resolve(|_| None, false, (width, height).into()).unwrap());
-    app.session = session;
+    app.session = std::mem::take(session);
     let mut terminal = Terminal::new(TestBackend::new(width, height)).unwrap();
     terminal
         .draw(|f| squad_tui::ui::render(&mut app, f, Duration::ZERO))
         .unwrap();
-    terminal
+    let rendered = terminal
         .backend()
         .buffer()
         .content
@@ -66,7 +69,9 @@ fn screen(session: Session, width: u16, height: u16) -> String {
                 .to_owned()
         })
         .collect::<Vec<_>>()
-        .join("\n")
+        .join("\n");
+    *session = app.session;
+    rendered
 }
 #[tokio::test]
 async fn billing_notices_render_live_and_reopened_once() {
@@ -206,6 +211,12 @@ fn legacy_and_anchored_quota_reset_warnings_survive_reopening() {
 fn correction_warning_retires_after_limit_raise_and_ignores_prior_day() {
     let mut session = Session::default();
     let today = local_day();
+    let yesterday = chrono::Local::now()
+        .date_naive()
+        .pred_opt()
+        .unwrap()
+        .format("%Y-%m-%d")
+        .to_string();
     reduce(&mut session, event(1, budget(&today, 1.42, 0.)));
     reduce(
         &mut session,
@@ -224,25 +235,83 @@ fn correction_warning_retires_after_limit_raise_and_ignores_prior_day() {
             .label()
             .contains("Paid work blocked")
     );
+    for (w, h) in [(80, 24), (120, 40)] {
+        assert!(
+            screen_state(&mut session, w, h)
+                .lines()
+                .nth(1)
+                .unwrap()
+                .contains("Paid work blocked")
+        );
+    }
+    // Real producer order: the dated correction precedes its original-day budget.
+    reduce(
+        &mut session,
+        event(
+            3,
+            notice(
+                billing::CORRECTION_NOTICE_CODE,
+                &format!("spend for {yesterday} is now above its limit"),
+            ),
+        ),
+    );
+    reduce(&mut session, event(4, budget(&yesterday, 2.42, 0.)));
+    assert_eq!(
+        session.snapshot.daily_spend.correction_day.as_deref(),
+        Some(today.as_str())
+    );
+    for (w, h) in [(80, 24), (120, 40)] {
+        let live = screen_state(&mut session, w, h);
+        assert!(
+            live.lines().nth(1).unwrap().contains("Paid work blocked"),
+            "{live}"
+        );
+    }
+    let mut replay = reopened_session(&session);
+    assert_eq!(
+        replay.snapshot.daily_spend.correction_day.as_deref(),
+        Some(today.as_str())
+    );
+    for (w, h) in [(80, 24), (120, 40)] {
+        assert!(
+            screen_state(&mut replay, w, h)
+                .lines()
+                .nth(1)
+                .unwrap()
+                .contains("Paid work blocked")
+        );
+    }
     let mut raised = budget(&today, 1.42, 0.);
     if let EnvelopePayload::BudgetState(ref mut b) = raised {
         b.limit_usd = 2.;
     }
-    reduce(&mut session, event(3, raised));
-    assert!(
-        !session
-            .snapshot
-            .daily_spend
-            .label()
-            .contains("Paid work blocked")
-    );
+    reduce(&mut session, event(5, raised.clone()));
+    reduce(&mut replay, event(5, raised));
+    for state in [&mut session, &mut replay] {
+        assert!(
+            !state
+                .snapshot
+                .daily_spend
+                .label()
+                .contains("Paid work blocked")
+        );
+        for (w, h) in [(80, 24), (120, 40)] {
+            assert!(
+                !screen_state(state, w, h)
+                    .lines()
+                    .nth(1)
+                    .unwrap()
+                    .contains("Paid work blocked")
+            );
+        }
+    }
     reduce(
         &mut session,
         event(
-            4,
+            6,
             notice(
                 billing::CORRECTION_NOTICE_CODE,
-                "spend for 2000-01-01 is now above its limit",
+                &format!("spend for {yesterday} is now above its limit"),
             ),
         ),
     );

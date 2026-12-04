@@ -2725,7 +2725,7 @@ impl Session {
                         .complete(message, Actor::System, 1, notice.text.to_string());
                 }
                 if notice.code.as_str() == squad_protocol::billing::CORRECTION_NOTICE_CODE {
-                    self.snapshot.daily_spend.correction_day = notice
+                    let correction_day = notice
                         // The shared notice text names the corrected ledger day.
                         // Prior-day corrections must not block today's display.
                         .text
@@ -2735,6 +2735,11 @@ impl Session {
                         .and_then(|s| s.split_whitespace().next())
                         .map(str::to_owned)
                         .or_else(|| Some(self.snapshot.daily_spend.day.clone()));
+                    // Only today's notice may change today's fixed warning.
+                    // Late prior-day receipts remain visible in the transcript.
+                    if correction_day.as_deref() == Some(local_day().as_str()) {
+                        self.snapshot.daily_spend.correction_day = correction_day;
+                    }
                 }
             }
             EnvelopePayload::Error(e) => {
