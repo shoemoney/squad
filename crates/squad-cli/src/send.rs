@@ -226,6 +226,12 @@ async fn execute<R: RoomApi>(
     let request_id = loop {
         match result {
             RequestResult::Rejected { request_id, error } => {
+                if let Some(reset) = squad_protocol::free_quota::reset(&error) {
+                    output
+                        .free_quota(request_id, &error, reset)
+                        .map_err(io_error)?;
+                    return Ok(7);
+                }
                 let message = if error.code == ErrorCode::DAILY_MAX_REACHED {
                     reservation_diagnostic(
                         &serde_json::to_value(room.state().await).unwrap_or_default(),
@@ -448,8 +454,12 @@ async fn execute<R: RoomApi>(
                         event.commit.accepted_at.timestamp_millis(),
                     )
                 }) {
-                    writeln!(output.stderr, "{}", squad_protocol::free_quota::line(reset))
-                        .map_err(io_error)?;
+                    if let Some(error) = event_error {
+                        output
+                            .free_quota(request_id, error, reset)
+                            .map_err(io_error)?;
+                    }
+
                     return Ok(7);
                 }
                 if let Some(error) = event_error

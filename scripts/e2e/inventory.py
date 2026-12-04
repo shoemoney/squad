@@ -38,9 +38,6 @@ def derive():
     rows = json.loads((HERE / 'cli-surface.json').read_text())
     for row in rows:
         identity = row['id']
-        if identity in ('cli.value.squad.completions.shell.powershell',
-                        'cli.value.squad.completions.shell.elvish'):
-            row['feature'] += ' (generate when advertised; otherwise exit 2 with supported shells and help)'
         if identity.startswith('mode.'):
             path, token = 'crates/squad-protocol/src/contest.rs', '"' + identity[5:] + '"'
         elif identity.startswith('verb.'):
@@ -238,6 +235,9 @@ def derive():
         'cli.exit.4': ('Storage or session failure', 'crates/squad-cli/src/explain.rs', 'pub fn exit_code'),
         'cli.exit.5': ('Provider unavailable', 'crates/squad-cli/src/explain.rs', 'pub fn exit_code'),
         'cli.exit.6': ('Budget refusal', 'crates/squad-cli/src/explain.rs', 'pub fn exit_code'),
+        'cli.exit.7': ('Account daily free quota paused; reset and resume information retained', 'crates/squad-cli/src/send.rs', 'return Ok(7)'),
+        'cli.quota.pause-resume': ('Quota text/JSON/quiet channels and saved-output resume contract', 'crates/squad-cli/src/output.rs', 'pub fn free_quota'),
+        'cli.output.notices': ('JSON and quiet suppress writer and upgrade prose while human notices remain visible', 'crates/squad-cli/src/main.rs', 'let mut writer_notice'),
         'cli.exit.130': ('Interrupted', 'crates/squad-cli/src/send.rs', 'Some(ErrorCode::WORK_CANCELLED)'),
         'cli.output.jsonl': ('Versioned JSON lines', 'crates/squad-cli/src/output.rs', 'pub struct Output'),
         'cli.output.markdown': ('Markdown export', 'crates/squad-cli/src/export.rs', 'pub fn'),

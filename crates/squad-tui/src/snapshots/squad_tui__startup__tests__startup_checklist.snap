@@ -3,12 +3,12 @@ source: crates/squad-tui/src/startup.rs
 expression: terminal.backend()
 ---
 "┌ Squad · Opening your room ─────────────────────────────────────────────────────────────┐"
+"│ > Wait (recommended) · Esc Back                                                        │"
 "│ Checking that each model answers…  2 of 3 · 1.2s                                       │"
 "│                                                                                        │"
 "│   [ ] claude              · waiting for an answer                                      │"
 "│   [ ] openai         PAID ✓ answered                                                   │"
 "│   [ ] judge               ✗ no reason given                                            │"
-"│                                                                                        │"
 "│                                                                                        │"
 "│                                                                                        │"
 "│                                                                                        │"

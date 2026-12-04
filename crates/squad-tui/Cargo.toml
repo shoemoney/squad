@@ -32,6 +32,7 @@ unicode-segmentation = "1"
 rustix = { version = "1", default-features = false, features = ["std", "event", "stdio"] }
 
 [dev-dependencies]
+syn = { version = "2", features = ["full", "visit"] }
 squad-test-support.workspace = true
 squad-agents.workspace = true
 squad-store.workspace = true

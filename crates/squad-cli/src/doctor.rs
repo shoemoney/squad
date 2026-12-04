@@ -156,7 +156,7 @@ pub fn run(
                 other_failed = true;
                 let _ = writeln!(
                     text,
-                    "Prompt pack: FAIL - {error}\nFix: repair SQUAD_PROMPTS_DIR or unset it to use embedded prompts."
+                    "Prompt pack: FAIL - {error}\nFix: use embedded prompts or repair the override.\nEmbedded prompts (recommended): remove SQUAD_PROMPTS_DIR from your selected environment file and run unset SQUAD_PROMPTS_DIR.\nRepair override: set SQUAD_PROMPTS_DIR to a readable, valid prompt-pack directory."
                 );
             }
         }

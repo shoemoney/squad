@@ -1,0 +1,28 @@
+---
+source: crates/squad-tui/tests/proven_models.rs
+expression: screen
+---
+┌ Choose models · 0 proven · ↑/↓ Move · e Expert · f All free · F1 Help ───────┐
+│ FREE  no cost; limited and not always reliable                               │
+│ > [x] model0         FREE ✓ ready            Offline fixture                 │
+│   [ ] model1         FREE ! shaky            may fumble contests; fine for…  │
+│   [ ] model2         FREE ! shaky            may fumble contests; fine for…  │
+│   [ ] model3         FREE ! shaky            may fumble contests; fine for…  │
+│ ▸ Not ready for contests · e Expert to expand                                │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│ model0  OpenRouter ID: fixture/model0                                        │
+│ Strict ballot passed                                                         │
+│ > Enter Save and open (recommended)                                          │
+│ Shaky: may fumble contests; fine for chat                                    │
+│ 1 ticked. You can tick up to 12.                                             │
+│ Using free models. Have fun, but they are limited and not reliable.          │
+│ One model can chat. Tournaments need three entrants.                         │
+│ Debates need two speakers and a separate judge. Tick another,                │
+│ or press Enter to continue with one.                                         │
+│                                                                              │
+│ Space Tick · Enter Save and open · r Retry scan · Esc Back · q Back · ? Help │
+└──────────────────────────────────────────────────────────────────────────────┘

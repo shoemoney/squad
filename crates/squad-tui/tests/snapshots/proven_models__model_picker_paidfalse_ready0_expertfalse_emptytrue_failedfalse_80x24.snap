@@ -1,0 +1,28 @@
+---
+source: crates/squad-tui/tests/proven_models.rs
+expression: screen
+---
+┌ Squad setup · 3 of 3 · No models answered ───────────────────────────────────┐
+│ > [r] Retry scan (recommended)                                               │
+│   [k] Change key                                                             │
+│   [f] Use free models ($0)                                                   │
+│   [b] Back                                                                   │
+│                                                                              │
+│ ✗ There are no models to choose from yet.                                    │
+│                                                                              │
+│                                                                              │
+│ Press r to fetch the list again. If it keeps happening, press Esc to check   │
+│ your key.                                                                    │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│ Enter Select recovery · ↑/↓ Choose · r Retry scan · Esc Back to change key   │
+│ q Back · ? Help                                                              │
+└──────────────────────────────────────────────────────────────────────────────┘

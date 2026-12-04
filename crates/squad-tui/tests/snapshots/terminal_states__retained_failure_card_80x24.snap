@@ -1,0 +1,16 @@
+---
+source: crates/squad-tui/tests/terminal_states.rs
+expression: rows
+---
+Failed                                                                          
+A debate needs a judge that is not debating.                                    
+Draft kept for editing.                                                         
+                                                                                
+> New chat (recommended): in input, type @all and your edited question. F6      
+switches focus.                                                                 
+                                                                                
+Models: /models opens setup and scan choices.                                   
+                                                                                
+Credits: open openrouter.ai/credits.                                            
+                                                                                
+Exit: Ctrl+C quit options.

@@ -13,6 +13,12 @@ SPEC.loader.exec_module(AUDIT)
 
 
 class AuditTests(unittest.TestCase):
+    def test_packaged_retirements_cover_hidden_hints_and_give_reasons(self):
+        hints = json.loads((AUDIT.ROOT / "catalog.json").read_text())["models"]
+        reasons = json.loads((AUDIT.ROOT / "crates/squad-agents/src/catalog/builtin-retired.json").read_text())
+        self.assertEqual(set(reasons), {mid for mid, hint in hints.items() if hint.get("hidden", False)})
+        self.assertTrue(all(isinstance(reason, str) and reason for reason in reasons.values()))
+
     def test_hint_only_price_drift_and_acknowledged_conditions(self):
         with tempfile.TemporaryDirectory() as directory:
             original_root = AUDIT.ROOT

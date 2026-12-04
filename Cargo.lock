@@ -3912,6 +3912,7 @@ dependencies = [
  "squad-store",
  "squad-test-support",
  "stats_alloc",
+ "syn 2.0.119",
  "syntect",
  "tachyonfx",
  "tempfile",

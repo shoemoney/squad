@@ -335,9 +335,24 @@ async fn judge_fallback_and_unruled_findings_both_leave_patch_material() {
         assert_eq!(report.unruled, scenario == "attack-unruled");
         assert!(!report.findings.is_empty());
         let models=f.db.prepare("SELECT a.model FROM attempts a JOIN work w ON w.work_id=a.work_id WHERE w.kind='blow_it_up.rule' ORDER BY a.started_at").unwrap().query_map([],|r|r.get::<_,String>(0)).unwrap().collect::<Result<Vec<_>,_>>().unwrap();
-        assert_eq!(models.len(), 3);
-        assert_eq!(&models[..2], &["fixture/judge", "fixture/judge"]);
-        assert!(models[2].starts_with("fixture/member"));
+        if scenario == "attack-unruled" {
+            assert_eq!(
+                models,
+                [
+                    "fixture/judge",
+                    "fixture/judge",
+                    "fixture/member0",
+                    "fixture/member0",
+                    "fixture/member1",
+                    "fixture/member1"
+                ],
+                "every judge gets its bounded repair before the report remains unruled"
+            );
+        } else {
+            assert_eq!(models.len(), 3);
+            assert_eq!(&models[..2], &["fixture/judge", "fixture/judge"]);
+            assert!(models[2].starts_with("fixture/member"));
+        }
         f.follow(
             FollowupMode::Patch,
             f.event("user.message", None).base.id,

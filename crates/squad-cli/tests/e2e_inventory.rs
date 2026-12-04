@@ -127,3 +127,22 @@ fn installed_runner_selects_the_supplied_artifact_and_reports_missing_support() 
         .unwrap();
     assert!(status.success(), "installed-binary runner contracts failed");
 }
+
+#[test]
+fn request_observer_forwards_bodies_without_capturing_headers() {
+    let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+    let status = std::process::Command::new("python3")
+        .args([
+            "-m",
+            "unittest",
+            "discover",
+            "-s",
+            "scripts/e2e",
+            "-p",
+            "test_recording_proxy.py",
+        ])
+        .current_dir(root)
+        .status()
+        .unwrap();
+    assert!(status.success(), "request-observer contract failed");
+}

@@ -105,16 +105,16 @@ fn menu_keys_preselection_and_escape_exit() {
         ],
         1,
     );
-    assert_eq!(menu.selected, 0);
+    assert_eq!(menu.selected, 1);
     assert_eq!(
         menu.key(KeyEvent::new(KeyCode::Char('j'), KeyModifiers::NONE)),
         Choice::Pending
     );
-    assert_eq!(menu.selected, 1);
+    assert_eq!(menu.selected, 0);
     menu.key(KeyEvent::new(KeyCode::Up, KeyModifiers::NONE));
     assert_eq!(
         menu.key(KeyEvent::new(KeyCode::Enter, KeyModifiers::NONE)),
-        Choice::Selected(1)
+        Choice::Selected(2)
     );
     assert_eq!(
         menu.key(KeyEvent::new(KeyCode::Char('2'), KeyModifiers::NONE)),
@@ -359,7 +359,7 @@ fn cost_is_visible_before_a_paid_followup_and_confirmation_can_back_out() {
             );
         }
     }
-    app.handle(key(KeyCode::Enter), std::time::Duration::ZERO);
+    app.handle(key(KeyCode::Char('b')), std::time::Duration::ZERO);
     complete_cost_quote(&mut app);
     assert!(
         app.now_what
@@ -518,7 +518,7 @@ fn free_rooms_label_followups_free_and_patch_requires_findings() {
             .filter_map(|o| o.price.as_deref())
             .all(|p| p == "free")
     );
-    app.handle(key(KeyCode::Enter), std::time::Duration::ZERO);
+    app.handle(key(KeyCode::Char('b')), std::time::Duration::ZERO);
     app.acknowledge(RequestResult::Internal(InternalResult::FollowupQuote {
         approval: None,
         estimate: DebateEstimate {
@@ -771,11 +771,11 @@ fn expert_paid_confirmation_names_the_approval_and_keeps_its_price() {
     }
     app.rebuild_now_what();
     let estimate = app.now_what.menu.as_ref().unwrap().options[0].price.clone();
-    app.handle(key(KeyCode::Enter), std::time::Duration::ZERO);
+    app.handle(key(KeyCode::Char('b')), std::time::Duration::ZERO);
     let menu = app.now_what.menu.as_ref().unwrap();
-    assert!(menu.compact().contains("[y]Calculating price"));
+    assert!(menu.compact().contains("[y]Wait"));
     assert!(!menu.compact().contains("Run this step"));
-    assert!(menu.unavailable.contains_key(&0));
+    assert!(!menu.unavailable.contains_key(&0));
     assert_eq!(menu.options[0].price, estimate);
     assert!(matches!(app.pending, Some(Request::FollowupQuote { .. })));
     app.handle(key(KeyCode::Char('y')), std::time::Duration::ZERO);
@@ -892,7 +892,7 @@ fn nancy_patch_targets_revised_plan_and_remains_listed_without_findings() {
         } else {
             "0 failure reasons remain. The revision addressed"
         })));
-        assert_eq!(menu.options[menu.selected].action, Action::Prd);
+        assert_eq!(menu.options[menu.selected].action, Action::Read);
         assert!(
             app.now_what
                 .menu
@@ -1315,11 +1315,11 @@ fn saving_menus_keep_options_visible_but_wait_until_followups_are_ready() {
     app.now_what.saving = true;
     app.rebuild_now_what();
     let menu = app.now_what.menu.as_ref().unwrap();
-    assert_eq!(menu.options.len(), 9);
+    assert_eq!(menu.options.len(), 10);
     for (index, option) in menu.options.iter().enumerate() {
         assert_eq!(
             menu.unavailable.contains_key(&index),
-            option.action != Action::Leave
+            option.action != Action::Leave && index != menu.selected
         );
     }
     assert!(menu.compact().contains("[w]"));
@@ -1549,7 +1549,8 @@ fn suggested_path_follows_findings_then_patch_nancy_and_build_spec() {
         app.now_what.result = Some(result);
         app.rebuild_now_what();
         let menu = app.now_what.menu.as_ref().unwrap();
-        assert_eq!(menu.options[menu.selected].action, suggested);
+        assert_eq!(menu.options[menu.selected].action, Action::Read);
+        assert!(menu.options.iter().any(|row| row.action == suggested));
         assert!(!menu.unavailable.contains_key(&menu.selected));
         if kind == ContestKind::Tournament && action.is_none() {
             assert!(menu.trail.as_ref().unwrap().contains("Negative Nancy"));
@@ -1909,7 +1910,7 @@ fn failed_cost_quote_keeps_the_cause_and_model_repair_choices() {
     saved_followups::attach(&mut app, &mut result);
     app.now_what.result = Some(result);
     app.rebuild_now_what();
-    app.handle(key(KeyCode::Enter), std::time::Duration::ZERO);
+    app.handle(key(KeyCode::Char('b')), std::time::Duration::ZERO);
     assert!(matches!(
         app.pending.take(),
         Some(Request::FollowupQuote { .. })
@@ -1928,7 +1929,7 @@ fn failed_cost_quote_keeps_the_cause_and_model_repair_choices() {
             .iter()
             .any(|line| line.contains("No eligible judge"))
     );
-    assert_eq!(menu.options[menu.selected].action, Action::Models);
+    assert_eq!(menu.options[menu.selected].action, Action::Back);
     assert!(menu.options.iter().any(|o| o.action == Action::Models));
     assert_eq!(menu.options[menu.exit].action, Action::Back);
     assert!(
@@ -1949,7 +1950,7 @@ fn a_cancelled_cost_quotes_late_reply_cannot_edit_the_result_menu() {
     saved_followups::attach(&mut app, &mut result);
     app.now_what.result = Some(result);
     app.rebuild_now_what();
-    app.handle(key(KeyCode::Enter), std::time::Duration::ZERO);
+    app.handle(key(KeyCode::Char('b')), std::time::Duration::ZERO);
     assert!(matches!(
         app.pending.take(),
         Some(Request::FollowupQuote { .. })
@@ -2111,7 +2112,7 @@ fn backing_out_of_an_authoritative_refusal_returns_to_an_executable_default() {
     saved_followups::attach(&mut app, &mut result);
     app.now_what.result = Some(result);
     app.rebuild_now_what();
-    app.handle(key(KeyCode::Enter), std::time::Duration::ZERO);
+    app.handle(key(KeyCode::Char('b')), std::time::Duration::ZERO);
     assert!(matches!(
         app.pending.take(),
         Some(Request::FollowupQuote { .. })
@@ -2334,7 +2335,7 @@ fn interrupting_an_idle_cost_quote_never_stops_provider_work_or_defers_a_stop() 
         saved_followups::attach(&mut app, &mut result);
         app.now_what.result = Some(result);
         app.rebuild_now_what();
-        app.handle(key(KeyCode::Enter), std::time::Duration::ZERO);
+        app.handle(key(KeyCode::Char('b')), std::time::Duration::ZERO);
         assert!(matches!(
             app.pending.take(),
             Some(Request::FollowupQuote { .. })
@@ -3530,6 +3531,12 @@ fn editing_a_failed_stage_opens_human_material_without_dispatching_or_leaking_re
     assert!(!app.input.text().contains(SAVED_FOLLOWUP_PREFIX));
     assert!(!app.input.text().contains("internal-reference-payload"));
     assert!(app.notice.as_deref().unwrap().contains("Enter send"));
+    let drawn = full_frame(&mut app);
+    assert!(
+        drawn.contains("Esc dismiss notice") && drawn.contains("Ctrl+C quit options"),
+        "{drawn}"
+    );
+    insta::assert_snapshot!("edit_retry_notice_80x24", drawn);
 }
 
 #[test]
@@ -3814,7 +3821,8 @@ fn enter_during_a_failed_stage_save_waits_instead_of_leaving_the_chain() {
     app.rebuild_now_what();
     let menu = app.now_what.menu.as_ref().unwrap();
     assert_ne!(menu.options[menu.selected].action, Action::Leave);
-    assert!(menu.unavailable.contains_key(&menu.selected));
+    assert_eq!(menu.options[menu.selected].label, "Wait");
+    assert!(!menu.unavailable.contains_key(&menu.selected));
     app.handle(key(KeyCode::Enter), std::time::Duration::ZERO);
     assert!(app.now_what.menu.is_some());
     assert_eq!(app.now_what.result.as_ref().unwrap().id, id);
@@ -3965,7 +3973,7 @@ fn followup_authorization_is_one_review_inside_and_above_the_limit() {
             saved_followups::attach(&mut app, &mut result);
             app.now_what.result = Some(result);
             app.rebuild_now_what();
-            app.handle(key(KeyCode::Enter), std::time::Duration::ZERO);
+            app.handle(key(KeyCode::Char('b')), std::time::Duration::ZERO);
             let authority = complete_cost_quote(&mut app);
             let over = limit < 0.5;
             let menu = app.now_what.menu.as_ref().unwrap();
@@ -4046,4 +4054,103 @@ fn fresh_grill_debate_and_forge_trails_name_the_completed_mode() {
         );
         assert!(!trail.contains("Tournament"));
     }
+}
+
+#[test]
+fn pending_save_draws_recommended_wait_and_active_leave() {
+    for (width, height) in [(80, 24), (160, 50)] {
+        let mut app = app();
+        let mut result = plan(ContestKind::Tournament, LifecycleStatus::Complete);
+        saved_followups::attach(&mut app, &mut result);
+        result.saved = None;
+        app.now_what.result = Some(result);
+        app.now_what.saving = true;
+        app.rebuild_now_what();
+        let area = Rect::new(0, 0, width, height);
+        let mut buffer = Buffer::empty(area);
+        app.now_what.menu.as_ref().unwrap().render(
+            area,
+            &mut buffer,
+            &squad_tui::theme::Theme::new(ColorTier::NoColor),
+            false,
+        );
+        let screen = buffer
+            .content
+            .iter()
+            .map(|c| c.symbol())
+            .collect::<String>();
+        assert!(screen.contains("Wait (recommended)"), "{screen}");
+        assert!(screen.contains("Esc"), "{screen}");
+        app.handle(key(KeyCode::Enter), std::time::Duration::ZERO);
+        assert!(app.pending.is_none());
+        assert!(app.now_what.menu.is_some());
+    }
+}
+
+fn full_frame(app: &mut App) -> String {
+    let mut terminal = ratatui::Terminal::new(ratatui::backend::TestBackend::new(80, 24)).unwrap();
+    terminal
+        .draw(|f| squad_tui::ui::render(app, f, std::time::Duration::ZERO))
+        .unwrap();
+    terminal
+        .backend()
+        .buffer()
+        .content
+        .chunks(80)
+        .map(|row| row.iter().map(|c| c.symbol()).collect::<String>())
+        .collect::<Vec<_>>()
+        .join("\n")
+}
+#[test]
+fn calculating_quote_and_save_failure_full_frames() {
+    let mut app = app();
+    app.session.snapshot.models = catalog(model());
+    let mut result = plan(ContestKind::Tournament, LifecycleStatus::Complete);
+    saved_followups::attach(&mut app, &mut result);
+    let id = result.id;
+    app.now_what.result = Some(result);
+    app.rebuild_now_what();
+    app.handle(key(KeyCode::Char('b')), std::time::Duration::ZERO);
+    assert!(app.now_what.quote_pending);
+    insta::assert_snapshot!("followup_calculating_80x24", full_frame(&mut app));
+    app.pending = None;
+    app.now_what.quote_pending = false;
+    app.now_what.confirmation = None;
+    app.now_what.result.as_mut().unwrap().saved = None;
+    app.now_what.retry_save = Some((
+        id,
+        squad_tui::save::SaveJob {
+            request_id: EventId::new(),
+            source: squad_tui::save::SaveSource::Text("Use a bounded queue".into()),
+            mode: "message".into(),
+            kind: None,
+            prompt: "Design an offline marketplace".into(),
+            explicit: Some(PathBuf::from("/read-only/saved-plan.md")),
+            cwd: PathBuf::from("/read-only"),
+            meta: Default::default(),
+        },
+    ));
+    app.now_what.saving = true;
+    app.finish_now_what_save(
+        id,
+        Err("Permission denied: saved result directory is read-only".into()),
+    );
+    insta::assert_snapshot!("save_failure_recovery_80x24", full_frame(&mut app));
+}
+
+#[test]
+fn saving_empty_diagnostic_enter_really_waits() {
+    let mut app = app();
+    let mut result = plan(ContestKind::Tournament, LifecycleStatus::Failed);
+    result.plan = None;
+    result.repeat = None;
+    result.chain = None;
+    result.saved = None;
+    app.now_what.result = Some(result);
+    app.now_what.saving = true;
+    app.rebuild_now_what();
+    let frame = full_frame(&mut app);
+    assert!(frame.contains("Wait (recommended)"), "{frame}");
+    app.handle(key(KeyCode::Enter), std::time::Duration::ZERO);
+    assert!(app.now_what.menu.is_some(), "Wait must not leave");
 }

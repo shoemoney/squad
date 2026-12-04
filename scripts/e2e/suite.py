@@ -33,8 +33,12 @@ from manifest import capture as capture_manifest, package_files, validate as val
 IMPORTED_PACKAGE = package_files()
 import inventory
 from artifact import Artifact, IdentityError, digest, load_identity
+from recording_proxy import FixtureEnvironment, RecordingProxy
 from observations import bus_log, completed_message, deferred_ack, doctor_check, json_error, quiet_send
 
+# Fixed release contract: docs/cli.md at frozen base 97b1a2184 advertises all five.
+# Adding a shell requires an explicit contract and its own inventory value row.
+COMPLETION_SHELLS = ('bash', 'zsh', 'fish', 'powershell', 'elvish')
 CASES = {}
 PROVIDER_FREE_CASES = {'discovery', 'completions', 'manual', 'version_identity', 'invalid_arguments', 'themes', 'doctor_faults'}
 
@@ -84,6 +88,8 @@ class Room:
         self.env.update(HTTP_PROXY='http://127.0.0.1:9', HTTPS_PROXY='http://127.0.0.1:9',
                         ALL_PROXY='http://127.0.0.1:9', NO_PROXY='127.0.0.1,localhost')
         self.commands = []
+        self.observations = {}
+        self.recorder = getattr(env, "recorder", None)
 
     def invoke(self, *args, code=0, env=None, stdin=None, json_output=False, timeout=120, default_data=True, default_env=True):
         self.artifact.verify(full=False)
@@ -123,6 +129,24 @@ class Room:
             assert all(r.get('schemaVersion') == 1 for r in records), records
             return records
         return result
+
+    def fork(self, name, env=None):
+        root = self.root / name
+        root.mkdir()
+        child = Room(self.binary, root, self.env, self.artifact)
+        child.env.update(env or {})
+        child.recorder = self.recorder
+        child.commands = self.commands
+        child.observations = self.observations
+        return child
+
+    def traffic(self, start=0):
+        assert self.recorder is not None, 'case requires an owned request recorder'
+        return self.recorder.since(start)
+
+    def chat(self, start=0, stream=None):
+        return [r for r in self.traffic(start) if r['path'].endswith('/chat/completions')
+                and (stream is None or (r.get('body') or {}).get('stream') is stream)]
 
     def db(self):
         files = list(self.data.glob('sessions/*/squad.db'))
@@ -168,7 +192,7 @@ class Room:
 
 
 @contextmanager
-def fixture(path, scenario):
+def fixture(path, scenario, record=False):
     process = subprocess.Popen([path, '--scenario', scenario, '--delay-ms', '1'],
                                stdout=subprocess.PIPE, stderr=subprocess.PIPE,
                                env={'PATH': os.defpath, 'TOKIO_WORKER_THREADS': '2'}, text=True)
@@ -193,7 +217,14 @@ def fixture(path, scenario):
                 key, value = line[7:].split('=', 1)
                 env[key] = shlex.split(value)[0]
         assert env['OPENROUTER_BASE_URL'].startswith('http://127.0.0.1:'), 'non-loopback fixture'
-        yield env
+        if record:
+            with RecordingProxy(env['OPENROUTER_BASE_URL']) as recorder:
+                wrapped = FixtureEnvironment(env)
+                wrapped['OPENROUTER_BASE_URL'] = recorder.base
+                wrapped.recorder = recorder
+                yield wrapped
+        else:
+            yield env
     finally:
         if process.poll() is None:
             process.send_signal(signal.SIGINT)
@@ -249,16 +280,9 @@ def completions(room):
     help_text = room.invoke('completions', '--help').stdout
     advertised = re.search(r'possible values: ([^\]]+)', help_text)
     assert advertised, help_text
-    supported = set(re.split(r'[,\s]+', advertised[1].strip()))
-    assert {'bash', 'zsh', 'fish'} <= supported, help_text
-    for shell in ('bash', 'zsh', 'fish', 'powershell', 'elvish'):
-        if shell not in supported:
-            # Keep an explicit row for optional shells: older artifacts promise
-            # only bash/zsh/fish, and must refuse unsupported input actionably.
-            out = room.invoke('completions', shell, code=2, env={'OPENROUTER_API_KEY': None})
-            assert not out.stdout and shell in out.stderr
-            assert 'possible values' in out.stderr and '--help' in out.stderr
-            continue
+    advertised_shells = set(re.split(r'[,\s]+', advertised[1].strip()))
+    assert advertised_shells == set(COMPLETION_SHELLS), ('promised completion shells changed', COMPLETION_SHELLS, advertised_shells)
+    for shell in COMPLETION_SHELLS:
         out = room.invoke('completions', shell, env={'OPENROUTER_API_KEY': None})
         assert 'squad' in out.stdout and len(out.stdout) > 100 and not out.stderr
         assert all(token in out.stdout for token in ('sessions','rename','delete','with-files')),shell
@@ -630,10 +654,20 @@ def themes(room):
     text = files[0].read_text()
     assert 'dracula' in text
     out = room.invoke('theme', 'new', 'e2e-theme', code=2)
-    assert out.stderr
+    assert 'Review choices (recommended): squad theme list.' in out.stderr
+    assert 'Try a new name:' in out.stderr and 'Keep current theme:' in out.stderr
+    rows = room.invoke('theme', 'new', 'e2e-theme', '--json', code=2, json_output=True)
+    assert 'Review choices (recommended):' in json_error(rows, 'INVALID_COMMAND')['error']['message']
     assert files[0].read_text() == text, 'existing theme overwritten'
     room.invoke('theme', 'new', '../escape', code=2)
     room.invoke('theme', 'new', 'other', '--from', 'absent', code=2)
+    blocked = room.root / 'blocked-theme-config'
+    blocked.write_text('keep this file')
+    out = room.invoke('theme','new','io-proof','--from','dracula',code=4,env={'XDG_CONFIG_HOME':str(blocked)})
+    assert str(blocked) in out.stderr and 'XDG_CONFIG_HOME' in out.stderr
+    rows = room.invoke('theme','new','io-proof','--from','dracula','--json',code=4,env={'XDG_CONFIG_HOME':str(blocked)},json_output=True)
+    assert str(blocked) in json_error(rows,'DATA_DIR_NOT_WRITABLE')['error']['message']
+    assert blocked.read_text()=='keep this file'
 
 
 @case('send_resume_export')
@@ -641,6 +675,17 @@ def send_resume_export(room):
     records = room.invoke('send', '@member0 hello', '--json', '--verbose', json_output=True)
     assert any(r['type'] == 'ack' for r in records)
     assert any(r['type'] == 'usage.total' for r in records)
+    events = [r['event'] for r in records if r['type'] == 'event']
+    sequence = [int(e['seq']) for e in events]
+    assert sequence == sorted(sequence), ('verbose must stream usage in commit order', sequence)
+    assert next(i for i,e in enumerate(events) if e['kind']=='usage.record') < next(i for i,e in enumerate(events) if e['kind']=='message.final')
+    plain = room.invoke('send', '@member0 nonverbose comparison', '--json', json_output=True)
+    ordinary = [r['event'] for r in plain if r['type']=='event']
+    usage_positions = [i for i,e in enumerate(ordinary) if e['kind']=='usage.record']
+    other_positions = [i for i,e in enumerate(ordinary) if e['kind']!='usage.record']
+    assert usage_positions and min(usage_positions) > max(other_positions), 'nonverbose usage is deferred until completion'
+    room.observations['verboseSequences'] = sequence
+    room.observations['nonverboseKinds'] = [e['kind'] for e in ordinary]
     with room.db() as db:
         rows = db.execute("SELECT seq,payload FROM events WHERE kind='user.message'").fetchall()
         assert json.loads(rows[0][1])['text'] == '@member0 hello'
@@ -649,7 +694,18 @@ def send_resume_export(room):
     # Schema structure is inspected rather than extracting an id from human text.
     session_id = next((room.data / 'sessions').iterdir()).name
     room.invoke('--resume', session_id[:8], 'send', '@member0 again', '--json', json_output=True)
+    room.invoke('send', '@member1 D5-exclusive-source', '--json', json_output=True)
+    with room.db() as db:
+        seq, quoted_id = db.execute("SELECT seq,id FROM events WHERE kind='user.message' AND json_extract(payload,'$.text')=?", ('@member1 D5-exclusive-source',)).fetchone()
+    start = len(room.traffic())
     room.invoke('-r', session_id, 'send', '@member0 quoted', '--quote', str(seq), '--json', json_output=True)
+    with room.db() as db:
+        payload = json.loads(db.execute("SELECT payload FROM events WHERE kind='user.message' AND json_extract(payload,'$.text')=?", ('@member0 quoted',)).fetchone()[0])
+    assert payload['quote'] == [quoted_id] and payload['resolvedQuotes'][0]['eventId'] == quoted_id, payload
+    wire = room.chat(start, stream=True)
+    assert wire and any('D5-exclusive-source' in json.dumps(r['body']) for r in wire), wire
+    room.observations['quotedPayload'] = payload
+    room.observations['quotedWire'] = [r['body'] for r in wire]
     message_file = room.root / 'message.txt'
     message_file.write_text('@member0 file input')
     room.invoke('send', '--file', message_file, '--json', json_output=True)
@@ -710,14 +766,27 @@ MATERIAL = {
 }
 
 
-def mode_run(room, mode, fallback=False):
-    args = ['send', MATERIAL[mode], '--yes', '--json']
-    if mode == 'tournament':
+def mode_run(room, mode, fallback=False, material=None):
+    args = ['send', material or MATERIAL[mode], '--yes', '--json']
+    if mode == 'tournament' and material is None:
         room.invoke('send', '@member0 seed resumed session', '--json', json_output=True)
         # A value-taking flag before bare --resume must not steal the message.
         args = ['send', '--tournament-entry-tokens', '256', '--resume', MATERIAL[mode], '--yes', '--json']
     records = room.invoke(*args, code=1 if mode in ('debug', 'readback') else 0, json_output=True)
     assert any(r['type'] == 'ack' for r in records), records
+    if mode == 'tournament' and material is None:
+        with room.db() as db:
+            setup = json.loads(db.execute("SELECT payload FROM events WHERE kind='tournament.setup' ORDER BY seq DESC LIMIT 1").fetchone()[0])
+        assert setup['entryTokens'] == 256, setup
+        preflights = [r for r in records if r['type']=='tournament.preflight']
+        if preflights:
+            assert preflights[0]['settings']['entryVisibleTokens'] == 256, preflights
+        room.observations['entryTokens'] = setup['entryTokens']
+        room.observations['tournamentRequests'] = [r['body'] for r in room.chat(stream=True)]
+        entry_requests = [r['body'] for r in room.chat(stream=True) if r['body'].get('messages') and r['body']['messages'][-1]['content'].startswith('Tournament entry task:')]
+        assert entry_requests and all(r['max_tokens'] - r.get('reasoning', {}).get('max_tokens', 0) == 256 for r in entry_requests), entry_requests
+        expected_models = {room.env['SQUAD_MODEL_' + nick.upper()] for nick in setup['entrants']}
+        assert {r['model'] for r in entry_requests} == expected_models, entry_requests
     for _ in range(12):
         with room.db() as db:
             contest = db.execute('SELECT contest_id,active,state_json FROM contests ORDER BY rowid DESC LIMIT 1').fetchone()
@@ -818,6 +887,7 @@ def catalog_free(room):
 
 @case('catalog_proof')
 def catalog_proof(room):
+    semantic_cases.paid_proofs(room)
     for selector in [('--free',), ('--cheap', '--max-usd', '0.25'), ('fixture/member0', '--max-usd', '0.05')]:
         out = room.invoke('catalog', 'prove', *selector)
         assert 'MODEL  BALLOT  ATTACK  RULING  REVISE' in out.stdout and 'Proof budget' in out.stdout
@@ -906,6 +976,7 @@ def environment(room):
         assert 'Configuration: FAIL' in out.stdout
     out = room.invoke('doctor', code=1, env={'SQUAD_PROMPTS_DIR': str(room.root / 'absent-prompts')})
     doctor_check(out.stdout, 'Prompt pack', 'FAIL -')
+    assert 'Embedded prompts (recommended):' in out.stdout and 'Repair override:' in out.stdout
     room.invoke('doctor', code=1, env={'SQUAD_JUDGE_FALLBACKS': 'unknown'})
     for flags in [('--ping',), ('--force-ping',), ('--no-ping',), ('--skip-ping',)]:
         room.invoke(*flags, 'send', '@member0 ping flags', '--json', json_output=True)
@@ -1009,6 +1080,10 @@ def plan(room):
         assert rows[-1]['type'] == 'plan.saved' and saved.read_text() == rows[-1]['markdown']
 
 
+import semantic_cases
+semantic_cases.install(sys.modules[__name__])
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument('binary', nargs='?')
@@ -1058,9 +1133,9 @@ def main():
             print(f'{name:32} NEEDS_DEV_BUILD', flush=True)
             continue
         with tempfile.TemporaryDirectory(prefix='squad-cli-e2e-') as root:
-            scenario = {'provider_failure': 'auth-401', 'interrupt': 'stream-barrier', 'catalog_proof': 'proof-cheap', 'catalog_free': 'ping-free', 'failover': 'attack-fallback'}.get(name, 'happy')
+            scenario = {'provider_failure': 'auth-401', 'interrupt': 'stream-barrier', 'catalog_proof': 'proof-cheap', 'catalog_free': 'ping-free', 'failover': 'attack-fallback', 'network_policy': 'ping-free', 'quota_output': 'ping-free'}.get(name, 'happy')
             try:
-                with (fixture(args.fixture, scenario) if args.fixture else nullcontext({})) as env:
+                with (fixture(args.fixture, scenario, record=name in {'send_resume_export', 'mode_tournament', 'catalog_proof', 'quota_output', 'network_policy', 'environment_effects', 'judge_fallback', 'environment_cache', 'environment_log'}) if args.fixture else nullcontext({})) as env:
                     room = Room(args.binary, Path(root), env, artifact)
                     commands = room.commands
                     CASES[name](room)
@@ -1070,7 +1145,7 @@ def main():
                 if isinstance(error, IdentityError):
                     identity_error = str(error)
                 results[name] = dict(status='FAIL', error=str(error) or traceback.format_exc(), traceback=traceback.format_exc())
-        results[name].update(seconds=round(time.monotonic() - start, 3), commands=commands)
+        results[name].update(seconds=round(time.monotonic() - start, 3), commands=commands, observations=room.observations if commands else {})
         print(f'{name:32} {results[name]["status"]}', flush=True)
         if results[name]['status'] == 'FAIL':
             print(results[name]['error'][:3000], file=sys.stderr, flush=True)

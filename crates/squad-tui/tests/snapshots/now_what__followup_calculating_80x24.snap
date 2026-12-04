@@ -1,0 +1,28 @@
+---
+source: crates/squad-tui/tests/now_what.rs
+expression: full_frame(&mut app)
+---
+[y] Wait (recommended)                                                          
+For: Attack the plan                                                            
+Using: Member0's final plan; word count: 4                                      
+Calculating likely and maximum cost…                                            
+The session spending limit still applies.                                       
+                                                                                
+> 1. [y] Wait · quote at start                                                  
+  2. [q] Back to my result · free                                               
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+Calculating price · Enter Wait · Esc/q Back · Ctrl+C cancel · F1 help

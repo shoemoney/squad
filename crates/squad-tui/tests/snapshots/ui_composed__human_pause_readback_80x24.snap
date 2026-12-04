@@ -1,0 +1,28 @@
+---
+source: crates/squad-tui/tests/ui_composed.rs
+expression: output
+---
+ SQUAD / New room
+Free · paid requests disabled · request limits apply
+No members · /models to choose
+ READBACK
+   READBACK
+   A long review question A long review question A long review question A long
+   review question A long review question A long review question A long review
+   question A long review question A long review question A long review
+   question A long review question A long review question
+   0 answered
+   │ [Enter] Continue; readings OPEN (recommended) · /stop cancels
+   │ /continue leaves unanswered entries OPEN and proceeds with the review.
+   │ 1b 2a or /answer 3: your own reading
+
+
+
+
+
+
+
+Next: Write @all and a question, then press Enter. · F7 details
+─ Input · To squad ─────────────────────────────────────────────────────────────
+> @all your question…
+INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C quit · Ctrl+P commands

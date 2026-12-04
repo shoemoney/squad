@@ -104,7 +104,10 @@ pub fn insert(
     )?;
     let epoch: i64 = db.query_row("SELECT epoch FROM room_meta", [], |r| r.get(0))?;
     let mut meta = serde_json::json!({"work":work,"binding":binding});
-    if let Some(contest) = work.contest_id {
+    let previous = predecessor_metadata(db, work.work_id)?;
+    if previous.is_none()
+        && let Some(contest) = work.contest_id
+    {
         let raw: Option<String> = db.query_row(
             "SELECT plan_json FROM contests WHERE contest_id=?",
             [contest.to_string()],
@@ -376,24 +379,41 @@ pub(crate) fn debate_attempt_quote(
     }))
 }
 
+fn predecessor_metadata(db: &Connection, work: WorkId) -> Result<Option<serde_json::Value>> {
+    let raw: Option<String> = db.query_row("SELECT scheduling_meta FROM work WHERE (CASE WHEN json_valid(scheduling_meta) THEN json_extract(scheduling_meta,'$.replacedBy') ELSE NULL END)=? ORDER BY trigger_event_seq DESC LIMIT 1",
+        [work.to_string()], |row| row.get(0)).optional()?;
+    raw.as_deref()
+        .map(serde_json::from_str)
+        .transpose()
+        .map_err(Into::into)
+}
+
 fn freeze_selected_price_class(
     db: &Connection,
     work: &Work,
     binding: &ExecutorBinding,
     meta: &mut serde_json::Value,
 ) -> Result<()> {
-    // Failover records the predecessor before inserting the replacement. Carry
-    // its original choice without modifying the quota owner's failover code.
-    let previous: Option<String> = db.query_row("SELECT scheduling_meta FROM work WHERE (CASE WHEN json_valid(scheduling_meta) THEN json_extract(scheduling_meta,'$.replacedBy') ELSE NULL END)=? ORDER BY trigger_event_seq DESC LIMIT 1",
-        [work.work_id.to_string()], |row| row.get(0)).optional()?;
-    let previous = previous
-        .as_deref()
-        .map(serde_json::from_str::<serde_json::Value>)
-        .transpose()?;
-    let mut class = previous
-        .as_ref()
-        .and_then(|m| m.get("selectedPriceClass"))
-        .cloned();
+    let previous = predecessor_metadata(db, work.work_id)?;
+    if let Some(previous) = &previous {
+        // A new identity does not authorize a new quote. Preserve both present
+        // fields and absence; fresh catalog/plan data cannot fill consent gaps.
+        for key in [
+            "planId",
+            "attemptReservationMicros",
+            "frozenInputBound",
+            "fallbackBudgetMicros",
+        ] {
+            if let Some(value) = previous.get(key) {
+                meta[key] = value.clone();
+            }
+        }
+    }
+    let mut class = previous.as_ref().map(|m| {
+        m.get("selectedPriceClass")
+            .cloned()
+            .unwrap_or_else(|| serde_json::json!("legacy"))
+    });
     if class.is_none()
         && let (Some(contest), Some(plan)) = (
             work.contest_id,
@@ -444,7 +464,10 @@ fn freeze_selected_price_class(
     meta["selectedPriceClass"] = class.unwrap_or_else(|| serde_json::json!("unknown"));
     meta["selectedPriceModel"] = previous
         .as_ref()
-        .and_then(|m| m.get("selectedPriceModel"))
+        .and_then(|m| {
+            m.get("selectedPriceModel")
+                .or_else(|| m.get("binding").and_then(|b| b.get("model")))
+        })
         .cloned()
         .unwrap_or_else(|| serde_json::json!(binding.model));
     Ok(())

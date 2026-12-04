@@ -37,7 +37,7 @@ again. The estimate backfill accepts only scaled values from zero through
 settlement field NULL. This bound limits floating-point conversion risk; it
 cannot recover integer precision already lost when older code stored a charge
 as a floating-point dollar estimate. Migration does not reconstruct an exact
-historical charge from that lost information. Unresolved estimates remain NULL.
+historical charge from that lost information. Such finalized legacy estimates consume cap totals conservatively at the saturating integer maximum; an incoming receipt cannot automatically replace an irrecoverable integer baseline. The existing daily charge remains intact while explicit ledger/recovery-copy reconciliation is required. Unresolved estimates remain NULL.
 Conversation rows, queued work, open holds, daily totals and plan caps remain
 unchanged by this migration.
 
