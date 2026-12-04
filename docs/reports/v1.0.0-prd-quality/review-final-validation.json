@@ -1,0 +1,34 @@
+{
+  "based_on": "4974363df14f84bf8e9517ee1a64ad03cd982bb4",
+  "editorial": {
+    "passed": 13,
+    "failed": 0
+  },
+  "original_quality": {
+    "passed": 6,
+    "failed": 0
+  },
+  "prd_workflows": {
+    "passed": 29,
+    "failed": 0
+  },
+  "followup_context_recovery": {
+    "passed": 11,
+    "failed": 0,
+    "paid_context_tokens": 131072,
+    "requests": [
+      "captured task tracker",
+      "tiny offline counter",
+      "large captured status page"
+    ],
+    "real_provider_calls": 0
+  },
+  "core_clippy": "passed",
+  "repair_replays": [
+    "reported_fixed_limits_and_snapshot_remedies_use_existing_repair",
+    "reported_native_remedies_and_prerequisite_prose_use_bounded_repair",
+    "reported_aggregate_fixes_and_open_risk_state_use_existing_repair"
+  ],
+  "repair_count_per_replay": 1,
+  "no_deadline_or_context_limits_changed": true
+}

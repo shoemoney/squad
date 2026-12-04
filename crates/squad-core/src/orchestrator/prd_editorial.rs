@@ -33,25 +33,78 @@ fn quantities(s: &str) -> BTreeSet<String> {
         .map(|m| m.as_str().split_whitespace().collect())
         .collect()
 }
+fn names_replacement(text: &str) -> bool {
+    ["supersed", "replac", "instead", "retir", "no longer"]
+        .iter()
+        .any(|v| text.contains(v))
+}
+fn different_quantities(a: &BTreeSet<String>, b: &BTreeSet<String>) -> bool {
+    let is_slot = |v: &String| v.ends_with("slot") || v.ends_with("slots");
+    [true, false].into_iter().any(|slots| {
+        let left = a
+            .iter()
+            .filter(|v| is_slot(v) == slots)
+            .collect::<BTreeSet<_>>();
+        let right = b
+            .iter()
+            .filter(|v| is_slot(v) == slots)
+            .collect::<BTreeSet<_>>();
+        !left.is_empty() && !right.is_empty() && left.is_disjoint(&right)
+    })
+}
+fn numeric_conflict(
+    claim: &str,
+    task: &str,
+    old: &BTreeSet<String>,
+    new: &BTreeSet<String>,
+) -> bool {
+    if !different_quantities(old, new) {
+        return false;
+    }
+    let left = words(claim);
+    let right = words(task);
+    // Export and restore may deliberately have different bounds.
+    let separate = (left.contains("export")
+        && !left.contains("restore")
+        && right.contains("restore")
+        && !right.contains("export"))
+        || (left.contains("restore")
+            && !left.contains("export")
+            && right.contains("export")
+            && !right.contains("restore"));
+    let metadata = "file files limit limits size sizes maximum minimum max min cap caps budget budgets value values byte bytes slot slots old new previous prior legacy per has have number count set use uses keep kept replace replaced superseded require requires task tasks";
+    !separate
+        && left.intersection(&right).count() >= 2
+        && left
+            .intersection(&right)
+            .any(|w| !metadata.split_whitespace().any(|m| m == w))
+}
+
+fn consumed_snapshot(text: &str) -> bool {
+    text.contains("snapshot")
+        && (text.contains("one-step") || text.contains("one step") || text.contains("after use"))
+        && ["clear", "discard", "consume"]
+            .iter()
+            .any(|v| text.contains(v))
+}
+fn ring_conflict(claim: &str, task: &str) -> bool {
+    let ring = claim.contains("snapshot")
+        && (claim.contains("two-slot")
+            || claim.contains("two slot")
+            || claim.contains("last/prev")
+            || claim
+                .split(|c: char| !c.is_alphanumeric())
+                .any(|w| w == "ring"));
+    ring && consumed_snapshot(task) && !(names_replacement(claim) && consumed_snapshot(claim))
+}
 pub fn conflicting_claim(claim: &str, task: &str) -> bool {
     let q = quantities(claim);
     let c = claim.to_lowercase();
-    let ring_claim = c.contains("snapshot")
-        && (c.contains("two-slot") || c.contains("last/prev") || c.contains("ring"));
-    if q.is_empty() && !ring_claim {
+    if q.is_empty() && !c.contains("snapshot") {
         return false;
     }
-    let t = quantities(task);
-    let numeric = !q.is_empty()
-        && !t.is_empty()
-        && q.is_disjoint(&t)
-        && words(claim).intersection(&words(task)).count() >= 2;
-    let task = task.to_lowercase();
-    let ring = ring_claim
-        && task.contains("snapshot")
-        && (task.contains("one-step revert") || task.contains("after use"))
-        && (task.contains("clear") || task.contains("discard") || task.contains("consume"));
-    numeric || ring
+    let numeric = numeric_conflict(claim, task, &q, &quantities(task));
+    numeric || ring_conflict(&c, &task.to_lowercase())
 }
 
 pub fn answered_question(question: &str, d: &BassAckwardsPrdDocument) -> bool {
@@ -75,6 +128,8 @@ pub fn answered_question(question: &str, d: &BassAckwardsPrdDocument) -> bool {
                             | "assess"
                             | "evaluate"
                             | "confirm"
+                            | "verify"
+                            | "test"
                     )
                 })
                 && !conflicting_claim(question, &line.text)
@@ -138,8 +193,8 @@ pub fn reconciled_view(
     );
     (setup, doc, sections)
 }
-/// Only flag explicit browser/native alternatives absent from the final tasks.
-/// This is a bounded lexical guard, not a general architecture equivalence test.
+/// Reconcile fixed imported quantities, snapshot designs and explicit browser/native
+/// alternatives. This bounded lexical guard does not prove semantic equivalence.
 pub fn review_findings(d: &BassAckwardsPrdDocument, material: &str) -> Vec<String> {
     let normalize = |s: &str| s.to_lowercase().replace('-', " ");
     let tasks = normalize(
@@ -152,9 +207,6 @@ pub fn review_findings(d: &BassAckwardsPrdDocument, material: &str) -> Vec<Strin
     let sqlite =
         tasks.contains("sqlite") && (tasks.contains("native") || tasks.contains("single owner"));
     let streaming = tasks.contains("native streaming");
-    if !sqlite && !streaming {
-        return Vec::new();
-    }
     let mut claims = Vec::new();
     for chunk in material.split("\nSaved evidence ").skip(1) {
         let Some((_, raw)) = chunk.split_once('\n') else {
@@ -172,6 +224,7 @@ pub fn review_findings(d: &BassAckwardsPrdDocument, material: &str) -> Vec<Strin
             claims.push(normalize(handling));
         }
     }
+    let fixed_claims = claims.clone();
     // Editable risk fields must obey the same final-design reconciliation.
     claims.extend(d.lines().iter().map(|l| normalize(&l.risk)));
     let statements = std::iter::once(d.overview.as_str())
@@ -185,6 +238,38 @@ pub fn review_findings(d: &BassAckwardsPrdDocument, material: &str) -> Vec<Strin
         ("web worker", "native streaming", streaming),
     ];
     let mut out = Vec::new();
+    for claim in &fixed_claims {
+        for line in d.lines() {
+            if !conflicting_claim(claim, &line.text) {
+                continue;
+            }
+            let old = quantities(claim);
+            let new = quantities(&line.text);
+            let numeric = numeric_conflict(claim, &line.text, &old, &new);
+            let ring = ring_conflict(claim, &line.text.to_lowercase());
+            let numeric_reconciled = !numeric
+                || statements.iter().any(|s| {
+                    let q = quantities(s);
+                    names_replacement(s) && !old.is_disjoint(&q) && !new.is_disjoint(&q)
+                });
+            let ring_reconciled = !ring
+                || statements
+                    .iter()
+                    .any(|s| names_replacement(s) && consumed_snapshot(s) && s.contains("ring"));
+            if !numeric_reconciled || !ring_reconciled {
+                let feature = if numeric {
+                    format!(
+                        "{} -> {}",
+                        old.iter().cloned().collect::<Vec<_>>().join("/"),
+                        new.iter().cloned().collect::<Vec<_>>().join("/")
+                    )
+                } else {
+                    "snapshot ring -> one-step cleared snapshot".into()
+                };
+                out.push(format!("Fixed review remedy conflicts with {} ({feature}). Explicitly reconcile old and final safeguards in the overview or task risks; keep final requirements.",identity(&line.key,&line.local_id)));
+            }
+        }
+    }
     for (old, replacement, active) in alternatives {
         if !active || tasks.contains(old) || !claims.iter().any(|c| c.contains(old)) {
             continue;
@@ -204,6 +289,136 @@ pub fn review_findings(d: &BassAckwardsPrdDocument, material: &str) -> Vec<Strin
         }
     }
     out
+}
+
+fn unfinished(text: &str) -> bool {
+    [
+        "stub",
+        "not implemented",
+        "not yet implemented",
+        "unimplemented",
+        "not handled",
+        "unhandled",
+        "unbounded",
+        "to implement",
+        "awaits implementation",
+        "planned implementation",
+        "not complete",
+        "not done",
+    ]
+    .iter()
+    .any(|p| text.contains(p))
+}
+fn completed(text: &str) -> bool {
+    if [
+        "not implemented",
+        "not yet implemented",
+        "unimplemented",
+        "not complete",
+        "not done",
+        "will be",
+        "must be",
+        "should be",
+        "to be implemented",
+        "in the plan",
+        "in plan",
+    ]
+    .iter()
+    .any(|p| text.contains(p))
+    {
+        return false;
+    }
+    text.split(|c: char| !c.is_alphanumeric())
+        .any(|w| matches!(w, "implemented" | "completed" | "done"))
+        || [
+            "is complete",
+            "are complete",
+            "is fixed",
+            "now streams",
+            "is bounded",
+        ]
+        .iter()
+        .any(|p| text.contains(p))
+}
+fn subject(text: &str) -> BTreeSet<String> {
+    let generic = "implemented completed done complete fixed already now mandatory acquire acquisition release function functions hook hooks stub stubs unimplemented handled unhandled bounded unbounded whole file stream streams streaming currently remaining yet prior proposed planned fallback awaits verification verified test tests testing passes passed evidence contract spec not";
+    words(text)
+        .into_iter()
+        .map(|w| match w.as_str() {
+            "locks" | "locking" => "lock".into(),
+            _ => w,
+        })
+        .filter(|w| {
+            w.chars().next().is_some_and(char::is_alphabetic)
+                && !generic.split_whitespace().any(|g| g == w)
+        })
+        .collect()
+}
+fn same_subject(feature: &BTreeSet<String>, text: &str) -> bool {
+    !feature.is_empty() && feature.intersection(&subject(text)).count() >= feature.len().min(2)
+}
+/// An imported unresolved disposition is evidence, not proof that a mitigation
+/// is implemented. Reconcile an affirmative completion claim with stubbed or
+/// still-to-build work before presenting current risk state.
+pub fn state_findings(d: &BassAckwardsPrdDocument, material: &str) -> Vec<String> {
+    let normalize = |s: &str| s.to_lowercase().replace('-', " ");
+    let current = std::iter::once(d.overview.as_str())
+        .chain(d.lines().into_iter().map(|l| l.risk.as_str()))
+        .map(normalize)
+        .collect::<Vec<_>>();
+    let mut claims = current.clone();
+    for chunk in material.split("\nSaved evidence ").skip(1) {
+        let Some((_, raw)) = chunk.split_once('\n') else {
+            continue;
+        };
+        let Some(Ok(finding)) = serde_json::Deserializer::from_str(raw)
+            .into_iter::<serde_json::Value>()
+            .next()
+        else {
+            continue;
+        };
+        if finding.get("status").and_then(serde_json::Value::as_str) != Some("fixed")
+            && let Some(handling) = finding.get("handling").and_then(serde_json::Value::as_str)
+        {
+            claims.push(normalize(handling));
+        }
+    }
+    let mut out = BTreeSet::new();
+    for claim in claims
+        .iter()
+        .flat_map(|s| s.split(['.', ';', '\n']))
+        .filter(|s| completed(s))
+    {
+        let feature = subject(claim);
+        if feature.is_empty() {
+            continue;
+        }
+        let contradictory = claims
+            .iter()
+            .any(|s| unfinished(s) && same_subject(&feature, s));
+        let still_planned = d.lines().iter().any(|l| {
+            let text = normalize(&l.text);
+            (text.starts_with("implement ")
+                || text.starts_with("build ")
+                || text.contains(" implement "))
+                && same_subject(&feature, &text)
+        });
+        let reconciled = current
+            .iter()
+            .any(|s| unfinished(s) && same_subject(&feature, s))
+            && !current
+                .iter()
+                .flat_map(|s| s.split(['.', ';', '\n']))
+                .any(|s| completed(s) && same_subject(&feature, s));
+        let verification_only_scope = !still_planned
+            && current
+                .iter()
+                .any(|s| names_replacement(s) && completed(s) && same_subject(&feature, s));
+        if (contradictory || still_planned) && !reconciled && !verification_only_scope {
+            out.insert(format!("Open risk state claims completion for {}, but other statements or final tasks leave it unfinished. Reconcile it as planned/unverified; it cannot be both implemented and stubbed.",feature.into_iter().collect::<Vec<_>>().join(" ")));
+        }
+    }
+    out.into_iter().collect()
 }
 
 #[cfg(test)]
@@ -228,6 +443,10 @@ mod tests {
         assert!(!conflicting_claim(
             "Restore file limit is 16 MB.",
             "Restore file limit is 16 MB."
+        ));
+        assert!(!conflicting_claim(
+            "Export backup file limit is 5 MB.",
+            "Restore backup file limit is 16 MB."
         ));
     }
     #[test]
@@ -380,5 +599,164 @@ mod tests {
             .depends_on
             .push(producer);
         assert!(super::super::dependency_findings(&d).is_empty());
+    }
+    #[test]
+    fn collective_fixes_claim_requires_named_prerequisites() {
+        let f: serde_json::Value = serde_json::from_str(include_str!(
+            "../../tests/fixtures/prd-quality/reported-aggregate-prerequisites.json"
+        ))
+        .unwrap();
+        let mut d = document();
+        d.milestones[0].phases[0].line_items[0].text = f["badGate"].as_str().unwrap().into();
+        assert!(
+            super::super::dependency_findings(&d)
+                .iter()
+                .any(|f| f.contains("aggregate prerequisite"))
+        );
+        d.milestones[0].phases[0].line_items[0].text = f["narrowGate"].as_str().unwrap().into();
+        assert!(
+            !super::super::dependency_findings(&d)
+                .iter()
+                .any(|f| f.contains("aggregate prerequisite"))
+        );
+    }
+    #[test]
+    fn open_risk_cannot_claim_a_planned_stubbed_lock_is_done() {
+        let f: serde_json::Value = serde_json::from_str(include_str!(
+            "../../tests/fixtures/prd-quality/reported-open-risk-state.json"
+        ))
+        .unwrap();
+        let mut material = String::from(
+            "Original question:\nBuild an offline tracker.\n\nCurrent best version:\nImplement a mandatory lock.\n\nFinding ledger (open):",
+        );
+        for (i, entry) in f["history"].as_array().unwrap().iter().enumerate() {
+            material.push_str(&format!("\nSaved evidence {i}\n{entry}"));
+        }
+        let mut d = document();
+        d.milestones[0].phases[0].line_items[0].text = f["task"].as_str().unwrap().into();
+        d.milestones[0].phases[0].line_items[0].risk = f["badRisk"].as_str().unwrap().into();
+        let data = serde_json::json!({"endResult":material});
+        let findings = super::super::quality_findings(
+            &squad_protocol::WorkKind::BassAckwardsPrdMerge,
+            &data,
+            &serde_json::to_value(&d).unwrap(),
+        );
+        assert!(
+            findings.iter().any(|f| f.contains("risk state")),
+            "{findings:?}"
+        );
+        d.milestones[0].phases[0].line_items[0].risk = f["pendingRisk"].as_str().unwrap().into();
+        let findings = super::super::quality_findings(
+            &squad_protocol::WorkKind::BassAckwardsPrdMerge,
+            &data,
+            &serde_json::to_value(&d).unwrap(),
+        );
+        assert!(
+            !findings.iter().any(|f| f.contains("risk state")),
+            "{findings:?}"
+        );
+        assert!(
+            data["endResult"]
+                .as_str()
+                .unwrap()
+                .contains("The mandatory lock is implemented.")
+        );
+    }
+    #[test]
+    fn imported_fixed_limits_and_snapshot_design_require_current_reconciliation() {
+        let f: serde_json::Value = serde_json::from_str(include_str!(
+            "../../tests/fixtures/prd-quality/reported-fixed-remedy-reconciliation.json"
+        ))
+        .unwrap();
+        let mut d = document();
+        d.milestones[0].phases[0].line_items[0].text = f["finalTask"].as_str().unwrap().into();
+        let mut material = String::new();
+        for (i, remedy) in f["remedies"].as_array().unwrap().iter().enumerate() {
+            material.push_str(&format!(
+                "\nSaved evidence {i}\n{}",
+                serde_json::json!({"status":"fixed","handling":remedy})
+            ));
+        }
+        let findings = review_findings(&d, &material);
+        assert!(
+            findings
+                .iter()
+                .any(|s| s.contains("5mb") && s.contains("16mb")),
+            "{findings:?}"
+        );
+        assert!(
+            findings.iter().any(|s| s.contains("snapshot ring")),
+            "{findings:?}"
+        );
+        let overview = d.overview.clone();
+        d.overview.push_str(f["reconciliation"].as_str().unwrap());
+        assert!(review_findings(&d, &material).is_empty());
+        d.overview = overview;
+        d.milestones[0].phases[0].line_items[0].risk = f["reconciliation"].as_str().unwrap().into();
+        assert!(review_findings(&d, &material).is_empty());
+        assert!(
+            !editorial_findings(&d)
+                .iter()
+                .any(|f| f.contains("risk contradicts"))
+        );
+    }
+    #[test]
+    fn implemented_mitigation_can_leave_only_verification_open() {
+        let f: serde_json::Value = serde_json::from_str(include_str!(
+            "../../tests/fixtures/prd-quality/reported-open-risk-state.json"
+        ))
+        .unwrap();
+        let mut d = document();
+        for milestone in &mut d.milestones {
+            for phase in &mut milestone.phases {
+                for line in &mut phase.line_items {
+                    line.text = "Verify the existing implementation.".into();
+                    line.risk = "Verification remains.".into();
+                }
+            }
+        }
+        d.milestones[0].phases[0].line_items[0].text =
+            f["verificationOnlyTask"].as_str().unwrap().into();
+        d.milestones[0].phases[0].line_items[0].risk =
+            f["completedButUnverifiedRisk"].as_str().unwrap().into();
+        let mut material = String::new();
+        for (i, entry) in f["history"].as_array().unwrap().iter().enumerate() {
+            material.push_str(&format!("\nSaved evidence {i}\n{entry}"));
+        }
+        assert!(state_findings(&d, &material).is_empty());
+    }
+    #[test]
+    fn open_import_cannot_be_streaming_and_unhandled_at_once() {
+        let f: serde_json::Value = serde_json::from_str(include_str!(
+            "../../tests/fixtures/prd-quality/reported-open-risk-state.json"
+        ))
+        .unwrap();
+        let mut d = document();
+        d.milestones[0].phases[0].line_items[0].text = f["importTask"].as_str().unwrap().into();
+        let mut material = String::new();
+        for (i, entry) in f["importHistory"].as_array().unwrap().iter().enumerate() {
+            material.push_str(&format!("\nSaved evidence {i}\n{entry}"));
+        }
+        let data = serde_json::json!({"endResult":material});
+        let findings = super::super::quality_findings(
+            &squad_protocol::WorkKind::BassAckwardsPrdMerge,
+            &data,
+            &serde_json::to_value(&d).unwrap(),
+        );
+        assert!(
+            findings.iter().any(|s| s.contains("risk state")),
+            "{findings:?}"
+        );
+        d.milestones[0].phases[0].line_items[0].risk =
+            f["importPendingRisk"].as_str().unwrap().into();
+        let findings = super::super::quality_findings(
+            &squad_protocol::WorkKind::BassAckwardsPrdMerge,
+            &data,
+            &serde_json::to_value(&d).unwrap(),
+        );
+        assert!(
+            !findings.iter().any(|s| s.contains("risk state")),
+            "{findings:?}"
+        );
     }
 }

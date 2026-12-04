@@ -54,3 +54,18 @@ an unbound prerequisite for affected work, and questions whose tasks still need
 to make a decision. Four unit regressions fail on the preceding guard behavior;
 the native loopback replay requires one bounded repair and explicit replacement
 safeguards plus a register predecessor. It is not a copy of the saved wick PRD.
+
+
+The round-six own-word fixtures are `reported-aggregate-prerequisites.json`
+and `reported-open-risk-state.json`: “and fixes” omitted from a release gate's
+ancestry, and mutually inconsistent lock/import completion claims. The loopback
+repair must add both lock and race-fix producer edges and retain an explicitly
+unfinished current lock risk. Unit coverage also preserves a truthful existing
+implementation with verification still open, and questions awaiting verification.
+
+`reported-fixed-remedy-reconciliation.json` checks imported fixed 5 MB/two-slot
+remedies against final 16 MB/consumed-snapshot tasks. It requires model repair
+with explicit replacement safeguards, independently of historical relabelling.
+All three live-report shapes use the existing bounded repair path. The report
+matrix distinguishes preceding-head gaps from current fixture results; none is
+claimed as a new real-model run.

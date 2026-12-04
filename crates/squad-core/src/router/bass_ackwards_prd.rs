@@ -1782,6 +1782,7 @@ fn full_document(
     let dependencies = script::dependency_findings(d);
     let mut editorial = script::editorial_findings(d);
     editorial.extend(script::review_findings(d, &setup.end_result));
+    editorial.extend(script::state_findings(d, &setup.end_result));
     out.push_str("\n### Original request, dependency and review checks\n\n");
     if gaps.is_empty() {
         out.push_str("Named request terms are covered by requirements or tasks. This lexical check does not establish semantic completeness.\n");

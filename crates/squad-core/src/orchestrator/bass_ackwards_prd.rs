@@ -6,7 +6,7 @@ use squad_protocol::*;
 use std::collections::{BTreeMap, BTreeSet};
 #[path = "prd_editorial.rs"]
 mod editorial;
-pub use editorial::{editorial_findings, reconciled_view, review_findings};
+pub use editorial::{editorial_findings, reconciled_view, review_findings, state_findings};
 pub fn prepare(_parsed: &ParsedInput) -> Result<(), crate::prompts::PromptError> {
     Ok(())
 }
@@ -426,6 +426,17 @@ pub fn dependency_findings(d: &BassAckwardsPrdDocument) -> Vec<String> {
     for line in &lines {
         let prose = format!("{} {}", line.text, line.precondition);
         let normalized = normalize(&prose);
+        if [
+            "and fixes",
+            "all fixes",
+            "including fixes",
+            "all safety fixes",
+        ]
+        .iter()
+        .any(|phrase| normalized.contains(phrase))
+        {
+            findings.push(format!("{} makes an aggregate prerequisite claim about fixes without naming their producers. Name the included results and predecessor edges, or narrow the test claim to its actual scope.", identity(&line.key, &line.local_id)));
+        }
         if normalized.contains("before affected work")
             || normalized.contains("before any affected work")
         {
@@ -503,6 +514,7 @@ pub fn checks_for_request(
     let gaps = request_gaps(d, done, material);
     let mut editorial = editorial_findings(d);
     editorial.extend(review_findings(d, material));
+    editorial.extend(state_findings(d, material));
     result.covered &= gaps.is_empty() && editorial.is_empty();
     result.uncovered.extend(editorial);
     result.uncovered.extend(
@@ -542,6 +554,10 @@ pub fn quality_findings(
     let mut findings = dependency_findings(&candidate);
     findings.extend(editorial_findings(&candidate));
     findings.extend(review_findings(
+        &candidate,
+        data["endResult"].as_str().unwrap_or(""),
+    ));
+    findings.extend(state_findings(
         &candidate,
         data["endResult"].as_str().unwrap_or(""),
     ));

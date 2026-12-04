@@ -20,6 +20,10 @@
     {
       "question": "Which verification owner?",
       "task": "Select the verification owner before release."
+    },
+    {
+      "question": "Backup restore under quota failure?",
+      "task": "Verify backup restore under quota failure."
     }
   ]
 }

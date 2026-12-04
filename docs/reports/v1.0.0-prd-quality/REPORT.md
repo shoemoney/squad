@@ -272,3 +272,75 @@ existing paid small-context tests. No real provider calls were made. The native
 loopback fixture first returns the contradictory candidate, then uses exactly one
 existing bounded repair to return explicit native mitigation and the register
 predecessor; the repaired structure reports 4/4 honestly.
+
+
+## Round-six aggregate prerequisites and risk state
+
+The round-six report at `5ec820da3` adds a gate saying the core store “and fixes”
+passes unit tests while release need not wait for the safety work. Open history
+also calls the mandatory lock implemented while acquisition/release remain
+stubs and tasks still implement them; import is described as streaming and as
+unhandled whole-file loading. The original wick documents remain unavailable;
+all new fixtures use our own wording modelled on the report.
+
+Two round-six regressions failed on `4974363df` before the fix. The additional
+fixed-ledger regression also exposed that earlier numeric/ring checks validated
+editable risk fields but did not request model repair of imported fixed remedies:
+relabelled historical evidence alone was not that repair. That gap is now closed.
+Fixed imported limits/designs require explicit current replacement safeguards,
+including retired snapshot rings and old/new bounds. Different measurement kinds
+and distinct export/restore limits are not treated as the same constraint.
+
+Aggregate prerequisites such as “and fixes” now fail until the writer names
+included producer results and edges, or narrows the statement to its actual test
+scope. The round-six replay supplies a mandatory-lock task and preview/race task;
+its repaired unit gate lists **both permanent producer keys** as predecessors,
+and release waits for that gate. Source-backed open dispositions and current
+risks cannot claim completion while related statements are stubbed/unhandled or
+final tasks still implement them. Current risk state must explicitly reconcile
+the unfinished work. Existing implementation with only verification remaining
+can retain that distinct status when earlier stub claims are explicitly retired;
+verification is not falsely reported as completed. Planned decision and
+verification tasks do not themselves answer their questions.
+
+The model receives these failures through the same existing bounded repair.
+No stage, deadline, word/output limit, context allowance or extra provider call
+is added. Merge/authorized revision gain one short collective-prerequisite and
+unfinished-state sentence; the question clause now explicitly includes planned
+verification. Numeric comparison requires matching subject context; byte bounds
+and slot counts, and explicit export versus restore bounds, remain distinct.
+
+### Three-live-PRD reconciliation matrix
+
+| Live report | Behavior at last pushed head `4974363df` | Current implementation, tested with own-word fixtures |
+| --- | --- | --- |
+| Round five, old two-slot/5 MB fixed remedies versus consumed snapshot/16 MB tasks | Relabelled imported history; would not request source-ledger quantitative/ring repair | **Repairs** both fixed remedies through one bounded merge repair, preserving final limits/design and naming replacement safeguards |
+| Round five-b, browser remedies versus native SQLite/streaming and unbound prerequisite register | Native remedy and prerequisite-prose repair already present; planned decisions kept open | **Repairs** through one bounded merge repair; final Store interface has a declared producer and all its consumers have producer edges |
+| Round six, “and fixes” outside release ancestry and lock implemented/stubbed conflict | Would not repair either shape; both new regressions fail on that behavior | **Repairs** both through one bounded merge repair; lock/race producers precede the unit gate and release, and current lock risk remains explicitly unimplemented |
+
+“Repairs” in this table is an observed loopback-fixture result, not a claim that
+we reran the paid/free saved documents or made real provider calls. The guard is
+lexical and declaration-based; it does not establish general semantic consistency.
+The import-streaming/unhandled variant, distinct cap contexts, existing-lock
+verification-only case, and planned verification questions have separate positive
+and negative regression coverage. An exhausted repair still exposes findings
+instead of claiming 4/4.
+
+The gate on `4974363df` was superseded when round six arrived. Only its owned
+Cargo process group was interrupted; its complete partial log is retained in
+`superseded-native-gate.log.gz`, and its partial counts are excluded from gate
+results. A new complete workspace gate follows the final implementation.
+
+
+Final targeted stopping point: **13 editorial tests, 6 original quality
+regressions, all 29 PRD workflows and all 11 follow-up context/recovery tests
+passed; core Clippy passed**. Three own-word live-report replays each use exactly
+one existing bounded repair. This includes planned verification questions and a
+native fixture whose Store interface producer and consumer edges are explicit.
+Receipts are in `review-final-validation.json` and its five compressed logs.
+
+The remaining generic saved-file Run details cost correction is outside this
+lane's writer/TUI territory and stays on the follow-up list. Core's PRD stage
+accounting is canonical and precisely labelled. The owner requested a release
+trunk merge and one complete standard gate on that merged source; that receipt
+is recorded below when complete. No further polish blocks that merge.

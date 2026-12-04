@@ -8,7 +8,7 @@ All notable changes to Squad will be documented in this file, following
 
 ### Fixed
 
-- Reconcile PRD risk claims, superseded browser/native remedies, answered questions and prerequisite prose against final tasks through bounded repair; keep planned decisions open and label imported review dispositions as historical evidence.
+- Reconcile PRD review remedies, risk state, questions and prose prerequisites with final tasks through bounded repair; preserve historical evidence and keep planned decisions open.
 
 - Keep guided PRDs anchored to the complete original request and patched plan; repair missing named capabilities and declared producer dependencies, and disclose remaining coverage gaps.
 - Label PRD stage spend from reconciled attempt microdollars and disclose unresolved receipts.
