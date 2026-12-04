@@ -287,6 +287,82 @@ async fn seed(f: &Fixture, room: &RoomHandle) {
     ));
     f.wait(|| f.count("message.final") == 1).await;
 }
+
+// Snapshot every fixture table in one read transaction, including private
+// response proofs and accepted-mode state. These fixtures use fake keys only.
+fn late_durable_snapshot(mut db: rusqlite::Connection) -> serde_json::Value {
+    let tx = db.transaction().unwrap();
+    let tables = tx.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%' ORDER BY name").unwrap()
+        .query_map([], |row| row.get::<_, String>(0)).unwrap()
+        .collect::<Result<Vec<_>, _>>().unwrap();
+    let mut saved = serde_json::Map::new();
+    for table in tables {
+        let sql = format!(
+            "SELECT * FROM \"{}\"{}",
+            table.replace('"', "\"\""),
+            if table == "events" {
+                " ORDER BY seq"
+            } else {
+                ""
+            }
+        );
+        let mut query = tx.prepare(&sql).unwrap();
+        let columns: Vec<String> = query.column_names().map(str::to_owned).collect();
+        let rows = query
+            .query_map([], |row| {
+                let mut object = serde_json::Map::new();
+                for (i, column) in columns.iter().enumerate() {
+                    use rusqlite::types::ValueRef;
+                    let value = match row.get_ref(i)? {
+                        ValueRef::Null => serde_json::Value::Null,
+                        ValueRef::Integer(n) => n.into(),
+                        ValueRef::Real(n) => serde_json::json!(n),
+                        ValueRef::Text(text) => String::from_utf8_lossy(text).into_owned().into(),
+                        ValueRef::Blob(bytes) => serde_json::json!(bytes),
+                    };
+                    object.insert(column.clone(), value);
+                }
+                Ok(serde_json::Value::Object(object))
+            })
+            .unwrap()
+            .collect::<Result<Vec<_>, _>>()
+            .unwrap();
+        saved.insert(table, rows.into());
+    }
+    serde_json::Value::Object(saved)
+}
+async fn late_diagnostic(f: &Fixture, test: &str, phase: &str) {
+    let durable = late_durable_snapshot(f.db());
+    let requests = f.fake.server.received_requests().await.unwrap();
+    let completion_posts = requests
+        .iter()
+        .filter(|r| {
+            r.method == "POST" && !String::from_utf8_lossy(&r.body).contains("Answer with one word")
+        })
+        .count();
+    let http: Vec<_> = requests
+        .iter()
+        .enumerate()
+        .map(|(i, request)| {
+            serde_json::json!({
+                "ordinal":i+1,
+                "method":request.method.as_str(),
+                "url":request.url.as_str(),
+                "body":serde_json::from_slice::<serde_json::Value>(&request.body)
+                    .unwrap_or_else(|_| String::from_utf8_lossy(&request.body).into_owned().into()),
+            })
+        })
+        .collect();
+    eprintln!(
+        "LATE_RUNTIME_DIAGNOSTIC {}",
+        serde_json::to_string_pretty(&serde_json::json!({
+            "test":test,"phase":phase,"completionPostCount":completion_posts,
+            "durable":durable,"httpSequence":http,
+        }))
+        .unwrap()
+    );
+}
+
 #[tokio::test]
 async fn sequential_floor_and_export() {
     let f = Fixture::new().await;
@@ -1055,7 +1131,19 @@ async fn restart_preserves_accepted_turns_and_frozen_prompts() {
     send(&f, &room, "@member0 $grill $GRILL_ROUNDS=1").await;
     f.wait(|| f.count("grill.question") == 1 && calls(&f, "grill.answer") == 1)
         .await;
+    late_diagnostic(
+        &f,
+        "restart_preserves_accepted_turns_and_frozen_prompts",
+        "just before shutdown",
+    )
+    .await;
     room.shutdown().await.unwrap();
+    late_diagnostic(
+        &f,
+        "restart_preserves_accepted_turns_and_frozen_prompts",
+        "after shutdown",
+    )
+    .await;
     drop(room);
     f.config.agents[0].persona = "CHANGED_PERSONA_AFTER_ADMISSION".into();
     let overrides = f._dir.path().join("overrides");
@@ -1071,6 +1159,12 @@ async fn restart_preserves_accepted_turns_and_frozen_prompts() {
     f.config.prompts.directory = Some(overrides);
     let room = f.open(OpenMode::Interactive).await;
     f.wait(|| terminal(&f)).await;
+    late_diagnostic(
+        &f,
+        "restart_preserves_accepted_turns_and_frozen_prompts",
+        "after reopen terminal; before original assertions",
+    )
+    .await;
     assert_eq!(f.count("grill.question"), 2);
     assert_eq!(calls(&f, "grill.question"), 2);
     assert_eq!(f.count("grill.answer"), 2);
