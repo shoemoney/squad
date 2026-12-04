@@ -23,3 +23,16 @@ Second wave, same day:
 | `saved-docs-and-flow.md` | `fix/v1.0.0-saved-documents` and `fix/v1.0.0-integration-r10b-reconcile` |
 | `install-paths.md` | Installer and uninstaller, situation by situation |
 | `flake-hunt-audit.md` | `test/v1.0.0-flake-hunt`: summary and handoff list (the per-test table is kept by the coordinator) |
+
+Third wave: checks of the fixes themselves, and four more areas.
+
+| File | Scope |
+|---|---|
+| `fix-check-prices.md` | `fix/v1.0.0-price-ceiling-all-requests` (a5abb6a21) against findings A1, A2 and the reset edge |
+| `fix-check-quota-core.md` | `fix/v1.0.0-quota-resume-core` against B1 to B6 |
+| `fix-check-spend.md` | `fix/v1.0.0-spend-admission` against S1, S3, S5, S7 and the zero-settlement finding |
+| `fix-check-tui.md` | `fix/v1.0.0-tui-blind-c-f6` and `fix/v1.0.0-tui-blind-c-words` against F1, F6 to F9 and the Enter rule |
+| `plain-mode-review.md` | Post-1.0 plain mode (`feat/v1.0.x-plain-interactive-r2`, ec97a30ee), all 35 scenarios |
+| `cli-contract-audit.md` | `fix/v1.0.0-cli-contract-reconcile`: which side was changed for each of the 100 verifier rows |
+| `free-chain-budget.md` | Request and time budget of the guided chain on free models |
+| `upgrade-path.md` | Upgrade from the beta: migration, recovery copy, the way back |
