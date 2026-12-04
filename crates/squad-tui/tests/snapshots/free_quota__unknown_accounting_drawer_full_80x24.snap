@@ -3,7 +3,7 @@ source: crates/squad-tui/tests/free_quota.rs
 expression: screen
 ---
  SQUAD / New room
-~$3.42 ▰▱▱▱▱▱▱▱ $20.00 · pending $1.50 · remaining $15.08 · 1 unknown
+Session limit: ~$3.42 / $20.00 · pending $1.50 · remaining $15.08 · 1 unknown ▱▱
 No members · /models to choose
 ┌ ↑/↓ PgUp/PgDn Home/End scroll · F7/Esc/q close ──────────────────────────────┐
 │   Status details                                                             │

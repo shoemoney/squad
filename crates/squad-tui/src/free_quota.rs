@@ -1,9 +1,8 @@
 //! A quota pause is separate from failed-contest retry and approval surfaces.
-use crate::{app::App, help::bindings, session::Session, paid_disclosure::ReviewId};
+use crate::{app::App, help::bindings, paid_disclosure::ReviewId, session::Session};
 use crossterm::event::{Event, KeyEventKind};
 use ratatui::{
     Frame,
-    layout::{Rect, Size},
     widgets::{Clear, Paragraph, Widget, Wrap},
 };
 use squad_protocol::*;
@@ -561,7 +560,7 @@ fn pause_menu(app: &App, reset: DateTime) -> crate::widgets::menu::Menu<QuotaCho
     if let Some((id, _)) = latest_quote(app) {
         options.push(row(
             'c',
-            "Approve the exact displayed PAID quote",
+            "Run the exact displayed PAID quote",
             "Explicit paid approval; the current spending limit still applies.",
             QuotaChoice::Approve(id),
         ));
@@ -594,8 +593,13 @@ pub fn handle(app: &mut App, event: &Event) -> bool {
     if let Some(row) = selected(app) {
         app.session.quota_held_selection = Some(job_id(app, row));
         match key.code {
-            bindings::ENTER => {return true;}
-            bindings::QUIT_LETTER => {app.interrupt();return true;}
+            bindings::ENTER => {
+                return true;
+            }
+            bindings::QUIT_LETTER => {
+                app.interrupt();
+                return true;
+            }
             crossterm::event::KeyCode::Up | crossterm::event::KeyCode::Down => {
                 let rows = rows(app);
                 let i = rows.iter().position(|r| r.0 == row.0).unwrap_or(0);
@@ -639,8 +643,12 @@ pub fn handle(app: &mut App, event: &Event) -> bool {
             bindings::FREE_QUOTA_REVIEW | bindings::FREE_QUOTA_APPROVE => {
                 if paid_available(app, row) {
                     let quote_id = if key.code == bindings::FREE_QUOTA_APPROVE {
-                        let Some((id, _)) = latest_quote(app) else {return true;};
-                        if !app.price_was_drawn(ReviewId::Quota(id)) {return true;}
+                        let Some((id, _)) = latest_quote(app) else {
+                            return true;
+                        };
+                        if !app.price_was_drawn(ReviewId::Quota(id)) {
+                            return true;
+                        }
                         Some(id)
                     } else {
                         None
@@ -670,7 +678,10 @@ pub fn handle(app: &mut App, event: &Event) -> bool {
             })
         }
         crate::widgets::menu::Choice::Selected(QuotaChoice::Approve(id)) => {
-            if key.code!=bindings::FREE_QUOTA_APPROVE || !app.price_was_drawn(ReviewId::Quota(id)) {return true;}
+            if key.code != bindings::FREE_QUOTA_APPROVE || !app.price_was_drawn(ReviewId::Quota(id))
+            {
+                return true;
+            }
             app.queue(Request::FreeQuotaPaid {
                 request_id: EventId::new(),
                 quote_id: Some(id),
@@ -711,15 +722,21 @@ fn chain_line(app: &App, contest: Option<ContestId>) -> String {
         .unwrap_or_default()
 }
 
-fn money_fits(text: &str,width:u16)->bool {
+fn money_fits(text: &str, width: u16) -> bool {
     use unicode_width::UnicodeWidthStr;
-    text.split_whitespace().filter(|word|word.contains('$')).all(|word|word.width()<=usize::from(width))
+    text.split_whitespace()
+        .filter(|word| word.contains('$'))
+        .all(|word| word.width() <= usize::from(width))
 }
-fn complete_text_fits(text:&str,area:ratatui::layout::Rect)->bool {
-    money_fits(text,area.width) && Paragraph::new(text).wrap(Wrap{trim:false}).line_count(area.width.max(1))<=usize::from(area.height)
+fn complete_text_fits(text: &str, area: ratatui::layout::Rect) -> bool {
+    money_fits(text, area.width)
+        && Paragraph::new(text)
+            .wrap(Wrap { trim: false })
+            .line_count(area.width.max(1))
+            <= usize::from(area.height)
 }
-fn render_quote_too_small(app:&App,frame:&mut Frame<'_>) {
-    Clear.render(frame.area(),frame.buffer_mut());
+fn render_quote_too_small(app: &App, frame: &mut Frame<'_>) {
+    Clear.render(frame.area(), frame.buffer_mut());
     Paragraph::new("Resize to read the complete paid quote. Paid approval is disabled.\nStay and wait for free allowance (recommended).\nEnter/Esc Stay · q/Ctrl+C quit/cancel · F1 Help")
       .block(app.theme.panel_focused("Paid quote paused")).wrap(Wrap{trim:false}).render(frame.area(),frame.buffer_mut());
 }
@@ -804,7 +821,7 @@ pub fn render(app: &mut App, frame: &mut Frame<'_>) -> bool {
                 .unwrap_or("")
         };
         let paid = if available {
-            "[p] Pay to continue: review this contest's PAID quote (optional)\n[c] Approve only this contest's displayed quote within your limits"
+            "[p] Pay to continue: review this contest's PAID quote (optional)\n[c] Run this contest at its displayed quote within your limits"
         } else if matches!(job_id(app, selected), HeldJob::Contest(_)) {
             ""
         } else {
@@ -831,13 +848,16 @@ pub fn render(app: &mut App, frame: &mut Frame<'_>) -> bool {
              [q] Quit · Ctrl+C keeps saved work · [↑/↓] Select job\n{paid}\n\
              {cancel} · [Esc] Back\n{scope}\n{confirmation}\n{quote}\n{notice}"
         );
-        let quote_id=latest_quote(app).map(|(id,_)|id);
-        let area=frame.area();
-        let body=app.theme.panel_focused("Free work saved and held").inner(area);
-        let fits=complete_text_fits(&text,body);
+        let quote_id = latest_quote(app).map(|(id, _)| id);
+        let area = frame.area();
+        let body = app
+            .theme
+            .panel_focused("Free work saved and held")
+            .inner(area);
+        let fits = complete_text_fits(&text, body);
         if !quote.is_empty() && !fits {
-            app.paid_disclosure=None;
-            render_quote_too_small(app,frame);
+            app.paid_disclosure = None;
+            render_quote_too_small(app, frame);
             return true;
         }
         Clear.render(frame.area(), frame.buffer_mut());
@@ -845,7 +865,9 @@ pub fn render(app: &mut App, frame: &mut Frame<'_>) -> bool {
             .block(app.theme.panel_focused("Free work saved and held"))
             .wrap(Wrap { trim: false })
             .render(frame.area(), frame.buffer_mut());
-        if let Some(id)=quote_id {app.mark_price_drawn(ReviewId::Quota(id));}
+        if let Some(id) = quote_id {
+            app.mark_price_drawn(ReviewId::Quota(id));
+        }
         return true;
     }
     let area = frame.area();
@@ -854,13 +876,20 @@ pub fn render(app: &mut App, frame: &mut Frame<'_>) -> bool {
     let block = app.theme.panel_focused("Account free quota exhausted");
     let inner = block.inner(area);
     block.render(area, frame.buffer_mut());
-    let menu=pause_menu(app,reset);
-    let quote_id=latest_quote(app).map(|(id,_)|id);
-    if quote_id.is_some() && (menu.content_height(inner.width)>inner.height || !menu.title.iter().all(|line|money_fits(line,inner.width))) {
-        app.paid_disclosure=None;render_quote_too_small(app,frame);return true;
+    let menu = pause_menu(app, reset);
+    let quote_id = latest_quote(app).map(|(id, _)| id);
+    if quote_id.is_some()
+        && (menu.content_height(inner.width) > inner.height
+            || !menu.title.iter().all(|line| money_fits(line, inner.width)))
+    {
+        app.paid_disclosure = None;
+        render_quote_too_small(app, frame);
+        return true;
     }
-    menu.render(inner,frame.buffer_mut(),&app.theme,false);
-    if let Some(id)=quote_id {app.mark_price_drawn(ReviewId::Quota(id));}
+    menu.render(inner, frame.buffer_mut(), &app.theme, false);
+    if let Some(id) = quote_id {
+        app.mark_price_drawn(ReviewId::Quota(id));
+    }
     true
 }
 
@@ -912,6 +941,42 @@ fn latest_quote(app: &App) -> Option<(EventId, &str)> {
         .map(|(_, id, text)| (id, text))
 }
 
+fn release_sentence(app: &App) -> &'static str {
+    let waiting = hold_state(&app.session).1;
+    let reason = events(app)
+        .filter(|event| event.base.sender == Actor::System)
+        .filter_map(|event| match &event.content {
+            EnvelopePayload::Error(error) => {
+                squad_protocol::free_quota::FreeQuotaHoldFacts::from_error(error)
+                    .filter(|facts| {
+                        facts.marker_epoch == current_epoch(&app.session)
+                            && waiting.contains_key(&(facts.work_id, facts.marker_seq))
+                            && facts.state
+                                == squad_protocol::free_quota::FreeQuotaHoldState::Rearmed
+                    })
+                    .map(|_| {
+                        (
+                            event.commit.seq,
+                            error
+                                .recovery
+                                .as_ref()
+                                .and_then(|r| r.details.pointer("/freeQuotaHold/releaseReason"))
+                                .and_then(serde_json::Value::as_str),
+                        )
+                    })
+            }
+            _ => None,
+        })
+        .max_by_key(|(seq, _)| *seq)
+        .and_then(|(_, reason)| reason);
+    match reason {
+        Some("providerReset") => "Free allowance reset reached; saved work waiting to start",
+        Some("manualReopen") => "Reopened; saved work waiting to start",
+        Some("paidApproval") => "Paid approval for this contest; saved work waiting to start",
+        _ => "Saved work released; waiting to start",
+    }
+}
+
 /// Keep the saved-work state visible after Esc returns to the room.
 pub fn render_status(app: &App, frame: &mut Frame<'_>) {
     let legacy = legacy_held(app);
@@ -945,7 +1010,7 @@ pub fn render_status(app: &App, frame: &mut Frame<'_>) {
         })
         .unwrap_or_else(|| {
             if rearmed {
-                "Free allowance returned · saved work waiting to start · Ctrl+C keeps work".into()
+                release_sentence(app).into()
             } else {
                 "Older saved work · Ctrl+C quits and keeps work · reopen with squad -r".into()
             }

@@ -212,7 +212,7 @@ fn held_after_reset_expiry_ctrl_c_and_reopen_keep_work() {
         .collect::<String>();
     assert!(text.contains("Reopened and waiting to start") && text.contains("[p] Pay to continue"));
     key(&mut reopened, KeyCode::Enter);
-    assert!(reopened.quit);
+    assert!(!reopened.quit);
     assert!(reopened.pending.is_none());
 }
 #[test]
@@ -315,7 +315,7 @@ fn held_enter_never_approves_an_above_limit_paid_quote() {
     n.text = Text::diagnostic("PAID quote: up to $100.00; above your current limit.");
     a.session.snapshot.events.push(quote);
     key(&mut a, KeyCode::Enter);
-    assert!(a.quit);
+    assert!(!a.quit);
     assert!(a.pending.is_none());
 }
 
@@ -346,7 +346,7 @@ fn held_paid_refusal_is_visible_and_never_silently_approved() {
         .collect::<String>();
     assert!(screen.contains("Paid quote exceeds your daily limit"));
     key(&mut a, KeyCode::Enter);
-    assert!(a.quit);
+    assert!(!a.quit);
     assert!(a.pending.is_none());
 }
 
@@ -947,9 +947,10 @@ fn review_paid_quote_for_selected_job_is_visible_and_enter_remains_safe() {
         assert!(screen.contains("$100.000000"), "{screen}");
         assert_eq!(screen.matches("(recommended)").count(), 1);
         key(&mut a, KeyCode::Enter);
-        assert!(a.quit && a.pending.is_none());
+        assert!(!a.quit && a.pending.is_none());
         let mut reopened = app(0);
         reopened.session.restore(a.session.snapshot.clone());
+        let _ = drawn(&mut reopened, w, h);
         key(&mut reopened, KeyCode::Char('c'));
         assert!(
             matches!(reopened.pending,Some(Request::FreeQuotaPaidFor{quote_id:Some(id),..}) if id==quote_id)
@@ -1719,5 +1720,118 @@ fn stay_is_default_and_remains_recommended_while_browsing_quota_choices() {
                 assert_eq!(a.session.snapshot.events, before);
             }
         }
+    }
+}
+
+#[test]
+fn held_stay_enter_preserves_room_and_quote_and_paid_needs_printed_plain_key() {
+    for (w, h) in [(80, 24), (120, 40)] {
+        let (mut a, _) = held_app();
+        let mut quote = a.session.snapshot.events.last().unwrap().clone();
+        quote.base.id = EventId::new();
+        quote.commit.seq = Cursor::new(3).unwrap();
+        let id = EventId::new();
+        let EnvelopePayload::SystemNotice(n) = &mut quote.content else {
+            panic!()
+        };
+        n.code = Text::diagnostic(format!("FREE_QUOTA_PAID_QUOTE:{id}"));
+        n.text =
+            Text::diagnostic("This contest: up to $0.001000. Press c to approve this contest.");
+        deliver(&mut a, quote);
+        let screen = drawn(&mut a, w, h);
+        assert!(
+            screen.contains("Enter: Stay") && screen.contains("recommended"),
+            "{screen}"
+        );
+        key(&mut a, KeyCode::Enter);
+        assert!(!a.quit && a.pending.is_none());
+        for modifiers in [
+            KeyModifiers::CONTROL,
+            KeyModifiers::ALT,
+            KeyModifiers::SHIFT,
+        ] {
+            a.handle(
+                Event::Key(KeyEvent::new(KeyCode::Enter, modifiers)),
+                Duration::ZERO,
+            );
+            assert!(a.pending.is_none() && !a.quit);
+        }
+        a.handle(
+            Event::Key(KeyEvent {
+                code: KeyCode::Char('c'),
+                modifiers: KeyModifiers::NONE,
+                kind: crossterm::event::KeyEventKind::Repeat,
+                state: crossterm::event::KeyEventState::NONE,
+            }),
+            Duration::ZERO,
+        );
+        assert!(a.pending.is_none());
+        key(&mut a, KeyCode::Char('c'));
+        assert!(
+            matches!(a.pending,Some(Request::FreeQuotaPaidFor{quote_id:Some(quote),..}) if quote==id)
+        );
+    }
+}
+#[test]
+fn release_reason_is_optional_and_unknown_values_still_draw() {
+    for (w, h) in [(80, 24), (120, 40)] {
+        for (reason, expected) in [
+            (Some("providerReset"), "Free allowance reset reached"),
+            (Some("manualReopen"), "Reopened; saved work waiting"),
+            (Some("paidApproval"), "Paid approval for this contest"),
+            (Some("futureReason"), "Saved work released; waiting"),
+            (None, "Saved work released; waiting"),
+        ] {
+            let (mut a, _) = held_app();
+            let mut fact = hold_fact(&mut a, "unknown", "rearmed");
+            if let Some(reason) = reason {
+                let EnvelopePayload::Error(error) = &mut fact.content else {
+                    panic!()
+                };
+                error.recovery.as_mut().unwrap().details["freeQuotaHold"]["releaseReason"] =
+                    serde_json::json!(reason);
+            }
+            deliver(&mut a, fact);
+            let screen = drawn(&mut a, w, h);
+            assert!(screen.contains(expected), "{screen}");
+            assert!(!screen.contains("Free work saved and held"), "{screen}");
+        }
+    }
+}
+#[test]
+fn paid_quote_is_hidden_once_its_own_work_is_released_even_if_a_sibling_is_held() {
+    for (w, h) in [(80, 24), (120, 40)] {
+        let (mut a, work) = held_app();
+        let marker = a.session.snapshot.events.last().unwrap().clone();
+        let mut sibling = marker.clone();
+        sibling.base.id = EventId::new();
+        sibling.commit.seq = Cursor::new(3).unwrap();
+        let EnvelopePayload::SystemNotice(n) = &mut sibling.content else {
+            panic!()
+        };
+        n.work_id = Some(WorkId::new());
+        deliver(&mut a, sibling);
+        let mut quote = marker.clone();
+        quote.base.id = EventId::new();
+        quote.commit.seq = Cursor::new(4).unwrap();
+        let EnvelopePayload::SystemNotice(n) = &mut quote.content else {
+            panic!()
+        };
+        n.code = Text::diagnostic(format!("FREE_QUOTA_PAID_QUOTE:{}", EventId::new()));
+        n.text = Text::diagnostic("RELEASED_WORK_QUOTE $0.005000");
+        deliver(&mut a, quote);
+        let mut release = marker;
+        release.base.id = EventId::new();
+        release.commit.seq = Cursor::new(5).unwrap();
+        let EnvelopePayload::SystemNotice(n) = &mut release.content else {
+            panic!()
+        };
+        n.code = Text::diagnostic("FREE_QUOTA_REARMED");
+        n.work_id = Some(work);
+        deliver(&mut a, release);
+        let screen = drawn(&mut a, w, h);
+        assert!(!screen.contains("RELEASED_WORK_QUOTE"), "{screen}");
+        key(&mut a, KeyCode::Char('c'));
+        assert!(a.pending.is_none());
     }
 }

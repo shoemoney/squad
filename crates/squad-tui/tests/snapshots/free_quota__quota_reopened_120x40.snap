@@ -11,10 +11,10 @@ expression: screen
 │ Saved work resumes by itself after the recorded provider reset.                                                      │
 │                                                                                                                      │
 │                                                                                                                      │
-│ > Enter: wait for free allowance (recommended); exit and keep saved work                                             │
+│ > Enter: Stay; wait for free allowance (recommended); keep room and quote                                            │
 │ [q] Quit · Ctrl+C keeps saved work · [↑/↓] Select job                                                                │
 │ [p] Pay to continue: review this contest's PAID quote (optional)                                                     │
-│ [c] Approve only this contest's displayed quote within your limits                                                   │
+│ [c] Run this contest at its displayed quote within your limits                                                       │
 │ [d] Cancel selected job (confirmation required) · [Esc] Back                                                         │
 │                                                                                                                      │
 │                                                                                                                      │

@@ -15,7 +15,7 @@ expression: screen
 │ > 1. [s] Stay; wait for the free reset                                       │
 │   2. [q] Quit; keep saved session                                            │
 │   3. [p] Review PAID switching                                               │
-│   4. [c] Approve the exact displayed PAID quote                              │
+│   4. [c] Run the exact displayed PAID quote                                  │
 │                                                                              │
 │     Keep this room and exact quote. No paid work is approved; costs nothing. │
 │                                                                              │
