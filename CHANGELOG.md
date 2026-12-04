@@ -97,10 +97,17 @@ Changes since v0.9.0-beta.1.
 - **Fixed:** Failed paid tournament recovery requires a separate one-use approval above the configured forecast threshold, with Stop selected and fresh price and daily-cap checks before work starts.
 - **Fixed:** Tournament cutoffs, empty or filtered answers, and exhausted non-answer reminders forfeit only their seat while retaining actual provider usage.
 - **Fixed:** Unclaimed ordinary replies stop blocking tournaments after two minutes, pause their dispatch clock during free-account quota waits, and offer safe dismissal or editing the original question.
+- **Fixed:** Paid retries and regenerations ask for a fresh quote when the earlier price choice cannot be established.
+- **Fixed:** Provider timeouts keep their explanation and possible charge without triggering an automatic resend when the result is unknown.
+- **Fixed:** Ordinary replies held by a contest stay queued without funding until release.
+- **Fixed:** Input remains available for export even when every selected member's queue is full.
+- **Fixed:** Lease recovery preserves unsent attempts and carries confirmed-failure timing forward without releasing unresolved charges.
+
+- **Fixed:** Admission includes published prompt cache-write premiums in request quotes.
 - **Fixed:** An overbilled contest returns unused and provably unsent holds immediately while keeping possible charges from requests already sent.
 - **Fixed:** Reopened native work keeps its original spending run across retries.
 - **Fixed:** A contest with exhausted approval requires a fresh explicit receipt before paid work can resume.
-- **Fixed:** Cancelling or failing work after sealed zero-charge rejections returns its logical reply attempt without erasing the send history.
+- **Fixed:** Cancelling or failing work after sealed zero-charge rejections returns its logical reply attempt without erasing the send history, including when a prepared successor is abandoned after cancellation.
 
 - **Added:** Set `SQUAD_CONFIRM_USD` to change the ordinary confirmation threshold. The default is $2.00, and `squad doctor` shows the effective value.
 

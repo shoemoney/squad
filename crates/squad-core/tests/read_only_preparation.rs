@@ -771,3 +771,141 @@ async fn configured_half_dollar_threshold_reviews_a_one_dollar_ordinary_quote() 
     assert_eq!(f.scalar("SELECT COUNT(*) FROM work"), 0);
     assert!(f.fake.captured_bodies().await.is_empty());
 }
+
+#[tokio::test]
+async fn queue_full_commits_input_without_a_native_quote_or_reservation() {
+    let f = Fixture::with_roster(1).await;
+    let mut router = prepared_question_router(&f, 0.0).await;
+    let first = router
+        .process(question(&f, "@member0 fill the queue"), None)
+        .unwrap();
+    assert!(matches!(first.result, RequestResult::Accepted { .. }));
+    let db = f.db();
+    let first_work: String = db
+        .query_row("SELECT work_id FROM work", [], |r| r.get(0))
+        .unwrap();
+    let (template, binding) = squad_store::work::template(&db, first_work.parse().unwrap())
+        .unwrap()
+        .unwrap();
+    for _ in 1..constants::AGENT_QUEUE_DEPTH {
+        let mut work = template.clone();
+        work.work_id = WorkId::new();
+        work.message_id = MessageId::new();
+        squad_store::work::insert(&db, &work, &binding, None).unwrap();
+    }
+    let jobs = f.scalar("SELECT COUNT(*) FROM admission_jobs");
+    let outcome = router
+        .process(question(&f, "@member0 save this while busy"), None)
+        .unwrap();
+    assert!(
+        matches!(outcome.result, RequestResult::Accepted { .. }),
+        "{:?}",
+        outcome.result
+    );
+    assert!(outcome.events.iter().any(|event| matches!(&event.content,
+        EnvelopePayload::Error(error) if error.code == ErrorCode::AGENT_QUEUE_FULL)));
+    assert_eq!(
+        f.scalar("SELECT COUNT(*) FROM work"),
+        constants::AGENT_QUEUE_DEPTH as i64
+    );
+    assert_eq!(f.scalar("SELECT COUNT(*) FROM admission_jobs"), jobs);
+    assert!(f.fake.captured_bodies().await.is_empty());
+}
+
+#[tokio::test]
+async fn held_ordinary_input_commits_without_rendering_or_funding_that_member() {
+    let f = Fixture::with_roster(3).await;
+    let mut router = prepared_question_router(&f, 0.0).await;
+    let contest = ContestId::new();
+    let state = DebateState {
+        debate_id: contest,
+        state: DebateStatus::RoundRunning,
+        debaters: ["member0".parse().unwrap(), "member2".parse().unwrap()],
+        round: 1,
+        total_rounds: 1,
+        judge_model: "fixture/judge".into(),
+        judge_requested: false,
+        state_version: 1,
+        terminal_reason: None,
+        case_id: None,
+        case_ids: vec![],
+    };
+    f.db()
+        .execute(
+            "INSERT INTO contests(contest_id,kind,epoch,state_version,state_json,active)
+         VALUES(?,'debate',1,1,?,1)",
+            rusqlite::params![contest.to_string(), serde_json::to_string(&state).unwrap()],
+        )
+        .unwrap();
+    let outcome = router
+        .process(
+            question(
+                &f,
+                "@all one member is held and another is immediately ready",
+            ),
+            None,
+        )
+        .unwrap();
+    assert!(
+        matches!(outcome.result, RequestResult::Accepted { .. }),
+        "{:?}",
+        outcome.result
+    );
+    assert_eq!(f.scalar("SELECT COUNT(*) FROM work WHERE target='member0' AND held_by_contest_id IS NOT NULL AND history_through IS NULL AND json_type(scheduling_meta,'$.nativeJob') IS NULL"), 1);
+    assert_eq!(f.scalar("SELECT COUNT(*) FROM work WHERE target='member1' AND held_by_contest_id IS NULL AND json_type(scheduling_meta,'$.nativeJob')='object'"), 1);
+    let jobs = f.scalar("SELECT COUNT(*) FROM admission_jobs");
+    let mut db = f.db();
+    let tx = db.transaction().unwrap();
+    squad_store::history::release(&tx, contest).unwrap();
+    tx.commit().unwrap();
+    assert_eq!(f.scalar("SELECT COUNT(*) FROM deferred_history"), 0);
+    assert_eq!(f.scalar("SELECT COUNT(*) FROM work WHERE target='member0' AND runnable=1 AND held_by_contest_id IS NULL"), 1);
+    assert_eq!(f.scalar("SELECT COUNT(*) FROM admission_jobs"), jobs);
+    assert!(f.fake.captured_bodies().await.is_empty());
+}
+
+#[tokio::test]
+async fn legacy_retry_without_saved_price_choice_requires_explicit_paid_review() {
+    let f = Fixture::with_roster(1).await;
+    let mut router = prepared_question_router(&f, 0.0).await;
+    let first = router
+        .process(question(&f, "@member0 retain the original binding"), None)
+        .unwrap();
+    assert!(matches!(first.result, RequestResult::Accepted { .. }));
+    let db = f.db();
+    let work_id: String = db
+        .query_row("SELECT work_id FROM work", [], |r| r.get(0))
+        .unwrap();
+    // Represent an imported terminal work row from before price-class metadata,
+    // with no earlier native funding authority.
+    db.execute(
+        "UPDATE work SET status='failed',runnable=0,scheduling_meta=json_remove(
+            scheduling_meta,'$.selectedPriceClass','$.selectedPriceModel','$.nativeJob')",
+        [],
+    )
+    .unwrap();
+    let before = f.scalar("SELECT COUNT(*) FROM admission_jobs");
+    let result = router
+        .process(
+            Request::Retry {
+                request_id: EventId::new(),
+                work_id: work_id.parse().unwrap(),
+            },
+            None,
+        )
+        .unwrap()
+        .result;
+    assert!(
+        matches!(
+            result,
+            RequestResult::PendingConfirmation {
+                preflight: PendingPreflight::Question(_),
+                ..
+            }
+        ),
+        "{result:?}"
+    );
+    assert_eq!(f.scalar("SELECT COUNT(*) FROM work"), 1);
+    assert_eq!(f.scalar("SELECT COUNT(*) FROM admission_jobs"), before);
+    assert!(f.fake.captured_bodies().await.is_empty());
+}

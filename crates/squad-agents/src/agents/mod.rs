@@ -629,9 +629,18 @@ pub async fn failed_detail(
             message,
             receipt_id,
         }) => Some((message, receipt_id)),
+        Some(TransportError::UnconfirmedTimeout { message, .. }) => Some((message, &None)),
         _ => None,
     };
-    let code = if admission_refusal.is_some() {
+    let contest_overrun = match transport {
+        Some(TransportError::ContestApprovalExceeded { message }) => Some(message),
+        _ => None,
+    };
+    let code = if contest_overrun.is_some() {
+        ErrorCode::COST_EXCEEDED_APPROVAL
+    } else if matches!(transport, Some(TransportError::UnconfirmedTimeout { .. })) {
+        ErrorCode::PROVIDER_TIMEOUT
+    } else if admission_refusal.is_some() {
         ErrorCode::COST_UNKNOWN
     } else if transport.and_then(TransportError::failure_kind)
         == Some(crate::openrouter::ProviderFailureKind::FreeQuotaExhausted)
@@ -670,7 +679,9 @@ pub async fn failed_detail(
         ErrorCode::CONTEXT_TOO_LARGE => "The material is too large for this model",
         _ => "The model could not finish this step",
     };
-    let text = if let Some((message, _)) = admission_refusal {
+    let text = if let Some(message) = contest_overrun {
+        message.clone()
+    } else if let Some((message, _)) = admission_refusal {
         message.clone()
     } else if let Some(detail) = detail {
         detail.to_owned()

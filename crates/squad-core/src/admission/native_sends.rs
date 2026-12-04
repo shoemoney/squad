@@ -756,9 +756,19 @@ impl AdmissionOwner {
                         let start = start_id.clone();
                         move |db| squad_store::accounting::native_failure_unconfirmed(db, &start)
                     }).unwrap_or(true) {
-                        error = TransportError::AdmissionRefused {
-                            message: "The provider outcome is unknown and its possible charge is held. Review the saved request and billing, or cancel and keep the work.".into(),
-                            receipt_id: None,
+                        let recovery = "The provider outcome is unknown and its possible charge is held. Review the saved request and billing, or cancel and keep the work.";
+                        error = if matches!(error, TransportError::Deadline
+                            | TransportError::FirstTokenTimeout { .. } | TransportError::IdleTimeout)
+                        {
+                            TransportError::UnconfirmedTimeout {
+                                message: format!("{error}. {recovery}"),
+                                cause: Box::new(error),
+                            }
+                        } else {
+                            TransportError::AdmissionRefused {
+                                message: recovery.into(),
+                                receipt_id: None,
+                            }
                         };
                     }
                     state.record_failure(!matches!(error,TransportError::Cancelled));
@@ -789,7 +799,7 @@ impl AdmissionOwner {
                     },
                     Ok(NativeSendDecision::Refuse(reason))=>{
                         state.record_failure(true);
-                        yield StreamEvent::AttemptFailed {attempt:1,error:TransportError::AdmissionRefused {message:reason.message().into(),receipt_id:None}};
+                        yield StreamEvent::AttemptFailed {attempt:1,error:super::dispatch_owner::refused(reason,None)};
                         return;
                     },
                     Err(_)=>{
@@ -869,7 +879,7 @@ impl squad_agents::accounting::NativeGenerationSender for CoreNativeGenerationSe
                     yield StreamEvent::AttemptFailed {attempt:1,error:TransportError::AdmissionRefused {message:Refusal::ApprovalRequired.message().into(),receipt_id:Some(review.id)}};
                 },
                 Ok(NativeSendDecision::Refuse(reason))=>{
-                        yield StreamEvent::AttemptFailed {attempt:1,error:TransportError::AdmissionRefused {message:reason.message().into(),receipt_id:None}};
+                        yield StreamEvent::AttemptFailed {attempt:1,error:super::dispatch_owner::refused(reason,None)};
                 },
                 Err(_)=>{
                         yield StreamEvent::AttemptFailed {attempt:1,error:TransportError::AccountingFailed {message:"The native send was not admitted. [r] Reopen for recovery (recommended); [b] Reconcile billing; [Esc] Cancel.".into()}};
