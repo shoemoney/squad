@@ -190,3 +190,153 @@ fn paid_approval_only_releases_the_matching_contests_quota_pause() {
     a.session.snapshot.events.push(approval);
     assert!(squad_tui::free_quota::reset(&a).is_none());
 }
+
+fn paused_native_contest() -> App {
+    let mut a = app(4_102_444_800_000);
+    let contest = ContestId::new();
+    let mut failed = a.session.snapshot.events[0].clone();
+    let EnvelopePayload::WorkState(work) = &mut failed.content else {
+        panic!("fixture must contain the recorded quota failure");
+    };
+    work.contest_id = Some(contest);
+    a.session.snapshot.events.clear();
+    let mut effects = squad_tui::fx::FxQueue::default();
+    a.session.reduce(
+        FeedItem::Committed(failed.clone()),
+        squad_tui::fx::FeedOrigin::Replay,
+        Duration::ZERO,
+        &mut effects,
+    );
+    let mut queued = failed;
+    queued.base.id = EventId::new();
+    queued.commit.seq = Cursor::new(2).unwrap();
+    let EnvelopePayload::WorkState(work) = &mut queued.content else {
+        unreachable!();
+    };
+    work.work_id = WorkId::new();
+    work.status = WorkStatus::Queued;
+    work.error = None;
+    a.session.reduce(
+        FeedItem::Committed(queued),
+        squad_tui::fx::FeedOrigin::Replay,
+        Duration::ZERO,
+        &mut effects,
+    );
+    // The native engine retains its current phase and queued replacement at a
+    // quota barrier. Neither is a provider call currently executing.
+    a.session.snapshot.context.active_contest =
+        Some(ContestState::Decide(squad_protocol::decide::DecideState {
+            contest_id: contest,
+            state_version: 1,
+            state: squad_protocol::decide::DecideStatus::Explaining,
+            step_id: Some(StepId::new()),
+            round: 0,
+            artifact_event_ids: vec![],
+            terminal_reason: None,
+        }));
+    assert!(a.session.active_contest());
+    assert!(
+        a.session.execution_in_flight(),
+        "queued work is still retained"
+    );
+    a
+}
+
+#[test]
+fn quota_paused_native_contest_quits_without_cancelling_queued_resume() {
+    for (code, modifiers) in [
+        (KeyCode::Enter, KeyModifiers::NONE),
+        (KeyCode::Char('q'), KeyModifiers::NONE),
+        (KeyCode::Char('c'), KeyModifiers::CONTROL),
+    ] {
+        let mut a = paused_native_contest();
+        let before = serde_json::to_value(&a.session.snapshot.events).unwrap();
+        assert!(frame(&mut a).contains("> Enter: wait and resume"));
+        a.handle(Event::Key(KeyEvent::new(code, modifiers)), Duration::ZERO);
+        assert!(a.quit, "{code:?} must retain the paused session and exit");
+        assert!(a.pending.is_none(), "waiting must never submit Stop");
+        assert_eq!(
+            serde_json::to_value(&a.session.snapshot.events).unwrap(),
+            before
+        );
+        assert!(a.session.active_contest());
+    }
+    let mut draft = paused_native_contest();
+    let _ = draft
+        .input
+        .apply(EditorAction::Insert("keep this plan".into()));
+    key(&mut draft, KeyCode::F(1));
+    draft.handle(
+        Event::Key(KeyEvent::new(KeyCode::Char('c'), KeyModifiers::CONTROL)),
+        Duration::ZERO,
+    );
+    assert!(!draft.quit && draft.quit_confirmation && draft.pending.is_none());
+    assert!(draft.help.is_none(), "discard confirmation must be visible");
+    assert!(frame(&mut draft).contains("Discard unsaved draft?"));
+    key(&mut draft, KeyCode::Esc);
+    assert!(!draft.quit && !draft.quit_confirmation);
+    assert_eq!(draft.input.text(), "keep this plan");
+}
+
+#[test]
+fn quota_quote_is_read_only_while_real_running_work_and_paid_approval_cancel_first() {
+    let mut review = paused_native_contest();
+    key(&mut review, KeyCode::Char('p'));
+    assert!(review.awaiting_ack);
+    review.handle(
+        Event::Key(KeyEvent::new(KeyCode::Char('c'), KeyModifiers::CONTROL)),
+        Duration::ZERO,
+    );
+    assert!(
+        review.quit,
+        "a read-only quote does not need a Stop request"
+    );
+    assert!(matches!(
+        review.pending,
+        Some(Request::FreeQuotaPaid { quote_id: None, .. })
+    ));
+
+    for code in [KeyCode::Enter, KeyCode::Char('q')] {
+        let mut active = paused_native_contest();
+        let mut running = active.session.snapshot.events.last().unwrap().clone();
+        running.base.id = EventId::new();
+        running.commit.seq = Cursor::new(3).unwrap();
+        let EnvelopePayload::WorkState(work) = &mut running.content else {
+            unreachable!();
+        };
+        work.status = WorkStatus::Running;
+        active.session.reduce(
+            FeedItem::Committed(running),
+            squad_tui::fx::FeedOrigin::Replay,
+            Duration::ZERO,
+            &mut squad_tui::fx::FxQueue::default(),
+        );
+        assert!(frame(&mut active).contains("cancel active work"));
+        key(&mut active, code);
+        assert!(!active.quit && matches!(active.pending, Some(Request::Stop { .. })));
+    }
+
+    let mut approving = paused_native_contest();
+    let quoted = quote(&mut approving);
+    key(&mut approving, KeyCode::Char('c'));
+    let Some(Request::FreeQuotaPaid {
+        request_id,
+        quote_id: Some(id),
+    }) = approving.pending.take()
+    else {
+        panic!("explicit acceptance must submit the exact paid quote");
+    };
+    assert_eq!(id, quoted);
+    approving.handle(
+        Event::Key(KeyEvent::new(KeyCode::Char('c'), KeyModifiers::CONTROL)),
+        Duration::ZERO,
+    );
+    assert!(!approving.quit);
+    approving.acknowledge(RequestResult::Accepted {
+        request_id,
+        event_ids: vec![],
+        cursor: None,
+    });
+    assert!(matches!(approving.pending, Some(Request::Stop { .. })));
+    assert!(!approving.quit);
+}
