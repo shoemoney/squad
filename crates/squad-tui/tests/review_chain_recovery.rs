@@ -103,7 +103,9 @@ fn recover(app: &mut App, mode: FollowupMode) {
         details: serde_json::json!({"savedFollowup":true,"preStart":true}),
     });
     app.session.error_payload = Some(error);
-    press(app, KeyCode::Enter);
+    // This saved recipe carries no option quote. Choose its printed key;
+    // readiness still owns the request before any provider admission.
+    press(app, KeyCode::Char('1'));
 }
 #[test]
 fn saved_recovery_uses_shared_readiness_and_tracks_patch_reply() {
