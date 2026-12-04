@@ -67,7 +67,7 @@ class ModeJourney(KitJourney):
                 elif time.monotonic()-ready_since>=.3:return s
             else:ready_key=None;ready_since=None
             if s.get('id') == 'cost.confirmation':
-                self.send('y', label='cost-approval')
+                self.send('Enter' if 'Whole guided path' in text else 'y', label='cost-approval')
             elif s.get('id') == 'decision.admission':
                 self.send('Enter', label='followup-admit')
             elif self.mode=='debug' and '/answer O1' in text and time.monotonic()-last_continue>1:

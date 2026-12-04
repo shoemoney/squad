@@ -356,7 +356,7 @@ def finish(r):
         if s.get('id') in ('decision.ready', 'failure.ready') and not s.get('saving'):
             return s
         if s.get('id') == 'cost.confirmation':
-            r.send('y', label='approve-plan')
+            r.send('Enter' if 'Whole guided path' in r.tm('capture-pane','-p','-t','review') else 'y', label='approve-plan')
         elif '/answer O1' in text:
             r.command('/answer O1 resolver returned no address')
         elif '[Enter]' in text:

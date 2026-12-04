@@ -58,6 +58,7 @@ def inventory():
     add('mode-judge-quoted-question','Quote a source and ask @judge; recover a failed case to a real ruling',path,text.index('CaseInput::Standalone'))
     add('mode-judge-followup','Quote a ruling and ask @judge; the follow-up preserves the sealed case identity',path,text.index('CaseInput::Followup'))
     path='crates/squad-tui/src/startup.rs'; text=source(path)
+    add('startup-early-input','Typing and Enter while the room opens are visibly refused; ready room starts a saved task',path,text.index('pub async fn wait'), 'slice-d:startup-early-input')
     add('recovery-invalid-model-startup','Unresolved model: contextual help, q exit, corrected private configuration and a saved result',path,text.index('pub fn render_ping_failure_themed'))
     # Session edit states have their own input handlers, outside shared bindings.
     path='crates/squad-tui/src/session_picker.rs'; text=source(path)

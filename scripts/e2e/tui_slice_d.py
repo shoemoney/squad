@@ -12,7 +12,7 @@ def settle(r, timeout=80):
         if state.get('id')=='decision.ready' and not state.get('saving'):
             return state
         text=r.tm('capture-pane','-p','-t','review')
-        if state.get('id')=='cost.confirmation':r.send('y',label='approve-fixture-cost')
+        if state.get('id')=='cost.confirmation':r.send('Enter' if 'Whole guided path' in text else 'y',label='approve-fixture-cost')
         elif state.get('id')=='decision.admission':r.send('Enter',label='admit-recovery')
         elif not state.get('awaiting_ack') and (state.get('pending_human') or state.get('pending_pick') or 'census · waiting for you' in text.lower()) and '[Enter]' in text:
             r.send('Enter',label='human-pause-default')
@@ -77,6 +77,16 @@ def mode_failure(r, mode):
     with sqlite3.connect(database) as db:
         assert db.execute('PRAGMA integrity_check').fetchone()==('ok',)
         assert db.execute('SELECT count(*) FROM contests WHERE kind=?',(mode,)).fetchone()[0]>=1
+        if mode in ('debug','trace','census'):
+            kind={'debug':'debug.setup','trace':'trace.setup','census':'census.setup'}[mode]
+            setups=[json.loads(p) for (p,) in db.execute('SELECT payload FROM events WHERE kind=? ORDER BY rowid',(kind,))]
+            assert len(setups)==2,(kind,len(setups))
+            if mode=='census':
+                assert setups[0]['plan']['text']==setups[1]['plan']['text']
+                assert setups[0]['passes']==setups[1]['passes']
+            else:
+                fields=('brief','limits','rounds') if mode=='debug' else ('question','sources')
+                for field in fields:assert setups[0]['settings'].get(field)==setups[1]['settings'].get(field),(mode,field)
     r.send('Escape',label='leave-recovery-reader')
 
 
@@ -275,6 +285,94 @@ def result_followup(r, action):
     r.send('q',label='leave-result')
     r.wait(lambda s:s.get('id') in ('wizard.start','wizard.expert_offer','room.ready'))
     assert not (r.out/'exit-code').exists(),'Leave unexpectedly quit the application'
+
+
+def startup_early_input(r):
+    from tui_slice_c import hold, launch_unobserved
+    brief='EARLY_BRIEF bounded offline queue'
+    r.setup=True
+    (r.home/'review.settings').touch(mode=0o600)
+    with hold(r,'/chat/completions') as (entered,release):
+        launch_unobserved(r,('--ping',))
+        assert entered.wait(10),'Room opening never reached fixture'
+        r.wait(lambda s:'Opening your room' in r.tm('capture-pane','-p','-t','review'))
+        r.tm('send-keys','-t','review','-l',brief)
+        r.tm('send-keys','-t','review','Enter')
+        time.sleep(.12);r.shot('early-input-opening-screen')
+        r.wait(lambda s:'Room is still opening' in r.tm('capture-pane','-p','-t','review'),5)
+        r.shot('early-input-refused')
+        release.set()
+        r.wait('wizard.start',40)
+        assert r.state().get('input_length',0)==0,r.state()
+        database=next((r.state_dir/'data/sessions').glob('*/squad.db'))
+        with sqlite3.connect(database) as db:
+            assert db.execute('SELECT count(*) FROM contests').fetchone()==(0,)
+            assert not any(brief in p for (p,) in db.execute("SELECT payload FROM events WHERE kind='message.user'"))
+        result=r.contest()
+        assert (result.get('outcome') or '').startswith('Complete'),result
+        assert any(p.stat().st_size for p in r.results.glob('*.md'))
+
+
+def failed_result_action(r, action):
+    r.launch();r.wait('wizard.start');r.send('c',label='failure-action-composer')
+    mode='bass_ackwards_prd' if action=='judge' else 'negative_nancy'
+    r.command('@all $'+mode+' Design a bounded offline queue')
+    failed=settle(r,120)
+    assert (failed.get('outcome') or '').startswith('Failed'),failed
+    before={p.name:p.read_bytes() for p in r.results.glob('*.md')}
+    assert before
+    r.fixture.restart('happy')
+    if action=='edit':
+        r.send('i',label='edit-failed-request')
+        r.wait(lambda s:s.get('input_length',0)>10 and s.get('id')=='room.ready')
+        text=r.tm('capture-pane','-p','-t','review')
+        assert 'bounded offline queue' in text and 'Enter' in text,text
+        assert all((r.results/name).read_bytes()==body for name,body in before.items())
+        r.send('Enter',label='submit-edited-request')
+        result=settle(r)
+        assert (result.get('outcome') or '').startswith('Complete'),result
+        assert len(list(r.results.glob('*.md')))>len(before)
+        r.send('v',label='read-edited-result');r.wait('reader.ready');r.send('End',label='edited-result-end')
+        r.wait(lambda s:'End of document' in r.tm('capture-pane','-p','-t','review'))
+    else:
+        r.send('h',label='change-failed-judge')
+        r.wait(lambda s:'judge' in r.tm('capture-pane','-p','-t','review').lower() and 'setup' in s.get('id',''),40)
+        text=r.tm('capture-pane','-p','-t','review')
+        assert 'judge' in text.lower() and any(w in text.lower() for w in ('choose','select','model')),text
+        r.shot('judge-repair-picker')
+        assert all((r.results/name).read_bytes()==body for name,body in before.items())
+        r.send('Escape',label='judge-picker-back-keeps-evidence')
+        r.wait('decision.ready',40)
+        assert all((r.results/name).read_bytes()==body for name,body in before.items())
+
+
+def prd_review_variant(r, choice):
+    r.launch();r.wait('wizard.start');r.send('c',label='review-variant-composer')
+    r.command('/set PRD_HUMAN_REVIEW 1');r.send('Escape',label='review-variant-settings-back')
+    r.command('@all $bass_ackwards_prd Design a bounded offline queue')
+    r.wait(lambda s:s.get('pending_human'),40)
+    r.wait(lambda s:all(word in r.tm('capture-pane','-p','-t','review') for word in ('/answer','/continue','/stop')))
+    text=r.tm('capture-pane','-p','-t','review')
+    assert '/answer' in text and '/continue' in text and '/stop' in text,text
+    database=next((r.state_dir/'data/sessions').glob('*/squad.db'))
+    if choice=='edit':
+        note='Keep the supplied retention requirement'
+        r.command('/answer '+note)
+        r.wait(lambda s:s.get('pending_human') and not s.get('awaiting_ack'))
+        with sqlite3.connect(database) as db:
+            assert any(json.loads(p).get('text')==note for (p,) in db.execute("SELECT payload FROM events WHERE kind='contest.human_answered'"))
+        r.command('/continue')
+    else:r.command('/stop')
+    result=settle(r)
+    assert not result.get('awaiting_ack') and not result.get('pending_human'),result
+    assert (result.get('outcome') or '').startswith('Complete' if choice=='edit' else 'Stopped'),result
+    with sqlite3.connect(database) as db:
+        assert db.execute('PRAGMA integrity_check').fetchone()==('ok',)
+        assert db.execute("SELECT count(*) FROM work WHERE status IN ('queued','running')").fetchone()==(0,)
+        if choice=='edit':assert db.execute("SELECT count(*) FROM work WHERE kind='bass_ackwards_prd.apply'").fetchone()[0]>0
+    assert any(p.stat().st_size for p in r.results.glob('*.md'))
+    r.send('v',label='review-variant-reader');r.wait('reader.ready');r.send('End',label='review-variant-end')
+    r.wait(lambda s:'End of document' in r.tm('capture-pane','-p','-t','review'))
 
 
 def human_pause(r, mode):
@@ -857,6 +955,11 @@ def named_failure(fn, marker):
 
 
 def register(add):
+    add('startup-early-input',startup_early_input)
+    for action in ('edit','judge'):
+        add('failed-action-'+action,lambda r,a=action:failed_result_action(r,a),scenario='rate-429')
+    for choice in ('edit','cancel'):
+        add('pause-bass_ackwards_prd-'+choice,lambda r,c=choice:prd_review_variant(r,c),scenario='human-steps')
     for mode in ('probe','negotiate'):
         add('small-roster-'+mode,lambda r,m=mode:small_roster_recovery(r,m),scenario='wizard-paid')
     add('stop-confirmation',stop_confirmation,scenario='stream-barrier')
@@ -882,7 +985,7 @@ def register(add):
     add('alias',alias)
     for mode in ('debate','grill','bass_ackwards_prd'):
         fn=lambda r,m=mode:human_pause(r,m)
-        add('pause-'+mode,named_failure(fn,'TUI-D-002') if mode=='bass_ackwards_prd' else fn,scenario='human-steps',defect='TUI-D-002' if mode=='bass_ackwards_prd' else None)
+        add('pause-'+mode,fn,scenario='human-steps')
     for action in ('Ask','Forge','Grill'):
         add('result-'+action.lower(),lambda r,a=action:result_followup(r,a))
     add('chain-resumes',chain_resumes)
@@ -890,5 +993,4 @@ def register(add):
     add('overlays',overlays,fast=True)
     for mode in BUILD+BREAK:
         fn=lambda r,m=mode:mode_failure(r,m)
-        known=mode in ('debug','trace','census')
-        add('failure-'+mode,named_failure(fn,'TUI-D-001') if known else fn,scenario='rate-429',defect='TUI-D-001' if known else None)
+        add('failure-'+mode,fn,scenario='rate-429')

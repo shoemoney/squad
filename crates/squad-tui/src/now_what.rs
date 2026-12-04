@@ -34,8 +34,6 @@ pub enum Action {
     Save,
     Leave,
     Back,
-    WithoutSmallest,
-    UseSummary,
     FreshChain,
     ChainFolder,
     EditPlan,
@@ -57,8 +55,6 @@ impl Action {
             Self::Save => "↓",
             Self::Leave => "→",
             Self::Back => "←",
-            Self::WithoutSmallest => "−",
-            Self::UseSummary => "≡",
         }
     }
     pub fn suffix(self) -> &'static str {
@@ -248,8 +244,6 @@ fn row(
                 Action::Save => "ave",
                 Action::Leave => "Back to the room",
                 Action::Back => "back",
-                Action::WithoutSmallest => "Run without the smallest model",
-                Action::UseSummary => "Use an extractive summary",
             }
             .into(),
         ),
@@ -2087,10 +2081,6 @@ impl App {
             self.now_what.details_scroll = 0;
             self.now_what.read_scroll = 0;
             self.dirty = true;
-            return;
-        }
-        if action == Action::WithoutSmallest || action == Action::UseSummary {
-            self.change_followup_input(action == Action::UseSummary);
             return;
         }
 

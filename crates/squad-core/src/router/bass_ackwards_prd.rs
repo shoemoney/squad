@@ -1648,7 +1648,7 @@ fn enter_human(
     let d = document(tx, s.contest_id)?;
     let checks = script::checks(&d, &done(tx, s.contest_id)?);
     let prompt = format!(
-        "LAST LOOK\n{}\n/answer <note>, or /continue to save",
+        "LAST LOOK\n{}\n/answer your-note, or /continue to save",
         crate::export::bass_ackwards_prd::render_document(
             setup,
             &done(tx, s.contest_id)?,

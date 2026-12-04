@@ -290,7 +290,7 @@ def composer(r):
 def finish(r):
     def done(s):
         if s.get('id') == 'cost.confirmation':
-            r.tm('send-keys', '-t', 'review', 'y')
+            r.tm('send-keys', '-t', 'review', 'Enter' if 'Whole guided path' in r.tm('capture-pane','-p','-t','review') else 'y')
         elif s.get('id') == 'decision.admission':
             r.tm('send-keys', '-t', 'review', 'Enter')
         return s.get('id') == 'decision.ready' and not s.get('saving')

@@ -62,14 +62,11 @@
     "tui-result-action-models": "slice-d:error-actions",
     "tui-state-failure-ready": "slice-d:input-recovery",
     "tui-recovery-emptyroom": "slice-d:input-recovery",
-    "tui-result-action-usesummary": "reference:now_what.rs:1824 handler retained, but no menu constructor emits Action::UseSummary; current context recovery is covered by tui-chain-small-context",
-    "tui-result-action-withoutsmallest": "reference:now_what.rs:1824 handler retained, but no menu constructor emits Action::WithoutSmallest; current roster recovery is covered by tui-chain-prd-budget",
     "tui-recovery-membercount": "slice-d:input-recovery",
     "tui-recovery-accounting": "slice-d:accounting",
     "tui-recovery-modelselection": "slice-d:model-price",
     "tui-recovery-nojudge": "slice-d:no-judge",
     "tui-recovery-offlinemember": "slice-d:case-provider-recovery",
-    "tui-recovery-missingkey": "reference:screens.rs missing_key screen is retained without a live producer; missing configuration routes through the tested setup.key wizard.",
     "tui-overlay-recovery-menu-view": "slice-d:model-price",
     "tui-mode-probe-roster-recovery": "slice-d:small-roster-probe",
     "tui-mode-negotiate-roster-recovery": "slice-d:small-roster-negotiate",
@@ -83,7 +80,9 @@
     "tui-overlay-reader-palette-help": "slice-d:overlay-help-reader-palette",
     "tui-overlay-debug-palette-help": "slice-d:overlay-help-debug-palette",
     "tui-overlay-debug-quit-help": "slice-d:overlay-help-debug-quit",
-    "tui-state-session-picker-empty": "slice-d:session-empty-picker"
+    "tui-state-session-picker-empty": "slice-d:session-empty-picker",
+    "tui-result-action-changejudge": "slice-d:failed-action-judge",
+    "tui-result-action-editplan": "slice-d:failed-action-edit"
   },
   "defects": {
     "TUI-D-001": {

@@ -193,7 +193,7 @@ class Run:
             state=self.state()
             if state.get('id') in ('decision.ready','failure.ready') and not state.get('saving'): self.shot('decision'); return state
             if state.get('id')=='decision.admission': self.send('Enter',label='admit')
-            elif state.get('id')=='cost.confirmation': self.send('y',label='authorize-preflight')
+            elif state.get('id')=='cost.confirmation': self.send('Enter' if 'Whole guided path' in self.tm('capture-pane','-p','-t','review') else 'y',label='authorize-preflight')
             time.sleep(.03)
         raise TimeoutError('Contest did not reach structural decision: '+json.dumps(self.state()))
     def quit(self):

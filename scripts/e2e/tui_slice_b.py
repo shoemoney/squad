@@ -184,7 +184,7 @@ def paging(r, mode):
     r.send('Enter', label='start-'+mode)
     def done(s):
         if s.get('id') == 'cost.confirmation':
-            r.tm('send-keys', '-t', 'review', 'y')
+            r.tm('send-keys', '-t', 'review', 'Enter' if 'Whole guided path' in r.tm('capture-pane','-p','-t','review') else 'y')
         text = screen(r)
         if mode == 'readback' and '[Enter]' in text and s.get('id') == 'contest.running':
             r.tm('send-keys', '-t', 'review', 'Enter')
