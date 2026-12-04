@@ -1,0 +1,61 @@
+File: /tmp/tmpr6bg5uc6.tape
+Output .mp4 /home/shoemoney/.t3/worktrees/Squad/docs-v1.0.0-final-media-926bd9925af7a67f/docs/media/v1.0.0/hero.mp4
+Set Shell bash
+Set FontFamily DejaVu Sans Mono
+Set FontSize 26
+Set LetterSpacing 0
+Set Width 1312
+Set Height 900
+Set Padding 40
+Set Theme Catppuccin Mocha
+Set TypingSpeed 45ms
+Set Framerate 10
+Set WindowBar Colorful
+Env REC_BINARY=/data/cache/targets/squad-v100-media/release/squad
+Env CARGO_TARGET_DIR=/data/cache/targets/squad-v100-media
+Env REC_FIXTURE=/data/cache/targets/rc09/debug/examples/mock_openrouter
+Hide 
+Type REC_PROFILE=hero REC_PACE=0.35 source docs/media/v1.0.0/fixture-shell.sh recording-compact
+Enter 1
+Sleep 1s
+Type python3 "$REC_REPO/docs/media/v1.0.0/reader-driver.py" squad
+Enter 1
+Wait 30s Screen Build a plan
+Type @all $tournament Design a job queue that survives a crash @peers
+Escape 1
+Show 
+Sleep 200ms
+Screenshot /home/shoemoney/.t3/worktrees/Squad/docs-v1.0.0-final-media-926bd9925af7a67f/docs/media/v1.0.0/evidence/hero/marks/question.png
+Sleep 4s
+Enter 1
+Sleep 1s
+Ctrl T
+Sleep 1s
+Sleep 200ms
+Screenshot /home/shoemoney/.t3/worktrees/Squad/docs-v1.0.0-final-media-926bd9925af7a67f/docs/media/v1.0.0/evidence/hero/marks/entry-a.png
+Sleep 3s
+PageDown 1
+Sleep 200ms
+Sleep 200ms
+Screenshot /home/shoemoney/.t3/worktrees/Squad/docs-v1.0.0-final-media-926bd9925af7a67f/docs/media/v1.0.0/evidence/hero/marks/entry-b.png
+Sleep 3s
+Ctrl T
+Ctrl O
+Sleep 200ms
+Screenshot /home/shoemoney/.t3/worktrees/Squad/docs-v1.0.0-final-media-926bd9925af7a67f/docs/media/v1.0.0/evidence/hero/marks/vote-wait-start.png
+Wait 30s Screen ELIMINATED
+Sleep 200ms
+Screenshot /home/shoemoney/.t3/worktrees/Squad/docs-v1.0.0-final-media-926bd9925af7a67f/docs/media/v1.0.0/evidence/hero/marks/vote-wait-end.png
+Sleep 200ms
+Screenshot /home/shoemoney/.t3/worktrees/Squad/docs-v1.0.0-final-media-926bd9925af7a67f/docs/media/v1.0.0/evidence/hero/steps/elimination.png
+Sleep 3s
+Screenshot /home/shoemoney/.t3/worktrees/Squad/docs-v1.0.0-final-media-926bd9925af7a67f/docs/media/v1.0.0/evidence/hero/marks/final-wait-start.png
+Wait 30s Screen Now what\?
+Screenshot /home/shoemoney/.t3/worktrees/Squad/docs-v1.0.0-final-media-926bd9925af7a67f/docs/media/v1.0.0/evidence/hero/marks/final-wait-end.png
+Sleep 200ms
+Screenshot /home/shoemoney/.t3/worktrees/Squad/docs-v1.0.0-final-media-926bd9925af7a67f/docs/media/v1.0.0/evidence/hero/marks/champion.png
+Sleep 200ms
+Screenshot /home/shoemoney/.t3/worktrees/Squad/docs-v1.0.0-final-media-926bd9925af7a67f/docs/media/v1.0.0/evidence/hero/steps/champion-next-step.png
+Sleep 3s
+Creating /home/shoemoney/.t3/worktrees/Squad/docs-v1.0.0-final-media-926bd9925af7a67f/docs/media/v1.0.0/hero.mp4...
+Host your GIF on vhs.charm.sh: vhs publish <file>.gif

@@ -1,0 +1,338 @@
+coe
+
+For: Patch the surviving findings
+
+Using: Gemini's final plan; word count: 1, 1 surviving finding, 0 fixed
+
+Free with free models. Remaining today: $5.00.
+
+The daily spending limit still applies.
+
+Maximum covers 2 alternate authors with the existing bounded repair allowance.
+
+> 1. [y] Run this step - free
+
+2
+
+[q] Back to my result
+
+iprae
+
+Enter continue
+
+q/Esc Back
+
+Fl help
+
+Ctrl+C exit
+
+
+eco
+
+SQUAD / Design a job queue that survives
+
+FREE: claude, gemini, openai
+
+Free models: no charge
+
+1 replies in progress
+
+Members
+
+claude
+
+gemini
+
+openai
+
+t/t PgUp/PgDn Home/End scroll
+
+F7/Esc/q close
+
+Saved material
+
+Patch the holes: fixing 1 surviving finding from Blow it up
+
+¢ Unauthenticated arbitrary requests
+
+high
+
+raised by claude, gemini,
+
+openai
+
+surviving
+
+Original question: Design a job queue that survives a crash
+
+Saved plan:
+
+SOURCE _fixture/member2
+
+Session: 01a23e70-777c-75e0-9eb7 -0b789c65aled
+
+ESG:
+
+return to room
+
+Ctrl+C: cancel / quit
+
+gemini: this attempt 0:00 / 5 min
+
+> Wait
+
+/stop cancels
+
+= Ione
+
+To squad
+
+> @all your question...
+
+PANEL
+
+Ctrl+F search
+
+Fé focus
+
+? help
+
+Ctrl+€ stop
+
+Ctrl+P commands
+
+
+eco
+
+SQUAD / Design a job queue that survives
+
+FREE: claude, gemini, openai
+
+Free models: no charge
+
+1 replies in progress
+
+Members
+
+claude
+
+gemini
+
+openai
+
+t/t PgUp/PgDn Home/End scroll
+
+F7/Esc/q close
+
+Saved material
+
+Patch the holes: fixing 1 surviving finding from Blow it up
+
+¢ Unauthenticated arbitrary requests
+
+high
+
+raised by claude, gemini,
+
+openai
+
+surviving
+
+Original question: Design a job queue that survives a crash
+
+Saved plan:
+
+SOURCE _fixture/member2
+
+Session: 01a23e70-777c-75e0-9eb7 -0b789c65aled
+
+ESG:
+
+return to room
+
+Ctrl+C: cancel / quit
+
+claude is patching: this attempt 0:02 / 5 min
+
+> Wait
+
+/stop cancels
+
+@gemini failed: The patch was forfeited: no usable rev...
+
+F7 details
+
+Esc close
+
+= 1 OUnE
+
+To squad
+
+> @all your question...
+
+PANEL
+
+Ctrl+F search
+
+Fé focus
+
+? help
+
+Ctrl+€ stop
+
+Ctrl+P commands
+
+
+eco
+
+SQUAD / Design a job queue that survives
+
+FREE: claude, gemini, openai
+
+Free models: no charge
+
+1 replies in progress
+
+Members
+
+claude
+
+gemini
+
+openai
+
+t/t PgUp/PgDn Home/End scroll
+
+F7/Esc/q close
+
+Saved material
+
+Patch the holes: fixing 1 surviving finding from Blow it up
+
+¢ Unauthenticated arbitrary requests
+
+high
+
+raised by claude, gemini,
+
+openai
+
+surviving
+
+Original question: Design a job queue that survives a crash
+
+Saved plan:
+
+SOURCE _fixture/member2
+
+Session: 01a23e70-777c-75e0-9eb7 -0b789c65aled
+
+ESG:
+
+return to room
+
+Ctrl+C: cancel / quit
+
+claude is patching: this attempt 0:06 / 5 min
+
+> Wait
+
+/stop cancels
+
+@gemini failed: The patch was forfeited: no usable rev...
+
+F7 details
+
+Esc close
+
+= 1] OUNE
+
+To squad
+
+> @all your question...
+
+PANEL
+
+Ctrl+F search
+
+Fé focus
+
+? help
+
+Ctrl+€ stop
+
+Ctrl+P commands
+
+
+coo
+
+design-a-job-queue-t-1-patched.md
+
+in this session's folder
+
+Patched plan
+
+PATCHED CHAIN PLAN: authenticate requests and enforce a bounded queue.
+
+Risks addressed
+
+¢ Unauthenticated arbitrary requests: Any outsider submits requests. Raised
+
+by claude, gemini, openai. fixed: requests now require authorization.
+
+Risks still open
+
+¢ No unresolved imported findings recorded. This does not resolve the open
+
+questions or task risks above.
+
+Result
+
+100%
+
+End of document
+
+PgUp/Dn Home/End
+
+Esc: menu
+
+Enter/q: room
+
+[Pu
+
+
+coo
+
+design-a-job-queue-t-1-patched.md
+
+in this session's folder
+
+Patched plan
+
+PATCHED CHAIN PLAN: authenticate requests and enforce a bounded queue.
+
+Risks addressed
+
+¢ Unauthenticated arbitrary requests: Any outsider submits requests. Raised
+
+by claude, gemini, openai. fixed: requests now require authorization.
+
+Risks still open
+
+¢ No unresolved imported findings recorded. This does not resolve the open
+
+questions or task risks above.
+
+Result
+
+100%
+
+End of document
+
+PgUp/Dn Home/End
+
+Esc: menu
+
+Enter/q: room
+
+[Pu

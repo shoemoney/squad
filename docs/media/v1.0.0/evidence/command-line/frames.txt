@@ -1,0 +1,226 @@
+ee
+
+$ saul
+
+
+coe
+
+$ squad --version
+
+squad 0.9.0-beta.1 (commit e97894622d3b7c52f4189d4a4d683333ac8d1da0; built 2026-
+
+12-04T00:12:35Z; target x86 _64-unknown-linux-gnu)
+
+$
+
+
+eco
+
+SQUAD_REASONING EFFORT OPENAI: effective unset; source built-in default; default
+
+unset; accepted low, medium, high
+
+Credential presence: PASS - present (value hidden)
+
+Online checks not run (use --online).
+
+Data directory: PASS - writable - /tmp/tmp.VYPJu6XcqW/data
+
+Data directory mode: 0700
+
+Terminal capabilities: PASS - headless commands available; available; colour: tr
+
+ue colour; size: 80x25
+
+Database version: PASS - no database yet; created on first session.
+
+Store integrity: no store yet.
+
+Daily accounting: 2026-12-03; actual $0.00; reserved $0.00; effective max $5.00;
+
+unknown-cost calls: 0 (no ledger yet)
+
+Model identity: no recorded attempts.
+
+Storage: 0.0 MiB used of 1024.0 MiB (0.0%)
+
+CENSUS PASSES: effective 2; source built-in default; SQUAD CENSUS PASSES seed 2;
+
+default 2; range 1..=5; persisted room value takes precedence.
+
+Cached model resolution:
+
+No startup snapshot. Open the room to resolve models.
+
+Model catalog: 9 free models available locally (updates not checked)
+
+Catalog network check not run; use squad catalog --refresh.
+
+Overall: PASS
+
+Offline checks passed; online checks were not run. Run ‘squad doctor --online’ t
+
+o test your key before starting ‘squad’.
+
+$
+
+
+eco
+
+SQUAD_REASONING EFFORT OPENAI: effective unset; source built-in default; default
+
+unset; accepted low, medium, high
+
+Credential presence: PASS - present (value hidden)
+
+Online checks not run (use --online).
+
+Data directory: PASS - writable - /tmp/tmp.VYPJu6XcqW/data
+
+Data directory mode: 0700
+
+Terminal capabilities: PASS - headless commands available; available; colour: tr
+
+ue colour; size: 80x25
+
+Database version: PASS - no database yet; created on first session.
+
+Store integrity: no store yet.
+
+Daily accounting: 2026-12-03; actual $0.00; reserved $0.00; effective max $5.00;
+
+unknown-cost calls: 0 (no ledger yet)
+
+Model identity: no recorded attempts.
+
+Storage: 0.0 MiB used of 1024.0 MiB (0.0%)
+
+CENSUS PASSES: effective 2; source built-in default; SQUAD CENSUS PASSES seed 2;
+
+default 2; range 1..=5; persisted room value takes precedence.
+
+Cached model resolution:
+
+No startup snapshot. Open the room to resolve models.
+
+Model catalog: 9 free models available locally (updates not checked)
+
+Catalog network check not run; use squad catalog --refresh.
+
+Overall: PASS
+
+Offline checks passed; online checks were not run. Run ‘squad doctor --online’ t
+
+o test your key before starting ‘squad’.
+
+$ squ
+
+
+eco
+
+Catalog network check not run; use squad catalog --refresh.
+
+Overall: PASS
+
+Offline checks passed; online checks were not run
+
+Run ‘squad doctor --online’ t
+
+o test your key before starting ‘squad’.
+
+$ squad modes
+
+forge
+
+tune
+
+bass _ackwards prd
+
+forecast
+
+decide
+
+negotiate
+
+blow _it_up
+
+negative nancy
+
+readback
+
+debug
+
+ienaGce
+
+rank
+
+debate
+
+tournament
+
+grill
+
+census
+
+crosscheck
+
+survey
+
+probe
+
+$f
+
+
+eco
+
+Catalog network check not run; use squad catalog --refresh.
+
+Overall: PASS
+
+Offline checks passed; online checks were not run
+
+Run ‘squad doctor --online’ t
+
+o test your key before starting ‘squad’.
+
+$ squad modes
+
+forge
+
+tune
+
+bass _ackwards prd
+
+forecast
+
+decide
+
+negotiate
+
+blow _it_up
+
+negative nancy
+
+readback
+
+debug
+
+ienaGce
+
+rank
+
+debate
+
+tournament
+
+grill
+
+census
+
+crosscheck
+
+survey
+
+probe
+
+S|

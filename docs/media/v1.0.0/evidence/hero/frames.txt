@@ -1,0 +1,442 @@
+coe
+
+SQUAD / New room
+
+FREE: claude, gemini, openai
+
+Free models: no charge
+
+Members
+
+claude
+
+gemini
+
+openai
+
+Start here
+
+Ask everyone: @all <question>
+
+Ask one: @claude
+
+Run a contest: type $ to see 19 modes
+
+Ctrl+P commands
+
+lShetp
+
+Ctrl+C quit
+
+Next: Write @all and a question, then press Enter.
+
+F7 details
+
+— Input
+
+To @claude @gemini Gopenai
+
+> @all $tournament Design a job queue that survives a crash @peersff
+
+INPUT
+
+Ctrl+F search
+
+Fé focus
+
+Fl help
+
+Ctrl+C quit
+
+Ctrl+P commands
+
+
+coo
+
+SQUAD / New room
+
+FREE: claude, gemini, openai
+
+Free models: no charge
+
+Members
+
+claude
+
+gemini
+
+openai
+
+Start here
+
+Ask everyone: @all <question>
+
+Ask one: @claude
+
+Run a contest: type $ to see 19 modes
+
+Ctrl+P commands
+
+FlSshetp
+
+Ctrl+C quit
+
+Next: Write @all and a question, then press Enter.
+
+F7 details
+
+— Input
+
+To @claude @gemini Gopenai
+
+> @all $tournament Design a job queue that survives a crash @peersff
+
+INPUT
+
+Ctrl+F search
+
+Fé focus
+
+Fl help
+
+Ctrl+€ quit
+
+Ctrl+P commands
+
+
+coo
+
+SQUAD / Design a job queue that survives
+
+FREE: claude, gemini, openai
+
+Free models: no charge
+
+Members
+
+claude
+
+gemini
+
+openai
+
+me - complete
+
+Design a job queue that survives a crash
+
+vy TOURNAMENT -
+
+PEER VOTING
+
+Design a job queue that survives a crash
+
+Peer voting - entrants score each other blind
+
+round 1
+
+survivors claude,
+
+gemini, openai
+
+vy ROUND 1
+
+3 REMAIN
+
+Peer vote - 0/3 ballots received - awaiting ballot from Voter 1 - F7 details
+
+Voter
+
+awaiting ballot
+
+Voter 2
+
+awaiting ballot
+
+Voter 3
+
+awaiting ballot
+
+@claude
+
+complete
+
+LedgerQueue: durable jobs
+
+- Save jobs before saying OK.
+
+- Lease work for 30 seconds.
+
+- Retry jobs after a worker crash.
+
+- Commit results before the final ACK.
+
+- Deduplicate external writes.
+
+Voting: 0/3 in
+
+this vote 0:03 / 2 min
+
+/stop cancels
+
+— Input
+
+To squad
+
+> Gall your question...
+
+End: back to live
+
+INPUT
+
+Ctrl+F search
+
+Fé focus
+
+Fl help
+
+Ctrl+C stop
+
+
+coe
+
+SQUAD / Design a job queue that survives
+
+FREE
+
+claude, gemini, openai
+
+Free models: no charge
+
+Members
+
+claude
+
+gemini
+
+openai
+
+- Deduplicate external writes.
+
+- Quarantine after five retries.
+
+@gemini
+
+complete
+
+MemoryQueue: snapshots
+
+- Keep jobs in memory.
+
+- Save a snapshot every ten seconds.
+
+- Restore it after a crash.
+
+- Run four workers.
+
+- Delete jobs when claimed.
+
+- A crash loses claimed jobs.
+
+@openai
+
+complete
+
+JournalQueue: local lo
+
+- Append jobs to a checked local log.
+
+- Flush before saying OK.
+
+- Replay work after a process crash.
+
+- Save completed offsets each minute.
+
+- Back off when handlers fail.
+
+- A lost disk loses every job.
+
+Voting: 0/3 in
+
+this vote 0:06 / 2 min
+
+/stop cancels
+
+— Input
+
+To squad
+
+> @all your question...
+
+End: back to live
+
+INPUT
+
+Ctrl+F search
+
+Fé focus
+
+Fl help
+
+Ctrl+C stop
+
+
+coe
+
+SQUAD / Design a job queue that survives
+
+FREE: claude, gemini, openai
+
+Free models: no charge
+
+Members
+
+claude
+
+gemini
+
+openai
+
+me
+
+complete
+
+Design a job queue that survives a crash
+
+vy TOURNAMENT -
+
+PEER VOTING
+
+Design a job queue that survives a crash
+
+Peer voting - entrants score each other blind
+
+round 2
+
+survivors claude,
+
+openai
+
+> ROUND 1
+
+3 REMAIN
+
+Peer vote
+
+3/3 ballots received
+
+F7 details
+
+complete
+
+Entrants voted: 3 valid ballots. Each entry received 2 scores; voters never
+
+score themselves.
+
+Scores use median.
+
+Round 1 « @claude
+
+score 9.60/10
+
+Round 1
+
+@openai
+
+score 8.06/10
+
+Round 1 - @gemini
+
+score 6.0/10
+
+ELIMINATED
+
+lowest median
+
+Eliminated: @gemini
+
+> FINAL
+
+Peer vote
+
+0/3 ballots received
+
+awaiting ballot from Voter 1 + F7 details
+
+Voting: 0/3 in
+
+This vote 8:60 7 2 min - /stop cancels
+
+— Input
+
+To squad
+
+> Gall your question...
+
+INPUT
+
+Ctrl+F search
+
+Fé focus
+
+Fl help
+
+Ctrl+C stop
+
+Ctrl+P commands
+
+
+coe
+
+W® Congratulations! Claude is your champion.
+
+claude won the tournament after 2 elimination rounds (2 accepted rankings,
+
+including replays). Final: claude 9.0/10 over openai 8.0/10
+
+entrants voted.
+
+The complete champion answer follows below.
+
+Saved to design-a-job-queue-t-1.md
+
+Now what?
+
+[Tournament] > Blow it up > Patch > Negative Nancy > PRD
+
+> [b] — Blow it up - free
+
+[n]
+
+|
+
+Negative Nancy
+
+free
+
+unavailable
+
+[ples Patch: the holes
+
+[q] -
+
+Back to the room
+
+free
+
+More actions
+
+Enter expands
+
+Tab folds
+
+Everyone attacks the plan; keep the holes that survive
+
+Ente ie
+
+Tab more
+
+[q]/Esc
+
+Ctrl+C quit
+
+Fl - $/@ normal prompt; result kept

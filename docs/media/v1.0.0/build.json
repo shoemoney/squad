@@ -1,0 +1,9 @@
+{
+  "source_commit": "e97894622d3b7c52f4189d4a4d683333ac8d1da0",
+  "binary_version": "squad 0.9.0-beta.1 (commit e97894622d3b7c52f4189d4a4d683333ac8d1da0; built 2026-12-04T00:12:35Z; target x86_64-unknown-linux-gnu)",
+  "binary_sha256": "fdb166bc84e48e403ada99507226f08a82e416d501277d7a11d3a1010ba8a070",
+  "fixture_path": "/data/cache/targets/rc09/debug/examples/mock_openrouter",
+  "fixture_sha256": "1a4b571b8bd059dff89c07b0738a8274d22f7b88b03d1010cbda598780bdaa42",
+  "fixture": "synthetic offline fixture",
+  "live_provider_calls": false
+}

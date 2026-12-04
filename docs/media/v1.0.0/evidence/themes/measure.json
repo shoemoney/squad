@@ -1,0 +1,29 @@
+{
+  "name": "themes",
+  "seconds": 11.96,
+  "width": 1312,
+  "height": 1120,
+  "gif_bytes": 619729,
+  "mp4_bytes": 334344,
+  "credential_prefix_matches": {
+    "tape": 0,
+    "gif_frames_text": 0,
+    "mp4_metadata": 0,
+    "gif_bytes": 0
+  },
+  "sha256": {
+    ".gif": "1e9ea488012f9f5e547d45affc3e5ab817f42d0b0a48e03a695b89fafd0808c9",
+    ".mp4": "138e17b87e31034afca36685f3b1e0ac499924cdacb5480745e00da638d70d68"
+  },
+  "full_size_frames": 6,
+  "visual_review": "passed",
+  "tape_sha256": "37c23bf898172e9d60d889c7b12303fc2535fa2628f2895d27093c848d17644d",
+  "review_frames": {
+    "frame-1.png": "a4f631cded1937bc4888afade14a285702db00ddca48e297d457c16e35198529",
+    "frame-2.png": "0b2a9205fcb21adaffe42a17b4dde7ca76fb6f1a14a497a2c63b8c4426922057",
+    "frame-3.png": "405bc2a0b21f8a54005758b09cd34f086b9bf4736ea8c8982f08a0afedcc00f9",
+    "frame-4.png": "fe2e7c34f1ab1c571e46fc9e9f42d4023577e5b8f81272ac0f789c836719b881",
+    "frame-5.png": "b8cf58fab37361f55912d2855d05dc332250bd508b5dfb9332a6003bf287b7c6",
+    "frame-6.png": "a867e460c570e466f5bbb5d77a5e3d8b52f582e401104ff7e24629057f526878"
+  }
+}

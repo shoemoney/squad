@@ -1,0 +1,106 @@
+{
+  "recordings": [
+    {
+      "recording": "chain",
+      "gif_bytes": 3017448,
+      "seconds": 36.24,
+      "full_size_frames": 6,
+      "visual_review": "passed",
+      "provider_prefix_matches": 0
+    },
+    {
+      "recording": "command-line",
+      "gif_bytes": 359712,
+      "seconds": 10.64,
+      "full_size_frames": 6,
+      "visual_review": "passed",
+      "provider_prefix_matches": 0
+    },
+    {
+      "recording": "help",
+      "gif_bytes": 442897,
+      "seconds": 8.96,
+      "full_size_frames": 6,
+      "visual_review": "passed",
+      "provider_prefix_matches": 0
+    },
+    {
+      "recording": "hero",
+      "gif_bytes": 979859,
+      "seconds": 21.16,
+      "full_size_frames": 6,
+      "visual_review": "passed",
+      "provider_prefix_matches": 0
+    },
+    {
+      "recording": "member-failover",
+      "gif_bytes": 775384,
+      "seconds": 25.96,
+      "full_size_frames": 6,
+      "visual_review": "passed",
+      "provider_prefix_matches": 0
+    },
+    {
+      "recording": "price-prompt",
+      "gif_bytes": 943909,
+      "seconds": 14.76,
+      "full_size_frames": 6,
+      "visual_review": "passed",
+      "provider_prefix_matches": 0
+    },
+    {
+      "recording": "result-reader",
+      "gif_bytes": 542691,
+      "seconds": 12.04,
+      "full_size_frames": 6,
+      "visual_review": "passed",
+      "provider_prefix_matches": 0
+    },
+    {
+      "recording": "sessions",
+      "gif_bytes": 239638,
+      "seconds": 8.96,
+      "full_size_frames": 6,
+      "visual_review": "passed",
+      "provider_prefix_matches": 0
+    },
+    {
+      "recording": "setup",
+      "gif_bytes": 932247,
+      "seconds": 18.36,
+      "full_size_frames": 6,
+      "visual_review": "passed",
+      "provider_prefix_matches": 0
+    },
+    {
+      "recording": "start-menu",
+      "gif_bytes": 262034,
+      "seconds": 6.44,
+      "full_size_frames": 6,
+      "visual_review": "passed",
+      "provider_prefix_matches": 0
+    },
+    {
+      "recording": "themes",
+      "gif_bytes": 619729,
+      "seconds": 11.96,
+      "full_size_frames": 6,
+      "visual_review": "passed",
+      "provider_prefix_matches": 0
+    },
+    {
+      "recording": "tool-server",
+      "gif_bytes": 135842,
+      "seconds": 7.96,
+      "full_size_frames": 6,
+      "visual_review": "passed",
+      "provider_prefix_matches": 0
+    }
+  ],
+  "source_commit": "e97894622d3b7c52f4189d4a4d683333ac8d1da0",
+  "all_gifs_under_8mb": true,
+  "all_widths_1200_to_1400": true,
+  "full_size_frames_reviewed": 72,
+  "provider_prefix_matches": 0,
+  "only_new_media_folder_changed": true
+}
