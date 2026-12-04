@@ -632,3 +632,16 @@ fn invalid_receipts_cannot_be_described_as_known_costs() {
         assert!(failure::charge_text(failure::Charge::Known(amount)).contains("Cost unknown:"));
     }
 }
+
+#[test]
+fn a_safe_cause_before_a_details_line_survives_the_outer_boundary() {
+    let text = failure::render(
+        ErrorCode::PROVIDER_ERROR,
+        "Key rejected; OpenRouter refused this key.\ndetails: HTTP 401",
+    );
+    assert!(
+        text.starts_with("Key rejected; OpenRouter refused this key."),
+        "{text}"
+    );
+    assert!(text.contains("Cost unknown:"));
+}

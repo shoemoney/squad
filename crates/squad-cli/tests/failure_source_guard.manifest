@@ -44,7 +44,7 @@ squad-cli/src/diagnostics.rs|4a3f5622b1185a59|1
 squad-cli/src/doctor.rs|cc0b64bcef7bedc6|1
 squad-cli/src/explain.rs|8112699218b180fd|1
 squad-cli/src/export.rs|16388d98929cd7bd|1
-squad-cli/src/failure.rs|42a8ec38f79723db|1
+squad-cli/src/failure.rs|a677aba7ff04ed57|1
 squad-cli/src/lib.rs|3f984c086409c38e|1
 squad-cli/src/lifecycle.rs|9f88b4de34c186eb|1
 squad-cli/src/logging.rs|521e56f2c0b61148|1

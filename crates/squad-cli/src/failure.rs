@@ -173,7 +173,7 @@ pub fn render(code: ErrorCode, diagnostic: &str) -> String {
     let recognized = if matches!(code, CONTEXT_TOO_LARGE | MESSAGE_TOO_LARGE) {
         None
     } else {
-        squad_protocol::public_failure::recognized_cause(diagnostic)
+        squad_protocol::public_failure::recognized_cause(diagnostic.lines().next().unwrap_or(""))
     };
     if let Ok(report) = serde_json::from_str::<squad_core::ping::PingReport>(diagnostic) {
         return model_checks(&report);

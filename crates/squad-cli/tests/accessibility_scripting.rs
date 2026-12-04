@@ -1176,7 +1176,7 @@ async fn free_proof_retains_reported_charges_and_stops_before_another_call() {
             shown.contains(if unknown == 0 {
                 "nonzero charge; checks stopped"
             } else {
-                "invalid accounting; checks stopped"
+                "invalid cost receipt; checks stopped"
             }),
             "{shown}"
         );
