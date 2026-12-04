@@ -1668,6 +1668,34 @@ mod tests {
     }
 
     #[test]
+    fn superseded_unsent_preparation_does_not_block_recovery() {
+        let store = crate::Store::open(":memory:").unwrap();
+        store
+            .call(|db| {
+                let mut grant = fixture(db);
+                let tx = db.transaction()?;
+                let work = grant.work.work_id;
+                prepare_generation(
+                    &tx,
+                    &mut grant,
+                    chrono::Utc::now(),
+                    "2026-12-04",
+                    Some(20),
+                    1_000_000,
+                )?;
+                release_known_generation(&tx, work)?;
+                check_previous_generations(&tx, work, grant.work.attempt + 1)?;
+                tx.execute(
+                    "UPDATE attempts SET provider_request_id='possible-wire' WHERE work_id=?",
+                    [work.to_string()],
+                )?;
+                assert!(check_previous_generations(&tx, work, grant.work.attempt + 1).is_err());
+                Ok(())
+            })
+            .unwrap();
+    }
+
+    #[test]
     fn existing_unmanaged_unknown_generation_cannot_be_relabelled_unsent() {
         let store = crate::Store::open(":memory:").unwrap();
         store
