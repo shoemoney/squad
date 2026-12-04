@@ -6,6 +6,8 @@ All notable changes to Squad will be documented in this file, following
 
 ## Unreleased
 
+- **Fixed:** Prioritize Sessions and transcript search help over underlying guided tasks, and open current error details before saved follow-up material.
+
 Changes since v0.9.0-beta.1.
 
 - **Fixed:** Palette, recovery and session hints describe their active controls; confirmation, cancel and stop keys stay visible in 80-column footers.

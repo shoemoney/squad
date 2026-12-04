@@ -840,6 +840,12 @@ pub fn surface_context(app: &crate::app::App, fallback: HelpContext) -> HelpCont
     if app.theme_picker.is_some() {
         return HelpContext::ThemePicker;
     }
+    if app.session_picker.is_some() {
+        return HelpContext::Sessions;
+    }
+    if app.search_open {
+        return HelpContext::Search;
+    }
     if app.debug_open {
         return HelpContext::Debug;
     }

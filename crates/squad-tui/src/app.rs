@@ -157,6 +157,12 @@ pub struct App {
 }
 impl App {
     fn add_recovery_help(&self, help: &mut crate::widgets::help::HelpState) {
+        if matches!(
+            help.display_context(),
+            crate::help::HelpContext::Sessions | crate::help::HelpContext::Search
+        ) {
+            return;
+        }
         if help.opened_from() == crate::help::HelpContext::FreeQuota {
             return;
         }
@@ -261,6 +267,12 @@ impl App {
             return crate::help::HelpContext::ModelCheck;
         }
         use crate::help::HelpContext as H;
+        if self.session_picker.is_some() {
+            return H::Sessions;
+        }
+        if self.search_open {
+            return H::Search;
+        }
         if self.guided.screen.is_some() || self.now_what.menu.is_some() {
             return H::GuidedMenus;
         }
@@ -1326,6 +1338,24 @@ impl App {
                 payload => squad_protocol::stored_question(payload),
             });
         squad_protocol::room_title(self.session_name.as_deref(), prompt.as_deref())
+    }
+    fn open_error_details(&mut self) -> bool {
+        let Some(error) = &self.session.error_payload else {
+            return false;
+        };
+        self.status_scroll = 0;
+        self.transient = Some(format!(
+            "Status details\n{}\nWork: {}\nEvent: {}\nEsc: close",
+            error.text.as_str(),
+            error
+                .work_id
+                .map_or_else(|| "unknown".into(), |id| id.to_string()),
+            error
+                .related_event_id
+                .map_or_else(|| "unknown".into(), |id| id.to_string())
+        ));
+        self.dirty = true;
+        true
     }
     fn open_followup_details(&mut self) -> bool {
         let focused = self
@@ -2586,7 +2616,7 @@ impl App {
                         crate::help::bindings::Action::Detail,
                     ) =>
                     {
-                        if self.open_followup_details() {
+                        if self.open_error_details() || self.open_followup_details() {
                             return;
                         }
                         if !self.status_notices.is_empty() {
