@@ -8,6 +8,59 @@ use squad_store::{Result, StoreError, commit::CommitOutcome};
 /// leave a settled call holding a stage barrier indefinitely.
 pub const SETTLEMENT_GRACE_SECONDS: i64 = 30;
 
+/// Maximum wait for a tournament executor to claim otherwise runnable work.
+pub const TOURNAMENT_DISPATCH_SECONDS: i64 = 120;
+
+fn is_tournament_work(db: &rusqlite::Connection, work: &Work) -> Result<bool> {
+    let Some(contest) = work.contest_id else {
+        return Ok(false);
+    };
+    if !(work.kind == WorkKind::JudgeTournament
+        || (work.kind == WorkKind::Reply && work.round.is_some()))
+    {
+        return Ok(false);
+    }
+    Ok(db.query_row(
+        "SELECT EXISTS(SELECT 1 FROM contests WHERE contest_id=? AND kind='tournament')",
+        [contest.to_string()],
+        |r| r.get(0),
+    )?)
+}
+
+fn quota_blocks_work(
+    db: &rusqlite::Connection,
+    work: &Work,
+    binding: &ExecutorBinding,
+    now: DateTime,
+) -> Result<bool> {
+    let paid = squad_store::free_quota::paid_binding(db, work.contest_id, binding.model.as_str())?;
+    squad_store::free_quota::blocked(db, paid.as_deref().unwrap_or(binding.model.as_str()), now)
+}
+
+/// Also called inside quota-failure settlement: closing before the next timer
+/// tick must not retain a clock that expires while the free account is paused.
+pub(crate) fn suspend_tournament_quota_deadlines_in(
+    db: &rusqlite::Connection,
+    now: DateTime,
+) -> Result<()> {
+    if squad_store::free_quota::active(db, now)?.is_none() {
+        return Ok(());
+    }
+    let mut q = db.prepare("SELECT work_id FROM work WHERE status='queued' AND runnable=1 AND held_by_contest_id IS NULL AND epoch=(SELECT epoch FROM room_meta) AND json_type(scheduling_meta,'$.openModeDormant') IS NULL")?;
+    let ids = q
+        .query_map([], |r| r.get::<_, String>(0))?
+        .collect::<rusqlite::Result<Vec<_>>>()?;
+    for raw in ids {
+        let id = raw.parse().map_err(|_| StoreError::Unavailable)?;
+        let (work, binding) =
+            squad_store::work::template(db, id)?.ok_or(StoreError::Unavailable)?;
+        if is_tournament_work(db, &work)? && quota_blocks_work(db, &work, &binding, now)? {
+            db.execute("UPDATE work SET execution_deadline=NULL,scheduling_meta=json_remove(scheduling_meta,'$.tournamentDispatchDeadline') WHERE work_id=? AND (execution_deadline IS NOT NULL OR json_type(scheduling_meta,'$.tournamentDispatchDeadline') IS NOT NULL)", [raw])?;
+        }
+    }
+    Ok(())
+}
+
 pub fn sweep(router: &mut Router, now: DateTime) -> Result<Vec<CommitOutcome>> {
     let cutoff = now
         .checked_sub_signed(chrono::Duration::seconds(SETTLEMENT_GRACE_SECONDS))
@@ -18,17 +71,36 @@ pub fn sweep(router: &mut Router, now: DateTime) -> Result<Vec<CommitOutcome>> {
         .to_rfc3339();
     let scope = router.engine_scope.clone();
     let ids = router.store.call(move |db| {
+        let quota_active = squad_store::free_quota::active(db, now)?.is_some();
+        if quota_active { suspend_tournament_quota_deadlines_in(db, now)?; }
         let mut q = db.prepare("SELECT work_id FROM work WHERE status IN ('queued','running') AND runnable=1 AND held_by_contest_id IS NULL AND epoch=(SELECT epoch FROM room_meta) AND json_type(scheduling_meta,'$.openModeDormant') IS NULL")?;
         let ids = q.query_map([], |r| r.get::<_, String>(0))?.collect::<rusqlite::Result<Vec<_>>>()?;
         let mut stale = vec![];
         for raw in ids {
             let id = raw.parse().map_err(|_| StoreError::Unavailable)?;
             let record = squad_store::work::record(db, id)?.ok_or(StoreError::Unavailable)?;
-            let work = squad_store::work::template(db, id)?.ok_or(StoreError::Unavailable)?.0;
+            let (work, binding) = squad_store::work::template(db, id)?.ok_or(StoreError::Unavailable)?;
             if scope.as_ref().is_some_and(|scope| !work.contest_id.is_some_and(|id| scope.contains(&id))) {
                 continue;
             }
-            let expired = record.deadline.is_some_and(|d| now >= d);
+            let mut dispatch_expired = false;
+            if record.status == WorkStatus::Queued && is_tournament_work(db, &work)? {
+                if quota_active && quota_blocks_work(db, &work, &binding, now)? { continue; }
+                // Keep queue waiting separate from the provider's execution
+                // allowance. A preserved execution deadline already bounds retries.
+                if record.deadline.is_none() {
+                    let raw_deadline: Option<String> = db.query_row("SELECT json_extract(scheduling_meta,'$.tournamentDispatchDeadline') FROM work WHERE work_id=?", [&raw], |r| r.get(0))?;
+                    let deadline = if let Some(raw_deadline) = raw_deadline {
+                        raw_deadline.parse::<DateTime>().map_err(|_| StoreError::Unavailable)?
+                    } else {
+                        let deadline = now.checked_add_signed(chrono::Duration::seconds(TOURNAMENT_DISPATCH_SECONDS)).ok_or(StoreError::Unavailable)?;
+                        db.execute("UPDATE work SET scheduling_meta=json_set(scheduling_meta,'$.tournamentDispatchDeadline',?) WHERE work_id=?", params![deadline.to_rfc3339(),raw])?;
+                        deadline
+                    };
+                    dispatch_expired = now >= deadline;
+                }
+            }
+            let expired = record.deadline.is_some_and(|d| now >= d) || dispatch_expired;
             let abandoned = record.status == WorkStatus::Running && (
                 record.lease_until.is_none_or(|d| now >= d)
                 || db.query_row("SELECT EXISTS(SELECT 1 FROM attempts WHERE work_id=? AND attempt=? AND ended_at IS NOT NULL AND julianday(ended_at)<=julianday(?))", params![raw, record.attempt, cutoff], |r| r.get::<_, bool>(0))?
@@ -58,12 +130,20 @@ pub fn sweep(router: &mut Router, now: DateTime) -> Result<Vec<CommitOutcome>> {
             } else {u32::from(super::rounds::attempt_limit(&work.kind))};
             let started:bool=tx.query_row("SELECT EXISTS(SELECT 1 FROM attempts WHERE work_id=? AND attempt=?)",params![work_id.to_string(),work.attempt],|r|r.get(0))?;
             if started && record.status == WorkStatus::Running && work.attempt < budget {
-                tx.execute("UPDATE work SET status='queued',lease_fence=lease_fence+1,lease_owner=NULL,lease_until=NULL,execution_deadline=NULL WHERE work_id=?",[work_id.to_string()])?;
+                let retain_deadline = is_tournament_work(tx, &work)?;
+                tx.execute("UPDATE work SET status='queued',lease_fence=lease_fence+1,lease_owner=NULL,lease_until=NULL,execution_deadline=CASE WHEN ? THEN execution_deadline ELSE NULL END WHERE work_id=?",params![retain_deadline,work_id.to_string()])?;
                 crate::router::contests::queued(tx,group,&work)?;
                 continue;
             }
             // terminal() also fences old owners and releases only unstarted holds.
             let mut failure = error(ErrorCode::PROVIDER_TIMEOUT, "This work stopped without a usable result or a scheduled retry; its slot was forfeited. Review the partial result, rerun with different models, or leave.");
+            let dispatch_timeout: bool = tx.query_row("SELECT COALESCE(julianday(json_extract(scheduling_meta,'$.tournamentDispatchDeadline'))<=julianday(?),0) FROM work WHERE work_id=?", params![now.to_rfc3339(),work_id.to_string()], |r| r.get(0))?;
+            if record.status == WorkStatus::Queued && record.deadline.is_none() && dispatch_timeout {
+                failure.text = Text::new("This tournament work was not started within two minutes; its slot was forfeited. Review the partial result, rerun with different models, or leave.").expect("static timeout");
+                // Avoid presenting an unused provider execution allowance as
+                // elapsed time in the tournament's plain-language forfeit.
+                failure.provider_message = Some("The tournament executor did not claim queued work within 120 seconds.".into());
+            }
             failure.work_id = Some(work_id);
             failure.contest_id = work.contest_id;
             failure.debate_id = work.debate_id;
