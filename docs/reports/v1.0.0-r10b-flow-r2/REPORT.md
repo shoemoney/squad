@@ -154,3 +154,11 @@ processes were stopped; its interrupted compile and queued CLI run count as no
 results. Resumed with two build jobs and nice priority 10 under the shared lock.
 The nextest CI profile reserves lifecycle test capacity; no test deadline was
 changed to compensate for load.
+
+The two-job debug build remained heavily limited by disk I/O while another fleet
+build linked on the same host. It was stopped before tests, and that owned
+target was deleted. The fresh validation uses `CARGO_PROFILE_DEV_DEBUG=0` and
+`CARGO_PROFILE_TEST_DEBUG=0` to omit debug information. Debug assertions,
+optimization, fixture content, test code, deadlines and timeout multipliers
+remain unchanged. This build-profile difference is explicit; the integrator
+runs its normal combined gate elsewhere.

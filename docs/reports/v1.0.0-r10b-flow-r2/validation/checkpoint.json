@@ -89,6 +89,11 @@
     "nice": 10,
     "boost": 0,
     "status": "full TUI compiling; full CLI and doctests serialized behind it",
-    "interrupted_attempt": "16-job parallel linking caused memory pressure; only owned processes stopped before any tests; no result counted"
+    "interrupted_attempt": "16-job parallel linking caused memory pressure; only owned processes stopped before any tests; no result counted",
+    "profile_environment": {
+      "CARGO_PROFILE_DEV_DEBUG": 0,
+      "CARGO_PROFILE_TEST_DEBUG": 0
+    },
+    "second_interruption": "Two-job normal debug build remained I/O bound; stopped before tests, deleted owned target, restarted without debug information; debug assertions and optimizations unchanged"
   }
 }
