@@ -10,6 +10,7 @@ pub enum PublicPhrase {
     Fullscreen,
     Plain,
     HeadlessJson,
+    PaidConfirmation,
     StartOver,
     PlanPing,
     BudgetPing,
@@ -43,6 +44,9 @@ impl PublicPhrase {
                 "Full-screen UI unavailable: no interactive TTY. Use headless commands (recommended): squad send, squad doctor, squad sessions, squad export. Open a terminal: run squad setup. Cancel: exit without starting work."
             }
             Plain => crate::onboarding::PLAIN_HELP,
+            PaidConfirmation => {
+                "Confirmation required for paid work. Review the quoted ceiling and run with --max-usd (recommended), or explicitly approve with --yes-paid. Use free models: squad setup. Cancel: no work was approved."
+            }
             HeadlessJson => {
                 "--json is for headless commands; MCP uses its own JSON-RPC protocol. Use a headless command (recommended): squad doctor --json. Open setup: omit --json and use a terminal. Cancel: exit."
             }
@@ -1109,65 +1113,10 @@ pub fn render(code: ErrorCode, diagnostic: &str) -> String {
     if let Some(cause) = safe_cause {
         text = text.replacen(sentence, &cause, 1);
     }
-    if matches!(code, MODEL_UNAVAILABLE | CONFIG_INVALID)
-        && let Some(setting) = diagnostic
-            .split_whitespace()
-            .map(|word| word.trim_matches(|ch: char| ch == ':' || ch == ','))
-            .find(|word| {
-                word.starts_with("SQUAD_")
-                    && word.len() <= 100
-                    && word
-                        .chars()
-                        .all(|ch| ch.is_ascii_uppercase() || ch.is_ascii_digit() || ch == '_')
-            })
-    {
-        text.push_str(&format!("\nReference: configuration setting {setting}"));
-    }
     if code == DAILY_MAX_REACHED
         && let Some(cause) = squad_protocol::public_failure::budget_cause(diagnostic)
     {
         text = text.replacen(sentence, &cause, 1);
-    }
-    if diagnostic.starts_with("Session ")
-        && let Some(id) = diagnostic
-            .split_whitespace()
-            .nth(1)
-            .and_then(|id| uuid::Uuid::parse_str(id).ok())
-    {
-        text.push_str(&format!("\nReference: selected session {id}"));
-    }
-    if let Some(destination) = diagnostic
-        .strip_prefix("Cannot write plan output to ")
-        .and_then(|text| {
-            text.split_once(". The completed PRD remains at ")
-                .map(|(destination, _)| destination)
-        })
-    {
-        text.push_str(&format!(
-            "\nDestination: {}",
-            squad_protocol::public_failure::redact_text(destination)
-        ));
-    }
-    if let Some(path) = diagnostic
-        .strip_prefix("Configuration: ")
-        .unwrap_or(diagnostic)
-        .strip_prefix("Environment file not found: ")
-    {
-        text.push_str(&format!(
-            "\nReference: selected environment file {}",
-            squad_protocol::public_failure::redact_text(path.trim_end_matches('.'))
-        ));
-    }
-    if diagnostic.starts_with("Cannot write plan output to")
-        && let Some(saved) = diagnostic
-            .split("The completed PRD remains at ")
-            .nth(1)
-            .and_then(|tail| tail.split(". Choose a writable destination").next())
-    {
-        text.push_str(&format!(
-            "\nReference: retained PRD {}",
-            squad_protocol::public_failure::redact_text(saved)
-        ));
     }
     if recognized == Some(squad_protocol::public_failure::NOT_SENT) {
         text = text.replace(

@@ -533,7 +533,6 @@ impl FromArgMatches for Export {
 pub struct ArgumentFailure {
     kind: clap::error::ErrorKind,
     path: Vec<String>,
-    rejected: Option<String>,
     option: Option<String>,
     suggestion: Option<String>,
     budget: bool,
@@ -559,9 +558,6 @@ impl ArgumentFailure {
         if let Some(option) = &self.option {
             text.push_str(&format!(" Option: {option}."));
         }
-        if let Some(value) = &self.rejected {
-            text.push_str(&format!(" Rejected argument: {value}."));
-        }
         if self.budget {
             text.push_str(" The spending ceiling must be a finite nonnegative amount in USD. Choose a reviewed ceiling (recommended): --max-usd 1. For free-only work use --max-usd 0.");
         }
@@ -576,8 +572,8 @@ impl ArgumentFailure {
     }
 }
 /// Rejected numeric/opaque values are never reflected: any can be a misplaced
-/// credential, including credentials with no recognizable prefix. Only command
-/// and enum tokens in the parser's non-secret vocabulary are reported.
+/// credential, including credentials with no recognizable prefix. Report only
+/// declared names and rules, even for unknown command and enum tokens.
 pub fn argument_error(error: &clap::Error, args: &[String]) -> String {
     use clap::error::{ContextKind, ContextValue};
     let mut root = Cli::command();
@@ -627,22 +623,6 @@ pub fn argument_error(error: &clap::Error, args: &[String]) -> String {
     let suggestion = raw
         .and_then(|raw| candidates.iter().min_by_key(|v| edit_distance(raw, v)))
         .cloned();
-    // Only the command/enum token positions have a non-secret vocabulary.
-    // Numeric, path and other free-form values are opaque and stay withheld.
-    let command_token = error.get(ContextKind::InvalidSubcommand).is_some()
-        || error.kind() == clap::error::ErrorKind::UnknownArgument
-        || (path
-            .last()
-            .is_some_and(|p| matches!(p.as_str(), "completions" | "export"))
-            && error.kind() == clap::error::ErrorKind::InvalidValue);
-    let rejected = raw
-        .filter(|raw| {
-            command_token
-                && raw.len() <= 32
-                && !raw.starts_with("sk-")
-                && raw.chars().all(|c| c.is_ascii_lowercase() || c == '-')
-        })
-        .cloned();
     let context_option = error.get(ContextKind::InvalidArg).map(ToString::to_string);
     let option = active
         .get_arguments()
@@ -658,7 +638,6 @@ pub fn argument_error(error: &clap::Error, args: &[String]) -> String {
     let facts = ArgumentFailure {
         kind: error.kind(),
         path,
-        rejected,
         option,
         suggestion,
         budget: args

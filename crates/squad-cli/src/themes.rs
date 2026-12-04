@@ -6,7 +6,6 @@ use std::{
     path::{Path, PathBuf},
 };
 
-#[derive(Debug)]
 pub enum CreationError {
     Input(crate::failure::PublicPhrase),
     Storage {
@@ -14,6 +13,15 @@ pub enum CreationError {
         source: std::io::Error,
     },
 }
+impl std::fmt::Debug for CreationError {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            Self::Input(phrase) => f.debug_tuple("Input").field(phrase).finish(),
+            Self::Storage { .. } => f.write_str("Storage { private details withheld }"),
+        }
+    }
+}
+
 impl CreationError {
     pub fn code(&self) -> ErrorCode {
         match self {

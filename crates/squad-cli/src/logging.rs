@@ -29,7 +29,8 @@ fn allowed(name: &str) -> bool {
     let credential = ["key", "token"]
         .iter()
         .any(|part| name == *part || name.ends_with(&format!("_{part}")));
-    !credential
+    !matches!(name.as_str(), "error" | "err" | "cause" | "diagnostic")
+        && !credential
         && ![
             "authorization",
             "secret",

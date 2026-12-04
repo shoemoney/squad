@@ -6,6 +6,8 @@ Boolean flags default to off unless their description says otherwise. Optional v
 
 Exit codes: 0 success; 1 operation failed (including doctor check failure); 2 invalid usage; 3 configuration or credentials; 4 storage or session; 5 unavailable provider; 6 budget refusal; 7 daily free quota paused (resume after reset); 130 interrupted.
 
+JSON error records carry a stable `error.cause` exit category: `operation_failed` (1), `usage` (2), `configuration` (3), `storage` (4), `unavailable` (5), `budget` (6), `free_quota_exhausted` (7), or `cancelled` (130). Use `error.code` for the finer protocol reason. Diagnostic reports and streamed work events do not themselves determine the process exit. With invalid configuration, JSON doctor emits its report and then the configuration error.
+
 During `send`, including terminal approval, the first Ctrl+C stops work durably, preserves completed results,
 and exits 130 after reporting known charges and unresolved calls. The JSON
 `usage.total` record includes `interrupted`, `stopped`, `chargesFinal: false`, and

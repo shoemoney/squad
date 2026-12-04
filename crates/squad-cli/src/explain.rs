@@ -28,6 +28,38 @@ pub fn exit_code(code: ErrorCode) -> u8 {
     }
 }
 
+/// Stable machine categories for CLI errors.
+#[derive(Clone, Copy, serde::Serialize)]
+#[serde(rename_all = "snake_case")]
+pub enum MachineCause {
+    OperationFailed,
+    Usage,
+    Configuration,
+    Storage,
+    Unavailable,
+    Budget,
+    FreeQuotaExhausted,
+    Cancelled,
+}
+
+impl MachineCause {
+    pub fn from_exit(exit: u8) -> Self {
+        match exit {
+            2 => Self::Usage,
+            3 => Self::Configuration,
+            4 => Self::Storage,
+            5 => Self::Unavailable,
+            6 => Self::Budget,
+            7 => Self::FreeQuotaExhausted,
+            130 => Self::Cancelled,
+            _ => Self::OperationFailed,
+        }
+    }
+}
+pub fn machine_cause(code: ErrorCode) -> MachineCause {
+    MachineCause::from_exit(exit_code(code))
+}
+
 /// The one concrete next step for an error code.
 pub fn fix(code: ErrorCode) -> String {
     use ErrorCode::*;

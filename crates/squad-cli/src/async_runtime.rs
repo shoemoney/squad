@@ -18,11 +18,19 @@ impl InvalidWorkerOverride {
         )
     }
 }
-#[derive(Debug)]
 pub enum BuildError {
     InvalidWorkers(InvalidWorkerOverride),
     Builder(io::Error),
 }
+impl std::fmt::Debug for BuildError {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            Self::InvalidWorkers(_) => f.write_str("InvalidWorkers"),
+            Self::Builder(_) => f.write_str("Builder { private details withheld }"),
+        }
+    }
+}
+
 impl std::fmt::Display for BuildError {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {

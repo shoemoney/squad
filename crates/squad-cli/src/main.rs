@@ -565,12 +565,10 @@ fn run(mut cli: Cli) -> Result<u8, CliFailure> {
         && cli.resume.is_none()
         && !(std::io::stdin().is_terminal() && std::io::stdout().is_terminal())
     {
-        return Err(CliFailure {
-            session_reference: None,
-            public_cause: None,
-            code: ErrorCode::INVALID_COMMAND,
-            message: squad_cli::onboarding::TERMINAL_HELP.into(),
-        });
+        return Err(CliFailure::public(
+            ErrorCode::INVALID_COMMAND,
+            PublicCause::fixed(PublicPhrase::Fullscreen),
+        ));
     }
     let root = effective.data_dir(&options);
     let log_dir = root.as_ref().ok().cloned();
@@ -612,7 +610,7 @@ fn run(mut cli: Cli) -> Result<u8, CliFailure> {
                 }
                 Ok(squad_cli::sessions::delete_presented(&root, id, *with_files).map_err(|failure|match failure {
                     squad_cli::sessions::SessionFailure::Public {error,cause} => CliFailure {code:error.code,message:error.message,session_reference:None,public_cause:Some(cause)},
-                    squad_cli::sessions::SessionFailure::Private(mut error) => {error.public_cause=None;CliFailure::session(error)},
+                    squad_cli::sessions::SessionFailure::Private(error) => CliFailure::session(error),
                 })?)
             }
             _ => Ok(String::new()),
@@ -638,12 +636,7 @@ fn run(mut cli: Cli) -> Result<u8, CliFailure> {
         } else {
             squad_cli::sessions::list(&root)
         };
-        let sessions = listed.map_err(|error| CliFailure {
-            session_reference: None,
-            public_cause: None,
-            code: error.code,
-            message: error.message,
-        })?;
+        let sessions = listed.map_err(CliFailure::session)?;
         if *json {
             emit_record(serde_json::json!({"type":"sessions","sessions":sessions}))?;
         } else {
@@ -985,6 +978,11 @@ fn run(mut cli: Cli) -> Result<u8, CliFailure> {
         if let Some(path) = &cli.bus_log {
             squad_cli::buslog::BusLog::open(path, cli.bus_log_bodies, Vec::new())?;
         }
+        if cli.json
+            && let Err(errors) = &config
+        {
+            return Err(CliFailure::configuration(errors, &effective));
+        }
         return Ok(report.code);
     }
     if let Some(Command::Mcp(args)) = cli.command {
@@ -1044,12 +1042,10 @@ fn run(mut cli: Cli) -> Result<u8, CliFailure> {
     tracing::info!("CLI initialized");
     if cli.command.is_none() && !(std::io::stdin().is_terminal() && std::io::stdout().is_terminal())
     {
-        return Err(CliFailure {
-            session_reference: None,
-            public_cause: None,
-            code: ErrorCode::INVALID_COMMAND,
-            message: squad_cli::onboarding::TERMINAL_HELP.into(),
-        });
+        return Err(CliFailure::public(
+            ErrorCode::INVALID_COMMAND,
+            PublicCause::fixed(PublicPhrase::Fullscreen),
+        ));
     }
     let mut startup = if cli.command.is_none() {
         Some(

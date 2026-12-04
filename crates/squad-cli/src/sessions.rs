@@ -3,7 +3,7 @@ use std::path::{Path, PathBuf};
 
 use crate::failure::{PublicCause, PublicPhrase};
 use rusqlite::{Connection, OptionalExtension};
-#[derive(Debug, Clone)]
+#[derive(Clone)]
 pub struct RoomError {
     pub code: ErrorCode,
     pub message: String,
@@ -30,7 +30,21 @@ impl RoomError {
 }
 impl std::fmt::Display for RoomError {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        f.write_str(&self.message)
+        match &self.public_cause {
+            Some(cause) => f.write_str(&cause.report()),
+            None => write!(
+                f,
+                "{}; private session diagnostic withheld",
+                format_args!("{:?}", self.code)
+            ),
+        }
+    }
+}
+impl std::fmt::Debug for RoomError {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("RoomError")
+            .field("code", &self.code)
+            .finish_non_exhaustive()
     }
 }
 impl std::error::Error for RoomError {}
@@ -1805,7 +1819,11 @@ fn resume_cleanup_steps(
 /// resurrect a tombstoned database. The room lease also excludes other processes.
 pub fn delete(root: &Path, prefix: &str, with_files: bool) -> Result<String, RoomError> {
     delete_presented(root, prefix, with_files).map_err(|failure| match failure {
-        SessionFailure::Public { error, .. } | SessionFailure::Private(error) => error,
+        SessionFailure::Public { mut error, cause } => {
+            error.public_cause = Some(cause);
+            error
+        }
+        SessionFailure::Private(error) => error,
     })
 }
 #[derive(Debug)]
@@ -1818,7 +1836,11 @@ pub enum SessionFailure {
 }
 impl From<RoomError> for SessionFailure {
     fn from(error: RoomError) -> Self {
-        Self::Private(error)
+        if let Some(cause) = error.public_cause.clone() {
+            Self::Public { error, cause }
+        } else {
+            Self::Private(error)
+        }
     }
 }
 fn deletion_lock_failure(session: &Session, kind: std::io::ErrorKind) -> SessionFailure {

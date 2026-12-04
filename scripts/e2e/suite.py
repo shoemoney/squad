@@ -546,7 +546,8 @@ def invalid_arguments(room):
     room.invoke('send', '--quote', 'not-a-sequence', '@all hi', code=2)
     room.invoke('send', '@all hi', '--file', binary_file, code=2)
     out = room.invoke('completions', 'unknown-shell', code=2)
-    assert 'unknown-shell' in out.stderr
+    assert 'unknown-shell' not in out.stderr
+    assert 'value is not accepted' in out.stderr and 'squad completions --help' in out.stderr
 
 
 @case('doctor')

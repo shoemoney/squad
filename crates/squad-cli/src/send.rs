@@ -362,11 +362,12 @@ async fn execute<R: RoomApi>(
                     };
                     let _ = room.submit_commit_only(cancel).await;
                     output
-                        .error(
+                        .public_error(
                             Some(request_id),
                             ErrorCode::INVALID_COMMAND,
-                            &format!("Confirmation required for paid work. Run with a ceiling (recommended): --max-usd {} after reviewing this preflight. Explicit paid approval: --yes-paid. Use free models: squad setup. Cancel: no work was approved.",crate::cost::flag_amount(match &preflight {PendingPreflight::Contest(p)=>crate::cost::bound(&serde_json::to_value(p).expect("protocol serializes")).unwrap_or(p.estimate.reserved_usd),PendingPreflight::Debate(p)=>p.estimate.reserved_usd})), 
-                            false,
+                            &crate::failure::PublicCause::fixed(
+                                crate::failure::PublicPhrase::PaidConfirmation,
+                            ),
                         )
                         .map_err(io_error)?;
                     return Ok(2);

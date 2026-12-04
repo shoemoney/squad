@@ -142,6 +142,19 @@ impl Output<'_> {
     fn record_presented(&mut self, mut value: Value) -> io::Result<()> {
         // Version the CLI record. Public error text goes through the boundary.
         value["schemaVersion"] = json!(1);
+        if value["type"] == "error"
+            && let Some(error) = value.get_mut("error").and_then(Value::as_object_mut)
+        {
+            let code = error
+                .get("code")
+                .and_then(|code| serde_json::from_value(code.clone()).ok());
+            error.entry("cause").or_insert_with(|| {
+                json!(code.map_or(
+                    crate::explain::MachineCause::OperationFailed,
+                    crate::explain::machine_cause
+                ))
+            });
+        }
         // JSON escapes C0, but serde leaves Unicode C1 controls literal. Escape
         // those too so terminal output stays safe and decoded records stay intact.
         writeln!(
@@ -166,7 +179,7 @@ impl Output<'_> {
         if self.json {
             self.record_presented(json!({"type":"error","requestId":id,"error":{
                 "code":error.code,"message":message,"retryable":false,
-                "quotaResetAt":reset,"resumeCommand":"squad -r"
+                "cause":crate::explain::MachineCause::FreeQuotaExhausted,"quotaResetAt":reset,"resumeCommand":"squad -r"
             }}))
         } else if !self.quiet {
             writeln!(self.stderr, "{}", crate::presentation::text(&message))
@@ -182,9 +195,19 @@ impl Output<'_> {
         message: &str,
         retryable: bool,
     ) -> io::Result<()> {
-        let message = crate::failure::render(code, message);
+        let _ = message;
+        let message = crate::failure::render(code, "");
         self.presented_error(id, code, &message, retryable)
     }
+    pub fn public_error(
+        &mut self,
+        id: Option<EventId>,
+        code: ErrorCode,
+        cause: &crate::failure::PublicCause,
+    ) -> io::Result<()> {
+        self.presented_error(id, code, &crate::failure::render_public(code, cause), false)
+    }
+
     pub fn failure_cause(
         &mut self,
         id: Option<EventId>,
@@ -228,7 +251,7 @@ impl Output<'_> {
         retryable: bool,
     ) -> io::Result<()> {
         if self.json {
-            let mut value = json!({"type":"error","error":{"code":code,"message":message,"retryable":retryable}});
+            let mut value = json!({"type":"error","error":{"code":code,"cause":crate::explain::machine_cause(code),"message":message,"retryable":retryable}});
             let text = if message.is_empty() {
                 "Request could not start"
             } else {
@@ -259,7 +282,7 @@ impl Output<'_> {
         }
         let message = crate::failure::render_with_session(code, message, session);
         if self.json {
-            let mut value = json!({"type":"error","error":{"code":code,"message":message,"retryable":retryable}});
+            let mut value = json!({"type":"error","error":{"code":code,"cause":crate::explain::machine_cause(code),"message":message,"retryable":retryable}});
             if let Some(id) = id {
                 value["requestId"] = json!(id);
             }
@@ -276,15 +299,15 @@ impl Output<'_> {
             error.retryable,
         )
     }
-    pub fn refusal(&mut self, id: EventId, error: &ErrorPayload, message: &str) -> io::Result<()> {
+    pub fn refusal(&mut self, id: EventId, error: &ErrorPayload, _message: &str) -> io::Result<()> {
         let message = format!(
             "{}\n{}",
-            crate::failure::render(error.code, message)
+            crate::failure::render(error.code, "")
                 .replace(squad_protocol::public_failure::UNKNOWN_CHARGE, ""),
             crate::failure::charge_text(crate::failure::Charge::NotStarted)
         );
         if self.json {
-            self.record_presented(json!({"type":"error", "requestId":id, "error":{"code":error.code,"message":message,"retryable":error.retryable,"recovery":error.recovery.as_ref().map(crate::failure::recovery)}}))
+            self.record_presented(json!({"type":"error", "requestId":id, "error":{"code":error.code,"cause":crate::explain::machine_cause(error.code),"message":message,"retryable":error.retryable,"recovery":error.recovery.as_ref().map(crate::failure::recovery)}}))
         } else {
             writeln!(self.stderr, "{}", crate::presentation::text(&message))
         }

@@ -6,6 +6,8 @@ All notable changes to Squad will be documented in this file, following
 
 ## Unreleased
 
+- Keep rejected command-line values private and include a stable cause category in CLI JSON errors.
+
 - Keep CLI failure causes typed at their source: preserve fixed repairs, owned session IDs and HTTP status while withholding rejected prompt text, provider diagnostics, credentials and derived storage paths.
 - Distinguish unavailable session locks from locks held by another room; keep existing retained ledgers unchanged.
 

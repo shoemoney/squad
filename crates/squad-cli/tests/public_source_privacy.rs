@@ -320,6 +320,7 @@ async fn rejected_model_reply_never_reaches_process_output_or_logs() {
         ResponseTemplate::new(200).insert_header("content-type","text/event-stream").set_body_string(format!("data: {response}\n\ndata: {end}\n\ndata: [DONE]\n\n"))
     }).mount(&server).await;
     for json in [false, true] {
+        let previously_seen = server.received_requests().await.unwrap().len();
         let root = tempfile::tempdir().unwrap();
         let mut child = tokio::process::Command::new(env!("CARGO_BIN_EXE_squad"));
         child
@@ -371,8 +372,54 @@ async fn rejected_model_reply_never_reaches_process_output_or_logs() {
                 .await
                 .unwrap()
                 .iter()
+                .skip(previously_seen)
                 .any(|request| request.method.as_str() == "POST"),
             "prove rejected provider work actually ran"
         );
+    }
+}
+
+#[test]
+fn arbitrary_rejected_tokens_are_private_in_both_modes() {
+    for args in [
+        vec!["lowercase-private-canary"],
+        vec!["--lowercase-private-canary"],
+        vec!["completions", "lowercase-private-canary"],
+    ] {
+        for json in [false, true] {
+            let root = tempfile::tempdir().unwrap();
+            let mut args = args.clone();
+            if json {
+                args.push("--json");
+            }
+            let output = run(root.path(), &args, &[]);
+            assert_eq!(output.status.code(), Some(2));
+            assert_absent(root.path(), &output, "lowercase-private-canary");
+            if json {
+                assert!(output.stderr.is_empty());
+                let error: serde_json::Value = serde_json::from_slice(&output.stdout).unwrap();
+                assert_eq!(error["error"]["cause"], "usage");
+            }
+        }
+    }
+}
+
+#[test]
+fn invalid_credentials_share_the_json_exit_category() {
+    for args in [vec!["doctor"], vec!["catalog", "prove", "--free"]] {
+        let root = tempfile::tempdir().unwrap();
+        let mut args = args;
+        args.push("--json");
+        let output = run(
+            root.path(),
+            &args,
+            &[("OPENROUTER_API_KEY", "invalid credential")],
+        );
+        assert_eq!(output.status.code(), Some(3), "{output:?}");
+        assert!(output.stderr.is_empty());
+        assert_absent(root.path(), &output, "invalid credential");
+        let lines = String::from_utf8(output.stdout).unwrap();
+        let error: serde_json::Value = serde_json::from_str(lines.lines().last().unwrap()).unwrap();
+        assert_eq!(error["error"]["cause"], "configuration");
     }
 }
