@@ -212,7 +212,16 @@ pub fn rejected(id: EventId, err: StoreError) -> RequestResult {
             error: *error,
         };
     }
-    let code = err.domain_code().unwrap_or(ErrorCode::INTERNAL_ERROR);
+    fn code(error: &StoreError) -> ErrorCode {
+        match error {
+            StoreError::Sql(_) | StoreError::Unavailable => ErrorCode::UNAVAILABLE,
+            StoreError::AtPath(_, inner) => code(inner),
+            StoreError::Domain(code, _) | StoreError::DomainOwned(code, _) => *code,
+            StoreError::Refusal(error) => error.code,
+            StoreError::Json(_) => ErrorCode::INTERNAL_ERROR,
+        }
+    }
+    let code = code(&err);
     RequestResult::Rejected {
         request_id: id,
         error: error(code, err.to_string()),
