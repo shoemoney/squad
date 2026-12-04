@@ -669,3 +669,166 @@ finally:
         assert!(server.chat_bodies().is_empty());
     }
 }
+
+// Held with rows 16–18: --yes suppresses questions, but conveys no amount.
+// Keep these independent of the approval-token API so they exercise real CLI IO.
+#[tokio::test]
+#[ignore = "coordinator hold: revised shared admission signature must land first"]
+async fn yes_alone_refuses_above_threshold_without_forming_paid_work() {
+    for args in [
+        vec!["send", "@member0 Design a durable queue", "--yes", "--json"],
+        vec![
+            "send",
+            "@all $tournament Design a durable queue",
+            "--yes",
+            "--json",
+        ],
+        vec![
+            "send",
+            "@all $debate Which queue design?",
+            "--yes",
+            "--json",
+        ],
+        vec![
+            "send",
+            "@all $grill Design a durable queue",
+            "--yes",
+            "--json",
+        ],
+        vec!["run", "plan", "Design a durable queue", "--yes", "--json"],
+    ] {
+        let root = tempfile::tempdir().unwrap();
+        let server = offline::OfflineServer::start_sized("happy", 0, 0, 6)
+            .await
+            .unwrap();
+        let proxy = full_catalog(&server, false).await;
+        let result = tokio::time::timeout(
+            std::time::Duration::from_secs(60),
+            command(root.path(), &server)
+                .env("OPENROUTER_BASE_URL", &proxy.base)
+                .args(&args)
+                .output(),
+        )
+        .await
+        .expect("refusal must terminate")
+        .unwrap();
+        assert!(!result.status.success(), "--yes admitted {args:?}");
+        assert!(
+            result.stderr.is_empty(),
+            "machine output leaked: {:?}",
+            result.stderr
+        );
+        let text = String::from_utf8_lossy(&result.stdout);
+        assert!(
+            text.contains("--max-usd") && text.contains("--yes-paid"),
+            "{args:?}: {text}"
+        );
+        assert!(
+            server.chat_bodies().is_empty(),
+            "{args:?} formed a provider request"
+        );
+        assert_eq!(work_count(root.path()), 0, "{args:?} allocated work");
+    }
+}
+
+#[tokio::test]
+#[ignore = "coordinator hold: revised shared admission signature must land first"]
+async fn yes_with_complete_ceiling_runs_paid_send_and_plan_inside_daily_limit() {
+    for args in [
+        vec![
+            "send",
+            "@all $tournament Design a durable queue",
+            "--yes",
+            "--max-usd",
+            "200",
+            "--json",
+        ],
+        vec![
+            "run",
+            "plan",
+            "Design a durable queue",
+            "--yes",
+            "--max-usd",
+            "200",
+            "--json",
+        ],
+    ] {
+        let root = tempfile::tempdir().unwrap();
+        let server = offline::OfflineServer::start_sized("happy", 0, 0, 6)
+            .await
+            .unwrap();
+        let proxy = full_catalog(&server, false).await;
+        let result = tokio::time::timeout(
+            std::time::Duration::from_secs(120),
+            command(root.path(), &server)
+                .env("OPENROUTER_BASE_URL", &proxy.base)
+                .args(&args)
+                .output(),
+        )
+        .await
+        .expect("bounded job terminates")
+        .unwrap();
+        assert!(
+            result.status.success(),
+            "{args:?}: {}",
+            String::from_utf8_lossy(&result.stdout)
+        );
+        assert!(result.stderr.is_empty());
+        assert!(!server.chat_bodies().is_empty(), "{args:?} did not execute");
+        let text = String::from_utf8_lossy(&result.stdout);
+        assert!(
+            text.contains(if args[0] == "run" {
+                "plan.saved"
+            } else {
+                "usage.total"
+            }),
+            "{text}"
+        );
+    }
+}
+
+#[tokio::test]
+#[ignore = "coordinator hold: revised shared admission signature must land first"]
+async fn yes_alone_runs_free_send_and_plan_without_any_budget() {
+    for args in [
+        vec![
+            "send",
+            "@all $tournament Design a durable queue",
+            "--yes",
+            "--json",
+        ],
+        vec!["run", "plan", "Design a durable queue", "--yes", "--json"],
+    ] {
+        let root = tempfile::tempdir().unwrap();
+        let server = offline::OfflineServer::start_sized("happy", 0, 0, 6)
+            .await
+            .unwrap();
+        let proxy = full_catalog(&server, true).await;
+        let result = tokio::time::timeout(
+            std::time::Duration::from_secs(120),
+            command(root.path(), &server)
+                .env("OPENROUTER_BASE_URL", &proxy.base)
+                .env("SQUAD_DAILY_MAX_USD", "0")
+                .args(&args)
+                .output(),
+        )
+        .await
+        .expect("free job terminates")
+        .unwrap();
+        assert!(
+            result.status.success(),
+            "{args:?}: {} {}",
+            String::from_utf8_lossy(&result.stdout),
+            String::from_utf8_lossy(&result.stderr)
+        );
+        assert!(result.stderr.is_empty());
+        assert!(!server.chat_bodies().is_empty());
+        assert!(
+            String::from_utf8_lossy(&result.stdout).contains(if args[0] == "run" {
+                "plan.saved"
+            } else {
+                "usage.total"
+            })
+        );
+    }
+}
