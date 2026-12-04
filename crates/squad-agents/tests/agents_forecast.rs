@@ -63,6 +63,12 @@ fn numeric_revision_prose_warns_without_rejecting_or_changing_estimates() {
         "I assign 50 percent.",
         "The probability is 0.5.",
         "The probability of success is 0.5.",
+        "0.5 probability",
+        "probability: 0.5",
+        "The chance of success is 0.5.",
+        "I assign a likelihood of 0.5.",
+        "The probability of success equals 0.5.",
+        "The probability of success is approximately 0.5.",
         "Probability: 50",
         "A 12.5% chance.",
         "About 50 %.",
@@ -82,6 +88,10 @@ fn numeric_revision_prose_warns_without_rejecting_or_changing_estimates() {
     }
     for prose in [
         "Ready by 2027-12-31 with 3 developers.",
+        "Source: ‘50% of tickets concern documentation.’ This is prevalence.",
+        "Source: \"50% of tickets\". Unchanged.",
+        "> probability: 0.5\nNo estimate supplied.",
+        "The literal example is ‘probability: 2.5’",
         "See F1 and version 2.5.",
         "The probability increased after the release.",
     ] {
@@ -92,4 +102,13 @@ fn numeric_revision_prose_warns_without_rejecting_or_changing_estimates() {
             .is_none()
         );
     }
+}
+
+#[test]
+fn structured_warning_annotation_keeps_original_response_body() {
+    let original = json!({"probabilityPct":50,"changeReason":"0.5 probability","citedLabels":[]});
+    let mut annotated = squad_agents::agents::forecast::revision_event_data(&original);
+    assert_eq!(annotated["warnings"].as_array().unwrap().len(), 1);
+    annotated.as_object_mut().unwrap().remove("warnings");
+    assert_eq!(annotated, original);
 }

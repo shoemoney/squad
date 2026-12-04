@@ -1,5 +1,5 @@
 //! Human report and reproducible audit export from committed events only.
-pub use squad_agents::agents::forecast::revision_prose_warning;
+pub use squad_agents::agents::forecast::{revision_event_data, revision_prose_warning};
 use squad_protocol::{forecast::*, *};
 use std::fmt::Write;
 pub fn report_text(r: &ForecastReport) -> String {
@@ -226,8 +226,14 @@ pub fn render(
                     a.artifact_kind,
                     squad_protocol::human::actor_label(&a.actor),
                     e.commit.accepted_at,
-                    serde_json::to_string_pretty(body)
-                        .map_err(|_| super::ExportError::InvalidSnapshot)?
+                    serde_json::to_string_pretty(
+                        &if a.artifact_kind.as_str() == "forecast.revise" {
+                            revision_event_data(body)
+                        } else {
+                            body.clone()
+                        }
+                    )
+                    .map_err(|_| super::ExportError::InvalidSnapshot)?
                 );
             }
             _ => {}

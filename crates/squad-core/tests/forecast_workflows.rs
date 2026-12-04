@@ -612,3 +612,55 @@ async fn supplied_binary_rule_and_deadline_are_fixed_before_forecasting_and_disc
     }
     room.shutdown().await.unwrap();
 }
+
+#[tokio::test]
+async fn numeric_revision_is_retained_with_structured_warning_and_no_repair() {
+    use wiremock::matchers::body_string_contains;
+    let f = Fixture::new().await;
+    Mock::given(method("POST"))
+        .and(path("/api/v1/chat/completions"))
+        .and(body_string_contains("Revise your own"))
+        .respond_with(streaming(
+            r#"{"probabilityPct":55,"changeReason":"0.55 probability","citedLabels":[]}"#,
+            "stop",
+        ))
+        .with_priority(1)
+        .mount(&f.fake.server)
+        .await;
+    let room = f.open(OpenMode::Interactive).await;
+    f.start(
+        &room,
+        "@all $forecast Will the launch happen by 2027-12-31?",
+    )
+    .await;
+    f.wait(|| state(&f).state.is_terminal()).await;
+    assert_eq!(state(&f).state, ForecastStatus::Complete);
+    let events = squad_store::events::page(&f.db(), None, 2000).unwrap();
+    let revisions: Vec<_> = events
+        .iter()
+        .filter_map(|e| match &e.content {
+            EnvelopePayload::ContestArtifact(a)
+                if a.artifact_kind.as_str() == "forecast.revise" =>
+            {
+                Some(a)
+            }
+            _ => None,
+        })
+        .collect();
+    assert_eq!(revisions.len(), 6);
+    for a in revisions {
+        assert_eq!(a.body.as_ref().unwrap()["changeReason"], "0.55 probability");
+        assert_eq!(a.data["warnings"].as_array().unwrap().len(), 1);
+    }
+    assert_eq!(
+        f.db()
+            .query_row(
+                "SELECT COUNT(*) FROM work WHERE kind='forecast.revise' AND attempt>1",
+                [],
+                |r| r.get::<_, i64>(0)
+            )
+            .unwrap(),
+        0
+    );
+    room.shutdown().await.unwrap();
+}

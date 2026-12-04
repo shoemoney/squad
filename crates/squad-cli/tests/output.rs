@@ -314,3 +314,59 @@ fn saved_prd_prints_path_and_emits_export_ready() {
         assert!(stderr.is_empty());
     }
 }
+
+#[test]
+fn partial_forecast_events_warn_in_human_and_json_without_changing_prose() {
+    let body = json!({"probabilityPct":50,"changeReason":"My estimate is 50%.","citedLabels":[]});
+    let e = event(
+        1,
+        "contest.artifact",
+        json!({"contestId":ID,"stepId":ID,"artifactKind":"forecast.revise","sourceRefs":[],"data":body,"body":body,"kind":"forecast","audience":{"kind":"human"}}),
+    );
+    for json in [false, true] {
+        let (mut stdout, mut stderr) = (Vec::new(), Vec::new());
+        Output {
+            quiet: false,
+            json,
+            stdout: &mut stdout,
+            stderr: &mut stderr,
+        }
+        .event(&e)
+        .unwrap();
+        let text = String::from_utf8(stdout).unwrap();
+        if json {
+            let v: serde_json::Value = serde_json::from_str(&text).unwrap();
+            assert!(v["event"]["payload"]["data"]["warnings"].is_array(), "{v}");
+        } else {
+            assert!(
+                text.split_whitespace()
+                    .collect::<Vec<_>>()
+                    .join(" ")
+                    .contains("structured estimate remains 50%"),
+                "{text}"
+            );
+        }
+    }
+}
+
+#[test]
+fn tune_event_json_discloses_grade_source_for_older_report_body() {
+    let body =
+        json!({"reason":"tuned","resultLine":"Tuned","winner":"c1","prompt":"answer","diff":""});
+    let e = event(
+        1,
+        "contest.artifact",
+        json!({"contestId":ID,"stepId":ID,"artifactKind":"tune.report","sourceRefs":[],"data":body,"body":body,"kind":"tune","audience":{"kind":"human"}}),
+    );
+    let (mut stdout, mut stderr) = (Vec::new(), Vec::new());
+    Output {
+        quiet: false,
+        json: true,
+        stdout: &mut stdout,
+        stderr: &mut stderr,
+    }
+    .event(&e)
+    .unwrap();
+    let v: serde_json::Value = serde_json::from_slice(&stdout).unwrap();
+    assert_eq!(v["event"]["payload"]["body"]["gradeSource"], "model");
+}

@@ -61,11 +61,22 @@ pub fn accept(db: &Connection, work: &Work, a: &ContestArtifact, seq: Cursor) ->
         |r| r.get(0),
     )?;
     let state: ForecastState = serde_json::from_str(&raw)?;
+    let mut response_data = a.data.clone();
+    if work.kind == WorkKind::ForecastRevise
+        && let Some(warnings) = response_data
+            .as_object_mut()
+            .and_then(|v| v.remove("warnings"))
+        && !warnings
+            .as_array()
+            .is_some_and(|items| items.iter().all(serde_json::Value::is_string))
+    {
+        return Err(invalid());
+    }
     if state.step_id != work.step_id
         || a.round != Some(0)
         || a.artifact_kind.as_str() != work.kind.new_mode_composition().ok_or_else(invalid)?
         || a.audience != Some(ArtifactAudience::Human)
-        || a.data != *a.body.as_ref().ok_or_else(invalid)?
+        || response_data != *a.body.as_ref().ok_or_else(invalid)?
     {
         return Err(invalid());
     }

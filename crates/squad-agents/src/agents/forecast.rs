@@ -165,7 +165,11 @@ impl WorkExecutor for ForecastExecutor {
                                 .map_err(|_| ReaderError::NotRunnable)?,
                                 work_id: Some(grant.work.work_id),
                                 source_refs: vec![],
-                                data,
+                                data: if matches!(kind, WorkKind::ForecastRevise) {
+                                    revision_event_data(&data)
+                                } else {
+                                    data
+                                },
                             }),
                         })
                         .await,
@@ -245,7 +249,7 @@ pub fn repair_prompt(
 /// Warning only: inspect revision prose, never the structured estimate or labels.
 /// This recognizes explicit numeric forms, not every way to express probability.
 pub fn revision_prose_warning(output: &Value) -> Option<String> {
-    let prose = output.get("changeReason")?.as_str()?.to_lowercase();
+    let prose = unquoted_prose(output.get("changeReason")?.as_str()?).to_lowercase();
     let tokens: Vec<_> = prose
         .split(|c: char| !c.is_ascii_alphanumeric() && c != '.' && c != '%')
         .filter(|s| !s.is_empty())
@@ -264,25 +268,69 @@ pub fn revision_prose_warning(output: &Value) -> Option<String> {
                 && tokens
                     .get(i + 1)
                     .is_some_and(|t| matches!(t.trim_end_matches('.'), "%" | "percent")))
-            || (token == "probability"
-                && tokens.get(i + 1) == Some(&"of")
-                && tokens[i + 2..]
-                    .iter()
-                    .take(6)
-                    .position(|t| *t == "is")
-                    .is_some_and(|at| tokens.get(i + 3 + at).is_some_and(|t| number(t))))
-            || (token == "probability"
+            || (number(token)
+                && tokens.get(i + 1).is_some_and(|t| {
+                    matches!(
+                        t.trim_end_matches('.'),
+                        "probability" | "chance" | "likelihood"
+                    )
+                }))
+            || (matches!(token, "probability" | "chance" | "likelihood")
                 && tokens[i + 1..]
                     .iter()
-                    .take_while(|t| {
-                        matches!(**t, "is" | "of" | "at" | "about" | "around" | "equals")
-                            || number(t)
-                    })
-                    .take(4)
+                    .take(8)
+                    .take_while(|t| !t.ends_with('.') || number(t))
                     .any(|t| number(t)))
     });
     explicit.then(|| format!(
         "Revision prose contains an explicit numeric probability form; the structured estimate remains {}%. Review the original prose or keep this run with the warning. This checks wording only.",
         output["probabilityPct"]
     ))
+}
+
+// Skip Markdown block quotes and paired source quotation marks. An apostrophe
+// inside a word is punctuation, not a quotation delimiter.
+fn unquoted_prose(text: &str) -> String {
+    let mut out = String::new();
+    for line in text
+        .lines()
+        .filter(|line| !line.trim_start().starts_with('>'))
+    {
+        let chars: Vec<_> = line.chars().collect();
+        let mut close = None;
+        for (i, &c) in chars.iter().enumerate() {
+            if let Some(end) = close {
+                if c == end {
+                    close = None;
+                    out.push(' ');
+                }
+                continue;
+            }
+            let end = match c {
+                '"' => Some('"'),
+                '“' => Some('”'),
+                '‘' => Some('’'),
+                '\'' if i == 0 || !chars[i - 1].is_alphanumeric() => Some('\''),
+                _ => None,
+            };
+            if let Some(end) = end
+                && chars[i + 1..].contains(&end)
+            {
+                close = Some(end);
+                out.push(' ');
+                continue;
+            }
+            out.push(c);
+        }
+        out.push('\n');
+    }
+    out
+}
+
+/// Application annotation only; never changes the accepted response body.
+pub fn revision_event_data(output: &Value) -> Value {
+    let mut data = output.clone();
+    let warnings: Vec<_> = revision_prose_warning(output).into_iter().collect();
+    data["warnings"] = json!(warnings);
+    data
 }

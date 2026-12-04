@@ -402,6 +402,11 @@ impl Output<'_> {
         }
         if let EnvelopePayload::ContestArtifact(artifact) = &event.content {
             let value = artifact.body.as_ref().unwrap_or(&artifact.data);
+            if artifact.artifact_kind.as_str() == "forecast.revise"
+                && let Some(warning) = squad_core::export::forecast::revision_prose_warning(value)
+            {
+                self.human_line(&warning)?;
+            }
             if artifact.artifact_kind.as_str().starts_with("tune.") {
                 return self.human_tune_artifact(artifact.artifact_kind.as_str(), value);
             }
@@ -756,7 +761,21 @@ impl Output<'_> {
             };
         }
         if self.json {
-            self.record(json!({"type":"event","cursor":event.commit.seq,"event":event}))
+            let mut displayed = event.clone();
+            if let EnvelopePayload::ContestArtifact(a) = &mut displayed.content {
+                if a.artifact_kind.as_str() == "forecast.revise" {
+                    a.data = squad_core::export::forecast::revision_event_data(
+                        a.body.as_ref().unwrap_or(&a.data),
+                    );
+                }
+                if a.artifact_kind.as_str() == "tune.report" {
+                    if let Some(v) = &mut a.body {
+                        v["gradeSource"] = json!("model");
+                    }
+                    a.data["gradeSource"] = json!("model");
+                }
+            }
+            self.record(json!({"type":"event","cursor":event.commit.seq,"event":displayed}))
         } else {
             self.human_event(event, latest_round)
         }

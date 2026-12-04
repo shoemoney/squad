@@ -33,6 +33,8 @@ Changes since v0.9.0-beta.1.
 
 ### Judging evidence
 
+- **Added:** Forecast revision events carry wording warnings in `data.warnings`, also shown in headless partial output. Detection skips quoted source text and recognizes more numeric probability forms without rejecting or retrying answers.
+
 - **Added:** Disclose Tune's model grading as `gradeSource` in report JSON; older reports still load.
 
 - **Fixed:** Retain Crosscheck prompt packs for resumed work and use the release normalization source for older sessions without a saved pack.
