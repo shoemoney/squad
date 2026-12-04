@@ -1028,14 +1028,47 @@ fn fallback_remaining(db: &Connection, grant: &ExecutionGrant) -> Result<Option<
         .transpose()
 }
 
-/// A user-selected limit applies only to its local day, including room resumes.
+/// A raise is live approval for this connection and local day, not permission
+/// to override a later configuration when the saved room is reopened.
+pub fn approve_daily_limit(db: &Connection, day: &str, limit: i64) -> Result<()> {
+    if limit < 0 {
+        return Err(invalid("Invalid daily amount"));
+    }
+    db.execute_batch("CREATE TEMP TABLE IF NOT EXISTS approved_daily_limits(day TEXT PRIMARY KEY, limit_micros INTEGER NOT NULL CHECK(limit_micros>=0)) STRICT")?;
+    db.execute(
+        "INSERT INTO approved_daily_limits VALUES (?,?) ON CONFLICT(day) DO UPDATE SET limit_micros=excluded.limit_micros",
+        params![day, limit],
+    )?;
+    Ok(())
+}
+
+/// Persisted overrides can lower the configured cap. Raising it requires an
+/// explicit approval in the current open room, which expires on DB reopen.
 pub fn effective_daily_max(db: &Connection, day: &str, configured: i64) -> Result<i64> {
+    let approved: bool = db.query_row(
+        "SELECT EXISTS(SELECT 1 FROM sqlite_temp_master WHERE type='table' AND name='approved_daily_limits')",
+        [],
+        |row| row.get(0),
+    )?;
+    if approved {
+        let limit: Option<i64> = db
+            .query_row(
+                "SELECT limit_micros FROM approved_daily_limits WHERE day=?",
+                [day],
+                |row| row.get(0),
+            )
+            .optional()?;
+        if let Some(limit) = limit {
+            return Ok(limit);
+        }
+    }
     let prefix = format!("DAILY_LIMIT_OVERRIDE:{day}:");
     let code: Option<String> = db.query_row("SELECT json_extract(payload,'$.code') FROM events WHERE kind='system.notice' AND json_extract(payload,'$.code') LIKE ? ORDER BY seq DESC LIMIT 1", [format!("{prefix}%")], |r|r.get(0)).optional()?;
     Ok(code
         .and_then(|code| code.strip_prefix(&prefix)?.parse::<i64>().ok())
         .filter(|n| *n >= 0)
-        .unwrap_or(configured))
+        .unwrap_or(configured)
+        .min(configured))
 }
 
 #[cfg(test)]
