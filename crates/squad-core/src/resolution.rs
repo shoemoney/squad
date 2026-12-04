@@ -162,7 +162,7 @@ impl ResolutionStore for ResolutionPersistence {
             if let Some(model)=&snapshot.judge.model {
                 squad_store::models::save_model(tx,&Model {nick:Actor::Judge,requested_slug:Text::new(snapshot.judge.configured.clone()).map_err(|_|StoreError::Unavailable)?,resolved_slug:Text::new(model.id.clone()).map_err(|_|StoreError::Unavailable)?,roster_order:None,context_length:u64::from(model.context_length),pricing:model.pricing.clone(),resolved_at:chrono::Utc::now()}).map_err(|_|StoreError::Unavailable)?;
             }
-            tx.execute("INSERT INTO startup_resolution VALUES (1,?) ON CONFLICT(id) DO UPDATE SET snapshot_json=excluded.snapshot_json",[serde_json::to_string(&snapshot)?])?;
+            tx.execute("INSERT INTO startup_resolution VALUES (1,?) ON CONFLICT(id) DO UPDATE SET snapshot_json=CASE WHEN json_type(startup_resolution.snapshot_json,'$.roomProbeChoices')='object' THEN json_set(excluded.snapshot_json,'$.roomProbeChoices',json_extract(startup_resolution.snapshot_json,'$.roomProbeChoices')) ELSE excluded.snapshot_json END",[serde_json::to_string(&snapshot)?])?;
             if snapshot.cached {
                 group.push(tx,crate::router::envelope(id,Actor::System,vec![Recipient::Me],EnvelopePayload::SystemNotice(SystemNotice{code:Text::new("MODEL_CATALOG_CACHED").expect("literal"),text:Text::new("WARNING: using cached OpenRouter catalog after three transient failures").expect("literal"),work_id:None,debate_id:None,case_id:None,contest_id:None})))?;
             }
@@ -335,7 +335,8 @@ impl squad_agents::openrouter::ModelRecovery for AliasRecovery {
             if !refreshed.insert(model.clone()) {
                 return;
             }
-            let Ok(mut persistence) = ResolutionPersistence::new(self.store.clone(), self.max)
+            let Ok(mut persistence) =
+                crate::startup_consent::ConsentStore::new(self.store.clone(), self.max)
             else {
                 return;
             };

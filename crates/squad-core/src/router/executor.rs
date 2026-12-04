@@ -47,6 +47,10 @@ pub fn account(
             )?;
             record.day = day;
             record.started_at = started.parse().map_err(|_| StoreError::Unavailable)?;
+            let (settled_before,reported_before): (Option<i64>,Option<i64>) = tx.query_row(
+                "SELECT settled_cost_micros,reported_cost_micros FROM attempts WHERE work_id=? AND attempt=?",
+                params![record.work_id.to_string(),record.attempt], |row| Ok((row.get(0)?,row.get(1)?)),
+            )?;
             let spent_before = squad_store::accounting::daily(tx, &record.day)?.spent_micros;
             super::accounting::reconcile(tx, &owner, &record)?;
             let spent_after = squad_store::accounting::daily(tx, &record.day)?.spent_micros;
@@ -76,6 +80,23 @@ pub fn account(
                         }),
                     ),
                 )?;
+            }
+            if let Some(previous) = settled_before.or(reported_before)
+                && billing::reported_cost_usd(&record).is_some()
+                && !(spent_after > spent_before && spent_after > limit)
+            {
+                let actual: i64 = tx.query_row(
+                    "SELECT reported_cost_micros FROM attempts WHERE work_id=? AND attempt=?",
+                    params![record.work_id.to_string(),record.attempt], |row| row.get(0),
+                )?;
+                if reported_before.is_none() || actual != previous {
+                    group.push(tx,envelope(id,Actor::System,vec![Recipient::Me],
+                        EnvelopePayload::SystemNotice(SystemNotice {
+                            code: Text::diagnostic(billing::COST_CORRECTION_NOTICE_CODE),
+                            text: Text::diagnostic(billing::cost_correction_notice_text(record.work_id,previous,actual,reported_before.is_none())),
+                            work_id:Some(record.work_id),debate_id:record.debate_id,case_id:record.case_id,contest_id:record.contest_id,
+                        })))?;
+                }
             }
             let record = stored_usage(tx, record)?;
             group.push(
