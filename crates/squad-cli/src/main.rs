@@ -502,11 +502,35 @@ fn run(mut cli: Cli) -> Result<u8, CliFailure> {
         let root = root.map_err(|error| error.to_string())?;
         use squad_cli::args::SessionCommand;
         let outcome = match command {
+            Some(SessionCommand::RecoverList) => {
+                let rows=squad_cli::sessions::recovery_entries(&root).map_err(|e|CliFailure {code:e.code,message:e.message})?;
+                if *json {
+                    println!("{}",serde_json::json!({"schemaVersion":1,"type":"sessions.recovery","sessions":rows.iter().map(|r|serde_json::json!({"id":r.id,"label":r.label})).collect::<Vec<_>>()}));
+                } else {
+                    let mut text=rows.into_iter().map(|r|format!("{} {}",r.id,r.label)).collect::<Vec<_>>().join("\n");
+                    text.push_str("\n1. Done (recommended): return to shell.\n2. squad sessions recover ID --action restore (or --action finish).\nFinish removes remaining session files; Restore after retirement creates a new empty session with remaining files.");
+                    if !cli.quiet { print!("{}",human_literal(&text)); }
+                }
+                return Ok(0);
+            }
+            Some(SessionCommand::Recover { id, action }) => {
+                let action = if let Some(action) = action { Some(*action) }
+                else if !*json && std::io::stdin().is_terminal() && std::io::stderr().is_terminal() {
+                    eprintln!("1. Restore session (recommended; after retirement, restores files into a new empty session, NOT deleted text)\n2. Finish deleting conversation and remaining files\nEnter/ q / Esc: leave unchanged. Type 1 or 2:");
+                    let mut answer = String::new(); std::io::stdin().read_line(&mut answer).map_err(|e|e.to_string())?;
+                    match answer.trim() { "1" => Some(squad_cli::args::SessionRecoveryAction::Restore), "2" => Some(squad_cli::args::SessionRecoveryAction::Finish), _ => None }
+                } else { return Err(CliFailure { code: ErrorCode::INVALID_COMMAND, message: "Choose squad sessions recover ID --action restore or --action finish. No action was taken. Return to shell leaves data unchanged.".into() }); };
+                if let Some(action) = action { squad_cli::sessions::recover_session(&root,id,matches!(action,squad_cli::args::SessionRecoveryAction::Finish)).map_err(|error| {
+                    let outcome=squad_cli::sessions::deletion_error_outcome(&root,id,error.message);
+                    squad_core::room::RoomError::new(error.code,format!("Recovery incomplete. {}",squad_cli::sessions::cli_outcome_notice(&outcome,id,true)))
+                }) }
+                else { Ok("Unchanged; returned to shell.".into()) }
+            }
             Some(SessionCommand::Rename { id, name }) => {
                 squad_cli::sessions::rename(&root, id, name).map(|()| format!("Renamed session {id} to {}.", name.trim()))
             }
             Some(SessionCommand::Delete { id, yes, with_files }) => {
-                let session = squad_cli::sessions::select_named(&root, id).map_err(|e| CliFailure { code: e.code, message: e.message })?;
+                let session = squad_cli::sessions::select_named(&root, id).map_err(|e| CliFailure { code: e.code, message: format!("Nothing deleted. {}\n1. Done (recommended): return to shell.\n2. List: squad sessions or squad sessions recover-list.\nExit: no further action is taken.",squad_cli::sessions::cli_error_detail(&e.message)) })?;
                 if !yes {
                     if *json || !std::io::stdin().is_terminal() || !std::io::stderr().is_terminal() {
                         return Err(CliFailure { code: ErrorCode::INVALID_COMMAND, message: "Deletion needs confirmation. Use --yes (required with --json or without a terminal), or omit --json and confirm in a terminal.".into() });
@@ -520,7 +544,7 @@ fn run(mut cli: Cli) -> Result<u8, CliFailure> {
                 }
                 squad_cli::sessions::delete(&root, id, *with_files).map_err(|error| {
                     let outcome = squad_cli::sessions::deletion_error_outcome(&root, &session.id, error.message);
-                    squad_core::room::RoomError::new(error.code, outcome.notice(&session.id, *with_files))
+                    squad_core::room::RoomError::new(error.code, squad_cli::sessions::cli_outcome_notice(&outcome, &session.id, *with_files))
                 })
             }
             _ => Ok(String::new()),
@@ -530,11 +554,25 @@ fn run(mut cli: Cli) -> Result<u8, CliFailure> {
             // already displayed any downgrade notice; retain the highest writer.
             squad_cli::writer_version::observe(&root, env!("CARGO_PKG_VERSION"), true)
                 .map_err(|_| "Could not record data directory writer version.")?;
+            let outcome = if matches!(
+                command,
+                Some(SessionCommand::Delete { .. }) | Some(SessionCommand::Recover { .. })
+            ) {
+                format!(
+                    "{outcome}\n1. Done (recommended): return to shell.\n2. Manage: squad sessions recover-list.\nExit: no further action is taken."
+                )
+            } else {
+                outcome
+            };
             if *json {
                 println!(
                     "{}",
                     serde_json::json!({"schemaVersion":1,"type":"session.updated","message":outcome})
                 );
+            } else if matches!(command, Some(SessionCommand::Recover { .. })) {
+                if !cli.quiet {
+                    print!("{}", human_literal(&outcome));
+                }
             } else {
                 emit(false, cli.quiet, "session.updated", &outcome)?;
             }
@@ -551,19 +589,41 @@ fn run(mut cli: Cli) -> Result<u8, CliFailure> {
             code: error.code,
             message: error.message,
         })?;
+        let recovery = if cli.quiet && !*json {
+            Vec::new()
+        } else {
+            squad_cli::sessions::recovery_entries(&root).map_err(|e| CliFailure {
+                code: e.code,
+                message: e.message,
+            })?
+        };
         if *json {
-            let text = serde_json::to_string(
-                &serde_json::json!({"schemaVersion":1,"type":"sessions","sessions":sessions}),
-            )
-            .map_err(|_| "Could not format the session list.")?;
+            let mut value =
+                serde_json::json!({"schemaVersion":1,"type":"sessions","sessions":sessions});
+            if !recovery.is_empty() {
+                value["recovery"] = serde_json::json!(
+                    recovery
+                        .iter()
+                        .map(|r| serde_json::json!({"id":r.id,"label":r.label}))
+                        .collect::<Vec<_>>()
+                );
+            }
+            let text =
+                serde_json::to_string(&value).map_err(|_| "Could not format the session list.")?;
             println!("{text}");
         } else {
-            emit(
-                false,
-                cli.quiet,
-                "sessions",
-                &squad_cli::sessions::render(&sessions),
-            )?;
+            let mut text = human_text(&squad_cli::sessions::render(&sessions));
+            if !recovery.is_empty() {
+                text = text.replace("No saved sessions.", "No live sessions.");
+                text.push_str("\nRecovery: interrupted / retired sessions with remaining files\n");
+                for row in recovery {
+                    text.push_str(&format!("{} {}\n", row.id, row.label));
+                }
+                text.push_str("Restore (recommended): squad sessions recover ID --action restore\nFinish deleting remaining files: squad sessions recover ID --action finish\nReturn to shell leaves data unchanged.\n");
+            }
+            if !cli.quiet {
+                print!("{}", human_literal(&text));
+            }
         }
         return Ok(0);
     }

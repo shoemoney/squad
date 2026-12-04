@@ -861,28 +861,149 @@ mod containment {
 }
 
 #[test]
-fn interrupted_deletion_is_visible_with_labelled_recovery_in_every_listing() {
-    let root = tempfile::tempdir().unwrap();
-    let session = create(root.path());
+fn interrupted_deletion_commands_restore_or_finish_real_rows_and_files() {
     let token = format!(
         "{}00000000-0000-4000-8000-000000000000\n",
         squad_store::session_lifecycle::PENDING_DELETE_RECEIPT
     );
-    for end in 0..=token.len() {
-        std::fs::write(session.data_dir.join(".deleted"), &token.as_bytes()[..end]).unwrap();
-        let rows = squad_cli::sessions::list_json(&root.path().join("data")).unwrap();
-        assert_eq!(rows.len(), 1, "prefix {end}");
-        let diagnostic = rows[0]
-            .diagnostic
-            .as_deref()
-            .expect("recovery must never be silent");
-        for label in [
-            "Finish deleting",
-            "Restore session (recommended)",
-            "Decide later",
-        ] {
-            assert!(diagnostic.contains(label));
+    for end in [
+        0,
+        1,
+        squad_store::session_lifecycle::PENDING_DELETE_RECEIPT.len(),
+        token.len(),
+    ] {
+        for finish in [false, true] {
+            let root = tempfile::tempdir().unwrap();
+            let session = create(root.path());
+            let db = squad_store::open(session.data_dir.join("squad.db")).unwrap();
+            db.execute_batch("CREATE TABLE recovery_witness(value TEXT); INSERT INTO recovery_witness VALUES ('original'); INSERT INTO spend_daily(day,spent_micros,reserved_micros,unknown_calls) VALUES ('2099-01-01',17,0,0);").unwrap();
+            drop(db);
+            std::fs::write(session.data_dir.join("result.md"), "saved").unwrap();
+            std::fs::write(session.data_dir.join(".deleted"), &token.as_bytes()[..end]).unwrap();
+            assert_eq!(
+                squad_cli::sessions::recovery_entries(&root.path().join("data"))
+                    .unwrap()
+                    .len(),
+                1,
+                "prefix {end}"
+            );
+            let listing = cli(root.path(), &["sessions", "recover-list"]);
+            assert!(listing.status.success());
+            assert!(
+                String::from_utf8_lossy(&listing.stdout).contains(&session.id),
+                "prefix {end}: stdout={} stderr={}",
+                String::from_utf8_lossy(&listing.stdout),
+                String::from_utf8_lossy(&listing.stderr)
+            );
+            let refused = cli(root.path(), &["sessions", "delete", &session.id, "--yes"]);
+            assert!(!refused.status.success());
+            let error = String::from_utf8_lossy(&refused.stderr);
+            assert_eq!(error.matches("(recommended)").count(), 1, "{error}");
+            assert!(!error.contains("Esc:") && !error.contains("then /sessions"));
+            assert!(session.data_dir.join("result.md").exists());
+            let result = cli(
+                root.path(),
+                &[
+                    "sessions",
+                    "recover",
+                    &session.id,
+                    "--action",
+                    if finish { "finish" } else { "restore" },
+                ],
+            );
+            assert!(
+                result.status.success(),
+                "{}",
+                String::from_utf8_lossy(&result.stderr)
+            );
+            assert!(!String::from_utf8_lossy(&result.stdout).contains("/sessions"));
+            if finish {
+                assert!(!session.data_dir.exists());
+                let ledger = squad_store::open(
+                    root.path()
+                        .join("data/deleted-sessions")
+                        .join(&session.id)
+                        .join("ledger.db"),
+                )
+                .unwrap();
+                assert_eq!(
+                    ledger
+                        .query_row("SELECT count(*) FROM recovery_witness", [], |r| r
+                            .get::<_, i64>(0))
+                        .unwrap(),
+                    0
+                );
+                assert_eq!(
+                    squad_store::accounting::daily(&ledger, "2099-01-01")
+                        .unwrap()
+                        .spent_micros,
+                    17
+                );
+            } else {
+                assert_eq!(
+                    std::fs::read_to_string(session.data_dir.join("result.md")).unwrap(),
+                    "saved"
+                );
+                let db = squad_store::open(session.data_dir.join("squad.db")).unwrap();
+                assert_eq!(
+                    db.query_row("SELECT count(*) FROM recovery_witness", [], |r| r
+                        .get::<_, i64>(0))
+                        .unwrap(),
+                    1
+                );
+                assert!(!session.data_dir.join(".deleted").exists());
+            }
         }
-        assert!(squad_cli::sessions::render(&rows).contains("Restore session (recommended)"));
+    }
+}
+
+#[test]
+fn retired_cleanup_is_visible_in_normal_management_and_both_commands_work() {
+    for finish in [false, true] {
+        let root = tempfile::tempdir().unwrap();
+        let session = create(root.path());
+        let mut db = squad_store::open(session.data_dir.join("squad.db")).unwrap();
+        std::fs::write(session.data_dir.join("result.md"), "retired saved file").unwrap();
+        squad_store::session_lifecycle::delete(&mut db).unwrap();
+        drop(db);
+        let shown = cli(root.path(), &["sessions"]);
+        assert!(shown.status.success());
+        let text = String::from_utf8_lossy(&shown.stdout);
+        assert!(text.contains("Recovery:") && text.contains(&session.id));
+        let json = cli(root.path(), &["sessions", "--json"]);
+        let rows: serde_json::Value = serde_json::from_slice(&json.stdout).unwrap();
+        assert_eq!(rows["recovery"][0]["id"], session.id);
+        let result = cli(
+            root.path(),
+            &[
+                "sessions",
+                "recover",
+                &session.id,
+                "--action",
+                if finish { "finish" } else { "restore" },
+            ],
+        );
+        assert!(
+            result.status.success(),
+            "{}",
+            String::from_utf8_lossy(&result.stderr)
+        );
+        assert!(String::from_utf8_lossy(&result.stdout).contains("Done (recommended)"));
+        if finish {
+            assert!(!session.data_dir.exists());
+        } else {
+            let rows = squad_cli::sessions::list(&root.path().join("data")).unwrap();
+            let restored = rows.iter().find(|r| r.id != session.id).unwrap();
+            assert_eq!(
+                std::fs::read_to_string(
+                    root.path()
+                        .join("data/sessions")
+                        .join(&restored.id)
+                        .join("result.md")
+                )
+                .unwrap(),
+                "retired saved file"
+            );
+        }
     }
 }

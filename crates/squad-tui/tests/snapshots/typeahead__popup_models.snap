@@ -18,10 +18,10 @@ Members · grok · deepseek · deborah
 
 
 
-  @grok  vendor/grok-resolved
-  @deepseek  vendor/deepseek-resolved
-  @deborah  vendor/deborah-resolved
-  @all  Every room member
+  > @grok  vendor/grok-resolved
+    @deepseek  vendor/deepseek-resolved
+    @deborah  vendor/deborah-resolved
+    @all  Every room member
 Next: Write @all and a question, then press Enter. · F7 details · Esc close
 ─ Input · To squad ─────────────────────────────────────────────────────────────
 > @

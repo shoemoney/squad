@@ -528,15 +528,37 @@ pub async fn run_started_navigable(
                 None
             }
         });
-        match crate::session_picker::navigate(
-            navigation.as_ref(),
-            &target,
-            config.clone(),
-            room.as_ref(),
-            deletion,
-        )
-        .await
-        {
+        let recovery = app.session_picker.as_ref().and_then(|picker| {
+            if let crate::session_picker::PickerEdit::Recovery { choice } = picker.edit {
+                picker
+                    .entries
+                    .get(picker.selected)
+                    .filter(|entry| Some(&entry.id) == app.session_id.as_ref())
+                    .map(|entry| (entry.id.clone(), choice == 1))
+            } else {
+                None
+            }
+        });
+        let transition = if let Some((id, finish)) = recovery {
+            crate::session_picker::navigate_recovery(
+                navigation.as_ref(),
+                config.clone(),
+                room.as_ref(),
+                &id,
+                finish,
+            )
+            .await
+        } else {
+            crate::session_picker::navigate(
+                navigation.as_ref(),
+                &target,
+                config.clone(),
+                room.as_ref(),
+                deletion,
+            )
+            .await
+        };
+        match transition {
             Ok((target, next_config, next_room, notice, deleted)) => {
                 config = next_config;
                 app.session_switching.store(false, Ordering::Release);
@@ -555,7 +577,9 @@ pub async fn run_started_navigable(
                 next.session_id = Some(target);
                 next.session_navigation = Some(navigation.clone());
                 next.session_picker = None;
-                next.notice = notice;
+                if let Some(message) = notice {
+                    next.show_session_outcome(message);
+                }
                 next.quit = false;
                 next.dirty = true;
                 next.tips_enabled = config.tips;

@@ -632,3 +632,30 @@ fn nancy_spellings_explain_the_mode_in_the_listing() {
         );
     }
 }
+
+#[test]
+fn completion_and_starters_have_one_text_selection_marker_without_colour() {
+    use ratatui::{buffer::Buffer, layout::Rect};
+    for starters in [false, true] {
+        let mut view = CompletionState::with_starters(
+            if starters { "" } else { "/" },
+            if starters { 0 } else { 1 },
+            &context(),
+            &Default::default(),
+            starters,
+        );
+        assert!(!view.items.is_empty());
+        view.move_selection(true);
+        let area = Rect::new(0, 0, 80, 24);
+        let mut buffer = Buffer::empty(area);
+        squad_tui::widgets::completion::render(&view, area, &mut buffer);
+        let rows: Vec<String> = buffer
+            .content
+            .chunks(80)
+            .map(|r| r.iter().map(|c| c.symbol()).collect())
+            .collect();
+        let selected: Vec<_> = rows.iter().filter(|r| r.starts_with("> ")).collect();
+        assert_eq!(selected.len(), 1);
+        assert!(selected[0].contains(&view.items[view.selected]));
+    }
+}

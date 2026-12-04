@@ -3338,6 +3338,14 @@ async fn session_picker_rename_delete_at_both_terminal_sizes() {
                 && !s.contains("Disposable files")
         });
         assert!(!disposable.data_dir.exists());
+        pty.send(b"\x1b");
+        pty.wait_for("outcome returns to room", |s| {
+            !s.contains("Session outcome") && !s.contains("Sessions ·")
+        });
+        pty.send(b"/sessions\r");
+        pty.wait_for("management reopens after outcome", |s| {
+            s.contains("r rename") && s.contains("d delete")
+        });
         pty.send(b"d");
         pty.wait_for("open room has safe deletion choices", |s| {
             s.contains("Delete session")

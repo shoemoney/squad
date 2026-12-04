@@ -300,15 +300,19 @@ pub fn render_themed(
         } else {
             theme.body()
         };
-        let shown = super::menu::compact_text(item, area.width as usize);
+        let shown = super::menu::compact_text(item, area.width.saturating_sub(2) as usize);
+        let marker = if row == view.selected { "> " } else { "  " };
         buf.set_stringn(
             area.x,
             y,
-            format!("{shown:<width$}", width = area.width as usize),
+            format!(
+                "{marker}{shown:<width$}",
+                width = area.width.saturating_sub(2) as usize
+            ),
             usize::from(area.width),
             style,
         );
-        let offset = item.width().saturating_add(2).min(usize::from(u16::MAX)) as u16;
+        let offset = item.width().saturating_add(4).min(usize::from(u16::MAX)) as u16;
         if offset < area.width
             && let Some(description) = view.descriptions.get(row)
         {

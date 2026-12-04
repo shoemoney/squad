@@ -1053,9 +1053,24 @@ mod malformed_export_matches {
     }
 }
 
+#[derive(Clone, Copy, Debug, clap::ValueEnum)]
+pub enum SessionRecoveryAction {
+    Restore,
+    Finish,
+}
+
 /// Manage saved sessions without opening a provider connection.
 #[derive(Debug, clap::Subcommand)]
 pub enum SessionCommand {
+    /// List interrupted and retired sessions with remaining cleanup
+    RecoverList,
+    /// Restore an interrupted session, rehome retired files, or finish deletion
+    Recover {
+        /// Full UUID shown by squad sessions recover-list
+        id: String,
+        #[arg(long, value_enum)]
+        action: Option<SessionRecoveryAction>,
+    },
     /// List saved sessions (also the default for `squad sessions`)
     #[command(after_help = "Examples:\n  squad sessions list\n  squad sessions list --json")]
     List,

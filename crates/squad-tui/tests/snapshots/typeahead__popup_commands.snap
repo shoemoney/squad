@@ -16,12 +16,12 @@ Members · grok · deepseek · deborah
 
 
 
-  /set  ROUNDS <1-20> | GRILL_ROUNDS <1-10> | CENSUS_PASSES <1-5> | NEGOTIATE_R…
-  /answer  <literal text>
-  /stop  [@nick]
-  /judge  [debateId]
-  /regen  [messageId]
-  /clear
+  > /set  ROUNDS <1-20> | GRILL_ROUNDS <1-10> | CENSUS_PASSES <1-5> | NEGOTIATE…
+    /answer  <literal text>
+    /stop  [@nick]
+    /judge  [debateId]
+    /regen  [messageId]
+    /clear
 Next: Write @all and a question, then press Enter. · F7 details · Esc close
 ─ Input · To squad ─────────────────────────────────────────────────────────────
 > /

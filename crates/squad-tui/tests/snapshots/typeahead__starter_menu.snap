@@ -16,12 +16,12 @@ Members · grok · deepseek · deborah
 
 
 
-  @all  Every room member
-  @grok  vendor/grok-resolved
-  @deepseek  vendor/deepseek-resolved
-  @deborah  vendor/deborah-resolved
-  $tournament  Elimination rounds to choose a winner
-  $debate  Head-to-head arguments and a judge
+  > @all  Every room member
+    @grok  vendor/grok-resolved
+    @deepseek  vendor/deepseek-resolved
+    @deborah  vendor/deborah-resolved
+    $tournament  Elimination rounds to choose a winner
+    $debate  Head-to-head arguments and a judge
 Next: Write @all and a question, then press Enter. · F7 details · Esc close
 ─ Input · To squad ─────────────────────────────────────────────────────────────
 > @all your question…

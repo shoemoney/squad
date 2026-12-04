@@ -1904,7 +1904,12 @@ impl App {
         if self.quit_confirmation || self.theme_picker.is_some() {
             return false;
         }
-        self.palette.is_some()
+        self.session_picker.as_ref().is_some_and(|picker| {
+            matches!(
+                picker.edit,
+                crate::session_picker::PickerEdit::Rename { .. }
+            )
+        }) || self.palette.is_some()
             || self.search_open
             || self.export_path.is_some()
             || self.composer_active()

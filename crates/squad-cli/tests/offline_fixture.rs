@@ -1360,3 +1360,104 @@ async fn delete_only_open_session_lands_in_new_room_and_archives_ledger() {
         drop(reader);
     }
 }
+
+#[tokio::test]
+async fn current_room_recovery_releases_its_lease_only_after_new_destination_opens() {
+    use squad_tui::session_picker::{SessionNavigation, navigate_recovery};
+    for finish in [false, true] {
+        let root = tempfile::tempdir().unwrap();
+        let server = offline::OfflineServer::start("happy", 0, 0).await.unwrap();
+        let first = squad_cli::sessions::select(root.path(), None, true).unwrap();
+        let env = server
+            .environment()
+            .lines()
+            .map(|line| {
+                let (k, v) = line
+                    .strip_prefix("export ")
+                    .unwrap()
+                    .split_once('=')
+                    .unwrap();
+                (k.to_owned(), v.trim_matches('\'').to_owned())
+            })
+            .collect();
+        let config = SquadConfig::load_with_env(
+            &config::LoadOptions {
+                env_file: None,
+                data_dir: Some(first.data_dir.clone()),
+                working_dir: root.path().into(),
+                config_dir: None,
+                default_data_dir: root.path().into(),
+            },
+            &env,
+        )
+        .unwrap();
+        let current = RoomHandle::open(config.clone(), "main", OpenMode::Interactive)
+            .await
+            .unwrap();
+        let db = squad_store::open(first.data_dir.join("squad.db")).unwrap();
+        db.execute_batch("CREATE TABLE recovery_witness(value TEXT); INSERT INTO recovery_witness VALUES ('original');").unwrap();
+        drop(db);
+        std::fs::write(first.data_dir.join("result.md"), "saved").unwrap();
+        std::fs::write(
+            first.data_dir.join(".deleted"),
+            squad_store::session_lifecycle::PENDING_DELETE_RECEIPT,
+        )
+        .unwrap();
+        let nav = squad_cli::sessions::Navigation {
+            config: config.clone(),
+            root: root.path().into(),
+        };
+        let mut app = squad_tui::app::App::new(
+            squad_tui::fx::TerminalCaps::resolve(|_| None, false, (80, 24).into()).unwrap(),
+        );
+        app.session_id = Some(first.id.clone());
+        app.session_navigation = Some(std::sync::Arc::new(squad_cli::sessions::Navigation {
+            config: config.clone(),
+            root: root.path().into(),
+        }));
+        app.open_sessions();
+        let key = |app: &mut squad_tui::app::App, code| {
+            app.handle(
+                crossterm::event::Event::Key(crossterm::event::KeyEvent::new(
+                    code,
+                    crossterm::event::KeyModifiers::NONE,
+                )),
+                Duration::ZERO,
+            )
+        };
+        key(&mut app, crossterm::event::KeyCode::Enter);
+        if finish {
+            key(&mut app, crossterm::event::KeyCode::Down);
+        }
+        key(&mut app, crossterm::event::KeyCode::Enter);
+        assert!(matches!(
+            app.switch_session,
+            Some(squad_tui::session_picker::SessionDestination::New)
+        ));
+        assert!(first.data_dir.join(".deleted").exists());
+        assert!(current.try_state().await.is_ok());
+        let requests = server.all_http_requests();
+        let (id, _, next, notice, retired) =
+            navigate_recovery(&nav, config, &current, &first.id, finish)
+                .await
+                .unwrap();
+        assert_ne!(id, first.id);
+        assert_eq!(retired, finish);
+        assert!(notice.is_some());
+        assert_eq!(server.all_http_requests(), requests);
+        assert!(!nav.needs_recovery(&first.id));
+        if finish {
+            assert!(!first.data_dir.exists());
+        } else {
+            let db = squad_store::open(first.data_dir.join("squad.db")).unwrap();
+            assert_eq!(
+                db.query_row("SELECT count(*) FROM recovery_witness", [], |r| r
+                    .get::<_, i64>(0))
+                    .unwrap(),
+                1
+            );
+            assert!(first.data_dir.join("result.md").exists());
+        }
+        next.shutdown().await.unwrap();
+    }
+}

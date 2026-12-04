@@ -663,10 +663,12 @@ def session_controls(r):
     assert (second/'squad.db').exists()
     r.send('d',label='delete-conversation');r.send('Down',label='keep-saved-files');r.send('Enter',label='confirm-conversation-delete')
     visible('spending ledger kept');assert not (second/'squad.db').exists()
+    r.send('Down',label='outcome-manage-sessions');r.send('Enter',label='outcome-back-to-list');visible('r rename')
     assert all((r.results/name).read_bytes()==body for name,body in saved.items())
     r.send('d',label='delete-other-with-files');visible('Delete session:')
     r.send('Down',label='delete-files-next');r.send('Down',label='delete-session-files');r.send('Enter',label='confirm-file-deletion')
     visible('spending ledger kept');assert not first.exists()
+    r.send('Down',label='files-outcome-manage');r.send('Enter',label='files-outcome-list');visible('r rename')
     assert (current/'squad.db').exists()
     for identifier,before in ledgers.items():
         with sqlite3.connect(r.state_dir/'data/deleted-sessions'/identifier/'ledger.db') as db:
