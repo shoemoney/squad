@@ -812,7 +812,7 @@ fn palette_draws_only_its_own_rectangle_and_snapshot() {
     // What is behind the palette is left for the caller to dim; only its own rectangle is cleared.
     assert_eq!(buf[(0, 0)].symbol(), "X");
     let modal = squad_tui::widgets::palette::modal_rect(area);
-    assert_eq!(buf[(modal.x, modal.y)].symbol(), "┏");
+    assert_eq!(buf[(modal.x, modal.y)].symbol(), "┌");
     assert_eq!(buf[(modal.x + 1, modal.y + 2)].symbol(), " ");
     let screen = (0..24)
         .map(|y| (0..80).map(|x| buf[(x, y)].symbol()).collect::<String>())

@@ -960,6 +960,7 @@ pub fn replacement_budget(
         ),
     };
     let grant = |binding: &ExecutorBinding| ExecutionGrant {
+        price_ceiling: None,
         work: work.clone(),
         binding: binding.clone(),
         owner: owner.clone(),

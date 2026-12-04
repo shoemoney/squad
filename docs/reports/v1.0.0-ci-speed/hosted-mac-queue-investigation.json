@@ -1,0 +1,428 @@
+{
+  "checked_at": "2026-12-04T06:41:08.078874+00:00",
+  "repository_owner_type": "User",
+  "visibility": "public",
+  "actions_enabled": true,
+  "allowed_actions": "all",
+  "billing_api": "Both user usage and Actions billing endpoints returned404; gh indicated missing user scope. No authentication/scope change attempted.",
+  "hosted_runner_api": "Repository hosted-runners endpoint returned404; no accessible account hosted concurrency/scheduler entitlement telemetry.",
+  "conclusions": [
+    "Cancelled run47270982342 Mac setup job is terminal cancelled with runner_id0; no visible live job holding a hostedMac slot.",
+    "Run47280979179 has8passedjobs; only hostedMac setup queued with plainmacos-latest, runner_id0. Repository concurrency did not prevent other jobs running.",
+    "PriorPR47172394066 usedhostedMacsuccessfully. Currentpushqueued, but evidence cannot establish event-specific policy or causal scheduler rule.",
+    "No accessible API establishes root cause or hidden account hostedMac slot availability. Publicrepo hostedminute cost isnot the issue."
+  ],
+  "runs": [
+    {
+      "id": 47270982342,
+      "head_sha": "27ff83336009aaf4f51fd0df78f2e5a6be8eebb5",
+      "status": "completed",
+      "conclusion": "cancelled",
+      "event": "push",
+      "run_attempt": 1,
+      "created_at": "2026-12-04T05:03:09Z",
+      "updated_at": "2026-12-04T06:23:45Z",
+      "jobs": [
+        {
+          "id": 144833231128,
+          "name": "setup-containers (fedora:latest)",
+          "status": "completed",
+          "conclusion": "success",
+          "labels": [
+            "ubuntu-latest"
+          ],
+          "runner_id": 1000021942,
+          "runner_name": "GitHub Actions 1000021942",
+          "started_at": "2026-12-04T05:03:12Z",
+          "completed_at": "2026-12-04T05:11:50Z"
+        },
+        {
+          "id": 144833231337,
+          "name": "setup (ubuntu-latest)",
+          "status": "completed",
+          "conclusion": "success",
+          "labels": [
+            "ubuntu-latest"
+          ],
+          "runner_id": 1000021943,
+          "runner_name": "GitHub Actions 1000021943",
+          "started_at": "2026-12-04T05:03:13Z",
+          "completed_at": "2026-12-04T05:13:31Z"
+        },
+        {
+          "id": 144833231375,
+          "name": "rust (macos-latest, 2/2)",
+          "status": "completed",
+          "conclusion": "success",
+          "labels": [
+            "self-hosted",
+            "macOS",
+            "ARM64",
+            "squad-ci"
+          ],
+          "runner_id": 24,
+          "runner_name": "squad-ci-macos-2",
+          "started_at": "2026-12-04T05:03:12Z",
+          "completed_at": "2026-12-04T05:21:28Z"
+        },
+        {
+          "id": 144833231390,
+          "name": "rust (macos-latest, 1/2)",
+          "status": "completed",
+          "conclusion": "success",
+          "labels": [
+            "self-hosted",
+            "macOS",
+            "ARM64",
+            "squad-ci"
+          ],
+          "runner_id": 22,
+          "runner_name": "squad-ci-macos",
+          "started_at": "2026-12-04T05:03:12Z",
+          "completed_at": "2026-12-04T05:23:44Z"
+        },
+        {
+          "id": 144833231406,
+          "name": "setup-containers (debian:stable-slim)",
+          "status": "completed",
+          "conclusion": "success",
+          "labels": [
+            "ubuntu-latest"
+          ],
+          "runner_id": 1000021944,
+          "runner_name": "GitHub Actions 1000021944",
+          "started_at": "2026-12-04T05:03:13Z",
+          "completed_at": "2026-12-04T05:11:07Z"
+        },
+        {
+          "id": 144833231415,
+          "name": "rust (ubuntu-latest, 2/2)",
+          "status": "completed",
+          "conclusion": "failure",
+          "labels": [
+            "self-hosted",
+            "Linux",
+            "X64",
+            "squad-ci"
+          ],
+          "runner_id": 21,
+          "runner_name": "squad-ci-linux",
+          "started_at": "2026-12-04T05:03:12Z",
+          "completed_at": "2026-12-04T05:26:49Z"
+        },
+        {
+          "id": 144833231447,
+          "name": "setup (macos-latest)",
+          "status": "completed",
+          "conclusion": "cancelled",
+          "labels": [
+            "macos-latest"
+          ],
+          "runner_id": 0,
+          "runner_name": "",
+          "started_at": "2026-12-04T05:03:10Z",
+          "completed_at": "2026-12-04T06:23:45Z"
+        },
+        {
+          "id": 144833231467,
+          "name": "shellcheck",
+          "status": "completed",
+          "conclusion": "success",
+          "labels": [
+            "ubuntu-latest"
+          ],
+          "runner_id": 1000021945,
+          "runner_name": "GitHub Actions 1000021945",
+          "started_at": "2026-12-04T05:03:13Z",
+          "completed_at": "2026-12-04T05:03:44Z"
+        },
+        {
+          "id": 144833231528,
+          "name": "rust (ubuntu-latest, 1/2)",
+          "status": "completed",
+          "conclusion": "success",
+          "labels": [
+            "self-hosted",
+            "Linux",
+            "X64",
+            "squad-ci"
+          ],
+          "runner_id": 23,
+          "runner_name": "squad-ci-linux-2",
+          "started_at": "2026-12-04T05:03:12Z",
+          "completed_at": "2026-12-04T05:18:32Z"
+        }
+      ]
+    },
+    {
+      "id": 47280979179,
+      "head_sha": "c1d41a628747342522c37f8ba848c43489e10df2",
+      "status": "queued",
+      "conclusion": null,
+      "event": "push",
+      "run_attempt": 1,
+      "created_at": "2026-12-04T06:23:44Z",
+      "updated_at": "2026-12-04T06:23:46Z",
+      "jobs": [
+        {
+          "id": 144866221414,
+          "name": "shellcheck",
+          "status": "completed",
+          "conclusion": "success",
+          "labels": [
+            "ubuntu-latest"
+          ],
+          "runner_id": 1000021949,
+          "runner_name": "GitHub Actions 1000021949",
+          "started_at": "2026-12-04T06:23:48Z",
+          "completed_at": "2026-12-04T06:24:27Z"
+        },
+        {
+          "id": 144866221758,
+          "name": "setup-containers (debian:stable-slim)",
+          "status": "completed",
+          "conclusion": "success",
+          "labels": [
+            "ubuntu-latest"
+          ],
+          "runner_id": 1000021947,
+          "runner_name": "GitHub Actions 1000021947",
+          "started_at": "2026-12-04T06:23:48Z",
+          "completed_at": "2026-12-04T06:32:01Z"
+        },
+        {
+          "id": 144866221783,
+          "name": "setup-containers (fedora:latest)",
+          "status": "completed",
+          "conclusion": "success",
+          "labels": [
+            "ubuntu-latest"
+          ],
+          "runner_id": 1000021948,
+          "runner_name": "GitHub Actions 1000021948",
+          "started_at": "2026-12-04T06:23:48Z",
+          "completed_at": "2026-12-04T06:33:49Z"
+        },
+        {
+          "id": 144866221807,
+          "name": "rust (ubuntu-latest, 2/2)",
+          "status": "completed",
+          "conclusion": "success",
+          "labels": [
+            "self-hosted",
+            "Linux",
+            "X64",
+            "squad-ci"
+          ],
+          "runner_id": 23,
+          "runner_name": "squad-ci-linux-2",
+          "started_at": "2026-12-04T06:23:47Z",
+          "completed_at": "2026-12-04T06:33:02Z"
+        },
+        {
+          "id": 144866221816,
+          "name": "setup (macos-latest)",
+          "status": "queued",
+          "conclusion": null,
+          "labels": [
+            "macos-latest"
+          ],
+          "runner_id": 0,
+          "runner_name": "",
+          "started_at": "2026-12-04T06:23:45Z",
+          "completed_at": null
+        },
+        {
+          "id": 144866221863,
+          "name": "rust (ubuntu-latest, 1/2)",
+          "status": "completed",
+          "conclusion": "success",
+          "labels": [
+            "self-hosted",
+            "Linux",
+            "X64",
+            "squad-ci"
+          ],
+          "runner_id": 21,
+          "runner_name": "squad-ci-linux",
+          "started_at": "2026-12-04T06:23:47Z",
+          "completed_at": "2026-12-04T06:39:45Z"
+        },
+        {
+          "id": 144866221874,
+          "name": "setup (ubuntu-latest)",
+          "status": "completed",
+          "conclusion": "success",
+          "labels": [
+            "ubuntu-latest"
+          ],
+          "runner_id": 1000021950,
+          "runner_name": "GitHub Actions 1000021950",
+          "started_at": "2026-12-04T06:23:48Z",
+          "completed_at": "2026-12-04T06:31:05Z"
+        },
+        {
+          "id": 144866221998,
+          "name": "rust (macos-latest, 1/2)",
+          "status": "completed",
+          "conclusion": "success",
+          "labels": [
+            "self-hosted",
+            "macOS",
+            "ARM64",
+            "squad-ci"
+          ],
+          "runner_id": 22,
+          "runner_name": "squad-ci-macos",
+          "started_at": "2026-12-04T06:23:47Z",
+          "completed_at": "2026-12-04T06:38:40Z"
+        },
+        {
+          "id": 144866222089,
+          "name": "rust (macos-latest, 2/2)",
+          "status": "completed",
+          "conclusion": "success",
+          "labels": [
+            "self-hosted",
+            "macOS",
+            "ARM64",
+            "squad-ci"
+          ],
+          "runner_id": 24,
+          "runner_name": "squad-ci-macos-2",
+          "started_at": "2026-12-04T06:23:48Z",
+          "completed_at": "2026-12-04T06:36:54Z"
+        }
+      ]
+    },
+    {
+      "id": 47172394066,
+      "head_sha": "79a3953bd2ce6bcae396b218832f2f8584905713",
+      "status": "completed",
+      "conclusion": "success",
+      "event": "pull_request",
+      "run_attempt": 1,
+      "created_at": "2026-12-03T18:19:01Z",
+      "updated_at": "2026-12-03T19:10:26Z",
+      "jobs": [
+        {
+          "id": 144489277579,
+          "name": "setup (ubuntu-latest)",
+          "status": "completed",
+          "conclusion": "success",
+          "labels": [
+            "ubuntu-latest"
+          ],
+          "runner_id": 1000021892,
+          "runner_name": "GitHub Actions 1000021892",
+          "started_at": "2026-12-03T18:19:28Z",
+          "completed_at": "2026-12-03T18:28:38Z"
+        },
+        {
+          "id": 144489278105,
+          "name": "setup-containers (debian:stable-slim)",
+          "status": "completed",
+          "conclusion": "success",
+          "labels": [
+            "ubuntu-latest"
+          ],
+          "runner_id": 1000021896,
+          "runner_name": "GitHub Actions 1000021896",
+          "started_at": "2026-12-03T18:19:29Z",
+          "completed_at": "2026-12-03T18:32:35Z"
+        },
+        {
+          "id": 144489278151,
+          "name": "rust (ubuntu-latest, 1/2)",
+          "status": "completed",
+          "conclusion": "success",
+          "labels": [
+            "ubuntu-latest"
+          ],
+          "runner_id": 1000021894,
+          "runner_name": "GitHub Actions 1000021894",
+          "started_at": "2026-12-03T18:19:28Z",
+          "completed_at": "2026-12-03T19:08:07Z"
+        },
+        {
+          "id": 144489278216,
+          "name": "shellcheck",
+          "status": "completed",
+          "conclusion": "success",
+          "labels": [
+            "ubuntu-latest"
+          ],
+          "runner_id": 1000021893,
+          "runner_name": "GitHub Actions 1000021893",
+          "started_at": "2026-12-03T18:19:28Z",
+          "completed_at": "2026-12-03T18:19:57Z"
+        },
+        {
+          "id": 144489278279,
+          "name": "setup (macos-latest)",
+          "status": "completed",
+          "conclusion": "success",
+          "labels": [
+            "macos-latest"
+          ],
+          "runner_id": 1000021897,
+          "runner_name": "GitHub Actions 1000021897",
+          "started_at": "2026-12-03T18:19:30Z",
+          "completed_at": "2026-12-03T18:33:38Z"
+        },
+        {
+          "id": 144489278309,
+          "name": "setup-containers (fedora:latest)",
+          "status": "completed",
+          "conclusion": "success",
+          "labels": [
+            "ubuntu-latest"
+          ],
+          "runner_id": 1000021895,
+          "runner_name": "GitHub Actions 1000021895",
+          "started_at": "2026-12-03T18:19:29Z",
+          "completed_at": "2026-12-03T18:33:36Z"
+        },
+        {
+          "id": 144489278356,
+          "name": "rust (macos-latest, 1/2)",
+          "status": "completed",
+          "conclusion": "success",
+          "labels": [
+            "macos-latest"
+          ],
+          "runner_id": 1000021900,
+          "runner_name": "GitHub Actions 1000021900",
+          "started_at": "2026-12-03T18:19:29Z",
+          "completed_at": "2026-12-03T19:10:26Z"
+        },
+        {
+          "id": 144489278464,
+          "name": "rust (ubuntu-latest, 2/2)",
+          "status": "completed",
+          "conclusion": "success",
+          "labels": [
+            "ubuntu-latest"
+          ],
+          "runner_id": 1000021899,
+          "runner_name": "GitHub Actions 1000021899",
+          "started_at": "2026-12-03T18:19:29Z",
+          "completed_at": "2026-12-03T18:46:36Z"
+        },
+        {
+          "id": 144489278484,
+          "name": "rust (macos-latest, 2/2)",
+          "status": "completed",
+          "conclusion": "success",
+          "labels": [
+            "macos-latest"
+          ],
+          "runner_id": 1000021898,
+          "runner_name": "GitHub Actions 1000021898",
+          "started_at": "2026-12-03T18:19:29Z",
+          "completed_at": "2026-12-03T18:57:31Z"
+        }
+      ]
+    }
+  ]
+}

@@ -181,6 +181,7 @@ jobs:
         run: |
           python3 scripts/ci-test-inventory.py --self-test
           python3 scripts/ci-disk-space.py --self-test
+          python3 scripts/test-ci-mac-routing.py
       - name: Check fixture scratch cleanup boundaries
         run: ./scripts/test-ci-nextest-scratch.sh
       - name: Check offline evidence source bindings
@@ -193,18 +194,54 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - os: macos-latest
-            runner_variable: CI_MACOS_RUNNER
           - os: ubuntu-latest
             runner_variable: CI_LINUX_RUNNER
     name: setup (${{ matrix.os }})
-    # Installer checks use standard hosted runners, freeing both OS test slots.
-    # Baseline measurements retain the original self-hosted routing.
+    # Linux installer checks remain hosted outside serial baseline measurements.
     runs-on: ${{ fromJSON(inputs.baseline && github.event_name != 'pull_request' && vars[matrix.runner_variable] || format('["{0}"]', matrix.os)) }}
     steps:
       - uses: actions/checkout@v4
       - name: Check macOS disk space before setup
         if: ${{ matrix.os == 'macos-latest' }}
+        run: python3 scripts/ci-disk-space.py --phase before --output ci-disk-before.json
+      - name: Test installer without host changes
+        run: ./scripts/test-setup.sh
+      - name: Check installer shell on both platforms
+        run: |
+          shellcheck_bin=$(./scripts/ci-ensure-shellcheck.sh)
+          "$shellcheck_bin" install.sh setup.sh scripts/*.sh scripts/demo/*.sh scripts/ops/*.sh scripts/release/*.sh
+      - name: Test release version bump
+        run: ./scripts/test-bump-version.sh
+      - name: Test Homebrew updater without network access
+        run: ./scripts/test-update-homebrew-tap.sh
+      - name: Run full setup with fixture credential
+        env:
+          OPENROUTER_API_KEY: sk-ci-dummy
+        run: ./setup.sh --yes
+      - name: Missing key completes setup; broken data directory fails
+        run: ./scripts/test-setup-doctor.sh
+      - name: Prune self-hosted build artifacts
+        if: ${{ always() && !cancelled() && runner.environment == 'self-hosted' }}
+        run: ./scripts/ci-prune-target.sh
+
+  setup-macos:
+    # Keep both Macs available for the test shards first. Run installer checks
+    # even after a failed shard, but never after workflow cancellation.
+    needs: rust
+    if: ${{ !cancelled() }}
+    name: setup (macos-latest)
+    # Every PR stays hosted; shipping pushes/dispatches require our Mac pool.
+    runs-on: ${{ fromJSON(github.event_name != 'pull_request' && '["self-hosted","macOS","ARM64","squad-ci"]' || '["macos-latest"]') }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Reuse the macOS shard build target
+        if: ${{ runner.environment == 'self-hosted' }}
+        run: |
+          printf 'CARGO_TARGET_DIR=%s\n' "${CARGO_TARGET_DIR:-$HOME/target/squad-ci}" >> "$GITHUB_ENV"
+      - name: Bound persistent build storage before setup
+        if: ${{ runner.environment == 'self-hosted' }}
+        run: ./scripts/ci-prune-target.sh
+      - name: Check macOS disk space before setup
         run: python3 scripts/ci-disk-space.py --phase before --output ci-disk-before.json
       - name: Test installer without host changes
         run: ./scripts/test-setup.sh

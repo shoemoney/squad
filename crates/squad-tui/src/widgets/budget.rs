@@ -90,8 +90,15 @@ impl DailySpendView {
 }
 fn money(n: Option<u64>) -> String {
     n.map_or("unavailable".into(), |n| {
-        format!("${}.{:02}", n / 1_000_000, n % 1_000_000 / 10_000)
+        if n > 0 && n < 10_000 {
+            format!("$0.{n:06}")
+        } else {
+            format!("${}.{:02}", n / 1_000_000, n % 1_000_000 / 10_000)
+        }
     })
+}
+pub(crate) fn usd(amount: f64) -> String {
+    money(micros(amount))
 }
 #[derive(Clone, Copy, Debug, Default)]
 pub struct BudgetRects {

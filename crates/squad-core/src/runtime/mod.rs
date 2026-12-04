@@ -150,6 +150,19 @@ fn launch_mode(
     resolution: ResolutionSnapshot,
     mode: OpenMode,
 ) -> Result<RuntimeHandle, ReaderError> {
+    let mut price_limits = std::collections::BTreeMap::new();
+    for model in resolution.catalog.models.values().chain(
+        resolution
+            .members
+            .iter()
+            .filter_map(|member| member.model.as_ref()),
+    ) {
+        if let Some(ceiling) = provider_price_ceiling(&model.pricing) {
+            price_limits.insert(model.id.clone(), ceiling);
+        }
+    }
+
+    let client = client.with_price_limits(price_limits);
     let pack = Arc::new(
         PromptPack::from_override_dir(config.prompts.directory.as_deref())
             .map_err(|_| unavailable())?,

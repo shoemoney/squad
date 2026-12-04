@@ -4,6 +4,7 @@ fn grant() -> ExecutionGrant {
     let nick: MemberNick = serde_json::from_value(serde_json::json!("alice")).unwrap();
     let now = chrono::Utc::now();
     ExecutionGrant {
+        price_ceiling: None,
         binding: ExecutorBinding {
             model: Text::new("test/model").unwrap(),
             effort: ReasoningEffort::Low,

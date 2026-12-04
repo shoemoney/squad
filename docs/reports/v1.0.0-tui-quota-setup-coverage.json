@@ -1,0 +1,1137 @@
+{
+  "schema": 1,
+  "release_status": "blocked",
+  "branch": "test/v1.0.0-tui-quota-setup-coverage",
+  "required_trunk": "c1d41a628",
+  "available_trunk": "39e923cf2413f2e461ff7d0994402e1e896447d2",
+  "inventory_before": {
+    "rows": 757,
+    "gaps": 13
+  },
+  "inventory_after": {
+    "rows": 757,
+    "gaps": 7
+  },
+  "remaining_gaps": [
+    "tui-recovery-cancelledreply",
+    "tui-recovery-missingkey",
+    "tui-recovery-offlinemember",
+    "tui-result-action-changejudge",
+    "tui-result-action-editplan",
+    "tui-result-action-usesummary",
+    "tui-result-action-withoutsmallest"
+  ],
+  "candidate_sha256": "b1ecfce70d1137079ec3062ae8c9212c0ec45422d913bfc327d5563d95ea233e",
+  "fixture_sha256": "ff46578e8d84eb566d6262912e09fe6287dafdb70f3cb5b40727f05b5d069cce",
+  "features": [
+    {
+      "id": "tui-quota-paid-quote",
+      "feature": "Paid continuation quote and spending refusal",
+      "source": "crates/squad-tui/src/free_quota.rs:60",
+      "test": "slice-d:quota",
+      "status": "PASS",
+      "journeys": [
+        "slice-d:quota-lifecycle-80x24",
+        "slice-d:quota-lifecycle-120x36",
+        "slice-d:quota-cap-refusal-120x36",
+        "slice-d:quota-cap-refusal-80x24"
+      ]
+    },
+    {
+      "id": "tui-quota-pause",
+      "feature": "Daily free quota: local reset and preselected wait",
+      "source": "crates/squad-tui/src/free_quota.rs:60",
+      "test": "slice-d:quota-lifecycle",
+      "status": "PASS",
+      "journeys": [
+        "slice-d:quota-lifecycle-80x24",
+        "slice-d:quota-lifecycle-120x36"
+      ]
+    },
+    {
+      "id": "tui-quota-quit",
+      "feature": "Quit a quota-paused session while keeping saved work",
+      "source": "crates/squad-tui/src/free_quota.rs:60",
+      "test": "slice-d:quota-lifecycle",
+      "status": "PASS",
+      "journeys": [
+        "slice-d:quota-lifecycle-80x24",
+        "slice-d:quota-lifecycle-120x36"
+      ]
+    },
+    {
+      "id": "tui-quota-wait-resume",
+      "feature": "Keep accepted work and resume after reset",
+      "source": "crates/squad-tui/src/free_quota.rs:60",
+      "test": "slice-d:quota-lifecycle",
+      "status": "PASS",
+      "journeys": [
+        "slice-d:quota-lifecycle-80x24",
+        "slice-d:quota-lifecycle-120x36"
+      ]
+    },
+    {
+      "id": "tui-state-setup-destination",
+      "feature": "Setup structural step setup.destination",
+      "source": "crates/squad-cli/src/wizard/setup_destination.rs:276",
+      "test": "slice-d:setup-destination",
+      "status": "PASS",
+      "journeys": [
+        "slice-d:setup-destination-80x24",
+        "slice-d:setup-destination-120x36"
+      ]
+    },
+    {
+      "id": "tui-state-setup-unavailable",
+      "feature": "Setup structural step setup.unavailable",
+      "source": "crates/squad-cli/src/wizard/unavailable.rs:83",
+      "test": "slice-d:setup-unavailable",
+      "status": "PASS",
+      "journeys": [
+        "slice-d:setup-unavailable-80x24",
+        "slice-d:setup-unavailable-120x36"
+      ]
+    }
+  ],
+  "repetitions": [
+    {
+      "run": 1,
+      "results": "/Users/shoemoney/.t3/quota-setup-evidence/final-repeat-1/results.json",
+      "sha256": "f2ebab6406fb30a443aed0991e1c8734587bf32eae732656efbd3030fc80e72c",
+      "journeys": [
+        {
+          "journey": "slice-d:quota-lifecycle-120x36",
+          "feature_ids": [
+            "tui-quota-paid-quote",
+            "tui-quota-pause",
+            "tui-quota-quit",
+            "tui-quota-wait-resume"
+          ],
+          "status": "PASS",
+          "error": null,
+          "defect": null,
+          "seconds": 19.51
+        },
+        {
+          "journey": "slice-d:quota-lifecycle-80x24",
+          "feature_ids": [
+            "tui-quota-paid-quote",
+            "tui-quota-pause",
+            "tui-quota-quit",
+            "tui-quota-wait-resume"
+          ],
+          "status": "PASS",
+          "error": null,
+          "defect": null,
+          "seconds": 19.833
+        },
+        {
+          "journey": "slice-d:quota-cap-refusal-80x24",
+          "feature_ids": [
+            "tui-quota-paid-quote"
+          ],
+          "status": "PASS",
+          "error": null,
+          "defect": null,
+          "seconds": 5.275
+        },
+        {
+          "journey": "slice-d:quota-cap-refusal-120x36",
+          "feature_ids": [
+            "tui-quota-paid-quote"
+          ],
+          "status": "PASS",
+          "error": null,
+          "defect": null,
+          "seconds": 5.237
+        },
+        {
+          "journey": "slice-d:setup-destination-80x24",
+          "feature_ids": [
+            "tui-state-setup-destination"
+          ],
+          "status": "PASS",
+          "error": null,
+          "defect": null,
+          "seconds": 2.076
+        },
+        {
+          "journey": "slice-d:setup-destination-120x36",
+          "feature_ids": [
+            "tui-state-setup-destination"
+          ],
+          "status": "PASS",
+          "error": null,
+          "defect": null,
+          "seconds": 2.214
+        },
+        {
+          "journey": "slice-d:setup-unavailable-80x24",
+          "feature_ids": [
+            "tui-state-setup-unavailable"
+          ],
+          "status": "PASS",
+          "error": null,
+          "defect": null,
+          "seconds": 4.986
+        },
+        {
+          "journey": "slice-d:setup-unavailable-120x36",
+          "feature_ids": [
+            "tui-state-setup-unavailable"
+          ],
+          "status": "PASS",
+          "error": null,
+          "defect": null,
+          "seconds": 6.271
+        }
+      ]
+    },
+    {
+      "run": 2,
+      "results": "/Users/shoemoney/.t3/quota-setup-evidence/final-repeat-2/results.json",
+      "sha256": "0aa8440fdeb09604282dad93cdeacf3f2f3a44101461f1a4232ea3798704f256",
+      "journeys": [
+        {
+          "journey": "slice-d:quota-lifecycle-80x24",
+          "feature_ids": [
+            "tui-quota-paid-quote",
+            "tui-quota-pause",
+            "tui-quota-quit",
+            "tui-quota-wait-resume"
+          ],
+          "status": "PASS",
+          "error": null,
+          "defect": null,
+          "seconds": 19.886
+        },
+        {
+          "journey": "slice-d:quota-lifecycle-120x36",
+          "feature_ids": [
+            "tui-quota-paid-quote",
+            "tui-quota-pause",
+            "tui-quota-quit",
+            "tui-quota-wait-resume"
+          ],
+          "status": "PASS",
+          "error": null,
+          "defect": null,
+          "seconds": 19.918
+        },
+        {
+          "journey": "slice-d:quota-cap-refusal-80x24",
+          "feature_ids": [
+            "tui-quota-paid-quote"
+          ],
+          "status": "PASS",
+          "error": null,
+          "defect": null,
+          "seconds": 4.958
+        },
+        {
+          "journey": "slice-d:quota-cap-refusal-120x36",
+          "feature_ids": [
+            "tui-quota-paid-quote"
+          ],
+          "status": "PASS",
+          "error": null,
+          "defect": null,
+          "seconds": 5.072
+        },
+        {
+          "journey": "slice-d:setup-destination-80x24",
+          "feature_ids": [
+            "tui-state-setup-destination"
+          ],
+          "status": "PASS",
+          "error": null,
+          "defect": null,
+          "seconds": 2.073
+        },
+        {
+          "journey": "slice-d:setup-destination-120x36",
+          "feature_ids": [
+            "tui-state-setup-destination"
+          ],
+          "status": "PASS",
+          "error": null,
+          "defect": null,
+          "seconds": 2.179
+        },
+        {
+          "journey": "slice-d:setup-unavailable-80x24",
+          "feature_ids": [
+            "tui-state-setup-unavailable"
+          ],
+          "status": "PASS",
+          "error": null,
+          "defect": null,
+          "seconds": 4.613
+        },
+        {
+          "journey": "slice-d:setup-unavailable-120x36",
+          "feature_ids": [
+            "tui-state-setup-unavailable"
+          ],
+          "status": "PASS",
+          "error": null,
+          "defect": null,
+          "seconds": 4.808
+        }
+      ]
+    },
+    {
+      "run": 3,
+      "results": "/Users/shoemoney/.t3/quota-setup-evidence/final-repeat-3/results.json",
+      "sha256": "92a5447cd84d618cff74b2adfdf301fdf15f98d944227245ce6b886b6a2d2252",
+      "journeys": [
+        {
+          "journey": "slice-d:quota-lifecycle-80x24",
+          "feature_ids": [
+            "tui-quota-paid-quote",
+            "tui-quota-pause",
+            "tui-quota-quit",
+            "tui-quota-wait-resume"
+          ],
+          "status": "PASS",
+          "error": null,
+          "defect": null,
+          "seconds": 19.304
+        },
+        {
+          "journey": "slice-d:quota-lifecycle-120x36",
+          "feature_ids": [
+            "tui-quota-paid-quote",
+            "tui-quota-pause",
+            "tui-quota-quit",
+            "tui-quota-wait-resume"
+          ],
+          "status": "PASS",
+          "error": null,
+          "defect": null,
+          "seconds": 19.309
+        },
+        {
+          "journey": "slice-d:quota-cap-refusal-80x24",
+          "feature_ids": [
+            "tui-quota-paid-quote"
+          ],
+          "status": "PASS",
+          "error": null,
+          "defect": null,
+          "seconds": 5.391
+        },
+        {
+          "journey": "slice-d:quota-cap-refusal-120x36",
+          "feature_ids": [
+            "tui-quota-paid-quote"
+          ],
+          "status": "PASS",
+          "error": null,
+          "defect": null,
+          "seconds": 5.385
+        },
+        {
+          "journey": "slice-d:setup-destination-120x36",
+          "feature_ids": [
+            "tui-state-setup-destination"
+          ],
+          "status": "PASS",
+          "error": null,
+          "defect": null,
+          "seconds": 2.272
+        },
+        {
+          "journey": "slice-d:setup-destination-80x24",
+          "feature_ids": [
+            "tui-state-setup-destination"
+          ],
+          "status": "PASS",
+          "error": null,
+          "defect": null,
+          "seconds": 2.274
+        },
+        {
+          "journey": "slice-d:setup-unavailable-80x24",
+          "feature_ids": [
+            "tui-state-setup-unavailable"
+          ],
+          "status": "PASS",
+          "error": null,
+          "defect": null,
+          "seconds": 4.786
+        },
+        {
+          "journey": "slice-d:setup-unavailable-120x36",
+          "feature_ids": [
+            "tui-state-setup-unavailable"
+          ],
+          "status": "PASS",
+          "error": null,
+          "defect": null,
+          "seconds": 4.79
+        }
+      ]
+    },
+    {
+      "run": 4,
+      "results": "/Users/shoemoney/.t3/quota-setup-evidence/final-repeat-4/results.json",
+      "sha256": "27efeab38656383ebaf6918b11895d9d7c1170f53678ae617bfb25a9895f0404",
+      "journeys": [
+        {
+          "journey": "slice-d:quota-lifecycle-120x36",
+          "feature_ids": [
+            "tui-quota-paid-quote",
+            "tui-quota-pause",
+            "tui-quota-quit",
+            "tui-quota-wait-resume"
+          ],
+          "status": "PASS",
+          "error": null,
+          "defect": null,
+          "seconds": 19.182
+        },
+        {
+          "journey": "slice-d:quota-lifecycle-80x24",
+          "feature_ids": [
+            "tui-quota-paid-quote",
+            "tui-quota-pause",
+            "tui-quota-quit",
+            "tui-quota-wait-resume"
+          ],
+          "status": "PASS",
+          "error": null,
+          "defect": null,
+          "seconds": 19.191
+        },
+        {
+          "journey": "slice-d:quota-cap-refusal-80x24",
+          "feature_ids": [
+            "tui-quota-paid-quote"
+          ],
+          "status": "PASS",
+          "error": null,
+          "defect": null,
+          "seconds": 5.091
+        },
+        {
+          "journey": "slice-d:quota-cap-refusal-120x36",
+          "feature_ids": [
+            "tui-quota-paid-quote"
+          ],
+          "status": "PASS",
+          "error": null,
+          "defect": null,
+          "seconds": 5.194
+        },
+        {
+          "journey": "slice-d:setup-destination-80x24",
+          "feature_ids": [
+            "tui-state-setup-destination"
+          ],
+          "status": "PASS",
+          "error": null,
+          "defect": null,
+          "seconds": 2.112
+        },
+        {
+          "journey": "slice-d:setup-destination-120x36",
+          "feature_ids": [
+            "tui-state-setup-destination"
+          ],
+          "status": "PASS",
+          "error": null,
+          "defect": null,
+          "seconds": 2.139
+        },
+        {
+          "journey": "slice-d:setup-unavailable-80x24",
+          "feature_ids": [
+            "tui-state-setup-unavailable"
+          ],
+          "status": "PASS",
+          "error": null,
+          "defect": null,
+          "seconds": 4.39
+        },
+        {
+          "journey": "slice-d:setup-unavailable-120x36",
+          "feature_ids": [
+            "tui-state-setup-unavailable"
+          ],
+          "status": "PASS",
+          "error": null,
+          "defect": null,
+          "seconds": 4.564
+        }
+      ]
+    },
+    {
+      "run": 5,
+      "results": "/Users/shoemoney/.t3/quota-setup-evidence/final-repeat-5/results.json",
+      "sha256": "19f5192b8c180f8dc5e56dade60f757e60fb33a536318fd7a452688b28bd5a7d",
+      "journeys": [
+        {
+          "journey": "slice-d:quota-lifecycle-120x36",
+          "feature_ids": [
+            "tui-quota-paid-quote",
+            "tui-quota-pause",
+            "tui-quota-quit",
+            "tui-quota-wait-resume"
+          ],
+          "status": "PASS",
+          "error": null,
+          "defect": null,
+          "seconds": 19.148
+        },
+        {
+          "journey": "slice-d:quota-lifecycle-80x24",
+          "feature_ids": [
+            "tui-quota-paid-quote",
+            "tui-quota-pause",
+            "tui-quota-quit",
+            "tui-quota-wait-resume"
+          ],
+          "status": "PASS",
+          "error": null,
+          "defect": null,
+          "seconds": 19.177
+        },
+        {
+          "journey": "slice-d:quota-cap-refusal-80x24",
+          "feature_ids": [
+            "tui-quota-paid-quote"
+          ],
+          "status": "PASS",
+          "error": null,
+          "defect": null,
+          "seconds": 5.347
+        },
+        {
+          "journey": "slice-d:quota-cap-refusal-120x36",
+          "feature_ids": [
+            "tui-quota-paid-quote"
+          ],
+          "status": "PASS",
+          "error": null,
+          "defect": null,
+          "seconds": 5.477
+        },
+        {
+          "journey": "slice-d:setup-destination-80x24",
+          "feature_ids": [
+            "tui-state-setup-destination"
+          ],
+          "status": "PASS",
+          "error": null,
+          "defect": null,
+          "seconds": 2.264
+        },
+        {
+          "journey": "slice-d:setup-destination-120x36",
+          "feature_ids": [
+            "tui-state-setup-destination"
+          ],
+          "status": "PASS",
+          "error": null,
+          "defect": null,
+          "seconds": 2.401
+        },
+        {
+          "journey": "slice-d:setup-unavailable-80x24",
+          "feature_ids": [
+            "tui-state-setup-unavailable"
+          ],
+          "status": "PASS",
+          "error": null,
+          "defect": null,
+          "seconds": 4.793
+        },
+        {
+          "journey": "slice-d:setup-unavailable-120x36",
+          "feature_ids": [
+            "tui-state-setup-unavailable"
+          ],
+          "status": "PASS",
+          "error": null,
+          "defect": null,
+          "seconds": 4.925
+        }
+      ]
+    },
+    {
+      "run": 6,
+      "results": "/Users/shoemoney/.t3/quota-setup-evidence/final-repeat-6/results.json",
+      "sha256": "947d330a2114efcea9ccfabb4a1ed32c6346bf864dde92ea96f6695c8a011000",
+      "journeys": [
+        {
+          "journey": "slice-d:quota-lifecycle-80x24",
+          "feature_ids": [
+            "tui-quota-paid-quote",
+            "tui-quota-pause",
+            "tui-quota-quit",
+            "tui-quota-wait-resume"
+          ],
+          "status": "PASS",
+          "error": null,
+          "defect": null,
+          "seconds": 19.184
+        },
+        {
+          "journey": "slice-d:quota-lifecycle-120x36",
+          "feature_ids": [
+            "tui-quota-paid-quote",
+            "tui-quota-pause",
+            "tui-quota-quit",
+            "tui-quota-wait-resume"
+          ],
+          "status": "PASS",
+          "error": null,
+          "defect": null,
+          "seconds": 19.277
+        },
+        {
+          "journey": "slice-d:quota-cap-refusal-80x24",
+          "feature_ids": [
+            "tui-quota-paid-quote"
+          ],
+          "status": "PASS",
+          "error": null,
+          "defect": null,
+          "seconds": 4.992
+        },
+        {
+          "journey": "slice-d:quota-cap-refusal-120x36",
+          "feature_ids": [
+            "tui-quota-paid-quote"
+          ],
+          "status": "PASS",
+          "error": null,
+          "defect": null,
+          "seconds": 5.165
+        },
+        {
+          "journey": "slice-d:setup-destination-80x24",
+          "feature_ids": [
+            "tui-state-setup-destination"
+          ],
+          "status": "PASS",
+          "error": null,
+          "defect": null,
+          "seconds": 2.149
+        },
+        {
+          "journey": "slice-d:setup-destination-120x36",
+          "feature_ids": [
+            "tui-state-setup-destination"
+          ],
+          "status": "PASS",
+          "error": null,
+          "defect": null,
+          "seconds": 2.272
+        },
+        {
+          "journey": "slice-d:setup-unavailable-80x24",
+          "feature_ids": [
+            "tui-state-setup-unavailable"
+          ],
+          "status": "PASS",
+          "error": null,
+          "defect": null,
+          "seconds": 4.52
+        },
+        {
+          "journey": "slice-d:setup-unavailable-120x36",
+          "feature_ids": [
+            "tui-state-setup-unavailable"
+          ],
+          "status": "PASS",
+          "error": null,
+          "defect": null,
+          "seconds": 4.683
+        }
+      ]
+    },
+    {
+      "run": 7,
+      "results": "/Users/shoemoney/.t3/quota-setup-evidence/final-repeat-7/results.json",
+      "sha256": "b8d655bb9543c1b8cd480082afd0bc81970fd55cfea48ec4e2bf8a87294be540",
+      "journeys": [
+        {
+          "journey": "slice-d:quota-lifecycle-80x24",
+          "feature_ids": [
+            "tui-quota-paid-quote",
+            "tui-quota-pause",
+            "tui-quota-quit",
+            "tui-quota-wait-resume"
+          ],
+          "status": "PASS",
+          "error": null,
+          "defect": null,
+          "seconds": 19.151
+        },
+        {
+          "journey": "slice-d:quota-lifecycle-120x36",
+          "feature_ids": [
+            "tui-quota-paid-quote",
+            "tui-quota-pause",
+            "tui-quota-quit",
+            "tui-quota-wait-resume"
+          ],
+          "status": "PASS",
+          "error": null,
+          "defect": null,
+          "seconds": 19.164
+        },
+        {
+          "journey": "slice-d:quota-cap-refusal-80x24",
+          "feature_ids": [
+            "tui-quota-paid-quote"
+          ],
+          "status": "PASS",
+          "error": null,
+          "defect": null,
+          "seconds": 5.243
+        },
+        {
+          "journey": "slice-d:quota-cap-refusal-120x36",
+          "feature_ids": [
+            "tui-quota-paid-quote"
+          ],
+          "status": "PASS",
+          "error": null,
+          "defect": null,
+          "seconds": 5.246
+        },
+        {
+          "journey": "slice-d:setup-destination-80x24",
+          "feature_ids": [
+            "tui-state-setup-destination"
+          ],
+          "status": "PASS",
+          "error": null,
+          "defect": null,
+          "seconds": 2.263
+        },
+        {
+          "journey": "slice-d:setup-destination-120x36",
+          "feature_ids": [
+            "tui-state-setup-destination"
+          ],
+          "status": "PASS",
+          "error": null,
+          "defect": null,
+          "seconds": 2.261
+        },
+        {
+          "journey": "slice-d:setup-unavailable-80x24",
+          "feature_ids": [
+            "tui-state-setup-unavailable"
+          ],
+          "status": "PASS",
+          "error": null,
+          "defect": null,
+          "seconds": 4.965
+        },
+        {
+          "journey": "slice-d:setup-unavailable-120x36",
+          "feature_ids": [
+            "tui-state-setup-unavailable"
+          ],
+          "status": "PASS",
+          "error": null,
+          "defect": null,
+          "seconds": 4.963
+        }
+      ]
+    },
+    {
+      "run": 8,
+      "results": "/Users/shoemoney/.t3/quota-setup-evidence/final-repeat-8/results.json",
+      "sha256": "0b68f94c1b0dc9e9ef92b8c2071a96a0464405c8bfcd66b4157d75176323368c",
+      "journeys": [
+        {
+          "journey": "slice-d:quota-lifecycle-80x24",
+          "feature_ids": [
+            "tui-quota-paid-quote",
+            "tui-quota-pause",
+            "tui-quota-quit",
+            "tui-quota-wait-resume"
+          ],
+          "status": "PASS",
+          "error": null,
+          "defect": null,
+          "seconds": 19.123
+        },
+        {
+          "journey": "slice-d:quota-lifecycle-120x36",
+          "feature_ids": [
+            "tui-quota-paid-quote",
+            "tui-quota-pause",
+            "tui-quota-quit",
+            "tui-quota-wait-resume"
+          ],
+          "status": "PASS",
+          "error": null,
+          "defect": null,
+          "seconds": 19.154
+        },
+        {
+          "journey": "slice-d:quota-cap-refusal-80x24",
+          "feature_ids": [
+            "tui-quota-paid-quote"
+          ],
+          "status": "PASS",
+          "error": null,
+          "defect": null,
+          "seconds": 4.872
+        },
+        {
+          "journey": "slice-d:quota-cap-refusal-120x36",
+          "feature_ids": [
+            "tui-quota-paid-quote"
+          ],
+          "status": "PASS",
+          "error": null,
+          "defect": null,
+          "seconds": 5.111
+        },
+        {
+          "journey": "slice-d:setup-destination-80x24",
+          "feature_ids": [
+            "tui-state-setup-destination"
+          ],
+          "status": "PASS",
+          "error": null,
+          "defect": null,
+          "seconds": 2.124
+        },
+        {
+          "journey": "slice-d:setup-destination-120x36",
+          "feature_ids": [
+            "tui-state-setup-destination"
+          ],
+          "status": "PASS",
+          "error": null,
+          "defect": null,
+          "seconds": 2.181
+        },
+        {
+          "journey": "slice-d:setup-unavailable-80x24",
+          "feature_ids": [
+            "tui-state-setup-unavailable"
+          ],
+          "status": "PASS",
+          "error": null,
+          "defect": null,
+          "seconds": 4.545
+        },
+        {
+          "journey": "slice-d:setup-unavailable-120x36",
+          "feature_ids": [
+            "tui-state-setup-unavailable"
+          ],
+          "status": "PASS",
+          "error": null,
+          "defect": null,
+          "seconds": 4.533
+        }
+      ]
+    },
+    {
+      "run": 9,
+      "results": "/Users/shoemoney/.t3/quota-setup-evidence/final-repeat-9/results.json",
+      "sha256": "961f4dee68bf75e04d9f5e6f722882f447a6773a8824657d1a31f1e006037ee8",
+      "journeys": [
+        {
+          "journey": "slice-d:quota-lifecycle-80x24",
+          "feature_ids": [
+            "tui-quota-paid-quote",
+            "tui-quota-pause",
+            "tui-quota-quit",
+            "tui-quota-wait-resume"
+          ],
+          "status": "PASS",
+          "error": null,
+          "defect": null,
+          "seconds": 19.122
+        },
+        {
+          "journey": "slice-d:quota-lifecycle-120x36",
+          "feature_ids": [
+            "tui-quota-paid-quote",
+            "tui-quota-pause",
+            "tui-quota-quit",
+            "tui-quota-wait-resume"
+          ],
+          "status": "PASS",
+          "error": null,
+          "defect": null,
+          "seconds": 19.126
+        },
+        {
+          "journey": "slice-d:quota-cap-refusal-80x24",
+          "feature_ids": [
+            "tui-quota-paid-quote"
+          ],
+          "status": "PASS",
+          "error": null,
+          "defect": null,
+          "seconds": 5.139
+        },
+        {
+          "journey": "slice-d:quota-cap-refusal-120x36",
+          "feature_ids": [
+            "tui-quota-paid-quote"
+          ],
+          "status": "PASS",
+          "error": null,
+          "defect": null,
+          "seconds": 5.245
+        },
+        {
+          "journey": "slice-d:setup-destination-80x24",
+          "feature_ids": [
+            "tui-state-setup-destination"
+          ],
+          "status": "PASS",
+          "error": null,
+          "defect": null,
+          "seconds": 2.048
+        },
+        {
+          "journey": "slice-d:setup-destination-120x36",
+          "feature_ids": [
+            "tui-state-setup-destination"
+          ],
+          "status": "PASS",
+          "error": null,
+          "defect": null,
+          "seconds": 2.14
+        },
+        {
+          "journey": "slice-d:setup-unavailable-80x24",
+          "feature_ids": [
+            "tui-state-setup-unavailable"
+          ],
+          "status": "PASS",
+          "error": null,
+          "defect": null,
+          "seconds": 4.428
+        },
+        {
+          "journey": "slice-d:setup-unavailable-120x36",
+          "feature_ids": [
+            "tui-state-setup-unavailable"
+          ],
+          "status": "PASS",
+          "error": null,
+          "defect": null,
+          "seconds": 4.619
+        }
+      ]
+    },
+    {
+      "run": 10,
+      "results": "/Users/shoemoney/.t3/quota-setup-evidence/final-repeat-10/results.json",
+      "sha256": "6eec1e6ddb54d4ebd6bc3fb058af0c2ea2fd5212ff1a3191f960744eca2f9054",
+      "journeys": [
+        {
+          "journey": "slice-d:quota-lifecycle-80x24",
+          "feature_ids": [
+            "tui-quota-paid-quote",
+            "tui-quota-pause",
+            "tui-quota-quit",
+            "tui-quota-wait-resume"
+          ],
+          "status": "PASS",
+          "error": null,
+          "defect": null,
+          "seconds": 19.269
+        },
+        {
+          "journey": "slice-d:quota-lifecycle-120x36",
+          "feature_ids": [
+            "tui-quota-paid-quote",
+            "tui-quota-pause",
+            "tui-quota-quit",
+            "tui-quota-wait-resume"
+          ],
+          "status": "PASS",
+          "error": null,
+          "defect": null,
+          "seconds": 19.275
+        },
+        {
+          "journey": "slice-d:quota-cap-refusal-120x36",
+          "feature_ids": [
+            "tui-quota-paid-quote"
+          ],
+          "status": "PASS",
+          "error": null,
+          "defect": null,
+          "seconds": 5.344
+        },
+        {
+          "journey": "slice-d:quota-cap-refusal-80x24",
+          "feature_ids": [
+            "tui-quota-paid-quote"
+          ],
+          "status": "PASS",
+          "error": null,
+          "defect": null,
+          "seconds": 5.38
+        },
+        {
+          "journey": "slice-d:setup-destination-80x24",
+          "feature_ids": [
+            "tui-state-setup-destination"
+          ],
+          "status": "PASS",
+          "error": null,
+          "defect": null,
+          "seconds": 2.043
+        },
+        {
+          "journey": "slice-d:setup-destination-120x36",
+          "feature_ids": [
+            "tui-state-setup-destination"
+          ],
+          "status": "PASS",
+          "error": null,
+          "defect": null,
+          "seconds": 2.155
+        },
+        {
+          "journey": "slice-d:setup-unavailable-80x24",
+          "feature_ids": [
+            "tui-state-setup-unavailable"
+          ],
+          "status": "PASS",
+          "error": null,
+          "defect": null,
+          "seconds": 4.42
+        },
+        {
+          "journey": "slice-d:setup-unavailable-120x36",
+          "feature_ids": [
+            "tui-state-setup-unavailable"
+          ],
+          "status": "PASS",
+          "error": null,
+          "defect": null,
+          "seconds": 4.592
+        }
+      ]
+    }
+  ],
+  "ten_run_results": {
+    "tui-quota-paid-quote": {
+      "80x24": 10,
+      "120x36": 10
+    },
+    "tui-quota-pause": {
+      "80x24": 10,
+      "120x36": 10
+    },
+    "tui-quota-quit": {
+      "80x24": 10,
+      "120x36": 10
+    },
+    "tui-quota-wait-resume": {
+      "80x24": 10,
+      "120x36": 10
+    },
+    "tui-state-setup-destination": {
+      "80x24": 10,
+      "120x36": 10
+    },
+    "tui-state-setup-unavailable": {
+      "80x24": 10,
+      "120x36": 10
+    }
+  },
+  "validation": [
+    {
+      "check": "fmt",
+      "command": [
+        "cargo",
+        "fmt",
+        "--all",
+        "--check"
+      ],
+      "exit_code": 0,
+      "seconds": 4.075,
+      "log": "/Users/shoemoney/.t3/quota-setup-fmt-final.log"
+    },
+    {
+      "check": "clippy",
+      "command": [
+        "cargo",
+        "clippy",
+        "--offline",
+        "--workspace",
+        "--all-targets",
+        "--",
+        "-D",
+        "warnings"
+      ],
+      "exit_code": 0,
+      "seconds": 4.474,
+      "log": "/Users/shoemoney/.t3/quota-setup-clippy-final.log"
+    },
+    {
+      "check": "full-tests",
+      "command": [
+        "cargo",
+        "test",
+        "--offline",
+        "-p",
+        "squad-agents",
+        "-p",
+        "squad-cli",
+        "--no-fail-fast"
+      ],
+      "exit_code": 0,
+      "seconds": 524.149,
+      "log": "/Users/shoemoney/.t3/quota-setup-full-tests-final.log"
+    },
+    {
+      "check": "help-inventory",
+      "command": [
+        "cargo",
+        "test",
+        "--offline",
+        "-p",
+        "squad-tui",
+        "--test",
+        "help_coverage",
+        "--test",
+        "e2e_inventory"
+      ],
+      "exit_code": 0,
+      "seconds": 110.585,
+      "log": "/Users/shoemoney/.t3/quota-setup-help-inventory-final.log"
+    },
+    {
+      "check": "example",
+      "command": [
+        "cargo",
+        "test",
+        "--offline",
+        "-p",
+        "squad-cli",
+        "--example",
+        "mock_openrouter"
+      ],
+      "exit_code": 0,
+      "seconds": 2.47,
+      "log": "/Users/shoemoney/.t3/quota-setup-example-final.log"
+    }
+  ],
+  "full_crate_tests": {
+    "passed": 1002,
+    "failed": 0,
+    "ignored": 1
+  }
+}

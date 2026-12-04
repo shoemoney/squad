@@ -818,7 +818,7 @@ expression: snapshots
     "result": {
       "Err": {
         "code": "INVALID_COMMAND",
-        "message": "$debate requires exactly two distinct debaters. Use /models to add members; a judged debate also needs a separate judge.",
+        "message": "$debate requires exactly two distinct debaters. Name exactly two existing members before $debate. Use /models to add a second member only if the room has fewer than two; a judged debate also needs a separate judge.",
         "span": {
           "end": 13,
           "start": 0

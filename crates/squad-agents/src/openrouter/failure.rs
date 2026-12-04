@@ -9,6 +9,7 @@ pub enum RecoveryClass {
     AddCredits,
     EditRequest,
     ContactAdmin,
+    WaitForReset,
     Cancel,
 }
 
@@ -38,8 +39,13 @@ pub enum ProviderFailureKind {
     InFlightBudget,
     Moderation,
     ModelUnavailable,
+    // Legacy routing prose: optional hints may be retried, then switch model.
+    UnsupportedParameters,
+    // Canonical endpoint metadata identifies an incompatible combination.
+    ParameterCombinationRejected,
     ContextLength,
     RateLimited,
+    FreeQuotaExhausted,
     Timeout,
     Overloaded,
     Upstream,
@@ -48,6 +54,15 @@ pub enum ProviderFailureKind {
 impl ProviderFailureKind {
     pub(super) fn classify(status: Option<u16>, error: &Value, message: &str) -> Self {
         let message = message.to_ascii_lowercase();
+        if status == Some(429)
+            && (message.contains("free-models-per-day")
+                || error
+                    .pointer("/metadata/limit_source")
+                    .and_then(Value::as_str)
+                    == Some("openrouter_free_tier_daily"))
+        {
+            return Self::FreeQuotaExhausted;
+        }
         let code = error
             .get("code")
             .and_then(Value::as_str)
@@ -107,6 +122,26 @@ impl ProviderFailureKind {
         if let Some(kind) = typed {
             return kind;
         }
+        // Preserve the precise combination rejection separately from legacy
+        // prose so its edit-request recovery survives optional-hint retries.
+        if status == Some(404)
+            && error
+                .pointer("/metadata/failed_routing_step")
+                .and_then(Value::as_str)
+                == Some("Filter by Parameters")
+        {
+            return Self::ParameterCombinationRejected;
+        }
+        // A routing rejection says nothing about whether the model exists.
+        // This recorded discriminator is more precise than the generic 404.
+        if status == Some(404)
+            && (message.contains("no endpoints found that can handle the requested parameters")
+                || message.contains("no endpoints support the requested parameters")
+                || message.contains("filter by parameters")
+                || message.contains("filtering by parameters"))
+        {
+            return Self::UnsupportedParameters;
+        }
         // Legacy providers sometimes mask context rejection as 404 or 422.
         // Only use this prose fallback when no canonical type was supplied.
         if matches!(status, None | Some(400 | 404 | 413 | 422))
@@ -159,11 +194,13 @@ impl ProviderFailureKind {
     }
     pub fn recovery(self) -> RecoveryClass {
         match self {
+            Self::FreeQuotaExhausted => RecoveryClass::WaitForReset,
             Self::BadKey => RecoveryClass::FixKey,
             Self::NoCredits => RecoveryClass::AddCredits,
             Self::BudgetExceeded | Self::PermissionDenied => RecoveryClass::ContactAdmin,
-            Self::ModelUnavailable => RecoveryClass::SwitchModel,
+            Self::ModelUnavailable | Self::UnsupportedParameters => RecoveryClass::SwitchModel,
             Self::InvalidPrompt
+            | Self::ParameterCombinationRejected
             | Self::MaxTokens
             | Self::TokenBudget
             | Self::StringTooLong
@@ -243,9 +280,18 @@ impl ProviderFailureKind {
             Self::Moderation => {
                 "The request was blocked by permissions, a guardrail or moderation. Review the request and account policy"
             }
+            Self::UnsupportedParameters => {
+                "This model cannot take this kind of request right now. Retry without optional parameters or choose another model"
+            }
+            Self::ParameterCombinationRejected => {
+                "No endpoint supports this parameter combination. Check endpoint capabilities, use validated prompt-only output when permitted, or choose a compatible model"
+            }
             Self::ModelUnavailable => "This model is missing or retired. Choose another model",
             Self::ContextLength => {
                 "The request exceeds the model's context limit. Shorten it or choose a model with a larger context"
+            }
+            Self::FreeQuotaExhausted => {
+                "The account daily free-request quota is exhausted. Stop free calls. Completed work is saved; wait for the reset or review a paid roster quote"
             }
             Self::RateLimited => "Too many requests. Wait before retrying",
             Self::Timeout => "The provider timed out. Retry the request",
@@ -345,6 +391,47 @@ mod tests {
                 actual == ProviderFailureKind::ContextLength
             );
             assert!(!error.missing_model());
+        }
+    }
+}
+
+#[cfg(test)]
+mod parameter_routing_tests {
+    use super::*;
+    #[test]
+    fn canonical_type_outranks_misleading_parameter_routing_prose() {
+        let message = "No endpoints found that can handle the requested parameters";
+        let error = serde_json::json!({
+            "code": 404,
+            "message": message,
+            "metadata": { "error_type": "context_length_exceeded" }
+        });
+        assert_eq!(
+            ProviderFailureKind::classify(Some(404), &error, message),
+            ProviderFailureKind::ContextLength
+        );
+    }
+
+    #[test]
+    fn routing_404_is_not_a_missing_catalog_model() {
+        for message in [
+            "No endpoints found that can handle the requested parameters. To learn more about provider routing, visit: https://openrouter.ai/docs/guides/routing/provider-selection",
+            "No endpoints found. Filter by Parameters",
+            "No endpoints found after filtering by parameters",
+        ] {
+            let error = serde_json::json!({"code":404,"message":message});
+            let kind = ProviderFailureKind::classify(Some(404), &error, message);
+            assert_eq!(kind, ProviderFailureKind::UnsupportedParameters);
+            let failure = TransportError::Failure {
+                kind,
+                status: Some(404),
+                message: message.into(),
+                raw: error.to_string(),
+            };
+            assert!(!failure.missing_model());
+            assert!(failure.request_rejected());
+            assert_eq!(failure.recovery_class(), RecoveryClass::SwitchModel);
+            assert!(!kind.message().contains("retired"));
         }
     }
 }

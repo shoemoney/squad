@@ -1,6 +1,6 @@
 ---
 source: crates/squad-tui/tests/census.rs
-assertion_line: 215
+assertion_line: 219
 expression: result
 ---
 width=45, details=false
@@ -15,6 +15,9 @@ Pass 1 · @member0 · lens failure modes · 0
 findings
 CENSUS · pass 1 · plan version 1
 Found 1; estimated 0.0 to 0.0 still unfound.
+Confirmed gaps: 1; rating additions: 0;
+unresolved gaps: 0. @member2 did not
+contribute: gap search.
 Plausible range: Chao (1987) log-normal
 interval around the Chao1 estimate.
 Models share blind spots; the true number
@@ -46,6 +49,9 @@ Pass 1 · @member0 · lens failure modes · 0
 findings
 CENSUS · pass 1 · plan version 1
 Found 1; estimated 0.0 to 0.0 still unfound.
+Confirmed gaps: 1; rating additions: 0;
+unresolved gaps: 0. @member2 did not
+contribute: gap search.
 Plausible range: Chao (1987) log-normal
 interval around the Chao1 estimate.
 Models share blind spots; the true number
@@ -77,7 +83,8 @@ Plan 2: Revised database plan.
 Sources: 1 committed events
 Pass 1 · @member0 · lens failure modes · 0 findings
 CENSUS · pass 1 · plan version 1
-Found 1; estimated 0.0 to 0.0 still unfound.
+Found 1; estimated 0.0 to 0.0 still unfound. Confirmed gaps: 1; rating additions: 0;
+unresolved gaps: 0. @member2 did not contribute: gap search.
 Plausible range: Chao (1987) log-normal interval around the Chao1 estimate.
 Models share blind spots; the true number still unfound is at least this estimate.
 - confirmed: Missing rollback — A failed release may cause an outage
@@ -99,7 +106,8 @@ Plan 2: Revised database plan.
 Sources: 1 committed events
 Pass 1 · @member0 · lens failure modes · 0 findings
 CENSUS · pass 1 · plan version 1
-Found 1; estimated 0.0 to 0.0 still unfound.
+Found 1; estimated 0.0 to 0.0 still unfound. Confirmed gaps: 1; rating additions: 0;
+unresolved gaps: 0. @member2 did not contribute: gap search.
 Plausible range: Chao (1987) log-normal interval around the Chao1 estimate.
 Models share blind spots; the true number still unfound is at least this estimate.
 - confirmed: Missing rollback — A failed release may cause an outage

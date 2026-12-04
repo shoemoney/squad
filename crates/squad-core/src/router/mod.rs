@@ -15,6 +15,7 @@ pub(crate) mod failover;
 #[cfg(test)]
 mod followup_prd_route_tests;
 mod followups;
+mod free_quota;
 pub(crate) mod fresh;
 pub mod grill;
 pub mod guided_chain;
@@ -923,6 +924,7 @@ impl Router {
                         result => result?,
                     }
                 },
+                Request::FreeQuotaPaid {quote_id,..}=>free_quota::paid(tx, group, id, quote_id, max)?,
                 Request::Retry {work_id,..}=>retry::apply(tx,group,id,work_id)?,
                 Request::Regen {message_id,..}=>regen::apply(tx,group,id,message_id)?,
                 Request::Clear {..}=>clear::apply(tx,group,id,defaults)?,
@@ -1480,7 +1482,8 @@ pub fn request_id(request: &Request) -> EventId {
             .to_string()
             .parse()
             .expect("same UUID version"),
-        Request::RaiseDailyLimit { request_id, .. }
+        Request::FreeQuotaPaid { request_id, .. }
+        | Request::RaiseDailyLimit { request_id, .. }
         | Request::FollowupQuote { request_id, .. }
         | Request::FollowupStart { request_id, .. }
         | Request::FollowupApprove { request_id, .. }

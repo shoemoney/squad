@@ -58,6 +58,7 @@ pub mod plain;
 
 pub mod pause;
 
+pub mod free_quota;
 mod stage_failure_progress;
 
 pub mod guided_chain_review;

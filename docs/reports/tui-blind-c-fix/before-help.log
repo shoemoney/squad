@@ -1,0 +1,75 @@
+running 5 tests
+test session_editor_and_confirmation_have_their_own_footer ... FAILED
+test shared_setup_and_help_frame_uses_supported_plain_lines ... FAILED
+test palette_names_model_details_honestly ... FAILED
+test reader_controls_precede_menu_only_actions ... FAILED
+test exact_topic_title_beats_command_mentions ... FAILED
+
+failures:
+
+---- session_editor_and_confirmation_have_their_own_footer stdout ----
+
+thread 'session_editor_and_confirmation_have_their_own_footer' (272850) panicked at crates/squad-tui/tests/blind_c.rs:58:13:
+  └↑/↓ choose · Enter switch · r rename · d delete · F1 help · Ctrl+C exit───┘  
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- shared_setup_and_help_frame_uses_supported_plain_lines stdout ----
+
+thread 'shared_setup_and_help_frame_uses_supported_plain_lines' (272851) panicked at crates/squad-tui/tests/blind_c.rs:92:9:
+assertion `left == right` failed
+  left: "┏"
+ right: "┌"
+
+---- palette_names_model_details_honestly stdout ----
+
+thread 'palette_names_model_details_honestly' (272848) panicked at crates/squad-tui/tests/blind_c.rs:82:5:
+assertion `left == right` failed
+  left: "Models"
+ right: "Model identity and usage"
+
+---- reader_controls_precede_menu_only_actions stdout ----
+
+thread 'reader_controls_precede_menu_only_actions' (272849) panicked at crates/squad-tui/tests/blind_c.rs:33:9:
+menu work precedes reading controls:                                                                                 
+┏ Help · Esc / q / ? / F1 close ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+┃ Read the result                                                              ┃
+┃ What can I do here?                                                          ┃
+┃                                                                              ┃
+┃ Tab expands or folds More actions. All offered keys work directly:           ┃
+┃ 1 [r] Write PRD again                                                        ┃
+┃ You are reading the retained result inside its action menu. Up/Down or j and ┃
+┃ k scroll one line; PageUp/PageDown move one page; Home or g goes to the      ┃
+┃ start, End or G to the end. The footer shows position and the end of the     ┃
+┃ document. Technical run details are hidden initially; use the details toggle ┃
+┃ to read identifiers, provenance and export commands. Toggle back to restore  ┃
+┃ your result position. Esc from details returns to the result; Esc or v from  ┃
+┃ the result returns to the same options. q leaves the result for the start    ┃
+┃ menu or room. Ctrl+C exits Squad.                                            ┃
+┃ Local keys                                                                   ┃
+┃ d: Toggle technical run details / return to result                           ┃
+┃ Up: Read earlier lines                                                       ┃
+┃ Down: Read later lines                                                       ┃
+┃ PgUp: Read the previous page                                                 ┃
+┃ Topics: Read the result · / search · Tab index                               ┃
+┃ 1-18 of 36 · PgDn more                                                       ┃
+┗ Backspace back · PgUp/PgDn scroll · Tab index · / search · g globals ━━━━━━━━┛
+                                                                                
+
+---- exact_topic_title_beats_command_mentions stdout ----
+
+thread 'exact_topic_title_beats_command_mentions' (272847) panicked at crates/squad-tui/tests/blind_c.rs:74:5:
+assertion `left == right` failed
+  left: Some(GuidedMenus)
+ right: Some(Sessions)
+
+
+failures:
+    exact_topic_title_beats_command_mentions
+    palette_names_model_details_honestly
+    reader_controls_precede_menu_only_actions
+    session_editor_and_confirmation_have_their_own_footer
+    shared_setup_and_help_frame_uses_supported_plain_lines
+
+test result: FAILED. 0 passed; 5 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+error: test failed, to rerun pass `-p squad-tui --test blind_c`

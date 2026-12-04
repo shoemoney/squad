@@ -55,7 +55,7 @@ pub fn insert(
             {
                 return Err(invalid("Work target is not a debater"));
             }
-            let duplicate:bool=db.query_row("SELECT EXISTS(SELECT 1 FROM work WHERE debate_id=? AND round=? AND target=? AND kind='debate.turn')",params![debate.to_string(),work.round,work.target.to_string()],|r|r.get(0))?;
+            let duplicate:bool=db.query_row("SELECT EXISTS(SELECT 1 FROM work WHERE debate_id=? AND round=? AND target=? AND kind='debate.turn' AND json_type(scheduling_meta,'$.replacedBy') IS NULL)",params![debate.to_string(),work.round,work.target.to_string()],|r|r.get(0))?;
             if duplicate {
                 return Err(invalid("Debate slot already allocated"));
             }

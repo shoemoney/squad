@@ -185,7 +185,13 @@ pub const BINDINGS: &[Binding] = &[
         "Back one step; press twice to stop a contest"
     ),
     b!("F6", KeyCode::F(6), M::NONE, Focus, "Focus"),
-    b!("F8", KeyCode::F(8), M::NONE, Participants, "Models"),
+    b!(
+        "F8",
+        KeyCode::F(8),
+        M::NONE,
+        Participants,
+        "Models: identity and usage"
+    ),
     b!("F7", KeyCode::F(7), M::NONE, Detail, "Details"),
     b!("F5", KeyCode::F(5), M::NONE, Grid, "Grid"),
     b!("F9", KeyCode::F(9), M::NONE, Trace, "Trace claim"),
@@ -556,6 +562,30 @@ pub const BINDINGS: &[Binding] = &[
         action: Action::End,
         description: "End of document",
     },
+    Binding {
+        context: Some(HelpContext::FreeQuota),
+        key: "p",
+        code: KeyCode::Char('p'),
+        modifiers: M::NONE,
+        action: Action::MenuChoice,
+        description: "Review paid switching; request a quote",
+    },
+    Binding {
+        context: Some(HelpContext::FreeQuota),
+        key: "c",
+        code: KeyCode::Char('c'),
+        modifiers: M::NONE,
+        action: Action::Confirm,
+        description: "Approve the exact displayed paid quote when available",
+    },
+    Binding {
+        context: Some(HelpContext::FreeQuota),
+        key: "q",
+        code: KeyCode::Char('q'),
+        modifiers: M::NONE,
+        action: Action::Cancel,
+        description: "Quit when idle; cancel active work first",
+    },
 ];
 pub fn key(action: Action) -> &'static str {
     hint(action).0
@@ -634,6 +664,8 @@ const fn named_code(name: &str) -> KeyCode {
     }
     panic!("missing named key")
 }
+pub const FREE_QUOTA_REVIEW: KeyCode = named_code("p");
+pub const FREE_QUOTA_APPROVE: KeyCode = named_code("c");
 pub const HELP_QUESTION: KeyCode = named_code("?");
 pub const HELP_FUNCTION: KeyCode = code(Action::Help);
 pub const QUIT_LETTER: KeyCode = TRANSCRIPT_QUIT;
