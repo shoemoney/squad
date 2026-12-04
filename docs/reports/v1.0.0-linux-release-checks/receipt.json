@@ -102,5 +102,28 @@
       "debian_missing_ldd": "PASS"
     },
     "evidence_dir": "/var/tmp/squad-linux-evidence-6b14858459f13f72d3f9549dd9866b7e33a31fbf/round2"
+  },
+  "round3": {
+    "script_tests": {
+      "release_python": 75,
+      "matrix_contracts": 17,
+      "stock_machine": 8,
+      "installer_contracts": 117
+    },
+    "historical_standalone": {
+      "status": "PASS",
+      "archive_name": "squad-cli-x86_64-unknown-linux-gnu.tar.xz",
+      "archive_sha256": "708c933cfd7b5e44be5a77b0888acd0001aff17a8f98c3a3ebc716e5b4bbf11f",
+      "installer_archive_sha256": "708c933cfd7b5e44be5a77b0888acd0001aff17a8f98c3a3ebc716e5b4bbf11f",
+      "archive_sha256_after": "708c933cfd7b5e44be5a77b0888acd0001aff17a8f98c3a3ebc716e5b4bbf11f",
+      "binary_sha256": "be759a67525550005d75a6a5426881bb9d7921eeec04f5777dd4f3edc20f88f9",
+      "version": "squad 0.9.0-beta.1 (commit 0dd4b95f5daa056b899ea27b00b6c35d39b1383c; built 2026-12-04T16:16:20Z; target x86_64-unknown-linux-gnu)"
+    },
+    "historical_controller_install_and_uninstall": "PASS",
+    "live_published_image_matrix": "NOT_RUN",
+    "full_candidate_controller": "NOT_RUN",
+    "cargo_commands": 0,
+    "evidence_dir": "/var/tmp/squad-linux-evidence-6b14858459f13f72d3f9549dd9866b7e33a31fbf/round3",
+    "release_test_log_sha256": "5fc95d6e05ba23cd44eb5412f77a09b75f640db9a938a4fd81348769c6068edc"
   }
 }

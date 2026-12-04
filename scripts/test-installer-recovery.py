@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Recovery probes derived from our failure-probes.py. Real HTTP/hash/filesystems; no product compilation."""
+"""Installer recovery probes covering HTTP, checksum verification and filesystem behavior."""
 import hashlib,http.server,io,json,os,shlex,subprocess,tarfile,tempfile,threading
 from pathlib import Path
 ROOT=Path(__file__).resolve().parents[1]

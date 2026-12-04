@@ -272,9 +272,17 @@ class Contract(unittest.TestCase):
                 controller.bin.parent.mkdir(parents=True)
                 controller.bin.write_text('candidate')
                 (controller.home / 'unexpected-file').write_text('residue')
+                os.mkfifo(controller.work / 'tmp' / 'unexpected-fifo')
+                (controller.cwd / 'unexpected-state').write_text('residue')
+                (controller.home / '.config/squad').mkdir(parents=True)
+                (controller.home / '.config/squad/retained').write_text('config')
+                (controller.home / '.config/squad/unexpected-link').symlink_to('/dev/null')
                 controller.uninstall()
                 self.assertEqual(controller.data['checks']['uninstall']['status'], 'FAIL')
-                self.assertEqual(controller.data['uninstall']['unexpected'], ['unexpected-file'])
+                self.assertCountEqual(controller.data['uninstall']['unexpected'],
+                                      ['unexpected-file', '.config/squad/unexpected-link',
+                                       'tmp/unexpected-fifo', 'working/unexpected-state'])
+                self.assertEqual(controller.data['uninstall']['retained_product_files'], ['.config/squad/retained'])
             finally:
                 verify.shutil.rmtree(controller.work)
                 with contextlib.suppress(OSError):

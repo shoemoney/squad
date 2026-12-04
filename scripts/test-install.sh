@@ -9,33 +9,43 @@
 # Needs: python3, shellcheck, curl, tar, network access to github.com.
 # Linux also needs xz; macOS system tar reads .xz without it.
 # Docker runs the Linux x64 matrix. Run as an unprivileged user to cover
-# permission refusal. Use SQUAD_TEST_HOST_ONLY=1 to deliberately omit Docker.
+# permission refusal. Use --host-only to deliberately omit Docker.
 # Docker Desktop uses host.docker.internal; override SQUAD_TEST_DOCKER_HOST
-# when using a different VM. SQUAD_TEST_HOST_ONLY=1 runs native cases only.
+# when using a different VM. Inherited host-only settings never weaken the default.
 # Tests the checkout's installer with a published release resolved once per run.
-# For exact-byte qualification of a local build, use the strict release verifier
-# or release/check_installer_archive.py. The host installs into a temp directory.
+# Archives are captured once, checksum-pinned at install time, and remeasured.
+# Use the strict release verifier for source/inventory qualification of a local build.
 
 # shellcheck disable=SC2015,SC2012
 set -euo pipefail
 
 if [[ ${1:-} == --help ]]; then
   cat <<'EOF'
-Usage: scripts/test-install.sh
+Usage: scripts/test-install.sh [--full | --host-only]
 Run as an unprivileged user with Python 3, shellcheck, curl, tar and network access.
   Full matrix (default)   Start Docker and run every case against one published release.
-  Native-only matrix     Set SQUAD_TEST_HOST_ONLY=1 to omit the seven Docker cases.
+  Native-only matrix     Pass --host-only to omit the seven Docker cases (NOT_RUN).
 Set SQUAD_TEST_VERSION to select a published tag. The default resolves latest once.
 Use scripts/release/verify_release.py for local candidate qualification.
 EOF
   exit 0
 fi
+matrix_mode() {
+  # Explicit invocation controls coverage; inherited environment cannot omit rows.
+  case "${1:---full}" in
+    --full) HOST_ONLY=0 ;;
+    --host-only) HOST_ONLY=1 ;;
+    *) printf 'Unknown mode. Choose --full (recommended), --host-only, or --help.\n' >&2; return 2 ;;
+  esac
+  [ "$#" -le 1 ] || return 2
+}
+matrix_mode "$@"
 for tool in python3 shellcheck curl tar; do
   command -v "$tool" >/dev/null 2>&1 || { echo "Missing $tool. Install the test-driver prerequisites listed at the top of scripts/test-install.sh, then retry." >&2; exit 2; }
 done
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
 WORK=$(mktemp -d "${TMPDIR:-/tmp}/squad-install-test.XXXXXX")
-PORT="${SQUAD_TEST_PORT:-$(python3 -c 'import socket;s=socket.socket();s.bind(("127.0.0.1",0));print(s.getsockname()[1])')}"
+PORT="${SQUAD_TEST_PORT:-0}"
 PASS=0
 FAIL=0
 SKIP=0
@@ -56,13 +66,25 @@ if [[ $HOST_OS == Darwin ]]; then
 fi
 
 cleanup() {
-  [ -z "$ACTIVE_CONTAINER" ] || docker rm -f "$ACTIVE_CONTAINER" >/dev/null 2>&1 || true
+  local status=$?
+  if [ -n "$ACTIVE_CONTAINER" ]; then
+    if docker rm -f "$ACTIVE_CONTAINER" >/dev/null 2>&1; then ACTIVE_CONTAINER=""
+    else
+      printf 'Cleanup incomplete: owned container %s remains; run docker rm -f on that name. Logs retained at %s.\n' "$ACTIVE_CONTAINER" "$WORK" >&2
+      status=1
+    fi
+  fi
   if [ -n "$SERVER_PID" ]; then
     kill "$SERVER_PID" 2>/dev/null || true
     wait "$SERVER_PID" 2>/dev/null || true
   fi
   chmod -R u+rwx "$WORK" 2>/dev/null || true
-  rm -rf "$WORK"
+  if [ -z "$ACTIVE_CONTAINER" ] && [ "$status" -eq 0 ] && [ "$FAIL" -eq 0 ]; then
+    rm -rf "$WORK"
+  else
+    printf 'Run evidence retained at %s. Inspect logs and retry the selected matrix, or cancel.\n' "$WORK" >&2
+  fi
+  exit "$status"
 }
 trap cleanup EXIT
 
@@ -70,7 +92,12 @@ record() { # record <name> <rc> <detail>
   if [ "$2" -eq 77 ]; then
     SKIP=$((SKIP + 1)); printf 'NOT_RUN  %s  %s\n' "$1" "$3"
   elif [ "$2" -eq 0 ]; then
-    PASS=$((PASS + 1)); printf 'PASS  %s  %s\n' "$1" "$3"
+    local evidence="non-install contract"
+    case "$1" in
+      host/install|host/upgrade-over-existing|host/home-unset-with-dir|host/no-stray-files|host/uninstall*) evidence="archive=${A:-unavailable} sha256=${HOST_ARCHIVE_SHA256:-unavailable}" ;;
+      ubuntu*|debian*|fedora*) evidence="archive=squad-cli-${DOCKER_TARGET:-unavailable}.tar.xz sha256=${DOCKER_ARCHIVE_SHA256:-unavailable}" ;;
+    esac
+    PASS=$((PASS + 1)); printf 'PASS  %s  %s; %s\n' "$1" "$3" "$evidence"
   else
     FAIL=$((FAIL + 1)); printf 'FAIL  %s  %s\n' "$1" "$3"
   fi
@@ -82,9 +109,18 @@ python3 "$ROOT/scripts/test-installer-matrix-contracts.py"
 
 mkdir -p "$WORK/serve" "$WORK/mirror"
 cp "$ROOT/install.sh" "$WORK/serve/install.sh"
-python3 -m http.server "$PORT" --bind "$SERVER_BIND" --directory "$WORK/serve" >/dev/null 2>&1 &
+python3 "$ROOT/scripts/installer_matrix_contracts.py" serve "$WORK/serve" "$SERVER_BIND" "$PORT" "$WORK/server.ready" >"$WORK/server.log" 2>&1 &
 SERVER_PID=$!
-sleep 1
+for _ in {1..100}; do
+  [ ! -s "$WORK/server.ready" ] || break
+  kill -0 "$SERVER_PID" 2>/dev/null || { cat "$WORK/server.log" >&2; echo "Mirror startup failed. Choose a free SQUAD_TEST_PORT and retry, or cancel." >&2; exit 1; }
+  sleep 0.05
+done
+[ -s "$WORK/server.ready" ] && kill -0 "$SERVER_PID" 2>/dev/null || { echo 'Mirror server did not become ready. Retry with a free SQUAD_TEST_PORT, or cancel.' >&2; exit 1; }
+PORT=$(cat "$WORK/server.ready")
+curl -fsSL "http://127.0.0.1:$PORT/install.sh" -o "$WORK/served-installer"
+cmp "$ROOT/install.sh" "$WORK/served-installer"
+ln -s "$WORK/mirror" "$WORK/serve/mirror"
 
 # 1. Static analysis.
 if shellcheck -s bash "$ROOT/install.sh"; then record shellcheck 0 clean; else record shellcheck 1 findings; fi
@@ -99,14 +135,20 @@ for target in x86_64-unknown-linux-gnu aarch64-apple-darwin; do
     curl -fsSL -o "$WORK/mirror/$f" "https://github.com/shoemoney/squad/releases/download/$TAG/$f"
   done
 done
+python3 "$ROOT/scripts/installer_matrix_contracts.py" pin "$WORK/mirror" >"$WORK/archive-pins.json"
+archive_pin() { python3 "$ROOT/scripts/installer_matrix_contracts.py" digest "$WORK/archive-pins.json" "$1"; }
+HOST_ARCHIVE_SHA256=$(archive_pin "$A")
+DOCKER_ARCHIVE_SHA256=$(archive_pin "squad-cli-$DOCKER_TARGET.tar.xz")
+chmod -R a-w "$WORK/mirror"
 echo "release under test: $TAG"
+cat "$WORK/archive-pins.json"
 
 # 2. Docker matrix: image x fetcher.
 prep() { # prep <image> <tool>
   case "$1" in
-    ubuntu* | debian*) echo "apt-get update -qq >/dev/null && apt-get install -y -qq $2 xz-utils python3 ca-certificates >/dev/null" ;;
-    fedora*) if [ "$2" = wget ]; then echo "dnf install -y -q wget xz python3 >/dev/null && rpm -e --nodeps curl"; else echo "dnf install -y -q xz python3 >/dev/null"; fi ;;
-    alpine*) echo "apk add -q bash $2 xz ca-certificates" ;;
+    ubuntu* | debian*) echo "apt-get update -qq >/dev/null && apt-get install -y -qq $2 xz-utils python3 ca-certificates dash >/dev/null && apt-get remove -y -qq $([ "$2" = curl ] && echo wget || echo curl) >/dev/null" ;;
+    fedora*) if [ "$2" = wget ]; then echo "dnf install -y -q wget xz python3 dash >/dev/null && if command -v curl >/dev/null; then rm -f \$(command -v curl); fi"; else echo "dnf install -y -q --allowerasing curl xz python3 dash >/dev/null && if command -v wget >/dev/null; then rpm -e --nodeps wget; fi"; fi ;;
+    alpine*) echo "apk add -q bash $2 xz ca-certificates && rm -f /usr/bin/$([ "$2" = curl ] && echo wget || echo curl) /bin/$([ "$2" = curl ] && echo wget || echo curl)" ;;
   esac
 }
 
@@ -114,17 +156,17 @@ snapshot_container() {
   docker exec "$ACTIVE_CONTAINER" sh -c '
     set -e
     for root in /home/tester /tmp /var/tmp /dev/shm; do
-      if [ -d "$root" ]; then
-        find "$root" -exec ls -ldn {} \;
-        find "$root" -type f -exec cksum {} \;
-      fi
+      test -d "$root" || exit 1
+      find "$root" -exec ls -ldn {} +
+      find "$root" -type f -exec sh -c '"'"'for path do cksum "$path" || exit 1; done'"'"' sh {} +
     done
   ' | LC_ALL=C sort
 }
 
 docker_case() { # docker_case <image> <tool> <expect: ok|refuse>
-  local image=$1 tool=$2 expect=$3 log="$WORK/$1-$2.log" url="http://$DOCKER_HOST_ADDRESS:$PORT/install.sh" pipe rc install_args state_rc=1 version
-  if [ "$tool" = curl ]; then pipe="curl -fsSL $url | bash"; else pipe="wget -qO- $url | bash"; fi
+  local image=$1 tool=$2 expect=$3 log="$WORK/$1-$2.log" url="http://$DOCKER_HOST_ADDRESS:$PORT/install.sh" pipe rc install_args state_rc=1 version quoted_url cleanup_rc=0 isolation_missing=0
+  printf -v quoted_url '%q' "$url"
+  if [ "$tool" = curl ]; then pipe="curl -fsSL $quoted_url | bash"; else pipe="wget -qO- $quoted_url | bash"; fi
   printf -v install_args ' -s -- --version %q' "$TAG"
   pipe+=$install_args
   set +e
@@ -135,12 +177,14 @@ docker_case() { # docker_case <image> <tool> <expect: ok|refuse>
     docker exec "$ACTIVE_CONTAINER" sh -c "
     set -e
     $(prep "$image" "$tool")
-    command -v $tool >/dev/null
-    $( [ "$tool" = wget ] && echo '! command -v curl >/dev/null' || echo '! command -v wget >/dev/null' )
+    PATH=/usr/local/bin:/usr/bin:/bin; export PATH
+    command -v $tool >/dev/null || { echo \"fetcher isolation unavailable: $tool missing\" >&2; exit 77; }
+    $( [ "$tool" = wget ] && echo 'if command -v curl >/dev/null; then echo "fetcher isolation unavailable: curl remains" >&2; exit 77; fi' || echo 'if command -v wget >/dev/null; then echo "fetcher isolation unavailable: wget remains" >&2; exit 77; fi' )
     mkdir -p /home/tester
     chown 1000:1000 /home/tester
   " >>"$log" 2>&1
     rc=$?
+    if [ "$rc" -eq 77 ] && grep -q "^fetcher isolation unavailable:" "$log"; then isolation_missing=1; fi
   fi
   if [ "$rc" -eq 0 ] && [ "$expect" = ok ]; then
     # The supported glibc images must still install when musl tooling is present.
@@ -157,7 +201,7 @@ docker_case() { # docker_case <image> <tool> <expect: ok|refuse>
     rc=$?
   fi
   if [ "$rc" -eq 0 ]; then
-    docker exec --user 1000:1000 --workdir /home/tester "$ACTIVE_CONTAINER" env -i HOME=/home/tester PATH=/usr/local/bin:/usr/bin:/bin TERM=xterm bash -c "
+    docker exec --user 1000:1000 --workdir /home/tester "$ACTIVE_CONTAINER" env -i HOME=/home/tester PATH=/usr/local/bin:/usr/bin:/bin TERM=xterm SQUAD_BASE_URL="http://$DOCKER_HOST_ADDRESS:$PORT/mirror" SQUAD_EXPECTED_ARCHIVE_SHA256="$DOCKER_ARCHIVE_SHA256" bash -c "
     set -eo pipefail
     $pipe
   " >"$log.install" 2>&1
@@ -209,9 +253,19 @@ docker_case() { # docker_case <image> <tool> <expect: ok|refuse>
       docker exec "$ACTIVE_CONTAINER" bash /input/scripts/test-installer-unit.sh >>"$log" 2>&1
     rc=$?
   fi
-  docker rm -f "$ACTIVE_CONTAINER" >/dev/null 2>&1
-  ACTIVE_CONTAINER=""
+  if docker rm -f "$ACTIVE_CONTAINER" >>"$log" 2>&1; then
+    ACTIVE_CONTAINER=""
+  else
+    cleanup_rc=1
+    rc=1
+    # Preserve the handle for EXIT cleanup and stop before creating another.
+    printf 'Container cleanup failed: %s. Retry docker rm -f for this owned container or cancel.\n' "$ACTIVE_CONTAINER" >&2
+  fi
   set -e
+  if [ "$cleanup_rc" -eq 0 ] && [ "$isolation_missing" -eq 1 ]; then
+    record "$image/$tool" 77 "fetcher isolation prerequisite unavailable; see $log"
+    return 0
+  fi
   if [ "$expect" = ok ]; then
     if [ "$rc" -eq 0 ]; then
       record "$image/$tool" 0 "$version, doctor diagnosed missing API key"
@@ -219,16 +273,17 @@ docker_case() { # docker_case <image> <tool> <expect: ok|refuse>
       record "$image/$tool" 1 "see $log"; tail -20 "$log"
     fi
   else
-    if [ "$state_rc" -eq 0 ] && [ -f "$log.install" ] && python3 "$ROOT/scripts/installer_matrix_contracts.py" musl-refusal "$rc" "$log.install"; then
+    if [ "$cleanup_rc" -eq 0 ] && [ "$state_rc" -eq 0 ] && [ -f "$log.install" ] && python3 "$ROOT/scripts/installer_matrix_contracts.py" musl-refusal "$rc" "$log.install"; then
       record "$image/$tool" 0 "refused: $(grep -i -m1 'musl' "$log")"
     else
       record "$image/$tool" 1 "expected musl refusal with unchanged /home/tester, /tmp, /var/tmp and /dev/shm; see $log"; tail -20 "$log"
     fi
   fi
+  [ "$cleanup_rc" -eq 0 ] || return 1
 }
 
 # Run sequentially: CI may share this Docker daemon with other jobs.
-if [[ ${SQUAD_TEST_HOST_ONLY:-0} == 1 ]]; then
+if [[ $HOST_ONLY == 1 ]]; then
   EXPECTED_SKIPS=7
   SKIP=$EXPECTED_SKIPS
   printf 'NOT_RUN  Linux container matrix  7 cases omitted in native-only mode\n'
@@ -241,7 +296,7 @@ elif command -v docker >/dev/null && docker info >/dev/null 2>&1; then
   docker_case alpine:latest curl refuse >"$WORK/out-alpine" 2>&1
   cat "$WORK"/out-*
 else
-  printf 'Docker is required for the Linux container matrix. Start Docker, or use SQUAD_TEST_HOST_ONLY=1 for native checks.\n' >&2
+  printf 'Docker is required for the Linux container matrix. Start Docker, or pass --host-only for native checks.\n' >&2
   exit 1
 fi
 
@@ -252,8 +307,7 @@ mkdir -p "$WORK/home"
 export HOME="$WORK/home" SQUAD_MODIFY_PATH=0
 unset SQUAD_INSTALL_DIR SQUAD_VERSION
 export SQUAD_BASE_URL="http://127.0.0.1:$PORT/mirror"
-ln -s "$WORK/mirror" "$WORK/serve/mirror"
-run() { env -i HOME="$HOME" PATH=/usr/bin:/bin:/usr/sbin:/sbin TERM=xterm-256color SQUAD_BASE_URL="$SQUAD_BASE_URL" SQUAD_VERSION="$TAG" /bin/bash "$ROOT/install.sh" "$@"; }
+run() { env -i HOME="$HOME" PATH=/usr/bin:/bin:/usr/sbin:/sbin TERM=xterm-256color SQUAD_BASE_URL="$SQUAD_BASE_URL" SQUAD_VERSION="$TAG" SQUAD_EXPECTED_ARCHIVE_SHA256="$HOST_ARCHIVE_SHA256" /bin/bash "$ROOT/install.sh" "$@"; }
 
 D="$WORK/inst"
 if out=$(run --dir "$D" 2>&1) && [ -x "$D/squad" ] && version=$("$D/squad" --version) && python3 "$ROOT/scripts/installer_matrix_contracts.py" version "$TAG" "$HOST_TARGET" "$version"; then
@@ -277,7 +331,7 @@ set +e
 out=$(SQUAD_BASE_URL="http://127.0.0.1:$PORT/bad" run --dir "$WORK/badinst" 2>&1)
 rc=$?
 set -e
-if [ $rc -ne 0 ] && grep -q 'checksum mismatch' <<< "$out" && [ ! -e "$WORK/badinst/squad" ]; then
+if [ "$rc" -eq 1 ] && grep -q 'checksum mismatch' <<< "$out" && [ ! -e "$WORK/badinst/squad" ]; then
   record host/checksum-mismatch 0 "refused, nothing installed"
 else
   record host/checksum-mismatch 1 "$out"
@@ -290,15 +344,15 @@ if [ "$(id -u)" -eq 0 ]; then rc=77; out=""
 else out=$(run --dir "$WORK/ro" 2>&1); rc=$?; fi
 set -e
 if [ "$(id -u)" -eq 0 ]; then record host/non-writable-dir 77 "running as root; permission refusal cannot be tested"
-elif [ $rc -ne 0 ] && grep -q 'not writable' <<< "$out"; then record host/non-writable-dir 0 "refused cleanly"
+elif [ "$rc" -eq 1 ] && grep -q 'not writable' <<< "$out"; then record host/non-writable-dir 0 "refused cleanly"
 else record host/non-writable-dir 1 "$out"; fi
 
 # HOME unset, no --dir.
 set +e
-out=$(env -i PATH=/usr/bin:/bin:/usr/sbin:/sbin SQUAD_BASE_URL="$SQUAD_BASE_URL" SQUAD_VERSION="$TAG" /bin/bash "$ROOT/install.sh" 2>&1); rc=$?
+out=$(env -i PATH=/usr/bin:/bin:/usr/sbin:/sbin SQUAD_BASE_URL="$SQUAD_BASE_URL" SQUAD_VERSION="$TAG" SQUAD_EXPECTED_ARCHIVE_SHA256="$HOST_ARCHIVE_SHA256" /bin/bash "$ROOT/install.sh" 2>&1); rc=$?
 set -e
-if [ $rc -ne 0 ] && grep -q 'HOME is not set' <<< "$out"; then record host/home-unset 0 "refused cleanly"; else record host/home-unset 1 "$out"; fi
-out=$(env -i PATH=/usr/bin:/bin:/usr/sbin:/sbin SQUAD_BASE_URL="$SQUAD_BASE_URL" SQUAD_VERSION="$TAG" /bin/bash "$ROOT/install.sh" --dir "$WORK/nohome" 2>&1) && [ -x "$WORK/nohome/squad" ] && record host/home-unset-with-dir 0 "installed with --dir" || record host/home-unset-with-dir 1 "$out"
+if [ "$rc" -eq 1 ] && grep -q 'HOME is not set' <<< "$out"; then record host/home-unset 0 "refused cleanly"; else record host/home-unset 1 "$out"; fi
+out=$(env -i PATH=/usr/bin:/bin:/usr/sbin:/sbin SQUAD_BASE_URL="$SQUAD_BASE_URL" SQUAD_VERSION="$TAG" SQUAD_EXPECTED_ARCHIVE_SHA256="$HOST_ARCHIVE_SHA256" /bin/bash "$ROOT/install.sh" --dir "$WORK/nohome" 2>&1) && [ -x "$WORK/nohome/squad" ] && record host/home-unset-with-dir 0 "installed with --dir" || record host/home-unset-with-dir 1 "$out"
 
 # Uninstall removes only the binary.
 touch "$D/other-file"
@@ -324,7 +378,7 @@ for combo in "Linux aarch64" "Linux armv7l" "Darwin x86_64" "FreeBSD amd64" "Lin
   set +e
   out=$(PATH="$WORK/fake:$PATH" "$BASH" "$ROOT/install.sh" --dry-run 2>&1); rc=$?
   set -e
-  if [ $rc -ne 0 ] && grep -q 'no prebuilt release' <<< "$out" && grep -qi 'no verified' <<< "$out" && ! grep -q './setup.sh' <<< "$out" && grep -q '(recommended)' <<< "$out"; then
+  if [ "$rc" -eq 1 ] && grep -q 'no prebuilt release' <<< "$out" && grep -qi 'no verified' <<< "$out" && ! grep -q './setup.sh' <<< "$out" && grep -q '(recommended)' <<< "$out"; then
     record "detect/$combo" 0 "unsupported, exit $rc"
   else
     record "detect/$combo" 1 "$out"
@@ -336,6 +390,11 @@ fake Darwin arm64
 out=$(PATH="$WORK/fake:$PATH" "$BASH" "$ROOT/install.sh" --dry-run 2>&1) && grep -q 'aarch64-apple-darwin' <<< "$out" && record detect/macos-arm64 0 "aarch64-apple-darwin" || record detect/macos-arm64 1 "$out"
 
 echo
+if python3 "$ROOT/scripts/installer_matrix_contracts.py" remeasure "$WORK/mirror" "$WORK/archive-pins.json"; then
+  record archive/end-remeasurement 0 "archive bytes match initial pins (non-install integrity row)"
+else
+  record archive/end-remeasurement 1 "archive bytes changed; discard this run and retry"
+fi
 echo "passed: $PASS  failed: $FAIL  skipped: $SKIP"
 if [ "$SKIP" -ne "$EXPECTED_SKIPS" ]; then
   printf 'Required coverage is incomplete. Run as an unprivileged user and rerun the selected matrix.\n' >&2

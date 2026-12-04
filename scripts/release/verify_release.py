@@ -7,9 +7,6 @@ from the factory environment passed to the installer and product.
 import argparse
 import collections
 import hashlib
-import http.server
-import functools
-import threading
 import json
 import os
 from pathlib import Path
@@ -29,6 +26,8 @@ import time
 import uuid
 import fcntl
 import termios
+
+from archive_snapshot import ArchiveSnapshot
 
 ROOT = Path(__file__).resolve().parents[2]
 FACTORY = '/usr/bin:/bin:/usr/sbin:/sbin'
@@ -146,6 +145,8 @@ def check_inventory_manifest(actual, expected, binary=None, version=None, target
         raise RuntimeError('packaged CLI inventory differs from tagged source/policy pin')
     if binary is None or not version or not target:
         raise RuntimeError('final artifact hash/version binding is required')
+    if not version.endswith(f'; target {target})'):
+        raise RuntimeError('embedded binary target differs from selected archive target')
     binding = dict(sha256=digest(binary), version=version, target=target)
     if actual.get('artifact') != binding:
         raise RuntimeError('packaged inventory artifact hash/version differs from observed binary')
@@ -177,7 +178,10 @@ def apply_shipping_proofs(raw, proofs, required):
         prior = dict(original.get(identifier, {}))
         supplemental = dict(observed[identifier])
         status = str(prior.get('status', 'NOT_RUN')).upper().replace(' ', '_')
-        if status in ('PASS', 'NOT_APPLICABLE'):
+        errors = child_errors(raw, identifier, prior)
+        if errors and status in ('PASS', 'NOT_APPLICABLE'):
+            proof = dict(prior, status='FAIL', detail='\n'.join(errors))
+        elif status in ('PASS', 'NOT_APPLICABLE'):
             proof = dict(supplemental)
             if proof.get('status') not in ('PASS', 'FAIL', 'GAP', 'NOT_RUN'):
                 proof.update(status='NOT_RUN', detail='required shipping proof did not execute')
@@ -188,6 +192,20 @@ def apply_shipping_proofs(raw, proofs, required):
         proof['area'] = 'cli'
         original[identifier] = proof
     return dict(raw, features=original)
+
+
+def child_errors(raw, identifier, row):
+    """Linked failed executions remain evidence even if their row claims PASS."""
+    errors = []
+    children = [('test ' + str(row['test']), raw.get('tests', {}).get(row['test'], {}))] if row.get('test') else []
+    for journey in raw.get('journeys', []):
+        if identifier in journey.get('feature_ids', []) or journey.get('journey') in row.get('journeys', []):
+            children.append(('journey ' + str(journey.get('journey', '?')), journey))
+    for label, child in children:
+        status = str(child.get('status', '')).upper().replace(' ', '_')
+        if child.get('error') or status in ('ERROR', 'ERRORED', 'FAIL', 'FAILED'):
+            errors.append(label + ': ' + str(child.get('error') or child.get('reason') or status))
+    return list(dict.fromkeys(errors))
 
 
 def normalize(raw, inventory, exemptions=None, platform_name=None):
@@ -212,6 +230,11 @@ def normalize(raw, inventory, exemptions=None, platform_name=None):
         if observations:
             row['detail'] = '\n'.join(dict.fromkeys(observations))
         status = row.get('status', 'NOT_RUN').upper().replace(' ', '_')
+        errors = child_errors(raw, identifier, row)
+        if errors:
+            row['detail'] = '\n'.join(dict.fromkeys([*observations, *errors]))
+            if status in ('PASS', 'NOT_APPLICABLE'):
+                status = 'FAIL'
         # Delegation is only meaningful in the CLI inventory, whose owner rows
         # are selected before this function. An unexpected delegation is a gap.
         if status == 'DELEGATED':
@@ -230,7 +253,12 @@ def normalize(raw, inventory, exemptions=None, platform_name=None):
     for identifier, observation in raw.get('additional_observations', {}).items():
         row = dict(observation)
         row['status'] = row.get('status', 'NOT_RUN').upper().replace(' ', '_')
-        rows['development::' + identifier] = row
+        key = 'development::' + identifier
+        suffix = 2
+        while key in rows:
+            key = f'development::{identifier}::{suffix}'
+            suffix += 1
+        rows[key] = row
     counts = dict(collections.Counter(r['status'] for r in rows.values()))
     failures = [k for k, r in rows.items() if r['status'] not in ('PASS', 'NOT_APPLICABLE')]
     missing_support = []
@@ -273,7 +301,10 @@ def merge_development(shipping, observed, selected, binary, sha256, commit, poli
         raise RuntimeError("development rows lack owner-approved tagged policy")
     source = shipping.get('features', {})
     source = {r['id']: r for r in source} if isinstance(source, list) else source
-    features = normalize(shipping, source, {k:r.get('not_applicable', {}) for k,r in policy.items()}, platform.system() + '/' + platform.machine())['rows']
+    normalized = normalize(shipping, source, {k:r.get('not_applicable', {}) for k,r in policy.items()}, platform.system() + '/' + platform.machine())['rows']
+    # Additional observations have their own namespace and must not become
+    # product inventory rows when another merge normalizes this result.
+    features = {identifier: normalized[identifier] for identifier in source}
     observed_ids = observed.get('features', {})
     observed_ids = [r['id'] for r in observed_ids] if isinstance(observed_ids, list) else observed_ids
     if set(observed_ids) - set(policy):
@@ -586,21 +617,20 @@ class Verification:
         self.data['release_target'] = target
         archive = 'squad-cli-' + target + '.tar.xz'
         base = 'https://github.com/shoemoney/squad/releases/download/' + self.args.tag
+        local_archive = self.work / archive
         if self.args.artifacts_dir:
-            handler = functools.partial(http.server.SimpleHTTPRequestHandler, directory=str(self.args.artifacts_dir))
-            self.artifact_server = http.server.ThreadingHTTPServer(('127.0.0.1', 0), handler)
-            threading.Thread(target=self.artifact_server.serve_forever, daemon=True).start()
-            base = 'http://127.0.0.1:' + str(self.artifact_server.server_port)
-            self.netenv['SQUAD_BASE_URL'] = base
+            source_archive = self.args.artifacts_dir / archive
             self.data['artifact_directory'] = str(self.args.artifacts_dir)
-        for filename in (archive, archive + '.sha256'):
-            self.fetch(base + '/' + filename, self.work / filename)
-        want = (self.work / (archive + '.sha256')).read_text().split()[0]
-        got = digest(self.work / archive)
-        if not re.fullmatch('[0-9a-fA-F]{64}', want) or got.lower() != want.lower():
-            raise RuntimeError('independent SHA-256 mismatch')
-        self.data['archive_sha256'] = got
-        self.check('checksum', 'PASS', got)
+        else:
+            for filename in (archive, archive + '.sha256'):
+                self.fetch(base + '/' + filename, self.work / filename)
+            source_archive = local_archive
+        self.archive_snapshot = snapshot = ArchiveSnapshot(source_archive)
+        if source_archive != local_archive:
+            local_archive.write_bytes(snapshot.body)
+        self.data['archive_name'] = archive
+        self.data['archive_sha256'] = snapshot.sha256
+        self.check('checksum', 'PASS', snapshot.sha256)
         # System tar uses libarchive on macOS, so archive installation does not
         # require Homebrew xz. The public installer is tested without a shim.
         if self.run(['/usr/bin/tar', '-xJf', self.work / archive, '-C', self.work], 'install.log', append=True):
@@ -614,6 +644,8 @@ class Verification:
         self.data['binary_sha256'] = digest(reference)
         method = self.args.method
         if method == 'installer':
+            self.artifact_server, self.netenv['SQUAD_BASE_URL'] = snapshot.serve()
+            self.netenv['SQUAD_EXPECTED_ARCHIVE_SHA256'] = snapshot.sha256
             if self.args.artifacts_dir:
                 installer = sp.check_output(['git', '-C', ROOT, 'show', self.data['release_tag_commit'] + ':install.sh'])
                 (self.work / 'install.sh').write_bytes(installer)
@@ -644,6 +676,13 @@ class Verification:
             self.bin = prefix / 'bin/squad'
         if rc or not self.bin.is_file():
             raise RuntimeError(f'{method} install failed (exit {rc}); see install.log')
+        if method == 'homebrew':
+            self.brew_archive = Path(sp.check_output(
+                [str(self.brew), '--cache', 'shoemoney/tap/squad'],
+                env=self.brewenv, cwd=self.cwd, text=True).strip())
+            if not self.brew_archive.is_relative_to(Path(self.brewenv['HOMEBREW_CACHE'])) or digest(self.brew_archive) != snapshot.sha256:
+                raise RuntimeError('Homebrew cached archive differs from independently verified archive')
+        self.data['installer_archive_sha256'] = snapshot.recheck(require_delivery=method == 'installer')
         if digest(self.bin) != digest(reference):
             raise RuntimeError('installed binary differs from independently verified archive')
         self.check('install', 'PASS', 'installed bytes match independently verified release archive')
@@ -968,15 +1007,15 @@ class Verification:
             tooling = self.home / '.config/homebrew'
             self.data['homebrew_bootstrap_files'] = [str(p.relative_to(self.home)) for p in tooling.rglob('*') if p.is_file()]
             shutil.rmtree(tooling, ignore_errors=True)
-        # Product promises to keep config/data. Empty parent directories are
-        # harmless; every surviving file outside those locations is unexpected.
+        # Product promises to keep regular config/data files. Special files and
+        # symlinks are unexpected, including inside those retained directories.
         kept = []
         unexpected = []
         for path in self.home.rglob('*'):
-            if not path.is_file() and not path.is_symlink():
+            if path.is_dir() and not path.is_symlink():
                 continue
             rel = str(path.relative_to(self.home))
-            if rel.startswith(('.config/squad/', '.local/share/squad/', 'Library/Application Support/squad/')):
+            if path.is_file() and not path.is_symlink() and rel.startswith(('.config/squad/', '.local/share/squad/', 'Library/Application Support/squad/')):
                 kept.append(rel)
             else:
                 unexpected.append(rel)
@@ -986,8 +1025,20 @@ class Verification:
                                         'share/zsh/site-functions/_squad', 'share/fish/vendor_completions.d/squad.fish',
                                         'etc/bash_completion.d/squad') for p in prefix.glob(pattern)]
             unexpected += [str(p.relative_to(self.work)) for p in residue]
+        offline_data = self.cwd / 'offline-data'
+        working_files = []
+        for directory in (self.cwd, self.work / 'tmp'):
+            for path in directory.rglob('*'):
+                if path.is_dir() and not path.is_symlink():
+                    continue
+                if directory == self.cwd:
+                    working_files.append(str(path.relative_to(self.cwd)))
+                    if path.is_relative_to(offline_data) and path.is_file() and not path.is_symlink():
+                        # The verifier explicitly creates this disposable smoke database.
+                        continue
+                unexpected.append(str(path.relative_to(self.work)))
         self.data['uninstall'] = dict(retained_product_files=kept, unexpected=unexpected,
-                                     working_directory_files=[str(p.relative_to(self.cwd)) for p in self.cwd.rglob('*') if p.is_file()])
+                                     working_directory_files=working_files)
         self.check('uninstall', 'PASS' if not rc and not self.bin.exists() and not unexpected else 'FAIL',
                    f'exit {rc}; retained config/data: {kept}; unexpected: {unexpected}')
 
@@ -1007,6 +1058,18 @@ class Verification:
                 self.uninstall()
             except Exception as e:
                 self.check('uninstall', 'FAIL', e)
+            if hasattr(self, 'archive_snapshot'):
+                try:
+                    method = self.args.method
+                    final_hash = self.archive_snapshot.recheck(require_delivery=method == 'installer')
+                    if self.data.get('installer_archive_sha256') != final_hash:
+                        raise RuntimeError('no matching install-time archive measurement')
+                    if method == 'homebrew' and digest(self.brew_archive) != final_hash:
+                        raise RuntimeError('Homebrew cached archive changed')
+                    self.data['archive_sha256_after'] = final_hash
+                    self.check('archive-integrity', 'PASS', final_hash)
+                except Exception as error:
+                    self.check('archive-integrity', 'FAIL', error)
             for tree in self.trees:
                 rc = self.run(['git', '-C', ROOT, 'worktree', 'remove', '--force', tree],
                               'cleanup.log', self.netenv, append=True)

@@ -94,10 +94,16 @@ class Runbook(unittest.TestCase):
                 digest = hashlib.sha256(archive.read_bytes()).hexdigest()
                 sidecar = archive.with_name(archive.name + '.sha256')
                 sidecar.write_text(digest + '  ' + archive.name + '\\n')
-                print(json.dumps({'archive': digest, 'sidecar': hashlib.sha256(sidecar.read_bytes()).hexdigest()}))
+                print(json.dumps({'artifacts': {
+                    archive.name: {'name': archive.name, 'kind': 'executable-zip',
+                        'target_triples': [target], 'path': str(archive.resolve()),
+                        'checksum': sidecar.name, 'checksums': {'sha256': digest}},
+                    sidecar.name: {'name': sidecar.name, 'kind': 'checksum',
+                        'target_triples': [target], 'path': str(sidecar.resolve())},
+                }}))
                 '''))
             dist.chmod(0o755)
-            env = dict(PATH=os.environ['PATH'], HOME=directory, GIT_DIR=git_dir, DIST=str(dist))
+            env = dict(PATH=os.environ['PATH'], HOME=directory, TMPDIR=directory, GIT_DIR=git_dir, DIST=str(dist))
             dist_dir = root / 'target/distrib'
             pin_path = root / 'target/release-inventory/cli-inventory.json'
             for host, target, scratch_var in (
@@ -122,10 +128,9 @@ class Runbook(unittest.TestCase):
                     sidecar = archive.with_name(archive.name + '.sha256')
                     archive_hash = hashlib.sha256(archive.read_bytes()).hexdigest()
                     self.assertEqual(sidecar.read_text(), f'{archive_hash}  {archive.name}\n')
-                    self.assertEqual(json.loads((scratch / 'build.json').read_text()), {
-                        'archive': archive_hash,
-                        'sidecar': hashlib.sha256(sidecar.read_bytes()).hexdigest(),
-                    })
+                    manifest = json.loads((scratch / 'build.json').read_text())
+                    self.assertEqual(manifest['artifacts'][archive.name]['checksums']['sha256'], archive_hash)
+                    self.assertEqual(manifest['artifacts'][sidecar.name]['kind'], 'checksum')
                     with tarfile.open(archive, 'r:xz') as package:
                         pin = json.load(package.extractfile(prefix + '/cli-inventory.json'))
                         binary = package.extractfile(prefix + '/squad').read()
@@ -153,7 +158,8 @@ class Runbook(unittest.TestCase):
             binary = Path(directory) / 'squad'
             binary.write_text('#!/bin/sh\nprintf "%s\\n" "$FIXTURE_VERSION"\n')
             binary.chmod(0o755)
-            base_env = dict(os.environ, BIN=str(binary), TAG='v1.0.0', TARGET=target)
+            archive = Path(directory) / f'squad-cli-{target}.tar.xz'
+            base_env = dict(os.environ, TMPDIR=directory, ARCHIVE=str(archive), TAG='v1.0.0', TARGET=target)
             for version, sha, date, triple in (
                 ('1.0.1', commit, '2026-12-04T12:01:02Z', target),
                 ('1.0.0', '0' * 40, '2026-12-04T12:01:02Z', target),
@@ -161,12 +167,37 @@ class Runbook(unittest.TestCase):
                 ('1.0.0', commit, '2026-12-04T12:01:02Z', 'aarch64-apple-darwin'),
             ):
                 output = f'squad {version} (commit {sha}; built {date}; target {triple})'
+                with tarfile.open(archive, 'w:xz') as package:
+                    package.add(binary, arcname=f'squad-cli-{target}/squad')
                 with self.subTest(output=output):
                     result = subprocess.run(['bash', '-c', identity], cwd=ROOT,
                                             env=dict(base_env, FIXTURE_VERSION=output),
                                             text=True, capture_output=True, timeout=10)
                     self.assertEqual(result.returncode, 1)
                     self.assertIn('got ' + repr(output), result.stderr)
+
+    def test_identity_executes_bound_archive_instead_of_valid_loose_staging(self):
+        commit = subprocess.check_output(['git', 'rev-parse', 'HEAD'], cwd=ROOT, text=True).strip()
+        target = 'x86_64-unknown-linux-gnu'
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            staging = root / 'squad'
+            good = f'squad 1.0.0 (commit {commit}; built 2026-12-04T12:01:02Z; target {target})'
+            staging.write_text('#!/bin/sh\nprintf "%s\\n" ' + shlex.quote(good) + '\n')
+            staging.chmod(0o755)
+            archive = root / f'squad-cli-{target}.tar.xz'
+            for packaged, expected in ((good.replace(commit, '0' * 40), 1), (good, 0)):
+                body = ('#!/bin/sh\nprintf "%s\\n" ' + shlex.quote(packaged) + '\n').encode()
+                with tarfile.open(archive, 'w:xz') as package:
+                    member = tarfile.TarInfo(f'squad-cli-{target}/squad')
+                    member.size = len(body)
+                    package.addfile(member, io.BytesIO(body))
+                result = subprocess.run(['bash', '-c', runbook_snippet('native-executable-identity')], cwd=ROOT,
+                    env=dict(os.environ, TMPDIR=directory, BIN=str(staging), ARCHIVE=str(archive), TAG='v1.0.0', TARGET=target),
+                    text=True, capture_output=True, timeout=10)
+                self.assertEqual(result.returncode, expected, result.stdout + result.stderr)
+                if expected:
+                    self.assertIn('got ' + repr(packaged), result.stderr)
 
     def test_exact_published_commands_parse_with_clean_environment(self):
         commands = published_commands()

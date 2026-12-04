@@ -40,7 +40,7 @@ safe_retry_arg() {
 }
 
 retry_environment() {
-  printf '%s\n' 'Before retrying, set again any temporary environment variables you used: SQUAD_VERSION, SQUAD_BASE_URL, SQUAD_INSTALL_DIR, SQUAD_MODIFY_PATH, HOME, PATH, SHELL, NO_COLOR. Values and credentials are not echoed; re-enter redacted arguments locally.' >&2
+  printf '%s\n' 'Before retrying, set again any temporary environment variables you used: SQUAD_VERSION, SQUAD_BASE_URL, SQUAD_EXPECTED_ARCHIVE_SHA256, SQUAD_INSTALL_DIR, SQUAD_MODIFY_PATH, HOME, PATH, SHELL, NO_COLOR. Values and credentials are not echoed; re-enter redacted arguments locally.' >&2
 }
 
 if [ -z "${BASH_VERSION:-}" ]; then
@@ -201,6 +201,7 @@ Environment:
   SQUAD_MODIFY_PATH=1 Add the install directory to your shell's rc file when it
                       is not on PATH. Without it, the exact line is printed.
   SQUAD_BASE_URL      Directory URL that holds the release assets (a mirror).
+  SQUAD_EXPECTED_ARCHIVE_SHA256  Optional independently pinned archive digest.
   NO_COLOR            Turn off colour.
 
 Supported: macOS on Apple silicon (arm64) and Linux x86_64 with glibc 2.35 or
@@ -786,6 +787,12 @@ main() {
   got=$(sha256_of "$TMP/$archive")
   if [ -z "$want" ] || [ "$want" != "$got" ]; then
     die "checksum mismatch for $archive (expected ${want:-nothing}, got $got). Nothing was installed. Retry with a trusted release source or choose another --version <tag>; do not bypass verification."
+  fi
+  if [ -n "${SQUAD_EXPECTED_ARCHIVE_SHA256:-}" ] && [ "$got" != "$SQUAD_EXPECTED_ARCHIVE_SHA256" ]; then
+    die "archive differs from the independently pinned SHA-256. Nothing was installed.
+A — Verify the pinned archive and its mirror (recommended).
+B — Choose another verified release and pin its checksum.
+C — Cancel; keep the existing installation."
   fi
   say "Checksum verified."
 

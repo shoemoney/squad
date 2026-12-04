@@ -16,13 +16,64 @@ class ContractRows(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             calls=[]
             def invoke(command,**kwargs):
+                self.assertEqual(command[-2:], ['doctor', '--setup-status'])
                 calls.append(kwargs['env'])
                 invalid=b'APPDATA' in kwargs['env']
-                return subprocess.CompletedProcess(command,1 if invalid else 0,b'APPDATA must contain valid UTF-8.' if invalid else b'',b'')
+                output = b'APPDATA must contain valid UTF-8.\nSQUAD_DOCTOR_STATUS=failed\n' if invalid else b'SQUAD_DOCTOR_STATUS=missing_api_key\n'
+                return subprocess.CompletedProcess(command,1,output,b'')
             self.assertEqual(cli.observe(Path('/shipping/squad'),'APPDATA',Path(directory),invoke)['status'],'PASS')
             self.assertEqual(calls[1][b'APPDATA'],b'never-echo-invalid-value-\xff')
             def ignores_invalid(*args,**kwargs):return subprocess.CompletedProcess(args,0,b'',b'')
             with self.assertRaises(AssertionError):cli.observe(Path('/shipping/squad'),'APPDATA',Path(directory),ignores_invalid)
+
+    def test_platform_controls_reject_crash_and_wrong_doctor_status(self):
+        for valid_code, invalid_code, valid_status, invalid_status in (
+            (99, 1, 'missing_api_key', 'failed'),
+            (1, 99, 'missing_api_key', 'failed'),
+            (1, 1, 'failed', 'failed'),
+            (1, 1, 'missing_api_key', 'missing_api_key'),
+            (1, 1, '', 'failed'),
+        ):
+            with self.subTest(values=(valid_code, invalid_code, valid_status, invalid_status)), tempfile.TemporaryDirectory() as directory:
+                def invoke(command, **kwargs):
+                    invalid = b'APPDATA' in kwargs['env']
+                    code = invalid_code if invalid else valid_code
+                    status = invalid_status if invalid else valid_status
+                    text = ('APPDATA must contain valid UTF-8.\n' if invalid else '') + 'SQUAD_DOCTOR_STATUS=' + status + '\n'
+                    return subprocess.CompletedProcess(command, code, text.encode(), b'')
+                with self.assertRaises(AssertionError):
+                    cli.observe(Path('/shipping/squad'), 'APPDATA', Path(directory), invoke)
+
+    def test_errored_children_remain_terminal_after_supplemental_pass(self):
+        for status in ('PASS', 'NOT_APPLICABLE'):
+            for child in ({'error': 'child crashed'}, {'status': 'Errored'}, {'status': 'FAIL'}):
+                with self.subTest(status=status, child=child):
+                    raw = dict(features={'env.APPDATA': dict(status=status, test='control')}, tests={'control': child})
+                    proof = dict(features={'env.APPDATA': dict(status='PASS')})
+                    result = gate.apply_shipping_proofs(raw, proof, ['env.APPDATA'])
+                    self.assertEqual(result['features']['env.APPDATA']['status'], 'FAIL')
+                    self.assertEqual(result['features']['env.APPDATA']['legacy_inventory_projection']['test'], 'control')
+                    self.assertEqual(gate.normalize(result, ['env.APPDATA'])['status'], 'FAIL')
+
+    def test_linked_journey_error_is_terminal_even_without_message(self):
+        raw = dict(features={'sample': dict(status='PASS')}, journeys=[dict(journey='control', feature_ids=['sample'], status='Errored')])
+        self.assertEqual(gate.normalize(raw, ['sample'])['rows']['sample']['status'], 'FAIL')
+
+    def test_additional_namespace_cannot_replace_product_skip(self):
+        raw = dict(features={'development::sample': dict(status='SKIP')}, additional_observations={'sample': dict(status='PASS')})
+        summary = gate.normalize(raw, ['development::sample'])
+        self.assertEqual(summary['rows']['development::sample']['status'], 'SKIP')
+        self.assertEqual(summary['rows']['development::sample::2']['status'], 'PASS')
+        self.assertEqual(summary['status'], 'FAIL')
+
+    def test_positive_shipping_proof_and_development_merge_controls(self):
+        result = gate.apply_shipping_proofs(dict(features={'env.APPDATA': dict(status='PASS', test='control')}, tests={'control': dict(status='PASS')}), dict(features={'env.APPDATA': dict(status='PASS')}), ['env.APPDATA'])
+        self.assertEqual(gate.normalize(result, ['env.APPDATA'])['status'], 'PASS')
+        policy = {'deep': dict(execution='development', shipping_counterpart='visible'), 'visible': dict(execution='shipping')}
+        shipping = dict(features={'deep': dict(status='NEEDS_DEV_BUILD'), 'visible': dict(status='PASS')}, additional_observations={'visible': dict(status='PASS')})
+        observed = dict(features={'deep': dict(status='PASS'), 'visible': dict(status='PASS')})
+        result = gate.merge_development(shipping, observed, ['deep'], Path('/dev'), 'hash', '1' * 40, policy)
+        self.assertEqual(gate.normalize(result, list(policy))['status'], 'PASS')
 
     def test_runtime_proof_cannot_rescue_failure_or_missing_row(self):
         proof={'features':{'env.APPDATA':dict(status='PASS')}}

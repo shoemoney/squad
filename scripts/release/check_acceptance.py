@@ -6,6 +6,7 @@ def require(condition, message):
 import argparse
 import collections
 import hashlib
+import io
 import json
 import os
 import re
@@ -13,11 +14,12 @@ from pathlib import Path
 import subprocess
 import tarfile
 import tempfile
+from archive_snapshot import ArchiveSnapshot
 from prepare_inventory import prepare
 from verify_release import SUITES, unique_object, development_identity, check_inventory_manifest
 TARGETS = {'aarch64-apple-darwin': 'Darwin/arm64', 'x86_64-unknown-linux-gnu': 'Linux/x86_64'}
 
-REQUIRED_CHECKS = {'sources', 'checksum', 'packaged-cli-inventory', 'install', 'version', 'help', 'doctor', 'first-screen', 'terminal-restoration', 'offline-saved-result', 'migration-fixture', 'cli-platform-contracts', 'binary-integrity-cli', 'binary-integrity-tui', 'binary-integrity-mcp-data', 'uninstall'}
+REQUIRED_CHECKS = {'sources', 'checksum', 'archive-integrity', 'packaged-cli-inventory', 'install', 'version', 'help', 'doctor', 'first-screen', 'terminal-restoration', 'offline-saved-result', 'migration-fixture', 'cli-platform-contracts', 'binary-integrity-cli', 'binary-integrity-tui', 'binary-integrity-mcp-data', 'uninstall'}
 
 def validate_summary(summary, tag, commit, policy, archive_sha, binary_sha, version, run_id=None, run_attempt=None):
     run_id = os.environ.get('GITHUB_RUN_ID') if run_id is None else run_id
@@ -32,7 +34,10 @@ def validate_summary(summary, tag, commit, policy, archive_sha, binary_sha, vers
     require(target in TARGETS, 'unsupported acceptance target')
     require(summary.get('method') == 'installer', 'required installer acceptance absent')
     require(summary.get('archive_sha256') == archive_sha and summary.get('binary_sha256') == binary_sha, 'accepted bytes differ')
+    require(summary.get('installer_archive_sha256') == summary.get('archive_sha256_after') == archive_sha,
+            'install-time or final archive measurement differs')
     require(summary.get('installed_version') == version, 'accepted version differs')
+    require(version.endswith(f'; target {target})'), 'accepted embedded target differs')
     development_identity(version, commit, tag)
     checks = summary.get('checks', {})
     require(REQUIRED_CHECKS <= set(checks), 'mandatory acceptance check missing')
@@ -81,10 +86,9 @@ def check(reports, artifacts, tag, commit, root, run_id=None, run_attempt=None):
             target = summary.get('release_target')
             require(target in TARGETS and target not in seen, 'missing/duplicate platform proof')
             archive = artifacts / ('squad-cli-' + target + '.tar.xz')
-            archive_sha = hashlib.sha256(archive.read_bytes()).hexdigest()
-            sidecar = archive.with_name(archive.name + '.sha256').read_text().split()[0]
-            require(archive_sha == sidecar, 'archive checksum differs')
-            with tarfile.open(archive, 'r:xz') as package:
+            snapshot = ArchiveSnapshot(archive)
+            archive_sha = snapshot.sha256
+            with tarfile.open(fileobj=io.BytesIO(snapshot.body), mode='r:xz') as package:
                 names = [member.name for member in package.getmembers()]
                 require(len(names) == len(set(names)), 'duplicate archive members')
                 prefix = 'squad-cli-' + target + '/'
@@ -98,6 +102,7 @@ def check(reports, artifacts, tag, commit, root, run_id=None, run_attempt=None):
             observed.write_bytes(binary)
             check_inventory_manifest(pin, expected, observed, version, target)
             validate_summary(summary, tag, commit, policy, archive_sha, binary_sha, version, run_id, run_attempt)
+            snapshot.recheck()
             seen.add(target)
     require(seen == set(TARGETS), 'platform acceptance missing')
 if __name__ == '__main__':

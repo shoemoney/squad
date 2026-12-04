@@ -20,7 +20,7 @@ class PublicationGate(unittest.TestCase):
 
     def summary(self,target,commit,sha,version,policy):
         from check_acceptance import REQUIRED_CHECKS
-        return dict(workflow_run={'id':'123','attempt':'2'},verdict='CANDIDATE_PASS',publication_candidate=True,rehearsal=False,relaxations=[],tag='v1.0.0',release_tag_commit=commit,release_target=target,method='installer',archive_sha256='archive',binary_sha256=sha,installed_version=version,checks={key:dict(status='PASS') for key in REQUIRED_CHECKS},suites={owner:dict(status='PASS',exit_code=0,development_exit_code=None,expected_row_count=1,product_counts={'PASS':1},rows={'one':dict(status='PASS',execution=dict(role='shipping',source_commit=commit,sha256=sha))}) for owner in policy})
+        return dict(workflow_run={'id':'123','attempt':'2'},verdict='CANDIDATE_PASS',publication_candidate=True,rehearsal=False,relaxations=[],tag='v1.0.0',release_tag_commit=commit,release_target=target,method='installer',archive_sha256='archive',installer_archive_sha256='archive',archive_sha256_after='archive',binary_sha256=sha,installed_version=version,checks={key:dict(status='PASS') for key in REQUIRED_CHECKS},suites={owner:dict(status='PASS',exit_code=0,development_exit_code=None,expected_row_count=1,product_counts={'PASS':1},rows={'one':dict(status='PASS',execution=dict(role='shipping',source_commit=commit,sha256=sha))}) for owner in policy})
 
     def test_candidate_rehearsal_failed_skipped_and_wrong_bytes_refuse(self):
         import copy
@@ -30,7 +30,7 @@ class PublicationGate(unittest.TestCase):
         policy={owner:{'one':dict(execution='shipping')} for owner in gate.SUITES}
         good=self.summary(target,commit,'binary',version,policy)
         gate.validate_summary(good,'v1.0.0',commit,policy,'archive','binary',version)
-        for change in (dict(verdict='REHEARSAL_PASS'),dict(rehearsal=True),dict(relaxations=['--source-ref']),dict(archive_sha256='other'),dict(binary_sha256='other'),dict(release_tag_commit='2'*40)):
+        for change in (dict(verdict='REHEARSAL_PASS'),dict(rehearsal=True),dict(relaxations=['--source-ref']),dict(archive_sha256='other'),dict(installer_archive_sha256='other'),dict(archive_sha256_after='other'),dict(binary_sha256='other'),dict(release_tag_commit='2'*40)):
             with self.assertRaises(RuntimeError):gate.validate_summary(dict(good,**change),'v1.0.0',commit,policy,'archive','binary',version)
         for status in ('FAIL','SKIP','NOT_RUN','XFAIL'):
             bad=copy.deepcopy(good);bad['suites']['cli']['rows']['one']['status']=status
@@ -98,7 +98,7 @@ class PublicationGate(unittest.TestCase):
                         member=tarfile.TarInfo('squad-cli-'+target+'/'+name);member.size=len(body);package.addfile(member,io.BytesIO(body))
                 archive_sha=hashlib.sha256(archive.read_bytes()).hexdigest()
                 archive.with_name(archive.name+'.sha256').write_text(archive_sha+'  '+archive.name)
-                summary=self.summary(target,commit,binary_sha,version,policy);summary['archive_sha256']=archive_sha
+                summary=self.summary(target,commit,binary_sha,version,policy);summary.update(archive_sha256=archive_sha, installer_archive_sha256=archive_sha, archive_sha256_after=archive_sha)
                 folder=reports/target;folder.mkdir(parents=True);(folder/'summary.json').write_text(json.dumps(summary))
             with patch.object(gate.subprocess,'check_output',return_value=commit),patch.object(gate,'prepare',return_value=source):
                 gate.check(reports,artifacts,'v1.0.0',commit,root)

@@ -37,10 +37,15 @@ class Inventory(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             binary=Path(directory)/'squad';binary.write_bytes(b'candidate')
             source=dict(source_commit='1'*40,ids=['one'])
-            binding=dict(sha256=hashlib.sha256(binary.read_bytes()).hexdigest(),version='measured version',target='measured target')
+            target = 'x86_64-unknown-linux-gnu'
+            version = f'squad 1.0.0 (commit {source["source_commit"]}; built 2026-12-04T00:00:00Z; target {target})'
+            binding=dict(sha256=hashlib.sha256(binary.read_bytes()).hexdigest(),version=version,target=target)
             actual=dict(source,artifact=binding)
-            verify.check_inventory_manifest(actual,source,binary,'measured version','measured target')
+            verify.check_inventory_manifest(actual,source,binary,version,target)
             for field,value in [('sha256','0'*64),('version','other'),('target','other')]:
-                with self.assertRaises(RuntimeError):verify.check_inventory_manifest(dict(source,artifact=dict(binding,**{field:value})),source,binary,'measured version','measured target')
+                with self.assertRaises(RuntimeError):verify.check_inventory_manifest(dict(source,artifact=dict(binding,**{field:value})),source,binary,version,target)
+            for wrong in (version.replace(target, 'aarch64-apple-darwin'), version.split('; target')[0] + ')'):
+                with self.assertRaisesRegex(RuntimeError, 'embedded binary target'):
+                    verify.check_inventory_manifest(dict(actual, artifact=dict(binding, version=wrong)), source, binary, wrong, target)
             binary.write_bytes(b'substituted')
-            with self.assertRaises(RuntimeError):verify.check_inventory_manifest(actual,source,binary,'measured version','measured target')
+            with self.assertRaises(RuntimeError):verify.check_inventory_manifest(actual,source,binary,version,target)

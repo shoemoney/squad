@@ -336,6 +336,22 @@ for name, value in (
     test("checksum/" + name, lambda case, value=value: checksum_bad(case, value))
 
 
+def independent_archive_pin(case, valid):
+    # The mirror checksum stays valid even when the caller expects another archive.
+    case.env["SQUAD_EXPECTED_ARCHIVE_SHA256"] = case.digest if valid else "0" * 64
+    case.run()
+    if valid:
+        case.installed()
+    else:
+        case.check(case.result.returncode == 1, "wrong independent pin was not refused")
+        case.check("independently pinned SHA-256" in case.result.stdout, "missing pin diagnostic")
+        case.check(not (case.dest / "squad").exists(), "wrong pinned bytes were installed")
+
+
+test("checksum/independent-pin-matches", lambda case: independent_archive_pin(case, True))
+test("checksum/independent-pin-rejects-valid-sidecar", lambda case: independent_archive_pin(case, False))
+
+
 def shasum(case):
     (case.bin / HASH_TOOL).unlink()
     # A hostile -c branch makes accidental use of checksum-file verification

@@ -66,10 +66,54 @@ def bind_archive(path,tag,probe_version=probe,source_pin=None):
     if old_sidecar is not None:replacements[sha(old_sidecar)]=sha(sidecar.read_bytes())
     return replacements
 
-def replace_hashes(value,replacements):
-    if isinstance(value,dict):return {k:replace_hashes(v,replacements) for k,v in value.items()}
-    if isinstance(value,list):return [replace_hashes(v,replacements) for v in value]
-    return replacements.get(value,value) if isinstance(value,str) else value
+def validate_manifest(value, archives):
+    """Validate cargo-dist's artifact map before changing any compiled archive.
+
+    cargo-dist 0.34 records the archive digest at
+    artifacts[filename].checksums.sha256; checksum files are separate artifacts.
+    Do not treat a digest elsewhere in the document as artifact authority.
+    """
+    artifacts = value.get('artifacts') if isinstance(value, dict) else None
+    if not isinstance(artifacts, dict):
+        raise RuntimeError('dist manifest is missing its artifacts map')
+    for path in archives:
+        target = next(t for t in TARGETS if path.name == 'squad-cli-' + t + '.tar.xz')
+        entry = artifacts.get(path.name)
+        sidecar = path.with_name(path.name + '.sha256')
+        checksum = artifacts.get(sidecar.name)
+        for record, file, kind in ((entry, path, 'executable-zip'), (checksum, sidecar, 'checksum')):
+            if (not isinstance(record, dict) or record.get('name') != file.name
+                    or record.get('kind') != kind or record.get('target_triples') != [target]
+                    or not isinstance(record.get('path'), str)
+                    or Path(record['path']).resolve() != file.resolve()):
+                raise RuntimeError('dist manifest artifact placement differs: ' + file.name)
+        if entry.get('checksum') != sidecar.name:
+            raise RuntimeError('dist manifest checksum link differs: ' + path.name)
+        if not isinstance(entry.get('checksums'), dict) or entry['checksums'].get('sha256') != sha(path.read_bytes()):
+            raise RuntimeError('dist manifest archive SHA-256 differs: ' + path.name)
+        if not sidecar.is_file() or sidecar.read_text().split() != [sha(path.read_bytes()), path.name]:
+            raise RuntimeError('archive checksum sidecar differs: ' + path.name)
+        if 'checksums' in checksum and (not isinstance(checksum['checksums'], dict)
+                or checksum['checksums'].get('sha256') != sha(sidecar.read_bytes())):
+            raise RuntimeError('dist manifest sidecar SHA-256 differs: ' + sidecar.name)
+
+
+def bind_archives(archives, tag, manifest=None, source_pin=None, probe_version=probe):
+    value = None
+    if manifest is not None:
+        value = json.loads(manifest.read_text(), object_pairs_hook=unique_object)
+        validate_manifest(value, archives)
+    for archive in archives:
+        bind_archive(archive, tag, probe_version, source_pin)
+        if value is not None:
+            entry = value['artifacts'][archive.name]
+            entry['checksums']['sha256'] = sha(archive.read_bytes())
+            sidecar = archive.with_name(archive.name + '.sha256')
+            checksum = value['artifacts'][sidecar.name]
+            if 'checksums' in checksum:
+                checksum['checksums']['sha256'] = sha(sidecar.read_bytes())
+    if value is not None:
+        manifest.write_text(json.dumps(value, indent=2) + '\n')
 
 if __name__=='__main__':
     parser=argparse.ArgumentParser(description=__doc__)
@@ -87,10 +131,6 @@ if __name__=='__main__':
     archives=[args.artifacts_dir/('squad-cli-'+target+'.tar.xz') for target in selected]
     if any(not path.is_file() for path in archives):parser.exit(1,'Compiled target archive is missing\n')
     if not archives:parser.exit(1,'No compiled release archives to bind\n')
-    replacements={}
+    bind_archives(archives, args.tag, args.dist_manifest, args.source_pin)
     for archive in archives:
-        replacements.update(bind_archive(archive,args.tag,source_pin=args.source_pin));print('Bound '+archive.name)
-    # cargo-dist may carry archive/sidecar SHA-256 values in its local metadata.
-    if args.dist_manifest:
-        value=json.loads(args.dist_manifest.read_text(),object_pairs_hook=unique_object)
-        args.dist_manifest.write_text(json.dumps(replace_hashes(value,replacements),indent=2)+'\n')
+        print('Bound ' + archive.name)
