@@ -805,6 +805,14 @@ impl fmt::Debug for OpenRouterClient {
 pub type EventStream = Pin<Box<dyn Stream<Item = StreamEvent> + Send>>;
 
 impl OpenRouterClient {
+    /// Restore an observed model cooldown from a durable native retry. It
+    /// shares the existing monotonic pacing state and cannot shorten a wait.
+    pub fn restore_model_cooldown(&self, model: &str, remaining: Duration) {
+        if !remaining.is_zero() {
+            rate_limit::cool_down((self.endpoint.to_string(), model.to_owned()), remaining);
+        }
+    }
+
     pub fn with_native_generation_sender(
         mut self,
         sender: std::sync::Arc<dyn crate::accounting::NativeGenerationSender>,
