@@ -121,3 +121,46 @@ fn long_selected_name_and_metadata_fit_at_both_sizes() {
         assert!(screen.contains("chat · $1.2345"));
     }
 }
+
+#[test]
+fn busy_session_index_does_not_claim_the_session_list_is_empty() {
+    let picker = SessionPicker {
+        list_unavailable: true,
+        notice: Some(
+            "Session index is busy. Keep this room; Esc closes, then /sessions retries.".into(),
+        ),
+        ..Default::default()
+    };
+    let area = ratatui::layout::Rect::new(0, 0, 80, 24);
+    let mut buffer = ratatui::buffer::Buffer::empty(area);
+    render(&picker, area, &mut buffer);
+    let screen: String = buffer.content.iter().map(|cell| cell.symbol()).collect();
+    assert!(
+        screen.contains("Session list unavailable") && screen.contains("Session index is busy")
+    );
+    assert!(!screen.contains("No saved sessions") && !screen.contains("Start work"));
+}
+
+#[test]
+fn enter_retries_unavailable_session_list_without_starting_work() {
+    struct Busy(Arc<std::sync::atomic::AtomicUsize>);
+    impl SessionNavigation for Busy {
+        fn list(&self) -> Result<Vec<SessionEntry>, String> {
+            self.0.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
+            Err("Session index is busy".into())
+        }
+        fn open(&self, _: &str) -> squad_tui::session::RoomFuture<'_, OpenSession> {
+            panic!("retrying a list must not open a room")
+        }
+    }
+    let calls = Arc::new(std::sync::atomic::AtomicUsize::new(0));
+    let mut app = App::new(TerminalCaps::resolve(|_| None, false, (80, 24).into()).unwrap());
+    app.session_id = Some("source".into());
+    app.session_navigation = Some(Arc::new(Busy(calls.clone())));
+    app.open_sessions();
+    press(&mut app, KeyCode::Enter);
+    assert_eq!(calls.load(std::sync::atomic::Ordering::SeqCst), 2);
+    assert!(app.session_picker.as_ref().unwrap().list_unavailable);
+    assert_eq!(app.session_id.as_deref(), Some("source"));
+    assert!(app.switch_session.is_none());
+}

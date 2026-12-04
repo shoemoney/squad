@@ -145,6 +145,7 @@ pub struct SessionPicker {
     pub entries: Vec<SessionEntry>,
     pub selected: usize,
     pub notice: Option<String>,
+    pub list_unavailable: bool,
     pub edit: PickerEdit,
 }
 impl App {
@@ -165,6 +166,7 @@ impl App {
             },
             Err(message) => SessionPicker {
                 notice: Some(message),
+                list_unavailable: true,
                 ..Default::default()
             },
         });
@@ -395,6 +397,8 @@ impl App {
                             .store(true, std::sync::atomic::Ordering::Release);
                         self.quit = true;
                     }
+                } else if picker.list_unavailable {
+                    self.open_sessions();
                 } else {
                     self.session_picker = None;
                     self.open_start_menu();
@@ -485,11 +489,13 @@ pub fn render(picker: &SessionPicker, area: Rect, buffer: &mut Buffer) {
         ));
     }
     if picker.entries.is_empty() {
-        lines.push(
+        lines.push(if picker.list_unavailable {
+            "Session list unavailable. Enter retries; Esc goes back.".into()
+        } else {
             "No saved sessions.
 > [Enter] Start work in this room · Esc back"
-                .into(),
-        );
+                .into()
+        });
     }
     if let Some(entry) = picker.entries.get(picker.selected) {
         lines.push(format!("Selected: {}", entry.label));
