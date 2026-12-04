@@ -357,6 +357,11 @@ pub fn offer(
             entry_tokens: None,
         });
     }
+    let reason = if paid_cap_stop {
+        "a later call could not fit the approved contest amount and the current daily limit"
+    } else {
+        s.terminal_reason.as_deref().unwrap_or("cannot continue")
+    };
     let mut error = super::error(
         ErrorCode::INVALID_STATE_TRANSITION,
         format!(
@@ -366,7 +371,7 @@ pub fn offer(
             } else {
                 "failed"
             },
-            s.terminal_reason.as_deref().unwrap_or("cannot continue")
+            reason
         ),
     );
     error.contest_id = Some(s.contest_id);
