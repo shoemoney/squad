@@ -113,10 +113,9 @@ Requires curl, tar, a checksum utility, and xz only when tar lacks built-in xz s
   tar -xJf squad-cli-aarch64-apple-darwin.tar.xz &&
   mkdir -p "$HOME/.local/bin" &&
   install -m 0755 squad-cli-aarch64-apple-darwin/squad "$HOME/.local/bin/squad" &&
-  export PATH="$HOME/.local/bin:$PATH" &&
-  squad --version &&
-  squad --help
-)
+  "$HOME/.local/bin/squad" --version &&
+  "$HOME/.local/bin/squad" --help
+) && export PATH="$HOME/.local/bin:$PATH"
 ```
 
 **Linux x64:**
@@ -129,10 +128,9 @@ Requires curl, tar, a checksum utility, and xz only when tar lacks built-in xz s
   tar -xJf squad-cli-x86_64-unknown-linux-gnu.tar.xz &&
   mkdir -p "$HOME/.local/bin" &&
   install -m 0755 squad-cli-x86_64-unknown-linux-gnu/squad "$HOME/.local/bin/squad" &&
-  export PATH="$HOME/.local/bin:$PATH" &&
-  squad --version &&
-  squad --help
-)
+  "$HOME/.local/bin/squad" --version &&
+  "$HOME/.local/bin/squad" --help
+) && export PATH="$HOME/.local/bin:$PATH"
 ```
 
 Linux ARM64 and musl archives are planned for **2.0**. There is no verified build
