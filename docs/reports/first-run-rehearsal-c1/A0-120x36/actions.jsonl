@@ -1,0 +1,2 @@
+{"t": 4.253, "input": "\u001b", "label": "no-key-launch"}
+{"t": 9.397, "input": "q", "label": "quit-setup"}

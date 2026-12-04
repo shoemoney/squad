@@ -1,0 +1,16 @@
+{
+  "binary": "/home/shoemoney/.t3/scratch/first-run-rehearsal-c1/bin/squad",
+  "args": [],
+  "env": {
+    "PATH": "/usr/bin:/bin",
+    "HOME": "/home/shoemoney/.t3/scratch/first-run-rehearsal-c1/A0-80x24/home",
+    "TERM": "xterm-256color",
+    "LANG": "C.UTF-8"
+  },
+  "size": [
+    80,
+    24
+  ],
+  "fresh": true,
+  "started_utc": "2026-12-04T06:48:56Z"
+}

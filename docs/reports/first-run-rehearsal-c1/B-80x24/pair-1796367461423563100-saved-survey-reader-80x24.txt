@@ -1,0 +1,24 @@
+for-a-one-person-off-1.md
+  Survey: For a one-person offline task tracker, which should v1 prioritize:
+  fast task entry, recurring tasks, or collaboration? Give a concise
+  recommendation with reasons and tradeoffs.
+  3 members on the survey roster. Complete: all required survey
+  participation accepted. 24 unique claims: 21 classified, 3 unresolved;
+  14 repeated band memberships. Strongest consensus: “Offline-first
+  operation is where a solo offline task tool has its advantage.”
+  Full result
+  Band memberships overlap: 20 consensus · 0 contested · 15 lone insights · 0
+  lone dissents.
+  COMPLETE · all required survey participation accepted
+  Consensus
+  • “Offline-first operation is where a solo offline task tool has its
+    advantage.”: Unanimous 3-0 agreement that offline-first operation is the
+    solo tool's core advantage: local keystrokes to storage with no sync,
+    auth, or conflicts.
+  Settling question:
+  • “Collaboration should be ignored entirely for a one-person offline task
+    tracker unless the product pivots.”: Unanimous final 3-0 agreement that
+    collaboration should be ignored unless the product pivots; nano switched
+    from DISAGREE to AGREE in the revote. A vote change is agreement, not
+Result · 5%
+PgUp/Dn Home/End · d: technical details · Esc: menu · Enter/q: room · F1

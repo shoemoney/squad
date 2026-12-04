@@ -1,0 +1,36 @@
+ SQUAD / Design a local-first task tracker for · FREE: super, ultra, nano
+Free models: no charge · 2 replies in progress
+super · FREE            • Finding 17 · addressed: Same as R8 — no filesystem locks required; optimistic checksums work
+ready                     everywhere.
+164915 tok · $0.000     • Finding 11 · addressed: Exponential backoff with jitter (0-50ms) prevents synchronized
+ultra · FREE              retries/thundering herd.
+thinking                • Finding 18 · addressed: No reader/writer locks at all. Readers never block writers; writers
+175313 tok · $0.000       use checksum compare-and-swap.
+nano · FREE             • Finding 5 · addressed: Temp file created via os.CreateTemp(dataDir, "tasks.json.tmp.*")
+thinking                  guaranteeing same filesystem.
+150659 tok · $0.000     • Finding 30 · addressed: --dry-run runs complete schema validation (UUID, dates, temporal
+                          order, checksums) before computing diff.
+                        • Finding 31 · addressed: Atomicity probe uses defer os.Remove(testFile) to clean up test
+                          files on success, failure, and interruption.
+                        Super's critique was off-task and was not counted
+                        Ultra's critique was off-task and was not counted
+                        Super's critique was off-task and was not counted
+                        Ultra's critique was off-task and was not counted
+                        Super's critique was off-task and was not counted
+                        Ultra's critique was off-task and was not counted
+                        12 failure reasons remain. Review the findings before using the revised plan.
+                        Saved report: session folder
+                        Next: > /save keep result · /export negative_nancy full evidence · Ctrl+C when idle: leave
+                        /save · /export negative_nancy · F7 details
+
+                      CONTEST
+                        BASS ACKWARDS
+                        building trees
+                        BACKWARD TREES
+                        1 trees (collapsed)
+
+  nano · ultra: this attempt 0:25 / 3 min · ▶ Wait · /stop cancels
+  nano could not answer. ultra is answering instead. · +1 notices · F7 · Esc close
+─ Input · To squad ─────────────────────────────────────────────────────────────────────────────────────────────────────
+> @all your question…
+INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C stop · Ctrl+P commands

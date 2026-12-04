@@ -1,0 +1,13 @@
+{"t": 3.251, "input": "[private typed key]", "label": "empty-key-field"}
+{"t": 77.868, "input": "\r", "label": "check-typed-key"}
+{"t": 84.93, "input": "\r", "label": "free-scan-default"}
+{"t": 112.603, "input": "\r", "label": "save-typed-key-and-free-roster"}
+{"t": 123.766, "input": "\u0003", "label": "exit-before-restart"}
+{"t": 137.299, "input": "\r", "label": "build-plan-after-restart"}
+{"t": 140.937, "input": "i", "label": "survey-offered-shortcut"}
+{"t": 148.675, "input": "For a one-person offline task tracker, which should v1 prioritize: fast task entry, recurring tasks, or collaboration? Give a concise recommendation with reasons and tradeoffs.", "label": "survey-question"}
+{"t": 151.711, "input": "\r", "label": "submit-survey-question"}
+{"t": 158.454, "input": "\r", "label": "survey-everyone-default"}
+{"t": 487.578, "input": "\r", "label": "read-saved-survey-default"}
+{"t": 499.864, "input": "\r", "label": "reader-return-to-room"}
+{"t": 503.099, "input": "\u0003", "label": "quit-after-saved-survey"}

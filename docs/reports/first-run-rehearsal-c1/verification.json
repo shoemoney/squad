@@ -1,0 +1,19 @@
+{
+  "utc": "2026-12-04T07:48:42.467618+00:00",
+  "files_scanned": 417,
+  "hash_manifest_files": 415,
+  "uncompressed_bytes_scanned": 21065214,
+  "credential_prefix_matches": 0,
+  "gzip_frames_validated": 3471,
+  "capture_key_redaction_markers": 0,
+  "model_requests": 145,
+  "all_requested_models_free": true,
+  "all_model_attempt_costs_zero": true,
+  "provider_HTTP_upper_bound": 185,
+  "all_model_attempts_settled": true,
+  "sqlite_quick_checks": 10,
+  "sqlite_all_ok": true,
+  "A_chain_choices_enter_only": true,
+  "product_worktree_unchanged": true,
+  "branch": "test/v1.0.0-first-run-rehearsal-c1"
+}

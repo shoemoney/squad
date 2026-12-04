@@ -1,0 +1,1562 @@
+{
+  "A-80x24": {
+    "databases": [
+      {
+        "path": "home/.local/share/squad/sessions.db",
+        "quick_check": "ok"
+      },
+      {
+        "path": "home/.local/share/squad/model-ping.db",
+        "quick_check": "ok"
+      },
+      {
+        "path": "home/.local/share/squad/sessions/01a23fd0-8882-7282-b9a6-dede2138e6ca/squad.db",
+        "attempts": [
+          {
+            "work_id": "01a23fd0-9689-71da-940c-3d1a37a2e3cd",
+            "attempt": 1,
+            "model": "nvidia/nemotron-3.5-super-vl:free",
+            "started_at": "2026-12-04T06:49:24.361745101+00:00",
+            "ended_at": "2026-12-04T06:49:25.100628507+00:00",
+            "outcome": "completed",
+            "reported_cost_micros": 0,
+            "unresolved": 0
+          },
+          {
+            "work_id": "01a23fd0-968a-737f-88c3-1684b5634ef4",
+            "attempt": 1,
+            "model": "nvidia/nemotron-3-ultra-550b-a55b:free",
+            "started_at": "2026-12-04T06:49:24.362622539+00:00",
+            "ended_at": "2026-12-04T06:49:25.983889345+00:00",
+            "outcome": "completed",
+            "reported_cost_micros": 0,
+            "unresolved": 0
+          },
+          {
+            "work_id": "01a23fd0-968b-7779-82e0-a22ed8cffdd5",
+            "attempt": 1,
+            "model": "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free",
+            "started_at": "2026-12-04T06:49:24.363418658+00:00",
+            "ended_at": "2026-12-04T06:49:24.975926731+00:00",
+            "outcome": "completed",
+            "reported_cost_micros": 0,
+            "unresolved": 0
+          },
+          {
+            "work_id": "01a23fd0-968c-75eb-974e-3f6e3c3ce958",
+            "attempt": 1,
+            "model": "baidu/ernie-5.5-flash-preview:free",
+            "started_at": "2026-12-04T06:49:24.364183908+00:00",
+            "ended_at": "2026-12-04T06:49:26.445894403+00:00",
+            "outcome": "completed",
+            "reported_cost_micros": 0,
+            "unresolved": 0
+          },
+          {
+            "work_id": "01a23fd0-968c-75eb-974e-3f6f74e2312f",
+            "attempt": 1,
+            "model": "nvidia/nemotron-3.5-lightning:free",
+            "started_at": "2026-12-04T06:49:24.364937494+00:00",
+            "ended_at": "2026-12-04T06:49:26.001252338+00:00",
+            "outcome": "completed",
+            "reported_cost_micros": 0,
+            "unresolved": 0
+          },
+          {
+            "work_id": "01a23fd0-968d-7287-9d7b-6ddd51d73c5a",
+            "attempt": 1,
+            "model": "google/gemma-4-31b-it:free",
+            "started_at": "2026-12-04T06:49:24.365695921+00:00",
+            "ended_at": "2026-12-04T06:49:24.470185779+00:00",
+            "outcome": "failed",
+            "reported_cost_micros": 0,
+            "unresolved": 0
+          },
+          {
+            "work_id": "01a23fd0-968e-7331-848a-fc5b00b45e36",
+            "attempt": 1,
+            "model": "particle-ai/particle-1:free",
+            "started_at": "2026-12-04T06:49:24.366457713+00:00",
+            "ended_at": "2026-12-04T06:49:28.245243240+00:00",
+            "outcome": "completed",
+            "reported_cost_micros": 0,
+            "unresolved": 0
+          },
+          {
+            "work_id": "01a23fd0-968f-751d-b77b-6a19cac716ae",
+            "attempt": 1,
+            "model": "recursive/flint-v1.1:free",
+            "started_at": "2026-12-04T06:49:24.367212302+00:00",
+            "ended_at": "2026-12-04T06:49:25.768409427+00:00",
+            "outcome": "completed",
+            "reported_cost_micros": 0,
+            "unresolved": 0
+          },
+          {
+            "work_id": "01a23fd0-968f-751d-b77b-6a1a44685703",
+            "attempt": 1,
+            "model": "google/gemma-4-26b-a4b-it:free",
+            "started_at": "2026-12-04T06:49:24.367967351+00:00",
+            "ended_at": "2026-12-04T06:49:24.456021060+00:00",
+            "outcome": "failed",
+            "reported_cost_micros": 0,
+            "unresolved": 0
+          },
+          {
+            "work_id": "01a23fd0-98f1-70de-9532-45e061572f08",
+            "attempt": 1,
+            "model": "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free",
+            "started_at": "2026-12-04T06:49:24.977540912+00:00",
+            "ended_at": "2026-12-04T06:49:31.653955685+00:00",
+            "outcome": "completed",
+            "reported_cost_micros": 0,
+            "unresolved": 0
+          },
+          {
+            "work_id": "01a23fd0-996e-769e-b273-2e6aba68ff6c",
+            "attempt": 1,
+            "model": "nvidia/nemotron-3.5-super-vl:free",
+            "started_at": "2026-12-04T06:49:25.102316463+00:00",
+            "ended_at": "2026-12-04T06:49:28.098458303+00:00",
+            "outcome": "completed",
+            "reported_cost_micros": 0,
+            "unresolved": 0
+          },
+          {
+            "work_id": "01a23fd0-9c09-77b3-8b8d-edfac073ebbb",
+            "attempt": 1,
+            "model": "recursive/flint-v1.1:free",
+            "started_at": "2026-12-04T06:49:25.770062404+00:00",
+            "ended_at": "2026-12-04T06:49:40.772159432+00:00",
+            "outcome": "failed",
+            "reported_cost_micros": 0,
+            "unresolved": 0
+          },
+          {
+            "work_id": "01a23fd0-9ce1-7607-a38c-c39c5dd02e52",
+            "attempt": 1,
+            "model": "nvidia/nemotron-3-ultra-550b-a55b:free",
+            "started_at": "2026-12-04T06:49:25.985458288+00:00",
+            "ended_at": "2026-12-04T06:49:30.451122344+00:00",
+            "outcome": "completed",
+            "reported_cost_micros": 0,
+            "unresolved": 0
+          },
+          {
+            "work_id": "01a23fd0-9cf2-72c1-9948-07b61dd50c76",
+            "attempt": 1,
+            "model": "nvidia/nemotron-3.5-lightning:free",
+            "started_at": "2026-12-04T06:49:26.002664998+00:00",
+            "ended_at": "2026-12-04T06:49:29.535400318+00:00",
+            "outcome": "completed",
+            "reported_cost_micros": 0,
+            "unresolved": 0
+          },
+          {
+            "work_id": "01a23fd0-9eaf-7266-abf3-9e3c087cabb2",
+            "attempt": 1,
+            "model": "baidu/ernie-5.5-flash-preview:free",
+            "started_at": "2026-12-04T06:49:26.447571758+00:00",
+            "ended_at": "2026-12-04T06:49:28.359675238+00:00",
+            "outcome": "completed",
+            "reported_cost_micros": 0,
+            "unresolved": 0
+          },
+          {
+            "work_id": "01a23fd0-a5b6-71f6-9ee9-ac31e64854c8",
+            "attempt": 1,
+            "model": "particle-ai/particle-1:free",
+            "started_at": "2026-12-04T06:49:28.246894774+00:00",
+            "ended_at": "2026-12-04T06:49:36.315794274+00:00",
+            "outcome": "failed",
+            "reported_cost_micros": 0,
+            "unresolved": 0
+          },
+          {
+            "work_id": "01a23fd0-9cf2-72c1-9948-07b61dd50c76",
+            "attempt": 2,
+            "model": "nvidia/nemotron-3.5-lightning:free",
+            "started_at": "2026-12-04T06:49:29.536410925+00:00",
+            "ended_at": "2026-12-04T06:49:37.436544216+00:00",
+            "outcome": "completed",
+            "reported_cost_micros": 0,
+            "unresolved": 0
+          },
+          {
+            "work_id": "01a23fd1-5136-756b-9007-64f62e94b86d",
+            "attempt": 1,
+            "model": "nvidia/nemotron-3-ultra-550b-a55b:free",
+            "started_at": "2026-12-04T06:50:12.160442635+00:00",
+            "ended_at": "2026-12-04T06:51:00.822458110+00:00",
+            "outcome": "completed",
+            "reported_cost_micros": 0,
+            "unresolved": 0
+          },
+          {
+            "work_id": "01a23fd1-5137-77b2-9f55-ed58a0fad387",
+            "attempt": 1,
+            "model": "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free",
+            "started_at": "2026-12-04T06:50:12.162375857+00:00",
+            "ended_at": "2026-12-04T06:50:35.687081649+00:00",
+            "outcome": "completed",
+            "reported_cost_micros": 0,
+            "unresolved": 0
+          },
+          {
+            "work_id": "01a23fd1-5135-7594-8938-e32ffc68068d",
+            "attempt": 1,
+            "model": "nvidia/nemotron-3.5-super-vl:free",
+            "started_at": "2026-12-04T06:50:12.164206581+00:00",
+            "ended_at": "2026-12-04T06:50:35.966674563+00:00",
+            "outcome": "completed",
+            "reported_cost_micros": 0,
+            "unresolved": 0
+          },
+          {
+            "work_id": "01a23fd2-0f61-754c-ab4c-47498634a92b",
+            "attempt": 1,
+            "model": "baidu/ernie-5.5-flash-preview:free",
+            "started_at": "2026-12-04T06:51:00.840394921+00:00",
+            "ended_at": "2026-12-04T06:51:07.052621722+00:00",
+            "outcome": "completed",
+            "reported_cost_micros": 0,
+            "unresolved": 0
+          },
+          {
+            "work_id": "01a23fd2-27af-7252-89c5-19be5d18e910",
+            "attempt": 1,
+            "model": "nvidia/nemotron-3-ultra-550b-a55b:free",
+            "started_at": "2026-12-04T06:51:07.062129818+00:00",
+            "ended_at": "2026-12-04T06:51:57.136515903+00:00",
+            "outcome": "completed",
+            "reported_cost_micros": 0,
+            "unresolved": 0
+          },
+          {
+            "work_id": "01a23fd2-27b0-727a-850f-21ccb89c44e2",
+            "attempt": 1,
+            "model": "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free",
+            "started_at": "2026-12-04T06:51:07.063444898+00:00",
+            "ended_at": "2026-12-04T06:51:40.622035816+00:00",
+            "outcome": "completed",
+            "reported_cost_micros": 0,
+            "unresolved": 0
+          },
+          {
+            "work_id": "01a23fd2-eb5d-7106-af43-87511fa5fbf4",
+            "attempt": 1,
+            "model": "baidu/ernie-5.5-flash-preview:free",
+            "started_at": "2026-12-04T06:51:57.162978398+00:00",
+            "ended_at": "2026-12-04T06:52:07.806996326+00:00",
+            "outcome": "completed",
+            "reported_cost_micros": 0,
+            "unresolved": 0
+          },
+          {
+            "work_id": "01a23fd3-4621-728d-9e92-eec537c3f1b9",
+            "attempt": 1,
+            "model": "nvidia/nemotron-3.5-super-vl:free",
+            "started_at": "2026-12-04T06:52:20.396244726+00:00",
+            "ended_at": "2026-12-04T06:52:52.675248435+00:00",
+            "outcome": "completed",
+            "reported_cost_micros": 0,
+            "unresolved": 0
+          },
+          {
+            "work_id": "01a23fd3-4621-728d-9e92-eec7d60a03b5",
+            "attempt": 1,
+            "model": "nvidia/nemotron-3-ultra-550b-a55b:free",
+            "started_at": "2026-12-04T06:52:20.397443258+00:00",
+            "ended_at": "2026-12-04T06:52:42.406362133+00:00",
+            "outcome": "completed",
+            "reported_cost_micros": 0,
+            "unresolved": 0
+          },
+          {
+            "work_id": "01a23fd3-4621-728d-9e92-eec90a7dcbe9",
+            "attempt": 1,
+            "model": "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free",
+            "started_at": "2026-12-04T06:52:20.398660999+00:00",
+            "ended_at": "2026-12-04T06:53:04.063378633+00:00",
+            "outcome": "completed",
+            "reported_cost_micros": 0,
+            "unresolved": 0
+          },
+          {
+            "work_id": "01a23fd3-4621-728d-9e92-eec7d60a03b5",
+            "attempt": 2,
+            "model": "nvidia/nemotron-3-ultra-550b-a55b:free",
+            "started_at": "2026-12-04T06:52:42.417976628+00:00",
+            "ended_at": "2026-12-04T06:53:03.431853908+00:00",
+            "outcome": "completed",
+            "reported_cost_micros": 0,
+            "unresolved": 0
+          },
+          {
+            "work_id": "01a23fd3-f0c7-74e7-8b1a-cbda79a2ba3f",
+            "attempt": 1,
+            "model": "nvidia/nemotron-3-ultra-550b-a55b:free",
+            "started_at": "2026-12-04T06:53:04.114100886+00:00",
+            "ended_at": "2026-12-04T06:53:34.717607950+00:00",
+            "outcome": "completed",
+            "reported_cost_micros": 0,
+            "unresolved": 0
+          },
+          {
+            "work_id": "01a23fd3-f0c7-74e7-8b1a-cbd8be3e5e06",
+            "attempt": 1,
+            "model": "nvidia/nemotron-3.5-super-vl:free",
+            "started_at": "2026-12-04T06:53:04.115867725+00:00",
+            "ended_at": "2026-12-04T06:53:53.187673612+00:00",
+            "outcome": "completed",
+            "reported_cost_micros": 0,
+            "unresolved": 0
+          },
+          {
+            "work_id": "01a23fd3-f0c7-74e7-8b1a-cbdcb02eed91",
+            "attempt": 1,
+            "model": "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free",
+            "started_at": "2026-12-04T06:53:04.119214469+00:00",
+            "ended_at": "2026-12-04T06:53:46.401132527+00:00",
+            "outcome": "completed",
+            "reported_cost_micros": 0,
+            "unresolved": 0
+          },
+          {
+            "work_id": "01a23fd3-f0c7-74e7-8b1a-cbd8be3e5e06",
+            "attempt": 2,
+            "model": "nvidia/nemotron-3.5-super-vl:free",
+            "started_at": "2026-12-04T06:53:53.192651281+00:00",
+            "ended_at": "2026-12-04T06:54:53.170729173+00:00",
+            "outcome": "completed",
+            "reported_cost_micros": 0,
+            "unresolved": 0
+          },
+          {
+            "work_id": "01a23fd5-9af7-75fd-a3bb-d77dbf48f084",
+            "attempt": 1,
+            "model": "baidu/ernie-5.5-flash-preview:free",
+            "started_at": "2026-12-04T06:54:53.199768434+00:00",
+            "ended_at": "2026-12-04T06:55:35.344350058+00:00",
+            "outcome": "completed",
+            "reported_cost_micros": 0,
+            "unresolved": 0
+          },
+          {
+            "work_id": "01a23fd5-9af7-75fd-a3bb-d77dbf48f084",
+            "attempt": 2,
+            "model": "baidu/ernie-5.5-flash-preview:free",
+            "started_at": "2026-12-04T06:55:35.349948996+00:00",
+            "ended_at": "2026-12-04T06:55:57.821642790+00:00",
+            "outcome": "completed",
+            "reported_cost_micros": 0,
+            "unresolved": 0
+          },
+          {
+            "work_id": "01a23fd6-d0a1-7335-82d1-09bff877a671",
+            "attempt": 1,
+            "model": "nvidia/nemotron-3-ultra-550b-a55b:free",
+            "started_at": "2026-12-04T06:56:12.454446975+00:00",
+            "ended_at": "2026-12-04T06:57:13.409703134+00:00",
+            "outcome": "completed",
+            "reported_cost_micros": 0,
+            "unresolved": 0
+          },
+          {
+            "work_id": "01a23fd6-d0a1-7335-82d1-09bff877a671",
+            "attempt": 2,
+            "model": "nvidia/nemotron-3-ultra-550b-a55b:free",
+            "started_at": "2026-12-04T06:57:13.412209272+00:00",
+            "ended_at": "2026-12-04T06:57:55.671173495+00:00",
+            "outcome": "completed",
+            "reported_cost_micros": 0,
+            "unresolved": 0
+          },
+          {
+            "work_id": "01a23fd8-a505-7251-802e-d6ee914de810",
+            "attempt": 1,
+            "model": "nvidia/nemotron-3-ultra-550b-a55b:free",
+            "started_at": "2026-12-04T06:58:12.371775178+00:00",
+            "ended_at": "2026-12-04T06:58:34.362326924+00:00",
+            "outcome": "completed",
+            "reported_cost_micros": 0,
+            "unresolved": 0
+          },
+          {
+            "work_id": "01a23fd8-a505-7251-802e-d6f01a7b352f",
+            "attempt": 1,
+            "model": "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free",
+            "started_at": "2026-12-04T06:58:12.373149453+00:00",
+            "ended_at": "2026-12-04T06:58:45.625382273+00:00",
+            "outcome": "completed",
+            "reported_cost_micros": 0,
+            "unresolved": 0
+          },
+          {
+            "work_id": "01a23fd8-a505-7251-802e-d6ecc65fa19c",
+            "attempt": 1,
+            "model": "nvidia/nemotron-3.5-super-vl:free",
+            "started_at": "2026-12-04T06:58:12.374326174+00:00",
+            "ended_at": "2026-12-04T06:58:51.697711144+00:00",
+            "outcome": "completed",
+            "reported_cost_micros": 0,
+            "unresolved": 0
+          },
+          {
+            "work_id": "01a23fd8-a505-7251-802e-d6ecc65fa19c",
+            "attempt": 2,
+            "model": "nvidia/nemotron-3.5-super-vl:free",
+            "started_at": "2026-12-04T06:58:51.707345476+00:00",
+            "ended_at": "2026-12-04T06:59:48.792773692+00:00",
+            "outcome": "completed",
+            "reported_cost_micros": 0,
+            "unresolved": 0
+          },
+          {
+            "work_id": "01a23fda-1dc4-768e-8960-c024474cb057",
+            "attempt": 1,
+            "model": "nvidia/nemotron-3-ultra-550b-a55b:free",
+            "started_at": "2026-12-04T06:59:48.859219178+00:00",
+            "ended_at": "2026-12-04T07:01:37.967102165+00:00",
+            "outcome": "completed",
+            "reported_cost_micros": 0,
+            "unresolved": 0
+          },
+          {
+            "work_id": "01a23fda-1dc4-768e-8960-c026360cbde3",
+            "attempt": 1,
+            "model": "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free",
+            "started_at": "2026-12-04T06:59:48.862713860+00:00",
+            "ended_at": "2026-12-04T07:00:24.315321169+00:00",
+            "outcome": "completed",
+            "reported_cost_micros": 0,
+            "unresolved": 0
+          },
+          {
+            "work_id": "01a23fda-1dc4-768e-8960-c022dc178653",
+            "attempt": 1,
+            "model": "nvidia/nemotron-3.5-super-vl:free",
+            "started_at": "2026-12-04T06:59:48.868321725+00:00",
+            "ended_at": "2026-12-04T07:00:18.199029541+00:00",
+            "outcome": "completed",
+            "reported_cost_micros": 0,
+            "unresolved": 0
+          },
+          {
+            "work_id": "01a23fdb-c839-7215-9b36-d5174bfc2cc8",
+            "attempt": 1,
+            "model": "nvidia/nemotron-3.5-super-vl:free",
+            "started_at": "2026-12-04T07:01:37.998832082+00:00",
+            "ended_at": "2026-12-04T07:02:35.860096634+00:00",
+            "outcome": "completed",
+            "reported_cost_micros": 0,
+            "unresolved": 0
+          },
+          {
+            "work_id": "01a23fdb-c839-7215-9b36-d51b4d2361e4",
+            "attempt": 1,
+            "model": "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free",
+            "started_at": "2026-12-04T07:01:38.001658463+00:00",
+            "ended_at": "2026-12-04T07:02:10.951024139+00:00",
+            "outcome": "completed",
+            "reported_cost_micros": 0,
+            "unresolved": 0
+          },
+          {
+            "work_id": "01a23fdb-c839-7215-9b36-d519d8928c62",
+            "attempt": 1,
+            "model": "nvidia/nemotron-3-ultra-550b-a55b:free",
+            "started_at": "2026-12-04T07:01:38.006604570+00:00",
+            "ended_at": "2026-12-04T07:02:56.456634066+00:00",
+            "outcome": "completed",
+            "reported_cost_micros": 0,
+            "unresolved": 0
+          },
+          {
+            "work_id": "01a23fdb-c839-7215-9b36-d51b4d2361e4",
+            "attempt": 2,
+            "model": "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free",
+            "started_at": "2026-12-04T07:02:10.954348349+00:00",
+            "ended_at": "2026-12-04T07:02:51.559052459+00:00",
+            "outcome": "completed",
+            "reported_cost_micros": 0,
+            "unresolved": 0
+          },
+          {
+            "work_id": "01a23fdc-face-7470-8ed4-232476be74c1",
+            "attempt": 1,
+            "model": "nvidia/nemotron-3-ultra-550b-a55b:free",
+            "started_at": "2026-12-04T07:02:56.470360763+00:00",
+            "ended_at": "2026-12-04T07:05:56.469691633+00:00",
+            "outcome": "failed",
+            "reported_cost_micros": 0,
+            "unresolved": 0
+          },
+          {
+            "work_id": "01a23fdc-face-7470-8ed4-232476be74c1",
+            "attempt": 2,
+            "model": "nvidia/nemotron-3-ultra-550b-a55b:free",
+            "started_at": "2026-12-04T07:05:56.477816066+00:00",
+            "ended_at": "2026-12-04T07:07:56.466940511+00:00",
+            "outcome": "completed",
+            "reported_cost_micros": 0,
+            "unresolved": 0
+          },
+          {
+            "work_id": "01a23fe1-8eb6-7119-88ea-5a6404b4edef",
+            "attempt": 1,
+            "model": "nvidia/nemotron-3.5-super-vl:free",
+            "started_at": "2026-12-04T07:07:56.483960459+00:00",
+            "ended_at": "2026-12-04T07:08:36.477511164+00:00",
+            "outcome": "completed",
+            "reported_cost_micros": 0,
+            "unresolved": 0
+          },
+          {
+            "work_id": "01a23fe1-8eb6-7119-88ea-5a6889266033",
+            "attempt": 1,
+            "model": "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free",
+            "started_at": "2026-12-04T07:07:56.485527198+00:00",
+            "ended_at": "2026-12-04T07:08:35.958088223+00:00",
+            "outcome": "completed",
+            "reported_cost_micros": 0,
+            "unresolved": 0
+          },
+          {
+            "work_id": "01a23fe1-8eb6-7119-88ea-5a661b8e6233",
+            "attempt": 1,
+            "model": "nvidia/nemotron-3-ultra-550b-a55b:free",
+            "started_at": "2026-12-04T07:07:56.488065058+00:00",
+            "ended_at": "2026-12-04T07:08:57.068397259+00:00",
+            "outcome": "completed",
+            "reported_cost_micros": 0,
+            "unresolved": 0
+          },
+          {
+            "work_id": "01a23fe1-8eb6-7119-88ea-5a6404b4edef",
+            "attempt": 2,
+            "model": "nvidia/nemotron-3.5-super-vl:free",
+            "started_at": "2026-12-04T07:08:36.497183063+00:00",
+            "ended_at": "2026-12-04T07:09:50.315391520+00:00",
+            "outcome": "completed",
+            "reported_cost_micros": 0,
+            "unresolved": 0
+          },
+          {
+            "work_id": "01a23fe1-8eb6-7119-88ea-5a661b8e6233",
+            "attempt": 2,
+            "model": "nvidia/nemotron-3-ultra-550b-a55b:free",
+            "started_at": "2026-12-04T07:08:57.091690136+00:00",
+            "ended_at": "2026-12-04T07:10:37.748390057+00:00",
+            "outcome": "completed",
+            "reported_cost_micros": 0,
+            "unresolved": 0
+          },
+          {
+            "work_id": "01a23fe4-04bd-7572-82d2-3d411e65d5f7",
+            "attempt": 1,
+            "model": "nvidia/nemotron-3.5-super-vl:free",
+            "started_at": "2026-12-04T07:10:37.795415597+00:00",
+            "ended_at": "2026-12-04T07:11:54.107939831+00:00",
+            "outcome": "completed",
+            "reported_cost_micros": 0,
+            "unresolved": 0
+          },
+          {
+            "work_id": "01a23fe4-04bd-7572-82d2-3d45d49bec4c",
+            "attempt": 1,
+            "model": "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free",
+            "started_at": "2026-12-04T07:10:37.797475086+00:00",
+            "ended_at": "2026-12-04T07:11:22.047850140+00:00",
+            "outcome": "completed",
+            "reported_cost_micros": 0,
+            "unresolved": 0
+          },
+          {
+            "work_id": "01a23fe4-04bd-7572-82d2-3d43c965cc29",
+            "attempt": 1,
+            "model": "nvidia/nemotron-3-ultra-550b-a55b:free",
+            "started_at": "2026-12-04T07:10:37.800960390+00:00",
+            "ended_at": "2026-12-04T07:12:42.645224581+00:00",
+            "outcome": "completed",
+            "reported_cost_micros": 0,
+            "unresolved": 0
+          },
+          {
+            "work_id": "01a23fe4-04bd-7572-82d2-3d411e65d5f7",
+            "attempt": 2,
+            "model": "nvidia/nemotron-3.5-super-vl:free",
+            "started_at": "2026-12-04T07:11:54.111417069+00:00",
+            "ended_at": "2026-12-04T07:12:43.672380249+00:00",
+            "outcome": "completed",
+            "reported_cost_micros": 0,
+            "unresolved": 0
+          },
+          {
+            "work_id": "01a23fe4-04bd-7572-82d2-3d43c965cc29",
+            "attempt": 2,
+            "model": "nvidia/nemotron-3-ultra-550b-a55b:free",
+            "started_at": "2026-12-04T07:12:42.649432963+00:00",
+            "ended_at": "2026-12-04T07:14:26.186563861+00:00",
+            "outcome": "completed",
+            "reported_cost_micros": 0,
+            "unresolved": 0
+          },
+          {
+            "work_id": "01a23fe7-810f-733e-bfa7-21bf1926d36c",
+            "attempt": 1,
+            "model": "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free",
+            "started_at": "2026-12-04T07:14:26.205977969+00:00",
+            "ended_at": "2026-12-04T07:15:08.593158937+00:00",
+            "outcome": "completed",
+            "reported_cost_micros": 0,
+            "unresolved": 0
+          },
+          {
+            "work_id": "01a23fe7-810f-733e-bfa7-21bbc0190901",
+            "attempt": 1,
+            "model": "nvidia/nemotron-3.5-super-vl:free",
+            "started_at": "2026-12-04T07:14:26.208122673+00:00",
+            "ended_at": "2026-12-04T07:15:12.062580321+00:00",
+            "outcome": "completed",
+            "reported_cost_micros": 0,
+            "unresolved": 0
+          },
+          {
+            "work_id": "01a23fe7-810f-733e-bfa7-21bdc539b4e7",
+            "attempt": 1,
+            "model": "nvidia/nemotron-3-ultra-550b-a55b:free",
+            "started_at": "2026-12-04T07:14:26.209830227+00:00",
+            "ended_at": "2026-12-04T07:15:37.735389270+00:00",
+            "outcome": "completed",
+            "reported_cost_micros": 0,
+            "unresolved": 0
+          },
+          {
+            "work_id": "01a23fe7-810f-733e-bfa7-21bbc0190901",
+            "attempt": 2,
+            "model": "nvidia/nemotron-3.5-super-vl:free",
+            "started_at": "2026-12-04T07:15:12.065474404+00:00",
+            "ended_at": "2026-12-04T07:15:48.861752323+00:00",
+            "outcome": "completed",
+            "reported_cost_micros": 0,
+            "unresolved": 0
+          },
+          {
+            "work_id": "01a23fe7-810f-733e-bfa7-21bdc539b4e7",
+            "attempt": 2,
+            "model": "nvidia/nemotron-3-ultra-550b-a55b:free",
+            "started_at": "2026-12-04T07:15:37.738371995+00:00",
+            "ended_at": "2026-12-04T07:16:37.478959374+00:00",
+            "outcome": "completed",
+            "reported_cost_micros": 0,
+            "unresolved": 0
+          },
+          {
+            "work_id": "01a23fea-2953-73c8-8bb9-943460a43842",
+            "attempt": 1,
+            "model": "nvidia/nemotron-3.5-super-vl:free",
+            "started_at": "2026-12-04T07:17:20.379308679+00:00",
+            "ended_at": "2026-12-04T07:17:34.983528795+00:00",
+            "outcome": "completed",
+            "reported_cost_micros": 0,
+            "unresolved": 0
+          },
+          {
+            "work_id": "01a23fea-295b-7406-9cda-0c216723cf42",
+            "attempt": 1,
+            "model": "nvidia/nemotron-3-ultra-550b-a55b:free",
+            "started_at": "2026-12-04T07:17:20.380807907+00:00",
+            "ended_at": "2026-12-04T07:18:06.280736418+00:00",
+            "outcome": "completed",
+            "reported_cost_micros": 0,
+            "unresolved": 0
+          },
+          {
+            "work_id": "01a23fea-2961-7414-853c-0a84f38f77e2",
+            "attempt": 1,
+            "model": "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free",
+            "started_at": "2026-12-04T07:17:20.382344488+00:00",
+            "ended_at": "2026-12-04T07:17:50.022300891+00:00",
+            "outcome": "completed",
+            "reported_cost_micros": 0,
+            "unresolved": 0
+          },
+          {
+            "work_id": "01a23fea-dce8-7343-bc09-feb2bd29ef4b",
+            "attempt": 1,
+            "model": "baidu/ernie-5.5-flash-preview:free",
+            "started_at": "2026-12-04T07:18:06.368079503+00:00",
+            "ended_at": "2026-12-04T07:18:19.469499371+00:00",
+            "outcome": "completed",
+            "reported_cost_micros": 0,
+            "unresolved": 0
+          },
+          {
+            "work_id": "01a23feb-10d4-7232-8aef-a171af12be8b",
+            "attempt": 1,
+            "model": "nvidia/nemotron-3.5-super-vl:free",
+            "started_at": "2026-12-04T07:18:19.761814731+00:00",
+            "ended_at": "2026-12-04T07:19:12.920473697+00:00",
+            "outcome": "completed",
+            "reported_cost_micros": 0,
+            "unresolved": 0
+          },
+          {
+            "work_id": "01a23feb-10e8-7522-831f-546d6474dfec",
+            "attempt": 1,
+            "model": "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free",
+            "started_at": "2026-12-04T07:18:19.769057999+00:00",
+            "ended_at": "2026-12-04T07:19:06.337178635+00:00",
+            "outcome": "completed",
+            "reported_cost_micros": 0,
+            "unresolved": 0
+          },
+          {
+            "work_id": "01a23feb-10df-7436-8b62-7580571581ba",
+            "attempt": 1,
+            "model": "nvidia/nemotron-3-ultra-550b-a55b:free",
+            "started_at": "2026-12-04T07:18:19.783837766+00:00",
+            "ended_at": "2026-12-04T07:19:56.585560571+00:00",
+            "outcome": "completed",
+            "reported_cost_micros": 0,
+            "unresolved": 0
+          },
+          {
+            "work_id": "01a23feb-10e8-7522-831f-546d6474dfec",
+            "attempt": 2,
+            "model": "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free",
+            "started_at": "2026-12-04T07:19:06.465400354+00:00",
+            "ended_at": "2026-12-04T07:19:44.207166194+00:00",
+            "outcome": "completed",
+            "reported_cost_micros": 0,
+            "unresolved": 0
+          },
+          {
+            "work_id": "01a23fec-5b56-7146-81b5-1c2ee5a3a90b",
+            "attempt": 1,
+            "model": "nvidia/nemotron-3-ultra-550b-a55b:free",
+            "started_at": "2026-12-04T07:19:44.230166722+00:00",
+            "ended_at": "2026-12-04T07:21:24.486825045+00:00",
+            "outcome": "completed",
+            "reported_cost_micros": 0,
+            "unresolved": 0
+          },
+          {
+            "work_id": "01a23feb-10df-7436-8b62-7580571581ba",
+            "attempt": 2,
+            "model": "nvidia/nemotron-3-ultra-550b-a55b:free",
+            "started_at": "2026-12-04T07:19:56.591695192+00:00",
+            "ended_at": "2026-12-04T07:21:17.540824746+00:00",
+            "outcome": "completed",
+            "reported_cost_micros": 0,
+            "unresolved": 0
+          },
+          {
+            "work_id": "01a23fec-5b56-7146-81b5-1c2ee5a3a90b",
+            "attempt": 2,
+            "model": "nvidia/nemotron-3-ultra-550b-a55b:free",
+            "started_at": "2026-12-04T07:21:24.493987015+00:00",
+            "ended_at": "2026-12-04T07:23:10.491237972+00:00",
+            "outcome": "completed",
+            "reported_cost_micros": 0,
+            "unresolved": 0
+          },
+          {
+            "work_id": "01a23fef-8121-72de-b211-75e76676a8bb",
+            "attempt": 1,
+            "model": "nvidia/nemotron-3.5-super-vl:free",
+            "started_at": "2026-12-04T07:23:10.505615316+00:00",
+            "ended_at": "2026-12-04T07:23:44.382094412+00:00",
+            "outcome": "completed",
+            "reported_cost_micros": 0,
+            "unresolved": 0
+          },
+          {
+            "work_id": "01a23ff0-058c-7798-95e9-53eced90e471",
+            "attempt": 1,
+            "model": "baidu/ernie-5.5-flash-preview:free",
+            "started_at": "2026-12-04T07:23:44.416974322+00:00",
+            "ended_at": "2026-12-04T07:24:02.590775172+00:00",
+            "outcome": "completed",
+            "reported_cost_micros": 0,
+            "unresolved": 0
+          },
+          {
+            "work_id": "01a23ff0-058c-7798-95e9-53eced90e471",
+            "attempt": 2,
+            "model": "baidu/ernie-5.5-flash-preview:free",
+            "started_at": "2026-12-04T07:24:02.605094854+00:00",
+            "ended_at": "2026-12-04T07:24:22.170512035+00:00",
+            "outcome": "completed",
+            "reported_cost_micros": 0,
+            "unresolved": 0
+          },
+          {
+            "work_id": "01a23ff0-992b-7363-9586-971e6c684008",
+            "attempt": 1,
+            "model": "nvidia/nemotron-3.5-super-vl:free",
+            "started_at": "2026-12-04T07:24:22.223786548+00:00",
+            "ended_at": "2026-12-04T07:24:57.321329731+00:00",
+            "outcome": "completed",
+            "reported_cost_micros": 0,
+            "unresolved": 0
+          },
+          {
+            "work_id": "01a23ff0-993f-72e4-8ec5-a53ddf7dc68e",
+            "attempt": 1,
+            "model": "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free",
+            "started_at": "2026-12-04T07:24:22.225074054+00:00",
+            "ended_at": "2026-12-04T07:25:15.115524866+00:00",
+            "outcome": "completed",
+            "reported_cost_micros": 0,
+            "unresolved": 0
+          },
+          {
+            "work_id": "01a23ff0-9935-70d1-a21b-0eff01eba3e6",
+            "attempt": 1,
+            "model": "nvidia/nemotron-3-ultra-550b-a55b:free",
+            "started_at": "2026-12-04T07:24:22.226297124+00:00",
+            "ended_at": "2026-12-04T07:24:56.331234059+00:00",
+            "outcome": "completed",
+            "reported_cost_micros": 0,
+            "unresolved": 0
+          },
+          {
+            "work_id": "01a23ff0-993f-72e4-8ec5-a53ddf7dc68e",
+            "attempt": 2,
+            "model": "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free",
+            "started_at": "2026-12-04T07:25:15.122024266+00:00",
+            "ended_at": "2026-12-04T07:25:49.107748846+00:00",
+            "outcome": "completed",
+            "reported_cost_micros": 0,
+            "unresolved": 0
+          },
+          {
+            "work_id": "01a23ff1-ecd4-77a7-a321-96b6fe7e9a2e",
+            "attempt": 1,
+            "model": "baidu/ernie-5.5-flash-preview:free",
+            "started_at": "2026-12-04T07:25:49.150522310+00:00",
+            "ended_at": "2026-12-04T07:26:30.509659338+00:00",
+            "outcome": "completed",
+            "reported_cost_micros": 0,
+            "unresolved": 0
+          },
+          {
+            "work_id": "01a23ff1-ecd4-77a7-a321-96b6fe7e9a2e",
+            "attempt": 2,
+            "model": "baidu/ernie-5.5-flash-preview:free",
+            "started_at": "2026-12-04T07:26:30.523246634+00:00",
+            "ended_at": "2026-12-04T07:26:39.193051276+00:00",
+            "outcome": "completed",
+            "reported_cost_micros": 0,
+            "unresolved": 0
+          },
+          {
+            "work_id": "01a23ff2-b069-7725-b093-a3d541c1b297",
+            "attempt": 1,
+            "model": "nvidia/nemotron-3.5-super-vl:free",
+            "started_at": "2026-12-04T07:26:39.252998837+00:00",
+            "ended_at": "2026-12-04T07:27:06.777497779+00:00",
+            "outcome": "completed",
+            "reported_cost_micros": 0,
+            "unresolved": 0
+          },
+          {
+            "work_id": "01a23ff2-b073-73ca-b203-594b47fdab71",
+            "attempt": 1,
+            "model": "nvidia/nemotron-3-ultra-550b-a55b:free",
+            "started_at": "2026-12-04T07:26:39.254376850+00:00",
+            "ended_at": "2026-12-04T07:27:20.413901655+00:00",
+            "outcome": "completed",
+            "reported_cost_micros": 0,
+            "unresolved": 0
+          },
+          {
+            "work_id": "01a23ff2-b07d-75ef-b041-a3c456b82834",
+            "attempt": 1,
+            "model": "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free",
+            "started_at": "2026-12-04T07:26:39.255649487+00:00",
+            "ended_at": "2026-12-04T07:27:04.022150411+00:00",
+            "outcome": "completed",
+            "reported_cost_micros": 0,
+            "unresolved": 0
+          },
+          {
+            "work_id": "01a23ff3-516b-7535-8d9a-ce0748a1ffc7",
+            "attempt": 1,
+            "model": "baidu/ernie-5.5-flash-preview:free",
+            "started_at": "2026-12-04T07:27:20.437409791+00:00",
+            "ended_at": "2026-12-04T07:27:34.966471216+00:00",
+            "outcome": "completed",
+            "reported_cost_micros": 0,
+            "unresolved": 0
+          },
+          {
+            "work_id": "01a23ff3-516b-7535-8d9a-ce0748a1ffc7",
+            "attempt": 2,
+            "model": "baidu/ernie-5.5-flash-preview:free",
+            "started_at": "2026-12-04T07:27:34.972993220+00:00",
+            "ended_at": "2026-12-04T07:27:46.050312131+00:00",
+            "outcome": "completed",
+            "reported_cost_micros": 0,
+            "unresolved": 0
+          },
+          {
+            "work_id": "01a23ff3-b588-7372-82f1-a86b6b41f40f",
+            "attempt": 1,
+            "model": "nvidia/nemotron-3-ultra-550b-a55b:free",
+            "started_at": "2026-12-04T07:27:46.067965271+00:00",
+            "ended_at": "2026-12-04T07:28:30.742314382+00:00",
+            "outcome": "completed",
+            "reported_cost_micros": 0,
+            "unresolved": 0
+          },
+          {
+            "work_id": "01a23ff3-b588-7372-82f1-a86b6b41f40f",
+            "attempt": 2,
+            "model": "nvidia/nemotron-3-ultra-550b-a55b:free",
+            "started_at": "2026-12-04T07:28:30.749687362+00:00",
+            "ended_at": "2026-12-04T07:29:43.713932454+00:00",
+            "outcome": "completed",
+            "reported_cost_micros": 0,
+            "unresolved": 0
+          },
+          {
+            "work_id": "01a23ff5-8127-7351-b270-e8d3c2e97341",
+            "attempt": 1,
+            "model": "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free",
+            "started_at": "2026-12-04T07:29:43.727957964+00:00",
+            "ended_at": "2026-12-04T07:30:32.125874495+00:00",
+            "outcome": "completed",
+            "reported_cost_micros": 0,
+            "unresolved": 0
+          },
+          {
+            "work_id": "01a23ff5-8127-7351-b270-e8d3c2e97341",
+            "attempt": 2,
+            "model": "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free",
+            "started_at": "2026-12-04T07:30:32.133278506+00:00",
+            "ended_at": "2026-12-04T07:31:13.914303752+00:00",
+            "outcome": "completed",
+            "reported_cost_micros": 0,
+            "unresolved": 0
+          },
+          {
+            "work_id": "01a23ff6-e17e-73dc-8037-525ea9c5d1bf",
+            "attempt": 1,
+            "model": "nvidia/nemotron-3.5-super-vl:free",
+            "started_at": "2026-12-04T07:31:13.927004012+00:00",
+            "ended_at": "2026-12-04T07:32:03.178554186+00:00",
+            "outcome": "completed",
+            "reported_cost_micros": 0,
+            "unresolved": 0
+          },
+          {
+            "work_id": "01a23ff6-e17e-73dc-8037-525ea9c5d1bf",
+            "attempt": 2,
+            "model": "nvidia/nemotron-3.5-super-vl:free",
+            "started_at": "2026-12-04T07:32:03.208190811+00:00",
+            "ended_at": "2026-12-04T07:32:49.405563437+00:00",
+            "outcome": "completed",
+            "reported_cost_micros": 0,
+            "unresolved": 0
+          },
+          {
+            "work_id": "01a23fff-a575-732a-b118-d81d7b415fd8",
+            "attempt": 1,
+            "model": "nvidia/nemotron-3.5-super-vl:free",
+            "started_at": "2026-12-04T07:40:48.374172074+00:00",
+            "ended_at": "2026-12-04T07:40:48.907407181+00:00",
+            "outcome": "completed",
+            "reported_cost_micros": 0,
+            "unresolved": 0
+          },
+          {
+            "work_id": "01a23fff-a576-7076-ad1f-978da158b1d9",
+            "attempt": 1,
+            "model": "nvidia/nemotron-3-ultra-550b-a55b:free",
+            "started_at": "2026-12-04T07:40:48.375077266+00:00",
+            "ended_at": "2026-12-04T07:40:49.736828321+00:00",
+            "outcome": "completed",
+            "reported_cost_micros": 0,
+            "unresolved": 0
+          },
+          {
+            "work_id": "01a23fff-a577-757e-af33-2ae69a6faf01",
+            "attempt": 1,
+            "model": "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free",
+            "started_at": "2026-12-04T07:40:48.375852404+00:00",
+            "ended_at": "2026-12-04T07:40:48.898688686+00:00",
+            "outcome": "completed",
+            "reported_cost_micros": 0,
+            "unresolved": 0
+          },
+          {
+            "work_id": "01a23fff-a578-7550-ae45-0b18a97e24b3",
+            "attempt": 1,
+            "model": "baidu/ernie-5.5-flash-preview:free",
+            "started_at": "2026-12-04T07:40:48.376760240+00:00",
+            "ended_at": "2026-12-04T07:40:48.758246151+00:00",
+            "outcome": "failed",
+            "reported_cost_micros": 0,
+            "unresolved": 0
+          },
+          {
+            "work_id": "01a24000-f436-71ea-8607-dbd828ad1850",
+            "attempt": 1,
+            "model": "baidu/ernie-5.5-flash-preview:free",
+            "started_at": "2026-12-04T07:42:14.070666742+00:00",
+            "ended_at": "2026-12-04T07:42:15.213686191+00:00",
+            "outcome": "completed",
+            "reported_cost_micros": 0,
+            "unresolved": 0
+          }
+        ],
+        "spend": [
+          {
+            "day": "2026-12-04",
+            "spent_micros": 0,
+            "reserved_micros": 0,
+            "unknown_calls": 0
+          }
+        ],
+        "quick_check": "ok"
+      }
+    ],
+    "elapsed_seconds": 3366.86,
+    "validation_actions": 1
+  },
+  "B-80x24": {
+    "databases": [
+      {
+        "path": "home/.local/share/squad/sessions.db",
+        "quick_check": "ok"
+      },
+      {
+        "path": "home/.local/share/squad/model-ping.db",
+        "quick_check": "ok"
+      },
+      {
+        "path": "home/.local/share/squad/sessions/01a23fd2-9aa1-70a6-be43-62ba3fc1837c/squad.db",
+        "attempts": [
+          {
+            "work_id": "01a23fd3-0e13-77fe-9772-c3e393d8c149",
+            "attempt": 1,
+            "model": "nvidia/nemotron-3-ultra-550b-a55b:free",
+            "started_at": "2026-12-04T06:52:06.045267894+00:00",
+            "ended_at": "2026-12-04T06:52:15.383684601+00:00",
+            "outcome": "completed",
+            "reported_cost_micros": 0,
+            "unresolved": 0
+          },
+          {
+            "work_id": "01a23fd3-0e13-77fe-9772-c3e599f532ad",
+            "attempt": 1,
+            "model": "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free",
+            "started_at": "2026-12-04T06:52:06.046400158+00:00",
+            "ended_at": "2026-12-04T06:52:15.950092567+00:00",
+            "outcome": "completed",
+            "reported_cost_micros": 0,
+            "unresolved": 0
+          },
+          {
+            "work_id": "01a23fd3-0e13-77fe-9772-c3e1a5253867",
+            "attempt": 1,
+            "model": "nvidia/nemotron-3.5-super-vl:free",
+            "started_at": "2026-12-04T06:52:06.047451294+00:00",
+            "ended_at": "2026-12-04T06:52:12.914180122+00:00",
+            "outcome": "completed",
+            "reported_cost_micros": 0,
+            "unresolved": 0
+          },
+          {
+            "work_id": "01a23fd3-34d3-74a7-aca9-054a9ad28aee",
+            "attempt": 1,
+            "model": "nvidia/nemotron-3.5-super-vl:free",
+            "started_at": "2026-12-04T06:52:15.966950859+00:00",
+            "ended_at": "2026-12-04T06:53:01.682888576+00:00",
+            "outcome": "completed",
+            "reported_cost_micros": 0,
+            "unresolved": 0
+          },
+          {
+            "work_id": "01a23fd3-e79d-75b1-862f-77c4394fe93c",
+            "attempt": 1,
+            "model": "nvidia/nemotron-3.5-super-vl:free",
+            "started_at": "2026-12-04T06:53:01.740061865+00:00",
+            "ended_at": "2026-12-04T06:54:06.622256765+00:00",
+            "outcome": "completed",
+            "reported_cost_micros": 0,
+            "unresolved": 0
+          },
+          {
+            "work_id": "01a23fd3-e79d-75b1-862f-77c8a036e8a0",
+            "attempt": 1,
+            "model": "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free",
+            "started_at": "2026-12-04T06:53:01.741611983+00:00",
+            "ended_at": "2026-12-04T06:54:00.848455161+00:00",
+            "outcome": "completed",
+            "reported_cost_micros": 0,
+            "unresolved": 0
+          },
+          {
+            "work_id": "01a23fd3-e79d-75b1-862f-77c661449f56",
+            "attempt": 1,
+            "model": "nvidia/nemotron-3-ultra-550b-a55b:free",
+            "started_at": "2026-12-04T06:53:01.743474287+00:00",
+            "ended_at": "2026-12-04T06:53:35.914982074+00:00",
+            "outcome": "completed",
+            "reported_cost_micros": 0,
+            "unresolved": 0
+          },
+          {
+            "work_id": "01a23fd4-e53d-7420-b30b-a41a0ecdc97a",
+            "attempt": 1,
+            "model": "nvidia/nemotron-3-ultra-550b-a55b:free",
+            "started_at": "2026-12-04T06:54:06.666924504+00:00",
+            "ended_at": "2026-12-04T06:54:31.642133133+00:00",
+            "outcome": "completed",
+            "reported_cost_micros": 0,
+            "unresolved": 0
+          },
+          {
+            "work_id": "01a23fd4-e53d-7420-b30b-a41c2d5f7546",
+            "attempt": 1,
+            "model": "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free",
+            "started_at": "2026-12-04T06:54:06.668186540+00:00",
+            "ended_at": "2026-12-04T06:54:33.807968858+00:00",
+            "outcome": "completed",
+            "reported_cost_micros": 0,
+            "unresolved": 0
+          },
+          {
+            "work_id": "01a23fd4-e53d-7420-b30b-a418447b0aa5",
+            "attempt": 1,
+            "model": "nvidia/nemotron-3.5-super-vl:free",
+            "started_at": "2026-12-04T06:54:06.670398746+00:00",
+            "ended_at": "2026-12-04T06:54:26.578350282+00:00",
+            "outcome": "completed",
+            "reported_cost_micros": 0,
+            "unresolved": 0
+          },
+          {
+            "work_id": "01a23fd5-4f55-766e-b295-d61faf5c9ce8",
+            "attempt": 1,
+            "model": "nvidia/nemotron-3.5-super-vl:free",
+            "started_at": "2026-12-04T06:54:33.823462104+00:00",
+            "ended_at": "2026-12-04T06:55:33.315722277+00:00",
+            "outcome": "completed",
+            "reported_cost_micros": 0,
+            "unresolved": 0
+          },
+          {
+            "work_id": "01a23fd5-4f55-766e-b295-d61faf5c9ce8",
+            "attempt": 2,
+            "model": "nvidia/nemotron-3.5-super-vl:free",
+            "started_at": "2026-12-04T06:55:33.321961120+00:00",
+            "ended_at": "2026-12-04T06:56:26.361126300+00:00",
+            "outcome": "completed",
+            "reported_cost_micros": 0,
+            "unresolved": 0
+          },
+          {
+            "work_id": "01a23fd5-4f55-766e-b295-d61faf5c9ce8",
+            "attempt": 3,
+            "model": "nvidia/nemotron-3.5-super-vl:free",
+            "started_at": "2026-12-04T06:56:26.367343601+00:00",
+            "ended_at": "2026-12-04T06:57:26.920150836+00:00",
+            "outcome": "completed",
+            "reported_cost_micros": 0,
+            "unresolved": 0
+          }
+        ],
+        "spend": [
+          {
+            "day": "2026-12-04",
+            "spent_micros": 0,
+            "reserved_micros": 0,
+            "unknown_calls": 0
+          }
+        ],
+        "quick_check": "ok"
+      },
+      {
+        "path": "home/.local/share/squad/sessions/01a23fd1-db2e-71bf-ba24-e3e89b3b8ce7/squad.db",
+        "attempts": [
+          {
+            "work_id": "01a23fd1-eefa-7239-b4f8-c5fcdcb41a4d",
+            "attempt": 1,
+            "model": "nvidia/nemotron-3.5-super-vl:free",
+            "started_at": "2026-12-04T06:50:52.538643042+00:00",
+            "ended_at": "2026-12-04T06:50:53.213158152+00:00",
+            "outcome": "completed",
+            "reported_cost_micros": 0,
+            "unresolved": 0
+          },
+          {
+            "work_id": "01a23fd1-eefb-70b7-b82d-12014f44ef98",
+            "attempt": 1,
+            "model": "nvidia/nemotron-3-ultra-550b-a55b:free",
+            "started_at": "2026-12-04T06:50:52.539521592+00:00",
+            "ended_at": "2026-12-04T06:50:53.411103231+00:00",
+            "outcome": "completed",
+            "reported_cost_micros": 0,
+            "unresolved": 0
+          },
+          {
+            "work_id": "01a23fd1-eefc-7003-8e87-88d201dd0353",
+            "attempt": 1,
+            "model": "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free",
+            "started_at": "2026-12-04T06:50:52.540380594+00:00",
+            "ended_at": "2026-12-04T06:50:54.543760274+00:00",
+            "outcome": "completed",
+            "reported_cost_micros": 0,
+            "unresolved": 0
+          },
+          {
+            "work_id": "01a23fd1-eefd-7725-a7ad-7951844e37ff",
+            "attempt": 1,
+            "model": "baidu/ernie-5.5-flash-preview:free",
+            "started_at": "2026-12-04T06:50:52.541144832+00:00",
+            "ended_at": "2026-12-04T06:50:54.191252191+00:00",
+            "outcome": "failed",
+            "reported_cost_micros": 0,
+            "unresolved": 0
+          },
+          {
+            "work_id": "01a23fd1-eefd-7725-a7ad-795297ec551b",
+            "attempt": 1,
+            "model": "nvidia/nemotron-3.5-lightning:free",
+            "started_at": "2026-12-04T06:50:52.541905502+00:00",
+            "ended_at": "2026-12-04T06:50:53.750319764+00:00",
+            "outcome": "completed",
+            "reported_cost_micros": 0,
+            "unresolved": 0
+          },
+          {
+            "work_id": "01a23fd1-eefe-73e6-a527-f8c1c1039527",
+            "attempt": 1,
+            "model": "google/gemma-4-31b-it:free",
+            "started_at": "2026-12-04T06:50:52.542742050+00:00",
+            "ended_at": "2026-12-04T06:50:52.653012926+00:00",
+            "outcome": "failed",
+            "reported_cost_micros": 0,
+            "unresolved": 0
+          },
+          {
+            "work_id": "01a23fd1-eeff-77d3-a46e-b49c8cd5a697",
+            "attempt": 1,
+            "model": "particle-ai/particle-1:free",
+            "started_at": "2026-12-04T06:50:52.543725344+00:00",
+            "ended_at": "2026-12-04T06:50:58.175688381+00:00",
+            "outcome": "completed",
+            "reported_cost_micros": 0,
+            "unresolved": 0
+          },
+          {
+            "work_id": "01a23fd1-ef00-728c-8551-78ad6e92ebdb",
+            "attempt": 1,
+            "model": "recursive/flint-v1.1:free",
+            "started_at": "2026-12-04T06:50:52.544555059+00:00",
+            "ended_at": "2026-12-04T06:50:54.074463480+00:00",
+            "outcome": "completed",
+            "reported_cost_micros": 0,
+            "unresolved": 0
+          },
+          {
+            "work_id": "01a23fd1-ef01-7607-96d8-63991db0f968",
+            "attempt": 1,
+            "model": "google/gemma-4-26b-a4b-it:free",
+            "started_at": "2026-12-04T06:50:52.545426335+00:00",
+            "ended_at": "2026-12-04T06:50:52.633338432+00:00",
+            "outcome": "failed",
+            "reported_cost_micros": 0,
+            "unresolved": 0
+          },
+          {
+            "work_id": "01a23fd1-f19e-75f4-8ae4-fbe9340d7492",
+            "attempt": 1,
+            "model": "nvidia/nemotron-3.5-super-vl:free",
+            "started_at": "2026-12-04T06:50:53.214951993+00:00",
+            "ended_at": "2026-12-04T06:50:56.243183478+00:00",
+            "outcome": "completed",
+            "reported_cost_micros": 0,
+            "unresolved": 0
+          },
+          {
+            "work_id": "01a23fd1-f264-7756-8977-d9d27baac9d3",
+            "attempt": 1,
+            "model": "nvidia/nemotron-3-ultra-550b-a55b:free",
+            "started_at": "2026-12-04T06:50:53.412711271+00:00",
+            "ended_at": "2026-12-04T06:50:58.571283686+00:00",
+            "outcome": "completed",
+            "reported_cost_micros": 0,
+            "unresolved": 0
+          },
+          {
+            "work_id": "01a23fd1-f3b7-74fa-bacd-63e8f5d43ac5",
+            "attempt": 1,
+            "model": "nvidia/nemotron-3.5-lightning:free",
+            "started_at": "2026-12-04T06:50:53.751816848+00:00",
+            "ended_at": "2026-12-04T06:50:57.570366445+00:00",
+            "outcome": "completed",
+            "reported_cost_micros": 0,
+            "unresolved": 0
+          },
+          {
+            "work_id": "01a23fd1-f4fb-75b2-883b-9648be426ab4",
+            "attempt": 1,
+            "model": "recursive/flint-v1.1:free",
+            "started_at": "2026-12-04T06:50:54.076154621+00:00",
+            "ended_at": "2026-12-04T06:51:08.430816115+00:00",
+            "outcome": "completed",
+            "reported_cost_micros": 0,
+            "unresolved": 0
+          },
+          {
+            "work_id": "01a23fd1-f6d1-723a-ba39-4a1e937ce7ae",
+            "attempt": 1,
+            "model": "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free",
+            "started_at": "2026-12-04T06:50:54.545504829+00:00",
+            "ended_at": "2026-12-04T06:50:57.180544718+00:00",
+            "outcome": "completed",
+            "reported_cost_micros": 0,
+            "unresolved": 0
+          },
+          {
+            "work_id": "01a23fd1-f3b7-74fa-bacd-63e8f5d43ac5",
+            "attempt": 2,
+            "model": "nvidia/nemotron-3.5-lightning:free",
+            "started_at": "2026-12-04T06:50:57.571260716+00:00",
+            "ended_at": "2026-12-04T06:51:01.536517867+00:00",
+            "outcome": "completed",
+            "reported_cost_micros": 0,
+            "unresolved": 0
+          },
+          {
+            "work_id": "01a23fd2-0501-751e-99be-7441ef3aedec",
+            "attempt": 1,
+            "model": "particle-ai/particle-1:free",
+            "started_at": "2026-12-04T06:50:58.177557188+00:00",
+            "ended_at": "2026-12-04T06:51:04.847140433+00:00",
+            "outcome": "completed",
+            "reported_cost_micros": 0,
+            "unresolved": 0
+          }
+        ],
+        "spend": [
+          {
+            "day": "2026-12-04",
+            "spent_micros": 0,
+            "reserved_micros": 0,
+            "unknown_calls": 0
+          }
+        ],
+        "quick_check": "ok"
+      }
+    ],
+    "elapsed_seconds": 3353.86,
+    "validation_actions": 1
+  },
+  "A0-120x36": {
+    "databases": [],
+    "elapsed_seconds": 3375.86,
+    "validation_actions": 0
+  },
+  "A0-80x24": {
+    "databases": [],
+    "elapsed_seconds": 3384.86,
+    "validation_actions": 0
+  },
+  "A-onboarding-120x36": {
+    "databases": [
+      {
+        "path": "home/.local/share/squad/sessions.db",
+        "quick_check": "ok"
+      },
+      {
+        "path": "home/.local/share/squad/model-ping.db",
+        "quick_check": "ok"
+      },
+      {
+        "path": "home/.local/share/squad/sessions/01a23fdb-68a5-7241-b7e8-03cc791f15aa/squad.db",
+        "attempts": [
+          {
+            "work_id": "01a23fdb-796d-7669-9cf7-eff5757cf291",
+            "attempt": 1,
+            "model": "nvidia/nemotron-3.5-super-vl:free",
+            "started_at": "2026-12-04T07:01:17.805483806+00:00",
+            "ended_at": "2026-12-04T07:01:18.589051399+00:00",
+            "outcome": "completed",
+            "reported_cost_micros": 0,
+            "unresolved": 0
+          },
+          {
+            "work_id": "01a23fdb-796e-7684-8d8b-8f6586e91f72",
+            "attempt": 1,
+            "model": "nvidia/nemotron-3-ultra-550b-a55b:free",
+            "started_at": "2026-12-04T07:01:17.806364620+00:00",
+            "ended_at": "2026-12-04T07:01:19.991716541+00:00",
+            "outcome": "completed",
+            "reported_cost_micros": 0,
+            "unresolved": 0
+          },
+          {
+            "work_id": "01a23fdb-796f-74ec-9c89-3365c690798b",
+            "attempt": 1,
+            "model": "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free",
+            "started_at": "2026-12-04T07:01:17.807150720+00:00",
+            "ended_at": "2026-12-04T07:01:18.297564916+00:00",
+            "outcome": "completed",
+            "reported_cost_micros": 0,
+            "unresolved": 0
+          },
+          {
+            "work_id": "01a23fdb-796f-74ec-9c89-33669dc3ac6c",
+            "attempt": 1,
+            "model": "baidu/ernie-5.5-flash-preview:free",
+            "started_at": "2026-12-04T07:01:17.807880220+00:00",
+            "ended_at": "2026-12-04T07:01:18.716936418+00:00",
+            "outcome": "completed",
+            "reported_cost_micros": 0,
+            "unresolved": 0
+          },
+          {
+            "work_id": "01a23fdb-7970-74a4-83f5-5cebaf7503ec",
+            "attempt": 1,
+            "model": "nvidia/nemotron-3.5-lightning:free",
+            "started_at": "2026-12-04T07:01:17.808590393+00:00",
+            "ended_at": "2026-12-04T07:01:19.329493426+00:00",
+            "outcome": "completed",
+            "reported_cost_micros": 0,
+            "unresolved": 0
+          },
+          {
+            "work_id": "01a23fdb-7971-751c-a162-72310254bfbe",
+            "attempt": 1,
+            "model": "google/gemma-4-31b-it:free",
+            "started_at": "2026-12-04T07:01:17.809293631+00:00",
+            "ended_at": "2026-12-04T07:01:17.933343675+00:00",
+            "outcome": "failed",
+            "reported_cost_micros": 0,
+            "unresolved": 0
+          },
+          {
+            "work_id": "01a23fdb-7971-751c-a162-7232658dbea2",
+            "attempt": 1,
+            "model": "particle-ai/particle-1:free",
+            "started_at": "2026-12-04T07:01:17.810032229+00:00",
+            "ended_at": "2026-12-04T07:01:25.906429877+00:00",
+            "outcome": "failed",
+            "reported_cost_micros": 0,
+            "unresolved": 0
+          },
+          {
+            "work_id": "01a23fdb-7972-76cf-ad58-c08bb7adc7d2",
+            "attempt": 1,
+            "model": "recursive/flint-v1.1:free",
+            "started_at": "2026-12-04T07:01:17.810751920+00:00",
+            "ended_at": "2026-12-04T07:01:18.941185003+00:00",
+            "outcome": "completed",
+            "reported_cost_micros": 0,
+            "unresolved": 0
+          },
+          {
+            "work_id": "01a23fdb-7973-725a-8828-f809e0bfe30c",
+            "attempt": 1,
+            "model": "google/gemma-4-26b-a4b-it:free",
+            "started_at": "2026-12-04T07:01:17.811462953+00:00",
+            "ended_at": "2026-12-04T07:01:17.900360048+00:00",
+            "outcome": "failed",
+            "reported_cost_micros": 0,
+            "unresolved": 0
+          },
+          {
+            "work_id": "01a23fdb-7b5a-7575-a309-4abc68654107",
+            "attempt": 1,
+            "model": "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free",
+            "started_at": "2026-12-04T07:01:18.298956134+00:00",
+            "ended_at": "2026-12-04T07:01:20.719367932+00:00",
+            "outcome": "completed",
+            "reported_cost_micros": 0,
+            "unresolved": 0
+          },
+          {
+            "work_id": "01a23fdb-7c7e-7235-8288-78da26f639e6",
+            "attempt": 1,
+            "model": "nvidia/nemotron-3.5-super-vl:free",
+            "started_at": "2026-12-04T07:01:18.590630032+00:00",
+            "ended_at": "2026-12-04T07:01:22.059554919+00:00",
+            "outcome": "completed",
+            "reported_cost_micros": 0,
+            "unresolved": 0
+          },
+          {
+            "work_id": "01a23fdb-7cfe-7370-82b9-ae3d16e3bf84",
+            "attempt": 1,
+            "model": "baidu/ernie-5.5-flash-preview:free",
+            "started_at": "2026-12-04T07:01:18.718463901+00:00",
+            "ended_at": "2026-12-04T07:01:20.249750734+00:00",
+            "outcome": "completed",
+            "reported_cost_micros": 0,
+            "unresolved": 0
+          },
+          {
+            "work_id": "01a23fdb-7dde-76a9-8ebe-a0410877aaad",
+            "attempt": 1,
+            "model": "recursive/flint-v1.1:free",
+            "started_at": "2026-12-04T07:01:18.942713067+00:00",
+            "ended_at": "2026-12-04T07:01:29.651273127+00:00",
+            "outcome": "completed",
+            "reported_cost_micros": 0,
+            "unresolved": 0
+          },
+          {
+            "work_id": "01a23fdb-7f62-7272-a641-72c5c04a10ab",
+            "attempt": 1,
+            "model": "nvidia/nemotron-3.5-lightning:free",
+            "started_at": "2026-12-04T07:01:19.330938238+00:00",
+            "ended_at": "2026-12-04T07:01:34.333017560+00:00",
+            "outcome": "failed",
+            "reported_cost_micros": 0,
+            "unresolved": 0
+          },
+          {
+            "work_id": "01a23fdb-81f9-72f7-b78a-bb82790b6d59",
+            "attempt": 1,
+            "model": "nvidia/nemotron-3-ultra-550b-a55b:free",
+            "started_at": "2026-12-04T07:01:19.993245877+00:00",
+            "ended_at": "2026-12-04T07:01:27.806365549+00:00",
+            "outcome": "completed",
+            "reported_cost_micros": 0,
+            "unresolved": 0
+          },
+          {
+            "work_id": "01a23fdb-7b5a-7575-a309-4abc68654107",
+            "attempt": 2,
+            "model": "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free",
+            "started_at": "2026-12-04T07:01:20.720274276+00:00",
+            "ended_at": "2026-12-04T07:01:24.712276612+00:00",
+            "outcome": "completed",
+            "reported_cost_micros": 0,
+            "unresolved": 0
+          }
+        ],
+        "spend": [
+          {
+            "day": "2026-12-04",
+            "spent_micros": 0,
+            "reserved_micros": 0,
+            "unknown_calls": 0
+          }
+        ],
+        "quick_check": "ok"
+      }
+    ],
+    "elapsed_seconds": 2661.87,
+    "validation_actions": 1
+  },
+  "generation_attempts": 145,
+  "attempt_stop_threshold": 160
+}

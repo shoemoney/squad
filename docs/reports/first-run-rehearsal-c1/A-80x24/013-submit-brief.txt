@@ -1,0 +1,24 @@
+ SQUAD / New room · FREE: Super, Ultra, Nano
+Free models: no charge
+╭ Start here ──────────────────────────────────────────────────────────────────╮
+│ Tournament · free                                                            │
+│ Enter the question or goal, paste a plan, or file:<path>.                    │
+│ Type below · Ctrl+J newline · > Enter next · Esc back · Ctrl+C exits         │
+│ $ / @: normal prompt · Ctrl+P commands · F1 help · Ctrl+G: expert/guided     │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+╰──────────────────────────────────────────────────────────────────────────────╯
+Your terminal did not report its background colour, so… · F7 details · Esc close
+─ Input · To squad ─────────────────────────────────────────────────────────────
+> Design a local-first task tracker for one person. It must work offline, let u↩
+  sers add, edit, complete and search tasks, and export a backup they can resto↩
+  re. Keep the first version small. Include concrete acceptance tests, failure ↩
+  recovery, and an implementation plan.
+

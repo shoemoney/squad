@@ -1,0 +1,64 @@
+{
+  "A": [
+    {
+      "stage": "Setup/readiness",
+      "model_requests": 17,
+      "first": "2026-12-04T06:49:24.361745101+00:00",
+      "last": "2026-12-04T06:49:40.772159432+00:00",
+      "request_interval_seconds": 16.41,
+      "cost_micros": 0
+    },
+    {
+      "stage": "Tournament",
+      "model_requests": 7,
+      "first": "2026-12-04T06:50:12.160442635+00:00",
+      "last": "2026-12-04T06:52:07.806996326+00:00",
+      "request_interval_seconds": 115.647,
+      "cost_micros": 0
+    },
+    {
+      "stage": "Blow it up",
+      "model_requests": 10,
+      "first": "2026-12-04T06:52:20.396244726+00:00",
+      "last": "2026-12-04T06:55:57.821642790+00:00",
+      "request_interval_seconds": 217.425,
+      "cost_micros": 0
+    },
+    {
+      "stage": "Patch",
+      "model_requests": 2,
+      "first": "2026-12-04T06:56:12.454446975+00:00",
+      "last": "2026-12-04T06:57:55.671173495+00:00",
+      "request_interval_seconds": 103.217,
+      "cost_micros": 0
+    },
+    {
+      "stage": "Negative Nancy",
+      "model_requests": 28,
+      "first": "2026-12-04T06:58:12.371775178+00:00",
+      "last": "2026-12-04T07:16:37.478959374+00:00",
+      "request_interval_seconds": 1105.107,
+      "cost_micros": 0
+    },
+    {
+      "stage": "PRD",
+      "model_requests": 31,
+      "first": "2026-12-04T07:17:20.379308679+00:00",
+      "last": "2026-12-04T07:32:49.405563437+00:00",
+      "request_interval_seconds": 929.026,
+      "cost_micros": 0
+    }
+  ],
+  "B_survey": {
+    "stage": "Survey B*",
+    "model_requests": 13,
+    "first": "2026-12-04T06:52:06.045267894+00:00",
+    "last": "2026-12-04T06:57:26.920150836+00:00",
+    "request_interval_seconds": 320.875,
+    "cost_micros": 0
+  },
+  "original_A_model_requests": 95,
+  "pre_reset_all_model_requests": 140,
+  "post_reset_startup_model_requests": 5,
+  "total_model_requests": 145
+}

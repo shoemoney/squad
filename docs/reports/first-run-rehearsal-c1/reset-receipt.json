@@ -1,0 +1,11 @@
+{
+  "coordinator_reported_reset_utc": "2026-12-04T07:33:00Z",
+  "last_pre_reset_frame_seconds": 2616.901,
+  "original_A_outcome": "Build spec Failed; only partial PRD saved",
+  "model_requests_before_reset": 140,
+  "provider_HTTP_upper_bound_before_reset": 174,
+  "binary_hash_unchanged_after_reset": true,
+  "repeated_steps": "No build or completed stage repeated; resume latest saved A session via CLI help -r; startup checks repeated",
+  "build_rule_after_reset": "flock $HOME/.cache/squad-dev4-cargo.lock env CARGO_BUILD_JOBS=16 nice -n 10 cargo ...",
+  "post_reset_cargo_commands": 0
+}

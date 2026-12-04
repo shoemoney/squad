@@ -1,0 +1,36 @@
+Blow it up tested the plan
+8 retained consolidated findings: 2 Unruled, kept · 4 survived · 2 weakened; the worst is critical / likely · Malicious
+insider file substitution leading to data tampering · risk score 12 points.
+Saved to design-a-local-first-1-blown-up.md
+Now what?
+Tournament → [Blow it up] → Patch → Negative Nancy → PRD
+
+> [p] ✎  Patch the holes · free
+  [n] !  Negative Nancy · free
+  [g] ♨  Grill the plan · free
+  [q] →  Back to the room · free
+  More actions · Enter expands · Tab folds
+
+    Rewrite the plan against the findings so far
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+↓ Enter · Tab more · [q]/Esc · Ctrl+C quit · F1 · $/@ normal prompt; result kept

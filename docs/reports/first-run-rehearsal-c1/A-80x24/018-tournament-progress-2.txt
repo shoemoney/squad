@@ -1,0 +1,24 @@
+ SQUAD / Design a local-first task tracker for · FREE: super, ultra, nano
+Free models: no charge · 1 replies in progress
+Members · super · ultra · nano
+
+ If a graphical interface is desired, a single‑page HTML/JS app can be built
+ that reads/writes the same `tasks.json` via the browser’s **File System Access
+ API** (available in Chromium‑based browsers). The underlying logic remains
+ unchanged; only the front‑end layer changes. For the “first version small”
+ requirement, the pure CLI version is sufficient.
+
+ ---
+
+ ### 9. Summary
+ *The tracker stores tasks in a single JSON file, uses atomic writes, validates
+ on load, and provides a backup file for recovery. It supports add, edit,
+ complete, delete, search, export, and import. Concrete acceptance tests verify
+ correctness and crash resilience. An implementation plan breaks the work into
+ manageable phases, keeping the first version tiny while delivering a robust
+ offline solution.*
+
+  ultra: this attempt 0:45 / 10 min · ▶ Wait · /stop cancels
+─ Input · To squad ─────────────────────────────────────────────────────────────
+> @all your question…
+INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C stop · Ctrl+P commands

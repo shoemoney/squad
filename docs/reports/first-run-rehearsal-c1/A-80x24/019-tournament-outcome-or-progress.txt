@@ -1,0 +1,24 @@
+ SQUAD / Design a local-first task tracker for · FREE: super, ultra, nano
+Free models: no charge · 2 replies in progress
+Members · super · ultra · nano
+ 3. @super · score 7 · ELIMINATED
+ Clear small browser/IndexedDB design with tests and recovery, but less precise
+ on atomicity and implementation effort than A or B.
+ ▾ FINAL
+ @ultra · waiting
+
+ @nano · waiting
+
+ ▾ Judged · @judge · Judge: ernie
+ Tournament · round 1 · Design a local-first task tracker for one person. It
+ must work offline, let users add, edit, complete and search tasks, and export a
+ backup they can restore. Keep the first version small. Include concrete
+ acceptance tests, failure recovery, and an implementation plan.
+ @nano · advanced · score 9
+ @ultra · advanced · score 8
+ @super · cut · score 7
+
+  nano: this attempt 0:24 / 10 min · ▶ Wait · /stop cancels
+─ Input · To squad ─────────────────────────────────────────────────────────────
+> @all your question…
+INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C stop · Ctrl+P commands

@@ -1,0 +1,20 @@
+{"t": 5.568, "input": "\r", "label": "check-environment-key"}
+{"t": 9.396, "input": "\r", "label": "free-scan-default"}
+{"t": 32.448, "input": "\r", "label": "save-free-default-roster"}
+{"t": 38.065, "input": "\r", "label": "build-plan-default"}
+{"t": 42.297, "input": "\r", "label": "tournament-default"}
+{"t": 48.255, "input": "Design a local-first task tracker for one person. It must work offline, let users add, edit, complete and search tasks, and export a backup they can restore. Keep the first version small. Include concrete acceptance tests, failure recovery, and an implementation plan.", "label": "original-brief"}
+{"t": 53.007, "input": "\r", "label": "submit-brief"}
+{"t": 57.207, "input": "\r", "label": "everyone-default"}
+{"t": 179.549, "input": "\r", "label": "blow-it-up-default"}
+{"t": 185.447, "input": "\r", "label": "run-free-blow-it-up"}
+{"t": 408.497, "input": "\r", "label": "patch-default"}
+{"t": 417.513, "input": "\r", "label": "run-free-patch"}
+{"t": 530.389, "input": "\r", "label": "negative-nancy-default"}
+{"t": 537.414, "input": "\r", "label": "run-free-negative-nancy"}
+{"t": 1674.998, "input": "\r", "label": "write-prd-default"}
+{"t": 1685.367, "input": "\r", "label": "run-free-prd"}
+{"t": 3179.731, "input": "\r", "label": "post-reset-retry-model-check-after-cooldown"}
+{"t": 3219.698, "input": "\r", "label": "post-reset-offered-prd-recovery-default"}
+{"t": 3284.723, "input": "q", "label": "post-reset-back-from-unfunded-request-budget-rematch"}
+{"t": 3290.018, "input": "\u0003", "label": "quit-after-failed-prd-and-reset-inspection"}

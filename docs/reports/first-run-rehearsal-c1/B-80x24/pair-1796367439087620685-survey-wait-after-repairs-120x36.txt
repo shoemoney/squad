@@ -1,0 +1,36 @@
+ SQUAD / For a one-person offline task tracker, · FREE: super, ultra, nano
+Free models: no charge
+super · FREE            Recommendation: Prioritize fast task entry for v1.
+ready                   Reasoning
+15174 tok · $0.000      1. Contextual fact: The product is a one‑person offline task tracker. There is no need for
+ultra · FREE               real‑time collaboration, and recurring tasks are a secondary convenience rather than a core
+ready                      requirement for initial use.
+10994 tok · $0.000      2. Primary user need: When capturing tasks on the go (e.g., on a phone or laptop without
+nano · FREE                network), the ability to add a new task in a few seconds reduces friction and encourages
+ready                      consistent usage.
+16356 tok · $0.000      3. Trade‑off analysis
+                          • Fast entry → Minimal UI, simple “add” button, quick keyboard shortcuts.
+                          • Recurring tasks → Requires scheduling logic, repeat‑rule UI, possibly date arithmetic;
+                            adds code complexity and may slow the entry flow (extra steps to set recurrence).
+                          • Collaboration → Would demand sync mechanisms, user accounts, permission handling, and
+                            conflict resolution — features unnecessary for a solitary offline tool and would markedly
+                            increase development effort and maintenance burden.
+                        Implication: Build v1 with a focus on rapid task capture (e.g., one‑click entry, auto‑
+                        timestamp, optional brief description). Post‑pone recurring‑task support to a later version;
+                        it can be introduced as an optional setting without affecting the core speed of entry.
+                        Collaboration can be ignored entirely for this use case.
+
+                      ▾ Judging · @judge · Judge: super
+                      Survey · For a one-person offline task tracker, which should v1 prioritize: fast task entry,
+                      recurring tasks, or collaboration? Give a concise recommendation with reasons and tradeoffs.
+                      @judge · awaiting ruling
+
+                      ▾ Judging · @judge · Judge: super
+                      Survey · For a one-person offline task tracker, which should v1 prioritize: fast task entry,
+                      recurring tasks, or collaboration? Give a concise recommendation with reasons and tradeoffs.
+                      @judge · awaiting ruling
+
+  judge: this attempt 0:52 / 5 min · ▶ Wait · /stop cancels
+─ Input · To squad ─────────────────────────────────────────────────────────────────────────────────────────────────────
+> @all your question…
+INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C stop · Ctrl+P commands

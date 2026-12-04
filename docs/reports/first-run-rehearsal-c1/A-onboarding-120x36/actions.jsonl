@@ -1,0 +1,9 @@
+{"t": 13.004, "input": "\r", "label": "check-key-at-120x36"}
+{"t": 17.807, "input": "\r", "label": "free-scan-default-120x36"}
+{"t": 82.928, "input": "\r", "label": "save-default-free-roster-120x36"}
+{"t": 87.772, "input": "\r", "label": "build-plan-default-120x36"}
+{"t": 91.988, "input": "\r", "label": "tournament-default-120x36"}
+{"t": 99.789, "input": "Design a local-first task tracker for one person. It must work offline, let users add, edit, complete and search tasks, and export a backup they can restore. Keep the first version small. Include concrete acceptance tests, failure recovery, and an implementation plan.", "label": "original-brief-120x36"}
+{"t": 107.082, "input": "\r", "label": "submit-brief-120x36"}
+{"t": 121.735, "input": "\u0003", "label": "width-check-stop-before-tournament"}
+{"t": 139.353, "input": "y", "label": "discard-width-only-draft-and-quit"}

@@ -1,0 +1,42 @@
+[
+  {
+    "capture": "A-80x24/frames-1796366954.jsonl.gz",
+    "original_preserved": "A-80x24/frames-1796366954.jsonl.gz.reset-truncated",
+    "original_sha256": "6bc2f16b7a1404732586413f45ce21c52b57156384a60eac1537a7f3b3be0d03",
+    "complete_json_frames": 2853,
+    "unflushed_tail_bytes_dropped": 0,
+    "invented_frames": 0
+  },
+  {
+    "capture": "B-80x24/frames-1796367096.jsonl.gz",
+    "original_preserved": "B-80x24/frames-1796367096.jsonl.gz.reset-truncated",
+    "original_sha256": "db7a8a00a8f002522bb37f5c84ec83ba259da00d5b317ab7ec78857d387ab95f",
+    "complete_json_frames": 376,
+    "unflushed_tail_bytes_dropped": 0,
+    "invented_frames": 0
+  },
+  {
+    "capture": "A0-120x36/frames-1796366945.jsonl.gz",
+    "original_preserved": "A0-120x36/frames-1796366945.jsonl.gz.reset-truncated",
+    "original_sha256": "be6292c2b933bc49becd875013df26d24dde3d73e360981c26c30370635c0c1b",
+    "complete_json_frames": 4,
+    "unflushed_tail_bytes_dropped": 0,
+    "invented_frames": 0
+  },
+  {
+    "capture": "A0-80x24/frames-1796366936.jsonl.gz",
+    "original_preserved": "A0-80x24/frames-1796366936.jsonl.gz.reset-truncated",
+    "original_sha256": "895bbb746466257ef6521ea497e3094f967ab3122d2c2b2b6879501314240537",
+    "complete_json_frames": 4,
+    "unflushed_tail_bytes_dropped": 0,
+    "invented_frames": 0
+  },
+  {
+    "capture": "A-onboarding-120x36/frames-1796367659.jsonl.gz",
+    "original_preserved": "A-onboarding-120x36/frames-1796367659.jsonl.gz.reset-truncated",
+    "original_sha256": "0e439fbae01819bcc12f4fd5c1229c84b1ec628a5a217ce5ec5a87c119cde0ac",
+    "complete_json_frames": 92,
+    "unflushed_tail_bytes_dropped": 0,
+    "invented_frames": 0
+  }
+]

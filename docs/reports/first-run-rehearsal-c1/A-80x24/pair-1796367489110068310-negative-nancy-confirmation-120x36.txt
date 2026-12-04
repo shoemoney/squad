@@ -1,0 +1,36 @@
+For: Run Negative Nancy
+Using: the patched plan; word count: 1288
+Free with free models. Remaining today: $150.00.
+The daily spending limit still applies.
+
+> 1. [y] Run this step · free
+  2. [q] Back to my result · free
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+Enter run · q/Esc Back · F1 help · Ctrl+C exit

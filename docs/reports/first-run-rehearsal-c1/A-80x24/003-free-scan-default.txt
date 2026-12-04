@@ -1,0 +1,24 @@
+┏ Squad setup · 2 of 3 · Scan models before choosing ━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+┃ Squad asks each model for a short reply, so you only choose ones that work.  ┃
+┃                                                                              ┃
+┃ > Free scan: $0.00 (Enter/f Check free models) (no charge)                   ┃
+┃                                                                              ┃
+┃ a  Optional paid scan (billed)                                               ┃
+┃ Paid option only: at most $0.54 for 11 paid models (11 model-role checks).   ┃
+┃ Includes one ping and up to two ballot/readiness requests per role, with     ┃
+┃ fees. 1 unavailable or unpriced roles skipped; no generation calls for them. ┃
+┃ Daily budget: $150.00; its limit can stop checks early.                      ┃
+┃ Change it: quit, then run SQUAD_DAILY_MAX_USD=5 squad (sets $5/day).         ┃
+┃                                                                              ┃
+┃ No paid model is called unless you choose a.                                 ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃ Enter/f Check free models · a Include paid models · Esc Back to key · q Back ┃
+┃ ? Help                                                                       ┃
+┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛

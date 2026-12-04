@@ -1,0 +1,24 @@
+ SQUAD / Design a local-first task tracker for · FREE: super, ultra, nano
+Free models: no charge · 3 replies in progress
+Members · super · ultra · nano
+   ambiguous prefix, use more characters or full ID". No silent wrong-task
+   mutation.
+   [F7] fixed: Import validates each id is valid UUID v4 (regex) and unique
+   across the array. Duplicate or malformed IDs reject with clear error.
+   [F8] fixed: Readers acquire shared lock; writers exclusive lock. On
+   filesystems without locking, readers retry parse up to 3× on JSON failure.
+   No silent corruption.
+
+ me · complete
+   Negative Nancy: using the saved plan and original question
+   Saved plan · F7 to view
+
+ Reasons this will fail
+ attacking · step 6
+ Next: > wait for replies · /stop end run · Ctrl+C cancel work; Ctrl+C when
+ idle: leave
+
+  nano: this attempt 0:36 / 5 min · ▶ Wait · /stop cancels
+─ Input · To squad ─────────────────────────────────────────────────────────────
+> @all your question…
+INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C stop · Ctrl+P commands

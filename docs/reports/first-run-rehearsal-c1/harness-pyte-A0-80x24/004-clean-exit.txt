@@ -1,0 +1,24 @@
+> 1. [n] Continue setup                                                         
+  2. [q] Quit setup                                                             
+                                                                                
+    Keep editing                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+↑/↓ choose · Enter selects · Esc / n continue · q Quit setup · F1 help          
+No setup changes were saved. Run squad again when you are ready.                
+                                                                                

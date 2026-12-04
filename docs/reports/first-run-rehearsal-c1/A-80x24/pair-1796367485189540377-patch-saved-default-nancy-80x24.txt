@@ -1,0 +1,24 @@
+Champion patched the plan
+Revised plan: # Local-First Task Tracker — v1 (Findings Addressed)
+Saved to design-a-local-first-1-patched.md
+Now what?
+Tournament → Blow it up → [Patch] → Negative Nancy → PRD
+
+> [n] !  Negative Nancy · free
+  [p] ✎  Patch the holes · free
+  [g] ♨  Grill the plan · free
+  [q] →  Back to the room · free
+  More actions · Enter expands · Tab folds
+
+    Every model lists why it fails; revise, repeat
+
+
+
+
+
+
+
+
+
+
+↓ Enter · Tab more · [q]/Esc · Ctrl+C quit · F1 · $/@ normal prompt; result kept

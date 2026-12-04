@@ -1,0 +1,36 @@
+┏ Choose models · 3 proven · ↑/↓ Move · e Expert · f All free · F1 Help ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+┃ FREE  no cost; limited and not always reliable                                                                       ┃
+┃ > [x] super          FREE ✓ proven           reads images and video                                                  ┃
+┃   [x] ultra          FREE ✓ proven           large open model                                                        ┃
+┃   [x] nano           FREE ✓ proven           may fumble contests; fine for chat                                      ┃
+┃   [ ] particle       FREE ✓ ready            general chat; lightly tested                                            ┃
+┃   [ ] flint          FREE ✓ ready            recursive                                                               ┃
+┃ ▸ Not ready for contests · e Expert to expand                                                                        ┃
+┃   [ ] ernie          FREE ✗ request limit    OpenRouter says this model is busy (rate limited) right now.            ┃
+┃   [ ] gemma          FREE ✗ request limit    OpenRouter says this model is busy (rate limited) right now.            ┃
+┃   [ ] gemma_26b      FREE ✗ request limit    OpenRouter says this model is busy (rate limited) right now.            ┃
+┃ PAID  need credits on your OpenRouter account                                                                        ┃
+┃   [ ] claude         PAID ○ not checked      Paid models were not checked, so nothing is known about this one.       ┃
+┃   [ ] fable          PAID ○ not checked      Paid models were not checked, so nothing is known about this one.       ┃
+┃   [ ] openai         PAID ○ not checked      Paid models were not checked, so nothing is known about this one.       ┃
+┃   [ ] grok           PAID ○ not checked      Paid models were not checked, so nothing is known about this one.       ┃
+┃   [ ] haiku          PAID ○ not checked      Paid models were not checked, so nothing is known about this one.       ┃
+┃   [ ] muse           PAID ○ not checked      Paid models were not checked, so nothing is known about this one.       ┃
+┃   [ ] flash          PAID ○ not checked      Paid models were not checked, so nothing is known about this one.       ┃
+┃   [ ] perplexity     PAID ○ not checked      Paid models were not checked, so nothing is known about this one.       ┃
+┃   [ ] neon           PAID ○ not checked      Paid models were not checked, so nothing is known about this one.       ┃
+┃   [ ] sol            PAID ○ not checked      Paid models were not checked, so nothing is known about this one.       ┃
+┃   [ ] flint2         PAID ○ not checked      Paid models were not checked, so nothing is known about this one.       ┃
+┃   [ ] mini           PAID ○ not checked      Paid models were not checked, so nothing is known about this one.       ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃ super  OpenRouter ID: nvidia/nemotron-3.5-super-vl:free                                                              ┃
+┃ Strict ballot JSON and labels passed                                                                                 ┃
+┃ Shaky: may fumble contests; fine for chat                                                                            ┃
+┃ 3 ticked. You can tick up to 12.                                                                                     ┃
+┃ Debate judge: super (FREE)                                                                                           ┃
+┃ Using free models. Have fun, but they are limited and not reliable.                                                  ┃
+┃ Prices per reply: 500 input + 500 output tokens (about 375 words each).                                              ┃
+┃                                                                                                                      ┃
+┃ Space Tick · Enter Save and open · r Retry scan · Esc Back · q Back · ? Help                                         ┃
+┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛

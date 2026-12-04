@@ -1,0 +1,36 @@
+Quit setup? Unsaved changes will be lost.                                                                               
+       i     k   i                                                                                                      
+> 1. [n] Continue setup                                                                                                 
+  2.t[q]eQuitesetupps://openrouter.ai/keys                                                                              
+                                                                                                                        
+  ╭ Keep editing                                                                                                        
+                                                                                                                        
+   ─ ────────────────────────────────────────────────────────                                                           
+                                                                                                                        
+                                                                                                                        
+                                                                                                                        
+                                                                                                                        
+                                                                                                                        
+                                                                                                                        
+                                                                                                                        
+                                                                                                                        
+                                                                                                                        
+                                                                                                                        
+                                                                                                                        
+                                                                                                                        
+                                                                                                                        
+                                                                                                                        
+                                                                                                                        
+                                                                                                                        
+                                                                                                                        
+                                                                                                                        
+                                                                                                                        
+                                                                                                                        
+                                                                                                                        
+                                                                                                                        
+                                                                                                                        
+                                                                                                                        
+                                                                                                                        
+                                                                                                                        
+                                                                                                                        
+↑/↓ choose · Enter selects · Esc / n continue · q Quit setup · F1 help                                                  

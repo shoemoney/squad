@@ -1,0 +1,38 @@
+{
+  "checked_utc": "2026-12-04T07:45:20Z",
+  "scenario_exit_receipts": {
+    "A0-80x24": {
+      "tmux_pane": "1:0",
+      "elapsed_seconds": 5.487
+    },
+    "A0-120x36": {
+      "tmux_pane": "1:0",
+      "elapsed_seconds": 9.437
+    },
+    "A-80x24": {
+      "tmux_pane": "1:0",
+      "elapsed_seconds": 3290.337
+    },
+    "B-80x24": {
+      "tmux_pane": "1:0",
+      "elapsed_seconds": 503.403
+    },
+    "A-onboarding-120x36": {
+      "tmux_pane": "1:0",
+      "elapsed_seconds": 139.664
+    }
+  },
+  "binary_sha256_before_cleanup": "64e4e31c968aac04322b26468925f76058ab99081b98a657fb62c0a6bef4c6fe",
+  "original_A_interrupted_by_reset_after_failure": true,
+  "model_service_changes_by_this_job": false,
+  "build_target_logical_size_before_cleanup": "1.3 GiB",
+  "boost_checked_after_build": "0",
+  "all_five_homes_removed_unread": true,
+  "credential_files_removed_unread": 3,
+  "owned_tmux_servers_remaining": 0,
+  "boost_after_reset": "0",
+  "build_target_removed": true,
+  "retained_binary_removed": true,
+  "entire_owned_scratch_removed": true,
+  "finished_utc": "2026-12-04T07:47:55Z"
+}

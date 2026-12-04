@@ -1,0 +1,2 @@
+{"t": 2.538, "input": "\u001b", "label": "escape-quit-options"}
+{"t": 6.429, "input": "q", "label": "quit-setup"}

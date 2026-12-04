@@ -1,0 +1,24 @@
+ SQUAD / Design a local-first task tracker for · FREE: super, ultra, nano
+Free models: no charge · 3 replies in progress
+Members · super · ultra · nano
+   │ ~/.local/share/task/tasks.json is your data.
+   │ task export > ~/backups/task-$(date +%F).json — run weekly.
+   │ task import < ~/backups/task-2025-01-15.json — restores fully.
+   │ Open in any editor. No lock-in.
+   │ Final placements
+   1. @ultra
+   2. @nano
+   3. @super
+   /save · /export tournament · F7 details
+
+ me · complete
+   Blow it up: using the saved plan and original question
+   Saved plan · F7 to view
+
+ BLOW IT UP
+ challenging
+
+  super: this attempt 0:08 / 3 min · ▶ Wait · /stop cancels
+─ Input · To squad ─────────────────────────────────────────────────────────────
+> @all your question…
+INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C stop · Ctrl+P commands

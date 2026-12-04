@@ -1,0 +1,36 @@
+ SQUAD / Design a local-first task tracker for · FREE: super, ultra, nano
+Free models: no charge · 3 replies in progress
+super · FREE              everywhere.
+thinking                • Finding 11 · addressed: Exponential backoff with jitter (0-50ms) prevents synchronized
+164915 tok · $0.000       retries/thundering herd.
+ultra · FREE            • Finding 18 · addressed: No reader/writer locks at all. Readers never block writers; writers
+thinking                  use checksum compare-and-swap.
+196788 tok · $0.000     • Finding 5 · addressed: Temp file created via os.CreateTemp(dataDir, "tasks.json.tmp.*")
+nano · FREE               guaranteeing same filesystem.
+thinking                • Finding 30 · addressed: --dry-run runs complete schema validation (UUID, dates, temporal
+212859 tok · $0.000       order, checksums) before computing diff.
+                        • Finding 31 · addressed: Atomicity probe uses defer os.Remove(testFile) to clean up test
+                          files on success, failure, and interruption.
+                        Super's critique was off-task and was not counted
+                        Ultra's critique was off-task and was not counted
+                        Super's critique was off-task and was not counted
+                        Ultra's critique was off-task and was not counted
+                        Super's critique was off-task and was not counted
+                        Ultra's critique was off-task and was not counted
+                        12 failure reasons remain. Review the findings before using the revised plan.
+                        Saved report: session folder
+                        Next: > /save keep result · /export negative_nancy full evidence · Ctrl+C when idle: leave
+                        /save · /export negative_nancy · F7 details
+
+                      CONTEST
+                        BASS ACKWARDS
+                        reviewing
+                        BACKWARD TREES
+                        3 trees (collapsed)
+
+  ultra: this attempt 0:00 / 3 min · ▶ Wait · /stop cancels
+  @nano failed: nano · contest call failed: its answer could not be used for this step. F7 details.Next: The contest
+  continues; remaining work is still running. · F7 details · Esc close
+─ Input · To squad ─────────────────────────────────────────────────────────────────────────────────────────────────────
+> @all your question…
+INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C stop · Ctrl+P commands

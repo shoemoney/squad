@@ -1,0 +1,24 @@
+survey · Complete
+3 members on the survey roster. Complete: all required survey participation
+accepted. 24 unique claims: 21 classified, 3 unresolved; 14 repeated band
+memberships. Strongest consensus: “Offline-first operation is where a solo
+offline task tool has its advantage.”
+Saved to for-a-one-person-off-1.md
+Now what?
+[survey] → Read the result
+
+> [v] ▤  Read the result · free
+  [b] 💣 Blow it up · free
+  [n] !  Negative Nancy · free
+  [q] →  Back to the room · free
+  More actions · Enter expands · Tab folds
+
+    Open the saved report
+
+
+
+
+
+
+
+↓ Enter · Tab more · [q]/Esc · Ctrl+C quit · F1 · $/@ normal prompt; result kept

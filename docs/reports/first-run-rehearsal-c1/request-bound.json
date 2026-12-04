@@ -1,0 +1,19 @@
+{
+  "calculated_utc": "2026-12-04T07:44:32.587189+00:00",
+  "model_requests": 145,
+  "metadata_GET_upper_bound": 33,
+  "metadata_GET_normal_path": 15,
+  "receipt_GET_upper_bound": 7,
+  "delayed_receipts": [
+    {
+      "work_id": "01a23fdc-face-7470-8ed4-232476be74c1",
+      "attempt": 1,
+      "settled": true,
+      "unknown_cost_seconds": 16.781,
+      "receipt_GET_upper_bound": 7
+    }
+  ],
+  "all_provider_HTTP_upper_bound": 185,
+  "guard_stop_upper_bound": 190,
+  "hard_cap": 200
+}

@@ -1,0 +1,9 @@
+{
+  "source_commit": "c1d41a628747342522c37f8ba848c43489e10df2",
+  "version": "squad 0.9.0-beta.1 (commit c1d41a628747342522c37f8ba848c43489e10df2; built 2026-12-04T06:45:08Z; target x86_64-unknown-linux-gnu)",
+  "sha256": "64e4e31c968aac04322b26468925f76058ab99081b98a657fb62c0a6bef4c6fe",
+  "build_command": "CARGO_TARGET_DIR=/home/shoemoney/.t3/scratch/first-run-rehearsal-c1/target cargo build --release -p squad-cli -j 8",
+  "host": "dev4",
+  "duration": "2m24s",
+  "reused_binary": false
+}

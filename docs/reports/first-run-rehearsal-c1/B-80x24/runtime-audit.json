@@ -1,0 +1,1198 @@
+[
+  {
+    "database": "home/.local/share/squad/sessions/01a23fd2-9aa1-70a6-be43-62ba3fc1837c/squad.db",
+    "quick_check": "ok",
+    "spend": [
+      {
+        "day": "2026-12-04",
+        "spent_micros": 0,
+        "reserved_micros": 0,
+        "unknown_calls": 0
+      }
+    ],
+    "attempts": [
+      {
+        "work_id": "01a23fd3-0e13-77fe-9772-c3e393d8c149",
+        "attempt": 1,
+        "target": "ultra",
+        "model": "nvidia/nemotron-3-ultra-550b-a55b:free",
+        "started_at": "2026-12-04T06:52:06.045267894+00:00",
+        "ended_at": "2026-12-04T06:52:15.383684601+00:00",
+        "outcome": "completed",
+        "reported_cost_micros": 0,
+        "unresolved": 0,
+        "usage_json": "{\"inputTokens\":777,\"outputTokens\":387,\"costUsd\":0.0}",
+        "kind": "reply",
+        "contest_id": "01a23fd3-0e0c-7787-b495-b4272702c6b4",
+        "error_json": null
+      },
+      {
+        "work_id": "01a23fd3-0e13-77fe-9772-c3e599f532ad",
+        "attempt": 1,
+        "target": "nano",
+        "model": "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free",
+        "started_at": "2026-12-04T06:52:06.046400158+00:00",
+        "ended_at": "2026-12-04T06:52:15.950092567+00:00",
+        "outcome": "completed",
+        "reported_cost_micros": 0,
+        "unresolved": 0,
+        "usage_json": "{\"inputTokens\":790,\"outputTokens\":614,\"costUsd\":0.0}",
+        "kind": "reply",
+        "contest_id": "01a23fd3-0e0c-7787-b495-b4272702c6b4",
+        "error_json": null
+      },
+      {
+        "work_id": "01a23fd3-0e13-77fe-9772-c3e1a5253867",
+        "attempt": 1,
+        "target": "super",
+        "model": "nvidia/nemotron-3.5-super-vl:free",
+        "started_at": "2026-12-04T06:52:06.047451294+00:00",
+        "ended_at": "2026-12-04T06:52:12.914180122+00:00",
+        "outcome": "completed",
+        "reported_cost_micros": 0,
+        "unresolved": 0,
+        "usage_json": "{\"inputTokens\":769,\"outputTokens\":639,\"costUsd\":0.0}",
+        "kind": "reply",
+        "contest_id": "01a23fd3-0e0c-7787-b495-b4272702c6b4",
+        "error_json": null
+      },
+      {
+        "work_id": "01a23fd3-34d3-74a7-aca9-054a9ad28aee",
+        "attempt": 1,
+        "target": "judge",
+        "model": "nvidia/nemotron-3.5-super-vl:free",
+        "started_at": "2026-12-04T06:52:15.966950859+00:00",
+        "ended_at": "2026-12-04T06:53:01.682888576+00:00",
+        "outcome": "completed",
+        "reported_cost_micros": 0,
+        "unresolved": 0,
+        "usage_json": "{\"inputTokens\":1878,\"outputTokens\":6165,\"costUsd\":0.0}",
+        "kind": "survey.extract",
+        "contest_id": "01a23fd3-0e0c-7787-b495-b4272702c6b4",
+        "error_json": null
+      },
+      {
+        "work_id": "01a23fd3-e79d-75b1-862f-77c4394fe93c",
+        "attempt": 1,
+        "target": "super",
+        "model": "nvidia/nemotron-3.5-super-vl:free",
+        "started_at": "2026-12-04T06:53:01.740061865+00:00",
+        "ended_at": "2026-12-04T06:54:06.622256765+00:00",
+        "outcome": "completed",
+        "reported_cost_micros": 0,
+        "unresolved": 0,
+        "usage_json": "{\"inputTokens\":3387,\"outputTokens\":5774,\"costUsd\":0.0}",
+        "kind": "survey.vote",
+        "contest_id": "01a23fd3-0e0c-7787-b495-b4272702c6b4",
+        "error_json": null
+      },
+      {
+        "work_id": "01a23fd3-e79d-75b1-862f-77c8a036e8a0",
+        "attempt": 1,
+        "target": "nano",
+        "model": "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free",
+        "started_at": "2026-12-04T06:53:01.741611983+00:00",
+        "ended_at": "2026-12-04T06:54:00.848455161+00:00",
+        "outcome": "completed",
+        "reported_cost_micros": 0,
+        "unresolved": 0,
+        "usage_json": "{\"inputTokens\":3408,\"outputTokens\":6049,\"costUsd\":0.0}",
+        "kind": "survey.vote",
+        "contest_id": "01a23fd3-0e0c-7787-b495-b4272702c6b4",
+        "error_json": null
+      },
+      {
+        "work_id": "01a23fd3-e79d-75b1-862f-77c661449f56",
+        "attempt": 1,
+        "target": "ultra",
+        "model": "nvidia/nemotron-3-ultra-550b-a55b:free",
+        "started_at": "2026-12-04T06:53:01.743474287+00:00",
+        "ended_at": "2026-12-04T06:53:35.914982074+00:00",
+        "outcome": "completed",
+        "reported_cost_micros": 0,
+        "unresolved": 0,
+        "usage_json": "{\"inputTokens\":3395,\"outputTokens\":2649,\"costUsd\":0.0}",
+        "kind": "survey.vote",
+        "contest_id": "01a23fd3-0e0c-7787-b495-b4272702c6b4",
+        "error_json": null
+      },
+      {
+        "work_id": "01a23fd4-e53d-7420-b30b-a41a0ecdc97a",
+        "attempt": 1,
+        "target": "ultra",
+        "model": "nvidia/nemotron-3-ultra-550b-a55b:free",
+        "started_at": "2026-12-04T06:54:06.666924504+00:00",
+        "ended_at": "2026-12-04T06:54:31.642133133+00:00",
+        "outcome": "completed",
+        "reported_cost_micros": 0,
+        "unresolved": 0,
+        "usage_json": "{\"inputTokens\":2225,\"outputTokens\":1561,\"costUsd\":0.0}",
+        "kind": "survey.revote",
+        "contest_id": "01a23fd3-0e0c-7787-b495-b4272702c6b4",
+        "error_json": null
+      },
+      {
+        "work_id": "01a23fd4-e53d-7420-b30b-a41c2d5f7546",
+        "attempt": 1,
+        "target": "nano",
+        "model": "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free",
+        "started_at": "2026-12-04T06:54:06.668186540+00:00",
+        "ended_at": "2026-12-04T06:54:33.807968858+00:00",
+        "outcome": "completed",
+        "reported_cost_micros": 0,
+        "unresolved": 0,
+        "usage_json": "{\"inputTokens\":2238,\"outputTokens\":3257,\"costUsd\":0.0}",
+        "kind": "survey.revote",
+        "contest_id": "01a23fd3-0e0c-7787-b495-b4272702c6b4",
+        "error_json": null
+      },
+      {
+        "work_id": "01a23fd4-e53d-7420-b30b-a418447b0aa5",
+        "attempt": 1,
+        "target": "super",
+        "model": "nvidia/nemotron-3.5-super-vl:free",
+        "started_at": "2026-12-04T06:54:06.670398746+00:00",
+        "ended_at": "2026-12-04T06:54:26.578350282+00:00",
+        "outcome": "completed",
+        "reported_cost_micros": 0,
+        "unresolved": 0,
+        "usage_json": "{\"inputTokens\":2217,\"outputTokens\":2388,\"costUsd\":0.0}",
+        "kind": "survey.revote",
+        "contest_id": "01a23fd3-0e0c-7787-b495-b4272702c6b4",
+        "error_json": null
+      },
+      {
+        "work_id": "01a23fd5-4f55-766e-b295-d61faf5c9ce8",
+        "attempt": 1,
+        "target": "judge",
+        "model": "nvidia/nemotron-3.5-super-vl:free",
+        "started_at": "2026-12-04T06:54:33.823462104+00:00",
+        "ended_at": "2026-12-04T06:55:33.315722277+00:00",
+        "outcome": "completed",
+        "reported_cost_micros": 0,
+        "unresolved": 0,
+        "usage_json": "{\"inputTokens\":14947,\"outputTokens\":6858,\"costUsd\":0.0}",
+        "kind": "survey.report",
+        "contest_id": "01a23fd3-0e0c-7787-b495-b4272702c6b4",
+        "error_json": null
+      },
+      {
+        "work_id": "01a23fd5-4f55-766e-b295-d61faf5c9ce8",
+        "attempt": 2,
+        "target": "judge",
+        "model": "nvidia/nemotron-3.5-super-vl:free",
+        "started_at": "2026-12-04T06:55:33.321961120+00:00",
+        "ended_at": "2026-12-04T06:56:26.361126300+00:00",
+        "outcome": "completed",
+        "reported_cost_micros": 0,
+        "unresolved": 0,
+        "usage_json": "{\"inputTokens\":17942,\"outputTokens\":5735,\"costUsd\":0.0}",
+        "kind": "survey.report",
+        "contest_id": "01a23fd3-0e0c-7787-b495-b4272702c6b4",
+        "error_json": null
+      },
+      {
+        "work_id": "01a23fd5-4f55-766e-b295-d61faf5c9ce8",
+        "attempt": 3,
+        "target": "judge",
+        "model": "nvidia/nemotron-3.5-super-vl:free",
+        "started_at": "2026-12-04T06:56:26.367343601+00:00",
+        "ended_at": "2026-12-04T06:57:26.920150836+00:00",
+        "outcome": "completed",
+        "reported_cost_micros": 0,
+        "unresolved": 0,
+        "usage_json": "{\"inputTokens\":16772,\"outputTokens\":6950,\"costUsd\":0.0}",
+        "kind": "survey.report",
+        "contest_id": "01a23fd3-0e0c-7787-b495-b4272702c6b4",
+        "error_json": null
+      }
+    ],
+    "groups": {
+      "reply": {
+        "requests": 3,
+        "first": "2026-12-04T06:52:06.045267894+00:00",
+        "last": "2026-12-04T06:52:15.950092567+00:00",
+        "cost_micros": 0,
+        "failed": 0,
+        "request_interval_seconds": 9.905
+      },
+      "survey.extract": {
+        "requests": 1,
+        "first": "2026-12-04T06:52:15.966950859+00:00",
+        "last": "2026-12-04T06:53:01.682888576+00:00",
+        "cost_micros": 0,
+        "failed": 0,
+        "request_interval_seconds": 45.716
+      },
+      "survey.vote": {
+        "requests": 3,
+        "first": "2026-12-04T06:53:01.740061865+00:00",
+        "last": "2026-12-04T06:54:06.622256765+00:00",
+        "cost_micros": 0,
+        "failed": 0,
+        "request_interval_seconds": 64.882
+      },
+      "survey.revote": {
+        "requests": 3,
+        "first": "2026-12-04T06:54:06.666924504+00:00",
+        "last": "2026-12-04T06:54:33.807968858+00:00",
+        "cost_micros": 0,
+        "failed": 0,
+        "request_interval_seconds": 27.141
+      },
+      "survey.report": {
+        "requests": 3,
+        "first": "2026-12-04T06:54:33.823462104+00:00",
+        "last": "2026-12-04T06:57:26.920150836+00:00",
+        "cost_micros": 0,
+        "failed": 0,
+        "request_interval_seconds": 173.097
+      }
+    },
+    "events": [
+      {
+        "seq": 1,
+        "kind": "user.message",
+        "payload": "{\"body\":\"For a one-person offline task tracker, which should v1 prioritize: fast task entry, recurring tasks, or collaboration? Give a concise recommendation with reasons and tradeoffs.\",\"contestId\":\"01a23fd3-0e0c-7787-b495-b4272702c6b4\",\"messageId\":\"01a23fd3-0e0b-7657-acc0-1817b7f46b46\",\"resolvedQuotes\":[],\"text\":\"@all $survey\\nFor a one-person offline task tracker, which should v1 prioritize: fast task entry, recurring tasks, or collaboration? Give a concise recommendation with reasons and tradeoffs.\"}",
+        "created_at": "2026-12-04T06:52:06.030023914+00:00"
+      },
+      {
+        "seq": 2,
+        "kind": "contest.preflight",
+        "payload": "{\"confirmationRequired\":false,\"contestId\":\"01a23fd3-0e0c-7787-b495-b4272702c6b4\",\"estimate\":{\"estimatedUsd\":0.0,\"modelCalls\":11,\"remainingUsd\":150.0,\"reservedUsd\":0.0},\"expiresAt\":\"2026-12-04T07:02:06.028131010Z\",\"kind\":\"survey\",\"participants\":[\"super\",\"ultra\",\"nano\"],\"planId\":\"01a23fd3-0e0d-762e-ac41-d8b466db4ea4\",\"settings\":{\"admissionMaxMicros\":150000000,\"attemptShares\":{\"reply\":0,\"survey.extract\":0,\"survey.report\":0,\"survey.revote\":0,\"survey.vote\":0},\"collect\":true,\"reservedAttempts\":24,\"stepInputBounds\":{\"reply\":4584,\"survey.extract\":33812,\"survey.report\":53954,\"survey.revote\":38666,\"survey.vote\":22011}}}",
+        "created_at": "2026-12-04T06:52:06.030201339+00:00"
+      },
+      {
+        "seq": 3,
+        "kind": "survey.state",
+        "payload": "{\"artifactEventIds\":[],\"contestId\":\"01a23fd3-0e0c-7787-b495-b4272702c6b4\",\"state\":\"PREFLIGHT\",\"stateVersion\":1,\"stepId\":null,\"terminalReason\":null}",
+        "created_at": "2026-12-04T06:52:06.030337574+00:00"
+      },
+      {
+        "seq": 4,
+        "kind": "survey.setup",
+        "payload": "{\"answers\":[],\"collect\":true,\"contestId\":\"01a23fd3-0e0c-7787-b495-b4272702c6b4\",\"participants\":[\"super\",\"ultra\",\"nano\"],\"question\":\"For a one-person offline task tracker, which should v1 prioritize: fast task entry, recurring tasks, or collaboration? Give a concise recommendation with reasons and tradeoffs.\",\"questionMessageId\":\"01a23fd3-0e0b-7657-acc0-1817b7f46b46\"}",
+        "created_at": "2026-12-04T06:52:06.030619724+00:00"
+      },
+      {
+        "seq": 5,
+        "kind": "contest.preflight.result",
+        "payload": "{\"confirmation\":\"explicit\",\"contestId\":\"01a23fd3-0e0c-7787-b495-b4272702c6b4\",\"planId\":\"01a23fd3-0e0d-762e-ac41-d8b466db4ea4\",\"status\":\"confirmed\"}",
+        "created_at": "2026-12-04T06:52:06.030733585+00:00"
+      },
+      {
+        "seq": 6,
+        "kind": "survey.state",
+        "payload": "{\"artifactEventIds\":[],\"contestId\":\"01a23fd3-0e0c-7787-b495-b4272702c6b4\",\"state\":\"WAITING_FOR_PARTICIPANTS\",\"stateVersion\":2,\"stepId\":null,\"terminalReason\":null}",
+        "created_at": "2026-12-04T06:52:06.030817048+00:00"
+      },
+      {
+        "seq": 7,
+        "kind": "survey.state",
+        "payload": "{\"artifactEventIds\":[],\"contestId\":\"01a23fd3-0e0c-7787-b495-b4272702c6b4\",\"state\":\"COLLECTING\",\"stateVersion\":3,\"stepId\":null,\"terminalReason\":null}",
+        "created_at": "2026-12-04T06:52:06.032480866+00:00"
+      },
+      {
+        "seq": 8,
+        "kind": "contest.step",
+        "payload": "{\"assignments\":[{\"contextId\":\"contest:01a23fd3-0e0c-7787-b495-b4272702c6b4:01a23fd3-0e13-77fe-9772-c3df21a53e23:super\",\"payloadRefs\":[\"01a23fd3-0e0e-757d-ac8c-d9bee366b340\"],\"target\":\"super\",\"workId\":\"01a23fd3-0e13-77fe-9772-c3e1a5253867\"},{\"contextId\":\"contest:01a23fd3-0e0c-7787-b495-b4272702c6b4:01a23fd3-0e13-77fe-9772-c3df21a53e23:ultra\",\"payloadRefs\":[\"01a23fd3-0e0e-757d-ac8c-d9bee366b340\"],\"target\":\"ultra\",\"workId\":\"01a23fd3-0e13-77fe-9772-c3e393d8c149\"},{\"contextId\":\"contest:01a23fd3-0e0c-7787-b495-b4272702c6b4:01a23fd3-0e13-77fe-9772-c3df21a53e23:nano\",\"payloadRefs\":[\"01a23fd3-0e0e-757d-ac8c-d9bee366b340\"],\"target\":\"nano\",\"workId\":\"01a23fd3-0e13-77fe-9772-c3e599f532ad\"}],\"contestId\":\"01a23fd3-0e0c-7787-b495-b4272702c6b4\",\"inputs\":[\"01a23fd3-0e0e-757d-ac8c-d9bee366b340\"],\"moveName\":\"collect\",\"ordinal\":1,\"scriptVersion\":\"survey-v1\",\"stepId\":\"01a23fd3-0e13-77fe-9772-c3df21a53e23\"}",
+        "created_at": "2026-12-04T06:52:06.035764848+00:00"
+      },
+      {
+        "seq": 12,
+        "kind": "survey.state",
+        "payload": "{\"artifactEventIds\":[],\"contestId\":\"01a23fd3-0e0c-7787-b495-b4272702c6b4\",\"state\":\"COLLECTING\",\"stateVersion\":4,\"stepId\":\"01a23fd3-0e13-77fe-9772-c3df21a53e23\",\"terminalReason\":null}",
+        "created_at": "2026-12-04T06:52:06.038549918+00:00"
+      },
+      {
+        "seq": 14,
+        "kind": "system.notice",
+        "payload": "{\"code\":\"PROVIDER_LIMITS\",\"contestId\":\"01a23fd3-0e0c-7787-b495-b4272702c6b4\",\"text\":\"each model has up to 5 min\\nEach attempt: up to 300 s total; first visible output within 300 s. Before any response: stop after 180 s of silence. After a response: stop after 30 s without provider activity.\",\"workId\":\"01a23fd3-0e13-77fe-9772-c3e599f532ad\"}",
+        "created_at": "2026-12-04T06:52:06.050257525+00:00"
+      },
+      {
+        "seq": 15,
+        "kind": "system.notice",
+        "payload": "{\"code\":\"PROVIDER_LIMITS\",\"contestId\":\"01a23fd3-0e0c-7787-b495-b4272702c6b4\",\"text\":\"each model has up to 5 min\\nEach attempt: up to 300 s total; first visible output within 300 s. Before any response: stop after 180 s of silence. After a response: stop after 30 s without provider activity.\",\"workId\":\"01a23fd3-0e13-77fe-9772-c3e393d8c149\"}",
+        "created_at": "2026-12-04T06:52:06.052271115+00:00"
+      },
+      {
+        "seq": 16,
+        "kind": "system.notice",
+        "payload": "{\"code\":\"PROVIDER_LIMITS\",\"contestId\":\"01a23fd3-0e0c-7787-b495-b4272702c6b4\",\"text\":\"each model has up to 5 min\\nEach attempt: up to 300 s total; first visible output within 300 s. Before any response: stop after 180 s of silence. After a response: stop after 30 s without provider activity.\",\"workId\":\"01a23fd3-0e13-77fe-9772-c3e1a5253867\"}",
+        "created_at": "2026-12-04T06:52:06.053941436+00:00"
+      },
+      {
+        "seq": 17,
+        "kind": "usage.record",
+        "payload": "{\"attempt\":1,\"contestId\":\"01a23fd3-0e0c-7787-b495-b4272702c6b4\",\"contextId\":\"contest:01a23fd3-0e0c-7787-b495-b4272702c6b4:01a23fd3-0e13-77fe-9772-c3df21a53e23:nano\",\"day\":\"2026-12-04\",\"model\":\"nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free\",\"outcome\":\"unknown\",\"responseModel\":null,\"startedAt\":\"2026-12-04T06:52:06.046400158Z\",\"target\":\"nano\",\"usage\":null,\"workId\":\"01a23fd3-0e13-77fe-9772-c3e599f532ad\"}",
+        "created_at": "2026-12-04T06:52:06.055643438+00:00"
+      },
+      {
+        "seq": 19,
+        "kind": "usage.record",
+        "payload": "{\"attempt\":1,\"contestId\":\"01a23fd3-0e0c-7787-b495-b4272702c6b4\",\"contextId\":\"contest:01a23fd3-0e0c-7787-b495-b4272702c6b4:01a23fd3-0e13-77fe-9772-c3df21a53e23:ultra\",\"day\":\"2026-12-04\",\"model\":\"nvidia/nemotron-3-ultra-550b-a55b:free\",\"outcome\":\"unknown\",\"responseModel\":null,\"startedAt\":\"2026-12-04T06:52:06.045267894Z\",\"target\":\"ultra\",\"usage\":null,\"workId\":\"01a23fd3-0e13-77fe-9772-c3e393d8c149\"}",
+        "created_at": "2026-12-04T06:52:06.057524309+00:00"
+      },
+      {
+        "seq": 21,
+        "kind": "usage.record",
+        "payload": "{\"attempt\":1,\"contestId\":\"01a23fd3-0e0c-7787-b495-b4272702c6b4\",\"contextId\":\"contest:01a23fd3-0e0c-7787-b495-b4272702c6b4:01a23fd3-0e13-77fe-9772-c3df21a53e23:super\",\"day\":\"2026-12-04\",\"model\":\"nvidia/nemotron-3.5-super-vl:free\",\"outcome\":\"unknown\",\"responseModel\":null,\"startedAt\":\"2026-12-04T06:52:06.047451294Z\",\"target\":\"super\",\"usage\":null,\"workId\":\"01a23fd3-0e13-77fe-9772-c3e1a5253867\"}",
+        "created_at": "2026-12-04T06:52:06.059325585+00:00"
+      },
+      {
+        "seq": 23,
+        "kind": "usage.record",
+        "payload": "{\"attempt\":1,\"contestId\":\"01a23fd3-0e0c-7787-b495-b4272702c6b4\",\"contextId\":\"contest:01a23fd3-0e0c-7787-b495-b4272702c6b4:01a23fd3-0e13-77fe-9772-c3df21a53e23:super\",\"day\":\"2026-12-04\",\"model\":\"nvidia/nemotron-3.5-super-vl:free\",\"outcome\":\"unknown\",\"providerRequestId\":\"gen-1796367126-X6qqZ1zM6ajMpO6RS0zA\",\"responseModel\":\"nvidia/nemotron-3.5-super-vl:free\",\"startedAt\":\"2026-12-04T06:52:06.047451294Z\",\"target\":\"super\",\"usage\":null,\"workId\":\"01a23fd3-0e13-77fe-9772-c3e1a5253867\"}",
+        "created_at": "2026-12-04T06:52:06.463183292+00:00"
+      },
+      {
+        "seq": 25,
+        "kind": "usage.record",
+        "payload": "{\"attempt\":1,\"contestId\":\"01a23fd3-0e0c-7787-b495-b4272702c6b4\",\"contextId\":\"contest:01a23fd3-0e0c-7787-b495-b4272702c6b4:01a23fd3-0e13-77fe-9772-c3df21a53e23:ultra\",\"day\":\"2026-12-04\",\"model\":\"nvidia/nemotron-3-ultra-550b-a55b:free\",\"outcome\":\"unknown\",\"providerRequestId\":\"gen-1796367126-nawY8A8f6e6ILyutJO1G\",\"responseModel\":\"nvidia/nemotron-3-ultra-550b-a55b:free\",\"startedAt\":\"2026-12-04T06:52:06.045267894Z\",\"target\":\"ultra\",\"usage\":null,\"workId\":\"01a23fd3-0e13-77fe-9772-c3e393d8c149\"}",
+        "created_at": "2026-12-04T06:52:06.624762932+00:00"
+      },
+      {
+        "seq": 27,
+        "kind": "usage.record",
+        "payload": "{\"attempt\":1,\"contestId\":\"01a23fd3-0e0c-7787-b495-b4272702c6b4\",\"contextId\":\"contest:01a23fd3-0e0c-7787-b495-b4272702c6b4:01a23fd3-0e13-77fe-9772-c3df21a53e23:nano\",\"day\":\"2026-12-04\",\"model\":\"nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free\",\"outcome\":\"unknown\",\"providerRequestId\":\"gen-1796367126-7TxZtNRI9JuSQwf6mQbh\",\"responseModel\":\"nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free\",\"startedAt\":\"2026-12-04T06:52:06.046400158Z\",\"target\":\"nano\",\"usage\":null,\"workId\":\"01a23fd3-0e13-77fe-9772-c3e599f532ad\"}",
+        "created_at": "2026-12-04T06:52:06.914779284+00:00"
+      },
+      {
+        "seq": 29,
+        "kind": "usage.record",
+        "payload": "{\"attempt\":1,\"contestId\":\"01a23fd3-0e0c-7787-b495-b4272702c6b4\",\"contextId\":\"contest:01a23fd3-0e0c-7787-b495-b4272702c6b4:01a23fd3-0e13-77fe-9772-c3df21a53e23:super\",\"day\":\"2026-12-04\",\"endedAt\":\"2026-12-04T06:52:12.908191586Z\",\"model\":\"nvidia/nemotron-3.5-super-vl:free\",\"outcome\":\"completed\",\"providerMetadata\":{\"prompt_tokens_details\":{\"cache_write_tokens\":0,\"cached_tokens\":0}},\"providerRequestId\":\"gen-1796367126-X6qqZ1zM6ajMpO6RS0zA\",\"responseModel\":\"nvidia/nemotron-3.5-super-vl:free\",\"startedAt\":\"2026-12-04T06:52:06.047451294Z\",\"target\":\"super\",\"usage\":{\"costUsd\":0.0,\"inputTokens\":769,\"outputTokens\":639},\"workId\":\"01a23fd3-0e13-77fe-9772-c3e1a5253867\"}",
+        "created_at": "2026-12-04T06:52:12.908590682+00:00"
+      },
+      {
+        "seq": 31,
+        "kind": "message.final",
+        "payload": "{\"attempt\":1,\"content\":\"**Prioritize fast task entry.**\\n\\nFor a one-person offline tracker, collaboration is out of scope\u2014it adds sync/conflict complexity with no benefit to a solo user. Recurring tasks are useful but secondary; v1 can handle repeats through manual re-entry or a simple duplicate action, with true recurrence rules saved for v2.\\n\\nFast entry is the highest-leverage feature because a personal tracker lives or dies by capture friction. If logging a task takes more than a few seconds, the user won\u2019t use it consistently.\\n\\n**Tradeoffs:** v1 will feel repetitive for habitual tasks and won\u2019t easily scale to shared lists later. Mitigate with a quick \u201cduplicate task\u201d option and schedule recurring-task support for v2.\",\"finishReason\":\"stop\",\"inReplyToMessageId\":\"01a23fd3-0e0b-7657-acc0-1817b7f46b46\",\"messageId\":\"01a23fd3-0e13-77fe-9772-c3e2d3f84008\",\"model\":\"nvidia/nemotron-3.5-super-vl:free\",\"triggerEventId\":\"01a23fd3-0e0e-757d-ac8c-d9bee366b340\",\"usage\":{\"costUsd\":0.0,\"inputTokens\":769,\"outputTokens\":639},\"workId\":\"01a23fd3-0e13-77fe-9772-c3e1a5253867\"}",
+        "created_at": "2026-12-04T06:52:12.913569453+00:00"
+      },
+      {
+        "seq": 33,
+        "kind": "usage.record",
+        "payload": "{\"attempt\":1,\"contestId\":\"01a23fd3-0e0c-7787-b495-b4272702c6b4\",\"contextId\":\"contest:01a23fd3-0e0c-7787-b495-b4272702c6b4:01a23fd3-0e13-77fe-9772-c3df21a53e23:super\",\"day\":\"2026-12-04\",\"endedAt\":\"2026-12-04T06:52:12.914180122Z\",\"model\":\"nvidia/nemotron-3.5-super-vl:free\",\"outcome\":\"completed\",\"providerRequestId\":\"gen-1796367126-X6qqZ1zM6ajMpO6RS0zA\",\"responseModel\":\"nvidia/nemotron-3.5-super-vl:free\",\"startedAt\":\"2026-12-04T06:52:06.047451294Z\",\"target\":\"super\",\"usage\":{\"costUsd\":0.0,\"inputTokens\":769,\"outputTokens\":639},\"workId\":\"01a23fd3-0e13-77fe-9772-c3e1a5253867\"}",
+        "created_at": "2026-12-04T06:52:12.914307780+00:00"
+      },
+      {
+        "seq": 35,
+        "kind": "usage.record",
+        "payload": "{\"attempt\":1,\"contestId\":\"01a23fd3-0e0c-7787-b495-b4272702c6b4\",\"contextId\":\"contest:01a23fd3-0e0c-7787-b495-b4272702c6b4:01a23fd3-0e13-77fe-9772-c3df21a53e23:ultra\",\"day\":\"2026-12-04\",\"endedAt\":\"2026-12-04T06:52:15.379245471Z\",\"model\":\"nvidia/nemotron-3-ultra-550b-a55b:free\",\"outcome\":\"completed\",\"providerMetadata\":{\"prompt_tokens_details\":{\"cache_write_tokens\":0,\"cached_tokens\":0}},\"providerRequestId\":\"gen-1796367126-nawY8A8f6e6ILyutJO1G\",\"responseModel\":\"nvidia/nemotron-3-ultra-550b-a55b:free\",\"startedAt\":\"2026-12-04T06:52:06.045267894Z\",\"target\":\"ultra\",\"usage\":{\"costUsd\":0.0,\"inputTokens\":777,\"outputTokens\":387},\"workId\":\"01a23fd3-0e13-77fe-9772-c3e393d8c149\"}",
+        "created_at": "2026-12-04T06:52:15.379638556+00:00"
+      },
+      {
+        "seq": 37,
+        "kind": "message.final",
+        "payload": "{\"attempt\":1,\"content\":\"**Recommendation: Fast task entry** for v1.\\n\\n**Why:**\\n- **Core loop dependency**: Capture speed determines whether the tool gets used at all. Friction here kills adoption before other features matter.\\n- **Offline-first fit**: No sync latency, no auth, no conflict resolution\u2014just local keystrokes to storage. This is the mode where a solo offline tool wins.\\n- **Recurring tasks are deferrable**: Users can duplicate or re-enter tasks manually in v1; the workaround is annoying but viable. Collaboration has *no* workaround for a solo user\u2014it's simply irrelevant.\\n\\n**Tradeoffs:**\\n| Feature | v1 Cost | v1 Value | Defer to v2? |\\n|---------|---------|----------|--------------|\\n| Fast entry | Low (core input loop) | **Critical** | No |\\n| Recurring tasks | Medium (scheduling engine, UI) | Helpful | Yes |\\n| Collaboration | High (sync, identity, conflict) | **Zero** (solo user) | Yes (or never) |\\n\\n**Bottom line**: Ship the fastest possible \\\"type \u2192 enter \u2192 done\\\" loop. Add recurrence when users ask for it. Drop collaboration entirely unless the product pivots.\",\"finishReason\":\"stop\",\"inReplyToMessageId\":\"01a23fd3-0e0b-7657-acc0-1817b7f46b46\",\"messageId\":\"01a23fd3-0e13-77fe-9772-c3e43c8613ee\",\"model\":\"nvidia/nemotron-3-ultra-550b-a55b:free\",\"triggerEventId\":\"01a23fd3-0e0e-757d-ac8c-d9bee366b340\",\"usage\":{\"costUsd\":0.0,\"inputTokens\":777,\"outputTokens\":387},\"workId\":\"01a23fd3-0e13-77fe-9772-c3e393d8c149\"}",
+        "created_at": "2026-12-04T06:52:15.383157044+00:00"
+      },
+      {
+        "seq": 39,
+        "kind": "usage.record",
+        "payload": "{\"attempt\":1,\"contestId\":\"01a23fd3-0e0c-7787-b495-b4272702c6b4\",\"contextId\":\"contest:01a23fd3-0e0c-7787-b495-b4272702c6b4:01a23fd3-0e13-77fe-9772-c3df21a53e23:ultra\",\"day\":\"2026-12-04\",\"endedAt\":\"2026-12-04T06:52:15.383684601Z\",\"model\":\"nvidia/nemotron-3-ultra-550b-a55b:free\",\"outcome\":\"completed\",\"providerRequestId\":\"gen-1796367126-nawY8A8f6e6ILyutJO1G\",\"responseModel\":\"nvidia/nemotron-3-ultra-550b-a55b:free\",\"startedAt\":\"2026-12-04T06:52:06.045267894Z\",\"target\":\"ultra\",\"usage\":{\"costUsd\":0.0,\"inputTokens\":777,\"outputTokens\":387},\"workId\":\"01a23fd3-0e13-77fe-9772-c3e393d8c149\"}",
+        "created_at": "2026-12-04T06:52:15.383798723+00:00"
+      },
+      {
+        "seq": 41,
+        "kind": "usage.record",
+        "payload": "{\"attempt\":1,\"contestId\":\"01a23fd3-0e0c-7787-b495-b4272702c6b4\",\"contextId\":\"contest:01a23fd3-0e0c-7787-b495-b4272702c6b4:01a23fd3-0e13-77fe-9772-c3df21a53e23:nano\",\"day\":\"2026-12-04\",\"endedAt\":\"2026-12-04T06:52:15.944674852Z\",\"model\":\"nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free\",\"outcome\":\"completed\",\"providerMetadata\":{\"prompt_tokens_details\":{\"cache_write_tokens\":0,\"cached_tokens\":0}},\"providerRequestId\":\"gen-1796367126-7TxZtNRI9JuSQwf6mQbh\",\"responseModel\":\"nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free\",\"startedAt\":\"2026-12-04T06:52:06.046400158Z\",\"target\":\"nano\",\"usage\":{\"costUsd\":0.0,\"inputTokens\":790,\"outputTokens\":614},\"workId\":\"01a23fd3-0e13-77fe-9772-c3e599f532ad\"}",
+        "created_at": "2026-12-04T06:52:15.945030594+00:00"
+      },
+      {
+        "seq": 43,
+        "kind": "message.final",
+        "payload": "{\"attempt\":1,\"content\":\"**Recommendation:** Prioritize fast task entry for v1.\\n\\n**Reasoning**\\n\\n1. **Contextual fact:** The product is a *one\u2011person offline* task tracker. There is no need for real\u2011time collaboration, and recurring tasks are a secondary convenience rather than a core requirement for initial use.\\n2. **Primary user need:** When capturing tasks on the go (e.g., on a phone or laptop without network), the ability to add a new task in a few seconds reduces friction and encourages consistent usage.\\n3. **Trade\u2011off analysis**  \\n   - *Fast entry* \u2192 Minimal UI, simple \u201cadd\u201d button, quick keyboard shortcuts.  \\n   - *Recurring tasks* \u2192 Requires scheduling logic, repeat\u2011rule UI, possibly date arithmetic; adds code complexity and may slow the entry flow (extra steps to set recurrence).  \\n   - *Collaboration* \u2192 Would demand sync mechanisms, user accounts, permission handling, and conflict resolution \u2014 features unnecessary for a solitary offline tool and would markedly increase development effort and maintenance burden.\\n\\n**Implication:** Build v1 with a focus on rapid task capture (e.g., one\u2011click entry, auto\u2011timestamp, optional brief description). Post\u2011pone recurring\u2011task support to a later version; it can be introduced as an optional setting without affecting the core speed of entry. Collaboration can be ignored entirely for this use case.\",\"finishReason\":\"stop\",\"inReplyToMessageId\":\"01a23fd3-0e0b-7657-acc0-1817b7f46b46\",\"messageId\":\"01a23fd3-0e13-77fe-9772-c3e6f8f8d7d2\",\"model\":\"nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free\",\"triggerEventId\":\"01a23fd3-0e0e-757d-ac8c-d9bee366b340\",\"usage\":{\"costUsd\":0.0,\"inputTokens\":790,\"outputTokens\":614},\"workId\":\"01a23fd3-0e13-77fe-9772-c3e599f532ad\"}",
+        "created_at": "2026-12-04T06:52:15.949518640+00:00"
+      },
+      {
+        "seq": 45,
+        "kind": "usage.record",
+        "payload": "{\"attempt\":1,\"contestId\":\"01a23fd3-0e0c-7787-b495-b4272702c6b4\",\"contextId\":\"contest:01a23fd3-0e0c-7787-b495-b4272702c6b4:01a23fd3-0e13-77fe-9772-c3df21a53e23:nano\",\"day\":\"2026-12-04\",\"endedAt\":\"2026-12-04T06:52:15.950092567Z\",\"model\":\"nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free\",\"outcome\":\"completed\",\"providerRequestId\":\"gen-1796367126-7TxZtNRI9JuSQwf6mQbh\",\"responseModel\":\"nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free\",\"startedAt\":\"2026-12-04T06:52:06.046400158Z\",\"target\":\"nano\",\"usage\":{\"costUsd\":0.0,\"inputTokens\":790,\"outputTokens\":614},\"workId\":\"01a23fd3-0e13-77fe-9772-c3e599f532ad\"}",
+        "created_at": "2026-12-04T06:52:15.950228351+00:00"
+      },
+      {
+        "seq": 47,
+        "kind": "contest.report",
+        "payload": "{\"artifactEventIds\":[],\"contestId\":\"01a23fd3-0e0c-7787-b495-b4272702c6b4\",\"data\":{\"surveyStage\":\"COLLECTING\"},\"skippedWorkIds\":[],\"stepId\":\"01a23fd3-0e13-77fe-9772-c3df21a53e23\"}",
+        "created_at": "2026-12-04T06:52:15.951880266+00:00"
+      },
+      {
+        "seq": 48,
+        "kind": "survey.setup",
+        "payload": "{\"answers\":[{\"messageId\":\"01a23fd3-0e13-77fe-9772-c3e2d3f84008\",\"nick\":\"super\",\"text\":\"**Prioritize fast task entry.**\\n\\nFor a one-person offline tracker, collaboration is out of scope\u2014it adds sync/conflict complexity with no benefit to a solo user. Recurring tasks are useful but secondary; v1 can handle repeats through manual re-entry or a simple duplicate action, with true recurrence rules saved for v2.\\n\\nFast entry is the highest-leverage feature because a personal tracker lives or dies by capture friction. If logging a task takes more than a few seconds, the user won\u2019t use it consistently.\\n\\n**Tradeoffs:** v1 will feel repetitive for habitual tasks and won\u2019t easily scale to shared lists later. Mitigate with a quick \u201cduplicate task\u201d option and schedule recurring-task support for v2.\"},{\"messageId\":\"01a23fd3-0e13-77fe-9772-c3e43c8613ee\",\"nick\":\"ultra\",\"text\":\"**Recommendation: Fast task entry** for v1.\\n\\n**Why:**\\n- **Core loop dependency**: Capture speed determines whether the tool gets used at all. Friction here kills adoption before other features matter.\\n- **Offline-first fit**: No sync latency, no auth, no conflict resolution\u2014just local keystrokes to storage. This is the mode where a solo offline tool wins.\\n- **Recurring tasks are deferrable**: Users can duplicate or re-enter tasks manually in v1; the workaround is annoying but viable. Collaboration has *no* workaround for a solo user\u2014it's simply irrelevant.\\n\\n**Tradeoffs:**\\n| Feature | v1 Cost | v1 Value | Defer to v2? |\\n|---------|---------|----------|--------------|\\n| Fast entry | Low (core input loop) | **Critical** | No |\\n| Recurring tasks | Medium (scheduling engine, UI) | Helpful | Yes |\\n| Collaboration | High (sync, identity, conflict) | **Zero** (solo user) | Yes (or never) |\\n\\n**Bottom line**: Ship the fastest possible \\\"type \u2192 enter \u2192 done\\\" loop. Add recurrence when users ask for it. Drop collaboration entirely unless the product pivots.\"},{\"messageId\":\"01a23fd3-0e13-77fe-9772-c3e6f8f8d7d2\",\"nick\":\"nano\",\"text\":\"**Recommendation:** Prioritize fast task entry for v1.\\n\\n**Reasoning**\\n\\n1. **Contextual fact:** The product is a *one\u2011person offline* task tracker. There is no need for real\u2011time collaboration, and recurring tasks are a secondary convenience rather than a core requirement for initial use.\\n2. **Primary user need:** When capturing tasks on the go (e.g., on a phone or laptop without network), the ability to add a new task in a few seconds reduces friction and encourages consistent usage.\\n3. **Trade\u2011off analysis**  \\n   - *Fast entry* \u2192 Minimal UI, simple \u201cadd\u201d button, quick keyboard shortcuts.  \\n   - *Recurring tasks* \u2192 Requires scheduling logic, repeat\u2011rule UI, possibly date arithmetic; adds code complexity and may slow the entry flow (extra steps to set recurrence).  \\n   - *Collaboration* \u2192 Would demand sync mechanisms, user accounts, permission handling, and conflict resolution \u2014 features unnecessary for a solitary offline tool and would markedly increase development effort and maintenance burden.\\n\\n**Implication:** Build v1 with a focus on rapid task capture (e.g., one\u2011click entry, auto\u2011timestamp, optional brief description). Post\u2011pone recurring\u2011task support to a later version; it can be introduced as an optional setting without affecting the core speed of entry. Collaboration can be ignored entirely for this use case.\"}],\"collect\":true,\"contestId\":\"01a23fd3-0e0c-7787-b495-b4272702c6b4\",\"participants\":[\"super\",\"ultra\",\"nano\"],\"question\":\"For a one-person offline task tracker, which should v1 prioritize: fast task entry, recurring tasks, or collaboration? Give a concise recommendation with reasons and tradeoffs.\",\"questionMessageId\":\"01a23fd3-0e0b-7657-acc0-1817b7f46b46\"}",
+        "created_at": "2026-12-04T06:52:15.952229386+00:00"
+      },
+      {
+        "seq": 49,
+        "kind": "survey.state",
+        "payload": "{\"artifactEventIds\":[],\"contestId\":\"01a23fd3-0e0c-7787-b495-b4272702c6b4\",\"state\":\"EXTRACTING\",\"stateVersion\":5,\"stepId\":null,\"terminalReason\":null}",
+        "created_at": "2026-12-04T06:52:15.952375620+00:00"
+      },
+      {
+        "seq": 50,
+        "kind": "contest.step",
+        "payload": "{\"assignments\":[{\"contextId\":\"judge:01a23fd3-34d3-74a7-aca9-05498a9a9640\",\"payloadRefs\":[\"01a23fd3-0e0e-757d-ac8c-d9bee366b340\",\"01a23fd3-34d0-73a3-ad55-e3bd6ebfa05e\"],\"target\":\"judge\",\"workId\":\"01a23fd3-34d3-74a7-aca9-054a9ad28aee\"}],\"contestId\":\"01a23fd3-0e0c-7787-b495-b4272702c6b4\",\"inputs\":[\"01a23fd3-0e0e-757d-ac8c-d9bee366b340\",\"01a23fd3-34d0-73a3-ad55-e3bd6ebfa05e\"],\"moveName\":\"judge\",\"ordinal\":2,\"scriptVersion\":\"survey-v1\",\"stepId\":\"01a23fd3-34d3-74a7-aca9-0547a9f6c8bd\"}",
+        "created_at": "2026-12-04T06:52:15.955829843+00:00"
+      },
+      {
+        "seq": 51,
+        "kind": "case.opened",
+        "payload": "{\"caseId\":\"01a23fd3-34d3-74a7-aca9-05498a9a9640\",\"contestId\":\"01a23fd3-0e0c-7787-b495-b4272702c6b4\",\"judgeInvocationId\":\"01a23fd3-34d3-74a7-aca9-05480bff7dea\",\"judgeModel\":\"nvidia/nemotron-3.5-super-vl:free\",\"material\":{\"kind\":\"survey\",\"material\":{\"setup\":{\"answers\":[{\"messageId\":\"01a23fd3-0e13-77fe-9772-c3e2d3f84008\",\"nick\":\"super\",\"text\":\"**Prioritize fast task entry.**\\n\\nFor a one-person offline tracker, collaboration is out of scope\u2014it adds sync/conflict complexity with no benefit to a solo user. Recurring tasks are useful but secondary; v1 can handle repeats through manual re-entry or a simple duplicate action, with true recurrence rules saved for v2.\\n\\nFast entry is the highest-leverage feature because a personal tracker lives or dies by capture friction. If logging a task takes more than a few seconds, the user won\u2019t use it consistently.\\n\\n**Tradeoffs:** v1 will feel repetitive for habitual tasks and won\u2019t easily scale to shared lists later. Mitigate with a quick \u201cduplicate task\u201d option and schedule recurring-task support for v2.\"},{\"messageId\":\"01a23fd3-0e13-77fe-9772-c3e43c8613ee\",\"nick\":\"ultra\",\"text\":\"**Recommendation: Fast task entry** for v1.\\n\\n**Why:**\\n- **Core loop dependency**: Capture speed determines whether the tool gets used at all. Friction here kills adoption before other features matter.\\n- **Offline-first fit**: No sync latency, no auth, no conflict resolution\u2014just local keystrokes to storage. This is the mode where a solo offline tool wins.\\n- **Recurring tasks are deferrable**: Users can duplicate or re-enter tasks manually in v1; the workaround is annoying but viable. Collaboration has *no* workaround for a solo user\u2014it's simply irrelevant.\\n\\n**Tradeoffs:**\\n| Feature | v1 Cost | v1 Value | Defer to v2? |\\n|---------|---------|----------|--------------|\\n| Fast entry | Low (core input loop) | **Critical** | No |\\n| Recurring tasks | Medium (scheduling engine, UI) | Helpful | Yes |\\n| Collaboration | High (sync, identity, conflict) | **Zero** (solo user) | Yes (or never) |\\n\\n**Bottom line**: Ship the fastest possible \\\"type \u2192 enter \u2192 done\\\" loop. Add recurrence when users ask for it. Drop collaboration entirely unless the product pivots.\"},{\"messageId\":\"01a23fd3-0e13-77fe-9772-c3e6f8f8d7d2\",\"nick\":\"nano\",\"text\":\"**Recommendation:** Prioritize fast task entry for v1.\\n\\n**Reasoning**\\n\\n1. **Contextual fact:** The product is a *one\u2011person offline* task tracker. There is no need for real\u2011time collaboration, and recurring tasks are a secondary convenience rather than a core requirement for initial use.\\n2. **Primary user need:** When capturing tasks on the go (e.g., on a phone or laptop without network), the ability to add a new task in a few seconds reduces friction and encourages consistent usage.\\n3. **Trade\u2011off analysis**  \\n   - *Fast entry* \u2192 Minimal UI, simple \u201cadd\u201d button, quick keyboard shortcuts.  \\n   - *Recurring tasks* \u2192 Requires scheduling logic, repeat\u2011rule UI, possibly date arithmetic; adds code complexity and may slow the entry flow (extra steps to set recurrence).  \\n   - *Collaboration* \u2192 Would demand sync mechanisms, user accounts, permission handling, and conflict resolution \u2014 features unnecessary for a solitary offline tool and would markedly increase development effort and maintenance burden.\\n\\n**Implication:** Build v1 with a focus on rapid task capture (e.g., one\u2011click entry, auto\u2011timestamp, optional brief description). Post\u2011pone recurring\u2011task support to a later version; it can be introduced as an optional setting without affecting the core speed of entry. Collaboration can be ignored entirely for this use case.\"}],\"collect\":true,\"contestId\":\"01a23fd3-0e0c-7787-b495-b4272702c6b4\",\"participants\":[\"super\",\"ultra\",\"nano\"],\"question\":\"For a one-person offline task tracker, which should v1 prioritize: fast task entry, recurring tasks, or collaboration? Give a concise recommendation with reasons and tradeoffs.\",\"questionMessageId\":\"01a23fd3-0e0b-7657-acc0-1817b7f46b46\"},\"stage\":\"extraction\"}},\"workId\":\"01a23fd3-34d3-74a7-aca9-054a9ad28aee\"}",
+        "created_at": "2026-12-04T06:52:15.956317412+00:00"
+      },
+      {
+        "seq": 53,
+        "kind": "survey.state",
+        "payload": "{\"artifactEventIds\":[],\"contestId\":\"01a23fd3-0e0c-7787-b495-b4272702c6b4\",\"state\":\"EXTRACTING\",\"stateVersion\":6,\"stepId\":\"01a23fd3-34d3-74a7-aca9-0547a9f6c8bd\",\"terminalReason\":null}",
+        "created_at": "2026-12-04T06:52:15.958150791+00:00"
+      },
+      {
+        "seq": 54,
+        "kind": "system.notice",
+        "payload": "{\"caseId\":\"01a23fd3-34d3-74a7-aca9-05498a9a9640\",\"code\":\"PROVIDER_LIMITS\",\"contestId\":\"01a23fd3-0e0c-7787-b495-b4272702c6b4\",\"text\":\"each model has up to 5 min\\nEach attempt: up to 300 s total; first visible output within 300 s. Before any response: stop after 90 s of silence. After a response: stop after 30 s without provider activity.\",\"workId\":\"01a23fd3-34d3-74a7-aca9-054a9ad28aee\"}",
+        "created_at": "2026-12-04T06:52:15.969961949+00:00"
+      },
+      {
+        "seq": 55,
+        "kind": "usage.record",
+        "payload": "{\"attempt\":1,\"caseId\":\"01a23fd3-34d3-74a7-aca9-05498a9a9640\",\"contestId\":\"01a23fd3-0e0c-7787-b495-b4272702c6b4\",\"contextId\":\"judge:01a23fd3-34d3-74a7-aca9-05498a9a9640\",\"day\":\"2026-12-04\",\"model\":\"nvidia/nemotron-3.5-super-vl:free\",\"outcome\":\"unknown\",\"responseModel\":null,\"startedAt\":\"2026-12-04T06:52:15.966950859Z\",\"target\":\"judge\",\"usage\":null,\"workId\":\"01a23fd3-34d3-74a7-aca9-054a9ad28aee\"}",
+        "created_at": "2026-12-04T06:52:15.971969537+00:00"
+      },
+      {
+        "seq": 57,
+        "kind": "usage.record",
+        "payload": "{\"attempt\":1,\"caseId\":\"01a23fd3-34d3-74a7-aca9-05498a9a9640\",\"contestId\":\"01a23fd3-0e0c-7787-b495-b4272702c6b4\",\"contextId\":\"judge:01a23fd3-34d3-74a7-aca9-05498a9a9640\",\"day\":\"2026-12-04\",\"model\":\"nvidia/nemotron-3.5-super-vl:free\",\"outcome\":\"unknown\",\"providerRequestId\":\"gen-1796367135-UhNQ57XA6Cvhb9FOfHz9\",\"responseModel\":\"nvidia/nemotron-3.5-super-vl:free\",\"startedAt\":\"2026-12-04T06:52:15.966950859Z\",\"target\":\"judge\",\"usage\":null,\"workId\":\"01a23fd3-34d3-74a7-aca9-054a9ad28aee\"}",
+        "created_at": "2026-12-04T06:52:16.378864525+00:00"
+      },
+      {
+        "seq": 59,
+        "kind": "usage.record",
+        "payload": "{\"attempt\":1,\"caseId\":\"01a23fd3-34d3-74a7-aca9-05498a9a9640\",\"contestId\":\"01a23fd3-0e0c-7787-b495-b4272702c6b4\",\"contextId\":\"judge:01a23fd3-34d3-74a7-aca9-05498a9a9640\",\"day\":\"2026-12-04\",\"endedAt\":\"2026-12-04T06:53:01.675059118Z\",\"model\":\"nvidia/nemotron-3.5-super-vl:free\",\"outcome\":\"completed\",\"providerMetadata\":{\"prompt_tokens_details\":{\"cache_write_tokens\":0,\"cached_tokens\":0}},\"providerRequestId\":\"gen-1796367135-UhNQ57XA6Cvhb9FOfHz9\",\"responseModel\":\"nvidia/nemotron-3.5-super-vl:free\",\"startedAt\":\"2026-12-04T06:52:15.966950859Z\",\"target\":\"judge\",\"usage\":{\"costUsd\":0.0,\"inputTokens\":1878,\"outputTokens\":6165},\"workId\":\"01a23fd3-34d3-74a7-aca9-054a9ad28aee\"}",
+        "created_at": "2026-12-04T06:53:01.675553390+00:00"
+      },
+      {
+        "seq": 61,
+        "kind": "survey.claims",
+        "payload": "{\"completed\":{\"attempt\":1,\"finishReason\":\"stop\",\"messageId\":\"01a23fd3-34d3-74a7-aca9-054bd963433c\",\"model\":\"nvidia/nemotron-3.5-super-vl:free\",\"triggerEventId\":\"01a23fd3-0e0e-757d-ac8c-d9bee366b340\",\"usage\":{\"costUsd\":0.0,\"inputTokens\":1878,\"outputTokens\":6165},\"workId\":\"01a23fd3-34d3-74a7-aca9-054a9ad28aee\"},\"contestId\":\"01a23fd3-0e0c-7787-b495-b4272702c6b4\",\"extraction\":{\"claims\":[{\"claim\":\"Fast task entry should be the highest-priority feature in v1 of a one-person offline task tracker.\",\"id\":\"868313f6-d451-4cc9-9634-9029f93266ff\",\"sourceAnswerIds\":[\"01a23fd3-0e13-77fe-9772-c3e2d3f84008\",\"01a23fd3-0e13-77fe-9772-c3e43c8613ee\",\"01a23fd3-0e13-77fe-9772-c3e6f8f8d7d2\"]},{\"claim\":\"Capture speed determines whether a personal task tracker gets used at all.\",\"id\":\"f2c11468-c2b2-419c-a202-44c02f13095f\",\"sourceAnswerIds\":[\"01a23fd3-0e13-77fe-9772-c3e2d3f84008\",\"01a23fd3-0e13-77fe-9772-c3e43c8613ee\"]},{\"claim\":\"If logging a task takes more than a few seconds, the user will not use the tracker consistently.\",\"id\":\"9b0ed6d6-4422-40b1-9778-1cd7322a791f\",\"sourceAnswerIds\":[\"01a23fd3-0e13-77fe-9772-c3e2d3f84008\"]},{\"claim\":\"Fast entry reduces friction and encourages consistent usage when capturing tasks on the go without network access.\",\"id\":\"8ca03195-f638-4a2e-a988-50d0af3f8895\",\"sourceAnswerIds\":[\"01a23fd3-0e13-77fe-9772-c3e6f8f8d7d2\"]},{\"claim\":\"A one-person offline task tracker does not need real-time collaboration.\",\"id\":\"a3aa7aab-61a2-4b99-896d-7cbf93dadf53\",\"sourceAnswerIds\":[\"01a23fd3-0e13-77fe-9772-c3e2d3f84008\",\"01a23fd3-0e13-77fe-9772-c3e43c8613ee\",\"01a23fd3-0e13-77fe-9772-c3e6f8f8d7d2\"]},{\"claim\":\"Collaboration adds sync and conflict complexity with no benefit to a solo user.\",\"id\":\"e80532d0-bfaa-44e6-b1ea-da981458d1a3\",\"sourceAnswerIds\":[\"01a23fd3-0e13-77fe-9772-c3e2d3f84008\"]},{\"claim\":\"Collaboration has no workaround for a solo user and is simply irrelevant to this use case.\",\"id\":\"7d4c7c02-e421-4f03-8e4a-eccf1c726e91\",\"sourceAnswerIds\":[\"01a23fd3-0e13-77fe-9772-c3e43c8613ee\"]},{\"claim\":\"Collaboration requires sync mechanisms, user accounts, permission handling, and conflict resolution, increasing development effort and maintenance burden.\",\"id\":\"acc9f463-cc1d-4668-9d51-143777d73812\",\"sourceAnswerIds\":[\"01a23fd3-0e13-77fe-9772-c3e6f8f8d7d2\"]},{\"claim\":\"Collaboration should be ignored entirely for a one-person offline task tracker unless the product pivots.\",\"id\":\"27e3f0e0-4e5f-4ce5-a2a0-1ff964e24418\",\"sourceAnswerIds\":[\"01a23fd3-0e13-77fe-9772-c3e43c8613ee\"]},{\"claim\":\"Collaboration is out of scope for a one-person offline task tracker.\",\"id\":\"5074b04c-b7fb-4978-8ab0-0066d3a9b8a6\",\"sourceAnswerIds\":[\"01a23fd3-0e13-77fe-9772-c3e2d3f84008\",\"01a23fd3-0e13-77fe-9772-c3e6f8f8d7d2\"]},{\"claim\":\"Recurring tasks are useful but secondary to initial use of a task tracker.\",\"id\":\"82ee3bf0-9891-4d12-956f-0f797cb2d68e\",\"sourceAnswerIds\":[\"01a23fd3-0e13-77fe-9772-c3e2d3f84008\",\"01a23fd3-0e13-77fe-9772-c3e6f8f8d7d2\"]},{\"claim\":\"Recurring-task support should be deferred to a later version after v1.\",\"id\":\"95de4bb0-4d49-4bd6-8117-96fd208323dd\",\"sourceAnswerIds\":[\"01a23fd3-0e13-77fe-9772-c3e2d3f84008\",\"01a23fd3-0e13-77fe-9772-c3e43c8613ee\",\"01a23fd3-0e13-77fe-9772-c3e6f8f8d7d2\"]},{\"claim\":\"v1 can handle repeated tasks through manual re-entry or a simple duplicate action.\",\"id\":\"b296fd3c-4948-4f3a-95f6-279e254e26e7\",\"sourceAnswerIds\":[\"01a23fd3-0e13-77fe-9772-c3e2d3f84008\"]},{\"claim\":\"Users can duplicate or re-enter recurring tasks manually in v1, though the workaround is annoying but viable.\",\"id\":\"9b3b9473-a284-4ea6-83c5-8fa573965c42\",\"sourceAnswerIds\":[\"01a23fd3-0e13-77fe-9772-c3e43c8613ee\"]},{\"claim\":\"True recurrence rules require a scheduling engine, repeat-rule UI, and possibly date arithmetic, adding code complexity.\",\"id\":\"ca4e897f-1e0e-4722-a7a4-af47a0bbcdc0\",\"sourceAnswerIds\":[\"01a23fd3-0e13-77fe-9772-c3e43c8613ee\",\"01a23fd3-0e13-77fe-9772-c3e6f8f8d7d2\"]},{\"claim\":\"Setting recurrence may add extra steps that slow the task entry flow.\",\"id\":\"e0e8d6a6-1820-442c-bce7-e5f562d12b8c\",\"sourceAnswerIds\":[\"01a23fd3-0e13-77fe-9772-c3e6f8f8d7d2\"]},{\"claim\":\"v1 will feel repetitive for habitual tasks.\",\"id\":\"1d02b15b-4098-48de-b76b-ab4ae10da60f\",\"sourceAnswerIds\":[\"01a23fd3-0e13-77fe-9772-c3e2d3f84008\"]},{\"claim\":\"A quick duplicate task option can mitigate repetitiveness for habitual tasks in v1.\",\"id\":\"a82389a0-609b-4e8f-b419-b1c2ba42bd2d\",\"sourceAnswerIds\":[\"01a23fd3-0e13-77fe-9772-c3e2d3f84008\"]},{\"claim\":\"Recurring-task support can be introduced later as an optional setting without affecting core entry speed.\",\"id\":\"5e792976-42f1-4082-9ba8-a869f2b4517c\",\"sourceAnswerIds\":[\"01a23fd3-0e13-77fe-9772-c3e6f8f8d7d2\"]},{\"claim\":\"Fast entry can be implemented with a minimal UI, a simple add button, and quick keyboard shortcuts.\",\"id\":\"6035227f-3d64-43ba-922b-351c2ddd52b4\",\"sourceAnswerIds\":[\"01a23fd3-0e13-77fe-9772-c3e6f8f8d7d2\"]},{\"claim\":\"Offline-first operation involves no sync latency, no authentication, and no conflict resolution, only local keystrokes to storage.\",\"id\":\"6e921f9b-2dd3-4990-aaf6-8435c27da83e\",\"sourceAnswerIds\":[\"01a23fd3-0e13-77fe-9772-c3e43c8613ee\"]},{\"claim\":\"Offline-first operation is where a solo offline task tool has its advantage.\",\"id\":\"17128021-14fb-4df8-b7e3-7d854d3f333a\",\"sourceAnswerIds\":[\"01a23fd3-0e13-77fe-9772-c3e43c8613ee\"]},{\"claim\":\"v1 will not easily scale to shared lists later.\",\"id\":\"b2d528b8-92cb-4f97-8abd-cdbdfd0a2fad\",\"sourceAnswerIds\":[\"01a23fd3-0e13-77fe-9772-c3e2d3f84008\"]},{\"claim\":\"Recurrence should be added when users ask for it.\",\"id\":\"a6c72989-cc94-4519-826e-8fee1672d795\",\"sourceAnswerIds\":[\"01a23fd3-0e13-77fe-9772-c3e43c8613ee\"]}]},\"stepId\":\"01a23fd3-34d3-74a7-aca9-0547a9f6c8bd\"}",
+        "created_at": "2026-12-04T06:53:01.681895323+00:00"
+      },
+      {
+        "seq": 62,
+        "kind": "survey.state",
+        "payload": "{\"artifactEventIds\":[\"01a23fd3-34d3-74a7-aca9-054a9ad28aee\"],\"contestId\":\"01a23fd3-0e0c-7787-b495-b4272702c6b4\",\"state\":\"EXTRACTING\",\"stateVersion\":7,\"stepId\":\"01a23fd3-34d3-74a7-aca9-0547a9f6c8bd\",\"terminalReason\":null}",
+        "created_at": "2026-12-04T06:53:01.682614543+00:00"
+      },
+      {
+        "seq": 64,
+        "kind": "usage.record",
+        "payload": "{\"attempt\":1,\"caseId\":\"01a23fd3-34d3-74a7-aca9-05498a9a9640\",\"contestId\":\"01a23fd3-0e0c-7787-b495-b4272702c6b4\",\"contextId\":\"judge:01a23fd3-34d3-74a7-aca9-05498a9a9640\",\"day\":\"2026-12-04\",\"endedAt\":\"2026-12-04T06:53:01.682888576Z\",\"model\":\"nvidia/nemotron-3.5-super-vl:free\",\"outcome\":\"completed\",\"providerRequestId\":\"gen-1796367135-UhNQ57XA6Cvhb9FOfHz9\",\"responseModel\":\"nvidia/nemotron-3.5-super-vl:free\",\"startedAt\":\"2026-12-04T06:52:15.966950859Z\",\"target\":\"judge\",\"usage\":{\"costUsd\":0.0,\"inputTokens\":1878,\"outputTokens\":6165},\"workId\":\"01a23fd3-34d3-74a7-aca9-054a9ad28aee\"}",
+        "created_at": "2026-12-04T06:53:01.683008550+00:00"
+      },
+      {
+        "seq": 66,
+        "kind": "contest.report",
+        "payload": "{\"artifactEventIds\":[],\"contestId\":\"01a23fd3-0e0c-7787-b495-b4272702c6b4\",\"data\":{\"surveyStage\":\"EXTRACTING\"},\"skippedWorkIds\":[],\"stepId\":\"01a23fd3-34d3-74a7-aca9-0547a9f6c8bd\"}",
+        "created_at": "2026-12-04T06:53:01.685458659+00:00"
+      },
+      {
+        "seq": 67,
+        "kind": "survey.state",
+        "payload": "{\"artifactEventIds\":[\"01a23fd3-34d3-74a7-aca9-054a9ad28aee\"],\"contestId\":\"01a23fd3-0e0c-7787-b495-b4272702c6b4\",\"state\":\"VOTING\",\"stateVersion\":8,\"stepId\":null,\"terminalReason\":null}",
+        "created_at": "2026-12-04T06:53:01.685710389+00:00"
+      },
+      {
+        "seq": 68,
+        "kind": "contest.step",
+        "payload": "{\"assignments\":[{\"contextId\":\"contest:01a23fd3-0e0c-7787-b495-b4272702c6b4:01a23fd3-e79d-75b1-862f-77c27229d73f:super\",\"payloadRefs\":[\"01a23fd3-0e0e-757d-ac8c-d9bee366b340\",\"01a23fd3-34d0-73a3-ad55-e3bd6ebfa05e\",\"01a23fd3-34d3-74a7-aca9-054a9ad28aee\"],\"target\":\"super\",\"workId\":\"01a23fd3-e79d-75b1-862f-77c4394fe93c\"},{\"contextId\":\"contest:01a23fd3-0e0c-7787-b495-b4272702c6b4:01a23fd3-e79d-75b1-862f-77c27229d73f:ultra\",\"payloadRefs\":[\"01a23fd3-0e0e-757d-ac8c-d9bee366b340\",\"01a23fd3-34d0-73a3-ad55-e3bd6ebfa05e\",\"01a23fd3-34d3-74a7-aca9-054a9ad28aee\"],\"target\":\"ultra\",\"workId\":\"01a23fd3-e79d-75b1-862f-77c661449f56\"},{\"contextId\":\"contest:01a23fd3-0e0c-7787-b495-b4272702c6b4:01a23fd3-e79d-75b1-862f-77c27229d73f:nano\",\"payloadRefs\":[\"01a23fd3-0e0e-757d-ac8c-d9bee366b340\",\"01a23fd3-34d0-73a3-ad55-e3bd6ebfa05e\",\"01a23fd3-34d3-74a7-aca9-054a9ad28aee\"],\"target\":\"nano\",\"workId\":\"01a23fd3-e79d-75b1-862f-77c8a036e8a0\"}],\"contestId\":\"01a23fd3-0e0c-7787-b495-b4272702c6b4\",\"inputs\":[\"01a23fd3-0e0e-757d-ac8c-d9bee366b340\",\"01a23fd3-34d0-73a3-ad55-e3bd6ebfa05e\",\"01a23fd3-34d3-74a7-aca9-054a9ad28aee\"],\"moveName\":\"fanout\",\"ordinal\":3,\"scriptVersion\":\"survey-v1\",\"stepId\":\"01a23fd3-e79d-75b1-862f-77c27229d73f\"}",
+        "created_at": "2026-12-04T06:53:01.726204925+00:00"
+      },
+      {
+        "seq": 72,
+        "kind": "survey.state",
+        "payload": "{\"artifactEventIds\":[\"01a23fd3-34d3-74a7-aca9-054a9ad28aee\"],\"contestId\":\"01a23fd3-0e0c-7787-b495-b4272702c6b4\",\"state\":\"VOTING\",\"stateVersion\":9,\"stepId\":\"01a23fd3-e79d-75b1-862f-77c27229d73f\",\"terminalReason\":null}",
+        "created_at": "2026-12-04T06:53:01.732004363+00:00"
+      },
+      {
+        "seq": 73,
+        "kind": "system.notice",
+        "payload": "{\"code\":\"PROVIDER_LIMITS\",\"contestId\":\"01a23fd3-0e0c-7787-b495-b4272702c6b4\",\"text\":\"each model has up to 5 min\\nEach attempt: up to 300 s total; first visible output within 300 s. Before any response: stop after 90 s of silence. After a response: stop after 30 s without provider activity.\",\"workId\":\"01a23fd3-e79d-75b1-862f-77c4394fe93c\"}",
+        "created_at": "2026-12-04T06:53:01.750643381+00:00"
+      },
+      {
+        "seq": 74,
+        "kind": "system.notice",
+        "payload": "{\"code\":\"PROVIDER_LIMITS\",\"contestId\":\"01a23fd3-0e0c-7787-b495-b4272702c6b4\",\"text\":\"each model has up to 5 min\\nEach attempt: up to 300 s total; first visible output within 300 s. Before any response: stop after 90 s of silence. After a response: stop after 30 s without provider activity.\",\"workId\":\"01a23fd3-e79d-75b1-862f-77c8a036e8a0\"}",
+        "created_at": "2026-12-04T06:53:01.753071326+00:00"
+      },
+      {
+        "seq": 75,
+        "kind": "system.notice",
+        "payload": "{\"code\":\"PROVIDER_LIMITS\",\"contestId\":\"01a23fd3-0e0c-7787-b495-b4272702c6b4\",\"text\":\"each model has up to 5 min\\nEach attempt: up to 300 s total; first visible output within 300 s. Before any response: stop after 90 s of silence. After a response: stop after 30 s without provider activity.\",\"workId\":\"01a23fd3-e79d-75b1-862f-77c661449f56\"}",
+        "created_at": "2026-12-04T06:53:01.754788519+00:00"
+      },
+      {
+        "seq": 76,
+        "kind": "usage.record",
+        "payload": "{\"attempt\":1,\"contestId\":\"01a23fd3-0e0c-7787-b495-b4272702c6b4\",\"contextId\":\"contest:01a23fd3-0e0c-7787-b495-b4272702c6b4:01a23fd3-e79d-75b1-862f-77c27229d73f:super\",\"day\":\"2026-12-04\",\"model\":\"nvidia/nemotron-3.5-super-vl:free\",\"outcome\":\"unknown\",\"responseModel\":null,\"startedAt\":\"2026-12-04T06:53:01.740061865Z\",\"target\":\"super\",\"usage\":null,\"workId\":\"01a23fd3-e79d-75b1-862f-77c4394fe93c\"}",
+        "created_at": "2026-12-04T06:53:01.756505030+00:00"
+      },
+      {
+        "seq": 78,
+        "kind": "usage.record",
+        "payload": "{\"attempt\":1,\"contestId\":\"01a23fd3-0e0c-7787-b495-b4272702c6b4\",\"contextId\":\"contest:01a23fd3-0e0c-7787-b495-b4272702c6b4:01a23fd3-e79d-75b1-862f-77c27229d73f:nano\",\"day\":\"2026-12-04\",\"model\":\"nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free\",\"outcome\":\"unknown\",\"responseModel\":null,\"startedAt\":\"2026-12-04T06:53:01.741611983Z\",\"target\":\"nano\",\"usage\":null,\"workId\":\"01a23fd3-e79d-75b1-862f-77c8a036e8a0\"}",
+        "created_at": "2026-12-04T06:53:01.758378286+00:00"
+      },
+      {
+        "seq": 80,
+        "kind": "usage.record",
+        "payload": "{\"attempt\":1,\"contestId\":\"01a23fd3-0e0c-7787-b495-b4272702c6b4\",\"contextId\":\"contest:01a23fd3-0e0c-7787-b495-b4272702c6b4:01a23fd3-e79d-75b1-862f-77c27229d73f:ultra\",\"day\":\"2026-12-04\",\"model\":\"nvidia/nemotron-3-ultra-550b-a55b:free\",\"outcome\":\"unknown\",\"responseModel\":null,\"startedAt\":\"2026-12-04T06:53:01.743474287Z\",\"target\":\"ultra\",\"usage\":null,\"workId\":\"01a23fd3-e79d-75b1-862f-77c661449f56\"}",
+        "created_at": "2026-12-04T06:53:01.760275618+00:00"
+      },
+      {
+        "seq": 82,
+        "kind": "usage.record",
+        "payload": "{\"attempt\":1,\"contestId\":\"01a23fd3-0e0c-7787-b495-b4272702c6b4\",\"contextId\":\"contest:01a23fd3-0e0c-7787-b495-b4272702c6b4:01a23fd3-e79d-75b1-862f-77c27229d73f:nano\",\"day\":\"2026-12-04\",\"model\":\"nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free\",\"outcome\":\"unknown\",\"providerRequestId\":\"gen-1796367181-Y3c4sL9ykOcngZg5esHx\",\"responseModel\":\"nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free\",\"startedAt\":\"2026-12-04T06:53:01.741611983Z\",\"target\":\"nano\",\"usage\":null,\"workId\":\"01a23fd3-e79d-75b1-862f-77c8a036e8a0\"}",
+        "created_at": "2026-12-04T06:53:01.962554844+00:00"
+      },
+      {
+        "seq": 84,
+        "kind": "usage.record",
+        "payload": "{\"attempt\":1,\"contestId\":\"01a23fd3-0e0c-7787-b495-b4272702c6b4\",\"contextId\":\"contest:01a23fd3-0e0c-7787-b495-b4272702c6b4:01a23fd3-e79d-75b1-862f-77c27229d73f:super\",\"day\":\"2026-12-04\",\"model\":\"nvidia/nemotron-3.5-super-vl:free\",\"outcome\":\"unknown\",\"providerRequestId\":\"gen-1796367181-j2snDcQYXbQ73NtkdHoo\",\"responseModel\":\"nvidia/nemotron-3.5-super-vl:free\",\"startedAt\":\"2026-12-04T06:53:01.740061865Z\",\"target\":\"super\",\"usage\":null,\"workId\":\"01a23fd3-e79d-75b1-862f-77c4394fe93c\"}",
+        "created_at": "2026-12-04T06:53:02.189524535+00:00"
+      },
+      {
+        "seq": 86,
+        "kind": "usage.record",
+        "payload": "{\"attempt\":1,\"contestId\":\"01a23fd3-0e0c-7787-b495-b4272702c6b4\",\"contextId\":\"contest:01a23fd3-0e0c-7787-b495-b4272702c6b4:01a23fd3-e79d-75b1-862f-77c27229d73f:ultra\",\"day\":\"2026-12-04\",\"model\":\"nvidia/nemotron-3-ultra-550b-a55b:free\",\"outcome\":\"unknown\",\"providerRequestId\":\"gen-1796367181-K0I8gwi6b1Ch2HI9DXwz\",\"responseModel\":\"nvidia/nemotron-3-ultra-550b-a55b:free\",\"startedAt\":\"2026-12-04T06:53:01.743474287Z\",\"target\":\"ultra\",\"usage\":null,\"workId\":\"01a23fd3-e79d-75b1-862f-77c661449f56\"}",
+        "created_at": "2026-12-04T06:53:02.440348054+00:00"
+      },
+      {
+        "seq": 88,
+        "kind": "usage.record",
+        "payload": "{\"attempt\":1,\"contestId\":\"01a23fd3-0e0c-7787-b495-b4272702c6b4\",\"contextId\":\"contest:01a23fd3-0e0c-7787-b495-b4272702c6b4:01a23fd3-e79d-75b1-862f-77c27229d73f:ultra\",\"day\":\"2026-12-04\",\"endedAt\":\"2026-12-04T06:53:35.909114443Z\",\"model\":\"nvidia/nemotron-3-ultra-550b-a55b:free\",\"outcome\":\"completed\",\"providerMetadata\":{\"prompt_tokens_details\":{\"cache_write_tokens\":0,\"cached_tokens\":0}},\"providerRequestId\":\"gen-1796367181-K0I8gwi6b1Ch2HI9DXwz\",\"responseModel\":\"nvidia/nemotron-3-ultra-550b-a55b:free\",\"startedAt\":\"2026-12-04T06:53:01.743474287Z\",\"target\":\"ultra\",\"usage\":{\"costUsd\":0.0,\"inputTokens\":3395,\"outputTokens\":2649},\"workId\":\"01a23fd3-e79d-75b1-862f-77c661449f56\"}",
+        "created_at": "2026-12-04T06:53:35.909607132+00:00"
+      },
+      {
+        "seq": 90,
+        "kind": "survey.vote",
+        "payload": "{\"ballot\":{\"votes\":[{\"claimId\":\"17128021-14fb-4df8-b7e3-7d854d3f333a\",\"confidence\":5,\"reason\":\"Offline-first is the core differentiator for a solo task tool; no network dependency is its main advantage.\",\"vote\":\"AGREE\"},{\"claimId\":\"1d02b15b-4098-48de-b76b-ab4ae10da60f\",\"confidence\":4,\"reason\":\"Without recurrence, habitual tasks require manual re-entry, which feels repetitive.\",\"vote\":\"AGREE\"},{\"claimId\":\"27e3f0e0-4e5f-4ce5-a2a0-1ff964e24418\",\"confidence\":5,\"reason\":\"Collaboration is irrelevant to the solo offline use case unless the product strategy changes.\",\"vote\":\"AGREE\"},{\"claimId\":\"5074b04c-b7fb-4978-8ab0-0066d3a9b8a6\",\"confidence\":5,\"reason\":\"A one-person offline tracker has no need for collaboration features by definition.\",\"vote\":\"AGREE\"},{\"claimId\":\"5e792976-42f1-4082-9ba8-a869f2b4517c\",\"confidence\":4,\"reason\":\"Recurrence can be added later as an optional layer without compromising the fast-entry core.\",\"vote\":\"AGREE\"},{\"claimId\":\"6035227f-3d64-43ba-922b-351c2ddd52b4\",\"confidence\":4,\"reason\":\"Minimal UI with shortcuts is a practical, low-complexity way to achieve fast entry.\",\"vote\":\"AGREE\"},{\"claimId\":\"6e921f9b-2dd3-4990-aaf6-8435c27da83e\",\"confidence\":5,\"reason\":\"Accurately describes offline-first: local writes only, no sync/auth/conflict overhead.\",\"vote\":\"AGREE\"},{\"claimId\":\"7d4c7c02-e421-4f03-8e4a-eccf1c726e91\",\"confidence\":5,\"reason\":\"Collaboration features provide zero value to a solo user; no workaround needed.\",\"vote\":\"AGREE\"},{\"claimId\":\"82ee3bf0-9891-4d12-956f-0f797cb2d68e\",\"confidence\":4,\"reason\":\"Recurring tasks are useful but not essential for initial adoption; fast entry is primary.\",\"vote\":\"AGREE\"},{\"claimId\":\"868313f6-d451-4cc9-9634-9029f93266ff\",\"confidence\":5,\"reason\":\"Fast entry is the highest-leverage feature for a solo offline tracker's v1 success.\",\"vote\":\"AGREE\"},{\"claimId\":\"8ca03195-f638-4a2e-a988-50d0af3f8895\",\"confidence\":5,\"reason\":\"Low friction directly enables consistent capture, especially offline and on the go.\",\"vote\":\"AGREE\"},{\"claimId\":\"95de4bb0-4d49-4bd6-8117-96fd208323dd\",\"confidence\":4,\"reason\":\"Deferring recurrence to post-v1 keeps scope tight and preserves entry speed.\",\"vote\":\"AGREE\"},{\"claimId\":\"9b0ed6d6-4422-40b1-9778-1cd7322a791f\",\"confidence\":5,\"reason\":\"Friction above a few seconds destroys habitual usage; speed is existential.\",\"vote\":\"AGREE\"},{\"claimId\":\"9b3b9473-a284-4ea6-83c5-8fa573965c42\",\"confidence\":4,\"reason\":\"Manual duplication is a viable, if annoying, v1 workaround for recurring tasks.\",\"vote\":\"AGREE\"},{\"claimId\":\"a3aa7aab-61a2-4b99-896d-7cbf93dadf53\",\"confidence\":5,\"reason\":\"Real-time collaboration is unnecessary for a single-user offline product.\",\"vote\":\"AGREE\"},{\"claimId\":\"a6c72989-cc94-4519-826e-8fee1672d795\",\"confidence\":4,\"reason\":\"User demand should drive recurrence investment, not speculative upfront work.\",\"vote\":\"AGREE\"},{\"claimId\":\"a82389a0-609b-4e8f-b419-b1c2ba42bd2d\",\"confidence\":4,\"reason\":\"A quick-duplicate action is a low-effort v1 mitigation for repetitive tasks.\",\"vote\":\"AGREE\"},{\"claimId\":\"acc9f463-cc1d-4668-9d51-143777d73812\",\"confidence\":5,\"reason\":\"Collaboration entails significant sync/account/conflict infrastructure and ongoing cost.\",\"vote\":\"AGREE\"},{\"claimId\":\"b296fd3c-4948-4f3a-95f6-279e254e26e7\",\"confidence\":4,\"reason\":\"Manual re-entry or duplicate action suffices for repeated tasks in v1.\",\"vote\":\"AGREE\"},{\"claimId\":\"b2d528b8-92cb-4f97-8abd-cdbdfd0a2fad\",\"confidence\":3,\"reason\":\"Scalability to shared lists depends on data model choices, not an inevitable v1 constraint.\",\"vote\":\"UNSURE\"},{\"claimId\":\"ca4e897f-1e0e-4722-a7a4-af47a0bbcdc0\",\"confidence\":5,\"reason\":\"True recurrence requires scheduling engine, rule UI, and date math\u2014real complexity.\",\"vote\":\"AGREE\"},{\"claimId\":\"e0e8d6a6-1820-442c-bce7-e5f562d12b8c\",\"confidence\":4,\"reason\":\"Adding recurrence steps to entry flow can slow capture; tradeoff worth noting.\",\"vote\":\"AGREE\"},{\"claimId\":\"e80532d0-bfaa-44e6-b1ea-da981458d1a3\",\"confidence\":5,\"reason\":\"Collaboration adds sync/conflict complexity with zero benefit for solo users.\",\"vote\":\"AGREE\"},{\"claimId\":\"f2c11468-c2b2-419c-a202-44c02f13095f\",\"confidence\":5,\"reason\":\"Capture speed is the make-or-break factor for personal tracker adoption.\",\"vote\":\"AGREE\"}]},\"completed\":{\"attempt\":1,\"finishReason\":\"stop\",\"messageId\":\"01a23fd3-e79d-75b1-862f-77c7ad40975b\",\"model\":\"nvidia/nemotron-3-ultra-550b-a55b:free\",\"triggerEventId\":\"01a23fd3-0e0e-757d-ac8c-d9bee366b340\",\"usage\":{\"costUsd\":0.0,\"inputTokens\":3395,\"outputTokens\":2649},\"workId\":\"01a23fd3-e79d-75b1-862f-77c661449f56\"},\"contestId\":\"01a23fd3-0e0c-7787-b495-b4272702c6b4\",\"stepId\":\"01a23fd3-e79d-75b1-862f-77c27229d73f\",\"voter\":\"ultra\"}",
+        "created_at": "2026-12-04T06:53:35.913616606+00:00"
+      },
+      {
+        "seq": 91,
+        "kind": "survey.state",
+        "payload": "{\"artifactEventIds\":[\"01a23fd3-34d3-74a7-aca9-054a9ad28aee\",\"01a23fd3-e79d-75b1-862f-77c661449f56\"],\"contestId\":\"01a23fd3-0e0c-7787-b495-b4272702c6b4\",\"state\":\"VOTING\",\"stateVersion\":10,\"stepId\":\"01a23fd3-e79d-75b1-862f-77c27229d73f\",\"terminalReason\":null}",
+        "created_at": "2026-12-04T06:53:35.914682290+00:00"
+      },
+      {
+        "seq": 93,
+        "kind": "usage.record",
+        "payload": "{\"attempt\":1,\"contestId\":\"01a23fd3-0e0c-7787-b495-b4272702c6b4\",\"contextId\":\"contest:01a23fd3-0e0c-7787-b495-b4272702c6b4:01a23fd3-e79d-75b1-862f-77c27229d73f:ultra\",\"day\":\"2026-12-04\",\"endedAt\":\"2026-12-04T06:53:35.914982074Z\",\"model\":\"nvidia/nemotron-3-ultra-550b-a55b:free\",\"outcome\":\"completed\",\"providerRequestId\":\"gen-1796367181-K0I8gwi6b1Ch2HI9DXwz\",\"responseModel\":\"nvidia/nemotron-3-ultra-550b-a55b:free\",\"startedAt\":\"2026-12-04T06:53:01.743474287Z\",\"target\":\"ultra\",\"usage\":{\"costUsd\":0.0,\"inputTokens\":3395,\"outputTokens\":2649},\"workId\":\"01a23fd3-e79d-75b1-862f-77c661449f56\"}",
+        "created_at": "2026-12-04T06:53:35.915104422+00:00"
+      },
+      {
+        "seq": 95,
+        "kind": "usage.record",
+        "payload": "{\"attempt\":1,\"contestId\":\"01a23fd3-0e0c-7787-b495-b4272702c6b4\",\"contextId\":\"contest:01a23fd3-0e0c-7787-b495-b4272702c6b4:01a23fd3-e79d-75b1-862f-77c27229d73f:nano\",\"day\":\"2026-12-04\",\"endedAt\":\"2026-12-04T06:54:00.842905931Z\",\"model\":\"nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free\",\"outcome\":\"completed\",\"providerMetadata\":{\"prompt_tokens_details\":{\"cache_write_tokens\":0,\"cached_tokens\":0}},\"providerRequestId\":\"gen-1796367181-Y3c4sL9ykOcngZg5esHx\",\"responseModel\":\"nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free\",\"startedAt\":\"2026-12-04T06:53:01.741611983Z\",\"target\":\"nano\",\"usage\":{\"costUsd\":0.0,\"inputTokens\":3408,\"outputTokens\":6049},\"workId\":\"01a23fd3-e79d-75b1-862f-77c8a036e8a0\"}",
+        "created_at": "2026-12-04T06:54:00.843377879+00:00"
+      },
+      {
+        "seq": 97,
+        "kind": "survey.vote",
+        "payload": "{\"ballot\":{\"votes\":[{\"claimId\":\"17128021-14fb-4df8-b7e3-7d854d3f333a\",\"confidence\":5,\"reason\":\"Supports offline-first advantage, aligning with the recommended focus on fast entry without sync overhead.\",\"vote\":\"AGREE\"},{\"claimId\":\"1d02b15b-4098-48de-b76b-ab4ae10da60f\",\"confidence\":3,\"reason\":\"Suggests repetitiveness but does not directly address which feature should be prioritized.\",\"vote\":\"UNSURE\"},{\"claimId\":\"27e3f0e0-4e5f-4ce5-a2a0-1ff964e24418\",\"confidence\":4,\"reason\":\"Claims collaboration should be ignored entirely, which conflicts with the recommendation to consider collaboration as irrelevant rather than actively ignored.\",\"vote\":\"DISAGREE\"},{\"claimId\":\"5074b04c-b7fb-4978-8ab0-0066d3a9b8a6\",\"confidence\":5,\"reason\":\"States collaboration is out of scope, matching the recommendation that collaboration is irrelevant for a solo offline tracker.\",\"vote\":\"AGREE\"},{\"claimId\":\"5e792976-42f1-4082-9ba8-a869f2b4517c\",\"confidence\":5,\"reason\":\"Supports adding recurring tasks later as optional, consistent with secondary priority.\",\"vote\":\"AGREE\"},{\"claimId\":\"6035227f-3d64-43ba-922b-351c2ddd52b4\",\"confidence\":5,\"reason\":\"Highlights fast entry implementation simplicity, supporting its priority.\",\"vote\":\"AGREE\"},{\"claimId\":\"6e921f9b-2dd3-4990-aaf6-8435c27da83e\",\"confidence\":5,\"reason\":\"Describes offline-first benefits without conflicting with recommended priorities.\",\"vote\":\"AGREE\"},{\"claimId\":\"7d4c7c02-e421-4f03-8e4a-eccf1c726e91\",\"confidence\":5,\"reason\":\"Claims collaboration is irrelevant for a solo user, aligning with the recommendation.\",\"vote\":\"AGREE\"},{\"claimId\":\"82ee3bf0-9891-4d12-956f-0f797cb2d68e\",\"confidence\":5,\"reason\":\"Positions recurring tasks as useful but secondary, matching the recommendation.\",\"vote\":\"AGREE\"},{\"claimId\":\"868313f6-d451-4cc9-9634-9029f93266ff\",\"confidence\":5,\"reason\":\"Explicitly states fast entry should be the highest-priority feature, directly supporting the recommendation.\",\"vote\":\"AGREE\"},{\"claimId\":\"8ca03195-f638-4a2e-a988-50d0af3f8895\",\"confidence\":5,\"reason\":\"Links fast entry to reduced friction and consistent usage, reinforcing its priority.\",\"vote\":\"AGREE\"},{\"claimId\":\"95de4bb0-4d49-4bd6-8117-96fd208323dd\",\"confidence\":5,\"reason\":\"Suggests deferring recurring tasks to later versions, consistent with secondary priority.\",\"vote\":\"AGREE\"},{\"claimId\":\"9b0ed6d6-4422-40b1-9778-1cd7322a791f\",\"confidence\":5,\"reason\":\"Emphasizes capture speed as critical for consistent usage, supporting fast entry priority.\",\"vote\":\"AGREE\"},{\"claimId\":\"9b3b9473-a284-4ea6-83c5-8fa573965c42\",\"confidence\":5,\"reason\":\"Notes manual duplication is viable, implying recurrence can be handled later without affecting fast entry.\",\"vote\":\"AGREE\"},{\"claimId\":\"a3aa7aab-61a2-4b99-896d-7cbf93dadf53\",\"confidence\":5,\"reason\":\"States a one-person offline tracker does not need real-time collaboration, aligning with the recommendation.\",\"vote\":\"AGREE\"},{\"claimId\":\"a6c72989-cc94-4519-826e-8fee1672d795\",\"confidence\":5,\"reason\":\"Suggests adding recurrence only when requested, supporting a secondary, demand\u2011driven approach.\",\"vote\":\"AGREE\"},{\"claimId\":\"a82389a0-609b-4e8f-b419-b1c2ba42bd2d\",\"confidence\":5,\"reason\":\"Proposes a quick duplicate option to mitigate repetitiveness, supporting fast entry as primary.\",\"vote\":\"AGREE\"},{\"claimId\":\"acc9f463-cc1d-4668-9d51-143777d73812\",\"confidence\":5,\"reason\":\"Highlights collaboration's added complexity with no solo benefit, aligning with its irrelevance.\",\"vote\":\"AGREE\"},{\"claimId\":\"b296fd3c-4948-4f3a-95f6-279e254e26e7\",\"confidence\":5,\"reason\":\"States v1 can handle repeated tasks manually, supporting fast entry priority.\",\"vote\":\"AGREE\"},{\"claimId\":\"b2d528b8-92cb-4f97-8abd-cdbdfd0a2fad\",\"confidence\":5,\"reason\":\"Claims v1 will not easily scale to shared lists, reinforcing collaboration's lack of priority.\",\"vote\":\"AGREE\"},{\"claimId\":\"ca4e897f-1e0e-4722-a7a4-af47a0bbcdc0\",\"confidence\":5,\"reason\":\"Notes true recurrence requires complex scheduling, justifying its secondary status.\",\"vote\":\"AGREE\"},{\"claimId\":\"e0e8d6a6-1820-442c-bce7-e5f562d12b8c\",\"confidence\":5,\"reason\":\"Suggests recurrence may add steps that slow entry, supporting fast entry priority.\",\"vote\":\"AGREE\"},{\"claimId\":\"e80532d0-bfaa-44e6-b1ea-da981458d1a3\",\"confidence\":5,\"reason\":\"Claims collaboration adds sync and conflict complexity with no solo benefit, aligning with its irrelevance.\",\"vote\":\"AGREE\"},{\"claimId\":\"f2c11468-c2b2-419c-a202-44c02f13095f\",\"confidence\":5,\"reason\":\"Links capture speed to usage, emphasizing fast entry as the key priority.\",\"vote\":\"AGREE\"}]},\"completed\":{\"attempt\":1,\"finishReason\":\"stop\",\"messageId\":\"01a23fd3-e79d-75b1-862f-77c998f65561\",\"model\":\"nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free\",\"triggerEventId\":\"01a23fd3-0e0e-757d-ac8c-d9bee366b340\",\"usage\":{\"costUsd\":0.0,\"inputTokens\":3408,\"outputTokens\":6049},\"workId\":\"01a23fd3-e79d-75b1-862f-77c8a036e8a0\"},\"contestId\":\"01a23fd3-0e0c-7787-b495-b4272702c6b4\",\"stepId\":\"01a23fd3-e79d-75b1-862f-77c27229d73f\",\"voter\":\"nano\"}",
+        "created_at": "2026-12-04T06:54:00.847025258+00:00"
+      },
+      {
+        "seq": 98,
+        "kind": "survey.state",
+        "payload": "{\"artifactEventIds\":[\"01a23fd3-34d3-74a7-aca9-054a9ad28aee\",\"01a23fd3-e79d-75b1-862f-77c661449f56\",\"01a23fd3-e79d-75b1-862f-77c8a036e8a0\"],\"contestId\":\"01a23fd3-0e0c-7787-b495-b4272702c6b4\",\"state\":\"VOTING\",\"stateVersion\":11,\"stepId\":\"01a23fd3-e79d-75b1-862f-77c27229d73f\",\"terminalReason\":null}",
+        "created_at": "2026-12-04T06:54:00.848159556+00:00"
+      },
+      {
+        "seq": 100,
+        "kind": "usage.record",
+        "payload": "{\"attempt\":1,\"contestId\":\"01a23fd3-0e0c-7787-b495-b4272702c6b4\",\"contextId\":\"contest:01a23fd3-0e0c-7787-b495-b4272702c6b4:01a23fd3-e79d-75b1-862f-77c27229d73f:nano\",\"day\":\"2026-12-04\",\"endedAt\":\"2026-12-04T06:54:00.848455161Z\",\"model\":\"nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free\",\"outcome\":\"completed\",\"providerRequestId\":\"gen-1796367181-Y3c4sL9ykOcngZg5esHx\",\"responseModel\":\"nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free\",\"startedAt\":\"2026-12-04T06:53:01.741611983Z\",\"target\":\"nano\",\"usage\":{\"costUsd\":0.0,\"inputTokens\":3408,\"outputTokens\":6049},\"workId\":\"01a23fd3-e79d-75b1-862f-77c8a036e8a0\"}",
+        "created_at": "2026-12-04T06:54:00.848572981+00:00"
+      },
+      {
+        "seq": 102,
+        "kind": "usage.record",
+        "payload": "{\"attempt\":1,\"contestId\":\"01a23fd3-0e0c-7787-b495-b4272702c6b4\",\"contextId\":\"contest:01a23fd3-0e0c-7787-b495-b4272702c6b4:01a23fd3-e79d-75b1-862f-77c27229d73f:super\",\"day\":\"2026-12-04\",\"endedAt\":\"2026-12-04T06:54:06.615823885Z\",\"model\":\"nvidia/nemotron-3.5-super-vl:free\",\"outcome\":\"completed\",\"providerMetadata\":{\"prompt_tokens_details\":{\"cache_write_tokens\":0,\"cached_tokens\":0}},\"providerRequestId\":\"gen-1796367181-j2snDcQYXbQ73NtkdHoo\",\"responseModel\":\"nvidia/nemotron-3.5-super-vl:free\",\"startedAt\":\"2026-12-04T06:53:01.740061865Z\",\"target\":\"super\",\"usage\":{\"costUsd\":0.0,\"inputTokens\":3387,\"outputTokens\":5774},\"workId\":\"01a23fd3-e79d-75b1-862f-77c4394fe93c\"}",
+        "created_at": "2026-12-04T06:54:06.616491544+00:00"
+      },
+      {
+        "seq": 104,
+        "kind": "survey.vote",
+        "payload": "{\"ballot\":{\"votes\":[{\"claimId\":\"17128021-14fb-4df8-b7e3-7d854d3f333a\",\"confidence\":4,\"reason\":\"Offline-first operation is the core advantage of a solo local tool.\",\"vote\":\"AGREE\"},{\"claimId\":\"1d02b15b-4098-48de-b76b-ab4ae10da60f\",\"confidence\":3,\"reason\":\"Without recurrence, repeating habitual tasks manually feels tedious.\",\"vote\":\"AGREE\"},{\"claimId\":\"27e3f0e0-4e5f-4ce5-a2a0-1ff964e24418\",\"confidence\":4,\"reason\":\"A solo user has no one to collaborate with unless the product pivots.\",\"vote\":\"AGREE\"},{\"claimId\":\"5074b04c-b7fb-4978-8ab0-0066d3a9b8a6\",\"confidence\":4,\"reason\":\"Collaboration features fall outside the scope of a single-user offline product.\",\"vote\":\"AGREE\"},{\"claimId\":\"5e792976-42f1-4082-9ba8-a869f2b4517c\",\"confidence\":3,\"reason\":\"An optional later setting can add recurrence without slowing core entry.\",\"vote\":\"AGREE\"},{\"claimId\":\"6035227f-3d64-43ba-922b-351c2ddd52b4\",\"confidence\":4,\"reason\":\"A minimal UI, add button, and keyboard shortcuts support rapid input.\",\"vote\":\"AGREE\"},{\"claimId\":\"6e921f9b-2dd3-4990-aaf6-8435c27da83e\",\"confidence\":4,\"reason\":\"Purely local storage avoids sync latency, authentication, and conflict resolution.\",\"vote\":\"AGREE\"},{\"claimId\":\"7d4c7c02-e421-4f03-8e4a-eccf1c726e91\",\"confidence\":4,\"reason\":\"Collaboration is irrelevant to a single user working alone.\",\"vote\":\"AGREE\"},{\"claimId\":\"82ee3bf0-9891-4d12-956f-0f797cb2d68e\",\"confidence\":3,\"reason\":\"Recurrence is useful but secondary to initially capturing tasks.\",\"vote\":\"AGREE\"},{\"claimId\":\"868313f6-d451-4cc9-9634-9029f93266ff\",\"confidence\":4,\"reason\":\"Speed is the foundation that makes a personal tracker usable day to day.\",\"vote\":\"AGREE\"},{\"claimId\":\"8ca03195-f638-4a2e-a988-50d0af3f8895\",\"confidence\":4,\"reason\":\"Low-friction capture encourages regular use without network access.\",\"vote\":\"AGREE\"},{\"claimId\":\"95de4bb0-4d49-4bd6-8117-96fd208323dd\",\"confidence\":3,\"reason\":\"Deferring recurrence keeps v1 focused on fast, simple entry.\",\"vote\":\"AGREE\"},{\"claimId\":\"9b0ed6d6-4422-40b1-9778-1cd7322a791f\",\"confidence\":3,\"reason\":\"The absolute claim that slow logging prevents consistent use is unsupported.\",\"vote\":\"UNSURE\"},{\"claimId\":\"9b3b9473-a284-4ea6-83c5-8fa573965c42\",\"confidence\":3,\"reason\":\"Manual duplication or re-entry is a workable interim solution.\",\"vote\":\"AGREE\"},{\"claimId\":\"a3aa7aab-61a2-4b99-896d-7cbf93dadf53\",\"confidence\":4,\"reason\":\"Real-time collaboration is unnecessary for one person working offline.\",\"vote\":\"AGREE\"},{\"claimId\":\"a6c72989-cc94-4519-826e-8fee1672d795\",\"confidence\":3,\"reason\":\"Adding recurrence when users ask for it is a sound product approach.\",\"vote\":\"AGREE\"},{\"claimId\":\"a82389a0-609b-4e8f-b419-b1c2ba42bd2d\",\"confidence\":3,\"reason\":\"A quick duplicate action reduces re-typing for repeated tasks in v1.\",\"vote\":\"AGREE\"},{\"claimId\":\"acc9f463-cc1d-4668-9d51-143777d73812\",\"confidence\":4,\"reason\":\"Sync, accounts, permissions, and conflict handling add meaningful cost.\",\"vote\":\"AGREE\"},{\"claimId\":\"b296fd3c-4948-4f3a-95f6-279e254e26e7\",\"confidence\":3,\"reason\":\"Manual re-entry or a simple duplicate action can cover repeats in v1.\",\"vote\":\"AGREE\"},{\"claimId\":\"b2d528b8-92cb-4f97-8abd-cdbdfd0a2fad\",\"confidence\":3,\"reason\":\"A local-only v1 architecture is not built for shared-list scaling.\",\"vote\":\"AGREE\"},{\"claimId\":\"ca4e897f-1e0e-4722-a7a4-af47a0bbcdc0\",\"confidence\":4,\"reason\":\"Scheduling logic, repeat-rule UI, and date arithmetic add code complexity.\",\"vote\":\"AGREE\"},{\"claimId\":\"e0e8d6a6-1820-442c-bce7-e5f562d12b8c\",\"confidence\":4,\"reason\":\"Setting recurrence adds extra steps to the task entry flow.\",\"vote\":\"AGREE\"},{\"claimId\":\"e80532d0-bfaa-44e6-b1ea-da981458d1a3\",\"confidence\":4,\"reason\":\"Collaboration adds complexity with no benefit to a solo user.\",\"vote\":\"AGREE\"},{\"claimId\":\"f2c11468-c2b2-419c-a202-44c02f13095f\",\"confidence\":3,\"reason\":\"Capture speed matters, but claiming it alone determines adoption is too strong.\",\"vote\":\"UNSURE\"}]},\"completed\":{\"attempt\":1,\"finishReason\":\"stop\",\"messageId\":\"01a23fd3-e79d-75b1-862f-77c5b9c60f82\",\"model\":\"nvidia/nemotron-3.5-super-vl:free\",\"triggerEventId\":\"01a23fd3-0e0e-757d-ac8c-d9bee366b340\",\"usage\":{\"costUsd\":0.0,\"inputTokens\":3387,\"outputTokens\":5774},\"workId\":\"01a23fd3-e79d-75b1-862f-77c4394fe93c\"},\"contestId\":\"01a23fd3-0e0c-7787-b495-b4272702c6b4\",\"stepId\":\"01a23fd3-e79d-75b1-862f-77c27229d73f\",\"voter\":\"super\"}",
+        "created_at": "2026-12-04T06:54:06.620910395+00:00"
+      },
+      {
+        "seq": 105,
+        "kind": "survey.state",
+        "payload": "{\"artifactEventIds\":[\"01a23fd3-34d3-74a7-aca9-054a9ad28aee\",\"01a23fd3-e79d-75b1-862f-77c661449f56\",\"01a23fd3-e79d-75b1-862f-77c8a036e8a0\",\"01a23fd3-e79d-75b1-862f-77c4394fe93c\"],\"contestId\":\"01a23fd3-0e0c-7787-b495-b4272702c6b4\",\"state\":\"VOTING\",\"stateVersion\":12,\"stepId\":\"01a23fd3-e79d-75b1-862f-77c27229d73f\",\"terminalReason\":null}",
+        "created_at": "2026-12-04T06:54:06.621960759+00:00"
+      },
+      {
+        "seq": 107,
+        "kind": "usage.record",
+        "payload": "{\"attempt\":1,\"contestId\":\"01a23fd3-0e0c-7787-b495-b4272702c6b4\",\"contextId\":\"contest:01a23fd3-0e0c-7787-b495-b4272702c6b4:01a23fd3-e79d-75b1-862f-77c27229d73f:super\",\"day\":\"2026-12-04\",\"endedAt\":\"2026-12-04T06:54:06.622256765Z\",\"model\":\"nvidia/nemotron-3.5-super-vl:free\",\"outcome\":\"completed\",\"providerRequestId\":\"gen-1796367181-j2snDcQYXbQ73NtkdHoo\",\"responseModel\":\"nvidia/nemotron-3.5-super-vl:free\",\"startedAt\":\"2026-12-04T06:53:01.740061865Z\",\"target\":\"super\",\"usage\":{\"costUsd\":0.0,\"inputTokens\":3387,\"outputTokens\":5774},\"workId\":\"01a23fd3-e79d-75b1-862f-77c4394fe93c\"}",
+        "created_at": "2026-12-04T06:54:06.622373603+00:00"
+      },
+      {
+        "seq": 109,
+        "kind": "contest.report",
+        "payload": "{\"artifactEventIds\":[],\"contestId\":\"01a23fd3-0e0c-7787-b495-b4272702c6b4\",\"data\":{\"surveyStage\":\"VOTING\"},\"skippedWorkIds\":[],\"stepId\":\"01a23fd3-e79d-75b1-862f-77c27229d73f\"}",
+        "created_at": "2026-12-04T06:54:06.623879494+00:00"
+      },
+      {
+        "seq": 110,
+        "kind": "survey.selection",
+        "payload": "{\"claims\":[{\"agreeReasons\":[\"A solo user has no one to collaborate with unless the product pivots.\",\"Collaboration is irrelevant to the solo offline use case unless the product strategy changes.\"],\"claim\":\"Collaboration should be ignored entirely for a one-person offline task tracker unless the product pivots.\",\"claimId\":\"27e3f0e0-4e5f-4ce5-a2a0-1ff964e24418\",\"disagreeReasons\":[\"Claims collaboration should be ignored entirely, which conflicts with the recommendation to consider collaboration as irrelevant rather than actively ignored.\"],\"unsureReasons\":[]},{\"agreeReasons\":[\"Offline-first is the core differentiator for a solo task tool; no network dependency is its main advantage.\",\"Offline-first operation is the core advantage of a solo local tool.\",\"Supports offline-first advantage, aligning with the recommended focus on fast entry without sync overhead.\"],\"claim\":\"Offline-first operation is where a solo offline task tool has its advantage.\",\"claimId\":\"17128021-14fb-4df8-b7e3-7d854d3f333a\",\"disagreeReasons\":[],\"unsureReasons\":[]},{\"agreeReasons\":[\"A one-person offline tracker has no need for collaboration features by definition.\",\"Collaboration features fall outside the scope of a single-user offline product.\",\"States collaboration is out of scope, matching the recommendation that collaboration is irrelevant for a solo offline tracker.\"],\"claim\":\"Collaboration is out of scope for a one-person offline task tracker.\",\"claimId\":\"5074b04c-b7fb-4978-8ab0-0066d3a9b8a6\",\"disagreeReasons\":[],\"unsureReasons\":[]},{\"agreeReasons\":[\"An optional later setting can add recurrence without slowing core entry.\",\"Recurrence can be added later as an optional layer without compromising the fast-entry core.\",\"Supports adding recurring tasks later as optional, consistent with secondary priority.\"],\"claim\":\"Recurring-task support can be introduced later as an optional setting without affecting core entry speed.\",\"claimId\":\"5e792976-42f1-4082-9ba8-a869f2b4517c\",\"disagreeReasons\":[],\"unsureReasons\":[]},{\"agreeReasons\":[\"A minimal UI, add button, and keyboard shortcuts support rapid input.\",\"Highlights fast entry implementation simplicity, supporting its priority.\",\"Minimal UI with shortcuts is a practical, low-complexity way to achieve fast entry.\"],\"claim\":\"Fast entry can be implemented with a minimal UI, a simple add button, and quick keyboard shortcuts.\",\"claimId\":\"6035227f-3d64-43ba-922b-351c2ddd52b4\",\"disagreeReasons\":[],\"unsureReasons\":[]}],\"contestId\":\"01a23fd3-0e0c-7787-b495-b4272702c6b4\",\"stepId\":\"01a23fd3-e79d-75b1-862f-77c27229d73f\",\"tallies\":[{\"bands\":[\"consensus\",\"loneInsights\"],\"claimId\":\"17128021-14fb-4df8-b7e3-7d854d3f333a\",\"finalTally\":{\"agree\":3,\"disagree\":0,\"missing\":0,\"unsure\":0},\"first\":{\"agree\":3,\"disagree\":0,\"missing\":0,\"unsure\":0},\"notRevoted\":[],\"switches\":[]},{\"bands\":[],\"claimId\":\"1d02b15b-4098-48de-b76b-ab4ae10da60f\",\"finalTally\":{\"agree\":2,\"disagree\":0,\"missing\":0,\"unsure\":1},\"first\":{\"agree\":2,\"disagree\":0,\"missing\":0,\"unsure\":1},\"notRevoted\":[],\"switches\":[]},{\"bands\":[\"consensus\",\"contested\",\"loneDissents\"],\"claimId\":\"27e3f0e0-4e5f-4ce5-a2a0-1ff964e24418\",\"finalTally\":{\"agree\":2,\"disagree\":1,\"missing\":0,\"unsure\":0},\"first\":{\"agree\":2,\"disagree\":1,\"missing\":0,\"unsure\":0},\"notRevoted\":[],\"switches\":[]},{\"bands\":[\"consensus\"],\"claimId\":\"5074b04c-b7fb-4978-8ab0-0066d3a9b8a6\",\"finalTally\":{\"agree\":3,\"disagree\":0,\"missing\":0,\"unsure\":0},\"first\":{\"agree\":3,\"disagree\":0,\"missing\":0,\"unsure\":0},\"notRevoted\":[],\"switches\":[]},{\"bands\":[\"consensus\",\"loneInsights\"],\"claimId\":\"5e792976-42f1-4082-9ba8-a869f2b4517c\",\"finalTally\":{\"agree\":3,\"disagree\":0,\"missing\":0,\"unsure\":0},\"first\":{\"agree\":3,\"disagree\":0,\"missing\":0,\"unsure\":0},\"notRevoted\":[],\"switches\":[]},{\"bands\":[\"consensus\",\"loneInsights\"],\"claimId\":\"6035227f-3d64-43ba-922b-351c2ddd52b4\",\"finalTally\":{\"agree\":3,\"disagree\":0,\"missing\":0,\"unsure\":0},\"first\":{\"agree\":3,\"disagree\":0,\"missing\":0,\"unsure\":0},\"notRevoted\":[],\"switches\":[]},{\"bands\":[\"consensus\",\"loneInsights\"],\"claimId\":\"6e921f9b-2dd3-4990-aaf6-8435c27da83e\",\"finalTally\":{\"agree\":3,\"disagree\":0,\"missing\":0,\"unsure\":0},\"first\":{\"agree\":3,\"disagree\":0,\"missing\":0,\"unsure\":0},\"notRevoted\":[],\"switches\":[]},{\"bands\":[\"consensus\",\"loneInsights\"],\"claimId\":\"7d4c7c02-e421-4f03-8e4a-eccf1c726e91\",\"finalTally\":{\"agree\":3,\"disagree\":0,\"missing\":0,\"unsure\":0},\"first\":{\"agree\":3,\"disagree\":0,\"missing\":0,\"unsure\":0},\"notRevoted\":[],\"switches\":[]},{\"bands\":[\"consensus\"],\"claimId\":\"82ee3bf0-9891-4d12-956f-0f797cb2d68e\",\"finalTally\":{\"agree\":3,\"disagree\":0,\"missing\":0,\"unsure\":0},\"first\":{\"agree\":3,\"disagree\":0,\"missing\":0,\"unsure\":0},\"notRevoted\":[],\"switches\":[]},{\"bands\":[\"consensus\"],\"claimId\":\"868313f6-d451-4cc9-9634-9029f93266ff\",\"finalTally\":{\"agree\":3,\"disagree\":0,\"missing\":0,\"unsure\":0},\"first\":{\"agree\":3,\"disagree\":0,\"missing\":0,\"unsure\":0},\"notRevoted\":[],\"switches\":[]},{\"bands\":[\"consensus\",\"loneInsights\"],\"claimId\":\"8ca03195-f638-4a2e-a988-50d0af3f8895\",\"finalTally\":{\"agree\":3,\"disagree\":0,\"missing\":0,\"unsure\":0},\"first\":{\"agree\":3,\"disagree\":0,\"missing\":0,\"unsure\":0},\"notRevoted\":[],\"switches\":[]},{\"bands\":[\"consensus\"],\"claimId\":\"95de4bb0-4d49-4bd6-8117-96fd208323dd\",\"finalTally\":{\"agree\":3,\"disagree\":0,\"missing\":0,\"unsure\":0},\"first\":{\"agree\":3,\"disagree\":0,\"missing\":0,\"unsure\":0},\"notRevoted\":[],\"switches\":[]},{\"bands\":[\"loneInsights\"],\"claimId\":\"9b0ed6d6-4422-40b1-9778-1cd7322a791f\",\"finalTally\":{\"agree\":2,\"disagree\":0,\"missing\":0,\"unsure\":1},\"first\":{\"agree\":2,\"disagree\":0,\"missing\":0,\"unsure\":1},\"notRevoted\":[],\"switches\":[]},{\"bands\":[\"consensus\",\"loneInsights\"],\"claimId\":\"9b3b9473-a284-4ea6-83c5-8fa573965c42\",\"finalTally\":{\"agree\":3,\"disagree\":0,\"missing\":0,\"unsure\":0},\"first\":{\"agree\":3,\"disagree\":0,\"missing\":0,\"unsure\":0},\"notRevoted\":[],\"switches\":[]},{\"bands\":[\"consensus\"],\"claimId\":\"a3aa7aab-61a2-4b99-896d-7cbf93dadf53\",\"finalTally\":{\"agree\":3,\"disagree\":0,\"missing\":0,\"unsure\":0},\"first\":{\"agree\":3,\"disagree\":0,\"missing\":0,\"unsure\":0},\"notRevoted\":[],\"switches\":[]},{\"bands\":[\"consensus\",\"loneInsights\"],\"claimId\":\"a6c72989-cc94-4519-826e-8fee1672d795\",\"finalTally\":{\"agree\":3,\"disagree\":0,\"missing\":0,\"unsure\":0},\"first\":{\"agree\":3,\"disagree\":0,\"missing\":0,\"unsure\":0},\"notRevoted\":[],\"switches\":[]},{\"bands\":[\"consensus\",\"loneInsights\"],\"claimId\":\"a82389a0-609b-4e8f-b419-b1c2ba42bd2d\",\"finalTally\":{\"agree\":3,\"disagree\":0,\"missing\":0,\"unsure\":0},\"first\":{\"agree\":3,\"disagree\":0,\"missing\":0,\"unsure\":0},\"notRevoted\":[],\"switches\":[]},{\"bands\":[\"consensus\",\"loneInsights\"],\"claimId\":\"acc9f463-cc1d-4668-9d51-143777d73812\",\"finalTally\":{\"agree\":3,\"disagree\":0,\"missing\":0,\"unsure\":0},\"first\":{\"agree\":3,\"disagree\":0,\"missing\":0,\"unsure\":0},\"notRevoted\":[],\"switches\":[]},{\"bands\":[\"consensus\",\"loneInsights\"],\"claimId\":\"b296fd3c-4948-4f3a-95f6-279e254e26e7\",\"finalTally\":{\"agree\":3,\"disagree\":0,\"missing\":0,\"unsure\":0},\"first\":{\"agree\":3,\"disagree\":0,\"missing\":0,\"unsure\":0},\"notRevoted\":[],\"switches\":[]},{\"bands\":[],\"claimId\":\"b2d528b8-92cb-4f97-8abd-cdbdfd0a2fad\",\"finalTally\":{\"agree\":2,\"disagree\":0,\"missing\":0,\"unsure\":1},\"first\":{\"agree\":2,\"disagree\":0,\"missing\":0,\"unsure\":1},\"notRevoted\":[],\"switches\":[]},{\"bands\":[\"consensus\"],\"claimId\":\"ca4e897f-1e0e-4722-a7a4-af47a0bbcdc0\",\"finalTally\":{\"agree\":3,\"disagree\":0,\"missing\":0,\"unsure\":0},\"first\":{\"agree\":3,\"disagree\":0,\"missing\":0,\"unsure\":0},\"notRevoted\":[],\"switches\":[]},{\"bands\":[\"consensus\",\"loneInsights\"],\"claimId\":\"e0e8d6a6-1820-442c-bce7-e5f562d12b8c\",\"finalTally\":{\"agree\":3,\"disagree\":0,\"missing\":0,\"unsure\":0},\"first\":{\"agree\":3,\"disagree\":0,\"missing\":0,\"unsure\":0},\"notRevoted\":[],\"switches\":[]},{\"bands\":[\"consensus\",\"loneInsights\"],\"claimId\":\"e80532d0-bfaa-44e6-b1ea-da981458d1a3\",\"finalTally\":{\"agree\":3,\"disagree\":0,\"missing\":0,\"unsure\":0},\"first\":{\"agree\":3,\"disagree\":0,\"missing\":0,\"unsure\":0},\"notRevoted\":[],\"switches\":[]},{\"bands\":[],\"claimId\":\"f2c11468-c2b2-419c-a202-44c02f13095f\",\"finalTally\":{\"agree\":2,\"disagree\":0,\"missing\":0,\"unsure\":1},\"first\":{\"agree\":2,\"disagree\":0,\"missing\":0,\"unsure\":1},\"notRevoted\":[],\"switches\":[]}]}",
+        "created_at": "2026-12-04T06:54:06.632470855+00:00"
+      },
+      {
+        "seq": 111,
+        "kind": "survey.state",
+        "payload": "{\"artifactEventIds\":[\"01a23fd3-34d3-74a7-aca9-054a9ad28aee\",\"01a23fd3-e79d-75b1-862f-77c661449f56\",\"01a23fd3-e79d-75b1-862f-77c8a036e8a0\",\"01a23fd3-e79d-75b1-862f-77c4394fe93c\"],\"contestId\":\"01a23fd3-0e0c-7787-b495-b4272702c6b4\",\"state\":\"REVOTING\",\"stateVersion\":13,\"stepId\":null,\"terminalReason\":null}",
+        "created_at": "2026-12-04T06:54:06.632851186+00:00"
+      },
+      {
+        "seq": 112,
+        "kind": "contest.step",
+        "payload": "{\"assignments\":[{\"contextId\":\"contest:01a23fd3-0e0c-7787-b495-b4272702c6b4:01a23fd4-e53d-7420-b30b-a416f8eda57f:super\",\"payloadRefs\":[\"01a23fd3-0e0e-757d-ac8c-d9bee366b340\",\"01a23fd3-34d0-73a3-ad55-e3bd6ebfa05e\",\"01a23fd3-34d3-74a7-aca9-054a9ad28aee\",\"01a23fd4-e528-70a6-aec8-6b362f654ced\"],\"target\":\"super\",\"workId\":\"01a23fd4-e53d-7420-b30b-a418447b0aa5\"},{\"contextId\":\"contest:01a23fd3-0e0c-7787-b495-b4272702c6b4:01a23fd4-e53d-7420-b30b-a416f8eda57f:ultra\",\"payloadRefs\":[\"01a23fd3-0e0e-757d-ac8c-d9bee366b340\",\"01a23fd3-34d0-73a3-ad55-e3bd6ebfa05e\",\"01a23fd3-34d3-74a7-aca9-054a9ad28aee\",\"01a23fd4-e528-70a6-aec8-6b362f654ced\"],\"target\":\"ultra\",\"workId\":\"01a23fd4-e53d-7420-b30b-a41a0ecdc97a\"},{\"contextId\":\"contest:01a23fd3-0e0c-7787-b495-b4272702c6b4:01a23fd4-e53d-7420-b30b-a416f8eda57f:nano\",\"payloadRefs\":[\"01a23fd3-0e0e-757d-ac8c-d9bee366b340\",\"01a23fd3-34d0-73a3-ad55-e3bd6ebfa05e\",\"01a23fd3-34d3-74a7-aca9-054a9ad28aee\",\"01a23fd4-e528-70a6-aec8-6b362f654ced\"],\"target\":\"nano\",\"workId\":\"01a23fd4-e53d-7420-b30b-a41c2d5f7546\"}],\"contestId\":\"01a23fd3-0e0c-7787-b495-b4272702c6b4\",\"inputs\":[\"01a23fd3-0e0e-757d-ac8c-d9bee366b340\",\"01a23fd3-34d0-73a3-ad55-e3bd6ebfa05e\",\"01a23fd3-34d3-74a7-aca9-054a9ad28aee\",\"01a23fd4-e528-70a6-aec8-6b362f654ced\"],\"moveName\":\"fanout\",\"ordinal\":4,\"scriptVersion\":\"survey-v1\",\"stepId\":\"01a23fd4-e53d-7420-b30b-a416f8eda57f\"}",
+        "created_at": "2026-12-04T06:54:06.653726496+00:00"
+      },
+      {
+        "seq": 116,
+        "kind": "survey.state",
+        "payload": "{\"artifactEventIds\":[\"01a23fd3-34d3-74a7-aca9-054a9ad28aee\",\"01a23fd3-e79d-75b1-862f-77c661449f56\",\"01a23fd3-e79d-75b1-862f-77c8a036e8a0\",\"01a23fd3-e79d-75b1-862f-77c4394fe93c\"],\"contestId\":\"01a23fd3-0e0c-7787-b495-b4272702c6b4\",\"state\":\"REVOTING\",\"stateVersion\":14,\"stepId\":\"01a23fd4-e53d-7420-b30b-a416f8eda57f\",\"terminalReason\":null}",
+        "created_at": "2026-12-04T06:54:06.659398015+00:00"
+      },
+      {
+        "seq": 117,
+        "kind": "system.notice",
+        "payload": "{\"code\":\"PROVIDER_LIMITS\",\"contestId\":\"01a23fd3-0e0c-7787-b495-b4272702c6b4\",\"text\":\"each model has up to 5 min\\nEach attempt: up to 300 s total; first visible output within 300 s. Before any response: stop after 90 s of silence. After a response: stop after 30 s without provider activity.\",\"workId\":\"01a23fd4-e53d-7420-b30b-a41a0ecdc97a\"}",
+        "created_at": "2026-12-04T06:54:06.671960456+00:00"
+      },
+      {
+        "seq": 118,
+        "kind": "system.notice",
+        "payload": "{\"code\":\"PROVIDER_LIMITS\",\"contestId\":\"01a23fd3-0e0c-7787-b495-b4272702c6b4\",\"text\":\"each model has up to 5 min\\nEach attempt: up to 300 s total; first visible output within 300 s. Before any response: stop after 90 s of silence. After a response: stop after 30 s without provider activity.\",\"workId\":\"01a23fd4-e53d-7420-b30b-a41c2d5f7546\"}",
+        "created_at": "2026-12-04T06:54:06.673972081+00:00"
+      },
+      {
+        "seq": 119,
+        "kind": "system.notice",
+        "payload": "{\"code\":\"PROVIDER_LIMITS\",\"contestId\":\"01a23fd3-0e0c-7787-b495-b4272702c6b4\",\"text\":\"each model has up to 5 min\\nEach attempt: up to 300 s total; first visible output within 300 s. Before any response: stop after 90 s of silence. After a response: stop after 30 s without provider activity.\",\"workId\":\"01a23fd4-e53d-7420-b30b-a418447b0aa5\"}",
+        "created_at": "2026-12-04T06:54:06.675747356+00:00"
+      },
+      {
+        "seq": 120,
+        "kind": "usage.record",
+        "payload": "{\"attempt\":1,\"contestId\":\"01a23fd3-0e0c-7787-b495-b4272702c6b4\",\"contextId\":\"contest:01a23fd3-0e0c-7787-b495-b4272702c6b4:01a23fd4-e53d-7420-b30b-a416f8eda57f:ultra\",\"day\":\"2026-12-04\",\"model\":\"nvidia/nemotron-3-ultra-550b-a55b:free\",\"outcome\":\"unknown\",\"responseModel\":null,\"startedAt\":\"2026-12-04T06:54:06.666924504Z\",\"target\":\"ultra\",\"usage\":null,\"workId\":\"01a23fd4-e53d-7420-b30b-a41a0ecdc97a\"}",
+        "created_at": "2026-12-04T06:54:06.677476933+00:00"
+      },
+      {
+        "seq": 122,
+        "kind": "usage.record",
+        "payload": "{\"attempt\":1,\"contestId\":\"01a23fd3-0e0c-7787-b495-b4272702c6b4\",\"contextId\":\"contest:01a23fd3-0e0c-7787-b495-b4272702c6b4:01a23fd4-e53d-7420-b30b-a416f8eda57f:nano\",\"day\":\"2026-12-04\",\"model\":\"nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free\",\"outcome\":\"unknown\",\"responseModel\":null,\"startedAt\":\"2026-12-04T06:54:06.668186540Z\",\"target\":\"nano\",\"usage\":null,\"workId\":\"01a23fd4-e53d-7420-b30b-a41c2d5f7546\"}",
+        "created_at": "2026-12-04T06:54:06.679404224+00:00"
+      },
+      {
+        "seq": 124,
+        "kind": "usage.record",
+        "payload": "{\"attempt\":1,\"contestId\":\"01a23fd3-0e0c-7787-b495-b4272702c6b4\",\"contextId\":\"contest:01a23fd3-0e0c-7787-b495-b4272702c6b4:01a23fd4-e53d-7420-b30b-a416f8eda57f:super\",\"day\":\"2026-12-04\",\"model\":\"nvidia/nemotron-3.5-super-vl:free\",\"outcome\":\"unknown\",\"responseModel\":null,\"startedAt\":\"2026-12-04T06:54:06.670398746Z\",\"target\":\"super\",\"usage\":null,\"workId\":\"01a23fd4-e53d-7420-b30b-a418447b0aa5\"}",
+        "created_at": "2026-12-04T06:54:06.681332888+00:00"
+      },
+      {
+        "seq": 126,
+        "kind": "usage.record",
+        "payload": "{\"attempt\":1,\"contestId\":\"01a23fd3-0e0c-7787-b495-b4272702c6b4\",\"contextId\":\"contest:01a23fd3-0e0c-7787-b495-b4272702c6b4:01a23fd4-e53d-7420-b30b-a416f8eda57f:nano\",\"day\":\"2026-12-04\",\"model\":\"nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free\",\"outcome\":\"unknown\",\"providerRequestId\":\"gen-1796367246-2FuPXId5wBNC7ZBTQrvP\",\"responseModel\":\"nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free\",\"startedAt\":\"2026-12-04T06:54:06.668186540Z\",\"target\":\"nano\",\"usage\":null,\"workId\":\"01a23fd4-e53d-7420-b30b-a41c2d5f7546\"}",
+        "created_at": "2026-12-04T06:54:06.895913746+00:00"
+      },
+      {
+        "seq": 128,
+        "kind": "usage.record",
+        "payload": "{\"attempt\":1,\"contestId\":\"01a23fd3-0e0c-7787-b495-b4272702c6b4\",\"contextId\":\"contest:01a23fd3-0e0c-7787-b495-b4272702c6b4:01a23fd4-e53d-7420-b30b-a416f8eda57f:super\",\"day\":\"2026-12-04\",\"model\":\"nvidia/nemotron-3.5-super-vl:free\",\"outcome\":\"unknown\",\"providerRequestId\":\"gen-1796367246-NR4PjLyQxA3p0NNDwGWV\",\"responseModel\":\"nvidia/nemotron-3.5-super-vl:free\",\"startedAt\":\"2026-12-04T06:54:06.670398746Z\",\"target\":\"super\",\"usage\":null,\"workId\":\"01a23fd4-e53d-7420-b30b-a418447b0aa5\"}",
+        "created_at": "2026-12-04T06:54:07.070668730+00:00"
+      },
+      {
+        "seq": 130,
+        "kind": "usage.record",
+        "payload": "{\"attempt\":1,\"contestId\":\"01a23fd3-0e0c-7787-b495-b4272702c6b4\",\"contextId\":\"contest:01a23fd3-0e0c-7787-b495-b4272702c6b4:01a23fd4-e53d-7420-b30b-a416f8eda57f:ultra\",\"day\":\"2026-12-04\",\"model\":\"nvidia/nemotron-3-ultra-550b-a55b:free\",\"outcome\":\"unknown\",\"providerRequestId\":\"gen-1796367246-huDTmYDpeSMcaVz6nuIo\",\"responseModel\":\"nvidia/nemotron-3-ultra-550b-a55b:free\",\"startedAt\":\"2026-12-04T06:54:06.666924504Z\",\"target\":\"ultra\",\"usage\":null,\"workId\":\"01a23fd4-e53d-7420-b30b-a41a0ecdc97a\"}",
+        "created_at": "2026-12-04T06:54:07.609256097+00:00"
+      },
+      {
+        "seq": 132,
+        "kind": "usage.record",
+        "payload": "{\"attempt\":1,\"contestId\":\"01a23fd3-0e0c-7787-b495-b4272702c6b4\",\"contextId\":\"contest:01a23fd3-0e0c-7787-b495-b4272702c6b4:01a23fd4-e53d-7420-b30b-a416f8eda57f:super\",\"day\":\"2026-12-04\",\"endedAt\":\"2026-12-04T06:54:26.571713163Z\",\"model\":\"nvidia/nemotron-3.5-super-vl:free\",\"outcome\":\"completed\",\"providerMetadata\":{\"prompt_tokens_details\":{\"cache_write_tokens\":0,\"cached_tokens\":0}},\"providerRequestId\":\"gen-1796367246-NR4PjLyQxA3p0NNDwGWV\",\"responseModel\":\"nvidia/nemotron-3.5-super-vl:free\",\"startedAt\":\"2026-12-04T06:54:06.670398746Z\",\"target\":\"super\",\"usage\":{\"costUsd\":0.0,\"inputTokens\":2217,\"outputTokens\":2388},\"workId\":\"01a23fd4-e53d-7420-b30b-a418447b0aa5\"}",
+        "created_at": "2026-12-04T06:54:26.572327900+00:00"
+      },
+      {
+        "seq": 134,
+        "kind": "survey.revote",
+        "payload": "{\"ballot\":{\"votes\":[{\"changeEvidence\":\"A verified solo-user collaboration need (sharing, export, or multi-person use) while offline.\",\"claimId\":\"27e3f0e0-4e5f-4ce5-a2a0-1ff964e24418\",\"confidence\":4,\"reason\":\"A solo offline tracker has no current collaborator, so collaboration is irrelevant unless strategy pivots.\",\"vote\":\"AGREE\"},{\"changeEvidence\":\"User research or benchmark showing sync-dependent features outweigh offline operation for solo users.\",\"claimId\":\"17128021-14fb-4df8-b7e3-7d854d3f333a\",\"confidence\":5,\"reason\":\"Offline-first removes network dependency, which is the core advantage for a solo local tool.\",\"vote\":\"AGREE\"},{\"changeEvidence\":\"A legitimate one-person offline collaboration scenario, such as solo sync across own devices.\",\"claimId\":\"5074b04c-b7fb-4978-8ab0-0066d3a9b8a6\",\"confidence\":5,\"reason\":\"By definition a one-person offline product has no multi-user collaboration scope.\",\"vote\":\"AGREE\"},{\"changeEvidence\":\"Measurement showing optional recurrence settings slow core entry or user data proving recurrence is v1-critical.\",\"claimId\":\"5e792976-42f1-4082-9ba8-a869f2b4517c\",\"confidence\":5,\"reason\":\"Recurrence can be layered later as optional without changing the fast-entry core.\",\"vote\":\"AGREE\"},{\"changeEvidence\":\"Usability test showing these UI choices fail to deliver fast entry or a faster proven alternative.\",\"claimId\":\"6035227f-3d64-43ba-922b-351c2ddd52b4\",\"confidence\":5,\"reason\":\"Minimal UI, add button, and keyboard shortcuts are a simple practical route to rapid input.\",\"vote\":\"AGREE\"}]},\"completed\":{\"attempt\":1,\"finishReason\":\"stop\",\"messageId\":\"01a23fd4-e53d-7420-b30b-a41904dabb3f\",\"model\":\"nvidia/nemotron-3.5-super-vl:free\",\"triggerEventId\":\"01a23fd3-0e0e-757d-ac8c-d9bee366b340\",\"usage\":{\"costUsd\":0.0,\"inputTokens\":2217,\"outputTokens\":2388},\"workId\":\"01a23fd4-e53d-7420-b30b-a418447b0aa5\"},\"contestId\":\"01a23fd3-0e0c-7787-b495-b4272702c6b4\",\"stepId\":\"01a23fd4-e53d-7420-b30b-a416f8eda57f\",\"voter\":\"super\"}",
+        "created_at": "2026-12-04T06:54:26.577040112+00:00"
+      },
+      {
+        "seq": 135,
+        "kind": "survey.state",
+        "payload": "{\"artifactEventIds\":[\"01a23fd3-34d3-74a7-aca9-054a9ad28aee\",\"01a23fd3-e79d-75b1-862f-77c661449f56\",\"01a23fd3-e79d-75b1-862f-77c8a036e8a0\",\"01a23fd3-e79d-75b1-862f-77c4394fe93c\",\"01a23fd4-e53d-7420-b30b-a418447b0aa5\"],\"contestId\":\"01a23fd3-0e0c-7787-b495-b4272702c6b4\",\"state\":\"REVOTING\",\"stateVersion\":15,\"stepId\":\"01a23fd4-e53d-7420-b30b-a416f8eda57f\",\"terminalReason\":null}",
+        "created_at": "2026-12-04T06:54:26.577910886+00:00"
+      },
+      {
+        "seq": 137,
+        "kind": "usage.record",
+        "payload": "{\"attempt\":1,\"contestId\":\"01a23fd3-0e0c-7787-b495-b4272702c6b4\",\"contextId\":\"contest:01a23fd3-0e0c-7787-b495-b4272702c6b4:01a23fd4-e53d-7420-b30b-a416f8eda57f:super\",\"day\":\"2026-12-04\",\"endedAt\":\"2026-12-04T06:54:26.578350282Z\",\"model\":\"nvidia/nemotron-3.5-super-vl:free\",\"outcome\":\"completed\",\"providerRequestId\":\"gen-1796367246-NR4PjLyQxA3p0NNDwGWV\",\"responseModel\":\"nvidia/nemotron-3.5-super-vl:free\",\"startedAt\":\"2026-12-04T06:54:06.670398746Z\",\"target\":\"super\",\"usage\":{\"costUsd\":0.0,\"inputTokens\":2217,\"outputTokens\":2388},\"workId\":\"01a23fd4-e53d-7420-b30b-a418447b0aa5\"}",
+        "created_at": "2026-12-04T06:54:26.578519741+00:00"
+      },
+      {
+        "seq": 139,
+        "kind": "usage.record",
+        "payload": "{\"attempt\":1,\"contestId\":\"01a23fd3-0e0c-7787-b495-b4272702c6b4\",\"contextId\":\"contest:01a23fd3-0e0c-7787-b495-b4272702c6b4:01a23fd4-e53d-7420-b30b-a416f8eda57f:ultra\",\"day\":\"2026-12-04\",\"endedAt\":\"2026-12-04T06:54:31.637279597Z\",\"model\":\"nvidia/nemotron-3-ultra-550b-a55b:free\",\"outcome\":\"completed\",\"providerMetadata\":{\"prompt_tokens_details\":{\"cache_write_tokens\":0,\"cached_tokens\":0}},\"providerRequestId\":\"gen-1796367246-huDTmYDpeSMcaVz6nuIo\",\"responseModel\":\"nvidia/nemotron-3-ultra-550b-a55b:free\",\"startedAt\":\"2026-12-04T06:54:06.666924504Z\",\"target\":\"ultra\",\"usage\":{\"costUsd\":0.0,\"inputTokens\":2225,\"outputTokens\":1561},\"workId\":\"01a23fd4-e53d-7420-b30b-a41a0ecdc97a\"}",
+        "created_at": "2026-12-04T06:54:31.637716908+00:00"
+      },
+      {
+        "seq": 141,
+        "kind": "survey.revote",
+        "payload": "{\"ballot\":{\"votes\":[{\"changeEvidence\":\"Evidence of user demand for collaboration prep in solo tool.\",\"claimId\":\"27e3f0e0-4e5f-4ce5-a2a0-1ff964e24418\",\"confidence\":4,\"reason\":\"Solo user has no collaborators; ignoring collaboration is pragmatic unless strategy shifts.\",\"vote\":\"AGREE\"},{\"changeEvidence\":\"Data showing users prioritize sync over offline capability.\",\"claimId\":\"17128021-14fb-4df8-b7e3-7d854d3f333a\",\"confidence\":5,\"reason\":\"Offline-first is core differentiator; no network dependency is main advantage.\",\"vote\":\"AGREE\"},{\"changeEvidence\":\"Market research showing solo users want collaboration-ready architecture.\",\"claimId\":\"5074b04c-b7fb-4978-8ab0-0066d3a9b8a6\",\"confidence\":5,\"reason\":\"By definition, single-user offline product excludes collaboration features.\",\"vote\":\"AGREE\"},{\"changeEvidence\":\"Usability tests showing recurrence complicates initial entry flow.\",\"claimId\":\"5e792976-42f1-4082-9ba8-a869f2b4517c\",\"confidence\":4,\"reason\":\"Optional recurrence layer preserves fast-entry core; aligns with secondary priority.\",\"vote\":\"AGREE\"},{\"changeEvidence\":\"User testing revealing shortcuts hinder rather than help entry speed.\",\"claimId\":\"6035227f-3d64-43ba-922b-351c2ddd52b4\",\"confidence\":5,\"reason\":\"Minimal UI with add button and shortcuts enables rapid input practically.\",\"vote\":\"AGREE\"}]},\"completed\":{\"attempt\":1,\"finishReason\":\"stop\",\"messageId\":\"01a23fd4-e53d-7420-b30b-a41b61eae443\",\"model\":\"nvidia/nemotron-3-ultra-550b-a55b:free\",\"triggerEventId\":\"01a23fd3-0e0e-757d-ac8c-d9bee366b340\",\"usage\":{\"costUsd\":0.0,\"inputTokens\":2225,\"outputTokens\":1561},\"workId\":\"01a23fd4-e53d-7420-b30b-a41a0ecdc97a\"},\"contestId\":\"01a23fd3-0e0c-7787-b495-b4272702c6b4\",\"stepId\":\"01a23fd4-e53d-7420-b30b-a416f8eda57f\",\"voter\":\"ultra\"}",
+        "created_at": "2026-12-04T06:54:31.641255115+00:00"
+      },
+      {
+        "seq": 142,
+        "kind": "survey.state",
+        "payload": "{\"artifactEventIds\":[\"01a23fd3-34d3-74a7-aca9-054a9ad28aee\",\"01a23fd3-e79d-75b1-862f-77c661449f56\",\"01a23fd3-e79d-75b1-862f-77c8a036e8a0\",\"01a23fd3-e79d-75b1-862f-77c4394fe93c\",\"01a23fd4-e53d-7420-b30b-a418447b0aa5\",\"01a23fd4-e53d-7420-b30b-a41a0ecdc97a\"],\"contestId\":\"01a23fd3-0e0c-7787-b495-b4272702c6b4\",\"state\":\"REVOTING\",\"stateVersion\":16,\"stepId\":\"01a23fd4-e53d-7420-b30b-a416f8eda57f\",\"terminalReason\":null}",
+        "created_at": "2026-12-04T06:54:31.641842408+00:00"
+      },
+      {
+        "seq": 144,
+        "kind": "usage.record",
+        "payload": "{\"attempt\":1,\"contestId\":\"01a23fd3-0e0c-7787-b495-b4272702c6b4\",\"contextId\":\"contest:01a23fd3-0e0c-7787-b495-b4272702c6b4:01a23fd4-e53d-7420-b30b-a416f8eda57f:ultra\",\"day\":\"2026-12-04\",\"endedAt\":\"2026-12-04T06:54:31.642133133Z\",\"model\":\"nvidia/nemotron-3-ultra-550b-a55b:free\",\"outcome\":\"completed\",\"providerRequestId\":\"gen-1796367246-huDTmYDpeSMcaVz6nuIo\",\"responseModel\":\"nvidia/nemotron-3-ultra-550b-a55b:free\",\"startedAt\":\"2026-12-04T06:54:06.666924504Z\",\"target\":\"ultra\",\"usage\":{\"costUsd\":0.0,\"inputTokens\":2225,\"outputTokens\":1561},\"workId\":\"01a23fd4-e53d-7420-b30b-a41a0ecdc97a\"}",
+        "created_at": "2026-12-04T06:54:31.642253668+00:00"
+      },
+      {
+        "seq": 146,
+        "kind": "usage.record",
+        "payload": "{\"attempt\":1,\"contestId\":\"01a23fd3-0e0c-7787-b495-b4272702c6b4\",\"contextId\":\"contest:01a23fd3-0e0c-7787-b495-b4272702c6b4:01a23fd4-e53d-7420-b30b-a416f8eda57f:nano\",\"day\":\"2026-12-04\",\"endedAt\":\"2026-12-04T06:54:33.802267361Z\",\"model\":\"nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free\",\"outcome\":\"completed\",\"providerMetadata\":{\"prompt_tokens_details\":{\"cache_write_tokens\":0,\"cached_tokens\":0}},\"providerRequestId\":\"gen-1796367246-2FuPXId5wBNC7ZBTQrvP\",\"responseModel\":\"nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free\",\"startedAt\":\"2026-12-04T06:54:06.668186540Z\",\"target\":\"nano\",\"usage\":{\"costUsd\":0.0,\"inputTokens\":2238,\"outputTokens\":3257},\"workId\":\"01a23fd4-e53d-7420-b30b-a41c2d5f7546\"}",
+        "created_at": "2026-12-04T06:54:33.802695865+00:00"
+      },
+      {
+        "seq": 148,
+        "kind": "survey.revote",
+        "payload": "{\"ballot\":{\"votes\":[{\"changeEvidence\":\"Seeing users gain from cloud sync or shared lists would weaken the claim.\",\"claimId\":\"27e3f0e0-4e5f-4ce5-a2a0-1ff964e24418\",\"confidence\":4,\"reason\":\"Collaboration offers no benefit for solo offline use unless product pivots.\",\"vote\":\"AGREE\"},{\"changeEvidence\":\"Performance data showing equal speed online/offline would confirm.\",\"claimId\":\"17128021-14fb-4df8-b7e3-7d854d3f333a\",\"confidence\":5,\"reason\":\"Offline-first gives solo tool its main advantage, enabling fast entry without network.\",\"vote\":\"AGREE\"},{\"changeEvidence\":\"Evidence of solo users actively using collaboration features would refute.\",\"claimId\":\"5074b04c-b7fb-4978-8ab0-0066d3a9b8a6\",\"confidence\":5,\"reason\":\"Solo user cannot use collaboration, so it is out of scope.\",\"vote\":\"AGREE\"},{\"changeEvidence\":\"Measured slowdown when recurrence is enabled would disprove.\",\"claimId\":\"5e792976-42f1-4082-9ba8-a869f2b4517c\",\"confidence\":4,\"reason\":\"Recurring tasks can be added later as optional without slowing core entry.\",\"vote\":\"AGREE\"},{\"changeEvidence\":\"Benchmark showing slower entry with complex UI would challenge.\",\"claimId\":\"6035227f-3d64-43ba-922b-351c2ddd52b4\",\"confidence\":5,\"reason\":\"Minimal UI, add button, and shortcuts enable rapid input.\",\"vote\":\"AGREE\"}]},\"completed\":{\"attempt\":1,\"finishReason\":\"stop\",\"messageId\":\"01a23fd4-e53d-7420-b30b-a41d843d8f55\",\"model\":\"nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free\",\"triggerEventId\":\"01a23fd3-0e0e-757d-ac8c-d9bee366b340\",\"usage\":{\"costUsd\":0.0,\"inputTokens\":2238,\"outputTokens\":3257},\"workId\":\"01a23fd4-e53d-7420-b30b-a41c2d5f7546\"},\"contestId\":\"01a23fd3-0e0c-7787-b495-b4272702c6b4\",\"stepId\":\"01a23fd4-e53d-7420-b30b-a416f8eda57f\",\"voter\":\"nano\"}",
+        "created_at": "2026-12-04T06:54:33.806683988+00:00"
+      },
+      {
+        "seq": 149,
+        "kind": "survey.state",
+        "payload": "{\"artifactEventIds\":[\"01a23fd3-34d3-74a7-aca9-054a9ad28aee\",\"01a23fd3-e79d-75b1-862f-77c661449f56\",\"01a23fd3-e79d-75b1-862f-77c8a036e8a0\",\"01a23fd3-e79d-75b1-862f-77c4394fe93c\",\"01a23fd4-e53d-7420-b30b-a418447b0aa5\",\"01a23fd4-e53d-7420-b30b-a41a0ecdc97a\",\"01a23fd4-e53d-7420-b30b-a41c2d5f7546\"],\"contestId\":\"01a23fd3-0e0c-7787-b495-b4272702c6b4\",\"state\":\"REVOTING\",\"stateVersion\":17,\"stepId\":\"01a23fd4-e53d-7420-b30b-a416f8eda57f\",\"terminalReason\":null}",
+        "created_at": "2026-12-04T06:54:33.807531728+00:00"
+      },
+      {
+        "seq": 151,
+        "kind": "usage.record",
+        "payload": "{\"attempt\":1,\"contestId\":\"01a23fd3-0e0c-7787-b495-b4272702c6b4\",\"contextId\":\"contest:01a23fd3-0e0c-7787-b495-b4272702c6b4:01a23fd4-e53d-7420-b30b-a416f8eda57f:nano\",\"day\":\"2026-12-04\",\"endedAt\":\"2026-12-04T06:54:33.807968858Z\",\"model\":\"nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free\",\"outcome\":\"completed\",\"providerRequestId\":\"gen-1796367246-2FuPXId5wBNC7ZBTQrvP\",\"responseModel\":\"nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free\",\"startedAt\":\"2026-12-04T06:54:06.668186540Z\",\"target\":\"nano\",\"usage\":{\"costUsd\":0.0,\"inputTokens\":2238,\"outputTokens\":3257},\"workId\":\"01a23fd4-e53d-7420-b30b-a41c2d5f7546\"}",
+        "created_at": "2026-12-04T06:54:33.808170070+00:00"
+      },
+      {
+        "seq": 153,
+        "kind": "contest.report",
+        "payload": "{\"artifactEventIds\":[],\"contestId\":\"01a23fd3-0e0c-7787-b495-b4272702c6b4\",\"data\":{\"surveyStage\":\"REVOTING\"},\"skippedWorkIds\":[],\"stepId\":\"01a23fd4-e53d-7420-b30b-a416f8eda57f\"}",
+        "created_at": "2026-12-04T06:54:33.810051793+00:00"
+      },
+      {
+        "seq": 154,
+        "kind": "survey.state",
+        "payload": "{\"artifactEventIds\":[\"01a23fd3-34d3-74a7-aca9-054a9ad28aee\",\"01a23fd3-e79d-75b1-862f-77c661449f56\",\"01a23fd3-e79d-75b1-862f-77c8a036e8a0\",\"01a23fd3-e79d-75b1-862f-77c4394fe93c\",\"01a23fd4-e53d-7420-b30b-a418447b0aa5\",\"01a23fd4-e53d-7420-b30b-a41a0ecdc97a\",\"01a23fd4-e53d-7420-b30b-a41c2d5f7546\"],\"contestId\":\"01a23fd3-0e0c-7787-b495-b4272702c6b4\",\"state\":\"REPORTING\",\"stateVersion\":18,\"stepId\":null,\"terminalReason\":null}",
+        "created_at": "2026-12-04T06:54:33.810334252+00:00"
+      },
+      {
+        "seq": 155,
+        "kind": "contest.step",
+        "payload": "{\"assignments\":[{\"contextId\":\"judge:01a23fd5-4f55-766e-b295-d61e101a79b0\",\"payloadRefs\":[\"01a23fd3-0e0e-757d-ac8c-d9bee366b340\",\"01a23fd3-34d0-73a3-ad55-e3bd6ebfa05e\",\"01a23fd3-34d3-74a7-aca9-054a9ad28aee\",\"01a23fd4-e528-70a6-aec8-6b362f654ced\"],\"target\":\"judge\",\"workId\":\"01a23fd5-4f55-766e-b295-d61faf5c9ce8\"}],\"contestId\":\"01a23fd3-0e0c-7787-b495-b4272702c6b4\",\"inputs\":[\"01a23fd3-0e0e-757d-ac8c-d9bee366b340\",\"01a23fd3-34d0-73a3-ad55-e3bd6ebfa05e\",\"01a23fd3-34d3-74a7-aca9-054a9ad28aee\",\"01a23fd4-e528-70a6-aec8-6b362f654ced\"],\"moveName\":\"report\",\"ordinal\":5,\"scriptVersion\":\"survey-v1\",\"stepId\":\"01a23fd5-4f55-766e-b295-d61cb4f431ff\"}",
+        "created_at": "2026-12-04T06:54:33.814081856+00:00"
+      },
+      {
+        "seq": 156,
+        "kind": "case.opened",
+        "payload": "{\"caseId\":\"01a23fd5-4f55-766e-b295-d61e101a79b0\",\"contestId\":\"01a23fd3-0e0c-7787-b495-b4272702c6b4\",\"judgeInvocationId\":\"01a23fd5-4f55-766e-b295-d61dbad8529d\",\"judgeModel\":\"nvidia/nemotron-3.5-super-vl:free\",\"material\":{\"kind\":\"survey\",\"material\":{\"claims\":{\"claims\":[{\"claim\":\"Offline-first operation is where a solo offline task tool has its advantage.\",\"id\":\"17128021-14fb-4df8-b7e3-7d854d3f333a\",\"sourceAnswerIds\":[\"01a23fd3-0e13-77fe-9772-c3e43c8613ee\"]},{\"claim\":\"v1 will feel repetitive for habitual tasks.\",\"id\":\"1d02b15b-4098-48de-b76b-ab4ae10da60f\",\"sourceAnswerIds\":[\"01a23fd3-0e13-77fe-9772-c3e2d3f84008\"]},{\"claim\":\"Collaboration should be ignored entirely for a one-person offline task tracker unless the product pivots.\",\"id\":\"27e3f0e0-4e5f-4ce5-a2a0-1ff964e24418\",\"sourceAnswerIds\":[\"01a23fd3-0e13-77fe-9772-c3e43c8613ee\"]},{\"claim\":\"Collaboration is out of scope for a one-person offline task tracker.\",\"id\":\"5074b04c-b7fb-4978-8ab0-0066d3a9b8a6\",\"sourceAnswerIds\":[\"01a23fd3-0e13-77fe-9772-c3e2d3f84008\",\"01a23fd3-0e13-77fe-9772-c3e6f8f8d7d2\"]},{\"claim\":\"Recurring-task support can be introduced later as an optional setting without affecting core entry speed.\",\"id\":\"5e792976-42f1-4082-9ba8-a869f2b4517c\",\"sourceAnswerIds\":[\"01a23fd3-0e13-77fe-9772-c3e6f8f8d7d2\"]},{\"claim\":\"Fast entry can be implemented with a minimal UI, a simple add button, and quick keyboard shortcuts.\",\"id\":\"6035227f-3d64-43ba-922b-351c2ddd52b4\",\"sourceAnswerIds\":[\"01a23fd3-0e13-77fe-9772-c3e6f8f8d7d2\"]},{\"claim\":\"Offline-first operation involves no sync latency, no authentication, and no conflict resolution, only local keystrokes to storage.\",\"id\":\"6e921f9b-2dd3-4990-aaf6-8435c27da83e\",\"sourceAnswerIds\":[\"01a23fd3-0e13-77fe-9772-c3e43c8613ee\"]},{\"claim\":\"Collaboration has no workaround for a solo user and is simply irrelevant to this use case.\",\"id\":\"7d4c7c02-e421-4f03-8e4a-eccf1c726e91\",\"sourceAnswerIds\":[\"01a23fd3-0e13-77fe-9772-c3e43c8613ee\"]},{\"claim\":\"Recurring tasks are useful but secondary to initial use of a task tracker.\",\"id\":\"82ee3bf0-9891-4d12-956f-0f797cb2d68e\",\"sourceAnswerIds\":[\"01a23fd3-0e13-77fe-9772-c3e2d3f84008\",\"01a23fd3-0e13-77fe-9772-c3e6f8f8d7d2\"]},{\"claim\":\"Fast task entry should be the highest-priority feature in v1 of a one-person offline task tracker.\",\"id\":\"868313f6-d451-4cc9-9634-9029f93266ff\",\"sourceAnswerIds\":[\"01a23fd3-0e13-77fe-9772-c3e2d3f84008\",\"01a23fd3-0e13-77fe-9772-c3e43c8613ee\",\"01a23fd3-0e13-77fe-9772-c3e6f8f8d7d2\"]},{\"claim\":\"Fast entry reduces friction and encourages consistent usage when capturing tasks on the go without network access.\",\"id\":\"8ca03195-f638-4a2e-a988-50d0af3f8895\",\"sourceAnswerIds\":[\"01a23fd3-0e13-77fe-9772-c3e6f8f8d7d2\"]},{\"claim\":\"Recurring-task support should be deferred to a later version after v1.\",\"id\":\"95de4bb0-4d49-4bd6-8117-96fd208323dd\",\"sourceAnswerIds\":[\"01a23fd3-0e13-77fe-9772-c3e2d3f84008\",\"01a23fd3-0e13-77fe-9772-c3e43c8613ee\",\"01a23fd3-0e13-77fe-9772-c3e6f8f8d7d2\"]},{\"claim\":\"If logging a task takes more than a few seconds, the user will not use the tracker consistently.\",\"id\":\"9b0ed6d6-4422-40b1-9778-1cd7322a791f\",\"sourceAnswerIds\":[\"01a23fd3-0e13-77fe-9772-c3e2d3f84008\"]},{\"claim\":\"Users can duplicate or re-enter recurring tasks manually in v1, though the workaround is annoying but viable.\",\"id\":\"9b3b9473-a284-4ea6-83c5-8fa573965c42\",\"sourceAnswerIds\":[\"01a23fd3-0e13-77fe-9772-c3e43c8613ee\"]},{\"claim\":\"A one-person offline task tracker does not need real-time collaboration.\",\"id\":\"a3aa7aab-61a2-4b99-896d-7cbf93dadf53\",\"sourceAnswerIds\":[\"01a23fd3-0e13-77fe-9772-c3e2d3f84008\",\"01a23fd3-0e13-77fe-9772-c3e43c8613ee\",\"01a23fd3-0e13-77fe-9772-c3e6f8f8d7d2\"]},{\"claim\":\"Recurrence should be added when users ask for it.\",\"id\":\"a6c72989-cc94-4519-826e-8fee1672d795\",\"sourceAnswerIds\":[\"01a23fd3-0e13-77fe-9772-c3e43c8613ee\"]},{\"claim\":\"A quick duplicate task option can mitigate repetitiveness for habitual tasks in v1.\",\"id\":\"a82389a0-609b-4e8f-b419-b1c2ba42bd2d\",\"sourceAnswerIds\":[\"01a23fd3-0e13-77fe-9772-c3e2d3f84008\"]},{\"claim\":\"Collaboration requires sync mechanisms, user accounts, permission handling, and conflict resolution, increasing development effort and maintenance burden.\",\"id\":\"acc9f463-cc1d-4668-9d51-143777d73812\",\"sourceAnswerIds\":[\"01a23fd3-0e13-77fe-9772-c3e6f8f8d7d2\"]},{\"claim\":\"v1 can handle repeated tasks through manual re-entry or a simple duplicate action.\",\"id\":\"b296fd3c-4948-4f3a-95f6-279e254e26e7\",\"sourceAnswerIds\":[\"01a23fd3-0e13-77fe-9772-c3e2d3f84008\"]},{\"claim\":\"v1 will not easily scale to shared lists later.\",\"id\":\"b2d528b8-92cb-4f97-8abd-cdbdfd0a2fad\",\"sourceAnswerIds\":[\"01a23fd3-0e13-77fe-9772-c3e2d3f84008\"]},{\"claim\":\"True recurrence rules require a scheduling engine, repeat-rule UI, and possibly date arithmetic, adding code complexity.\",\"id\":\"ca4e897f-1e0e-4722-a7a4-af47a0bbcdc0\",\"sourceAnswerIds\":[\"01a23fd3-0e13-77fe-9772-c3e43c8613ee\",\"01a23fd3-0e13-77fe-9772-c3e6f8f8d7d2\"]},{\"claim\":\"Setting recurrence may add extra steps that slow the task entry flow.\",\"id\":\"e0e8d6a6-1820-442c-bce7-e5f562d12b8c\",\"sourceAnswerIds\":[\"01a23fd3-0e13-77fe-9772-c3e6f8f8d7d2\"]},{\"claim\":\"Collaboration adds sync and conflict complexity with no benefit to a solo user.\",\"id\":\"e80532d0-bfaa-44e6-b1ea-da981458d1a3\",\"sourceAnswerIds\":[\"01a23fd3-0e13-77fe-9772-c3e2d3f84008\"]},{\"claim\":\"Capture speed determines whether a personal task tracker gets used at all.\",\"id\":\"f2c11468-c2b2-419c-a202-44c02f13095f\",\"sourceAnswerIds\":[\"01a23fd3-0e13-77fe-9772-c3e2d3f84008\",\"01a23fd3-0e13-77fe-9772-c3e43c8613ee\"]}]},\"first\":[{\"ballot\":{\"votes\":[{\"claimId\":\"17128021-14fb-4df8-b7e3-7d854d3f333a\",\"confidence\":5,\"reason\":\"Offline-first is the core differentiator for a solo task tool; no network dependency is its main advantage.\",\"vote\":\"AGREE\"},{\"claimId\":\"1d02b15b-4098-48de-b76b-ab4ae10da60f\",\"confidence\":4,\"reason\":\"Without recurrence, habitual tasks require manual re-entry, which feels repetitive.\",\"vote\":\"AGREE\"},{\"claimId\":\"27e3f0e0-4e5f-4ce5-a2a0-1ff964e24418\",\"confidence\":5,\"reason\":\"Collaboration is irrelevant to the solo offline use case unless the product strategy changes.\",\"vote\":\"AGREE\"},{\"claimId\":\"5074b04c-b7fb-4978-8ab0-0066d3a9b8a6\",\"confidence\":5,\"reason\":\"A one-person offline tracker has no need for collaboration features by definition.\",\"vote\":\"AGREE\"},{\"claimId\":\"5e792976-42f1-4082-9ba8-a869f2b4517c\",\"confidence\":4,\"reason\":\"Recurrence can be added later as an optional layer without compromising the fast-entry core.\",\"vote\":\"AGREE\"},{\"claimId\":\"6035227f-3d64-43ba-922b-351c2ddd52b4\",\"confidence\":4,\"reason\":\"Minimal UI with shortcuts is a practical, low-complexity way to achieve fast entry.\",\"vote\":\"AGREE\"},{\"claimId\":\"6e921f9b-2dd3-4990-aaf6-8435c27da83e\",\"confidence\":5,\"reason\":\"Accurately describes offline-first: local writes only, no sync/auth/conflict overhead.\",\"vote\":\"AGREE\"},{\"claimId\":\"7d4c7c02-e421-4f03-8e4a-eccf1c726e91\",\"confidence\":5,\"reason\":\"Collaboration features provide zero value to a solo user; no workaround needed.\",\"vote\":\"AGREE\"},{\"claimId\":\"82ee3bf0-9891-4d12-956f-0f797cb2d68e\",\"confidence\":4,\"reason\":\"Recurring tasks are useful but not essential for initial adoption; fast entry is primary.\",\"vote\":\"AGREE\"},{\"claimId\":\"868313f6-d451-4cc9-9634-9029f93266ff\",\"confidence\":5,\"reason\":\"Fast entry is the highest-leverage feature for a solo offline tracker's v1 success.\",\"vote\":\"AGREE\"},{\"claimId\":\"8ca03195-f638-4a2e-a988-50d0af3f8895\",\"confidence\":5,\"reason\":\"Low friction directly enables consistent capture, especially offline and on the go.\",\"vote\":\"AGREE\"},{\"claimId\":\"95de4bb0-4d49-4bd6-8117-96fd208323dd\",\"confidence\":4,\"reason\":\"Deferring recurrence to post-v1 keeps scope tight and preserves entry speed.\",\"vote\":\"AGREE\"},{\"claimId\":\"9b0ed6d6-4422-40b1-9778-1cd7322a791f\",\"confidence\":5,\"reason\":\"Friction above a few seconds destroys habitual usage; speed is existential.\",\"vote\":\"AGREE\"},{\"claimId\":\"9b3b9473-a284-4ea6-83c5-8fa573965c42\",\"confidence\":4,\"reason\":\"Manual duplication is a viable, if annoying, v1 workaround for recurring tasks.\",\"vote\":\"AGREE\"},{\"claimId\":\"a3aa7aab-61a2-4b99-896d-7cbf93dadf53\",\"confidence\":5,\"reason\":\"Real-time collaboration is unnecessary for a single-user offline product.\",\"vote\":\"AGREE\"},{\"claimId\":\"a6c72989-cc94-4519-826e-8fee1672d795\",\"confidence\":4,\"reason\":\"User demand should drive recurrence investment, not speculative upfront work.\",\"vote\":\"AGREE\"},{\"claimId\":\"a82389a0-609b-4e8f-b419-b1c2ba42bd2d\",\"confidence\":4,\"reason\":\"A quick-duplicate action is a low-effort v1 mitigation for repetitive tasks.\",\"vote\":\"AGREE\"},{\"claimId\":\"acc9f463-cc1d-4668-9d51-143777d73812\",\"confidence\":5,\"reason\":\"Collaboration entails significant sync/account/conflict infrastructure and ongoing cost.\",\"vote\":\"AGREE\"},{\"claimId\":\"b296fd3c-4948-4f3a-95f6-279e254e26e7\",\"confidence\":4,\"reason\":\"Manual re-entry or duplicate action suffices for repeated tasks in v1.\",\"vote\":\"AGREE\"},{\"claimId\":\"b2d528b8-92cb-4f97-8abd-cdbdfd0a2fad\",\"confidence\":3,\"reason\":\"Scalability to shared lists depends on data model choices, not an inevitable v1 constraint.\",\"vote\":\"UNSURE\"},{\"claimId\":\"ca4e897f-1e0e-4722-a7a4-af47a0bbcdc0\",\"confidence\":5,\"reason\":\"True recurrence requires scheduling engine, rule UI, and date math\u2014real complexity.\",\"vote\":\"AGREE\"},{\"claimId\":\"e0e8d6a6-1820-442c-bce7-e5f562d12b8c\",\"confidence\":4,\"reason\":\"Adding recurrence steps to entry flow can slow capture; tradeoff worth noting.\",\"vote\":\"AGREE\"},{\"claimId\":\"e80532d0-bfaa-44e6-b1ea-da981458d1a3\",\"confidence\":5,\"reason\":\"Collaboration adds sync/conflict complexity with zero benefit for solo users.\",\"vote\":\"AGREE\"},{\"claimId\":\"f2c11468-c2b2-419c-a202-44c02f13095f\",\"confidence\":5,\"reason\":\"Capture speed is the make-or-break factor for personal tracker adoption.\",\"vote\":\"AGREE\"}]},\"completed\":{\"attempt\":1,\"finishReason\":\"stop\",\"messageId\":\"01a23fd3-e79d-75b1-862f-77c7ad40975b\",\"model\":\"nvidia/nemotron-3-ultra-550b-a55b:free\",\"triggerEventId\":\"01a23fd3-0e0e-757d-ac8c-d9bee366b340\",\"usage\":{\"costUsd\":0.0,\"inputTokens\":3395,\"outputTokens\":2649},\"workId\":\"01a23fd3-e79d-75b1-862f-77c661449f56\"},\"contestId\":\"01a23fd3-0e0c-7787-b495-b4272702c6b4\",\"stepId\":\"01a23fd3-e79d-75b1-862f-77c27229d73f\",\"voter\":\"ultra\"},{\"ballot\":{\"votes\":[{\"claimId\":\"17128021-14fb-4df8-b7e3-7d854d3f333a\",\"confidence\":5,\"reason\":\"Supports offline-first advantage, aligning with the recommended focus on fast entry without sync overhead.\",\"vote\":\"AGREE\"},{\"claimId\":\"1d02b15b-4098-48de-b76b-ab4ae10da60f\",\"confidence\":3,\"reason\":\"Suggests repetitiveness but does not directly address which feature should be prioritized.\",\"vote\":\"UNSURE\"},{\"claimId\":\"27e3f0e0-4e5f-4ce5-a2a0-1ff964e24418\",\"confidence\":4,\"reason\":\"Claims collaboration should be ignored entirely, which conflicts with the recommendation to consider collaboration as irrelevant rather than actively ignored.\",\"vote\":\"DISAGREE\"},{\"claimId\":\"5074b04c-b7fb-4978-8ab0-0066d3a9b8a6\",\"confidence\":5,\"reason\":\"States collaboration is out of scope, matching the recommendation that collaboration is irrelevant for a solo offline tracker.\",\"vote\":\"AGREE\"},{\"claimId\":\"5e792976-42f1-4082-9ba8-a869f2b4517c\",\"confidence\":5,\"reason\":\"Supports adding recurring tasks later as optional, consistent with secondary priority.\",\"vote\":\"AGREE\"},{\"claimId\":\"6035227f-3d64-43ba-922b-351c2ddd52b4\",\"confidence\":5,\"reason\":\"Highlights fast entry implementation simplicity, supporting its priority.\",\"vote\":\"AGREE\"},{\"claimId\":\"6e921f9b-2dd3-4990-aaf6-8435c27da83e\",\"confidence\":5,\"reason\":\"Describes offline-first benefits without conflicting with recommended priorities.\",\"vote\":\"AGREE\"},{\"claimId\":\"7d4c7c02-e421-4f03-8e4a-eccf1c726e91\",\"confidence\":5,\"reason\":\"Claims collaboration is irrelevant for a solo user, aligning with the recommendation.\",\"vote\":\"AGREE\"},{\"claimId\":\"82ee3bf0-9891-4d12-956f-0f797cb2d68e\",\"confidence\":5,\"reason\":\"Positions recurring tasks as useful but secondary, matching the recommendation.\",\"vote\":\"AGREE\"},{\"claimId\":\"868313f6-d451-4cc9-9634-9029f93266ff\",\"confidence\":5,\"reason\":\"Explicitly states fast entry should be the highest-priority feature, directly supporting the recommendation.\",\"vote\":\"AGREE\"},{\"claimId\":\"8ca03195-f638-4a2e-a988-50d0af3f8895\",\"confidence\":5,\"reason\":\"Links fast entry to reduced friction and consistent usage, reinforcing its priority.\",\"vote\":\"AGREE\"},{\"claimId\":\"95de4bb0-4d49-4bd6-8117-96fd208323dd\",\"confidence\":5,\"reason\":\"Suggests deferring recurring tasks to later versions, consistent with secondary priority.\",\"vote\":\"AGREE\"},{\"claimId\":\"9b0ed6d6-4422-40b1-9778-1cd7322a791f\",\"confidence\":5,\"reason\":\"Emphasizes capture speed as critical for consistent usage, supporting fast entry priority.\",\"vote\":\"AGREE\"},{\"claimId\":\"9b3b9473-a284-4ea6-83c5-8fa573965c42\",\"confidence\":5,\"reason\":\"Notes manual duplication is viable, implying recurrence can be handled later without affecting fast entry.\",\"vote\":\"AGREE\"},{\"claimId\":\"a3aa7aab-61a2-4b99-896d-7cbf93dadf53\",\"confidence\":5,\"reason\":\"States a one-person offline tracker does not need real-time collaboration, aligning with the recommendation.\",\"vote\":\"AGREE\"},{\"claimId\":\"a6c72989-cc94-4519-826e-8fee1672d795\",\"confidence\":5,\"reason\":\"Suggests adding recurrence only when requested, supporting a secondary, demand\u2011driven approach.\",\"vote\":\"AGREE\"},{\"claimId\":\"a82389a0-609b-4e8f-b419-b1c2ba42bd2d\",\"confidence\":5,\"reason\":\"Proposes a quick duplicate option to mitigate repetitiveness, supporting fast entry as primary.\",\"vote\":\"AGREE\"},{\"claimId\":\"acc9f463-cc1d-4668-9d51-143777d73812\",\"confidence\":5,\"reason\":\"Highlights collaboration's added complexity with no solo benefit, aligning with its irrelevance.\",\"vote\":\"AGREE\"},{\"claimId\":\"b296fd3c-4948-4f3a-95f6-279e254e26e7\",\"confidence\":5,\"reason\":\"States v1 can handle repeated tasks manually, supporting fast entry priority.\",\"vote\":\"AGREE\"},{\"claimId\":\"b2d528b8-92cb-4f97-8abd-cdbdfd0a2fad\",\"confidence\":5,\"reason\":\"Claims v1 will not easily scale to shared lists, reinforcing collaboration's lack of priority.\",\"vote\":\"AGREE\"},{\"claimId\":\"ca4e897f-1e0e-4722-a7a4-af47a0bbcdc0\",\"confidence\":5,\"reason\":\"Notes true recurrence requires complex scheduling, justifying its secondary status.\",\"vote\":\"AGREE\"},{\"claimId\":\"e0e8d6a6-1820-442c-bce7-e5f562d12b8c\",\"confidence\":5,\"reason\":\"Suggests recurrence may add steps that slow entry, supporting fast entry priority.\",\"vote\":\"AGREE\"},{\"claimId\":\"e80532d0-bfaa-44e6-b1ea-da981458d1a3\",\"confidence\":5,\"reason\":\"Claims collaboration adds sync and conflict complexity with no solo benefit, aligning with its irrelevance.\",\"vote\":\"AGREE\"},{\"claimId\":\"f2c11468-c2b2-419c-a202-44c02f13095f\",\"confidence\":5,\"reason\":\"Links capture speed to usage, emphasizing fast entry as the key priority.\",\"vote\":\"AGREE\"}]},\"completed\":{\"attempt\":1,\"finishReason\":\"stop\",\"messageId\":\"01a23fd3-e79d-75b1-862f-77c998f65561\",\"model\":\"nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free\",\"triggerEventId\":\"01a23fd3-0e0e-757d-ac8c-d9bee366b340\",\"usage\":{\"costUsd\":0.0,\"inputTokens\":3408,\"outputTokens\":6049},\"workId\":\"01a23fd3-e79d-75b1-862f-77c8a036e8a0\"},\"contestId\":\"01a23fd3-0e0c-7787-b495-b4272702c6b4\",\"stepId\":\"01a23fd3-e79d-75b1-862f-77c27229d73f\",\"voter\":\"nano\"},{\"ballot\":{\"votes\":[{\"claimId\":\"17128021-14fb-4df8-b7e3-7d854d3f333a\",\"confidence\":4,\"reason\":\"Offline-first operation is the core advantage of a solo local tool.\",\"vote\":\"AGREE\"},{\"claimId\":\"1d02b15b-4098-48de-b76b-ab4ae10da60f\",\"confidence\":3,\"reason\":\"Without recurrence, repeating habitual tasks manually feels tedious.\",\"vote\":\"AGREE\"},{\"claimId\":\"27e3f0e0-4e5f-4ce5-a2a0-1ff964e24418\",\"confidence\":4,\"reason\":\"A solo user has no one to collaborate with unless the product pivots.\",\"vote\":\"AGREE\"},{\"claimId\":\"5074b04c-b7fb-4978-8ab0-0066d3a9b8a6\",\"confidence\":4,\"reason\":\"Collaboration features fall outside the scope of a single-user offline product.\",\"vote\":\"AGREE\"},{\"claimId\":\"5e792976-42f1-4082-9ba8-a869f2b4517c\",\"confidence\":3,\"reason\":\"An optional later setting can add recurrence without slowing core entry.\",\"vote\":\"AGREE\"},{\"claimId\":\"6035227f-3d64-43ba-922b-351c2ddd52b4\",\"confidence\":4,\"reason\":\"A minimal UI, add button, and keyboard shortcuts support rapid input.\",\"vote\":\"AGREE\"},{\"claimId\":\"6e921f9b-2dd3-4990-aaf6-8435c27da83e\",\"confidence\":4,\"reason\":\"Purely local storage avoids sync latency, authentication, and conflict resolution.\",\"vote\":\"AGREE\"},{\"claimId\":\"7d4c7c02-e421-4f03-8e4a-eccf1c726e91\",\"confidence\":4,\"reason\":\"Collaboration is irrelevant to a single user working alone.\",\"vote\":\"AGREE\"},{\"claimId\":\"82ee3bf0-9891-4d12-956f-0f797cb2d68e\",\"confidence\":3,\"reason\":\"Recurrence is useful but secondary to initially capturing tasks.\",\"vote\":\"AGREE\"},{\"claimId\":\"868313f6-d451-4cc9-9634-9029f93266ff\",\"confidence\":4,\"reason\":\"Speed is the foundation that makes a personal tracker usable day to day.\",\"vote\":\"AGREE\"},{\"claimId\":\"8ca03195-f638-4a2e-a988-50d0af3f8895\",\"confidence\":4,\"reason\":\"Low-friction capture encourages regular use without network access.\",\"vote\":\"AGREE\"},{\"claimId\":\"95de4bb0-4d49-4bd6-8117-96fd208323dd\",\"confidence\":3,\"reason\":\"Deferring recurrence keeps v1 focused on fast, simple entry.\",\"vote\":\"AGREE\"},{\"claimId\":\"9b0ed6d6-4422-40b1-9778-1cd7322a791f\",\"confidence\":3,\"reason\":\"The absolute claim that slow logging prevents consistent use is unsupported.\",\"vote\":\"UNSURE\"},{\"claimId\":\"9b3b9473-a284-4ea6-83c5-8fa573965c42\",\"confidence\":3,\"reason\":\"Manual duplication or re-entry is a workable interim solution.\",\"vote\":\"AGREE\"},{\"claimId\":\"a3aa7aab-61a2-4b99-896d-7cbf93dadf53\",\"confidence\":4,\"reason\":\"Real-time collaboration is unnecessary for one person working offline.\",\"vote\":\"AGREE\"},{\"claimId\":\"a6c72989-cc94-4519-826e-8fee1672d795\",\"confidence\":3,\"reason\":\"Adding recurrence when users ask for it is a sound product approach.\",\"vote\":\"AGREE\"},{\"claimId\":\"a82389a0-609b-4e8f-b419-b1c2ba42bd2d\",\"confidence\":3,\"reason\":\"A quick duplicate action reduces re-typing for repeated tasks in v1.\",\"vote\":\"AGREE\"},{\"claimId\":\"acc9f463-cc1d-4668-9d51-143777d73812\",\"confidence\":4,\"reason\":\"Sync, accounts, permissions, and conflict handling add meaningful cost.\",\"vote\":\"AGREE\"},{\"claimId\":\"b296fd3c-4948-4f3a-95f6-279e254e26e7\",\"confidence\":3,\"reason\":\"Manual re-entry or a simple duplicate action can cover repeats in v1.\",\"vote\":\"AGREE\"},{\"claimId\":\"b2d528b8-92cb-4f97-8abd-cdbdfd0a2fad\",\"confidence\":3,\"reason\":\"A local-only v1 architecture is not built for shared-list scaling.\",\"vote\":\"AGREE\"},{\"claimId\":\"ca4e897f-1e0e-4722-a7a4-af47a0bbcdc0\",\"confidence\":4,\"reason\":\"Scheduling logic, repeat-rule UI, and date arithmetic add code complexity.\",\"vote\":\"AGREE\"},{\"claimId\":\"e0e8d6a6-1820-442c-bce7-e5f562d12b8c\",\"confidence\":4,\"reason\":\"Setting recurrence adds extra steps to the task entry flow.\",\"vote\":\"AGREE\"},{\"claimId\":\"e80532d0-bfaa-44e6-b1ea-da981458d1a3\",\"confidence\":4,\"reason\":\"Collaboration adds complexity with no benefit to a solo user.\",\"vote\":\"AGREE\"},{\"claimId\":\"f2c11468-c2b2-419c-a202-44c02f13095f\",\"confidence\":3,\"reason\":\"Capture speed matters, but claiming it alone determines adoption is too strong.\",\"vote\":\"UNSURE\"}]},\"completed\":{\"attempt\":1,\"finishReason\":\"stop\",\"messageId\":\"01a23fd3-e79d-75b1-862f-77c5b9c60f82\",\"model\":\"nvidia/nemotron-3.5-super-vl:free\",\"triggerEventId\":\"01a23fd3-0e0e-757d-ac8c-d9bee366b340\",\"usage\":{\"costUsd\":0.0,\"inputTokens\":3387,\"outputTokens\":5774},\"workId\":\"01a23fd3-e79d-75b1-862f-77c4394fe93c\"},\"contestId\":\"01a23fd3-0e0c-7787-b495-b4272702c6b4\",\"stepId\":\"01a23fd3-e79d-75b1-862f-77c27229d73f\",\"voter\":\"super\"}],\"map\":[{\"bands\":[\"consensus\",\"loneInsights\"],\"claimId\":\"17128021-14fb-4df8-b7e3-7d854d3f333a\",\"finalTally\":{\"agree\":3,\"disagree\":0,\"missing\":0,\"unsure\":0},\"first\":{\"agree\":3,\"disagree\":0,\"missing\":0,\"unsure\":0},\"notRevoted\":[],\"switches\":[]},{\"bands\":[],\"claimId\":\"1d02b15b-4098-48de-b76b-ab4ae10da60f\",\"finalTally\":{\"agree\":2,\"disagree\":0,\"missing\":0,\"unsure\":1},\"first\":{\"agree\":2,\"disagree\":0,\"missing\":0,\"unsure\":1},\"notRevoted\":[],\"switches\":[]},{\"bands\":[\"consensus\",\"loneInsights\"],\"claimId\":\"27e3f0e0-4e5f-4ce5-a2a0-1ff964e24418\",\"finalTally\":{\"agree\":3,\"disagree\":0,\"missing\":0,\"unsure\":0},\"first\":{\"agree\":2,\"disagree\":1,\"missing\":0,\"unsure\":0},\"notRevoted\":[],\"switches\":[{\"from\":\"DISAGREE\",\"to\":\"AGREE\",\"voter\":\"nano\"}]},{\"bands\":[\"consensus\"],\"claimId\":\"5074b04c-b7fb-4978-8ab0-0066d3a9b8a6\",\"finalTally\":{\"agree\":3,\"disagree\":0,\"missing\":0,\"unsure\":0},\"first\":{\"agree\":3,\"disagree\":0,\"missing\":0,\"unsure\":0},\"notRevoted\":[],\"switches\":[]},{\"bands\":[\"consensus\",\"loneInsights\"],\"claimId\":\"5e792976-42f1-4082-9ba8-a869f2b4517c\",\"finalTally\":{\"agree\":3,\"disagree\":0,\"missing\":0,\"unsure\":0},\"first\":{\"agree\":3,\"disagree\":0,\"missing\":0,\"unsure\":0},\"notRevoted\":[],\"switches\":[]},{\"bands\":[\"consensus\",\"loneInsights\"],\"claimId\":\"6035227f-3d64-43ba-922b-351c2ddd52b4\",\"finalTally\":{\"agree\":3,\"disagree\":0,\"missing\":0,\"unsure\":0},\"first\":{\"agree\":3,\"disagree\":0,\"missing\":0,\"unsure\":0},\"notRevoted\":[],\"switches\":[]},{\"bands\":[\"consensus\",\"loneInsights\"],\"claimId\":\"6e921f9b-2dd3-4990-aaf6-8435c27da83e\",\"finalTally\":{\"agree\":3,\"disagree\":0,\"missing\":0,\"unsure\":0},\"first\":{\"agree\":3,\"disagree\":0,\"missing\":0,\"unsure\":0},\"notRevoted\":[],\"switches\":[]},{\"bands\":[\"consensus\",\"loneInsights\"],\"claimId\":\"7d4c7c02-e421-4f03-8e4a-eccf1c726e91\",\"finalTally\":{\"agree\":3,\"disagree\":0,\"missing\":0,\"unsure\":0},\"first\":{\"agree\":3,\"disagree\":0,\"missing\":0,\"unsure\":0},\"notRevoted\":[],\"switches\":[]},{\"bands\":[\"consensus\"],\"claimId\":\"82ee3bf0-9891-4d12-956f-0f797cb2d68e\",\"finalTally\":{\"agree\":3,\"disagree\":0,\"missing\":0,\"unsure\":0},\"first\":{\"agree\":3,\"disagree\":0,\"missing\":0,\"unsure\":0},\"notRevoted\":[],\"switches\":[]},{\"bands\":[\"consensus\"],\"claimId\":\"868313f6-d451-4cc9-9634-9029f93266ff\",\"finalTally\":{\"agree\":3,\"disagree\":0,\"missing\":0,\"unsure\":0},\"first\":{\"agree\":3,\"disagree\":0,\"missing\":0,\"unsure\":0},\"notRevoted\":[],\"switches\":[]},{\"bands\":[\"consensus\",\"loneInsights\"],\"claimId\":\"8ca03195-f638-4a2e-a988-50d0af3f8895\",\"finalTally\":{\"agree\":3,\"disagree\":0,\"missing\":0,\"unsure\":0},\"first\":{\"agree\":3,\"disagree\":0,\"missing\":0,\"unsure\":0},\"notRevoted\":[],\"switches\":[]},{\"bands\":[\"consensus\"],\"claimId\":\"95de4bb0-4d49-4bd6-8117-96fd208323dd\",\"finalTally\":{\"agree\":3,\"disagree\":0,\"missing\":0,\"unsure\":0},\"first\":{\"agree\":3,\"disagree\":0,\"missing\":0,\"unsure\":0},\"notRevoted\":[],\"switches\":[]},{\"bands\":[\"loneInsights\"],\"claimId\":\"9b0ed6d6-4422-40b1-9778-1cd7322a791f\",\"finalTally\":{\"agree\":2,\"disagree\":0,\"missing\":0,\"unsure\":1},\"first\":{\"agree\":2,\"disagree\":0,\"missing\":0,\"unsure\":1},\"notRevoted\":[],\"switches\":[]},{\"bands\":[\"consensus\",\"loneInsights\"],\"claimId\":\"9b3b9473-a284-4ea6-83c5-8fa573965c42\",\"finalTally\":{\"agree\":3,\"disagree\":0,\"missing\":0,\"unsure\":0},\"first\":{\"agree\":3,\"disagree\":0,\"missing\":0,\"unsure\":0},\"notRevoted\":[],\"switches\":[]},{\"bands\":[\"consensus\"],\"claimId\":\"a3aa7aab-61a2-4b99-896d-7cbf93dadf53\",\"finalTally\":{\"agree\":3,\"disagree\":0,\"missing\":0,\"unsure\":0},\"first\":{\"agree\":3,\"disagree\":0,\"missing\":0,\"unsure\":0},\"notRevoted\":[],\"switches\":[]},{\"bands\":[\"consensus\",\"loneInsights\"],\"claimId\":\"a6c72989-cc94-4519-826e-8fee1672d795\",\"finalTally\":{\"agree\":3,\"disagree\":0,\"missing\":0,\"unsure\":0},\"first\":{\"agree\":3,\"disagree\":0,\"missing\":0,\"unsure\":0},\"notRevoted\":[],\"switches\":[]},{\"bands\":[\"consensus\",\"loneInsights\"],\"claimId\":\"a82389a0-609b-4e8f-b419-b1c2ba42bd2d\",\"finalTally\":{\"agree\":3,\"disagree\":0,\"missing\":0,\"unsure\":0},\"first\":{\"agree\":3,\"disagree\":0,\"missing\":0,\"unsure\":0},\"notRevoted\":[],\"switches\":[]},{\"bands\":[\"consensus\",\"loneInsights\"],\"claimId\":\"acc9f463-cc1d-4668-9d51-143777d73812\",\"finalTally\":{\"agree\":3,\"disagree\":0,\"missing\":0,\"unsure\":0},\"first\":{\"agree\":3,\"disagree\":0,\"missing\":0,\"unsure\":0},\"notRevoted\":[],\"switches\":[]},{\"bands\":[\"consensus\",\"loneInsights\"],\"claimId\":\"b296fd3c-4948-4f3a-95f6-279e254e26e7\",\"finalTally\":{\"agree\":3,\"disagree\":0,\"missing\":0,\"unsure\":0},\"first\":{\"agree\":3,\"disagree\":0,\"missing\":0,\"unsure\":0},\"notRevoted\":[],\"switches\":[]},{\"bands\":[],\"claimId\":\"b2d528b8-92cb-4f97-8abd-cdbdfd0a2fad\",\"finalTally\":{\"agree\":2,\"disagree\":0,\"missing\":0,\"unsure\":1},\"first\":{\"agree\":2,\"disagree\":0,\"missing\":0,\"unsure\":1},\"notRevoted\":[],\"switches\":[]},{\"bands\":[\"consensus\"],\"claimId\":\"ca4e897f-1e0e-4722-a7a4-af47a0bbcdc0\",\"finalTally\":{\"agree\":3,\"disagree\":0,\"missing\":0,\"unsure\":0},\"first\":{\"agree\":3,\"disagree\":0,\"missing\":0,\"unsure\":0},\"notRevoted\":[],\"switches\":[]},{\"bands\":[\"consensus\",\"loneInsights\"],\"claimId\":\"e0e8d6a6-1820-442c-bce7-e5f562d12b8c\",\"finalTally\":{\"agree\":3,\"disagree\":0,\"missing\":0,\"unsure\":0},\"first\":{\"agree\":3,\"disagree\":0,\"missing\":0,\"unsure\":0},\"notRevoted\":[],\"switches\":[]},{\"bands\":[\"consensus\",\"loneInsights\"],\"claimId\":\"e80532d0-bfaa-44e6-b1ea-da981458d1a3\",\"finalTally\":{\"agree\":3,\"disagree\":0,\"missing\":0,\"unsure\":0},\"first\":{\"agree\":3,\"disagree\":0,\"missing\":0,\"unsure\":0},\"notRevoted\":[],\"switches\":[]},{\"bands\":[],\"claimId\":\"f2c11468-c2b2-419c-a202-44c02f13095f\",\"finalTally\":{\"agree\":2,\"disagree\":0,\"missing\":0,\"unsure\":1},\"first\":{\"agree\":2,\"disagree\":0,\"missing\":0,\"unsure\":1},\"notRevoted\":[],\"switches\":[]}],\"second\":[{\"ballot\":{\"votes\":[{\"changeEvidence\":\"A verified solo-user collaboration need (sharing, export, or multi-person use) while offline.\",\"claimId\":\"27e3f0e0-4e5f-4ce5-a2a0-1ff964e24418\",\"confidence\":4,\"reason\":\"A solo offline tracker has no current collaborator, so collaboration is irrelevant unless strategy pivots.\",\"vote\":\"AGREE\"},{\"changeEvidence\":\"User research or benchmark showing sync-dependent features outweigh offline operation for solo users.\",\"claimId\":\"17128021-14fb-4df8-b7e3-7d854d3f333a\",\"confidence\":5,\"reason\":\"Offline-first removes network dependency, which is the core advantage for a solo local tool.\",\"vote\":\"AGREE\"},{\"changeEvidence\":\"A legitimate one-person offline collaboration scenario, such as solo sync across own devices.\",\"claimId\":\"5074b04c-b7fb-4978-8ab0-0066d3a9b8a6\",\"confidence\":5,\"reason\":\"By definition a one-person offline product has no multi-user collaboration scope.\",\"vote\":\"AGREE\"},{\"changeEvidence\":\"Measurement showing optional recurrence settings slow core entry or user data proving recurrence is v1-critical.\",\"claimId\":\"5e792976-42f1-4082-9ba8-a869f2b4517c\",\"confidence\":5,\"reason\":\"Recurrence can be layered later as optional without changing the fast-entry core.\",\"vote\":\"AGREE\"},{\"changeEvidence\":\"Usability test showing these UI choices fail to deliver fast entry or a faster proven alternative.\",\"claimId\":\"6035227f-3d64-43ba-922b-351c2ddd52b4\",\"confidence\":5,\"reason\":\"Minimal UI, add button, and keyboard shortcuts are a simple practical route to rapid input.\",\"vote\":\"AGREE\"}]},\"completed\":{\"attempt\":1,\"finishReason\":\"stop\",\"messageId\":\"01a23fd4-e53d-7420-b30b-a41904dabb3f\",\"model\":\"nvidia/nemotron-3.5-super-vl:free\",\"triggerEventId\":\"01a23fd3-0e0e-757d-ac8c-d9bee366b340\",\"usage\":{\"costUsd\":0.0,\"inputTokens\":2217,\"outputTokens\":2388},\"workId\":\"01a23fd4-e53d-7420-b30b-a418447b0aa5\"},\"contestId\":\"01a23fd3-0e0c-7787-b495-b4272702c6b4\",\"stepId\":\"01a23fd4-e53d-7420-b30b-a416f8eda57f\",\"voter\":\"super\"},{\"ballot\":{\"votes\":[{\"changeEvidence\":\"Evidence of user demand for collaboration prep in solo tool.\",\"claimId\":\"27e3f0e0-4e5f-4ce5-a2a0-1ff964e24418\",\"confidence\":4,\"reason\":\"Solo user has no collaborators; ignoring collaboration is pragmatic unless strategy shifts.\",\"vote\":\"AGREE\"},{\"changeEvidence\":\"Data showing users prioritize sync over offline capability.\",\"claimId\":\"17128021-14fb-4df8-b7e3-7d854d3f333a\",\"confidence\":5,\"reason\":\"Offline-first is core differentiator; no network dependency is main advantage.\",\"vote\":\"AGREE\"},{\"changeEvidence\":\"Market research showing solo users want collaboration-ready architecture.\",\"claimId\":\"5074b04c-b7fb-4978-8ab0-0066d3a9b8a6\",\"confidence\":5,\"reason\":\"By definition, single-user offline product excludes collaboration features.\",\"vote\":\"AGREE\"},{\"changeEvidence\":\"Usability tests showing recurrence complicates initial entry flow.\",\"claimId\":\"5e792976-42f1-4082-9ba8-a869f2b4517c\",\"confidence\":4,\"reason\":\"Optional recurrence layer preserves fast-entry core; aligns with secondary priority.\",\"vote\":\"AGREE\"},{\"changeEvidence\":\"User testing revealing shortcuts hinder rather than help entry speed.\",\"claimId\":\"6035227f-3d64-43ba-922b-351c2ddd52b4\",\"confidence\":5,\"reason\":\"Minimal UI with add button and shortcuts enables rapid input practically.\",\"vote\":\"AGREE\"}]},\"completed\":{\"attempt\":1,\"finishReason\":\"stop\",\"messageId\":\"01a23fd4-e53d-7420-b30b-a41b61eae443\",\"model\":\"nvidia/nemotron-3-ultra-550b-a55b:free\",\"triggerEventId\":\"01a23fd3-0e0e-757d-ac8c-d9bee366b340\",\"usage\":{\"costUsd\":0.0,\"inputTokens\":2225,\"outputTokens\":1561},\"workId\":\"01a23fd4-e53d-7420-b30b-a41a0ecdc97a\"},\"contestId\":\"01a23fd3-0e0c-7787-b495-b4272702c6b4\",\"stepId\":\"01a23fd4-e53d-7420-b30b-a416f8eda57f\",\"voter\":\"ultra\"},{\"ballot\":{\"votes\":[{\"changeEvidence\":\"Seeing users gain from cloud sync or shared lists would weaken the claim.\",\"claimId\":\"27e3f0e0-4e5f-4ce5-a2a0-1ff964e24418\",\"confidence\":4,\"reason\":\"Collaboration offers no benefit for solo offline use unless product pivots.\",\"vote\":\"AGREE\"},{\"changeEvidence\":\"Performance data showing equal speed online/offline would confirm.\",\"claimId\":\"17128021-14fb-4df8-b7e3-7d854d3f333a\",\"confidence\":5,\"reason\":\"Offline-first gives solo tool its main advantage, enabling fast entry without network.\",\"vote\":\"AGREE\"},{\"changeEvidence\":\"Evidence of solo users actively using collaboration features would refute.\",\"claimId\":\"5074b04c-b7fb-4978-8ab0-0066d3a9b8a6\",\"confidence\":5,\"reason\":\"Solo user cannot use collaboration, so it is out of scope.\",\"vote\":\"AGREE\"},{\"changeEvidence\":\"Measured slowdown when recurrence is enabled would disprove.\",\"claimId\":\"5e792976-42f1-4082-9ba8-a869f2b4517c\",\"confidence\":4,\"reason\":\"Recurring tasks can be added later as optional without slowing core entry.\",\"vote\":\"AGREE\"},{\"changeEvidence\":\"Benchmark showing slower entry with complex UI would challenge.\",\"claimId\":\"6035227f-3d64-43ba-922b-351c2ddd52b4\",\"confidence\":5,\"reason\":\"Minimal UI, add button, and shortcuts enable rapid input.\",\"vote\":\"AGREE\"}]},\"completed\":{\"attempt\":1,\"finishReason\":\"stop\",\"messageId\":\"01a23fd4-e53d-7420-b30b-a41d843d8f55\",\"model\":\"nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free\",\"triggerEventId\":\"01a23fd3-0e0e-757d-ac8c-d9bee366b340\",\"usage\":{\"costUsd\":0.0,\"inputTokens\":2238,\"outputTokens\":3257},\"workId\":\"01a23fd4-e53d-7420-b30b-a41c2d5f7546\"},\"contestId\":\"01a23fd3-0e0c-7787-b495-b4272702c6b4\",\"stepId\":\"01a23fd4-e53d-7420-b30b-a416f8eda57f\",\"voter\":\"nano\"}],\"setup\":{\"answers\":[{\"messageId\":\"01a23fd3-0e13-77fe-9772-c3e2d3f84008\",\"nick\":\"super\",\"text\":\"**Prioritize fast task entry.**\\n\\nFor a one-person offline tracker, collaboration is out of scope\u2014it adds sync/conflict complexity with no benefit to a solo user. Recurring tasks are useful but secondary; v1 can handle repeats through manual re-entry or a simple duplicate action, with true recurrence rules saved for v2.\\n\\nFast entry is the highest-leverage feature because a personal tracker lives or dies by capture friction. If logging a task takes more than a few seconds, the user won\u2019t use it consistently.\\n\\n**Tradeoffs:** v1 will feel repetitive for habitual tasks and won\u2019t easily scale to shared lists later. Mitigate with a quick \u201cduplicate task\u201d option and schedule recurring-task support for v2.\"},{\"messageId\":\"01a23fd3-0e13-77fe-9772-c3e43c8613ee\",\"nick\":\"ultra\",\"text\":\"**Recommendation: Fast task entry** for v1.\\n\\n**Why:**\\n- **Core loop dependency**: Capture speed determines whether the tool gets used at all. Friction here kills adoption before other features matter.\\n- **Offline-first fit**: No sync latency, no auth, no conflict resolution\u2014just local keystrokes to storage. This is the mode where a solo offline tool wins.\\n- **Recurring tasks are deferrable**: Users can duplicate or re-enter tasks manually in v1; the workaround is annoying but viable. Collaboration has *no* workaround for a solo user\u2014it's simply irrelevant.\\n\\n**Tradeoffs:**\\n| Feature | v1 Cost | v1 Value | Defer to v2? |\\n|---------|---------|----------|--------------|\\n| Fast entry | Low (core input loop) | **Critical** | No |\\n| Recurring tasks | Medium (scheduling engine, UI) | Helpful | Yes |\\n| Collaboration | High (sync, identity, conflict) | **Zero** (solo user) | Yes (or never) |\\n\\n**Bottom line**: Ship the fastest possible \\\"type \u2192 enter \u2192 done\\\" loop. Add recurrence when users ask for it. Drop collaboration entirely unless the product pivots.\"},{\"messageId\":\"01a23fd3-0e13-77fe-9772-c3e6f8f8d7d2\",\"nick\":\"nano\",\"text\":\"**Recommendation:** Prioritize fast task entry for v1.\\n\\n**Reasoning**\\n\\n1. **Contextual fact:** The product is a *one\u2011person offline* task tracker. There is no need for real\u2011time collaboration, and recurring tasks are a secondary convenience rather than a core requirement for initial use.\\n2. **Primary user need:** When capturing tasks on the go (e.g., on a phone or laptop without network), the ability to add a new task in a few seconds reduces friction and encourages consistent usage.\\n3. **Trade\u2011off analysis**  \\n   - *Fast entry* \u2192 Minimal UI, simple \u201cadd\u201d button, quick keyboard shortcuts.  \\n   - *Recurring tasks* \u2192 Requires scheduling logic, repeat\u2011rule UI, possibly date arithmetic; adds code complexity and may slow the entry flow (extra steps to set recurrence).  \\n   - *Collaboration* \u2192 Would demand sync mechanisms, user accounts, permission handling, and conflict resolution \u2014 features unnecessary for a solitary offline tool and would markedly increase development effort and maintenance burden.\\n\\n**Implication:** Build v1 with a focus on rapid task capture (e.g., one\u2011click entry, auto\u2011timestamp, optional brief description). Post\u2011pone recurring\u2011task support to a later version; it can be introduced as an optional setting without affecting the core speed of entry. Collaboration can be ignored entirely for this use case.\"}],\"collect\":true,\"contestId\":\"01a23fd3-0e0c-7787-b495-b4272702c6b4\",\"participants\":[\"super\",\"ultra\",\"nano\"],\"question\":\"For a one-person offline task tracker, which should v1 prioritize: fast task entry, recurring tasks, or collaboration? Give a concise recommendation with reasons and tradeoffs.\",\"questionMessageId\":\"01a23fd3-0e0b-7657-acc0-1817b7f46b46\"},\"stage\":\"report\"}},\"workId\":\"01a23fd5-4f55-766e-b295-d61faf5c9ce8\"}",
+        "created_at": "2026-12-04T06:54:33.815294517+00:00"
+      },
+      {
+        "seq": 158,
+        "kind": "survey.state",
+        "payload": "{\"artifactEventIds\":[\"01a23fd3-34d3-74a7-aca9-054a9ad28aee\",\"01a23fd3-e79d-75b1-862f-77c661449f56\",\"01a23fd3-e79d-75b1-862f-77c8a036e8a0\",\"01a23fd3-e79d-75b1-862f-77c4394fe93c\",\"01a23fd4-e53d-7420-b30b-a418447b0aa5\",\"01a23fd4-e53d-7420-b30b-a41a0ecdc97a\",\"01a23fd4-e53d-7420-b30b-a41c2d5f7546\"],\"contestId\":\"01a23fd3-0e0c-7787-b495-b4272702c6b4\",\"state\":\"REPORTING\",\"stateVersion\":19,\"stepId\":\"01a23fd5-4f55-766e-b295-d61cb4f431ff\",\"terminalReason\":null}",
+        "created_at": "2026-12-04T06:54:33.818028548+00:00"
+      },
+      {
+        "seq": 159,
+        "kind": "system.notice",
+        "payload": "{\"caseId\":\"01a23fd5-4f55-766e-b295-d61e101a79b0\",\"code\":\"PROVIDER_LIMITS\",\"contestId\":\"01a23fd3-0e0c-7787-b495-b4272702c6b4\",\"text\":\"each model has up to 5 min\\nEach attempt: up to 300 s total; first visible output within 300 s. Before any response: stop after 90 s of silence. After a response: stop after 30 s without provider activity.\",\"workId\":\"01a23fd5-4f55-766e-b295-d61faf5c9ce8\"}",
+        "created_at": "2026-12-04T06:54:33.827689752+00:00"
+      },
+      {
+        "seq": 160,
+        "kind": "usage.record",
+        "payload": "{\"attempt\":1,\"caseId\":\"01a23fd5-4f55-766e-b295-d61e101a79b0\",\"contestId\":\"01a23fd3-0e0c-7787-b495-b4272702c6b4\",\"contextId\":\"judge:01a23fd5-4f55-766e-b295-d61e101a79b0\",\"day\":\"2026-12-04\",\"model\":\"nvidia/nemotron-3.5-super-vl:free\",\"outcome\":\"unknown\",\"responseModel\":null,\"startedAt\":\"2026-12-04T06:54:33.823462104Z\",\"target\":\"judge\",\"usage\":null,\"workId\":\"01a23fd5-4f55-766e-b295-d61faf5c9ce8\"}",
+        "created_at": "2026-12-04T06:54:33.829573338+00:00"
+      },
+      {
+        "seq": 162,
+        "kind": "usage.record",
+        "payload": "{\"attempt\":1,\"caseId\":\"01a23fd5-4f55-766e-b295-d61e101a79b0\",\"contestId\":\"01a23fd3-0e0c-7787-b495-b4272702c6b4\",\"contextId\":\"judge:01a23fd5-4f55-766e-b295-d61e101a79b0\",\"day\":\"2026-12-04\",\"model\":\"nvidia/nemotron-3.5-super-vl:free\",\"outcome\":\"unknown\",\"providerRequestId\":\"gen-1796367273-6oiyomyEUgL4UFDW57fL\",\"responseModel\":\"nvidia/nemotron-3.5-super-vl:free\",\"startedAt\":\"2026-12-04T06:54:33.823462104Z\",\"target\":\"judge\",\"usage\":null,\"workId\":\"01a23fd5-4f55-766e-b295-d61faf5c9ce8\"}",
+        "created_at": "2026-12-04T06:54:34.736928555+00:00"
+      },
+      {
+        "seq": 164,
+        "kind": "usage.record",
+        "payload": "{\"attempt\":1,\"caseId\":\"01a23fd5-4f55-766e-b295-d61e101a79b0\",\"contestId\":\"01a23fd3-0e0c-7787-b495-b4272702c6b4\",\"contextId\":\"judge:01a23fd5-4f55-766e-b295-d61e101a79b0\",\"day\":\"2026-12-04\",\"endedAt\":\"2026-12-04T06:55:33.315722277Z\",\"model\":\"nvidia/nemotron-3.5-super-vl:free\",\"outcome\":\"completed\",\"providerMetadata\":{\"prompt_tokens_details\":{\"cache_write_tokens\":0,\"cached_tokens\":0}},\"providerRequestId\":\"gen-1796367273-6oiyomyEUgL4UFDW57fL\",\"responseModel\":\"nvidia/nemotron-3.5-super-vl:free\",\"startedAt\":\"2026-12-04T06:54:33.823462104Z\",\"target\":\"judge\",\"usage\":{\"costUsd\":0.0,\"inputTokens\":14947,\"outputTokens\":6858},\"workId\":\"01a23fd5-4f55-766e-b295-d61faf5c9ce8\"}",
+        "created_at": "2026-12-04T06:55:33.316405748+00:00"
+      },
+      {
+        "seq": 166,
+        "kind": "system.notice",
+        "payload": "{\"caseId\":\"01a23fd5-4f55-766e-b295-d61e101a79b0\",\"code\":\"PROVIDER_LIMITS\",\"contestId\":\"01a23fd3-0e0c-7787-b495-b4272702c6b4\",\"text\":\"each model has up to 5 min\\nEach attempt: up to 300 s total; first visible output within 300 s. Before any response: stop after 90 s of silence. After a response: stop after 30 s without provider activity.\",\"workId\":\"01a23fd5-4f55-766e-b295-d61faf5c9ce8\"}",
+        "created_at": "2026-12-04T06:55:33.326886627+00:00"
+      },
+      {
+        "seq": 167,
+        "kind": "usage.record",
+        "payload": "{\"attempt\":2,\"caseId\":\"01a23fd5-4f55-766e-b295-d61e101a79b0\",\"contestId\":\"01a23fd3-0e0c-7787-b495-b4272702c6b4\",\"contextId\":\"judge:01a23fd5-4f55-766e-b295-d61e101a79b0\",\"day\":\"2026-12-04\",\"model\":\"nvidia/nemotron-3.5-super-vl:free\",\"outcome\":\"unknown\",\"responseModel\":null,\"startedAt\":\"2026-12-04T06:55:33.321961120Z\",\"target\":\"judge\",\"usage\":null,\"workId\":\"01a23fd5-4f55-766e-b295-d61faf5c9ce8\"}",
+        "created_at": "2026-12-04T06:55:33.329009108+00:00"
+      },
+      {
+        "seq": 169,
+        "kind": "usage.record",
+        "payload": "{\"attempt\":2,\"caseId\":\"01a23fd5-4f55-766e-b295-d61e101a79b0\",\"contestId\":\"01a23fd3-0e0c-7787-b495-b4272702c6b4\",\"contextId\":\"judge:01a23fd5-4f55-766e-b295-d61e101a79b0\",\"day\":\"2026-12-04\",\"model\":\"nvidia/nemotron-3.5-super-vl:free\",\"outcome\":\"unknown\",\"providerRequestId\":\"gen-1796367333-gpZY2mDWONFufQoN2Sbl\",\"responseModel\":\"nvidia/nemotron-3.5-super-vl:free\",\"startedAt\":\"2026-12-04T06:55:33.321961120Z\",\"target\":\"judge\",\"usage\":null,\"workId\":\"01a23fd5-4f55-766e-b295-d61faf5c9ce8\"}",
+        "created_at": "2026-12-04T06:55:34.071463992+00:00"
+      },
+      {
+        "seq": 171,
+        "kind": "usage.record",
+        "payload": "{\"attempt\":2,\"caseId\":\"01a23fd5-4f55-766e-b295-d61e101a79b0\",\"contestId\":\"01a23fd3-0e0c-7787-b495-b4272702c6b4\",\"contextId\":\"judge:01a23fd5-4f55-766e-b295-d61e101a79b0\",\"day\":\"2026-12-04\",\"endedAt\":\"2026-12-04T06:56:26.361126300Z\",\"model\":\"nvidia/nemotron-3.5-super-vl:free\",\"outcome\":\"completed\",\"providerMetadata\":{\"prompt_tokens_details\":{\"cache_write_tokens\":0,\"cached_tokens\":13008}},\"providerRequestId\":\"gen-1796367333-gpZY2mDWONFufQoN2Sbl\",\"responseModel\":\"nvidia/nemotron-3.5-super-vl:free\",\"startedAt\":\"2026-12-04T06:55:33.321961120Z\",\"target\":\"judge\",\"usage\":{\"costUsd\":0.0,\"inputTokens\":17942,\"outputTokens\":5735},\"workId\":\"01a23fd5-4f55-766e-b295-d61faf5c9ce8\"}",
+        "created_at": "2026-12-04T06:56:26.361770564+00:00"
+      },
+      {
+        "seq": 173,
+        "kind": "system.notice",
+        "payload": "{\"caseId\":\"01a23fd5-4f55-766e-b295-d61e101a79b0\",\"code\":\"PROVIDER_LIMITS\",\"contestId\":\"01a23fd3-0e0c-7787-b495-b4272702c6b4\",\"text\":\"each model has up to 5 min\\nEach attempt: up to 300 s total; first visible output within 300 s. Before any response: stop after 90 s of silence. After a response: stop after 30 s without provider activity.\",\"workId\":\"01a23fd5-4f55-766e-b295-d61faf5c9ce8\"}",
+        "created_at": "2026-12-04T06:56:26.371357413+00:00"
+      },
+      {
+        "seq": 174,
+        "kind": "usage.record",
+        "payload": "{\"attempt\":3,\"caseId\":\"01a23fd5-4f55-766e-b295-d61e101a79b0\",\"contestId\":\"01a23fd3-0e0c-7787-b495-b4272702c6b4\",\"contextId\":\"judge:01a23fd5-4f55-766e-b295-d61e101a79b0\",\"day\":\"2026-12-04\",\"model\":\"nvidia/nemotron-3.5-super-vl:free\",\"outcome\":\"unknown\",\"responseModel\":null,\"startedAt\":\"2026-12-04T06:56:26.367343601Z\",\"target\":\"judge\",\"usage\":null,\"workId\":\"01a23fd5-4f55-766e-b295-d61faf5c9ce8\"}",
+        "created_at": "2026-12-04T06:56:26.373293482+00:00"
+      },
+      {
+        "seq": 176,
+        "kind": "usage.record",
+        "payload": "{\"attempt\":3,\"caseId\":\"01a23fd5-4f55-766e-b295-d61e101a79b0\",\"contestId\":\"01a23fd3-0e0c-7787-b495-b4272702c6b4\",\"contextId\":\"judge:01a23fd5-4f55-766e-b295-d61e101a79b0\",\"day\":\"2026-12-04\",\"model\":\"nvidia/nemotron-3.5-super-vl:free\",\"outcome\":\"unknown\",\"providerRequestId\":\"gen-1796367386-yUXVjALwxLKYQDEUcYzS\",\"responseModel\":\"nvidia/nemotron-3.5-super-vl:free\",\"startedAt\":\"2026-12-04T06:56:26.367343601Z\",\"target\":\"judge\",\"usage\":null,\"workId\":\"01a23fd5-4f55-766e-b295-d61faf5c9ce8\"}",
+        "created_at": "2026-12-04T06:56:27.158058606+00:00"
+      },
+      {
+        "seq": 178,
+        "kind": "usage.record",
+        "payload": "{\"attempt\":3,\"caseId\":\"01a23fd5-4f55-766e-b295-d61e101a79b0\",\"contestId\":\"01a23fd3-0e0c-7787-b495-b4272702c6b4\",\"contextId\":\"judge:01a23fd5-4f55-766e-b295-d61e101a79b0\",\"day\":\"2026-12-04\",\"endedAt\":\"2026-12-04T06:57:26.907824775Z\",\"model\":\"nvidia/nemotron-3.5-super-vl:free\",\"outcome\":\"completed\",\"providerMetadata\":{\"prompt_tokens_details\":{\"cache_write_tokens\":0,\"cached_tokens\":13008}},\"providerRequestId\":\"gen-1796367386-yUXVjALwxLKYQDEUcYzS\",\"responseModel\":\"nvidia/nemotron-3.5-super-vl:free\",\"startedAt\":\"2026-12-04T06:56:26.367343601Z\",\"target\":\"judge\",\"usage\":{\"costUsd\":0.0,\"inputTokens\":16772,\"outputTokens\":6950},\"workId\":\"01a23fd5-4f55-766e-b295-d61faf5c9ce8\"}",
+        "created_at": "2026-12-04T06:57:26.908577350+00:00"
+      },
+      {
+        "seq": 180,
+        "kind": "survey.report",
+        "payload": "{\"completed\":{\"attempt\":3,\"finishReason\":\"stop\",\"messageId\":\"01a23fd5-4f55-766e-b295-d6200f048137\",\"model\":\"nvidia/nemotron-3.5-super-vl:free\",\"triggerEventId\":\"01a23fd3-0e0e-757d-ac8c-d9bee366b340\",\"usage\":{\"costUsd\":0.0,\"inputTokens\":16772,\"outputTokens\":6950},\"workId\":\"01a23fd5-4f55-766e-b295-d61faf5c9ce8\"},\"completeness\":{\"complete\":true,\"missingAnswers\":[],\"missingRevotes\":[],\"missingVotes\":[]},\"contestId\":\"01a23fd3-0e0c-7787-b495-b4272702c6b4\",\"map\":[{\"bands\":[\"consensus\",\"loneInsights\"],\"claimId\":\"17128021-14fb-4df8-b7e3-7d854d3f333a\",\"finalTally\":{\"agree\":3,\"disagree\":0,\"missing\":0,\"unsure\":0},\"first\":{\"agree\":3,\"disagree\":0,\"missing\":0,\"unsure\":0},\"notRevoted\":[],\"switches\":[]},{\"bands\":[],\"claimId\":\"1d02b15b-4098-48de-b76b-ab4ae10da60f\",\"finalTally\":{\"agree\":2,\"disagree\":0,\"missing\":0,\"unsure\":1},\"first\":{\"agree\":2,\"disagree\":0,\"missing\":0,\"unsure\":1},\"notRevoted\":[],\"switches\":[]},{\"bands\":[\"consensus\",\"loneInsights\"],\"claimId\":\"27e3f0e0-4e5f-4ce5-a2a0-1ff964e24418\",\"finalTally\":{\"agree\":3,\"disagree\":0,\"missing\":0,\"unsure\":0},\"first\":{\"agree\":2,\"disagree\":1,\"missing\":0,\"unsure\":0},\"notRevoted\":[],\"switches\":[{\"from\":\"DISAGREE\",\"to\":\"AGREE\",\"voter\":\"nano\"}]},{\"bands\":[\"consensus\"],\"claimId\":\"5074b04c-b7fb-4978-8ab0-0066d3a9b8a6\",\"finalTally\":{\"agree\":3,\"disagree\":0,\"missing\":0,\"unsure\":0},\"first\":{\"agree\":3,\"disagree\":0,\"missing\":0,\"unsure\":0},\"notRevoted\":[],\"switches\":[]},{\"bands\":[\"consensus\",\"loneInsights\"],\"claimId\":\"5e792976-42f1-4082-9ba8-a869f2b4517c\",\"finalTally\":{\"agree\":3,\"disagree\":0,\"missing\":0,\"unsure\":0},\"first\":{\"agree\":3,\"disagree\":0,\"missing\":0,\"unsure\":0},\"notRevoted\":[],\"switches\":[]},{\"bands\":[\"consensus\",\"loneInsights\"],\"claimId\":\"6035227f-3d64-43ba-922b-351c2ddd52b4\",\"finalTally\":{\"agree\":3,\"disagree\":0,\"missing\":0,\"unsure\":0},\"first\":{\"agree\":3,\"disagree\":0,\"missing\":0,\"unsure\":0},\"notRevoted\":[],\"switches\":[]},{\"bands\":[\"consensus\",\"loneInsights\"],\"claimId\":\"6e921f9b-2dd3-4990-aaf6-8435c27da83e\",\"finalTally\":{\"agree\":3,\"disagree\":0,\"missing\":0,\"unsure\":0},\"first\":{\"agree\":3,\"disagree\":0,\"missing\":0,\"unsure\":0},\"notRevoted\":[],\"switches\":[]},{\"bands\":[\"consensus\",\"loneInsights\"],\"claimId\":\"7d4c7c02-e421-4f03-8e4a-eccf1c726e91\",\"finalTally\":{\"agree\":3,\"disagree\":0,\"missing\":0,\"unsure\":0},\"first\":{\"agree\":3,\"disagree\":0,\"missing\":0,\"unsure\":0},\"notRevoted\":[],\"switches\":[]},{\"bands\":[\"consensus\"],\"claimId\":\"82ee3bf0-9891-4d12-956f-0f797cb2d68e\",\"finalTally\":{\"agree\":3,\"disagree\":0,\"missing\":0,\"unsure\":0},\"first\":{\"agree\":3,\"disagree\":0,\"missing\":0,\"unsure\":0},\"notRevoted\":[],\"switches\":[]},{\"bands\":[\"consensus\"],\"claimId\":\"868313f6-d451-4cc9-9634-9029f93266ff\",\"finalTally\":{\"agree\":3,\"disagree\":0,\"missing\":0,\"unsure\":0},\"first\":{\"agree\":3,\"disagree\":0,\"missing\":0,\"unsure\":0},\"notRevoted\":[],\"switches\":[]},{\"bands\":[\"consensus\",\"loneInsights\"],\"claimId\":\"8ca03195-f638-4a2e-a988-50d0af3f8895\",\"finalTally\":{\"agree\":3,\"disagree\":0,\"missing\":0,\"unsure\":0},\"first\":{\"agree\":3,\"disagree\":0,\"missing\":0,\"unsure\":0},\"notRevoted\":[],\"switches\":[]},{\"bands\":[\"consensus\"],\"claimId\":\"95de4bb0-4d49-4bd6-8117-96fd208323dd\",\"finalTally\":{\"agree\":3,\"disagree\":0,\"missing\":0,\"unsure\":0},\"first\":{\"agree\":3,\"disagree\":0,\"missing\":0,\"unsure\":0},\"notRevoted\":[],\"switches\":[]},{\"bands\":[\"loneInsights\"],\"claimId\":\"9b0ed6d6-4422-40b1-9778-1cd7322a791f\",\"finalTally\":{\"agree\":2,\"disagree\":0,\"missing\":0,\"unsure\":1},\"first\":{\"agree\":2,\"disagree\":0,\"missing\":0,\"unsure\":1},\"notRevoted\":[],\"switches\":[]},{\"bands\":[\"consensus\",\"loneInsights\"],\"claimId\":\"9b3b9473-a284-4ea6-83c5-8fa573965c42\",\"finalTally\":{\"agree\":3,\"disagree\":0,\"missing\":0,\"unsure\":0},\"first\":{\"agree\":3,\"disagree\":0,\"missing\":0,\"unsure\":0},\"notRevoted\":[],\"switches\":[]},{\"bands\":[\"consensus\"],\"claimId\":\"a3aa7aab-61a2-4b99-896d-7cbf93dadf53\",\"finalTally\":{\"agree\":3,\"disagree\":0,\"missing\":0,\"unsure\":0},\"first\":{\"agree\":3,\"disagree\":0,\"missing\":0,\"unsure\":0},\"notRevoted\":[],\"switches\":[]},{\"bands\":[\"consensus\",\"loneInsights\"],\"claimId\":\"a6c72989-cc94-4519-826e-8fee1672d795\",\"finalTally\":{\"agree\":3,\"disagree\":0,\"missing\":0,\"unsure\":0},\"first\":{\"agree\":3,\"disagree\":0,\"missing\":0,\"unsure\":0},\"notRevoted\":[],\"switches\":[]},{\"bands\":[\"consensus\",\"loneInsights\"],\"claimId\":\"a82389a0-609b-4e8f-b419-b1c2ba42bd2d\",\"finalTally\":{\"agree\":3,\"disagree\":0,\"missing\":0,\"unsure\":0},\"first\":{\"agree\":3,\"disagree\":0,\"missing\":0,\"unsure\":0},\"notRevoted\":[],\"switches\":[]},{\"bands\":[\"consensus\",\"loneInsights\"],\"claimId\":\"acc9f463-cc1d-4668-9d51-143777d73812\",\"finalTally\":{\"agree\":3,\"disagree\":0,\"missing\":0,\"unsure\":0},\"first\":{\"agree\":3,\"disagree\":0,\"missing\":0,\"unsure\":0},\"notRevoted\":[],\"switches\":[]},{\"bands\":[\"consensus\",\"loneInsights\"],\"claimId\":\"b296fd3c-4948-4f3a-95f6-279e254e26e7\",\"finalTally\":{\"agree\":3,\"disagree\":0,\"missing\":0,\"unsure\":0},\"first\":{\"agree\":3,\"disagree\":0,\"missing\":0,\"unsure\":0},\"notRevoted\":[],\"switches\":[]},{\"bands\":[],\"claimId\":\"b2d528b8-92cb-4f97-8abd-cdbdfd0a2fad\",\"finalTally\":{\"agree\":2,\"disagree\":0,\"missing\":0,\"unsure\":1},\"first\":{\"agree\":2,\"disagree\":0,\"missing\":0,\"unsure\":1},\"notRevoted\":[],\"switches\":[]},{\"bands\":[\"consensus\"],\"claimId\":\"ca4e897f-1e0e-4722-a7a4-af47a0bbcdc0\",\"finalTally\":{\"agree\":3,\"disagree\":0,\"missing\":0,\"unsure\":0},\"first\":{\"agree\":3,\"disagree\":0,\"missing\":0,\"unsure\":0},\"notRevoted\":[],\"switches\":[]},{\"bands\":[\"consensus\",\"loneInsights\"],\"claimId\":\"e0e8d6a6-1820-442c-bce7-e5f562d12b8c\",\"finalTally\":{\"agree\":3,\"disagree\":0,\"missing\":0,\"unsure\":0},\"first\":{\"agree\":3,\"disagree\":0,\"missing\":0,\"unsure\":0},\"notRevoted\":[],\"switches\":[]},{\"bands\":[\"consensus\",\"loneInsights\"],\"claimId\":\"e80532d0-bfaa-44e6-b1ea-da981458d1a3\",\"finalTally\":{\"agree\":3,\"disagree\":0,\"missing\":0,\"unsure\":0},\"first\":{\"agree\":3,\"disagree\":0,\"missing\":0,\"unsure\":0},\"notRevoted\":[],\"switches\":[]},{\"bands\":[],\"claimId\":\"f2c11468-c2b2-419c-a202-44c02f13095f\",\"finalTally\":{\"agree\":2,\"disagree\":0,\"missing\":0,\"unsure\":1},\"first\":{\"agree\":2,\"disagree\":0,\"missing\":0,\"unsure\":1},\"notRevoted\":[],\"switches\":[]}],\"report\":{\"consensus\":[{\"claimId\":\"17128021-14fb-4df8-b7e3-7d854d3f333a\",\"explanation\":\"Unanimous 3-0 agreement that offline-first operation is the solo tool's core advantage: local keystrokes to storage with no sync, auth, or conflicts.\",\"settlingQuestion\":\"\"},{\"claimId\":\"27e3f0e0-4e5f-4ce5-a2a0-1ff964e24418\",\"explanation\":\"Unanimous final 3-0 agreement that collaboration should be ignored unless the product pivots; nano switched from DISAGREE to AGREE in the revote. A vote change is agreement, not proof.\",\"settlingQuestion\":\"\"},{\"claimId\":\"5074b04c-b7fb-4978-8ab0-0066d3a9b8a6\",\"explanation\":\"Unanimous 3-0 agreement that collaboration is out of scope by definition for a one-person offline product.\",\"settlingQuestion\":\"\"},{\"claimId\":\"5e792976-42f1-4082-9ba8-a869f2b4517c\",\"explanation\":\"Unanimous 3-0 agreement that recurrence can be added later as an optional layer without compromising the fast-entry core.\",\"settlingQuestion\":\"\"},{\"claimId\":\"6035227f-3d64-43ba-922b-351c2ddd52b4\",\"explanation\":\"Unanimous 3-0 agreement that a minimal UI, add button, and keyboard shortcuts are a practical low-complexity route to fast entry.\",\"settlingQuestion\":\"\"},{\"claimId\":\"6e921f9b-2dd3-4990-aaf6-8435c27da83e\",\"explanation\":\"Unanimous 3-0 agreement that offline-first means purely local writes with no sync latency, authentication, or conflict resolution.\",\"settlingQuestion\":\"\"},{\"claimId\":\"7d4c7c02-e421-4f03-8e4a-eccf1c726e91\",\"explanation\":\"Unanimous 3-0 agreement that collaboration has no workaround for a solo user and is simply irrelevant to this use case.\",\"settlingQuestion\":\"\"},{\"claimId\":\"82ee3bf0-9891-4d12-956f-0f797cb2d68e\",\"explanation\":\"Unanimous 3-0 agreement that recurring tasks are useful but secondary to initial task capture.\",\"settlingQuestion\":\"\"},{\"claimId\":\"868313f6-d451-4cc9-9634-9029f93266ff\",\"explanation\":\"Unanimous 3-0 agreement that fast entry should be v1's highest-priority feature for a solo offline tracker.\",\"settlingQuestion\":\"\"},{\"claimId\":\"8ca03195-f638-4a2e-a988-50d0af3f8895\",\"explanation\":\"Unanimous 3-0 agreement that low-friction capture encourages consistent usage, especially offline and on the go.\",\"settlingQuestion\":\"\"},{\"claimId\":\"95de4bb0-4d49-4bd6-8117-96fd208323dd\",\"explanation\":\"Unanimous 3-0 agreement that deferring recurrence to post-v1 keeps scope tight and preserves entry speed.\",\"settlingQuestion\":\"\"},{\"claimId\":\"9b3b9473-a284-4ea6-83c5-8fa573965c42\",\"explanation\":\"Unanimous 3-0 agreement that manual duplication or re-entry is a viable, if annoying, v1 workaround for recurring tasks.\",\"settlingQuestion\":\"\"},{\"claimId\":\"a3aa7aab-61a2-4b99-896d-7cbf93dadf53\",\"explanation\":\"Unanimous 3-0 agreement that a one-person offline tracker does not need real-time collaboration.\",\"settlingQuestion\":\"\"},{\"claimId\":\"a6c72989-cc94-4519-826e-8fee1672d795\",\"explanation\":\"Unanimous 3-0 agreement that recurrence should be added when users ask for it, driven by demand rather than speculation.\",\"settlingQuestion\":\"\"},{\"claimId\":\"a82389a0-609b-4e8f-b419-b1c2ba42bd2d\",\"explanation\":\"Unanimous 3-0 agreement that a quick duplicate option can mitigate repetitiveness for habitual tasks in v1.\",\"settlingQuestion\":\"\"},{\"claimId\":\"acc9f463-cc1d-4668-9d51-143777d73812\",\"explanation\":\"Unanimous 3-0 agreement that collaboration entails sync, accounts, permissions, and conflict resolution, increasing development and maintenance cost.\",\"settlingQuestion\":\"\"},{\"claimId\":\"b296fd3c-4948-4f3a-95f6-279e254e26e7\",\"explanation\":\"Unanimous 3-0 agreement that v1 can handle repeated tasks through manual re-entry or a simple duplicate action.\",\"settlingQuestion\":\"\"},{\"claimId\":\"ca4e897f-1e0e-4722-a7a4-af47a0bbcdc0\",\"explanation\":\"Unanimous 3-0 agreement that true recurrence requires a scheduling engine, repeat-rule UI, and date arithmetic, adding code complexity.\",\"settlingQuestion\":\"\"},{\"claimId\":\"e0e8d6a6-1820-442c-bce7-e5f562d12b8c\",\"explanation\":\"Unanimous 3-0 agreement that setting recurrence may add extra steps that slow the task entry flow.\",\"settlingQuestion\":\"\"},{\"claimId\":\"e80532d0-bfaa-44e6-b1ea-da981458d1a3\",\"explanation\":\"Unanimous 3-0 agreement that collaboration adds sync and conflict complexity with no benefit to a solo user.\",\"settlingQuestion\":\"\"}],\"contested\":[],\"limitations\":\"Three claims - 1d02b15b, b2d528b8, and f2c11468 - have no band assignment and remain unclassified with 2-0-1 tallies (two AGREE, one UNSURE); no second-round revotes were cast for them, so their UNSURE votes stand. Six ballots were cast across two rounds, but each second-round ballot covered only five claims, leaving unrevoted first-round positions in force. Shared model blind spots include overconfidence in speculative usage claims, such as that slow logging prevents consistent use, without user evidence; a vote change is not proof of correctness. No winning member is declared.\",\"loneDissents\":[],\"loneInsights\":[{\"claimId\":\"17128021-14fb-4df8-b7e3-7d854d3f333a\",\"explanation\":\"Ultra raised offline-first as the core advantage; super and nano endorsed local-only writes as the solo tool's edge.\",\"settlingQuestion\":\"\"},{\"claimId\":\"27e3f0e0-4e5f-4ce5-a2a0-1ff964e24418\",\"explanation\":\"Ultra urged ignoring collaboration unless a pivot; super and nano ultimately endorsed that position after nano's switch.\",\"settlingQuestion\":\"\"},{\"claimId\":\"5e792976-42f1-4082-9ba8-a869f2b4517c\",\"explanation\":\"Nano proposed recurrence as an optional later setting; super and ultra endorsed keeping the fast-entry core intact.\",\"settlingQuestion\":\"\"},{\"claimId\":\"6035227f-3d64-43ba-922b-351c2ddd52b4\",\"explanation\":\"Nano described minimal UI, add button, and shortcuts for rapid input; super and ultra agreed it is practical and low-complexity.\",\"settlingQuestion\":\"\"},{\"claimId\":\"6e921f9b-2dd3-4990-aaf6-8435c27da83e\",\"explanation\":\"Ultra described offline-first as local keystrokes to storage; super and nano confirmed no sync, auth, or conflict overhead.\",\"settlingQuestion\":\"\"},{\"claimId\":\"7d4c7c02-e421-4f03-8e4a-eccf1c726e91\",\"explanation\":\"Ultra stated collaboration has no workaround for a solo user; super and nano agreed it is irrelevant to this use case.\",\"settlingQuestion\":\"\"},{\"claimId\":\"8ca03195-f638-4a2e-a988-50d0af3f8895\",\"explanation\":\"Nano linked low friction to consistent capture on the go; super and ultra endorsed the adoption argument.\",\"settlingQuestion\":\"\"},{\"claimId\":\"9b0ed6d6-4422-40b1-9778-1cd7322a791f\",\"explanation\":\"Super alone raised that friction above a few seconds destroys habitual usage; nano and ultra did not endorse the absolute claim, and one UNSURE vote remains.\",\"settlingQuestion\":\"\"},{\"claimId\":\"9b3b9473-a284-4ea6-83c5-8fa573965c42\",\"explanation\":\"Ultra proposed manual duplication or re-entry as a viable, annoying v1 workaround; super and nano agreed it covers repeats.\",\"settlingQuestion\":\"\"},{\"claimId\":\"a6c72989-cc94-4519-826e-8fee1672d795\",\"explanation\":\"Ultra said add recurrence when users ask for it; super and nano endorsed demand-driven rather than speculative work.\",\"settlingQuestion\":\"\"},{\"claimId\":\"a82389a0-609b-4e8f-b419-b1c2ba42bd2d\",\"explanation\":\"Super proposed a quick-duplicate action to reduce re-typing; nano and ultra agreed it mitigates repetitiveness in v1.\",\"settlingQuestion\":\"\"},{\"claimId\":\"acc9f463-cc1d-4668-9d51-143777d73812\",\"explanation\":\"Nano listed sync, accounts, permissions, and conflict handling as added cost; super and ultra agreed on the maintenance burden.\",\"settlingQuestion\":\"\"},{\"claimId\":\"b296fd3c-4948-4f3a-95f6-279e254e26e7\",\"explanation\":\"Super said manual re-entry or duplicate action covers repeats in v1; nano and ultra agreed it suffices.\",\"settlingQuestion\":\"\"},{\"claimId\":\"e0e8d6a6-1820-442c-bce7-e5f562d12b8c\",\"explanation\":\"Nano warned recurrence adds extra steps to the entry flow; super and ultra agreed it can slow capture.\",\"settlingQuestion\":\"\"},{\"claimId\":\"e80532d0-bfaa-44e6-b1ea-da981458d1a3\",\"explanation\":\"Super argued collaboration adds complexity with no solo-user benefit; nano and ultra agreed on the irrelevance.\",\"settlingQuestion\":\"\"}],\"rejectedOutliers\":[]},\"stepId\":\"01a23fd5-4f55-766e-b295-d61cb4f431ff\"}",
+        "created_at": "2026-12-04T06:57:26.918933116+00:00"
+      },
+      {
+        "seq": 181,
+        "kind": "survey.state",
+        "payload": "{\"artifactEventIds\":[\"01a23fd3-34d3-74a7-aca9-054a9ad28aee\",\"01a23fd3-e79d-75b1-862f-77c661449f56\",\"01a23fd3-e79d-75b1-862f-77c8a036e8a0\",\"01a23fd3-e79d-75b1-862f-77c4394fe93c\",\"01a23fd4-e53d-7420-b30b-a418447b0aa5\",\"01a23fd4-e53d-7420-b30b-a41a0ecdc97a\",\"01a23fd4-e53d-7420-b30b-a41c2d5f7546\",\"01a23fd5-4f55-766e-b295-d61faf5c9ce8\"],\"contestId\":\"01a23fd3-0e0c-7787-b495-b4272702c6b4\",\"state\":\"REPORTING\",\"stateVersion\":20,\"stepId\":\"01a23fd5-4f55-766e-b295-d61cb4f431ff\",\"terminalReason\":null}",
+        "created_at": "2026-12-04T06:57:26.919813189+00:00"
+      },
+      {
+        "seq": 183,
+        "kind": "usage.record",
+        "payload": "{\"attempt\":3,\"caseId\":\"01a23fd5-4f55-766e-b295-d61e101a79b0\",\"contestId\":\"01a23fd3-0e0c-7787-b495-b4272702c6b4\",\"contextId\":\"judge:01a23fd5-4f55-766e-b295-d61e101a79b0\",\"day\":\"2026-12-04\",\"endedAt\":\"2026-12-04T06:57:26.920150836Z\",\"model\":\"nvidia/nemotron-3.5-super-vl:free\",\"outcome\":\"completed\",\"providerRequestId\":\"gen-1796367386-yUXVjALwxLKYQDEUcYzS\",\"responseModel\":\"nvidia/nemotron-3.5-super-vl:free\",\"startedAt\":\"2026-12-04T06:56:26.367343601Z\",\"target\":\"judge\",\"usage\":{\"costUsd\":0.0,\"inputTokens\":16772,\"outputTokens\":6950},\"workId\":\"01a23fd5-4f55-766e-b295-d61faf5c9ce8\"}",
+        "created_at": "2026-12-04T06:57:26.920304866+00:00"
+      },
+      {
+        "seq": 185,
+        "kind": "contest.report",
+        "payload": "{\"artifactEventIds\":[],\"contestId\":\"01a23fd3-0e0c-7787-b495-b4272702c6b4\",\"data\":{\"surveyStage\":\"REPORTING\"},\"skippedWorkIds\":[],\"stepId\":\"01a23fd5-4f55-766e-b295-d61cb4f431ff\"}",
+        "created_at": "2026-12-04T06:57:26.922863446+00:00"
+      },
+      {
+        "seq": 186,
+        "kind": "survey.state",
+        "payload": "{\"artifactEventIds\":[\"01a23fd3-34d3-74a7-aca9-054a9ad28aee\",\"01a23fd3-e79d-75b1-862f-77c661449f56\",\"01a23fd3-e79d-75b1-862f-77c8a036e8a0\",\"01a23fd3-e79d-75b1-862f-77c4394fe93c\",\"01a23fd4-e53d-7420-b30b-a418447b0aa5\",\"01a23fd4-e53d-7420-b30b-a41a0ecdc97a\",\"01a23fd4-e53d-7420-b30b-a41c2d5f7546\",\"01a23fd5-4f55-766e-b295-d61faf5c9ce8\"],\"completeness\":{\"complete\":true,\"missingAnswers\":[],\"missingRevotes\":[],\"missingVotes\":[]},\"contestId\":\"01a23fd3-0e0c-7787-b495-b4272702c6b4\",\"state\":\"COMPLETE\",\"stateVersion\":21,\"stepId\":null,\"terminalReason\":null}",
+        "created_at": "2026-12-04T06:57:26.923650708+00:00"
+      }
+    ]
+  },
+  {
+    "database": "home/.local/share/squad/sessions/01a23fd1-db2e-71bf-ba24-e3e89b3b8ce7/squad.db",
+    "quick_check": "ok",
+    "spend": [
+      {
+        "day": "2026-12-04",
+        "spent_micros": 0,
+        "reserved_micros": 0,
+        "unknown_calls": 0
+      }
+    ],
+    "attempts": [
+      {
+        "work_id": "01a23fd1-eefa-7239-b4f8-c5fcdcb41a4d",
+        "attempt": 1,
+        "target": "ping:super",
+        "model": "nvidia/nemotron-3.5-super-vl:free",
+        "started_at": "2026-12-04T06:50:52.538643042+00:00",
+        "ended_at": "2026-12-04T06:50:53.213158152+00:00",
+        "outcome": "completed",
+        "reported_cost_micros": 0,
+        "unresolved": 0,
+        "usage_json": "{\"inputTokens\":23,\"outputTokens\":32,\"costUsd\":0.0}",
+        "kind": null,
+        "contest_id": null,
+        "error_json": null
+      },
+      {
+        "work_id": "01a23fd1-eefb-70b7-b82d-12014f44ef98",
+        "attempt": 1,
+        "target": "ping:ultra",
+        "model": "nvidia/nemotron-3-ultra-550b-a55b:free",
+        "started_at": "2026-12-04T06:50:52.539521592+00:00",
+        "ended_at": "2026-12-04T06:50:53.411103231+00:00",
+        "outcome": "completed",
+        "reported_cost_micros": 0,
+        "unresolved": 0,
+        "usage_json": "{\"inputTokens\":23,\"outputTokens\":50,\"costUsd\":0.0}",
+        "kind": null,
+        "contest_id": null,
+        "error_json": null
+      },
+      {
+        "work_id": "01a23fd1-eefc-7003-8e87-88d201dd0353",
+        "attempt": 1,
+        "target": "ping:nano",
+        "model": "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free",
+        "started_at": "2026-12-04T06:50:52.540380594+00:00",
+        "ended_at": "2026-12-04T06:50:54.543760274+00:00",
+        "outcome": "completed",
+        "reported_cost_micros": 0,
+        "unresolved": 0,
+        "usage_json": "{\"inputTokens\":23,\"outputTokens\":50,\"costUsd\":0.0}",
+        "kind": null,
+        "contest_id": null,
+        "error_json": null
+      },
+      {
+        "work_id": "01a23fd1-eefd-7725-a7ad-7951844e37ff",
+        "attempt": 1,
+        "target": "ping:ernie",
+        "model": "baidu/ernie-5.5-flash-preview:free",
+        "started_at": "2026-12-04T06:50:52.541144832+00:00",
+        "ended_at": "2026-12-04T06:50:54.191252191+00:00",
+        "outcome": "failed",
+        "reported_cost_micros": 0,
+        "unresolved": 0,
+        "usage_json": "{\"inputTokens\":0,\"outputTokens\":0,\"costUsd\":0.0}",
+        "kind": null,
+        "contest_id": null,
+        "error_json": null
+      },
+      {
+        "work_id": "01a23fd1-eefd-7725-a7ad-795297ec551b",
+        "attempt": 1,
+        "target": "ping:lightning",
+        "model": "nvidia/nemotron-3.5-lightning:free",
+        "started_at": "2026-12-04T06:50:52.541905502+00:00",
+        "ended_at": "2026-12-04T06:50:53.750319764+00:00",
+        "outcome": "completed",
+        "reported_cost_micros": 0,
+        "unresolved": 0,
+        "usage_json": "{\"inputTokens\":23,\"outputTokens\":127,\"costUsd\":0.0}",
+        "kind": null,
+        "contest_id": null,
+        "error_json": null
+      },
+      {
+        "work_id": "01a23fd1-eefe-73e6-a527-f8c1c1039527",
+        "attempt": 1,
+        "target": "ping:gemma",
+        "model": "google/gemma-4-31b-it:free",
+        "started_at": "2026-12-04T06:50:52.542742050+00:00",
+        "ended_at": "2026-12-04T06:50:52.653012926+00:00",
+        "outcome": "failed",
+        "reported_cost_micros": 0,
+        "unresolved": 0,
+        "usage_json": "{\"inputTokens\":0,\"outputTokens\":0,\"costUsd\":0.0}",
+        "kind": null,
+        "contest_id": null,
+        "error_json": null
+      },
+      {
+        "work_id": "01a23fd1-eeff-77d3-a46e-b49c8cd5a697",
+        "attempt": 1,
+        "target": "ping:particle",
+        "model": "particle-ai/particle-1:free",
+        "started_at": "2026-12-04T06:50:52.543725344+00:00",
+        "ended_at": "2026-12-04T06:50:58.175688381+00:00",
+        "outcome": "completed",
+        "reported_cost_micros": 0,
+        "unresolved": 0,
+        "usage_json": "{\"inputTokens\":89,\"outputTokens\":17,\"costUsd\":0.0}",
+        "kind": null,
+        "contest_id": null,
+        "error_json": null
+      },
+      {
+        "work_id": "01a23fd1-ef00-728c-8551-78ad6e92ebdb",
+        "attempt": 1,
+        "target": "ping:flint",
+        "model": "recursive/flint-v1.1:free",
+        "started_at": "2026-12-04T06:50:52.544555059+00:00",
+        "ended_at": "2026-12-04T06:50:54.074463480+00:00",
+        "outcome": "completed",
+        "reported_cost_micros": 0,
+        "unresolved": 0,
+        "usage_json": "{\"inputTokens\":9,\"outputTokens\":34,\"costUsd\":0.0}",
+        "kind": null,
+        "contest_id": null,
+        "error_json": null
+      },
+      {
+        "work_id": "01a23fd1-ef01-7607-96d8-63991db0f968",
+        "attempt": 1,
+        "target": "ping:gemma_26b",
+        "model": "google/gemma-4-26b-a4b-it:free",
+        "started_at": "2026-12-04T06:50:52.545426335+00:00",
+        "ended_at": "2026-12-04T06:50:52.633338432+00:00",
+        "outcome": "failed",
+        "reported_cost_micros": 0,
+        "unresolved": 0,
+        "usage_json": "{\"inputTokens\":0,\"outputTokens\":0,\"costUsd\":0.0}",
+        "kind": null,
+        "contest_id": null,
+        "error_json": null
+      },
+      {
+        "work_id": "01a23fd1-f19e-75f4-8ae4-fbe9340d7492",
+        "attempt": 1,
+        "target": "contest-ready",
+        "model": "nvidia/nemotron-3.5-super-vl:free",
+        "started_at": "2026-12-04T06:50:53.214951993+00:00",
+        "ended_at": "2026-12-04T06:50:56.243183478+00:00",
+        "outcome": "completed",
+        "reported_cost_micros": 0,
+        "unresolved": 0,
+        "usage_json": "{\"inputTokens\":105,\"outputTokens\":360,\"costUsd\":0.0}",
+        "kind": null,
+        "contest_id": null,
+        "error_json": null
+      },
+      {
+        "work_id": "01a23fd1-f264-7756-8977-d9d27baac9d3",
+        "attempt": 1,
+        "target": "contest-ready",
+        "model": "nvidia/nemotron-3-ultra-550b-a55b:free",
+        "started_at": "2026-12-04T06:50:53.412711271+00:00",
+        "ended_at": "2026-12-04T06:50:58.571283686+00:00",
+        "outcome": "completed",
+        "reported_cost_micros": 0,
+        "unresolved": 0,
+        "usage_json": "{\"inputTokens\":105,\"outputTokens\":348,\"costUsd\":0.0}",
+        "kind": null,
+        "contest_id": null,
+        "error_json": null
+      },
+      {
+        "work_id": "01a23fd1-f3b7-74fa-bacd-63e8f5d43ac5",
+        "attempt": 1,
+        "target": "contest-ready",
+        "model": "nvidia/nemotron-3.5-lightning:free",
+        "started_at": "2026-12-04T06:50:53.751816848+00:00",
+        "ended_at": "2026-12-04T06:50:57.570366445+00:00",
+        "outcome": "completed",
+        "reported_cost_micros": 0,
+        "unresolved": 0,
+        "usage_json": "{\"inputTokens\":105,\"outputTokens\":512,\"costUsd\":0.0}",
+        "kind": null,
+        "contest_id": null,
+        "error_json": null
+      },
+      {
+        "work_id": "01a23fd1-f4fb-75b2-883b-9648be426ab4",
+        "attempt": 1,
+        "target": "contest-ready",
+        "model": "recursive/flint-v1.1:free",
+        "started_at": "2026-12-04T06:50:54.076154621+00:00",
+        "ended_at": "2026-12-04T06:51:08.430816115+00:00",
+        "outcome": "completed",
+        "reported_cost_micros": 0,
+        "unresolved": 0,
+        "usage_json": "{\"inputTokens\":83,\"outputTokens\":493,\"costUsd\":0.0}",
+        "kind": null,
+        "contest_id": null,
+        "error_json": null
+      },
+      {
+        "work_id": "01a23fd1-f6d1-723a-ba39-4a1e937ce7ae",
+        "attempt": 1,
+        "target": "contest-ready",
+        "model": "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free",
+        "started_at": "2026-12-04T06:50:54.545504829+00:00",
+        "ended_at": "2026-12-04T06:50:57.180544718+00:00",
+        "outcome": "completed",
+        "reported_cost_micros": 0,
+        "unresolved": 0,
+        "usage_json": "{\"inputTokens\":105,\"outputTokens\":188,\"costUsd\":0.0}",
+        "kind": null,
+        "contest_id": null,
+        "error_json": null
+      },
+      {
+        "work_id": "01a23fd1-f3b7-74fa-bacd-63e8f5d43ac5",
+        "attempt": 2,
+        "target": "contest-ready",
+        "model": "nvidia/nemotron-3.5-lightning:free",
+        "started_at": "2026-12-04T06:50:57.571260716+00:00",
+        "ended_at": "2026-12-04T06:51:01.536517867+00:00",
+        "outcome": "completed",
+        "reported_cost_micros": 0,
+        "unresolved": 0,
+        "usage_json": "{\"inputTokens\":118,\"outputTokens\":512,\"costUsd\":0.0}",
+        "kind": null,
+        "contest_id": null,
+        "error_json": null
+      },
+      {
+        "work_id": "01a23fd2-0501-751e-99be-7441ef3aedec",
+        "attempt": 1,
+        "target": "contest-ready",
+        "model": "particle-ai/particle-1:free",
+        "started_at": "2026-12-04T06:50:58.177557188+00:00",
+        "ended_at": "2026-12-04T06:51:04.847140433+00:00",
+        "outcome": "completed",
+        "reported_cost_micros": 0,
+        "unresolved": 0,
+        "usage_json": "{\"inputTokens\":170,\"outputTokens\":127,\"costUsd\":0.0}",
+        "kind": null,
+        "contest_id": null,
+        "error_json": null
+      }
+    ],
+    "groups": {
+      "setup/readiness": {
+        "requests": 16,
+        "first": "2026-12-04T06:50:52.538643042+00:00",
+        "last": "2026-12-04T06:51:08.430816115+00:00",
+        "cost_micros": 0,
+        "failed": 3,
+        "request_interval_seconds": 15.892
+      }
+    },
+    "events": []
+  }
+]

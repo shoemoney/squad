@@ -1,0 +1,36 @@
+ SQUAD / Design a local-first task tracker for · FREE: super, ultra, nano
+Free models: no charge
+super · FREE            Super's critique was off-task and was not counted
+ready                   Ultra's critique was off-task and was not counted
+213951 tok · $0.000     Super's critique was off-task and was not counted
+ultra · FREE            Ultra's critique was off-task and was not counted
+ready                   Super's critique was off-task and was not counted
+241580 tok · $0.000     Ultra's critique was off-task and was not counted
+nano · FREE             12 failure reasons remain. Review the findings before using the revised plan.
+ready                   Saved report: session folder
+287244 tok · $0.000     Next: > /save keep result · /export negative_nancy full evidence · Ctrl+C when idle: leave
+                        /save · /export negative_nancy · F7 details
+
+                      CONTEST
+                        BASS ACKWARDS
+                        finalizing
+                        BACKWARD TREES
+                        3 trees (collapsed)
+                        REVIEW
+                        Decision | Ref | Reason
+                        ✓ | R1:A1 | Adds explicit same-filesystem temp and actual-write-path probe fallback
+                        verification.
+                        ✓ | R1:A2 | Adds adaptive or configurable retry cap for high-latency network filesystems.
+                        ✓ | R1:A3 | Makes merge default with explicit replace warning and timestamp dry-run.
+                        ✓ | R1:A4 | Adds file-level checksum and removes answered integrity/retry/import/atomic open
+                        questions.
+                        ✗ | R3:GAP_ATOMIC_WRITE | Duplicate of R1:A1; same-filesystem atomic write task covers it.
+                        ✗ | R3:GAP_IMPORT_MERGE | Duplicate of R1:A3; default merge task covers it.
+                        ✓ | R3:GAP_STARTUP_VALIDATION | Adds optional startup validation with repair recovery hook.
+                        ✗ | R3:GAP_STALE_TEMP | Already covered by existing startup stale-temp cleanup in L5.
+
+  judge · nano: this attempt 0:19 / 5 min · ▶ Wait · /stop cancels
+  ultra could not answer. nano is answering instead. · +1 notices · F7 · Esc close
+─ Input · To squad ─────────────────────────────────────────────────────────────────────────────────────────────────────
+> @all your question…
+INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C stop · Ctrl+P commands
