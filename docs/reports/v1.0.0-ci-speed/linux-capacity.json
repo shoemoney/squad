@@ -1,0 +1,34 @@
+{
+  "checked_at": "2026-12-04T02:09:59.066675+00:00",
+  "dev2": {
+    "host_logical_cpus": 32,
+    "host_memory_gib": 30,
+    "available_memory_gib_point": 24,
+    "runner_before": "\"a138f53819e3c3120d9ea771a1e54f28d1fb80f88792d557d52a178089241e25\" 415606 0 4000000000 17179869184 17179869184",
+    "runner_after": "\"a138f53819e3c3120d9ea771a1e54f28d1fb80f88792d557d52a178089241e25\" 415606 0 6000000000 17179869184 17179869184",
+    "decision": "CPU4->6, memory16GiB unchanged; leave26logicalCPUs for two other builds and services. Memory increases unsafe on shared30GiB host."
+  },
+  "mediabox": {
+    "host_logical_cpus": 28,
+    "host_memory_gib": 30,
+    "available_memory_gib_point": 20,
+    "swap_free_mib_point": 0.03515625,
+    "runner_before": {
+      "cpu": 12,
+      "memory_gib": 20,
+      "memory_swap_gib": 40,
+      "pid": 2613088,
+      "restart_count": 0
+    },
+    "runner_after": {
+      "cpu": 16,
+      "memory_gib": 20,
+      "memory_swap_gib": 40,
+      "pid": 2613088,
+      "restart_count": 0
+    },
+    "container_id": "963648b65bb3202063251774ca3b1771e01884f832ef650fe364d663e73b9617",
+    "decision": "CPU12->16, memory20GiB and swap40GiB unchanged; leave12logicalCPUs and10GiB nominalmemory for media/services. No memory increase with swap nearly full."
+  },
+  "method": "docker update --cpus only, no recreation/network/service operations; IDs, PIDs, restart counts and memory unchanged"
+}

@@ -5,6 +5,9 @@ cd -- "$root"
 # Run the release installer's restricted-PATH fixtures in the existing
 # setup CI job. These use shell stubs, not Cargo or published executables.
 "$BASH" ./scripts/test-installer-unit.sh
+# This entry point already runs in the macOS and Linux setup CI jobs.
+python3 ./scripts/test-stock-machine.py
+python3 -m unittest discover -s scripts/demo -p 'test_*.py' -v
 "$BASH" ./setup.sh --help >/dev/null
 # Keep forbidden banner programs out of both installation and invocation paths.
 if grep -Ei "(^|[^[:alnum:]_])(toilet|figlet)([^[:alnum:]_]|$)" setup.sh; then

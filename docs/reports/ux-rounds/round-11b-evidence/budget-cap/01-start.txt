@@ -1,0 +1,24 @@
+┏ Model check needs attention ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+┃ 2 models answered; 3 did not.                                                ┃
+┃                                                                              ┃
+┃ check blocked: Squad blocked this check. Run squad doctor to check your      ┃
+┃ budget and saved data.                                                       ┃
+┃   the judge (separate model), member2, perplexity                            ┃
+┃                                                                              ┃
+┃ > Enter/r  Retry the check                                                   ┃
+┃   m        Choose different models                                           ┃
+┃   q        Quit                                                              ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃ Enter/r Retry check · m Choose different models · q Quit · ? Help            ┃
+┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛

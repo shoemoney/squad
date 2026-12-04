@@ -381,3 +381,7 @@ worst-case bound; a legacy tournament can stop at the enforced daily cap before
 finishing. Direct review tools instead require their complete bound to fit
 `max_usd` before dispatch. See
 [cost confirmation](costs.md#what-confirmation-means-in-v070).
+
+Private OAuth issuers may supply a PEM CA certificate bundle through `SSL_CERT_FILE`. This adds the explicit root to the discovery/JWKS client while preserving HTTPS verification and existing roots; it does not modify the machine trust store.
+
+MCP does not run generation probes at startup, even with `SQUAD_PING=on`. It does not publish probe-derived non-null presence error codes. Missing configured models are request refusals before room seats are constructed.

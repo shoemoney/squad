@@ -1,0 +1,10 @@
+{
+  "container": "squad-prv-4fd8cecf5347",
+  "image": "ubuntu:24.04",
+  "network": "bridge",
+  "controller_commit": "ac511749e3768ed26410593036d6ea9557a0561a",
+  "controller_sha256": "8a298ea71e74b38863e8e06b53b0133a4a6cba7b43b5834c1ac3e5542f285e8a",
+  "elapsed_seconds": 2176.514,
+  "exit_code": 1,
+  "removed": true
+}

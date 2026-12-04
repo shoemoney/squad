@@ -1,0 +1,17 @@
+   Compiling squad-core v0.9.0-beta.1 (/home/shoemoney/.t3/worktrees/Squad/fix-v0.9.0-chain-f-f3a44f8891c2214d/crates/squad-core)
+   Compiling squad-tui v0.9.0-beta.1 (/home/shoemoney/.t3/worktrees/Squad/fix-v0.9.0-chain-f-f3a44f8891c2214d/crates/squad-tui)
+   Compiling squad-cli v0.9.0-beta.1 (/home/shoemoney/.t3/worktrees/Squad/fix-v0.9.0-chain-f-f3a44f8891c2214d/crates/squad-cli)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 20.71s
+     Running tests/stage_admission.rs (/data/cache/targets/first-run-attack-recovery/debug/deps/stage_admission-65d284f605b46244)
+
+running 7 tests
+test guided_paid_tournament_review_already_approves_its_exact_plan_once ... ok
+test capped_quote_disclosure_is_visible_before_the_human_approval ... ok
+test every_stage_second_review_is_forward_only_with_correlated_prior_approval ... ok
+test every_followup_mode_distinguishes_authoritative_quote_approval_from_sample_prices ... ok
+test genuinely_unaffordable_quote_rolls_back_failed_speculation_before_forecasting ... ok
+test d_shaped_nancy_quote_continue_is_the_only_stage_approval ... ok
+test captured_c_unchanged_capped_prd_quote_uses_one_explicit_approval ... ok
+
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.16s
+

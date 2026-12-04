@@ -1,0 +1,31 @@
+$ /usr/bin/curl -qfsSL --retry 2 --connect-timeout 20 --max-time 120 -o /Users/shoemoney/.t3/worktrees/Squad/test-v1.0.0-post-releas-97360441575ae083/.release-sandboxes/squad-release-v0gl9glg/squad-cli-aarch64-apple-darwin.tar.xz https://github.com/shoemoney/squad/releases/download/v0.8.0/squad-cli-aarch64-apple-darwin.tar.xz
+$ /usr/bin/curl -qfsSL --retry 2 --connect-timeout 20 --max-time 120 -o /Users/shoemoney/.t3/worktrees/Squad/test-v1.0.0-post-releas-97360441575ae083/.release-sandboxes/squad-release-v0gl9glg/squad-cli-aarch64-apple-darwin.tar.xz.sha256 https://github.com/shoemoney/squad/releases/download/v0.8.0/squad-cli-aarch64-apple-darwin.tar.xz.sha256
+$ /usr/bin/tar -xJf /Users/shoemoney/.t3/worktrees/Squad/test-v1.0.0-post-releas-97360441575ae083/.release-sandboxes/squad-release-v0gl9glg/squad-cli-aarch64-apple-darwin.tar.xz -C /Users/shoemoney/.t3/worktrees/Squad/test-v1.0.0-post-releas-97360441575ae083/.release-sandboxes/squad-release-v0gl9glg
+$ git clone --depth=1 https://github.com/Homebrew/brew /Users/shoemoney/.t3/worktrees/Squad/test-v1.0.0-post-releas-97360441575ae083/.release-sandboxes/squad-release-v0gl9glg/brew
+Cloning into '/Users/shoemoney/.t3/worktrees/Squad/test-v1.0.0-post-releas-97360441575ae083/.release-sandboxes/squad-release-v0gl9glg/brew'...
+$ /Users/shoemoney/.t3/worktrees/Squad/test-v1.0.0-post-releas-97360441575ae083/.release-sandboxes/squad-release-v0gl9glg/brew/bin/brew install shoemoney/tap/squad
+==> Downloading https://ghcr.io/v2/homebrew/core/portable-ruby/blobs/sha256:832729e175b3c0864c8417ebc2bdcf1509e3856a08bd866c8bb0de806da6964e
+#=#=#                                                                                                                                                     0.6%####################################                                      51.0%######################################################################## 100.0%
+==> Pouring portable-ruby-4.0.10.arm64_big_sur.bottle.tar.gz
+==> Downloading Homebrew API data
+✔︎ JSON API packages.arm64_golden_gate.jws.json
+==> Tapping shoemoney/tap
+Cloning into '/Users/shoemoney/.t3/worktrees/Squad/test-v1.0.0-post-releas-97360441575ae083/.release-sandboxes/squad-release-v0gl9glg/brew/Library/Taps/shoemoney/homebrew-tap'...
+Tapped 1 formula (16 files, 25KB).
+==> Trusted formula shoemoney/tap/squad
+Warning: Your Homebrew's prefix is not /opt/homebrew.
+
+Some of Homebrew's bottles (binary packages) cannot be used with this prefix.
+
+Consider uninstalling Homebrew and reinstalling into the default prefix.
+
+==> Fetching downloads for: squad
+✔︎ Formula squad (0.8.0)
+==> Installing squad from shoemoney/tap
+
+This is a Tier 3 configuration:
+  https://docs.brew.sh/Support-Tiers#tier-3
+Please do not file Homebrew issues for problems specific to Tier 3.
+Ask the community on Homebrew Discussions:
+  https://github.com/orgs/Homebrew/discussions
+🍺  /Users/shoemoney/.t3/worktrees/Squad/test-v1.0.0-post-releas-97360441575ae083/.release-sandboxes/squad-release-v0gl9glg/brew/Cellar/squad/0.8.0: 8 files, 90.7MB, built in 2 seconds

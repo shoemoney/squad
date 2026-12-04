@@ -32,7 +32,7 @@ pub static Debug: HelpTopic = HelpTopic {
 pub static Grid: HelpTopic = HelpTopic {
     id: "grid",
     title: "Crosscheck grid",
-    summary: "F5 collapses or expands cells in the latest crosscheck grid. Page through the shared transcript.",
+    summary: "F5 collapses or expands cells in the latest crosscheck grid. On a completed grid it collapses the ledger to a summary or restores all cells. Page through the shared transcript.",
     keys: &[super::super::bindings::hint(
         super::super::bindings::Action::Grid,
     )],

@@ -11,7 +11,7 @@
 | Installer with `--version` | That exact published tag, including prereleases if their assets exist |
 | Source instructions below | This **0.9.0-beta.1** development branch |
 
-Homebrew has no beta formula. A branch version is not evidence that a release exists. Check [Releases](https://github.com/shoemoney/squad/releases) before selecting a prerelease tag. These docs describe the branch; installed stable features can differ. Check `squad --version` and `squad --help`.
+Homebrew has no beta formula. A branch version is not evidence that a release exists. Check [Releases](https://github.com/shoemoney/squad/releases) before selecting any tag. These docs describe the branch; installed stable features can differ. Check `squad --version` and `squad --help`.
 
 ## 🧰 Prerequisites
 
@@ -101,7 +101,7 @@ brew upgrade squad
 
 ## 📥 Manual archive
 
-Requires curl, tar, a checksum utility, and xz only when tar lacks built-in xz support. Run in an empty download directory.
+Requires curl, tar, a checksum utility, and xz only when tar lacks built-in xz support. Run in an empty download directory. Stable source-version bumps update these pinned examples to the prepared tag; confirm that tag exists on [Releases](https://github.com/shoemoney/squad/releases) before downloading.
 
 **macOS arm64:**
 
@@ -136,7 +136,7 @@ squad --help
 Requires Git, Rust **1.99.1** (the repository pins it in `rust-toolchain.toml`), a C compiler/linker and the native build tools. On macOS install Xcode Command Line Tools with `xcode-select --install` if absent. Rustup must already be installed; `rustup toolchain install 1.99.1 --profile minimal` installs the pinned compiler.
 
 ```bash
-git clone --branch v0.9.0-beta.1 https://github.com/shoemoney/squad.git
+git clone https://github.com/shoemoney/squad.git
 cd squad
 cargo install --locked --path crates/squad-cli --root "$HOME/.local"
 export PATH="$HOME/.local/bin:$PATH"
@@ -144,10 +144,23 @@ squad --version
 squad --help
 ```
 
-This builds the published beta tag. To build the latest stable documented here instead, clone with `--branch v0.8.0`.
+This builds the default branch from source. To build an immutable release instead, add `--branch TAG` to the clone command, using an exact published tag from [Releases](https://github.com/shoemoney/squad/releases). The branch can include work newer than the latest stable release.
 
 ## 🔑 Next
 
 Run `squad --version`, then `squad setup` to complete key/roster setup, then `squad`. The stable install does not automatically open setup from bare `squad` with a missing key; the beta can. An OpenRouter key is required even for free models. [You should see these steps](getting-started.md).
 
 Before upgrading, close Squad and copy its data directory. Databases migrate forward; an older version cannot open a newer schema. Keep the backup if you might roll back. [Data paths](getting-started.md#-sessions-and-saved-files).
+
+### Stock-machine recovery and checks
+
+| Symptom | Next step |
+|:--|:--|
+| Download fails or returns HTTP404 | Check the selected tag in Releases, then connectivity/proxy settings. The existing binary is retained. |
+| Destination is unwritable or `squad` is a directory | Choose `--dir "$HOME/bin"`, or move the obstructing directory aside; add the printed PATH line. No sudo is needed. |
+| Shell profile cannot be updated | The binary remains installed. Apply the printed PATH line manually. |
+| A demo tool reports missing Cargo, tmux or Python | These are demo/source prerequisites, separate from binary installation. Follow the offline-fixture or walkthrough guide; omit `--tmux` for an ordinary terminal. |
+
+`python3 scripts/test-stock-machine.py` tests native user-entry paths with a fresh
+HOME and stock system PATH. `--seed-missing-tool` must fail. The closed-PATH
+installer contracts run through `scripts/test-setup.sh` without modifying the host.

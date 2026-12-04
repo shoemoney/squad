@@ -1,42 +1,72 @@
-# 🚀 v1.0.0 — draft release notes
+# Squad 1.0.0 — draft
 
-**Planning draft, not a released version.** The current branch reports 0.9.0-beta.1. The changes below exist on that branch and are candidates for 1.0 after validation; this draft adds no unimplemented feature claims.
+**Unreleased planning draft.** Installation instructions refer to published releases; this candidate is not yet published.
 
-## ✨ Since 0.8.0
+This candidate improves setup, spending reviews, recovery and saved results since v0.9.0-beta.1.
 
-| Area | What changes for you |
-|:--|:--|
-| Readable results | Saved reports start with the answer, use readable labels and show failed replies and provenance in Run details |
-| Document reader | Long documents stop scrolling at the end, with position cues and Home/End or g/G navigation |
-| Guided recovery | Retained plans and findings survive checked retries; context refusals can offer bounded summaries, staged PRDs or suitable models |
-| Member fail-over | Eligible failed steps can continue with another room model within their admitted budget; completed critiques are retained |
-| Free recovery | Free roster choices include the PRD judge and stay free through the recovery check |
-| Terminal and scripting | Explicit plain-mode guidance, offline `squad modes`, clearer input help and theme contrast repairs |
-| MCP | Clearer public reports, structured refusals and cancellation cleanup; client configurations link to conformance evidence |
+## 🔑 First run and setup
 
-## 🚧 Known limitations
+- Find cost and budget help more easily and avoid duplicate checks when a member and judge use the same model.
+- Start guided setup with an existing environment key, choose a writable or session-only settings destination, and see current model availability instead of stale successes.
+- Approve paid model checks before they run and save your key only by completing setup or choosing the explicit save-for-later action.
 
-- A model can be wrong even when peers agree. Review saved findings and unagreed criteria.
-- Context limits, invalid responses, unavailable models and the daily cap can prevent completion. Summaries explicitly reduce coverage.
-- Free models need an OpenRouter key and can be rate-limited or unavailable.
-- Fail-over is selective: peer ballots keep their voter and Tune keeps its executor.
-- Release archives cover macOS arm64 and Linux x64 with glibc 2.35+. Human screen-reader and broader native-terminal verification remain incomplete.
-- Offline fixture runs exercise workflows with synthetic answers and prices; they do not establish live model quality or present-day cost.
+## 💰 Money and limits
 
-## 💾 Upgrade notes
+- Keep reported charges for failed replies and readiness checks, see headless planning costs, and run an explicitly free Census even when paid work has reached its cap.
+- Review the paid chain before starting, see each stage's likely price and maximum, and keep your paid roster when choosing stage-by-stage review.
+- Approve a follow-up against its exact quote and receive another review if the plan or price changes.
 
-Close Squad and copy its full data directory before upgrading. The database migrates forward and cannot be opened by older versions whose schema is older. Restore the pre-upgrade backup to roll back; there is no downgrade migration. `squad -r` resumes the newest session, while bare `squad` starts a new one.
+## 🧭 The guided chain
 
-## 📦 Install
+- Keep checked recovery choices on resume, wait for replacement replies to commit, and avoid cycling through Patch authors that already failed.
+- Recover source-backed attack replies and preserve completed PRD planning trees through judge repair and restart.
 
-Latest published stable (may be older than this draft):
+## 📝 PRD quality
 
-```bash
-curl -fsSL https://raw.githubusercontent.com/shoemoney/squad/main/install.sh | bash
-```
+- Keep the complete request and declared producer dependencies in the plan, disclose remaining coverage gaps, and reconcile review findings with final tasks.
+- Bound quality repairs by the remaining attempt allowance and reject contrary scope promoted from a single source.
 
-```bash
-brew install shoemoney/tap/squad
-```
+## 📄 Results and saved documents
 
-For a specific published prerelease, download the installer and pass the exact release tag with `--version`; the tap has no beta formula. [Complete instructions and prerequisites](../install.md) · [Install proof](../install-proof/README.md) · [Full changelog](../../CHANGELOG.md).
+- Read human command results without protocol records, keep literal links and code fences, and see summaries based on accepted evidence.
+- See missing Crosscheck remediation stated plainly instead of an invented proposed fix.
+
+## 🎛️ Modes
+
+- Preserve Forecast rules and dates across restart, keep Grill constraints during rebuilds, retain Tune's winning prompt and treat cut-off negotiations as incomplete.
+- Get a roster-change choice when a mode needs another participant and keep structured separator input on its normal path.
+
+## 🗂️ Sessions
+
+- Keep idle quit and active stop controls visible when resuming a room with compact start choices.
+
+- Rename sessions or confirm deletion from the session picker and `squad sessions` commands.
+- Keep saved files by default and retain external exports and daily spending when deleting a session.
+- Reject copied session identities and preserve data when deletion cannot reserve its safe retirement receipt.
+- Refuse deletion of an open session, prevent stale resumes from reopening deleted sessions, and restore saved models when resuming.
+
+## 🔌 The tool server
+
+- Close the room even when cancellation cleanup takes too long, keep credentials out of helper environments and validate HTTP bearer tokens more strictly.
+
+## 📦 Install and platforms
+
+- Use shell completions, a manual page, build identity and clearer doctor checks.
+- Install on stock macOS without a separate xz command when tar already supports it, with clearer prerequisite errors and custom-path removal instructions.
+- Download release archives for Apple Silicon macOS or GNU Linux x64, with platform prerequisites in the [installation guide](../install.md).
+- Install the published stable release with `brew install shoemoney/tap/squad` after its formula update has merged, or use the [release installer instructions](../install.md).
+
+## 🛡️ Reliability
+
+- Respect provider cooldowns, hide credentials echoed in failed-response metadata, reject incomplete saved events and reduce repeated work when resizing or resuming long history.
+- Reach reports, case cards, copying, streaming actions and contextual help with the advertised controls, and retain your result when cancelling a follow-up.
+
+## Upgrade and limitations
+
+- Close Squad and back up the complete data directory before upgrading, following [data compatibility guidance](../data-compatibility.md), because older builds may not open upgraded data.
+- Resume the newest session with `squad -r`, or pass its identifier to resume a particular session.
+- An OpenRouter key is required even for free models, and rate limits, availability, context limits and spending caps can still stop work.
+- Review saved findings and unresolved criteria because model agreement and automated document checks do not establish correctness.
+- Failover remains selective, with peer ballots retaining their assigned voter and Tune retaining its executor.
+- Interactive plain mode and Linux ARM64 or static musl archives are reserved for a release after 1.0.
+- Human screen-reader and broader native-terminal verification remain incomplete.

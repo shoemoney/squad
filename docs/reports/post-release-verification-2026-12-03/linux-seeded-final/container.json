@@ -1,0 +1,7 @@
+{
+  "container": "squad-prv-seeded-final",
+  "image": "ubuntu:24.04",
+  "network": "bridge",
+  "exit_code": 0,
+  "elapsed_seconds": 108.2
+}

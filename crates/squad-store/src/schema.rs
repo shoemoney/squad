@@ -2,7 +2,7 @@
 use rusqlite::{Connection, TransactionBehavior};
 pub const INITIAL: &str = include_str!("../migrations/0001_initial.sql");
 /// Newest schema version this build writes.
-const CURRENT_VERSION: i64 = 26;
+const CURRENT_VERSION: i64 = 27;
 /// How long a statement waits for another connection's write lock.
 const BUSY_TIMEOUT: std::time::Duration = std::time::Duration::from_secs(5);
 /// Apply the shared durability and integrity settings to one connection.
@@ -26,7 +26,31 @@ pub fn migrate(connection: &mut Connection) -> rusqlite::Result<()> {
             return Err(rusqlite::Error::InvalidParameterName("squad-development-schema".into()));
         }
         if version > CURRENT_VERSION {
-            return Err(rusqlite::Error::InvalidQuery);
+            return Err(rusqlite::Error::InvalidParameterName(
+                "squad-newer-schema".into(),
+            ));
+        }
+        // Historical SQL rebuilds replace `work`, which also drops local
+        // indexes and triggers. Keep their definitions in the same transaction;
+        // migrations own any object they recreate under the same name.
+        let dependents = if version < CURRENT_VERSION {
+            let mut statement = tx.prepare("SELECT type,name,sql FROM sqlite_schema WHERE (tbl_name='work' AND type IN ('index','trigger') OR type='view' OR type='trigger' AND tbl_name IN (SELECT name FROM sqlite_schema WHERE type='view')) AND sql IS NOT NULL ORDER BY CASE WHEN type='view' THEN 0 ELSE 1 END,type,name")?;
+            statement
+                .query_map([], |row| {
+                    Ok((
+                        row.get::<_, String>(0)?,
+                        row.get::<_, String>(1)?,
+                        row.get::<_, String>(2)?,
+                    ))
+                })?
+                .collect::<rusqlite::Result<Vec<_>>>()?
+        } else {
+            Vec::new()
+        };
+        for (kind, name, _) in &dependents {
+            if kind == "view" {
+                tx.execute_batch(&format!("DROP VIEW \"{}\";", name.replace('"', "\"\"")))?;
+            }
         }
         if version == 0 {
             tx.execute_batch(INITIAL)?;
@@ -133,6 +157,16 @@ pub fn migrate(connection: &mut Connection) -> rusqlite::Result<()> {
         if version < 26 {
             tx.execute_batch(include_str!("../migrations/0026_judge_replacements.sql"))?;
         }
+        for (_, name, sql) in dependents {
+            let exists: bool = tx.query_row(
+                "SELECT EXISTS(SELECT 1 FROM sqlite_schema WHERE name=?)",
+                [&name],
+                |row| row.get(0),
+            )?;
+            if !exists {
+                tx.execute_batch(&sql)?;
+            }
+        }
         let invalid: bool = tx.query_row(
             "SELECT EXISTS(SELECT 1 FROM pragma_foreign_key_check)",
             [],
@@ -140,6 +174,9 @@ pub fn migrate(connection: &mut Connection) -> rusqlite::Result<()> {
         )?;
         if invalid {
             return Err(rusqlite::Error::InvalidQuery);
+        }
+        if version < 27 {
+            tx.execute_batch(include_str!("../migrations/0027_session_lifecycle.sql"))?;
         }
         if version != CURRENT_VERSION {
             tx.pragma_update(None, "user_version", CURRENT_VERSION)?;
@@ -173,6 +210,9 @@ fn migrate_followup_contexts(tx: &rusqlite::Transaction<'_>) -> rusqlite::Result
         |r| r.get(0),
     )?;
     let suffix = sql.find('(').ok_or(rusqlite::Error::InvalidQuery)?;
+    if sql.contains("context_id='followup:'") {
+        return Ok(());
+    }
     if sql.matches("context_id = target").count() != 1 {
         return Err(rusqlite::Error::InvalidQuery);
     }

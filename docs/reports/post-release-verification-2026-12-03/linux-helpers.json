@@ -1,0 +1,17 @@
+{
+  "fixture": {
+    "path": "/home/shoemoney/.t3/worktrees/Squad/test-v1.0.0-post-releas-e696de2231ae9d3a/.release-tools/linux-target/debug/examples/mock_openrouter",
+    "sha256": "b27b1d7ed17ff9cb91cc3b482af570deacc4fa1b25108efb03304657b025f0fb",
+    "bytes": 382878616
+  },
+  "companion": {
+    "path": "/home/shoemoney/.t3/worktrees/Squad/test-v1.0.0-post-releas-e696de2231ae9d3a/.release-tools/linux-target/debug/squad-mcp-companion",
+    "sha256": "2cd3f9877c76cebbfabf9a83aecc9012f6983147663c7faf2cc7c6e7c2b2ab4b",
+    "bytes": 680231024
+  },
+  "pty": {
+    "path": "/home/shoemoney/.t3/worktrees/Squad/test-v1.0.0-post-releas-e696de2231ae9d3a/.release-tools/linux-target/debug/deps/pty-e4de281e72268611",
+    "sha256": "9e1505ecbbf59d3c82b75bdd2fb3ea06e122ec90b74fc8399fb4b8a4ca098a58",
+    "bytes": 758795272
+  }
+}

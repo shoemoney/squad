@@ -5,6 +5,21 @@ use squad_tui::{app::App, fx::TerminalCaps, ui};
 use std::time::Duration;
 #[test]
 fn locators_do_not_disclose_temp_roots_and_summaries_drop_markers() {
+    const CHILD: &str = "SQUAD_LOCATOR_NESTED_TMP_CHILD";
+    const CHILD_PASSED: &str = "nested HOME/TMPDIR locator assertions passed";
+    if std::env::var_os(CHILD).is_some() {
+        let home = std::path::PathBuf::from(std::env::var_os("HOME").unwrap());
+        let temporary = std::env::temp_dir();
+        assert!(temporary.starts_with(&home));
+        let path = temporary.join("results/result-prd.md");
+        assert_eq!(
+            squad_tui::startup::path_line(&path, 82),
+            "result-prd.md · in this session's folder"
+        );
+        assert_eq!(squad_tui::startup::path_line(&path, 20), "result-prd.md");
+        println!("{CHILD_PASSED}");
+        return;
+    }
     let shown = squad_tui::startup::path_line(
         std::path::Path::new("/data/cache/random/work/result-prd.md"),
         82,
@@ -38,6 +53,31 @@ fn locators_do_not_disclose_temp_roots_and_summaries_drop_markers() {
     assert_eq!(
         squad_tui::markdown::plain_summary("Language: C#"),
         "Language: C#"
+    );
+    // Re-exec this existing test so HOME/TMPDIR cannot race other test threads.
+    let root = tempfile::tempdir().unwrap();
+    let home = root.path().join("home");
+    let temporary = home.join("actions-runner/_work/_temp/squad-nextest-tmpfs.fixture");
+    std::fs::create_dir_all(&temporary).unwrap();
+    let output = std::process::Command::new(std::env::current_exe().unwrap())
+        .args([
+            "--exact",
+            "locators_do_not_disclose_temp_roots_and_summaries_drop_markers",
+            "--nocapture",
+        ])
+        .env(CHILD, "1")
+        .env("HOME", home)
+        .env("TMPDIR", &temporary)
+        .env("TMP", &temporary)
+        .env("TEMP", &temporary)
+        .output()
+        .unwrap();
+    let stdout = String::from_utf8_lossy(&output.stdout);
+    assert!(
+        output.status.success() && stdout.contains(CHILD_PASSED),
+        "nested HOME/TMPDIR regression did not run and pass: {:?}\n{stdout}\n{}",
+        output.status,
+        String::from_utf8_lossy(&output.stderr)
     );
 }
 #[test]

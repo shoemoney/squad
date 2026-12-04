@@ -24,6 +24,8 @@ Run the one-line installer from the [install guide](install.md#-installer--macos
 curl -fsSL https://raw.githubusercontent.com/shoemoney/squad/main/install.sh | bash
 ```
 
+The binary installer works with the stock macOS system PATH and Bash 3.2; no Homebrew, Python, Rust or separate xz is needed. On Linux install curl (or wget), CA certificates, tar, xz and standard coreutils; releases require glibc 2.35+.
+
 No `curl`? `wget -qO- https://raw.githubusercontent.com/shoemoney/squad/main/install.sh | bash` does the same.
 
 Then open a **new terminal window** and check:

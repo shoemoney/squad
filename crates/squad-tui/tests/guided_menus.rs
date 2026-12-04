@@ -491,6 +491,14 @@ fn expert_offer_defaults_to_keep_guidance_and_explains_the_change() {
     let text = frame(&mut a, 80, 24);
     assert!(text.contains("Keep guidance"));
     assert!(text.contains("one-line shortcuts") && text.contains("Ctrl+G brings guidance back"));
+    key(&mut a, KeyCode::Down);
+    assert_eq!(a.guided.selected, 2);
+    a.track_completed_contests();
+    assert_eq!(
+        a.guided.selected, 2,
+        "refresh must preserve the open offer selection"
+    );
+    key(&mut a, KeyCode::Up);
     a.handle(
         Event::Key(KeyEvent::new(KeyCode::Enter, KeyModifiers::NONE)),
         Duration::ZERO,
@@ -1080,6 +1088,21 @@ fn discard_dialog_owns_paste_and_requires_a_fresh_confirmation_press() {
 }
 
 #[test]
+fn explicit_result_return_restores_guided_start_after_room_recovery() {
+    let mut a = app();
+    a.session.restored_messages = Some(3);
+    assert!(frame(&mut a, 80, 24).contains(squad_tui::guided::COMPACT));
+    a.now_what.return_to_start = true;
+    a.open_start_menu();
+    assert_eq!(a.session.restored_messages, Some(3));
+    assert!(a.guided_menus_enabled());
+    assert!(!a.now_what.return_to_start);
+    let text = frame(&mut a, 80, 24);
+    assert!(text.contains("What are you here to do?"));
+    assert!(!text.contains(squad_tui::guided::COMPACT));
+}
+
+#[test]
 fn three_member_modes_offer_the_roster_picker_and_keep_material() {
     for mode in ["$probe", "$negotiate"] {
         let mut a = app();
@@ -1200,5 +1223,434 @@ fn guided_documented_separator_forms_use_the_ordinary_parser() {
             }
             other => panic!("unexpected parsed form: {other:?}"),
         }
+    }
+}
+
+fn initial_guided_preflight(kind: ContestKind) -> PendingPreflight {
+    PendingPreflight::Contest(ContestPreflight {
+        contest_id: ContestId::new(),
+        kind,
+        plan_id: PlanId::new(),
+        expires_at: "2099-12-02T00:00:00Z".parse().unwrap(),
+        estimate: DebateEstimate {
+            estimated_usd: 0.,
+            reserved_usd: 0.,
+            remaining_usd: 5.,
+            model_calls: 3,
+        },
+        participants: vec![
+            "alpha".parse().unwrap(),
+            "beta".parse().unwrap(),
+            "gamma".parse().unwrap(),
+        ],
+        confirmation_required: true,
+        warning: Some(Text::new("Review the reduced entry ceiling before starting").unwrap()),
+        settings: serde_json::json!({"entryTokens":2048}),
+    })
+}
+fn queue_guided_initial(mode: &str, material: &str) -> (App, EventId) {
+    let mut a = app();
+    a.recovery_review = true;
+    a.guided.screen = Some(Screen::Input(Door::Build, mode.into()));
+    paste(&mut a, material);
+    key(&mut a, KeyCode::Enter);
+    key(&mut a, KeyCode::Enter);
+    let request = a
+        .pending
+        .take()
+        .expect("guided initial request must really queue");
+    let id = squad_core::router::request_id(&request);
+    assert!(a.guided.admission_origin.is_some());
+    (a, id)
+}
+#[test]
+fn guided_initial_model_repair_preflight_defaults_forward_only_after_exact_request_ack() {
+    for (mode, material, kind) in [
+        (
+            "$tournament",
+            "Design a bounded service",
+            ContestKind::Tournament,
+        ),
+        ("$forge", "Design a bounded service", ContestKind::Forge),
+        (
+            "$blow_it_up",
+            "All requests bypass authentication.",
+            ContestKind::BlowItUp,
+        ),
+    ] {
+        let (mut a, id) = queue_guided_initial(mode, material);
+        a.acknowledge(RequestResult::PendingConfirmation {
+            request_id: id,
+            preflight: initial_guided_preflight(kind),
+            cursor: Cursor::new(1).unwrap(),
+        });
+        assert!(
+            a.recovery_review,
+            "the matching guided initial {mode} must keep forward review"
+        );
+        assert!(
+            a.pending.is_none(),
+            "a visible review must never automatically approve work"
+        );
+        assert!(
+            a.notice
+                .as_deref()
+                .is_some_and(|notice| notice.contains("guided") && notice.contains("Enter/y")),
+            "the changed guided review needs a plain reason: {:?}",
+            a.notice
+        );
+        key(&mut a, KeyCode::Enter);
+        assert!(
+            matches!(a.pending, Some(Request::ContestConfirm { .. })),
+            "Enter must confirm the displayed exact plan for {mode}: {:?}",
+            a.pending
+        );
+    }
+}
+#[test]
+fn guided_initial_review_correlation_rejects_wrong_request_wrong_kind_and_native_preflights() {
+    for case in ["wrong_request", "wrong_kind", "native"] {
+        let (mut a, id) = if case == "native" {
+            let mut a = app();
+            a.recovery_review = true;
+            let id = EventId::new();
+            let request = squad_tui::validation::request(
+                "@all $tournament Design a bounded service",
+                &Default::default(),
+                &a.session.snapshot.context,
+                id,
+            )
+            .unwrap();
+            a.queue(request);
+            a.pending.take();
+            (a, id)
+        } else {
+            queue_guided_initial("$tournament", "Design a bounded service")
+        };
+        let request_id = if case == "wrong_request" {
+            EventId::new()
+        } else {
+            id
+        };
+        let kind = if case == "wrong_kind" {
+            ContestKind::Forge
+        } else {
+            ContestKind::Tournament
+        };
+        a.acknowledge(RequestResult::PendingConfirmation {
+            request_id,
+            preflight: initial_guided_preflight(kind),
+            cursor: Cursor::new(1).unwrap(),
+        });
+        assert!(
+            !a.recovery_review,
+            "{case} cannot borrow the guided forward default"
+        );
+        assert!(a.pending.is_none());
+        key(&mut a, KeyCode::Enter);
+        assert!(
+            matches!(a.pending, Some(Request::ContestCancel { .. })),
+            "unrelated/native review must retain Cancel: {case}: {:?}",
+            a.pending
+        );
+    }
+}
+
+#[test]
+fn free_context_model_repair_keeps_exact_guided_entry_ceiling_review_forward() {
+    let mut a = app();
+    a.session.snapshot.models = a
+        .session
+        .snapshot
+        .context
+        .roster
+        .iter()
+        .enumerate()
+        .map(|(index, nick)| Model {
+            nick: Actor::Member(nick.clone()),
+            requested_slug: Text::new(format!("fixture/{nick}")).unwrap(),
+            resolved_slug: Text::new(format!("fixture/{nick}")).unwrap(),
+            roster_order: Some(index as u32),
+            context_length: 262144,
+            pricing: serde_json::json!({"prompt":"0","completion":"0"}),
+            resolved_at: "2026-12-03T00:00:00Z".parse().unwrap(),
+        })
+        .collect();
+    a.recovery_review = true;
+    a.recovery_entry_tokens = Some(2048);
+    a.guided.screen = Some(Screen::Input(Door::Build, "$tournament".into()));
+    paste(
+        &mut a,
+        "Design a bounded service using the repaired free roster",
+    );
+    key(&mut a, KeyCode::Enter);
+    key(&mut a, KeyCode::Enter);
+    let request = a.pending.take().unwrap();
+    assert!(
+        matches!(&request,Request::UserMessage {input,..} if input.tournament_entry_tokens==Some(2048))
+    );
+    let id = squad_core::router::request_id(&request);
+    a.acknowledge(RequestResult::PendingConfirmation {
+        request_id: id,
+        preflight: initial_guided_preflight(ContestKind::Tournament),
+        cursor: Cursor::new(1).unwrap(),
+    });
+    assert!(
+        a.recovery_review,
+        "known-free context repair still needs forward explicit review"
+    );
+    assert!(
+        a.pending.is_none(),
+        "a zero-dollar preview is still a real review, not implicit approval"
+    );
+    key(&mut a, KeyCode::Enter);
+    assert!(matches!(a.pending, Some(Request::ContestConfirm { .. })));
+}
+
+#[test]
+fn guided_initial_review_correlation_is_consumed_by_the_exact_acknowledgement() {
+    for accepted in [false, true] {
+        let (mut a, id) = queue_guided_initial("$tournament", "Design a bounded service");
+        if accepted {
+            a.acknowledge(RequestResult::Accepted {
+                request_id: id,
+                event_ids: vec![],
+                cursor: None,
+            });
+            assert!(!a.recovery_review);
+        } else {
+            a.acknowledge(RequestResult::PendingConfirmation {
+                request_id: id,
+                preflight: initial_guided_preflight(ContestKind::Tournament),
+                cursor: Cursor::new(1).unwrap(),
+            });
+            assert!(a.recovery_review);
+        }
+        a.acknowledge(RequestResult::PendingConfirmation {
+            request_id: id,
+            preflight: initial_guided_preflight(ContestKind::Tournament),
+            cursor: Cursor::new(2).unwrap(),
+        });
+        assert!(
+            !a.recovery_review,
+            "an already-acknowledged request cannot lend a forward default to another preflight"
+        );
+        assert!(a.pending.is_none());
+    }
+}
+
+#[test]
+fn every_supported_guided_mode_correlates_only_its_exact_initial_preflight() {
+    let cases = [
+        (
+            "$tournament",
+            ContestKind::Tournament,
+            "Design a bounded service",
+        ),
+        (
+            "$forge",
+            ContestKind::Forge,
+            "Write release copy\n--\nUse only supplied facts",
+        ),
+        ("$debate", ContestKind::Debate, "Design a bounded service"),
+        (
+            "$decide",
+            ContestKind::Decide,
+            "Choose storage\n--\nSQLite\nPostgres",
+        ),
+        (
+            "$forecast",
+            ContestKind::Forecast,
+            "Ship by 2027-01-31?\n--\nOtherwise NO",
+        ),
+        (
+            "$bass_ackwards_prd",
+            ContestKind::BassAckwardsPrd,
+            "Ship one region\n--\nPrototype only",
+        ),
+        (
+            "$negotiate",
+            ContestKind::Negotiate,
+            "Our side\n--\nCounterpart",
+        ),
+        (
+            "$rank",
+            ContestKind::Rank,
+            "impact for effort\n--\nfeature A\nfeature B\nfeature C",
+        ),
+        ("$survey", ContestKind::Survey, "Design a bounded service"),
+        ("$census", ContestKind::Census, "Design a bounded service"),
+        (
+            "$blow_it_up",
+            ContestKind::BlowItUp,
+            "All requests are accepted.\n--\nAccess abuse",
+        ),
+        (
+            "$negative_nancy",
+            ContestKind::NegativeNancy,
+            "Ship the plan\n--\nFocus on recovery",
+        ),
+        ("$grill", ContestKind::Grill, "Design a bounded service"),
+        (
+            "$debug",
+            ContestKind::Debugging,
+            "Requests stall after deployment\n--\nInspect local logs only",
+        ),
+        (
+            "$trace",
+            ContestKind::Trace,
+            "When is support available?\n--\nSupport is available Monday through Friday.",
+        ),
+        ("$probe", ContestKind::Probe, "Design a bounded service"),
+        (
+            "$crosscheck",
+            ContestKind::Crosscheck,
+            "Launch one region first\n--\nRecover safely from outages",
+        ),
+        (
+            "$readback",
+            ContestKind::Readback,
+            "Design a bounded service",
+        ),
+        (
+            "$tune",
+            ContestKind::Tune,
+            "Answer in one concise sentence\n--\nSummarize a support ticket",
+        ),
+    ];
+    let expected: std::collections::BTreeSet<_> = squad_tui::guided::modes(Door::Build)
+        .into_iter()
+        .chain(squad_tui::guided::modes(Door::Break))
+        .map(|(mode, _)| mode)
+        .collect();
+    assert_eq!(
+        cases
+            .iter()
+            .map(|(mode, _, _)| *mode)
+            .collect::<std::collections::BTreeSet<_>>(),
+        expected,
+        "the review matrix must enumerate the real supported guided inventory"
+    );
+    for (mode, kind, material) in cases {
+        let (mut guided, id) = queue_guided_initial(mode, material);
+        let plan = if kind == ContestKind::Debate {
+            PendingPreflight::Debate(DebatePreflight {
+                judge_only: false,
+                debate_id: ContestId::new(),
+                plan_id: PlanId::new(),
+                expires_at: "2099-12-02T00:00:00Z".parse().unwrap(),
+                estimate: DebateEstimate {
+                    estimated_usd: 0.,
+                    reserved_usd: 0.,
+                    remaining_usd: 5.,
+                    model_calls: 3,
+                },
+                judge_model: None,
+                warning: None,
+                confirmation_required: true,
+                debaters: ["alpha".parse().unwrap(), "beta".parse().unwrap()],
+                rounds: 1,
+                judge_requested: true,
+                opening_round_required: false,
+            })
+        } else {
+            initial_guided_preflight(kind)
+        };
+        guided.acknowledge(RequestResult::PendingConfirmation {
+            request_id: id,
+            preflight: plan.clone(),
+            cursor: Cursor::new(1).unwrap(),
+        });
+        assert!(
+            guided.recovery_review,
+            "{mode} must retain its exact guided review"
+        );
+        assert!(
+            guided.pending.is_none(),
+            "{mode} must wait for explicit consent"
+        );
+        key(&mut guided, KeyCode::Enter);
+        if kind == ContestKind::Debate {
+            assert!(
+                matches!(guided.pending, Some(Request::DebateConfirm { .. })),
+                "{mode}"
+            );
+        } else {
+            assert!(
+                matches!(guided.pending, Some(Request::ContestConfirm { .. })),
+                "{mode}"
+            );
+        }
+        let (mut wrong_id, queued) = queue_guided_initial(mode, material);
+        let unrelated = EventId::new();
+        assert_ne!(queued, unrelated);
+        wrong_id.acknowledge(RequestResult::PendingConfirmation {
+            request_id: unrelated,
+            preflight: plan,
+            cursor: Cursor::new(1).unwrap(),
+        });
+        assert!(
+            !wrong_id.recovery_review,
+            "{mode} must not authorize another request"
+        );
+        assert!(wrong_id.pending.is_none());
+        key(&mut wrong_id, KeyCode::Enter);
+        if kind == ContestKind::Debate {
+            assert!(
+                matches!(wrong_id.pending, Some(Request::DebateCancel { .. })),
+                "{mode}"
+            );
+        } else {
+            assert!(
+                matches!(wrong_id.pending, Some(Request::ContestCancel { .. })),
+                "{mode}"
+            );
+        }
+    }
+}
+
+#[test]
+fn resumed_compact_start_keeps_idle_exit_and_active_cancel_visible() {
+    for (width, height) in [(80, 24), (100, 32), (120, 36)] {
+        let mut a = app();
+        a.session.restored_messages = Some(16);
+        a.notice = Some(squad_tui::event_loop::THEME_HINT.into());
+        let shown = frame(&mut a, width, height);
+        assert!(shown.contains(squad_tui::guided::COMPACT), "{shown}");
+        assert!(shown.contains("Your terminal did not report"), "{shown}");
+        assert!(
+            shown.contains("Ctrl+C quit"),
+            "idle resumed room must retain its exit control: {shown}"
+        );
+        assert!(!shown.contains("Ctrl+C stop"), "{shown}");
+        a.handle(
+            Event::Key(KeyEvent::new(KeyCode::Char('c'), KeyModifiers::CONTROL)),
+            Duration::ZERO,
+        );
+        assert!(a.quit, "the displayed idle exit must quit");
+        assert!(a.pending.is_none(), "idle exit must not submit a stop");
+
+        let mut active = app();
+        active.session.restored_messages = Some(16);
+        active.notice = Some(squad_tui::event_loop::THEME_HINT.into());
+        active.session.snapshot.participants.push(Presence {
+            nick: "alpha".parse().unwrap(),
+            status: PresenceStatus::Thinking,
+            work_id: Some(WorkId::new()),
+            queue_depth: 1,
+            error_code: None,
+            observed_at: "2026-12-01T00:00:00Z".parse().unwrap(),
+        });
+        let shown = frame(&mut active, width, height);
+        assert!(
+            shown.contains("Ctrl+C stop"),
+            "active resumed room must retain its cancellation control: {shown}"
+        );
+        assert!(!shown.contains("Ctrl+C quit"), "{shown}");
+        active.handle(
+            Event::Key(KeyEvent::new(KeyCode::Char('c'), KeyModifiers::CONTROL)),
+            Duration::ZERO,
+        );
+        assert!(!active.quit, "active work must cancel before quitting");
     }
 }

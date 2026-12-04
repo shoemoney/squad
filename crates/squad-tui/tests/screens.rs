@@ -1,17 +1,14 @@
 use ratatui::{buffer::Buffer, layout::Rect};
 use squad_tui::screens;
-use std::path::Path;
 
 #[test]
 fn screen_snapshots() {
     for (width, height) in [(80, 24), (120, 40), (40, 8), (12, 3), (0, 0)] {
         let area = Rect::new(0, 0, width, height);
-        for kind in ["missing_key", "room_locked", "too_small"] {
+        for kind in ["setup_key", "room_locked", "too_small"] {
             let mut buffer = Buffer::filled(area, ratatui::buffer::Cell::new("x"));
             match kind {
-                "missing_key" => {
-                    screens::missing_key(area, &mut buffer, Path::new("/tmp/squad/.env"))
-                }
+                "setup_key" => squad_tui::wizard::render_key(area, &mut buffer, 0, ""),
                 "room_locked" => screens::room_locked(area, &mut buffer, 4242),
                 _ => screens::terminal_too_small(
                     area,

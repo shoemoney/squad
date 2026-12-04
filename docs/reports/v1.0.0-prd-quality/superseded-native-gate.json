@@ -1,0 +1,9 @@
+{
+  "source": "4974363df14f84bf8e9517ee1a64ad03cd982bb4",
+  "base": "e97894622d3b7c52f4189d4a4d683333ac8d1da0",
+  "status": "superseded",
+  "exit_code": 130,
+  "reason": "Round-six report supplied new aggregate-prerequisite and open-risk-state cases during the gate. Only owned process group20236 was stopped; no other worker or service was stopped.",
+  "partial_counts_excluded": true,
+  "log": "superseded-native-gate.log.gz"
+}

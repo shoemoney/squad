@@ -1,0 +1,4 @@
+$ /bin/bash /Users/shoemoney/.t3/worktrees/Squad/test-v1.0.0-post-releas-97360441575ae083/.release-sandboxes/squad-release-evmfuxq9/source-mcp-data/scripts/e2e/run-mcp-data.sh
+data-e2e-prerequisites                                            FAIL FileNotFoundError: [Errno 2] No such file or directory: '/Users/shoemoney/.t3/worktrees/Squad/test-v1.0.0-post-releas-97360441575ae083/.release-sandboxes/squad-release-evmfuxq9/squad-e2e-tools.json' (__init__.py:970)
+JSON: /Users/shoemoney/.t3/worktrees/Squad/test-v1.0.0-post-releas-97360441575ae083/.release-evidence/installer-pinned/mcp-data-raw.json
+Feature counts: {"FAIL": 1, "GAP": 0, "NEEDS_DEV_BUILD": 0, "NOT_APPLICABLE": 0, "PASS": 0, "XFAIL": 0}

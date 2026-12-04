@@ -129,7 +129,12 @@ fn launcher_passes_only_the_presentation_variables_through() {
             command.env(key, value);
         }
         let output = command.output().unwrap();
-        assert!(output.status.success());
+        assert!(
+            output.status.success(),
+            "synthetic presentation case {envs:?}: status {}; stderr: {}",
+            output.status,
+            String::from_utf8_lossy(&output.stderr)
+        );
         String::from_utf8(output.stdout)
             .unwrap()
             .lines()

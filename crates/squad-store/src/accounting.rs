@@ -1,5 +1,7 @@
 #![cfg_attr(not(test), deny(clippy::expect_used, clippy::indexing_slicing))]
 //! Deterministic USD-to-millionth conversions, independent of provider token budgets.
+mod capped_budget;
+pub use capped_budget::{reserve_capped_plan, start_budgeted};
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct InvalidAmount;
 fn convert(usd: f64, reservation: bool) -> std::result::Result<i64, InvalidAmount> {
@@ -333,7 +335,17 @@ fn split_plan_reservation(
         "SELECT COALESCE(json_extract(plan_json,'$.base.settings.rollingReservation'),0) FROM contests WHERE contest_id=?",
         [contest.to_string()], |r| r.get(0),
     )?;
-    if rolling {
+    if let Some(cap) = capped_budget::plan_cap(db, grant)? {
+        remaining = capped_budget::refresh_pool(db, &cap, day, max)?;
+        old_day = day.to_owned();
+        amount = dispatch_unit(db, grant, input_tokens)?;
+        if amount > remaining {
+            return Err(StoreError::Domain(
+                ErrorCode::DAILY_MAX_REACHED,
+                "This call exceeds the request's remaining hard cap; no provider call was started",
+            ));
+        }
+    } else if rolling {
         // The exact assembled prompt plus complete output/reasoning allowance
         // protects the limit. Calibration never changes this hard reservation.
         if input_tokens.is_some() {

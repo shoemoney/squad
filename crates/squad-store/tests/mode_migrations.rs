@@ -94,7 +94,7 @@ fn scaffold_registers_question_storage_and_all_nineteen_kinds() {
     assert_eq!(
         db.query_row("PRAGMA user_version", [], |r| r.get::<_, i64>(0))
             .unwrap(),
-        26
+        27
     );
     let work_sql: String = db
         .query_row("SELECT sql FROM sqlite_schema WHERE name='work'", [], |r| {
@@ -232,7 +232,7 @@ fn a_v0_6_0_database_upgrades_in_one_step_without_losing_rows() {
     assert_eq!(
         db.query_row("PRAGMA user_version", [], |r| r.get::<_, i64>(0))
             .unwrap(),
-        26
+        27
     );
     let kept: (String, String) = db
         .query_row(
