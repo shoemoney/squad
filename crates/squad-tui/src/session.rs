@@ -135,6 +135,10 @@ pub fn rejection_text(result: &RequestResult) -> Option<&str> {
     }
 }
 pub trait RoomPort: Send + Sync {
+    fn upgrade_notice(&self) -> Result<Option<crate::upgrade_notice::Notice>, RoomError> {
+        Ok(None)
+    }
+
     fn storage_errors(&self) -> Option<Arc<Mutex<Option<String>>>> {
         None
     }

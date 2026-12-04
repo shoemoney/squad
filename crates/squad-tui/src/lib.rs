@@ -62,3 +62,5 @@ pub mod free_quota;
 mod stage_failure_progress;
 
 pub mod guided_chain_review;
+
+pub mod upgrade_notice;

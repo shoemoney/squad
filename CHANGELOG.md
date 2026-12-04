@@ -6,6 +6,8 @@ All notable changes to Squad will be documented in this file, following
 
 ## Unreleased
 
+- **Added:** Show the saved-data upgrade and full recovery path once, with Continue, verbatim rollback instructions, and an explicit copy action.
+
 Changes since v0.9.0-beta.1.
 
 - **Fixed:** Refuse newer saved sessions before updating interactive selection metadata.
