@@ -383,6 +383,10 @@ async fn hidden_lower_provider_limit_reproduces_round_one_success_then_round_two
         "Hidden provider context reproduction: round 1 input {first}; round 2 input {second}; upstream limit 64000; catalog 1000000; round 2 HTTP requests 1."
     );
     let outcome:String=f.db().query_row("SELECT payload FROM events WHERE kind='tournament.entry' AND json_extract(payload,'$.entrant')='member0' AND json_extract(payload,'$.round')=2",[],|r|r.get(0)).unwrap();
-    assert!(outcome.contains("fixture limit 64,000"));
+    assert!(
+        outcome.contains("provider rejected the request"),
+        "{outcome}"
+    );
+    assert!(!outcome.contains("fixture limit 64,000"), "{outcome}");
     room.shutdown().await.unwrap();
 }

@@ -1924,29 +1924,7 @@ fn failure_summary(doc: &Doc) -> Vec<String> {
     let mut members = std::collections::BTreeMap::new();
     for section in doc.prefixed("Call failure details ·") {
         let member = section.title.split(" · ").nth(1).unwrap_or("A member");
-        let specific = doc.prefixed("Provider diagnostic ·").find_map(|diagnostic| {
-            let target = diagnostic.title.split(" · ").nth(1)?;
-            if target != member && !target.ends_with(&format!("/{member}")) {
-                return None;
-            }
-            let text = diagnostic.body.lines()
-                .filter(|line| *line != super::tournament::ANSWER_MARKER)
-                .map(|line| line.strip_prefix("> ").unwrap_or(line))
-                .collect::<Vec<_>>().join("\n");
-            let value: Value = serde_json::from_str(text.trim()).ok()?;
-            let provider = value.pointer("/error/metadata/provider_name")
-                .or_else(|| value.get("provider_name"))?.as_str()?;
-            let raw = value.pointer("/error/metadata/raw").and_then(Value::as_str)
-                .and_then(|raw| serde_json::from_str::<Value>(raw).ok());
-            let message = raw.as_ref().and_then(|v| v.pointer("/error/message"))
-                .or_else(|| value.pointer("/error/message"))
-                .or_else(|| value.get("error"))?.as_str()?;
-            Some(format!("{member}'s provider {provider} rejected the request: {}; that reply did not contribute to the result.", message.chars().take(160).collect::<String>()))
-        });
-        members.insert(
-            member.to_owned(),
-            specific.unwrap_or_else(|| description(member, &section.body)),
-        );
+        members.insert(member.to_owned(), description(member, &section.body));
     }
     for section in &doc.secs {
         if (section.title.starts_with("Round ") || section.title.contains(" · round "))
@@ -2176,6 +2154,11 @@ pub fn render(full: &str, kind: ContestKind, meta: &ResultMeta) -> String {
         .map_or(full, |(_, record)| record);
     let named = super::readable::resolve_titles(full);
     let mut doc = parse(strip_saved_line(strip_note(&named)));
+    let failure_details = doc
+        .prefixed("Call failure details ·")
+        .map(|section| sec_md(section, 0))
+        .collect::<String>();
+
     if recovered_prd
         && !super::bass_ackwards_prd::has_input_coverage(&named)
         && let Some(title) = doc.secs.first_mut()
@@ -2372,9 +2355,16 @@ pub fn render(full: &str, kind: ContestKind, meta: &ResultMeta) -> String {
     } else {
         format!("{rendered}\n{verbatim}")
     };
-    super::readable::document(&squad_protocol::human::deduplicate_finding_descriptions(
-        &rendered,
-    ))
+    let mut rendered = super::readable::document(
+        &squad_protocol::human::deduplicate_finding_descriptions(&rendered),
+    );
+    if !failure_details.is_empty() {
+        rendered.push_str("\n");
+        rendered.push_str(&squad_protocol::public_failure::shareable_report(
+            &failure_details,
+        ));
+    }
+    rendered
 }
 
 /// Answers collected from the room before a pick or a final result existed.
