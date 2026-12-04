@@ -1983,6 +1983,39 @@ pub fn escape_hint(app: &App, now: Duration) -> &'static str {
 
 /// Preserve current-state actions first; append optional navigation only if it fits.
 pub fn fit_room_footer(app: &App, controls: &str, width: usize) -> String {
+    if room_navigation_available(app)
+        && app.composed.verdict_expanded
+        && crate::widgets::contest_status::any_details(&app.session)
+        && !app.awaiting_ack
+        && !app.session.execution_in_flight()
+        && !app.session.active_contest()
+    {
+        let mut row = interrupt_hint(app).to_owned();
+        if !app.session.transcript.follow {
+            row.push_str(" · End: back to live");
+        }
+        let scope = app
+            .session
+            .latest_lifecycle()
+            .map(|l| l.kind.as_str())
+            .unwrap_or("room");
+        for extra in [
+            "/save".to_owned(),
+            format!("/export {scope}"),
+            "F7".into(),
+            "Ctrl+G".into(),
+            "F1 help".into(),
+            "F6 focus".into(),
+            "Ctrl+F search".into(),
+            "Ctrl+P commands".into(),
+        ] {
+            let candidate = format!("{row} · {extra}");
+            if unicode_width::UnicodeWidthStr::width(candidate.as_str()) <= width {
+                row = candidate;
+            }
+        }
+        return row;
+    }
     let mut parts: Vec<&str> = controls.split(" · ").collect();
     parts.sort_by_key(|p| {
         if p.contains("Esc")

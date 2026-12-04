@@ -132,6 +132,20 @@ async fn composed_screens() {
                 assert!(expanded.contains("Weighted score"), "{expanded}");
                 assert!(expanded.contains("End: back to live"));
                 assert!(expanded.contains("Ctrl+C quit"));
+                let footer = expanded.lines().last().unwrap();
+                for key in [
+                    "/save",
+                    "/export debate",
+                    "F7",
+                    "Ctrl+G",
+                    "End: back to live",
+                    "Ctrl+C quit",
+                ] {
+                    assert!(
+                        footer.contains(key),
+                        "lost expanded-result control {key}: {footer}"
+                    );
+                }
                 let anchor = app.composed.anchor;
                 let resized = screen(&mut app, if width == 80 { 140 } else { 80 }, height);
                 assert_eq!(app.composed.anchor, anchor);

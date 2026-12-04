@@ -1657,6 +1657,7 @@ fn chain_help_does_not_claim_expansion_without_new_visible_actions() {
 
 #[test]
 fn key_help_interrupt_copy_states_the_direct_exit_condition() {
+    // Real terminal sibling: squad-cli/tests/pty.rs::help_truth_key_entry_interrupt_with_and_without_open_help.
     let topic = help::topic(HelpContext::WizardKey);
     assert!(topic.summary.contains("In key help: Ctrl+C exits directly"));
     assert!(
@@ -1743,4 +1744,19 @@ fn ceiling_threshold_copy_stays_pending_until_admission_is_repaired() {
             "{context:?}: pending policy published before behavior changed"
         );
     }
+}
+
+#[test]
+fn model_details_money_copy_tracks_the_default_limit_in_whole_cents() {
+    let topic = help::topic(HelpContext::Participants);
+    assert!(
+        topic
+            .summary
+            .starts_with(&format!("FREE models cost ${:.2}.", 0.0))
+    );
+    let expected = format!(
+        "Set SQUAD_DAILY_MAX_USD before starting Squad; 0 allows free models only. The default is ${:.2} per local day in each session. Other tools using your OpenRouter key are not counted here.",
+        squad_protocol::constants::DEFAULT_DAILY_MAX_USD
+    );
+    assert!(topic.tips.contains(&expected.as_str()));
 }

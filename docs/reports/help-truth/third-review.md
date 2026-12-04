@@ -83,3 +83,24 @@ Pushed base was still `0b48db51b`; the previous round's work was uncommitted. Cl
 The queued note was subsequently delivered. Both requested literals in panels.rs are applied exactly: `FREE models cost $0.00.` and the default-limit tip with `$150.00`. Verified against `squad-protocol/src/constants.rs:162` (default 150.0), `config.rs:786` (environment override), `squad-core/src/room.rs:1021` (chrono::Local calendar day), `room.rs:392` (session data directory's squad.db), and `squad-store/src/accounting.rs:123` (day-keyed spend ledger). No difference from supplied wording was necessary. The help declaration census is updated for these two presentation changes.
 
 Money-copy validation: `cargo test -p squad-tui --test help_truth_guard`: 34 passed, 1 existing owner-file regression ignored; rustfmt check and git diff whitespace check passed.
+
+## Fourth independent review (83e83832d)
+
+The WizardKey copy-only check now names its actual CLI PTY sibling in a one-line comment. The ceiling guard remains a pending-copy placeholder: the live ceiling sentence **and its admission behavior test come with the admission batch**, not this lane. The app owner owns the ignored corrupt-chain regression and its eventual activation; no change to that owner file here.
+
+The new money-copy test builds the default-limit sentence using `format!("{:.2}", squad_protocol::DEFAULT_DAILY_MAX_USD)` and checks the free-cost opening with independently formatted zero. A changed default now fails the literal check without accepting a changed census.
+
+Footer audit of 0ebbaa24f snapshot refresh:
+
+| Width | Gained in refresh | Lost in refresh | Retained |
+| --- | --- | --- | --- |
+| 80 | INPUT indicator; Ctrl+F search, F6 focus, F1 help | Esc dismiss; /save; /export debate | Ctrl+C quit; End: back to live |
+| 140 | INPUT indicator; Ctrl+F search, F6 focus, F1 help, Ctrl+P commands | Esc dismiss; /save; /export debate; F7 details; Ctrl+G mode | Ctrl+C quit; End: back to live |
+
+Restored all lost **working** controls: /save and /export debate at both widths, F7 and Ctrl+G at both widths. Expanded-result controls precede optional generic navigation; a focused footer assertion requires every restored control. F7 and Ctrl+G use compact labels so they fit at 80 columns. These two were not present in the old 80-column snapshot, so they are additional restored affordances there.
+
+`Esc dismiss` is deliberately not re-advertised: ui_composed invokes `app.escape` before expanding details; the result is already dismissed and the current Escape action is Wait. Restoring that label would be false. No dispatch behavior changed. F7 remains the working way to close details, and the existing test drives it. Generic hints are retained only when whole controls fit.
+
+Fourth-review validation: help_truth_guard **35 passed, 1 existing app-owner ignore**; ui_composed **4 passed**, then **4 passed without snapshot update mode**; rustfmt and whitespace checks passed. Only the two reviewed footer snapshot lines changed. At 80 columns optional Ctrl+F/F6 hints yield to restored result controls; F1 still fits. At 140 all generic controls fit. The INPUT indicator is omitted in this result-details footer; the composer itself remains visibly labelled Input.
+
+Workspace clippy --all-targets with -D warnings passed for the fourth-review delta.

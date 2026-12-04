@@ -8,6 +8,8 @@ All notable changes to Squad will be documented in this file, following
 
 Changes since v0.9.0-beta.1.
 
+- **Fixed:** Expanded-result footers retain save, export, details and mode controls at 80 columns.
+
 - **Fixed:** Model-details help displays free-model cost and the default daily limit with two decimal places.
 
 - **Fixed:** Key-entry help discloses direct Ctrl+C exit while help is open; short result menus no longer advertise hidden actions.
