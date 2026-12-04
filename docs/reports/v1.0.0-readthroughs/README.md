@@ -80,3 +80,5 @@ Fourth wave: `fix-check-spend-2.md` (second read of spend admission, 6411ce4b2),
 | way-out-defects.md | whole trunk: screens where a person must guess (43 fixable rows, distilled from an 802-state audit) | 0dd4b95f5 |
 | fix-check-batch-25-2.md | the integrator's test adaptations for the words branch and its failure matrix | ae7875af5 |
 | fix-check-one-admission.md | the one shared admission function, before others build on it | 7f43930d4 |
+| fix-check-words-4.md | three regression repairs on the words branch | bdf2d5713 |
+| fix-check-core-unit.md | allowance pause/resume and paid tournament as one unit | 076f0a728 |
