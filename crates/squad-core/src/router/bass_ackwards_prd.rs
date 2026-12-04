@@ -1742,10 +1742,14 @@ pub fn barrier(_tx: &Transaction<'_>, _g: &mut CommitGroup, _c: BarrierCommit) -
 /// Settled attempt rows include provider receipts and conservative estimates. Usage events are updates,
 /// so summing them counts the same attempt more than once.
 pub fn stage_accounting(db: &Connection, contest: ContestId) -> Result<(i64, i64)> {
-    Ok(db.query_row(
-        "SELECT COALESCE(SUM(settled_cost_micros),0), COALESCE(SUM(unresolved),0) FROM attempts WHERE contest_id=?",
-        [contest.to_string()], |r| Ok((r.get(0)?, r.get(1)?)),
-    )?)
+    let (reported, estimated) =
+        squad_store::accounting::settled_cost_totals(db, Some(contest), None)?;
+    let unresolved = db.query_row(
+        "SELECT COALESCE(SUM(unresolved),0) FROM attempts WHERE contest_id=?",
+        [contest.to_string()],
+        |r| r.get(0),
+    )?;
+    Ok((reported.saturating_add(estimated), unresolved))
 }
 fn render_reconciled_document(
     setup: &BassAckwardsPrdSetup,
@@ -1793,10 +1797,8 @@ fn full_document(
         out.push_str(&format!("- {finding}\n"));
     }
     let (cost_micros, unresolved) = stage_accounting(tx, setup.contest_id)?;
-    let (reported, estimated): (i64, i64) = tx.query_row(
-        "SELECT COALESCE(SUM(reported_cost_micros),0),COALESCE(SUM(CASE WHEN reported_cost_micros IS NULL THEN settled_cost_micros ELSE 0 END),0) FROM attempts WHERE contest_id=?",
-        [setup.contest_id.to_string()], |r| Ok((r.get(0)?,r.get(1)?)),
-    )?;
+    let (reported, estimated) =
+        squad_store::accounting::settled_cost_totals(tx, Some(setup.contest_id), None)?;
     out.push_str(&format!("\n### PRD stage accounting\n\nAccounted cost for this PRD stage at save: ${:.6}. Provider-reported: ${:.6}. Conservative estimates awaiting receipts: ${:.6}. Source: settled attempt ledger; excludes earlier chain stages. Unresolved receipts: {unresolved}.\n", cost_micros as f64 / 1_000_000.,reported as f64 / 1_000_000.,estimated as f64 / 1_000_000.));
     let authors: BTreeMap<String, String> = store::get(tx, setup.contest_id, "tree_authors")?;
     if store::optional::<bool>(tx, setup.contest_id, "assembled_without_judge_merge")?
@@ -2123,15 +2125,15 @@ mod accounting_tests {
     #[test]
     fn prd_stage_cost_includes_conservative_settlements() {
         let db = Connection::open_in_memory().unwrap();
-        db.execute_batch("CREATE TABLE attempts(contest_id TEXT,reported_cost_micros INTEGER,settled_cost_micros INTEGER,unresolved INTEGER);").unwrap();
+        db.execute_batch("CREATE TABLE attempts(contest_id TEXT,reported_cost_micros INTEGER,settled_cost_micros INTEGER,unresolved INTEGER,estimated_cost_usd REAL,day TEXT);").unwrap();
         let contest = ContestId::new();
         db.execute(
-            "INSERT INTO attempts VALUES (?,NULL,500000,0)",
+            "INSERT INTO attempts(contest_id,reported_cost_micros,settled_cost_micros,unresolved) VALUES (?,NULL,500000,0)",
             [contest.to_string()],
         )
         .unwrap();
         db.execute(
-            "INSERT INTO attempts VALUES (?,125000,125000,0)",
+            "INSERT INTO attempts(contest_id,reported_cost_micros,settled_cost_micros,unresolved) VALUES (?,125000,125000,0)",
             [contest.to_string()],
         )
         .unwrap();

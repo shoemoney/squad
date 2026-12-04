@@ -137,6 +137,10 @@ pub fn apply(
             }),
         ),
     )?;
+    // Retry retains the original price choice and accepted quote through the
+    // same durable predecessor relation used by automatic replacement.
+    tx.execute("UPDATE work SET scheduling_meta=json_set(scheduling_meta,'$.replacedBy',?) WHERE work_id=?",
+        params![work.work_id.to_string(), work_id.to_string()])?;
     squad_store::work::insert(tx, &work, &binding, None)?;
     tx.execute(
         "INSERT INTO superseded VALUES (?1,?2,?3,?4,?5,?6,?7)",

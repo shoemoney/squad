@@ -1,19 +1,20 @@
 use squad_core::export::{export_dir, write_export_file};
 #[test]
-fn writes_replace_atomically_and_restart_uses_the_same_destination() {
+fn writes_preserve_existing_export_and_number_the_restart_destination() {
     let root = tempfile::tempdir().unwrap();
     let data = root.path();
     let first = write_export_file(data, "prd-test.md", b"first\n").unwrap();
     assert_eq!(first, data.join("exports/prd-test.md"));
     assert_eq!(std::fs::read(&first).unwrap(), b"first\n");
     let repeated = write_export_file(data, "prd-test.md", b"second\n").unwrap();
-    assert_eq!(first, repeated);
-    assert_eq!(std::fs::read(&first).unwrap(), b"second\n");
+    assert_eq!(repeated, data.join("exports/prd-test (1).md"));
+    assert_eq!(std::fs::read(&first).unwrap(), b"first\n");
+    assert_eq!(std::fs::read(&repeated).unwrap(), b"second\n");
     assert_eq!(
         std::fs::read_dir(export_dir(data).unwrap())
             .unwrap()
             .count(),
-        1
+        2
     );
     #[cfg(unix)]
     {

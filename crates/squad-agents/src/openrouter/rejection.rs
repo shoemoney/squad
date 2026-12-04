@@ -1,6 +1,8 @@
 //! Bounded provider diagnostics shared by HTTP and SSE error responses.
 use super::*;
 
+pub(super) const DIAGNOSTIC_NESTING_LIMIT: &str = "[diagnostic nesting limit]";
+
 // Recorded daily rejections carry quota headers in metadata even when the
 // HTTP headers omit them. Retain only a validated public timestamp as control
 // data; never copy arbitrary provider header names/values into human advice.
@@ -22,7 +24,8 @@ impl TransportError {
     pub fn free_quota_reset_ms(&self) -> Option<i64> {
         let reason = self.provider_reason()?;
         let named_daily = self.failure_kind() == Some(ProviderFailureKind::FreeQuotaExhausted)
-            || self.http_status() == Some(429) && super::daily_resource_in_message(reason);
+            || self.http_status() == Some(429)
+                && squad_protocol::free_quota::is_daily_identifier(reason);
         if !named_daily {
             return None;
         }
@@ -174,7 +177,7 @@ impl OpenRouterClient {
     }
     pub(super) fn redact_diagnostic(&self, value: &Value, depth: u8) -> Value {
         if depth >= 16 {
-            return Value::String("[diagnostic nesting limit]".into());
+            return Value::String(DIAGNOSTIC_NESTING_LIMIT.into());
         }
         match value {
             Value::Object(fields) => Value::Object(

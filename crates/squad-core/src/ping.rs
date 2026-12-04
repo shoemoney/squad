@@ -307,9 +307,7 @@ fn reason(error: &TransportError) -> String {
             if matches!(kind, Kind::RateLimited | Kind::FreeQuotaExhausted)
                 && let Some(provider_reason) = error.provider_reason()
                 && (matches!(kind, Kind::FreeQuotaExhausted)
-                    || provider_reason
-                        .to_ascii_lowercase()
-                        .contains("free-models-per-day"))
+                    || squad_protocol::free_quota::is_daily_identifier(provider_reason))
             {
                 let mut detail =
                     "rate limited; free-models-per-day account quota reached".to_owned();
@@ -483,6 +481,13 @@ async fn check_model(
         cached_age_seconds: None,
         readiness: None,
     };
+    if model.is_some_and(|m| !m.is_free())
+        && !approved_paid
+        && !crate::startup_consent::paid_allowed(store, seat)?
+    {
+        result.detail = crate::startup_consent::REFUSAL.into();
+        return Ok(result);
+    }
     let now = chrono::Utc::now().timestamp();
     let endpoint = cache_scope(config);
     let id = result.model.clone();
@@ -591,7 +596,7 @@ async fn check_model(
         {
             "price unavailable; local catalog pricing cannot bound this check, so Squad sent no model request. Refresh the catalog (r: Retry scan), or go Back (Esc) to choose a priced concrete model or cancel setup".into()
         } else if text.contains("paid scan not approved") {
-            "provider error; paid scan not approved".into()
+            crate::startup_consent::REFUSAL.into()
         } else if text.contains("alias needs a concrete model choice") {
             "not checked; this alias needs a concrete model choice".into()
         } else if status.is_none() && text.contains("not found") {
@@ -754,6 +759,7 @@ pub async fn diagnose_with_progress(
     )
     .await
     .map_err(|e| RoomError::new(ErrorCode::MODEL_UNAVAILABLE, e.to_string()))?;
+    crate::startup_consent::approve(&store, &snapshot)?;
     check_impl(&client, config, &snapshot, &store, progress, true).await
 }
 
@@ -797,6 +803,7 @@ pub async fn diagnose_snapshot_with_progress(
     persistence
         .save_resolution(snapshot)
         .map_err(|error| RoomError::new(ErrorCode::UNAVAILABLE, error.to_string()))?;
+    crate::startup_consent::approve(&store, snapshot)?;
     let client = crate::room::configured_client(config)?;
     check_impl(&client, config, snapshot, &store, progress, true).await
 }
@@ -1151,6 +1158,84 @@ mod current_snapshot_cache_tests {
 #[cfg(test)]
 mod setup_quota_reason_tests {
     use super::*;
+    #[tokio::test]
+    async fn third_revision_real_http_daily_identifiers_preserve_the_closed_list() {
+        use wiremock::{
+            Mock, MockServer, ResponseTemplate,
+            matchers::{method, path},
+        };
+        for (identifier, daily) in [
+            ("free-models-per-min", false),
+            ("free-models-per-day-per-minute", false),
+            ("free-models-per-day-high-balance", true),
+        ] {
+            let server = MockServer::start().await;
+            let model = format!("fixture/{identifier}");
+            let reset = (chrono::Utc::now() + chrono::Duration::hours(12)).timestamp_millis();
+            Mock::given(method("POST")).and(path("/api/v1/chat/completions"))
+                .respond_with(ResponseTemplate::new(429).insert_header("x-ratelimit-reset", reset.to_string()).set_body_json(serde_json::json!({"error":{"code":429,"message":format!("Rate limit exceeded: {identifier}.")}})))
+                .expect(1).mount(&server).await;
+            let client = OpenRouterClient::new(&format!("{}/api/v1/", server.uri()), "fixture-key")
+                .unwrap()
+                .with_price_limits(std::collections::BTreeMap::from([(
+                    model.clone(),
+                    serde_json::json!({"prompt":0,"completion":0,"request":0}),
+                )]));
+            let error = client
+                .ping(&model, 16, None, Duration::from_secs(2))
+                .await
+                .unwrap_err();
+            let expected = if daily {
+                squad_agents::openrouter::ProviderFailureKind::FreeQuotaExhausted
+            } else {
+                squad_agents::openrouter::ProviderFailureKind::RateLimited
+            };
+            assert_eq!(error.failure_kind(), Some(expected), "{identifier}");
+            let detail = reason(&error);
+            assert!(detail.starts_with("rate limited;"), "{detail}");
+            assert_eq!(
+                detail.contains("account quota reached"),
+                daily,
+                "{identifier}: {detail}"
+            );
+            let payload: squad_protocol::ErrorPayload = serde_json::from_value(serde_json::json!({"code":"RATE_LIMITED","text":detail,"retryable":false,"providerStatus":429,"providerMessage":error.provider_raw()})).unwrap();
+            let db = rusqlite::Connection::open_in_memory().unwrap();
+            db.execute_batch("CREATE TABLE room_meta(epoch INTEGER); INSERT INTO room_meta VALUES(1); CREATE TABLE work(work_id TEXT,epoch INTEGER,error_json TEXT); CREATE TABLE events(seq INTEGER PRIMARY KEY,epoch INTEGER,kind TEXT,payload TEXT,accepted_at TEXT); CREATE TABLE attempts(work_id TEXT,ended_at TEXT);").unwrap();
+            db.execute(
+                "INSERT INTO work VALUES('actual-http-ping',1,?)",
+                [serde_json::to_string(&payload).unwrap()],
+            )
+            .unwrap();
+            let pause = squad_store::free_quota::active(&db, chrono::Utc::now()).unwrap();
+            assert_eq!(pause.is_some(), daily, "{identifier}: {payload:?}");
+            if daily {
+                assert_eq!(pause.unwrap().timestamp_millis(), reset);
+            }
+        }
+    }
+    #[test]
+    fn cousin_free_daily_identifiers_remain_ordinary_rate_limit_display() {
+        for message in [
+            "Rate limit exceeded: free-models-per-day-per-minute.",
+            "Rate limit exceeded: prefix-free-models-per-day.",
+            "Rate limit exceeded: free-models-per-day_extra.",
+            "Rate limit exceeded: free-models-per-day2.",
+        ] {
+            let error = TransportError::Failure {
+                kind: squad_agents::openrouter::ProviderFailureKind::RateLimited,
+                status: Some(429),
+                message: message.into(),
+                raw: String::new(),
+            };
+            let detail = reason(&error);
+            assert!(
+                !detail.contains("free-models-per-day"),
+                "a cousin identifier is not the account daily allowance: {message}: {detail}"
+            );
+            assert!(!detail.contains("account quota reached"), "{detail}");
+            assert!(detail.starts_with("rate limited;"), "{detail}");
+        }
+    }
     #[test]
     fn named_free_daily_quota_preserves_provider_cause_and_actual_reset_evidence() {
         let message =
