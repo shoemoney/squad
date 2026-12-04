@@ -117,6 +117,8 @@ Changes since v0.9.0-beta.1.
 
 ### Money and limits
 
+- **Fixed:** Preserve the admitted history snapshot when a reply is replaced, so messages arriving during a quota pause cannot alter its resumed input.
+
 - **Fixed:** Stop automatic free-quota retries after three replacements or 25 hours, keeping the saved work resumable through explicit reopening or an approved paid quote.
 
 - **Fixed:** Save and pause daily allowance refusals with missing or unusable reset data, stating a conservative one-hour fallback and the available choices.
