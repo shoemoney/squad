@@ -23,7 +23,7 @@ libc = "0.2"
 
 [dev-dependencies]
 proptest.workspace = true
-rusqlite = { version = "0.41", features = ["trace"] }
+rusqlite = { version = "0.41", features = ["trace", "hooks"] }
 squad-test-support.workspace = true
 
 [lints]

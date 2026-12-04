@@ -13,6 +13,7 @@ pub fn private_dir(path: &Path) -> std::io::Result<()> {
 
 pub fn open(path: impl AsRef<Path>) -> rusqlite::Result<rusqlite::Connection> {
     let path = path.as_ref();
+    crate::format_guard::check(path)?;
     if path != Path::new(":memory:") {
         #[cfg(unix)]
         {

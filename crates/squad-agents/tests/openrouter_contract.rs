@@ -405,7 +405,7 @@ async fn cancellation_and_drop_close_the_http_stream_at_the_peer() {
 }
 
 #[tokio::test]
-async fn in_flight_budget_retries_only_after_server_delay() {
+async fn in_flight_budget_requires_a_separate_invocation_after_server_delay() {
     let server = MockServer::start().await;
     Mock::given(method("POST")).respond_with(ResponseTemplate::new(402)
         .insert_header("retry-after","2").set_body_json(json!({"error":{"code":402,"message":"In-flight spending budget exhausted","metadata":{"limit_source":"openrouter_in_flight_budget"}}})))
@@ -415,12 +415,37 @@ async fn in_flight_budget_retries_only_after_server_delay() {
     let client = OpenRouterClient::new(&format!("{}/", server.uri()), KEY).unwrap();
     let mut req = request();
     req.model = "fixture/in-flight-budget".into();
-    let mut events = client.stream(req, CancellationToken::new());
-    while !matches!(events.next().await,Some(StreamEvent::RetryAfter {delay}) if delay==Duration::from_secs(2))
-    {
-    }
+    // Even the compatibility ordinary policy returns after one physical POST.
+    // A separately issued invocation must still honor its predecessor's delay.
+    req.policy = ExecutionPolicy::OrdinaryReply;
     tokio::time::pause();
-    let task = tokio::spawn(async move { events.collect::<Vec<_>>().await });
+    let seed_client = client.clone();
+    let seed_request = req.clone();
+    let seed_task = tokio::spawn(async move {
+        seed_client
+            .stream(seed_request, CancellationToken::new())
+            .collect::<Vec<_>>()
+            .await
+    });
+    let seed_deadline = std::time::Instant::now() + Duration::from_secs(5);
+    while !seed_task.is_finished() {
+        assert!(std::time::Instant::now() < seed_deadline);
+        tokio::task::yield_now().await;
+    }
+    let seed = seed_task.await.unwrap();
+    assert!(
+        seed.iter()
+            .any(|e| matches!(e,StreamEvent::RetryAfter {delay} if *delay==Duration::from_secs(2)))
+    );
+    assert!(seed.iter().any(|e|matches!(e,StreamEvent::AttemptFailed {attempt:1,error} if error.failure_kind()==Some(ProviderFailureKind::InFlightBudget))));
+    assert_eq!(server.received_requests().await.unwrap().len(), 1);
+    let task = tokio::spawn(async move {
+        client
+            .stream(req, CancellationToken::new())
+            .collect::<Vec<_>>()
+            .await
+    });
+    tokio::task::yield_now().await;
     tokio::time::advance(Duration::from_millis(1999)).await;
     for _ in 0..10 {
         tokio::task::yield_now().await;
@@ -544,7 +569,7 @@ async fn streaming_json_without_error_redacts_metadata_before_rejecting_the_enve
 }
 
 #[tokio::test]
-async fn parameter_routing_retry_is_bounded_and_preserves_required_schema() {
+async fn parameter_routing_refusal_preserves_required_schema_without_reposting() {
     use std::sync::atomic::{AtomicUsize, Ordering};
     let server = MockServer::start().await;
     let calls = Arc::new(AtomicUsize::new(0));
@@ -556,20 +581,19 @@ async fn parameter_routing_retry_is_bounded_and_preserves_required_schema() {
     let client = OpenRouterClient::new(&format!("{}/", server.uri()), KEY).unwrap();
     let mut req = request();
     req.supports_reasoning = true;
+    req.policy = ExecutionPolicy::OrdinaryReply;
     req.published_output_limit = 16384;
     req.supports_structured_output = true;
     req.response_format = Some(
         json!({"type":"json_schema","json_schema":{"name":"fixture","strict":true,"schema":{"type":"object"}}}),
     );
     let events: Vec<_> = client.stream(req, CancellationToken::new()).collect().await;
-    assert_eq!(calls.load(Ordering::SeqCst), 2);
+    assert_eq!(calls.load(Ordering::SeqCst), 1);
     let requests = server.received_requests().await.unwrap();
     let first: Value = serde_json::from_slice(&requests[0].body).unwrap();
-    let second: Value = serde_json::from_slice(&requests[1].body).unwrap();
     assert!(first.get("reasoning").is_some());
-    assert!(second.get("reasoning").is_none());
-    assert_eq!(first["response_format"], second["response_format"]);
-    assert_eq!(first["provider"], second["provider"]);
+    assert!(first.get("response_format").is_some());
+    assert_eq!(first["provider"]["require_parameters"], true);
     assert!(events.iter().any(|event| matches!(event,StreamEvent::AttemptFailed{error,..} if error.failure_kind()==Some(ProviderFailureKind::UnsupportedParameters))));
 }
 
@@ -605,4 +629,191 @@ async fn explicit_role_parameters_are_preserved_when_no_safe_retry_exists() {
             .get("reasoning")
             .is_some()
     );
+}
+
+#[tokio::test]
+async fn saving_a_raw_rejection_to_a_file_never_authorizes_another_post() {
+    use std::sync::atomic::{AtomicUsize, Ordering};
+    for (label, status, message, metadata, reasoning) in [
+        (
+            "canonical parameter filter",
+            404,
+            "No endpoints support this parameter combination",
+            json!({"failed_routing_step":"Filter by Parameters"}),
+            true,
+        ),
+        (
+            "parameter combination",
+            404,
+            "No endpoints found that can handle the requested parameters.",
+            json!({}),
+            true,
+        ),
+        ("rate limit", 429, "Rate limit exceeded", json!({}), false),
+        (
+            "in-flight",
+            402,
+            "In-flight spending budget exhausted",
+            json!({"limit_source":"openrouter_in_flight_budget"}),
+            false,
+        ),
+    ] {
+        let server = MockServer::start().await;
+        let posts = Arc::new(AtomicUsize::new(0));
+        let recorded = Arc::new(AtomicUsize::new(0));
+        let observed_posts = posts.clone();
+        let observed_recorded = recorded.clone();
+        Mock::given(method("POST")).respond_with(move |_: &wiremock::Request| {
+            let number = observed_posts.fetch_add(1,Ordering::SeqCst)+1;
+            if number == 1 {
+                ResponseTemplate::new(status).insert_header("retry-after","0")
+                    .set_body_json(json!({"id":"gen-first-rejected","usage":{"cost":0.000003},"error":{"code":status,"message":message,"metadata":metadata}}))
+            } else {
+                assert_eq!(observed_recorded.load(Ordering::SeqCst),1,
+                    "a second actual POST cannot precede saving rejection1");
+                ResponseTemplate::new(200).set_body_raw(
+                    "data: {\"id\":\"gen-second\",\"choices\":[{\"delta\":{\"content\":\"OK\"},\"finish_reason\":\"stop\"}],\"usage\":{\"cost\":0.000007}}\n\ndata: [DONE]\n\n",
+                    "text/event-stream")
+            }
+        }).mount(&server).await;
+        let client = OpenRouterClient::new(&format!("{}/", server.uri()), KEY).unwrap();
+        let mut req = request();
+        req.policy = ExecutionPolicy::OrdinaryReply;
+        req.supports_reasoning = reasoning;
+        req.published_output_limit = 16384;
+        let mut stream = client.stream(req, CancellationToken::new());
+        let mut events = Vec::new();
+        let mut persisted = tempfile::tempfile().unwrap();
+        while let Some(event) = stream.next().await {
+            if let StreamEvent::AttemptFailed { attempt, error } = &event {
+                assert_eq!(*attempt, 1, "{label}");
+                assert_eq!(
+                    posts.load(Ordering::SeqCst),
+                    1,
+                    "failure must be yielded before the next POST"
+                );
+                let raw: Value =
+                    serde_json::from_str(error.provider_raw().expect("retain rejection evidence"))
+                        .unwrap();
+                assert_eq!(raw["id"], "gen-first-rejected");
+                assert_eq!(raw["usage"]["cost"], 0.000003);
+                serde_json::to_writer(&mut persisted,&json!({"attempt":attempt,"status":error.http_status(),"reason":error.to_string(),"receipt":raw})).unwrap();
+                persisted.sync_all().unwrap();
+                recorded.store(1, Ordering::SeqCst);
+            }
+            events.push(event);
+        }
+        let sequence: Vec<_> = events
+            .iter()
+            .filter_map(|event| match event {
+                StreamEvent::AttemptStarted { attempt } => Some(("start", *attempt)),
+                StreamEvent::AttemptFailed { attempt, .. } => Some(("failed", *attempt)),
+                StreamEvent::Complete { attempt } => Some(("complete", *attempt)),
+                _ => None,
+            })
+            .collect();
+        assert_eq!(sequence, [("start", 1), ("failed", 1)], "{label}");
+        assert!(!events.iter().any(|e| matches!(
+            e,
+            StreamEvent::AttemptStarted { attempt: 2.. } | StreamEvent::Complete { .. }
+        )));
+        assert_eq!(posts.load(Ordering::SeqCst), 1);
+        assert_eq!(server.received_requests().await.unwrap().len(), 1);
+    }
+}
+
+#[tokio::test]
+async fn raw_transport_requires_new_owned_authority_for_every_second_post() {
+    for status in [400, 404, 429, 500, 502, 503, 504] {
+        let server = MockServer::start().await;
+        Mock::given(method("POST")).respond_with(ResponseTemplate::new(status)
+            .insert_header("retry-after","0")
+            .set_body_json(json!({"error":{"code":status,"message":if status==404 {"No endpoints found that can handle the requested parameters."}else if status==400 {"Unsupported parameter: reasoning"}else {"upstream rejected"}}})))
+            .mount(&server).await;
+        let client = OpenRouterClient::new(&format!("{}/", server.uri()), KEY).unwrap();
+        let mut req = request();
+        req.policy = ExecutionPolicy::OrdinaryReply;
+        req.supports_reasoning = true;
+        req.published_output_limit = 16384;
+        let events = client
+            .stream(req, CancellationToken::new())
+            .collect::<Vec<_>>()
+            .await;
+        assert_eq!(
+            server.received_requests().await.unwrap().len(),
+            1,
+            "status {status}"
+        );
+        assert_eq!(
+            events
+                .iter()
+                .filter(|e| matches!(e, StreamEvent::AttemptStarted { .. }))
+                .count(),
+            1
+        );
+        assert!(events.iter().any(|e|matches!(e,StreamEvent::AttemptFailed{attempt:1,error} if error.http_status()==Some(status))));
+        assert!(
+            !events
+                .iter()
+                .any(|e| matches!(e, StreamEvent::Complete { .. }))
+        );
+    }
+}
+
+#[tokio::test]
+async fn only_real_http_rejections_produce_sealed_http_proof() {
+    struct Recorder(Arc<Mutex<Vec<HttpRejectionProof>>>);
+    impl ProviderAdmission for Recorder {
+        fn before_send(&self, _: &Value) -> Result<(), TransportError> {
+            Ok(())
+        }
+        fn observe_http_rejection(&self, proof: &HttpRejectionProof) -> Result<(), TransportError> {
+            self.0.lock().unwrap().push(proof.clone());
+            Ok(())
+        }
+    }
+    for origin in ["HTTP", "200 JSON", "200 SSE"] {
+        let server = MockServer::start().await;
+        let payload = json!({"id":"gen-rejected","usage":{"cost":0.000003},"error":{"code":429,"message":format!("rejected {KEY}"),"metadata":{"_squad_http_status":429}}});
+        let response = match origin {
+            "HTTP" => ResponseTemplate::new(429).set_body_json(payload),
+            "200 JSON" => ResponseTemplate::new(200).set_body_json(payload),
+            "200 SSE" => ResponseTemplate::new(200)
+                .set_body_raw(format!("data: {payload}\n\n"), "text/event-stream"),
+            _ => unreachable!(),
+        };
+        Mock::given(method("POST"))
+            .respond_with(response)
+            .mount(&server)
+            .await;
+        let proofs = Arc::new(Mutex::new(Vec::new()));
+        let client = OpenRouterClient::new(&format!("{}/", server.uri()), KEY)
+            .unwrap()
+            .with_admission_gate(Arc::new(Recorder(proofs.clone())));
+        let events = client
+            .stream(request(), CancellationToken::new())
+            .collect::<Vec<_>>()
+            .await;
+        assert!(
+            events
+                .iter()
+                .any(|e| matches!(e, StreamEvent::AttemptFailed { .. }))
+        );
+        {
+            let proofs = proofs.lock().unwrap();
+            if origin == "HTTP" {
+                assert_eq!(proofs.len(), 1);
+                assert_eq!(proofs[0].status(), 429);
+                assert_eq!(proofs[0].body()["id"], "gen-rejected");
+                assert_eq!(proofs[0].body()["usage"]["cost"], 0.000003);
+                assert!(!format!("{:?}", proofs[0]).contains(KEY));
+            } else {
+                assert!(
+                    proofs.is_empty(),
+                    "in-band error fields cannot manufacture HTTP proof: {origin}"
+                );
+            }
+        }
+        assert_eq!(server.received_requests().await.unwrap().len(), 1);
+    }
 }

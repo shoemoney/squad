@@ -3816,6 +3816,7 @@ dependencies = [
 name = "squad-core"
 version = "0.9.0-beta.1"
 dependencies = [
+ "async-stream",
  "chrono",
  "figlet-rs",
  "futures",

@@ -1308,6 +1308,7 @@ impl StoreExportSource {
 }
 impl ExportSource for StoreExportSource {
     fn snapshot(&self) -> Result<ExportSnapshot, ExportError> {
+        squad_store::format_guard::check(&self.path).map_err(|_| ExportError::ReadFailed)?;
         let mut db = rusqlite::Connection::open_with_flags(
             &self.path,
             rusqlite::OpenFlags::SQLITE_OPEN_READ_ONLY,
@@ -1411,6 +1412,22 @@ pub fn write_export_file(
     }
     let directory = export_dir(data_dir)?;
     let destination = directory.join(filename);
-    squad_store::document::write_private(&destination, bytes, true)?;
-    Ok(destination)
+    squad_store::document::write_export(
+        &destination,
+        bytes,
+        squad_store::document::ExportChoice::KeepBoth,
+    )
+}
+
+#[cfg(test)]
+mod collision_regression {
+    #[test]
+    fn existing_annotated_export_is_never_silently_replaced() {
+        let root = tempfile::tempdir().unwrap();
+        let path =
+            super::write_export_file(root.path(), "report.md", b"annotated original").unwrap();
+        let result = super::write_export_file(root.path(), "report.md", b"replacement");
+        assert_eq!(std::fs::read(path).unwrap(), b"annotated original");
+        assert!(result.is_err() || result.unwrap().file_name().unwrap() != "report.md");
+    }
 }
