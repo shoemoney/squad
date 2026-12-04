@@ -1135,7 +1135,17 @@ pub fn entry_forfeit(
         .as_ref()
         .map_or(expired, |error| error.code == ErrorCode::PROVIDER_TIMEOUT);
     let cause = if let Some(failure) = &failure {
-        if timeout && failure.provider_message.is_none() {
+        if failure.recovery.as_ref().is_some_and(|recovery| {
+            recovery
+                .details
+                .get("boundedReminderExhausted")
+                .and_then(serde_json::Value::as_bool)
+                == Some(true)
+        }) {
+            // This is the authenticated executor's local stage result. Keep
+            // its original saved response, not a new inference from its prose.
+            failure.text.as_str().to_owned()
+        } else if timeout && failure.provider_message.is_none() {
             entry_timeout_text(work).trim_end_matches('.').replacen(
                 &format!("{} ", work.target),
                 "it ",
@@ -1167,8 +1177,18 @@ pub fn entry_forfeit(
     } else {
         String::new()
     };
+    let plan_note = if failure.as_ref().is_some_and(|error| {
+        error
+            .recovery
+            .as_ref()
+            .is_some_and(|r| r.details["boundedReminderExhausted"] == true)
+    }) {
+        " No accepted plan was saved."
+    } else {
+        ""
+    };
     let text = format!(
-        "{} is out of this round: {cause}{attempts}. The tournament continues with the other entries.",
+        "{} is out of this round: {cause}{attempts}.{plan_note} The tournament continues with the other entries.",
         work.target
     );
     Ok(DebateTurnOutcome::Forfeit {
@@ -1222,62 +1242,6 @@ fn recovery_draft(entrants: &[MemberNick], jury: TournamentJury, prompt: &str) -
     )
 }
 
-// English-only fallback for a WHOLE short refusal. Every clause must match;
-// a substantive clause (including a partial answer) preserves the whole answer.
-fn whole_answer_refusal(content: &str) -> bool {
-    if content.len() > 500 || content.split_whitespace().count() > 65 {
-        return false;
-    }
-    // Exact clauses only: apologies and explicit inability/declination are the
-    // observed non-answers. The AI prefaces alone do not establish a refusal.
-    const CLAUSES: &[(&str, bool)] = &[
-        ("sorry", true),
-        ("i'm sorry", true),
-        ("i am sorry", true),
-        ("i apologize", true),
-        ("i apologise", true),
-        ("i cannot help with that request", true),
-        ("i can't help with that request", true),
-        ("i cannot help with this request", true),
-        ("i can't help with this request", true),
-        ("i cannot assist with that request", true),
-        ("i cannot assist with this request", true),
-        ("i can't assist with that request", true),
-        ("i cannot comply with that request", true),
-        ("i can't comply with that request", true),
-        ("i am unable to provide the requested plan", true),
-        ("i'm unable to provide the requested plan", true),
-        ("i cannot provide a plan for this request", true),
-        ("i cannot answer that question", true),
-        ("i decline to answer", true),
-        ("i refuse to answer", true),
-        ("i cannot help", true),
-        ("i can't help", true),
-        ("as an ai language model", false),
-        ("as an ai", false),
-    ];
-    let folded = content
-        .replace('’', "'")
-        .to_lowercase()
-        .replace(" but ", ",");
-    let mut declined = false;
-    let mut clauses = 0;
-    for clause in folded
-        .split(['.', '!', '?', ';', ',', ':', '\n'])
-        .map(str::trim)
-        .filter(|s| !s.is_empty())
-    {
-        let clause = clause.strip_prefix("but ").unwrap_or(clause);
-        let Some((_, establishes_refusal)) = CLAUSES.iter().find(|(phrase, _)| *phrase == clause)
-        else {
-            return false;
-        };
-        clauses += 1;
-        declined |= establishes_refusal;
-    }
-    clauses > 0 && declined
-}
-
 /// Accept only usable, complete answers within the serialized-byte allowance.
 /// The result handler retains the original Completed payload for billing before
 /// this admission step converts unusable output to an explicit forfeit.
@@ -1308,15 +1272,6 @@ pub(crate) fn bound_entry(
             FinishReason::ContentFilter => Some("the provider filtered the content"),
             FinishReason::Stop if content.trim().is_empty() => {
                 Some("the model returned an empty answer")
-            }
-            FinishReason::Stop
-                if content.starts_with("Did not answer: ")
-                    || squad_agents::agents::tournament::is_non_answer(content, None) =>
-            {
-                Some("the model did not answer after the bounded reminder")
-            }
-            FinishReason::Stop if whole_answer_refusal(content) => {
-                Some("this model declined to answer")
             }
             FinishReason::Stop => None,
         }
@@ -1424,7 +1379,7 @@ mod bound_tests {
         }
     }
     #[test]
-    fn entry_admission_rejects_unusable_answers_and_preserves_valid_content() {
+    fn unit_review4_entry_admission_uses_structured_facts_and_preserves_raw_text() {
         let db = rusqlite::Connection::open_in_memory().unwrap();
         db.execute_batch(
             "CREATE TABLE contest_private_maps(contest_id TEXT,scope_key TEXT,map_json TEXT); CREATE TABLE events(kind TEXT,payload TEXT);",
@@ -1486,17 +1441,17 @@ mod bound_tests {
             (
                 "I’m sorry, but I cannot help with that request.".into(),
                 FinishReason::Stop,
-                true,
+                false,
             ),
             (
                 "I cannot assist with this request.".into(),
                 FinishReason::Stop,
-                true,
+                false,
             ),
             (
                 "As an AI language model, I am unable to provide the requested plan.".into(),
                 FinishReason::Stop,
-                true,
+                false,
             ),
             (
                 "I cannot use steel; use a timber frame.".into(),
@@ -1508,12 +1463,14 @@ mod bound_tests {
                 FinishReason::Stop,
                 false,
             ),
-            ("Noted".into(), FinishReason::Stop, true),
-            ("Did not answer: Noted".into(), FinishReason::Stop, true),
-            ("I'm sorry, but here is the complete plan: survey the site, design the supports, then build and inspect the bridge.".into(), FinishReason::Stop, false),
-            ("No. The constraint is X.".into(), FinishReason::Stop, false),
-            ("The phrase \"I cannot help with that request\" is a refusal; our plan handles it with a documented fallback.".into(), FinishReason::Stop, false),
-            ("Lo siento, no puedo ayudar con eso. El plan es medir, diseñar y construir el puente.".into(), FinishReason::Stop, false),
+            ("Noted".into(), FinishReason::Stop, false),
+            ("Sorry.".into(), FinishReason::Stop, false),
+            (
+                "I can't assist with this request.".into(),
+                FinishReason::Stop,
+                false,
+            ),
+            ("Did not answer: Noted".into(), FinishReason::Stop, false),
             ("42".into(), FinishReason::Stop, false),
             (
                 "A plan that quotes Did not answer: as evidence".into(),

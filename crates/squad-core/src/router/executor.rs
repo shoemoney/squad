@@ -77,7 +77,29 @@ pub fn account(
                     ),
                 )?;
             }
-            let record = stored_usage(tx, record)?;
+            let mut record = stored_usage(tx, record)?;
+            let current = squad_store::work::record(tx, record.work_id)?;
+            let current_epoch:bool=tx.query_row("SELECT epoch=? FROM room_meta",[epoch as i64],|r|r.get(0))?;
+            if !current_epoch || current.is_none() {
+                // Late billing survives Clear/deletion, but visible result text
+                // must never resurrect a cleared conversational answer.
+                for key in ["providerResult","providerTerminalResponse","resultUnknownCause"] { record.provider_metadata.remove(key); }
+            }
+            if current_epoch && let Some(current)=current
+                && current.status == WorkStatus::Running && current.attempt == record.attempt {
+                if record.provider_metadata.get("resultUnknown") == Some(&serde_json::Value::Bool(true)) {
+                    let mut work = squad_store::work::template(tx, record.work_id)?.ok_or(StoreError::Unavailable)?.0;
+                    work.attempt = record.attempt;
+                    let code=record.provider_metadata.get("resultUnknownCode").cloned().map(serde_json::from_value::<ErrorCode>).transpose()?.unwrap_or(ErrorCode::PROVIDER_ERROR);
+                    let mut cause = error(code, "The provider stream ended without a committed local result");
+                    cause.provider_message = record.provider_metadata.get("resultUnknownCause").and_then(serde_json::Value::as_str).map(str::to_owned);
+                    live_unknown(tx, group, id, &work, cause)?;
+                } else if record.provider_metadata.get("providerResult").is_some_and(|v|v.get("content").is_some_and(serde_json::Value::is_string) && v.get("finishReason").is_some_and(serde_json::Value::is_string))
+                    || record.provider_metadata.get("providerTerminalResponse").is_some_and(|v|v.get("error").is_some_and(serde_json::Value::is_string))
+                    || (record.provider_metadata.get("knownUnsent") == Some(&serde_json::Value::Bool(true)) && record.ended_at.is_some() && record.usage.as_ref().is_some_and(|u| u.input_tokens == 0 && u.output_tokens == 0 && u.cost_usd == Some(0.0))) {
+                    tx.execute("UPDATE work SET scheduling_meta=json_set(scheduling_meta,'$.knownResponseAttempt',?) WHERE work_id=?",params![record.attempt,record.work_id.to_string()])?;
+                }
+            }
             group.push(
                 tx,
                 envelope(
@@ -103,6 +125,64 @@ pub fn account(
             Ok(group.accepted(id))
         },
     )
+}
+
+fn known_response(db: &rusqlite::Connection, work: &Work) -> Result<bool> {
+    Ok(db.query_row("SELECT EXISTS(SELECT 1 FROM work WHERE work_id=?1 AND json_extract(scheduling_meta,'$.knownResponseAttempt')=?2) OR EXISTS(SELECT 1 FROM judge_repairs WHERE work_id=?1 AND attempt=?2+1) OR EXISTS(SELECT 1 FROM mode_repairs WHERE work_id=?1 AND attempt=?2+1)",params![work.work_id.to_string(),work.attempt],|r|r.get(0))?)
+}
+
+fn live_unknown(
+    tx: &rusqlite::Transaction<'_>,
+    group: &mut CommitGroup,
+    id: EventId,
+    work: &Work,
+    mut failure: ErrorPayload,
+) -> Result<ErrorPayload> {
+    failure.work_id = Some(work.work_id);
+    failure.contest_id = work.contest_id;
+    failure.case_id = work.case_id;
+    failure.debate_id = work.debate_id;
+    failure.retryable = false;
+    failure.retry_action = None;
+    failure.text = Text::diagnostic(format!(
+        "{} This request durably started, but no local result was committed. Its result and possible charge are unknown. It will not be submitted again automatically; saved answers and unresolved charges are retained. Waiting can resolve billing, not retrieve an unsaved answer. Stop before reviewing a fresh request and its price.",
+        failure.text.as_str()
+    ));
+    failure.recovery = Some(RecoveryDecision {
+        options: vec![
+            RecoveryOption {
+                entry_tokens: None,
+                key: "Enter".into(),
+                label:
+                    "Keep saved results; return without another request (recommended, $0 new spend)"
+                        .into(),
+                selected: true,
+                action: RecoveryAction::Cancel,
+                draft: None,
+            },
+            RecoveryOption {
+                entry_tokens: None,
+                key: "m".into(),
+                label: "After Stop: choose models, then submit a fresh request for price review"
+                    .into(),
+                selected: false,
+                action: RecoveryAction::Models,
+                draft: None,
+            },
+            RecoveryOption {
+                entry_tokens: None,
+                key: "s".into(),
+                label: "Stop this saved run; keep answers and charges".into(),
+                selected: false,
+                action: RecoveryAction::Submit,
+                draft: Some("/stop".into()),
+            },
+        ],
+        details: serde_json::json!({"resultUnknown":true,"automaticResubmission":false}),
+    });
+    tx.execute("UPDATE work SET status='failed',runnable=0,lease_owner=NULL,lease_until=NULL,lease_fence=lease_fence+1,execution_deadline=NULL,error_json=?,scheduling_meta=json_set(scheduling_meta,'$.resultUnknown',json('true')) WHERE work_id=?",params![serde_json::to_string(&failure)?,work.work_id.to_string()])?;
+    super::recovery::settle_unknown(tx, group, id, work.work_id)?;
+    Ok(failure)
 }
 
 pub(crate) fn terminal(
@@ -328,12 +408,34 @@ pub fn failed(
         if failure.work_id != Some(work_id) || failure.case_id != work.case_id || failure.contest_id != work.contest_id || failure.debate_id != work.debate_id {
             return Err(super::authorization::forbidden());
         }
+        // A failed accounting snapshot is not by itself a saved provider
+        // result. Only known-unsent/terminal-response or committed repair facts
+        // can authorize another attempt; live transport loss never can.
+        let started:bool=tx.query_row("SELECT EXISTS(SELECT 1 FROM attempts WHERE work_id=? AND attempt=?)",params![work_id.to_string(),attempt],|r|r.get(0))?;
+        let explicit_response=failure.provider_status.is_some();
+        if explicit_response {
+            // A definitive HTTP rejection is itself a terminal local response;
+            // persist its typed status and exact sanitized cause before retry.
+            tx.execute("UPDATE work SET scheduling_meta=json_set(scheduling_meta,'$.knownResponseAttempt',?,'$.knownProviderRejection',json(?)) WHERE work_id=?",params![attempt,serde_json::to_string(&failure)?,work_id.to_string()])?;
+        }
+        let committed_repair=repair.as_ref().is_some_and(|r|r.attempt==attempt+1 && !r.rejected_output.is_empty());
+        if started && !known_response(tx,&work)? && !explicit_response && !committed_repair && !squad_protocol::free_quota::is_allowance_refusal(&failure) {
+            live_unknown(tx,group,id,&work,failure)?;
+            return Ok(group.accepted(id));
+        }
         failure = super::quota_pause::normalize(&failure, group.accepted_at);
         if squad_protocol::free_quota::reset_at(&failure, group.accepted_at.timestamp_millis()).is_some() {
             failure.retryable = false;
             failure.retry_action = None;
             if super::failover::try_next(tx, group, id, &work, &failure)? { return Ok(group.accepted(id)); }
             terminal(tx, group, id, &work, failure)?;
+            return Ok(group.accepted(id));
+        }
+        if work.kind == WorkKind::Reply && work.round.is_some() && failure.code == ErrorCode::MODE_INVALID_OUTPUT
+            && failure.recovery.as_ref().is_some_and(|r|r.details["boundedReminderExhausted"] == true) {
+            terminal(tx,group,id,&work,failure)?;
+            super::tournaments::publish_forfeit(tx,group,id,&work)?;
+            super::picks::refresh(tx,group,id)?;
             return Ok(group.accepted(id));
         }
         // Request rejections cannot succeed unchanged. An executor may admit
@@ -512,6 +614,10 @@ pub(crate) fn start_with_budget(
                 return Err(StoreError::Domain(ErrorCode::STALE_WORK_ATTEMPT, "Unauthorized attempt"));
             }
         }
+            if attempt != work.attempt && !known_response(tx,&work)? {
+                let refusal=live_unknown(tx,group,id,&work,error(ErrorCode::PROVIDER_ERROR,"The previous provider attempt has no committed local result"))?;
+                return Ok(RequestResult::Rejected {request_id:id,error:refusal});
+            }
         if let Some(error) = super::quota_limits::hold_before_start(tx, group, id, &work, attempt)? { return Ok(RequestResult::Rejected { request_id: id, error }); }
         if attempt != work.attempt {
             tx.execute("UPDATE work SET attempt=? WHERE work_id=?", params![attempt, work_id.to_string()])?;
@@ -530,6 +636,7 @@ pub(crate) fn start_with_budget(
             .and_then(|()| freeze_attempt_price(tx, &mut grant, input_tokens, already_started));
         match start {
             Ok(()) => {
+                if !already_started { tx.execute("UPDATE work SET scheduling_meta=json_remove(scheduling_meta,'$.knownResponseAttempt') WHERE work_id=?",[work_id.to_string()])?; }
                 super::quota_limits::publish_resumed_start(tx, group, id, &grant.work, already_started)?;
                 Ok(RequestResult::Internal(InternalResult::Started(grant)))
             },

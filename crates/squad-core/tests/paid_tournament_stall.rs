@@ -128,6 +128,13 @@ impl StreamingPanel {
                         began.fetch_add(1,Ordering::SeqCst);
                         barrier.wait().await;
                     }
+                    if model.ends_with('2') && scenario == "lost-stream" {
+                        let partial=event(serde_json::json!({"choices":[{"index":0,"delta":{"content":"Partial unsaved bridge design"},"finish_reason":null}]}));
+                        let _=wire_chunk(&mut socket,&partial).await;
+                        // Accepted HTTP200 and provisional text, then EOF: no
+                        // finish, usage, DONE or committed local provider result.
+                        return;
+                    }
                     if model.ends_with('2') {
                         // Raw answer exactly fits; the truthful cutoff warning then
                         // pushes the router's final entry over its encoded limit.
@@ -139,6 +146,8 @@ impl StreamingPanel {
                             "filter" => ("I cannot provide this.".into(), "content_filter"),
                             "refusal-with-content" => ("A complete supported bridge design.".into(), "stop"),
                             "assist-refusal" => ("I cannot assist with this request.".into(), "stop"),
+                            "sorry-translation" => ("Sorry.".into(), "stop"),
+                            "cant-assist" => ("I can't assist with this request.".into(), "stop"),
                             "plain-refusal" => ("I’m sorry, but I cannot help with that request.".into(), "stop"),
                             "reminder" | "reminder-fallback" => ("Noted".into(), "stop"),
                             _ => panic!("unknown scenario"),
@@ -183,6 +192,12 @@ impl StreamingPanel {
 }
 
 #[tokio::test]
+async fn unit_review4_paid_tournament_lost_stream_keeps_unknown_charge_without_resending_or_cancelling_peers()
+ {
+    assert_isolated_forfeit("lost-stream").await;
+}
+
+#[tokio::test]
 async fn paid_tournament_cutoff_forfeit_does_not_cancel_streaming_peers() {
     assert_isolated_forfeit("overbound").await;
 }
@@ -208,7 +223,7 @@ async fn paid_tournament_refusal_flag_with_content_and_stop_forfeits() {
     assert_isolated_forfeit("refusal-with-content").await;
 }
 #[tokio::test]
-async fn paid_tournament_plain_refusal_forfeit_retains_usage_and_streaming_peers() {
+async fn paid_tournament_unstructured_refusal_text_retains_usage_and_streaming_peers() {
     assert_isolated_forfeit("plain-refusal").await;
 }
 #[tokio::test]
@@ -221,12 +236,21 @@ async fn paid_tournament_reminder_fallback_forfeit_retains_usage_and_streaming_p
 }
 
 #[tokio::test]
-async fn paid_tournament_assist_refusal_forfeit_retains_usage_and_streaming_peers() {
+async fn paid_tournament_unstructured_assist_text_retains_usage_and_streaming_peers() {
     assert_isolated_forfeit("assist-refusal").await;
 }
 #[tokio::test]
 async fn paid_tournament_first_http_rejection_retains_cause_unknown_charge_and_streaming_peers() {
     assert_isolated_forfeit("first-http-400").await;
+}
+
+#[tokio::test]
+async fn unit_review4_paid_tournament_sorry_translation_is_kept_without_structured_refusal() {
+    assert_isolated_forfeit("sorry-translation").await;
+}
+#[tokio::test]
+async fn unit_review4_paid_tournament_cant_assist_text_is_kept_without_structured_refusal() {
+    assert_isolated_forfeit("cant-assist").await;
 }
 
 async fn assert_isolated_forfeit(scenario: &'static str) {
@@ -243,11 +267,20 @@ async fn assert_isolated_forfeit(scenario: &'static str) {
     assert!(matches!(
         room.submit(request(
             &f.config,
-            "@member0 @member1 @member2 $tournament Design a bridge"
+            if scenario == "sorry-translation" { "@member0 @member1 @member2 $tournament Translate désolé into English; give only the word" } else { "@member0 @member1 @member2 $tournament Design a bridge" }
         ))
         .await,
         RequestResult::Accepted { .. }
     ));
+    let expected_forfeit = !matches!(
+        scenario,
+        "sorry-translation" | "cant-assist" | "plain-refusal" | "assist-refusal"
+    );
+    let expected_status = if expected_forfeit {
+        "forfeit"
+    } else {
+        "completed"
+    };
     let mut forfeited_with_streaming_peers = false;
     let deadline = tokio::time::Instant::now() + Duration::from_secs(10);
     while tokio::time::Instant::now() < deadline
@@ -255,8 +288,8 @@ async fn assert_isolated_forfeit(scenario: &'static str) {
         && panel.cancelled.load(Ordering::SeqCst) == 0
     {
         forfeited_with_streaming_peers |= f.db().query_row(
-            "SELECT EXISTS(SELECT 1 FROM events WHERE kind='tournament.entry' AND json_extract(payload,'$.entrant')='member2' AND json_extract(payload,'$.outcome.status')='forfeit') AND (SELECT COUNT(*) FROM work WHERE target IN ('member0','member1') AND status='running')=2",
-            [], |r| r.get::<_, bool>(0),
+            "SELECT EXISTS(SELECT 1 FROM events WHERE kind='tournament.entry' AND json_extract(payload,'$.entrant')='member2' AND json_extract(payload,'$.outcome.status')=?1) AND (SELECT COUNT(*) FROM work WHERE target IN ('member0','member1') AND status='running')=2",
+            [expected_status], |r| r.get::<_, bool>(0),
         ).unwrap();
         if forfeited_with_streaming_peers {
             panel.release_peers.notify_waiters();
@@ -280,7 +313,18 @@ async fn assert_isolated_forfeit(scenario: &'static str) {
     );
     let db = f.db();
     let forfeits:i64=db.query_row("SELECT COUNT(*) FROM events WHERE kind='tournament.entry' AND json_extract(payload,'$.entrant')='member2' AND json_extract(payload,'$.outcome.status')='forfeit'",[],|r|r.get(0)).unwrap();
-    assert_eq!(forfeits, 1, "router-generated forfeit must commit");
+    assert_eq!(
+        forfeits,
+        i64::from(expected_forfeit),
+        "structured-only admission outcome must commit"
+    );
+    if !expected_forfeit {
+        let content: String = db.query_row("SELECT json_extract(payload,'$.outcome.content') FROM events WHERE kind='tournament.entry' AND json_extract(payload,'$.entrant')='member2'",[],|r|r.get(0)).unwrap();
+        assert!(
+            !content.is_empty(),
+            "unstructured paid text remains readable"
+        );
+    }
     assert!(
         forfeited_with_streaming_peers,
         "{scenario}: forfeit must settle while both peers still run"
@@ -293,10 +337,7 @@ async fn assert_isolated_forfeit(scenario: &'static str) {
         );
         assert!(!reason.contains("this model declined to answer"));
     }
-    if matches!(
-        scenario,
-        "plain-refusal" | "assist-refusal" | "refusal-with-content"
-    ) {
+    if matches!(scenario, "refusal-with-content") {
         let reason:String=db.query_row("SELECT json_extract(payload,'$.outcome.text') FROM events WHERE kind='tournament.entry' AND json_extract(payload,'$.entrant')='member2'",[],|r|r.get(0)).unwrap();
         assert!(reason.contains("this model declined to answer"), "{reason}");
         let original = if scenario == "assist-refusal" {
@@ -325,10 +366,17 @@ async fn assert_isolated_forfeit(scenario: &'static str) {
         "SELECT COUNT(*) FROM history WHERE projection_key='tournament.entry' AND origin_event_id IN (SELECT id FROM events WHERE kind='tournament.entry' AND json_extract(payload,'$.entrant')='member2')",
         [], |r| r.get(0),
     ).unwrap();
-    assert_eq!(
-        projected, 0,
-        "{scenario}: unusable answer must not enter history"
-    );
+    if expected_forfeit {
+        assert_eq!(
+            projected, 0,
+            "{scenario}: unusable answer must not enter history"
+        );
+    } else {
+        assert!(
+            projected > 0,
+            "{scenario}: accepted raw answer remains readable in history"
+        );
+    }
     assert_eq!(
         db.query_row(
             "SELECT COUNT(*) FROM work WHERE status IN ('queued','running')",
@@ -362,7 +410,43 @@ async fn assert_isolated_forfeit(scenario: &'static str) {
         );
         assert_eq!(panel.calls.lock().unwrap().get("fixture/member2"), Some(&1));
     }
-    let expected_unknown = i64::from(matches!(scenario, "reminder-fallback" | "first-http-400"));
+    if scenario == "lost-stream" {
+        let error: String = db
+            .query_row(
+                "SELECT error_json FROM work WHERE target='member2' AND kind='reply'",
+                [],
+                |r| r.get(0),
+            )
+            .unwrap();
+        let error: ErrorPayload = serde_json::from_str(&error).unwrap();
+        assert_eq!(error.code, ErrorCode::PROVIDER_NETWORK_ERROR);
+        assert!(!error.retryable);
+        assert!(
+            error
+                .recovery
+                .as_ref()
+                .is_some_and(|r| r.details["resultUnknown"] == true),
+            "{error:?}"
+        );
+        let reason:String=db.query_row("SELECT json_extract(payload,'$.outcome.text') FROM events WHERE kind='tournament.entry' AND json_extract(payload,'$.entrant')='member2'",[],|r|r.get(0)).unwrap();
+        assert!(
+            reason.contains("connection to its provider failed"),
+            "retain the lost-stream cause: {reason}"
+        );
+        assert!(
+            error
+                .provider_message
+                .as_deref()
+                .is_some_and(|cause| cause.contains("Disconnected") || cause.contains("Network")),
+            "retain exact provider-stream diagnostic: {error:?}"
+        );
+        assert_eq!(panel.calls.lock().unwrap().get("fixture/member2"), Some(&1));
+        assert_eq!(db.query_row("SELECT COUNT(*) FROM events WHERE kind='message.final' AND json_extract(payload,'$.generation.workId') IN (SELECT work_id FROM work WHERE target='member2')",[],|r|r.get::<_,i64>(0)).unwrap(),0);
+    }
+    let expected_unknown = i64::from(matches!(
+        scenario,
+        "reminder-fallback" | "first-http-400" | "lost-stream"
+    ));
     assert_eq!(
         db.query_row(
             "SELECT COALESCE(SUM(unknown_calls),0) FROM spend_daily",
@@ -391,7 +475,25 @@ async fn assert_isolated_forfeit(scenario: &'static str) {
         "SELECT COUNT(*), COALESCE(SUM(reported_cost_micros),0) FROM attempts WHERE work_id IN (SELECT work_id FROM work WHERE target='member2')",
         [], |r| Ok((r.get(0)?, r.get(1)?)),
     ).unwrap();
-    let expected_calls = if matches!(
+    let expected_calls = if !expected_forfeit {
+        let admitted_seats: i64 = db.query_row(
+            "SELECT COUNT(*) FROM work WHERE target='member2' AND kind='reply' AND status='completed'",
+            [], |r| r.get(0),
+        ).unwrap();
+        assert!(
+            (1..=2).contains(&admitted_seats),
+            "one or two admitted rounds, not a repeated provider call: {admitted_seats}"
+        );
+        let max_calls_per_seat: i64 = db.query_row(
+            "SELECT COALESCE(MAX(calls),0) FROM (SELECT COUNT(*) calls FROM attempts WHERE work_id IN (SELECT work_id FROM work WHERE target='member2' AND kind='reply') GROUP BY work_id)",
+            [], |r| r.get(0),
+        ).unwrap();
+        assert_eq!(
+            max_calls_per_seat, 1,
+            "each accepted seat buys only its one admitted provider call"
+        );
+        admitted_seats
+    } else if matches!(
         scenario,
         "empty" | "refusal" | "reminder" | "reminder-fallback"
     ) {
@@ -403,7 +505,7 @@ async fn assert_isolated_forfeit(scenario: &'static str) {
         calls, expected_calls,
         "{scenario}: bounded provider attempts"
     );
-    let expected_cost = if scenario == "first-http-400" {
+    let expected_cost = if matches!(scenario, "first-http-400" | "lost-stream") {
         0
     } else if scenario == "reminder-fallback" {
         45
@@ -415,7 +517,7 @@ async fn assert_isolated_forfeit(scenario: &'static str) {
         "{scenario}: retain every original provider receipt"
     );
     f.assert_ledger();
-    if expected_unknown > 0 && scenario != "first-http-400" {
+    if expected_unknown > 0 && !matches!(scenario, "first-http-400" | "lost-stream") {
         let finalized = squad_store::accounting::finalize_lost_ids(
             &db,
             chrono::Utc::now() + chrono::Duration::minutes(6),
@@ -427,7 +529,7 @@ async fn assert_isolated_forfeit(scenario: &'static str) {
         assert_eq!((unknown, held), (0, 0));
     }
     room.shutdown().await.unwrap();
-    if scenario == "first-http-400" {
+    if matches!(scenario, "first-http-400" | "lost-stream") {
         let calls_before = panel.calls.lock().unwrap().clone();
         let requests_before = panel.requests.load(Ordering::SeqCst);
         let attempts_before: i64 = db

@@ -373,6 +373,24 @@ mod live_seat_tests {
     }
 
     #[test]
+    fn unit_review4_live_seat_selection_ignores_legacy_queued_nonrunnable_predecessor() {
+        // Query-only legacy control: current schema forbids marking a queued row
+        // replaced and forbids moving a replaced row back out of failed.
+        let db = database();
+        db.execute_batch("ALTER TABLE work ADD COLUMN status TEXT; ALTER TABLE work ADD COLUMN runnable INTEGER;").unwrap();
+        let contest = ContestId::new();
+        for (id, metadata) in [("old", r#"{"replacedBy":"new"}"#), ("new", "{}")] {
+            db.execute("INSERT INTO work(work_id,contest_id,round,replay,target,kind,debate_id,scheduling_meta,status,runnable) VALUES (?,?,1,0,'alice','reply',NULL,?,'queued',0)",params![id,contest.to_string(),metadata]).unwrap();
+        }
+        assert_eq!(
+            live_reply_id(&db, contest, 1, 0, &"alice".parse().unwrap())
+                .unwrap()
+                .as_deref(),
+            Some("new")
+        );
+    }
+
+    #[test]
     fn live_seat_selection_uses_latest_live_reply_deterministically() {
         let db = database();
         let contest = ContestId::new();

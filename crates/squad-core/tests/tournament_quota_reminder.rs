@@ -33,20 +33,25 @@ fn private_material(f: &Fixture) -> Vec<(String, String)> {
 
 #[tokio::test]
 async fn native_reminder_daily_quota_pauses_without_entry_and_resumes_saved_tournament() {
-    reminder_quota_pause(false, false).await;
+    reminder_quota_pause(false, false, false).await;
 }
 
 #[tokio::test]
 async fn native_reminder_uppercase_daily_metadata_pauses_without_fallback_entry() {
-    reminder_quota_pause(true, false).await;
+    reminder_quota_pause(true, false, false).await;
 }
 
 #[tokio::test]
 async fn native_reminder_uppercase_daily_header_only_reset_is_saved_exactly() {
-    reminder_quota_pause(false, true).await;
+    reminder_quota_pause(false, true, false).await;
 }
 
-async fn reminder_quota_pause(uppercase_metadata: bool, header_only: bool) {
+#[tokio::test]
+async fn unit_review4_native_reminder_allowance_identity_only_in_http_headers_pauses_exactly() {
+    reminder_quota_pause(false, true, true).await;
+}
+
+async fn reminder_quota_pause(uppercase_metadata: bool, header_only: bool, header_identity: bool) {
     let mut f = Fixture::new().await;
     f.config.ping.enabled = false;
     f.fake.server.reset().await;
@@ -72,6 +77,13 @@ async fn reminder_quota_pause(uppercase_metadata: bool, header_only: bool) {
                     }
                     let reset = (chrono::Utc::now() + if header_only { chrono::Duration::hours(12) } else { chrono::Duration::seconds(3) }).timestamp_millis();
                     reset_seen.store(reset, Ordering::SeqCst);
+                    if header_identity {
+                        return ResponseTemplate::new(429)
+                            .insert_header("x-ratelimit-limit-source", "OPENROUTER_FREE_TIER_DAILY")
+                            .insert_header("x-ratelimit-remaining", "0")
+                            .insert_header("x-ratelimit-reset", reset.to_string().as_str())
+                            .set_body_json(serde_json::json!({"error":{"code":429,"message":"Rate limit exceeded"}}));
+                    }
                     if header_only {
                         return ResponseTemplate::new(429)
                             .insert_header("x-ratelimit-reset", reset.to_string().as_str())
@@ -149,7 +161,7 @@ async fn reminder_quota_pause(uppercase_metadata: bool, header_only: bool) {
         assert_eq!(
             reset.timestamp_millis(),
             provider_reset.load(Ordering::SeqCst),
-            "the durable quota barrier must retain the original twelve-hour HTTP reset, without a remaining header"
+            "the durable quota barrier must retain the original twelve-hour HTTP reset independently of body metadata"
         );
         room.shutdown().await.unwrap();
         return;

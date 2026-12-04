@@ -8,6 +8,12 @@ All notable changes to Squad will be documented in this file, following
 
 Changes since v0.9.0-beta.1.
 
+- **Fixed:** Never automatically resend an interrupted provider stream without a saved terminal result; retain its possible charge and labelled recovery, and keep definitive responses, unsent proofs and committed repairs distinct.
+
+- **Fixed:** Recognize daily allowance identity supplied only in HTTP headers, preserve its validated reset and handle non-object error bodies safely without confusing ordinary throttles with daily limits.
+
+- **Fixed:** Recommended tournament Stop retains Retry and Continue recovery choices on reopen without starting new calls or erasing saved answers and charges.
+
 - **Fixed:** Tournament recovery uses the schema-28 live-seat rule for guarded metadata and deterministic reply selection, and releases the current seat's unused hold when carrying a forfeit.
 
 - **Fixed:** Saved free work re-arms once after its originally validated allowance reset, atomically across hard kills; fallback checks remain bounded and do not invent provider resets.
@@ -29,8 +35,8 @@ Changes since v0.9.0-beta.1.
 - **Changed:** `squad catalog prove` requires `--free`, `--cheap` or explicit model IDs. Invalid selections and negative or nonfinite `--max-usd` values exit with usage code 2.
 - **Changed:** With `--json`, help and version output use versioned JSON records; read their `text` field.
 - **Changed:** Identify Squad with application and repository headers on OpenRouter requests, including public catalog requests. Catalog requests send no key or prompt, and the hints host receives no app headers.
-- **Fixed:** Whole English refusals forfeit only their tournament seat, distinguish a model declining from provider filtering, and retain the original response for review.
-- **Fixed:** Treat the whole answer “I cannot assist with this request.” as a tournament refusal while preserving substantive answers that discuss refusal.
+- **Fixed:** Structured provider refusals forfeit only their tournament seat, distinguish a model declining from provider filtering, and retain the original response for review.
+- **Fixed:** Remove prose refusal inference for 1.0: valid paid answers such as “Sorry.” remain answers unless a structured provider or local bounded-reminder outcome says otherwise; heuristic refusal detection is a 1.1 candidate.
 - **Documentation:** Describe Retry failed seats, Continue with existing answers and Stop, including purchases and saved-answer behavior; visibly recommend the safest Stop choice in recovery and confirmation menus.
 
 - **Fixed:** Visible answers retain an explicit provider refusal flag in their usage receipt, independently of content filtering and the finish reason.

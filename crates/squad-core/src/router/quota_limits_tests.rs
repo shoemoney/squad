@@ -399,6 +399,7 @@ fn pause_rearm_write(statement: &str) {
         "notice" => {
             statement.starts_with("INSERT INTO events") && statement.contains("FREE_QUOTA_REARMED")
         }
+        "commit_size" => statement.starts_with("UPDATE events SET commit_size="),
         "cursor" => statement.starts_with("UPDATE room_meta SET next_event_seq="),
         "receipt" => statement.starts_with("INSERT INTO receipts"),
         "commit" => statement == "COMMIT",
@@ -439,6 +440,7 @@ fn quota_rearm_crash_worker() {
             Ok(())
         })
         .unwrap();
+    let start_store = store.clone();
     let mut router = super::super::Router::new(
         store,
         vec!["alice".parse().unwrap()],
@@ -447,6 +449,20 @@ fn quota_rearm_crash_worker() {
     )
     .unwrap();
     crate::orchestrator::watchdog::sweep(&mut router, due).unwrap();
+    if std::env::var("SQUAD_REARM_PHASE").unwrap() == "after_rearmed_start" {
+        let store = start_store;
+        store.call(move |db| {
+            let id = EventId::new();
+            squad_store::commit::commit(db,id,"fixture","rearmed provider start",|tx,group| {
+                group.accepted_at=due;
+                let work_id:String=tx.query_row("SELECT work_id FROM work WHERE runnable=1 AND status='queued' ORDER BY rowid DESC LIMIT 1",[],|r|r.get(0))?;
+                let mut grant=squad_store::leases::claim(tx,work_id.parse().unwrap(),&ExecutorKey::Member("alice".parse().unwrap()),due,None)?.unwrap();
+                squad_store::accounting::start_budgeted(tx,&mut grant,due,"2026-12-04",Some(32),1_000_000)?;
+                Ok(group.accepted(id))
+            })?;
+            Ok(())
+        }).unwrap();
+    }
     // Reaching this boundary means the complete release transaction committed.
     std::fs::write(std::env::var("SQUAD_REARM_READY").unwrap(), "committed").unwrap();
     loop {
@@ -460,10 +476,12 @@ fn quota_natural_reset_hard_kill_between_release_writes_rearms_once() {
     for phase in [
         "row",
         "notice",
+        "commit_size",
         "cursor",
         "receipt",
         "commit",
         "after_commit",
+        "after_rearmed_start",
     ] {
         let directory = tempfile::tempdir().unwrap();
         let path = directory.path().join("room.sqlite");
@@ -513,7 +531,7 @@ fn quota_natural_reset_hard_kill_between_release_writes_rearms_once() {
         child.wait().unwrap();
         assert_eq!(
             reached,
-            if phase == "after_commit" {
+            if matches!(phase, "after_commit" | "after_rearmed_start") {
                 "committed"
             } else {
                 "ready"
@@ -523,7 +541,7 @@ fn quota_natural_reset_hard_kill_between_release_writes_rearms_once() {
         let store = Store::open(&path).unwrap();
         store.call(move|db|{
             let count:i64=db.query_row("SELECT COUNT(*) FROM events WHERE kind='system.notice' AND json_extract(payload,'$.code')='FREE_QUOTA_REARMED'",[],|r|r.get(0))?;
-            assert_eq!(count,if phase=="after_commit"{1}else{0},"partial release must roll back at {phase}");
+            assert_eq!(count,if matches!(phase,"after_commit"|"after_rearmed_start"){1}else{0},"partial release must roll back at {phase}");
             Ok(())
         }).unwrap();
         // A restart and duplicate timer delivery must finish the same release,
@@ -538,11 +556,17 @@ fn quota_natural_reset_hard_kill_between_release_writes_rearms_once() {
         .unwrap();
         crate::orchestrator::watchdog::sweep(&mut router, at).unwrap();
         store.call(move|db|{
-            assert!(squad_store::work::record(db,work)?.unwrap().runnable,"release must resume at {phase}");
+            let row=squad_store::work::record(db,work)?.unwrap();
+            if phase=="after_rearmed_start" {assert_eq!(row.status,WorkStatus::Failed);assert!(!row.runnable,"started unknown result must not rearm again");let unknown:bool=db.query_row("SELECT json_extract(scheduling_meta,'$.resultUnknown')=1 FROM work WHERE work_id=?",[work.to_string()],|r|r.get(0))?;assert!(unknown);} else {assert!(row.runnable,"release must resume at {phase}");}
             assert_eq!(db.query_row("SELECT COUNT(*) FROM events WHERE kind='system.notice' AND json_extract(payload,'$.code')='FREE_QUOTA_REARMED' AND json_extract(payload,'$.workId')=?",[work.to_string()],|r|r.get::<_,i64>(0))?,1,"one release at {phase}");
             assert_eq!(db.query_row("SELECT COUNT(*) FROM work",[],|r|r.get::<_,i64>(0))?,4);
-            assert_eq!(db.query_row("SELECT COUNT(*) FROM attempts WHERE work_id=?",[work.to_string()],|r|r.get::<_,i64>(0))?,0);
+            assert_eq!(db.query_row("SELECT COUNT(*) FROM attempts WHERE work_id=?",[work.to_string()],|r|r.get::<_,i64>(0))?,i64::from(phase=="after_rearmed_start"));
             Ok(())
         }).unwrap();
     }
+}
+
+#[test]
+fn unit_review4_all_rearm_write_and_started_result_kill_boundaries() {
+    quota_natural_reset_hard_kill_between_release_writes_rearms_once();
 }

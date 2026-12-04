@@ -278,7 +278,7 @@ impl WorkExecutor for MemberExecutor {
                         other => (other, std::time::Duration::ZERO),
                     };
                     match outcome {
-                        Ok(mut output) => {
+                        Ok(output) => {
                             if patch && (output.finish_reason == FinishReason::Length || !usable_patch(&output.content, expected_patch_ids.unwrap_or_default())) {
                                 patch_cut_off |= output.finish_reason == FinishReason::Length;
                                 if output.finish_reason == FinishReason::Length && grant.work.attempt == 1 {
@@ -331,7 +331,7 @@ impl WorkExecutor for MemberExecutor {
                                 continue;
                             }
                             if non_answer {
-                                output.content = format!("Did not answer: {}", output.content);
+                                return failed_non_answer(context,&grant,&output.content).await;
                             }
                             let payload = match &grant.work.target {
                                 Target::Member(entrant)
@@ -386,7 +386,12 @@ impl WorkExecutor for MemberExecutor {
                                     .await,
                             );
                         }
-                        Err(ExecutionError::Reader(error)) => return Err(error),
+                        Err(ExecutionError::Reader(error)) => {
+                            // Unknown transmitted reminders are already durably
+                            // settled; never submit the saved fallback as that call.
+                            fallback = None;
+                            return Err(error);
+                        },
                         Err(ExecutionError::RetryAfter(_, _)) => unreachable!("normalized retry delay"),
                         Err(ExecutionError::Transport(error)) => {
                             if fallback.is_some()
@@ -492,22 +497,9 @@ impl WorkExecutor for MemberExecutor {
                 return result;
             }
             if result.is_err()
-                && let Some(mut output) = fallback
-                && let Target::Member(entrant) = &grant.work.target
+                && let Some(output) = fallback
             {
-                output.content = format!("Did not answer: {}", output.content);
-                return acknowledged(
-                    context
-                        .submit
-                        .submit(ExecutorRequest::Result {
-                            work_id: grant.work.work_id,
-                            attempt: grant.work.attempt,
-                            fence: grant.fence,
-                            epoch: grant.epoch,
-                            output: super::tournament::entry(&grant, entrant.clone(), output)?,
-                        })
-                        .await,
-                );
+                return failed_non_answer(context, &grant, &output.content).await;
             }
             result
         })

@@ -85,7 +85,8 @@ async fn tournament() -> (Fixture, Router, Vec<(Work, ExecutorKey)>) {
 }
 
 /// Use native work insertion and the schema-28 seat index, keeping every
-/// predecessor queued to prove that only the final seat drives settlement.
+/// predecessor failed (required by schema26 replacement triggers) to prove that
+/// only the final seat drives settlement. Legacy queued rows have a query-only control.
 fn live_seat_chain(f: &Fixture, original: &Work, replacements: usize) -> Vec<Work> {
     let original = original.clone();
     let mut chain = vec![original.clone()];
@@ -171,8 +172,20 @@ async fn live_seat_settles_current_replacement(replacements: usize) {
                 panic!("current seat must forfeit")
             };
             assert_eq!(*reason_code, ForfeitReason::Timeout);
-            assert!(text.as_str().contains("137 seconds"), "{text}");
+            assert!(
+                text.as_str().contains("no response for 137 seconds"),
+                "{text}"
+            );
             assert!(!text.as_str().contains("connection"));
+            let original: String = db.query_row(
+                "SELECT json_extract(error_json,'$.providerMessage') FROM work WHERE work_id=?",
+                [current.work_id.to_string()],
+                |r| r.get(0),
+            )?;
+            assert_eq!(
+                original, "produced no output for 137 seconds",
+                "keep the underlying provider evidence unchanged"
+            );
             let status: String = db.query_row(
                 "SELECT status FROM work WHERE work_id=?",
                 [current.work_id.to_string()],
@@ -259,8 +272,13 @@ async fn live_seat_manual_recovery_retains_current_replacement_forfeit() {
                 panic!("retained current seat must forfeit")
             };
             assert_eq!(*reason_code, ForfeitReason::Timeout);
-            assert!(text.as_str().contains("137 seconds"), "{text}");
+            assert!(text.as_str().contains("no response for 137 seconds"), "{text}");
             assert!(!text.as_str().contains("connection"));
+            let original: String = db.query_row(
+                "SELECT json_extract(error_json,'$.providerMessage') FROM work WHERE work_id=?",
+                [current.work_id.to_string()], |r|r.get(0),
+            )?;
+            assert_eq!(original,"produced no output for 137 seconds","keep the underlying provider evidence unchanged");
             assert!(entries.iter().all(|entry| chain[..chain.len()-1].iter().all(|old| entry.generation.work_id != old.work_id)));
             assert_eq!(db.query_row("SELECT COALESCE(SUM(amount_micros),0) FROM reservations WHERE work_id=?",[current.work_id.to_string()],|r|r.get::<_,i64>(0))?,0,"carrying a terminal current-seat forfeit must release its unused hold");
             Ok(())
@@ -1503,4 +1521,81 @@ async fn recovery_menus_keep_one_visible_safest_recommendation_after_selection_m
     ));
     assert_no_recovery_spend(&f);
     check(recovery_menu(&f));
+}
+
+#[tokio::test]
+async fn unit_review4_recommended_stop_preserves_saved_retry_and_continue_after_reopen() {
+    for next in ["Retry failed seats", "Continue with existing answers"] {
+        let (mut f, mut router, works) = tournament().await;
+        accept_entry(&mut router, &works[0].0, &works[0].1);
+        let contest = works[0].0.contest_id.unwrap();
+        fail(&f, contest);
+        let stale = draft(&f, next);
+        let stop = draft(&f, "Stop");
+        assert!(matches!(
+            submit(&f, &mut router, &stop),
+            RequestResult::Accepted { .. }
+        ));
+        let stopped = f.store.call(move |db| {
+            assert_eq!(
+                squad_store::tournaments::state(db, contest)?.state,
+                TournamentStatus::Stopped
+            );
+            assert_eq!(
+                db.query_row(
+                    "SELECT COUNT(*) FROM work WHERE status IN ('queued','running')",
+                    [],
+                    |r| r.get::<_, i64>(0)
+                )?,
+                0
+            );
+            Ok(())
+        });
+        stopped.unwrap();
+        // Reopen the file-backed Store and rebuild the router from saved state.
+        drop(router);
+        f.store = squad_store::Store::open(f.dir.path().join("room.sqlite")).unwrap();
+        router = Router::new(
+            f.store.clone(),
+            f.config.agents.iter().map(|a| a.nick.clone()).collect(),
+            f.config
+                .agents
+                .iter()
+                .map(|a| {
+                    (
+                        a.nick.to_string(),
+                        ExecutorBinding {
+                            model: Text::new(&a.model).unwrap(),
+                            effort: ReasoningEffort::Medium,
+                        },
+                    )
+                })
+                .chain(std::iter::once((
+                    "judge".into(),
+                    ExecutorBinding {
+                        model: Text::new(&f.config.judge.model).unwrap(),
+                        effort: ReasoningEffort::Medium,
+                    },
+                )))
+                .collect(),
+            20_000_000,
+        )
+        .unwrap();
+        router.engine_config = Some(f.config.clone());
+        let fresh = draft(&f, next);
+        assert!(
+            matches!(
+                submit(&f, &mut router, &stale),
+                RequestResult::Rejected { .. }
+            ),
+            "old offer remains one-use"
+        );
+        assert!(
+            matches!(
+                submit(&f, &mut router, &fresh),
+                RequestResult::Accepted { .. }
+            ),
+            "recommended Stop must preserve {next}"
+        );
+    }
 }

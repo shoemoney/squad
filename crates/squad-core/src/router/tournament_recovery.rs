@@ -330,7 +330,12 @@ pub fn offer(
     let mut error = super::error(
         ErrorCode::INVALID_STATE_TRANSITION,
         format!(
-            "Tournament failed: {}. Saved answers and charges are retained. Choose a recovery action or stop.",
+            "Tournament {}: {}. Saved answers, charges and recovery choices are retained. Choose a recovery action or stop.",
+            if s.state == TournamentStatus::Stopped {
+                "stopped"
+            } else {
+                "failed"
+            },
             s.terminal_reason.as_deref().unwrap_or("cannot continue")
         ),
     );
@@ -436,12 +441,17 @@ fn submit_choice(
         )
         .optional()?;
     let saved: Offer = serde_json::from_str(&raw.ok_or_else(gate::invalid)?)?;
-    if s.state != TournamentStatus::Failed
-        || s.state_version != choice.version
+    if !matches!(
+        s.state,
+        TournamentStatus::Failed | TournamentStatus::Stopped
+    ) || s.state_version != choice.version
         || saved.version != choice.version
         || saved.token != choice.token
     {
-        if s.state == TournamentStatus::Failed {
+        if matches!(
+            s.state,
+            TournamentStatus::Failed | TournamentStatus::Stopped
+        ) {
             return refusal(
                 tx,
                 id,
@@ -471,7 +481,8 @@ fn submit_choice(
             .collect::<rusqlite::Result<Vec<_>>>()?;
         super::stop::cancel_work(tx, group, id, ids)?;
         s.state = TournamentStatus::Stopped;
-        s.terminal_reason = Some("Stopped after failure; saved answers retained".into());
+        s.terminal_reason =
+            Some("Stopped after failure; saved answers and recovery choices retained".into());
     } else {
         let busy: bool = tx.query_row(
             "SELECT EXISTS(SELECT 1 FROM contests WHERE active=1 AND contest_id<>?)",
@@ -737,6 +748,12 @@ fn submit_choice(
         params![s.contest_id.to_string(), SCOPE],
     )?;
     gate::save(tx, group, id, &s, Some(old))?;
+    if s.state == TournamentStatus::Stopped {
+        // Stop buys nothing and preserves a fresh, state-bound opportunity to
+        // decide later. It must not destroy Retry or Continue merely because
+        // it is the recommended zero-cost choice.
+        offer(tx, group, id, &s)?;
+    }
     Ok(group.accepted(id))
 }
 
