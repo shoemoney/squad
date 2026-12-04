@@ -248,7 +248,7 @@ pub fn freeze(
         )?);
     }
     let estimated_usd = calls.iter().map(|c| c.estimated_usd).sum::<f64>();
-    let mut reserved_usd = 0.0;
+    let mut reserved_micros = 0i64;
     for bound in &calls {
         let model = match &bound.actor {
             Target::Judge => plan.judge.as_ref().ok_or(ErrorCode::MODEL_UNAVAILABLE)?,
@@ -263,14 +263,24 @@ pub fn freeze(
         } else {
             u64::from(bound.visible_tokens)
         };
-        reserved_usd += bound.estimated_usd
-            + f64::from(bound.attempts - 1)
-                * cost(
-                    model,
-                    bound.input_tokens.saturating_add(repair_input),
-                    u64::from(bound.visible_tokens) + u64::from(bound.reasoning_tokens),
-                )?;
+        let first = squad_store::accounting::reservation_micros(bound.estimated_usd)
+            .map_err(|_| ErrorCode::CONFIG_INVALID)?;
+        let repair = squad_store::accounting::reservation_micros(cost(
+            model,
+            bound.input_tokens.saturating_add(repair_input),
+            u64::from(bound.visible_tokens) + u64::from(bound.reasoning_tokens),
+        )?)
+        .map_err(|_| ErrorCode::CONFIG_INVALID)?;
+        reserved_micros = reserved_micros
+            .checked_add(first)
+            .and_then(|value| {
+                repair
+                    .checked_mul(i64::from(bound.attempts - 1))
+                    .and_then(|extra| value.checked_add(extra))
+            })
+            .ok_or(ErrorCode::CONFIG_INVALID)?;
     }
+    let reserved_usd = reserved_micros as f64 / 1_000_000.0;
     if !estimated_usd.is_finite() || !reserved_usd.is_finite() {
         return Err(ErrorCode::CONFIG_INVALID);
     }

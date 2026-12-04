@@ -370,6 +370,14 @@ fn split_plan_reservation(
         ),
         _ => return Err(invalid("Incomplete frozen attempt reservation")),
     };
+    if let Some(quote) = crate::work::debate_attempt_quote(db, &grant.work)? {
+        if quote.plan_id != plan {
+            return Err(invalid(
+                "Frozen Debate quote does not match the approved plan",
+            ));
+        }
+        amount = quote.amount_micros;
+    }
     let contest = grant
         .work
         .contest_id
@@ -1182,9 +1190,13 @@ pub fn replacement_budget(
     Ok((dispatch_unit(db, &grant(replacement), input_bound)? <= remaining).then_some(remaining))
 }
 
-// First-attempt bounds only: callers with repair evidence must provide its
-// actual assembled size, or retain the conservative full-context calculation.
+// Durable Debate quotes include first and repair inputs. Native mode settings
+// contain first-attempt bounds only; repair callers must supply the actual
+// assembled size, or retain the conservative full-context calculation.
 fn frozen_input_bound(db: &Connection, work: &Work) -> Result<Option<u64>> {
+    if let Some(quote) = crate::work::debate_attempt_quote(db, work)? {
+        return Ok(Some(quote.input_bound));
+    }
     let patch_bound: Option<i64> = db.query_row(
         "SELECT json_extract(scheduling_meta,'$.frozenInputBound') FROM work WHERE work_id=? AND json_extract(scheduling_meta,'$.patchValidation') IS NOT NULL",
         [work.work_id.to_string()], |r| r.get(0),
