@@ -72,7 +72,8 @@ fn models_cancel_navigation_and_default_enter_are_real_actions() {
     ));
     assert!(models.picker_requested && models.quit);
     let mut nav = app();
-    recovery::key(&mut nav, &KeyEvent::new(KeyCode::Down, KeyModifiers::NONE));
+    recovery::ensure_decision(&mut nav);
+    recovery::key(&mut nav, &KeyEvent::new(KeyCode::Up, KeyModifiers::NONE));
     recovery::key(&mut nav, &KeyEvent::new(KeyCode::Enter, KeyModifiers::NONE));
     assert!(nav.picker_requested && nav.quit);
 }
@@ -411,6 +412,7 @@ fn keyboard_contract_refusal_menu_owns_focus_and_back_keys() {
         KeyCode::F(1),
     ] {
         let mut a = app();
+        recovery::ensure_decision(&mut a);
         assert!(!a.composer_active());
         let selected = recovery::decision(&a)
             .unwrap()
@@ -923,7 +925,7 @@ fn fitting_budget_alternative_never_claims_all_funds_are_exhausted() {
         );
         assert!(recovery::key(
             &mut app,
-            &KeyEvent::new(KeyCode::Enter, KeyModifiers::NONE)
+            &KeyEvent::new(KeyCode::Char('1'), KeyModifiers::NONE)
         ));
         assert!(app.pending.is_some(), "{:?}", app.notice);
     }
@@ -1019,7 +1021,14 @@ fn guided_shorter_entry_repair_preserves_paid_chain_review_and_free_auto_confirm
             .collect();
         assert!(recovery::key(
             &mut app,
-            &KeyEvent::new(KeyCode::Enter, KeyModifiers::NONE)
+            &KeyEvent::new(
+                if paid == Some(false) {
+                    KeyCode::Enter
+                } else {
+                    KeyCode::Char('1')
+                },
+                KeyModifiers::NONE
+            )
         ));
         let Some(Request::UserMessage {
             input,
