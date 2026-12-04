@@ -1,0 +1,42 @@
+{
+  "disk-before.json": {
+    "phase": "before",
+    "timestamp": "2026-12-04T06:23:59.540671+00:00",
+    "minimum_free_gib": 60,
+    "workspace": {
+      "path": "/home/runner/work/squad/squad",
+      "probe_path": "/home/runner/work/squad/squad",
+      "free_bytes": 1530547105792,
+      "total_bytes": 1966736678912
+    },
+    "target": {
+      "path": "/home/runner/target/squad",
+      "probe_path": "/home/runner/target/squad",
+      "free_bytes": 1530547105792,
+      "total_bytes": 1966736678912
+    },
+    "target_allocated_kib": 63052228,
+    "errors": [],
+    "valid": true
+  },
+  "disk-after.json": {
+    "phase": "after",
+    "timestamp": "2026-12-04T06:39:41.265149+00:00",
+    "minimum_free_gib": 60,
+    "workspace": {
+      "path": "/home/runner/work/squad/squad",
+      "probe_path": "/home/runner/work/squad/squad",
+      "free_bytes": 1529747255296,
+      "total_bytes": 1966736678912
+    },
+    "target": {
+      "path": "/home/runner/target/squad",
+      "probe_path": "/home/runner/target/squad",
+      "free_bytes": 1529747255296,
+      "total_bytes": 1966736678912
+    },
+    "target_allocated_kib": 63811316,
+    "errors": [],
+    "valid": true
+  }
+}
