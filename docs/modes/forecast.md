@@ -66,7 +66,7 @@ Framing and crux analysis use the judge. Members estimate independently and can 
 
 ## 🛟 Failure and recovery
 
-An unresolvable question stops before member forecasts. Too few accepted forecasts fails aggregation. Failed revisions are not treated as unchanged forecasts. Judge exhaustion retains accepted evidence and marks failure. Retries and schema repairs are bounded. Eligible replacement models can be tried before a stage is finally exhausted; Successful sibling work is retained. Consult the saved state and failure explanation before retrying; a partial report is not a completed result. The [account-quota pause](README.md#-quota-and-session-controls) is a separate recovery path.
+An unresolvable question stops before member forecasts. Too few accepted forecasts fails aggregation. A missing revision carries the first estimate forward with a not-revised marker; it is not evidence that the member chose to keep its forecast. Judge exhaustion retains accepted evidence and marks failure. Retries and schema repairs are bounded. Eligible replacement models can be tried before a stage is finally exhausted; Successful sibling work is retained. Consult the saved state and failure explanation before retrying; a partial report is not a completed result. The [account-quota pause](README.md#-quota-and-session-controls) is a separate recovery path.
 
 ## 🚧 Limits and known gaps
 
