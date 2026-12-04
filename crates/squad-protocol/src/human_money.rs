@@ -19,7 +19,7 @@ fn rounded_units(value: i128, quantum: i128, rounding: Rounding) -> i128 {
         rounding
     };
     let rounded = match rounding {
-        Rounding::Up => (value + quantum - 1) / quantum,
+        Rounding::Up => value.div_ceil(quantum),
         Rounding::Down => value / quantum,
         Rounding::Nearest => (value + quantum / 2) / quantum,
     };
