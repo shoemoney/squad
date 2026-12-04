@@ -120,7 +120,7 @@ unchanged. The full workspace runtime suite is reserved for the integrator.
 | Two dev4 workflow failures, each rerun alone | Same unchanged 45-second guards failed (80.151s / 98.729s total). |
 | Pinned release control for those workflows | Both fail on `c1d41a628` too (80.043s / 99.149s), with byte-identical test sources. |
 | Full TUI on dev2 | 1,349 passed / 2 failed / 14 skipped; 289.041s. Same two workflow guards, 76.812s / 96.636s. |
-| Full CLI on dev2 | In progress. |
+| Full CLI on dev2 | 782 run: 778 passed / 4 failed / 2 skipped; 1,121.541s. Two missing-template failures recovered in focused follow-up; two installer/setup failures remain. |
 | Doctests, both changed crates | Command passed; neither crate defines doctest cases. |
 | Ten repetitions of every guided PTY | Pending. |
 
@@ -174,4 +174,22 @@ The CLI compile-time foundations audit includes the repository’s tracked
 `.env.example` template. Restored that required template from the exact exported
 commit without displaying or inspecting its contents; real dotenv files remain
 excluded. The initial compile attempt ran no tests and is not qualification.
-The exporter now retains only this explicitly required tracked example.
+The exporter retains the two required tracked examples, `.env.example` and
+`.env.example.free`, without inspecting or displaying their contents.
+
+## CLI follow-up and installer host limitation
+
+All 18 guided checks passed within the full CLI gate: 17 PTY journeys and the
+split-draw unit check. Nine additional serial repetitions are running.
+
+After restoring the committed free-model example, both free-judge failures pass
+(18.925s and 2.297s); the existing unticked-judge test also passes (12.491s).
+The setup check still fails alone in that serial four-test follow-up.
+The installer dry-run failure says the host is musl, while its system `ldd`
+reports Ubuntu glibc 2.43. A co-installed `/lib/ld-musl-x86_64.so.1` exists;
+`install.sh` classifies any such loader as musl before consulting `ldd`.
+The installer-unit diagnostic passes its negative-platform cases but fails the
+three successful latest-install cases. The installer, setup script, installer
+unit test and both Rust checks are byte-identical to pinned release trunk.
+No system loader, assertion or installer behavior is changed by this lane.
+The installer Rust check is queued for a separate isolated rerun.

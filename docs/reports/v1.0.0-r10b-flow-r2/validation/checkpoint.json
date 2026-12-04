@@ -8,9 +8,10 @@
     "command": "flock ~/.cache/squad-dev4-cargo.lock env CARGO_BUILD_JOBS=16 nice -n 10 cargo fmt --all -- --check"
   },
   "remaining": [
-    "full squad-cli tests",
-    "guided PTYs ten times each",
-    "remote target cleanup"
+    "guided PTYs nine additional repetitions",
+    "isolated installer check",
+    "remote target cleanup",
+    "final report and wiki"
   ],
   "clippy": {
     "status": "passed",
@@ -97,7 +98,7 @@
     "build_jobs": 2,
     "nice": 10,
     "boost": 0,
-    "status": "Full CLI compiling; doctests passed",
+    "status": "Full CLI complete; focused template follow-up complete; guided stress nine running",
     "interrupted_attempt": "16-job parallel linking caused memory pressure; only owned processes stopped before any tests; no result counted",
     "profile_environment": {
       "CARGO_PROFILE_DEV_DEBUG": 0,
@@ -119,5 +120,25 @@
     "first_pass": "18/18 in full CLI gate; 17 journeys and one split-draw check",
     "remaining_repetitions": 9,
     "status": "queued behind full CLI and template follow-up; serial CI profile"
+  },
+  "cli": {
+    "selected": 782,
+    "initial_passed": 778,
+    "initial_failed": 4,
+    "skipped": 2,
+    "seconds": 1121.541,
+    "template_followup": {
+      "tests": 4,
+      "passed": 3,
+      "failed": 1,
+      "seconds": 34.749,
+      "recovered_failures": 2
+    },
+    "outstanding_failures": [
+      "m6_setup::shipped_example_is_exactly_foundations_and_setup_preserves_private_credentials",
+      "ux_r5_install::latest_installer_and_readme_explain_published_version_independently_of_candidate"
+    ],
+    "host_evidence": "glibc 2.43 with /lib/ld-musl-x86_64.so.1 co-installed; unchanged install.sh classifies the host as musl; installer-unit successful-install fixtures fail too",
+    "scope": "installer and setup tests/scripts byte-identical to c1d41a628; no assertion modified"
   }
 }
