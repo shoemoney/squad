@@ -476,11 +476,10 @@ impl CensusReport {
             let mut members = std::collections::BTreeMap::<String, Vec<String>>::new();
             for missing in &self.missing {
                 let phase = match missing.step.as_str() {
-                    "census.hunt" => "gap search",
-                    "census.rate" => "gap review",
-                    other => other,
-                }
-                .to_owned();
+                    "census.hunt" => "gap search".to_owned(),
+                    "census.rate" => "gap review".to_owned(),
+                    other => crate::human::humanize(other),
+                };
                 let phases = members.entry(missing.member.to_string()).or_default();
                 if !phases.contains(&phase) {
                     phases.push(phase);

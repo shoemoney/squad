@@ -290,4 +290,9 @@ fn opening_keeps_unresolved_count_and_missing_review_phase() {
         opening,
         "Nothing found yet. Confirmed gaps: 0; rating additions: 0; unresolved gaps: 1. @bonsai did not contribute: gap review."
     );
+    let mut legacy = r.clone();
+    legacy.missing[0].step = Text::new("unique-needle").unwrap();
+    assert!(legacy.headline().contains("unique needle"));
+    assert!(!legacy.headline().contains("unique-needle"));
+    assert_eq!(legacy.missing[0].step.as_str(), "unique-needle");
 }
