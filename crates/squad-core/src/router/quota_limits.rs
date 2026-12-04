@@ -10,7 +10,7 @@ pub(crate) const MAX_AUTOMATIC_REPLACEMENTS: u64 = 3;
 const COUNT: &str = "quotaAutomaticReplacements";
 const FIRST: &str = "quotaFirstPauseMs";
 const HOLD: &str = "quotaAutomaticHold";
-const NOTICE: &str = "Automatic free-quota retry stopped: at most 3 replacements and 25 hours of automatic waiting are allowed per retry episode. Completed work, inputs and charges are saved. 1. Keep saved and quit (recommended: Ctrl-C). 2. Retry free later: reopen with squad -r. 3. Discard this room explicitly with /clear. Paid continuation still requires its displayed quote and approval within the current cap.";
+const NOTICE: &str = "Automatic free-quota retry stopped: at most 3 replacements and 25 hours of automatic waiting are allowed per retry episode. Completed work, inputs and charges are saved. 1. Keep this work saved without automatic calls (recommended). 2. Retry free later: reopen with squad -r. 3. Discard this room explicitly with /clear. Paid continuation still requires its displayed quote and approval within the current cap.";
 
 pub(crate) fn copy_episode(
     meta: &serde_json::Value,
