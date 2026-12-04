@@ -178,13 +178,12 @@ impl WorkExecutor for MemberExecutor {
             }
             let ordinary_deadline = tokio::time::Instant::now()
                 + std::time::Duration::from_millis(constants::TOTAL_TIMEOUT_MS);
-            let mut fallback = None;
             let mut shorter_feedback = false;
             let mut shorter_entry = false;
             let patch_validation = context.work.patch_validation(grant.work.work_id).await?;
             let mut patch_reminder: Option<String> = None;
             let mut patch_cut_off = false;
-            let result = async {
+            async {
                 loop {
                     if cancel.is_cancelled() {
                         abandon(context, &grant).await;
@@ -216,7 +215,6 @@ impl WorkExecutor for MemberExecutor {
                         Err(error) => {
                             tracing::error!(?error, work_id=%grant.work.work_id, "Member context preparation failed");
                             abandon(context, &grant).await;
-                            if fallback.is_some() { return Err(ReaderError::NotRunnable); }
                             failed(
                                 context,
                                 &grant,
@@ -236,7 +234,6 @@ impl WorkExecutor for MemberExecutor {
                     if crate::context::enforce_request_budget(&request,
                         crate::context::input_budget(self.context_length, reservation)).is_err() {
                         abandon(context, &grant).await;
-                        if fallback.is_some() { return Err(ReaderError::NotRunnable); }
                         failed(context, &grant, ErrorCode::CONTEXT_TOO_LARGE).await?;
                         return Err(ReaderError::NotRunnable);
                     }
@@ -259,9 +256,7 @@ impl WorkExecutor for MemberExecutor {
                                 _ = tokio::time::sleep_until(ordinary_deadline) => {
                                     attempt_cancel.cancel();
                                     let _ = (&mut call).await;
-                                    if fallback.is_none() {
-                                        failed(context, &grant, ErrorCode::PROVIDER_TIMEOUT).await?;
-                                    }
+                                    failed(context, &grant, ErrorCode::PROVIDER_TIMEOUT).await?;
                                     return Err(ReaderError::NotRunnable);
                                 },
                                 outcome = &mut call => outcome,
@@ -308,30 +303,6 @@ impl WorkExecutor for MemberExecutor {
                                 grant = super::tournament::remind_completed_answer(context, &grant, Some(bound)).await?;
                                 shorter_entry = true;
                                 continue;
-                            }
-                            let non_answer = if tournament {
-                                let previous =
-                                    super::tournament::previous_entry(context, &grant).await?;
-                                super::tournament::is_non_answer(&output.content, previous.as_deref())
-                            } else {
-                                false
-                            };
-                            if non_answer && grant.work.attempt < u32::from(constants::REPLY_ATTEMPTS) {
-                                fallback = Some(output);
-                                let input_tokens = Some(self.retry_input(context, &grant, patch_validation.as_ref(),
-                                    patch_reminder.as_deref(), shorter_entry, shorter_feedback).await?);
-                                grant = super::tournament::remind_completed_answer(
-                                    context,
-                                    &grant,
-                                    input_tokens,
-                                )
-                                .await?;
-                                // A fallback belongs to the new attempt's accounting identity.
-                                if let Some(output) = fallback.as_mut() { output.usage = None; }
-                                continue;
-                            }
-                            if non_answer {
-                                return failed_non_answer(context,&grant,&output.content).await;
                             }
                             let payload = match &grant.work.target {
                                 Target::Member(entrant)
@@ -387,30 +358,10 @@ impl WorkExecutor for MemberExecutor {
                             );
                         }
                         Err(ExecutionError::Reader(error)) => {
-                            // Unknown transmitted reminders are already durably
-                            // settled; never submit the saved fallback as that call.
-                            fallback = None;
                             return Err(error);
                         },
                         Err(ExecutionError::RetryAfter(_, _)) => unreachable!("normalized retry delay"),
                         Err(ExecutionError::Transport(error)) => {
-                            if fallback.is_some()
-                                && error.failure_kind()
-                                    == Some(crate::openrouter::ProviderFailureKind::FreeQuotaExhausted)
-                            {
-                                // A daily allowance refusal must reach the router's durable
-                                // pause path, never become a completed fallback entry.
-                                fallback = None;
-                                failed_with(context, &grant, ErrorCode::RATE_LIMITED, Some(&error))
-                                    .await?;
-                                return Err(ReaderError::NotRunnable);
-                            }
-                            if fallback.is_some() {
-                                if error.request_rejected() {
-                                    provider_status(context, &grant, false, format!("{}'s provider rejected the request: {}. Keeping the first answer; provider details are retained.", grant.work.target, error.provider_reason().unwrap_or("invalid provider request"))).await?;
-                                }
-                                return Err(ReaderError::NotRunnable);
-                            }
                             if error.size_rejected() && grant.work.kind == WorkKind::Reply && grant.work.round.is_some()
                                 && !shorter_feedback && grant.work.attempt < u32::from(constants::REPLY_ATTEMPTS)
                             {
@@ -491,17 +442,7 @@ impl WorkExecutor for MemberExecutor {
                         }
                     }
                 }
-            }.await;
-            // A saved first answer must never conceal an unavailable history store.
-            if matches!(result, Err(ReaderError::StoreUnavailable { .. })) {
-                return result;
-            }
-            if result.is_err()
-                && let Some(output) = fallback
-            {
-                return failed_non_answer(context, &grant, &output.content).await;
-            }
-            result
+            }.await
         })
     }
 }

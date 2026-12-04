@@ -107,7 +107,8 @@ impl StreamingPanel {
                         if remote.write_all(&head).await.is_ok() {let _=tokio::io::copy(&mut remote,&mut socket).await;}
                         return;
                     }
-                    if !first && scenario == "reminder-fallback" {
+                    if !first && scenario == "reminder-fallback"
+                        && body["messages"].to_string().contains("an acknowledgement is not an answer") {
                         let body = r#"{"error":{"code":400,"message":"Invalid request"}}"#;
                         let head = format!("HTTP/1.1 400 Bad Request\r\nContent-Type: application/json\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{body}", body.len());
                         let _ = socket.write_all(head.as_bytes()).await;
@@ -227,11 +228,11 @@ async fn paid_tournament_unstructured_refusal_text_retains_usage_and_streaming_p
     assert_isolated_forfeit("plain-refusal").await;
 }
 #[tokio::test]
-async fn paid_tournament_exhausted_reminder_forfeit_retains_usage_and_streaming_peers() {
+async fn paid_tournament_noted_answer_is_retained_without_prose_reminder() {
     assert_isolated_forfeit("reminder").await;
 }
 #[tokio::test]
-async fn paid_tournament_reminder_fallback_forfeit_retains_usage_and_streaming_peers() {
+async fn paid_tournament_short_answer_does_not_buy_unneeded_failing_reminder() {
     assert_isolated_forfeit("reminder-fallback").await;
 }
 
@@ -274,7 +275,12 @@ async fn assert_isolated_forfeit(scenario: &'static str) {
     ));
     let expected_forfeit = !matches!(
         scenario,
-        "sorry-translation" | "cant-assist" | "plain-refusal" | "assist-refusal"
+        "sorry-translation"
+            | "cant-assist"
+            | "plain-refusal"
+            | "assist-refusal"
+            | "reminder"
+            | "reminder-fallback"
     );
     let expected_status = if expected_forfeit {
         "forfeit"
@@ -350,16 +356,6 @@ async fn assert_isolated_forfeit(scenario: &'static str) {
         assert!(
             reason.contains(original),
             "the original paid answer remains readable: {reason}"
-        );
-    }
-    if matches!(scenario, "reminder" | "reminder-fallback") {
-        let reason: String = db.query_row(
-            "SELECT json_extract(payload,'$.outcome.text') FROM events WHERE kind='tournament.entry' AND json_extract(payload,'$.entrant')='member2'",
-            [], |r| r.get(0),
-        ).unwrap();
-        assert!(
-            reason.contains("did not answer"),
-            "{scenario}: must commit the exhausted answer as a router forfeit: {reason}"
         );
     }
     let projected: i64 = db.query_row(
@@ -443,10 +439,7 @@ async fn assert_isolated_forfeit(scenario: &'static str) {
         assert_eq!(panel.calls.lock().unwrap().get("fixture/member2"), Some(&1));
         assert_eq!(db.query_row("SELECT COUNT(*) FROM events WHERE kind='message.final' AND json_extract(payload,'$.generation.workId') IN (SELECT work_id FROM work WHERE target='member2')",[],|r|r.get::<_,i64>(0)).unwrap(),0);
     }
-    let expected_unknown = i64::from(matches!(
-        scenario,
-        "reminder-fallback" | "first-http-400" | "lost-stream"
-    ));
+    let expected_unknown = i64::from(matches!(scenario, "first-http-400" | "lost-stream"));
     assert_eq!(
         db.query_row(
             "SELECT COALESCE(SUM(unknown_calls),0) FROM spend_daily",
@@ -493,10 +486,7 @@ async fn assert_isolated_forfeit(scenario: &'static str) {
             "each accepted seat buys only its one admitted provider call"
         );
         admitted_seats
-    } else if matches!(
-        scenario,
-        "empty" | "refusal" | "reminder" | "reminder-fallback"
-    ) {
+    } else if matches!(scenario, "empty" | "refusal") {
         2
     } else {
         1
@@ -507,8 +497,6 @@ async fn assert_isolated_forfeit(scenario: &'static str) {
     );
     let expected_cost = if matches!(scenario, "first-http-400" | "lost-stream") {
         0
-    } else if scenario == "reminder-fallback" {
-        45
     } else {
         45 * expected_calls
     };

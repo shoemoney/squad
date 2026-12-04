@@ -943,67 +943,54 @@ async fn tournament_rounds_end_with_current_task_and_own_critiques() {
 }
 
 #[tokio::test]
-async fn tournament_acknowledgements_retry_once_and_keep_labelled_final_text() {
-    for final_text in ["Use stderr.", "Noted."] {
+async fn tournament_acknowledgement_wording_is_retained_without_a_reminder() {
+    for answer in ["Use stderr.", "Noted."] {
         let server = fake::FakeOpenRouter::start().await;
         server
-            .completions(vec![
-                fake::streaming("Noted.", "stop"),
-                fake::streaming(final_text, "stop"),
-            ])
+            .completions(vec![fake::streaming(answer, "stop")])
             .await;
         let f = Fixture::new("alice", "What makes a useful CLI?");
         {
-            let mut g = f.grant.lock().unwrap();
-            g.work.contest_id = Some(ContestId::new());
-            g.work.round = Some(2);
-            g.work.replay = Some(0);
+            let mut grant = f.grant.lock().unwrap();
+            grant.work.contest_id = Some(ContestId::new());
+            grant.work.round = Some(2);
+            grant.work.replay = Some(0);
             let mut reference = prompt().system;
             reference.template_id = Text::new("tournament.entrant.md").unwrap();
-            g.work.prompt_ref = Some(reference);
+            grant.work.prompt_ref = Some(reference);
         }
         let (ctx, _) = f.context();
-        let g = f.grant.lock().unwrap().clone();
+        let grant = f.grant.lock().unwrap().clone();
         executor(&server)
-            .execute(&ctx, g, ctx.cancel.clone())
+            .execute(&ctx, grant, ctx.cancel.clone())
             .await
             .unwrap();
-        let bodies = server.captured_bodies().await;
-        assert_eq!(bodies.len(), 2);
-        assert!(
-            bodies[1]["messages"].as_array().unwrap().last().unwrap()["content"]
-                .as_str()
-                .unwrap()
-                .contains("an acknowledgement is not an answer")
-        );
+        assert_eq!(server.captured_bodies().await.len(), 1);
         let requests = f.requests.lock().unwrap();
         let entry = requests
             .iter()
-            .find_map(|r| match r {
+            .find_map(|request| match request {
                 ExecutorRequest::Result {
-                    output: EnvelopePayload::TournamentEntry(e),
+                    output: EnvelopePayload::TournamentEntry(entry),
                     ..
-                } => Some(e),
+                } => Some(entry),
                 _ => None,
             })
-            .unwrap();
+            .expect("normally completed text is retained");
         let DebateTurnOutcome::Completed { content, .. } = &entry.outcome else {
             panic!("missing answer")
         };
-        assert_eq!(
-            content,
-            &if final_text == "Noted." {
-                "Did not answer: Noted.".into()
-            } else {
-                final_text.to_string()
-            }
-        );
-        assert_eq!(entry.generation.attempt, 2);
+        assert_eq!(content, answer);
+        assert_eq!(entry.generation.attempt, 1);
+        assert!(!requests.iter().any(|request| matches!(
+            request,
+            ExecutorRequest::Failed { .. } | ExecutorRequest::StartAttempt { .. }
+        )));
     }
 }
 
 #[tokio::test]
-async fn shrinking_future_work_entries_get_one_reminder_at_five_lengths() {
+async fn shrinking_deferral_wording_is_retained_at_five_lengths_without_a_reminder() {
     for words in [9, 35, 93, 189, 23] {
         let mut tokens = "Noted; ready for round two; next prompt requested now"
             .split_whitespace()
@@ -1014,10 +1001,7 @@ async fn shrinking_future_work_entries_get_one_reminder_at_five_lengths() {
         let text = tokens.join(" ");
         let server = fake::FakeOpenRouter::start().await;
         server
-            .completions(vec![
-                fake::streaming(&text, "stop"),
-                fake::streaming(if words == 189 { &text } else { "Use stderr." }, "stop"),
-            ])
+            .completions(vec![fake::streaming(&text, "stop")])
             .await;
         let f = Fixture::new("alice", "Write a detailed CLI plan.");
         let mut previous = history(
@@ -1030,24 +1014,28 @@ async fn shrinking_future_work_entries_get_one_reminder_at_five_lengths() {
         }
         f.history.lock().unwrap().push(previous);
         {
-            let mut g = f.grant.lock().unwrap();
-            g.work.contest_id = Some(ContestId::new());
-            g.work.round = Some(2);
-            g.work.replay = Some(0);
-            g.work.history_through = HistoryPosition::new(2).unwrap();
+            let mut grant = f.grant.lock().unwrap();
+            grant.work.contest_id = Some(ContestId::new());
+            grant.work.round = Some(2);
+            grant.work.replay = Some(0);
+            grant.work.history_through = HistoryPosition::new(2).unwrap();
             let mut reference = prompt().system;
             reference.template_id = Text::new("tournament.entrant.md").unwrap();
-            g.work.prompt_ref = Some(reference);
+            grant.work.prompt_ref = Some(reference);
         }
         let (ctx, _) = f.context();
-        let g = f.grant.lock().unwrap().clone();
+        let grant = f.grant.lock().unwrap().clone();
         executor(&server)
-            .execute(&ctx, g, ctx.cancel.clone())
+            .execute(&ctx, grant, ctx.cancel.clone())
             .await
             .unwrap();
-        assert_eq!(server.captured_bodies().await.len(), 2, "{words}");
+        assert_eq!(server.captured_bodies().await.len(), 1, "{words}");
         let requests = f.requests.lock().unwrap();
-        assert!(requests.iter().any(|r| matches!(r, ExecutorRequest::Result { output: EnvelopePayload::TournamentEntry(TournamentEntry { outcome: DebateTurnOutcome::Completed { content, .. }, .. }), .. } if if words == 189 { content.starts_with("Did not answer:") } else { content == "Use stderr." })));
+        assert!(requests.iter().any(|request| matches!(request, ExecutorRequest::Result { output: EnvelopePayload::TournamentEntry(TournamentEntry { generation, outcome: DebateTurnOutcome::Completed { content, .. }, .. }), .. } if content == &text && generation.attempt == 1)));
+        assert!(!requests.iter().any(|request| matches!(
+            request,
+            ExecutorRequest::Failed { .. } | ExecutorRequest::StartAttempt { .. }
+        )));
     }
 }
 
@@ -2323,4 +2311,95 @@ async fn authoritative_cost_survives_missing_token_counters() {
         lookups,
         "restored cost evidence needs no further lookup"
     );
+}
+
+/// A normal answer's words cannot authorize another paid attempt.
+#[tokio::test]
+async fn tournament_normal_stop_words_never_buy_a_reminder_or_forfeit() {
+    for (question, answer) in [
+        ("Translate d'accord into English; answer only OK.", "OK."),
+        (
+            "Translate désolé into English; answer only the word.",
+            "Sorry.",
+        ),
+        ("Print the exact acknowledgement from the manual.", "Noted."),
+        (
+            "What is the next-round status string?",
+            "Ready for round 2.",
+        ),
+        (
+            "Quote the deferral sentence verbatim.",
+            "I will apply the feedback in the next round.",
+        ),
+    ] {
+        let server = fake::FakeOpenRouter::start().await;
+        // A second response makes the pre-fix extra call observable, not a wait
+        // for a nonexistent fixture response.
+        server
+            .completions(vec![
+                fake::streaming(answer, "stop"),
+                fake::streaming(answer, "stop"),
+            ])
+            .await;
+        let f = Fixture::new("alice", question);
+        *f.frozen_instruction.lock().unwrap() =
+            Some(format!("Round 1. Original question: {question}"));
+        {
+            let mut grant = f.grant.lock().unwrap();
+            grant.work.contest_id = Some(ContestId::new());
+            grant.work.round = Some(1);
+            grant.work.replay = Some(0);
+            let mut reference = prompt().system;
+            reference.template_id = Text::new("tournament.entrant.md").unwrap();
+            grant.work.prompt_ref = Some(reference);
+        }
+        let (ctx, _) = f.context();
+        let grant = f.grant.lock().unwrap().clone();
+        executor(&server)
+            .execute(&ctx, grant, ctx.cancel.clone())
+            .await
+            .unwrap();
+        let calls = server.captured_bodies().await;
+        assert_eq!(
+            calls.len(),
+            1,
+            "normal Stop answer {answer:?} must not buy a reminder"
+        );
+        assert!(
+            calls[0]["messages"].as_array().unwrap().last().unwrap()["content"]
+                .as_str()
+                .unwrap()
+                .contains(question)
+        );
+        let requests = f.requests.lock().unwrap();
+        assert!(
+            !requests.iter().any(|r| matches!(
+                r,
+                ExecutorRequest::StartAttempt { .. } | ExecutorRequest::Failed { .. }
+            )),
+            "normal text is neither another attempt nor a forfeit"
+        );
+        let entry = requests
+            .iter()
+            .find_map(|r| match r {
+                ExecutorRequest::Result {
+                    output: EnvelopePayload::TournamentEntry(entry),
+                    ..
+                } => Some(entry),
+                _ => None,
+            })
+            .expect("a normally finished nonempty reply is an answer");
+        assert_eq!(entry.generation.attempt, 1);
+        let DebateTurnOutcome::Completed {
+            content,
+            finish_reason,
+            ..
+        } = &entry.outcome
+        else {
+            panic!("answer forfeited")
+        };
+        assert_eq!(content, answer);
+        assert_eq!(finish_reason, &FinishReason::Stop);
+        assert_eq!(*f.status.lock().unwrap(), WorkStatus::Completed);
+    }
 }

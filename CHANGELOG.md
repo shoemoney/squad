@@ -8,6 +8,8 @@ All notable changes to Squad will be documented in this file, following
 
 Changes since v0.9.0-beta.1.
 
+- **Fixed:** Keep normally finished nonempty tournament replies as answers without wording-based reminders, forfeits or extra provider calls; only structured output facts decide unusable answers.
+
 - **Fixed:** Bind a held-job paid quote and its one-use approval to the selected saved contest and work, price its frozen stages without unrelated room models, and refuse unsupported standalone paid conversion explicitly.
 
 - **Fixed:** Publish original-receipt quota hold and reset facts, backfill saved holds once, and expose reset maintenance without claiming a provider start; fallback checks never promise a provider reset.

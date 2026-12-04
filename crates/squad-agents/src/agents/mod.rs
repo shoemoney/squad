@@ -947,21 +947,3 @@ mod property_tests {
         }
     }
 }
-
-/// The executor exhausted an admitted non-answer reminder. This is a local
-/// stage result, not a classification inferred by the router from answer prose.
-pub async fn failed_non_answer(
-    context: &AgentContext,
-    grant: &ExecutionGrant,
-    content: &str,
-) -> Result<(), ReaderError> {
-    acknowledged(context.submit.submit(ExecutorRequest::Failed {
-        work_id:grant.work.work_id, attempt:grant.work.attempt, fence:grant.fence, epoch:grant.epoch, repair:None,
-        error:ErrorPayload {
-            code:ErrorCode::MODE_INVALID_OUTPUT, text:Text::diagnostic(format!("The model did not answer after its bounded reminder. Original response: {content}")), retryable:false,
-            related_event_id:Some(grant.work.trigger_event_id),work_id:Some(grant.work.work_id),debate_id:grant.work.debate_id,case_id:grant.work.case_id,contest_id:grant.work.contest_id,
-            earliest_cursor:None,retry_action:None,provider_status:None,provider_message:None,
-            recovery:Some(RecoveryDecision {options:Vec::new(),details:serde_json::json!({"boundedReminderExhausted":true})}),
-        },
-    }).await)
-}
