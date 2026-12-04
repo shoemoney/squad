@@ -200,10 +200,10 @@ pub fn paid(
     if mapping.is_empty() {
         return Err(unavailable());
     }
-    let raw: String = tx.query_row(
-        "SELECT plan_json FROM contests WHERE contest_id=?",
+    let (kind, raw): (String, String) = tx.query_row(
+        "SELECT kind,plan_json FROM contests WHERE contest_id=?",
         [&contest],
-        |r| r.get(0),
+        |r| Ok((r.get(0)?, r.get(1)?)),
     )?;
     let mut plan: serde_json::Value = serde_json::from_str(&raw)?;
     let base = if plan.get("base").is_some() {
@@ -211,11 +211,27 @@ pub fn paid(
     } else {
         &plan
     };
-    let calls = base["settings"]["reservedAttempts"]
-        .as_u64()
-        .or_else(|| plan["reservedAttempts"].as_u64())
-        .or_else(|| base["settings"]["reservedCalls"].as_u64())
-        .ok_or_else(unavailable)?;
+    // Match the native attempt bounds used by work::insert. Debate and Grill
+    // derive these from their saved setup rather than storing a numeric field.
+    let calls = match kind.as_str() {
+        "debate" => {
+            let preflight: DebatePreflight =
+                serde_json::from_value(plan.clone()).map_err(|_| unavailable())?;
+            preflight.validate().map_err(|_| unavailable())?;
+            u64::from(preflight.reserved_calls())
+        }
+        "grill" => {
+            let setup: GrillSetup = serde_json::from_value(base["settings"]["setup"].clone())
+                .map_err(|_| unavailable())?;
+            setup.validate().map_err(|_| unavailable())?;
+            u64::from(setup.normal_calls().saturating_mul(2))
+        }
+        _ => base["settings"]["reservedAttempts"]
+            .as_u64()
+            .or_else(|| plan["reservedAttempts"].as_u64())
+            .or_else(|| base["settings"]["reservedCalls"].as_u64())
+            .ok_or_else(unavailable)?,
+    };
     let quote = unit
         .checked_mul(i64::try_from(calls).map_err(|_| unavailable())?)
         .filter(|q| *q > 0)
@@ -310,3 +326,7 @@ pub fn paid(
     })))?;
     Ok(())
 }
+
+#[cfg(test)]
+#[path = "free_quota_tests.rs"]
+mod tests;
