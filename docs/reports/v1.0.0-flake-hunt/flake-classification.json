@@ -112,12 +112,12 @@
     },
     "cargo_fixture_capacity": {
       "cause": "Cargo can run many complete multi-seat room fixtures in one process. The existing twelve-listener descriptor budget did not bound the CPU and SQLite fsync work of those rooms; target-level 20-thread load reproduced the coordinator\u2019s Tournament/Tune timeouts with active work still processing.",
-      "fix": "Restore all original 15-second total guards. Bound native Tournament fixtures to one per process and Tune to two; reserve all nextest slots for three exhaustive Tournament cases. These preserve every provider/result/ledger assertion but remain insufficient on the explicitly forced stressed physical filesystem. Linux fixtures use isolated tmpfs; actual Mac after-results are unavailable. Native physical-disk timing sensitivity is unresolved, not claimed fixed.",
+      "fix": "Keep original 15-second total guards. Bound native Tournament fixtures to one per process and Tune to two, and reserve all nextest slots for three exhaustive Tournament cases. Linux uses isolated fixture storage. Historical forced physical-root probes remain outside this qualification; no merged-head native physical-disk or Mac claim.",
       "product_bug": false
     },
     "menu_detail_wide_overflow": {
       "cause": "PRODUCT rendering bug: the dependency word wrapper can append a two-column final grapheme beyond a nearly full menu description row. The randomized Unicode input exposed right-edge overflow.",
-      "fix": "Use the existing grapheme-safe chrome wrapper for description height measurement and painting, preserving response text and all buffer safety assertions. Retain the generated proptest seed and add a short ASCII/wide-word example. The saved seed failed on the old executable; all four fixed text-surface tests passed, including the seed and fixed wide-word example. Fresh complete-suite confirmation pending.",
+      "fix": "Use the existing grapheme-safe chrome wrapper for description height measurement and painting, preserving response text and all buffer safety assertions. Retain the generated proptest seed and add a short ASCII/wide-word example. The saved seed failed on the old executable; all four fixed text-surface tests passed, including the seed and fixed wide-word example. Three complete loaded confirmations on the qualified merged head pass.",
       "product_bug": true
     },
     "wrapped_pty_notice": {
@@ -164,9 +164,13 @@
         "verification-02",
         "verification-03",
         "verification-04",
-        "verification-05"
+        "verification-05",
+        "hard-limits/trunk-confirmations/confirmation-01",
+        "hard-limits/trunk-confirmations/confirmation-02",
+        "hard-limits/trunk-confirmations/confirmation-03"
       ],
-      "disposition": "determinism_fix_retained_pending_revalidation"
+      "disposition": "Retained cause/fix with original total limits; three complete loaded merged-head suites pass.",
+      "qualified_source": "e74e868c077ca19ff2758eca8b47ee157dfde671"
     },
     "squad-cli::mcp$conformance_http_every_direct_tool_schema_validity_and_refusals": {
       "cause": "mcp_completion",
@@ -205,9 +209,13 @@
         "verification-02",
         "verification-03",
         "verification-04",
-        "verification-05"
+        "verification-05",
+        "hard-limits/trunk-confirmations/confirmation-01",
+        "hard-limits/trunk-confirmations/confirmation-02",
+        "hard-limits/trunk-confirmations/confirmation-03"
       ],
-      "disposition": "fixture_storage_isolated"
+      "disposition": "Retained cause/fix with original total limits; three complete loaded merged-head suites pass.",
+      "qualified_source": "e74e868c077ca19ff2758eca8b47ee157dfde671"
     },
     "squad-cli::mcp$conformance_stdio_every_direct_tool_schema_validity_and_refusals": {
       "cause": "mcp_completion",
@@ -242,9 +250,13 @@
         "verification-02",
         "verification-03",
         "verification-04",
-        "verification-05"
+        "verification-05",
+        "hard-limits/trunk-confirmations/confirmation-01",
+        "hard-limits/trunk-confirmations/confirmation-02",
+        "hard-limits/trunk-confirmations/confirmation-03"
       ],
-      "disposition": "fixture_storage_isolated"
+      "disposition": "Retained cause/fix with original total limits; three complete loaded merged-head suites pass.",
+      "qualified_source": "e74e868c077ca19ff2758eca8b47ee157dfde671"
     },
     "squad-cli::mcp$modes_free_default_needs_no_paid_authorization": {
       "cause": "mcp_completion",
@@ -284,9 +296,13 @@
         "verification-02",
         "verification-03",
         "verification-04",
-        "verification-05"
+        "verification-05",
+        "hard-limits/trunk-confirmations/confirmation-01",
+        "hard-limits/trunk-confirmations/confirmation-02",
+        "hard-limits/trunk-confirmations/confirmation-03"
       ],
-      "disposition": "fixture_storage_isolated"
+      "disposition": "Retained cause/fix with original total limits; three complete loaded merged-head suites pass.",
+      "qualified_source": "e74e868c077ca19ff2758eca8b47ee157dfde671"
     },
     "squad-cli::mcp$modes_grill_preserves_native_ten_round_limit": {
       "cause": "mcp_completion",
@@ -326,9 +342,13 @@
         "verification-03",
         "verification-04",
         "verification-05",
-        "hard-limits/observer-probe/verification-02"
+        "hard-limits/observer-probe/verification-02",
+        "hard-limits/trunk-confirmations/confirmation-01",
+        "hard-limits/trunk-confirmations/confirmation-02",
+        "hard-limits/trunk-confirmations/confirmation-03"
       ],
-      "disposition": "Original hard limits retained; serial isolation; UI cases additionally use incremental observation."
+      "disposition": "Named serial isolation; original total cap retained; three loaded merged-head confirmations required and recorded.",
+      "qualified_source": "e74e868c077ca19ff2758eca8b47ee157dfde671"
     },
     "squad-cli::mcp$modes_other_fronts_use_existing_engines": {
       "cause": "mcp_completion",
@@ -366,9 +386,13 @@
         "verification-02",
         "verification-03",
         "verification-04",
-        "verification-05"
+        "verification-05",
+        "hard-limits/trunk-confirmations/confirmation-01",
+        "hard-limits/trunk-confirmations/confirmation-02",
+        "hard-limits/trunk-confirmations/confirmation-03"
       ],
-      "disposition": "fixture_storage_isolated"
+      "disposition": "Retained cause/fix with original total limits; three complete loaded merged-head suites pass.",
+      "qualified_source": "e74e868c077ca19ff2758eca8b47ee157dfde671"
     },
     "squad-cli::mcp$modes_stdio_nancy_progress_report_chain_and_refusals": {
       "cause": "mcp_completion",
@@ -400,9 +424,13 @@
         "verification-02",
         "verification-03",
         "verification-04",
-        "verification-05"
+        "verification-05",
+        "hard-limits/trunk-confirmations/confirmation-01",
+        "hard-limits/trunk-confirmations/confirmation-02",
+        "hard-limits/trunk-confirmations/confirmation-03"
       ],
-      "disposition": "fixture_storage_isolated"
+      "disposition": "Retained cause/fix with original total limits; three complete loaded merged-head suites pass.",
+      "qualified_source": "e74e868c077ca19ff2758eca8b47ee157dfde671"
     },
     "squad-cli::mcp$stdio_peer_jury_argument_estimate_and_vote_export": {
       "cause": "mcp_jury",
@@ -437,9 +465,13 @@
         "verification-02",
         "verification-03",
         "verification-04",
-        "verification-05"
+        "verification-05",
+        "hard-limits/trunk-confirmations/confirmation-01",
+        "hard-limits/trunk-confirmations/confirmation-02",
+        "hard-limits/trunk-confirmations/confirmation-03"
       ],
-      "disposition": "fixture_storage_isolated"
+      "disposition": "Retained cause/fix with original total limits; three complete loaded merged-head suites pass.",
+      "qualified_source": "e74e868c077ca19ff2758eca8b47ee157dfde671"
     },
     "squad-cli::onramp$duplicate_model_seats_share_one_fresh_check_and_accounting_charge": {
       "cause": "model_ping_race",
@@ -463,9 +495,13 @@
         "verification-02",
         "verification-03",
         "verification-04",
-        "verification-05"
+        "verification-05",
+        "hard-limits/trunk-confirmations/confirmation-01",
+        "hard-limits/trunk-confirmations/confirmation-02",
+        "hard-limits/trunk-confirmations/confirmation-03"
       ],
-      "disposition": "determinism_fix_retained_pending_revalidation"
+      "disposition": "Retained cause/fix with original total limits; three complete loaded merged-head suites pass.",
+      "qualified_source": "e74e868c077ca19ff2758eca8b47ee157dfde671"
     },
     "squad-cli::pty$canonical_pty_audit::canonical_flow_commands_quotes_recall_search_regeneration_export_stop_and_recovery": {
       "cause": "pty_canonical",
@@ -508,9 +544,13 @@
         "verification-02",
         "verification-03",
         "verification-04",
-        "verification-05"
+        "verification-05",
+        "hard-limits/trunk-confirmations/confirmation-01",
+        "hard-limits/trunk-confirmations/confirmation-02",
+        "hard-limits/trunk-confirmations/confirmation-03"
       ],
-      "disposition": "determinism_fix_retained_pending_revalidation"
+      "disposition": "Retained cause/fix with original total limits; three complete loaded merged-head suites pass.",
+      "qualified_source": "e74e868c077ca19ff2758eca8b47ee157dfde671"
     },
     "squad-cli::pty$guided_pty::enter_only_8192_paid_roster_repairs_from_first_tournament_and_saves_prd": {
       "cause": "pty_chain",
@@ -564,9 +604,13 @@
         "verification-02",
         "verification-03",
         "verification-04",
-        "verification-05"
+        "verification-05",
+        "hard-limits/trunk-confirmations/confirmation-01",
+        "hard-limits/trunk-confirmations/confirmation-02",
+        "hard-limits/trunk-confirmations/confirmation-03"
       ],
-      "disposition": "fixture_storage_isolated"
+      "disposition": "Retained cause/fix with original total limits; three complete loaded merged-head suites pass.",
+      "qualified_source": "e74e868c077ca19ff2758eca8b47ee157dfde671"
     },
     "squad-cli::pty$guided_pty::enter_only_chaos_chain_is_the_v090_release_bar": {
       "cause": "pty_watchdog",
@@ -604,9 +648,13 @@
         "verification-02",
         "verification-03",
         "verification-04",
-        "verification-05"
+        "verification-05",
+        "hard-limits/trunk-confirmations/confirmation-01",
+        "hard-limits/trunk-confirmations/confirmation-02",
+        "hard-limits/trunk-confirmations/confirmation-03"
       ],
-      "disposition": "fixture_storage_isolated"
+      "disposition": "Retained cause/fix with original total limits; three complete loaded merged-head suites pass.",
+      "qualified_source": "e74e868c077ca19ff2758eca8b47ee157dfde671"
     },
     "squad-cli::pty$guided_pty::enter_only_guided_chain_saves_prd_reads_and_leaves": {
       "cause": "pty_watchdog",
@@ -648,9 +696,13 @@
         "verification-02",
         "verification-03",
         "verification-04",
-        "verification-05"
+        "verification-05",
+        "hard-limits/trunk-confirmations/confirmation-01",
+        "hard-limits/trunk-confirmations/confirmation-02",
+        "hard-limits/trunk-confirmations/confirmation-03"
       ],
-      "disposition": "fixture_storage_isolated"
+      "disposition": "Retained cause/fix with original total limits; three complete loaded merged-head suites pass.",
+      "qualified_source": "e74e868c077ca19ff2758eca8b47ee157dfde671"
     },
     "squad-cli::pty$guided_pty::enter_only_paid_small_context_chaos_chain_saves_prd": {
       "cause": "patch_commit_race",
@@ -692,9 +744,13 @@
         "verification-02",
         "verification-03",
         "verification-04",
-        "verification-05"
+        "verification-05",
+        "hard-limits/trunk-confirmations/confirmation-01",
+        "hard-limits/trunk-confirmations/confirmation-02",
+        "hard-limits/trunk-confirmations/confirmation-03"
       ],
-      "disposition": "fixture_storage_isolated"
+      "disposition": "Retained cause/fix with original total limits; three complete loaded merged-head suites pass.",
+      "qualified_source": "e74e868c077ca19ff2758eca8b47ee157dfde671"
     },
     "squad-cli::pty$guided_pty::guided_and_expert_pty_chain_from_start_to_result_and_back": {
       "cause": "pty_watchdog",
@@ -738,9 +794,13 @@
         "verification-02",
         "verification-03",
         "verification-04",
-        "verification-05"
+        "verification-05",
+        "hard-limits/trunk-confirmations/confirmation-01",
+        "hard-limits/trunk-confirmations/confirmation-02",
+        "hard-limits/trunk-confirmations/confirmation-03"
       ],
-      "disposition": "fixture_storage_isolated"
+      "disposition": "Retained cause/fix with original total limits; three complete loaded merged-head suites pass.",
+      "qualified_source": "e74e868c077ca19ff2758eca8b47ee157dfde671"
     },
     "squad-cli::pty$guided_pty::resumed_paid_prd_budget_model_repair_summary_saves_without_recovery_loop": {
       "cause": "pty_watchdog",
@@ -780,9 +840,13 @@
         "verification-02",
         "verification-03",
         "verification-04",
-        "verification-05"
+        "verification-05",
+        "hard-limits/trunk-confirmations/confirmation-01",
+        "hard-limits/trunk-confirmations/confirmation-02",
+        "hard-limits/trunk-confirmations/confirmation-03"
       ],
-      "disposition": "fixture_storage_isolated"
+      "disposition": "Retained cause/fix with original total limits; three complete loaded merged-head suites pass.",
+      "qualified_source": "e74e868c077ca19ff2758eca8b47ee157dfde671"
     },
     "squad-cli::pty$signals_during_stream_leave_work_resumable": {
       "cause": "pty_watchdog",
@@ -825,9 +889,13 @@
         "verification-02",
         "verification-03",
         "verification-04",
-        "verification-05"
+        "verification-05",
+        "hard-limits/trunk-confirmations/confirmation-01",
+        "hard-limits/trunk-confirmations/confirmation-02",
+        "hard-limits/trunk-confirmations/confirmation-03"
       ],
-      "disposition": "fixture_storage_isolated"
+      "disposition": "Retained cause/fix with original total limits; three complete loaded merged-head suites pass.",
+      "qualified_source": "e74e868c077ca19ff2758eca8b47ee157dfde671"
     },
     "squad-cli::pty$wizard_free_path_and_room_picker_work_at_both_sizes": {
       "cause": "pty_watchdog",
@@ -865,9 +933,13 @@
         "verification-02",
         "verification-03",
         "verification-04",
-        "verification-05"
+        "verification-05",
+        "hard-limits/trunk-confirmations/confirmation-01",
+        "hard-limits/trunk-confirmations/confirmation-02",
+        "hard-limits/trunk-confirmations/confirmation-03"
       ],
-      "disposition": "fixture_storage_isolated"
+      "disposition": "Retained cause/fix with original total limits; three complete loaded merged-head suites pass.",
+      "qualified_source": "e74e868c077ca19ff2758eca8b47ee157dfde671"
     },
     "squad-cli::pty$wizard_paid_scan_needs_consent_and_defaults_to_free_seats": {
       "cause": "model_ping_race",
@@ -909,7 +981,13 @@
         "verification-04",
         "verification-05"
       ],
-      "disposition": "determinism_fix_retained_pending_revalidation"
+      "disposition": "Historical identity superseded by the merged trunk; not counted as an independently revalidated identical test. Current explicit-free-fallback successor passes all three complete loaded suites.",
+      "current_trunk_successor": "squad-cli::pty$wizard_paid_scan_needs_consent_and_explicit_free_fallback",
+      "successor_passed_runs": [
+        "hard-limits/trunk-confirmations/confirmation-01",
+        "hard-limits/trunk-confirmations/confirmation-02",
+        "hard-limits/trunk-confirmations/confirmation-03"
+      ]
     },
     "squad-cli::release$doctor_reports_unknown_cost_calls_and_never_rounds_them_to_zero": {
       "cause": "doctor_day",
@@ -949,9 +1027,13 @@
         "verification-02",
         "verification-03",
         "verification-04",
-        "verification-05"
+        "verification-05",
+        "hard-limits/trunk-confirmations/confirmation-01",
+        "hard-limits/trunk-confirmations/confirmation-02",
+        "hard-limits/trunk-confirmations/confirmation-03"
       ],
-      "disposition": "determinism_fix_retained_pending_revalidation"
+      "disposition": "Retained cause/fix with original total limits; three complete loaded merged-head suites pass.",
+      "qualified_source": "e74e868c077ca19ff2758eca8b47ee157dfde671"
     },
     "squad-cli::sessions$concurrent_launches_serialize_session_index": {
       "cause": "index_lock",
@@ -991,9 +1073,13 @@
         "verification-03",
         "verification-04",
         "verification-05",
-        "hard-limits/session-probe/verification-05"
+        "hard-limits/session-probe/verification-05",
+        "hard-limits/trunk-confirmations/confirmation-01",
+        "hard-limits/trunk-confirmations/confirmation-02",
+        "hard-limits/trunk-confirmations/confirmation-03"
       ],
-      "disposition": "PRODUCT index-lock contention correction restored after release merge; all original tests/assertions retained."
+      "disposition": "Retained cause/fix with original total limits; three complete loaded merged-head suites pass.",
+      "qualified_source": "e74e868c077ca19ff2758eca8b47ee157dfde671"
     },
     "squad-cli::sessions$unknown_id_returns_stable_code_and_recent_prompt": {
       "cause": "opening_date",
@@ -1030,9 +1116,13 @@
         "verification-02",
         "verification-03",
         "verification-04",
-        "verification-05"
+        "verification-05",
+        "hard-limits/trunk-confirmations/confirmation-01",
+        "hard-limits/trunk-confirmations/confirmation-02",
+        "hard-limits/trunk-confirmations/confirmation-03"
       ],
-      "disposition": "determinism_fix_retained_pending_revalidation"
+      "disposition": "Retained cause/fix with original total limits; three complete loaded merged-head suites pass.",
+      "qualified_source": "e74e868c077ca19ff2758eca8b47ee157dfde671"
     },
     "squad-core::agents_accounting$canonical_plan_reservation_splits_per_attempt_and_unknown_calls_survive_plan_release": {
       "cause": "budget_day",
@@ -1070,9 +1160,13 @@
         "verification-02",
         "verification-03",
         "verification-04",
-        "verification-05"
+        "verification-05",
+        "hard-limits/trunk-confirmations/confirmation-01",
+        "hard-limits/trunk-confirmations/confirmation-02",
+        "hard-limits/trunk-confirmations/confirmation-03"
       ],
-      "disposition": "determinism_fix_retained_pending_revalidation"
+      "disposition": "Retained cause/fix with original total limits; three complete loaded merged-head suites pass.",
+      "qualified_source": "e74e868c077ca19ff2758eca8b47ee157dfde671"
     },
     "squad-core::agents_accounting$local_day_rollover_shared_totals_and_raised_limit_use_the_configured_message": {
       "cause": "budget_day",
@@ -1111,9 +1205,13 @@
         "verification-02",
         "verification-03",
         "verification-04",
-        "verification-05"
+        "verification-05",
+        "hard-limits/trunk-confirmations/confirmation-01",
+        "hard-limits/trunk-confirmations/confirmation-02",
+        "hard-limits/trunk-confirmations/confirmation-03"
       ],
-      "disposition": "determinism_fix_retained_pending_revalidation"
+      "disposition": "Retained cause/fix with original total limits; three complete loaded merged-head suites pass.",
+      "qualified_source": "e74e868c077ca19ff2758eca8b47ee157dfde671"
     },
     "squad-core::agents_integration$actual_inflight_stream_finishes_after_other_call_reaches_daily_max": {
       "cause": "budget_day",
@@ -1149,9 +1247,13 @@
         "verification-02",
         "verification-03",
         "verification-04",
-        "verification-05"
+        "verification-05",
+        "hard-limits/trunk-confirmations/confirmation-01",
+        "hard-limits/trunk-confirmations/confirmation-02",
+        "hard-limits/trunk-confirmations/confirmation-03"
       ],
-      "disposition": "determinism_fix_retained_pending_revalidation"
+      "disposition": "Retained cause/fix with original total limits; three complete loaded merged-head suites pass.",
+      "qualified_source": "e74e868c077ca19ff2758eca8b47ee157dfde671"
     },
     "squad-core::agents_worker$daily_limit_refuses_queued_calls_and_dispatched_calls_finish": {
       "cause": "budget_day",
@@ -1190,9 +1292,13 @@
         "verification-02",
         "verification-03",
         "verification-04",
-        "verification-05"
+        "verification-05",
+        "hard-limits/trunk-confirmations/confirmation-01",
+        "hard-limits/trunk-confirmations/confirmation-02",
+        "hard-limits/trunk-confirmations/confirmation-03"
       ],
-      "disposition": "determinism_fix_retained_pending_revalidation"
+      "disposition": "Retained cause/fix with original total limits; three complete loaded merged-head suites pass.",
+      "qualified_source": "e74e868c077ca19ff2758eca8b47ee157dfde671"
     },
     "squad-core::agents_worker$full_capacity_one_mailbox_never_blocks_bounded_ingress_or_loses_durable_work": {
       "cause": "mailbox_ack",
@@ -1229,9 +1335,13 @@
         "verification-02",
         "verification-03",
         "verification-04",
-        "verification-05"
+        "verification-05",
+        "hard-limits/trunk-confirmations/confirmation-01",
+        "hard-limits/trunk-confirmations/confirmation-02",
+        "hard-limits/trunk-confirmations/confirmation-03"
       ],
-      "disposition": "fixture_storage_isolated"
+      "disposition": "Retained cause/fix with original total limits; three complete loaded merged-head suites pass.",
+      "qualified_source": "e74e868c077ca19ff2758eca8b47ee157dfde671"
     },
     "squad-core::census_workflows$failed_rater_beside_a_slow_rater_does_not_fail_the_census": {
       "cause": "workflow_progress",
@@ -1269,9 +1379,13 @@
         "verification-02",
         "verification-03",
         "verification-04",
-        "verification-05"
+        "verification-05",
+        "hard-limits/trunk-confirmations/confirmation-01",
+        "hard-limits/trunk-confirmations/confirmation-02",
+        "hard-limits/trunk-confirmations/confirmation-03"
       ],
-      "disposition": "fixture_storage_isolated"
+      "disposition": "Retained cause/fix with original total limits; three complete loaded merged-head suites pass.",
+      "qualified_source": "e74e868c077ca19ff2758eca8b47ee157dfde671"
     },
     "squad-core::census_workflows$prose_budget_failures_use_member_plain_retry_and_one_private_judge_repair": {
       "cause": "workflow_progress",
@@ -1308,9 +1422,13 @@
         "verification-02",
         "verification-03",
         "verification-04",
-        "verification-05"
+        "verification-05",
+        "hard-limits/trunk-confirmations/confirmation-01",
+        "hard-limits/trunk-confirmations/confirmation-02",
+        "hard-limits/trunk-confirmations/confirmation-03"
       ],
-      "disposition": "fixture_storage_isolated"
+      "disposition": "Retained cause/fix with original total limits; three complete loaded merged-head suites pass.",
+      "qualified_source": "e74e868c077ca19ff2758eca8b47ee157dfde671"
     },
     "squad-core::context_fit$completed_tournament_history_does_not_inflate_a_new_contest_bound": {
       "cause": "workflow_progress",
@@ -1353,9 +1471,13 @@
         "verification-02",
         "verification-03",
         "verification-04",
-        "verification-05"
+        "verification-05",
+        "hard-limits/trunk-confirmations/confirmation-01",
+        "hard-limits/trunk-confirmations/confirmation-02",
+        "hard-limits/trunk-confirmations/confirmation-03"
       ],
-      "disposition": "fixture_storage_isolated"
+      "disposition": "Retained cause/fix with original total limits; three complete loaded merged-head suites pass.",
+      "qualified_source": "e74e868c077ca19ff2758eca8b47ee157dfde671"
     },
     "squad-core::context_fit$every_round_replay_with_maximum_entries_stays_within_bounds_and_shares": {
       "cause": "workflow_progress",
@@ -1391,9 +1513,13 @@
         "verification-02",
         "verification-03",
         "verification-04",
-        "verification-05"
+        "verification-05",
+        "hard-limits/trunk-confirmations/confirmation-01",
+        "hard-limits/trunk-confirmations/confirmation-02",
+        "hard-limits/trunk-confirmations/confirmation-03"
       ],
-      "disposition": "fixture_storage_isolated"
+      "disposition": "Retained cause/fix with original total limits; three complete loaded merged-head suites pass.",
+      "qualified_source": "e74e868c077ca19ff2758eca8b47ee157dfde671"
     },
     "squad-core::context_fit$five_paid_models_get_computed_choices_and_each_run_choice_reprices_and_starts": {
       "cause": "workflow_progress",
@@ -1430,9 +1556,13 @@
         "verification-02",
         "verification-03",
         "verification-04",
-        "verification-05"
+        "verification-05",
+        "hard-limits/trunk-confirmations/confirmation-01",
+        "hard-limits/trunk-confirmations/confirmation-02",
+        "hard-limits/trunk-confirmations/confirmation-03"
       ],
-      "disposition": "fixture_storage_isolated"
+      "disposition": "Retained cause/fix with original total limits; three complete loaded merged-head suites pass.",
+      "qualified_source": "e74e868c077ca19ff2758eca8b47ee157dfde671"
     },
     "squad-core::context_fit$incident_roster_with_roomy_contexts_admits_without_a_recovery_decision": {
       "cause": "workflow_progress",
@@ -1470,9 +1600,13 @@
         "verification-02",
         "verification-03",
         "verification-04",
-        "verification-05"
+        "verification-05",
+        "hard-limits/trunk-confirmations/confirmation-01",
+        "hard-limits/trunk-confirmations/confirmation-02",
+        "hard-limits/trunk-confirmations/confirmation-03"
       ],
-      "disposition": "fixture_storage_isolated"
+      "disposition": "Retained cause/fix with original total limits; three complete loaded merged-head suites pass.",
+      "qualified_source": "e74e868c077ca19ff2758eca8b47ee157dfde671"
     },
     "squad-core::context_fit$largest_accepted_entries_cover_actual_later_round_requests_and_money_shares": {
       "cause": "workflow_progress",
@@ -1507,9 +1641,13 @@
         "verification-02",
         "verification-03",
         "verification-04",
-        "verification-05"
+        "verification-05",
+        "hard-limits/trunk-confirmations/confirmation-01",
+        "hard-limits/trunk-confirmations/confirmation-02",
+        "hard-limits/trunk-confirmations/confirmation-03"
       ],
-      "disposition": "fixture_storage_isolated"
+      "disposition": "Retained cause/fix with original total limits; three complete loaded merged-head suites pass.",
+      "qualified_source": "e74e868c077ca19ff2758eca8b47ee157dfde671"
     },
     "squad-core::dispatch_reservations$failure_stop_and_restart_release_only_unused_calls": {
       "cause": "budget_day",
@@ -1548,9 +1686,13 @@
         "verification-02",
         "verification-03",
         "verification-04",
-        "verification-05"
+        "verification-05",
+        "hard-limits/trunk-confirmations/confirmation-01",
+        "hard-limits/trunk-confirmations/confirmation-02",
+        "hard-limits/trunk-confirmations/confirmation-03"
       ],
-      "disposition": "determinism_fix_retained_pending_revalidation"
+      "disposition": "Retained cause/fix with original total limits; three complete loaded merged-head suites pass.",
+      "qualified_source": "e74e868c077ca19ff2758eca8b47ee157dfde671"
     },
     "squad-core::dispatch_reservations$terminal_failure_releases_unused_reserve_and_publishes_balance": {
       "cause": "budget_day",
@@ -1586,9 +1728,13 @@
         "verification-02",
         "verification-03",
         "verification-04",
-        "verification-05"
+        "verification-05",
+        "hard-limits/trunk-confirmations/confirmation-01",
+        "hard-limits/trunk-confirmations/confirmation-02",
+        "hard-limits/trunk-confirmations/confirmation-03"
       ],
-      "disposition": "determinism_fix_retained_pending_revalidation"
+      "disposition": "Retained cause/fix with original total limits; three complete loaded merged-head suites pass.",
+      "qualified_source": "e74e868c077ca19ff2758eca8b47ee157dfde671"
     },
     "squad-core::dispatch_reservations$unexpected_search_charge_is_published_and_blocks_the_next_call_at_cap": {
       "cause": "budget_day",
@@ -1631,9 +1777,13 @@
         "verification-02",
         "verification-03",
         "verification-04",
-        "verification-05"
+        "verification-05",
+        "hard-limits/trunk-confirmations/confirmation-01",
+        "hard-limits/trunk-confirmations/confirmation-02",
+        "hard-limits/trunk-confirmations/confirmation-03"
       ],
-      "disposition": "determinism_fix_retained_pending_revalidation"
+      "disposition": "Retained cause/fix with original total limits; three complete loaded merged-head suites pass.",
+      "qualified_source": "e74e868c077ca19ff2758eca8b47ee157dfde671"
     },
     "squad-core::e2e_room$alias_failure_degrades_one_member_and_persists_billed_probes_and_catalog_cache": {
       "cause": "daily_projection",
@@ -1672,9 +1822,13 @@
         "verification-02",
         "verification-03",
         "verification-04",
-        "verification-05"
+        "verification-05",
+        "hard-limits/trunk-confirmations/confirmation-01",
+        "hard-limits/trunk-confirmations/confirmation-02",
+        "hard-limits/trunk-confirmations/confirmation-03"
       ],
-      "disposition": "determinism_fix_retained_pending_revalidation"
+      "disposition": "Retained cause/fix with original total limits; three complete loaded merged-head suites pass.",
+      "qualified_source": "e74e868c077ca19ff2758eca8b47ee157dfde671"
     },
     "squad-core::e2e_room$daily_max_refuses_new_calls_and_new_contest_reservations": {
       "cause": "seeded_ledger_oracle",
@@ -1708,9 +1862,13 @@
         "verification-02",
         "verification-03",
         "verification-04",
-        "verification-05"
+        "verification-05",
+        "hard-limits/trunk-confirmations/confirmation-01",
+        "hard-limits/trunk-confirmations/confirmation-02",
+        "hard-limits/trunk-confirmations/confirmation-03"
       ],
-      "disposition": "determinism_fix_retained_pending_revalidation"
+      "disposition": "Retained cause/fix with original total limits; three complete loaded merged-head suites pass.",
+      "qualified_source": "e74e868c077ca19ff2758eca8b47ee157dfde671"
     },
     "squad-core::e2e_room$room_full_debate": {
       "cause": "daily_projection",
@@ -1752,9 +1910,13 @@
         "verification-02",
         "verification-03",
         "verification-04",
-        "verification-05"
+        "verification-05",
+        "hard-limits/trunk-confirmations/confirmation-01",
+        "hard-limits/trunk-confirmations/confirmation-02",
+        "hard-limits/trunk-confirmations/confirmation-03"
       ],
-      "disposition": "determinism_fix_retained_pending_revalidation"
+      "disposition": "Retained cause/fix with original total limits; three complete loaded merged-head suites pass.",
+      "qualified_source": "e74e868c077ca19ff2758eca8b47ee157dfde671"
     },
     "squad-core::forecast_workflows$insufficient_quorum_and_failed_crux_keep_only_accepted_evidence": {
       "cause": "workflow_progress",
@@ -1791,9 +1953,13 @@
         "verification-02",
         "verification-03",
         "verification-04",
-        "verification-05"
+        "verification-05",
+        "hard-limits/trunk-confirmations/confirmation-01",
+        "hard-limits/trunk-confirmations/confirmation-02",
+        "hard-limits/trunk-confirmations/confirmation-03"
       ],
-      "disposition": "fixture_storage_isolated"
+      "disposition": "Retained cause/fix with original total limits; three complete loaded merged-head suites pass.",
+      "qualified_source": "e74e868c077ca19ff2758eca8b47ee157dfde671"
     },
     "squad-core::forge_workflows$restart_and_stop_fence_each_provider_state": {
       "cause": "workflow_progress",
@@ -1830,9 +1996,13 @@
         "verification-02",
         "verification-03",
         "verification-04",
-        "verification-05"
+        "verification-05",
+        "hard-limits/trunk-confirmations/confirmation-01",
+        "hard-limits/trunk-confirmations/confirmation-02",
+        "hard-limits/trunk-confirmations/confirmation-03"
       ],
-      "disposition": "fixture_storage_isolated"
+      "disposition": "Retained cause/fix with original total limits; three complete loaded merged-head suites pass.",
+      "qualified_source": "e74e868c077ca19ff2758eca8b47ee157dfde671"
     },
     "squad-core::isolation$tune_executor_requests_are_exempt_and_byte_exact_while_blind_requests_are_scrubbed": {
       "cause": "workflow_progress",
@@ -1872,9 +2042,13 @@
         "verification-02",
         "verification-03",
         "verification-04",
-        "verification-05"
+        "verification-05",
+        "hard-limits/trunk-confirmations/confirmation-01",
+        "hard-limits/trunk-confirmations/confirmation-02",
+        "hard-limits/trunk-confirmations/confirmation-03"
       ],
-      "disposition": "fixture_storage_isolated"
+      "disposition": "Retained cause/fix with original total limits; three complete loaded merged-head suites pass.",
+      "qualified_source": "e74e868c077ca19ff2758eca8b47ee157dfde671"
     },
     "squad-core::m6_debate_recovery$recovered_admitted_debate_accounts_scores_once_with_low_reasoning_ceiling": {
       "cause": "daily_projection",
@@ -1910,9 +2084,13 @@
         "verification-02",
         "verification-03",
         "verification-04",
-        "verification-05"
+        "verification-05",
+        "hard-limits/trunk-confirmations/confirmation-01",
+        "hard-limits/trunk-confirmations/confirmation-02",
+        "hard-limits/trunk-confirmations/confirmation-03"
       ],
-      "disposition": "determinism_fix_retained_pending_revalidation"
+      "disposition": "Retained cause/fix with original total limits; three complete loaded merged-head suites pass.",
+      "qualified_source": "e74e868c077ca19ff2758eca8b47ee157dfde671"
     },
     "squad-core::m6_operational$ordinary_missing_cost_must_retain_a_positive_priced_reservation": {
       "cause": "daily_projection",
@@ -1948,9 +2126,13 @@
         "verification-02",
         "verification-03",
         "verification-04",
-        "verification-05"
+        "verification-05",
+        "hard-limits/trunk-confirmations/confirmation-01",
+        "hard-limits/trunk-confirmations/confirmation-02",
+        "hard-limits/trunk-confirmations/confirmation-03"
       ],
-      "disposition": "determinism_fix_retained_pending_revalidation"
+      "disposition": "Retained cause/fix with original total limits; three complete loaded merged-head suites pass.",
+      "qualified_source": "e74e868c077ca19ff2758eca8b47ee157dfde671"
     },
     "squad-core::m6_operational$real_room_daily_max_exact_message_restart_and_raised_max": {
       "cause": "room_budget_day",
@@ -1984,9 +2166,13 @@
         "verification-02",
         "verification-03",
         "verification-04",
-        "verification-05"
+        "verification-05",
+        "hard-limits/trunk-confirmations/confirmation-01",
+        "hard-limits/trunk-confirmations/confirmation-02",
+        "hard-limits/trunk-confirmations/confirmation-03"
       ],
-      "disposition": "determinism_fix_retained_pending_revalidation"
+      "disposition": "Retained cause/fix with original total limits; three complete loaded merged-head suites pass.",
+      "qualified_source": "e74e868c077ca19ff2758eca8b47ee157dfde671"
     },
     "squad-core::mode_recovery$decide_recovers_at_every_boundary": {
       "cause": "recovery_cut",
@@ -2027,9 +2213,13 @@
         "verification-02",
         "verification-03",
         "verification-04",
-        "verification-05"
+        "verification-05",
+        "hard-limits/trunk-confirmations/confirmation-01",
+        "hard-limits/trunk-confirmations/confirmation-02",
+        "hard-limits/trunk-confirmations/confirmation-03"
       ],
-      "disposition": "determinism_fix_retained_pending_revalidation"
+      "disposition": "Retained cause/fix with original total limits; three complete loaded merged-head suites pass.",
+      "qualified_source": "e74e868c077ca19ff2758eca8b47ee157dfde671"
     },
     "squad-core::mode_recovery$negotiate_recovers_at_every_boundary": {
       "cause": "recovery_cut",
@@ -2066,9 +2256,13 @@
         "verification-02",
         "verification-03",
         "verification-04",
-        "verification-05"
+        "verification-05",
+        "hard-limits/trunk-confirmations/confirmation-01",
+        "hard-limits/trunk-confirmations/confirmation-02",
+        "hard-limits/trunk-confirmations/confirmation-03"
       ],
-      "disposition": "determinism_fix_retained_pending_revalidation"
+      "disposition": "Retained cause/fix with original total limits; three complete loaded merged-head suites pass.",
+      "qualified_source": "e74e868c077ca19ff2758eca8b47ee157dfde671"
     },
     "squad-core::mode_recovery$rank_recovers_at_every_boundary": {
       "cause": "recovery_cut",
@@ -2108,9 +2302,13 @@
         "verification-02",
         "verification-03",
         "verification-04",
-        "verification-05"
+        "verification-05",
+        "hard-limits/trunk-confirmations/confirmation-01",
+        "hard-limits/trunk-confirmations/confirmation-02",
+        "hard-limits/trunk-confirmations/confirmation-03"
       ],
-      "disposition": "determinism_fix_retained_pending_revalidation"
+      "disposition": "Retained cause/fix with original total limits; three complete loaded merged-head suites pass.",
+      "qualified_source": "e74e868c077ca19ff2758eca8b47ee157dfde671"
     },
     "squad-core::mode_recovery$readback_recovers_at_every_boundary_and_human_step": {
       "cause": "recovery_cut",
@@ -2143,9 +2341,13 @@
         "verification-02",
         "verification-03",
         "verification-04",
-        "verification-05"
+        "verification-05",
+        "hard-limits/trunk-confirmations/confirmation-01",
+        "hard-limits/trunk-confirmations/confirmation-02",
+        "hard-limits/trunk-confirmations/confirmation-03"
       ],
-      "disposition": "determinism_fix_retained_pending_revalidation"
+      "disposition": "Retained cause/fix with original total limits; three complete loaded merged-head suites pass.",
+      "qualified_source": "e74e868c077ca19ff2758eca8b47ee157dfde671"
     },
     "squad-core::mode_recovery$trace_recovers_at_every_boundary": {
       "cause": "recovery_cut",
@@ -2181,9 +2383,13 @@
         "verification-02",
         "verification-03",
         "verification-04",
-        "verification-05"
+        "verification-05",
+        "hard-limits/trunk-confirmations/confirmation-01",
+        "hard-limits/trunk-confirmations/confirmation-02",
+        "hard-limits/trunk-confirmations/confirmation-03"
       ],
-      "disposition": "determinism_fix_retained_pending_revalidation"
+      "disposition": "Retained cause/fix with original total limits; three complete loaded merged-head suites pass.",
+      "qualified_source": "e74e868c077ca19ff2758eca8b47ee157dfde671"
     },
     "squad-core::mode_recovery$tune_recovers_at_every_boundary_without_repeating_an_execution": {
       "cause": "recovery_cut",
@@ -2220,9 +2426,13 @@
         "verification-02",
         "verification-03",
         "verification-04",
-        "verification-05"
+        "verification-05",
+        "hard-limits/trunk-confirmations/confirmation-01",
+        "hard-limits/trunk-confirmations/confirmation-02",
+        "hard-limits/trunk-confirmations/confirmation-03"
       ],
-      "disposition": "determinism_fix_retained_pending_revalidation"
+      "disposition": "Retained cause/fix with original total limits; three complete loaded merged-head suites pass.",
+      "qualified_source": "e74e868c077ca19ff2758eca8b47ee157dfde671"
     },
     "squad-core::pre_provider_release$executor_error_before_the_provider_releases_the_hold_and_fails_the_work": {
       "cause": "pre_provider_barrier",
@@ -2255,9 +2465,13 @@
         "verification-02",
         "verification-03",
         "verification-04",
-        "verification-05"
+        "verification-05",
+        "hard-limits/trunk-confirmations/confirmation-01",
+        "hard-limits/trunk-confirmations/confirmation-02",
+        "hard-limits/trunk-confirmations/confirmation-03"
       ],
-      "disposition": "determinism_fix_retained_pending_revalidation"
+      "disposition": "Retained cause/fix with original total limits; three complete loaded merged-head suites pass.",
+      "qualified_source": "e74e868c077ca19ff2758eca8b47ee157dfde671"
     },
     "squad-core::provider_rejections$hidden_lower_provider_limit_reproduces_round_one_success_then_round_two_rejection": {
       "cause": "provider_chunks",
@@ -2297,9 +2511,13 @@
         "verification-02",
         "verification-03",
         "verification-04",
-        "verification-05"
+        "verification-05",
+        "hard-limits/trunk-confirmations/confirmation-01",
+        "hard-limits/trunk-confirmations/confirmation-02",
+        "hard-limits/trunk-confirmations/confirmation-03"
       ],
-      "disposition": "determinism_fix_retained_pending_revalidation"
+      "disposition": "Retained cause/fix with original total limits; three complete loaded merged-head suites pass.",
+      "qualified_source": "e74e868c077ca19ff2758eca8b47ee157dfde671"
     },
     "squad-core::provider_rejections$size_recovery_changes_only_feedback_once_and_keeps_the_ledger_exact": {
       "cause": "workflow_progress",
@@ -2336,9 +2554,13 @@
         "verification-02",
         "verification-03",
         "verification-04",
-        "verification-05"
+        "verification-05",
+        "hard-limits/trunk-confirmations/confirmation-01",
+        "hard-limits/trunk-confirmations/confirmation-02",
+        "hard-limits/trunk-confirmations/confirmation-03"
       ],
-      "disposition": "fixture_storage_isolated"
+      "disposition": "Retained cause/fix with original total limits; three complete loaded merged-head suites pass.",
+      "qualified_source": "e74e868c077ca19ff2758eca8b47ee157dfde671"
     },
     "squad-core::room_clear$clear_fences_streaming_text_and_stale_results_but_keeps_daily_accounting": {
       "cause": "daily_projection",
@@ -2375,9 +2597,13 @@
         "verification-02",
         "verification-03",
         "verification-04",
-        "verification-05"
+        "verification-05",
+        "hard-limits/trunk-confirmations/confirmation-01",
+        "hard-limits/trunk-confirmations/confirmation-02",
+        "hard-limits/trunk-confirmations/confirmation-03"
       ],
-      "disposition": "determinism_fix_retained_pending_revalidation"
+      "disposition": "Retained cause/fix with original total limits; three complete loaded merged-head suites pass.",
+      "qualified_source": "e74e868c077ca19ff2758eca8b47ee157dfde671"
     },
     "squad-core::room_state$collection_spend_counts_as_daily_spend_but_not_in_the_execution_estimate": {
       "cause": "daily_projection",
@@ -2414,9 +2640,13 @@
         "verification-02",
         "verification-03",
         "verification-04",
-        "verification-05"
+        "verification-05",
+        "hard-limits/trunk-confirmations/confirmation-01",
+        "hard-limits/trunk-confirmations/confirmation-02",
+        "hard-limits/trunk-confirmations/confirmation-03"
       ],
-      "disposition": "determinism_fix_retained_pending_revalidation"
+      "disposition": "Retained cause/fix with original total limits; three complete loaded merged-head suites pass.",
+      "qualified_source": "e74e868c077ca19ff2758eca8b47ee157dfde671"
     },
     "squad-core::room_state$contest_activity_counts_durable_starts_and_ledger_settlements_after_reopen": {
       "cause": "daily_projection",
@@ -2453,9 +2683,13 @@
         "verification-02",
         "verification-03",
         "verification-04",
-        "verification-05"
+        "verification-05",
+        "hard-limits/trunk-confirmations/confirmation-01",
+        "hard-limits/trunk-confirmations/confirmation-02",
+        "hard-limits/trunk-confirmations/confirmation-03"
       ],
-      "disposition": "determinism_fix_retained_pending_revalidation"
+      "disposition": "Retained cause/fix with original total limits; three complete loaded merged-head suites pass.",
+      "qualified_source": "e74e868c077ca19ff2758eca8b47ee157dfde671"
     },
     "squad-core::room_state$scores_trophies_and_unknown_daily_spend_do_not_change_on_observation": {
       "cause": "daily_projection",
@@ -2490,9 +2724,13 @@
         "verification-02",
         "verification-03",
         "verification-04",
-        "verification-05"
+        "verification-05",
+        "hard-limits/trunk-confirmations/confirmation-01",
+        "hard-limits/trunk-confirmations/confirmation-02",
+        "hard-limits/trunk-confirmations/confirmation-03"
       ],
-      "disposition": "determinism_fix_retained_pending_revalidation"
+      "disposition": "Retained cause/fix with original total limits; three complete loaded merged-head suites pass.",
+      "qualified_source": "e74e868c077ca19ff2758eca8b47ee157dfde671"
     },
     "squad-core::survey_workflows$failed_member_remains_missing_and_never_becomes_unsure_or_a_switch": {
       "cause": "workflow_progress",
@@ -2526,9 +2764,13 @@
         "verification-02",
         "verification-03",
         "verification-04",
-        "verification-05"
+        "verification-05",
+        "hard-limits/trunk-confirmations/confirmation-01",
+        "hard-limits/trunk-confirmations/confirmation-02",
+        "hard-limits/trunk-confirmations/confirmation-03"
       ],
-      "disposition": "fixture_storage_isolated"
+      "disposition": "Retained cause/fix with original total limits; three complete loaded merged-head suites pass.",
+      "qualified_source": "e74e868c077ca19ff2758eca8b47ee157dfde671"
     },
     "squad-core::survey_workflows$question_first_survey_runs_real_engine_and_private_fanouts": {
       "cause": "workflow_progress",
@@ -2566,9 +2808,13 @@
         "verification-02",
         "verification-03",
         "verification-04",
-        "verification-05"
+        "verification-05",
+        "hard-limits/trunk-confirmations/confirmation-01",
+        "hard-limits/trunk-confirmations/confirmation-02",
+        "hard-limits/trunk-confirmations/confirmation-03"
       ],
-      "disposition": "fixture_storage_isolated"
+      "disposition": "Retained cause/fix with original total limits; three complete loaded merged-head suites pass.",
+      "qualified_source": "e74e868c077ca19ff2758eca8b47ee157dfde671"
     },
     "squad-core::survey_workflows$revote_wire_shapes_preserve_valid_whitespace_and_flag_invalid_cycles": {
       "cause": "workflow_progress",
@@ -2605,9 +2851,13 @@
         "verification-02",
         "verification-03",
         "verification-04",
-        "verification-05"
+        "verification-05",
+        "hard-limits/trunk-confirmations/confirmation-01",
+        "hard-limits/trunk-confirmations/confirmation-02",
+        "hard-limits/trunk-confirmations/confirmation-03"
       ],
-      "disposition": "fixture_storage_isolated"
+      "disposition": "Retained cause/fix with original total limits; three complete loaded merged-head suites pass.",
+      "qualified_source": "e74e868c077ca19ff2758eca8b47ee157dfde671"
     },
     "squad-core::survey_workflows$survey_preflight_survives_restart_and_confirmation_dispatches_once": {
       "cause": "workflow_progress",
@@ -2646,9 +2896,13 @@
         "verification-02",
         "verification-03",
         "verification-04",
-        "verification-05"
+        "verification-05",
+        "hard-limits/trunk-confirmations/confirmation-01",
+        "hard-limits/trunk-confirmations/confirmation-02",
+        "hard-limits/trunk-confirmations/confirmation-03"
       ],
-      "disposition": "fixture_storage_isolated"
+      "disposition": "Retained cause/fix with original total limits; three complete loaded merged-head suites pass.",
+      "qualified_source": "e74e868c077ca19ff2758eca8b47ee157dfde671"
     },
     "squad-core::tournament_workflows$ballots_receive_complete_long_entries_and_end_with_strict_json_instructions": {
       "cause": "workflow_progress",
@@ -2691,12 +2945,16 @@
         "hard-limits/mac-targets/before/tournament_workflows",
         "hard-limits/mac-targets/before-timed/tournament_workflows",
         "hard-limits/mac-targets/after-normal-sync-repeat/tournament_workflows",
-        "hard-limits/mac-targets/after-isolated-storage/tournament_workflows"
+        "hard-limits/mac-targets/after-isolated-storage/tournament_workflows",
+        "hard-limits/trunk-confirmations/confirmation-01",
+        "hard-limits/trunk-confirmations/confirmation-02",
+        "hard-limits/trunk-confirmations/confirmation-03"
       ],
-      "disposition": "Linux storage isolation; native physical-disk load remains unresolved; fixture bound is isolation, not a complete timing fix",
+      "disposition": "Qualified default Linux isolated-storage profile; native forced physical-disk and Mac conditions are excluded in Not fixed here.",
       "additional_causes": [
         "cargo_fixture_capacity"
-      ]
+      ],
+      "qualified_source": "e74e868c077ca19ff2758eca8b47ee157dfde671"
     },
     "squad-core::tournament_workflows$judge_http_failure_carries_sanitized_provider_status_and_message": {
       "cause": "workflow_progress",
@@ -2740,12 +2998,16 @@
         "hard-limits/mac-targets/after-exclusive-chunks/tournament_workflows",
         "hard-limits/mac-targets/after-exclusive-original/tournament_workflows",
         "hard-limits/mac-targets/after-normal-sync-repeat/tournament_workflows",
-        "hard-limits/mac-targets/after-isolated-storage/tournament_workflows"
+        "hard-limits/mac-targets/after-isolated-storage/tournament_workflows",
+        "hard-limits/trunk-confirmations/confirmation-01",
+        "hard-limits/trunk-confirmations/confirmation-02",
+        "hard-limits/trunk-confirmations/confirmation-03"
       ],
-      "disposition": "Linux storage isolation; native physical-disk load remains unresolved; fixture bound is isolation, not a complete timing fix",
+      "disposition": "Qualified default Linux isolated-storage profile; native forced physical-disk and Mac conditions are excluded in Not fixed here.",
       "additional_causes": [
         "cargo_fixture_capacity"
-      ]
+      ],
+      "qualified_source": "e74e868c077ca19ff2758eca8b47ee157dfde671"
     },
     "squad-core::tournament_workflows$peer_below_quorum_is_labelled_as_judge_fallback": {
       "cause": "workflow_progress",
@@ -2791,12 +3053,16 @@
         "verification-05",
         "hard-limits/mac-targets/after-capacity-and-chunks/tournament_workflows",
         "hard-limits/mac-targets/after-exclusive-chunks/tournament_workflows",
-        "hard-limits/mac-targets/after-isolated-storage/tournament_workflows"
+        "hard-limits/mac-targets/after-isolated-storage/tournament_workflows",
+        "hard-limits/trunk-confirmations/confirmation-01",
+        "hard-limits/trunk-confirmations/confirmation-02",
+        "hard-limits/trunk-confirmations/confirmation-03"
       ],
-      "disposition": "Linux storage isolation; native physical-disk load remains unresolved; fixture bound is isolation, not a complete timing fix",
+      "disposition": "Named serial isolation; original total cap retained; three loaded merged-head confirmations required and recorded.",
       "additional_causes": [
         "cargo_fixture_capacity"
-      ]
+      ],
+      "qualified_source": "e74e868c077ca19ff2758eca8b47ee157dfde671"
     },
     "squad-core::tournament_workflows$peer_invalid_and_failed_ballots_are_recorded_and_quorum_survives": {
       "cause": "workflow_progress",
@@ -2848,12 +3114,16 @@
         "hard-limits/mac-targets/before/tournament_workflows",
         "hard-limits/mac-targets/before-timed/tournament_workflows",
         "hard-limits/mac-targets/after-normal-sync-repeat/tournament_workflows",
-        "hard-limits/mac-targets/after-isolated-storage/tournament_workflows"
+        "hard-limits/mac-targets/after-isolated-storage/tournament_workflows",
+        "hard-limits/trunk-confirmations/confirmation-01",
+        "hard-limits/trunk-confirmations/confirmation-02",
+        "hard-limits/trunk-confirmations/confirmation-03"
       ],
-      "disposition": "Linux storage isolation; native physical-disk load remains unresolved; fixture bound is isolation, not a complete timing fix",
+      "disposition": "Qualified default Linux isolated-storage profile; native forced physical-disk and Mac conditions are excluded in Not fixed here.",
       "additional_causes": [
         "cargo_fixture_capacity"
-      ]
+      ],
+      "qualified_source": "e74e868c077ca19ff2758eca8b47ee157dfde671"
     },
     "squad-core::tournament_workflows$peer_jury_keeps_eliminated_voters_and_delivers_private_critiques": {
       "cause": "workflow_progress",
@@ -2899,12 +3169,16 @@
         "hard-limits/mac-targets/before/tournament_workflows",
         "hard-limits/mac-targets/before-timed/tournament_workflows",
         "hard-limits/mac-targets/after-normal-sync-repeat/tournament_workflows",
-        "hard-limits/mac-targets/after-isolated-storage/tournament_workflows"
+        "hard-limits/mac-targets/after-isolated-storage/tournament_workflows",
+        "hard-limits/trunk-confirmations/confirmation-01",
+        "hard-limits/trunk-confirmations/confirmation-02",
+        "hard-limits/trunk-confirmations/confirmation-03"
       ],
-      "disposition": "Linux storage isolation; native physical-disk load remains unresolved; fixture bound is isolation, not a complete timing fix",
+      "disposition": "Qualified default Linux isolated-storage profile; native forced physical-disk and Mac conditions are excluded in Not fixed here.",
       "additional_causes": [
         "cargo_fixture_capacity"
-      ]
+      ],
+      "qualified_source": "e74e868c077ca19ff2758eca8b47ee157dfde671"
     },
     "squad-core::tournament_workflows$peer_tied_judge_unavailable_uses_roster_and_records_rule": {
       "cause": "workflow_progress",
@@ -2952,12 +3226,16 @@
         "verification-04",
         "verification-05",
         "hard-limits/mac-targets/peer-alone-slow/tournament_workflows",
-        "hard-limits/mac-targets/after-isolated-storage/tournament_workflows"
+        "hard-limits/mac-targets/after-isolated-storage/tournament_workflows",
+        "hard-limits/trunk-confirmations/confirmation-01",
+        "hard-limits/trunk-confirmations/confirmation-02",
+        "hard-limits/trunk-confirmations/confirmation-03"
       ],
-      "disposition": "Linux storage isolation; native physical-disk load remains unresolved; fixture bound is isolation, not a complete timing fix",
+      "disposition": "Named serial isolation; original total cap retained; three loaded merged-head confirmations required and recorded.",
       "additional_causes": [
         "cargo_fixture_capacity"
-      ]
+      ],
+      "qualified_source": "e74e868c077ca19ff2758eca8b47ee157dfde671"
     },
     "squad-core::tournament_workflows$tournament_judge_exhaustion_replays_once_and_preserves_failed_evidence": {
       "cause": "workflow_progress",
@@ -3005,12 +3283,16 @@
         "verification-04",
         "verification-05",
         "hard-limits/mac-targets/after-exclusive-original/tournament_workflows",
-        "hard-limits/mac-targets/after-isolated-storage/tournament_workflows"
+        "hard-limits/mac-targets/after-isolated-storage/tournament_workflows",
+        "hard-limits/trunk-confirmations/confirmation-01",
+        "hard-limits/trunk-confirmations/confirmation-02",
+        "hard-limits/trunk-confirmations/confirmation-03"
       ],
-      "disposition": "Linux storage isolation; native physical-disk load remains unresolved; fixture bound is isolation, not a complete timing fix",
+      "disposition": "Named serial isolation; original total cap retained; three loaded merged-head confirmations required and recorded.",
       "additional_causes": [
         "cargo_fixture_capacity"
-      ]
+      ],
+      "qualified_source": "e74e868c077ca19ff2758eca8b47ee157dfde671"
     },
     "squad-core::tournament_workflows$tournament_restart_during_replay_keeps_execution_identity_and_frozen_prompts": {
       "cause": "workflow_progress",
@@ -3054,12 +3336,16 @@
         "hard-limits/mac-targets/before-normal-sync/tournament_workflows",
         "hard-limits/mac-targets/before-timed/tournament_workflows",
         "hard-limits/mac-targets/after-normal-sync-repeat/tournament_workflows",
-        "hard-limits/mac-targets/after-isolated-storage/tournament_workflows"
+        "hard-limits/mac-targets/after-isolated-storage/tournament_workflows",
+        "hard-limits/trunk-confirmations/confirmation-01",
+        "hard-limits/trunk-confirmations/confirmation-02",
+        "hard-limits/trunk-confirmations/confirmation-03"
       ],
-      "disposition": "Linux storage isolation; native physical-disk load remains unresolved; fixture bound is isolation, not a complete timing fix",
+      "disposition": "Qualified default Linux isolated-storage profile; native forced physical-disk and Mac conditions are excluded in Not fixed here.",
       "additional_causes": [
         "cargo_fixture_capacity"
-      ]
+      ],
+      "qualified_source": "e74e868c077ca19ff2758eca8b47ee157dfde671"
     },
     "squad-core::tune_workflows$complete_blind_tune_reuses_outputs_and_balances_ledger": {
       "cause": "workflow_progress",
@@ -3108,12 +3394,16 @@
         "hard-limits/mac-targets/after-exclusive-original/tune_workflows",
         "hard-limits/mac-targets/after-normal-sync/tune_workflows",
         "hard-limits/mac-targets/after-normal-sync-repeat/tune_workflows",
-        "hard-limits/mac-targets/after-isolated-storage/tune_workflows"
+        "hard-limits/mac-targets/after-isolated-storage/tune_workflows",
+        "hard-limits/trunk-confirmations/confirmation-01",
+        "hard-limits/trunk-confirmations/confirmation-02",
+        "hard-limits/trunk-confirmations/confirmation-03"
       ],
-      "disposition": "Linux storage isolation; native physical-disk load remains unresolved; fixture bound is isolation, not a complete timing fix",
+      "disposition": "Qualified default Linux isolated-storage profile; native forced physical-disk and Mac conditions are excluded in Not fixed here.",
       "additional_causes": [
         "cargo_fixture_capacity"
-      ]
+      ],
+      "qualified_source": "e74e868c077ca19ff2758eca8b47ee157dfde671"
     },
     "squad-core::tune_workflows$early_ends_and_failures_are_explicit": {
       "cause": "workflow_progress",
@@ -3163,12 +3453,16 @@
         "hard-limits/mac-targets/before/tune_workflows",
         "hard-limits/mac-targets/before-timed/tune_workflows",
         "hard-limits/mac-targets/after-normal-sync/tune_workflows",
-        "hard-limits/mac-targets/after-isolated-storage/tune_workflows"
+        "hard-limits/mac-targets/after-isolated-storage/tune_workflows",
+        "hard-limits/trunk-confirmations/confirmation-01",
+        "hard-limits/trunk-confirmations/confirmation-02",
+        "hard-limits/trunk-confirmations/confirmation-03"
       ],
-      "disposition": "Linux storage isolation; native physical-disk load remains unresolved; fixture bound is isolation, not a complete timing fix",
+      "disposition": "Qualified default Linux isolated-storage profile; native forced physical-disk and Mac conditions are excluded in Not fixed here.",
       "additional_causes": [
         "cargo_fixture_capacity"
-      ]
+      ],
+      "qualified_source": "e74e868c077ca19ff2758eca8b47ee157dfde671"
     },
     "squad-core::tune_workflows$invalid_notes_repair_once_and_skipped_member_keeps_quorum": {
       "cause": "workflow_progress",
@@ -3216,12 +3510,16 @@
         "hard-limits/mac-targets/after-capacity-2/tune_workflows",
         "hard-limits/mac-targets/after-capacity-and-chunks/tune_workflows",
         "hard-limits/mac-targets/after-exclusive-original/tune_workflows",
-        "hard-limits/mac-targets/after-isolated-storage/tune_workflows"
+        "hard-limits/mac-targets/after-isolated-storage/tune_workflows",
+        "hard-limits/trunk-confirmations/confirmation-01",
+        "hard-limits/trunk-confirmations/confirmation-02",
+        "hard-limits/trunk-confirmations/confirmation-03"
       ],
-      "disposition": "Linux storage isolation; native physical-disk load remains unresolved; fixture bound is isolation, not a complete timing fix",
+      "disposition": "Qualified default Linux isolated-storage profile; native forced physical-disk and Mac conditions are excluded in Not fixed here.",
       "additional_causes": [
         "cargo_fixture_capacity"
-      ]
+      ],
+      "qualified_source": "e74e868c077ca19ff2758eca8b47ee157dfde671"
     },
     "squad-core::tune_workflows$missing_case_is_dropped_consistently_without_discarding_the_pass": {
       "cause": "workflow_progress",
@@ -3270,12 +3568,16 @@
         "hard-limits/mac-targets/after-capacity-and-chunks/tune_workflows",
         "hard-limits/mac-targets/after-exclusive-original/tune_workflows",
         "hard-limits/mac-targets/after-normal-sync/tune_workflows",
-        "hard-limits/mac-targets/after-isolated-storage/tune_workflows"
+        "hard-limits/mac-targets/after-isolated-storage/tune_workflows",
+        "hard-limits/trunk-confirmations/confirmation-01",
+        "hard-limits/trunk-confirmations/confirmation-02",
+        "hard-limits/trunk-confirmations/confirmation-03"
       ],
-      "disposition": "Linux storage isolation; native physical-disk load remains unresolved; fixture bound is isolation, not a complete timing fix",
+      "disposition": "Qualified default Linux isolated-storage profile; native forced physical-disk and Mac conditions are excluded in Not fixed here.",
       "additional_causes": [
         "cargo_fixture_capacity"
-      ]
+      ],
+      "qualified_source": "e74e868c077ca19ff2758eca8b47ee157dfde671"
     },
     "squad-core::tune_workflows$named_executor_completes_without_proposing_or_mutating": {
       "cause": "workflow_progress",
@@ -3320,12 +3622,16 @@
         "hard-limits/mac-targets/after-exclusive-original/tune_workflows",
         "hard-limits/mac-targets/after-normal-sync/tune_workflows",
         "hard-limits/mac-targets/after-normal-sync-repeat/tune_workflows",
-        "hard-limits/mac-targets/after-isolated-storage/tune_workflows"
+        "hard-limits/mac-targets/after-isolated-storage/tune_workflows",
+        "hard-limits/trunk-confirmations/confirmation-01",
+        "hard-limits/trunk-confirmations/confirmation-02",
+        "hard-limits/trunk-confirmations/confirmation-03"
       ],
-      "disposition": "Linux storage isolation; native physical-disk load remains unresolved; fixture bound is isolation, not a complete timing fix",
+      "disposition": "Qualified default Linux isolated-storage profile; native forced physical-disk and Mac conditions are excluded in Not fixed here.",
       "additional_causes": [
         "cargo_fixture_capacity"
-      ]
+      ],
+      "qualified_source": "e74e868c077ca19ff2758eca8b47ee157dfde671"
     },
     "squad-core::tune_workflows$one_shot_default_launcher_drives_tune_to_report": {
       "cause": "workflow_progress",
@@ -3368,12 +3674,16 @@
         "hard-limits/mac-targets/after-capacity-2/tune_workflows",
         "hard-limits/mac-targets/after-capacity-and-chunks/tune_workflows",
         "hard-limits/mac-targets/after-exclusive-original/tune_workflows",
-        "hard-limits/mac-targets/after-isolated-storage/tune_workflows"
+        "hard-limits/mac-targets/after-isolated-storage/tune_workflows",
+        "hard-limits/trunk-confirmations/confirmation-01",
+        "hard-limits/trunk-confirmations/confirmation-02",
+        "hard-limits/trunk-confirmations/confirmation-03"
       ],
-      "disposition": "Linux storage isolation; native physical-disk load remains unresolved; fixture bound is isolation, not a complete timing fix",
+      "disposition": "Qualified default Linux isolated-storage profile; native forced physical-disk and Mac conditions are excluded in Not fixed here.",
       "additional_causes": [
         "cargo_fixture_capacity"
-      ]
+      ],
+      "qualified_source": "e74e868c077ca19ff2758eca8b47ee157dfde671"
     },
     "squad-core::tune_workflows$preflight_restart_preserves_setup_and_can_confirm_or_stop_without_calls": {
       "cause": "workflow_progress",
@@ -3421,12 +3731,16 @@
         "hard-limits/mac-targets/after-capacity-and-chunks/tune_workflows",
         "hard-limits/mac-targets/after-exclusive-original/tune_workflows",
         "hard-limits/mac-targets/after-normal-sync/tune_workflows",
-        "hard-limits/mac-targets/after-isolated-storage/tune_workflows"
+        "hard-limits/mac-targets/after-isolated-storage/tune_workflows",
+        "hard-limits/trunk-confirmations/confirmation-01",
+        "hard-limits/trunk-confirmations/confirmation-02",
+        "hard-limits/trunk-confirmations/confirmation-03"
       ],
-      "disposition": "Linux storage isolation; native physical-disk load remains unresolved; fixture bound is isolation, not a complete timing fix",
+      "disposition": "Qualified default Linux isolated-storage profile; native forced physical-disk and Mac conditions are excluded in Not fixed here.",
       "additional_causes": [
         "cargo_fixture_capacity"
-      ]
+      ],
+      "qualified_source": "e74e868c077ca19ff2758eca8b47ee157dfde671"
     },
     "squad-core::tune_workflows$report_commit_is_atomic_and_terminal_restart_makes_no_provider_call": {
       "cause": "workflow_progress",
@@ -3469,12 +3783,16 @@
         "hard-limits/mac-targets/after-capacity-and-chunks/tune_workflows",
         "hard-limits/mac-targets/after-exclusive-original/tune_workflows",
         "hard-limits/mac-targets/after-normal-sync/tune_workflows",
-        "hard-limits/mac-targets/after-isolated-storage/tune_workflows"
+        "hard-limits/mac-targets/after-isolated-storage/tune_workflows",
+        "hard-limits/trunk-confirmations/confirmation-01",
+        "hard-limits/trunk-confirmations/confirmation-02",
+        "hard-limits/trunk-confirmations/confirmation-03"
       ],
-      "disposition": "Linux storage isolation; native physical-disk load remains unresolved; fixture bound is isolation, not a complete timing fix",
+      "disposition": "Qualified default Linux isolated-storage profile; native forced physical-disk and Mac conditions are excluded in Not fixed here.",
       "additional_causes": [
         "cargo_fixture_capacity"
-      ]
+      ],
+      "qualified_source": "e74e868c077ca19ff2758eca8b47ee157dfde671"
     },
     "squad-core::tune_workflows$restart_keeps_seed_suite_and_accepted_execution_pairs": {
       "cause": "workflow_progress",
@@ -3518,12 +3836,16 @@
         "hard-limits/mac-targets/after-capacity-2/tune_workflows",
         "hard-limits/mac-targets/after-capacity-and-chunks/tune_workflows",
         "hard-limits/mac-targets/after-exclusive-original/tune_workflows",
-        "hard-limits/mac-targets/after-isolated-storage/tune_workflows"
+        "hard-limits/mac-targets/after-isolated-storage/tune_workflows",
+        "hard-limits/trunk-confirmations/confirmation-01",
+        "hard-limits/trunk-confirmations/confirmation-02",
+        "hard-limits/trunk-confirmations/confirmation-03"
       ],
-      "disposition": "Linux storage isolation; native physical-disk load remains unresolved; fixture bound is isolation, not a complete timing fix",
+      "disposition": "Qualified default Linux isolated-storage profile; native forced physical-disk and Mac conditions are excluded in Not fixed here.",
       "additional_causes": [
         "cargo_fixture_capacity"
-      ]
+      ],
+      "qualified_source": "e74e868c077ca19ff2758eca8b47ee157dfde671"
     },
     "squad-core::tune_workflows$stop_at_each_paid_phase_fences_results_and_releases_unstarted_reservations": {
       "cause": "workflow_progress",
@@ -3568,12 +3890,16 @@
         "hard-limits/mac-targets/before-normal-sync/tune_workflows",
         "hard-limits/mac-targets/before-timed/tune_workflows",
         "hard-limits/mac-targets/after-normal-sync/tune_workflows",
-        "hard-limits/mac-targets/after-isolated-storage/tune_workflows"
+        "hard-limits/mac-targets/after-isolated-storage/tune_workflows",
+        "hard-limits/trunk-confirmations/confirmation-01",
+        "hard-limits/trunk-confirmations/confirmation-02",
+        "hard-limits/trunk-confirmations/confirmation-03"
       ],
-      "disposition": "Linux storage isolation; native physical-disk load remains unresolved; fixture bound is isolation, not a complete timing fix",
+      "disposition": "Qualified default Linux isolated-storage profile; native forced physical-disk and Mac conditions are excluded in Not fixed here.",
       "additional_causes": [
         "cargo_fixture_capacity"
-      ]
+      ],
+      "qualified_source": "e74e868c077ca19ff2758eca8b47ee157dfde671"
     },
     "squad-core::tune_workflows$waiting_for_prior_member_work_survives_restart_and_can_stop": {
       "cause": "workflow_progress",
@@ -3618,12 +3944,16 @@
         "hard-limits/mac-targets/after-exclusive-chunks/tune_workflows",
         "hard-limits/mac-targets/after-exclusive-original/tune_workflows",
         "hard-limits/mac-targets/after-normal-sync/tune_workflows",
-        "hard-limits/mac-targets/after-isolated-storage/tune_workflows"
+        "hard-limits/mac-targets/after-isolated-storage/tune_workflows",
+        "hard-limits/trunk-confirmations/confirmation-01",
+        "hard-limits/trunk-confirmations/confirmation-02",
+        "hard-limits/trunk-confirmations/confirmation-03"
       ],
-      "disposition": "Linux storage isolation; native physical-disk load remains unresolved; fixture bound is isolation, not a complete timing fix",
+      "disposition": "Qualified default Linux isolated-storage profile; native forced physical-disk and Mac conditions are excluded in Not fixed here.",
       "additional_causes": [
         "cargo_fixture_capacity"
-      ]
+      ],
+      "qualified_source": "e74e868c077ca19ff2758eca8b47ee157dfde671"
     },
     "squad-tui::now_what_workflows$realistic_large_tournament_keeps_every_option_and_loads_only_selected_artifacts": {
       "cause": "large_snapshot",
@@ -3659,9 +3989,13 @@
         "verification-03",
         "verification-04",
         "verification-05",
-        "hard-limits/observer-probe/verification-02"
+        "hard-limits/observer-probe/verification-02",
+        "hard-limits/trunk-confirmations/confirmation-01",
+        "hard-limits/trunk-confirmations/confirmation-02",
+        "hard-limits/trunk-confirmations/confirmation-03"
       ],
-      "disposition": "Original hard limits retained; serial isolation; UI cases additionally use incremental observation."
+      "disposition": "Named serial isolation; original total cap retained; three loaded merged-head confirmations required and recorded.",
+      "qualified_source": "e74e868c077ca19ff2758eca8b47ee157dfde671"
     },
     "squad-tui::save$stopped_contest_save_keeps_subject_and_labels_partial": {
       "cause": "save_path",
@@ -3700,9 +4034,13 @@
         "verification-02",
         "verification-03",
         "verification-04",
-        "verification-05"
+        "verification-05",
+        "hard-limits/trunk-confirmations/confirmation-01",
+        "hard-limits/trunk-confirmations/confirmation-02",
+        "hard-limits/trunk-confirmations/confirmation-03"
       ],
-      "disposition": "determinism_fix_retained_pending_revalidation"
+      "disposition": "Retained cause/fix with original total limits; three complete loaded merged-head suites pass.",
+      "qualified_source": "e74e868c077ca19ff2758eca8b47ee157dfde671"
     },
     "squad-tui::save$stopped_pick_saves_only_its_collected_answers_or_reports_none": {
       "cause": "save_path",
@@ -3738,9 +4076,13 @@
         "verification-02",
         "verification-03",
         "verification-04",
-        "verification-05"
+        "verification-05",
+        "hard-limits/trunk-confirmations/confirmation-01",
+        "hard-limits/trunk-confirmations/confirmation-02",
+        "hard-limits/trunk-confirmations/confirmation-03"
       ],
-      "disposition": "determinism_fix_retained_pending_revalidation"
+      "disposition": "Retained cause/fix with original total limits; three complete loaded merged-head suites pass.",
+      "qualified_source": "e74e868c077ca19ff2758eca8b47ee157dfde671"
     },
     "squad-tui::now_what_workflows$offline_each_menu_option_chains_saves_and_uses_fresh_provider_context": {
       "cause": "large_snapshot",
@@ -3749,9 +4091,13 @@
         "hard-limits/trunk-confirmations-attempt-01/confirmation-01"
       ],
       "passed_runs": [
-        "hard-limits/observer-probe/verification-02"
+        "hard-limits/observer-probe/verification-02",
+        "hard-limits/trunk-confirmations/confirmation-01",
+        "hard-limits/trunk-confirmations/confirmation-02",
+        "hard-limits/trunk-confirmations/confirmation-03"
       ],
-      "disposition": "Original hard limits retained; serial isolation; UI cases additionally use incremental observation."
+      "disposition": "Named serial isolation; original total cap retained; three loaded merged-head confirmations required and recorded.",
+      "qualified_source": "e74e868c077ca19ff2758eca8b47ee157dfde671"
     },
     "squad-core::tournament_workflows$six_entrant_tournament_has_k_minus_one_rounds_and_only_one_preceding_result": {
       "cause": "cargo_fixture_capacity",
@@ -3767,9 +4113,13 @@
         "hard-limits/mac-targets/after-exclusive-chunks/tournament_workflows",
         "hard-limits/mac-targets/after-exclusive-original/tournament_workflows",
         "hard-limits/mac-targets/after-isolated-storage/tournament_workflows",
-        "hard-limits/mac-targets/after-normal-sync/tournament_workflows"
+        "hard-limits/mac-targets/after-normal-sync/tournament_workflows",
+        "hard-limits/trunk-confirmations/confirmation-01",
+        "hard-limits/trunk-confirmations/confirmation-02",
+        "hard-limits/trunk-confirmations/confirmation-03"
       ],
-      "disposition": "Linux storage isolation; native physical-disk load remains unresolved; fixture bound is isolation, not a complete timing fix"
+      "disposition": "Qualified default Linux isolated-storage profile; native forced physical-disk and Mac conditions are excluded in Not fixed here.",
+      "qualified_source": "e74e868c077ca19ff2758eca8b47ee157dfde671"
     },
     "squad-tui::text_surfaces$arbitrary_content_on_major_room_surfaces": {
       "cause": "menu_detail_wide_overflow",
@@ -3780,9 +4130,13 @@
       "passed_runs": [
         "hard-limits/final-attempt-01/verification-01",
         "hard-limits/final-attempt-01/verification-02",
-        "hard-limits/unicode-overflow/fixed-text-surfaces"
+        "hard-limits/unicode-overflow/fixed-text-surfaces",
+        "hard-limits/trunk-confirmations/confirmation-01",
+        "hard-limits/trunk-confirmations/confirmation-02",
+        "hard-limits/trunk-confirmations/confirmation-03"
       ],
-      "disposition": "PRODUCT fix verified in focused target; fresh full-suite confirmation pending"
+      "disposition": "PRODUCT rendering fix; persisted failing seed, fixed wide-word example and three complete loaded merged-head suites pass.",
+      "qualified_source": "e74e868c077ca19ff2758eca8b47ee157dfde671"
     },
     "squad-cli::pty$session_picker_rename_delete_at_both_terminal_sizes": {
       "cause": "wrapped_pty_notice",
@@ -3791,9 +4145,13 @@
         "hard-limits/session-probe/verification-05"
       ],
       "passed_runs": [
-        "hard-limits/session-picker-probe/verification-05"
+        "hard-limits/session-picker-probe/verification-05",
+        "hard-limits/trunk-confirmations/confirmation-01",
+        "hard-limits/trunk-confirmations/confirmation-02",
+        "hard-limits/trunk-confirmations/confirmation-03"
       ],
-      "disposition": "Full-text screen assertion repaired without widening deadline; final complete qualification pending."
+      "disposition": "Retained cause/fix with original total limits; three complete loaded merged-head suites pass.",
+      "qualified_source": "e74e868c077ca19ff2758eca8b47ee157dfde671"
     },
     "squad-cli::pty$mixed_free_quota_keeps_the_actual_usable_model_selectable": {
       "cause": "pty_partial_frame",
@@ -3802,9 +4160,13 @@
       ],
       "passed_runs": [
         "hard-limits/trunk-gate-attempt-05",
-        "hard-limits/trunk-gate-attempt-06"
+        "hard-limits/trunk-gate-attempt-06",
+        "hard-limits/trunk-confirmations/confirmation-01",
+        "hard-limits/trunk-confirmations/confirmation-02",
+        "hard-limits/trunk-confirmations/confirmation-03"
       ],
-      "disposition": "Explicit screen readiness synchronization; focused and full qualification pending."
+      "disposition": "Retained cause/fix with original total limits; three complete loaded merged-head suites pass.",
+      "qualified_source": "e74e868c077ca19ff2758eca8b47ee157dfde671"
     }
   },
   "hard_limit_review": "Original caps restored. First corrected one-thread suite green; next 16-thread suite exposed all-menu TUI CPU sensitivity. Both growing-history TUI scenarios now reserve all nextest slots. Three coordinator Mac cases reproduced in loaded 20-thread native targets; complete workflow fixture capacity is now two, pending after-results and fresh five-run confirmation."

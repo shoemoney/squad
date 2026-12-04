@@ -2,9 +2,11 @@
   "state": "blocked",
   "remote_branch": "origin/test/v1.0.0-flake-hunt",
   "remote_head": "37994691a6c68073fa8f57fe5a79a37549284bbc",
-  "candidate_code": "d0420486cf07ea2d495f8d12cb35024a39938375",
+  "candidate_code": "e74e868c077ca19ff2758eca8b47ee157dfde671",
   "reason": "GitHub refused the OAuth App workflow creation/update because its credential lacks workflow scope. Existing SSH credential was also rejected.",
   "secrets_read_or_printed": false,
   "private_credential_request": "timed out without a supplied value",
-  "work_continues": true
+  "work_continues": true,
+  "latest_attempt_at": "2026-12-04T12:06:16.700550+00:00",
+  "latest_attempt": "After exact standard gate: GitHub again rejected workflow update without workflow scope."
 }

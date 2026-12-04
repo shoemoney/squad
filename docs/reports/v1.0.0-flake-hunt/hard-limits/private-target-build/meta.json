@@ -1,0 +1,67 @@
+{
+  "source": "e74e868c077ca19ff2758eca8b47ee157dfde671",
+  "target": "/home/shoemoney/squad-targets/flakes-63866e6baba8dcdc",
+  "version": "squad 0.9.0-beta.1 (commit e74e868c077ca19ff2758eca8b47ee157dfde671; built 2026-12-04T11:15:54Z; target x86_64-unknown-linux-gnu)",
+  "cli_sha256": "5c04f59090cc2940ed4fd8bb929ed0a686b08a17e6fb9892a5a52ad08c45b188",
+  "duration_s": 5.410312652587891,
+  "build_jobs": 8,
+  "shared_build_lock": "/data/cache/targets/squad-dev3-cargo.lock",
+  "commands": [
+    [
+      "cargo",
+      [
+        "cargo",
+        "metadata",
+        "--format-version",
+        "1"
+      ]
+    ],
+    [
+      "tests",
+      [
+        "cargo",
+        "nextest",
+        "list",
+        "--workspace",
+        "--message-format",
+        "json"
+      ]
+    ],
+    [
+      "binaries",
+      [
+        "cargo",
+        "nextest",
+        "list",
+        "--workspace",
+        "--message-format",
+        "json",
+        "--list-type",
+        "binaries-only"
+      ]
+    ]
+  ],
+  "sanity_command": [
+    "cargo",
+    "nextest",
+    "run",
+    "--cargo-metadata",
+    "/home/shoemoney/squad-targets/flakes-tools/cargo.json",
+    "--binaries-metadata",
+    "/home/shoemoney/squad-targets/flakes-tools/binaries.json",
+    "--profile",
+    "ci",
+    "--test-threads",
+    "4",
+    "--retries",
+    "0",
+    "--no-fail-fast",
+    "--message-format",
+    "libtest-json-plus",
+    "-E",
+    "binary_id(=squad-cli::cli_surface) | binary_id(=squad-cli::cli_errors) | (binary_id(=squad-cli::catalog) & test(=explicit_missing_config_uses_the_existing_configuration_exit_code))"
+  ],
+  "sanity_exit": 0,
+  "whole_suite_executed": false,
+  "borrowed_target_used_for_execution": false
+}

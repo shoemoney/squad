@@ -1,0 +1,4 @@
+{
+  "memory": "               total        used        free      shared  buff/cache   available\nMem:              30           9           1           4          24          21\nSwap:              7           7           0\n",
+  "disk": "Filesystem      Size  Used Avail Use% Mounted on\n/dev/nvme0n1p2  1.8T  909G  831G  53% /\ntmpfs            16G   14M   16G   1% /dev/shm\n"
+}

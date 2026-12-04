@@ -1,0 +1,246 @@
+{
+  "required_complete_loaded_suites": 3,
+  "expected_enabled_tests": 4798,
+  "qualified_source": {
+    "source": "e74e868c077ca19ff2758eca8b47ee157dfde671",
+    "trunk": "c1d41a628747342522c37f8ba848c43489e10df2",
+    "cargo_target_dir": "/home/shoemoney/squad-targets/flakes-63866e6baba8dcdc",
+    "cargo_build_jobs": 8,
+    "required_loaded_suites": 3,
+    "enabled_tests": 4798,
+    "ignored_tests": 17
+  },
+  "runs": [
+    {
+      "artifact_identity_valid": true,
+      "artifact_before": {
+        "path": "/home/shoemoney/squad-targets/flakes-63866e6baba8dcdc/debug/squad",
+        "version": "squad 0.9.0-beta.1 (commit e74e868c077ca19ff2758eca8b47ee157dfde671; built 2026-12-04T11:15:54Z; target x86_64-unknown-linux-gnu)",
+        "sha256": "5c04f59090cc2940ed4fd8bb929ed0a686b08a17e6fb9892a5a52ad08c45b188"
+      },
+      "artifact_after": {
+        "path": "/home/shoemoney/squad-targets/flakes-63866e6baba8dcdc/debug/squad",
+        "version": "squad 0.9.0-beta.1 (commit e74e868c077ca19ff2758eca8b47ee157dfde671; built 2026-12-04T11:15:54Z; target x86_64-unknown-linux-gnu)",
+        "sha256": "5c04f59090cc2940ed4fd8bb929ed0a686b08a17e6fb9892a5a52ad08c45b188"
+      },
+      "nextest_exit_code": 0,
+      "name": "confirmation-01",
+      "complete_suite": true,
+      "threads": 16,
+      "timezone": "Pacific/Honolulu",
+      "stress": true,
+      "external_stress": false,
+      "slow_sync_ms": 0,
+      "midnight": false,
+      "realtime_fixture_root": "/dev/shm/squad-flakes-realtime-63866e6baba8dcdc",
+      "temp_filesystem": "tmpfs",
+      "started_epoch": 1796387119.266347,
+      "duration_s": 757.457,
+      "exit_code": 0,
+      "head": "e74e868c077ca19ff2758eca8b47ee157dfde671",
+      "build_revision": "e74e868c077ca19ff2758eca8b47ee157dfde671",
+      "config_sha256": "03132fdcd9b82ba181cd6e30d85fab06c5f77f0f3e63d5addec2b6dd66311665",
+      "command": [
+        "cargo",
+        "nextest",
+        "run",
+        "--cargo-metadata",
+        "/home/shoemoney/squad-targets/flakes-tools/cargo.json",
+        "--binaries-metadata",
+        "/home/shoemoney/squad-targets/flakes-tools/binaries.json",
+        "--profile",
+        "ci",
+        "--test-threads",
+        "16",
+        "--retries",
+        "0",
+        "--no-fail-fast",
+        "--message-format",
+        "libtest-json-plus",
+        "--config-file",
+        "/home/shoemoney/squad-targets/flakes-tools/shuffle-12001.toml"
+      ],
+      "harness_name": "verification-02",
+      "ordinal": 1,
+      "harness_command": [
+        "/usr/bin/python3",
+        "scripts/flake-hunt/run.py",
+        "verification",
+        "--only",
+        "2",
+        "--results",
+        "/home/shoemoney/.t3/worktrees/Squad/test-v1.0.0-flake-hunt-63866e6baba8dcdc/docs/reports/v1.0.0-flake-hunt/hard-limits/trunk-confirmations",
+        "--config-file",
+        "/home/shoemoney/squad-targets/flakes-tools/shuffle-12001.toml"
+      ],
+      "qualification_trunk": "c1d41a628747342522c37f8ba848c43489e10df2",
+      "counts": {
+        "started": 4815,
+        "ok": 4798,
+        "ignored": 9
+      },
+      "isolation": {
+        "max_concurrent_enabled_tests": 16,
+        "serial_tests_observed": 6,
+        "expected_serial_tests": 6,
+        "overlap_violations": [],
+        "unfinished_enabled_tests": [],
+        "unknown_inventory_tests": []
+      }
+    },
+    {
+      "artifact_identity_valid": true,
+      "artifact_before": {
+        "path": "/home/shoemoney/squad-targets/flakes-63866e6baba8dcdc/debug/squad",
+        "version": "squad 0.9.0-beta.1 (commit e74e868c077ca19ff2758eca8b47ee157dfde671; built 2026-12-04T11:15:54Z; target x86_64-unknown-linux-gnu)",
+        "sha256": "5c04f59090cc2940ed4fd8bb929ed0a686b08a17e6fb9892a5a52ad08c45b188"
+      },
+      "artifact_after": {
+        "path": "/home/shoemoney/squad-targets/flakes-63866e6baba8dcdc/debug/squad",
+        "version": "squad 0.9.0-beta.1 (commit e74e868c077ca19ff2758eca8b47ee157dfde671; built 2026-12-04T11:15:54Z; target x86_64-unknown-linux-gnu)",
+        "sha256": "5c04f59090cc2940ed4fd8bb929ed0a686b08a17e6fb9892a5a52ad08c45b188"
+      },
+      "nextest_exit_code": 0,
+      "name": "confirmation-02",
+      "complete_suite": true,
+      "threads": 16,
+      "timezone": "Asia/Tokyo",
+      "stress": true,
+      "external_stress": false,
+      "slow_sync_ms": 0,
+      "midnight": false,
+      "realtime_fixture_root": "/dev/shm/squad-flakes-realtime-63866e6baba8dcdc",
+      "temp_filesystem": "tmpfs",
+      "started_epoch": 1796387877.3965144,
+      "duration_s": 775.983,
+      "exit_code": 0,
+      "head": "e74e868c077ca19ff2758eca8b47ee157dfde671",
+      "build_revision": "e74e868c077ca19ff2758eca8b47ee157dfde671",
+      "config_sha256": "9508d68cb51ccfa3dad627c6686c24c8b9a8789b0028406e82d09ceabc8bd579",
+      "command": [
+        "cargo",
+        "nextest",
+        "run",
+        "--cargo-metadata",
+        "/home/shoemoney/squad-targets/flakes-tools/cargo.json",
+        "--binaries-metadata",
+        "/home/shoemoney/squad-targets/flakes-tools/binaries.json",
+        "--profile",
+        "ci",
+        "--test-threads",
+        "16",
+        "--retries",
+        "0",
+        "--no-fail-fast",
+        "--message-format",
+        "libtest-json-plus",
+        "--config-file",
+        "/home/shoemoney/squad-targets/flakes-tools/shuffle-12002.toml"
+      ],
+      "harness_name": "verification-03",
+      "ordinal": 2,
+      "harness_command": [
+        "/usr/bin/python3",
+        "scripts/flake-hunt/run.py",
+        "verification",
+        "--only",
+        "3",
+        "--results",
+        "/home/shoemoney/.t3/worktrees/Squad/test-v1.0.0-flake-hunt-63866e6baba8dcdc/docs/reports/v1.0.0-flake-hunt/hard-limits/trunk-confirmations",
+        "--config-file",
+        "/home/shoemoney/squad-targets/flakes-tools/shuffle-12002.toml"
+      ],
+      "qualification_trunk": "c1d41a628747342522c37f8ba848c43489e10df2",
+      "counts": {
+        "started": 4815,
+        "ok": 4798,
+        "ignored": 7
+      },
+      "isolation": {
+        "max_concurrent_enabled_tests": 16,
+        "serial_tests_observed": 6,
+        "expected_serial_tests": 6,
+        "overlap_violations": [],
+        "unfinished_enabled_tests": [],
+        "unknown_inventory_tests": []
+      }
+    },
+    {
+      "artifact_identity_valid": true,
+      "artifact_before": {
+        "path": "/home/shoemoney/squad-targets/flakes-63866e6baba8dcdc/debug/squad",
+        "version": "squad 0.9.0-beta.1 (commit e74e868c077ca19ff2758eca8b47ee157dfde671; built 2026-12-04T11:15:54Z; target x86_64-unknown-linux-gnu)",
+        "sha256": "5c04f59090cc2940ed4fd8bb929ed0a686b08a17e6fb9892a5a52ad08c45b188"
+      },
+      "artifact_after": {
+        "path": "/home/shoemoney/squad-targets/flakes-63866e6baba8dcdc/debug/squad",
+        "version": "squad 0.9.0-beta.1 (commit e74e868c077ca19ff2758eca8b47ee157dfde671; built 2026-12-04T11:15:54Z; target x86_64-unknown-linux-gnu)",
+        "sha256": "5c04f59090cc2940ed4fd8bb929ed0a686b08a17e6fb9892a5a52ad08c45b188"
+      },
+      "nextest_exit_code": 0,
+      "name": "confirmation-03",
+      "complete_suite": true,
+      "threads": 16,
+      "timezone": "UTC",
+      "stress": true,
+      "external_stress": false,
+      "slow_sync_ms": 2,
+      "midnight": true,
+      "realtime_fixture_root": "/dev/shm/squad-flakes-realtime-63866e6baba8dcdc",
+      "temp_filesystem": "disk",
+      "started_epoch": 1796388654.0150435,
+      "duration_s": 2166.966,
+      "exit_code": 0,
+      "head": "e74e868c077ca19ff2758eca8b47ee157dfde671",
+      "build_revision": "e74e868c077ca19ff2758eca8b47ee157dfde671",
+      "config_sha256": "fcc6db25e0ba854d3c0a889c1576b9c112cb2735ded5898ee1bb7fbcae964732",
+      "command": [
+        "cargo",
+        "nextest",
+        "run",
+        "--cargo-metadata",
+        "/home/shoemoney/squad-targets/flakes-tools/cargo.json",
+        "--binaries-metadata",
+        "/home/shoemoney/squad-targets/flakes-tools/binaries.json",
+        "--profile",
+        "ci",
+        "--test-threads",
+        "16",
+        "--retries",
+        "0",
+        "--no-fail-fast",
+        "--message-format",
+        "libtest-json-plus",
+        "--config-file",
+        "/home/shoemoney/squad-targets/flakes-tools/shuffle-12003.toml"
+      ],
+      "harness_name": "verification-05",
+      "ordinal": 3,
+      "harness_command": [
+        "/usr/bin/python3",
+        "scripts/flake-hunt/run.py",
+        "verification",
+        "--only",
+        "5",
+        "--results",
+        "/home/shoemoney/.t3/worktrees/Squad/test-v1.0.0-flake-hunt-63866e6baba8dcdc/docs/reports/v1.0.0-flake-hunt/hard-limits/trunk-confirmations",
+        "--config-file",
+        "/home/shoemoney/squad-targets/flakes-tools/shuffle-12003.toml"
+      ],
+      "qualification_trunk": "c1d41a628747342522c37f8ba848c43489e10df2",
+      "counts": {
+        "started": 4815,
+        "ok": 4798,
+        "ignored": 6
+      },
+      "isolation": {
+        "max_concurrent_enabled_tests": 16,
+        "serial_tests_observed": 6,
+        "expected_serial_tests": 6,
+        "overlap_violations": [],
+        "unfinished_enabled_tests": [],
+        "unknown_inventory_tests": []
+      }
+    }
+  ]
+}

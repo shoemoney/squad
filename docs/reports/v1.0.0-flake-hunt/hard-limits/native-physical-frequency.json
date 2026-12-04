@@ -1,0 +1,78 @@
+{
+  "tournament_workflows::ballots_receive_complete_long_entries_and_end_with_strict_json_instructions": {
+    "failed": 1,
+    "observations": 9
+  },
+  "tournament_workflows::judge_http_failure_carries_sanitized_provider_status_and_message": {
+    "failed": 4,
+    "observations": 9
+  },
+  "tournament_workflows::peer_below_quorum_is_labelled_as_judge_fallback": {
+    "failed": 7,
+    "observations": 9
+  },
+  "tournament_workflows::peer_invalid_and_failed_ballots_are_recorded_and_quorum_survives": {
+    "failed": 1,
+    "observations": 9
+  },
+  "tournament_workflows::peer_jury_keeps_eliminated_voters_and_delivers_private_critiques": {
+    "failed": 1,
+    "observations": 9
+  },
+  "tournament_workflows::peer_tied_judge_unavailable_uses_roster_and_records_rule": {
+    "failed": 9,
+    "observations": 10
+  },
+  "tournament_workflows::six_entrant_tournament_has_k_minus_one_rounds_and_only_one_preceding_result": {
+    "failed": 1,
+    "observations": 9
+  },
+  "tournament_workflows::tournament_judge_exhaustion_replays_once_and_preserves_failed_evidence": {
+    "failed": 8,
+    "observations": 9
+  },
+  "tune_workflows::complete_blind_tune_reuses_outputs_and_balances_ledger": {
+    "failed": 4,
+    "observations": 9
+  },
+  "tune_workflows::early_ends_and_failures_are_explicit": {
+    "failed": 3,
+    "observations": 9
+  },
+  "tune_workflows::invalid_notes_repair_once_and_skipped_member_keeps_quorum": {
+    "failed": 6,
+    "observations": 9
+  },
+  "tune_workflows::missing_case_is_dropped_consistently_without_discarding_the_pass": {
+    "failed": 5,
+    "observations": 9
+  },
+  "tune_workflows::named_executor_completes_without_proposing_or_mutating": {
+    "failed": 4,
+    "observations": 9
+  },
+  "tune_workflows::one_shot_default_launcher_drives_tune_to_report": {
+    "failed": 6,
+    "observations": 9
+  },
+  "tune_workflows::preflight_restart_preserves_setup_and_can_confirm_or_stop_without_calls": {
+    "failed": 5,
+    "observations": 9
+  },
+  "tune_workflows::report_commit_is_atomic_and_terminal_restart_makes_no_provider_call": {
+    "failed": 5,
+    "observations": 9
+  },
+  "tune_workflows::restart_keeps_seed_suite_and_accepted_execution_pairs": {
+    "failed": 6,
+    "observations": 9
+  },
+  "tune_workflows::stop_at_each_paid_phase_fences_results_and_releases_unstarted_reservations": {
+    "failed": 2,
+    "observations": 9
+  },
+  "tune_workflows::waiting_for_prior_member_work_survives_restart_and_can_stop": {
+    "failed": 4,
+    "observations": 9
+  }
+}

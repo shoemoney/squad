@@ -1,11 +1,11 @@
 {
   "qualified_source": {
-    "source": "6692eabc58b6115c2bb4d448efed98d3edaaf683",
+    "source": "e74e868c077ca19ff2758eca8b47ee157dfde671",
     "trunk": "c1d41a628747342522c37f8ba848c43489e10df2",
-    "cargo_target_dir": "/home/shoemoney/squad-targets/flakes",
+    "cargo_target_dir": "/home/shoemoney/squad-targets/flakes-63866e6baba8dcdc",
     "cargo_build_jobs": 8,
     "required_loaded_suites": 3,
-    "enabled_tests": 4795,
+    "enabled_tests": 4798,
     "ignored_tests": 17
   },
   "original_budget_reference": "a8dfd63161d32c83c863bd0e2d572dc7130d5efc; historical full byte comparisons in hard-limits/deadline-audit.json",

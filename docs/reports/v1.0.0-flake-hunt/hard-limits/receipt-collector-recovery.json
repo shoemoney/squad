@@ -1,0 +1,9 @@
+{
+  "at": "2026-12-04T12:25:10.463582+00:00",
+  "source": "e74e868c077ca19ff2758eca8b47ee157dfde671",
+  "cause": "Nextest metadata-only invocation writes its JUnit store beneath workspace target, despite the executable target directory in cached metadata.",
+  "actual_junit_path": "/home/shoemoney/.t3/worktrees/Squad/test-v1.0.0-flake-hunt-63866e6baba8dcdc/target/nextest/real-disk/real-disk.junit.xml",
+  "suite_reexecuted": false,
+  "all_tests_passed": 4798,
+  "resume_stage": "three loaded confirmations"
+}

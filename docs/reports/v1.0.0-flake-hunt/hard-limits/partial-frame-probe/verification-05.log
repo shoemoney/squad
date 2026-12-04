@@ -1,0 +1,7 @@
+info: using target runner `/usr/bin/python3 /home/shoemoney/.t3/worktrees/Squad/test-v1.0.0-flake-hunt-63866e6baba8dcdc/scripts/flake-hunt/clock-runner.py` defined by environment variable `CARGO_TARGET_X86_64_UNKNOWN_LINUX_GNU_RUNNER`
+────────────
+ Nextest run ID 1c287d44-51fd-45cc-958c-aaf045ed5d2b with nextest profile: ci
+    Starting 1 test across 1 binary (81 tests and 436 binaries skipped)
+        PASS [   3.196s] (1/1) squad-cli::pty mixed_free_quota_keeps_the_actual_usable_model_selectable
+────────────
+     Summary [   3.196s] 1 test run: 1 passed, 81 skipped

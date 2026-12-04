@@ -1,0 +1,6 @@
+────────────
+ Nextest run ID a26e9943-190f-4d0e-a749-9dc247861a6e with nextest profile: ci
+    Starting 1 test across 1 binary (81 tests and 436 binaries skipped)
+        PASS [   1.605s] (1/1) squad-cli::pty mixed_free_quota_keeps_the_actual_usable_model_selectable
+────────────
+     Summary [   1.616s] 1 test run: 1 passed, 81 skipped

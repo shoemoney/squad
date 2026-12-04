@@ -1,0 +1,11 @@
+{
+  "source": "e74e868c077ca19ff2758eca8b47ee157dfde671",
+  "completed_at": "2026-12-04T13:27:02.036963+00:00",
+  "standard_gate_exit": 0,
+  "real_disk_exit": 0,
+  "real_disk_complete": true,
+  "loaded_complete_suites": 3,
+  "loaded_failed": 0,
+  "cleanup_pending": true,
+  "push_permission_block": "GitHub OAuth credential lacks workflow scope"
+}

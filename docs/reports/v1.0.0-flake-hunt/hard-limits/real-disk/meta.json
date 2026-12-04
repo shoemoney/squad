@@ -1,0 +1,53 @@
+{
+  "artifact_identity_valid": true,
+  "artifact_before": {
+    "path": "/home/shoemoney/squad-targets/flakes-63866e6baba8dcdc/debug/squad",
+    "sha256": "5c04f59090cc2940ed4fd8bb929ed0a686b08a17e6fb9892a5a52ad08c45b188",
+    "version": "squad 0.9.0-beta.1 (commit e74e868c077ca19ff2758eca8b47ee157dfde671; built 2026-12-04T11:15:54Z; target x86_64-unknown-linux-gnu)"
+  },
+  "artifact_after": {
+    "path": "/home/shoemoney/squad-targets/flakes-63866e6baba8dcdc/debug/squad",
+    "sha256": "5c04f59090cc2940ed4fd8bb929ed0a686b08a17e6fb9892a5a52ad08c45b188",
+    "version": "squad 0.9.0-beta.1 (commit e74e868c077ca19ff2758eca8b47ee157dfde671; built 2026-12-04T11:15:54Z; target x86_64-unknown-linux-gnu)"
+  },
+  "nextest_exit_code": 0,
+  "source": "e74e868c077ca19ff2758eca8b47ee157dfde671",
+  "command": [
+    "cargo",
+    "nextest",
+    "run",
+    "--config-file",
+    "/home/shoemoney/.t3/worktrees/Squad/test-v1.0.0-flake-hunt-63866e6baba8dcdc/scripts/flake-hunt/real-disk-nextest.toml",
+    "--profile",
+    "real-disk",
+    "--test-threads",
+    "4",
+    "--retries",
+    "0",
+    "--no-fail-fast",
+    "--message-format",
+    "libtest-json-plus",
+    "--cargo-metadata",
+    "/home/shoemoney/squad-targets/flakes-tools/cargo.json",
+    "--binaries-metadata",
+    "/home/shoemoney/squad-targets/flakes-tools/binaries.json"
+  ],
+  "started_at": "2026-12-04T12:05:23.579210+00:00",
+  "duration_s": 1162.0638959407806,
+  "exit_code": 0,
+  "filesystem": "ext2/ext3",
+  "fixture_root": "/home/shoemoney/.t3/worktrees/Squad/test-v1.0.0-flake-hunt-63866e6baba8dcdc/docs/reports/v1.0.0-flake-hunt/hard-limits/real-disk/fixtures",
+  "normal_parallelism": 4,
+  "serial_reservations": false,
+  "external_load": false,
+  "retries": 0,
+  "timeout_multiplier": 1,
+  "counts": {
+    "started": 4815,
+    "ok": 4798,
+    "ignored": 10
+  },
+  "failures": [],
+  "expected_enabled_tests": 4798,
+  "complete_suite": true
+}

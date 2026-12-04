@@ -1,0 +1,8 @@
+{
+  "completed_at": "2026-12-04T13:27:01.094130+00:00",
+  "source": "e74e868c077ca19ff2758eca8b47ee157dfde671",
+  "trunk": "c1d41a628747342522c37f8ba848c43489e10df2",
+  "complete_suites": 3,
+  "enabled_tests_per_suite": 4798,
+  "all_loaded": true
+}

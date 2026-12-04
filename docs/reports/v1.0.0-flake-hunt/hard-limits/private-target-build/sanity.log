@@ -1,0 +1,21 @@
+────────────
+ Nextest run ID 85afbae2-a51f-4ae0-a4d5-75cd01c632b3 with nextest profile: ci
+    Starting 16 tests across 3 binaries (6 tests and 434 binaries skipped)
+        PASS [   0.033s] ( 1/16) squad-cli::catalog explicit_missing_config_uses_the_existing_configuration_exit_code
+        PASS [   0.004s] ( 2/16) squad-cli::cli_errors session_prefixes_keep_unicode_boundaries_for_damaged_identifiers
+        PASS [   0.008s] ( 3/16) squad-cli::cli_errors sessions_is_in_help_and_exit_hint_is_one_tidy_line
+        PASS [   0.068s] ( 4/16) squad-cli::cli_errors doctor_ends_with_the_next_step_or_ready
+        PASS [   0.016s] ( 5/16) squad-cli::cli_errors sessions_with_nothing_yet_is_friendly_and_creates_nothing
+        PASS [   0.258s] ( 6/16) squad-cli::cli_errors catalog_down_explains_cause_retry_cache_and_doctor
+        PASS [   0.026s] ( 7/16) squad-cli::cli_surface distant_unknown_choices_still_have_a_suggestion_and_specific_help
+        PASS [   0.385s] ( 8/16) squad-cli::cli_surface completions_parse_in_installed_shells_and_manual_is_roff
+        PASS [   0.059s] ( 9/16) squad-cli::cli_surface generated_assets_honor_global_output_flags
+        PASS [   0.548s] (10/16) squad-cli::cli_errors every_failing_exit_has_a_sentence_a_fix_and_no_debug_text
+        PASS [   0.009s] (11/16) squad-cli::cli_surface invalid_proof_selection_and_budgets_are_usage_errors
+        PASS [   0.013s] (12/16) squad-cli::cli_surface json_argument_errors_never_echo_arbitrary_values_before_configuration_load
+        PASS [   0.544s] (13/16) squad-cli::cli_errors sessions_lists_newest_first_with_resolvable_ids_and_json
+        PASS [   0.037s] (14/16) squad-cli::cli_surface version_includes_build_identity_and_usage_errors_keep_suggestions
+        PASS [   0.372s] (15/16) squad-cli::cli_surface every_help_output_is_snapshotted
+        PASS [   0.701s] (16/16) squad-cli::cli_surface generated_reference_is_current
+────────────
+     Summary [   1.230s] 16 tests run: 16 passed, 6 skipped

@@ -1,0 +1,12 @@
+{
+  "before_failure_whole_case_s": 0.51,
+  "old_source_passed_complete_gates": 2,
+  "old_source_failed_complete_cases": 1,
+  "old_failed_suite_partial_and_excluded": true,
+  "after_loaded_honolulu_case_s": 1.605,
+  "after_loaded_midnight_slow_case_s": 3.196,
+  "stage_completion_budget_s": 30,
+  "assertion_retained": "1 ticked.",
+  "fixture_storage_or_admission_changed": false,
+  "fix": "The existing readiness wait requires both the picker title and its required counter, rather than returning on a partial frame."
+}

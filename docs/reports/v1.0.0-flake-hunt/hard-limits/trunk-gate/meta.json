@@ -1,0 +1,42 @@
+{
+  "source": "e74e868c077ca19ff2758eca8b47ee157dfde671",
+  "trunk": "c1d41a628747342522c37f8ba848c43489e10df2",
+  "cargo_target_dir": "/home/shoemoney/squad-targets/flakes-63866e6baba8dcdc",
+  "cargo_build_jobs": 8,
+  "required_loaded_suites": 3,
+  "artifact_identity_valid": true,
+  "artifact_before": {
+    "path": "/home/shoemoney/squad-targets/flakes-63866e6baba8dcdc/debug/squad",
+    "sha256": "5c04f59090cc2940ed4fd8bb929ed0a686b08a17e6fb9892a5a52ad08c45b188",
+    "version": "squad 0.9.0-beta.1 (commit e74e868c077ca19ff2758eca8b47ee157dfde671; built 2026-12-04T11:15:54Z; target x86_64-unknown-linux-gnu)"
+  },
+  "artifact_after": {
+    "path": "/home/shoemoney/squad-targets/flakes-63866e6baba8dcdc/debug/squad",
+    "sha256": "5c04f59090cc2940ed4fd8bb929ed0a686b08a17e6fb9892a5a52ad08c45b188",
+    "version": "squad 0.9.0-beta.1 (commit e74e868c077ca19ff2758eca8b47ee157dfde671; built 2026-12-04T11:15:54Z; target x86_64-unknown-linux-gnu)"
+  },
+  "cargo_exit_code": 0,
+  "command": [
+    "env",
+    "-u",
+    "NO_COLOR",
+    "-u",
+    "COLORTERM",
+    "-u",
+    "SQUAD_THEME",
+    "-u",
+    "COLORFGBG",
+    "bash",
+    "-c",
+    "cargo fmt --all --check && cargo clippy --workspace --all-targets -- -D warnings && cargo test --workspace --no-fail-fast"
+  ],
+  "supervision": "transient user job with heartbeat; lock descriptor inherited by gate",
+  "shared_build_lock": "/data/cache/targets/squad-dev3-cargo.lock",
+  "lock_wait_s": 8.392333984375e-05,
+  "started_at": "2026-12-04T11:21:20.261416+00:00",
+  "duration_s": 2630.91126203537,
+  "exit_code": 0,
+  "rust_test_threads": 1,
+  "rust_test_threads_reason": "Matches existing CI; nextest loaded confirmations separately use 4/16 workers.",
+  "realtime_fixture_root": "/dev/shm/squad-flakes-realtime-63866e6baba8dcdc"
+}

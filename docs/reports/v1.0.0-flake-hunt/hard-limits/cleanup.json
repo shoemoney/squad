@@ -1,0 +1,19 @@
+{
+  "completed_at": "2026-12-04T13:27:55.372322+00:00",
+  "qualified_source": "e74e868c077ca19ff2758eca8b47ee157dfde671",
+  "target_removed": true,
+  "owned_paths_removed": {
+    "/home/shoemoney/squad-targets/flakes-63866e6baba8dcdc": true,
+    "/home/shoemoney/.t3/worktrees/Squad/test-v1.0.0-flake-hunt-63866e6baba8dcdc/target": true,
+    "/home/shoemoney/.t3/worktrees/Squad/test-v1.0.0-flake-hunt-63866e6baba8dcdc/docs/reports/v1.0.0-flake-hunt/hard-limits/real-disk/fixtures": true,
+    "/home/shoemoney/.t3/worktrees/Squad/test-v1.0.0-flake-hunt-63866e6baba8dcdc/docs/reports/v1.0.0-flake-hunt/hard-limits/real-disk-invalid-artifact-01/fixtures": true,
+    "/dev/shm/squad-flakes-matrix": true,
+    "/dev/shm/squad-flakes-realtime-63866e6baba8dcdc": true,
+    "/home/shoemoney/squad-targets/flakes-tools": true
+  },
+  "services_stopped": false,
+  "other_workers_stopped": false,
+  "shared_target_preserved": "/home/shoemoney/squad-targets/flakes",
+  "shared_target_preservation_reason": "Another worktree builds into the originally designated cache; only this lane private target is removed.",
+  "shared_build_lock_left_available": true
+}

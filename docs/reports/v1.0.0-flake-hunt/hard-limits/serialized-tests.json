@@ -7,7 +7,10 @@
     ],
     "passed_runs": [
       "hard-limits/storage-isolation/single-large-probe/verification-05",
-      "hard-limits/observer-probe/verification-02"
+      "hard-limits/observer-probe/verification-02",
+      "hard-limits/trunk-confirmations/confirmation-01",
+      "hard-limits/trunk-confirmations/confirmation-02",
+      "hard-limits/trunk-confirmations/confirmation-03"
     ]
   },
   "squad-tui::now_what_workflows$offline_each_menu_option_chains_saves_and_uses_fresh_provider_context": {
@@ -20,7 +23,10 @@
     "passed_runs": [
       "hard-limits/final-attempt-01/verification-01",
       "hard-limits/storage-isolation/concurrent-probe/verification-05",
-      "hard-limits/observer-probe/verification-02"
+      "hard-limits/observer-probe/verification-02",
+      "hard-limits/trunk-confirmations/confirmation-01",
+      "hard-limits/trunk-confirmations/confirmation-02",
+      "hard-limits/trunk-confirmations/confirmation-03"
     ]
   },
   "squad-core::tournament_workflows$peer_below_quorum_is_labelled_as_judge_fallback": {
@@ -37,7 +43,10 @@
     "passed_runs": [
       "hard-limits/mac-targets/after-capacity-and-chunks/tournament_workflows",
       "hard-limits/mac-targets/after-exclusive-chunks/tournament_workflows",
-      "hard-limits/mac-targets/after-isolated-storage/tournament_workflows"
+      "hard-limits/mac-targets/after-isolated-storage/tournament_workflows",
+      "hard-limits/trunk-confirmations/confirmation-01",
+      "hard-limits/trunk-confirmations/confirmation-02",
+      "hard-limits/trunk-confirmations/confirmation-03"
     ]
   },
   "squad-core::tournament_workflows$peer_tied_judge_unavailable_uses_roster_and_records_rule": {
@@ -55,7 +64,10 @@
     ],
     "passed_runs": [
       "hard-limits/mac-targets/peer-alone-slow/tournament_workflows",
-      "hard-limits/mac-targets/after-isolated-storage/tournament_workflows"
+      "hard-limits/mac-targets/after-isolated-storage/tournament_workflows",
+      "hard-limits/trunk-confirmations/confirmation-01",
+      "hard-limits/trunk-confirmations/confirmation-02",
+      "hard-limits/trunk-confirmations/confirmation-03"
     ]
   },
   "squad-core::tournament_workflows$tournament_judge_exhaustion_replays_once_and_preserves_failed_evidence": {
@@ -72,7 +84,10 @@
     ],
     "passed_runs": [
       "hard-limits/mac-targets/after-exclusive-original/tournament_workflows",
-      "hard-limits/mac-targets/after-isolated-storage/tournament_workflows"
+      "hard-limits/mac-targets/after-isolated-storage/tournament_workflows",
+      "hard-limits/trunk-confirmations/confirmation-01",
+      "hard-limits/trunk-confirmations/confirmation-02",
+      "hard-limits/trunk-confirmations/confirmation-03"
     ]
   },
   "squad-cli::mcp$modes_grill_preserves_native_ten_round_limit": {
@@ -81,7 +96,10 @@
       "hard-limits/trunk-confirmations-attempt-01/confirmation-01"
     ],
     "passed_runs": [
-      "hard-limits/observer-probe/verification-02"
+      "hard-limits/observer-probe/verification-02",
+      "hard-limits/trunk-confirmations/confirmation-01",
+      "hard-limits/trunk-confirmations/confirmation-02",
+      "hard-limits/trunk-confirmations/confirmation-03"
     ]
   }
 }
