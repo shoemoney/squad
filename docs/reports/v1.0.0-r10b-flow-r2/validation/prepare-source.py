@@ -12,7 +12,7 @@ assert not dest.exists(), f"Refusing to reuse {dest}"
 paths = subprocess.check_output(
     ["git", "-C", repo, "ls-tree", "-rz", "--name-only", commit]
 ).decode().rstrip("\0").split("\0")
-allowed = {p for p in paths if p == ".env.example" or not any(c.startswith(".env") for c in pathlib.PurePosixPath(p).parts)}
+allowed = {p for p in paths if p in {".env.example", ".env.example.free"} or not any(c.startswith(".env") for c in pathlib.PurePosixPath(p).parts)}
 prefixes = []
 
 def select(prefix, members):
@@ -43,5 +43,5 @@ with tempfile.TemporaryDirectory(prefix="squad-source-export-") as temp:
     dest.mkdir(parents=True)
     with tarfile.open(archive) as data:
         data.extractall(dest, filter="data")
-assert not any(p.name.startswith(".env") and p != dest / ".env.example" for p in dest.rglob("*"))
+assert not any(p.name.startswith(".env") and p not in {dest / ".env.example", dest / ".env.example.free"} for p in dest.rglob("*"))
 print(f"Exported {len(allowed)} committed paths to {dest}")
