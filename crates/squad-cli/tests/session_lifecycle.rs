@@ -20,6 +20,181 @@ fn create(root: &Path) -> squad_cli::sessions::Session {
     squad_store::schema::migrate(&mut db).unwrap();
     session
 }
+
+#[test]
+fn abandoned_start_cleanup_keeps_a_copied_empty_store_and_saved_files() {
+    let root = tempfile::tempdir().unwrap();
+    let donor_root = tempfile::tempdir().unwrap();
+    // Selection alone leaves only session_meta, exactly the empty-start shape
+    // that discovery is allowed to discard for its own matching identity.
+    let donor = squad_cli::sessions::select(&donor_root.path().join("data"), None, true).unwrap();
+    let id = uuid::Uuid::new_v4().to_string();
+    let copied = root.path().join("data/sessions").join(&id);
+    std::fs::create_dir_all(&copied).unwrap();
+    let db = copied.join("squad.db");
+    std::fs::copy(donor.data_dir.join("squad.db"), &db).unwrap();
+    std::fs::write(copied.join(".startup-pending"), []).unwrap();
+    let canary = copied.join("saved-result.md");
+    std::fs::write(&canary, "keep this copied saved result").unwrap();
+    let before = std::fs::read(&db).unwrap();
+    for interactive in [false, true] {
+        let error = squad_cli::sessions::select(&root.path().join("data"), Some(&id), interactive)
+            .unwrap_err();
+        assert!(error.message.contains("persisted session identity"));
+        assert_eq!(std::fs::read(&db).unwrap(), before);
+        assert_eq!(
+            std::fs::read_to_string(&canary).unwrap(),
+            "keep this copied saved result"
+        );
+        assert!(copied.join(".startup-pending").is_file());
+        assert!(!copied.join(".startup.lock").exists());
+    }
+}
+
+fn identity_copy_refusal(copy_directory: bool) {
+    let root = tempfile::tempdir().unwrap();
+    let donor_root = tempfile::tempdir().unwrap();
+    let donor = create(donor_root.path());
+    let db = squad_store::open(donor.data_dir.join("squad.db")).unwrap();
+    db.execute_batch("CREATE TABLE protected_payload(value TEXT); INSERT INTO protected_payload VALUES ('keep copied conversation'); INSERT INTO spend_daily(day,spent_micros,reserved_micros,unknown_calls) VALUES ('2026-12-03',12345,0,0);").unwrap();
+    drop(db);
+    let selected = if copy_directory {
+        let id = uuid::Uuid::new_v4().to_string();
+        std::fs::create_dir_all(root.path().join("data/sessions").join(&id)).unwrap();
+        squad_cli::sessions::Session {
+            data_dir: root.path().join("data/sessions").join(&id),
+            id,
+            notices: Vec::new(),
+        }
+    } else {
+        create(root.path())
+    };
+    let path = selected.data_dir.join("squad.db");
+    std::fs::copy(donor.data_dir.join("squad.db"), &path).unwrap();
+    let before = std::fs::read(&path).unwrap();
+    for interactive in [false, true] {
+        let error =
+            squad_cli::sessions::select(&root.path().join("data"), Some(&selected.id), interactive)
+                .unwrap_err();
+        assert!(error.message.contains("persisted session identity"));
+        assert_eq!(std::fs::read(&path).unwrap(), before);
+    }
+    assert!(
+        squad_cli::sessions::rename(&root.path().join("data"), &selected.id, "Must not change")
+            .is_err()
+    );
+    assert_eq!(std::fs::read(&path).unwrap(), before);
+    for with_files in [false, true] {
+        assert!(
+            squad_cli::sessions::delete(&root.path().join("data"), &selected.id, with_files)
+                .is_err()
+        );
+        assert_eq!(std::fs::read(&path).unwrap(), before);
+        assert!(!selected.data_dir.join(".deleted").exists());
+        assert!(
+            !root
+                .path()
+                .join("data/deleted-sessions")
+                .join(&selected.id)
+                .exists()
+        );
+    }
+    let db = squad_cli::export::open_readonly(&selected.data_dir).unwrap();
+    assert_eq!(
+        db.query_row("SELECT id FROM session_meta", [], |row| row
+            .get::<_, String>(0))
+            .unwrap(),
+        donor.id
+    );
+    assert_eq!(
+        db.query_row("SELECT value FROM protected_payload", [], |row| row
+            .get::<_, String>(0))
+            .unwrap(),
+        "keep copied conversation"
+    );
+    assert_eq!(
+        db.query_row("SELECT spent_micros FROM spend_daily", [], |row| row
+            .get::<_, i64>(0))
+            .unwrap(),
+        12345
+    );
+}
+
+#[test]
+fn copied_directory_identity_is_refused_before_metadata_or_retirement() {
+    identity_copy_refusal(true);
+}
+
+#[test]
+fn copied_database_identity_is_refused_before_metadata_or_retirement() {
+    identity_copy_refusal(false);
+}
+
+#[test]
+fn failed_scrub_releases_only_its_uncommitted_receipt() {
+    let root = tempfile::tempdir().unwrap();
+    let session = create(root.path());
+    let db = squad_store::open(session.data_dir.join("squad.db")).unwrap();
+    db.execute_batch("CREATE TABLE protected_payload(value TEXT); INSERT INTO protected_payload VALUES ('keep'); CREATE TRIGGER refuse_retirement BEFORE DELETE ON protected_payload BEGIN SELECT RAISE(ABORT,'fixture scrub failure'); END; INSERT INTO spend_daily(day,spent_micros,reserved_micros,unknown_calls) VALUES ('2026-12-03',12345,0,0);").unwrap();
+    drop(db);
+    assert!(squad_cli::sessions::delete(&root.path().join("data"), &session.id, true).is_err());
+    assert!(!session.data_dir.join(".deleted").exists());
+    let db = squad_cli::export::open_readonly(&session.data_dir).unwrap();
+    assert_eq!(
+        db.query_row("SELECT value FROM protected_payload", [], |row| row
+            .get::<_, String>(0))
+            .unwrap(),
+        "keep"
+    );
+    assert_eq!(
+        db.query_row("SELECT spent_micros FROM spend_daily", [], |row| row
+            .get::<_, i64>(0))
+            .unwrap(),
+        12345
+    );
+    assert!(!squad_store::session_lifecycle::is_deleted(
+        &session.data_dir
+    ));
+    drop(db);
+    assert_eq!(
+        squad_cli::sessions::list(&root.path().join("data"))
+            .unwrap()
+            .len(),
+        1
+    );
+}
+
+#[test]
+fn abandoned_precommit_receipt_stays_live_and_can_be_reclaimed_under_room_lease() {
+    let root = tempfile::tempdir().unwrap();
+    let session = create(root.path());
+    let receipt = session.data_dir.join(".deleted");
+    let pending = format!(
+        "{}{}\n",
+        squad_store::session_lifecycle::PENDING_DELETE_RECEIPT,
+        uuid::Uuid::new_v4()
+    );
+    std::fs::write(&receipt, &pending).unwrap();
+    assert!(!squad_store::session_lifecycle::is_deleted(
+        &session.data_dir
+    ));
+    assert_eq!(
+        squad_cli::sessions::list(&root.path().join("data"))
+            .unwrap()
+            .len(),
+        1
+    );
+    let lease =
+        squad_store::room_lock::RoomLock::acquire(&session.data_dir.join("main.lock")).unwrap();
+    assert!(squad_cli::sessions::delete(&root.path().join("data"), &session.id, false).is_err());
+    assert_eq!(std::fs::read_to_string(&receipt).unwrap(), pending);
+    drop(lease);
+    squad_cli::sessions::delete(&root.path().join("data"), &session.id, false).unwrap();
+    assert!(squad_store::session_lifecycle::is_deleted(
+        &session.data_dir
+    ));
+    assert!(!session.data_dir.join("squad.db").exists());
+}
 #[test]
 fn headless_rename_delete_keep_files_and_spend_without_touching_other_sessions() {
     let root = tempfile::tempdir().unwrap();

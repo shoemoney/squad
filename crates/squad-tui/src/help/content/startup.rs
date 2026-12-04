@@ -175,7 +175,7 @@ pub static CreditsLink: HelpTopic = HelpTopic {
     keys: &[
         ("Enter", "Back to recovery options"),
         ("Esc", "Back to recovery options"),
-        ("q", "Quit"),
+        ("q", "Back to recovery options"),
         ("F1", "Help"),
         ("Ctrl+C", "Exit"),
     ],

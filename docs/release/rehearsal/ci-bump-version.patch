@@ -1,0 +1,13 @@
+diff --git a/.github/workflows/ci.yml b/.github/workflows/ci.yml
+index a075c0788..6d1508260 100644
+--- a/.github/workflows/ci.yml
++++ b/.github/workflows/ci.yml
+@@ -77 +77 @@ jobs:
+-        run: shellcheck install.sh setup.sh scripts/*.sh scripts/demo/*.sh
++        run: shellcheck install.sh setup.sh scripts/*.sh scripts/demo/*.sh scripts/release/*.sh
+@@ -102 +102 @@ jobs:
+-          shellcheck install.sh setup.sh scripts/*.sh scripts/demo/*.sh
++          shellcheck install.sh setup.sh scripts/*.sh scripts/demo/*.sh scripts/release/*.sh
+@@ -104,0 +105,2 @@ jobs:
++      - name: Test release version bump
++        run: ./scripts/test-bump-version.sh

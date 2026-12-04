@@ -22,6 +22,7 @@ pub struct CrosscheckView {
     pub report: Option<CrosscheckReport>,
     pub ruling: Option<CrosscheckRulingRecord>,
     pub collapsed_cells: BTreeSet<CellId>,
+    pub report_collapsed: bool,
     pub acceptances: Vec<CrosscheckAcceptance>,
 }
 fn join_display<T: std::fmt::Display>(items: &[T]) -> String {

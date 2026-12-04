@@ -1,0 +1,10 @@
+{
+  "container": "squad-prv-727c3e358bd4",
+  "image": "fedora:latest",
+  "network": "bridge",
+  "controller_commit": "3998a3891fb31bbf8d7efbe846b586c743c9747a",
+  "controller_sha256": "58cbf6b248d5cdb8c4c414361d9b0d1f1bcf05582865313d035d1cfdf8964708",
+  "elapsed_seconds": 2114.253,
+  "exit_code": 1,
+  "removed": true
+}

@@ -8,7 +8,16 @@ All notable changes to Squad will be documented in this file, following
 
 Changes since v0.9.0-beta.1.
 
+### PRD quality
+
+- **Fixed:** Bound PRD quality repair by the remaining attempt allowance and reject contrary scope promoted from a single source.
+- **Fixed:** Keep guided PRDs anchored to the complete original request and patched plan; repair missing named capabilities and declared producer dependencies, and disclose remaining coverage gaps.
+- **Fixed:** Reconcile PRD review remedies, risk state, questions and prose prerequisites with final tasks through bounded repair; preserve historical evidence and keep planned decisions open.
+- **Fixed:** Label PRD stage spend from reconciled attempt microdollars and disclose unresolved receipts.
+
 ### First run and setup
+
+- **Fixed:** Show the exact key-save destination and visibly refuse early input while the room is still opening.
 
 - **Fixed:** Find spending help by searching for cost or budget, and see how to configure custom models.
 - **Fixed:** Check a shared member and judge model once during setup instead of paying for duplicate checks.
@@ -17,8 +26,11 @@ Changes since v0.9.0-beta.1.
 - **Fixed:** Choose a usable settings destination or a session-only setup before any provider check.
 - **Added:** Save a validated key for later only by completing setup or choosing the explicit save action when quota blocks setup.
 - **Fixed:** See current model failures and dated proof in the picker instead of a stale cached success.
+- **Fixed:** Use the ready-model action without ending up with an empty selection.
 
 ### Money and limits
+
+- **Fixed:** State capped follow-up cost once in three lines, preserving the Back default and spending guards.
 
 - **Fixed:** Keep provider-reported charges for failed replies and model checks even when token counts are missing.
 - **Fixed:** Stop a supposedly free model proof if a response reports an unexpected or invalid charge.
@@ -28,6 +40,7 @@ Changes since v0.9.0-beta.1.
 - **Fixed:** Keep your selected paid models when accepting stage-by-stage review above the projected whole-chain limit.
 - **Fixed:** Keep each stage within its approved remaining budget and output allowance, including reasoning and request fees.
 - **Fixed:** Price Patch from its actual rendered prompt and include only runnable eligible replacement authors in its maximum.
+- **Fixed:** Approve the exact quoted follow-up and receive a fresh review if its material or price changes.
 
 ### The guided chain
 
@@ -47,12 +60,19 @@ Changes since v0.9.0-beta.1.
 
 ### Modes
 
+- **Fixed:** Retry failed Debug, Trace and Census runs from their committed task fields.
+- **Fixed:** Complete, edit or cancel PRD human review without leaving acknowledgement stuck.
+
 - **Fixed:** Keep supplied Forecast rules, deadlines and as-of dates fixed across restart and preserve Grill constraints during rebuilds.
 - **Fixed:** Use structured separator input normally and get a roster-change choice when Probe or Negotiate needs another participant.
 - **Fixed:** Retain Tune proposals and the winning prompt in human output without candidate internals, with clearer damaged-history recovery.
 - **Fixed:** Treat cut-off negotiation output as incomplete instead of accepting it as a finished agreement.
 
 ### Sessions
+
+- **Fixed:** Keep quit and stop controls visible alongside the compact start choices in resumed sessions.
+
+- **Fixed:** Refuse copied session identities before changing data and reserve deletion safely before clearing conversation records.
 
 - **Added:** Rename sessions and confirm deletion from the session picker or the sessions commands.
 - **Fixed:** Keep saved files by default, external exports and recorded daily spending when deleting a session, and refuse deletion of an open session.
@@ -73,14 +93,26 @@ Changes since v0.9.0-beta.1.
 
 ### Reliability
 
+- **Fixed:** Keep key references unique to their actual context, including panel-close and transcript-quit actions.
+
 - **Fixed:** Respect provider cooldowns and structured-output support, and hide credentials echoed in failed-response metadata.
 - **Fixed:** Reject incomplete saved event groups and damaged saved rosters instead of resuming an inconsistent room.
 - **Fixed:** Keep Shift+End selection working and handle empty Markdown viewports safely.
 - **Changed:** Reuse transcript layouts and decode saved events in batches to reduce repeated work during resize and resume.
+- **Fixed:** Reach case cards, reports, streaming replies, copying and contextual help through their advertised controls.
+- **Fixed:** Keep prior results when a follow-up is cancelled and explain actual pause, stop and approval actions without losing overlay help.
+- **Fixed:** Distinguish selected rows across built-in themes and name the completed mode correctly in navigation.
 
 ### Documentation
 
 - Refresh recorded walkthroughs, installation guidance and generated command references; recordings retain their original version labels.
+- Document a one-command installed-release verification procedure with explicit failure and evidence reporting.
+
+### Development checks
+
+- **Changed:** Partition CI across both runners per platform with exact inventory and disk-space checks.
+- **Fixed:** Reject stale terminal-journey evidence after assertion helpers, mappings or source inputs change.
+- **Fixed:** Compare help restoration against completed terminal frames, preserving all structural state checks.
 
 ## [0.9.0-beta.1] - 2026-12-03
 

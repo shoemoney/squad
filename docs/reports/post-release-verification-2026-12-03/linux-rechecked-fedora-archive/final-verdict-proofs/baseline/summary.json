@@ -1,0 +1,151 @@
+{
+  "schema_version": 1,
+  "tag": "v0.9.0-beta.1",
+  "method": "archive",
+  "platform": "Linux-7.0.0-43-generic-x86_64-with-glibc2.44",
+  "factory_path": "/usr/bin:/bin:/usr/sbin:/sbin",
+  "checks": {
+    "sources": {
+      "status": "PASS",
+      "detail": "synthetic inventories and runners"
+    },
+    "checksum": {
+      "status": "PASS",
+      "detail": "2a97b2e0e3d4dd03766f7050debaee2771f784f12742f034edba1f26ab7b6311"
+    },
+    "install": {
+      "status": "PASS",
+      "detail": "installed bytes match independently verified release archive"
+    },
+    "version": {
+      "status": "PASS",
+      "detail": "squad 0.9.0-beta.1"
+    },
+    "synthetic-smoke": {
+      "status": "PASS",
+      "detail": "synthetic candidate; no product smoke claimed"
+    },
+    "synthetic-offline": {
+      "status": "PASS",
+      "detail": "synthetic fixture; no provider or product coverage claimed"
+    },
+    "binary-integrity-cli": {
+      "status": "PASS",
+      "detail": "5d0f8ddbeeb8732d181d014e4a33b591a044bc4c10310deed62128eadfc0ebaf"
+    },
+    "binary-integrity-tui": {
+      "status": "PASS",
+      "detail": "5d0f8ddbeeb8732d181d014e4a33b591a044bc4c10310deed62128eadfc0ebaf"
+    },
+    "binary-integrity-mcp-data": {
+      "status": "PASS",
+      "detail": "5d0f8ddbeeb8732d181d014e4a33b591a044bc4c10310deed62128eadfc0ebaf"
+    },
+    "uninstall": {
+      "status": "PASS",
+      "detail": "exit 0; retained config/data: []; unexpected: []"
+    }
+  },
+  "suites": {
+    "cli": {
+      "status": "PASS",
+      "counts": {
+        "PASS": 2
+      },
+      "skipped": 0,
+      "failing_row_ids": [],
+      "missing_test_support_row_ids": [],
+      "needs_dev_build_row_ids": [],
+      "rows": {
+        "one": {
+          "status": "PASS"
+        },
+        "two": {
+          "status": "PASS"
+        }
+      },
+      "exit_code": 0,
+      "source_ref": "synthetic",
+      "source_sha": "synthetic",
+      "candidate_sha256": "5d0f8ddbeeb8732d181d014e4a33b591a044bc4c10310deed62128eadfc0ebaf",
+      "detail": "See suite-cli.log and raw JSON; absent rows are NOT_RUN",
+      "elapsed_seconds": 0.026,
+      "installed_sha256_after": "5d0f8ddbeeb8732d181d014e4a33b591a044bc4c10310deed62128eadfc0ebaf"
+    },
+    "tui": {
+      "status": "PASS",
+      "counts": {
+        "PASS": 2
+      },
+      "skipped": 0,
+      "failing_row_ids": [],
+      "missing_test_support_row_ids": [],
+      "needs_dev_build_row_ids": [],
+      "rows": {
+        "one": {
+          "status": "PASS"
+        },
+        "two": {
+          "status": "PASS"
+        }
+      },
+      "exit_code": 0,
+      "source_ref": "synthetic",
+      "source_sha": "synthetic",
+      "candidate_sha256": "5d0f8ddbeeb8732d181d014e4a33b591a044bc4c10310deed62128eadfc0ebaf",
+      "detail": "See suite-tui.log and raw JSON; absent rows are NOT_RUN",
+      "elapsed_seconds": 0.034,
+      "installed_sha256_after": "5d0f8ddbeeb8732d181d014e4a33b591a044bc4c10310deed62128eadfc0ebaf"
+    },
+    "mcp-data": {
+      "status": "PASS",
+      "counts": {
+        "PASS": 2
+      },
+      "skipped": 0,
+      "failing_row_ids": [],
+      "missing_test_support_row_ids": [],
+      "needs_dev_build_row_ids": [],
+      "rows": {
+        "one": {
+          "status": "PASS"
+        },
+        "two": {
+          "status": "PASS"
+        }
+      },
+      "exit_code": 0,
+      "source_ref": "synthetic",
+      "source_sha": "synthetic",
+      "candidate_sha256": "5d0f8ddbeeb8732d181d014e4a33b591a044bc4c10310deed62128eadfc0ebaf",
+      "detail": "See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN",
+      "elapsed_seconds": 0.025,
+      "installed_sha256_after": "5d0f8ddbeeb8732d181d014e4a33b591a044bc4c10310deed62128eadfc0ebaf"
+    }
+  },
+  "limitations": [
+    "Offline provider fixture supplied as test tooling; candidate bytes are never rebuilt. No companion MCP/PTY Rust test executable is supplied implicitly."
+  ],
+  "sandbox": "/tmp/squad-prv-verdict-proofs/.release-sandboxes/squad-release-m3roo2gc",
+  "execution_uid": 0,
+  "os_release": "NAME=\"Fedora Linux\"\nVERSION=\"45 (Container Image)\"\nRELEASE_TYPE=stable\nID=fedora\nVERSION_ID=45\nVERSION_CODENAME=\"\"\nPRETTY_NAME=\"Fedora Linux 45 (Container Image)\"\nANSI_COLOR=\"0;38;2;60;110;180\"\nLOGO=fedora-logo-icon\nCPE_NAME=\"cpe:/o:fedoraproject:fedora:45\"\nDEFAULT_HOSTNAME=\"fedora\"\nHOME_URL=\"https://fedoraproject.org/\"\nDOCUMENTATION_URL=\"https://docs.fedoraproject.org/en-US/fedora/f45/\"\nSUPPORT_URL=\"https://ask.fedoraproject.org/\"\nBUG_REPORT_URL=\"https://bugzilla.redhat.com/\"\nREDHAT_BUGZILLA_PRODUCT=\"Fedora\"\nREDHAT_BUGZILLA_PRODUCT_VERSION=45\nREDHAT_SUPPORT_PRODUCT=\"Fedora\"\nREDHAT_SUPPORT_PRODUCT_VERSION=45\nSUPPORT_END=2027-12-08\nVARIANT=\"Container Image\"\nVARIANT_ID=container\n",
+  "controller_sha": "e659dd47904aee5e8514b9d3db13e435cc87fc66",
+  "tool_versions": {
+    "python": "3.15.2 (3.15.2-1.fc45.x86_64, Oct 26 2026, 00:00:00) [GCC 16.2.1 20260819 (Red Hat 16.2.1-2)]",
+    "bash": "GNU bash, version 5.3.15(1)-release (x86_64-redhat-linux-gnu)"
+  },
+  "controller_sha256": "58cbf6b248d5cdb8c4c414361d9b0d1f1bcf05582865313d035d1cfdf8964708",
+  "synthetic_inputs": true,
+  "release_target": "x86_64-unknown-linux-gnu",
+  "archive_sha256": "2a97b2e0e3d4dd03766f7050debaee2771f784f12742f034edba1f26ab7b6311",
+  "binary_sha256": "5d0f8ddbeeb8732d181d014e4a33b591a044bc4c10310deed62128eadfc0ebaf",
+  "installed_version": "squad 0.9.0-beta.1",
+  "fixture_sha256": "66301a6332caf3a57f2c6536ed5e7ba1508cb6c4511ff95619a64f883619e7b3",
+  "uninstall": {
+    "retained_product_files": [],
+    "unexpected": [],
+    "working_directory_files": []
+  },
+  "sandbox_retained": false,
+  "verdict": "PASS"
+}

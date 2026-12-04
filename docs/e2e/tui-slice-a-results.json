@@ -1,0 +1,1548 @@
+{
+  "slice": "Original GAP rows beginning tui-hint-[a-m]",
+  "rows": 66,
+  "counts": {
+    "PASS": 61,
+    "XFAIL": 3,
+    "NOT_FEATURE": 2
+  },
+  "release_trunk": "2ba7d61870950151927dd6108ac7de76f586b9fc",
+  "pre_merge_run": {
+    "results_path": "/tmp/squad-e2e-a-before-merge/results.json",
+    "results_sha256": "6603c627c6ff90d861f518061a192f5013986840880db2bd9d614e78ce515bbf",
+    "seconds": 384.518,
+    "source_commit": "004bfbc6166d5a93f48cb424fc969053619bf6ae",
+    "journey_counts": {
+      "PASS": 52,
+      "XFAIL": 4
+    },
+    "note": "Historical pre-merge run. Assertions were later strengthened; final_run supplies current proof."
+  },
+  "final_run": {
+    "results_path": "/tmp/squad-e2e-a-final-complete/results.json",
+    "results_sha256": "66934e165cd373b6662b36b02b6f969d6e442fa2040d32da9c8eba84b2d8d90e",
+    "manifest": {
+      "source_commit": "be859a9e65465ab38dabb632d0e557e9ae058e3e",
+      "binary_sha256": "cd464b09188363137d14a8274f0e1b92b19e1ce92baf6f7102df7050c501d22a",
+      "fixture_sha256": "fa0d3cb661bc207f0c361f33bd54dfa9038f0adbbca02d25f4b364d08458f012",
+      "driver_sha256": "362e9aafbc9ab30b4dfc6f7975ed9ac8ea4221aee5fa7539ee39c4de22e6ba4c",
+      "mapping_sha256": "81558202f29641b4aa7612d1105cb0a11cc92584dca278e984f02c6ec997c115",
+      "only": null,
+      "inventory_check_exit": 1,
+      "inventory_check_output": "TUI inventory is stale. Review interactive changes and regenerate with --write.\n"
+    },
+    "seconds": 344.52,
+    "features": [
+      {
+        "id": "tui-hint-actions-copy",
+        "test": "slice-a-controls",
+        "status": "PASS",
+        "journeys": [
+          "slice-a-controls-(80, 24)",
+          "slice-a-controls-(120, 36)"
+        ]
+      },
+      {
+        "id": "tui-hint-actions-enter",
+        "test": "slice-a-controls",
+        "status": "PASS",
+        "journeys": [
+          "slice-a-controls-(80, 24)",
+          "slice-a-controls-(120, 36)"
+        ]
+      },
+      {
+        "id": "tui-hint-actions-select",
+        "test": "slice-a-controls",
+        "status": "PASS",
+        "journeys": [
+          "slice-a-controls-(80, 24)",
+          "slice-a-controls-(120, 36)"
+        ]
+      },
+      {
+        "id": "tui-hint-admissionwaiting-help",
+        "test": "slice-a-admission",
+        "status": "PASS",
+        "journeys": [
+          "slice-a-admission-(80, 24)",
+          "slice-a-admission-(120, 36)"
+        ]
+      },
+      {
+        "id": "tui-hint-admissionwaiting-quit",
+        "test": "slice-a-admission",
+        "status": "PASS",
+        "journeys": [
+          "slice-a-admission-(80, 24)",
+          "slice-a-admission-(120, 36)"
+        ]
+      },
+      {
+        "id": "tui-hint-bassackwardsprd-pagedown",
+        "test": "slice-a-paging-bass_ackwards_prd",
+        "status": "PASS",
+        "journeys": [
+          "slice-a-paging-bass_ackwards_prd-(80, 24)",
+          "slice-a-paging-bass_ackwards_prd-(120, 36)"
+        ]
+      },
+      {
+        "id": "tui-hint-bassackwardsprd-pageup",
+        "test": "slice-a-paging-bass_ackwards_prd",
+        "status": "PASS",
+        "journeys": [
+          "slice-a-paging-bass_ackwards_prd-(80, 24)",
+          "slice-a-paging-bass_ackwards_prd-(120, 36)"
+        ]
+      },
+      {
+        "id": "tui-hint-blowitup-pagedown",
+        "test": "slice-a-paging-blow_it_up",
+        "status": "PASS",
+        "journeys": [
+          "slice-a-paging-blow_it_up-(80, 24)",
+          "slice-a-paging-blow_it_up-(120, 36)"
+        ]
+      },
+      {
+        "id": "tui-hint-blowitup-pageup",
+        "test": "slice-a-paging-blow_it_up",
+        "status": "PASS",
+        "journeys": [
+          "slice-a-paging-blow_it_up-(80, 24)",
+          "slice-a-paging-blow_it_up-(120, 36)"
+        ]
+      },
+      {
+        "id": "tui-hint-case-help",
+        "test": "slice-a-report-debate",
+        "status": "XFAIL",
+        "journeys": [
+          "slice-a-report-debate-(80, 24)",
+          "slice-a-report-debate-(120, 36)"
+        ]
+      },
+      {
+        "id": "tui-hint-case-pagedown",
+        "test": "slice-a-report-debate",
+        "status": "XFAIL",
+        "journeys": [
+          "slice-a-report-debate-(80, 24)",
+          "slice-a-report-debate-(120, 36)"
+        ]
+      },
+      {
+        "id": "tui-hint-catalogwait-help",
+        "test": "slice-a-catalogwait",
+        "status": "PASS",
+        "journeys": [
+          "slice-a-catalogwait-(80, 24)",
+          "slice-a-catalogwait-(120, 36)"
+        ]
+      },
+      {
+        "id": "tui-hint-catalogwait-quit",
+        "test": "slice-a-catalogwait",
+        "status": "PASS",
+        "journeys": [
+          "slice-a-catalogwait-(80, 24)",
+          "slice-a-catalogwait-(120, 36)"
+        ]
+      },
+      {
+        "id": "tui-hint-census-pagedown",
+        "test": "slice-a-paging-census",
+        "status": "PASS",
+        "journeys": [
+          "slice-a-paging-census-(80, 24)",
+          "slice-a-paging-census-(120, 36)"
+        ]
+      },
+      {
+        "id": "tui-hint-census-pageup",
+        "test": "slice-a-paging-census",
+        "status": "PASS",
+        "journeys": [
+          "slice-a-paging-census-(80, 24)",
+          "slice-a-paging-census-(120, 36)"
+        ]
+      },
+      {
+        "id": "tui-hint-censusreport-help",
+        "test": "slice-a-report-census",
+        "status": "PASS",
+        "journeys": [
+          "slice-a-report-census-(80, 24)",
+          "slice-a-report-census-(120, 36)"
+        ]
+      },
+      {
+        "id": "tui-hint-censusreport-pagedown",
+        "test": "slice-a-report-census",
+        "status": "PASS",
+        "journeys": [
+          "slice-a-report-census-(80, 24)",
+          "slice-a-report-census-(120, 36)"
+        ]
+      },
+      {
+        "id": "tui-hint-composer-complete",
+        "test": "slice-a-controls",
+        "status": "PASS",
+        "journeys": [
+          "slice-a-controls-(80, 24)",
+          "slice-a-controls-(120, 36)"
+        ]
+      },
+      {
+        "id": "tui-hint-confirm-cancel",
+        "test": "slice-a-confirm",
+        "status": "PASS",
+        "journeys": [
+          "slice-a-confirm-(80, 24)",
+          "slice-a-confirm-(120, 36)"
+        ]
+      },
+      {
+        "id": "tui-hint-confirm-confirm",
+        "test": "slice-a-confirm",
+        "status": "PASS",
+        "journeys": [
+          "slice-a-confirm-(80, 24)",
+          "slice-a-confirm-(120, 36)"
+        ]
+      },
+      {
+        "id": "tui-hint-confirm-escape",
+        "test": "slice-a-confirm",
+        "status": "PASS",
+        "journeys": [
+          "slice-a-confirm-(80, 24)",
+          "slice-a-confirm-(120, 36)"
+        ]
+      },
+      {
+        "id": "tui-hint-creditslink-ctrl-c",
+        "test": "slice-a-credits",
+        "status": "PASS",
+        "journeys": [
+          "slice-a-credits-(80, 24)",
+          "slice-a-credits-(120, 36)"
+        ]
+      },
+      {
+        "id": "tui-hint-creditslink-enter",
+        "test": "slice-a-credits",
+        "status": "PASS",
+        "journeys": [
+          "slice-a-credits-(80, 24)",
+          "slice-a-credits-(120, 36)"
+        ]
+      },
+      {
+        "id": "tui-hint-creditslink-esc",
+        "test": "slice-a-credits",
+        "status": "PASS",
+        "journeys": [
+          "slice-a-credits-(80, 24)",
+          "slice-a-credits-(120, 36)"
+        ]
+      },
+      {
+        "id": "tui-hint-creditslink-f1",
+        "test": "slice-a-credits",
+        "status": "PASS",
+        "journeys": [
+          "slice-a-credits-(80, 24)",
+          "slice-a-credits-(120, 36)"
+        ]
+      },
+      {
+        "id": "tui-hint-creditslink-q",
+        "test": "slice-a-credits",
+        "status": "PASS",
+        "journeys": [
+          "slice-a-credits-(80, 24)",
+          "slice-a-credits-(120, 36)"
+        ]
+      },
+      {
+        "id": "tui-hint-crosscheck-pagedown",
+        "test": "slice-a-paging-crosscheck",
+        "status": "PASS",
+        "journeys": [
+          "slice-a-paging-crosscheck-(80, 24)",
+          "slice-a-paging-crosscheck-(120, 36)"
+        ]
+      },
+      {
+        "id": "tui-hint-crosscheck-pageup",
+        "test": "slice-a-paging-crosscheck",
+        "status": "PASS",
+        "journeys": [
+          "slice-a-paging-crosscheck-(80, 24)",
+          "slice-a-paging-crosscheck-(120, 36)"
+        ]
+      },
+      {
+        "id": "tui-hint-crosscheckreport-help",
+        "test": "slice-a-report-crosscheck",
+        "status": "PASS",
+        "journeys": [
+          "slice-a-report-crosscheck-(80, 24)",
+          "slice-a-report-crosscheck-(120, 36)"
+        ]
+      },
+      {
+        "id": "tui-hint-crosscheckreport-pagedown",
+        "test": "slice-a-report-crosscheck",
+        "status": "PASS",
+        "journeys": [
+          "slice-a-report-crosscheck-(80, 24)",
+          "slice-a-report-crosscheck-(120, 36)"
+        ]
+      },
+      {
+        "id": "tui-hint-debate-pagedown",
+        "test": "slice-a-paging-debate",
+        "status": "PASS",
+        "journeys": [
+          "slice-a-paging-debate-(80, 24)",
+          "slice-a-paging-debate-(120, 36)"
+        ]
+      },
+      {
+        "id": "tui-hint-debate-pageup",
+        "test": "slice-a-paging-debate",
+        "status": "PASS",
+        "journeys": [
+          "slice-a-paging-debate-(80, 24)",
+          "slice-a-paging-debate-(120, 36)"
+        ]
+      },
+      {
+        "id": "tui-hint-debug-debug",
+        "test": "slice-a-controls",
+        "status": "PASS",
+        "journeys": [
+          "slice-a-controls-(80, 24)",
+          "slice-a-controls-(120, 36)"
+        ]
+      },
+      {
+        "id": "tui-hint-debugging-pagedown",
+        "test": "slice-a-paging-debug",
+        "status": "PASS",
+        "journeys": [
+          "slice-a-paging-debug-(80, 24)",
+          "slice-a-paging-debug-(120, 36)"
+        ]
+      },
+      {
+        "id": "tui-hint-debugging-pageup",
+        "test": "slice-a-paging-debug",
+        "status": "PASS",
+        "journeys": [
+          "slice-a-paging-debug-(80, 24)",
+          "slice-a-paging-debug-(120, 36)"
+        ]
+      },
+      {
+        "id": "tui-hint-decide-pagedown",
+        "test": "slice-a-paging-decide",
+        "status": "PASS",
+        "journeys": [
+          "slice-a-paging-decide-(80, 24)",
+          "slice-a-paging-decide-(120, 36)"
+        ]
+      },
+      {
+        "id": "tui-hint-decide-pageup",
+        "test": "slice-a-paging-decide",
+        "status": "PASS",
+        "journeys": [
+          "slice-a-paging-decide-(80, 24)",
+          "slice-a-paging-decide-(120, 36)"
+        ]
+      },
+      {
+        "id": "tui-hint-detail-detail",
+        "test": "slice-a-detail",
+        "status": "PASS",
+        "journeys": [
+          "slice-a-detail-(80, 24)",
+          "slice-a-detail-(120, 36)"
+        ]
+      },
+      {
+        "id": "tui-hint-error-escape",
+        "test": "slice-a-error",
+        "status": "PASS",
+        "journeys": [
+          "slice-a-error-(80, 24)",
+          "slice-a-error-(120, 36)"
+        ]
+      },
+      {
+        "id": "tui-hint-error-focus",
+        "test": "slice-a-error",
+        "status": "PASS",
+        "journeys": [
+          "slice-a-error-(80, 24)",
+          "slice-a-error-(120, 36)"
+        ]
+      },
+      {
+        "id": "tui-hint-error-help",
+        "test": "slice-a-error",
+        "status": "PASS",
+        "journeys": [
+          "slice-a-error-(80, 24)",
+          "slice-a-error-(120, 36)"
+        ]
+      },
+      {
+        "id": "tui-hint-exportpath-enter",
+        "test": "slice-a-controls",
+        "status": "PASS",
+        "journeys": [
+          "slice-a-controls-(80, 24)",
+          "slice-a-controls-(120, 36)"
+        ]
+      },
+      {
+        "id": "tui-hint-exportpath-escape",
+        "test": "slice-a-controls",
+        "status": "PASS",
+        "journeys": [
+          "slice-a-controls-(80, 24)",
+          "slice-a-controls-(120, 36)"
+        ]
+      },
+      {
+        "id": "tui-hint-followupconfirm-ctrl-c",
+        "test": "slice-a-followup-C-c",
+        "status": "PASS",
+        "journeys": [
+          "slice-a-followup-C-c-(80, 24)",
+          "slice-a-followup-C-c-(120, 36)"
+        ]
+      },
+      {
+        "id": "tui-hint-followupconfirm-down",
+        "test": "slice-a-followup-Enter",
+        "status": "PASS",
+        "journeys": [
+          "slice-a-followup-Enter-(80, 24)",
+          "slice-a-followup-Enter-(120, 36)"
+        ]
+      },
+      {
+        "id": "tui-hint-followupconfirm-enter",
+        "test": "slice-a-followup-Enter",
+        "status": "PASS",
+        "journeys": [
+          "slice-a-followup-Enter-(80, 24)",
+          "slice-a-followup-Enter-(120, 36)"
+        ]
+      },
+      {
+        "id": "tui-hint-followupconfirm-esc",
+        "test": "slice-a-followup-Enter",
+        "status": "PASS",
+        "journeys": [
+          "slice-a-followup-Enter-(80, 24)",
+          "slice-a-followup-Enter-(120, 36)"
+        ]
+      },
+      {
+        "id": "tui-hint-followupconfirm-f1",
+        "test": "slice-a-followup-Enter",
+        "status": "PASS",
+        "journeys": [
+          "slice-a-followup-Enter-(80, 24)",
+          "slice-a-followup-Enter-(120, 36)"
+        ]
+      },
+      {
+        "id": "tui-hint-followupconfirm-q",
+        "test": "slice-a-followup-Enter",
+        "status": "PASS",
+        "journeys": [
+          "slice-a-followup-Enter-(80, 24)",
+          "slice-a-followup-Enter-(120, 36)"
+        ]
+      },
+      {
+        "id": "tui-hint-followupconfirm-up",
+        "test": "slice-a-followup-Enter",
+        "status": "PASS",
+        "journeys": [
+          "slice-a-followup-Enter-(80, 24)",
+          "slice-a-followup-Enter-(120, 36)"
+        ]
+      },
+      {
+        "id": "tui-hint-followupconfirm-y",
+        "test": "slice-a-followup-y",
+        "status": "PASS",
+        "journeys": [
+          "slice-a-followup-y-(80, 24)",
+          "slice-a-followup-y-(120, 36)"
+        ]
+      },
+      {
+        "id": "tui-hint-forecast-pagedown",
+        "test": "slice-a-paging-forecast",
+        "status": "PASS",
+        "journeys": [
+          "slice-a-paging-forecast-(80, 24)",
+          "slice-a-paging-forecast-(120, 36)"
+        ]
+      },
+      {
+        "id": "tui-hint-forecast-pageup",
+        "test": "slice-a-paging-forecast",
+        "status": "PASS",
+        "journeys": [
+          "slice-a-paging-forecast-(80, 24)",
+          "slice-a-paging-forecast-(120, 36)"
+        ]
+      },
+      {
+        "id": "tui-hint-forge-pagedown",
+        "test": "slice-a-paging-forge",
+        "status": "PASS",
+        "journeys": [
+          "slice-a-paging-forge-(80, 24)",
+          "slice-a-paging-forge-(120, 36)"
+        ]
+      },
+      {
+        "id": "tui-hint-forge-pageup",
+        "test": "slice-a-paging-forge",
+        "status": "PASS",
+        "journeys": [
+          "slice-a-paging-forge-(80, 24)",
+          "slice-a-paging-forge-(120, 36)"
+        ]
+      },
+      {
+        "id": "tui-hint-grid-grid",
+        "test": "slice-a-grid",
+        "status": "XFAIL",
+        "journeys": [
+          "slice-a-grid-(80, 24)",
+          "slice-a-grid-(120, 36)"
+        ]
+      },
+      {
+        "id": "tui-hint-grill-pagedown",
+        "test": "slice-a-paging-grill",
+        "status": "PASS",
+        "journeys": [
+          "slice-a-paging-grill-(80, 24)",
+          "slice-a-paging-grill-(120, 36)"
+        ]
+      },
+      {
+        "id": "tui-hint-grill-pageup",
+        "test": "slice-a-paging-grill",
+        "status": "PASS",
+        "journeys": [
+          "slice-a-paging-grill-(80, 24)",
+          "slice-a-paging-grill-(120, 36)"
+        ]
+      },
+      {
+        "id": "tui-hint-humanstep-help",
+        "test": "slice-a-human",
+        "status": "PASS",
+        "journeys": [
+          "slice-a-human-(80, 24)",
+          "slice-a-human-(120, 36)"
+        ]
+      },
+      {
+        "id": "tui-hint-keycheck-help",
+        "test": "slice-a-keycheck",
+        "status": "PASS",
+        "journeys": [
+          "slice-a-keycheck-(80, 24)",
+          "slice-a-keycheck-(120, 36)"
+        ]
+      },
+      {
+        "id": "tui-hint-keycheck-quit",
+        "test": "slice-a-keycheck",
+        "status": "PASS",
+        "journeys": [
+          "slice-a-keycheck-(80, 24)",
+          "slice-a-keycheck-(120, 36)"
+        ]
+      },
+      {
+        "id": "tui-hint-missingkey-help",
+        "test": "not-feature:retired-missing-key-screen",
+        "status": "NOT_FEATURE",
+        "journeys": []
+      },
+      {
+        "id": "tui-hint-missingkey-quit",
+        "test": "not-feature:retired-missing-key-screen",
+        "status": "NOT_FEATURE",
+        "journeys": []
+      },
+      {
+        "id": "tui-hint-modelcheck-quit",
+        "test": "slice-a-modelcheck",
+        "status": "PASS",
+        "journeys": [
+          "slice-a-modelcheck-(80, 24)",
+          "slice-a-modelcheck-(120, 36)"
+        ]
+      },
+      {
+        "id": "tui-hint-modelscan-help",
+        "test": "slice-a-modelscan",
+        "status": "PASS",
+        "journeys": [
+          "slice-a-modelscan-(80, 24)",
+          "slice-a-modelscan-(120, 36)"
+        ]
+      },
+      {
+        "id": "tui-hint-modelscan-quit",
+        "test": "slice-a-modelscan",
+        "status": "PASS",
+        "journeys": [
+          "slice-a-modelscan-(80, 24)",
+          "slice-a-modelscan-(120, 36)"
+        ]
+      }
+    ],
+    "journeys": [
+      {
+        "journey": "slice-a-paging-bass_ackwards_prd-(80, 24)",
+        "feature_ids": [
+          "tui-hint-bassackwardsprd-pagedown",
+          "tui-hint-bassackwardsprd-pageup"
+        ],
+        "status": "PASS",
+        "error": null,
+        "defect": null,
+        "seconds": 5.014
+      },
+      {
+        "journey": "slice-a-paging-bass_ackwards_prd-(120, 36)",
+        "feature_ids": [
+          "tui-hint-bassackwardsprd-pagedown",
+          "tui-hint-bassackwardsprd-pageup"
+        ],
+        "status": "PASS",
+        "error": null,
+        "defect": null,
+        "seconds": 5.552
+      },
+      {
+        "journey": "slice-a-paging-blow_it_up-(80, 24)",
+        "feature_ids": [
+          "tui-hint-blowitup-pagedown",
+          "tui-hint-blowitup-pageup"
+        ],
+        "status": "PASS",
+        "error": null,
+        "defect": null,
+        "seconds": 4.07
+      },
+      {
+        "journey": "slice-a-paging-blow_it_up-(120, 36)",
+        "feature_ids": [
+          "tui-hint-blowitup-pagedown",
+          "tui-hint-blowitup-pageup"
+        ],
+        "status": "PASS",
+        "error": null,
+        "defect": null,
+        "seconds": 4.648
+      },
+      {
+        "journey": "slice-a-paging-census-(80, 24)",
+        "feature_ids": [
+          "tui-hint-census-pagedown",
+          "tui-hint-census-pageup"
+        ],
+        "status": "PASS",
+        "error": null,
+        "defect": null,
+        "seconds": 4.11
+      },
+      {
+        "journey": "slice-a-paging-census-(120, 36)",
+        "feature_ids": [
+          "tui-hint-census-pagedown",
+          "tui-hint-census-pageup"
+        ],
+        "status": "PASS",
+        "error": null,
+        "defect": null,
+        "seconds": 5.141
+      },
+      {
+        "journey": "slice-a-paging-crosscheck-(80, 24)",
+        "feature_ids": [
+          "tui-hint-crosscheck-pagedown",
+          "tui-hint-crosscheck-pageup"
+        ],
+        "status": "PASS",
+        "error": null,
+        "defect": null,
+        "seconds": 4.504
+      },
+      {
+        "journey": "slice-a-paging-crosscheck-(120, 36)",
+        "feature_ids": [
+          "tui-hint-crosscheck-pagedown",
+          "tui-hint-crosscheck-pageup"
+        ],
+        "status": "PASS",
+        "error": null,
+        "defect": null,
+        "seconds": 5.407
+      },
+      {
+        "journey": "slice-a-paging-debate-(80, 24)",
+        "feature_ids": [
+          "tui-hint-debate-pagedown",
+          "tui-hint-debate-pageup"
+        ],
+        "status": "PASS",
+        "error": null,
+        "defect": null,
+        "seconds": 4.785
+      },
+      {
+        "journey": "slice-a-paging-debate-(120, 36)",
+        "feature_ids": [
+          "tui-hint-debate-pagedown",
+          "tui-hint-debate-pageup"
+        ],
+        "status": "PASS",
+        "error": null,
+        "defect": null,
+        "seconds": 5.567
+      },
+      {
+        "journey": "slice-a-paging-debug-(80, 24)",
+        "feature_ids": [
+          "tui-hint-debugging-pagedown",
+          "tui-hint-debugging-pageup"
+        ],
+        "status": "PASS",
+        "error": null,
+        "defect": null,
+        "seconds": 4.509
+      },
+      {
+        "journey": "slice-a-paging-debug-(120, 36)",
+        "feature_ids": [
+          "tui-hint-debugging-pagedown",
+          "tui-hint-debugging-pageup"
+        ],
+        "status": "PASS",
+        "error": null,
+        "defect": null,
+        "seconds": 5.33
+      },
+      {
+        "journey": "slice-a-paging-decide-(80, 24)",
+        "feature_ids": [
+          "tui-hint-decide-pagedown",
+          "tui-hint-decide-pageup"
+        ],
+        "status": "PASS",
+        "error": null,
+        "defect": null,
+        "seconds": 4.625
+      },
+      {
+        "journey": "slice-a-paging-decide-(120, 36)",
+        "feature_ids": [
+          "tui-hint-decide-pagedown",
+          "tui-hint-decide-pageup"
+        ],
+        "status": "PASS",
+        "error": null,
+        "defect": null,
+        "seconds": 6.162
+      },
+      {
+        "journey": "slice-a-paging-forecast-(80, 24)",
+        "feature_ids": [
+          "tui-hint-forecast-pagedown",
+          "tui-hint-forecast-pageup"
+        ],
+        "status": "PASS",
+        "error": null,
+        "defect": null,
+        "seconds": 4.923
+      },
+      {
+        "journey": "slice-a-paging-forecast-(120, 36)",
+        "feature_ids": [
+          "tui-hint-forecast-pagedown",
+          "tui-hint-forecast-pageup"
+        ],
+        "status": "PASS",
+        "error": null,
+        "defect": null,
+        "seconds": 6.184
+      },
+      {
+        "journey": "slice-a-paging-forge-(80, 24)",
+        "feature_ids": [
+          "tui-hint-forge-pagedown",
+          "tui-hint-forge-pageup"
+        ],
+        "status": "PASS",
+        "error": null,
+        "defect": null,
+        "seconds": 4.795
+      },
+      {
+        "journey": "slice-a-paging-forge-(120, 36)",
+        "feature_ids": [
+          "tui-hint-forge-pagedown",
+          "tui-hint-forge-pageup"
+        ],
+        "status": "PASS",
+        "error": null,
+        "defect": null,
+        "seconds": 5.972
+      },
+      {
+        "journey": "slice-a-paging-grill-(80, 24)",
+        "feature_ids": [
+          "tui-hint-grill-pagedown",
+          "tui-hint-grill-pageup"
+        ],
+        "status": "PASS",
+        "error": null,
+        "defect": null,
+        "seconds": 4.764
+      },
+      {
+        "journey": "slice-a-paging-grill-(120, 36)",
+        "feature_ids": [
+          "tui-hint-grill-pagedown",
+          "tui-hint-grill-pageup"
+        ],
+        "status": "PASS",
+        "error": null,
+        "defect": null,
+        "seconds": 5.673
+      },
+      {
+        "journey": "slice-a-controls-(80, 24)",
+        "feature_ids": [
+          "tui-hint-actions-copy",
+          "tui-hint-actions-enter",
+          "tui-hint-actions-select",
+          "tui-hint-composer-complete",
+          "tui-hint-debug-debug",
+          "tui-hint-exportpath-enter",
+          "tui-hint-exportpath-escape"
+        ],
+        "status": "PASS",
+        "error": null,
+        "defect": null,
+        "seconds": 10.229
+      },
+      {
+        "journey": "slice-a-controls-(120, 36)",
+        "feature_ids": [
+          "tui-hint-actions-copy",
+          "tui-hint-actions-enter",
+          "tui-hint-actions-select",
+          "tui-hint-composer-complete",
+          "tui-hint-debug-debug",
+          "tui-hint-exportpath-enter",
+          "tui-hint-exportpath-escape"
+        ],
+        "status": "PASS",
+        "error": null,
+        "defect": null,
+        "seconds": 12.643
+      },
+      {
+        "journey": "slice-a-confirm-(80, 24)",
+        "feature_ids": [
+          "tui-hint-confirm-cancel",
+          "tui-hint-confirm-confirm",
+          "tui-hint-confirm-escape"
+        ],
+        "status": "PASS",
+        "error": null,
+        "defect": null,
+        "seconds": 5.821
+      },
+      {
+        "journey": "slice-a-confirm-(120, 36)",
+        "feature_ids": [
+          "tui-hint-confirm-cancel",
+          "tui-hint-confirm-confirm",
+          "tui-hint-confirm-escape"
+        ],
+        "status": "PASS",
+        "error": null,
+        "defect": null,
+        "seconds": 7.004
+      },
+      {
+        "journey": "slice-a-followup-Enter-(80, 24)",
+        "feature_ids": [
+          "tui-hint-followupconfirm-down",
+          "tui-hint-followupconfirm-enter",
+          "tui-hint-followupconfirm-esc",
+          "tui-hint-followupconfirm-f1",
+          "tui-hint-followupconfirm-q",
+          "tui-hint-followupconfirm-up"
+        ],
+        "status": "PASS",
+        "error": null,
+        "defect": null,
+        "seconds": 7.689
+      },
+      {
+        "journey": "slice-a-followup-Enter-(120, 36)",
+        "feature_ids": [
+          "tui-hint-followupconfirm-down",
+          "tui-hint-followupconfirm-enter",
+          "tui-hint-followupconfirm-esc",
+          "tui-hint-followupconfirm-f1",
+          "tui-hint-followupconfirm-q",
+          "tui-hint-followupconfirm-up"
+        ],
+        "status": "PASS",
+        "error": null,
+        "defect": null,
+        "seconds": 8.797
+      },
+      {
+        "journey": "slice-a-followup-y-(80, 24)",
+        "feature_ids": [
+          "tui-hint-followupconfirm-y"
+        ],
+        "status": "PASS",
+        "error": null,
+        "defect": null,
+        "seconds": 8.395
+      },
+      {
+        "journey": "slice-a-followup-y-(120, 36)",
+        "feature_ids": [
+          "tui-hint-followupconfirm-y"
+        ],
+        "status": "PASS",
+        "error": null,
+        "defect": null,
+        "seconds": 10.448
+      },
+      {
+        "journey": "slice-a-followup-C-c-(80, 24)",
+        "feature_ids": [
+          "tui-hint-followupconfirm-ctrl-c"
+        ],
+        "status": "PASS",
+        "error": null,
+        "defect": null,
+        "seconds": 7.641
+      },
+      {
+        "journey": "slice-a-followup-C-c-(120, 36)",
+        "feature_ids": [
+          "tui-hint-followupconfirm-ctrl-c"
+        ],
+        "status": "PASS",
+        "error": null,
+        "defect": null,
+        "seconds": 10.354
+      },
+      {
+        "journey": "slice-a-error-(80, 24)",
+        "feature_ids": [
+          "tui-hint-error-escape",
+          "tui-hint-error-focus",
+          "tui-hint-error-help"
+        ],
+        "status": "PASS",
+        "error": null,
+        "defect": null,
+        "seconds": 4.517
+      },
+      {
+        "journey": "slice-a-error-(120, 36)",
+        "feature_ids": [
+          "tui-hint-error-escape",
+          "tui-hint-error-focus",
+          "tui-hint-error-help"
+        ],
+        "status": "PASS",
+        "error": null,
+        "defect": null,
+        "seconds": 4.556
+      },
+      {
+        "journey": "slice-a-keycheck-(80, 24)",
+        "feature_ids": [
+          "tui-hint-keycheck-help",
+          "tui-hint-keycheck-quit"
+        ],
+        "status": "PASS",
+        "error": null,
+        "defect": null,
+        "seconds": 1.423
+      },
+      {
+        "journey": "slice-a-keycheck-(120, 36)",
+        "feature_ids": [
+          "tui-hint-keycheck-help",
+          "tui-hint-keycheck-quit"
+        ],
+        "status": "PASS",
+        "error": null,
+        "defect": null,
+        "seconds": 1.743
+      },
+      {
+        "journey": "slice-a-catalogwait-(80, 24)",
+        "feature_ids": [
+          "tui-hint-catalogwait-help",
+          "tui-hint-catalogwait-quit"
+        ],
+        "status": "PASS",
+        "error": null,
+        "defect": null,
+        "seconds": 1.506
+      },
+      {
+        "journey": "slice-a-catalogwait-(120, 36)",
+        "feature_ids": [
+          "tui-hint-catalogwait-help",
+          "tui-hint-catalogwait-quit"
+        ],
+        "status": "PASS",
+        "error": null,
+        "defect": null,
+        "seconds": 1.778
+      },
+      {
+        "journey": "slice-a-modelscan-(80, 24)",
+        "feature_ids": [
+          "tui-hint-modelscan-help",
+          "tui-hint-modelscan-quit"
+        ],
+        "status": "PASS",
+        "error": null,
+        "defect": null,
+        "seconds": 1.853
+      },
+      {
+        "journey": "slice-a-modelscan-(120, 36)",
+        "feature_ids": [
+          "tui-hint-modelscan-help",
+          "tui-hint-modelscan-quit"
+        ],
+        "status": "PASS",
+        "error": null,
+        "defect": null,
+        "seconds": 1.852
+      },
+      {
+        "journey": "slice-a-report-debate-(80, 24)",
+        "feature_ids": [
+          "tui-hint-case-help",
+          "tui-hint-case-pagedown"
+        ],
+        "status": "XFAIL",
+        "error": "Could not focus case",
+        "defect": "TUI-A-CASE-FOCUS",
+        "seconds": 15.056
+      },
+      {
+        "journey": "slice-a-report-debate-(120, 36)",
+        "feature_ids": [
+          "tui-hint-case-help",
+          "tui-hint-case-pagedown"
+        ],
+        "status": "XFAIL",
+        "error": "Could not focus case",
+        "defect": "TUI-A-CASE-FOCUS",
+        "seconds": 18.522
+      },
+      {
+        "journey": "slice-a-report-census-(80, 24)",
+        "feature_ids": [
+          "tui-hint-censusreport-help",
+          "tui-hint-censusreport-pagedown"
+        ],
+        "status": "PASS",
+        "error": null,
+        "defect": null,
+        "seconds": 9.626
+      },
+      {
+        "journey": "slice-a-report-census-(120, 36)",
+        "feature_ids": [
+          "tui-hint-censusreport-help",
+          "tui-hint-censusreport-pagedown"
+        ],
+        "status": "PASS",
+        "error": null,
+        "defect": null,
+        "seconds": 10.609
+      },
+      {
+        "journey": "slice-a-report-crosscheck-(80, 24)",
+        "feature_ids": [
+          "tui-hint-crosscheckreport-help",
+          "tui-hint-crosscheckreport-pagedown"
+        ],
+        "status": "PASS",
+        "error": null,
+        "defect": null,
+        "seconds": 10.075
+      },
+      {
+        "journey": "slice-a-report-crosscheck-(120, 36)",
+        "feature_ids": [
+          "tui-hint-crosscheckreport-help",
+          "tui-hint-crosscheckreport-pagedown"
+        ],
+        "status": "PASS",
+        "error": null,
+        "defect": null,
+        "seconds": 11.245
+      },
+      {
+        "journey": "slice-a-detail-(80, 24)",
+        "feature_ids": [
+          "tui-hint-detail-detail"
+        ],
+        "status": "PASS",
+        "error": null,
+        "defect": null,
+        "seconds": 4.62
+      },
+      {
+        "journey": "slice-a-detail-(120, 36)",
+        "feature_ids": [
+          "tui-hint-detail-detail"
+        ],
+        "status": "PASS",
+        "error": null,
+        "defect": null,
+        "seconds": 5.555
+      },
+      {
+        "journey": "slice-a-grid-(80, 24)",
+        "feature_ids": [
+          "tui-hint-grid-grid"
+        ],
+        "status": "XFAIL",
+        "error": "completed-grid-collapsed: rendered expectation missed\n SQUAD / Design a synthetic bounded queue\n$0.00 \u25b1\u25b1\u25b1\u25b1\u25b1\u25b1\u25b1\u25b1 $200.00 \u00b7 pending $0.00 \u00b7 remaining $199.99\nTranscript \u00b7 Members \u00b7 member0 \u00b7 member1 \u00b7 member2 \u00b7 member3 \u00b7 perplexity\n   Proposed fix: Add a concrete control\n   \u2022 item \u00b7 decision rights case 1 \u00b7 acceptance none\n   \u2022 item \u00b7 gap: Missing handling\n   Proposed fix: Add a concrete control\n   \u2022 item \u00b7 decision rights case 2 \u00b7 acceptance none\n   \u2022 item \u00b7 gap: Missing handling\n   Proposed fix: Add a concrete control\n   \u2022 item \u00b7 decision rights case 3 \u00b7 acceptance none\n   \u2022 item \u00b7 gap: Missing handling\n   Proposed fix: Add a concrete control\n   Missing inventories: \u2014\n   Failed reviewers: \u2014\n   Failed auditors: \u2014\n   Cap omissions: 0\n   Clean audit: true\n   Bounded stop: false. COMPLETE means script execution finished. This is not\n   proof of completeness.\n\n\u2500 Input \u00b7 To squad \u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\n> @all your question\u2026  \u00b7  F1 help\n/save \u00b7 /export crosscheck \u00b7 F7 details \u00b7 Esc back \u00b7 Ctrl+G mode \u00b7 Ctrl+C quit\n",
+        "defect": "TUI-A-GRID-COMPLETE",
+        "seconds": 7.321
+      },
+      {
+        "journey": "slice-a-grid-(120, 36)",
+        "feature_ids": [
+          "tui-hint-grid-grid"
+        ],
+        "status": "XFAIL",
+        "error": "completed-grid-collapsed: rendered expectation missed\n SQUAD / Design a synthetic bounded queue\n$0.00 \u25b1\u25b1\u25b1\u25b1\u25b1\u25b1\u25b1\u25b1 $200.00 \u00b7 pending $0.00 \u00b7 remaining $199.99\nmember0 \u00b7 0         \u2503   \u2022 item \u00b7 gap: Missing handling\nready               \u2503   Proposed fix: Add a concrete control\nmember1 \u00b7 1         \u2503   \u2022 item \u00b7 dependencies case 3 \u00b7 acceptance none\nready               \u2503   \u2022 item \u00b7 gap: Missing handling\nmember2 \u00b7 2         \u2503   Proposed fix: Add a concrete control\nready               \u2503   \u2022 item \u00b7 operating conditions case 1 \u00b7 acceptance none\nmember3 \u00b7 3         \u2503   \u2022 item \u00b7 gap: Missing handling\nready               \u2503   Proposed fix: Add a concrete control\nperplexity \u00b7 sonar-\u2026\u2503   \u2022 item \u00b7 operating conditions case 2 \u00b7 acceptance none\nready               \u2503   \u2022 item \u00b7 gap: Missing handling\n                    \u2503   Proposed fix: Add a concrete control\n                    \u2503   \u2022 item \u00b7 operating conditions case 3 \u00b7 acceptance none\n                    \u2503   \u2022 item \u00b7 gap: Missing handling\n                    \u2503   Proposed fix: Add a concrete control\n                    \u2503   \u2022 item \u00b7 decision rights case 1 \u00b7 acceptance none\n                    \u2503   \u2022 item \u00b7 gap: Missing handling\n                    \u2503   Proposed fix: Add a concrete control\n                    \u2503   \u2022 item \u00b7 decision rights case 2 \u00b7 acceptance none\n                    \u2503   \u2022 item \u00b7 gap: Missing handling\n                    \u2503   Proposed fix: Add a concrete control\n                    \u2503   \u2022 item \u00b7 decision rights case 3 \u00b7 acceptance none\n                    \u2503   \u2022 item \u00b7 gap: Missing handling\n                    \u2503   Proposed fix: Add a concrete control\n                    \u2503   Missing inventories: \u2014\n                    \u2503   Failed reviewers: \u2014\n                    \u2503   Failed auditors: \u2014\n                    \u2503   Cap omissions: 0\n                    \u2503   Clean audit: true\n                    \u2503   Bounded stop: false. COMPLETE means script execution finished. This is not proof of\n                    \u2503   completeness.\n                    \u2503\n\u2500 Input \u00b7 To squad \u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\n> @all your question\u2026  \u00b7  F1 help\n/save \u00b7 /export crosscheck \u00b7 F7 details \u00b7 Esc back \u00b7 Ctrl+G mode \u00b7 Ctrl+C quit\n",
+        "defect": "TUI-A-GRID-COMPLETE",
+        "seconds": 8.505
+      },
+      {
+        "journey": "slice-a-human-(80, 24)",
+        "feature_ids": [
+          "tui-hint-humanstep-help"
+        ],
+        "status": "PASS",
+        "error": null,
+        "defect": null,
+        "seconds": 4.277
+      },
+      {
+        "journey": "slice-a-human-(120, 36)",
+        "feature_ids": [
+          "tui-hint-humanstep-help"
+        ],
+        "status": "PASS",
+        "error": null,
+        "defect": null,
+        "seconds": 4.459
+      },
+      {
+        "journey": "slice-a-modelcheck-(80, 24)",
+        "feature_ids": [
+          "tui-hint-modelcheck-quit"
+        ],
+        "status": "PASS",
+        "error": null,
+        "defect": null,
+        "seconds": 2.564
+      },
+      {
+        "journey": "slice-a-modelcheck-(120, 36)",
+        "feature_ids": [
+          "tui-hint-modelcheck-quit"
+        ],
+        "status": "PASS",
+        "error": null,
+        "defect": null,
+        "seconds": 2.963
+      },
+      {
+        "journey": "slice-a-credits-(80, 24)",
+        "feature_ids": [
+          "tui-hint-creditslink-ctrl-c",
+          "tui-hint-creditslink-enter",
+          "tui-hint-creditslink-esc",
+          "tui-hint-creditslink-f1",
+          "tui-hint-creditslink-q"
+        ],
+        "status": "PASS",
+        "error": null,
+        "defect": null,
+        "seconds": 6.181
+      },
+      {
+        "journey": "slice-a-credits-(120, 36)",
+        "feature_ids": [
+          "tui-hint-creditslink-ctrl-c",
+          "tui-hint-creditslink-enter",
+          "tui-hint-creditslink-esc",
+          "tui-hint-creditslink-f1",
+          "tui-hint-creditslink-q"
+        ],
+        "status": "PASS",
+        "error": null,
+        "defect": null,
+        "seconds": 7.248
+      },
+      {
+        "journey": "slice-a-admission-(80, 24)",
+        "feature_ids": [
+          "tui-hint-admissionwaiting-help",
+          "tui-hint-admissionwaiting-quit"
+        ],
+        "status": "PASS",
+        "error": null,
+        "defect": null,
+        "seconds": 2.24
+      },
+      {
+        "journey": "slice-a-admission-(120, 36)",
+        "feature_ids": [
+          "tui-hint-admissionwaiting-help",
+          "tui-hint-admissionwaiting-quit"
+        ],
+        "status": "PASS",
+        "error": null,
+        "defect": null,
+        "seconds": 2.425
+      }
+    ]
+  },
+  "journey_counts": {
+    "PASS": 52,
+    "XFAIL": 4
+  },
+  "expected_defects": {
+    "TUI-A-CASE-FOCUS": {
+      "rows": [
+        "tui-hint-case-help",
+        "tui-hint-case-pagedown"
+      ],
+      "reason": "Selectable records exclude case.opened/case.ruling; Case help cannot be reached.",
+      "source": "crates/squad-tui/src/app.rs:904"
+    },
+    "TUI-A-GRID-COMPLETE": {
+      "rows": [
+        "tui-hint-grid-grid"
+      ],
+      "reason": "F5 changes collapsed_cells but completed Crosscheck renders a report with a separate expansion flag.",
+      "sources": [
+        "crates/squad-tui/src/app.rs:2301",
+        "crates/squad-tui/src/composed.rs:803"
+      ]
+    }
+  },
+  "retired_rows": {
+    "rows": [
+      "tui-hint-missingkey-help",
+      "tui-hint-missingkey-quit"
+    ],
+    "reason": "No production caller of the old missing-key screen; CLI enters setup.",
+    "sources": [
+      "crates/squad-tui/src/screens.rs:23",
+      "crates/squad-cli/src/main.rs:359"
+    ]
+  },
+  "fixed_defects": [
+    "Credits q hint incorrectly said Quit; handler returns to recovery options.",
+    "Actions read-only guard swallowed advertised Space selection and Ctrl+Y copy."
+  ],
+  "workspace_gate": {
+    "command": "env -u NO_COLOR -u COLORTERM -u SQUAD_THEME -u COLORFGBG bash -c 'cargo fmt --all --check && cargo clippy --workspace --all-targets -- -D warnings && cargo test --workspace --no-fail-fast'",
+    "environment": {
+      "CARGO_TARGET_DIR": "/home/shoemoney/squad-targets/e2e-tui-a",
+      "CARGO_BUILD_JOBS": "6"
+    },
+    "exit_code": 101,
+    "fmt": "PASS",
+    "clippy": "PASS",
+    "tests": "FAIL",
+    "scope": "Merged product before the final Actions allowlist fix; final source received the focused checks below, not a second full workspace gate.",
+    "log": "/tmp/squad-e2e-a-workspace-gate.log",
+    "log_sha256": "f4508ccbbc31b49469e2b908b0f21ddecd6432ada5cff842079225aac30957cf",
+    "isolated_reruns": [
+      {
+        "package": "squad-cli",
+        "target": "mcp",
+        "test": "modes_grill_preserves_native_ten_round_limit",
+        "status": "FAIL",
+        "exit_code": 101,
+        "executed": true,
+        "seconds": 67.823,
+        "log": "/tmp/squad-e2e-a-isolated-0-mcp.log",
+        "command": [
+          "cargo",
+          "test",
+          "-p",
+          "squad-cli",
+          "--test",
+          "mcp",
+          "modes_grill_preserves_native_ten_round_limit",
+          "--",
+          "--exact"
+        ],
+        "log_sha256": "1c136d9dd13bf639138be5416deead0963423b3216706edbc04a43dd01d7c92a",
+        "finding": "MCP tools/call did not finish within 10 seconds."
+      },
+      {
+        "package": "squad-cli",
+        "target": "mcp",
+        "test": "conformance_http_every_direct_tool_schema_validity_and_refusals",
+        "status": "FAIL",
+        "exit_code": 101,
+        "executed": true,
+        "seconds": 15.943,
+        "log": "/tmp/squad-e2e-a-isolated-1-mcp.log",
+        "command": [
+          "cargo",
+          "test",
+          "-p",
+          "squad-cli",
+          "--test",
+          "mcp",
+          "conformance_http_every_direct_tool_schema_validity_and_refusals",
+          "--",
+          "--exact"
+        ],
+        "log_sha256": "c2044c1df8c0e9b1890c8b5f8eca3715d533f68605f036fe23f84006a687f8d9",
+        "finding": "MCP HTTP JSON-RPC body did not arrive within 5 seconds."
+      },
+      {
+        "package": "squad-cli",
+        "target": "pty",
+        "test": "wizard_paid_scan_needs_consent_and_defaults_to_free_seats",
+        "status": "PASS",
+        "exit_code": 0,
+        "executed": true,
+        "seconds": 21.419,
+        "log": "/tmp/squad-e2e-a-isolated-2-pty.log",
+        "command": [
+          "cargo",
+          "test",
+          "-p",
+          "squad-cli",
+          "--test",
+          "pty",
+          "wizard_paid_scan_needs_consent_and_defaults_to_free_seats",
+          "--",
+          "--exact"
+        ],
+        "log_sha256": "1054e8a47d5159098d441177022050702e959e38c44b56d5956fa6ac726d0b85",
+        "finding": "Passed alone after the full-gate fresh readiness timeout."
+      },
+      {
+        "package": "squad-core",
+        "target": "provider_rejections",
+        "test": "hidden_lower_provider_limit_reproduces_round_one_success_then_round_two_rejection",
+        "status": "FAIL",
+        "exit_code": 101,
+        "executed": true,
+        "seconds": 145.809,
+        "log": "/tmp/squad-e2e-a-isolated-3-provider_rejections.log",
+        "command": [
+          "cargo",
+          "test",
+          "-p",
+          "squad-core",
+          "--test",
+          "provider_rejections",
+          "hidden_lower_provider_limit_reproduces_round_one_success_then_round_two_rejection",
+          "--",
+          "--exact"
+        ],
+        "log_sha256": "0b429382319a3562d2d1c06e7042777585b12313f51efeb62c1f13457b99590b",
+        "finding": "Reply work remained running at the 15-second completion deadline."
+      },
+      {
+        "package": "squad-core",
+        "target": "tournament_workflows",
+        "test": "peer_tied_judge_unavailable_uses_roster_and_records_rule",
+        "status": "PASS",
+        "exit_code": 0,
+        "executed": true,
+        "seconds": 15.23,
+        "log": "/tmp/squad-e2e-a-isolated-4-tournament_workflows.log",
+        "command": [
+          "cargo",
+          "test",
+          "-p",
+          "squad-core",
+          "--test",
+          "tournament_workflows",
+          "peer_tied_judge_unavailable_uses_roster_and_records_rule",
+          "--",
+          "--exact"
+        ],
+        "log_sha256": "f3efe5d5bffddfe224138c0c82e8e9aa9f24dac964abf4ad1984bc052a698468",
+        "finding": "Passed alone after the full-gate tournament completion timeout."
+      },
+      {
+        "package": "squad-tui",
+        "target": "now_what_workflows",
+        "test": "realistic_large_tournament_keeps_every_option_and_loads_only_selected_artifacts",
+        "status": "FAIL",
+        "exit_code": 101,
+        "executed": true,
+        "seconds": 253.428,
+        "log": "/tmp/squad-e2e-a-isolated-5-now_what_workflows.log",
+        "command": [
+          "cargo",
+          "test",
+          "-p",
+          "squad-tui",
+          "--test",
+          "now_what_workflows",
+          "realistic_large_tournament_keeps_every_option_and_loads_only_selected_artifacts",
+          "--",
+          "--exact"
+        ],
+        "log_sha256": "37a8a298ce178b6455ae04e06aa46a15c99384f48acf9e2f95da73c32d26f9d8",
+        "finding": "Menu follow-up remained running at the 45-second completion deadline."
+      },
+      {
+        "package": "squad-tui",
+        "target": "e2e_inventory",
+        "test": "every_interactive_source_change_requires_an_inventory_review",
+        "status": "FAIL",
+        "exit_code": 101,
+        "executed": true,
+        "seconds": 2.639,
+        "log": "/tmp/squad-e2e-a-isolated-6-e2e_inventory.log",
+        "command": [
+          "cargo",
+          "test",
+          "-p",
+          "squad-tui",
+          "--test",
+          "e2e_inventory",
+          "every_interactive_source_change_requires_an_inventory_review",
+          "--",
+          "--exact"
+        ],
+        "log_sha256": "81f4c97d9696e174e0b9f9beaafc392d7043f4d1a2ca17be93dc0c8c0c7bd1db",
+        "finding": "Merged source lock and feature inventory remain stale; whole regeneration belongs to merger."
+      },
+      {
+        "package": "squad-tui",
+        "target": "ux_r5_findings",
+        "test": "finding_5_accounting_routes_to_actual_budget_help",
+        "status": "FAIL",
+        "exit_code": 101,
+        "executed": true,
+        "seconds": 2.286,
+        "log": "/tmp/squad-e2e-a-isolated-7-ux_r5_findings.log",
+        "command": [
+          "cargo",
+          "test",
+          "-p",
+          "squad-tui",
+          "--test",
+          "ux_r5_findings",
+          "finding_5_accounting_routes_to_actual_budget_help",
+          "--",
+          "--exact"
+        ],
+        "log_sha256": "f46941245b6960a301f2cb7a8f5b7b719c66e951766071738e844da0dc317d39",
+        "finding": "Participants help assertion expects reserved money; merged help says pending reserves money."
+      }
+    ]
+  },
+  "final_source_checks": {
+    "fmt": {
+      "status": "PASS",
+      "command": "cargo fmt --all --check",
+      "log_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "clippy_and_focused_tests": {
+      "status": "PASS",
+      "command": "cargo clippy --workspace --all-targets -- -D warnings && cargo test -p squad-tui --test app_shell --test help_coverage --test palette_safety --no-fail-fast",
+      "test_counts": [
+        10,
+        91,
+        15
+      ],
+      "log": "/tmp/squad-e2e-a-final-native.log",
+      "log_sha256": "4fe7c5f96f85e0482fbe4316e8df7db939b1e869288125a17b0642159a0953b8"
+    }
+  },
+  "inventory_stale_source_paths": [
+    "crates/squad-cli/src/main.rs",
+    "crates/squad-cli/src/sessions.rs",
+    "crates/squad-cli/src/wizard.rs",
+    "crates/squad-tui/src/app.rs",
+    "crates/squad-tui/src/app/prd_retirement.rs",
+    "crates/squad-tui/src/event_loop.rs",
+    "crates/squad-tui/src/followup_sources.rs",
+    "crates/squad-tui/src/help/content/guided.rs",
+    "crates/squad-tui/src/help/content/panels.rs",
+    "crates/squad-tui/src/help/content/startup.rs",
+    "crates/squad-tui/src/markdown.rs",
+    "crates/squad-tui/src/markdown/highlight.rs",
+    "crates/squad-tui/src/now_what.rs",
+    "crates/squad-tui/src/readiness_admission.rs",
+    "crates/squad-tui/src/recovery.rs",
+    "crates/squad-tui/src/review_state.rs",
+    "crates/squad-tui/src/room_adapter.rs",
+    "crates/squad-tui/src/session.rs",
+    "crates/squad-tui/src/session/prd_retirement.rs",
+    "crates/squad-tui/src/text.rs",
+    "crates/squad-tui/src/theme/palette.rs",
+    "crates/squad-tui/src/widgets/help.rs",
+    "crates/squad-tui/src/widgets/transcript.rs",
+    "crates/squad-tui/src/wizard.rs"
+  ],
+  "cleanup": {
+    "target_directory": "/home/shoemoney/squad-targets/e2e-tui-a",
+    "removed": true,
+    "shared_services_stopped": false
+  }
+}

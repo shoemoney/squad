@@ -1,0 +1,1625 @@
+# Published Squad verification
+
+**Overall: FAIL**
+
+Tag: `v0.8.0`; method: `homebrew`; platform: `macOS-27.2.1-arm64-arm-64bit-Mach-O`.
+
+## Checks
+
+| Check | Status | Detail |
+| --- | --- | --- |
+| sources | PASS | separate detached worktrees; source SHAs in summary.json |
+| checksum | PASS | 2157d7904602f2bdef5b635f3b28cdc4be668e60a0deaf486e219861db38f1f5 |
+| install | PASS | installed bytes match independently verified release archive |
+| version | PASS | squad 0.8.0 |
+| help | PASS | exit 0; see smoke log |
+| doctor | PASS | exit 1; missing-key diagnostic expected |
+| first-screen | PASS | 80x24 controlling PTY rendered Squad; Esc, q exited 0 (130 means setup cancelled) |
+| offline-saved-result | needs dev build | Released archives omit mock_openrouter; supply SQUAD_VERIFY_FIXTURE to prove a complete loopback-backed run and export |
+| uninstall | PASS | exit 0; retained config/data: []; unexpected: [] |
+
+## Suites
+
+| Suite | Status | Counts | Skipped |
+| --- | --- | --- | --- |
+| cli | FAIL | {"FAIL": 172, "NEEDS_DEV_BUILD": 187, "NOT_APPLICABLE": 2} | 0 |
+| tui | FAIL | {"FAIL": 74, "GAP": 5, "NEEDS_DEV_BUILD": 670} | 0 |
+| mcp-data | FAIL | {"FAIL": 1, "NOT_RUN": 470} | 470 |
+
+Tooling, checkout SHAs, exact failing row IDs and reasons are in `summary.json`.
+Install output: `install.log`; smoke output: `smoke-*.log`; suite output: `suite-*.log`.
+Raw suite JSON is retained alongside the normalized report. No known failure is waived.
+
+## Limitations
+
+- No built-in offline-fixture command is documented by the published CLI. Full offline runs require the development-only mock_openrouter companion; suite evidence is separate from no-key smoke evidence.
+
+## cli nonpassing rows
+
+- `cli.alias.squad.force-ping`: **NEEDS_DEV_BUILD** — needs dev build of offline test support: set SQUAD_E2E_FIXTURE to mock_openrouter
+- `cli.alias.squad.skip-ping`: **NEEDS_DEV_BUILD** — needs dev build of offline test support: set SQUAD_E2E_FIXTURE to mock_openrouter
+- `cli.arg.squad.bus_log`: **NEEDS_DEV_BUILD** — needs dev build of offline test support: set SQUAD_E2E_FIXTURE to mock_openrouter
+- `cli.arg.squad.bus_log_bodies`: **NEEDS_DEV_BUILD** — needs dev build of offline test support: set SQUAD_E2E_FIXTURE to mock_openrouter
+- `cli.arg.squad.catalog.help`: **FAIL** — See suite-cli.log and raw JSON; absent rows are NOT_RUN
+- `cli.arg.squad.catalog.prove.cheap`: **NEEDS_DEV_BUILD** — needs dev build of offline test support: set SQUAD_E2E_FIXTURE to mock_openrouter
+- `cli.arg.squad.catalog.prove.free`: **NEEDS_DEV_BUILD** — needs dev build of offline test support: set SQUAD_E2E_FIXTURE to mock_openrouter
+- `cli.arg.squad.catalog.prove.help`: **FAIL** — See suite-cli.log and raw JSON; absent rows are NOT_RUN
+- `cli.arg.squad.catalog.prove.max_usd`: **NEEDS_DEV_BUILD** — needs dev build of offline test support: set SQUAD_E2E_FIXTURE to mock_openrouter
+- `cli.arg.squad.catalog.prove.model_ids`: **NEEDS_DEV_BUILD** — needs dev build of offline test support: set SQUAD_E2E_FIXTURE to mock_openrouter
+- `cli.arg.squad.catalog.prove.version`: **FAIL** — See suite-cli.log and raw JSON; absent rows are NOT_RUN
+- `cli.arg.squad.catalog.refresh`: **NEEDS_DEV_BUILD** — needs dev build of offline test support: set SQUAD_E2E_FIXTURE to mock_openrouter
+- `cli.arg.squad.catalog.version`: **FAIL** — See suite-cli.log and raw JSON; absent rows are NOT_RUN
+- `cli.arg.squad.completions.help`: **FAIL** — See suite-cli.log and raw JSON; absent rows are NOT_RUN
+- `cli.arg.squad.completions.shell`: **FAIL** — See suite-cli.log and raw JSON; absent rows are NOT_RUN
+- `cli.arg.squad.completions.version`: **FAIL** — See suite-cli.log and raw JSON; absent rows are NOT_RUN
+- `cli.arg.squad.data_dir`: **NEEDS_DEV_BUILD** — needs dev build of offline test support: set SQUAD_E2E_FIXTURE to mock_openrouter
+- `cli.arg.squad.doctor.env`: **NEEDS_DEV_BUILD** — needs dev build of offline test support: set SQUAD_E2E_FIXTURE to mock_openrouter
+- `cli.arg.squad.doctor.help`: **FAIL** — See suite-cli.log and raw JSON; absent rows are NOT_RUN
+- `cli.arg.squad.doctor.online`: **NEEDS_DEV_BUILD** — needs dev build of offline test support: set SQUAD_E2E_FIXTURE to mock_openrouter
+- `cli.arg.squad.doctor.setup_status`: **NEEDS_DEV_BUILD** — needs dev build of offline test support: set SQUAD_E2E_FIXTURE to mock_openrouter
+- `cli.arg.squad.doctor.version`: **FAIL** — See suite-cli.log and raw JSON; absent rows are NOT_RUN
+- `cli.arg.squad.env_file`: **NEEDS_DEV_BUILD** — needs dev build of offline test support: set SQUAD_E2E_FIXTURE to mock_openrouter
+- `cli.arg.squad.export.bass_ackwards_prd.help`: **FAIL** — See suite-cli.log and raw JSON; absent rows are NOT_RUN
+- `cli.arg.squad.export.bass_ackwards_prd.id`: **NEEDS_DEV_BUILD** — needs dev build of offline test support: set SQUAD_E2E_FIXTURE to mock_openrouter
+- `cli.arg.squad.export.bass_ackwards_prd.version`: **FAIL** — See suite-cli.log and raw JSON; absent rows are NOT_RUN
+- `cli.arg.squad.export.blow_it_up.help`: **FAIL** — See suite-cli.log and raw JSON; absent rows are NOT_RUN
+- `cli.arg.squad.export.blow_it_up.id`: **NEEDS_DEV_BUILD** — needs dev build of offline test support: set SQUAD_E2E_FIXTURE to mock_openrouter
+- `cli.arg.squad.export.blow_it_up.version`: **FAIL** — See suite-cli.log and raw JSON; absent rows are NOT_RUN
+- `cli.arg.squad.export.census.help`: **FAIL** — See suite-cli.log and raw JSON; absent rows are NOT_RUN
+- `cli.arg.squad.export.census.id`: **NEEDS_DEV_BUILD** — needs dev build of offline test support: set SQUAD_E2E_FIXTURE to mock_openrouter
+- `cli.arg.squad.export.census.version`: **FAIL** — See suite-cli.log and raw JSON; absent rows are NOT_RUN
+- `cli.arg.squad.export.crosscheck.help`: **FAIL** — See suite-cli.log and raw JSON; absent rows are NOT_RUN
+- `cli.arg.squad.export.crosscheck.id`: **NEEDS_DEV_BUILD** — needs dev build of offline test support: set SQUAD_E2E_FIXTURE to mock_openrouter
+- `cli.arg.squad.export.crosscheck.version`: **FAIL** — See suite-cli.log and raw JSON; absent rows are NOT_RUN
+- `cli.arg.squad.export.debate.help`: **FAIL** — See suite-cli.log and raw JSON; absent rows are NOT_RUN
+- `cli.arg.squad.export.debate.id`: **NEEDS_DEV_BUILD** — needs dev build of offline test support: set SQUAD_E2E_FIXTURE to mock_openrouter
+- `cli.arg.squad.export.debate.version`: **FAIL** — See suite-cli.log and raw JSON; absent rows are NOT_RUN
+- `cli.arg.squad.export.debug.help`: **FAIL** — See suite-cli.log and raw JSON; absent rows are NOT_RUN
+- `cli.arg.squad.export.debug.id`: **NEEDS_DEV_BUILD** — needs dev build of offline test support: set SQUAD_E2E_FIXTURE to mock_openrouter
+- `cli.arg.squad.export.debug.version`: **FAIL** — See suite-cli.log and raw JSON; absent rows are NOT_RUN
+- `cli.arg.squad.export.decide.help`: **FAIL** — See suite-cli.log and raw JSON; absent rows are NOT_RUN
+- `cli.arg.squad.export.decide.id`: **NEEDS_DEV_BUILD** — needs dev build of offline test support: set SQUAD_E2E_FIXTURE to mock_openrouter
+- `cli.arg.squad.export.decide.version`: **FAIL** — See suite-cli.log and raw JSON; absent rows are NOT_RUN
+- `cli.arg.squad.export.forecast.help`: **FAIL** — See suite-cli.log and raw JSON; absent rows are NOT_RUN
+- `cli.arg.squad.export.forecast.id`: **NEEDS_DEV_BUILD** — needs dev build of offline test support: set SQUAD_E2E_FIXTURE to mock_openrouter
+- `cli.arg.squad.export.forecast.version`: **FAIL** — See suite-cli.log and raw JSON; absent rows are NOT_RUN
+- `cli.arg.squad.export.forge.help`: **FAIL** — See suite-cli.log and raw JSON; absent rows are NOT_RUN
+- `cli.arg.squad.export.forge.id`: **NEEDS_DEV_BUILD** — needs dev build of offline test support: set SQUAD_E2E_FIXTURE to mock_openrouter
+- `cli.arg.squad.export.forge.version`: **FAIL** — See suite-cli.log and raw JSON; absent rows are NOT_RUN
+- `cli.arg.squad.export.grill.help`: **FAIL** — See suite-cli.log and raw JSON; absent rows are NOT_RUN
+- `cli.arg.squad.export.grill.id`: **NEEDS_DEV_BUILD** — needs dev build of offline test support: set SQUAD_E2E_FIXTURE to mock_openrouter
+- `cli.arg.squad.export.grill.version`: **FAIL** — See suite-cli.log and raw JSON; absent rows are NOT_RUN
+- `cli.arg.squad.export.help`: **FAIL** — See suite-cli.log and raw JSON; absent rows are NOT_RUN
+- `cli.arg.squad.export.negative_nancy.help`: **FAIL** — See suite-cli.log and raw JSON; absent rows are NOT_RUN
+- `cli.arg.squad.export.negative_nancy.id`: **NEEDS_DEV_BUILD** — needs dev build of offline test support: set SQUAD_E2E_FIXTURE to mock_openrouter
+- `cli.arg.squad.export.negative_nancy.version`: **FAIL** — See suite-cli.log and raw JSON; absent rows are NOT_RUN
+- `cli.arg.squad.export.negotiate.help`: **FAIL** — See suite-cli.log and raw JSON; absent rows are NOT_RUN
+- `cli.arg.squad.export.negotiate.id`: **NEEDS_DEV_BUILD** — needs dev build of offline test support: set SQUAD_E2E_FIXTURE to mock_openrouter
+- `cli.arg.squad.export.negotiate.version`: **FAIL** — See suite-cli.log and raw JSON; absent rows are NOT_RUN
+- `cli.arg.squad.export.output`: **NEEDS_DEV_BUILD** — needs dev build of offline test support: set SQUAD_E2E_FIXTURE to mock_openrouter
+- `cli.arg.squad.export.probe.help`: **FAIL** — See suite-cli.log and raw JSON; absent rows are NOT_RUN
+- `cli.arg.squad.export.probe.id`: **NEEDS_DEV_BUILD** — needs dev build of offline test support: set SQUAD_E2E_FIXTURE to mock_openrouter
+- `cli.arg.squad.export.probe.version`: **FAIL** — See suite-cli.log and raw JSON; absent rows are NOT_RUN
+- `cli.arg.squad.export.rank.help`: **FAIL** — See suite-cli.log and raw JSON; absent rows are NOT_RUN
+- `cli.arg.squad.export.rank.id`: **NEEDS_DEV_BUILD** — needs dev build of offline test support: set SQUAD_E2E_FIXTURE to mock_openrouter
+- `cli.arg.squad.export.rank.version`: **FAIL** — See suite-cli.log and raw JSON; absent rows are NOT_RUN
+- `cli.arg.squad.export.readback.help`: **FAIL** — See suite-cli.log and raw JSON; absent rows are NOT_RUN
+- `cli.arg.squad.export.readback.id`: **NEEDS_DEV_BUILD** — needs dev build of offline test support: set SQUAD_E2E_FIXTURE to mock_openrouter
+- `cli.arg.squad.export.readback.version`: **FAIL** — See suite-cli.log and raw JSON; absent rows are NOT_RUN
+- `cli.arg.squad.export.room.help`: **FAIL** — See suite-cli.log and raw JSON; absent rows are NOT_RUN
+- `cli.arg.squad.export.room.version`: **FAIL** — See suite-cli.log and raw JSON; absent rows are NOT_RUN
+- `cli.arg.squad.export.survey.help`: **FAIL** — See suite-cli.log and raw JSON; absent rows are NOT_RUN
+- `cli.arg.squad.export.survey.id`: **NEEDS_DEV_BUILD** — needs dev build of offline test support: set SQUAD_E2E_FIXTURE to mock_openrouter
+- `cli.arg.squad.export.survey.version`: **FAIL** — See suite-cli.log and raw JSON; absent rows are NOT_RUN
+- `cli.arg.squad.export.tournament.help`: **FAIL** — See suite-cli.log and raw JSON; absent rows are NOT_RUN
+- `cli.arg.squad.export.tournament.id`: **NEEDS_DEV_BUILD** — needs dev build of offline test support: set SQUAD_E2E_FIXTURE to mock_openrouter
+- `cli.arg.squad.export.tournament.version`: **FAIL** — See suite-cli.log and raw JSON; absent rows are NOT_RUN
+- `cli.arg.squad.export.trace.help`: **FAIL** — See suite-cli.log and raw JSON; absent rows are NOT_RUN
+- `cli.arg.squad.export.trace.id`: **NEEDS_DEV_BUILD** — needs dev build of offline test support: set SQUAD_E2E_FIXTURE to mock_openrouter
+- `cli.arg.squad.export.trace.version`: **FAIL** — See suite-cli.log and raw JSON; absent rows are NOT_RUN
+- `cli.arg.squad.export.tune.help`: **FAIL** — See suite-cli.log and raw JSON; absent rows are NOT_RUN
+- `cli.arg.squad.export.tune.id`: **NEEDS_DEV_BUILD** — needs dev build of offline test support: set SQUAD_E2E_FIXTURE to mock_openrouter
+- `cli.arg.squad.export.tune.version`: **FAIL** — See suite-cli.log and raw JSON; absent rows are NOT_RUN
+- `cli.arg.squad.export.version`: **FAIL** — See suite-cli.log and raw JSON; absent rows are NOT_RUN
+- `cli.arg.squad.force_ping`: **NEEDS_DEV_BUILD** — needs dev build of offline test support: set SQUAD_E2E_FIXTURE to mock_openrouter
+- `cli.arg.squad.help`: **FAIL** — See suite-cli.log and raw JSON; absent rows are NOT_RUN
+- `cli.arg.squad.json`: **FAIL** — See suite-cli.log and raw JSON; absent rows are NOT_RUN
+- `cli.arg.squad.man.help`: **FAIL** — See suite-cli.log and raw JSON; absent rows are NOT_RUN
+- `cli.arg.squad.man.version`: **FAIL** — See suite-cli.log and raw JSON; absent rows are NOT_RUN
+- `cli.arg.squad.models.help`: **FAIL** — See suite-cli.log and raw JSON; absent rows are NOT_RUN
+- `cli.arg.squad.models.version`: **FAIL** — See suite-cli.log and raw JSON; absent rows are NOT_RUN
+- `cli.arg.squad.modes.help`: **FAIL** — See suite-cli.log and raw JSON; absent rows are NOT_RUN
+- `cli.arg.squad.modes.version`: **FAIL** — See suite-cli.log and raw JSON; absent rows are NOT_RUN
+- `cli.arg.squad.no_catalog_update`: **NEEDS_DEV_BUILD** — needs dev build of offline test support: set SQUAD_E2E_FIXTURE to mock_openrouter
+- `cli.arg.squad.plain`: **FAIL** — See suite-cli.log and raw JSON; absent rows are NOT_RUN
+- `cli.arg.squad.quiet`: **FAIL** — See suite-cli.log and raw JSON; absent rows are NOT_RUN
+- `cli.arg.squad.resume`: **NEEDS_DEV_BUILD** — needs dev build of offline test support: set SQUAD_E2E_FIXTURE to mock_openrouter
+- `cli.arg.squad.run.help`: **FAIL** — See suite-cli.log and raw JSON; absent rows are NOT_RUN
+- `cli.arg.squad.run.plan.file`: **NEEDS_DEV_BUILD** — needs dev build of offline test support: set SQUAD_E2E_FIXTURE to mock_openrouter
+- `cli.arg.squad.run.plan.goal`: **NEEDS_DEV_BUILD** — needs dev build of offline test support: set SQUAD_E2E_FIXTURE to mock_openrouter
+- `cli.arg.squad.run.plan.help`: **FAIL** — See suite-cli.log and raw JSON; absent rows are NOT_RUN
+- `cli.arg.squad.run.plan.output`: **NEEDS_DEV_BUILD** — needs dev build of offline test support: set SQUAD_E2E_FIXTURE to mock_openrouter
+- `cli.arg.squad.run.plan.version`: **FAIL** — See suite-cli.log and raw JSON; absent rows are NOT_RUN
+- `cli.arg.squad.run.version`: **FAIL** — See suite-cli.log and raw JSON; absent rows are NOT_RUN
+- `cli.arg.squad.send.file`: **NEEDS_DEV_BUILD** — needs dev build of offline test support: set SQUAD_E2E_FIXTURE to mock_openrouter
+- `cli.arg.squad.send.help`: **FAIL** — See suite-cli.log and raw JSON; absent rows are NOT_RUN
+- `cli.arg.squad.send.message`: **NEEDS_DEV_BUILD** — needs dev build of offline test support: set SQUAD_E2E_FIXTURE to mock_openrouter
+- `cli.arg.squad.send.no_wait`: **NEEDS_DEV_BUILD** — needs dev build of offline test support: set SQUAD_E2E_FIXTURE to mock_openrouter
+- `cli.arg.squad.send.quote`: **NEEDS_DEV_BUILD** — needs dev build of offline test support: set SQUAD_E2E_FIXTURE to mock_openrouter
+- `cli.arg.squad.send.tournament_entry_tokens`: **NEEDS_DEV_BUILD** — needs dev build of offline test support: set SQUAD_E2E_FIXTURE to mock_openrouter
+- `cli.arg.squad.send.verbose`: **NEEDS_DEV_BUILD** — needs dev build of offline test support: set SQUAD_E2E_FIXTURE to mock_openrouter
+- `cli.arg.squad.send.version`: **FAIL** — See suite-cli.log and raw JSON; absent rows are NOT_RUN
+- `cli.arg.squad.send.yes`: **NEEDS_DEV_BUILD** — needs dev build of offline test support: set SQUAD_E2E_FIXTURE to mock_openrouter
+- `cli.arg.squad.sessions.help`: **FAIL** — See suite-cli.log and raw JSON; absent rows are NOT_RUN
+- `cli.arg.squad.sessions.version`: **FAIL** — See suite-cli.log and raw JSON; absent rows are NOT_RUN
+- `cli.arg.squad.setup.help`: **FAIL** — See suite-cli.log and raw JSON; absent rows are NOT_RUN
+- `cli.arg.squad.setup.version`: **FAIL** — See suite-cli.log and raw JSON; absent rows are NOT_RUN
+- `cli.arg.squad.skip_ping`: **NEEDS_DEV_BUILD** — needs dev build of offline test support: set SQUAD_E2E_FIXTURE to mock_openrouter
+- `cli.arg.squad.theme.help`: **FAIL** — See suite-cli.log and raw JSON; absent rows are NOT_RUN
+- `cli.arg.squad.theme.list.help`: **FAIL** — See suite-cli.log and raw JSON; absent rows are NOT_RUN
+- `cli.arg.squad.theme.list.version`: **FAIL** — See suite-cli.log and raw JSON; absent rows are NOT_RUN
+- `cli.arg.squad.theme.new.from`: **FAIL** — See suite-cli.log and raw JSON; absent rows are NOT_RUN
+- `cli.arg.squad.theme.new.help`: **FAIL** — See suite-cli.log and raw JSON; absent rows are NOT_RUN
+- `cli.arg.squad.theme.new.name`: **FAIL** — See suite-cli.log and raw JSON; absent rows are NOT_RUN
+- `cli.arg.squad.theme.new.version`: **FAIL** — See suite-cli.log and raw JSON; absent rows are NOT_RUN
+- `cli.arg.squad.theme.version`: **FAIL** — See suite-cli.log and raw JSON; absent rows are NOT_RUN
+- `cli.arg.squad.version`: **FAIL** — See suite-cli.log and raw JSON; absent rows are NOT_RUN
+- `cli.command.squad.catalog`: **NEEDS_DEV_BUILD** — needs dev build of offline test support: set SQUAD_E2E_FIXTURE to mock_openrouter
+- `cli.command.squad.catalog.help`: **FAIL** — See suite-cli.log and raw JSON; absent rows are NOT_RUN
+- `cli.command.squad.catalog.help.help`: **FAIL** — See suite-cli.log and raw JSON; absent rows are NOT_RUN
+- `cli.command.squad.catalog.help.prove`: **FAIL** — See suite-cli.log and raw JSON; absent rows are NOT_RUN
+- `cli.command.squad.catalog.prove`: **NEEDS_DEV_BUILD** — needs dev build of offline test support: set SQUAD_E2E_FIXTURE to mock_openrouter
+- `cli.command.squad.completions`: **FAIL** — See suite-cli.log and raw JSON; absent rows are NOT_RUN
+- `cli.command.squad.doctor`: **NEEDS_DEV_BUILD** — needs dev build of offline test support: set SQUAD_E2E_FIXTURE to mock_openrouter
+- `cli.command.squad.export`: **NEEDS_DEV_BUILD** — needs dev build of offline test support: set SQUAD_E2E_FIXTURE to mock_openrouter
+- `cli.command.squad.export.bass_ackwards_prd`: **NEEDS_DEV_BUILD** — needs dev build of offline test support: set SQUAD_E2E_FIXTURE to mock_openrouter
+- `cli.command.squad.export.blow_it_up`: **NEEDS_DEV_BUILD** — needs dev build of offline test support: set SQUAD_E2E_FIXTURE to mock_openrouter
+- `cli.command.squad.export.census`: **NEEDS_DEV_BUILD** — needs dev build of offline test support: set SQUAD_E2E_FIXTURE to mock_openrouter
+- `cli.command.squad.export.crosscheck`: **NEEDS_DEV_BUILD** — needs dev build of offline test support: set SQUAD_E2E_FIXTURE to mock_openrouter
+- `cli.command.squad.export.debate`: **NEEDS_DEV_BUILD** — needs dev build of offline test support: set SQUAD_E2E_FIXTURE to mock_openrouter
+- `cli.command.squad.export.debug`: **NEEDS_DEV_BUILD** — needs dev build of offline test support: set SQUAD_E2E_FIXTURE to mock_openrouter
+- `cli.command.squad.export.decide`: **NEEDS_DEV_BUILD** — needs dev build of offline test support: set SQUAD_E2E_FIXTURE to mock_openrouter
+- `cli.command.squad.export.forecast`: **NEEDS_DEV_BUILD** — needs dev build of offline test support: set SQUAD_E2E_FIXTURE to mock_openrouter
+- `cli.command.squad.export.forge`: **NEEDS_DEV_BUILD** — needs dev build of offline test support: set SQUAD_E2E_FIXTURE to mock_openrouter
+- `cli.command.squad.export.grill`: **NEEDS_DEV_BUILD** — needs dev build of offline test support: set SQUAD_E2E_FIXTURE to mock_openrouter
+- `cli.command.squad.export.help`: **FAIL** — See suite-cli.log and raw JSON; absent rows are NOT_RUN
+- `cli.command.squad.export.help.bass_ackwards_prd`: **FAIL** — See suite-cli.log and raw JSON; absent rows are NOT_RUN
+- `cli.command.squad.export.help.blow_it_up`: **FAIL** — See suite-cli.log and raw JSON; absent rows are NOT_RUN
+- `cli.command.squad.export.help.census`: **FAIL** — See suite-cli.log and raw JSON; absent rows are NOT_RUN
+- `cli.command.squad.export.help.crosscheck`: **FAIL** — See suite-cli.log and raw JSON; absent rows are NOT_RUN
+- `cli.command.squad.export.help.debate`: **FAIL** — See suite-cli.log and raw JSON; absent rows are NOT_RUN
+- `cli.command.squad.export.help.debug`: **FAIL** — See suite-cli.log and raw JSON; absent rows are NOT_RUN
+- `cli.command.squad.export.help.decide`: **FAIL** — See suite-cli.log and raw JSON; absent rows are NOT_RUN
+- `cli.command.squad.export.help.forecast`: **FAIL** — See suite-cli.log and raw JSON; absent rows are NOT_RUN
+- `cli.command.squad.export.help.forge`: **FAIL** — See suite-cli.log and raw JSON; absent rows are NOT_RUN
+- `cli.command.squad.export.help.grill`: **FAIL** — See suite-cli.log and raw JSON; absent rows are NOT_RUN
+- `cli.command.squad.export.help.help`: **FAIL** — See suite-cli.log and raw JSON; absent rows are NOT_RUN
+- `cli.command.squad.export.help.negative_nancy`: **FAIL** — See suite-cli.log and raw JSON; absent rows are NOT_RUN
+- `cli.command.squad.export.help.negotiate`: **FAIL** — See suite-cli.log and raw JSON; absent rows are NOT_RUN
+- `cli.command.squad.export.help.probe`: **FAIL** — See suite-cli.log and raw JSON; absent rows are NOT_RUN
+- `cli.command.squad.export.help.rank`: **FAIL** — See suite-cli.log and raw JSON; absent rows are NOT_RUN
+- `cli.command.squad.export.help.readback`: **FAIL** — See suite-cli.log and raw JSON; absent rows are NOT_RUN
+- `cli.command.squad.export.help.room`: **FAIL** — See suite-cli.log and raw JSON; absent rows are NOT_RUN
+- `cli.command.squad.export.help.survey`: **FAIL** — See suite-cli.log and raw JSON; absent rows are NOT_RUN
+- `cli.command.squad.export.help.tournament`: **FAIL** — See suite-cli.log and raw JSON; absent rows are NOT_RUN
+- `cli.command.squad.export.help.trace`: **FAIL** — See suite-cli.log and raw JSON; absent rows are NOT_RUN
+- `cli.command.squad.export.help.tune`: **FAIL** — See suite-cli.log and raw JSON; absent rows are NOT_RUN
+- `cli.command.squad.export.negative_nancy`: **NEEDS_DEV_BUILD** — needs dev build of offline test support: set SQUAD_E2E_FIXTURE to mock_openrouter
+- `cli.command.squad.export.negotiate`: **NEEDS_DEV_BUILD** — needs dev build of offline test support: set SQUAD_E2E_FIXTURE to mock_openrouter
+- `cli.command.squad.export.probe`: **NEEDS_DEV_BUILD** — needs dev build of offline test support: set SQUAD_E2E_FIXTURE to mock_openrouter
+- `cli.command.squad.export.rank`: **NEEDS_DEV_BUILD** — needs dev build of offline test support: set SQUAD_E2E_FIXTURE to mock_openrouter
+- `cli.command.squad.export.readback`: **NEEDS_DEV_BUILD** — needs dev build of offline test support: set SQUAD_E2E_FIXTURE to mock_openrouter
+- `cli.command.squad.export.room`: **NEEDS_DEV_BUILD** — needs dev build of offline test support: set SQUAD_E2E_FIXTURE to mock_openrouter
+- `cli.command.squad.export.survey`: **NEEDS_DEV_BUILD** — needs dev build of offline test support: set SQUAD_E2E_FIXTURE to mock_openrouter
+- `cli.command.squad.export.tournament`: **NEEDS_DEV_BUILD** — needs dev build of offline test support: set SQUAD_E2E_FIXTURE to mock_openrouter
+- `cli.command.squad.export.trace`: **NEEDS_DEV_BUILD** — needs dev build of offline test support: set SQUAD_E2E_FIXTURE to mock_openrouter
+- `cli.command.squad.export.tune`: **NEEDS_DEV_BUILD** — needs dev build of offline test support: set SQUAD_E2E_FIXTURE to mock_openrouter
+- `cli.command.squad.help`: **FAIL** — See suite-cli.log and raw JSON; absent rows are NOT_RUN
+- `cli.command.squad.help.catalog`: **FAIL** — See suite-cli.log and raw JSON; absent rows are NOT_RUN
+- `cli.command.squad.help.catalog.prove`: **FAIL** — See suite-cli.log and raw JSON; absent rows are NOT_RUN
+- `cli.command.squad.help.completions`: **FAIL** — See suite-cli.log and raw JSON; absent rows are NOT_RUN
+- `cli.command.squad.help.doctor`: **FAIL** — See suite-cli.log and raw JSON; absent rows are NOT_RUN
+- `cli.command.squad.help.export`: **FAIL** — See suite-cli.log and raw JSON; absent rows are NOT_RUN
+- `cli.command.squad.help.export.bass_ackwards_prd`: **FAIL** — See suite-cli.log and raw JSON; absent rows are NOT_RUN
+- `cli.command.squad.help.export.blow_it_up`: **FAIL** — See suite-cli.log and raw JSON; absent rows are NOT_RUN
+- `cli.command.squad.help.export.census`: **FAIL** — See suite-cli.log and raw JSON; absent rows are NOT_RUN
+- `cli.command.squad.help.export.crosscheck`: **FAIL** — See suite-cli.log and raw JSON; absent rows are NOT_RUN
+- `cli.command.squad.help.export.debate`: **FAIL** — See suite-cli.log and raw JSON; absent rows are NOT_RUN
+- `cli.command.squad.help.export.debug`: **FAIL** — See suite-cli.log and raw JSON; absent rows are NOT_RUN
+- `cli.command.squad.help.export.decide`: **FAIL** — See suite-cli.log and raw JSON; absent rows are NOT_RUN
+- `cli.command.squad.help.export.forecast`: **FAIL** — See suite-cli.log and raw JSON; absent rows are NOT_RUN
+- `cli.command.squad.help.export.forge`: **FAIL** — See suite-cli.log and raw JSON; absent rows are NOT_RUN
+- `cli.command.squad.help.export.grill`: **FAIL** — See suite-cli.log and raw JSON; absent rows are NOT_RUN
+- `cli.command.squad.help.export.negative_nancy`: **FAIL** — See suite-cli.log and raw JSON; absent rows are NOT_RUN
+- `cli.command.squad.help.export.negotiate`: **FAIL** — See suite-cli.log and raw JSON; absent rows are NOT_RUN
+- `cli.command.squad.help.export.probe`: **FAIL** — See suite-cli.log and raw JSON; absent rows are NOT_RUN
+- `cli.command.squad.help.export.rank`: **FAIL** — See suite-cli.log and raw JSON; absent rows are NOT_RUN
+- `cli.command.squad.help.export.readback`: **FAIL** — See suite-cli.log and raw JSON; absent rows are NOT_RUN
+- `cli.command.squad.help.export.room`: **FAIL** — See suite-cli.log and raw JSON; absent rows are NOT_RUN
+- `cli.command.squad.help.export.survey`: **FAIL** — See suite-cli.log and raw JSON; absent rows are NOT_RUN
+- `cli.command.squad.help.export.tournament`: **FAIL** — See suite-cli.log and raw JSON; absent rows are NOT_RUN
+- `cli.command.squad.help.export.trace`: **FAIL** — See suite-cli.log and raw JSON; absent rows are NOT_RUN
+- `cli.command.squad.help.export.tune`: **FAIL** — See suite-cli.log and raw JSON; absent rows are NOT_RUN
+- `cli.command.squad.help.help`: **FAIL** — See suite-cli.log and raw JSON; absent rows are NOT_RUN
+- `cli.command.squad.help.man`: **FAIL** — See suite-cli.log and raw JSON; absent rows are NOT_RUN
+- `cli.command.squad.help.models`: **FAIL** — See suite-cli.log and raw JSON; absent rows are NOT_RUN
+- `cli.command.squad.help.modes`: **FAIL** — See suite-cli.log and raw JSON; absent rows are NOT_RUN
+- `cli.command.squad.help.run`: **FAIL** — See suite-cli.log and raw JSON; absent rows are NOT_RUN
+- `cli.command.squad.help.run.plan`: **FAIL** — See suite-cli.log and raw JSON; absent rows are NOT_RUN
+- `cli.command.squad.help.send`: **FAIL** — See suite-cli.log and raw JSON; absent rows are NOT_RUN
+- `cli.command.squad.help.sessions`: **FAIL** — See suite-cli.log and raw JSON; absent rows are NOT_RUN
+- `cli.command.squad.help.setup`: **FAIL** — See suite-cli.log and raw JSON; absent rows are NOT_RUN
+- `cli.command.squad.help.theme`: **FAIL** — See suite-cli.log and raw JSON; absent rows are NOT_RUN
+- `cli.command.squad.help.theme.list`: **FAIL** — See suite-cli.log and raw JSON; absent rows are NOT_RUN
+- `cli.command.squad.help.theme.new`: **FAIL** — See suite-cli.log and raw JSON; absent rows are NOT_RUN
+- `cli.command.squad.man`: **FAIL** — See suite-cli.log and raw JSON; absent rows are NOT_RUN
+- `cli.command.squad.models`: **NEEDS_DEV_BUILD** — needs dev build of offline test support: set SQUAD_E2E_FIXTURE to mock_openrouter
+- `cli.command.squad.modes`: **FAIL** — See suite-cli.log and raw JSON; absent rows are NOT_RUN
+- `cli.command.squad.run`: **NEEDS_DEV_BUILD** — needs dev build of offline test support: set SQUAD_E2E_FIXTURE to mock_openrouter
+- `cli.command.squad.run.help`: **FAIL** — See suite-cli.log and raw JSON; absent rows are NOT_RUN
+- `cli.command.squad.run.help.help`: **FAIL** — See suite-cli.log and raw JSON; absent rows are NOT_RUN
+- `cli.command.squad.run.help.plan`: **FAIL** — See suite-cli.log and raw JSON; absent rows are NOT_RUN
+- `cli.command.squad.run.plan`: **NEEDS_DEV_BUILD** — needs dev build of offline test support: set SQUAD_E2E_FIXTURE to mock_openrouter
+- `cli.command.squad.send`: **NEEDS_DEV_BUILD** — needs dev build of offline test support: set SQUAD_E2E_FIXTURE to mock_openrouter
+- `cli.command.squad.sessions`: **NEEDS_DEV_BUILD** — needs dev build of offline test support: set SQUAD_E2E_FIXTURE to mock_openrouter
+- `cli.command.squad.theme`: **FAIL** — See suite-cli.log and raw JSON; absent rows are NOT_RUN
+- `cli.command.squad.theme.help`: **FAIL** — See suite-cli.log and raw JSON; absent rows are NOT_RUN
+- `cli.command.squad.theme.help.help`: **FAIL** — See suite-cli.log and raw JSON; absent rows are NOT_RUN
+- `cli.command.squad.theme.help.list`: **FAIL** — See suite-cli.log and raw JSON; absent rows are NOT_RUN
+- `cli.command.squad.theme.help.new`: **FAIL** — See suite-cli.log and raw JSON; absent rows are NOT_RUN
+- `cli.command.squad.theme.list`: **FAIL** — See suite-cli.log and raw JSON; absent rows are NOT_RUN
+- `cli.command.squad.theme.new`: **FAIL** — See suite-cli.log and raw JSON; absent rows are NOT_RUN
+- `cli.completions`: **FAIL** — See suite-cli.log and raw JSON; absent rows are NOT_RUN
+- `cli.doctor.census-passes`: **NEEDS_DEV_BUILD** — needs dev build of offline test support: set SQUAD_E2E_FIXTURE to mock_openrouter
+- `cli.doctor.configuration`: **NEEDS_DEV_BUILD** — needs dev build of offline test support: set SQUAD_E2E_FIXTURE to mock_openrouter
+- `cli.doctor.credential-presence`: **NEEDS_DEV_BUILD** — needs dev build of offline test support: set SQUAD_E2E_FIXTURE to mock_openrouter
+- `cli.doctor.daily-accounting`: **NEEDS_DEV_BUILD** — needs dev build of offline test support: set SQUAD_E2E_FIXTURE to mock_openrouter
+- `cli.doctor.data-directory`: **NEEDS_DEV_BUILD** — needs dev build of offline test support: set SQUAD_E2E_FIXTURE to mock_openrouter
+- `cli.doctor.data-directory-mode`: **NEEDS_DEV_BUILD** — needs dev build of offline test support: set SQUAD_E2E_FIXTURE to mock_openrouter
+- `cli.doctor.diagnostics`: **NEEDS_DEV_BUILD** — needs dev build of offline test support: set SQUAD_E2E_FIXTURE to mock_openrouter
+- `cli.doctor.logging`: **NEEDS_DEV_BUILD** — needs dev build of offline test support: set SQUAD_E2E_FIXTURE to mock_openrouter
+- `cli.doctor.model-identity`: **NEEDS_DEV_BUILD** — needs dev build of offline test support: set SQUAD_E2E_FIXTURE to mock_openrouter
+- `cli.doctor.model-resolution`: **NEEDS_DEV_BUILD** — needs dev build of offline test support: set SQUAD_E2E_FIXTURE to mock_openrouter
+- `cli.doctor.online-checks`: **NEEDS_DEV_BUILD** — needs dev build of offline test support: set SQUAD_E2E_FIXTURE to mock_openrouter
+- `cli.doctor.openrouter-key-validity`: **NEEDS_DEV_BUILD** — needs dev build of offline test support: set SQUAD_E2E_FIXTURE to mock_openrouter
+- `cli.doctor.openrouter-reachability`: **NEEDS_DEV_BUILD** — needs dev build of offline test support: set SQUAD_E2E_FIXTURE to mock_openrouter
+- `cli.doctor.overall`: **NEEDS_DEV_BUILD** — needs dev build of offline test support: set SQUAD_E2E_FIXTURE to mock_openrouter
+- `cli.doctor.prompt-pack`: **NEEDS_DEV_BUILD** — needs dev build of offline test support: set SQUAD_E2E_FIXTURE to mock_openrouter
+- `cli.doctor.storage`: **NEEDS_DEV_BUILD** — needs dev build of offline test support: set SQUAD_E2E_FIXTURE to mock_openrouter
+- `cli.doctor.store-integrity`: **NEEDS_DEV_BUILD** — needs dev build of offline test support: set SQUAD_E2E_FIXTURE to mock_openrouter
+- `cli.doctor.terminal-capabilities`: **NEEDS_DEV_BUILD** — needs dev build of offline test support: set SQUAD_E2E_FIXTURE to mock_openrouter
+- `cli.doctor.working-directory-environment-file`: **NEEDS_DEV_BUILD** — needs dev build of offline test support: set SQUAD_E2E_FIXTURE to mock_openrouter
+- `cli.exit.0`: **FAIL** — See suite-cli.log and raw JSON; absent rows are NOT_RUN
+- `cli.exit.1`: **NEEDS_DEV_BUILD** — needs dev build of offline test support: set SQUAD_E2E_FIXTURE to mock_openrouter
+- `cli.exit.130`: **NEEDS_DEV_BUILD** — needs dev build of offline test support: set SQUAD_E2E_FIXTURE to mock_openrouter
+- `cli.exit.2`: **FAIL** — See suite-cli.log and raw JSON; absent rows are NOT_RUN
+- `cli.exit.3`: **NEEDS_DEV_BUILD** — needs dev build of offline test support: set SQUAD_E2E_FIXTURE to mock_openrouter
+- `cli.exit.4`: **NEEDS_DEV_BUILD** — needs dev build of offline test support: set SQUAD_E2E_FIXTURE to mock_openrouter
+- `cli.exit.5`: **NEEDS_DEV_BUILD** — needs dev build of offline test support: set SQUAD_E2E_FIXTURE to mock_openrouter
+- `cli.exit.6`: **NEEDS_DEV_BUILD** — needs dev build of offline test support: set SQUAD_E2E_FIXTURE to mock_openrouter
+- `cli.failover`: **NEEDS_DEV_BUILD** — needs dev build of offline test support: set SQUAD_E2E_FIXTURE to mock_openrouter
+- `cli.file.buslog`: **NEEDS_DEV_BUILD** — needs dev build of offline test support: set SQUAD_E2E_FIXTURE to mock_openrouter
+- `cli.file.logs`: **NEEDS_DEV_BUILD** — needs dev build of offline test support: set SQUAD_E2E_FIXTURE to mock_openrouter
+- `cli.file.theme`: **FAIL** — See suite-cli.log and raw JSON; absent rows are NOT_RUN
+- `cli.input.flag.author`: **NEEDS_DEV_BUILD** — needs dev build of offline test support: set SQUAD_E2E_FIXTURE to mock_openrouter
+- `cli.input.flag.rounds`: **NEEDS_DEV_BUILD** — needs dev build of offline test support: set SQUAD_E2E_FIXTURE to mock_openrouter
+- `cli.non-tty`: **FAIL** — See suite-cli.log and raw JSON; absent rows are NOT_RUN
+- `cli.output.jsonl`: **NEEDS_DEV_BUILD** — needs dev build of offline test support: set SQUAD_E2E_FIXTURE to mock_openrouter
+- `cli.output.markdown`: **NEEDS_DEV_BUILD** — needs dev build of offline test support: set SQUAD_E2E_FIXTURE to mock_openrouter
+- `cli.output.text`: **FAIL** — See suite-cli.log and raw JSON; absent rows are NOT_RUN
+- `cli.precedence`: **NEEDS_DEV_BUILD** — needs dev build of offline test support: set SQUAD_E2E_FIXTURE to mock_openrouter
+- `cli.resume`: **NEEDS_DEV_BUILD** — needs dev build of offline test support: set SQUAD_E2E_FIXTURE to mock_openrouter
+- `cli.value.squad.completions.shell.bash`: **FAIL** — See suite-cli.log and raw JSON; absent rows are NOT_RUN
+- `cli.value.squad.completions.shell.elvish`: **FAIL** — See suite-cli.log and raw JSON; absent rows are NOT_RUN
+- `cli.value.squad.completions.shell.fish`: **FAIL** — See suite-cli.log and raw JSON; absent rows are NOT_RUN
+- `cli.value.squad.completions.shell.powershell`: **FAIL** — See suite-cli.log and raw JSON; absent rows are NOT_RUN
+- `cli.value.squad.completions.shell.zsh`: **FAIL** — See suite-cli.log and raw JSON; absent rows are NOT_RUN
+- `env.APPDATA`: **NOT_APPLICABLE** — Windows is not a supported platform; this variable selects Windows-only paths.
+- `env.CLICOLOR`: **NEEDS_DEV_BUILD** — needs dev build of offline test support: set SQUAD_E2E_FIXTURE to mock_openrouter
+- `env.CLICOLOR_FORCE`: **NEEDS_DEV_BUILD** — needs dev build of offline test support: set SQUAD_E2E_FIXTURE to mock_openrouter
+- `env.COLORTERM`: **NEEDS_DEV_BUILD** — needs dev build of offline test support: set SQUAD_E2E_FIXTURE to mock_openrouter
+- `env.FORCE_COLOR`: **NEEDS_DEV_BUILD** — needs dev build of offline test support: set SQUAD_E2E_FIXTURE to mock_openrouter
+- `env.HOME`: **NEEDS_DEV_BUILD** — needs dev build of offline test support: set SQUAD_E2E_FIXTURE to mock_openrouter
+- `env.LOCALAPPDATA`: **NOT_APPLICABLE** — Windows is not a supported platform; this variable selects Windows-only paths.
+- `env.NO_COLOR`: **NEEDS_DEV_BUILD** — needs dev build of offline test support: set SQUAD_E2E_FIXTURE to mock_openrouter
+- `env.OPENROUTER_API_KEY`: **NEEDS_DEV_BUILD** — needs dev build of offline test support: set SQUAD_E2E_FIXTURE to mock_openrouter
+- `env.OPENROUTER_BASE_URL`: **NEEDS_DEV_BUILD** — needs dev build of offline test support: set SQUAD_E2E_FIXTURE to mock_openrouter
+- `env.SQUAD_ALIAS_CACHE_TTL_SECONDS`: **NEEDS_DEV_BUILD** — needs dev build of offline test support: set SQUAD_E2E_FIXTURE to mock_openrouter
+- `env.SQUAD_BUILD_COMMIT`: **FAIL** — See suite-cli.log and raw JSON; absent rows are NOT_RUN
+- `env.SQUAD_BUILD_DATE`: **FAIL** — See suite-cli.log and raw JSON; absent rows are NOT_RUN
+- `env.SQUAD_BUILD_TARGET`: **FAIL** — See suite-cli.log and raw JSON; absent rows are NOT_RUN
+- `env.SQUAD_CATALOG`: **NEEDS_DEV_BUILD** — needs dev build of offline test support: set SQUAD_E2E_FIXTURE to mock_openrouter
+- `env.SQUAD_CENSUS_PASSES`: **NEEDS_DEV_BUILD** — needs dev build of offline test support: set SQUAD_E2E_FIXTURE to mock_openrouter
+- `env.SQUAD_DAILY_MAX_USD`: **NEEDS_DEV_BUILD** — needs dev build of offline test support: set SQUAD_E2E_FIXTURE to mock_openrouter
+- `env.SQUAD_DATA_DIR`: **NEEDS_DEV_BUILD** — needs dev build of offline test support: set SQUAD_E2E_FIXTURE to mock_openrouter
+- `env.SQUAD_DEBATE_CONFIRM_USD`: **NEEDS_DEV_BUILD** — needs dev build of offline test support: set SQUAD_E2E_FIXTURE to mock_openrouter
+- `env.SQUAD_DEBUG_ROUNDS`: **NEEDS_DEV_BUILD** — needs dev build of offline test support: set SQUAD_E2E_FIXTURE to mock_openrouter
+- `env.SQUAD_FINAL_TURN_WORDS`: **NEEDS_DEV_BUILD** — needs dev build of offline test support: set SQUAD_E2E_FIXTURE to mock_openrouter
+- `env.SQUAD_GRILL_ROUNDS`: **NEEDS_DEV_BUILD** — needs dev build of offline test support: set SQUAD_E2E_FIXTURE to mock_openrouter
+- `env.SQUAD_JUDGE_FALLBACKS`: **NEEDS_DEV_BUILD** — needs dev build of offline test support: set SQUAD_E2E_FIXTURE to mock_openrouter
+- `env.SQUAD_JUDGE_MODEL`: **NEEDS_DEV_BUILD** — needs dev build of offline test support: set SQUAD_E2E_FIXTURE to mock_openrouter
+- `env.SQUAD_JUDGE_REASONING_EFFORT`: **NEEDS_DEV_BUILD** — needs dev build of offline test support: set SQUAD_E2E_FIXTURE to mock_openrouter
+- `env.SQUAD_LOG_LEVEL`: **NEEDS_DEV_BUILD** — needs dev build of offline test support: set SQUAD_E2E_FIXTURE to mock_openrouter
+- `env.SQUAD_MODEL_<NICK>`: **NEEDS_DEV_BUILD** — needs dev build of offline test support: set SQUAD_E2E_FIXTURE to mock_openrouter
+- `env.SQUAD_MODEL_PERPLEXITY`: **NEEDS_DEV_BUILD** — needs dev build of offline test support: set SQUAD_E2E_FIXTURE to mock_openrouter
+- `env.SQUAD_NEGOTIATE_ROUNDS`: **NEEDS_DEV_BUILD** — needs dev build of offline test support: set SQUAD_E2E_FIXTURE to mock_openrouter
+- `env.SQUAD_PERSONA_<NICK>`: **NEEDS_DEV_BUILD** — needs dev build of offline test support: set SQUAD_E2E_FIXTURE to mock_openrouter
+- `env.SQUAD_PING`: **NEEDS_DEV_BUILD** — needs dev build of offline test support: set SQUAD_E2E_FIXTURE to mock_openrouter
+- `env.SQUAD_PING_CACHE_TTL_SECONDS`: **NEEDS_DEV_BUILD** — needs dev build of offline test support: set SQUAD_E2E_FIXTURE to mock_openrouter
+- `env.SQUAD_PING_TIMEOUT_SECONDS`: **NEEDS_DEV_BUILD** — needs dev build of offline test support: set SQUAD_E2E_FIXTURE to mock_openrouter
+- `env.SQUAD_PLAIN`: **FAIL** — See suite-cli.log and raw JSON; absent rows are NOT_RUN
+- `env.SQUAD_PLAN_WORDS`: **NEEDS_DEV_BUILD** — needs dev build of offline test support: set SQUAD_E2E_FIXTURE to mock_openrouter
+- `env.SQUAD_PRD_HUMAN_REVIEW`: **NEEDS_DEV_BUILD** — needs dev build of offline test support: set SQUAD_E2E_FIXTURE to mock_openrouter
+- `env.SQUAD_PROMPTS_DIR`: **NEEDS_DEV_BUILD** — needs dev build of offline test support: set SQUAD_E2E_FIXTURE to mock_openrouter
+- `env.SQUAD_READBACK_ROUNDS`: **NEEDS_DEV_BUILD** — needs dev build of offline test support: set SQUAD_E2E_FIXTURE to mock_openrouter
+- `env.SQUAD_REASONING_EFFORT`: **NEEDS_DEV_BUILD** — needs dev build of offline test support: set SQUAD_E2E_FIXTURE to mock_openrouter
+- `env.SQUAD_REASONING_EFFORT_<NICK>`: **NEEDS_DEV_BUILD** — needs dev build of offline test support: set SQUAD_E2E_FIXTURE to mock_openrouter
+- `env.SQUAD_ROOM_WORDS`: **NEEDS_DEV_BUILD** — needs dev build of offline test support: set SQUAD_E2E_FIXTURE to mock_openrouter
+- `env.SQUAD_ROUNDS`: **NEEDS_DEV_BUILD** — needs dev build of offline test support: set SQUAD_E2E_FIXTURE to mock_openrouter
+- `env.SQUAD_TEST_CATALOG_HINTS_URL`: **NEEDS_DEV_BUILD** — needs dev build of offline test support: set SQUAD_E2E_FIXTURE to mock_openrouter
+- `env.SQUAD_TEST_CATALOG_MODELS_URL`: **NEEDS_DEV_BUILD** — needs dev build of offline test support: set SQUAD_E2E_FIXTURE to mock_openrouter
+- `env.SQUAD_TUNE_GENERATIONS`: **NEEDS_DEV_BUILD** — needs dev build of offline test support: set SQUAD_E2E_FIXTURE to mock_openrouter
+- `env.SQUAD_TURN_WORDS`: **NEEDS_DEV_BUILD** — needs dev build of offline test support: set SQUAD_E2E_FIXTURE to mock_openrouter
+- `env.SQUAD_USER_NAME`: **NEEDS_DEV_BUILD** — needs dev build of offline test support: set SQUAD_E2E_FIXTURE to mock_openrouter
+- `env.TERM`: **FAIL** — See suite-cli.log and raw JSON; absent rows are NOT_RUN
+- `env.TOKIO_WORKER_THREADS`: **NEEDS_DEV_BUILD** — needs dev build of offline test support: set SQUAD_E2E_FIXTURE to mock_openrouter
+- `env.XDG_CONFIG_HOME`: **NEEDS_DEV_BUILD** — needs dev build of offline test support: set SQUAD_E2E_FIXTURE to mock_openrouter
+- `env.XDG_DATA_HOME`: **NEEDS_DEV_BUILD** — needs dev build of offline test support: set SQUAD_E2E_FIXTURE to mock_openrouter
+- `mode.bass_ackwards_prd`: **NEEDS_DEV_BUILD** — needs dev build of offline test support: set SQUAD_E2E_FIXTURE to mock_openrouter
+- `mode.blow_it_up`: **NEEDS_DEV_BUILD** — needs dev build of offline test support: set SQUAD_E2E_FIXTURE to mock_openrouter
+- `mode.census`: **NEEDS_DEV_BUILD** — needs dev build of offline test support: set SQUAD_E2E_FIXTURE to mock_openrouter
+- `mode.crosscheck`: **NEEDS_DEV_BUILD** — needs dev build of offline test support: set SQUAD_E2E_FIXTURE to mock_openrouter
+- `mode.debate`: **NEEDS_DEV_BUILD** — needs dev build of offline test support: set SQUAD_E2E_FIXTURE to mock_openrouter
+- `mode.debug`: **NEEDS_DEV_BUILD** — needs dev build of offline test support: set SQUAD_E2E_FIXTURE to mock_openrouter
+- `mode.decide`: **NEEDS_DEV_BUILD** — needs dev build of offline test support: set SQUAD_E2E_FIXTURE to mock_openrouter
+- `mode.forecast`: **NEEDS_DEV_BUILD** — needs dev build of offline test support: set SQUAD_E2E_FIXTURE to mock_openrouter
+- `mode.forge`: **NEEDS_DEV_BUILD** — needs dev build of offline test support: set SQUAD_E2E_FIXTURE to mock_openrouter
+- `mode.grill`: **NEEDS_DEV_BUILD** — needs dev build of offline test support: set SQUAD_E2E_FIXTURE to mock_openrouter
+- `mode.negative_nancy`: **NEEDS_DEV_BUILD** — needs dev build of offline test support: set SQUAD_E2E_FIXTURE to mock_openrouter
+- `mode.negotiate`: **NEEDS_DEV_BUILD** — needs dev build of offline test support: set SQUAD_E2E_FIXTURE to mock_openrouter
+- `mode.probe`: **NEEDS_DEV_BUILD** — needs dev build of offline test support: set SQUAD_E2E_FIXTURE to mock_openrouter
+- `mode.rank`: **NEEDS_DEV_BUILD** — needs dev build of offline test support: set SQUAD_E2E_FIXTURE to mock_openrouter
+- `mode.readback`: **NEEDS_DEV_BUILD** — needs dev build of offline test support: set SQUAD_E2E_FIXTURE to mock_openrouter
+- `mode.survey`: **NEEDS_DEV_BUILD** — needs dev build of offline test support: set SQUAD_E2E_FIXTURE to mock_openrouter
+- `mode.tournament`: **NEEDS_DEV_BUILD** — needs dev build of offline test support: set SQUAD_E2E_FIXTURE to mock_openrouter
+- `mode.trace`: **NEEDS_DEV_BUILD** — needs dev build of offline test support: set SQUAD_E2E_FIXTURE to mock_openrouter
+- `mode.tune`: **NEEDS_DEV_BUILD** — needs dev build of offline test support: set SQUAD_E2E_FIXTURE to mock_openrouter
+- `setting.CENSUS_PASSES`: **NEEDS_DEV_BUILD** — needs dev build of offline test support: set SQUAD_E2E_FIXTURE to mock_openrouter
+- `setting.DEBUG_ROUNDS`: **NEEDS_DEV_BUILD** — needs dev build of offline test support: set SQUAD_E2E_FIXTURE to mock_openrouter
+- `setting.GRILL_ROUNDS`: **NEEDS_DEV_BUILD** — needs dev build of offline test support: set SQUAD_E2E_FIXTURE to mock_openrouter
+- `setting.NEGOTIATE_ROUNDS`: **NEEDS_DEV_BUILD** — needs dev build of offline test support: set SQUAD_E2E_FIXTURE to mock_openrouter
+- `setting.PRD_HUMAN_REVIEW`: **NEEDS_DEV_BUILD** — needs dev build of offline test support: set SQUAD_E2E_FIXTURE to mock_openrouter
+- `setting.READBACK_ROUNDS`: **NEEDS_DEV_BUILD** — needs dev build of offline test support: set SQUAD_E2E_FIXTURE to mock_openrouter
+- `setting.ROUNDS`: **NEEDS_DEV_BUILD** — needs dev build of offline test support: set SQUAD_E2E_FIXTURE to mock_openrouter
+- `setting.TUNE_GENERATIONS`: **NEEDS_DEV_BUILD** — needs dev build of offline test support: set SQUAD_E2E_FIXTURE to mock_openrouter
+- `verb.alias.why_it_fails`: **NEEDS_DEV_BUILD** — needs dev build of offline test support: set SQUAD_E2E_FIXTURE to mock_openrouter
+- `verb.reserved.reveal`: **NEEDS_DEV_BUILD** — needs dev build of offline test support: set SQUAD_E2E_FIXTURE to mock_openrouter
+- `verb.reserved.review`: **NEEDS_DEV_BUILD** — needs dev build of offline test support: set SQUAD_E2E_FIXTURE to mock_openrouter
+- `verb.reserved.summarize`: **NEEDS_DEV_BUILD** — needs dev build of offline test support: set SQUAD_E2E_FIXTURE to mock_openrouter
+- `verb.reserved.vote`: **NEEDS_DEV_BUILD** — needs dev build of offline test support: set SQUAD_E2E_FIXTURE to mock_openrouter
+
+## tui nonpassing rows
+
+- `tui-binding-actions-q-escape`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-binding-commands-g-globals`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-binding-commands-tab-editor`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-binding-composer-alt-enter-editor`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-binding-composer-backspace-editor`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-binding-composer-ctrl-a-editor`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-binding-composer-ctrl-j-editor`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-binding-composer-ctrl-r-editor`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-binding-composer-delete-editor`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-binding-composer-esc-editor`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-binding-composer-home-editor`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-binding-composer-left-click-editor`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-binding-composer-left-editor`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-binding-composer-mouse-wheel-editor`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-binding-composer-right-editor`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-binding-composer-shift-down-editor`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-binding-composer-shift-end-editor`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-binding-composer-shift-home-editor`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-binding-composer-shift-left-editor`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-binding-composer-shift-right-editor`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-binding-composer-shift-tab-editor`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-binding-composer-shift-up-editor`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-binding-composer-up-down-editor`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-binding-confirm-q-cancel`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-binding-debug-q-escape`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-binding-global-alt-down-historynext`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-binding-global-alt-up-historyprevious`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-binding-global-ctrl-c-quit`: **FAIL** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-binding-global-ctrl-e-lineend`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-binding-global-ctrl-f-search`: **FAIL** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-binding-global-ctrl-g-guidance`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-binding-global-ctrl-k-killline`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-binding-global-ctrl-l-redraw`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-binding-global-ctrl-p-palette`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-binding-global-ctrl-u-clearline`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-binding-global-ctrl-w-deleteword`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-binding-global-ctrl-y-copy`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-binding-global-ctrl-z-suspend`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-binding-global-down-down`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-binding-global-end-end`: **FAIL** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-binding-global-enter-enter`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-binding-global-esc-escape`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-binding-global-f1-help`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-binding-global-f12-debug`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-binding-global-f5-grid`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-binding-global-f6-focus`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-binding-global-f7-detail`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-binding-global-f8-participants`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-binding-global-f9-trace`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-binding-global-n-cancel`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-binding-global-pgdn-pagedown`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-binding-global-pgup-pageup`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-binding-global-r-regenerate`: **FAIL** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-binding-global-shift-enter-searchprevious`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-binding-global-space-select`: **FAIL** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-binding-global-t-retry`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-binding-global-tab-complete`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-binding-global-u002f-filter`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-binding-global-u003f-help`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-binding-global-up-up`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-binding-global-x-stop`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-binding-global-y-confirm`: **FAIL** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-binding-guidedmenus-0-setup`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-binding-guidedmenus-u0024-setup`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-binding-guidedmenus-u0040-setup`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-binding-guidedmenus-w-menuchoice`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-binding-modelpicker-e-setup`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-binding-modelpicker-f-setup`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-binding-modelpicker-j-setup`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-binding-modelpicker-k-setup`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-binding-modelpicker-s-setup`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-binding-modelpicker-u-setup`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-binding-participants-q-escape`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-binding-resultreader-d-resultdetails`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-binding-resultreader-end-end`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-binding-resultreader-g-end`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-binding-resultreader-g-up`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-binding-resultreader-home-up`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-binding-scanconsent-a-confirm`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-binding-scanconsent-f-select`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-binding-settings-q-escape`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-binding-transcript-q-quit`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-binding-wizardkey-alt-o-setup`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-cancel-mid-run`: **FAIL** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-canonical-transcript`: **FAIL** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-chain-free`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-chain-prd-budget`: **FAIL** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-chain-resume-attack`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-chain-resume-nancy`: **FAIL** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-chain-resume-patch`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-chain-resume-prd`: **FAIL** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-chain-resume-tournament`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-chain-small-context`: **FAIL** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-command-controls`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-editor-controls`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-failure-cancel`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-failure-network`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-failure-rate`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-guided-expert`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-help-account-credits`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-help-actions`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-help-admission-wait`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-help-bass-ackwards-prd`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-help-blow-it-up`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-help-case`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-help-catalog-wait`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-help-census`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-help-censusreport`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-help-commands`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-help-composer`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-help-confirm`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-help-contest-readiness`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-help-crosscheck`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-help-crosscheckreport`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-help-debate`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-help-debug`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-help-debug-panel`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-help-decide`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-help-detail`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-help-error`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-help-exportpath`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-help-followup-approval`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-help-forecast`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-help-forge`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-help-grid`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-help-grill`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-help-guided-break`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-help-guided-build`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-help-guided-material`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-help-guided-menus`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-help-guided-offer`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-help-guided-participants`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-help-guided-start`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-help-humanstep`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-help-key-check`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-help-missingkey`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-help-model-scan`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-help-models`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-help-negative-nancy`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-help-negotiate`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-help-palette`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-help-participants`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-help-patch-running`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-help-pick`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-help-ping`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-help-probe`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-help-probereport`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-help-quit-confirm`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-help-rank`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-help-read-result`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-help-readback`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-help-reports`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-help-result-menu`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-help-retry`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-help-roomlocked`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-help-scan-approval`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-help-search`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-help-sessions`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-help-settings`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-help-setup-key`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-help-startup`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-help-status-details`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-help-survey`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-help-surveyreport`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-help-theme-picker`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-help-toosmall`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-help-tournament`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-help-trace`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-help-traceclaim`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-help-transcript`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-help-tune`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-help-typeahead`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-help-verdict`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-hint-actions-copy`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-hint-actions-enter`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-hint-actions-select`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-hint-admissionwaiting-help`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-hint-admissionwaiting-quit`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-hint-bassackwardsprd-escape`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-hint-bassackwardsprd-help`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-hint-bassackwardsprd-pagedown`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-hint-bassackwardsprd-pageup`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-hint-blowitup-escape`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-hint-blowitup-help`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-hint-blowitup-pagedown`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-hint-blowitup-pageup`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-hint-case-help`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-hint-case-pagedown`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-hint-catalogwait-help`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-hint-catalogwait-quit`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-hint-census-escape`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-hint-census-help`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-hint-census-pagedown`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-hint-census-pageup`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-hint-censusreport-help`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-hint-censusreport-pagedown`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-hint-commands-ctrl-c`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-hint-commands-f1`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-hint-composer-clearline`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-hint-composer-complete`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-hint-composer-enter`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-hint-composer-focus`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-hint-composer-help`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-hint-confirm-cancel`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-hint-confirm-confirm`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-hint-confirm-escape`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-hint-creditslink-ctrl-c`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-hint-creditslink-enter`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-hint-creditslink-esc`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-hint-creditslink-f1`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-hint-creditslink-q`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-hint-crosscheck-escape`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-hint-crosscheck-help`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-hint-crosscheck-pagedown`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-hint-crosscheck-pageup`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-hint-crosscheckreport-help`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-hint-crosscheckreport-pagedown`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-hint-debate-escape`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-hint-debate-help`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-hint-debate-pagedown`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-hint-debate-pageup`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-hint-debug-debug`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-hint-debugging-escape`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-hint-debugging-help`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-hint-debugging-pagedown`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-hint-debugging-pageup`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-hint-decide-escape`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-hint-decide-help`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-hint-decide-pagedown`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-hint-decide-pageup`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-hint-detail-detail`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-hint-error-escape`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-hint-error-focus`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-hint-error-help`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-hint-exportpath-enter`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-hint-exportpath-escape`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-hint-followupconfirm-ctrl-c`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-hint-followupconfirm-down`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-hint-followupconfirm-enter`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-hint-followupconfirm-esc`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-hint-followupconfirm-f1`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-hint-followupconfirm-q`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-hint-followupconfirm-up`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-hint-followupconfirm-y`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-hint-forecast-escape`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-hint-forecast-help`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-hint-forecast-pagedown`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-hint-forecast-pageup`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-hint-forge-escape`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-hint-forge-help`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-hint-forge-pagedown`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-hint-forge-pageup`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-hint-grid-grid`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-hint-grill-escape`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-hint-grill-help`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-hint-grill-pagedown`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-hint-grill-pageup`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-hint-guidedmenus-ctrl-c`: **FAIL** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-hint-guidedmenus-ctrl-g`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-hint-guidedmenus-enter`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-hint-guidedmenus-esc`: **FAIL** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-hint-guidedmenus-f1`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-hint-guidedmenus-q`: **FAIL** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-hint-guidedmenus-tab`: **FAIL** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-hint-guidedmenus-u003f`: **FAIL** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-hint-humanstep-help`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-hint-keycheck-help`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-hint-keycheck-quit`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-hint-missingkey-help`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-hint-missingkey-quit`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-hint-modelcheck-help`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-hint-modelcheck-quit`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-hint-modelpicker-help`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-hint-modelpicker-quit`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-hint-modelscan-help`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-hint-modelscan-quit`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-hint-negativenancy-escape`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-hint-negativenancy-help`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-hint-negativenancy-pagedown`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-hint-negativenancy-pageup`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-hint-negotiate-escape`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-hint-negotiate-help`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-hint-negotiate-pagedown`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-hint-negotiate-pageup`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-hint-participants-down`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-hint-participants-participants`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-hint-participants-up`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-hint-patchrunning-ctrl-c`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-hint-patchrunning-enter`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-hint-patchrunning-esc`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-hint-patchrunning-f1`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-hint-pick-help`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-hint-probe-escape`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-hint-probe-help`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-hint-probe-pagedown`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-hint-probe-pageup`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-hint-probereport-help`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-hint-probereport-pagedown`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-hint-quitconfirm-cancel`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-hint-quitconfirm-confirm`: **FAIL** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-hint-quitconfirm-enter`: **FAIL** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-hint-quitconfirm-escape`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-hint-quitconfirm-help`: **FAIL** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-hint-rank-escape`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-hint-rank-help`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-hint-rank-pagedown`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-hint-rank-pageup`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-hint-readback-escape`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-hint-readback-help`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-hint-readback-pagedown`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-hint-readback-pageup`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-hint-readinessgate-ctrl-c`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-hint-readinessgate-down`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-hint-readinessgate-enter`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-hint-readinessgate-esc`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-hint-readinessgate-f1`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-hint-readinessgate-up`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-hint-reports-pagedown`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-hint-reports-pageup`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-hint-reports-search`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-hint-resultreader-ctrl-c`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-hint-resultreader-down`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-hint-resultreader-end`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-hint-resultreader-esc`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-hint-resultreader-f1`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-hint-resultreader-g`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-hint-resultreader-home`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-hint-resultreader-pgdn`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-hint-resultreader-pgup`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-hint-resultreader-resultdetails`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-hint-resultreader-up`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-hint-retry-down`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-hint-retry-focus`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-hint-retry-retry`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-hint-retry-up`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-hint-roomlocked-quit`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-hint-scanconsent-a`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-hint-scanconsent-esc`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-hint-scanconsent-f`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-hint-scanconsent-q`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-hint-scanconsent-u003f`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-hint-search-down`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-hint-search-enter`: **FAIL** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-hint-search-escape`: **FAIL** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-hint-search-search`: **FAIL** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-hint-search-up`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-hint-sessions-ctrl-c`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-hint-sessions-f1`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-hint-settings-ctrl-c`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-hint-settings-f1`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-hint-startup-help`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-hint-startup-quit`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-hint-statusdetails-down`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-hint-statusdetails-esc`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-hint-statusdetails-f1`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-hint-statusdetails-pgdn`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-hint-statusdetails-pgup`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-hint-statusdetails-up`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-hint-survey-escape`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-hint-survey-help`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-hint-survey-pagedown`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-hint-survey-pageup`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-hint-surveyreport-help`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-hint-surveyreport-pagedown`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-hint-themepicker-ctrl-c`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-hint-themepicker-down`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-hint-themepicker-enter`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-hint-themepicker-esc`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-hint-themepicker-f1`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-hint-themepicker-up`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-hint-toosmall-quit`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-hint-tournament-escape`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-hint-tournament-help`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-hint-tournament-pagedown`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-hint-tournament-pageup`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-hint-trace-escape`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-hint-trace-help`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-hint-trace-pagedown`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-hint-trace-pageup`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-hint-traceclaim-trace`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-hint-transcript-copy`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-hint-transcript-focus`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-hint-transcript-regenerate`: **FAIL** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-hint-transcript-retry`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-hint-transcript-select`: **FAIL** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-hint-transcript-stop`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-hint-tune-escape`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-hint-tune-help`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-hint-tune-pagedown`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-hint-tune-pageup`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-hint-typeahead-complete`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-hint-typeahead-down`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-hint-typeahead-enter`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-hint-typeahead-escape`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-hint-typeahead-up`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-hint-verdict-detail`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-hint-wizardkey-help`: **FAIL** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-hint-wizardkey-quit`: **FAIL** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-journey-chaos-chain`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-journey-cost-confirmation`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-journey-credential-repair`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-journey-malformed`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-journey-paid-scan`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-journey-save-repair`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-journey-setup-all-fail`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-journey-setup-bad-key`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-journey-setup-good-key`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-journey-setup-no-key`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-mode-alias-why-it-fails`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-mode-bass_ackwards_prd-failure`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-mode-bass_ackwards_prd-input`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-mode-bass_ackwards_prd-pause`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-mode-bass_ackwards_prd-reader`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-mode-bass_ackwards_prd-result`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-mode-bass_ackwards_prd-resume`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-mode-bass_ackwards_prd-running`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-mode-bass_ackwards_prd-save`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-mode-blow_it_up-failure`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-mode-blow_it_up-input`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-mode-blow_it_up-reader`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-mode-blow_it_up-result`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-mode-blow_it_up-resume`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-mode-blow_it_up-running`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-mode-blow_it_up-save`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-mode-census-failure`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-mode-census-input`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-mode-census-pause`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-mode-census-reader`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-mode-census-result`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-mode-census-resume`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-mode-census-running`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-mode-census-save`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-mode-crosscheck-failure`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-mode-crosscheck-input`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-mode-crosscheck-reader`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-mode-crosscheck-result`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-mode-crosscheck-resume`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-mode-crosscheck-running`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-mode-crosscheck-save`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-mode-debate-failure`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-mode-debate-input`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-mode-debate-pause`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-mode-debate-reader`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-mode-debate-result`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-mode-debate-resume`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-mode-debate-running`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-mode-debate-save`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-mode-debug-failure`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-mode-debug-input`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-mode-debug-pause`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-mode-debug-reader`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-mode-debug-result`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-mode-debug-resume`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-mode-debug-running`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-mode-debug-save`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-mode-decide-failure`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-mode-decide-input`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-mode-decide-reader`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-mode-decide-result`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-mode-decide-resume`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-mode-decide-running`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-mode-decide-save`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-mode-forecast-failure`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-mode-forecast-input`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-mode-forecast-reader`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-mode-forecast-result`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-mode-forecast-resume`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-mode-forecast-running`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-mode-forecast-save`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-mode-forge-failure`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-mode-forge-input`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-mode-forge-reader`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-mode-forge-result`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-mode-forge-resume`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-mode-forge-running`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-mode-forge-save`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-mode-grill-failure`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-mode-grill-input`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-mode-grill-pause`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-mode-grill-reader`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-mode-grill-result`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-mode-grill-resume`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-mode-grill-running`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-mode-grill-save`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-mode-negative_nancy-failure`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-mode-negative_nancy-input`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-mode-negative_nancy-reader`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-mode-negative_nancy-result`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-mode-negative_nancy-resume`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-mode-negative_nancy-running`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-mode-negative_nancy-save`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-mode-negotiate-failure`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-mode-negotiate-input`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-mode-negotiate-reader`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-mode-negotiate-result`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-mode-negotiate-resume`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-mode-negotiate-running`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-mode-negotiate-save`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-mode-probe-failure`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-mode-probe-input`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-mode-probe-reader`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-mode-probe-result`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-mode-probe-resume`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-mode-probe-running`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-mode-probe-save`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-mode-rank-failure`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-mode-rank-input`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-mode-rank-reader`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-mode-rank-result`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-mode-rank-resume`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-mode-rank-running`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-mode-rank-save`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-mode-readback-failure`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-mode-readback-input`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-mode-readback-pause`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-mode-readback-reader`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-mode-readback-result`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-mode-readback-resume`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-mode-readback-running`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-mode-readback-save`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-mode-survey-failure`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-mode-survey-input`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-mode-survey-reader`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-mode-survey-result`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-mode-survey-resume`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-mode-survey-running`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-mode-survey-save`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-mode-tournament-failure`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-mode-tournament-input`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-mode-tournament-reader`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-mode-tournament-result`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-mode-tournament-resume`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-mode-tournament-running`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-mode-tournament-save`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-mode-trace-failure`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-mode-trace-input`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-mode-trace-reader`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-mode-trace-result`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-mode-trace-resume`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-mode-trace-running`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-mode-trace-save`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-mode-tune-failure`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-mode-tune-input`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-mode-tune-reader`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-mode-tune-result`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-mode-tune-resume`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-mode-tune-running`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-mode-tune-save`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-no-color`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-overlay-action-menu`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-overlay-completion-open`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-overlay-debug-open`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-overlay-export-path`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-overlay-help`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-overlay-palette`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-overlay-participant-details`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-overlay-quit-confirmation`: **FAIL** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-overlay-recovery-menu-view`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-overlay-search-open`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-overlay-session-picker`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-overlay-stop-confirmation`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-overlay-transient`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-palette-insert`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-palette-key`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-palette-local`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-palette-sessions`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-palette-theme`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-palette-topic`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-pty-hangup-mid-stream-exits-leaves-the-store-sound-and-the-next-start-recovers`: **FAIL** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-pty-help-coverage-live-results-and-reader-roundtrip`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-pty-help-coverage-live-setup-topics-and-origin-roundtrip`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-pty-help-coverage-live-topics-and-origin-roundtrip`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-pty-help-setup-key-and-picker-restore-exact-input-and-selection`: **FAIL** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-pty-signals-during-stream-leave-work-resumable`: **FAIL** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-pty-startup-ping-recovery-cases-at-both-sizes`: **FAIL** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-pty-wizard-free-path-and-room-picker-work-at-both-sizes`: **FAIL** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-reader-controls`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-recovery-accounting`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-recovery-cancelledreply`: **GAP** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-recovery-caprefusal`: **FAIL** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-recovery-contestfailure`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-recovery-contextrefusal`: **FAIL** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-recovery-credentials`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-recovery-emptyroom`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-recovery-error`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-recovery-failed`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-recovery-invalidoutput`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-recovery-membercount`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-recovery-missingkey`: **GAP** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-recovery-modelpicker`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-recovery-modelselection`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-recovery-nojudge`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-recovery-offlinemember`: **GAP** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-recovery-pingfailure`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-recovery-provider`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-recovery-ratelimit`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-recovery-recipient`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-recovery-scanconsent`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-recovery-stopped`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-recovery-unknowncommand`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-recovery-validation`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-recovery-wizardkey`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-result-action-ask`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-result-action-back`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-result-action-blowup`: **FAIL** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-result-action-chainfolder`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-result-action-checkkey`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-result-action-errordetails`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-result-action-forge`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-result-action-freshchain`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-result-action-grill`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-result-action-leave`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-result-action-models`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-result-action-nancy`: **FAIL** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-result-action-patch`: **FAIL** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-result-action-prd`: **FAIL** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-result-action-read`: **FAIL** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-result-action-rematch`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-result-action-save`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-result-action-usesummary`: **GAP** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-result-action-withoutsmallest`: **GAP** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-session-browse-ctrl-c`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-session-browse-current-delete-refusal`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-session-browse-delete-d`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-session-browse-delete-key`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-session-browse-down`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-session-browse-enter`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-session-browse-escape`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-session-browse-f1`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-session-browse-pagedown`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-session-browse-pageup`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-session-browse-q`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-session-browse-rename-r`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-session-browse-up`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-session-delete`: **FAIL** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-session-delete-ctrl-c`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-session-delete-down`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-session-delete-enter-conversation`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-session-delete-enter-files`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-session-delete-enter-keep`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-session-delete-escape`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-session-delete-f1`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-session-delete-ledger-preservation`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-session-delete-left`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-session-delete-q`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-session-delete-right`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-session-delete-tab`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-session-delete-up`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-session-key-d`: **FAIL** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-session-key-delete`: **FAIL** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-session-key-delete-down`: **FAIL** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-session-key-delete-enter`: **FAIL** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-session-key-delete-esc`: **FAIL** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-session-key-delete-left`: **FAIL** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-session-key-delete-right`: **FAIL** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-session-key-delete-tab`: **FAIL** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-session-key-delete-up`: **FAIL** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-session-key-r`: **FAIL** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-session-key-rename-backspace`: **FAIL** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-session-key-rename-ctrl-u`: **FAIL** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-session-key-rename-delete`: **FAIL** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-session-key-rename-end`: **FAIL** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-session-key-rename-enter`: **FAIL** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-session-key-rename-esc`: **FAIL** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-session-key-rename-f1`: **FAIL** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-session-key-rename-home`: **FAIL** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-session-key-rename-left`: **FAIL** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-session-key-rename-paste`: **FAIL** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-session-key-rename-printable`: **FAIL** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-session-key-rename-right`: **FAIL** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-session-list`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-session-rename`: **FAIL** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-session-rename-backspace`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-session-rename-ctrl-c`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-session-rename-ctrl-u`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-session-rename-delete`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-session-rename-empty-refusal`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-session-rename-end`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-session-rename-enter`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-session-rename-escape`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-session-rename-f1`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-session-rename-home`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-session-rename-left`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-session-rename-paste`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-session-rename-right`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-session-rename-text`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-session-state-browse`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-session-state-delete`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-session-state-rename`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-session-switch`: **FAIL** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-size-guard`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-slash-accept`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-slash-answer`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-slash-clear`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-slash-continue`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-slash-export`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-slash-help`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-slash-judge`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-slash-models`: **FAIL** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-slash-ping`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-slash-regen`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-slash-save`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-slash-sessions`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-slash-set`: **FAIL** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-slash-stop`: **FAIL** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-slash-theme`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-slash-who`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-startup-writer-marker-refusal`: **FAIL** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-state-contest-running`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-state-cost-confirmation`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-state-decision-admission`: **FAIL** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-state-decision-ready`: **FAIL** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-state-details-status`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-state-failure-ready`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-state-models-details`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-state-quit-confirmation`: **FAIL** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-state-reader-ready`: **FAIL** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-state-room-ready`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-state-setup-consent`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-state-setup-key`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-state-setup-picker`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-state-setup-quit`: **FAIL** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-state-setup-scan`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-state-terminal-small`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-state-theme-picker`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-state-wizard-expert-offer`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-state-wizard-input`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-state-wizard-modes`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-state-wizard-participants`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-state-wizard-start`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-theme-catppuccin-latte`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-theme-catppuccin-mocha`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-theme-dark`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-theme-dracula`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-theme-everforest-dark`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-theme-github-dark`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-theme-github-light`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-theme-gruvbox-dark`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-theme-gruvbox-light`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-theme-kanagawa`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-theme-light`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-theme-mono`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-theme-monokai`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-theme-nord`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-theme-one-dark`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-theme-rose-pine`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-theme-solarized-dark`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-theme-solarized-light`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+- `tui-theme-tokyo-night`: **NEEDS_DEV_BUILD** — See suite-tui.log and raw JSON; absent rows are NOT_RUN
+
+## mcp-data nonpassing rows
+
+- `data-budget-daily-max-usd`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `data-budget-debate-confirm-usd`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `data-config-storage`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `data-credential-reflection-error`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `data-credential-reflection-storage`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `data-credential-storage`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `data-e2e-prerequisites`: **FAIL** — AssertionError: offline fixture missing: build squad-cli --example mock_openrouter or set SQUAD_E2E_FIXTURE (mcp_data.py:59)
+- `data-event-replay`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `data-export-bass-ackwards-prd`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `data-export-blow-it-up`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `data-export-census`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `data-export-crosscheck`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `data-export-debate`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `data-export-debug`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `data-export-decide`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `data-export-existing-permissions`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `data-export-forecast`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `data-export-forge`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `data-export-grill`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `data-export-negative-nancy`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `data-export-negotiate`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `data-export-probe`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `data-export-rank`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `data-export-readback`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `data-export-room`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `data-export-room-roundtrip`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `data-export-survey`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `data-export-tournament`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `data-export-trace`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `data-export-tune`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `data-logs`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `data-logs-existing-permissions`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `data-migration-01`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `data-migration-02`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `data-migration-03`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `data-migration-04`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `data-migration-05`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `data-migration-06`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `data-migration-07`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `data-migration-08`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `data-migration-09`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `data-migration-10`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `data-migration-11`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `data-migration-12`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `data-migration-13`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `data-migration-14`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `data-migration-15`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `data-migration-16`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `data-migration-17`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `data-migration-18`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `data-migration-19`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `data-migration-20`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `data-migration-21`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `data-migration-22`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `data-migration-23`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `data-migration-24`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `data-migration-24-nancy-branch`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `data-migration-25`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `data-migration-26`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `data-migration-27`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `data-model-catalog-load`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `data-model-catalog-removed`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `data-model-default-roster`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `data-model-deprecated`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `data-model-failover-exhaustion`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `data-model-judge-fallback`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `data-model-proven`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `data-model-roster-edit`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `data-money-admission`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `data-money-cancel-refund`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `data-money-failover-property`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `data-money-failure-refund`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `data-money-free-paid`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `data-money-per-run-ceiling`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `data-money-price-display`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `data-money-reconcile`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `data-money-stateful-property`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `data-newer-schema-diagnostic`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `data-older-binary-newer-schema`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `data-option-export-id`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `data-option-export-output`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `data-option-export-scope`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `data-released-v080-upgrade`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `data-released-v080-version-step`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `data-save-bass-ackwards-prd`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `data-save-blow-it-up`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `data-save-census`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `data-save-crosscheck`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `data-save-debate`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `data-save-debug`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `data-save-decide`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `data-save-forecast`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `data-save-forge`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `data-save-grill`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `data-save-negative-nancy`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `data-save-negotiate`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `data-save-probe`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `data-save-rank`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `data-save-readback`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `data-save-room`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `data-save-survey`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `data-save-tournament`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `data-save-trace`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `data-save-tune`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `data-session-create`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `data-session-delete`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `data-session-delete-confirmed`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `data-session-list`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `data-session-rename`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `data-session-resume`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `data-writer-version-marker`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-existing-binary-suite`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-http-alias-pin-refusal`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-http-ask`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-http-attack-recovery`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-http-auth`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-http-bind-defaults`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-http-bind-policy`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-http-blow-it-up`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-http-cancel-spend`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-http-ceiling`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-http-concurrent`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-http-contest-cancel`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-http-contest-confirm`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-http-contest-result`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-http-contest-status`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-http-contests-list`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-http-context-recovery`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-http-cumulative-daily`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-http-daily-limit`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-http-fields`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-http-forge`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-http-free-paid`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-http-grill`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-http-idle-session`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-http-negative-nancy`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-http-oauth`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-http-path-rules`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-http-redaction`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-http-reflected-credential`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-http-retained-task-limit`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-http-rich-report`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-http-roster`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-http-running-task-limit`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-http-startup-no-probes`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-http-tournament`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-http-tournament-start`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-input-alias-entrants`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-input-askargs-confirm`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-input-askargs-participants`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-input-askargs-prompt`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-input-askargs-request-id`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-input-confirmargs-confirm`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-input-confirmargs-run-id`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-input-modeargs-focus`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-input-modeargs-max-usd`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-input-modeargs-members`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-input-modeargs-path`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-input-modeargs-rounds`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-input-modeargs-subject`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-input-runargs-run-id`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-input-startargs-confirm`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-input-startargs-entry-tokens`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-input-startargs-jury`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-input-startargs-participants`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-input-startargs-prompt`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-input-startargs-request-id`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-limits`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-material-directory-swap`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-option-mcp-allow-path`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-option-mcp-allow-remote`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-option-mcp-allow-self-confirm`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-option-mcp-http`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-option-mcp-oauth-audience`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-option-mcp-oauth-issuer`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-option-mcp-oauth-subject`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-option-mcp-public-url`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-option-mcp-token-file`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-output-action`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-output-answer`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-output-arguments`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-output-blowitupreport-additions`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-output-blowitupreport-attack-answers`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-output-blowitupreport-challenge-answers`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-output-blowitupreport-findings`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-output-blowitupreport-killed`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-output-blowitupreport-participant-judge`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-output-blowitupreport-participants`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-output-blowitupreport-provenance`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-output-blowitupreport-skipped`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-output-blowitupreport-unchallenged`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-output-blowitupreport-unruled`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-output-call`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-output-calls`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-output-cancelled`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-output-champion`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-output-champion-answer`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-output-code`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-output-command`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-output-completed`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-output-contestactivity-usage`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-output-contestactivity-work`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-output-contestid`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-output-contestusage-calls`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-output-contestusage-cost-usd`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-output-contestusage-input-tokens`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-output-contestusage-output-tokens`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-output-contestusage-unknown-calls`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-output-contestworkcounts-cancelled`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-output-contestworkcounts-completed`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-output-contestworkcounts-failed`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-output-contestworkcounts-queued`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-output-contestworkcounts-running`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-output-cost`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-output-costusd`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-output-cross-examination`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-output-dailyspend`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-output-dailyspend-day`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-output-dailyspend-has-unreconciled-charges`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-output-dailyspend-limit-usd`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-output-dailyspend-reserved-usd`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-output-dailyspend-spent-usd`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-output-dailyspend-unknown-calls`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-output-description`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-output-droppedmembers`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-output-entries`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-output-error`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-output-errors`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-output-estimatedusd`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-output-expiresat`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-output-failed`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-output-finding`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-output-finding-blast-radius`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-output-finding-challenge-rejection`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-output-finding-exploit`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-output-finding-finding-id`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-output-finding-likelihood`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-output-finding-mitigation`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-output-finding-rebuttal-status`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-output-finding-residual`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-output-finding-severity`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-output-finding-source-vector-ids`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-output-finding-title`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-output-findings`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-output-fix`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-output-focus`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-output-forgehandledflaw-flaw`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-output-forgehandledflaw-handling`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-output-forgehandledflaw-label`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-output-forgenote-fatal-flaw`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-output-forgenote-label`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-output-forgenote-steal`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-output-forgeprovenance-element`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-output-forgeprovenance-source-labels`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-output-forgereason-label`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-output-forgereason-reason`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-output-forgereport-ballot-maps`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-output-forgereport-body`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-output-forgereport-handled-flaws`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-output-forgereport-notes`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-output-forgereport-provenance`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-output-forgereport-reason`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-output-forgereport-skipped`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-output-forgereport-sources`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-output-forgereport-tally`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-output-forgereport-verdict`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-output-forgereport-winner`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-output-forgescore-author`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-output-forgescore-first-places`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-output-forgescore-flaw-voters`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-output-forgescore-score`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-output-forgeseam-issue`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-output-forgeseam-label`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-output-forgetally-best-original`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-output-forgetally-fusers`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-output-forgetally-max-words`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-output-forgetally-scores`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-output-forgeverdict-ranking`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-output-forgeverdict-reasons`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-output-forgeverdict-seam-issues`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-output-freemodelsnotice`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-output-grillappendixentry-answer`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-output-grillappendixentry-griller`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-output-grillappendixentry-plan-changes`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-output-grillappendixentry-question`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-output-grillappendixentry-question-index`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-output-jury`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-output-juryrule`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-output-key`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-output-killedvector-defeating-quotes`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-output-killedvector-judge-note`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-output-killedvector-tally`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-output-killedvector-vector`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-output-kind`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-output-label`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-output-markdown`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-output-max-usd`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-output-member`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-output-members`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-output-message`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-output-model-context-length`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-output-model-free`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-output-model-nick`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-output-model-pricing`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-output-model-requested-slug`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-output-model-resolved-at`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-output-model-resolved-slug`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-output-model-roster-order`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-output-modelcalls`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-output-modelchecks`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-output-models`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-output-name`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-output-nancydisposition-addressed`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-output-nancydisposition-reason-id`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-output-nancydisposition-why`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-output-nancyfinished-revised-plan`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-output-nancyfinished-surviving-reasons`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-output-negativenancyreport-finished`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-output-negativenancyreport-forfeits`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-output-negativenancyreport-labelled-replies`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-output-negativenancyreport-reasons`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-output-negativenancyreport-revision`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-output-negativenancyreport-summary`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-output-negativenancyrevision-dispositions`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-output-negativenancyrevision-plan`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-output-options`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-output-participants`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-output-path`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-output-phase`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-output-pingreport-models`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-output-pingreport-notice`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-output-pingresult-cached-age-seconds`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-output-pingresult-detail`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-output-pingresult-free`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-output-pingresult-latency-ms`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-output-pingresult-model`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-output-pingresult-nick`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-output-pingresult-ok`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-output-pingresult-price-known`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-output-pingresult-readiness`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-output-pingresult-response`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-output-placements`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-output-pooledvector-addition`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-output-pooledvector-blast-radius`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-output-pooledvector-exploit`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-output-pooledvector-likelihood`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-output-pooledvector-severity`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-output-pooledvector-target-quote`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-output-pooledvector-title`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-output-pooledvector-vector-id`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-output-presence-error-code`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-output-presence-nick`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-output-presence-observed-at`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-output-presence-queue-depth`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-output-presence-status`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-output-presence-work-id`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-output-queued`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-output-raised-by`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-output-rank`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-output-rankedfinding-addition`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-output-rankedfinding-finder-count`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-output-rankedfinding-finding`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-output-rankedfinding-lone`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-output-rankedfinding-score`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-output-rankedreason-already-raised`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-output-rankedreason-member-count`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-output-rankedreason-occurrences`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-output-rankedreason-reason-id`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-output-rankedreason-severity`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-output-rankedreason-status`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-output-rankedreason-title`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-output-rankings`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-output-reason`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-output-reasonoccurrence-after-revision`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-output-reasonoccurrence-evidence`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-output-reasonoccurrence-member`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-output-reasonoccurrence-round`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-output-recovery`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-output-recoverydecision-details`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-output-recoverydecision-options`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-output-recoveryoption-action`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-output-recoveryoption-draft`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-output-recoveryoption-entry-tokens`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-output-recoveryoption-key`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-output-recoveryoption-label`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-output-recoveryoption-selected`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-output-replay`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-output-replies`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-output-reply`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-output-report`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-output-report-path`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-output-reservationpolicy`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-output-reservedusd`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-output-revised-plan`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-output-room`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-output-round`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-output-rounds`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-output-runid`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-output-running`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-output-runs`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-output-selected`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-output-skippedmember-member`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-output-skippedmember-step`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-output-status`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-output-steps`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-output-subject`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-output-summary`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-output-task-createdat`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-output-task-error`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-output-task-lastupdatedat`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-output-task-pollintervalms`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-output-task-result`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-output-task-resulttype`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-output-task-status`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-output-task-taskid`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-output-task-ttlms`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-output-terminal-reason`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-output-tournamentplacement-nick`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-output-tournamentplacement-placement`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-output-trophies`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-output-unknowncalls`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-output-unruled`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-output-usage`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-output-vectorprovenance-addition`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-output-vectorprovenance-attacker`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-output-vectorprovenance-local-id`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-output-vectorprovenance-vector-id`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-output-vectortally-accepted`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-output-vectortally-false-positive`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-output-vectortally-status`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-output-vectortally-vector-id`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-output-vectortally-weak`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-output-votingcalls`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-output-warnings`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-output-winnerplan`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-output-work`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-output-worst-case-usd`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-output-worstcaseusd`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-path-rules`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-progress`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-stdio-alias-pin-refusal`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-stdio-ask`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-stdio-attack-recovery`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-stdio-blow-it-up`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-stdio-cancel-spend`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-stdio-ceiling`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-stdio-concurrent`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-stdio-contest-cancel`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-stdio-contest-confirm`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-stdio-contest-result`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-stdio-contest-status`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-stdio-contests-list`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-stdio-context-recovery`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-stdio-cumulative-daily`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-stdio-daily-limit`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-stdio-fields`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-stdio-forge`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-stdio-free-paid`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-stdio-grill`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-stdio-negative-nancy`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-stdio-path-rules`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-stdio-redaction`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-stdio-reflected-credential`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-stdio-retained-task-limit`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-stdio-rich-report`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-stdio-roster`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-stdio-running-task-limit`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-stdio-startup-no-probes`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-stdio-tournament`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-stdio-tournament-start`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN
+- `mcp-tasks`: **NOT_RUN** — See suite-mcp-data.log and raw JSON; absent rows are NOT_RUN

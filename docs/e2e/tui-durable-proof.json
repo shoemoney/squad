@@ -9,7 +9,16 @@
       }
     ],
     "durable_events": 291,
-    "integrity": "ok"
+    "integrity": "ok",
+    "files": [
+      {
+        "name": "the-public-status-pa-1.md",
+        "bytes": 1965,
+        "sha256": "968eb24b3f99c9d26f5f6ef79a4691a34144dcf984a4541250b207b6cd3658e1"
+      }
+    ],
+    "binary_sha256": "ac3ebad02f15b8fed068d8a4ea71bf532c8d97780c785c9dc3065789c1224c8c",
+    "evidence_root": "/tmp/squad-tui-final-release-complete-r2"
   },
   {
     "journey": "bass_ackwards_prd-happy-80x24",
@@ -21,7 +30,16 @@
       }
     ],
     "durable_events": 291,
-    "integrity": "ok"
+    "integrity": "ok",
+    "files": [
+      {
+        "name": "the-public-status-pa-1.md",
+        "bytes": 1965,
+        "sha256": "268509b8ad05943969f42d98c0c0d1fade01900ed5037b20cab80cb5a9359c27"
+      }
+    ],
+    "binary_sha256": "ac3ebad02f15b8fed068d8a4ea71bf532c8d97780c785c9dc3065789c1224c8c",
+    "evidence_root": "/tmp/squad-tui-final-release-complete-r2"
   },
   {
     "journey": "blow_it_up-happy-120x36",
@@ -33,7 +51,16 @@
       }
     ],
     "durable_events": 135,
-    "integrity": "ok"
+    "integrity": "ok",
+    "files": [
+      {
+        "name": "keep-jobs-in-a-bound-1.md",
+        "bytes": 1369,
+        "sha256": "eb4b4e55f6fd6dc31dd07069ea911b6617c81d63c69d36aa734256215d48776a"
+      }
+    ],
+    "binary_sha256": "ac3ebad02f15b8fed068d8a4ea71bf532c8d97780c785c9dc3065789c1224c8c",
+    "evidence_root": "/tmp/squad-tui-final-release-complete-r2"
   },
   {
     "journey": "blow_it_up-happy-80x24",
@@ -45,7 +72,16 @@
       }
     ],
     "durable_events": 135,
-    "integrity": "ok"
+    "integrity": "ok",
+    "files": [
+      {
+        "name": "keep-jobs-in-a-bound-1.md",
+        "bytes": 1369,
+        "sha256": "d37d76236254f1405df669e5f3dd196d7935bcaffbf0b56cfc4c45a9d3895a69"
+      }
+    ],
+    "binary_sha256": "ac3ebad02f15b8fed068d8a4ea71bf532c8d97780c785c9dc3065789c1224c8c",
+    "evidence_root": "/tmp/squad-tui-final-release-complete-r2"
   },
   {
     "journey": "census-happy-120x36",
@@ -57,7 +93,16 @@
       }
     ],
     "durable_events": 311,
-    "integrity": "ok"
+    "integrity": "ok",
+    "files": [
+      {
+        "name": "keep-jobs-in-a-bound-1.md",
+        "bytes": 1769,
+        "sha256": "6f5cf4332148bc81e04f6a44329c58e25ea8f68fdd5f26bfcac5c95efd3c16e6"
+      }
+    ],
+    "binary_sha256": "ac3ebad02f15b8fed068d8a4ea71bf532c8d97780c785c9dc3065789c1224c8c",
+    "evidence_root": "/tmp/squad-tui-final-release-complete-r2"
   },
   {
     "journey": "census-happy-80x24",
@@ -69,7 +114,16 @@
       }
     ],
     "durable_events": 311,
-    "integrity": "ok"
+    "integrity": "ok",
+    "files": [
+      {
+        "name": "keep-jobs-in-a-bound-1.md",
+        "bytes": 1769,
+        "sha256": "da45da1faa6d21abf49ec884bea50082b86c7fbe5729e323ea3a93009e1dd0df"
+      }
+    ],
+    "binary_sha256": "ac3ebad02f15b8fed068d8a4ea71bf532c8d97780c785c9dc3065789c1224c8c",
+    "evidence_root": "/tmp/squad-tui-final-release-complete-r2"
   },
   {
     "journey": "crosscheck-happy-120x36",
@@ -81,7 +135,16 @@
       }
     ],
     "durable_events": 193,
-    "integrity": "ok"
+    "integrity": "ok",
+    "files": [
+      {
+        "name": "keep-jobs-in-a-bound-1.md",
+        "bytes": 11445,
+        "sha256": "b063354686ca7c7159439f1b26f2430c01bdce11bff2f8f1af30dbd68555bcdb"
+      }
+    ],
+    "binary_sha256": "ac3ebad02f15b8fed068d8a4ea71bf532c8d97780c785c9dc3065789c1224c8c",
+    "evidence_root": "/tmp/squad-tui-final-release-complete-r2"
   },
   {
     "journey": "crosscheck-happy-80x24",
@@ -93,7 +156,16 @@
       }
     ],
     "durable_events": 193,
-    "integrity": "ok"
+    "integrity": "ok",
+    "files": [
+      {
+        "name": "keep-jobs-in-a-bound-1.md",
+        "bytes": 11715,
+        "sha256": "65572404cea177a05f7ea532c7c3c520f855afc15ef5c057a82eb4e569ad8fb4"
+      }
+    ],
+    "binary_sha256": "ac3ebad02f15b8fed068d8a4ea71bf532c8d97780c785c9dc3065789c1224c8c",
+    "evidence_root": "/tmp/squad-tui-final-release-complete-r2"
   },
   {
     "journey": "debate-happy-120x36",
@@ -105,7 +177,16 @@
       }
     ],
     "durable_events": 113,
-    "integrity": "ok"
+    "integrity": "ok",
+    "files": [
+      {
+        "name": "should-a-small-team-1.md",
+        "bytes": 2275,
+        "sha256": "33f32a9579f98f0c286b855bc292e56427faa7112ab7c23504d12890091307d6"
+      }
+    ],
+    "binary_sha256": "ac3ebad02f15b8fed068d8a4ea71bf532c8d97780c785c9dc3065789c1224c8c",
+    "evidence_root": "/tmp/squad-tui-final-release-complete-r2"
   },
   {
     "journey": "debate-happy-80x24",
@@ -117,7 +198,16 @@
       }
     ],
     "durable_events": 113,
-    "integrity": "ok"
+    "integrity": "ok",
+    "files": [
+      {
+        "name": "should-a-small-team-1.md",
+        "bytes": 2275,
+        "sha256": "aeabe4c77a841aa0130246995a2fc8964636a495aa2c8f1cf101fdefffc26552"
+      }
+    ],
+    "binary_sha256": "ac3ebad02f15b8fed068d8a4ea71bf532c8d97780c785c9dc3065789c1224c8c",
+    "evidence_root": "/tmp/squad-tui-final-release-complete-r2"
   },
   {
     "journey": "debug-happy-120x36",
@@ -129,7 +219,16 @@
       }
     ],
     "durable_events": 167,
-    "integrity": "ok"
+    "integrity": "ok",
+    "files": [
+      {
+        "name": "requests-stall-after-1.md",
+        "bytes": 2472,
+        "sha256": "fb69e74ae98ca5930e845fae1979093d518cfbf3a6a3c3b26b34763ccbd8cf75"
+      }
+    ],
+    "binary_sha256": "ac3ebad02f15b8fed068d8a4ea71bf532c8d97780c785c9dc3065789c1224c8c",
+    "evidence_root": "/tmp/squad-tui-final-release-complete-r2"
   },
   {
     "journey": "debug-happy-80x24",
@@ -141,7 +240,16 @@
       }
     ],
     "durable_events": 167,
-    "integrity": "ok"
+    "integrity": "ok",
+    "files": [
+      {
+        "name": "requests-stall-after-1.md",
+        "bytes": 2472,
+        "sha256": "3bacceaa68ce72aae451d66b000477ad5b5ac704de50894dd1cb27623e92d886"
+      }
+    ],
+    "binary_sha256": "ac3ebad02f15b8fed068d8a4ea71bf532c8d97780c785c9dc3065789c1224c8c",
+    "evidence_root": "/tmp/squad-tui-final-release-complete-r2"
   },
   {
     "journey": "decide-happy-120x36",
@@ -153,7 +261,16 @@
       }
     ],
     "durable_events": 149,
-    "integrity": "ok"
+    "integrity": "ok",
+    "files": [
+      {
+        "name": "build-or-buy-a-statu-1.md",
+        "bytes": 1738,
+        "sha256": "8f0df2d7257382905a0395ac7b88507371c9e299b4302616d71cebfacfca9741"
+      }
+    ],
+    "binary_sha256": "ac3ebad02f15b8fed068d8a4ea71bf532c8d97780c785c9dc3065789c1224c8c",
+    "evidence_root": "/tmp/squad-tui-final-release-complete-r2"
   },
   {
     "journey": "decide-happy-80x24",
@@ -165,7 +282,16 @@
       }
     ],
     "durable_events": 149,
-    "integrity": "ok"
+    "integrity": "ok",
+    "files": [
+      {
+        "name": "build-or-buy-a-statu-1.md",
+        "bytes": 1738,
+        "sha256": "8567f8f261279e2a21dabb18eb9939e7764f8a4d7e938472d312db27d80543e9"
+      }
+    ],
+    "binary_sha256": "ac3ebad02f15b8fed068d8a4ea71bf532c8d97780c785c9dc3065789c1224c8c",
+    "evidence_root": "/tmp/squad-tui-final-release-complete-r2"
   },
   {
     "journey": "forecast-happy-120x36",
@@ -177,7 +303,16 @@
       }
     ],
     "durable_events": 153,
-    "integrity": "ok"
+    "integrity": "ok",
+    "files": [
+      {
+        "name": "will-the-public-stat-1.md",
+        "bytes": 1813,
+        "sha256": "bcea347012f062792eae5c5773d1127af2015082af803c42200c8beaab571b8f"
+      }
+    ],
+    "binary_sha256": "ac3ebad02f15b8fed068d8a4ea71bf532c8d97780c785c9dc3065789c1224c8c",
+    "evidence_root": "/tmp/squad-tui-final-release-complete-r2"
   },
   {
     "journey": "forecast-happy-80x24",
@@ -189,7 +324,16 @@
       }
     ],
     "durable_events": 153,
-    "integrity": "ok"
+    "integrity": "ok",
+    "files": [
+      {
+        "name": "will-the-public-stat-1.md",
+        "bytes": 1813,
+        "sha256": "7a9a5fbb964c65e94f285d13601bd25bb5cdc41207da88b3cbdf19f573e54d43"
+      }
+    ],
+    "binary_sha256": "ac3ebad02f15b8fed068d8a4ea71bf532c8d97780c785c9dc3065789c1224c8c",
+    "evidence_root": "/tmp/squad-tui-final-release-complete-r2"
   },
   {
     "journey": "forge-happy-120x36",
@@ -201,7 +345,16 @@
       }
     ],
     "durable_events": 165,
-    "integrity": "ok"
+    "integrity": "ok",
+    "files": [
+      {
+        "name": "write-a-launch-plan-1.md",
+        "bytes": 1544,
+        "sha256": "f7b31b7acc9dae3c2d40dfc8800b818763590f122f55155ab4b5811f639f18c5"
+      }
+    ],
+    "binary_sha256": "ac3ebad02f15b8fed068d8a4ea71bf532c8d97780c785c9dc3065789c1224c8c",
+    "evidence_root": "/tmp/squad-tui-final-release-complete-r2"
   },
   {
     "journey": "forge-happy-80x24",
@@ -213,7 +366,16 @@
       }
     ],
     "durable_events": 165,
-    "integrity": "ok"
+    "integrity": "ok",
+    "files": [
+      {
+        "name": "write-a-launch-plan-1.md",
+        "bytes": 1562,
+        "sha256": "ea08256e26ccd1cf80f52bf8dfe3448b05c77312dff6c55d5cd676f4ea566caa"
+      }
+    ],
+    "binary_sha256": "ac3ebad02f15b8fed068d8a4ea71bf532c8d97780c785c9dc3065789c1224c8c",
+    "evidence_root": "/tmp/squad-tui-final-release-complete-r2"
   },
   {
     "journey": "grill-happy-120x36",
@@ -225,7 +387,16 @@
       }
     ],
     "durable_events": 268,
-    "integrity": "ok"
+    "integrity": "ok",
+    "files": [
+      {
+        "name": "keep-jobs-in-a-bound-1.md",
+        "bytes": 1778,
+        "sha256": "17bb805eba55bef7acf0d16e78eccbf54251450a758a3dbb1ec0cb17b4945cea"
+      }
+    ],
+    "binary_sha256": "ac3ebad02f15b8fed068d8a4ea71bf532c8d97780c785c9dc3065789c1224c8c",
+    "evidence_root": "/tmp/squad-tui-final-release-complete-r2"
   },
   {
     "journey": "grill-happy-80x24",
@@ -237,7 +408,16 @@
       }
     ],
     "durable_events": 268,
-    "integrity": "ok"
+    "integrity": "ok",
+    "files": [
+      {
+        "name": "keep-jobs-in-a-bound-1.md",
+        "bytes": 1778,
+        "sha256": "81cc6a7ddbcae43a5c329751d26180f5528755c82d6c57229869d1658ddd9073"
+      }
+    ],
+    "binary_sha256": "ac3ebad02f15b8fed068d8a4ea71bf532c8d97780c785c9dc3065789c1224c8c",
+    "evidence_root": "/tmp/squad-tui-final-release-complete-r2"
   },
   {
     "journey": "negative_nancy-happy-120x36",
@@ -249,7 +429,16 @@
       }
     ],
     "durable_events": 338,
-    "integrity": "ok"
+    "integrity": "ok",
+    "files": [
+      {
+        "name": "keep-jobs-in-a-bound-1.md",
+        "bytes": 1657,
+        "sha256": "ce037b46d1da5373eaa09706c7daf49aef2e04a5fe2a9aba31123be25cfc8738"
+      }
+    ],
+    "binary_sha256": "ac3ebad02f15b8fed068d8a4ea71bf532c8d97780c785c9dc3065789c1224c8c",
+    "evidence_root": "/tmp/squad-tui-final-release-complete-r2"
   },
   {
     "journey": "negative_nancy-happy-80x24",
@@ -261,7 +450,16 @@
       }
     ],
     "durable_events": 338,
-    "integrity": "ok"
+    "integrity": "ok",
+    "files": [
+      {
+        "name": "keep-jobs-in-a-bound-1.md",
+        "bytes": 1657,
+        "sha256": "f305ab509f0b36c1e1ce92ff54e90c2a5ca728ee870f7e49348cd2f073f872e7"
+      }
+    ],
+    "binary_sha256": "ac3ebad02f15b8fed068d8a4ea71bf532c8d97780c785c9dc3065789c1224c8c",
+    "evidence_root": "/tmp/squad-tui-final-release-complete-r2"
   },
   {
     "journey": "negotiate-happy-120x36",
@@ -273,7 +471,16 @@
       }
     ],
     "durable_events": 303,
-    "integrity": "ok"
+    "integrity": "ok",
+    "files": [
+      {
+        "name": "agree-reliable-suppl-1.md",
+        "bytes": 2267,
+        "sha256": "b19c1adb95c0d7a7c9a4ff4e2cdfaec9fa2323e19619ddd142528f01525b77fe"
+      }
+    ],
+    "binary_sha256": "ac3ebad02f15b8fed068d8a4ea71bf532c8d97780c785c9dc3065789c1224c8c",
+    "evidence_root": "/tmp/squad-tui-final-release-complete-r2"
   },
   {
     "journey": "negotiate-happy-80x24",
@@ -285,7 +492,16 @@
       }
     ],
     "durable_events": 303,
-    "integrity": "ok"
+    "integrity": "ok",
+    "files": [
+      {
+        "name": "agree-reliable-suppl-1.md",
+        "bytes": 2274,
+        "sha256": "89052f2b7394fbd749142df7835f5538bdf2b1ee2bed416d61d421e56f684e23"
+      }
+    ],
+    "binary_sha256": "ac3ebad02f15b8fed068d8a4ea71bf532c8d97780c785c9dc3065789c1224c8c",
+    "evidence_root": "/tmp/squad-tui-final-release-complete-r2"
   },
   {
     "journey": "probe-happy-120x36",
@@ -297,7 +513,16 @@
       }
     ],
     "durable_events": 105,
-    "integrity": "ok"
+    "integrity": "ok",
+    "files": [
+      {
+        "name": "a-machine-rattles-af-1.md",
+        "bytes": 2224,
+        "sha256": "d8f6c0ccb89a317b9bf2f0c932890429733e93c54e5433846f17b4462e2e1019"
+      }
+    ],
+    "binary_sha256": "ac3ebad02f15b8fed068d8a4ea71bf532c8d97780c785c9dc3065789c1224c8c",
+    "evidence_root": "/tmp/squad-tui-final-release-complete-r2"
   },
   {
     "journey": "probe-happy-80x24",
@@ -309,7 +534,16 @@
       }
     ],
     "durable_events": 105,
-    "integrity": "ok"
+    "integrity": "ok",
+    "files": [
+      {
+        "name": "a-machine-rattles-af-1.md",
+        "bytes": 2226,
+        "sha256": "159f7638e524252aa7b0d393e60b21db7fb4c232d8eb9d3aa35cf397ed459cc4"
+      }
+    ],
+    "binary_sha256": "ac3ebad02f15b8fed068d8a4ea71bf532c8d97780c785c9dc3065789c1224c8c",
+    "evidence_root": "/tmp/squad-tui-final-release-complete-r2"
   },
   {
     "journey": "rank-happy-120x36",
@@ -321,7 +555,16 @@
       }
     ],
     "durable_events": 80,
-    "integrity": "ok"
+    "integrity": "ok",
+    "files": [
+      {
+        "name": "impact-for-effort-1.md",
+        "bytes": 2175,
+        "sha256": "0ffe268a5173bd36d67cd63010dddce5149022497ec3ea22a7493199367ef31a"
+      }
+    ],
+    "binary_sha256": "ac3ebad02f15b8fed068d8a4ea71bf532c8d97780c785c9dc3065789c1224c8c",
+    "evidence_root": "/tmp/squad-tui-final-release-complete-r2"
   },
   {
     "journey": "rank-happy-80x24",
@@ -333,7 +576,16 @@
       }
     ],
     "durable_events": 80,
-    "integrity": "ok"
+    "integrity": "ok",
+    "files": [
+      {
+        "name": "impact-for-effort-1.md",
+        "bytes": 2175,
+        "sha256": "a3c1daf319932ce60ebb7a15793bfeb1cf60a2edf838161e19c81cf46b3b0c56"
+      }
+    ],
+    "binary_sha256": "ac3ebad02f15b8fed068d8a4ea71bf532c8d97780c785c9dc3065789c1224c8c",
+    "evidence_root": "/tmp/squad-tui-final-release-complete-r2"
   },
   {
     "journey": "readback-happy-120x36",
@@ -345,7 +597,16 @@
       }
     ],
     "durable_events": 81,
-    "integrity": "ok"
+    "integrity": "ok",
+    "files": [
+      {
+        "name": "the-service-retains-1.md",
+        "bytes": 1568,
+        "sha256": "fdf56614ed87932af00933fedb6477878a78be770f28e5b648d047dbde6c3580"
+      }
+    ],
+    "binary_sha256": "ac3ebad02f15b8fed068d8a4ea71bf532c8d97780c785c9dc3065789c1224c8c",
+    "evidence_root": "/tmp/squad-tui-final-release-complete-r2"
   },
   {
     "journey": "readback-happy-80x24",
@@ -357,7 +618,16 @@
       }
     ],
     "durable_events": 81,
-    "integrity": "ok"
+    "integrity": "ok",
+    "files": [
+      {
+        "name": "the-service-retains-1.md",
+        "bytes": 1568,
+        "sha256": "45caf3a042a60af3c04e35941dcbaec6c60e1b19e26275ac99e6be679385afee"
+      }
+    ],
+    "binary_sha256": "ac3ebad02f15b8fed068d8a4ea71bf532c8d97780c785c9dc3065789c1224c8c",
+    "evidence_root": "/tmp/squad-tui-final-release-complete-r2"
   },
   {
     "journey": "survey-happy-120x36",
@@ -369,7 +639,16 @@
       }
     ],
     "durable_events": 211,
-    "integrity": "ok"
+    "integrity": "ok",
+    "files": [
+      {
+        "name": "keep-jobs-in-a-bound-1.md",
+        "bytes": 2522,
+        "sha256": "735b27612be8afa19678e552b71d167fc6d40a4b0e04bed872cb0a258bc413ed"
+      }
+    ],
+    "binary_sha256": "ac3ebad02f15b8fed068d8a4ea71bf532c8d97780c785c9dc3065789c1224c8c",
+    "evidence_root": "/tmp/squad-tui-final-release-complete-r2"
   },
   {
     "journey": "survey-happy-80x24",
@@ -381,7 +660,16 @@
       }
     ],
     "durable_events": 211,
-    "integrity": "ok"
+    "integrity": "ok",
+    "files": [
+      {
+        "name": "keep-jobs-in-a-bound-1.md",
+        "bytes": 2522,
+        "sha256": "49cab9f2407c4172f2858a71f56e22b052b209f2b8bd1b94d580f3633b98722f"
+      }
+    ],
+    "binary_sha256": "ac3ebad02f15b8fed068d8a4ea71bf532c8d97780c785c9dc3065789c1224c8c",
+    "evidence_root": "/tmp/squad-tui-final-release-complete-r2"
   },
   {
     "journey": "tournament-happy-120x36",
@@ -392,8 +680,17 @@
         "active": 0
       }
     ],
-    "durable_events": 191,
-    "integrity": "ok"
+    "durable_events": 192,
+    "integrity": "ok",
+    "files": [
+      {
+        "name": "plan-a-public-status-1.md",
+        "bytes": 2053,
+        "sha256": "f643e2290114fbfa9ed255f1fd4fe19b9aa61c386f23e60ab210402267288976"
+      }
+    ],
+    "binary_sha256": "ac3ebad02f15b8fed068d8a4ea71bf532c8d97780c785c9dc3065789c1224c8c",
+    "evidence_root": "/tmp/squad-tui-final-release-complete-r2"
   },
   {
     "journey": "tournament-happy-80x24",
@@ -404,8 +701,17 @@
         "active": 0
       }
     ],
-    "durable_events": 191,
-    "integrity": "ok"
+    "durable_events": 192,
+    "integrity": "ok",
+    "files": [
+      {
+        "name": "plan-a-public-status-1.md",
+        "bytes": 2053,
+        "sha256": "ae33c45845cf815abf1f1cc24046d18e838f60136cf3f1ce536436af0638c2d8"
+      }
+    ],
+    "binary_sha256": "ac3ebad02f15b8fed068d8a4ea71bf532c8d97780c785c9dc3065789c1224c8c",
+    "evidence_root": "/tmp/squad-tui-final-release-complete-r2"
   },
   {
     "journey": "trace-happy-120x36",
@@ -417,7 +723,16 @@
       }
     ],
     "durable_events": 149,
-    "integrity": "ok"
+    "integrity": "ok",
+    "files": [
+      {
+        "name": "how-long-are-records-1.md",
+        "bytes": 1057,
+        "sha256": "cc27cecc7b54c01041233798ad718eb5511275e7d2a5f32b80c564084f643de3"
+      }
+    ],
+    "binary_sha256": "ac3ebad02f15b8fed068d8a4ea71bf532c8d97780c785c9dc3065789c1224c8c",
+    "evidence_root": "/tmp/squad-tui-final-release-complete-r2"
   },
   {
     "journey": "trace-happy-80x24",
@@ -429,7 +744,16 @@
       }
     ],
     "durable_events": 149,
-    "integrity": "ok"
+    "integrity": "ok",
+    "files": [
+      {
+        "name": "how-long-are-records-1.md",
+        "bytes": 1057,
+        "sha256": "3b7fe65edb5310ef7fb4ed5735e4a66e7a0850dae857df1ac65ebe9ec3f349fb"
+      }
+    ],
+    "binary_sha256": "ac3ebad02f15b8fed068d8a4ea71bf532c8d97780c785c9dc3065789c1224c8c",
+    "evidence_root": "/tmp/squad-tui-final-release-complete-r2"
   },
   {
     "journey": "tune-happy-120x36",
@@ -441,7 +765,16 @@
       }
     ],
     "durable_events": 485,
-    "integrity": "ok"
+    "integrity": "ok",
+    "files": [
+      {
+        "name": "answer-in-one-concis-1.md",
+        "bytes": 2273,
+        "sha256": "f061c0bda5afb135f02dc499e0f4182346b92d536bf2475994b934221129ff89"
+      }
+    ],
+    "binary_sha256": "ac3ebad02f15b8fed068d8a4ea71bf532c8d97780c785c9dc3065789c1224c8c",
+    "evidence_root": "/tmp/squad-tui-final-release-complete-r2"
   },
   {
     "journey": "tune-happy-80x24",
@@ -453,6 +786,15 @@
       }
     ],
     "durable_events": 485,
-    "integrity": "ok"
+    "integrity": "ok",
+    "files": [
+      {
+        "name": "answer-in-one-concis-1.md",
+        "bytes": 2270,
+        "sha256": "9e859c626109fa1f0062ab288a384b952670c61e46a90b7c46ec9d834d5fe77d"
+      }
+    ],
+    "binary_sha256": "ac3ebad02f15b8fed068d8a4ea71bf532c8d97780c785c9dc3065789c1224c8c",
+    "evidence_root": "/tmp/squad-tui-final-release-complete-r2"
   }
 ]

@@ -1,0 +1,8 @@
+{
+  "container": "squad-prv-13e7e5ea6466",
+  "image": "fedora:latest",
+  "network": "bridge",
+  "elapsed_seconds": 310.239,
+  "exit_code": 137,
+  "removed": true
+}

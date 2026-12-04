@@ -1,0 +1,6 @@
+$ /bin/bash /Users/shoemoney/.t3/worktrees/Squad/test-v1.0.0-post-releas-97360441575ae083/.release-sandboxes/squad-release-tybbn7ym/install.sh --uninstall
+Removed /Users/shoemoney/.t3/worktrees/Squad/test-v1.0.0-post-releas-97360441575ae083/.release-sandboxes/squad-release-tybbn7ym/home/.local/bin/squad (squad 0.9.0-beta.1).
+Your key, config and sessions were not touched:
+  config: ~/.config/squad (Linux) or ~/Library/Application Support/squad (macOS)
+  data:   ~/.local/share/squad (Linux) or ~/Library/Application Support/squad (macOS)
+If you added a PATH line to a shell rc file, you can delete it.

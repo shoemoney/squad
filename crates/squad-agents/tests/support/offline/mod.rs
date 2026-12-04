@@ -185,6 +185,7 @@ struct Contracts {
     chaos_failed_models: std::sync::Mutex<std::collections::BTreeMap<String, String>>,
     barrier_reached: std::sync::atomic::AtomicUsize,
     barrier_released: std::sync::atomic::AtomicBool,
+    removed_models: std::sync::Mutex<std::collections::BTreeSet<String>>,
 }
 
 /// Completion traffic seen by the fixture: `(model, HTTP status served)` in arrival order.
@@ -383,6 +384,34 @@ fn answer(body: &[u8], contracts: &Contracts, scenario: &str) -> ResponseTemplat
         && let Some(reply) = recording_showcase::respond(&v)
     {
         return reply;
+    }
+    // Standalone and follow-up rulings are free-form, unlike scored debates.
+    let current = v["messages"]
+        .as_array()
+        .and_then(|messages| messages.last())
+        .and_then(|message| message["content"].as_str())
+        .unwrap_or("");
+    if current.starts_with(
+        include_str!("../../../../squad-core/prompts/judge.standalone.md")
+            .split("{{")
+            .next()
+            .unwrap(),
+    ) {
+        return streaming(
+            "STANDALONE_RULING: the selected evidence is available; uncertainty remains.",
+            "stop",
+        );
+    }
+    if current.starts_with(
+        include_str!("../../../../squad-core/prompts/judge.followup.md")
+            .split("{{")
+            .next()
+            .unwrap(),
+    ) {
+        return streaming(
+            "FOLLOWUP_RULING: the sealed case still needs independent verification.",
+            "stop",
+        );
     }
     // The repair scan changes model IDs and local nicknames. Retain the same
     // deterministic chaos roles while the real request/catalog retain their IDs.
@@ -634,6 +663,124 @@ fn answer(body: &[u8], contracts: &Contracts, scenario: &str) -> ResponseTemplat
         "survey" => "survey",
         _ => "",
     };
+    // Some compatible providers omit response_format. Match every planning
+    // stage against its real template, including singleton merge/final stages.
+    let mode = if mode.is_empty() {
+        [
+            (
+                include_str!("../../../../squad-core/prompts/census.final.md"),
+                "census",
+            ),
+            (
+                include_str!("../../../../squad-core/prompts/census.merge.md"),
+                "census",
+            ),
+            (
+                include_str!("../../../../squad-core/prompts/debug.hypothesize.md"),
+                "debugging",
+            ),
+            (
+                include_str!("../../../../squad-core/prompts/debug.merge.md"),
+                "debugging",
+            ),
+            (
+                include_str!("../../../../squad-core/prompts/debug.report.md"),
+                "debugging",
+            ),
+            (
+                include_str!("../../../../squad-core/prompts/debug.select.md"),
+                "debugging",
+            ),
+            (
+                include_str!("../../../../squad-core/prompts/debug.test.md"),
+                "debugging",
+            ),
+            (
+                include_str!("../../../../squad-core/prompts/decide.criteria.md"),
+                "decide",
+            ),
+            (
+                include_str!("../../../../squad-core/prompts/decide.explain.md"),
+                "decide",
+            ),
+            (
+                include_str!("../../../../squad-core/prompts/decide.freeze.md"),
+                "decide",
+            ),
+            (
+                include_str!("../../../../squad-core/prompts/decide.options.md"),
+                "decide",
+            ),
+            (
+                include_str!("../../../../squad-core/prompts/decide.score.md"),
+                "decide",
+            ),
+            (
+                include_str!("../../../../squad-core/prompts/decide.shortlist.md"),
+                "decide",
+            ),
+            (
+                include_str!("../../../../squad-core/prompts/forecast.cruxes.md"),
+                "forecast",
+            ),
+            (
+                include_str!("../../../../squad-core/prompts/forecast.estimate.md"),
+                "forecast",
+            ),
+            (
+                include_str!("../../../../squad-core/prompts/forecast.frame.md"),
+                "forecast",
+            ),
+            (
+                include_str!("../../../../squad-core/prompts/forecast.revise.md"),
+                "forecast",
+            ),
+            (
+                include_str!("../../../../squad-core/prompts/rank.compare.md"),
+                "rank",
+            ),
+            (
+                include_str!("../../../../squad-core/prompts/rank.explain.md"),
+                "rank",
+            ),
+            (
+                include_str!("../../../../squad-core/prompts/readback.diff.md"),
+                "readback",
+            ),
+            (
+                include_str!("../../../../squad-core/prompts/readback.interpret.md"),
+                "readback",
+            ),
+            (
+                include_str!("../../../../squad-core/prompts/readback.rewrite.md"),
+                "readback",
+            ),
+            (
+                include_str!("../../../../squad-core/prompts/trace.assemble.md"),
+                "trace",
+            ),
+            (
+                include_str!("../../../../squad-core/prompts/trace.extract.md"),
+                "trace",
+            ),
+            (
+                include_str!("../../../../squad-core/prompts/trace.merge.md"),
+                "trace",
+            ),
+            (
+                include_str!("../../../../squad-core/prompts/trace.verify.md"),
+                "trace",
+            ),
+        ]
+        .into_iter()
+        .find_map(|(template, mode)| {
+            let prefix = template.split("{{").next().unwrap_or_default().trim();
+            (prefix.len() >= 20 && prompt.starts_with(prefix)).then_some(mode)
+        })
+        .unwrap_or("")
+    } else {
+        mode
+    };
     let mode = if mode.is_empty() {
         [("Compare only the supplied pairs","rank"),
 ("Census ","census"),
@@ -824,7 +971,20 @@ async fn serve(
     let path = headers.split_whitespace().nth(1).unwrap_or("");
     let body = &received[end + 4..];
     let mut claimed = None;
-    let mut reply = if path == "/fixture/release" {
+    let mut reply = if path == "/fixture/traffic" {
+        ResponseTemplate::new(200).set_body_json(json!({
+            "chat": traffic.0.lock().unwrap().clone(),
+        }))
+    } else if path == "/fixture/remove-model" {
+        let model: String = serde_json::from_slice(body).unwrap_or_default();
+        contracts.removed_models.lock().unwrap().insert(model);
+        ResponseTemplate::new(200).set_body_json(json!({"removed":true}))
+    } else if path == "/fixture/catalog-hints" {
+        ResponseTemplate::new(200).set_body_raw(
+            include_str!("../../../src/catalog/builtin-catalog.json").to_owned(),
+            "application/json",
+        )
+    } else if path == "/fixture/release" {
         contracts
             .barrier_released
             .store(true, std::sync::atomic::Ordering::SeqCst);
@@ -859,6 +1019,13 @@ async fn serve(
                 // C's exact active binding is deliberately independent of shipped defaults.
                 catalog["data"].as_array_mut().unwrap().push(json!({"id":"x-ai/grok-4.3","name":"Session C Grok fixture","context_length":1000000,"top_provider":{"max_completion_tokens":65536},"supported_parameters":["reasoning","tools","response_format","structured_outputs"],"pricing":{"prompt":"0.000001","completion":"0.000002"}}));
             }
+            catalog["data"].as_array_mut().unwrap().retain(|model| {
+                !contracts
+                    .removed_models
+                    .lock()
+                    .unwrap()
+                    .contains(model["id"].as_str().unwrap())
+            });
             if matches!(
                 scenario,
                 "ping-free"

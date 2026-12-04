@@ -1,6 +1,6 @@
-# 🧪 v0.9.0-beta.1 — draft release notes
+# 🧪 v0.9.0-beta.1 — release notes
 
-**Unreleased draft for this branch.** This beta focuses on reading the result and recovering the next step without losing your work. Publication and platform validation are still pending.
+**Published prerelease — 2026-12-03.** This beta focuses on reading the result and recovering the next step without losing your work.
 
 ## ✨ Since 0.8.0
 
@@ -29,7 +29,7 @@ Close Squad and copy its full data directory before upgrading. The database migr
 
 ## 📦 Install
 
-Latest published stable (may be older than this draft):
+Latest published stable (the tap does not install this beta):
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/shoemoney/squad/main/install.sh | bash
@@ -39,4 +39,4 @@ curl -fsSL https://raw.githubusercontent.com/shoemoney/squad/main/install.sh | b
 brew install shoemoney/tap/squad
 ```
 
-For a specific published prerelease, download the installer and pass the exact release tag with `--version`; the tap has no beta formula. [Complete instructions and prerequisites](../install.md) · [Install proof](../install-proof/README.md) · [Full changelog](../../CHANGELOG.md).
+For this published beta, download the installer and pass `--version v0.9.0-beta.1`; the tap has no beta formula. [Complete instructions and prerequisites](../install.md) · [Install proof](../install-proof/README.md) · [Full changelog](../../CHANGELOG.md).

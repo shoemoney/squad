@@ -643,7 +643,7 @@ async fn run_inner(
     let mut selected_options = options.clone();
     selected_options.env_file = Some(path.clone());
     let options = &mut selected_options;
-    let mut key_destination = (!session_only).then(|| squad_tui::startup::path_line(&path, 48));
+    let mut key_destination = (!session_only).then(|| squad_tui::startup::tidy_path(&path));
     let mut seed_env = environment.clone();
     seed_env.insert(
         "OPENROUTER_API_KEY".into(),
@@ -1349,8 +1349,8 @@ Close help to return to key entry.", crate::explain::scrub(cause), squad_tui::he
                                 path = chosen;
                                 session_only = memory_only;
                                 options.env_file = Some(path.clone());
-                                key_destination = (!session_only)
-                                    .then(|| squad_tui::startup::path_line(&path, 48));
+                                key_destination =
+                                    (!session_only).then(|| squad_tui::startup::tidy_path(&path));
                             }
                         }
                     }
@@ -1639,7 +1639,7 @@ Close help to return to key entry.", crate::explain::scrub(cause), squad_tui::he
                         _ => continue,
                     };
                     match choice {
-                        0 => picker.low_ready_ack = true,
+                        0 => picker.use_ready(),
                         1 => picker.include_shaky(),
                         _ => {
                             validated = !free_only;

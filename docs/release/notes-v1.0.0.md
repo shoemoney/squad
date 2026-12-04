@@ -14,11 +14,17 @@ This candidate improves setup, spending reviews, recovery and saved results sinc
 
 - Keep reported charges for failed replies and readiness checks, see headless planning costs, and run an explicitly free Census even when paid work has reached its cap.
 - Review the paid chain before starting, see each stage's likely price and maximum, and keep your paid roster when choosing stage-by-stage review.
+- Approve a follow-up against its exact quote and receive another review if the plan or price changes.
 
 ## 🧭 The guided chain
 
 - Keep checked recovery choices on resume, wait for replacement replies to commit, and avoid cycling through Patch authors that already failed.
 - Recover source-backed attack replies and preserve completed PRD planning trees through judge repair and restart.
+
+## 📝 PRD quality
+
+- Keep the complete request and declared producer dependencies in the plan, disclose remaining coverage gaps, and reconcile review findings with final tasks.
+- Bound quality repairs by the remaining attempt allowance and reject contrary scope promoted from a single source.
 
 ## 📄 Results and saved documents
 
@@ -32,8 +38,11 @@ This candidate improves setup, spending reviews, recovery and saved results sinc
 
 ## 🗂️ Sessions
 
+- Keep idle quit and active stop controls visible when resuming a room with compact start choices.
+
 - Rename sessions or confirm deletion from the session picker and `squad sessions` commands.
 - Keep saved files by default and retain external exports and daily spending when deleting a session.
+- Reject copied session identities and preserve data when deletion cannot reserve its safe retirement receipt.
 - Refuse deletion of an open session, prevent stale resumes from reopening deleted sessions, and restore saved models when resuming.
 
 ## 🔌 The tool server
@@ -50,6 +59,7 @@ This candidate improves setup, spending reviews, recovery and saved results sinc
 ## 🛡️ Reliability
 
 - Respect provider cooldowns, hide credentials echoed in failed-response metadata, reject incomplete saved events and reduce repeated work when resizing or resuming long history.
+- Reach reports, case cards, copying, streaming actions and contextual help with the advertised controls, and retain your result when cancelling a follow-up.
 
 ## Upgrade and limitations
 

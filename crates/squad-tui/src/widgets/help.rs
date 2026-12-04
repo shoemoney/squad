@@ -28,6 +28,7 @@ const ARMED_STOP: help::HelpTopic = help::HelpTopic {
 pub struct HelpState {
     /// Requested key-reference context. Use display_context() for the visible topic.
     pub context: HelpContext,
+    binding_context: HelpContext,
     examples_enabled: bool,
     history: Vec<HelpState>,
     origin: HelpContext,
@@ -48,6 +49,7 @@ impl HelpState {
     pub fn new(context: HelpContext) -> Self {
         Self {
             context,
+            binding_context: context,
             examples_enabled: true,
             history: Vec::new(),
             origin: context,
@@ -134,6 +136,19 @@ impl HelpState {
         } else {
             Self::read_only(context)
         };
+        help.binding_context = if !app.focus_input
+            && !app.read_only_surface()
+            && app.now_what.menu.is_none()
+            && !app.now_what.reading
+            && app.guided.screen.is_none()
+            && app.palette.is_none()
+            && app.theme_picker.is_none()
+            && !app.quit_confirmation
+        {
+            HelpContext::Transcript
+        } else {
+            routed
+        };
         help.routed_context = (routed != context).then_some(routed);
         help.origin = routed;
         help.vars = app.session.snapshot.context.vars.clone();
@@ -143,7 +158,10 @@ impl HelpState {
             .or_else(|| app.session.last_error.clone());
         if matches!(
             routed,
-            HelpContext::TooSmall
+            HelpContext::ResultReader
+                | HelpContext::Debug
+                | HelpContext::Participants
+                | HelpContext::TooSmall
                 | HelpContext::GuidedStart
                 | HelpContext::GuidedBuild
                 | HelpContext::GuidedBreak
@@ -243,7 +261,7 @@ impl HelpState {
             };
             let topic = help::topic(help::kind_context(kind));
             help.notice = Some(format!(
-                "Review {} before starting.\nMembers: {}\nExpected cost: ${:.4}; upper bound: ${:.4}; remaining daily budget: ${:.4}.\nCancel is preselected: Enter / Esc / n / q cancels; y approves.",
+                "Review {} before starting.\nMembers: {}\nExpected cost: ${:.4}; upper bound: ${:.4}; remaining daily budget: ${:.4}.\nBack to edit the request is preselected: Enter / Esc / n / q goes back; y approves.",
                 topic.title,
                 participants.join(", "),
                 estimate.estimated_usd,
@@ -294,8 +312,18 @@ impl HelpState {
         {
             let mut lines = vec![if let Some(action) = app.now_what.confirmation {
                 format!(
-                    "Approve the next step: {}. Enter chooses the highlighted option; q/Esc goes back; Ctrl+C cancels work; idle Ctrl+C quits.",
-                    help::menus::action_label(action)
+                    "Approve the next step: {}. {}; q/Esc goes back; Ctrl+C cancels work; idle Ctrl+C quits.",
+                    help::menus::action_label(action),
+                    if app
+                        .now_what
+                        .quoted_cost
+                        .as_ref()
+                        .is_some_and(|cost| cost.estimated_usd > app.confirmation_limit_usd)
+                    {
+                        "Enter goes back to the result; Y approves above your limit"
+                    } else {
+                        "Enter chooses the highlighted option"
+                    }
                 )
             } else {
                 "Choose your next step. Enter chooses the highlighted option; Esc leaves the result; Ctrl+C cancels work; idle Ctrl+C quits.".into()
@@ -375,7 +403,7 @@ impl HelpState {
             && app.recovery_review
             && let Some(notice) = &mut help.notice
         {
-            *notice = notice.replace("Cancel is preselected: Enter / Esc / n / q cancels; y approves.", "Confirm is preselected for this repaired roster: Enter / y approves the displayed plan and cost; Esc / n / q cancels.");
+            *notice = notice.replace("Back to edit the request is preselected: Enter / Esc / n / q goes back; y approves.", "Confirm is preselected for this repaired roster: Enter / y approves the displayed plan and cost; Esc / n / q cancels.");
         }
         if app.stop_confirmation.is_some() && context == HelpContext::Confirm {
             help.notice = Some("Stop armed: a second Esc within two seconds stops active work. F1 opens this explanation without cancelling the arm; the original deadline still applies. Close help to return to the room.".into());
@@ -499,6 +527,7 @@ impl HelpState {
             || self.notice != fresh.notice;
         self.context = next_context;
         self.routed_context = fresh.routed_context;
+        self.binding_context = fresh.binding_context;
         self.notice = fresh.notice;
         self.mode = fresh.mode;
         self.vars = fresh.vars;
@@ -524,7 +553,13 @@ impl HelpState {
             _ => "Keep the existing constraints".into(),
         };
         lines.push(format!("/answer {answer}"));
-        lines.push("> [Enter] Continue with /continue; read its effect below.".into());
+        let context = squad_protocol::parser::ParseContext {
+            pending_human: Some(p.clone()),
+            ..Default::default()
+        };
+        if let Some(row) = crate::pause::default_row(&context) {
+            lines.push(row);
+        }
         lines.push("Example above: replace the text with your own observation or decision.".into());
         lines.push(match p.kind {
             K::Readback => "/continue leaves unanswered entries OPEN and proceeds with the review.",
@@ -917,7 +952,13 @@ pub fn render_themed(state: &HelpState, area: Rect, buf: &mut Buffer, theme: &Th
         }
     }
     lines.push(Line::raw(t.summary));
-    lines.push(Line::styled("Local keys", theme.chrome()));
+    if !t.keys.is_empty()
+        || !t.commands.is_empty()
+        || (state.context == HelpContext::GuidedMenus
+            && help::costs::is_mode(state.display_context()))
+    {
+        lines.push(Line::styled("Local keys", theme.chrome()));
+    }
     if state.context == HelpContext::GuidedMenus && help::costs::is_mode(state.display_context()) {
         for (key, action) in [
             ("Enter", "Continue to participants"),
@@ -947,9 +988,11 @@ pub fn render_themed(state: &HelpState, area: Rect, buf: &mut Buffer, theme: &Th
         lines.extend(answer.lines().map(|line| Line::raw(line.to_owned())));
     }
 
-    lines.push(Line::styled("If this went wrong", theme.chrome()));
-    for tip in t.tips {
-        lines.push(Line::raw(*tip));
+    if t.tips.iter().any(|tip| !tip.trim().is_empty()) {
+        lines.push(Line::styled("If this went wrong", theme.chrome()));
+        for tip in t.tips.iter().filter(|tip| !tip.trim().is_empty()) {
+            lines.push(Line::raw(*tip));
+        }
     }
     if state.context == HelpContext::Composer {
         lines.push(Line::raw(bindings::newline_hint()));
@@ -1003,25 +1046,28 @@ pub fn render_themed(state: &HelpState, area: Rect, buf: &mut Buffer, theme: &Th
                 "Finish setup or close the current view before using room-only keys.",
             ));
         }
-        for b in bindings::BINDINGS.iter().filter(|b| {
-            matches!(
-                b.action,
-                Action::Help
-                    | Action::Escape
-                    | Action::PageUp
-                    | Action::PageDown
-                    | Action::End
-                    | Action::Focus
-                    | Action::Participants
-                    | Action::Detail
-                    | Action::Grid
-                    | Action::Trace
-                    | Action::Debug
-                    | Action::Search
-                    | Action::Copy
-                    | Action::Quit
-            )
-        }) {
+        for b in bindings::reference_rows(state.binding_context)
+            .into_iter()
+            .filter(|b| {
+                matches!(
+                    b.action,
+                    Action::Help
+                        | Action::Escape
+                        | Action::PageUp
+                        | Action::PageDown
+                        | Action::End
+                        | Action::Focus
+                        | Action::Participants
+                        | Action::Detail
+                        | Action::Grid
+                        | Action::Trace
+                        | Action::Debug
+                        | Action::Search
+                        | Action::Copy
+                        | Action::Quit
+                )
+            })
+        {
             lines.push(Line::raw(format!("{}: {}", b.key, b.description)));
         }
     }

@@ -1,0 +1,6 @@
+$ /bin/bash /repo/.release-sandboxes/squad-release-c9ryem_1/install.sh --uninstall
+Removed /repo/.release-sandboxes/squad-release-c9ryem_1/home/.local/bin/squad (squad 0.9.0-beta.1).
+Your key, config and sessions were not touched:
+  config: ~/.config/squad (Linux) or ~/Library/Application Support/squad (macOS)
+  data:   ~/.local/share/squad (Linux) or ~/Library/Application Support/squad (macOS)
+If you added a PATH line to a shell rc file, you can delete it.

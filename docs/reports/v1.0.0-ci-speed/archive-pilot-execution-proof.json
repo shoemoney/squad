@@ -1,0 +1,116 @@
+{
+  "run_id": 47132112884,
+  "head_sha": "87b69248a9c18c6ded716ceb3dc8bddb2e711fa9",
+  "jobs": [
+    {
+      "job": "rust (macos-latest, 1/2)",
+      "partition": 1,
+      "os": "macos-latest",
+      "expected_count": 1974,
+      "passed_count": 1974,
+      "missing": [],
+      "extra": [],
+      "duplicates": [],
+      "summaries": [
+        {
+          "seconds": 877.163,
+          "run": 1974,
+          "passed": 1974,
+          "skipped": 1770
+        }
+      ],
+      "result_counts": {
+        "PASS": 1974
+      }
+    },
+    {
+      "job": "rust (macos-latest, 2/2)",
+      "partition": 2,
+      "os": "macos-latest",
+      "expected_count": 1756,
+      "passed_count": 1756,
+      "missing": [],
+      "extra": [],
+      "duplicates": [],
+      "summaries": [
+        {
+          "seconds": 711.839,
+          "run": 1756,
+          "passed": 1756,
+          "skipped": 1988
+        }
+      ],
+      "result_counts": {
+        "PASS": 1756
+      }
+    },
+    {
+      "job": "rust (ubuntu-latest, 2/2)",
+      "partition": 2,
+      "os": "ubuntu-latest",
+      "error": "[Errno 2] No such file or directory: '/tmp/squad-ci-speed-7admmu9v/test-inventory-ubuntu-latest-2/reference-tests.txt'"
+    },
+    {
+      "job": "rust (ubuntu-latest, 1/2)",
+      "partition": 1,
+      "os": "ubuntu-latest",
+      "error": "[Errno 2] No such file or directory: '/tmp/squad-ci-speed-7admmu9v/test-inventory-ubuntu-latest-1/reference-tests.txt'"
+    }
+  ],
+  "platforms": {
+    "macos-latest": {
+      "expected_count": 3730,
+      "passed_count": 3730,
+      "missing": [],
+      "extra": [],
+      "duplicates": [],
+      "partitions": [
+        1,
+        2
+      ],
+      "summary_run_total": 3730,
+      "summary_passed_total": 3730
+    }
+  },
+  "scope": "partition execution against unpartitioned inventory",
+  "expected_baseline_skips": [],
+  "errors": [
+    "Workflow is incomplete or unsuccessful",
+    "Workflow jobs did not complete successfully: setup (macos-latest), rust (ubuntu-latest, 2/2), rust (ubuntu-latest, 1/2)",
+    "Missing or invalid evidence for rust (ubuntu-latest, 2/2): [Errno 2] No such file or directory: '/tmp/squad-ci-speed-7admmu9v/test-inventory-ubuntu-latest-2/reference-tests.txt'",
+    "Missing or invalid evidence for rust (ubuntu-latest, 1/2): [Errno 2] No such file or directory: '/tmp/squad-ci-speed-7admmu9v/test-inventory-ubuntu-latest-1/reference-tests.txt'"
+  ],
+  "workflow_log_files": 142,
+  "workflow_log_summaries": {
+    "0_rust (ubuntu-latest, 1_2).txt": [],
+    "1_rust (ubuntu-latest, 2_2).txt": [],
+    "4_rust (macos-latest, 2_2).txt": [
+      {
+        "seconds": 711.839,
+        "run": 1756,
+        "passed": 1756,
+        "skipped": 1988
+      }
+    ],
+    "7_rust (macos-latest, 1_2).txt": [
+      {
+        "seconds": 877.163,
+        "run": 1974,
+        "passed": 1974,
+        "skipped": 1770
+      }
+    ]
+  },
+  "shellcheck_versions_by_job": {
+    "setup (ubuntu-latest)": [
+      "0.12.0"
+    ],
+    "setup (macos-latest)": [
+      "0.12.0"
+    ],
+    "shellcheck": [
+      "0.12.0"
+    ]
+  },
+  "valid": false
+}

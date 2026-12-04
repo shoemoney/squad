@@ -1,0 +1,202 @@
+{
+  "run_id": 47172394066,
+  "head_sha": "79a3953bd2ce6bcae396b218832f2f8584905713",
+  "jobs": [
+    {
+      "job": "rust (ubuntu-latest, 1/2)",
+      "partition": 1,
+      "os": "ubuntu-latest",
+      "expected_count": 1976,
+      "passed_count": 1976,
+      "missing": [],
+      "extra": [],
+      "duplicates": [],
+      "summaries": [
+        {
+          "seconds": 2173.847,
+          "run": 1976,
+          "passed": 1976,
+          "skipped": 1772
+        }
+      ],
+      "result_counts": {
+        "PASS": 1976
+      },
+      "telemetry": {
+        "fixture-storage.json": {
+          "commits": 100,
+          "disk_seconds": 0.03767279700002746,
+          "tmpfs_seconds": 0.0015844509999851653,
+          "tmpfs_capacity_bytes": 4294967296,
+          "test_threads": "2"
+        },
+        "fixture-resources.json": {
+          "sample_interval_seconds": 0.5,
+          "samples": 4346,
+          "tmpfs_peak_bytes": 340992000,
+          "cgroup_sampled_peak_bytes": null,
+          "cgroup_memory_limit": null,
+          "oom_kill_delta": null
+        }
+      }
+    },
+    {
+      "job": "rust (macos-latest, 1/2)",
+      "partition": 1,
+      "os": "macos-latest",
+      "expected_count": 1974,
+      "passed_count": 1974,
+      "missing": [],
+      "extra": [],
+      "duplicates": [],
+      "summaries": [
+        {
+          "seconds": 1877.352,
+          "run": 1974,
+          "passed": 1974,
+          "skipped": 1770
+        }
+      ],
+      "result_counts": {
+        "PASS": 1974
+      }
+    },
+    {
+      "job": "rust (ubuntu-latest, 2/2)",
+      "partition": 2,
+      "os": "ubuntu-latest",
+      "expected_count": 1756,
+      "passed_count": 1756,
+      "missing": [],
+      "extra": [],
+      "duplicates": [],
+      "summaries": [
+        {
+          "seconds": 1125.764,
+          "run": 1756,
+          "passed": 1756,
+          "skipped": 1992
+        }
+      ],
+      "result_counts": {
+        "PASS": 1756
+      },
+      "telemetry": {
+        "fixture-storage.json": {
+          "commits": 100,
+          "disk_seconds": 0.03527689200006989,
+          "tmpfs_seconds": 0.000836062000075799,
+          "tmpfs_capacity_bytes": 4294967296,
+          "test_threads": "2"
+        },
+        "fixture-resources.json": {
+          "sample_interval_seconds": 0.5,
+          "samples": 2224,
+          "tmpfs_peak_bytes": 229904384,
+          "cgroup_sampled_peak_bytes": null,
+          "cgroup_memory_limit": null,
+          "oom_kill_delta": null
+        }
+      }
+    },
+    {
+      "job": "rust (macos-latest, 2/2)",
+      "partition": 2,
+      "os": "macos-latest",
+      "expected_count": 1756,
+      "passed_count": 1756,
+      "missing": [],
+      "extra": [],
+      "duplicates": [],
+      "summaries": [
+        {
+          "seconds": 1307.708,
+          "run": 1756,
+          "passed": 1756,
+          "skipped": 1988
+        }
+      ],
+      "result_counts": {
+        "PASS": 1756
+      }
+    }
+  ],
+  "platforms": {
+    "ubuntu-latest": {
+      "expected_count": 3732,
+      "passed_count": 3732,
+      "missing": [],
+      "extra": [],
+      "duplicates": [],
+      "partitions": [
+        1,
+        2
+      ],
+      "summary_run_total": 3732,
+      "summary_passed_total": 3732
+    },
+    "macos-latest": {
+      "expected_count": 3730,
+      "passed_count": 3730,
+      "missing": [],
+      "extra": [],
+      "duplicates": [],
+      "partitions": [
+        1,
+        2
+      ],
+      "summary_run_total": 3730,
+      "summary_passed_total": 3730
+    }
+  },
+  "scope": "partition execution against unpartitioned inventory",
+  "expected_baseline_skips": [],
+  "errors": [],
+  "workflow_log_files": 117,
+  "workflow_log_summaries": {
+    "0_rust (macos-latest, 1_2).txt": [
+      {
+        "seconds": 1877.352,
+        "run": 1974,
+        "passed": 1974,
+        "skipped": 1770
+      }
+    ],
+    "1_rust (ubuntu-latest, 2_2).txt": [
+      {
+        "seconds": 1125.764,
+        "run": 1756,
+        "passed": 1756,
+        "skipped": 1992
+      }
+    ],
+    "4_rust (ubuntu-latest, 1_2).txt": [
+      {
+        "seconds": 2173.847,
+        "run": 1976,
+        "passed": 1976,
+        "skipped": 1772
+      }
+    ],
+    "5_rust (macos-latest, 2_2).txt": [
+      {
+        "seconds": 1307.708,
+        "run": 1756,
+        "passed": 1756,
+        "skipped": 1988
+      }
+    ]
+  },
+  "shellcheck_versions_by_job": {
+    "shellcheck": [
+      "0.12.0"
+    ],
+    "setup (macos-latest)": [
+      "0.12.0"
+    ],
+    "setup (ubuntu-latest)": [
+      "0.12.0"
+    ]
+  },
+  "valid": true
+}

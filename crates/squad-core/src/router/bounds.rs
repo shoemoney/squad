@@ -684,6 +684,6 @@ pub fn price_admission(
 }
 impl Priced {
     pub fn cap_warning(&self) -> Option<Text> {
-        self.remaining_budget_cap_micros.map(|cap|Text::diagnostic(format!("Likely ${:.2}; uncapped maximum ${:.2}. This request has a hard remaining-budget cap of ${:.2}. Calls stop before exceeding it, so the saved result may be partial. Today's limit is unchanged.",self.estimated_usd,self.uncapped_reserved_micros.unwrap_or(self.reserved_micros) as f64/1e6,cap as f64/1e6)))
+        self.remaining_budget_cap_micros.map(|cap|Text::diagnostic(format!("Likely ${:.2}; uncapped maximum ${:.2}.\nToday's remaining budget sets a hard remaining-budget cap of ${:.2}.\nCalls stop at the cap; saved result may be partial; limit is unchanged.",self.estimated_usd,self.uncapped_reserved_micros.unwrap_or(self.reserved_micros) as f64/1e6,cap as f64/1e6)))
     }
 }

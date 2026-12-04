@@ -24,6 +24,9 @@ def inventory():
         identifier='tui-'+identifier
         line=source(path)[:offset].count('\n')+1
         rows[identifier]=dict(id=identifier,feature=description,source=f'{path}:{line}',test=test)
+    add('setup-key-destination','Key setup shows its exact home-relative or absolute destination before any save','crates/squad-cli/src/wizard.rs',source('crates/squad-cli/src/wizard.rs').index('let mut key_destination'),'slice-d:setup-key-destination')
+    add('help-key-reference-unique','Context help and key reference contain no duplicate key/action rows; panel and transcript q keep their real actions','crates/squad-tui/src/widgets/help.rs',source('crates/squad-tui/src/widgets/help.rs').index('if state.globals'),'slice-d:key-reference-unique')
+    add('cost-cap-single-statement','Capped follow-up states likely/uncapped/cap/partial risk once; Enter defaults Back above the confirmation limit','crates/squad-tui/src/app.rs',source('crates/squad-tui/src/app.rs').index('InternalResult::FollowupQuote { estimate, approval }'),'slice-d:capped-cost-statement')
     path='crates/squad-tui/src/typeahead.rs'; text=source(path)
     modes=[]
     for match in re.finditer(r'"\$([a-z_]+)"',text.split('/// Stable sorting')[0]):
@@ -36,6 +39,40 @@ def inventory():
         for phase in phases:
             test='mode:'+mode if phase in ('input','running','result','reader','save','resume') else 'GAP'
             add('mode-'+mode+'-'+phase, f'{mode}: {phase}',path,match.start(),test)
+    path='crates/squad-tui/src/guided.rs'; text=source(path)
+    if 'This mode needs four participating models' in text:
+        for mode in ('probe','negotiate'):
+            add('mode-'+mode+'-roster-recovery',mode+': fewer than four participants; F1 help, Esc preserves material, Enter selects models, then saved result and reader end',path,text.index('&& self.session.snapshot.context.roster.len() < 4'))
+    path='crates/squad-tui/src/app.rs'; text=source(path)
+    if 'fn focused_navigation_card' in text:
+        for identifier,description in [
+            ('binding-case-header-enter-help','Enter on a focused case header opens its contextual help and returns'),
+            ('binding-contest-report-enter-help','Enter on a focused generic contest report opens its help and returns'),
+            ('binding-streaming-enter-stop','Enter opens Actions; Enter Stop cancels a focused in-flight member reply'),
+            ('palette-case-enter-help','Palette Enter opens help for the focused case header'),
+            ('palette-report-enter-help','Palette Enter opens help for the focused contest report'),
+            ('palette-stream-stop','Palette x stops a focused in-flight member reply'),
+            ('palette-stream-enter-stop','Palette Enter opens Actions; Enter Stop cancels a focused in-flight member reply')]:
+            add(identifier,description,path,text.index('fn activate_message_action'))
+    path='crates/squad-tui/src/help/mod.rs'; text=source(path)
+    for panel in ('reader-palette','debug-palette','debug-quit'):
+        add('overlay-'+panel+'-help',panel+': help belongs to the upper overlay and closes to the preserved underlying state',path,text.index('pub fn surface_context'))
+    path='crates/squad-core/src/runtime/judge.rs'; text=source(path)
+    add('mode-judge-quoted-question','Quote a source and ask @judge; recover a failed case to a real ruling',path,text.index('CaseInput::Standalone'))
+    add('mode-judge-followup','Quote a ruling and ask @judge; the follow-up preserves the sealed case identity',path,text.index('CaseInput::Followup'))
+    path='crates/squad-tui/src/startup.rs'; text=source(path)
+    add('startup-early-input','Typing and Enter while the room opens are visibly refused; ready room starts a saved task',path,text.index('pub async fn wait'), 'slice-d:startup-early-input')
+    add('recovery-invalid-model-startup','Unresolved model: contextual help, q exit, corrected private configuration and a saved result',path,text.index('pub fn render_ping_failure_themed'))
+    # Session edit states have their own input handlers, outside shared bindings.
+    path='crates/squad-tui/src/session_picker.rs'; text=source(path)
+    test='slice-d:session-controls'
+    for state,keys in [('rename',('escape','enter','home','end','left','right','backspace','delete','ctrl-u','text','paste','f1','ctrl-c')),('delete',('escape','q','up','left','down','right','tab','enter-keep','enter-conversation','enter-files','f1','ctrl-c')),('browse',('rename-r','delete-d','delete-key','current-delete-refusal','up','down','pageup','pagedown','enter','escape','q','f1','ctrl-c'))]:
+        add('session-state-'+state,'Session picker '+state+' state',path,text.index('pub enum PickerEdit') if 'pub enum PickerEdit' in text else text.index('enum PickerEdit'),test)
+        for key in keys:
+            add('session-'+state+'-'+key,'Session '+state+': '+key,path,text.index('session_picker_event'),test)
+    add('state-session-picker-empty','Empty saved-session list: help and Esc/q/Enter; private data mount restored and room remains usable',path,text.index('if picker.entries.is_empty()'))
+    add('session-delete-ledger-preservation','Delete keeps daily spend while removing conversation rows',path,text.index('Session deleted.'),test)
+    add('session-rename-empty-refusal','Empty rename is refused and draft retained',path,text.index('Name cannot be empty'),test)
     # Canonical state telemetry plus all help contexts: both detect additions.
     path='crates/squad-tui/src/review_state.rs'; text=source(path)
     for match in re.finditer(r'"([a-z_]+\.[a-z_]+)"',text):
@@ -47,10 +84,14 @@ def inventory():
         # Every explicitly documented key per topic, not only global bindings.
         for block in re.finditer(r'pub static (\w+): HelpTopic = HelpTopic \{(.*?)(?=\npub static|\Z)',text,re.S):
             body=block[2]; keys=body.split('keys:',1)[-1].split('commands:',1)[0]
+            if 'bindings::RECOVERY_KEYS' in keys:
+                for key in ('F1','Ctrl+C'):
+                    add('hint-'+slug(block[1])+'-'+slug(key),block[1]+': '+key,path,block.start(), 'slice-d:overlay-quits' if block[1] in ('Commands','Settings','Sessions') else 'GAP')
             for match in re.finditer(r'bindings::Action::(\w+)',keys):
                 add('hint-'+slug(block[1])+'-'+slug(match[1]),block[1]+': canonical '+match[1]+' binding',path,block.start())
             for index, key in enumerate(re.finditer(r'\(\s*"([^"]+)"\s*,\s*"([^"]+)"',keys)):
                 add('hint-'+slug(block[1])+'-'+slug(key[1]),key[1]+': '+key[2],path,block.start())
+    rows['tui-hint-admissionwaiting-quit']['feature']='Ctrl+C cancels the pending request and keeps the room open'
     path='crates/squad-tui/src/help/bindings.rs'; text=source(path)
     for match in re.finditer(r'b!\(\s*"([^"]+)".*?M::\w+,\s*(\w+),\s*"([^"]+)"',text,re.S):
         add('binding-global-'+slug(match[1])+'-'+slug(match[2]),match[1]+': '+match[3],path,match.start())
@@ -83,8 +124,8 @@ def inventory():
     for identifier,description,path,test in [
         ('session-list','List saved sessions','session_picker.rs','navigation'),
         ('session-switch','Switch sessions preserving draft','session_picker.rs','GAP'),
-        ('session-rename','Rename session in place, refusing empty names','session_picker.rs','pty:session_picker_rename_delete_at_both_terminal_sizes'),
-        ('session-delete','Confirm deletion with Keep preselected and preserve saved files','session_picker.rs','pty:session_picker_rename_delete_at_both_terminal_sizes'),
+        ('session-rename','Rename a saved session in the picker','session_picker.rs','pty:session_picker_rename_delete_at_both_terminal_sizes'),
+        ('session-delete','Confirm deletion of a saved session in the picker','session_picker.rs','pty:session_picker_rename_delete_at_both_terminal_sizes'),
         ('size-guard','Resize below 80x24, recover to same state','layout.rs','navigation'),
         ('no-color','NO_COLOR renders without colour SGR','fx/caps.rs','no-color'),
         ('guided-expert','Ctrl+G persists expert/guided preference','guided.rs','navigation'),
@@ -143,6 +184,8 @@ def inventory():
     for name in ('help_coverage_live_topics_and_origin_roundtrip','help_coverage_live_setup_topics_and_origin_roundtrip','help_coverage_live_results_and_reader_roundtrip','startup_ping_recovery_cases_at_both_sizes','wizard_free_path_and_room_picker_work_at_both_sizes','help_setup_key_and_picker_restore_exact_input_and_selection','signals_during_stream_leave_work_resumable','hangup_mid_stream_exits_leaves_the_store_sound_and_the_next_start_recovers'):
         path='crates/squad-cli/tests/pty.rs'; text=source(path)
         add('pty-'+name.replace('_','-'),'Existing real-binary PTY contract: '+name,path,text.index('async fn '+name),'pty:'+name)
+    path='crates/squad-cli/src/main.rs'
+    add('startup-writer-marker-refusal','Malformed writer marker refuses startup with cooked terminal and no empty session',path,source(path).index('Could not save data directory writer version'),'pty:malformed_writer_marker_does_not_leave_an_empty_startup_session')
     canonical='canonical_pty_audit::canonical_flow_commands_quotes_recall_search_regeneration_export_stop_and_recovery'
     path='crates/squad-cli/tests/support/canonical_pty_audit.rs'
     add('canonical-transcript','Commands, quotes, recall, search, regeneration, export, stop and recovery',path,source(path).index('async fn canonical_flow'),'pty:'+canonical)
@@ -235,16 +278,14 @@ def inventory():
         rows['tui-recovery-'+identifier]['test']=test
     path='crates/squad-cli/src/wizard.rs'; text=source(path)
     setup_tests={'setup.key':'kit:setup-good-key','setup.consent':'kit:paid-scan','setup.picker':'kit:paid-scan','setup.quit':'pty:keyboard_contract_setup_root_routes_and_terminal_restoration'}
-    setup_paths=[ROOT/path]+sorted((ROOT/'crates/squad-cli/src/wizard').rglob('*.rs'))
-    for setup_path in setup_paths:
-        path=str(setup_path.relative_to(ROOT)); text=source(path)
-        for match in re.finditer(r'"(setup\.[a-z_]+)"',text):
-            add('state-'+slug(match[1]),'Setup structural step '+match[1],path,match.start(),setup_tests.get(match[1],'GAP'))
+    for match in re.finditer(r'"(setup\.[a-z_]+)"',text):
+        add('state-'+slug(match[1]),'Setup structural step '+match[1],path,match.start(),setup_tests.get(match[1],'GAP'))
+    from tui_slices import apply_mappings
+    apply_mappings(rows, ROOT/'scripts/e2e/mappings')
     return sorted(rows.values(),key=lambda r:r['id'])
 
 def lock():
     paths=list((ROOT/'crates/squad-tui/src').rglob('*.rs'))
-    paths += list((ROOT/'crates/squad-cli/src/wizard').rglob('*.rs'))
     paths += [ROOT/p for p in ['crates/squad-protocol/src/parser/parser.rs','crates/squad-cli/src/wizard.rs','crates/squad-cli/src/onboarding.rs','crates/squad-cli/src/models.rs','crates/squad-cli/src/cli.rs','crates/squad-cli/src/sessions.rs','crates/squad-cli/src/main.rs','crates/squad-cli/src/lib.rs'] if (ROOT/p).exists()]
     return {str(p.relative_to(ROOT)):hashlib.sha256(p.read_bytes()).hexdigest() for p in sorted(paths)}
 
@@ -252,7 +293,7 @@ def document(rows):
     gaps=sum(r['test']=='GAP' for r in rows)
     lines=['# Terminal UI end-to-end inventory','',
         '## Open release requirements','',
-        '- TUI-001 / TUI-002: session rename/delete assertions now run as ordinary journeys. The mapped PTY contract verifies rename/cancel/refusal and confirmed deletion at both terminal sizes.',
+        '- Session rename/delete are mapped to the real-binary lifecycle PTY test. Any registered expected failure remains a release failure.',
         '- GAP means no asserted executable journey is currently mapped. It is a release failure, never a pass.',
         '- A test mapping names an executable assertion, not evidence that the current candidate passed it. See runner `results.json` for execution status.',
         '- Existing PTY help/chain coverage: `crates/squad-cli/tests/pty.rs:2336`, `:2529`, `:2592`; `crates/squad-cli/tests/support/guided_pty.rs:134`, `:330`, `:426`. These run in the workspace gate; they do not prove an arbitrary supplied binary.',
@@ -261,12 +302,15 @@ def document(rows):
         '', 'Staleness: `cargo test -p squad-tui --test e2e_inventory` checks this table against code and the source lock. The lock deliberately also flags changed handlers, unregistered keys, and new Rust modules. Review changes, then run `python3 scripts/e2e/tui_inventory.py --write`.',
         '', '| Feature ID | Behavior | Code | Candidate journey |','|---|---|---|---|']
     for r in rows:
+        r=dict(r)
+        if r.get('gap_reason'):r['test']='GAP — '+r['gap_reason']
         lines.append('| '+ ' | '.join(str(r[k]).replace('|','/').replace('\n',' ') for k in ('id','feature','source','test'))+' |')
     return '\n'.join(lines)+'\n'
 
 def self_test():
     mapped = {row['id']: row['test'] for row in inventory()}
-    assert mapped['tui-binding-composer-left-click-editor'] == 'GAP'
+    assert mapped['tui-binding-composer-left-click-editor'] == 'slice-d:composer-mouse'
+    assert mapped['tui-binding-composer-left-click-editor'] != 'editor'
     assert mapped['tui-binding-composer-left-editor'] == 'editor'
     assert mapped['tui-binding-composer-right-editor'] == 'editor'
     # Exercise the actual --check failure path without mutating a shared source

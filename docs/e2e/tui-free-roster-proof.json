@@ -4,61 +4,99 @@
     "models": [
       {
         "model": "fixture/judge",
+        "completion": "0",
         "prompt": "0",
-        "completion": "0"
+        "request": "0",
+        "web_search": "0"
       },
       {
         "model": "fixture/member0",
+        "completion": "0",
         "prompt": "0",
-        "completion": "0"
+        "request": "0",
+        "web_search": "0"
       },
       {
         "model": "fixture/member1",
+        "completion": "0",
         "prompt": "0",
-        "completion": "0"
+        "request": "0",
+        "web_search": "0"
       },
       {
         "model": "fixture/member2",
+        "completion": "0",
         "prompt": "0",
-        "completion": "0"
+        "request": "0",
+        "web_search": "0"
       },
       {
         "model": "fixture/member3",
+        "completion": "0",
         "prompt": "0",
-        "completion": "0"
+        "request": "0",
+        "web_search": "0"
+      },
+      {
+        "model": "perplexity/sonar-pro-search",
+        "completion": "0",
+        "prompt": "0",
+        "request": "0",
+        "web_search": "0"
       }
     ],
-    "journey": "chaos-chain-(80, 24)"
+    "journey": "chaos-chain-(80, 24)",
+    "binary_sha256": "ac3ebad02f15b8fed068d8a4ea71bf532c8d97780c785c9dc3065789c1224c8c",
+    "evidence_root": "/tmp/squad-tui-final-release-complete-r2"
   },
   {
     "size": "120x36",
     "models": [
       {
         "model": "fixture/judge",
+        "completion": "0",
         "prompt": "0",
-        "completion": "0"
+        "request": "0",
+        "web_search": "0"
       },
       {
         "model": "fixture/member0",
+        "completion": "0",
         "prompt": "0",
-        "completion": "0"
+        "request": "0",
+        "web_search": "0"
       },
       {
         "model": "fixture/member1",
+        "completion": "0",
         "prompt": "0",
-        "completion": "0"
+        "request": "0",
+        "web_search": "0"
       },
       {
         "model": "fixture/member2",
+        "completion": "0",
         "prompt": "0",
-        "completion": "0"
+        "request": "0",
+        "web_search": "0"
       },
       {
         "model": "fixture/member3",
+        "completion": "0",
         "prompt": "0",
-        "completion": "0"
+        "request": "0",
+        "web_search": "0"
+      },
+      {
+        "model": "perplexity/sonar-pro-search",
+        "completion": "0",
+        "prompt": "0",
+        "request": "0",
+        "web_search": "0"
       }
     ],
-    "journey": "chaos-chain-(120, 36)"
+    "journey": "chaos-chain-(120, 36)",
+    "binary_sha256": "ac3ebad02f15b8fed068d8a4ea71bf532c8d97780c785c9dc3065789c1224c8c",
+    "evidence_root": "/tmp/squad-tui-final-release-complete-r2"
   }
 ]

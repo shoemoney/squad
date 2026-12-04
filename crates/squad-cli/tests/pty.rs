@@ -860,6 +860,10 @@ async fn hangup_mid_stream_exits_leaves_the_store_sound_and_the_next_start_recov
         deadline.check("recovered work never committed");
         std::thread::sleep(POLL);
     }
+    // The commit can precede delivery of its final WorkState to the view.
+    pty.wait_for("recovered room exposes idle quit", |screen| {
+        screen.contains("Ctrl+C quit") && !screen.contains("Ctrl+C stop")
+    });
     pty.send(b"\x03");
     assert_eq!(pty.wait_exit().exit_code(), 0);
     assert_restored(&pty);
@@ -1329,6 +1333,13 @@ async fn signal_mid_stream_restart_accounts_each_provider_call_once() {
     resumed.wait_for("recovered signal reply", |s| {
         s.contains("RECOVERED_SIGNAL_REPLY")
     });
+    resumed.wait_for("recovered billing work committed and idle", |screen| {
+        work_statuses(root.path())
+            .iter()
+            .all(|(_, status)| status == "completed")
+            && screen.contains("Ctrl+C quit")
+            && !screen.contains("Ctrl+C stop")
+    });
     resumed.send(b"\x03");
     assert_eq!(resumed.wait_exit().exit_code(), 0);
     let db = rusqlite::Connection::open(session_dir(root.path()).join("squad.db")).unwrap();
@@ -1367,18 +1378,23 @@ async fn signal_mid_stream_restart_accounts_each_provider_call_once() {
 mod onramp_provider;
 
 fn finish_recognized_populated_setup_key_check(pty: &mut Pty) {
+    let observed = std::cell::RefCell::new(None);
     pty.wait_for(
         "recognized populated-key check or next setup step",
         |screen| {
-            screen.contains("Choose models")
+            let ready = screen.contains("Choose models")
                 || screen.contains("Free scan: $0.00")
                 || (screen.contains("Check this key")
                     && screen.contains("•••")
                     && !screen.contains("Checking your key")
-                    && !screen.contains("Checking saved key"))
+                    && !screen.contains("Checking saved key"));
+            if ready {
+                observed.replace(Some(screen.to_owned()));
+            }
+            ready
         },
     );
-    let screen = pty.contents();
+    let screen = observed.into_inner().expect("accepted setup frame");
     if screen.contains("Check this key")
         && !screen.contains("Free scan: $0.00")
         && !screen.contains("Choose models")
@@ -2505,6 +2521,15 @@ fn review_latest(path: &Path) -> serde_json::Value {
         .map(|record| record["state"].clone())
         .unwrap_or(serde_json::Value::Null)
 }
+fn review_frame_latest(path: &Path) -> serde_json::Value {
+    std::fs::read_to_string(path)
+        .unwrap_or_default()
+        .lines()
+        .filter_map(|line| serde_json::from_str::<serde_json::Value>(line).ok())
+        .next_back()
+        .unwrap_or(serde_json::Value::Null)
+}
+
 fn live_help_contract(
     pty: &mut Pty,
     channel: &Path,
@@ -2512,14 +2537,44 @@ fn live_help_contract(
     title: &str,
     key: &[u8],
 ) -> String {
-    let before = review_latest(channel);
+    live_help_contract_at(pty, channel, topic, title, key, None)
+}
+
+fn live_help_contract_at(
+    pty: &mut Pty,
+    channel: &Path,
+    topic: &str,
+    title: &str,
+    key: &[u8],
+    frames: Option<&Path>,
+) -> String {
+    let observed = || {
+        frames.map_or_else(
+            || review_latest(channel),
+            |path| review_frame_latest(path)["structural_state"].clone(),
+        )
+    };
+    let draw = || {
+        frames.map_or(0, |path| {
+            review_frame_latest(path)["draw"].as_u64().unwrap_or(0)
+        })
+    };
+    if frames.is_some() {
+        pty.wait_for("completed origin frame matches structural state", |_| {
+            draw() > 0 && observed() == review_latest(channel)
+        });
+    }
+    let before = observed();
+    let before_draw = draw();
     pty.send(key);
     pty.wait_for("specific live help title", |screen| {
         screen.contains(title)
             && screen.contains("What can I do here?")
-            && !review_latest(channel)["help"].is_null()
+            && !observed()["help"].is_null()
+            && (frames.is_none() || draw() > before_draw)
     });
-    let open = review_latest(channel);
+    let open = observed();
+    let open_draw = draw();
     assert_eq!(
         open["help"]["topic"], topic,
         "review channel must name the rendered topic: {open}"
@@ -2528,10 +2583,10 @@ fn live_help_contract(
     onramp_capture(&format!("r8-help-{topic}-80x24"), pty);
     pty.send(b"\x1b");
     pty.wait_for("help closed to originating surface", |_| {
-        review_latest(channel)["help"].is_null()
+        observed()["help"].is_null() && (frames.is_none() || draw() > open_draw)
     });
     assert_eq!(
-        review_latest(channel),
+        observed(),
         before,
         "help must preserve the entire structural origin"
     );
@@ -2813,8 +2868,10 @@ async fn help_coverage_live_results_and_reader_roundtrip() {
             .unwrap();
         let root = tempfile::tempdir().unwrap();
         let channel = root.path().join("review.jsonl");
+        let frames = root.path().join("review-frames.jsonl");
         let mut environment = guided_pty::environment(&server.base_url);
         environment.push(("SQUAD_REVIEW_STATE", channel.to_str().unwrap()));
+        environment.push(("SQUAD_REVIEW_FRAMES", frames.to_str().unwrap()));
         let mut pty = Pty::spawn_sized(root.path(), None, &environment, 80, 24);
         pty.wait_for("root", |_| review_latest(&channel)["id"] == "wizard.start");
         pty.send(b"p");
@@ -2854,12 +2911,13 @@ async fn help_coverage_live_results_and_reader_roundtrip() {
                 && !screen.contains("Saving result")
                 && (scenario != "happy" || screen.contains("Saved to"))
         });
-        let rendered = live_help_contract(
+        let rendered = live_help_contract_at(
             &mut pty,
             &channel,
             "result-menu",
             "Choose the next step",
             b"\x1bOP",
+            Some(&frames),
         );
         if scenario == "auth-401" {
             assert!(
@@ -2873,12 +2931,13 @@ async fn help_coverage_live_results_and_reader_roundtrip() {
             pty.wait_for("result reader", |_| {
                 review_latest(&channel)["id"] == "reader.ready"
             });
-            live_help_contract(
+            live_help_contract_at(
                 &mut pty,
                 &channel,
                 "read-result",
                 "Read the result",
                 b"\x1bOP",
+                Some(&frames),
             );
             pty.send(b"\x1b");
             pty.wait_for("result menu restored", |_| {

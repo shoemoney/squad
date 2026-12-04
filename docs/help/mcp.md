@@ -23,6 +23,8 @@ Read the failed tool's message before submitting another request. A headless cli
 | Saving failed | Repair directory access or space. Keep the returned result. | Retry saving to a valid destination. |
 | HTTP listener or public URL is invalid | Use loopback, or configure the required HTTPS reverse proxy and explicit remote opt-in. | Restart the MCP server with the corrected settings. |
 | Bearer credential file permissions are invalid | Use a private regular credential file with the required permissions. | Restart without exposing its contents. |
+| OAuth CA file cannot be read | Set `SSL_CERT_FILE` to a readable PEM CA bundle for the private issuer, or unset it to use normal system trust. | Restart the MCP server; do not disable TLS verification. |
+| OAuth CA file is invalid or empty | Replace `SSL_CERT_FILE` with a nonempty PEM bundle containing the issuer’s trusted CA certificates. | Restart, then retry authenticated discovery. |
 | OAuth issuer, audience or signing keys are invalid | Correct the trusted issuer, audience and provider discovery configuration. | Reconnect the client. |
 
 Transport startup failures and authentication rejections occur before any contest help can open. Their source sites are listed separately in the [audit](../reports/help-audit/states.md). This guide supplies repairs; it does not add new MCP tool fields or change authorization policy.

@@ -1,0 +1,34 @@
+
+running 1 test
+
+thread 'malformed_writer_marker_does_not_leave_an_empty_startup_session' (2067) panicked at crates/squad-cli/tests/../../squad-agents/tests/support/pty_deadline.rs:39:5:
+PTY test malformed_writer_marker_does_not_leave_an_empty_startup_session failed under its scaled overall deadline (multiplier=1, ExitStatus(unix_wait_status(25856))):
+
+
+running 1 test
+
+thread 'malformed_writer_marker_does_not_leave_an_empty_startup_session' (2073) panicked at crates/squad-cli/tests/pty.rs:2926:5:
+assertion `left == right` failed
+  left: 5
+ right: 4
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+test malformed_writer_marker_does_not_leave_an_empty_startup_session ... FAILED
+
+failures:
+
+failures:
+    malformed_writer_marker_does_not_leave_an_empty_startup_session
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 57 filtered out; finished in 11.46s
+
+
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+test malformed_writer_marker_does_not_leave_an_empty_startup_session ... FAILED
+
+failures:
+
+failures:
+    malformed_writer_marker_does_not_leave_an_empty_startup_session
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 57 filtered out; finished in 11.77s
+
