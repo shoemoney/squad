@@ -121,7 +121,9 @@ fn tournament_summary_includes_the_champions_final_answer_or_non_answer_label() 
         let summary = saved.split("## Full result").next().unwrap();
         assert!(summary.replace('\n', " ").contains(answer), "{saved}");
         assert!(
-            saved.contains(&format!("### Champion's final answer\n\n{answer}")),
+            saved.contains(&format!(
+                "### Champion's final answer\n\n````markdown\n{answer}\n````"
+            )),
             "{saved}"
         );
     }
@@ -153,7 +155,9 @@ fn quoted_tournament_answer_with_trailing_newline_has_no_stray_quote() {
     let source = "# Tournament\n\n## Round 1 · replay 0 · alice · attempt 1\n\n<!-- squad tournament answer -->\n> First line\n>\n> Last line\n>\n\n## Accepted ranking · round 1 · replay 0\n\n1. alice\n\n## Champion: alice · trophies 1\n\n1. alice\n2. bob\n";
     let saved = result::render(source, ContestKind::Tournament, &ResultMeta::default());
     assert!(
-        saved.contains("### Champion's final answer\n\nFirst line\n\nLast line"),
+        saved.contains(
+            "### Champion's final answer\n\n````markdown\nFirst line\n\nLast line\n\n````"
+        ),
         "{saved}"
     );
     assert!(!saved.lines().any(|line| line == ">"), "{saved}");

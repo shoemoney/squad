@@ -448,7 +448,47 @@ fn json_md(raw: &str) -> String {
 
 /// Rewrite one section body: JSON fences become lists and tables, banner art and
 /// engine state chatter disappear, and all-caps label lines become bold.
+// Source ownership is established by the exporter's long fence or line quote.
+// Transform only generated prose between those source ranges.
+fn map_generated(text: &str, transform: impl Fn(&str) -> String) -> String {
+    let mut out = String::new();
+    let mut prose = String::new();
+    let mut fence = None;
+    for raw in text.split_inclusive('\n') {
+        let line = raw.trim();
+        let marker = line.chars().next().unwrap_or(' ');
+        let width = line.chars().take_while(|c| *c == marker).count();
+        let opening = fence.is_none() && matches!(marker, '`' | '~') && width >= 4;
+        let source = fence.is_some() || opening || raw.trim_start().starts_with('>');
+        if source {
+            if !prose.is_empty() {
+                out.push_str(&transform(&prose));
+                if prose.ends_with('\n') && !out.is_empty() && !out.ends_with('\n') {
+                    out.push('\n');
+                }
+                prose.clear();
+            }
+            out.push_str(raw);
+            if opening {
+                fence = Some((marker, width));
+            } else if let Some((m, n)) = fence
+                && marker == m
+                && width >= n
+                && line.chars().all(|c| c == m)
+            {
+                fence = None;
+            }
+        } else {
+            prose.push_str(raw);
+        }
+    }
+    out.push_str(&transform(&prose));
+    out
+}
 fn clean(body: &str) -> String {
+    map_generated(body, clean_prose)
+}
+fn clean_prose(body: &str) -> String {
     let mut out = String::new();
     let mut lines = body.lines().peekable();
     while let Some(line) = lines.next() {
@@ -515,6 +555,9 @@ fn clean(body: &str) -> String {
     squeeze(&out)
 }
 fn squeeze(text: &str) -> String {
+    map_generated(text, squeeze_prose)
+}
+fn squeeze_prose(text: &str) -> String {
     let mut out = String::new();
     let mut blank = 0;
     for line in text.lines() {
@@ -987,7 +1030,11 @@ fn tournament(doc: &Doc, _: &ResultMeta) -> Option<Parts> {
     let answer = answers.last().copied();
     let final_answer =
         answer.map_or_else(|| "Did not answer".into(), |a| tournament_answer(&a.body));
-    let _ = write!(body, "### Champion's final answer\n\n{final_answer}\n");
+    let _ = write!(
+        body,
+        "### Champion's final answer\n\n{}\n",
+        literal_answer(&final_answer)
+    );
     // A short complete prose paragraph is useful context. Larger or formatted
     // answers belong in the full result, rather than a clipped Markdown preview.
     let preview = first_prose(&final_answer)
@@ -1011,6 +1058,17 @@ fn tournament(doc: &Doc, _: &ResultMeta) -> Option<Parts> {
     let mut appendix = String::new();
     for s in doc.prefixed("Accepted ranking") {
         appendix.push_str(&sec_md(s, 0));
+    }
+    for section in doc
+        .secs
+        .iter()
+        .filter(|section| section.title.starts_with("Round ") && section.title.contains(" · "))
+    {
+        appendix.push_str(&format!(
+            "### {}\n\n{}\n",
+            section.title,
+            literal_answer(&tournament_answer(&section.body))
+        ));
     }
     let missing_summary = missing_votes
         .split("Missing votes:")
@@ -2681,28 +2739,27 @@ pub fn render(full: &str, kind: ContestKind, meta: &ResultMeta) -> String {
         doc.secs
             .retain(|section| !section.title.starts_with("Skipped"));
         for section in &mut doc.secs {
-            section.body = section
-                .body
-                .replace(" · No critique (forfeit)", "")
-                .replace(" · forfeit", "");
-            section.body = section
-                .body
-                .lines()
-                .filter_map(|line| {
-                    if line.starts_with("DEGRADED ·") {
-                        Some("Reduced participation.")
-                    } else if line.starts_with("Not re-voted ")
-                        || line.starts_with("Members without usable comparisons:")
-                        || (line.starts_with("Missing:") && kind != ContestKind::Census)
-                        || line.starts_with("Skipped")
-                    {
-                        None
-                    } else {
-                        Some(line)
-                    }
-                })
-                .collect::<Vec<_>>()
-                .join("\n");
+            section.body = map_generated(&section.body, |prose| {
+                let body = prose
+                    .replace(" · No critique (forfeit)", "")
+                    .replace(" · forfeit", "");
+                body.lines()
+                    .filter_map(|line| {
+                        if line.starts_with("DEGRADED ·") {
+                            Some("Reduced participation.")
+                        } else if line.starts_with("Not re-voted ")
+                            || line.starts_with("Members without usable comparisons:")
+                            || (line.starts_with("Missing:") && kind != ContestKind::Census)
+                            || line.starts_with("Skipped")
+                        {
+                            None
+                        } else {
+                            Some(line)
+                        }
+                    })
+                    .collect::<Vec<_>>()
+                    .join("\n")
+            });
         }
     }
     if let Some(details) = doc.index("Run details") {
@@ -2789,7 +2846,7 @@ pub fn render(full: &str, kind: ContestKind, meta: &ResultMeta) -> String {
             .trim()
             .strip_prefix("### Appendix from the PRD\n\n")
             .unwrap_or(parts.appendix.trim());
-        if !validation.is_empty() && !validation.contains("```json") {
+        if !validation.is_empty() {
             let _ = write!(
                 prd,
                 "\n## Appendix\n\n### Validation checks\n\n{validation}\n\n"
@@ -3074,7 +3131,7 @@ fn compose(parts: Parts, meta: &ResultMeta) -> String {
         .split_once("\n### Run provenance\n\n")
         .unwrap_or((parts.appendix.as_str(), ""));
     let appendix = appendix.trim();
-    if !appendix.is_empty() && !appendix.contains("```json") {
+    if !appendix.is_empty() {
         let evidence = parse(appendix);
         let mut nested = if evidence.preamble.trim().is_empty() {
             String::new()
