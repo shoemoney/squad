@@ -391,6 +391,10 @@ fn every_binding_drives_real_dispatch() {
             a = quota_fixture::app(4_102_444_800_000);
             let quoted = quota_fixture::quote(&mut a);
             assert_eq!(a.help_context(), HelpContext::FreeQuota);
+            let mut terminal = Terminal::new(TestBackend::new(120, 36)).unwrap();
+            terminal
+                .draw(|frame| squad_tui::ui::render(&mut a, frame, Duration::ZERO))
+                .unwrap();
             a.handle(
                 Event::Key(KeyEvent::new(binding.code, binding.modifiers)),
                 Duration::ZERO,
@@ -582,6 +586,12 @@ fn every_binding_drives_real_dispatch() {
                         opening_round_required: false,
                     }));
             }
+        }
+        if matches!(binding.action, Action::Confirm | Action::Cancel) {
+            let mut terminal = Terminal::new(TestBackend::new(80, 24)).unwrap();
+            terminal
+                .draw(|frame| squad_tui::ui::render(&mut a, frame, Duration::ZERO))
+                .unwrap();
         }
         let before_selected = a.help.as_ref().map(|h| h.selected);
         a.handle(

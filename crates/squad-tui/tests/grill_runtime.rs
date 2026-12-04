@@ -143,8 +143,8 @@ async fn real_runtime_preflight_actions_committed_snapshots_and_export() {
             "More source evidence\n".repeat(100)
         ));
     }
-    for width in [80, 120] {
-        let mut buffer = Buffer::empty(Rect::new(0, 0, width, 14));
+    for (width, height) in [(80, 24), (120, 36)] {
+        let mut buffer = Buffer::empty(Rect::new(0, 0, width, height));
         squad_tui::widgets::preflight::render(
             &squad_tui::widgets::preflight::PreflightView {
                 plan: long_plan.clone(),
