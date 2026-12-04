@@ -1026,11 +1026,14 @@ async fn second_physical_send_timeout_holds_charge_and_refuses_automatic_resend(
     owner.flush_cleanup().unwrap();
     assert_eq!(calls.load(Ordering::SeqCst), 2);
     assert!(
-        events
-            .iter()
-            .any(|e| matches!(e, StreamEvent::AttemptFailed {
-        error: TransportError::AdmissionRefused {message, ..}, ..
-    } if message.contains("outcome is unknown"))),
+        events.iter().any(|e| matches!(
+            e,
+            StreamEvent::AttemptFailed {
+                error: error @ TransportError::UnconfirmedTimeout { cause, .. },
+                ..
+            } if matches!(cause.as_ref(), TransportError::Deadline | TransportError::FirstTokenTimeout { .. })
+                && !error.retryable()
+        )),
         "{events:?}"
     );
     let physical = |db: &Connection| {

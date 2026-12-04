@@ -522,6 +522,12 @@ pub enum TransportError {
         message: String,
         receipt_id: Option<String>,
     },
+    /// A timeout after a possible send. The original timeout stays typed,
+    /// but automatically sending another request would risk a duplicate.
+    UnconfirmedTimeout {
+        cause: Box<TransportError>,
+        message: String,
+    },
     /// A receipt exhausted the contest's approved allowance.
     ContestApprovalExceeded {
         message: String,
@@ -568,7 +574,9 @@ pub enum TransportError {
 }
 impl fmt::Display for TransportError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        if let Self::AccountingFailed { message } | Self::ContestApprovalExceeded { message } = self
+        if let Self::AccountingFailed { message }
+        | Self::ContestApprovalExceeded { message }
+        | Self::UnconfirmedTimeout { message, .. } = self
         {
             return f.write_str(message);
         }
