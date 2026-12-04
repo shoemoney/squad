@@ -24,3 +24,19 @@ All 20 help-truth guards pass after these necessary reconciliations; assertions 
 No edits to `interrupt`, `Session::reduce`, the budget view or the paid-confirmation functions were made for this handoff. An exact comparison confirms `interrupt` is unchanged from published head `3caf80cd2`. No keys, .env files or real providers were read or called. Targeted recovery, chain and paid-dispatch tests pass; all 20 help-truth guards pass. Full final checks follow in the completion entry below.
 
 First full check: fmt and workspace all-target Clippy passed. The full TUI run completed 169 targets: 1,429 tests passed, 13 ignored, and two stale assertions failed. The palette snapshot changed only its visible count, 177 to 182 (the four previously added contexts plus ChainRecovery); that single line was reviewed and accepted. The preflight Help test expected old generic “Press y” prose; it now verifies the detailed authorization before the command reference, all exact monetary values and the above/no-allowance cancel rule, retaining the no-request assertion. Palette, ux_r4_help and all 20 help-truth guards then passed together (52 tests). A clean full rerun follows.
+
+## Completion
+
+Implementation and live guard fixtures: `8b96b0d`; reviewed snapshot and authorization assertion: `b75e34b61`. The rebased tree retains published ancestry through merge `0c1dce2e0`, enabling normal pushes with no force; `47eaffe59` is an ancestor of the final head. Findings 1 and 2 are fixed; finding 3's existing dispatch policy is verified for both ordinary and repaired reviews, after real draws, within/above/unset allowances. The two new routing regressions failed before the fixes (`/tmp/help-routing-before.log`) and pass at 80x24 and 120x36.
+
+Clean final checks all passed:
+
+- `cargo fmt --all --check`.
+- `cargo clippy --workspace --all-targets -- -D warnings`.
+- `cargo test -p squad-tui --no-fail-fast`: 169 targets, 1,431 passed, zero failed, 13 ignored. This includes all 20 help-truth guards and the corrected palette/authorization targets. No assertion or deadline was removed or relaxed; the old bypass expectation became a stricter allowance matrix, and the Help assertion now checks exact costs and cancellation rather than stale generic wording.
+
+Inventory regeneration was local only: 839 general features, 823 TUI rows (49 GAP mappings), and 779 Help sites / 721 contracts. Compared with the checked-in stale TUI table, the regenerated rows add the five new Help contexts and their previously implemented key disclosures, quota Back/scroll, Palette Backspace and theme q; no existing feature identity disappears. Locations and source hashes also move. Generated inventory and source-lock files were restored for the integrator's single combined regeneration. The only accepted snapshot line changes palette count 177 to 182; its footprint and wording stay unchanged.
+
+The internal task build folder was deleted after validation. No real provider calls or credential/.env reads were needed. The text request and the explicit reply-key host-loop coverage exception remain documented above; the new ChainRecovery topic already works with its minimal truthful scaffold and live choices.
+
+verified
