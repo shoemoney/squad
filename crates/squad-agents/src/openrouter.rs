@@ -628,11 +628,13 @@ impl OpenRouterClient {
             && (value
                 .pointer("/error/message")
                 .and_then(Value::as_str)
-                .is_some_and(|s| s.contains("free-models-per-day"))
+                .is_some_and(|s| s.to_ascii_lowercase().contains("free-models-per-day"))
                 || value
                     .pointer("/error/metadata/limit_source")
                     .and_then(Value::as_str)
-                    == Some("openrouter_free_tier_daily"))
+                    .is_some_and(|source| {
+                        source.eq_ignore_ascii_case("openrouter_free_tier_daily")
+                    }))
         {
             if !value["error"]["metadata"].is_object() {
                 value["error"]["metadata"] = json!({});
@@ -1839,6 +1841,43 @@ mod setup_quota_header_tests {
             "the actual reset must survive as bounded safe metadata, without copying response headers"
         );
     }
+    #[tokio::test]
+    async fn uppercase_daily_wording_keeps_exact_header_only_reset_without_remaining() {
+        use wiremock::{
+            Mock, MockServer, ResponseTemplate,
+            matchers::{method, path},
+        };
+        let server = MockServer::start().await;
+        let reset = chrono::Utc::now().timestamp_millis() + 12 * 60 * 60 * 1000;
+        Mock::given(method("POST"))
+            .and(path("/api/v1/chat/completions"))
+            .respond_with(
+                ResponseTemplate::new(429)
+                    .insert_header("x-ratelimit-reset", reset.to_string().as_str())
+                    .set_body_json(json!({"error":{"code":429,"message":"FREE-MODELS-PER-DAY"}})),
+            )
+            .expect(1)
+            .mount(&server)
+            .await;
+        let client =
+            priced_test_client(&format!("{}/api/v1/", server.uri()), "fixture-key").unwrap();
+        let error = client
+            .ping("fixture/free", 16, None, Duration::from_secs(2))
+            .await
+            .unwrap_err();
+        assert_eq!(
+            error.failure_kind(),
+            Some(ProviderFailureKind::FreeQuotaExhausted)
+        );
+        assert!(
+            error
+                .provider_reason()
+                .unwrap_or_default()
+                .contains(&format!("[free-quota-reset-ms={reset}]")),
+            "preserve the provider's twelve-hour reset exactly; a fallback one-hour check loses known data"
+        );
+    }
+
     #[tokio::test]
     async fn metadata_daily_quota_preserves_reset_without_the_named_provider_message() {
         use wiremock::{

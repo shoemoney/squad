@@ -8,6 +8,8 @@ All notable changes to Squad will be documented in this file, following
 
 Changes since v0.9.0-beta.1.
 
+- **Fixed:** Recognize daily free-quota markers regardless of letter case and preserve the exact HTTP reset time even without a remaining-count header.
+
 - **Fixed:** Preserve history-store outages during member context preparation and retries without inventing a failed seat or fallback result; release a known-unsent attempt at zero cost while retaining prior provider charges.
 
 ### Compatibility and scripting

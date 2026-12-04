@@ -60,7 +60,9 @@ impl ProviderFailureKind {
                 || error
                     .pointer("/metadata/limit_source")
                     .and_then(Value::as_str)
-                    == Some("openrouter_free_tier_daily"))
+                    .is_some_and(|source| {
+                        source.eq_ignore_ascii_case("openrouter_free_tier_daily")
+                    }))
         {
             return Self::FreeQuotaExhausted;
         }
