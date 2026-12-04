@@ -2,8 +2,12 @@
   "number": 1,
   "path": "/api/v1/chat/completions",
   "status": 200,
-  "seconds": 0.0010416507720947266,
+  "seconds": 0.00110626220703125,
   "bytes": 175,
   "clientConnectedAtEnd": true,
-  "completeEOF": true
+  "completeEOF": true,
+  "quotaHeaders": {
+    "X-RateLimit-Remaining": "154",
+    "X-RateLimit-Reset": "1796428800000"
+  }
 }

@@ -1,2 +1,4 @@
 {"blocked": "fixture/paid", "path": "/api/v1/chat/completions"}
 {"cap": 130, "blocked": true}
+{"blocked": "fixture/paid", "path": "/api/v1/chat/completions"}
+{"cap": 130, "blocked": true}

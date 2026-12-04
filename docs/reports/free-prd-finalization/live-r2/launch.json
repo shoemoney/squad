@@ -1,11 +1,12 @@
 {
-  "time": 1796372811.2909484,
+  "time": 1796373485.4103348,
   "binary": "/home/shoemoney/.cache/squad-free-prd-finalization-target/release/squad",
   "size": [
     80,
     24
   ],
   "requestCap": 130,
+  "attachToExistingApp": true,
   "providerCapture": "loopback forwards unmodified request bodies to https://openrouter.ai",
   "credential": "actual key only in capture process environment; app uses non-secret placeholder",
   "port": 34265

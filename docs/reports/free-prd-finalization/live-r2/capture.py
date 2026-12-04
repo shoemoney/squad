@@ -12,7 +12,7 @@ WIRE=ROOT/'wire'; WIRE.mkdir(exist_ok=True)
 BINARY=pathlib.Path('/home/shoemoney/.cache/squad-free-prd-finalization-target/release/squad')
 CONTROL='/home/shoemoney/.cache/squad-free-prd-live-r2.sock'; TM='squad-free-prd-live-r2'
 KEY=os.environ['OPENROUTER_API_KEY']; CAP=130
-mutex=threading.RLock(); count=json.loads((ROOT/'request-count.json').read_text())['forwardedFreeCompletions'] if (ROOT/'request-count.json').exists() else 0; active=True; last=''; screen_seq=0; checkpoint_seq=0
+mutex=threading.RLock(); count=json.loads((ROOT/'request-count.json').read_text())['forwardedFreeCompletions'] if (ROOT/'request-count.json').exists() else 0; active=True; last=''; screen_seq=0; checkpoint_seq=max([int(p.name.split('-')[0]) for p in (ROOT/'checkpoints').glob('*') if p.is_dir()] or [0])
 
 def durable(path,data):
     if not isinstance(data,bytes): data=(data if isinstance(data,str) else json.dumps(data,indent=2)).encode()
@@ -58,7 +58,7 @@ class Proxy(BaseHTTPRequestHandler):
             upstream.request(self.command,self.path,body=body or None,headers=headers)
             response=upstream.getresponse()
             self.send_response(response.status)
-            for name in ('Content-Type','Retry-After'):
+            for name in ('Content-Type','Retry-After','X-RateLimit-Remaining','X-RateLimit-Reset'):
                 if response.getheader(name):self.send_header(name,response.getheader(name))
             self.end_headers()
             with open(target,'wb') as out:
@@ -70,7 +70,7 @@ class Proxy(BaseHTTPRequestHandler):
                     out.write(stored);out.flush();os.fsync(out.fileno());size+=len(chunk)
                     try:self.wfile.write(chunk);self.wfile.flush()
                     except (BrokenPipeError,ConnectionResetError):connected=False;break
-            durable(WIRE/f'{stem}.meta.json',{'number':n,'path':self.path,'status':response.status,'seconds':time.time()-began,'bytes':size,'clientConnectedAtEnd':connected,'completeEOF':connected})
+            durable(WIRE/f'{stem}.meta.json',{'number':n,'path':self.path,'status':response.status,'seconds':time.time()-began,'bytes':size,'clientConnectedAtEnd':connected,'completeEOF':connected,'quotaHeaders':{h:response.getheader(h) for h in ('X-RateLimit-Remaining','X-RateLimit-Reset') if response.getheader(h)}})
             reconstruct(stem)
         except Exception as error:
             durable(WIRE/f'{stem}.error.json',{'type':type(error).__name__,'number':n,'bytes':size})
@@ -100,7 +100,8 @@ def reconstruct(stem):
         durable(WIRE/f'{stem}.reply.txt',''.join(content));durable(WIRE/f'{stem}.reasoning.txt',''.join(reasoning))
         durable(WIRE/f'{stem}.parsed.json',{'finishReasons':finishes,'contentBytes':len(''.join(content).encode()),'usage':usage})
 
-server=ThreadingHTTPServer(('127.0.0.1',0),Proxy)
+bind_port=json.loads((ROOT/'launch.json').read_text())['port'] if '--attach' in sys.argv else 0
+server=ThreadingHTTPServer(('127.0.0.1',bind_port),Proxy)
 server.daemon_threads=True
 threading.Thread(target=server.serve_forever,daemon=True).start()
 PORT=server.server_port
@@ -155,10 +156,11 @@ def observe():
         time.sleep(.5)
 
 if '--self-test' in sys.argv:
+    count=0
     class FakeResponse:
         status=200
         chunks=[b'data: {"choices":[{"delta":{"content":"hello"},"finish_reason":null}]}\n\n', b'data: {"choices":[{"delta":{},"finish_reason":"stop"}],"usage":{"completion_tokens":1}}\n\ndata: [DONE]\n\n']
-        def getheader(self,name):return 'text/event-stream' if name=='Content-Type' else None
+        def getheader(self,name):return {'Content-Type':'text/event-stream','X-RateLimit-Remaining':'154','X-RateLimit-Reset':'1796428800000'}.get(name)
         def read1(self,n):return self.chunks.pop(0) if self.chunks else b''
     class FakeConnection:
         def __init__(self,*a,**kw):pass
@@ -169,7 +171,9 @@ if '--self-test' in sys.argv:
     def call(model):
         c=http.client.HTTPConnection('127.0.0.1',PORT)
         c.request('POST','/api/v1/chat/completions',json.dumps({'model':model,'stream':True}),{'Content-Type':'application/json'})
-        r=c.getresponse(); status=r.status; r.read();c.close();return status
+        r=c.getresponse(); status=r.status
+        if status==200:assert r.getheader('X-RateLimit-Remaining')=='154' and r.getheader('X-RateLimit-Reset')=='1796428800000'
+        r.read();c.close();return status
     assert call('fixture/model:free')==200
     time.sleep(.1)
     assert (WIRE/'001.reply.txt').read_text()=='hello'
@@ -182,14 +186,18 @@ if '--self-test' in sys.argv:
     print('Offline proxy checks passed: exact content/finish capture, authorization substitution, paid refusal, hard cap.')
     sys.exit(0)
 
-try:tm('has-session','-t','run')
-except subprocess.CalledProcessError:
-    subprocess.check_call(['/usr/bin/tmux','-L',TM,'-f','/dev/null','new-session','-d','-s','run','-x','80','-y','24','-c',str(WORK),'sleep','86400'],env=APP_ENV)
-for name,value in APP_ENV.items():tm('set-environment',name,value)
-if (ROOT/'launch.json').exists():append(ROOT/'launches.jsonl',json.loads((ROOT/'launch.json').read_text()))
-tm('set-option','-g','status','off');tm('set-option','-g','remain-on-exit','on')
-tm('respawn-pane','-k','-t','run','-c',str(WORK),str(BINARY))
-durable(ROOT/'launch.json',{'time':time.time(),'binary':str(BINARY),'size':[80,24],'requestCap':CAP,'providerCapture':'loopback forwards unmodified request bodies to https://openrouter.ai','credential':'actual key only in capture process environment; app uses non-secret placeholder','port':PORT})
+if '--attach' not in sys.argv:
+    try:tm('has-session','-t','run')
+    except subprocess.CalledProcessError:
+        subprocess.check_call(['/usr/bin/tmux','-L',TM,'-f','/dev/null','new-session','-d','-s','run','-x','80','-y','24','-c',str(WORK),'sleep','86400'],env=APP_ENV)
+    for name,value in APP_ENV.items():tm('set-environment',name,value)
+    if (ROOT/'launch.json').exists():append(ROOT/'launches.jsonl',json.loads((ROOT/'launch.json').read_text()))
+    tm('set-option','-g','status','off');tm('set-option','-g','remain-on-exit','on')
+    tm('respawn-pane','-k','-t','run','-c',str(WORK),str(BINARY))
+else:
+    tm('has-session','-t','run')
+    if (ROOT/'launch.json').exists():append(ROOT/'launches.jsonl',json.loads((ROOT/'launch.json').read_text()))
+durable(ROOT/'launch.json',{'time':time.time(),'binary':str(BINARY),'size':[80,24],'requestCap':CAP,'attachToExistingApp':'--attach' in sys.argv,'providerCapture':'loopback forwards unmodified request bodies to https://openrouter.ai','credential':'actual key only in capture process environment; app uses non-secret placeholder','port':PORT})
 threading.Thread(target=observe,daemon=True).start()
 if pathlib.Path(CONTROL).exists():pathlib.Path(CONTROL).unlink()
 control=socket.socket(socket.AF_UNIX);control.bind(CONTROL);os.chmod(CONTROL,0o600);control.listen()
