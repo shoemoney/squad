@@ -144,6 +144,26 @@ For macOS use the recommended installer, which chooses the arm64 archive and par
 
 </details>
 
+<a id="from-source"></a>
+
+## 🦀 Build from source
+
+Install Git, Rust 1.99.1 and a C compiler and linker. On macOS, install Xcode
+Command Line Tools. The repository pins its Rust toolchain.
+
+```bash
+git clone https://github.com/shoemoney/squad.git
+cd squad
+cargo build --release --locked -p squad-cli
+./target/release/squad --version
+./target/release/squad setup
+./target/release/squad
+```
+
+The build uses the checked-out source. To build a published version, select its
+release tag before building. Keep using the executable in `target/release`, or
+copy it into a directory on your `PATH`.
+
 ## 🔑 Open setup
 
 ```bash

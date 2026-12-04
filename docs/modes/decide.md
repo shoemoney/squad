@@ -58,7 +58,7 @@ Options, kept and dropped criteria, weights, score evidence, computed matrix, ma
 
 Accepted events and work stay in the session database. In the terminal UI, `/save decide.md` writes a shareable Markdown result at that path relative to the current working directory. It includes the result, supporting evidence and run details; partial output is labelled. `/save` without a path chooses a numbered filename. `/export decide` exports the fuller transcript and evidence. The TUI asks for a destination, initially `squad-export.md`: Enter writes the file, Esc cancels. This is distinct from saving the concise result.
 
-Session rename/delete controls affect the session record. Exports saved elsewhere stay at their chosen paths; see [session management](../session-management.md).
+Session rename/delete controls affect the session record. Exports saved elsewhere stay at their chosen paths; see [session management](../cli.md#session-management-10).
 
 ## 💸 Cost and request shape
 

@@ -1,6 +1,6 @@
 # 🧪 Offline result fixtures
 
-Captured exports are historical test data, retained at their original bytes. Their file dates are recorded in [the documentation audit](../../../../../docs/documentation-audit-1.0.md). The current user guide is [getting started](../../../../../docs/getting-started.md).
+Captured exports are historical test data, retained at their original bytes. Their file dates are recorded in [the documentation audit](../../../../../docs/reports/documentation-audit-1.0.md). The current user guide is [getting started](../../../../../docs/getting-started.md).
 
 These 38 exports and their save metadata were captured from the real room/export
 pipeline in `crates/squad-cli/tests/save_artifacts.rs`: all 19 modes with healthy

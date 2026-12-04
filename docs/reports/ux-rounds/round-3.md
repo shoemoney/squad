@@ -29,7 +29,7 @@ Squad now earns a functional, usable seven. All eighteen modes completed in the 
 
 ### First-run journey and timing
 
-The real recording is [first-run.cast](/tmp/squad-ux-round3/journey/first-run.cast), 66,303 bytes, asciicast v2, 120×36, 15.53 seconds. Replay with `asciinema play /tmp/squad-ux-round3/journey/first-run.cast`. It records launch, ordinary chat, help, inserted Survey example, completion, save, and quit. Session listing and resume were captured separately in [sessions.txt](/tmp/squad-ux-round3/journey/sessions.txt) and [resumed.txt](/tmp/squad-ux-round3/journey/resumed.txt).
+The real recording is first-run.cast (original artifact not retained in the repository), 66,303 bytes, asciicast v2, 120×36, 15.53 seconds. Replay with `asciinema play /tmp/squad-ux-round3/journey/first-run.cast`. It records launch, ordinary chat, help, inserted Survey example, completion, save, and quit. Session listing and resume were captured separately in sessions.txt (original artifact not retained in the repository) and resumed.txt (original artifact not retained in the repository).
 
 Timings are accelerated reviewer/key-injection timings, including fixture response time; they are **not human task-time benchmarks**. Cast timestamps establish the first three milestones, and the final step was timed at the shell.
 
@@ -71,7 +71,7 @@ SQUAD / Resumed session ... · 14 messages
 | 8 | Multiline examples do not teach newline | fixed | Composer help and multiline mode examples show `Ctrl+J newline · Enter send`. Ctrl+J and Alt+Enter inserted newlines in PTYs; direct Kitty Shift+Enter also did. Insert-example worked without submitting and existing drafts were recoverable from history. |
 | 9 | Generic recovery and stale guidance | partly fixed | Typed 401/key, 429/retry-after, 5xx/network advice; catalog failure explains cache/retry/doctor; accounting has a reserve explanation and Esc dismissal. `/clear` removes failed targets/banners. However routine in-flight accounting is presented through Errors help, and completed help still says “Now running.” |
 | 10 | Help searches only topic metadata | fixed | Pasted `Ctrl+J` matches seven references, with key text inside the body. Topic selection and PgUp/PgDn scrolling are separated. Enter opens a topic, then can insert its example as an unsent draft. |
-| 11 | Debate follow-up uses an earlier chat title | fixed | In the retained first-run room, after ordinary chat and Survey, a new Debate shows `Debate · Compare designs @judge`, rather than the earlier question. Capture: [debate-title-live.txt](/tmp/squad-ux-round3/journey/debate-title-live.txt). |
+| 11 | Debate follow-up uses an earlier chat title | fixed | In the retained first-run room, after ordinary chat and Survey, a new Debate shows `Debate · Compare designs @judge`, rather than the earlier question. Capture: debate-title-live.txt (original artifact not retained in the repository). |
 
 ### Round 2's top ten recommendations, separately verified
 
@@ -96,7 +96,7 @@ P0 = no demonstrated way forward; P1 = misleading state or a broken expected int
 
 **Where:** Complete Readback through `/continue`, Debug through `/answer O1 ...`, or PRD with human review enabled. Seen in both size sweeps and the separate human-steps room. Also seen after `/stop` in Forecast.
 
-**Capture:** [readback-finish.txt](/tmp/squad-ux-round3/compact/readback-finish.txt), [debug-finish.txt](/tmp/squad-ux-round3/compact/debug-finish.txt), [PRD finish](/tmp/squad-ux-round3/human/bass_ackwards_prd-finish.txt). Independent Debug reproduction, with no F1 or Esc during the interaction: [completed.txt](/tmp/squad-ux-round3/humanbar/completed.txt).
+**Capture:** readback-finish.txt (original artifact not retained in the repository), debug-finish.txt (original artifact not retained in the repository), PRD finish (original artifact not retained in the repository). Independent Debug reproduction, with no F1 or Esc during the interaction: completed.txt (original artifact not retained in the repository).
 
 ```text
 ## Report
@@ -116,13 +116,13 @@ SQLite was `active=0`, `state=COMPLETE`, and the human step was closed. There wa
 
 **Concrete fix:** Reconcile active/pending human state with the terminal contest projection; pin every terminal outcome regardless of how the last step was advanced or stopped. Verify ordinary finish, `/answer`, `/continue`, `/stop`, replay and resume. The precise suppression cause is not established by this review.
 
-**Likely files:** [session.rs](/home/shoemoney/.t3/worktrees/Squad/ux-round-3-review-e74303b29131fc7b/crates/squad-tui/src/session.rs), [composed.rs](/home/shoemoney/.t3/worktrees/Squad/ux-round-3-review-e74303b29131fc7b/crates/squad-tui/src/composed.rs), [contest_status.rs](/home/shoemoney/.t3/worktrees/Squad/ux-round-3-review-e74303b29131fc7b/crates/squad-tui/src/widgets/contest_status.rs), [app.rs](/home/shoemoney/.t3/worktrees/Squad/ux-round-3-review-e74303b29131fc7b/crates/squad-tui/src/app.rs).
+**Likely files:** session.rs (original artifact not retained in the repository), composed.rs (original artifact not retained in the repository), contest_status.rs (original artifact not retained in the repository), app.rs (original artifact not retained in the repository).
 
 ### 2. P1 — Normal progress opens error help; completed help claims work is running
 
 **Where:** F1 with composer focus while a slow, successful mode has in-flight accounting. Reproduced throughout the wide sweep. F1 after successful completion.
 
-**Capture:** [Forecast progress help](/tmp/squad-ux-round3/sweep120/forecast-progress-help.txt), [Survey progress help](/tmp/squad-ux-round3/sweep120/survey-progress-help.txt), [completed Survey help](/tmp/squad-ux-round3/journey/finish-help.txt).
+**Capture:** Forecast progress help (original artifact not retained in the repository), Survey progress help (original artifact not retained in the repository), completed Survey help (original artifact not retained in the repository).
 
 ```text
 [healthy Forecast progress, F1]
@@ -140,13 +140,13 @@ Now running: Survey mode · COMPLETE
 
 **Concrete fix:** Separate ordinary pending accounting from failed/unsettled accounting. Prefer the active mode and phase; show budget explanation as an adjacent topic. Use “Latest result: … Complete” after termination, with actual supported actions. Refresh contextual snapshots or clearly identify them as snapshots if work finishes while help is open.
 
-**Likely files:** [app.rs](/home/shoemoney/.t3/worktrees/Squad/ux-round-3-review-e74303b29131fc7b/crates/squad-tui/src/app.rs), [help.rs](/home/shoemoney/.t3/worktrees/Squad/ux-round-3-review-e74303b29131fc7b/crates/squad-tui/src/widgets/help.rs), [errors.rs](/home/shoemoney/.t3/worktrees/Squad/ux-round-3-review-e74303b29131fc7b/crates/squad-tui/src/help/content/errors.rs).
+**Likely files:** app.rs (original artifact not retained in the repository), help.rs (original artifact not retained in the repository), errors.rs (original artifact not retained in the repository).
 
 ### 3. P1 — Enter Quote leaves the user in transcript mode
 
 **Where:** Fresh room, complete one reply, F6 → Down to assistant → Enter Actions → Enter Quote. Type `why`.
 
-**Capture:** [quote.txt](/tmp/squad-ux-round3/quote-isolation/quote.txt), [typing-after-quote.txt](/tmp/squad-ux-round3/quote-isolation/typing-after-quote.txt).
+**Capture:** quote.txt (original artifact not retained in the repository), typing-after-quote.txt (original artifact not retained in the repository).
 
 ```text
 Quoted 1 message(s) · 1 attached · Esc removes
@@ -157,55 +157,55 @@ TRANSCRIPT · Ctrl+F search · F6 focus · ? help · Ctrl+C quit
 
 The quote attaches, but the draft does not receive the typed follow-up. The selected action implies composing a reply; keyboard focus stays elsewhere. Transcript shortcut letters can instead perform transcript actions.
 
-A related ownership mismatch appeared in read-only panels: opening Models, then typing q edited the underlying composer while the key strip said TRANSCRIPT. Debug behaved similarly. See [models-q.txt](/tmp/squad-ux-round3/lastkeys/models-q.txt) and [debug-tab.txt](/tmp/squad-ux-round3/lastkeys/debug-tab.txt). The strip therefore does not always describe the actual routing of letters.
+A related ownership mismatch appeared in read-only panels: opening Models, then typing q edited the underlying composer while the key strip said TRANSCRIPT. Debug behaved similarly. See models-q.txt (original artifact not retained in the repository) and debug-tab.txt (original artifact not retained in the repository). The strip therefore does not always describe the actual routing of letters.
 
 **Why it matters:** This makes a normal follow-up feel broken and risks interpreting intended prose as commands. F6 recovers, but the quote receipt does not say to press it.
 
 **Concrete fix:** After Quote, focus the composer, position the cursor and retain the attached quote. Make panel key routing agree with its displayed focus label. If retaining selection mode is intentional, offer a separate explicit “Attach and compose” action and teach the next key locally.
 
-**Likely files:** [app.rs](/home/shoemoney/.t3/worktrees/Squad/ux-round-3-review-e74303b29131fc7b/crates/squad-tui/src/app.rs), [actions.rs](/home/shoemoney/.t3/worktrees/Squad/ux-round-3-review-e74303b29131fc7b/crates/squad-tui/src/actions.rs).
+**Likely files:** app.rs (original artifact not retained in the repository), actions.rs (original artifact not retained in the repository).
 
 ### 4. P1 — The palette loses contrast on a normal light xterm
 
 **Where:** Default white-background xterm, 80×24 app area; compare dark Kitty on the same desktop.
 
-**Capture:** [corrected xterm comparison](/tmp/squad-ux-round3/xterm-comparison-corrected.png). Member4 is pale lavender on white; the gold input divider and budget glyphs are faint. Labels remain textually present, but important structure is much harder to scan. NO_COLOR is more legible in this terminal.
+**Capture:** corrected xterm comparison (original artifact not retained in the repository). Member4 is pale lavender on white; the gold input divider and budget glyphs are faint. Labels remain textually present, but important structure is much harder to scan. NO_COLOR is more legible in this terminal.
 
 **Why it matters:** A mature terminal app must remain readable with the terminal's normal background. This is visible contrast loss, not a measured WCAG or screen-reader certification.
 
 **Concrete fix:** Supply/select a light palette, or use terminal foreground plus bold/reverse for essential focus and member identity. Check semantic statuses and focus in dark, light, indexed, ANSI16 and no-color modes. Do not rely on hue to carry identity.
 
-**Likely files:** [theme.rs](/home/shoemoney/.t3/worktrees/Squad/ux-round-3-review-e74303b29131fc7b/crates/squad-tui/src/theme.rs), [palette.rs](/home/shoemoney/.t3/worktrees/Squad/ux-round-3-review-e74303b29131fc7b/crates/squad-tui/src/fx/palette.rs), [ui.rs](/home/shoemoney/.t3/worktrees/Squad/ux-round-3-review-e74303b29131fc7b/crates/squad-tui/src/ui.rs).
+**Likely files:** theme.rs (original artifact not retained in the repository), palette.rs (original artifact not retained in the repository), ui.rs (original artifact not retained in the repository).
 
 ### 5. P2 — Reply action hints advertise ineligible actions
 
 **Where:** Focus a successful sibling in one-member-offline, or a pre-token failed reply. Both advertise `r Regen · t Retry · x Stop`.
 
-**Capture:** [successful sibling selected](/tmp/squad-ux-round3/one-member-offline/selected.txt), [failed target selected](/tmp/squad-ux-round3/auth/reply-focused.txt). Retrying the successful sibling created no replacement; moving to failed member0 and pressing t did. Guarding unsupported actions is correct, but the hint should know their availability too.
+**Capture:** successful sibling selected (original artifact not retained in the repository), failed target selected (original artifact not retained in the repository). Retrying the successful sibling created no replacement; moving to failed member0 and pressing t did. Guarding unsupported actions is correct, but the hint should know their availability too.
 
 **Why it matters:** Every focused card appears to support the same three operations. Users must learn eligibility by rejection. F6 alone also does not select a reply; the failure card's bare `t retry` does not teach F6 plus arrows.
 
 **Concrete fix:** Project the same eligibility rules into the action menu/footer; hide or label unavailable actions with a reason. Offer “F6, arrows to this reply, t retry” or an equivalent direct focus action on the error.
 
-**Likely files:** [app.rs](/home/shoemoney/.t3/worktrees/Squad/ux-round-3-review-e74303b29131fc7b/crates/squad-tui/src/app.rs), [session.rs](/home/shoemoney/.t3/worktrees/Squad/ux-round-3-review-e74303b29131fc7b/crates/squad-tui/src/session.rs), [ui.rs](/home/shoemoney/.t3/worktrees/Squad/ux-round-3-review-e74303b29131fc7b/crates/squad-tui/src/ui.rs).
+**Likely files:** app.rs (original artifact not retained in the repository), session.rs (original artifact not retained in the repository), ui.rs (original artifact not retained in the repository).
 
 ### 6. P2 — Compact help spends scarce space before the actual answer
 
 **Where:** 80×24 Human review, composer editor reference and error help. Help reserves six rows for its topic index while titles, generic summary and “Local keys” precede the pending prompt.
 
-**Capture:** [Debug human help](/tmp/squad-ux-round3/human/debug-human-help-0.txt), [Readback human help](/tmp/squad-ux-round3/human/readback-human-help-0.txt). The first page can end before the full answer example/continuation consequence. PRD embeds lengthy LAST LOOK content before its actionable answer. PgDn works, but no content-position/count indicator explains what remains below.
+**Capture:** Debug human help (original artifact not retained in the repository), Readback human help (original artifact not retained in the repository). The first page can end before the full answer example/continuation consequence. PRD embeds lengthy LAST LOOK content before its actionable answer. PgDn works, but no content-position/count indicator explains what remains below.
 
 **Why it matters:** The right information now exists, yet the user opens help and still has to hunt for it. The global-key block is now optional, which is an improvement.
 
 **Concrete fix:** Put the pending question and usable answer first; move step UUID/version to details. Collapse the index while reading a topic, and add a scroll/position indicator. Label Enter's two roles explicitly: open selected topic versus insert the current example.
 
-**Likely files:** [help.rs](/home/shoemoney/.t3/worktrees/Squad/ux-round-3-review-e74303b29131fc7b/crates/squad-tui/src/widgets/help.rs), [room.rs](/home/shoemoney/.t3/worktrees/Squad/ux-round-3-review-e74303b29131fc7b/crates/squad-tui/src/help/content/room.rs).
+**Likely files:** help.rs (original artifact not retained in the repository), room.rs (original artifact not retained in the repository).
 
 ### 7. P2 — Long multiline drafts collapse to one visible line
 
 **Where:** Direct Kitty, type Rank criterion, separator and three items with Shift+Enter, 120×36.
 
-**Capture:** [kitty-newline.png](/tmp/squad-ux-round3/kitty-newline.png), [kitty-newline.txt](/tmp/squad-ux-round3/kitty-newline.txt).
+**Capture:** kitty-newline.png (original artifact not retained in the repository), kitty-newline.txt (original artifact not retained in the repository).
 
 ```text
 ─ Input · To squad · quotes 0 ─
@@ -217,25 +217,25 @@ The earlier criterion and separator are preserved, and the command can submit su
 
 **Concrete fix:** Allow the composer to expand to a useful minimum for multiline drafts, with a line/position indicator or explicit expand-editor action. Keep the current cursor line and at least the surrounding structure visible.
 
-**Likely files:** [layout.rs](/home/shoemoney/.t3/worktrees/Squad/ux-round-3-review-e74303b29131fc7b/crates/squad-tui/src/layout.rs), [input.rs](/home/shoemoney/.t3/worktrees/Squad/ux-round-3-review-e74303b29131fc7b/crates/squad-tui/src/widgets/input.rs), [ui.rs](/home/shoemoney/.t3/worktrees/Squad/ux-round-3-review-e74303b29131fc7b/crates/squad-tui/src/ui.rs).
+**Likely files:** layout.rs (original artifact not retained in the repository), input.rs (original artifact not retained in the repository), ui.rs (original artifact not retained in the repository).
 
 ### 8. P2 — Saved results do not inherit the answer-first presentation
 
 **Where:** `/save` after first-run Survey and after stopped Forecast.
 
-**Capture:** [saved Survey](/tmp/squad-ux-round3/journey/home/which-database-fits-1.md), [saved partial Forecast](/tmp/squad-ux-round3/stopped/home/will-the-project-lau-partial-1.md). The Survey file is a roughly 265-line transcript containing repeated state changes, duplicated source answers and UUIDs before its final claim map. Partial Forecast has the correct subject but exports its accepted frame as raw JSON. Debate's save receipt used generic `debate-1.md · debate: debate` despite the visible owning topic being Compare designs.
+**Capture:** saved Survey (original artifact not retained in the repository), saved partial Forecast (original artifact not retained in the repository). The Survey file is a roughly 265-line transcript containing repeated state changes, duplicated source answers and UUIDs before its final claim map. Partial Forecast has the correct subject but exports its accepted frame as raw JSON. Debate's save receipt used generic `debate-1.md · debate: debate` despite the visible owning topic being Compare designs.
 
 **Why it matters:** Saving the right subject is repaired. The shareable artifact is still much harder to understand than the improved screen, and the shortcut does not preview whether it is saving a clean report or a transcript.
 
 **Concrete fix:** Make a concise result the first section of saved artifacts, with history/provenance in an appendix. Label partial evidence plainly and render its human meaning before JSON. Name Debate artifacts from their owning topic. Explain the source/destination before writing when ambiguity exists.
 
-**Likely files:** [save.rs](/home/shoemoney/.t3/worktrees/Squad/ux-round-3-review-e74303b29131fc7b/crates/squad-tui/src/save.rs), [export/mod.rs](/home/shoemoney/.t3/worktrees/Squad/ux-round-3-review-e74303b29131fc7b/crates/squad-core/src/export/mod.rs).
+**Likely files:** save.rs (original artifact not retained in the repository), export/mod.rs (original artifact not retained in the repository).
 
 ### 9. P2 — Outcome summaries truncate mid-value even with spare width
 
 **Where:** Rank and Grill completion bars at both widths.
 
-**Capture:** [Rank finish](/tmp/squad-ux-round3/compact/rank-finish.txt), [Kitty Rank](/tmp/squad-ux-round3/kitty-rank.png).
+**Capture:** Rank finish (original artifact not retained in the repository), Kitty Rank (original artifact not retained in the repository).
 
 ```text
 rank · Complete · 1. I1 — Repair data loss (score 0.440500497;
@@ -246,19 +246,19 @@ The result fragment is capped at 44 characters in composition, so a wide termina
 
 **Concrete fix:** Use a mode-owned concise summary, round incidental scores, and truncate to available display width with an ellipsis. Prefer winner/answer and state over the first matching report line.
 
-**Likely files:** [composed.rs](/home/shoemoney/.t3/worktrees/Squad/ux-round-3-review-e74303b29131fc7b/crates/squad-tui/src/composed.rs), [contest_status.rs](/home/shoemoney/.t3/worktrees/Squad/ux-round-3-review-e74303b29131fc7b/crates/squad-tui/src/widgets/contest_status.rs).
+**Likely files:** composed.rs (original artifact not retained in the repository), contest_status.rs (original artifact not retained in the repository).
 
 ### 10. P2 — Familiar terminal/mouse actions have unexplained meanings
 
 **Where:** Ctrl+R in composer, Ctrl+L/Ctrl+Z, and clicking the composer while transcript-focused in direct Kitty.
 
-**Capture:** [Ctrl+R](/tmp/squad-ux-round3/keys/unlisted-C-r.txt), [Kitty wheel](/tmp/squad-ux-round3/kitty-wheel.txt), [Kitty click](/tmp/squad-ux-round3/kitty-click.txt).
+**Capture:** Ctrl+R (original artifact not retained in the repository), Kitty wheel (original artifact not retained in the repository), Kitty click (original artifact not retained in the repository).
 
 Ctrl+R inserts the last recipients rather than searching history. Ctrl+L and Ctrl+Z showed no visible action; the app did not suspend. The mouse wheel scrolled and exposed “End: back to live”; a click in the composer did not transfer transcript focus. The wheel is documented, while these other meanings are not taught.
 
 **Concrete fix:** Document Ctrl+R's existing action in searchable composer help, decide and document redraw/suspend behavior, and either support click-to-focus or clearly teach keyboard-only focus. Do not imply a shell reverse-history search that is not implemented.
 
-**Likely files:** [app.rs](/home/shoemoney/.t3/worktrees/Squad/ux-round-3-review-e74303b29131fc7b/crates/squad-tui/src/app.rs), [bindings.rs](/home/shoemoney/.t3/worktrees/Squad/ux-round-3-review-e74303b29131fc7b/crates/squad-tui/src/help/bindings.rs), [input_events.rs](/home/shoemoney/.t3/worktrees/Squad/ux-round-3-review-e74303b29131fc7b/crates/squad-tui/src/input_events.rs).
+**Likely files:** app.rs (original artifact not retained in the repository), bindings.rs (original artifact not retained in the repository), input_events.rs (original artifact not retained in the repository).
 
 ## All eighteen modes
 
@@ -307,11 +307,11 @@ All interactive rows kept a help/quit strip; catalog failure returned to the she
 
 Additional recovery evidence:
 
-- With the **fixture process itself paused**, not merely its parent shell, two immediate t presses left exactly one failed source, one running replacement and one superseded row. `/stop` then produced one cancelled replacement. Resuming the fixture did not overwrite cancellation. [double-pending.txt](/tmp/squad-ux-round3/retry-safety/double-pending.txt), [stop-final.txt](/tmp/squad-ux-round3/retry-safety/stop-final.txt).
+- With the **fixture process itself paused**, not merely its parent shell, two immediate t presses left exactly one failed source, one running replacement and one superseded row. `/stop` then produced one cancelled replacement. Resuming the fixture did not overwrite cancellation. double-pending.txt (original artifact not retained in the repository), stop-final.txt (original artifact not retained in the repository).
 - After `/clear`, no failed card remained and t reported that a member reply must be focused. No old request was resurrected.
 - Preflight n produced Cancelled; plain Up recalled it; y on the next preview ran the new contest. `/stop` with nothing active gave a dismissible “Nothing is running / Try: @all <question>” panel.
 - Repeated `/export room` retained `squad-export.md`, explained the collision, suggested `squad-export-2.md`, and Tab/Enter saved it. Missing-parent save supplied a recovery message. Successful export restored the original `/export room` draft, so it must be cleared before an unrelated next command.
-- CLI parser/non-TTY/no-session diagnostics included Fix lines. Catalog PTY evidence: [pty-output.txt](/tmp/squad-ux-round3/catalog/pty-output.txt). Not every startup error class was exercised.
+- CLI parser/non-TTY/no-session diagnostics included Fix lines. Catalog PTY evidence: pty-output.txt (original artifact not retained in the repository). Not every startup error class was exercised.
 
 ## Keyboard audit
 
@@ -382,11 +382,11 @@ The aim is predictable ownership, not identical meanings for text entry and navi
 
 Desktop artifacts:
 
-- [Dark Kitty newline capture](/tmp/squad-ux-round3/kitty-newline.png): tidy borders and distinct input focus, but only the last draft line visible.
-- [Dark Kitty Rank](/tmp/squad-ux-round3/kitty-rank.png): readable report, stable bottom outcome/action strip; excessive numeric precision and hard-cut summary.
-- [True-color Kitty](/tmp/squad-ux-round3/kitty-truecolor.png): separate direct launch preserving COLORTERM; RGB output confirmed in [ANSI capture](/tmp/squad-ux-round3/kitty-truecolor.ansi). Geometry and text remained aligned.
-- [Corrected xterm comparison](/tmp/squad-ux-round3/xterm-comparison-corrected.png): Squad, lazygit filtered local help, and helix command completion side by side. Squad's pale member4 label and gold divider fade into white. The earlier comparison screenshot had a 23-row app and is not used to judge normal layout.
-- [NO_COLOR xterm](/tmp/squad-ux-round3/xterm-no-color.png): monochrome text and borders are readable; the capture contains help, while [normal no-color completion](/tmp/squad-ux-round3/no-color/no-color-complete.txt) confirms the completed Forecast and actions. NO_COLOR must be passed into the sanitized child, not just outside the fixture launcher.
+- Dark Kitty newline capture (original artifact not retained in the repository): tidy borders and distinct input focus, but only the last draft line visible.
+- Dark Kitty Rank (original artifact not retained in the repository): readable report, stable bottom outcome/action strip; excessive numeric precision and hard-cut summary.
+- True-color Kitty (original artifact not retained in the repository): separate direct launch preserving COLORTERM; RGB output confirmed in ANSI capture (original artifact not retained in the repository). Geometry and text remained aligned.
+- Corrected xterm comparison (original artifact not retained in the repository): Squad, lazygit filtered local help, and helix command completion side by side. Squad's pale member4 label and gold divider fade into white. The earlier comparison screenshot had a 23-row app and is not used to judge normal layout.
+- NO_COLOR xterm (original artifact not retained in the repository): monochrome text and borders are readable; the capture contains help, while normal no-color completion (original artifact not retained in the repository) confirms the completed Forecast and actions. NO_COLOR must be passed into the sanitized child, not just outside the fixture launcher.
 
 Wrapping generally preserves evidence and paths. Negotiate/Forecast tables remain legible at 80 columns; narrow rosters collapse metrics and show scroll indicators rather than overwriting the transcript. Spinners and streaming markers appeared during delayed work; there was no obvious flicker in these observations. Effects were off, so this does not certify full animation quality. The screen is still busier than the references: duplicated roster identities, repeated status/action lines, numeric scores, and lower-priority help furniture consume space.
 
@@ -408,9 +408,9 @@ No claim that Squad outperforms these editors/tools in their own domains. A btop
 The compact room accumulated **18 completed contests and 62 ordinary user/reply events** in addition to contest material. On reopening, Squad reported **63 messages**; its display count and the ordinary-event query count have different scopes. The session had zero failed work after the successful sweep.
 
 - Search found `long room question` across the retained transcript, with matching navigation and unchanged draft. PgUp/PgDn remained responsive; a 40-key burst plus a deliberate 250 ms observation pause completed in about 254 ms. This is an input-response spot check, not per-frame latency instrumentation.
-- A further paging burst was sampled with `top`. Idle samples were 0–1% CPU. Later scrolling samples were around 1%; inspect the full [top-scrolling.txt](/tmp/squad-ux-round3/compact/top-scrolling.txt) rather than treating the first cumulative top sample as instantaneous. RSS was about 155 MiB, changing only slightly across the short paging check. This debug-build observation does not establish a memory-leak bound.
+- A further paging burst was sampled with `top`. Idle samples were 0–1% CPU. Later scrolling samples were around 1%; inspect the full top-scrolling.txt (original artifact not retained in the repository) rather than treating the first cumulative top sample as instantaneous. RSS was about 155 MiB, changing only slightly across the short paging check. This debug-build observation does not establish a memory-leak bound.
 - Outcome from PRD was visible after its ordinary finish; sending new chat retired it. It did not remain as stale recovery under the new replies. Search and F7 pause follow; End resumes it.
-- Quit/resume restored room history, counters and latest ordinary replies in about one second. [long-resume.txt](/tmp/squad-ux-round3/compact/long-resume.txt) contains the restored header. No stale provider banner reappeared.
+- Quit/resume restored room history, counters and latest ordinary replies in about one second. long-resume.txt (original artifact not retained in the repository) contains the restored header. No stale provider banner reappeared.
 - This was a minutes-long, small synthetic-answer room, not hours of twelve-model streaming or megabytes of realistic reports. No sustained-performance claim beyond this workload.
 
 ## Top ten fixes to gain at least one point

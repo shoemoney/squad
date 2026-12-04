@@ -169,62 +169,62 @@ The five-step guided chain was also run at both sizes using only Enter for choic
 
 | Screen/state | Size | Dark | Light | Dracula | NO_COLOR=1 |
 |---|---|---|---|---|---|
-| cancellation | 80x24 | [capture](/Users/shoemoney/squad-review-round-11/repaired-cases/80x24/key-running-Escape/006-key-dispatched.png) | not reached (NR1) | not reached (NR1) | not reached (NR1) |
-| cancellation | 120x36 | [capture](/Users/shoemoney/squad-review-round-11/suite/120x36/key-running-Escape/006-key-dispatched.png) | not reached (NR1) | not reached (NR1) | not reached (NR1) |
-| contest.running | 80x24 | [capture](/Users/shoemoney/squad-review-round-11/modes/grill/004-submit.png) | not reached (NR1) | not reached (NR1) | not reached (NR1) |
-| contest.running | 120x36 | [capture](/Users/shoemoney/squad-review-round-11/suite/120x36/key-running-C-c/004-submit.png) | not reached (NR1) | not reached (NR1) | not reached (NR1) |
+| cancellation | 80x24 | capture (original artifact not retained in the repository) | not reached (NR1) | not reached (NR1) | not reached (NR1) |
+| cancellation | 120x36 | capture (original artifact not retained in the repository) | not reached (NR1) | not reached (NR1) | not reached (NR1) |
+| contest.running | 80x24 | capture (original artifact not retained in the repository) | not reached (NR1) | not reached (NR1) | not reached (NR1) |
+| contest.running | 120x36 | capture (original artifact not retained in the repository) | not reached (NR1) | not reached (NR1) | not reached (NR1) |
 | cost.confirmation | 80x24 | [capture](round-11-evidence/extra/cancel-cost/003-submit.png) | not reached (NR1) | not reached (NR1) | not reached (NR1) |
-| cost.confirmation | 120x36 | [capture](/Users/shoemoney/squad-review-round-11/suite/120x36/malformed/007-admit.png) | not reached (NR1) | not reached (NR1) | not reached (NR1) |
+| cost.confirmation | 120x36 | capture (original artifact not retained in the repository) | not reached (NR1) | not reached (NR1) | not reached (NR1) |
 | decision.admission | 80x24 | [capture](round-11-evidence/decisions/admission/005-follow-up.png) | not reached (NR1) | not reached (NR1) | not reached (NR1) |
-| decision.admission | 120x36 | [capture](/Users/shoemoney/squad-review-round-11/suite/120x36/chaos-chain/009-default-next-0.png) | not reached (NR1) | not reached (NR1) | not reached (NR1) |
+| decision.admission | 120x36 | capture (original artifact not retained in the repository) | not reached (NR1) | not reached (NR1) | not reached (NR1) |
 | decision.ready | 80x24 | [capture](round-11-evidence/variants/80x24-dark/014-start-contest.png) | [capture](round-11-evidence/variants/80x24-light/014-start-contest.png) | [capture](round-11-evidence/variants/80x24-dracula/014-start-contest.png) | [capture](round-11-evidence/variants/80x24-no-color/014-start-contest.png) |
 | decision.ready | 120x36 | [capture](round-11-evidence/variants/120x36-dark/014-start-contest.png) | [capture](round-11-evidence/variants/120x36-light/014-start-contest.png) | [capture](round-11-evidence/variants/120x36-dracula/014-start-contest.png) | [capture](round-11-evidence/variants/120x36-no-color/014-start-contest.png) |
-| details.status | 80x24 | [capture](/Users/shoemoney/squad-review-round-11/panels/80x24/014-status.png) | not reached (NR1) | not reached (NR1) | not reached (NR1) |
-| details.status | 120x36 | [capture](/Users/shoemoney/squad-review-round-11/panels/120x36/014-status.png) | not reached (NR1) | not reached (NR1) | not reached (NR1) |
+| details.status | 80x24 | capture (original artifact not retained in the repository) | not reached (NR1) | not reached (NR1) | not reached (NR1) |
+| details.status | 120x36 | capture (original artifact not retained in the repository) | not reached (NR1) | not reached (NR1) | not reached (NR1) |
 | failure.ready | 80x24 | [capture](round-11-evidence/extra/budget/003-submit.png) | not reached (NR1) | not reached (NR1) | not reached (NR1) |
-| failure.ready | 120x36 | [capture](/Users/shoemoney/squad-review-round-11/suite/120x36/one-member/004-submit.png) | not reached (NR1) | not reached (NR1) | not reached (NR1) |
-| models | 80x24 | [capture](/Users/shoemoney/squad-review-round-11/panels/80x24/019-members.png) | not reached (NR1) | not reached (NR1) | not reached (NR1) |
-| models | 120x36 | [capture](/Users/shoemoney/squad-review-round-11/panels/120x36/019-members.png) | not reached (NR1) | not reached (NR1) | not reached (NR1) |
-| models.details | 80x24 | [capture](/Users/shoemoney/squad-review-round-11/panels/80x24/019-members.png) | not reached (NR1) | not reached (NR1) | not reached (NR1) |
-| models.details | 120x36 | [capture](/Users/shoemoney/squad-review-round-11/panels/120x36/019-members.png) | not reached (NR1) | not reached (NR1) | not reached (NR1) |
-| palette | 80x24 | [capture](/Users/shoemoney/squad-review-round-11/panels/80x24/029-palette.png) | not reached (NR1) | not reached (NR1) | not reached (NR1) |
-| palette | 120x36 | [capture](/Users/shoemoney/squad-review-round-11/panels/120x36/029-palette.png) | not reached (NR1) | not reached (NR1) | not reached (NR1) |
+| failure.ready | 120x36 | capture (original artifact not retained in the repository) | not reached (NR1) | not reached (NR1) | not reached (NR1) |
+| models | 80x24 | capture (original artifact not retained in the repository) | not reached (NR1) | not reached (NR1) | not reached (NR1) |
+| models | 120x36 | capture (original artifact not retained in the repository) | not reached (NR1) | not reached (NR1) | not reached (NR1) |
+| models.details | 80x24 | capture (original artifact not retained in the repository) | not reached (NR1) | not reached (NR1) | not reached (NR1) |
+| models.details | 120x36 | capture (original artifact not retained in the repository) | not reached (NR1) | not reached (NR1) | not reached (NR1) |
+| palette | 80x24 | capture (original artifact not retained in the repository) | not reached (NR1) | not reached (NR1) | not reached (NR1) |
+| palette | 120x36 | capture (original artifact not retained in the repository) | not reached (NR1) | not reached (NR1) | not reached (NR1) |
 | quit-confirmation | 80x24 | [capture](round-11-evidence/panels/80x24/040-quit-confirmation.png) | not reached (NR1) | not reached (NR1) | not reached (NR1) |
 | quit-confirmation | 120x36 | [capture](round-11-evidence/panels/120x36/040-quit-confirmation.png) | not reached (NR1) | not reached (NR1) | not reached (NR1) |
 | quit.confirmation | 80x24 | [capture](round-11-evidence/panels/80x24/040-quit-confirmation.png) | not reached (NR1) | not reached (NR1) | not reached (NR1) |
 | quit.confirmation | 120x36 | [capture](round-11-evidence/panels/120x36/040-quit-confirmation.png) | not reached (NR1) | not reached (NR1) | not reached (NR1) |
 | reader.ready | 80x24 | [capture](round-11-evidence/variants/80x24-dark/018-read.png) | [capture](round-11-evidence/variants/80x24-light/018-read.png) | [capture](round-11-evidence/variants/80x24-dracula/018-read.png) | [capture](round-11-evidence/variants/80x24-no-color/018-read.png) |
 | reader.ready | 120x36 | [capture](round-11-evidence/variants/120x36-dark/018-read.png) | [capture](round-11-evidence/variants/120x36-light/018-read.png) | [capture](round-11-evidence/variants/120x36-dracula/018-read.png) | not reached (NR1) |
-| room.ready | 80x24 | [capture](/Users/shoemoney/squad-review-round-11/modes/forecast/002-chat.png) | not reached (NR1) | not reached (NR1) | not reached (NR1) |
-| room.ready | 120x36 | [capture](/Users/shoemoney/squad-review-round-11/panels/120x36/001-input.png) | not reached (NR1) | not reached (NR1) | not reached (NR1) |
-| search | 80x24 | [capture](/Users/shoemoney/squad-review-round-11/panels/80x24/034-search.png) | not reached (NR1) | not reached (NR1) | not reached (NR1) |
-| search | 120x36 | [capture](/Users/shoemoney/squad-review-round-11/panels/120x36/034-search.png) | not reached (NR1) | not reached (NR1) | not reached (NR1) |
-| setup | 80x24 | [capture](/Users/shoemoney/squad-review-round-11/zero-models/001-input.png) | not reached (NR1) | not reached (NR1) | not reached (NR1) |
-| setup | 120x36 | [capture](/Users/shoemoney/squad-review-round-11/suite/120x36/key-setup-key-Escape/001-before-key.png) | not reached (NR1) | not reached (NR1) | not reached (NR1) |
-| setup.consent | 80x24 | [capture](/Users/shoemoney/squad-review-round-11/suite/80x24/key-setup-consent-q/002-validate.png) | not reached (NR1) | not reached (NR1) | not reached (NR1) |
-| setup.consent | 120x36 | [capture](/Users/shoemoney/squad-review-round-11/suite/120x36/key-setup-consent-q/002-validate.png) | not reached (NR1) | not reached (NR1) | not reached (NR1) |
-| setup.key | 80x24 | [capture](/Users/shoemoney/squad-review-round-11/zero-models/001-input.png) | not reached (NR1) | not reached (NR1) | not reached (NR1) |
-| setup.key | 120x36 | [capture](/Users/shoemoney/squad-review-round-11/suite/120x36/key-setup-key-Escape/001-before-key.png) | not reached (NR1) | not reached (NR1) | not reached (NR1) |
-| setup.picker | 80x24 | [capture](/Users/shoemoney/squad-review-round-11/zero-models/002-input.png) | not reached (NR1) | not reached (NR1) | not reached (NR1) |
-| setup.picker | 120x36 | [capture](/Users/shoemoney/squad-review-round-11/suite/120x36/setup-good-key/003-check-good.png) | not reached (NR1) | not reached (NR1) | not reached (NR1) |
-| setup.quit | 80x24 | [capture](/Users/shoemoney/squad-review-round-11/suite/80x24/key-setup-key-Escape/002-key-dispatched.png) | not reached (NR1) | not reached (NR1) | not reached (NR1) |
-| setup.quit | 120x36 | [capture](/Users/shoemoney/squad-review-round-11/suite/120x36/key-setup-key-Escape/002-key-dispatched.png) | not reached (NR1) | not reached (NR1) | not reached (NR1) |
+| room.ready | 80x24 | capture (original artifact not retained in the repository) | not reached (NR1) | not reached (NR1) | not reached (NR1) |
+| room.ready | 120x36 | capture (original artifact not retained in the repository) | not reached (NR1) | not reached (NR1) | not reached (NR1) |
+| search | 80x24 | capture (original artifact not retained in the repository) | not reached (NR1) | not reached (NR1) | not reached (NR1) |
+| search | 120x36 | capture (original artifact not retained in the repository) | not reached (NR1) | not reached (NR1) | not reached (NR1) |
+| setup | 80x24 | capture (original artifact not retained in the repository) | not reached (NR1) | not reached (NR1) | not reached (NR1) |
+| setup | 120x36 | capture (original artifact not retained in the repository) | not reached (NR1) | not reached (NR1) | not reached (NR1) |
+| setup.consent | 80x24 | capture (original artifact not retained in the repository) | not reached (NR1) | not reached (NR1) | not reached (NR1) |
+| setup.consent | 120x36 | capture (original artifact not retained in the repository) | not reached (NR1) | not reached (NR1) | not reached (NR1) |
+| setup.key | 80x24 | capture (original artifact not retained in the repository) | not reached (NR1) | not reached (NR1) | not reached (NR1) |
+| setup.key | 120x36 | capture (original artifact not retained in the repository) | not reached (NR1) | not reached (NR1) | not reached (NR1) |
+| setup.picker | 80x24 | capture (original artifact not retained in the repository) | not reached (NR1) | not reached (NR1) | not reached (NR1) |
+| setup.picker | 120x36 | capture (original artifact not retained in the repository) | not reached (NR1) | not reached (NR1) | not reached (NR1) |
+| setup.quit | 80x24 | capture (original artifact not retained in the repository) | not reached (NR1) | not reached (NR1) | not reached (NR1) |
+| setup.quit | 120x36 | capture (original artifact not retained in the repository) | not reached (NR1) | not reached (NR1) | not reached (NR1) |
 | terminal.small | 80x24 | not reached (NR1) | not reached (NR1) | not reached (NR1) | not reached (NR1) |
 | terminal.small | 120x36 | not reached (NR1) | not reached (NR1) | not reached (NR1) | not reached (NR1) |
-| theme | 80x24 | [capture](/Users/shoemoney/squad-review-round-11/panels/80x24/003-submit.png) | not reached (NR1) | not reached (NR1) | not reached (NR1) |
-| theme | 120x36 | [capture](/Users/shoemoney/squad-review-round-11/panels/120x36/003-submit.png) | not reached (NR1) | not reached (NR1) | not reached (NR1) |
-| theme.picker | 80x24 | [capture](/Users/shoemoney/squad-review-round-11/panels/80x24/003-submit.png) | not reached (NR1) | not reached (NR1) | not reached (NR1) |
-| theme.picker | 120x36 | [capture](/Users/shoemoney/squad-review-round-11/panels/120x36/003-submit.png) | not reached (NR1) | not reached (NR1) | not reached (NR1) |
+| theme | 80x24 | capture (original artifact not retained in the repository) | not reached (NR1) | not reached (NR1) | not reached (NR1) |
+| theme | 120x36 | capture (original artifact not retained in the repository) | not reached (NR1) | not reached (NR1) | not reached (NR1) |
+| theme.picker | 80x24 | capture (original artifact not retained in the repository) | not reached (NR1) | not reached (NR1) | not reached (NR1) |
+| theme.picker | 120x36 | capture (original artifact not retained in the repository) | not reached (NR1) | not reached (NR1) | not reached (NR1) |
 | wizard | 80x24 | [capture](round-11-evidence/variants/80x24-dark/001-start.png) | [capture](round-11-evidence/variants/80x24-light/001-start.png) | [capture](round-11-evidence/variants/80x24-dracula/001-start.png) | [capture](round-11-evidence/variants/80x24-no-color/001-start.png) |
 | wizard | 120x36 | [capture](round-11-evidence/variants/120x36-dark/001-start.png) | [capture](round-11-evidence/variants/120x36-light/001-start.png) | [capture](round-11-evidence/variants/120x36-dracula/001-start.png) | [capture](round-11-evidence/variants/120x36-no-color/001-start.png) |
-| wizard.expert_offer | 80x24 | [capture](/Users/shoemoney/squad-review-round-11/suite/80x24/chaos-chain/023-default-leave-reader.png) | not reached (NR1) | not reached (NR1) | not reached (NR1) |
-| wizard.expert_offer | 120x36 | [capture](/Users/shoemoney/squad-review-round-11/suite/120x36/chaos-chain/023-default-leave-reader.png) | not reached (NR1) | not reached (NR1) | not reached (NR1) |
-| wizard.input | 80x24 | [capture](/Users/shoemoney/squad-review-round-11/variants/80x24-dark/007-tournament.png) | [capture](/Users/shoemoney/squad-review-round-11/variants/80x24-light/007-tournament.png) | [capture](/Users/shoemoney/squad-review-round-11/variants/80x24-dracula/007-tournament.png) | [capture](/Users/shoemoney/squad-review-round-11/variants/80x24-no-color/007-tournament.png) |
-| wizard.input | 120x36 | [capture](/Users/shoemoney/squad-review-round-11/variants/120x36-dark/007-tournament.png) | [capture](/Users/shoemoney/squad-review-round-11/variants/120x36-light/007-tournament.png) | [capture](/Users/shoemoney/squad-review-round-11/variants/120x36-dracula/007-tournament.png) | [capture](/Users/shoemoney/squad-review-round-11/variants/120x36-no-color/007-tournament.png) |
-| wizard.modes | 80x24 | [capture](/Users/shoemoney/squad-review-round-11/variants/80x24-dark/004-build.png) | [capture](/Users/shoemoney/squad-review-round-11/variants/80x24-light/004-build.png) | [capture](/Users/shoemoney/squad-review-round-11/variants/80x24-dracula/004-build.png) | [capture](/Users/shoemoney/squad-review-round-11/variants/80x24-no-color/004-build.png) |
-| wizard.modes | 120x36 | [capture](/Users/shoemoney/squad-review-round-11/variants/120x36-dark/004-build.png) | [capture](/Users/shoemoney/squad-review-round-11/variants/120x36-light/004-build.png) | [capture](/Users/shoemoney/squad-review-round-11/variants/120x36-dracula/004-build.png) | [capture](/Users/shoemoney/squad-review-round-11/variants/120x36-no-color/004-build.png) |
-| wizard.participants | 80x24 | [capture](/Users/shoemoney/squad-review-round-11/variants/80x24-dark/011-participants.png) | [capture](/Users/shoemoney/squad-review-round-11/variants/80x24-light/011-participants.png) | [capture](/Users/shoemoney/squad-review-round-11/variants/80x24-dracula/011-participants.png) | [capture](/Users/shoemoney/squad-review-round-11/variants/80x24-no-color/011-participants.png) |
-| wizard.participants | 120x36 | [capture](/Users/shoemoney/squad-review-round-11/variants/120x36-dark/011-participants.png) | [capture](/Users/shoemoney/squad-review-round-11/variants/120x36-light/011-participants.png) | [capture](/Users/shoemoney/squad-review-round-11/variants/120x36-dracula/011-participants.png) | [capture](/Users/shoemoney/squad-review-round-11/variants/120x36-no-color/011-participants.png) |
+| wizard.expert_offer | 80x24 | capture (original artifact not retained in the repository) | not reached (NR1) | not reached (NR1) | not reached (NR1) |
+| wizard.expert_offer | 120x36 | capture (original artifact not retained in the repository) | not reached (NR1) | not reached (NR1) | not reached (NR1) |
+| wizard.input | 80x24 | capture (original artifact not retained in the repository) | capture (original artifact not retained in the repository) | capture (original artifact not retained in the repository) | capture (original artifact not retained in the repository) |
+| wizard.input | 120x36 | capture (original artifact not retained in the repository) | capture (original artifact not retained in the repository) | capture (original artifact not retained in the repository) | capture (original artifact not retained in the repository) |
+| wizard.modes | 80x24 | capture (original artifact not retained in the repository) | capture (original artifact not retained in the repository) | capture (original artifact not retained in the repository) | capture (original artifact not retained in the repository) |
+| wizard.modes | 120x36 | capture (original artifact not retained in the repository) | capture (original artifact not retained in the repository) | capture (original artifact not retained in the repository) | capture (original artifact not retained in the repository) |
+| wizard.participants | 80x24 | capture (original artifact not retained in the repository) | capture (original artifact not retained in the repository) | capture (original artifact not retained in the repository) | capture (original artifact not retained in the repository) |
+| wizard.participants | 120x36 | capture (original artifact not retained in the repository) | capture (original artifact not retained in the repository) | capture (original artifact not retained in the repository) | capture (original artifact not retained in the repository) |
 | wizard.start | 80x24 | [capture](round-11-evidence/variants/80x24-dark/001-start.png) | [capture](round-11-evidence/variants/80x24-light/001-start.png) | [capture](round-11-evidence/variants/80x24-dracula/001-start.png) | [capture](round-11-evidence/variants/80x24-no-color/001-start.png) |
 | wizard.start | 120x36 | [capture](round-11-evidence/variants/120x36-dark/001-start.png) | [capture](round-11-evidence/variants/120x36-light/001-start.png) | [capture](round-11-evidence/variants/120x36-dracula/001-start.png) | [capture](round-11-evidence/variants/120x36-no-color/001-start.png) |
 | Terminal too small; F1 attempted | 60×15 | [001-start](round-11-evidence/variants/60x15-dark/001-start.png) · [002-start-F1](round-11-evidence/variants/60x15-dark/002-start-F1.png) | [001-start](round-11-evidence/variants/60x15-light/001-start.png) · [002-start-F1](round-11-evidence/variants/60x15-light/002-start-F1.png) | [001-start](round-11-evidence/variants/60x15-dracula/001-start.png) · [002-start-F1](round-11-evidence/variants/60x15-dracula/002-start-F1.png) | [001-start](round-11-evidence/variants/60x15-no-color/001-start.png) · [002-start-F1](round-11-evidence/variants/60x15-no-color/002-start-F1.png) |
@@ -327,34 +327,34 @@ The key matrix independently exercised q, Esc, Ctrl+C, ?, and F1 on root, submen
 
 | Origin | Size | Theme | Before F1 | After F1 |
 |---|---|---|---|---|
-| root | 80x24 | dark | [capture](/Users/shoemoney/squad-review-round-11/suite/80x24/key-root-F1/002-before-key.png) | [capture](/Users/shoemoney/squad-review-round-11/suite/80x24/key-root-F1/004-after-key.png) |
-| submenu | 80x24 | dark | [capture](/Users/shoemoney/squad-review-round-11/suite/80x24/key-submenu-F1/003-before-key.png) | [capture](/Users/shoemoney/squad-review-round-11/suite/80x24/key-submenu-F1/005-after-key.png) |
-| input | 80x24 | dark | [capture](/Users/shoemoney/squad-review-round-11/suite/80x24/key-input-F1/004-before-key.png) | [capture](/Users/shoemoney/squad-review-round-11/suite/80x24/key-input-F1/006-after-key.png) |
-| participants | 80x24 | dark | [capture](/Users/shoemoney/squad-review-round-11/repaired-remaining/80x24/key-participants-F1/006-before-key.png) | [capture](/Users/shoemoney/squad-review-round-11/repaired-remaining/80x24/key-participants-F1/008-after-key.png) |
-| running | 80x24 | dark | [capture](/Users/shoemoney/squad-review-round-11/repaired-cases/80x24/key-running-F1/005-before-key.png) | [capture](/Users/shoemoney/squad-review-round-11/repaired-cases/80x24/key-running-F1/007-after-key.png) |
-| result | 80x24 | dark | [capture](/Users/shoemoney/squad-review-round-11/suite/80x24/key-result-F1/006-before-key.png) | [capture](/Users/shoemoney/squad-review-round-11/suite/80x24/key-result-F1/008-after-key.png) |
-| reader | 80x24 | dark | [capture](/Users/shoemoney/squad-review-round-11/suite/80x24/key-reader-F1/007-before-key.png) | [capture](/Users/shoemoney/squad-review-round-11/suite/80x24/key-reader-F1/009-after-key.png) |
-| failure | 80x24 | dark | [capture](/Users/shoemoney/squad-review-round-11/suite/80x24/key-failure-F1/006-before-key.png) | [capture](/Users/shoemoney/squad-review-round-11/suite/80x24/key-failure-F1/008-after-key.png) |
-| help | 80x24 | dark | [capture](/Users/shoemoney/squad-review-round-11/suite/80x24/key-help-F1/003-before-key.png) | [capture](/Users/shoemoney/squad-review-round-11/suite/80x24/key-help-F1/005-after-key.png) |
-| palette | 80x24 | dark | [capture](/Users/shoemoney/squad-review-round-11/suite/80x24/key-palette-F1/003-before-key.png) | [capture](/Users/shoemoney/squad-review-round-11/suite/80x24/key-palette-F1/005-after-key.png) |
-| theme | 80x24 | dark | [capture](/Users/shoemoney/squad-review-round-11/suite/80x24/key-theme-F1/005-before-key.png) | [capture](/Users/shoemoney/squad-review-round-11/suite/80x24/key-theme-F1/007-after-key.png) |
-| setup-key | 80x24 | dark | [capture](/Users/shoemoney/squad-review-round-11/suite/80x24/key-setup-key-F1/001-before-key.png) | [capture](/Users/shoemoney/squad-review-round-11/suite/80x24/key-setup-key-F1/003-after-key.png) |
-| setup-consent | 80x24 | dark | [capture](/Users/shoemoney/squad-review-round-11/suite/80x24/key-setup-consent-F1/003-before-key.png) | [capture](/Users/shoemoney/squad-review-round-11/suite/80x24/key-setup-consent-F1/005-after-key.png) |
-| setup-picker | 80x24 | dark | [capture](/Users/shoemoney/squad-review-round-11/suite/80x24/key-setup-picker-F1/004-before-key.png) | [capture](/Users/shoemoney/squad-review-round-11/suite/80x24/key-setup-picker-F1/006-after-key.png) |
-| root | 120x36 | dark | [capture](/Users/shoemoney/squad-review-round-11/suite/120x36/key-root-F1/002-before-key.png) | [capture](/Users/shoemoney/squad-review-round-11/suite/120x36/key-root-F1/004-after-key.png) |
-| submenu | 120x36 | dark | [capture](/Users/shoemoney/squad-review-round-11/suite/120x36/key-submenu-F1/003-before-key.png) | [capture](/Users/shoemoney/squad-review-round-11/suite/120x36/key-submenu-F1/005-after-key.png) |
-| input | 120x36 | dark | [capture](/Users/shoemoney/squad-review-round-11/suite/120x36/key-input-F1/004-before-key.png) | [capture](/Users/shoemoney/squad-review-round-11/suite/120x36/key-input-F1/006-after-key.png) |
-| participants | 120x36 | dark | [capture](/Users/shoemoney/squad-review-round-11/suite/120x36/key-participants-F1/006-before-key.png) | [capture](/Users/shoemoney/squad-review-round-11/suite/120x36/key-participants-F1/008-after-key.png) |
-| running | 120x36 | dark | [capture](/Users/shoemoney/squad-review-round-11/repaired-cases/120x36/key-running-F1/005-before-key.png) | [capture](/Users/shoemoney/squad-review-round-11/repaired-cases/120x36/key-running-F1/007-after-key.png) |
-| result | 120x36 | dark | [capture](/Users/shoemoney/squad-review-round-11/suite/120x36/key-result-F1/006-before-key.png) | [capture](/Users/shoemoney/squad-review-round-11/suite/120x36/key-result-F1/008-after-key.png) |
-| reader | 120x36 | dark | [capture](/Users/shoemoney/squad-review-round-11/suite/120x36/key-reader-F1/007-before-key.png) | [capture](/Users/shoemoney/squad-review-round-11/suite/120x36/key-reader-F1/009-after-key.png) |
-| failure | 120x36 | dark | [capture](/Users/shoemoney/squad-review-round-11/suite/120x36/key-failure-F1/006-before-key.png) | [capture](/Users/shoemoney/squad-review-round-11/suite/120x36/key-failure-F1/008-after-key.png) |
-| help | 120x36 | dark | [capture](/Users/shoemoney/squad-review-round-11/suite/120x36/key-help-F1/003-before-key.png) | [capture](/Users/shoemoney/squad-review-round-11/suite/120x36/key-help-F1/005-after-key.png) |
-| palette | 120x36 | dark | [capture](/Users/shoemoney/squad-review-round-11/suite/120x36/key-palette-F1/003-before-key.png) | [capture](/Users/shoemoney/squad-review-round-11/suite/120x36/key-palette-F1/005-after-key.png) |
-| theme | 120x36 | dark | [capture](/Users/shoemoney/squad-review-round-11/suite/120x36/key-theme-F1/005-before-key.png) | [capture](/Users/shoemoney/squad-review-round-11/suite/120x36/key-theme-F1/007-after-key.png) |
-| setup-key | 120x36 | dark | [capture](/Users/shoemoney/squad-review-round-11/suite/120x36/key-setup-key-F1/001-before-key.png) | [capture](/Users/shoemoney/squad-review-round-11/suite/120x36/key-setup-key-F1/003-after-key.png) |
-| setup-consent | 120x36 | dark | [capture](/Users/shoemoney/squad-review-round-11/suite/120x36/key-setup-consent-F1/003-before-key.png) | [capture](/Users/shoemoney/squad-review-round-11/suite/120x36/key-setup-consent-F1/005-after-key.png) |
-| setup-picker | 120x36 | dark | [capture](/Users/shoemoney/squad-review-round-11/suite/120x36/key-setup-picker-F1/004-before-key.png) | [capture](/Users/shoemoney/squad-review-round-11/suite/120x36/key-setup-picker-F1/006-after-key.png) |
+| root | 80x24 | dark | capture (original artifact not retained in the repository) | capture (original artifact not retained in the repository) |
+| submenu | 80x24 | dark | capture (original artifact not retained in the repository) | capture (original artifact not retained in the repository) |
+| input | 80x24 | dark | capture (original artifact not retained in the repository) | capture (original artifact not retained in the repository) |
+| participants | 80x24 | dark | capture (original artifact not retained in the repository) | capture (original artifact not retained in the repository) |
+| running | 80x24 | dark | capture (original artifact not retained in the repository) | capture (original artifact not retained in the repository) |
+| result | 80x24 | dark | capture (original artifact not retained in the repository) | capture (original artifact not retained in the repository) |
+| reader | 80x24 | dark | capture (original artifact not retained in the repository) | capture (original artifact not retained in the repository) |
+| failure | 80x24 | dark | capture (original artifact not retained in the repository) | capture (original artifact not retained in the repository) |
+| help | 80x24 | dark | capture (original artifact not retained in the repository) | capture (original artifact not retained in the repository) |
+| palette | 80x24 | dark | capture (original artifact not retained in the repository) | capture (original artifact not retained in the repository) |
+| theme | 80x24 | dark | capture (original artifact not retained in the repository) | capture (original artifact not retained in the repository) |
+| setup-key | 80x24 | dark | capture (original artifact not retained in the repository) | capture (original artifact not retained in the repository) |
+| setup-consent | 80x24 | dark | capture (original artifact not retained in the repository) | capture (original artifact not retained in the repository) |
+| setup-picker | 80x24 | dark | capture (original artifact not retained in the repository) | capture (original artifact not retained in the repository) |
+| root | 120x36 | dark | capture (original artifact not retained in the repository) | capture (original artifact not retained in the repository) |
+| submenu | 120x36 | dark | capture (original artifact not retained in the repository) | capture (original artifact not retained in the repository) |
+| input | 120x36 | dark | capture (original artifact not retained in the repository) | capture (original artifact not retained in the repository) |
+| participants | 120x36 | dark | capture (original artifact not retained in the repository) | capture (original artifact not retained in the repository) |
+| running | 120x36 | dark | capture (original artifact not retained in the repository) | capture (original artifact not retained in the repository) |
+| result | 120x36 | dark | capture (original artifact not retained in the repository) | capture (original artifact not retained in the repository) |
+| reader | 120x36 | dark | capture (original artifact not retained in the repository) | capture (original artifact not retained in the repository) |
+| failure | 120x36 | dark | capture (original artifact not retained in the repository) | capture (original artifact not retained in the repository) |
+| help | 120x36 | dark | capture (original artifact not retained in the repository) | capture (original artifact not retained in the repository) |
+| palette | 120x36 | dark | capture (original artifact not retained in the repository) | capture (original artifact not retained in the repository) |
+| theme | 120x36 | dark | capture (original artifact not retained in the repository) | capture (original artifact not retained in the repository) |
+| setup-key | 120x36 | dark | capture (original artifact not retained in the repository) | capture (original artifact not retained in the repository) |
+| setup-consent | 120x36 | dark | capture (original artifact not retained in the repository) | capture (original artifact not retained in the repository) |
+| setup-picker | 120x36 | dark | capture (original artifact not retained in the repository) | capture (original artifact not retained in the repository) |
 
 Additional native panel passes opened F1 on session selection, status, model details, diagnostics, transcript search, palette, theme and the unsaved-draft confirmation at both sizes. Enter cancelled the discard confirmation and preserved the draft. Follow-up approval Esc returned to the retained result; normal preflight Enter cancelled and restored its draft; setup scan/key/picker exits were exercised in the matrix.
 
@@ -381,18 +381,18 @@ Additional native panel passes opened F1 on session selection, status, model det
 
 | Provoked state / recovery | Size | Theme | Capture paths |
 |---|---|---|---|
-| no-judge | 80x24 | dark | [capture](/Users/shoemoney/squad-review-round-11/suite/80x24/no-judge/005-no-judge-recovery.png) |
-| one-member | 80x24 | dark | [capture](/Users/shoemoney/squad-review-round-11/suite/80x24/one-member/005-one-member-recovery.png) |
-| malformed | 80x24 | dark | [005-decision](/Users/shoemoney/squad-review-round-11/suite/80x24/malformed/005-decision.png) · [009-decision](/Users/shoemoney/squad-review-round-11/suite/80x24/malformed/009-decision.png) |
-| setup-all-fail | 80x24 | dark | [capture](/Users/shoemoney/squad-review-round-11/suite/80x24/setup-all-fail/004-model-picker.png) |
-| paid-scan | 80x24 | dark | [capture](/Users/shoemoney/squad-review-round-11/suite/80x24/paid-scan/004-paid-consent.png) |
-| save-repair | 80x24 | dark | [capture](/Users/shoemoney/squad-review-round-11/suite/80x24/save-repair/005-decision.png) |
-| save-repair | 80x24 | dark | [capture](/Users/shoemoney/squad-review-round-11/suite/80x24/save-repair/010-save-recovered.png) |
+| no-judge | 80x24 | dark | capture (original artifact not retained in the repository) |
+| one-member | 80x24 | dark | capture (original artifact not retained in the repository) |
+| malformed | 80x24 | dark | 005-decision (original artifact not retained in the repository) · 009-decision (original artifact not retained in the repository) |
+| setup-all-fail | 80x24 | dark | capture (original artifact not retained in the repository) |
+| paid-scan | 80x24 | dark | capture (original artifact not retained in the repository) |
+| save-repair | 80x24 | dark | capture (original artifact not retained in the repository) |
+| save-repair | 80x24 | dark | capture (original artifact not retained in the repository) |
 | credential-repair | 80x24 | dark | [005-decision](round-11-evidence/suite/80x24/credential-repair/005-decision.png) · [013-decision](round-11-evidence/suite/80x24/credential-repair/013-decision.png) |
 | credential-repair | 80x24 | dark | [capture](round-11-evidence/suite/80x24/credential-repair/007-repair-path.png) |
 | cost-confirmation | 80x24 | dark | [capture](round-11-evidence/suite/80x24/cost-confirmation/005-real-cost-confirmation.png) |
-| setup-no-key | 80x24 | dark | [capture](/Users/shoemoney/squad-review-round-11/suite/80x24/setup-no-key/003-missing-credential-recovery.png) |
-| setup-bad-key | 80x24 | dark | [capture](/Users/shoemoney/squad-review-round-11/suite/80x24/setup-bad-key/004-rejected-credential.png) |
+| setup-no-key | 80x24 | dark | capture (original artifact not retained in the repository) |
+| setup-bad-key | 80x24 | dark | capture (original artifact not retained in the repository) |
 | no-judge | 120x36 | dark | [capture](round-11-evidence/suite/120x36/no-judge/005-no-judge-recovery.png) |
 | one-member | 120x36 | dark | [capture](round-11-evidence/suite/120x36/one-member/005-one-member-recovery.png) |
 | malformed | 120x36 | dark | [005-decision](round-11-evidence/suite/120x36/malformed/005-decision.png) · [009-decision](round-11-evidence/suite/120x36/malformed/009-decision.png) |
@@ -406,10 +406,10 @@ Additional native panel passes opened F1 on session selection, status, model det
 | setup-no-key | 120x36 | dark | [capture](round-11-evidence/suite/120x36/setup-no-key/003-missing-credential-recovery.png) |
 | setup-bad-key | 120x36 | dark | [capture](round-11-evidence/suite/120x36/setup-bad-key/004-rejected-credential.png) |
 | Daily budget refusal and help | 80×24 | dark | [004-budget-refused](round-11-evidence/extra/budget/004-budget-refused.png) · [005-budget-F1](round-11-evidence/extra/budget/005-budget-F1.png) |
-| Partial provider stream | 80×24 | dark | [005-outcome](/Users/shoemoney/squad-review-round-11/faults/partial-stream/005-outcome.png) · [006-outcome-F1](/Users/shoemoney/squad-review-round-11/faults/partial-stream/006-outcome-F1.png) |
-| Judge rate-limit recovery | 80×24 | dark | [005-outcome](/Users/shoemoney/squad-review-round-11/faults/judge-429/005-outcome.png) · [006-outcome-F1](/Users/shoemoney/squad-review-round-11/faults/judge-429/006-outcome-F1.png) |
-| Degraded attackers | 80×24 | dark | [005-outcome](/Users/shoemoney/squad-review-round-11/faults/attack-degraded/005-outcome.png) · [006-outcome-F1](/Users/shoemoney/squad-review-round-11/faults/attack-degraded/006-outcome-F1.png) |
-| Unusable attackers | 80×24 | dark | [005-outcome](/Users/shoemoney/squad-review-round-11/faults/attack-unusable/005-outcome.png) · [006-outcome-F1](/Users/shoemoney/squad-review-round-11/faults/attack-unusable/006-outcome-F1.png) |
+| Partial provider stream | 80×24 | dark | 005-outcome (original artifact not retained in the repository) · 006-outcome-F1 (original artifact not retained in the repository) |
+| Judge rate-limit recovery | 80×24 | dark | 005-outcome (original artifact not retained in the repository) · 006-outcome-F1 (original artifact not retained in the repository) |
+| Degraded attackers | 80×24 | dark | 005-outcome (original artifact not retained in the repository) · 006-outcome-F1 (original artifact not retained in the repository) |
+| Unusable attackers | 80×24 | dark | 005-outcome (original artifact not retained in the repository) · 006-outcome-F1 (original artifact not retained in the repository) |
 
 Normal quit, idle Ctrl+C, active interrupt, SIGTERM and the feature-gated post-initialization panic were additionally exercised by owned fixture processes at both sizes, with retained terminal-restoration receipts. These checks do not certify every native terminal or every signal timing. No existing service or local-model process was stopped.
 

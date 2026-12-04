@@ -60,7 +60,7 @@ These are 1.0 release behaviors. An account-wide free-model daily quota is diffe
 
 A headless send reports the account-quota reset and exits with status 7. Reopen the saved session after the reset; accepted steps are retained. Paid switching is a separate explicit approval, not an automatic consequence of exhaustion. See [costs](../costs.md) for reservation and pricing details.
 
-Renaming a session does not rewrite its saved documents. Deleting a session retires its database from the active session list and retains its ledger; exports saved outside the session stay at their chosen paths. File removal is a separate delete option. See [session management](../session-management.md).
+Renaming a session does not rewrite its saved documents. Deleting a session retires its database from the active session list and retains its ledger; exports saved outside the session stay at their chosen paths. File removal is a separate delete option. See [session management](../cli.md#session-management-10).
 
 ## 🚧 Reading the result honestly
 

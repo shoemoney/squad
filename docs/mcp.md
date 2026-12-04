@@ -458,7 +458,7 @@ open. Legacy ask/start cost confirmation uses the calibrated forecast, not the
 worst-case bound; a legacy tournament can stop at the enforced daily cap before
 finishing. Direct review tools instead require their complete bound to fit
 `max_usd` before dispatch. See
-[cost confirmation](costs.md#what-confirmation-means-in-v070).
+[cost confirmation](pricing-and-limits.md).
 
 ## 🔁 Tool-server request sequence
 
