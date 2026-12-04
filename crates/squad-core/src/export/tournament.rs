@@ -320,12 +320,26 @@ pub(crate) fn evidence(event: &CommittedEnvelope) -> String {
                 entry.round, entry.replay, entry.entrant, entry.generation.attempt
             );
             match &entry.outcome {
-                DebateTurnOutcome::Completed { content, .. } => {
-                    super::readable::verbatim(&mut out, content)
+                DebateTurnOutcome::Completed {
+                    content,
+                    finish_reason,
+                    ..
+                } => {
+                    super::readable::verbatim(&mut out, content);
+                    let _ = writeln!(
+                        out,
+                        "{}\n",
+                        entry_diagnostics(entry.generation.attempt, Some(finish_reason))
+                    );
                 }
                 DebateTurnOutcome::Forfeit { reason_code, text } => {
                     let _ = writeln!(out, "Forfeit · {reason_code:?}\n");
                     super::readable::verbatim(&mut out, text.as_str());
+                    let _ = writeln!(
+                        out,
+                        "{}\n",
+                        entry_diagnostics(entry.generation.attempt, None)
+                    );
                 }
             }
         }
@@ -417,6 +431,13 @@ pub(crate) fn evidence(event: &CommittedEnvelope) -> String {
                 let _ = writeln!(out, "Cut @{} · {reason}\n", cut.nick);
             }
         }
+        EnvelopePayload::TournamentResult(result) if !result.survived => {
+            let _ = writeln!(
+                out,
+                "Eliminated @{} · placement {}\n",
+                result.entrant, result.remaining_before
+            );
+        }
         EnvelopePayload::TournamentChampion(champion) => {
             let _ = writeln!(
                 out,
@@ -431,6 +452,16 @@ pub(crate) fn evidence(event: &CommittedEnvelope) -> String {
         _ => {}
     }
     out
+}
+
+pub fn entry_diagnostics(attempt: u32, reason: Option<&FinishReason>) -> String {
+    let reason = match reason {
+        Some(FinishReason::Stop) => "stop",
+        Some(FinishReason::Length) => "length limit",
+        Some(FinishReason::ContentFilter) => "content filter",
+        None => "unavailable",
+    };
+    format!("Attempt {attempt} · finish reason: {reason}")
 }
 
 pub(super) fn verbatim_exchange(events: &[CommittedEnvelope], id: ContestId) -> String {

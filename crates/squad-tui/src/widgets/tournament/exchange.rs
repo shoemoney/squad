@@ -214,11 +214,21 @@ pub(crate) fn cards(
                 let mut message = card(
                     event,
                     format!(
-                        "{heading}{change} · attempt {}{}",
-                        entry.generation.attempt,
+                        "{heading}{change}{}",
                         if complete { "" } else { " · forfeit" }
                     ),
                     body,
+                );
+                let reason = match &entry.outcome {
+                    DebateTurnOutcome::Completed { finish_reason, .. } => Some(finish_reason),
+                    DebateTurnOutcome::Forfeit { .. } => None,
+                };
+                message.after_body.push(
+                    Line::raw(squad_core::export::entry_diagnostics(
+                        entry.generation.attempt,
+                        reason,
+                    ))
+                    .dim(),
                 );
                 message.after_body.push(Line::raw(format!(
                     "Now: {} · {} of {} in",

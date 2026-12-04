@@ -75,6 +75,7 @@ pub struct RoomSnapshot {
     pub trophies: BTreeMap<Nick, u64>,
     pub scoreboard: Vec<Score>,
     pub events: Vec<CommittedEnvelope>,
+    pub tournament_entry_changes: BTreeMap<MessageId, bool>,
 }
 /// M3 implements this port for RoomHandle. Receivers report lag explicitly.
 /// A subscribe cursor requests committed events strictly after that position;
@@ -440,6 +441,8 @@ impl Session {
                 &mut queue,
             );
         }
+        self.tournament_entry_changes
+            .extend(authoritative.tournament_entry_changes);
         let reports = self
             .snapshot
             .context

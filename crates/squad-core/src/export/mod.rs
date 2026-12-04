@@ -10,7 +10,7 @@ mod readable;
 pub mod result;
 pub mod survey;
 pub(crate) mod tournament;
-pub use tournament::rank_movement;
+pub use tournament::{entry_diagnostics, rank_movement};
 pub mod tournament_votes;
 use crate::banner::{Banner, render_default};
 use squad_protocol::*;

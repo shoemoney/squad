@@ -116,11 +116,14 @@ mod tests {
     use super::*;
     use crate::{
         composed::Composed,
-        fx::{ColorTier, Palette},
-        session::{RoomSnapshot, Session},
+        fx::{ColorTier, FeedOrigin, FxQueue, Palette},
+        room_adapter::REOPEN_EVENT_PAGE_SIZE,
+        session::Session,
     };
+    use ratatui::{buffer::Buffer, layout::Rect};
     use squad_protocol::*;
     use std::io::Write;
+    use std::time::{Duration, Instant};
 
     fn record(events: &mut Vec<CommittedEnvelope>, content: EnvelopePayload) {
         let now = std::time::SystemTime::now().into();
@@ -223,15 +226,105 @@ mod tests {
             }
         }
         file.flush().unwrap();
-        let mut session = Session::default();
-        session.full_log_path = Some(file.path().to_owned());
+        let mut archive_boundary = None;
         let second_round_end = events.iter().position(|event| matches!(&event.content, EnvelopePayload::TournamentState(state) if state.round == 3)).unwrap();
         let palette = Palette::new(ColorTier::NoColor);
-        for history in [&events[..second_round_end], &events[..]] {
-            session.restore(RoomSnapshot {
-                events: history.to_vec(),
-                ..Default::default()
-            });
+        for (rounds, history) in [(2, &events[..second_round_end]), (11, &events[..])] {
+            let mut saved = tempfile::NamedTempFile::new().unwrap();
+            for event in history {
+                serde_json::to_writer(&mut saved, event).unwrap();
+                writeln!(saved).unwrap();
+            }
+            let reopen = || {
+                let mut replay = Session::default();
+                replay.full_log_path = Some(file.path().to_owned());
+                let mut cues = FxQueue::new();
+                let mut reader =
+                    serde_json::Deserializer::from_reader(BufReader::new(saved.reopen().unwrap()))
+                        .into_iter::<CommittedEnvelope>();
+                loop {
+                    let page = reader
+                        .by_ref()
+                        .take(REOPEN_EVENT_PAGE_SIZE)
+                        .collect::<Result<Vec<_>, _>>()
+                        .unwrap();
+                    if page.is_empty() {
+                        break;
+                    }
+                    for event in page {
+                        if event.commit.seq == history.last().unwrap().commit.seq {
+                            continue;
+                        }
+                        replay.reduce(
+                            FeedItem::Committed(event),
+                            FeedOrigin::Replay,
+                            Duration::ZERO,
+                            &mut cues,
+                        );
+                        assert!(
+                            replay
+                                .snapshot
+                                .events
+                                .iter()
+                                .filter(|event| matches!(
+                                    event.content,
+                                    EnvelopePayload::TournamentEntry(_)
+                                ))
+                                .count()
+                                <= 12
+                        );
+                    }
+                }
+                replay
+            };
+            let area = Rect::new(0, 0, 80, 24);
+            let mut buffer = Buffer::empty(area);
+            let mut update = Duration::ZERO;
+            let mut redraw = Duration::ZERO;
+            const SAMPLES: u32 = 30;
+            let mut session = reopen();
+            for sample in 0..SAMPLES {
+                if sample != 0 {
+                    session = reopen();
+                }
+                let mut composed = Composed::default();
+                composed.prepare(&session, 80, &palette);
+                let mut cues = FxQueue::new();
+                let started = Instant::now();
+                session.reduce(
+                    FeedItem::Committed(history.last().unwrap().clone()),
+                    FeedOrigin::Live,
+                    Duration::ZERO,
+                    &mut cues,
+                );
+                composed.prepare(&session, 80, &palette);
+                update += started.elapsed();
+                let top = composed.transcript.total_rows().saturating_sub(24);
+                crate::widgets::transcript::render(
+                    &composed.transcript,
+                    top,
+                    area,
+                    &mut buffer,
+                    &palette,
+                );
+                let started = Instant::now();
+                for _ in 0..100 {
+                    composed.prepare(&session, 80, &palette);
+                    crate::widgets::transcript::render(
+                        &composed.transcript,
+                        top,
+                        area,
+                        &mut buffer,
+                        &palette,
+                    );
+                }
+                redraw += started.elapsed();
+            }
+            eprintln!(
+                "{rounds} rounds: redraw {:?}; committed entry update {:?}",
+                redraw / (100 * SAMPLES),
+                update / SAMPLES
+            );
             let view = &session.tournaments[&id];
             let retained = session
                 .snapshot
@@ -253,8 +346,9 @@ mod tests {
                 composed.prepare(&session, 80, &palette);
             }
             assert_eq!(composed.prepared_tournament_cards, prepared);
+            archive_boundary = session.archived_tournament_through;
         }
-        let before = session.archived_tournament_through.unwrap().get();
+        let before = archive_boundary.unwrap().get();
         let mut page = LogPage::open(file.path(), before, None, 80).unwrap();
         assert!(page.first > 0);
         while page.first > 0 {

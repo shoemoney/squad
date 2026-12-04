@@ -989,6 +989,105 @@ async fn peer_fixture(cases: PeerCases) -> Fixture {
     f
 }
 const PEER_COMMAND: &str = "@member0 @member1 @member2 @member3 $tournament Design a bridge @peers";
+
+#[cfg(unix)]
+#[tokio::test]
+async fn peer_log_recovers_after_sigkill() {
+    const CHILD_DIR: &str = "SQUAD_TEST_KILL_LOG_DIR";
+    const FIXTURE_URL: &str = "SQUAD_TEST_KILL_LOG_URL";
+    if let Some(root) = std::env::var_os(CHILD_DIR) {
+        let root = std::path::Path::new(&root);
+        let mut config = Fixture::config(root);
+        config.budget.daily_max_usd = 100.;
+        config.budget.debate_confirm_usd = 100.;
+        let client =
+            OpenRouterClient::new(&std::env::var(FIXTURE_URL).unwrap(), "fake-key").unwrap();
+        let room =
+            RoomHandle::open_with_client(config.clone(), "main", OpenMode::Interactive, client)
+                .await
+                .unwrap();
+        assert!(matches!(
+            room.submit(request(&config, PEER_COMMAND)).await,
+            RequestResult::Accepted { .. }
+        ));
+        std::future::pending::<()>().await;
+        return;
+    }
+
+    let f = peer_fixture(PeerCases {
+        quorum_failure: false,
+        judge_failure: false,
+        delay: true,
+    })
+    .await;
+    let mut child = tokio::process::Command::new(std::env::current_exe().unwrap())
+        .args(["--exact", "peer_log_recovers_after_sigkill", "--nocapture"])
+        .env_clear()
+        .env(CHILD_DIR, f._dir.path())
+        .env(FIXTURE_URL, f.fake.base_url())
+        .kill_on_drop(true)
+        .spawn()
+        .unwrap();
+    let path = f.config.data_dir.join("log.md");
+    tokio::time::timeout(Duration::from_secs(15), async {
+        loop {
+            if std::fs::read_to_string(&path)
+                .is_ok_and(|log| log.contains(" · accepted") && !log.contains("Round 2 ·"))
+            {
+                break;
+            }
+            assert!(
+                child.try_wait().unwrap().is_none(),
+                "fixture child exited early"
+            );
+            tokio::time::sleep(Duration::from_millis(10)).await;
+        }
+    })
+    .await
+    .expect("a ballot must commit while round one is active");
+    child.start_kill().unwrap();
+    use std::os::unix::process::ExitStatusExt;
+    assert_eq!(child.wait().await.unwrap().signal(), Some(9));
+
+    let room = f.open(OpenMode::Interactive).await;
+    f.wait(|| f.terminal("COMPLETE")).await;
+    let events = room.events_after(None, 500).await.unwrap();
+    let evidence_ids = events
+        .iter()
+        .filter(|event| match &event.content {
+            EnvelopePayload::TournamentEntry(_)
+            | EnvelopePayload::TournamentRanking(_)
+            | EnvelopePayload::TournamentChampion(_) => true,
+            EnvelopePayload::TournamentResult(result) => !result.survived,
+            EnvelopePayload::ContestReport(report) => report.data.get("peerBallot").is_some(),
+            _ => false,
+        })
+        .map(|event| event.base.id.to_string())
+        .collect::<Vec<_>>();
+    assert!(evidence_ids.len() > 20);
+    let log = std::fs::read_to_string(path).unwrap();
+    let frames = log
+        .lines()
+        .filter_map(|line| line.strip_prefix("<!-- squad-end ")?.strip_suffix(" -->"))
+        .collect::<Vec<_>>();
+    assert_eq!(
+        frames.len(),
+        frames
+            .iter()
+            .collect::<std::collections::BTreeSet<_>>()
+            .len()
+    );
+    let logged = frames
+        .into_iter()
+        .filter(|id| evidence_ids.iter().any(|expected| expected == id))
+        .collect::<Vec<_>>();
+    assert_eq!(
+        logged, evidence_ids,
+        "every saved submission, ballot, ranking and champion appears exactly once and in order"
+    );
+    room.shutdown().await.unwrap();
+}
+
 #[tokio::test]
 async fn peer_invalid_and_failed_ballots_are_recorded_and_quorum_survives() {
     let f = peer_fixture(PeerCases {

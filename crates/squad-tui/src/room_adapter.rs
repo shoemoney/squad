@@ -13,6 +13,8 @@ use std::{
     time::Duration,
 };
 
+pub(crate) const REOPEN_EVENT_PAGE_SIZE: usize = 64;
+
 fn error(e: squad_core::room::RoomError) -> RoomError {
     RoomError {
         code: e.code,
@@ -33,7 +35,17 @@ pub fn snapshot(state: &RoomState, events: Vec<CommittedEnvelope>) -> RoomSnapsh
             &mut cues,
         );
     }
+    finish_snapshot(state, session, events)
+}
+
+fn finish_snapshot(
+    state: &RoomState,
+    session: Session,
+    events: Vec<CommittedEnvelope>,
+) -> RoomSnapshot {
+    let entry_changes = session.tournament_entry_changes;
     let mut view = session.snapshot;
+    view.tournament_entry_changes = entry_changes;
     view.context.roster = state.participants.iter().map(|p| p.nick.clone()).collect();
     view.context.vars = [
         (VariableName::Rounds, state.vars.rounds),
@@ -155,11 +167,33 @@ impl RoomPort for RoomHandle {
     }
     fn state(&self) -> RoomFuture<'_, RoomSnapshot> {
         Box::pin(async move {
-            let events = match history(self).await {
-                Ok(events) => events,
-                Err(_) => return snapshot(&self.state().await, Vec::new()),
-            };
-            let mut view = snapshot(&self.state().await, events);
+            let path = self.full_log_path();
+            let mut replay = Session::default();
+            if path.is_file() {
+                replay.full_log_path = Some(path);
+            }
+            let mut cues = crate::fx::FxQueue::new();
+            let mut after = None;
+            loop {
+                let page = match self.events_after(after, REOPEN_EVENT_PAGE_SIZE).await {
+                    Ok(page) => page,
+                    Err(_) => return snapshot(&self.state().await, Vec::new()),
+                };
+                if page.is_empty() {
+                    break;
+                }
+                after = page.last().map(|event| event.commit.seq);
+                for event in page {
+                    replay.reduce(
+                        FeedItem::Committed(event),
+                        crate::fx::FeedOrigin::Replay,
+                        Duration::ZERO,
+                        &mut cues,
+                    );
+                }
+            }
+            let events = std::mem::take(&mut replay.snapshot.events);
+            let mut view = finish_snapshot(&self.state().await, replay, events);
             view.cancelled_admissions = self.cancelled_admission_inputs().await.unwrap_or_default();
             view
         })
