@@ -86,6 +86,11 @@ def parse(text):
         key=(m[2] or m[1]).lower()
         if key in refs:links.append(refs[key])
     links.extend(re.findall(r'<(https?://[^>\s]+)>',s))
+    # GitHub also autolinks bare HTTP URLs outside code examples.
+    for u in re.findall(r'https?://[^\s<>"\'\[\]]+', s):
+        u=u.rstrip('.,;:!?*_')
+        while u.endswith(')') and u.count(')')>u.count('('): u=u[:-1]
+        links.append(u)
     return anchors, list(dict.fromkeys(html.unescape(u) for u in links))
 
 def probe(url):

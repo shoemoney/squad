@@ -23,6 +23,9 @@ class Links(unittest.TestCase):
             with patch.object(m,'ROOT',root), patch.object(m.subprocess,'check_output',return_value='a.md\nb.md\n'), patch.object(sys,'argv',['check-links.py']):
                 with self.assertRaises(SystemExit) as error:m.main()
                 self.assertTrue(error.exception.code)
+    def test_bare_url_and_code_example(self):
+        _,links=m.parse('See https://example.org/page. `https://example.org/code`')
+        self.assertEqual(links,['https://example.org/page'])
     def test_private_example_not_requested(self):
         self.assertEqual(m.probe('http://127.0.0.1:9999/')['result'],'unchecked')
 if __name__=='__main__':unittest.main()
