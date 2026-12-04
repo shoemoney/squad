@@ -1,0 +1,4 @@
+{"case": "F1-manual-checksum", "choices_ok": false, "choices_required": true, "exit": 1, "expected_exit": 1, "pass": false, "requests": ["/mirror/squad-cli-x86_64-unknown-linux-gnu.tar.xz", "/mirror/squad-cli-x86_64-unknown-linux-gnu.tar.xz.sha256"], "state_ok": true}
+{"case": "F1-manual-download", "choices_ok": false, "choices_required": true, "exit": 22, "expected_exit": 22, "pass": false, "requests": ["/missing/squad-cli-x86_64-unknown-linux-gnu.tar.xz"], "state_ok": true}
+{"case": "F9-http-cut-after-main", "choices_ok": false, "choices_required": true, "exit": 2, "expected_exit": 2, "pass": false, "requests": ["/cut/install.sh"], "state_ok": true}
+TOTAL 3 PASS 0 FAIL 3

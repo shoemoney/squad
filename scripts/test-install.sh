@@ -129,10 +129,20 @@ docker_case() { # docker_case <image> <tool> <expect: ok|refuse>
   # Run the same offline regression contracts inside each supported image.
   # Alpine keeps its real musl refusal above; it has no supported install route.
   if [ "$rc" -eq 0 ] && [ "$expect" = ok ]; then
-    docker exec "$ACTIVE_CONTAINER" mkdir -p /input/scripts /input/docs >>"$log" 2>&1 &&
+    # The fetcher-only install above has completed. Curl is now a test-driver
+    # dependency for the independent real-HTTP recovery probes, including wget cases.
+    if [ "$tool" = wget ]; then
+      case "$image" in
+        ubuntu*|debian*) docker exec "$ACTIVE_CONTAINER" sh -c 'apt-get install -y -qq curl >/dev/null' >>"$log" 2>&1 ;;
+        fedora*) docker exec "$ACTIVE_CONTAINER" sh -c 'dnf install -y -q curl >/dev/null' >>"$log" 2>&1 ;;
+      esac
+      rc=$?
+    fi
+    [ "$rc" -eq 0 ] && docker exec "$ACTIVE_CONTAINER" mkdir -p /input/scripts /input/docs >>"$log" 2>&1 &&
       docker cp "$ROOT/install.sh" "$ACTIVE_CONTAINER:/input/install.sh" >>"$log" 2>&1 &&
       docker cp "$ROOT/setup.sh" "$ACTIVE_CONTAINER:/input/setup.sh" >>"$log" 2>&1 &&
       docker cp "$ROOT/docs/install.md" "$ACTIVE_CONTAINER:/input/docs/install.md" >>"$log" 2>&1 &&
+      docker cp "$ROOT/scripts/test-installer-recovery.py" "$ACTIVE_CONTAINER:/input/scripts/test-installer-recovery.py" >>"$log" 2>&1 &&
       docker cp "$ROOT/scripts/test-installer-unit.sh" "$ACTIVE_CONTAINER:/input/scripts/test-installer-unit.sh" >>"$log" 2>&1 &&
       docker exec "$ACTIVE_CONTAINER" bash /input/scripts/test-installer-unit.sh >>"$log" 2>&1
     rc=$?

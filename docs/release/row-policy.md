@@ -1,0 +1,13 @@
+# Release row execution policy
+
+The verifier reads `scripts/release/row-policy.json` from the candidate/tag commit, not its working checkout. Inventory IDs must match it exactly; suite source must equal that commit. Duplicate JSON keys, duplicate IDs and unexpected observations fail.
+
+Each row has `owner` and `execution` (`shipping` or `development`). Only its owner may approve a development classification, with `hooks`, `reason`, and `shipping_counterpart` naming a shipping row. That counterpart must actually PASS on the shipping binary. Shipping FAIL is terminal. Development evidence adds depth; it cannot replace this observation.
+
+The initial policy freezes the 1,638 IDs from the retained dual-six report and conservatively requires shipping execution for all. This is not owner approval of development eligibility. Owners must integrate their inventories (the current branch lacks CLI FEATURES.md), declare eligible deep assertions, and implement shipping counterparts before full acceptance can pass. No exemptions are initially approved. An owner can add `not_applicable: {"Darwin/arm64": "precise platform reason"}` on a row; a runtime NOT_APPLICABLE must reproduce that exact reason/platform. Every suite still requires an executed PASS.
+
+Shipping, development, and tag source commits must match. Missing/unknown/dirty-suffixed embedded identities fail. Any nonzero suite exit fails, including exit 1 with deferred rows. Runners must return zero only after all required shipping observations succeed, reporting deferred deep assertions explicitly.
+
+No general ignore-failure switch exists. `--artifacts-dir` plus `--source-ref` enables unpublished rehearsal; its success is `REHEARSAL_PASS`, never published PASS. `--suite-ref` is recorded but cannot select a different source commit. These flags and SQUAD_VERIFY_FIXTURE, SQUAD_VERIFY_TOOLS_MANIFEST, SQUAD_VERIFY_MCP_TESTS, SQUAD_VERIFY_PTY_HARNESS are printed as loud rehearsal overrides; suite/tool overrides are forbidden on the published path. --keep only retains the sandbox; --live adds a check; neither relaxes acceptance. CARGO_TARGET_DIR selects build storage, not acceptance policy.
+
+Validation: `python3 -m unittest discover -s scripts/release -p test_verify_release.py` — 24 passing network-free checks. The checker inputs were added first: old implementation produced three failures and two errors. Retained checksum, uninstall-residue, binary-substitution, mutation, missing-row and different-development-commit negatives remain covered. No Cargo or full artifact acceptance was run for this correction. Full release acceptance remains unverified and blocked on owner policy/counterpart integration; no earlier PASS claim is established by these unit checks.

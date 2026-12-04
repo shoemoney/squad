@@ -107,32 +107,46 @@ Requires curl, tar, a checksum utility, and xz only when tar lacks built-in xz s
 
 ```bash
 (
-  curl -fSLO https://github.com/shoemoney/squad/releases/download/v1.0.0/squad-cli-aarch64-apple-darwin.tar.xz &&
-  curl -fSLO https://github.com/shoemoney/squad/releases/download/v1.0.0/squad-cli-aarch64-apple-darwin.tar.xz.sha256 &&
-  { shasum -a 256 -c squad-cli-aarch64-apple-darwin.tar.xz.sha256 || { printf '%s\n' 'Verification failed; nothing installed.' >&2; exit 1; }; } &&
+  { curl -fSLO https://github.com/shoemoney/squad/releases/download/v1.0.0/squad-cli-aarch64-apple-darwin.tar.xz || {
+    download_status=$?
+    printf '%s\n' 'The archive download failed; nothing was installed.' 'A — Retry this complete recipe (recommended).' 'B — Stop; keep existing installations unchanged and inspect or delete the downloaded files.' >&2
+    exit "$download_status"
+  }; } &&
+  { curl -fSLO https://github.com/shoemoney/squad/releases/download/v1.0.0/squad-cli-aarch64-apple-darwin.tar.xz.sha256 || {
+    download_status=$?
+    printf '%s\n' 'The archive download failed; nothing was installed.' 'A — Retry this complete recipe (recommended).' 'B — Stop; keep existing installations unchanged and inspect or delete the downloaded files.' >&2
+    exit "$download_status"
+  }; } &&
+  { shasum -a 256 -c squad-cli-aarch64-apple-darwin.tar.xz.sha256 || { printf '%s\n' 'The archive checksum did not match; nothing was installed.' 'A — Delete the downloaded archive and checksum, then retry this complete recipe (recommended).' 'B — Stop; keep existing installations unchanged and retain the files only for inspection.' >&2; exit 1; }; } &&
   tar -xJf squad-cli-aarch64-apple-darwin.tar.xz &&
   mkdir -p "$HOME/.local/bin" &&
   install -m 0755 squad-cli-aarch64-apple-darwin/squad "$HOME/.local/bin/squad" &&
-  export PATH="$HOME/.local/bin:$PATH" &&
-  squad --version &&
-  squad --help
-)
+  "$HOME/.local/bin/squad" --version &&
+  "$HOME/.local/bin/squad" --help
+) && export PATH="$HOME/.local/bin:$PATH"
 ```
 
 **Linux x64:**
 
 ```bash
 (
-  curl -fSLO https://github.com/shoemoney/squad/releases/download/v1.0.0/squad-cli-x86_64-unknown-linux-gnu.tar.xz &&
-  curl -fSLO https://github.com/shoemoney/squad/releases/download/v1.0.0/squad-cli-x86_64-unknown-linux-gnu.tar.xz.sha256 &&
-  { sha256sum -c squad-cli-x86_64-unknown-linux-gnu.tar.xz.sha256 || { printf '%s\n' 'Verification failed; nothing installed.' >&2; exit 1; }; } &&
+  { curl -fSLO https://github.com/shoemoney/squad/releases/download/v1.0.0/squad-cli-x86_64-unknown-linux-gnu.tar.xz || {
+    download_status=$?
+    printf '%s\n' 'The archive download failed; nothing was installed.' 'A — Retry this complete recipe (recommended).' 'B — Stop; keep existing installations unchanged and inspect or delete the downloaded files.' >&2
+    exit "$download_status"
+  }; } &&
+  { curl -fSLO https://github.com/shoemoney/squad/releases/download/v1.0.0/squad-cli-x86_64-unknown-linux-gnu.tar.xz.sha256 || {
+    download_status=$?
+    printf '%s\n' 'The archive download failed; nothing was installed.' 'A — Retry this complete recipe (recommended).' 'B — Stop; keep existing installations unchanged and inspect or delete the downloaded files.' >&2
+    exit "$download_status"
+  }; } &&
+  { sha256sum -c squad-cli-x86_64-unknown-linux-gnu.tar.xz.sha256 || { printf '%s\n' 'The archive checksum did not match; nothing was installed.' 'A — Delete the downloaded archive and checksum, then retry this complete recipe (recommended).' 'B — Stop; keep existing installations unchanged and retain the files only for inspection.' >&2; exit 1; }; } &&
   tar -xJf squad-cli-x86_64-unknown-linux-gnu.tar.xz &&
   mkdir -p "$HOME/.local/bin" &&
   install -m 0755 squad-cli-x86_64-unknown-linux-gnu/squad "$HOME/.local/bin/squad" &&
-  export PATH="$HOME/.local/bin:$PATH" &&
-  squad --version &&
-  squad --help
-)
+  "$HOME/.local/bin/squad" --version &&
+  "$HOME/.local/bin/squad" --help
+) && export PATH="$HOME/.local/bin:$PATH"
 ```
 
 Linux ARM64 and musl archives are planned for **2.0**. There is no verified build

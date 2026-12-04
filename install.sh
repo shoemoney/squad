@@ -31,6 +31,17 @@ if [ -z "${BASH_VERSION:-}" ]; then
   exit 1
 fi
 
+# Arm recovery before parsing the remaining stream. A truncated compound main
+# never enters installation, but Bash still runs this EXIT handler on EOF error.
+SQUAD_INSTALLER_ENTERED=0
+trap 'if [ "$SQUAD_INSTALLER_ENTERED" = 0 ]; then
+  printf "%s\n" "The installer stream ended or could not be parsed; nothing was installed." "A — Download the complete installer and retry with Bash (recommended):" >&2
+  printf "%s" "    curl -fSLo install.sh https://raw.githubusercontent.com/shoemoney/squad/main/install.sh && bash install.sh" >&2
+  if [ "$#" -gt 0 ]; then printf " %q" "$@" >&2; fi
+  printf "\n%s\n" "B — Stop; keep existing installations unchanged and delete any incomplete install.sh download." >&2
+  exit 2
+fi' EXIT
+
 set -euo pipefail
 
 REPO="shoemoney/squad"
@@ -40,6 +51,7 @@ DRY_RUN=0
 UNINSTALL=0
 ALLOW_DOWNGRADE=0
 FORCE_UNINSTALL=0
+EXPLICIT_DIR=0
 VERSION="${SQUAD_VERSION:-}"
 INSTALL_DIR="${SQUAD_INSTALL_DIR:-}"
 BASE_URL="${SQUAD_BASE_URL:-}"
@@ -176,10 +188,11 @@ parse_args() {
       --version=*) VERSION="${1#--version=}" ;;
       --dir)
         [ $# -ge 2 ] || die "--dir needs a path"
+        EXPLICIT_DIR=1
         INSTALL_DIR="$2"
         shift
         ;;
-      --dir=*) INSTALL_DIR="${1#--dir=}" ;;
+      --dir=*) EXPLICIT_DIR=1; INSTALL_DIR="${1#--dir=}" ;;
       --dry-run) DRY_RUN=1 ;;
       --uninstall) UNINSTALL=1 ;;
       --allow-downgrade) ALLOW_DOWNGRADE=1 ;;
@@ -539,6 +552,11 @@ protect_package() {
     current="$parent/${target##*/}"
   fi
   while :; do
+    # A link target can itself have a symlinked parent directory.
+    if [ -d "${current%/*}" ]; then
+      parent=$(cd -P "${current%/*}" && pwd) || die "cannot resolve target parent. A — Inspect it (recommended). B — Cancel."
+      current="$parent/${current##*/}"
+    fi
     case "$current" in
       */Cellar/squad/*|*/opt/squad/*)
         if [ "$operation" = uninstall ]; then
@@ -578,7 +596,10 @@ do_uninstall() {
   protect_package "$target" uninstall
   if [ ! -e "$target" ] && [ ! -L "$target" ]; then
     if [ -z "$INSTALL_DIR" ]; then
-      die "no Squad found at the default location $target. If you installed with --dir, repeat --uninstall --dir <that-directory>. To inspect installer options, use --help. No files were removed."
+      die "no Squad found at the default location $target; no files removed.
+A — Locate your installed copy with command -v squad and inspect its origin (recommended).
+B — For Homebrew, use brew uninstall squad; for an installer copy, repeat --uninstall --dir its-directory.
+C — Cancel; keep all other copies."
     fi
     say "No squad found at $target. Nothing to remove."
     return 0
@@ -610,10 +631,11 @@ C — Cancel; no files removed."
 }
 
 main() {
+  SQUAD_INSTALLER_ENTERED=1
   trap cleanup EXIT
   setup_colour
   parse_args "$@"
-  if [ "$FORCE_UNINSTALL" = 1 ] && { [ "$UNINSTALL" != 1 ] || [ -z "$INSTALL_DIR" ]; }; then
+  if [ "$FORCE_UNINSTALL" = 1 ] && { [ "$UNINSTALL" != 1 ] || [ "$EXPLICIT_DIR" != 1 ] || [ -z "$INSTALL_DIR" ]; }; then
     die "--force-uninstall requires --uninstall and an explicit --dir. A — Inspect the exact file first (recommended). B — Cancel."
   fi
 
@@ -724,13 +746,13 @@ C — Cancel."
     warn "Note: another squad is on your PATH at $found ($("$found" --version 2>/dev/null || echo unknown version))."
     if on_path "$dir"; then
       warn "It comes earlier than $dest, so typing 'squad' runs that one.
-A — Keep the other copy and manage it through its package manager (recommended).
+A — Keep the other copy and inspect how it was installed (recommended).
 B — If Homebrew owns it, use brew upgrade squad or brew uninstall squad.
-C — Put this directory first on PATH or run this copy by its full path."
+C — For a manual/source copy, keep it or use its original removal instructions; run this copy by its full path."
     else
-      warn "A — Keep the other copy and manage it through its package manager (recommended).
+      warn "A — Keep the other copy and inspect how it was installed (recommended).
 B — If Homebrew owns it, use brew upgrade squad or brew uninstall squad.
-C — Put this directory first on PATH or run this copy by its full path."
+C — For a manual/source copy, keep it or use its original removal instructions; run this copy by its full path."
     fi
   fi
 

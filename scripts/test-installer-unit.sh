@@ -3,6 +3,7 @@
 # binaries, providers, network, Docker or compilation are involved.
 set -euo pipefail
 ROOT=$(cd "${BASH_SOURCE[0]%/*}/.." && pwd)
+python3 "$ROOT/scripts/test-installer-recovery.py"
 exec python3 - "$ROOT" "$BASH" <<'PY'
 import hashlib
 import io
@@ -663,6 +664,40 @@ def quoted_bash_retry(case):
 
 
 test('F6/exact-quoted-retry',quoted_bash_retry)
+
+def forced_env_directory(case):
+    case.dest.mkdir(); target=case.dest/'squad'; target.write_text('confirmed broken copy')
+    case.env['SQUAD_INSTALL_DIR']=str(case.dest)
+    case.run('--uninstall','--force-uninstall',explicit=False)
+    case.check(case.result.returncode != 0 and target.exists(), 'inherited directory authorized unprobed removal')
+test('N2/force-requires-cli-directory',forced_env_directory)
+
+
+def aliased_brew_parent(case):
+    (case.bin/'readlink').symlink_to(shutil.which('readlink'))
+    managed=case.root/'brew/Cellar/squad/1/bin/squad'; managed.parent.mkdir(parents=True)
+    script(managed,"printf 'squad 1.0.0\\n'\n")
+    alias=case.root/'brew-bin-alias'; alias.symlink_to(managed.parent)
+    case.dest.mkdir(); link=case.dest/'squad'; link.symlink_to(alias/'squad')
+    case.run('--allow-downgrade')
+    case.check(case.result.returncode != 0 and link.is_symlink() and 'brew upgrade squad' in case.result.stdout,'aliased Homebrew parent replaced')
+test('F4/aliased-target-parent',aliased_brew_parent)
+
+
+def manual_success_path(case):
+    text=(ROOT/'docs/install.md').read_text().split('## 📥 Manual archive',1)[1].split('## From source',1)[0]
+    for block in [part.split('```',1)[0] for part in text.split('```bash\n')[1:]]:
+        for name in ('curl','shasum','sha256sum','tar','install','squad'):
+            script(case.bin/name,'exit 0\n')
+        target=case.home/'.local/bin/squad'; target.parent.mkdir(parents=True,exist_ok=True); script(target,'exit 0\n')
+        result=subprocess.run([BASH,'-c',block+'\ncase "$PATH" in "$HOME/.local/bin:"*) exit 0;; *) exit 9;; esac'],env=case.env,cwd=case.home,capture_output=True,text=True)
+        case.check(result.returncode==0,'successful manual recipe lost caller PATH')
+test('N1/manual-success-retains-path',manual_success_path)
+
+def missing_default_advice(case):
+    case.run('--uninstall', explicit=False)
+    case.check(case.result.returncode != 0 and 'brew uninstall squad' in case.result.stdout and 'command -v squad' in case.result.stdout, 'missing default copy lacks origin-aware choices')
+test('F7/missing-default-origin-advice',missing_default_advice)
 
 print("\nOffline installer contracts: %d passed, %d failed, %d skipped" % (PASS, FAIL, SKIP))
 sys.exit(1 if FAIL else 0)

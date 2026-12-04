@@ -16,6 +16,10 @@ Changes since v0.9.0-beta.1.
 
 ### First run and setup
 
+- **Fixed:** Explain manual archive download/checksum failures and truncated installer streams with labelled recovery choices, while preserving nonzero exits and existing files.
+
+- **Fixed:** Keep manual archive PATH changes in the calling shell, require a command-line directory for forced removal, resolve aliased Homebrew link parents, and give installation-origin-aware recovery advice.
+
 - **Fixed:** Replace unsupported-platform setup dead ends with honest verified/unverified choices, identify ARM64/musl as planned for 2.0, and label installer recovery alternatives with a recommended option.
 
 - **Fixed:** Refuse silent downgrades, validate staged executables before atomic replacement, protect Homebrew-owned links, and provide an explicit narrow override for removing a broken installer copy.

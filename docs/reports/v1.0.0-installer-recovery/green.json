@@ -1,0 +1,45 @@
+[
+  {
+    "case": "F1-manual-checksum",
+    "command": "/bin/bash -c '(\n  { curl -fSLO http://127.0.0.1:50885/mirror/squad-cli-x86_64-unknown-linux-gnu.tar.xz || {\n    download_status=$?\n    printf '\"'\"'%s\\n'\"'\"' '\"'\"'The archive download failed; nothing was installed.'\"'\"' '\"'\"'A \u2014 Retry this complete recipe (recommended).'\"'\"' '\"'\"'B \u2014 Stop; keep existing installations unchanged and inspect or delete the downloaded files.'\"'\"' >&2\n    exit \"$download_status\"\n  }; } &&\n  { curl -fSLO http://127.0.0.1:50885/mirror/squad-cli-x86_64-unknown-linux-gnu.tar.xz.sha256 || {\n    download_status=$?\n    printf '\"'\"'%s\\n'\"'\"' '\"'\"'The archive download failed; nothing was installed.'\"'\"' '\"'\"'A \u2014 Retry this complete recipe (recommended).'\"'\"' '\"'\"'B \u2014 Stop; keep existing installations unchanged and inspect or delete the downloaded files.'\"'\"' >&2\n    exit \"$download_status\"\n  }; } &&\n  { sha256sum -c squad-cli-x86_64-unknown-linux-gnu.tar.xz.sha256 || { printf '\"'\"'%s\\n'\"'\"' '\"'\"'The archive checksum did not match; nothing was installed.'\"'\"' '\"'\"'A \u2014 Delete the downloaded archive and checksum, then retry this complete recipe (recommended).'\"'\"' '\"'\"'B \u2014 Stop; keep existing installations unchanged and retain the files only for inspection.'\"'\"' >&2; exit 1; }; } &&\n  tar -xJf squad-cli-x86_64-unknown-linux-gnu.tar.xz &&\n  mkdir -p \"$HOME/.local/bin\" &&\n  install -m 0755 squad-cli-x86_64-unknown-linux-gnu/squad \"$HOME/.local/bin/squad\" &&\n  \"$HOME/.local/bin/squad\" --version &&\n  \"$HOME/.local/bin/squad\" --help\n) && export PATH=\"$HOME/.local/bin:$PATH\"\n'",
+    "exit": 1,
+    "expected_exit": 1,
+    "state_ok": true,
+    "choices_required": true,
+    "choices_ok": true,
+    "requests": [
+      "/mirror/squad-cli-x86_64-unknown-linux-gnu.tar.xz",
+      "/mirror/squad-cli-x86_64-unknown-linux-gnu.tar.xz.sha256"
+    ],
+    "output": "  % Total    % Received % Xferd  Average Speed   Time    Time     Time  Current\n                                 Dload  Upload   Total   Spent    Left  Speed\n\n  0     0    0     0    0     0      0      0 --:--:-- --:--:-- --:--:--     0\n100   220  100   220    0     0   132k      0 --:--:-- --:--:-- --:--:--  214k\n  % Total    % Received % Xferd  Average Speed   Time    Time     Time  Current\n                                 Dload  Upload   Total   Spent    Left  Speed\n\n  0     0    0     0    0     0      0      0 --:--:-- --:--:-- --:--:--     0\n100   108  100   108    0     0  23684      0 --:--:-- --:--:-- --:--:-- 27000\nsha256sum: WARNING: 1 computed checksum did NOT match\nsquad-cli-x86_64-unknown-linux-gnu.tar.xz: FAILED\nThe archive checksum did not match; nothing was installed.\nA \u2014 Delete the downloaded archive and checksum, then retry this complete recipe (recommended).\nB \u2014 Stop; keep existing installations unchanged and retain the files only for inspection.\n",
+    "pass": true
+  },
+  {
+    "case": "F1-manual-download",
+    "command": "/bin/bash -c '(\n  { curl -fSLO http://127.0.0.1:50885/missing/squad-cli-x86_64-unknown-linux-gnu.tar.xz || {\n    download_status=$?\n    printf '\"'\"'%s\\n'\"'\"' '\"'\"'The archive download failed; nothing was installed.'\"'\"' '\"'\"'A \u2014 Retry this complete recipe (recommended).'\"'\"' '\"'\"'B \u2014 Stop; keep existing installations unchanged and inspect or delete the downloaded files.'\"'\"' >&2\n    exit \"$download_status\"\n  }; } &&\n  { curl -fSLO http://127.0.0.1:50885/missing/squad-cli-x86_64-unknown-linux-gnu.tar.xz.sha256 || {\n    download_status=$?\n    printf '\"'\"'%s\\n'\"'\"' '\"'\"'The archive download failed; nothing was installed.'\"'\"' '\"'\"'A \u2014 Retry this complete recipe (recommended).'\"'\"' '\"'\"'B \u2014 Stop; keep existing installations unchanged and inspect or delete the downloaded files.'\"'\"' >&2\n    exit \"$download_status\"\n  }; } &&\n  { sha256sum -c squad-cli-x86_64-unknown-linux-gnu.tar.xz.sha256 || { printf '\"'\"'%s\\n'\"'\"' '\"'\"'The archive checksum did not match; nothing was installed.'\"'\"' '\"'\"'A \u2014 Delete the downloaded archive and checksum, then retry this complete recipe (recommended).'\"'\"' '\"'\"'B \u2014 Stop; keep existing installations unchanged and retain the files only for inspection.'\"'\"' >&2; exit 1; }; } &&\n  tar -xJf squad-cli-x86_64-unknown-linux-gnu.tar.xz &&\n  mkdir -p \"$HOME/.local/bin\" &&\n  install -m 0755 squad-cli-x86_64-unknown-linux-gnu/squad \"$HOME/.local/bin/squad\" &&\n  \"$HOME/.local/bin/squad\" --version &&\n  \"$HOME/.local/bin/squad\" --help\n) && export PATH=\"$HOME/.local/bin:$PATH\"\n'",
+    "exit": 22,
+    "expected_exit": 22,
+    "state_ok": true,
+    "choices_required": true,
+    "choices_ok": true,
+    "requests": [
+      "/missing/squad-cli-x86_64-unknown-linux-gnu.tar.xz"
+    ],
+    "output": "  % Total    % Received % Xferd  Average Speed   Time    Time     Time  Current\n                                 Dload  Upload   Total   Spent    Left  Speed\n\n  0     0    0     0    0     0      0      0 --:--:-- --:--:-- --:--:--     0\n  0   460    0     0    0     0      0      0 --:--:-- --:--:-- --:--:--     0\ncurl: (22) The requested URL returned error: 404\nThe archive download failed; nothing was installed.\nA \u2014 Retry this complete recipe (recommended).\nB \u2014 Stop; keep existing installations unchanged and inspect or delete the downloaded files.\n",
+    "pass": true
+  },
+  {
+    "case": "F9-http-cut-after-main",
+    "command": "/bin/bash -c 'curl -fsSL http://127.0.0.1:50885/cut/install.sh | bash -s -- --uninstall --dir /var/folders/1_/1m1_h1hx11l93by48kcgn_gc0000gn/T/squad-real-failures-r_o25emm/F9-http-cut-after-main/bin; status=(\"${PIPESTATUS[@]}\"); printf \"curl_exit=%s bash_exit=%s\\n\" \"${status[0]}\" \"${status[1]}\"; exit \"${status[1]}\"'",
+    "exit": 2,
+    "expected_exit": 2,
+    "state_ok": true,
+    "choices_required": true,
+    "choices_ok": true,
+    "requests": [
+      "/cut/install.sh"
+    ],
+    "output": "curl: (18) transfer closed with 9 bytes remaining to read\nbash: line 783: syntax error: unexpected end of file\nThe installer stream ended or could not be parsed; nothing was installed.\nA \u2014 Download the complete installer and retry with Bash (recommended):\n    curl -fSLo install.sh https://raw.githubusercontent.com/shoemoney/squad/main/install.sh && bash install.sh --uninstall --dir /var/folders/1_/1m1_h1hx11l93by48kcgn_gc0000gn/T/squad-real-failures-r_o25emm/F9-http-cut-after-main/bin\nB \u2014 Stop; keep existing installations unchanged and delete any incomplete install.sh download.\ncurl_exit=18 bash_exit=2\n",
+    "pass": true
+  }
+]
