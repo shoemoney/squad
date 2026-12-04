@@ -1132,6 +1132,9 @@ impl Router {
                         group.accepted_at,
                     )?;
                     authorization::output(&work, &owner, &output)?;
+                    // Admission may turn an over-bound entry into a forfeit;
+                    // the completed provider call keeps its original usage.
+                    let billed_output = matches!(output, EnvelopePayload::TournamentEntry(_)).then(|| output.clone());
                     if let EnvelopePayload::TournamentEntry(entry) = &mut output {
                         tournaments::bound_entry(tx, &work, entry)?;
                     }
@@ -1182,9 +1185,15 @@ impl Router {
                         }
                         EnvelopePayload::TournamentEntry(entry) => {
                             squad_store::contests::associate(tx,entry.contest_id,ContestKind::Tournament,seq)?;
-                            let DebateTurnOutcome::Completed{content,..}=&entry.outcome else{return Err(authorization::forbidden());};
-                            squad_store::history::project(tx,&squad_store::history::attributed(&event,work.context_id.clone(),"tournament.entry",HistoryRole::Assistant,Some(entry.entrant.to_string()),content.clone())?)?;
-                            squad_store::work::finish(tx,work_id,WorkStatus::Completed,seq)?;
+                            let status = if let DebateTurnOutcome::Completed{content,..}=&entry.outcome {
+                                squad_store::history::project(tx,&squad_store::history::attributed(&event,work.context_id.clone(),"tournament.entry",HistoryRole::Assistant,Some(entry.entrant.to_string()),content.clone())?)?;
+                                WorkStatus::Completed
+                            } else {
+                                // Only the router can create this forfeit:
+                                // producer authorization above required Completed.
+                                WorkStatus::Failed
+                            };
+                            squad_store::work::finish(tx,work_id,status,seq)?;
                         }
                         EnvelopePayload::MessageFinal(reply) => {
                             squad_store::history::project(
@@ -1258,9 +1267,9 @@ impl Router {
                         EnvelopePayload::ProbeExplanation(_) | EnvelopePayload::ProbeCheck(_) | EnvelopePayload::ProbePrediction(_) | EnvelopePayload::ProbeReport(_) => squad_store::probe::accept(tx,&work,&output,seq)?,
                         _ => return Err(authorization::forbidden()),
                     }
-                    let status=if matches!(&output,EnvelopePayload::DebateRoundScore(score) if score.scores.is_none()){WorkStatus::Failed}else{WorkStatus::Completed};
+                    let status=if matches!(&output,EnvelopePayload::DebateRoundScore(score) if score.scores.is_none()) || matches!(&output,EnvelopePayload::TournamentEntry(TournamentEntry{outcome:DebateTurnOutcome::Forfeit{..},..})){WorkStatus::Failed}else{WorkStatus::Completed};
                     group.push(tx,envelope(id,Actor::System,vec![Recipient::Me],EnvelopePayload::WorkState(WorkStateEvent {work_id,trigger_event_id:work.trigger_event_id,target:work.target.clone(),context_id:work.context_id.clone(),attempt,status,error:None,debate_id:work.debate_id,case_id:work.case_id,contest_id:work.contest_id})))?;
-                    let usage=executor::stored_usage(tx,settle_usage(tx,&work,&output)?)?;
+                    let usage=executor::stored_usage(tx,settle_usage(tx,&work,billed_output.as_ref().unwrap_or(&output))?)?;
                     group.push(tx,envelope(id,Actor::System,vec![Recipient::Me],EnvelopePayload::UsageRecord(usage)))?;
                     let day: String = tx.query_row(
                         "SELECT day FROM attempts WHERE work_id=? AND attempt=?",
