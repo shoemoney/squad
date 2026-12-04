@@ -354,6 +354,20 @@ async fn check_native_member_failure(
         assert_eq!(second.0, "settled");
         assert!(second.1.is_some());
     }
+    if lookup || run_cap.is_none() {
+        let accounts = accounts.lock().unwrap();
+        let first = accounts
+            .iter()
+            .find(|record| record.attempt == 1 && record.ended_at.is_some())
+            .unwrap();
+        assert!(first.provider_metadata.get("resultUnknown").is_none());
+        assert!(
+            first
+                .provider_metadata
+                .get("providerTerminalResponse")
+                .is_some()
+        );
+    }
     if !can_retry && run_cap.is_some() {
         let accounts = accounts.lock().unwrap();
         let terminal = accounts

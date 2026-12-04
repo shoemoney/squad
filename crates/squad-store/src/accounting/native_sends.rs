@@ -224,15 +224,28 @@ pub fn record_native_failure(
     Ok(())
 }
 
-/// Whether this physical send ended without a confirmed generation outcome.
-pub fn native_failure_unconfirmed(db: &Connection, start: &str) -> Result<bool> {
+/// Read the terminal classification saved for this physical send. Billing
+/// status and the presence of a provider ID never substitute for that proof.
+pub fn native_failure_outcome(
+    db: &Connection,
+    start: &str,
+) -> Result<Option<NativeFailureOutcome>> {
     let Some((work, attempt)) = linked(db, start)? else {
-        return Ok(false);
+        return Ok(None);
     };
     let Some(current) = marker(db, work, attempt)? else {
-        return Ok(false);
+        return Ok(None);
     };
-    Ok(failure_outcome(&current)? == Some(NativeFailureOutcome::Unconfirmed))
+    if (*field(&current, "terminal")) != true
+        || field(&current, "activeStart").as_str() != Some(start)
+    {
+        return Ok(None);
+    }
+    failure_outcome(&current)
+}
+
+pub fn native_failure_unconfirmed(db: &Connection, start: &str) -> Result<bool> {
+    Ok(native_failure_outcome(db, start)? == Some(NativeFailureOutcome::Unconfirmed))
 }
 
 /// A saved terminal transport failure is safe to retry under a new logical

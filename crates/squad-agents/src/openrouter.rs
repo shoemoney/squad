@@ -678,6 +678,14 @@ impl fmt::Display for TransportError {
 }
 impl std::error::Error for TransportError {}
 impl TransportError {
+    /// Use this trusted classification before interpreting a raw transport cause.
+    pub fn native_failure(&self) -> Option<(NativeFailureDisposition, &TransportError)> {
+        match self {
+            Self::NativeFailure { disposition, cause } => Some((*disposition, cause)),
+            _ => None,
+        }
+    }
+
     pub fn http_status(&self) -> Option<u16> {
         match self {
             Self::Failure { status, .. } => *status,

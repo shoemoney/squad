@@ -490,26 +490,41 @@ pub async fn stream_attempt(
             _ => {}
         }
     }
-    let native_result_unknown = if let TransportError::NativeFailure {
-        disposition: crate::openrouter::NativeFailureDisposition::OutcomeUnknown,
-        cause,
-    } = &error
-    {
-        account.record.provider_metadata.extend([
-            ("resultUnknown".into(), serde_json::json!(true)),
-            (
-                "resultUnknownCause".into(),
-                serde_json::json!(error.to_string()),
-            ),
-            (
-                "resultUnknownCode".into(),
-                serde_json::json!(unknown_cause_code(cause)),
-            ),
-        ]);
-        true
-    } else {
-        false
+    use crate::openrouter::NativeFailureDisposition;
+    let native_outcome = error.native_failure();
+    let native_result_unknown = match native_outcome {
+        Some((NativeFailureDisposition::OutcomeUnknown, cause)) => {
+            account.record.provider_metadata.extend([
+                ("resultUnknown".into(), serde_json::json!(true)),
+                (
+                    "resultUnknownCause".into(),
+                    serde_json::json!(error.to_string()),
+                ),
+                (
+                    "resultUnknownCode".into(),
+                    serde_json::json!(unknown_cause_code(cause)),
+                ),
+            ]);
+            true
+        }
+        Some((NativeFailureDisposition::DefiniteFailure, cause)) => {
+            account.record.provider_metadata.insert(
+                "providerTerminalResponse".into(),
+                serde_json::json!({"error": cause.to_string(), "status": cause.http_status(), "kind": format!("{:?}",cause.failure_kind())}),
+            );
+            false
+        }
+        None => false,
     };
+    // The executor can now use the original cause for retry policy. The
+    // terminal Account has already consumed the writer's classification.
+    if let TransportError::NativeFailure {
+        disposition: NativeFailureDisposition::DefiniteFailure,
+        cause,
+    } = error
+    {
+        error = *cause;
+    }
     if !transport_started && !native_result_unknown {
         account.record.usage = Some(squad_protocol::Usage {
             input_tokens: 0,

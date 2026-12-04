@@ -750,18 +750,31 @@ impl AdmissionOwner {
                     if retry_safe && ordinal>=NATIVE_SEND_LIMIT && let TransportError::Failure {message,..}=&mut error {
                         message.push_str(" Four provider sends were rejected without a charge. [w] Wait and retry (recommended); [m] Choose another model; [Esc] Cancel.");
                     }
-                    if cancel.is_cancelled() {
+                    let cancelled = cancel.is_cancelled() || matches!(error, TransportError::Cancelled);
+                    if cancelled {
                         error = TransportError::Cancelled;
-                    } else if owner.store.call({
-                        let start = start_id.clone();
-                        move |db| squad_store::accounting::native_failure_unconfirmed(db, &start)
-                    }).unwrap_or(true) {
-                        error = TransportError::NativeFailure {
-                            disposition: squad_agents::openrouter::NativeFailureDisposition::OutcomeUnknown,
-                            cause: Box::new(error),
-                        };
                     }
-                    state.record_failure(!matches!(error,TransportError::Cancelled));
+                    let disposition = match owner.store.call({
+                        let start = start_id.clone();
+                        move |db| squad_store::accounting::native_failure_outcome(db, &start)
+                    }) {
+                        Ok(Some(squad_store::accounting::NativeFailureOutcome::Unconfirmed)) | Err(_) =>
+                            Some(squad_agents::openrouter::NativeFailureDisposition::OutcomeUnknown),
+                        // Ordinary HTTP rejections already carry their complete status.
+                        // A stream interruption needs the writer's positive closure proof.
+                        Ok(Some(squad_store::accounting::NativeFailureOutcome::Definite))
+                            if !cancelled && matches!(error, TransportError::Disconnected
+                                | TransportError::Network | TransportError::MalformedEvent
+                                | TransportError::EmptyResponse(_)
+                                | TransportError::Deadline | TransportError::IdleTimeout
+                                | TransportError::FirstTokenTimeout { .. }) =>
+                            Some(squad_agents::openrouter::NativeFailureDisposition::DefiniteFailure),
+                        _ => None,
+                    };
+                    if let Some(disposition) = disposition {
+                        error = TransportError::NativeFailure { disposition, cause: Box::new(error) };
+                    }
+                    state.record_failure(!cancelled);
                     yield StreamEvent::AttemptFailed {attempt:1,error};
                     return;
                 }
