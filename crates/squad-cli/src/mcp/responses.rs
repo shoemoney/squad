@@ -35,7 +35,11 @@ impl Responses {
     fn sweep(entries: &mut BTreeMap<String, Snapshot>) {
         entries.retain(|_, entry| entry.created.elapsed() < RETENTION);
     }
+    #[cfg(test)]
     pub fn bound(&self, result: CallToolResult) -> CallToolResult {
+        self.bound_owned("", result)
+    }
+    pub fn bound_owned(&self, owner: &str, result: CallToolResult) -> CallToolResult {
         let bytes = serde_json::to_vec(&result).expect("tool result serializes");
         if bytes.len() <= MAX_RESPONSE_BYTES {
             return result;
@@ -72,7 +76,7 @@ impl Responses {
             }
         }
         entries.insert(
-            id.clone(),
+            format!("{owner}:{id}"),
             Snapshot {
                 file,
                 bytes: total,
@@ -89,13 +93,17 @@ impl Responses {
             CallToolResult::structured(value)
         }
     }
+    #[cfg(test)]
     pub fn read(&self, id: &str, offset: u64) -> CallToolResult {
+        self.read_owned("", id, offset)
+    }
+    pub fn read_owned(&self, owner: &str, id: &str, offset: u64) -> CallToolResult {
         let mut entries = self
             .entries
             .lock()
             .unwrap_or_else(std::sync::PoisonError::into_inner);
         Self::sweep(&mut entries);
-        let Some(entry) = entries.get_mut(id) else {
+        let Some(entry) = entries.get_mut(&format!("{owner}:{id}")) else {
             return error(
                 "RESULT_EXPIRED",
                 "Unknown or expired result snapshot. For legacy runs, fetch squad_contest_result again with the saved run_id. Direct results require a previously saved answer or server report file; repeating a review starts new work.",
@@ -178,7 +186,13 @@ mod tests {
             .as_str()
             .unwrap()
             .to_owned();
-        cache.entries.lock().unwrap().get_mut(&id).unwrap().created = Instant::now() - RETENTION;
+        cache
+            .entries
+            .lock()
+            .unwrap()
+            .get_mut(&format!(":{id}"))
+            .unwrap()
+            .created = Instant::now() - RETENTION;
         assert_eq!(
             cache.read(&id, 0).structured_content.unwrap()["code"],
             "RESULT_EXPIRED"

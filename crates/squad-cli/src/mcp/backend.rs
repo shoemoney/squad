@@ -111,6 +111,14 @@ impl Backend {
         &self,
         result: rmcp::model::CallToolResult,
     ) -> rmcp::model::CallToolResult {
+        self.redact_result_for("", result)
+    }
+
+    pub fn redact_result_for(
+        &self,
+        owner: &str,
+        result: rmcp::model::CallToolResult,
+    ) -> rmcp::model::CallToolResult {
         fn scrub(value: &mut Value, key: &config::OpenRouterApiKey) {
             match value {
                 Value::String(s) => *s = key.redact(&squad_tui::markdown::sanitize(s)),
@@ -128,7 +136,7 @@ impl Backend {
             }
         }
         let Ok(config) = &self.config else {
-            return self.responses.bound(result);
+            return self.responses.bound_owned(owner, result);
         };
         let mut value = serde_json::to_value(&result).expect("tool result serializes");
         scrub(&mut value, &config.openrouter_api_key);
@@ -150,11 +158,22 @@ impl Backend {
                 "Cannot encode redacted result. Run squad doctor and retry reading the retained result.",
             )])
         });
-        self.responses.bound(result)
+        self.responses.bound_owned(owner, result)
     }
 
     pub fn read_response(&self, args: super::types::ReadResultArgs) -> rmcp::model::CallToolResult {
-        self.redact_result(self.responses.read(&args.result_id, args.offset))
+        self.read_response_for("", args)
+    }
+    pub fn read_response_for(
+        &self,
+        owner: &str,
+        args: super::types::ReadResultArgs,
+    ) -> rmcp::model::CallToolResult {
+        self.redact_result_for(
+            owner,
+            self.responses
+                .read_owned(owner, &args.result_id, args.offset),
+        )
     }
 
     fn check_confirmation(&self, confirm: bool) -> Result<(), BackendError> {

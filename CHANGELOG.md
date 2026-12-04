@@ -10,6 +10,8 @@ Changes since v0.9.0-beta.1.
 
 ### MCP
 
+- **Fixed:** Keep answer chunks private to the HTTP session that created them.
+
 - **Fixed:** Include answer delivery and quota recovery in the supplied-binary release checks.
 
 - **Fixed:** Tool answers and downloadable answer chunks keep your key hidden in both text and structured results.

@@ -2573,6 +2573,14 @@ struct ConformanceHttp {
 
 impl ConformanceHttp {
     async fn start(root: &Path, provider: &offline::OfflineServer, daily: &str) -> Self {
+        Self::start_command(
+            root,
+            offline_squad(root, provider).env("SQUAD_DAILY_MAX_USD", daily),
+        )
+        .await
+    }
+
+    async fn start_command(root: &Path, command: &mut Command) -> Self {
         let path = root.join("http-token");
         std::fs::write(&path, "conformance-fixture-token-0123456789abcdef").unwrap();
         #[cfg(unix)]
@@ -2580,8 +2588,7 @@ impl ConformanceHttp {
             use std::os::unix::fs::PermissionsExt;
             std::fs::set_permissions(&path, std::fs::Permissions::from_mode(0o600)).unwrap();
         }
-        let mut child = offline_squad(root, provider)
-            .env("SQUAD_DAILY_MAX_USD", daily)
+        let mut child = command
             .args(["--http", "127.0.0.1:0", "--token-file"])
             .arg(path)
             .stdin(Stdio::null())
@@ -2631,6 +2638,13 @@ impl ConformanceHttp {
         http
     }
 
+    async fn tool_response(&self, name: &str, args: Value) -> Value {
+        self.call("tools/call", json!({"name":name,"arguments":args}))
+            .await
+    }
+    async fn tool(&self, name: &str, args: Value) -> Value {
+        self.tool_response(name, args).await["structuredContent"].clone()
+    }
     fn post(&self) -> reqwest::RequestBuilder {
         self.client
             .post(&self.endpoint)
@@ -3198,4 +3212,123 @@ async fn stdio_large_history_is_bounded_and_readable_without_new_generation() {
         .count();
     assert_eq!(before, after);
     client.finish().await;
+}
+
+#[tokio::test]
+async fn http_snapshots_are_private_to_the_creating_session() {
+    let provider = FakeOpenRouter::start().await;
+    provider
+        .catalog(json!({"data":([MODEL,JUDGE].map(|id| json!({
+            "id":id,"context_length":2000000,"top_provider":{"max_completion_tokens":100000},
+            "pricing":{"prompt":"0","completion":"0"}
+        })))}))
+        .await;
+    provider
+        .generation(fake_openrouter::GENERATION, json!({"total_cost":0}))
+        .await;
+    let reply = "Review evidence 🔑 ".repeat(12000);
+    Mock::given(method("POST"))
+        .and(path("/api/v1/chat/completions"))
+        .respond_with(fake_openrouter::raw_sse(
+            fake_openrouter::stream_body_chunked(&reply, "stop", 4096),
+        ))
+        .mount(&provider.server)
+        .await;
+    let root = tempfile::tempdir().unwrap();
+    let mut client =
+        ConformanceHttp::start_command(root.path(), &mut configured_squad(root.path(), &provider))
+            .await;
+    let start = client
+        .tool(
+            "squad_ask",
+            json!({"prompt":"Explain rollback","participants":["a"]}),
+        )
+        .await;
+    assert_eq!(start["status"], "running", "{start}");
+    let mut last_history = Value::Null;
+    let marker = tokio::time::timeout(Duration::from_secs(15), async {
+        loop {
+            let response = client.tool_response("squad_contests_list", json!({})).await;
+            assert!(serde_json::to_vec(&response).unwrap().len() <= 128 * 1024);
+            let value = &response["structuredContent"];
+            last_history = value.clone();
+            if value["truncated"] == true {
+                break value.clone();
+            }
+            sleep(Duration::from_millis(20)).await;
+        }
+    })
+    .await
+    .unwrap_or_else(|_| panic!("History did not grow: {last_history}"));
+    let before = provider
+        .server
+        .received_requests()
+        .await
+        .unwrap()
+        .iter()
+        .filter(|r| r.url.path().ends_with("/chat/completions"))
+        .count();
+    let mut args = marker["next_call"]["arguments"].clone();
+    let mut recovered = String::new();
+    loop {
+        let chunk = client.tool("squad_result_read", args).await;
+        recovered.push_str(chunk["data"].as_str().unwrap());
+        if chunk["done"] == true {
+            break;
+        }
+        args = chunk["next_call"]["arguments"].clone();
+    }
+    let original: Value = serde_json::from_str(&recovered).unwrap();
+    let run = &original["structuredContent"]["runs"][0];
+    assert_eq!(run["runId"], start["runId"]);
+    assert_eq!(run["replies"][0]["reply"], reply);
+    let after = provider
+        .server
+        .received_requests()
+        .await
+        .unwrap()
+        .iter()
+        .filter(|r| r.url.path().ends_with("/chat/completions"))
+        .count();
+    assert_eq!(before, after);
+    let response = client
+        .client
+        .post(&client.endpoint)
+        .bearer_auth("conformance-fixture-token-0123456789abcdef")
+        .header("Accept", "application/json, text/event-stream")
+        .json(&request(1, "initialize", initialize_params()))
+        .send()
+        .await
+        .unwrap();
+    let other = response.headers()["Mcp-Session-Id"].clone();
+    let _ = http_message(response).await;
+    let other_post = || {
+        client
+            .client
+            .post(&client.endpoint)
+            .bearer_auth("conformance-fixture-token-0123456789abcdef")
+            .header("Accept", "application/json, text/event-stream")
+            .header("Mcp-Session-Id", other.clone())
+            .header("MCP-Protocol-Version", PROTOCOL_VERSION)
+    };
+    let response = other_post().json(&initialized()).send().await.unwrap();
+    assert_eq!(response.status(), 202);
+    let mut answers = Vec::new();
+    for id in [marker["result_id"].as_str().unwrap(), "unknown"] {
+        let response = other_post()
+            .json(&request(
+                2,
+                "tools/call",
+                json!({"name":"squad_result_read","arguments":{"result_id":id}}),
+            ))
+            .send()
+            .await
+            .unwrap();
+        answers.push(rpc_result(http_message(response).await, 2));
+    }
+    assert_eq!(
+        answers[0], answers[1],
+        "foreign result IDs must look unknown"
+    );
+    client.child.kill().await.unwrap();
 }

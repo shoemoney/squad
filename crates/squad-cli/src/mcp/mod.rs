@@ -25,6 +25,7 @@ use types::{AskArgs, ConfirmArgs, RunArgs, StartArgs};
 
 #[derive(Clone)]
 pub struct SquadMcp {
+    session_owner: String,
     backend: Arc<Backend>,
     tasks: Arc<tasks::Tasks>,
     tool_router: ToolRouter<Self>,
@@ -118,6 +119,7 @@ impl SquadMcp {
             route.attr.output_schema = Some(Arc::new(types::output_schema(direct)));
         }
         Self {
+            session_owner: uuid::Uuid::new_v4().to_string(),
             backend,
             tasks: Arc::default(),
             tool_router,
@@ -127,6 +129,7 @@ impl SquadMcp {
     /// HTTP calls this once per transport session; clones within that session share tasks.
     pub fn new_session(&self) -> Self {
         Self {
+            session_owner: uuid::Uuid::new_v4().to_string(),
             tasks: Arc::default(),
             ..self.clone()
         }
@@ -146,13 +149,16 @@ impl SquadMcp {
                     value["modelChecks"] = json!(checks);
                 }
                 if let Err(error) = self.backend.annotate_quotas(&mut value).await {
-                    return self.backend.redact_result(result(Err(error)));
+                    return self
+                        .backend
+                        .redact_result_for(&self.session_owner, result(Err(error)));
                 }
                 Ok(value)
             }
             error => error,
         };
-        self.backend.redact_result(result(value))
+        self.backend
+            .redact_result_for(&self.session_owner, result(value))
     }
     async fn run_mode(
         &self,
@@ -199,7 +205,8 @@ impl SquadMcp {
                 json!({"code":"INTERNAL_ERROR","message":"Contest worker stopped unexpectedly","fix":squad_tui::help::mcp::repair("Contest worker stopped unexpectedly"),"options":backend::modes::options(name,&recovery_args,None)}),
             ),
         };
-        self.backend.redact_result(response)
+        self.backend
+            .redact_result_for(&self.session_owner, response)
     }
 
     #[tool(
@@ -374,7 +381,7 @@ impl SquadMcp {
         &self,
         Parameters(args): Parameters<types::ReadResultArgs>,
     ) -> CallToolResult {
-        self.backend.read_response(args)
+        self.backend.read_response_for(&self.session_owner, args)
     }
 
     #[tool(
@@ -409,7 +416,7 @@ impl ServerHandler for SquadMcp {
                 request.arguments.clone().unwrap_or_default(),
             ));
             if let Err(error) = decoded {
-                return Ok(CallToolResponse::Complete(self.backend.redact_result(CallToolResult::structured_error(json!({
+                return Ok(CallToolResponse::Complete(self.backend.redact_result_for(&self.session_owner,CallToolResult::structured_error(json!({
                     "code":"INVALID_COMMAND", "message":format!("Invalid review arguments (0 calls started): {error}"), "fix":"Use the documented fields and types, with exactly one subject or path.",
                     "options":[
                         {"label":"Retry with literal plan text", "selected":true,"description":"Uses verified free models only; paid work costs up to a newly chosen ceiling and needs max_usd.","call":{"name":request.name,"arguments":{"subject":"Paste the plan to review here"}}},
