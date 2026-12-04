@@ -137,12 +137,14 @@ fn diagnose_small_judge_prd_components() {
             Ok(())
         })
         .unwrap();
-    let pack = crate::prompts::PromptPack::embedded().unwrap();
     for (summary, staged) in [(false, false), (true, false), (true, true)] {
+        let pack = crate::prompts::PromptPack::embedded().unwrap();
+        let bindings = bindings.clone();
+        let roster = roster.clone();
         let mut source = source.clone();
         source.summary = summary;
         source.prd_staged = staged;
-        router.store.call(|db| {
+        router.store.call(move |db| {
             let resolved=followups::resolve(db,EventId::new(),source,&roster,&bindings)?;
             let ParsedInput::BassAckwardsPrd {end_result,today,..}=resolved.parsed.unwrap() else {panic!("PRD")};
             let words=squad_protocol::bass_ackwards_prd::context_word_limit(staged,if summary{65536}else{i64::MAX});
