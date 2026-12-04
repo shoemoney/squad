@@ -325,6 +325,9 @@ fn inventory() -> [ContestKind; 19] {
     ]
 }
 
+// Keep the historical regression name: correlated review still preserves the
+// exact forward stage, while words 1ee7c8516/affbb73d2/96eea3328/012a3fe3a
+// require fresh explicit approval above the configured allowance.
 #[test]
 fn every_stage_second_review_is_forward_only_with_correlated_prior_approval() {
     for size in [(80, 24), (120, 36)] {
@@ -382,10 +385,21 @@ fn every_stage_second_review_is_forward_only_with_correlated_prior_approval_at_s
                         settings: serde_json::json!({}),
                     })
                 };
-                for cancel in [false, true] {
+                // A prior review preserves the forward stage, but cannot grant
+                // allowance above the unchanged $2 confirmation limit. Keep both
+                // original Enter/Esc negatives and add explicit Y for that stage.
+                let keys = if prior_review {
+                    vec![KeyCode::Enter, KeyCode::Esc, KeyCode::Char('y')]
+                } else {
+                    vec![KeyCode::Enter, KeyCode::Esc]
+                };
+                for key in keys {
+                    let cancel = key == KeyCode::Esc;
                     let mut app =
                         App::new(TerminalCaps::resolve(|_| None, false, size.into()).unwrap());
                     app.guided.enabled = false;
+                    assert_eq!(app.confirmation_limit_usd, 2.0);
+                    assert!(4.68 > app.confirmation_limit_usd);
                     if prior_review {
                         let mode = match kind {
                             ContestKind::BlowItUp => FollowupMode::BlowItUp,
@@ -491,17 +505,14 @@ fn every_stage_second_review_is_forward_only_with_correlated_prior_approval_at_s
                     );
                     assert_prices_drawn(&mut app, size, [4.68, 10.38, 18.84]);
                     app.handle(
-                        Event::Key(KeyEvent::new(
-                            if cancel { KeyCode::Esc } else { KeyCode::Enter },
-                            KeyModifiers::NONE,
-                        )),
+                        Event::Key(KeyEvent::new(key, KeyModifiers::NONE)),
                         Duration::ZERO,
                     );
                     let request = app
                         .pending
                         .take()
                         .expect("a stage review must expose forward and cancel actions");
-                    let approve = prior_review && !cancel;
+                    let approve = prior_review && key == KeyCode::Char('y');
                     match (&plan, request) {
                         (
                             PendingPreflight::Debate(_),
@@ -548,7 +559,7 @@ fn every_stage_second_review_is_forward_only_with_correlated_prior_approval_at_s
                             assert_eq!(actual_plan, plan_id);
                         }
                         (_, other) => panic!(
-                            "{kind:?} resumed={resumed} prior_review={prior_review} cancel={cancel}: only a correlated second review defaults forward; native/unrelated No and explicit Esc are preserved: {other:?}"
+                            "{kind:?} resumed={resumed} prior_review={prior_review} cancel={cancel} key={key:?}: above-limit Enter and Esc cancel; only explicit Y approves the exact forward stage: {other:?}"
                         ),
                     }
                 }
@@ -560,13 +571,20 @@ fn every_stage_second_review_is_forward_only_with_correlated_prior_approval_at_s
 #[test]
 fn guided_paid_tournament_review_already_approves_its_exact_plan_once() {
     for size in [(80, 24), (120, 36)] {
-        guided_paid_tournament_review_already_approves_its_exact_plan_once_at_size(size);
+        for key in [KeyCode::Enter, KeyCode::Esc, KeyCode::Char('t')] {
+            guided_paid_tournament_review_already_approves_its_exact_plan_once_at_size(size, key);
+        }
     }
 }
 
-fn guided_paid_tournament_review_already_approves_its_exact_plan_once_at_size(size: (u16, u16)) {
+fn guided_paid_tournament_review_already_approves_its_exact_plan_once_at_size(
+    size: (u16, u16),
+    key: KeyCode,
+) {
     let mut app = App::new(TerminalCaps::resolve(|_| None, false, size.into()).unwrap());
     app.guided.enabled = true;
+    assert_eq!(app.confirmation_limit_usd, 2.0);
+    assert!(4.68 > app.confirmation_limit_usd);
     let contest_id = ContestId::new();
     let plan_id = PlanId::new();
     app.acknowledge(RequestResult::PendingConfirmation {
@@ -591,23 +609,38 @@ fn guided_paid_tournament_review_already_approves_its_exact_plan_once_at_size(si
         "an undrawn guided quote cannot approve"
     );
     assert_prices_drawn(&mut app, size, [4.68, 10.38, 18.84]);
+    // The guided panel labels 3/t as explicit approval; Y belongs to the
+    // native/saved-quote panels. Above $2, its Enter default remains Cancel.
     app.handle(
-        Event::Key(KeyEvent::new(KeyCode::Enter, KeyModifiers::NONE)),
+        Event::Key(KeyEvent::new(key, KeyModifiers::NONE)),
         Duration::ZERO,
     );
-    let Some(Request::ContestConfirm {
-        contest_id: actual,
-        plan_id: actual_plan,
-        ..
-    }) = app.pending.take()
-    else {
-        panic!(
-            "the existing guided approval must confirm directly, without another start/quote panel"
-        )
-    };
-    assert_eq!(actual, contest_id);
-    assert_eq!(actual_plan, plan_id);
+    match app.pending.take() {
+        Some(Request::ContestConfirm {
+            contest_id: actual,
+            plan_id: actual_plan,
+            ..
+        }) if key == KeyCode::Char('t') => {
+            assert_eq!(actual, contest_id);
+            assert_eq!(actual_plan, plan_id);
+        }
+        Some(Request::ContestCancel {
+            contest_id: actual,
+            plan_id: actual_plan,
+            ..
+        }) if matches!(key, KeyCode::Enter | KeyCode::Esc) => {
+            assert_eq!(actual, contest_id);
+            assert_eq!(actual_plan, plan_id);
+        }
+        other => panic!(
+            "{size:?} {key:?}: the guided review must directly confirm its exact plan once or cancel, without another start/quote panel: {other:?}"
+        ),
+    }
     assert!(app.guided_chain_review.is_none());
+    assert!(
+        app.pending.is_none(),
+        "the single decision has been consumed"
+    );
 }
 
 #[test]
@@ -785,6 +818,8 @@ fn every_followup_mode_distinguishes_authoritative_quote_approval_from_sample_pr
                 panic!("{mode:?}: an actual quote must precede its first approval")
             };
             assert_eq!(source.mode, mode);
+            assert_eq!(app.confirmation_limit_usd, 2.0);
+            assert!(4.68 > app.confirmation_limit_usd);
             let proof = "ab".repeat(32);
             // The synthetic router response retains exact request/fingerprint
             // authority; human consent still requires the actual priced frame.
