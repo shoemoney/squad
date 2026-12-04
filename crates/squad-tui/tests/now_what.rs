@@ -25,6 +25,66 @@ fn plan(kind: ContestKind, status: LifecycleStatus) -> ResultPlan {
 fn key(code: KeyCode) -> Event {
     Event::Key(KeyEvent::new(code, KeyModifiers::NONE))
 }
+
+#[test]
+fn completed_menu_keeps_its_prompt_visible_with_long_model_provenance() {
+    for (width, height) in [(80, 24), (120, 36)] {
+        let mut app = app();
+        let mut result = plan(ContestKind::NegativeNancy, LifecycleStatus::Complete);
+        let saved = result.saved.as_mut().unwrap();
+        saved.path = PathBuf::from(
+            "/private/var/folders/long-session-directory/design-an-authenticated-marketplace-1-nancy.md",
+        );
+        let mut provenance = squad_core::export::advice::Provenance::default();
+        for model in [
+            "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free",
+            "nvidia/nemotron-3-ultra-550b-a55b:free",
+            "nvidia/nemotron-3.5-super-vl:free",
+            "recursive/flint-v1.0:free",
+        ] {
+            provenance.models.insert(model.into(), None);
+        }
+        saved.markdown = format!(
+            "# Negative Nancy\n{}\n\n18 failure reasons remain. Review the findings before using the revised plan.\nflint returned an unusable reply; that reply did not contribute to the result.\nultra returned an unusable reply; that reply did not contribute to the result.\nChoose Read the result to review the result and supporting evidence.\n",
+            provenance.line()
+        );
+        result.chain = Some(squad_tui::plan_chain::PlanChain {
+            references: None,
+            id: EventId::new(),
+            question: result.question.clone(),
+            files: vec![],
+            plan: "Use a bounded queue".into(),
+            plan_label: "Revised plan".into(),
+            findings: (0..37)
+                .map(|i| squad_tui::plan_chain::ChainFinding {
+                    id: format!("finding-{i}"),
+                    source: saved.path.clone(),
+                    detail: "Retained risk".into(),
+                    fixed: i >= 18,
+                    handling: "Review before use".into(),
+                })
+                .collect(),
+        });
+        app.now_what.result = Some(result);
+        app.rebuild_now_what();
+        let area = Rect::new(0, 0, width, height);
+        let mut buffer = Buffer::empty(area);
+        app.now_what.menu.as_ref().unwrap().render(
+            area,
+            &mut buffer,
+            &squad_tui::theme::Theme::new(ColorTier::NoColor),
+            false,
+        );
+        let visible = buffer
+            .content
+            .chunks(usize::from(width))
+            .map(|row| row.iter().map(|cell| cell.symbol()).collect::<String>())
+            .collect::<Vec<_>>()
+            .join("\n");
+        assert!(visible.contains("Now what?"), "{width}x{height}: {visible}");
+        assert!(visible.contains("Saved to"), "{width}x{height}: {visible}");
+    }
+}
 fn catalog(template: Model) -> Vec<Model> {
     (0..4)
         .map(|i| Actor::Member(format!("member{i}").parse().unwrap()))

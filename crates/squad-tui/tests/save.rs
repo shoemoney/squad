@@ -788,7 +788,7 @@ fn saved_location_survives_resume_in_another_directory_and_reports_missing_files
 #[tokio::test]
 async fn saved_plain_reply_qualifies_model_and_preserves_authored_literals() {
     let dir = tempfile::tempdir().unwrap();
-    let original = "# Authored title\r\nMAX_RETRIES M1.P2.L3\r\n01900000-0000-7000-8000-000000000001\r\npress Enter\r\n";
+    let original = "# Authored title\r\nMAX_RETRIES M1.P2.L3\r\n01900000-0000-7000-8000-000000000001\r\npress Enter\r\nLiteral control: \x1b[2J\r\n";
     let mut meta = squad_core::export::result::ResultMeta::default();
     meta.provenance
         .models

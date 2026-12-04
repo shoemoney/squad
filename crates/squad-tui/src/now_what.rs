@@ -1275,6 +1275,9 @@ impl App {
         } else {
             vec![headline, trust]
         };
+        // Keep the decision prompt visible before a long summary can fill the
+        // compact menu's header budget. Provenance still precedes advice.
+        title.push("Now what?".into());
         if let Some((id, reminder)) = &self.now_what.resume_reminder
             && *id == result.id
         {
@@ -1375,7 +1378,6 @@ impl App {
                 title.push(format!("> {draft}"));
             }
         }
-        title.push("Now what?".into());
         if let Some(error) = &result.error {
             let first = error.lines().next().unwrap_or(error);
             title.push(format!("Read full error: {ERROR_DETAILS_KEY}."));

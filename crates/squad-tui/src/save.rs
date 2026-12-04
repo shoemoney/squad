@@ -363,6 +363,11 @@ fn write_all(mut file: std::fs::File, markdown: &str) -> std::io::Result<()> {
 }
 /// `<dir>/<slug>-N.md` with N one past the highest existing number; never overwrites.
 pub fn write_numbered(dir: &Path, slug: &str, markdown: &str) -> std::io::Result<PathBuf> {
+    write_document_numbered(dir, slug, &crate::markdown::sanitize(markdown))
+}
+// Only the structured document builder uses these byte-preserving disk writers.
+// Generic Markdown exports retain their terminal-control safety contract.
+fn write_document_numbered(dir: &Path, slug: &str, markdown: &str) -> std::io::Result<PathBuf> {
     let directory = std::path::absolute(dir)?;
     let dir = directory.as_path();
     let mut n = next_number(dir, slug, "md");
@@ -381,6 +386,9 @@ pub fn write_numbered(dir: &Path, slug: &str, markdown: &str) -> std::io::Result
 /// An explicit destination is used as given; an existing file is refused with the
 /// next free numbered name as a suggestion.
 pub fn write_explicit(path: &Path, markdown: &str) -> std::io::Result<PathBuf> {
+    write_document_explicit(path, &crate::markdown::sanitize(markdown))
+}
+fn write_document_explicit(path: &Path, markdown: &str) -> std::io::Result<PathBuf> {
     let absolute = std::path::absolute(path)?;
     let path = absolute.as_path();
     match create_new(path) {
@@ -572,8 +580,8 @@ pub async fn save_artifact(room: &dyn RoomPort, job: SaveJob) -> Result<SavedRes
         .unwrap_or_else(|| cwd.join(format!("{name}-{}.md", next_number(&cwd, &name, "md"))));
     let saved_markdown = markdown.clone();
     match tokio::task::spawn_blocking(move || match explicit {
-        Some(path) => write_explicit(&path, &markdown),
-        None => write_numbered(&cwd, &name, &markdown),
+        Some(path) => write_document_explicit(&path, &markdown),
+        None => write_document_numbered(&cwd, &name, &markdown),
     })
     .await
     {

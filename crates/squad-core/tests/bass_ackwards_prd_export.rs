@@ -285,7 +285,8 @@ fn summarized_risk_fragments_are_disclosed_and_empty_imports_do_not_claim_no_ris
     ));
     assert!(text.contains("### Imported finding excerpt 1"));
     assert!(text.contains("No unresolved imported findings recorded."));
-    assert!(text.contains("does not resolve the open questions or task risks"));
+    assert!(text.contains("does not resolve other open questions or task risks."));
+    assert!(!text.contains("task risks above"));
 }
 
 fn render_review_document(d: &BassAckwardsPrdDocument) -> String {
