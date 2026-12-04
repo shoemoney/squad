@@ -55,7 +55,7 @@ pub struct StartArgs {
     pub participants: Option<Vec<String>>,
     /// Optional UUID used to retry the same start operation.
     pub request_id: Option<String>,
-    /// Bypass the usual cost confirmation threshold; requires server --allow-self-confirm.
+    /// Request a tournament preview. This flag never approves paid work.
     #[serde(default)]
     pub confirm: bool,
 }
@@ -70,7 +70,7 @@ pub struct AskArgs {
     pub participants: Option<Vec<String>>,
     /// Optional UUID used to retry the same start operation.
     pub request_id: Option<String>,
-    /// Request an exact preview without starting generation. Approve it separately using the returned run ID.
+    /// Retained for compatibility. Every new question returns an exact preview before generation.
     #[serde(default)]
     pub confirm: bool,
     /// Hard USD ceiling for this question, including retries. The daily limit also applies.
@@ -82,7 +82,9 @@ pub struct AskArgs {
 #[serde(deny_unknown_fields)]
 pub struct ConfirmArgs {
     pub run_id: String,
-    /// Approve the pending cost estimate with true, or decline with false.
+    /// Receipt from the exact question preview. Required to approve.
+    pub quote_receipt: Option<String>,
+    /// Approve the returned quote with true, or decline with false.
     pub confirm: bool,
 }
 

@@ -257,8 +257,14 @@ fn check_tools(list: &Value) {
         ask["inputSchema"]["properties"]["max_usd"]["type"],
         json!(["number", "null"])
     );
+    for tool in [ask, start] {
+        let confirm = &tool["inputSchema"]["properties"]["confirm"];
+        assert_eq!(confirm["type"], "boolean");
+        assert_eq!(confirm["default"], false);
+        assert!(confirm["description"].as_str().unwrap().contains("preview"));
+    }
     assert_eq!(start["inputSchema"]["required"], json!(["prompt"]));
-    for name in ["prompt", "participants", "request_id", "confirm"] {
+    for name in ["prompt", "participants", "request_id"] {
         assert_eq!(
             ask["inputSchema"]["properties"][name],
             start["inputSchema"]["properties"][name]
@@ -1221,7 +1227,7 @@ async fn stdio_ordinary_question_confirms_reopens_and_returns_each_reply() {
     let mut command = configured_squad(root.path(), &provider);
     command.envs([("SQUAD_DAILY_MAX_USD", "0.1"), ("SQUAD_CONFIRM_USD", "0")]);
     let mut session = StdioMcp::start(&mut command).await;
-    let approval = json!({"run_id":start["runId"],"confirm":true});
+    let approval = start["next_call"]["arguments"].clone();
     session
         .tool("squad_contest_confirm", approval.clone())
         .await;
@@ -1318,6 +1324,14 @@ async fn stdio_ordinary_question_confirmation_policy_and_scoped_cancellation() {
     let second = session
         .tool("squad_ask", json!({"prompt":"Second","participants":["b"]}))
         .await;
+    for preview in [&first, &second] {
+        session
+            .tool(
+                "squad_contest_confirm",
+                preview["next_call"]["arguments"].clone(),
+            )
+            .await;
+    }
     squad_test_support::timeout(
         Duration::from_secs(5),
         "mcp.rs::stdio_ordinary_question_confirmation_policy_and_scoped_cancellation",
@@ -3951,17 +3965,81 @@ async fn ask_approval_requires_the_returned_quote_receipt() {
     let mut command = configured_squad(root.path(), &provider);
     command.env("SQUAD_CONFIRM_USD", "0");
     let mut session = StdioMcp::start(&mut command).await;
-    let preview = session.tool("squad_ask", json!({"prompt":"Review this plan"})).await;
-    let refused = session.tool_error("squad_contest_confirm", json!({
-        "run_id": preview["runId"],
-        "confirm": true
-    })).await;
+    let preview = session
+        .tool("squad_ask", json!({"prompt":"Review this plan"}))
+        .await;
+    let refused = session
+        .tool_error(
+            "squad_contest_confirm",
+            json!({
+                "run_id": preview["runId"],
+                "confirm": true
+            }),
+        )
+        .await;
     assert_eq!(refused["code"], "INVALID_COMMAND");
+    let wrong_quote = session
+        .tool_error(
+            "squad_contest_confirm",
+            json!({
+                "run_id": preview["runId"],
+                "confirm": true,
+                "quote_receipt": "wrong-receipt"
+            }),
+        )
+        .await;
+    assert_eq!(wrong_quote["code"], "INVALID_COMMAND");
     assert!(provider.captured_bodies().await.is_empty());
     let approval = &preview["next_call"]["arguments"];
-    let accepted = session.tool("squad_contest_confirm", approval.clone()).await;
+    let accepted = session
+        .tool("squad_contest_confirm", approval.clone())
+        .await;
     assert_eq!(accepted["approvedQuote"], preview["quote"]);
     session.finish().await;
+}
+
+#[tokio::test]
+async fn paid_contests_stay_unstarted_when_exact_quoting_is_unavailable() {
+    let root = tempfile::tempdir().unwrap();
+    let provider = tournament_provider().await;
+    let mut session = StdioMcp::start(&mut configured_squad(root.path(), &provider)).await;
+    let preview = session
+        .tool(
+            "squad_tournament_start",
+            json!({"prompt":"Plan","confirm":true}),
+        )
+        .await;
+    assert_eq!(preview["status"], "pending_confirmation");
+    let refusal = session
+        .tool_error(
+            "squad_contest_confirm",
+            json!({
+                "run_id": preview["runId"],
+                "confirm": true
+            }),
+        )
+        .await;
+    assert_eq!(refusal["code"], "COST_UNKNOWN");
+    assert!(provider.captured_bodies().await.is_empty());
+    session.finish().await;
+
+    for tool in [
+        "squad_negative_nancy",
+        "squad_blow_it_up",
+        "squad_tournament",
+        "squad_grill",
+        "squad_forge",
+    ] {
+        let root = tempfile::tempdir().unwrap();
+        let provider = offline::OfflineServer::start("happy", 0, 0).await.unwrap();
+        let mut session = StdioMcp::start(&mut offline_squad(root.path(), &provider)).await;
+        let refusal = session
+            .tool_error(tool, json!({"subject":"Plan","max_usd":100}))
+            .await;
+        assert_eq!(refusal["code"], "COST_UNKNOWN", "{tool}: {refusal}");
+        assert!(provider.chat_bodies().is_empty(), "{tool}");
+        session.finish().await;
+    }
 }
 
 #[tokio::test]
@@ -3969,12 +4047,21 @@ async fn tournament_first_call_returns_an_exact_quote_without_generation() {
     let root = tempfile::tempdir().unwrap();
     let provider = tournament_provider().await;
     let mut session = StdioMcp::start(&mut configured_squad(root.path(), &provider)).await;
-    let preview = session.tool("squad_tournament_start", json!({
-        "prompt":"Review this plan",
-        "confirm":true
-    })).await;
+    let preview = session
+        .tool(
+            "squad_tournament_start",
+            json!({
+                "prompt":"Review this plan",
+                "confirm":true
+            }),
+        )
+        .await;
     assert_eq!(preview["status"], "pending_confirmation");
-    assert!(preview["quote"]["upperBoundMicros"].as_u64().is_some_and(|n| n > 0));
+    assert!(
+        preview["quote"]["upperBoundMicros"]
+            .as_u64()
+            .is_some_and(|n| n > 0)
+    );
     assert!(provider.captured_bodies().await.is_empty());
     session.finish().await;
 }
@@ -3995,9 +4082,18 @@ macro_rules! paid_review_preview_test {
     };
 }
 
-paid_review_preview_test!(nancy_first_call_returns_an_exact_quote, "squad_negative_nancy");
-paid_review_preview_test!(blow_it_up_first_call_returns_an_exact_quote, "squad_blow_it_up");
-paid_review_preview_test!(direct_tournament_first_call_returns_an_exact_quote, "squad_tournament");
+paid_review_preview_test!(
+    nancy_first_call_returns_an_exact_quote,
+    "squad_negative_nancy"
+);
+paid_review_preview_test!(
+    blow_it_up_first_call_returns_an_exact_quote,
+    "squad_blow_it_up"
+);
+paid_review_preview_test!(
+    direct_tournament_first_call_returns_an_exact_quote,
+    "squad_tournament"
+);
 paid_review_preview_test!(grill_first_call_returns_an_exact_quote, "squad_grill");
 paid_review_preview_test!(forge_first_call_returns_an_exact_quote, "squad_forge");
 
@@ -4029,6 +4125,8 @@ async fn ask_confirm_without_a_returned_quote_starts_no_generation() {
     let retry = session.tool("squad_ask", args).await;
     assert_eq!(retry["status"], "pending_confirmation", "{retry}");
     assert_eq!(retry["runId"], preview["runId"]);
+    assert_eq!(retry["approvedQuote"], Value::Null);
+    assert_eq!(retry["charge"]["calls"], 0);
     assert_eq!(retry["quote"], preview["quote"]);
     assert_eq!(retry["next_call"], preview["next_call"]);
     assert!(provider.captured_bodies().await.is_empty());

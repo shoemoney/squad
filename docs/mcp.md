@@ -4,7 +4,7 @@ Start with the [pasteable Claude Code, Codex CLI, Cursor and generic client conf
 
 `squad mcp` gives a coding agent direct contest review tools, ordinary questions and a durable tournament workflow in one persistent Squad room. The server uses the room's existing roster, judge, OpenRouter credentials, and daily budget. Clients can initialize and discover tools before the room opens or makes provider requests.
 
-Ordinary questions use the `SQUAD_CONFIRM_USD` threshold (default **$2**) and accept an optional `max_usd` ceiling. Passing `confirm: true` to `squad_ask` only requests a preview. Once the caller has received the preview, it can send the returned `squad_contest_confirm` call with the run ID if the operator enabled `--allow-self-confirm`. Tournament starts use their separate `SQUAD_DEBATE_CONFIRM_USD` threshold (default **$2**) and approval flow. A human can approve a saved tournament preview in the terminal after stopping MCP to release the room lock. The daily limit `SQUAD_DAILY_MAX_USD` (default **$150 per day**) applies to every run. The five direct review tools below require an explicit cap for paid work.
+Ordinary questions return an exact quote before generation. To approve it, use the returned `squad_contest_confirm` call with the run ID and quote receipt. Approval requires the operator to enable `--allow-self-confirm`. Tournament starts return planning estimates, and paid tournaments and direct reviews require an exact whole-run quote that these MCP tools cannot yet provide. Direct reviews can still run with verified free models. The daily limit `SQUAD_DAILY_MAX_USD` (default **$150 per day**) applies to every run.
 
 ## Local clients over stdio
 
@@ -111,7 +111,7 @@ schema and at runtime; extra fields are rejected):
     "path":{"type":["string","null"],"description":"UTF-8 file under working directory or --allow-path roots; previous report_path accepted"},
     "focus":{"type":["string","null"],"description":"Review priorities"},
     "members":{"type":["array","null"],"items":{"type":"string"},"description":"Distinct configured nicknames; entrants is an input alias; omit for roster"},
-    "max_usd":{"type":["number","null"],"minimum":0,"description":"Complete worst-case USD ceiling; required for paid or unknown pricing"},
+    "max_usd":{"type":["number","null"],"minimum":0,"description":"USD ceiling input; paid reviews are unavailable"},
     "rounds":{"type":["integer","null"],"minimum":1,"maximum":5,"description":"Nancy 1–5; Grill 1–10; default 3"}
   }
 }
@@ -119,11 +119,10 @@ schema and at runtime; extra fields are rejected):
 
 Grill advertises the same input schema with `rounds.maximum` set to 10; Nancy advertises 5. The other three modes allow only null/omitted rounds. Input byte limits are also checked at runtime. Every tool advertises an output schema; direct tools describe both the success envelope and structured errors for strict SDKs.
 
-Omitting `max_usd` selects verified free members only. Explicit paid members, an unknown
-price or a paid required/fallback judge refuse before provider dispatch. The adapter
-compares the core all-attempt upper bound against the ceiling; this can conservatively
-refuse a run whose expected cost is smaller. Reduce rounds or members, select free models,
-or retry with a deliberately chosen larger ceiling. The daily cap always applies.
+Omitting `max_usd` selects verified free members only. Direct reviews run only
+with verified free members and any required free judge. A positive `max_usd`
+does not approve a paid review. If a whole-run exact quote is unavailable,
+Squad declines before generation. The daily cap still applies.
 Unresolved `~` model aliases are refused before opening the room: discovering their
 identity requires a generation probe with an unquoted cost. Run `squad catalog`,
 set the named model variables to explicit catalog IDs and restart MCP. The refusal
@@ -132,8 +131,7 @@ and the next `squad_roster` call. This applies even when `max_usd` is supplied,
 because the unknown alias price cannot safely be bounded by the preview.
 Startup model pings are disabled for MCP room opens, so roster inspection and checking
 admission do not themselves make a paid reachability call. Run `squad doctor --online`
-in a terminal for explicit model health checks. Legacy ask/start calls retain their
-existing threshold policy.
+in a terminal for explicit model health checks. Question and tournament previews start no generation.
 
 Results include a short `summary`, `status`, ranked `findings`, `placements`, `revised_plan` or
 `champion_answer` in full, `cost` (known ledger charges, calls and unresolved calls),
@@ -162,9 +160,7 @@ This does not detect every possible secret: review the material you choose to sh
 `subject` is always text and cannot trigger the core's saved-file shortcut.
 
 Suggested next calls never carry `max_usd`, including retries and successful reviews.
-A paid follow-up needs a newly chosen `max_usd`; its description explains the spend.
-The server checks the complete cost bound across every round and repair attempt before
-starting a call. A ceiling that fits one round can still refuse a longer contest.
+A follow-up starts a new review and runs only with verified free models.
 Failed and partial results label their findings accordingly and include the terminal
 reason in the structured result and the saved report.
 
@@ -223,8 +219,8 @@ WebSocket transport. See the [research and primary sources](plans/v0.8.0-mcp-res
 | --- | --- | --- |
 | `squad_roster` | `{}` | Configured roster to use when selecting entrants. |
 | `squad_ask` | `prompt`, optional `participants`, `request_id`, `max_usd`, and `confirm` | Ask chosen members (at least one), or all members. No judging or elimination. Returns a durable `runId`. |
-| `squad_tournament_start` | Required `prompt`; optional `participants`, `request_id`, `confirm`, `jury`, and `entry_tokens` | Starts or prepares a tournament. Returns `runId`, `contestId`, status and cost estimates. |
-| `squad_contest_confirm` | `run_id`, `confirm` | Approves (`true`, requires `--allow-self-confirm`) or declines (`false`) a pending estimate. |
+| `squad_tournament_start` | Required `prompt`; optional `participants`, `request_id`, `confirm`, `jury`, and `entry_tokens` | Prepares a tournament without generation. Returns `runId`, `contestId`, status and planning estimates. |
+| `squad_contest_confirm` | `run_id`, `confirm`, `quote_receipt` for approval | Approves the exact question quote (`true`, requires `--allow-self-confirm`) or declines a pending preview (`false`). |
 | `squad_contest_status` | `run_id` | Current status, phase, work, and usage. |
 | `squad_contest_result` | `run_id` | Each chosen member’s reply, status and error for an ordinary question; champion, winning plan, rankings, placements, and Markdown for a tournament. |
 | `squad_contest_cancel` | `run_id` | Cancels the specified run. Provider requests already started can still incur charges. |
@@ -232,7 +228,7 @@ WebSocket transport. See the [research and primary sources](plans/v0.8.0-mcp-res
 | `squad_result_read` | `result_id` required string; `offset` optional integer, default 0 | Read up to 4096 UTF-8 bytes from an oversized answer snapshot; no generation. |
 
 1. Start with a brief and optionally a list of roster nicknames. Omit `participants` to use the full roster. Supply a client-generated UUID as `request_id` and reuse it with the same arguments, including `confirm`, if the start response is lost. Conflicting retries return `IDEMPOTENCY_CONFLICT`. Repeating the same confirmation decision is safe after reconnecting or restarting the server.
-2. If the response status is `pending_confirmation`, show expected `estimatedUsd`, `reservedUsd`, and separately labelled `worstCaseUsd` to the operator. With `--allow-self-confirm` enabled, send `squad_contest_confirm` with the returned `runId` as `run_id` and the operator's decision as `confirm`. Start with `confirm: true` only when the operator has already authorized the spend. Squad still applies the daily cap.
+2. For a tournament preview, read `estimatedUsd`, `reservedUsd`, and `worstCaseUsd` as planning estimates. The MCP server cannot approve the tournament. Cancel the preview when you are done with it. For a question, use the returned approval call if the server permits approval and the quoted amount is acceptable.
 3. When status is `running`, poll `squad_contest_status` every few seconds. The room advances the run while the server stays running. Stop polling at `complete`, `cancelled`, `expired`, or `failed`. For `complete`, call `squad_contest_result` with the same `run_id`.
 
 Status reports work and provider attempts from durable rows, including in-flight calls with unresolved charges. `usage.costUsd` is the known ledger charge; `usage.unknownCalls` counts attempts whose charge is still unresolved. For tournaments, `reservedUsd` retains the **initial** reservation; `worstCaseUsd` is the separate all-attempt upper bound. The remaining room hold is in `squad_roster.dailySpend.reservedUsd`. For ordinary questions, `reservedUsd` is the current hold for that question, initially zero: normal reply dispatch reserves the complete cost of each permitted attempt before calling a provider. An expired confirmation is released durably, so another tournament can start in the same server process.
@@ -263,12 +259,12 @@ removes question history while preserving billing.
 
 For ordinary questions, `max_usd` is an optional hard ceiling for the entire
 run, including retries. Squad rounds the ceiling down to whole microdollars.
-The daily limit also applies. Above-threshold questions return
+The daily limit also applies. Every new question returns
 `status: "pending_confirmation"`, the exact `quote`, its expiry in `review`,
 and the next call. The review itself sends no generation requests.
-Passing `confirm: true` to `squad_ask` requests a preview even below the
-threshold. With `--allow-self-confirm`, send the returned
-`squad_contest_confirm` call to approve that run's exact quote once.
+The `confirm` argument to `squad_ask` is retained for compatibility.
+With `--allow-self-confirm`, send the returned `squad_contest_confirm` call
+with the run ID and quote receipt to approve that run's exact quote once.
 If the review expires or changes, request a fresh quote. The run reports
 `approvedQuote` after explicit approval and `charge` for recorded usage.
 
@@ -288,7 +284,7 @@ The shared ask/start fields are shown below. `squad_tournament_start` additional
 }
 ```
 
-Shared confirmation accepts `{run_id: string, confirm: boolean}`; status,
+Shared confirmation accepts `{run_id: string, confirm: boolean, quote_receipt?: string}`. Approval requires `quote_receipt`; status,
 result and cancellation accept `{run_id: string}`; list and roster accept `{}`.
 All object schemas reject unknown fields. Omitted optional fields are accepted.
 Argument decoding errors (wrong types, missing required fields, unknown fields)

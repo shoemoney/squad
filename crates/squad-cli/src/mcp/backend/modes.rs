@@ -501,6 +501,15 @@ impl Backend {
                 "max_usd is absent (0 USD authorized), but this mode's judge/fallback judge is paid or has unknown pricing.",
             ));
         }
+        let all_verified_free = members.iter().all(is_free)
+            && (!matches!(
+                tool,
+                "squad_tournament" | "squad_blow_it_up" | "squad_forge"
+            ) || state
+                .room
+                .models
+                .iter()
+                .any(|m| m.nick == Actor::Judge && m.free()));
         let uses_free = members.iter().any(is_free)
             || (matches!(
                 tool,
@@ -609,7 +618,7 @@ impl Backend {
             .get("worstCaseUsd")
             .and_then(Value::as_f64)
             .unwrap_or(preflight.estimate.reserved_usd);
-        if bound > args.max_usd.unwrap_or(0.) || disconnected() {
+        if !all_verified_free || bound != 0.0 || disconnected() {
             mode_submission(
                 room.submit(Request::ContestCancel {
                     request_id: EventId::new(),
@@ -624,13 +633,8 @@ impl Backend {
                     "Cancelled before admission; 0 calls started.",
                 ));
             }
-            return Err(BackendError::new(
-                ErrorCode::DAILY_MAX_REACHED,
-                format!(
-                    "Bounded cost {bound:.6} USD exceeds authorized max_usd {:.6} USD, or call was cancelled. 0 provider calls started.",
-                    args.max_usd.unwrap_or(0.)
-                ),
-            ));
+            cleanup.armed = false;
+            return Err(contest_quote_unavailable());
         }
         mode_submission(
             room.submit(Request::ContestConfirm {

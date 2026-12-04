@@ -259,7 +259,7 @@ impl SquadMcp {
     }
 
     #[tool(
-        description = "List reasons a plan will fail, revise it in full, then attack again. Default 3 attack rounds per half, 1 to 5. Uses the terminal contest engine. Returns structured findings/plan, cost, warnings and report_path. With max_usd omitted only verified free members and any required free judge may run; paid or unknown pricing requires max_usd. The complete worst-case cost must fit max_usd and the daily cap still applies. Progress is emitted with progressToken; cancellation releases unstarted reservations. Pass a previous report_path as path to chain reviews. Full direct results cannot be recovered through MCP after task expiry or restart; save the answer and report_path now. Repeating this tool starts new work.",
+        description = "List reasons a plan will fail, revise it in full, then attack again. Default 3 attack rounds per half, 1 to 5. Uses the terminal contest engine. Returns structured findings/plan, cost, warnings and report_path. Only verified free members and any required free judge may run. Paid admission is unavailable until Squad can quote the complete review. Progress is emitted with progressToken; cancellation releases unstarted reservations. Pass a previous report_path as path to chain reviews. Full direct results cannot be recovered through MCP after task expiry or restart; save the answer and report_path now. Repeating this tool starts new work.",
         annotations(
             read_only_hint = false,
             destructive_hint = false,
@@ -275,7 +275,7 @@ impl SquadMcp {
     }
 
     #[tool(
-        description = "Attack a plan, challenge the attacks and return ranked surviving findings. Uses the terminal contest engine. Returns structured findings/plan, cost, warnings and report_path. With max_usd omitted only verified free members and any required free judge may run; paid or unknown pricing requires max_usd. The complete worst-case cost must fit max_usd and the daily cap still applies. Progress is emitted with progressToken; cancellation releases unstarted reservations. Pass a previous report_path as path to chain reviews. Full direct results cannot be recovered through MCP after task expiry or restart; save the answer and report_path now. Repeating this tool starts new work.",
+        description = "Attack a plan, challenge the attacks and return ranked surviving findings. Uses the terminal contest engine. Returns structured findings/plan, cost, warnings and report_path. Only verified free members and any required free judge may run. Paid admission is unavailable until Squad can quote the complete review. Progress is emitted with progressToken; cancellation releases unstarted reservations. Pass a previous report_path as path to chain reviews. Full direct results cannot be recovered through MCP after task expiry or restart; save the answer and report_path now. Repeating this tool starts new work.",
         annotations(
             read_only_hint = false,
             destructive_hint = false,
@@ -291,7 +291,7 @@ impl SquadMcp {
     }
 
     #[tool(
-        description = "Run a peer-voted elimination tournament on a brief or plan. Entrants vote each round; rounds follow entrant count; the configured judge can break ties. Uses the terminal contest engine. Returns structured findings/plan, cost, warnings and report_path. With max_usd omitted only verified free members and any required free judge may run; paid or unknown pricing requires max_usd. The complete worst-case cost must fit max_usd and the daily cap still applies. Progress is emitted with progressToken; cancellation releases unstarted reservations. Pass a previous report_path as path to chain reviews. Full direct results cannot be recovered through MCP after task expiry or restart; save the answer and report_path now. Repeating this tool starts new work.",
+        description = "Run a peer-voted elimination tournament on a brief or plan. Entrants vote each round; rounds follow entrant count; the configured judge can break ties. Uses the terminal contest engine. Returns structured findings/plan, cost, warnings and report_path. Only verified free members and any required free judge may run. Paid admission is unavailable until Squad can quote the complete review. Progress is emitted with progressToken; cancellation releases unstarted reservations. Pass a previous report_path as path to chain reviews. Full direct results cannot be recovered through MCP after task expiry or restart; save the answer and report_path now. Repeating this tool starts new work.",
         annotations(
             read_only_hint = false,
             destructive_hint = false,
@@ -307,7 +307,7 @@ impl SquadMcp {
     }
 
     #[tool(
-        description = "Cross-examine the supplied plan. The first selected member leads and revises it; the rest ask questions. Default 3 rounds, 1 to 10. Uses the terminal contest engine. Returns structured findings/plan, cost, warnings and report_path. With max_usd omitted only verified free members and any required free judge may run; paid or unknown pricing requires max_usd. The complete worst-case cost must fit max_usd and the daily cap still applies. Progress is emitted with progressToken; cancellation releases unstarted reservations. Pass a previous report_path as path to chain reviews. Full direct results cannot be recovered through MCP after task expiry or restart; save the answer and report_path now. Repeating this tool starts new work.",
+        description = "Cross-examine the supplied plan. The first selected member leads and revises it; the rest ask questions. Default 3 rounds, 1 to 10. Uses the terminal contest engine. Returns structured findings/plan, cost, warnings and report_path. Only verified free members and any required free judge may run. Paid admission is unavailable until Squad can quote the complete review. Progress is emitted with progressToken; cancellation releases unstarted reservations. Pass a previous report_path as path to chain reviews. Full direct results cannot be recovered through MCP after task expiry or restart; save the answer and report_path now. Repeating this tool starts new work.",
         annotations(
             read_only_hint = false,
             destructive_hint = false,
@@ -323,7 +323,7 @@ impl SquadMcp {
     }
 
     #[tool(
-        description = "Use a supplied plan as a design brief: independent drafts, peer critique, fusion and selection of a champion plan. Uses the terminal contest engine. Returns structured findings/plan, cost, warnings and report_path. With max_usd omitted only verified free members and any required free judge may run; paid or unknown pricing requires max_usd. The complete worst-case cost must fit max_usd and the daily cap still applies. Progress is emitted with progressToken; cancellation releases unstarted reservations. Pass a previous report_path as path to chain reviews. Full direct results cannot be recovered through MCP after task expiry or restart; save the answer and report_path now. Repeating this tool starts new work.",
+        description = "Use a supplied plan as a design brief: independent drafts, peer critique, fusion and selection of a champion plan. Uses the terminal contest engine. Returns structured findings/plan, cost, warnings and report_path. Only verified free members and any required free judge may run. Paid admission is unavailable until Squad can quote the complete review. Progress is emitted with progressToken; cancellation releases unstarted reservations. Pass a previous report_path as path to chain reviews. Full direct results cannot be recovered through MCP after task expiry or restart; save the answer and report_path now. Repeating this tool starts new work.",
         annotations(
             read_only_hint = false,
             destructive_hint = false,
@@ -350,7 +350,7 @@ impl SquadMcp {
     }
 
     #[tool(
-        description = "Ask one question to chosen members, or omit participants for the full roster. Returns each member's reply without judging or elimination. Returns a durable runId; use squad_contest_confirm, status, result and cancel with that ID. Work above SQUAD_CONFIRM_USD returns its exact quote and next approval call before generation. Use confirm=true to request a preview without starting generation. With --allow-self-confirm, the returned squad_contest_confirm call accepts the exact saved quote once. max_usd is an optional hard ceiling for the whole question, rounded down to microdollars. The daily cap also applies. Reuse request_id for retries.",
+        description = "Ask one question to chosen members, or omit participants for the full roster. Returns each member's reply without judging or elimination. Returns a durable runId; use squad_contest_confirm, status, result and cancel with that ID. Returns its exact quote and next available call before generation. With --allow-self-confirm, the returned squad_contest_confirm call accepts the exact saved quote once. max_usd is an optional hard ceiling for the whole question, rounded down to microdollars. The daily cap also applies. Reuse request_id for retries.",
         annotations(
             read_only_hint = false,
             destructive_hint = false,
@@ -363,7 +363,7 @@ impl SquadMcp {
     }
 
     #[tool(
-        description = "Start a multi-model elimination tournament. jury is judge (default) or peers (every original entrant votes each round). For a brief, such as selecting the best comprehensive product/build plan. Omit participants for @all. Returns a runId immediately; poll status and retrieve result separately. Paid work starts automatically when estimated cost is at or below SQUAD_DEBATE_CONFIRM_USD (default $2); larger estimates require human approval unless --allow-self-confirm allows the client to confirm=true. SQUAD_DAILY_MAX_USD (default $150 per day) always applies; there is no per-run hard cap. Returns expected estimatedUsd, initial reservedUsd and separately labelled worstCaseUsd even for automatic starts. Reservations grow before bounded calls and work can stop at the daily cap. Supply a stable request_id UUID when retrying to avoid duplicate runs.",
+        description = "Prepare a multi-model elimination tournament preview. jury is judge (default) or peers (every original entrant votes each round). Omit participants for the full roster. Returns a runId and a planning estimate. This tool does not start generation. Paid tournament approval is unavailable until Squad can quote the complete run. Supply a stable request_id UUID to replay the preview.",
         annotations(
             read_only_hint = false,
             destructive_hint = false,
@@ -379,7 +379,7 @@ impl SquadMcp {
     }
 
     #[tool(
-        description = "Approve or decline the cost preview of a pending question or tournament. Use its runId and confirm=true to begin paid model calls (requires --allow-self-confirm), or false to decline. Ordinary questions use SQUAD_CONFIRM_USD; tournaments use SQUAD_DEBATE_CONFIRM_USD (both default to $2). SQUAD_DAILY_MAX_USD (default $150 per day) always applies.",
+        description = "Approve a pending ordinary question with its runId, quote_receipt from the returned preview, and confirm=true (requires --allow-self-confirm). Use confirm=false to decline a pending question or tournament preview. The daily cap still applies.",
         annotations(
             read_only_hint = false,
             destructive_hint = false,

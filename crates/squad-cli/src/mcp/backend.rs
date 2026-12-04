@@ -243,7 +243,7 @@ impl Backend {
         if confirm && !self.allow_self_confirm {
             return Err(BackendError::new(
                 ErrorCode::INVALID_COMMAND,
-                "MCP self-confirmation is disabled. Restart with --allow-self-confirm only after operator authorization. Only tournament previews can also be confirmed in the TUI; ordinary-question previews require MCP approval.",
+                "MCP approval is disabled. Ask the operator to enable --allow-self-confirm, or cancel the preview.",
             ));
         }
         Ok(())
@@ -471,11 +471,11 @@ impl Backend {
             }
             None => EventId::new(),
         };
-        let slot = self.room().await?;
+        let slot = self.room_without_ping().await?;
         let room = slot.handle();
         let state = read_snapshot(room).await?;
         let mut context = RoomHandle::parse_context(&state);
-        if let Some(previous) = question(room, id).await? {
+        if let Some(previous) = question(room, id, self.allow_self_confirm).await? {
             context.roster = serde_json::from_value(previous["participants"].clone())
                 .map_err(|_| BackendError::conflict())?;
         }
@@ -506,12 +506,12 @@ impl Backend {
                 },
                 squad_core::room::QuestionAdmissionOptions {
                     ceiling_micros,
-                    force_review: args.confirm,
+                    force_review: true,
                 },
             )
             .await,
         )?;
-        question(room, id)
+        question(room, id, self.allow_self_confirm)
             .await?
             .ok_or_else(BackendError::not_found)
     }
@@ -526,33 +526,32 @@ impl Backend {
                 "entry_tokens must be between 256 and 8192. No work started.",
             ));
         }
-        self.check_confirmation(args.confirm)?;
         let raw = tournament_command(&args)?;
         let id = match args.request_id.as_deref() {
             Some(key) => request_id(key)?,
             None => EventId::new(),
         };
-        let slot = self.room().await?;
+        let slot = self.room_without_ping().await?;
         let room = slot.handle();
         let state = expire_and_read_state(room).await?;
         let runs = project_runs(&state.events);
 
         if let Some(run) = runs.values().find(|run| run.id == id) {
             // Use the original entrants so the receipt remains comparable after
-            // roster changes, and submit the caller's requested confirmation.
+            // roster changes so the saved preview can be replayed.
             let preflight = run.preflight.ok_or_else(BackendError::conflict)?;
             let context = parser::ParseContext {
                 roster: preflight.participants.clone(),
                 ..Default::default()
             };
-            let request = start_request(id, &raw, &context, args.confirm, args.entry_tokens)
+            let request = start_request(id, &raw, &context, args.entry_tokens)
                 .map_err(|_| BackendError::conflict())?;
             check_submission(room.submit(request).await)?;
             return summary_for(room, id).await;
         }
 
         let context = RoomHandle::parse_context(&state);
-        let request = start_request(id, &raw, &context, args.confirm, args.entry_tokens)?;
+        let request = start_request(id, &raw, &context, args.entry_tokens)?;
         check_submission(room.submit(request).await)?;
         summary_for(room, id).await
     }
@@ -560,9 +559,21 @@ impl Backend {
     pub async fn confirm(&self, args: ConfirmArgs) -> Result<Value, BackendError> {
         self.check_confirmation(args.confirm)?;
         let id = run_id(&args.run_id)?;
-        let slot = self.room().await?;
+        let slot = self.room_without_ping().await?;
         let room = slot.handle();
-        if question(room, id).await?.is_some() {
+        if let Some(summary) = question(room, id, self.allow_self_confirm).await? {
+            if args.confirm {
+                if summary["status"] == "expired" {
+                    return Err(BackendError::expired());
+                }
+                let saved_receipt = summary.pointer("/review/receiptId").and_then(Value::as_str);
+                if saved_receipt.is_none() || saved_receipt != args.quote_receipt.as_deref() {
+                    return Err(BackendError::new(
+                        ErrorCode::INVALID_COMMAND,
+                        "The approval needs the quote receipt from this question's preview. Read the preview and use its approval call, or cancel.",
+                    ));
+                }
+            }
             return confirm_question(room, id, args.confirm).await;
         }
         let state = expire_and_read_state(room).await?;
@@ -584,9 +595,9 @@ impl Backend {
         let id = run_id(&args.run_id)?;
         let slot = self.room().await?;
         let room = slot.handle();
-        if let Some(previous) = question(room, id).await? {
+        if let Some(previous) = question(room, id, self.allow_self_confirm).await? {
             if previous["status"] == "pending_confirmation" {
-                let request_id = stable_request_id("squad:mcp:question:confirm", &id.to_string())?;
+                let request_id = question_decision_id(id, false)?;
                 check_submission(
                     room.submit(Request::QuestionConfirm {
                         request_id,
@@ -605,7 +616,7 @@ impl Backend {
                     .await,
                 )?;
             }
-            return question(room, id)
+            return question(room, id, self.allow_self_confirm)
                 .await?
                 .ok_or_else(BackendError::not_found);
         }
@@ -646,7 +657,7 @@ impl Backend {
     pub async fn status(&self, args: RunArgs) -> Result<Value, BackendError> {
         let id = run_id(&args.run_id)?;
         let slot = self.room().await?;
-        if let Some(summary) = question(slot.handle(), id).await? {
+        if let Some(summary) = question(slot.handle(), id, self.allow_self_confirm).await? {
             return Ok(summary);
         }
         summary_for(slot.handle(), id).await
@@ -659,7 +670,7 @@ impl Backend {
         if !history_fits(room).await? {
             return Ok(history_delivery());
         }
-        if let Some(summary) = question(room, id).await? {
+        if let Some(summary) = question(room, id, self.allow_self_confirm).await? {
             if summary["status"] == "running" || summary["status"] == "pending_confirmation" {
                 return Err(BackendError::new(
                     ErrorCode::NOT_READY,
@@ -857,24 +868,35 @@ fn start_request(
     id: EventId,
     raw: &str,
     context: &parser::ParseContext,
-    confirm: bool,
     entry_tokens: Option<u32>,
 ) -> Result<Request, BackendError> {
     let meta = SubmissionMeta::default();
     let parsed =
         parse(raw, &meta, context).map_err(|error| BackendError::new(error.code, error.message))?;
-    if !matches!(parsed, ParsedInput::Tournament { .. }) {
+    let ParsedInput::Tournament { prompt, .. } = &parsed else {
         return Err(BackendError::new(
             ErrorCode::INVALID_COMMAND,
             "Invalid tournament brief.",
         ));
-    }
-    let mut request = Request::from_parsed_with_context(id, parsed, &meta, context, confirm)
-        .map_err(|error| BackendError::new(error.code, "Invalid tournament request."))?;
-    if let Request::UserMessage { input, .. } = &mut request {
-        input.tournament_entry_tokens = entry_tokens;
-    }
-    Ok(request)
+    };
+    let material = prompt.clone();
+    let Request::UserMessage {
+        mut input, parsed, ..
+    } = Request::from_parsed_with_context(id, parsed, &meta, context, false)
+        .map_err(|error| BackendError::new(error.code, "Invalid tournament request."))?
+    else {
+        return Err(BackendError::new(
+            ErrorCode::INVALID_COMMAND,
+            "Invalid tournament request.",
+        ));
+    };
+    input.tournament_entry_tokens = entry_tokens;
+    Ok(Request::ContestPreview {
+        input,
+        parsed,
+        material,
+        focus: None,
+    })
 }
 
 async fn expire_and_read_state(room: &RoomHandle) -> Result<State, BackendError> {
@@ -972,11 +994,21 @@ fn check_submission(result: RequestResult) -> Result<(), BackendError> {
     }
 }
 
+fn contest_quote_unavailable() -> BackendError {
+    BackendError::new(
+        ErrorCode::COST_UNKNOWN,
+        "Squad could not provide an exact quote for this contest. This call started no work. Cancel the preview or use a verified free direct review.",
+    )
+}
+
 async fn submit_confirmation(
     room: &RoomHandle,
     run: &Run<'_>,
     confirm: bool,
 ) -> Result<(), BackendError> {
+    if confirm {
+        return Err(contest_quote_unavailable());
+    }
     let preflight = run.preflight.ok_or_else(|| {
         BackendError::new(
             ErrorCode::NOT_READY,
@@ -986,18 +1018,10 @@ async fn submit_confirmation(
     let request_id = stable_request_id("squad:mcp:tournament:confirm", &run.id.to_string())?;
     let contest_id = preflight.contest_id;
     let plan_id = preflight.plan_id;
-    let request = if confirm {
-        Request::ContestConfirm {
-            request_id,
-            contest_id,
-            plan_id,
-        }
-    } else {
-        Request::ContestCancel {
-            request_id,
-            contest_id,
-            plan_id,
-        }
+    let request = Request::ContestCancel {
+        request_id,
+        contest_id,
+        plan_id,
     };
     check_submission(room.submit(request).await)
 }
@@ -1159,7 +1183,7 @@ async fn confirm_question(
     id: EventId,
     confirm: bool,
 ) -> Result<Value, BackendError> {
-    let request_id = stable_request_id("squad:mcp:question:confirm", &id.to_string())?;
+    let request_id = question_decision_id(id, confirm)?;
     check_submission(
         room.submit(Request::QuestionConfirm {
             request_id,
@@ -1168,7 +1192,7 @@ async fn confirm_question(
         })
         .await,
     )?;
-    let summary = question(room, id)
+    let summary = question(room, id, false)
         .await?
         .ok_or_else(BackendError::not_found)?;
     if summary["status"] == "expired" {
@@ -1177,7 +1201,20 @@ async fn confirm_question(
     Ok(summary)
 }
 
-async fn question(room: &RoomHandle, id: EventId) -> Result<Option<Value>, BackendError> {
+fn question_decision_id(id: EventId, confirm: bool) -> Result<EventId, BackendError> {
+    let operation = if confirm {
+        "squad:mcp:question:confirm"
+    } else {
+        "squad:mcp:question:decline"
+    };
+    stable_request_id(operation, &id.to_string())
+}
+
+async fn question(
+    room: &RoomHandle,
+    id: EventId,
+    can_approve: bool,
+) -> Result<Option<Value>, BackendError> {
     let mut rows = room
         .mcp_questions_bounded(Some(id), MAX_HISTORY_BYTES)
         .await
@@ -1187,10 +1224,23 @@ async fn question(room: &RoomHandle, id: EventId) -> Result<Option<Value>, Backe
         if let Some(quote) = summary.pointer("/review/quote").cloned() {
             summary["quote"] = quote.clone();
             if summary["status"] == "pending_confirmation" {
-                summary["next_call"] = json!({
-                    "name": "squad_contest_confirm",
-                    "arguments": {"run_id": id, "confirm": true},
-                });
+                let cancel = json!({"name": "squad_contest_cancel", "arguments": {"run_id": id}});
+                summary["next_call"] = cancel.clone();
+                if can_approve && let Some(receipt) = summary.pointer("/review/receiptId").cloned()
+                {
+                    summary["next_call"] = json!({
+                        "name": "squad_contest_confirm",
+                        "arguments": {"run_id": id, "confirm": true, "quote_receipt": receipt},
+                    });
+                }
+                summary["options"] = if summary["next_call"] == cancel {
+                    json!([{"label":"Recommended: cancel without starting generation","call":cancel}])
+                } else {
+                    json!([
+                        {"label":"Recommended: approve the returned quote to start generation","call":summary["next_call"]},
+                        {"label":"Cancel without starting generation","call":cancel},
+                    ])
+                };
             } else if summary
                 .pointer("/review/workIds")
                 .and_then(Value::as_array)
