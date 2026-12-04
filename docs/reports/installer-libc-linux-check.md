@@ -153,4 +153,84 @@ Complete logs and non-executable verification-driver transcripts accompany them.
 Verified checks: native installer/setup/ShellCheck, four named libc cases,
 nine-image matrix, real Alpine refusal and Debian/musl-tools installation.
 
+## Hardened probe rerun — 2026-12-04
+
+Merged `origin/fix/v1.0.0-release-verifier-mac` at
+`526feedc9efa8ff60d2583fcd03aeac5698b2661` into this same report branch.
+Merge checkpoint: `ffc55b238`; no conflicts. Installer, setup, test and other
+script sources are byte-identical to that input (`git diff 526feedc9 -- install.sh
+setup.sh scripts` is empty). No script defect was found or repaired.
+
+| Repeated native check | Result |
+| --- | --- |
+| Installer contracts | **113 passed, 0 failed/skipped**, plus **3/3 recovery probes** |
+| Setup harness | **Passed**, repeats 113/3, plus **8/8 stock-machine** and **15/15 demo** tests |
+| ShellCheck 0.11.0 | **29/29 files passed**, same CI selection, exit 0 |
+| Four named libc cases, both installer and setup | **8/8 passed**: glibc-only, musl-only, glibc-with-stray-musl-loader, neither-detectable |
+| Real host dry run and local-artifact install | **2/2 passed**, GNU/glibc selected |
+
+Dev4 still has no `/lib/ld-musl-x86_64.so.1`, including no dangling symlink.
+Actual trusted `/usr/bin/ldd` reports Ubuntu GLIBC 2.43. Real installation again
+uses a synthetic version 99.88.77 shell payload, genuine checksum, throwaway
+HOME/prefix and a local file mirror; real `~/.local/bin` is excluded.
+
+The existing Docker daemon (29.1.3) remained running; none was started. All nine
+matrix rows passed at this input: Debian stable/12, Ubuntu 22.04/24.04, Fedora,
+Rocky 10, openSUSE Tumbleweed, Arch, and Alpine. Each of eight glibc rows passed
+**113 contracts plus 3 recovery probes**: **904 contract executions and 24 probes**
+in total. Alpine plainly refused, exit 1. The separate actual Alpine refusal
+and Debian 12 with actual musl-tools local installation also passed. The latter
+has the real musl loader and GNU system ldd; trusted ldd correctly permits it.
+The historical matrix helper limitation described above remains unchanged.
+
+### Additional actual Linux cases
+
+| Case | Observation |
+| --- | --- |
+| Fake earlier PATH `ldd` prints musl | **PASS**: GNU/glibc decision unchanged, dry run exit 0, fake invocation marker absent; **0.027904 s** |
+| Fake earlier PATH `ldd` sleeps forever in a loop | **PASS**: no hang, dry run exit 0; **0.026770 s** wall time, fake invocation marker absent |
+| Real Debian container without any `ldd` | **PASS**: removed `/usr/bin/ldd` and `/bin/ldd` only inside our container; `command -v ldd` confirms absence; plain refusal exit 1, no destination |
+
+PATH fakes were executable and before `/usr/bin:/bin`; these tests set no
+`SQUAD_TEST_SYSTEM_ROOT`. The trusted system probe wins, so neither fake runs.
+Timings use Python's monotonic clock around the complete installer subprocess,
+with an outer 15-second test guard. This proves resistance to PATH shadowing on
+this real glibc host. The named timeout contracts also pass, but use a Python
+timer fixture; they do not qualify GNU timeout's actual TERM/KILL timing.
+
+The no-ldd container's consequential output was:
+
+```text
+error: Cannot determine the running C library from ldd --version; nothing installed.
+A — Restore the system ldd and coreutils timeout, then retry (recommended).
+B — Use a supported glibc machine.
+C — Cancel; keep existing installations.
+INSTALLER_EXIT=1
+```
+
+No failed case output exists: all requested cases passed. All test phases use
+clean environments (NO_COLOR, COLORTERM, SQUAD_THEME and COLORFGBG absent), with
+intentional harness fixtures preserved. Package bootstrap uses bridge networking;
+container test phases run after disconnection, and no published Squad release is
+downloaded or installed. No Cargo build runs; CPU boost remains off.
+
+The eight supplementary real glibc local-artifact installation smokes also
+passed using the exact matrix image IDs and actual system ldd. All **20 containers**
+created for this rerun (nine matrix, eight glibc smokes, Alpine and mixed-libc
+extras, and missing-ldd) were removed and individually confirmed absent. Unrelated
+containers, shared image caches and daemon configuration were left alone.
+Temporary HOME/prefix and verification scratch are removed; no build folder was
+created. The report worktree is retained as the deliverable.
+
+Rerun evidence: [native results](installer-libc-linux-check/hardened-rerun/native-summary.json),
+[matrix and extra results](installer-libc-linux-check/hardened-rerun/containers.json),
+[real distro install results](installer-libc-linux-check/hardened-rerun/native-images.json),
+[absent-ldd result](installer-libc-linux-check/hardened-rerun/no-ldd.json),
+[cleanup](installer-libc-linux-check/hardened-rerun/cleanup.json).
+Raw logs, source hashes and non-executable check-driver transcripts are alongside.
+
+Verified checks: 113 installer contracts/3 recovery probes, setup harness,
+29-file ShellCheck, all four named libc cases, nine-image Linux matrix, real
+Alpine/mixed-libc installs, eight native glibc smokes, and all three added Linux cases.
+
 verified

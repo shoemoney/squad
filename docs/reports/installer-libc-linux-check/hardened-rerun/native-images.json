@@ -1,0 +1,66 @@
+[
+  {
+    "case": "native-debian-stable-slim",
+    "image": "debian:stable-slim",
+    "imageId": "sha256:a64d9dbf633e2a2503afac76be521dc25d9b5765150b30d31a3914d4ae969cab",
+    "container": "squad-libc-2458368-native-debian-stable-slim",
+    "pass": true,
+    "removed": true
+  },
+  {
+    "case": "native-ubuntu-22.04",
+    "image": "ubuntu:22.04",
+    "imageId": "sha256:b000e69a50ff940390233025e7a337fb8469b509e2334fa4d018ac30f3e18cdb",
+    "container": "squad-libc-2458368-native-ubuntu-22.04",
+    "pass": true,
+    "removed": true
+  },
+  {
+    "case": "native-ubuntu-24.04",
+    "image": "ubuntu:24.04",
+    "imageId": "sha256:168a88cc61bdd95c8f871e3903d4e0a525e340c2b28a70dadd6d1503ecc7c391",
+    "container": "squad-libc-2458368-native-ubuntu-24.04",
+    "pass": true,
+    "removed": true
+  },
+  {
+    "case": "native-fedora-latest",
+    "image": "fedora:latest",
+    "imageId": "sha256:a7d72ba2745b100a3351087472e5ee7b2450af7cf331e7673007e3817612839c",
+    "container": "squad-libc-2458368-native-fedora-latest",
+    "pass": true,
+    "removed": true
+  },
+  {
+    "case": "native-rockylinux-10",
+    "image": "rockylinux:10",
+    "imageId": "sha256:48fbd5632d0593a347f3a36b30ae857b3a4a66862a013be9d2ce47d1eb94d61c",
+    "container": "squad-libc-2458368-native-rockylinux-10",
+    "pass": true,
+    "removed": true
+  },
+  {
+    "case": "native-opensuse-tumbleweed-latest",
+    "image": "opensuse/tumbleweed:latest",
+    "imageId": "sha256:733d0aa60a8495a4e68c3e67dd0384a762d852b5a00812714dd1f187efed8dd4",
+    "container": "squad-libc-2458368-native-opensuse-tumbleweed-latest",
+    "pass": true,
+    "removed": true
+  },
+  {
+    "case": "native-archlinux-latest",
+    "image": "archlinux:latest",
+    "imageId": "sha256:2c5ac1ad1892a11f26b77c0de62d15556ab4b11e97c166db9706f13e35ab77a7",
+    "container": "squad-libc-2458368-native-archlinux-latest",
+    "pass": true,
+    "removed": true
+  },
+  {
+    "case": "native-debian-12",
+    "image": "debian:12",
+    "imageId": "sha256:1d04200c2ece1d4d75a2a6f8e11ebce7d86a2ae28b34bb2c9cbb3ee9f4953e75",
+    "container": "squad-libc-2458368-native-debian-12",
+    "pass": true,
+    "removed": true
+  }
+]

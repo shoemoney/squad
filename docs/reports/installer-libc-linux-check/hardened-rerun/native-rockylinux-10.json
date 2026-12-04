@@ -1,0 +1,8 @@
+{
+  "case": "native-rockylinux-10",
+  "image": "rockylinux:10",
+  "imageId": "sha256:48fbd5632d0593a347f3a36b30ae857b3a4a66862a013be9d2ce47d1eb94d61c",
+  "container": "squad-libc-2458368-native-rockylinux-10",
+  "pass": true,
+  "removed": true
+}

@@ -4,7 +4,7 @@
   "recovery_probes": 3,
   "setup_pass": true,
   "shellcheck_exit": 0,
-  "path_musl_seconds": 0.026892,
-  "path_sleeper_seconds": 0.028375,
+  "path_musl_seconds": 0.027904,
+  "path_sleeper_seconds": 0.02677,
   "fake_invoked": false
 }
