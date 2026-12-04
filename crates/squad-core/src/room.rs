@@ -822,6 +822,18 @@ impl RoomHandle {
                 text: text.to_owned(),
             }))
     }
+    /// Read durable upgrade facts and recheck the recovery file on every call.
+    /// Reading, rendering and reopening never acknowledge the notice.
+    pub fn pending_upgrade_notice(
+        &self,
+    ) -> Result<Option<squad_store::upgrade_notice::PendingUpgradeNotice>, RoomError> {
+        Ok(self.store()?.pending_upgrade_notice()?)
+    }
+    /// Acknowledge only after an explicit successful Continue or Copy action.
+    /// Store errors propagate so the caller keeps its notice open for retry.
+    pub fn acknowledge_upgrade_notice(&self) -> Result<(), RoomError> {
+        Ok(self.store()?.acknowledge_upgrade_notice()?)
+    }
     pub async fn page_events(
         &self,
         before: Option<Cursor>,
