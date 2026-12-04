@@ -143,3 +143,114 @@ fn rank2_debug_discloses_unrun_model_procedure_and_original_limits() {
         "have not been run or independently checked by Squad",
     );
 }
+
+fn captured_payloads(mode: &str) -> Vec<squad_protocol::EnvelopePayload> {
+    let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join(format!(
+        "../squad-core/tests/fixtures/live_modes/{mode}.headless.json"
+    ));
+    let records: Vec<serde_json::Value> =
+        serde_json::from_str(&std::fs::read_to_string(path).unwrap()).unwrap();
+    records
+        .into_iter()
+        .map(|r| serde_json::from_value(r).unwrap())
+        .collect()
+}
+fn document_from_events(
+    payloads: &[squad_protocol::EnvelopePayload],
+    scope: squad_protocol::ExportScope,
+    id: squad_protocol::ContestId,
+) -> String {
+    use squad_protocol::*;
+    struct Source(squad_core::export::ExportSnapshot);
+    impl squad_core::export::ExportSource for Source {
+        fn snapshot(
+            &self,
+        ) -> Result<squad_core::export::ExportSnapshot, squad_core::export::ExportError> {
+            Ok(self.0.clone())
+        }
+    }
+    let events = payloads
+        .iter()
+        .enumerate()
+        .map(|(i, p)| {
+            let base = squad_core::router::envelope(
+                EventId::new(),
+                Actor::System,
+                vec![Recipient::Me],
+                p.clone(),
+            );
+            CommittedEnvelope {
+                base: base.base,
+                content: base.content,
+                commit: CommitFields {
+                    seq: Cursor::new(i as i64 + 1).unwrap(),
+                    accepted_at: "2026-12-04T00:00:00Z".parse().unwrap(),
+                    commit_index: 0,
+                    commit_size: 1,
+                },
+            }
+        })
+        .collect();
+    squad_core::export::saved_document(
+        &Source(squad_core::export::ExportSnapshot {
+            events,
+            ..Default::default()
+        }),
+        scope,
+        Some(id),
+    )
+    .unwrap()
+}
+#[test]
+fn rank3_survey_explanation_keeps_canonical_ballot_and_reason_beside_it() {
+    use squad_protocol::*;
+    let mut payloads = captured_payloads("survey");
+    let report = payloads
+        .iter_mut()
+        .find_map(|p| {
+            if let EnvelopePayload::SurveyReport(r) = p {
+                Some(r)
+            } else {
+                None
+            }
+        })
+        .unwrap();
+    let entry = report
+        .report
+        .consensus
+        .iter_mut()
+        .chain(&mut report.report.contested)
+        .chain(&mut report.report.lone_insights)
+        .chain(&mut report.report.lone_dissents)
+        .next()
+        .unwrap();
+    entry.explanation = "Alpha gave no reason for dissent.".into();
+    let vote:SurveyVote=serde_json::from_value(serde_json::json!({"contestId":report.contest_id,"stepId":report.step_id,"completed":report.completed,"voter":"alpha","ballot":{"votes":[{"claimId":entry.claim_id,"vote":"DISAGREE","reason":"An offline write was lost in the stated scenario.","confidence":4,"changeEvidence":null}]}})).unwrap();
+    let id = report.contest_id;
+    payloads.insert(payloads.len() - 1, EnvelopePayload::SurveyVote(vote));
+    let document = document_from_events(&payloads, ExportScope::Survey, id);
+    assert!(
+        result::outcome_summary(&document)
+            .unwrap()
+            .contains("Model interpretation")
+    );
+    for text in [
+        "Alpha gave no reason for dissent.",
+        "Recorded first ballot @alpha: DISAGREE",
+        "An offline write was lost in the stated scenario.",
+    ] {
+        assert!(document.contains(text), "{document}");
+    }
+    let view = squad_tui::widgets::survey::SurveyView {
+        artifacts: payloads,
+        collapsed: true,
+        ..Default::default()
+    };
+    let live = view.text();
+    visible_copy(&live, "Model interpretation");
+    let at = live.find("Recorded first ballot @alpha").unwrap();
+    visible_copy(
+        &live[at..],
+        "An offline write was lost in the stated scenario.",
+    );
+}

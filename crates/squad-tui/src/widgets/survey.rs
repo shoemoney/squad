@@ -72,6 +72,18 @@ impl SurveyView {
                 _ => None,
             })
             .unwrap_or(&[]);
+        if self.report().is_some() {
+            text.insert_str(0, &format!("{}\n\n", squad_core::export::advice::SURVEY));
+        }
+        let ballots = self
+            .artifacts
+            .iter()
+            .filter_map(|payload| match payload {
+                EnvelopePayload::SurveyVote(vote) => Some((false, vote)),
+                EnvelopePayload::SurveyRevote(vote) => Some((true, vote)),
+                _ => None,
+            })
+            .collect::<Vec<_>>();
         text.push_str(
             &self
                 .artifacts
@@ -86,7 +98,7 @@ impl SurveyView {
                         )
                 })
                 .filter_map(|payload| {
-                    squad_core::export::survey::render_with_claims(payload, claims)
+                    squad_core::export::survey::render_with_ballots(payload, claims, &ballots)
                 })
                 .collect::<Vec<_>>()
                 .join("\n"),

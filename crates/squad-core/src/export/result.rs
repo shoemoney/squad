@@ -709,7 +709,8 @@ fn survey(doc: &Doc, meta: &ResultMeta) -> Option<Parts> {
     );
     body.insert_str(0, &format!("{memberships}\n\n"));
     let mut summary = format!(
-        "{participation}. {}. {} unique claims: {} classified, {} unresolved; {} repeated band memberships.",
+        "{} {participation}. {}. {} unique claims: {} classified, {} unresolved; {} repeated band memberships.",
+        super::advice::SURVEY,
         status.trim_end_matches('.'),
         claims.len(),
         unique,

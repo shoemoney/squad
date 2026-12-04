@@ -2,13 +2,14 @@
 use squad_protocol::*;
 use std::fmt::Write;
 pub fn render(payload: &EnvelopePayload) -> Option<String> {
-    render_named(payload, &[], false)
+    render_named(payload, &[], false, &[])
 }
 
 fn render_named(
     payload: &EnvelopePayload,
     claims: &[SurveyClaim],
     document: bool,
+    ballots: &[(bool, &SurveyVote)],
 ) -> Option<String> {
     let claim_name = |id: &str| {
         claims.iter().find(|claim| claim.id == id).map_or_else(
@@ -161,6 +162,7 @@ fn render_named(
         }
         EnvelopePayload::SurveyReport(s) => {
             out.push_str("## Survey claim map\n\n");
+            writeln!(out, "{}\n", super::advice::SURVEY).ok()?;
             if let Some(summary) = s.participation_summary() {
                 writeln!(out, "{summary}\n").ok()?;
             }
@@ -191,6 +193,36 @@ fn render_named(
                         }
                     )
                     .ok()?;
+                    let mut count = 0;
+                    for (revote, ballot) in ballots
+                        .iter()
+                        .filter(|(_, ballot)| ballot.contest_id == s.contest_id)
+                    {
+                        for vote in ballot
+                            .ballot
+                            .votes
+                            .iter()
+                            .filter(|vote| vote.claim_id == e.claim_id)
+                        {
+                            count += 1;
+                            writeln!(
+                                out,
+                                "\nRecorded {} ballot @{}: {}\n",
+                                if *revote { "second" } else { "first" },
+                                ballot.voter,
+                                human::label(&vote.vote).to_uppercase()
+                            )
+                            .ok()?;
+                            super::readable::verbatim(&mut out, &vote.reason);
+                            if let Some(change) = &vote.change_evidence {
+                                out.push_str("Change evidence:\n\n");
+                                super::readable::verbatim(&mut out, change);
+                            }
+                        }
+                    }
+                    if count == 0 {
+                        out.push_str("Recorded ballots: not retained in this projection; attribution is unverified.\n\n");
+                    }
                 }
             }
             for m in &s.map {
@@ -238,10 +270,22 @@ fn render_named(
 /// Shared human projection: report bands and tallies resolve only accepted claim
 /// identities, atomically, so every finding names the statement it classifies.
 pub fn render_with_claims(payload: &EnvelopePayload, claims: &[SurveyClaim]) -> Option<String> {
-    render_named(payload, claims, false)
+    render_named(payload, claims, false, &[])
 }
 
 /// Standalone document projection; live screen controls and transport labels are omitted.
-pub(super) fn render_document(payload: &EnvelopePayload, claims: &[SurveyClaim]) -> Option<String> {
-    render_named(payload, claims, true)
+pub(super) fn render_document(
+    payload: &EnvelopePayload,
+    claims: &[SurveyClaim],
+    ballots: &[(bool, &SurveyVote)],
+) -> Option<String> {
+    render_named(payload, claims, true, ballots)
+}
+/// Canonical claim-keyed ballots remain next to the model's interpretation.
+pub fn render_with_ballots(
+    payload: &EnvelopePayload,
+    claims: &[SurveyClaim],
+    ballots: &[(bool, &SurveyVote)],
+) -> Option<String> {
+    render_named(payload, claims, false, ballots)
 }

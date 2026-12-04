@@ -5,3 +5,6 @@ pub const GRILL: &str = "Untested model procedure. Model questioning does not es
 
 pub const DEBUG_SUMMARY: &str = "Model procedure; not run or safety-verified by Squad.";
 pub const DEBUG: &str = "This procedure and its safety classification come from a model and have not been run or independently checked by Squad. Check the procedure against the original limits before running it.";
+
+pub const SURVEY: &str =
+    "Model interpretation; verify attribution against recorded ballots, not the narrative alone.";

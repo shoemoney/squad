@@ -807,7 +807,15 @@ fn render_public(
         } else {
             &[]
         };
-        if let Some(text) = survey::render_document(&e.content, survey_claims) {
+        let ballots = events
+            .iter()
+            .filter_map(|event| match &event.content {
+                EnvelopePayload::SurveyVote(vote) => Some((false, vote)),
+                EnvelopePayload::SurveyRevote(vote) => Some((true, vote)),
+                _ => None,
+            })
+            .collect::<Vec<_>>();
+        if let Some(text) = survey::render_document(&e.content, survey_claims, &ballots) {
             out.push_str(&text);
             continue;
         }
