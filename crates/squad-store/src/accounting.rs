@@ -7,6 +7,8 @@ pub use admission::{
 };
 mod capped_budget;
 pub use capped_budget::{reserve_capped_plan, start_budgeted};
+mod native_sends;
+pub use native_sends::*;
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct InvalidAmount;
 fn convert(usd: f64, reservation: bool) -> std::result::Result<i64, InvalidAmount> {
@@ -110,6 +112,21 @@ pub fn settle_reserved_probe(db: &Connection, day: &str, amount: i64) -> Result<
 }
 /// Clear only unstarted holds, preserving in-flight and unresolved costs.
 pub fn release_unstarted(db: &Connection) -> Result<()> {
+    // Managed generations have an attempt ordinal before any physical send.
+    // Their known-unsent cash still belongs to this cleanup operation.
+    let mut managed_query = db.prepare(
+        "SELECT work_id FROM work WHERE json_type(scheduling_meta,'$.nativeGenerations')='object'",
+    )?;
+    let managed_work = managed_query
+        .query_map([], |r| r.get::<_, String>(0))?
+        .collect::<rusqlite::Result<Vec<_>>>()?;
+    for work in managed_work {
+        native_sends::release_known_generation(
+            db,
+            work.parse()
+                .map_err(|_| invalid("Invalid native generation work"))?,
+        )?;
+    }
     let mut query = db.prepare(
         "SELECT day,amount_micros FROM reservations WHERE attempt IS NULL AND unresolved=0",
     )?;
@@ -798,6 +815,7 @@ fn start_inner(
 /// Work without an authoritative receipt settles conservatively after five
 /// minutes. Only a matching, current, genuinely live lease delays settlement.
 const FINALIZABLE_RECEIPT: &str = "a.unresolved=1 AND a.settled_cost_micros IS NULL
+    AND NOT EXISTS (SELECT 1 FROM admission_starts s WHERE s.generation_work_id=a.work_id AND s.generation_attempt=a.attempt)
     AND a.context_id <> ('probe:' || a.target)
     AND julianday(COALESCE(a.ended_at,a.started_at)) <= julianday(?1)
     AND NOT EXISTS (SELECT 1 FROM work w WHERE w.work_id=a.work_id
@@ -908,6 +926,9 @@ pub fn settled_cost_totals(
 
 /// Idempotent corrections apply only their difference. No work foreign key permits late billing after clear.
 pub fn reconcile(db: &Connection, record: &UsageRecord) -> Result<()> {
+    if native_sends::managed(db, record.work_id, record.attempt)? {
+        return native_sends::reconcile_managed(db, record);
+    }
     let normalized = admission::conservative_record(db, record)?;
     let record = &normalized;
     if record.validate().is_err() {
@@ -1011,6 +1032,7 @@ pub fn budget(db: &Connection, day: &str, max: i64) -> Result<BudgetStateEvent> 
 /// Terminal work releases only calls that never received a durable provider start.
 /// Started unknown amounts and the owning plan's remaining pool are independent.
 pub fn release_unstarted_work(db: &Connection, work: WorkId) -> Result<()> {
+    native_sends::release_known_generation(db, work)?;
     let mut query=db.prepare("SELECT day,SUM(amount_micros) FROM reservations WHERE work_id=? AND attempt IS NULL AND unresolved=0 GROUP BY day")?;
     let rows = query
         .query_map([work.to_string()], |r| {

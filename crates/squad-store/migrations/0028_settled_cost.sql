@@ -75,6 +75,9 @@ CREATE TABLE admission_starts (
     provider_request_id TEXT,
     work_id TEXT,
     attempt INTEGER,
+    generation_work_id TEXT,
+    generation_attempt INTEGER,
+    generation_no_charge INTEGER NOT NULL DEFAULT 0 CHECK (generation_no_charge IN (0,1)),
     settled_cost_micros INTEGER CHECK (settled_cost_micros >= 0),
     estimated INTEGER NOT NULL DEFAULT 0 CHECK (estimated IN (0,1)),
     receipt_fingerprint TEXT,
@@ -82,13 +85,18 @@ CREATE TABLE admission_starts (
     outcome_status INTEGER CHECK (outcome_status BETWEEN 400 AND 599),
     outcome_reason TEXT,
     outcome_at TEXT,
-    CHECK ((work_id IS NULL AND attempt IS NULL) OR (work_id IS NOT NULL AND attempt >= 1))
+    CHECK ((work_id IS NULL AND attempt IS NULL) OR (work_id IS NOT NULL AND attempt >= 1)),
+    CHECK ((generation_work_id IS NULL AND generation_attempt IS NULL) OR
+           (generation_work_id IS NOT NULL AND generation_attempt >= 1 AND work_id IS NULL AND attempt IS NULL))
 ) STRICT;
 CREATE UNIQUE INDEX admission_live_scope ON admission_starts(run_id,job_id,scope)
 WHERE state <> 'abandoned';
 
 CREATE UNIQUE INDEX admission_work_attempt ON admission_starts(work_id,attempt)
 WHERE work_id IS NOT NULL AND state <> 'abandoned';
+
+CREATE UNIQUE INDEX admission_generation_send ON admission_starts(generation_work_id,generation_attempt,attempt_no)
+WHERE generation_work_id IS NOT NULL AND state <> 'abandoned';
 
 -- Upgrade facts only. The migration runner records the verified copy and
 -- versions in this same transaction; rendering never acknowledges the notice.

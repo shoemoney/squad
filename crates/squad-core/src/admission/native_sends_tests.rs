@@ -1,0 +1,467 @@
+use super::*;
+use squad_agents::openrouter::{ChatMessage, ChatRequest, ExecutionPolicy};
+use squad_protocol::*;
+
+fn request() -> ChatRequest {
+    ChatRequest {
+        model: "fixture/native".into(),
+        messages: vec![ChatMessage {
+            role: "user".into(),
+            name: None,
+            content: "one exact generation".into(),
+        }],
+        visible_ceiling: 16,
+        published_output_limit: 4096,
+        supports_reasoning: false,
+        supports_structured_output: false,
+        reasoning_effort: ReasoningEffort::Low,
+        reasoning_explicit: false,
+        response_format: None,
+        policy: ExecutionPolicy::OrdinaryReply,
+    }
+}
+fn fixture() -> (
+    tempfile::TempDir,
+    squad_store::Store,
+    Connection,
+    ExecutionGrant,
+) {
+    let dir = tempfile::tempdir().unwrap();
+    let path = dir.path().join("squad.db");
+    let store = squad_store::Store::open(&path).unwrap();
+    let id = EventId::new();
+    store
+        .commit(
+            id,
+            "native-fixture".into(),
+            id.to_string(),
+            move |tx, group| {
+                group.push(
+                    tx,
+                    ProducerEnvelope {
+                        base: EnvelopeBase {
+                            version: 1,
+                            id,
+                            room_id: MainRoom::Main,
+                            correlation_id: id,
+                            causation_id: None,
+                            sender: Actor::Me,
+                            recipients: vec![Recipient::Member("native".parse().unwrap())],
+                            created_at: group.accepted_at,
+                        },
+                        content: EnvelopePayload::UserMessage(UserMessage {
+                            input: UserMessageInput {
+                                message_id: id.to_string().parse().unwrap(),
+                                text: Text::diagnostic("@native one exact generation"),
+                                quote: None,
+                                reply_to: None,
+                                tournament_entry_tokens: None,
+                            },
+                            body: "one exact generation".into(),
+                            resolved_quotes: vec![],
+                            debate_id: None,
+                            case_id: None,
+                            contest_id: None,
+                        }),
+                    },
+                )?;
+                Ok(group.accepted(id))
+            },
+        )
+        .unwrap();
+    let grant=store.call(move|db| {
+        db.execute("INSERT INTO catalog(slug,context_length,max_output,pricing_json,supported_params_json,fetched_at) VALUES('fixture/native',65536,4096,'{\"prompt\":\"0.000001\",\"completion\":\"0.000002\"}','[]','2026-12-04T00:00:00Z')",[])?;
+        let nick:MemberNick="native".parse().unwrap();
+        let source=squad_store::events::by_id(db,id)?.unwrap();
+        let projection=squad_store::history::attributed(&source,ContextId("native".into()),"fixture",HistoryRole::User,None,"one exact generation".into())?;
+        let boundary=squad_store::history::project(db,&projection)?.unwrap();
+        let work=Work {work_id:WorkId::new(),message_id:MessageId::new(),in_reply_to_message_id:Some(id.to_string().parse().unwrap()),kind:WorkKind::Reply,target:Target::Member(nick.clone()),context_id:ContextId("native".into()),trigger_event_id:id,history_through:boundary,attempt:1,debate_id:None,round:None,replay:None,case_id:None,prompt_ref:None,max_output_tokens:Some(16),contest_id:None,step_id:None};
+        let binding=ExecutorBinding {model:Text::diagnostic("fixture/native"),effort:ReasoningEffort::Low};
+        let tx=db.transaction()?;
+        squad_store::work::insert(&tx,&work,&binding,None)?;
+        let grant=squad_store::leases::claim(&tx,work.work_id,&ExecutorKey::Member(nick),chrono::Utc::now(),None)?.unwrap();
+        tx.commit()?;
+        Ok(grant)
+    }).unwrap();
+    (dir, store, Connection::open(path).unwrap(), grant)
+}
+#[test]
+fn native_physical_grant_borrows_generation_cash_without_second_reservation() {
+    let (_dir, _store, mut db, mut grant) = fixture();
+    let now = chrono::Utc::now();
+    let day = chrono::Local::now().format("%Y-%m-%d").to_string();
+    let req = request();
+    let input = squad_agents::context::estimate_request(&req);
+    let tx = db.transaction().unwrap();
+    let hold =
+        prepare_native_generation_in(&tx, &mut grant, now, &day, Some(input), 1_000_000).unwrap();
+    let before = squad_store::accounting::daily(&tx, &day).unwrap();
+    let mut run = RunBudget::open_in(&tx, "native-run", Some(hold.amount_micros() as u64)).unwrap();
+    let policy = AdmissionPolicy {
+        daily_limit_micros: 1_000_000,
+        confirmation_threshold_micros: 1_000_000,
+        force_review: false,
+    };
+    let NativeSendDecision::Run(send) =
+        decide_native_send_in(&tx, &mut run, &grant, req, &policy, None)
+    else {
+        panic!("current paid generation must fund its exact native send")
+    };
+    assert_eq!(send.send_ordinal(), 1);
+    assert_eq!(squad_store::accounting::daily(&tx, &day).unwrap(), before);
+    assert_eq!(run.remaining(&tx).unwrap(), Some(0));
+    assert_eq!(
+        tx.query_row("SELECT COUNT(*) FROM attempts", [], |r| r.get::<_, i64>(0))
+            .unwrap(),
+        1
+    );
+    assert_eq!(
+        tx.query_row(
+            "SELECT COUNT(*) FROM admission_starts WHERE generation_work_id=? AND work_id IS NULL",
+            [grant.work.work_id.to_string()],
+            |r| r.get::<_, i64>(0)
+        )
+        .unwrap(),
+        1
+    );
+    tx.commit().unwrap();
+}
+#[test]
+fn native_review_leaves_generation_known_unsent_and_cannot_create_a_physical_start() {
+    let (_dir, _store, mut db, mut grant) = fixture();
+    let now = chrono::Utc::now();
+    let day = chrono::Local::now().format("%Y-%m-%d").to_string();
+    let req = request();
+    let input = squad_agents::context::estimate_request(&req);
+    let tx = db.transaction().unwrap();
+    prepare_native_generation_in(&tx, &mut grant, now, &day, Some(input), 1_000_000).unwrap();
+    let before = squad_store::accounting::daily(&tx, &day).unwrap();
+    let mut run = RunBudget::open_in(&tx, "native-review", Some(1_000_000)).unwrap();
+    let policy = AdmissionPolicy {
+        daily_limit_micros: 1_000_000,
+        confirmation_threshold_micros: 0,
+        force_review: false,
+    };
+    assert!(matches!(
+        decide_native_send_in(&tx, &mut run, &grant, req, &policy, None),
+        NativeSendDecision::NeedsApproval { .. }
+    ));
+    assert_eq!(
+        tx.query_row("SELECT COUNT(*) FROM admission_starts", [], |r| r
+            .get::<_, i64>(0))
+            .unwrap(),
+        0
+    );
+    assert_eq!(squad_store::accounting::daily(&tx, &day).unwrap(), before);
+    assert_eq!(
+        tx.query_row("SELECT provider_may_have_started FROM work", [], |r| r
+            .get::<_, i64>(0))
+            .unwrap(),
+        0
+    );
+    tx.commit().unwrap();
+}
+
+#[test]
+fn unimported_generation_cash_is_daily_credit_and_never_caller_ceiling_credit() {
+    let (_dir, _store, mut db, mut grant) = fixture();
+    let req = request();
+    let input = squad_agents::context::estimate_request(&req);
+    let now = chrono::Utc::now();
+    let day = chrono::Local::now().format("%Y-%m-%d").to_string();
+    let tx = db.transaction().unwrap();
+    let hold =
+        prepare_native_generation_in(&tx, &mut grant, now, &day, Some(input + 100), 1_000_000)
+            .unwrap();
+    let actual = DispatchContract::build(
+        &tx,
+        DispatchSpec {
+            job_id: "read-only-unit".into(),
+            scope: "one".into(),
+            request: req.clone(),
+        },
+    )
+    .unwrap()
+    .quote()
+    .upper_bound_micros();
+    assert!(hold.amount_micros() as u64 >= actual);
+    let mut run = RunBudget::open_in(&tx, "hard-caller", Some(actual - 1)).unwrap();
+    let policy = AdmissionPolicy {
+        daily_limit_micros: 1_000_000,
+        confirmation_threshold_micros: 0,
+        force_review: false,
+    };
+    let before = squad_store::accounting::daily(&tx, &day).unwrap();
+    assert!(matches!(
+        decide_native_send_in(&tx, &mut run, &grant, req, &policy, None),
+        NativeSendDecision::Refuse(Refusal::CallerCeilingExceeded)
+    ));
+    assert_eq!(run.remaining(&tx).unwrap(), Some(actual - 1));
+    assert_eq!(
+        tx.query_row("SELECT COUNT(*) FROM admission_starts", [], |r| r
+            .get::<_, i64>(0))
+            .unwrap(),
+        0
+    );
+    assert_eq!(
+        tx.query_row("SELECT COUNT(*) FROM admission_approvals", [], |r| r
+            .get::<_, i64>(0))
+            .unwrap(),
+        0,
+        "hard cap precedes quote review"
+    );
+    assert_eq!(squad_store::accounting::daily(&tx, &day).unwrap(), before);
+    tx.commit().unwrap();
+}
+
+#[tokio::test]
+async fn three_authenticated_429s_then_success_have_four_start_ids_and_one_logical_attempt() {
+    use futures::StreamExt;
+    use squad_agents::openrouter::{OpenRouterClient, StreamEvent};
+    use std::sync::{
+        Arc,
+        atomic::{AtomicUsize, Ordering},
+    };
+    use wiremock::{Mock, MockServer, ResponseTemplate, matchers::method};
+    let (_dir, store, mut db, mut grant) = fixture();
+    let req = request();
+    let input = squad_agents::context::estimate_request(&req);
+    let day = chrono::Local::now().format("%Y-%m-%d").to_string();
+    let policy = AdmissionPolicy {
+        daily_limit_micros: 1_000_000,
+        confirmation_threshold_micros: 1_000_000,
+        force_review: false,
+    };
+    let tx = db.transaction().unwrap();
+    prepare_native_generation_in(
+        &tx,
+        &mut grant,
+        chrono::Utc::now(),
+        &day,
+        Some(input),
+        1_000_000,
+    )
+    .unwrap();
+    let mut run = RunBudget::open_in(&tx, "four-wire", Some(1_000_000)).unwrap();
+    let NativeSendDecision::Run(send) =
+        decide_native_send_in(&tx, &mut run, &grant, req, &policy, None)
+    else {
+        panic!("funded first wire")
+    };
+    tx.commit().unwrap();
+    let server = MockServer::start().await;
+    let calls = Arc::new(AtomicUsize::new(0));
+    let sequence = calls.clone();
+    let audit_path = std::path::PathBuf::from(db.path().unwrap());
+    let audit_work = grant.work.work_id.to_string();
+    let audit_day = day.clone();
+    let wire_bound = i64::try_from(send.quote().upper_bound_micros()).unwrap();
+    Mock::given(method("POST")).respond_with(move|_:&wiremock::Request| {
+        let previous=sequence.fetch_add(1,Ordering::SeqCst);
+        if previous>0 {
+            // This connection is independent of the owner's writer. A later
+            // POST must never arrive before the prior rejection is committed.
+            let audit=Connection::open_with_flags(&audit_path,rusqlite::OpenFlags::SQLITE_OPEN_READ_ONLY).unwrap();
+            let settled:i64=audit.query_row("SELECT COUNT(*) FROM admission_starts WHERE generation_work_id=? AND generation_attempt=1 AND state='settled' AND settled_cost_micros=0 AND outcome_status=429 AND estimated=0 AND generation_no_charge=1",[&audit_work],|r|r.get(0)).unwrap();
+            assert_eq!(settled,i64::try_from(previous).unwrap(),"all prior rejections committed before HTTP acceptance");
+            assert_eq!(audit.query_row("SELECT COUNT(*) FROM attempts",[],|r|r.get::<_,i64>(0)).unwrap(),1);
+            let source:i64=audit.query_row("SELECT COALESCE(SUM(amount_micros),0) FROM reservations WHERE work_id=? AND attempt=1",[&audit_work],|r|r.get(0)).unwrap();
+            let physical:i64=audit.query_row("SELECT COALESCE(SUM(amount_micros),0) FROM admission_starts WHERE generation_work_id=? AND generation_attempt=1 AND state IN ('prepared','sending','unknown')",[&audit_work],|r|r.get(0)).unwrap();
+            assert!(source+physical<=wire_bound,"source and physical cash cannot stack: {source}+{physical}>{wire_bound}");
+            let unknown=squad_store::accounting::daily(&audit,&audit_day).unwrap().unknown_calls;
+            assert!(unknown<=1,"only one possibly sent physical call: {unknown}");
+        }
+        if previous<3 {
+            ResponseTemplate::new(429).insert_header("retry-after","0").set_body_json(serde_json::json!({"error":{"code":429,"message":"rate limited"}}))
+        } else {
+            ResponseTemplate::new(200).insert_header("content-type","text/event-stream").set_body_string("data: {\"id\":\"native-final\",\"choices\":[{\"delta\":{\"content\":\"done\"},\"finish_reason\":null}]}\n\ndata: {\"id\":\"native-final\",\"choices\":[{\"delta\":{},\"finish_reason\":\"stop\"}],\"usage\":{\"prompt_tokens\":18,\"completion_tokens\":1,\"cost\":0.000001}}\n\ndata: [DONE]\n\n")
+        }
+    }).mount(&server).await;
+    let client = OpenRouterClient::new(&format!("{}/api/v1/", server.uri()), "fixture").unwrap();
+    let owner = AdmissionOwner::new(store, policy);
+    let events = tokio::time::timeout(
+        std::time::Duration::from_secs(15),
+        send.start_provider(&owner, &client, tokio_util::sync::CancellationToken::new())
+            .collect::<Vec<_>>(),
+    )
+    .await
+    .unwrap();
+    owner.flush_cleanup().unwrap();
+    assert_eq!(calls.load(Ordering::SeqCst), 4, "{events:?}");
+    assert_eq!(
+        events
+            .iter()
+            .filter(|event| matches!(event, StreamEvent::AttemptStarted { .. }))
+            .count(),
+        1,
+        "one logical generation: {events:?}"
+    );
+    assert!(
+        !events
+            .iter()
+            .any(|event| matches!(event, StreamEvent::AttemptFailed { .. })),
+        "intermediate zero rejects stay physical: {events:?}"
+    );
+    assert_eq!(
+        events
+            .iter()
+            .filter(|event| matches!(event, StreamEvent::Complete { attempt: 1 }))
+            .count(),
+        1
+    );
+    let rows:Vec<(String,u32,u32,Option<i64>,bool)>=db.prepare("SELECT start_id,generation_attempt,attempt_no,outcome_status,generation_no_charge FROM admission_starts ORDER BY attempt_no").unwrap().query_map([],|r|Ok((r.get(0)?,r.get(1)?,r.get(2)?,r.get(3)?,r.get(4)?))).unwrap().collect::<rusqlite::Result<_>>().unwrap();
+    assert_eq!(rows.len(), 4);
+    assert_eq!(
+        rows.iter()
+            .map(|row| row.0.clone())
+            .collect::<std::collections::BTreeSet<_>>()
+            .len(),
+        4
+    );
+    assert_eq!(
+        rows.iter().map(|row| row.1).collect::<Vec<_>>(),
+        [1, 1, 1, 1]
+    );
+    assert_eq!(
+        rows.iter().map(|row| row.2).collect::<Vec<_>>(),
+        [1, 2, 3, 4]
+    );
+    assert!(rows[..3].iter().all(|row| row.3 == Some(429) && row.4));
+    assert!(
+        !rows[3].4,
+        "real receipt does not become no-generation proof"
+    );
+    assert_eq!(
+        db.query_row("SELECT count(*) FROM attempts", [], |r| r.get::<_, i64>(0))
+            .unwrap(),
+        1
+    );
+    let (provider, cost): (String, i64) = db
+        .query_row(
+            "SELECT provider_request_id,settled_cost_micros FROM attempts",
+            [],
+            |r| Ok((r.get(0)?, r.get(1)?)),
+        )
+        .unwrap();
+    assert_eq!(provider, "native-final");
+    assert_eq!(cost, 1);
+    assert_eq!(
+        squad_store::accounting::daily(&db, &day)
+            .unwrap()
+            .unknown_calls,
+        0
+    );
+    assert_eq!(
+        squad_store::accounting::daily(&db, &day)
+            .unwrap()
+            .spent_micros,
+        1
+    );
+}
+
+#[tokio::test]
+async fn zero_receipt_daily_quota_and_unknown_failures_never_mint_an_automatic_next_send() {
+    use futures::StreamExt;
+    use squad_agents::openrouter::OpenRouterClient;
+    use wiremock::{Mock, MockServer, ResponseTemplate, matchers::method};
+    for (name, status, body, expected_no_charge, expected_state) in [
+        (
+            "actual-zero",
+            429,
+            serde_json::json!({"error":{"code":429,"message":"rate limited"},"usage":{"cost":0}}),
+            false,
+            "settled",
+        ),
+        (
+            "daily",
+            429,
+            serde_json::json!({"error":{"code":429,"message":"free-models-per-day quota exhausted"}}),
+            true,
+            "settled",
+        ),
+        (
+            "unknown",
+            502,
+            serde_json::json!({"error":{"code":502,"message":"upstream interrupted"}}),
+            false,
+            "unknown",
+        ),
+    ] {
+        let (_dir, store, mut db, mut grant) = fixture();
+        let req = request();
+        let day = chrono::Local::now().format("%Y-%m-%d").to_string();
+        let policy = AdmissionPolicy {
+            daily_limit_micros: 1_000_000,
+            confirmation_threshold_micros: 1_000_000,
+            force_review: false,
+        };
+        let tx = db.transaction().unwrap();
+        prepare_native_generation_in(
+            &tx,
+            &mut grant,
+            chrono::Utc::now(),
+            &day,
+            Some(squad_agents::context::estimate_request(&req)),
+            1_000_000,
+        )
+        .unwrap();
+        let mut run = RunBudget::open_in(&tx, name, Some(1_000_000)).unwrap();
+        let NativeSendDecision::Run(send) =
+            decide_native_send_in(&tx, &mut run, &grant, req, &policy, None)
+        else {
+            panic!("first native wire")
+        };
+        tx.commit().unwrap();
+        let server = MockServer::start().await;
+        Mock::given(method("POST"))
+            .respond_with(
+                ResponseTemplate::new(status)
+                    .insert_header("retry-after", "0")
+                    .set_body_json(body),
+            )
+            .mount(&server)
+            .await;
+        let client =
+            OpenRouterClient::new(&format!("{}/api/v1/", server.uri()), "fixture").unwrap();
+        let owner = AdmissionOwner::new(store, policy);
+        let events = tokio::time::timeout(
+            std::time::Duration::from_secs(5),
+            send.start_provider(&owner, &client, tokio_util::sync::CancellationToken::new())
+                .collect::<Vec<_>>(),
+        )
+        .await
+        .unwrap();
+        owner.flush_cleanup().unwrap();
+        assert_eq!(
+            server.received_requests().await.unwrap().len(),
+            1,
+            "{name}: {events:?}"
+        );
+        let (state, no_charge): (String, bool) = db
+            .query_row(
+                "SELECT state,generation_no_charge FROM admission_starts",
+                [],
+                |r| Ok((r.get(0)?, r.get(1)?)),
+            )
+            .unwrap();
+        assert_eq!(state, expected_state, "{name}: {events:?}");
+        assert_eq!(no_charge, expected_no_charge, "{name}: {events:?}");
+        assert_eq!(
+            db.query_row("SELECT COUNT(*) FROM attempts", [], |r| r.get::<_, i64>(0))
+                .unwrap(),
+            1
+        );
+        assert_eq!(
+            db.query_row("SELECT COUNT(*) FROM admission_starts", [], |r| r
+                .get::<_, i64>(0))
+                .unwrap(),
+            1
+        );
+        assert_eq!(
+            squad_store::accounting::daily(&db, &day)
+                .unwrap()
+                .unknown_calls,
+            if name == "unknown" { 1 } else { 0 }
+        );
+    }
+}
