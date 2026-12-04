@@ -13,6 +13,13 @@
 - The catalog follow-up stops cached and newly probed aliases that resolve to retired concrete IDs before ping/runtime. Both regressions are committed. Initial e02 gate stopped at a fixture JSON-macro compile error; eb99 fixes construction without changing assertions. The corrected exact gate supplies their first runtime check. The known interactive chooser remains with the confirmations owner.
 - Required batch order is **store recovery copy → Spend/schema28 → paid-stall → quota core**. Migration0028 also fixes the same-seat Tournament unique index; the core real-quota regression is deliberately red without28. None of these is currently merged. Installer evidence9e82 remains held for recovery-choice fixes.
 
+## Next CLI contract preparation
+
+- Local `prep/batch23-cli-contract` contains CLI0c474c3c1 atop the frozen catalog candidate. It does not change the running9b gate checkout.
+- Independent source review confirms the fixed five-shell contract;26 Python checker contracts pass. Incoming execution receipts pin87dc, not0c or this union. Full workspace and fresh artifact execution remain required before qualification.
+- Master inventory adds only exit7, output notices and quota pause/resume (837 features); no previous ID is removed. TUI remains785 rows/11 honest gaps; reviewed changes are three CLI source hashes and one source-line reference.
+- Spend f7eb65bc2 now carries schema28 plus store recovery-copy ecf6972e6 through cfe5ac7db, including settled-cost and narrowed Tournament slot DDL. The owner has three more commits and final Clippy pending; **do not inject it**. Order remains store, Spend28, paid-stall, quota core.
+
 ## Held code is not in the rebuilt batch
 
 The earlier unpublished preparation is retained at
