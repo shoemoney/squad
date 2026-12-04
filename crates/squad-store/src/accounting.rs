@@ -558,14 +558,14 @@ fn enforce_selected_price_class(
     } else {
         None
     };
-    match meta
+    let choice = meta
         .get("selectedPriceClass")
         .and_then(serde_json::Value::as_str)
         .filter(|class| !matches!(*class, "legacy" | "unknown"))
-        .or(historical.as_deref())
-    {
+        .or(historical.as_deref());
+    match choice {
         Some("paid") => Ok(()),
-        Some("free") => {
+        _ => {
             let raw: Option<String> = db
                 .query_row(
                     "SELECT pricing_json FROM catalog WHERE slug=?",
@@ -581,14 +581,12 @@ fn enforce_selected_price_class(
             if free {
                 return Ok(());
             }
-            Err(refuse(
-                "This work was selected as free, but its model is no longer free.",
-            ))
+            Err(refuse(if choice == Some("free") {
+                "This work was selected as free, but its model is no longer free."
+            } else {
+                "This model is paid and the saved work has no verified paid choice. A missing or legacy class permits only a model that is free now."
+            }))
         }
-        // Optional scheduling JSON was absent in earlier schema-27 writers.
-        // Missing evidence is not a refusal: ordinary pricing/budget admission
-        // still runs, while any recoverable historical free choice is enforced.
-        _ => Ok(()),
     }
 }
 
