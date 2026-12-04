@@ -107,7 +107,7 @@ impl HelpState {
     fn prompt_available(app: &crate::app::App) -> bool {
         !(crate::free_quota::reset(app).is_some()
             || app.awaiting_ack
-            || !app.session.snapshot.preflights.is_empty()
+            || app.cost_review().is_some()
             || app.guided.screen.is_some()
             || app.now_what.menu.is_some()
             || app.session_picker.is_some()
@@ -241,7 +241,7 @@ impl HelpState {
         }
         if context == HelpContext::Confirm
             && !app.awaiting_ack
-            && let Some(plan) = app.session.snapshot.preflights.first()
+            && let Some(plan) = app.cost_review()
         {
             let (kind, participants, estimate) = match plan {
                 squad_protocol::PendingPreflight::Debate(plan) => (

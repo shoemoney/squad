@@ -24,7 +24,12 @@ Evidence: /tmp/paid-r4-baseline.log and /tmp/paid-r4-navigation-green.log.
 
 ## Paid F1 plan selection
 
-Pending validation.
+Both pending-review availability and quote details use App::cost_review.
+Help now describes the same live second plan as paid keys, while consumed rows
+do not disable prompt examples. Four corrected comparisons fail against the
+old selectors and pass after the patch at80x24/120x36. The retired-row control
+keeps identical completion history, differing only in the retained row.
+Evidence: /tmp/paid-r4-help-red.log and /tmp/paid-r4-help-green.log.
 
 ## Changed-stage warning keys
 
