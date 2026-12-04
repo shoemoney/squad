@@ -10,6 +10,7 @@ use std::{
 };
 
 pub const MODELS_URL: &str = "https://openrouter.ai/api/v1/models";
+pub mod retirement;
 pub const CATALOG_URL: &str = "https://raw.githubusercontent.com/shoemoney/squad/main/catalog.json";
 pub const UPDATING: &str = "Updating model catalog from repo";
 pub const FAILURE_TTL: Duration = Duration::from_secs(6 * 60 * 60);

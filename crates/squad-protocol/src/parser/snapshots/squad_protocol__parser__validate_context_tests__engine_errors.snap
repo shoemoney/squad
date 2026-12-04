@@ -21,7 +21,7 @@ expression: values
   },
   {
     "code": "DAILY_MAX_REACHED",
-    "message": "Daily max of $20.00 reached. Raise SQUAD_DAILY_MAX_USD or wait until tomorrow.",
+    "message": "This session limit of $20.00 cannot cover this step. Applies to this session only; resets each local calendar day. New sessions have separate ledgers. Raise SQUAD_DAILY_MAX_USD, choose cheaper models, or go back.",
     "span": {
       "start": 0,
       "end": 0

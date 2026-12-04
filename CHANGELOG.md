@@ -125,8 +125,90 @@ Changes since v0.9.0-beta.1.
 - **Fixed:** Session deletion retains billing attempt identities, provider receipts, model billing details and unresolved holds alongside totals, and explains what is kept.
 
 - **Fixed:** Publish private saved documents and exports atomically; interrupted writes preserve existing files, never expose a partial new document, and leave replaced scratch paths untouched.
+- **Fixed:** Keep one recommended repair choice and route financial keys to the visible recovery layer. Same-class recipe repairs move forward on plain Enter to readiness or the next cost review without attaching paid approval or changing the selected price class.
+
+- **Fixed:** Spending reviews require the complete current quote and a fresh press of the printed approval key: `y` or Shift+`Y`, or the guided `3`/`t`/Shift+`T` choice. Held repeats, unprinted numeric aliases and modified Enter cannot approve. Enter runs only within the displayed confirmation limit; otherwise Back remains safe, while a review-only repair can open a separate cost review without spending. Covering a quote or resizing requires it to be drawn again. Setup scan consent also rejects modified and repeated approval shortcuts.
+- **Fixed:** Preserve spaces after wrapped content containing only zero-width characters in Markdown readers, including hanging-indented lists.
+
+- Human prices preserve ceiling/remaining comparisons with fractional-micro estimates; amounts below one microdollar use a six-decimal bound instead of zero.
+- Budget details reuse their header prices and give complete resize instructions.
+
+- **Fixed:** Increase price precision only when needed to preserve affordability, reached-limit comparisons and displayed stage or ledger totals.
+
+- **Fixed:** Round model-picker workload sample prices to nearest and keep their stated token assumptions visible.
+
+- **Fixed:** Name session-limit scope in room accounting and F1; distinguish a blocked step from spent funds, hide raw refusal identifiers, and keep complete ledger amounts visible.
+
+- **Fixed:** Describe an unaffordable step without falsely claiming the limit is spent, and explain each session’s local-day ledger scope.
+
+- **Fixed:** Preserve nonzero sub-cent quotes in followup and PRD recovery, explain session scope, and identify the recommended repair.
+
+- **Fixed:** Use setup’s model-check vocabulary for judge replacement, mark its recommended choice, and describe Enter’s selected action.
+
+- **Fixed:** Subtract active holds from displayed session funds in Core and CLI refusals; preserve unknown accounting instead of inventing available funds.
+
+- **Fixed:** Keep exact tiny thresholds and huge whole-dollar figures intact when rounding human prices.
+
+- **Fixed:** Format human prices consistently: cents normally, conservative ceilings and remaining funds, and readable nonzero sub-cent amounts; keep machine numbers exact.
+
+- **Fixed:** Keep replaced reply seats labelled after reopening or resync, including replacement chains and failed successors, while preserving queued work.
+
+- **Fixed:** Retain other queued work counts on a replaced reply seat.
+
+- **Fixed:** Preserve Patch recovery choices and show superseded reply seats as replaced after automatic failover, without retaining an obsolete failure modal.
+
+- **Fixed:** Keep hidden-model counts and the selected-free summary visible at 80 columns while retaining the recommended Save cue.
+
+- **Fixed:** Label each guided stage price as an upper bound and explain that planned bounds are not charges.
+
+- **Changed:** Explain session-limit scope in F1 while preserving sub-cent prices.
+
+- **Fixed:** Keep changed-plan warnings factual and derive their approval keys from the current confirmation limit instead of repeating Core key advice.
+
+- **Fixed:** Make paid F1 describe the exact live plan and keep retired reviews from blocking help examples.
+
+- **Fixed:** Let completed sessions return to guided work, palette commands and session switching when only retired preflight metadata remains; live price reviews still block navigation.
+
+- **Changed:** Use session-limit wording in paid warnings and capped quote explanations while retaining stored warnings and quote authority.
+
+- **Fixed:** Retire stale paid preflight panels and keys when their exact plans finish, while preserving fresh changed-plan and judge-only repair quotes.
+
+- **Changed:** Name the Session limit and its separate session ledger/local-day reset in paid preflight and guided review; distinguish remaining session funds from the confirmation limit.
+
+- **Fixed:** Keep selected models, prices and controls visible in small setup windows, retain full details through F1, and redraw modal screens immediately on resize without changing drafts.
+
+- **Changed:** Mark setup’s low-readiness and retry defaults as recommended while retaining their keys and Back choices.
+
+- **Changed:** Name the spending guard Session limit in setup and refusals, explaining the local-day reset and separate session ledgers.
+
+- **Changed:** Explain Squad and the $0 first free-model contest on the key screen, state the key requirement and lack of an offline demo, and retain visible save timing and exits.
+
+- **Changed:** Clarified setup model-check vocabulary and ready/proven limits in F1 help, while retaining original technical check evidence.
+
+- **Changed:** Clarified preflight confirmation help and marked the displayed Run or Back default as recommended.
+- **Fixed:** Give rename and deletion their own help, bind failure details to the current event, and offer a Debate picker requiring exactly two explicitly selected members. Failed-reply receipts distinguish known charges, unknown charges and saved partial output.
+
+- **Fixed:** Prioritize Sessions and transcript search help over underlying guided tasks, and open current error details before saved follow-up material.
+
+### Compatibility and scripting
+
+- **Changed:** Opening a beta session upgrades its database from schema 26 to 27. Back up the complete data directory while Squad is closed; restore that backup to return to the beta.
+- **Changed:** When `SQUAD_JUDGE_MODEL` is unset, use `baidu/ernie-5.5-flash-preview:free` as judge. Explicit model settings are retained.
+- **Changed:** Pin the implicit Claude, Fable, OpenAI and Grok defaults to `anthropic/claude-opus-5.5`, `anthropic/claude-fable-5.2`, `openai/gpt-6.2-sol` and `x-ai/grok-4.7`.
+- **Changed:** Paid setup starts with Mid-price. Choose Cheap, Mid-price, Premium or individual models explicitly; presets require enough proven members.
+- **Added:** Record the newest Squad version that writes a data directory and warn older updated builds about newer data. This advisory record does not reverse schema upgrades.
+- **Added:** Use `SSL_CERT_FILE` with a PEM CA bundle to trust a private MCP OAuth issuer. Invalid, empty or unreadable bundles require correction before server startup.
+- **Changed:** `squad catalog prove` requires `--free`, `--cheap` or explicit model IDs. Invalid selections and negative or nonfinite `--max-usd` values exit with usage code 2.
+- **Changed:** With `--json`, help and version output use versioned JSON records; read their `text` field.
+- **Changed:** Identify Squad with application and repository headers on OpenRouter requests, including public catalog requests. Catalog requests send no key or prompt, and the hints host receives no app headers.
 
 ### CLI contracts
+
+- **Fixed:** Daily free-request quota pauses use documented exit 7, preserve JSON error/reset/resume information, and respect quiet text output.
+- **Fixed:** Theme storage failures return exit 4 with the destination and writable-configuration recovery; invalid names, sources, and name collisions retain exit 2.
+- **Fixed:** JSON commands suppress writer-version and default-roster upgrade prose on stderr.
+
+- **Fixed:** Theme and prompt-pack errors offer labelled recovery choices with one recommendation; detailed choices are preserved without an unrelated generic fix.
 
 - **Fixed:** Keep damaged-session JSON output clean on stderr and include the session, store path, and labelled recovery choices in its `diagnostic` field.
 - **Fixed:** Refuse every existing session-deletion receipt, including pending receipts from interrupted attempts, and preserve it and session data. New receipts are reserved exclusively before scrubbing, including concurrent collisions.
@@ -137,6 +219,9 @@ Changes since v0.9.0-beta.1.
 - **Fixed:** Align Blow it up ruling instructions with all three supplied schema statuses and distinguish unchallenged findings from whole-report judge fallback.
 
 ### Model catalog
+
+- **Fixed:** Disclose retired saved bindings before startup checks and require an explicit run-local choice for retired proof selections. Cached and newly probed alias targets pass the same retirement check before health checks or execution.
+- **Fixed:** Compare catalog drift against acknowledged retirements and hint-only metadata, reject stale captures, and keep historical missing hints from blocking proposals.
 
 - **Fixed:** Refresh release model metadata, hide five vanished IDs and the unserved free router, and audit prices, capabilities, expiry and provider availability in the daily catalog workflow.
 
@@ -162,6 +247,9 @@ Changes since v0.9.0-beta.1.
 
 ### Money and limits
 
+- **Fixed:** Show exact micro-dollar amounts in spending refusals when the cost, remaining budget or limit is below one cent.
+- **Fixed:** Carry held model prices through startup, ping and alias checks, reject unpriced aliases before sending, and retain validated free-quota resets in scheduler failure receipts.
+
 - **Fixed:** Apply catalog price ceilings to paid and free model-proof requests before sending them, retaining any stricter approved bound.
 
 - **Fixed:** Preserve quota-paused sessions and paid quotes through contextual help and Esc, with the normal cancel-first and unsaved-draft guards. Wait, Quit and idle Ctrl+C preserve queued native work for resume; reviewing a quote does not count as paid approval.
@@ -185,6 +273,12 @@ Changes since v0.9.0-beta.1.
 - **Fixed:** Approve the exact quoted follow-up and receive a fresh review if its material or price changes.
 
 ### The guided chain
+
+- **Fixed:** Mark guided defaults as recommended, keep compact Start controls intact, and describe Enter using the participant selection you entered.
+
+- **Fixed:** Identify Census plan review, Readback readings, Debug test results and PRD review as waiting for you even before their review details arrive. Screen, F1 and Enter defaults agree; missing details default to cancellation.
+- **Fixed:** Show committed reading choices and Debug outcome labels on human review cards, with the same recommended continuation and explanation as help.
+- **Fixed:** Preserve guided participant text, caret, selection and attachments after preview cancellation, including numeric selections and the empty everyone default; acknowledge free model selection in the existing picker rows.
 
 - **Fixed:** Try eligible untried Patch authors without cycling through authors that already failed on the retained material.
 - **Fixed:** Wait for a complete committed replacement before declaring Patch failed.

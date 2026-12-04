@@ -63,4 +63,5 @@ mod stage_failure_progress;
 
 pub mod guided_chain_review;
 
+pub(crate) mod paid_disclosure;
 pub mod upgrade_notice;

@@ -126,3 +126,7 @@ with NO_COLOR, COLORTERM, SQUAD_THEME and COLORFGBG unset. No protected branch,
 tag, force-push, API key or model-generation endpoint was used.
 
 - Dependent `cargo test -p squad-cli --test catalog`: 7 tests passed. Validation logs are retained under validation/. The private build folder was deleted after checks.
+
+## Runtime retirement follow-up
+
+See [the runtime report](retirement-runtime/report.md) for the shared retirement gate, explicit proof choices, regression evidence and remaining interactive startup-menu integration. That menu remains blocked by the resolution-function/proof-command scope.

@@ -1,3 +1,5 @@
+#[path = "support/human_price.rs"]
+mod human_price;
 use crossterm::event::{Event, KeyCode, KeyEvent, KeyModifiers};
 use ratatui::{Terminal, backend::TestBackend};
 use squad_protocol::*;
@@ -58,7 +60,7 @@ fn paid_quote_and_a_spending_refusal_are_both_visible() {
     let quote_id = EventId::new();
     quoted.content = EnvelopePayload::SystemNotice(SystemNotice {
         code: Text::diagnostic(format!("FREE_QUOTA_PAID_QUOTE:{quote_id}")),
-        text: Text::diagnostic("Paid continuation quote: up to $0.001000. Press c to accept."),
+        text: Text::diagnostic("Paid continuation quote: up to $0.0010. Press c to accept."),
         work_id: None,
         debate_id: None,
         case_id: None,
@@ -78,7 +80,7 @@ fn paid_quote_and_a_spending_refusal_are_both_visible() {
         .iter()
         .map(|c| c.symbol())
         .collect();
-    assert!(text.contains("$0.001000"), "{text}");
+    assert!(human_price::contains(&text, "$0.0010"), "{text}");
     assert!(text.contains("exceeds today's spending cap"), "{text}");
     assert!(text.contains("[q] Quit"), "{text}");
     key(&mut a, KeyCode::Char('c'));

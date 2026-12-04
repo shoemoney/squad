@@ -5,6 +5,7 @@ import json
 from pathlib import Path
 import tempfile
 import unittest
+from datetime import datetime, timezone, timedelta
 
 SPEC = importlib.util.spec_from_file_location("audit", Path(__file__).with_name("audit-model-catalog.py"))
 AUDIT = importlib.util.module_from_spec(SPEC)
@@ -12,6 +13,52 @@ SPEC.loader.exec_module(AUDIT)
 
 
 class AuditTests(unittest.TestCase):
+    def test_packaged_retirements_cover_hidden_hints_and_give_reasons(self):
+        hints = json.loads((AUDIT.ROOT / "catalog.json").read_text())["models"]
+        reasons = json.loads((AUDIT.ROOT / "crates/squad-agents/src/catalog/builtin-retired.json").read_text())
+        self.assertEqual(set(reasons), {mid for mid, hint in hints.items() if hint.get("hidden", False)})
+        self.assertTrue(all(isinstance(reason, str) and reason for reason in reasons.values()))
+
+    def test_hint_only_price_drift_and_acknowledged_conditions(self):
+        with tempfile.TemporaryDirectory() as directory:
+            original_root = AUDIT.ROOT
+            self.addCleanup(setattr, AUDIT, "ROOT", original_root)
+            AUDIT.ROOT = Path(directory)
+            snapshot = AUDIT.ROOT / "crates/squad-agents/src/catalog"
+            snapshot.mkdir(parents=True)
+            (snapshot / "builtin-models.json").write_text('{"data":[]}')
+            (AUDIT.ROOT / "catalog.json").write_text(json.dumps({"models": {"p/hint": {}, "p/gone": {"hidden": True}}}))
+            raw = AUDIT.ROOT / "raw"
+            raw.mkdir()
+            (raw / "capture.json").write_text(json.dumps({"captured_utc": datetime.now(timezone.utc).isoformat()}))
+            live = {"data": [{"id": "p/hint", "pricing": {"prompt": "1", "completion": "2"}}]}
+            (raw / "models.json").write_text(json.dumps(live))
+            (raw / "p__hint.json").write_text('{"data":{"endpoints":[{"status":0}]}}')
+            (raw / "p__gone.json").write_text('{"data":{"endpoints":[]}}')
+            AUDIT.audit(raw, True)
+            self.assertEqual(AUDIT.audit(raw), [])
+            live["data"][0]["pricing"]["prompt"] = "3"
+            (raw / "models.json").write_text(json.dumps(live))
+            self.assertEqual(len(AUDIT.audit(raw)), 1)
+            live["data"] = []
+            (raw / "models.json").write_text(json.dumps(live))
+            self.assertTrue(AUDIT.audit(raw))
+
+    def test_old_capture_is_refused_before_writing(self):
+        with tempfile.TemporaryDirectory() as directory:
+            raw = Path(directory)
+            (raw / "capture.json").write_text(json.dumps({
+                "captured_utc": (datetime.now(timezone.utc) - timedelta(days=2)).isoformat()}))
+            with self.assertRaisesRegex(ValueError, "stale"):
+                AUDIT.audit(raw, True)
+
+    def test_known_conditions_pass_but_new_drift_fails_including_hint_only(self):
+        known = {"metadata": {"pricing": {"prompt": "0"}}, "conditions": ["gone"]}
+        self.assertEqual(AUDIT.drift(known, known), [])
+        self.assertTrue(AUDIT.drift(known, {**known, "conditions": ["no provider endpoints"]}))
+        changed = {**known, "metadata": {"pricing": {"prompt": "1"}}}
+        self.assertTrue(AUDIT.drift(known, changed))
+
     def test_unavailable_hides_preserves_proof_and_does_not_add_replacement(self):
         with tempfile.TemporaryDirectory() as directory:
             original_root = AUDIT.ROOT
@@ -26,6 +73,7 @@ class AuditTests(unittest.TestCase):
             raw.mkdir()
             (raw / "models.json").write_text(json.dumps({"data": [{"id": "p/new:free"}]}))
             (raw / "p__old:free.json").write_text('{"error":{"code":404}}')
+            (raw / "capture.json").write_text(json.dumps({"captured_utc": datetime.now(timezone.utc).isoformat()}))
             self.assertEqual(AUDIT.audit(raw, True), ["p/old:free: gone"])
             result = json.loads((AUDIT.ROOT / "catalog.json").read_text())
             self.assertTrue(result["models"]["p/old:free"]["hidden"])

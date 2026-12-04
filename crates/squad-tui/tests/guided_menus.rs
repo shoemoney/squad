@@ -1293,12 +1293,13 @@ fn guided_initial_model_repair_preflight_defaults_forward_only_after_exact_reque
             "a visible review must never automatically approve work"
         );
         assert!(
-            a.notice
-                .as_deref()
-                .is_some_and(|notice| notice.contains("guided") && notice.contains("Enter/y")),
+            a.notice.as_deref().is_some_and(
+                |notice| notice.contains("Run (recommended)") && notice.contains("Enter/y")
+            ),
             "the changed guided review needs a plain reason: {:?}",
             a.notice
         );
+        frame(&mut a, 80, 24);
         key(&mut a, KeyCode::Enter);
         assert!(
             matches!(a.pending, Some(Request::ContestConfirm { .. })),
@@ -1350,7 +1351,7 @@ fn guided_initial_review_correlation_rejects_wrong_request_wrong_kind_and_native
         key(&mut a, KeyCode::Enter);
         assert!(
             matches!(a.pending, Some(Request::ContestCancel { .. })),
-            "unrelated/native review must retain Cancel: {case}: {:?}",
+            "unseen unrelated/native review must retain Cancel: {case}: {:?}",
             a.pending
         );
     }
@@ -1403,6 +1404,7 @@ fn free_context_model_repair_keeps_exact_guided_entry_ceiling_review_forward() {
         a.pending.is_none(),
         "a zero-dollar preview is still a real review, not implicit approval"
     );
+    frame(&mut a, 80, 24);
     key(&mut a, KeyCode::Enter);
     assert!(matches!(a.pending, Some(Request::ContestConfirm { .. })));
 }
@@ -1569,6 +1571,7 @@ fn every_supported_guided_mode_correlates_only_its_exact_initial_preflight() {
             guided.pending.is_none(),
             "{mode} must wait for explicit consent"
         );
+        frame(&mut guided, 80, 24);
         key(&mut guided, KeyCode::Enter);
         if kind == ContestKind::Debate {
             assert!(
@@ -1653,4 +1656,48 @@ fn resumed_compact_start_keeps_idle_exit_and_active_cancel_visible() {
         );
         assert!(!active.quit, "active work must cancel before quitting");
     }
+}
+
+#[test]
+fn every_guided_default_is_marked_recommended_with_an_exit() {
+    for screen in keyboard_journey() {
+        let mut a = app();
+        a.guided.selected = usize::from(screen == Screen::Offer);
+        a.guided.screen = Some(screen.clone());
+        let shown = frame(&mut a, 80, 24);
+        assert!(shown.contains("recommended"), "{screen:?}: {shown}");
+        assert!(
+            shown.contains("Esc") && shown.contains("Ctrl+C"),
+            "{screen:?}: {shown}"
+        );
+        assert!(shown.contains('>'), "{screen:?}: {shown}");
+        if matches!(screen, Screen::Input(..)) {
+            assert!(
+                shown.contains("Type below"),
+                "editor readiness cue missing: {screen:?}: {shown}"
+            );
+        }
+        if matches!(screen, Screen::Start | Screen::Modes(_) | Screen::Offer) {
+            assert!(
+                shown
+                    .lines()
+                    .any(|line| line.contains('>') && line.contains("recommended")),
+                "{screen:?}: {shown}"
+            );
+        }
+    }
+}
+
+#[test]
+fn participant_default_describes_the_entered_selection() {
+    let mut a = app();
+    a.guided.screen = Some(Screen::Participants(
+        Door::Build,
+        "$tournament".into(),
+        "Plan".into(),
+    ));
+    paste(&mut a, "1 2 3");
+    let shown = frame(&mut a, 80, 24);
+    assert!(shown.contains("entered models (recommended)"), "{shown}");
+    assert!(!shown.contains("Enter: everyone"), "{shown}");
 }

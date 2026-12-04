@@ -1081,7 +1081,13 @@ async fn startup_reports_each_seat_before_the_last_probe_finishes() {
         matchers::{body_partial_json, method, path},
     };
     let provider = FakeOpenRouter::start().await;
-    provider.catalog(fake_openrouter::catalog()).await;
+    let mut catalog = fake_openrouter::catalog();
+    for alias in ["~fixture/fast", "~fixture/slow"] {
+        let mut model = catalog["data"][0].clone();
+        model["id"] = serde_json::json!(alias);
+        catalog["data"].as_array_mut().unwrap().push(model);
+    }
+    provider.catalog(catalog).await;
     for (alias, delay) in [("~fixture/fast", 20), ("~fixture/slow", 1200)] {
         Mock::given(method("POST"))
             .and(path("/api/v1/chat/completions"))
@@ -2008,9 +2014,9 @@ async fn default_roster_upgrade_notice_stays_visible_before_any_provider_call() 
         ],
     );
     const EXPECTED: [&str; 7] = [
-        "$0.018",
-        "$3/M",
-        "$15/M",
+        "up to $0.02 per request",
+        "$3.00/M",
+        "$15.00/M",
         "@all",
         "remove",
         "SQUAD_MODEL_CLAUDE",
@@ -2894,7 +2900,7 @@ async fn help_coverage_live_results_and_reader_roundtrip() {
             let screen = pty.contents();
             let flat = screen.split_whitespace().collect::<Vec<_>>().join(" ");
             assert!(
-                flat.contains("> 3/t Continue to the paid tournament"),
+                flat.contains("> 3/t/T Run the paid tournament"),
                 "only a covered preselected forward review may advance: {screen}"
             );
             assert!(
@@ -4254,8 +4260,8 @@ async fn blocked_free_setup_paid_choice_opens_fresh_priced_consent_before_paid_c
     assert_eq!(server.ping_requests().len(), ping_before);
     assert_eq!(server.probe_requests().len(), probe_before);
     assert!(
-        pty.contents().contains("Daily budget: $17.00"),
-        "the free scan must not erase the original approved daily limit"
+        pty.contents().contains("Session limit: $17.00"),
+        "the free scan must not erase the original approved session limit"
     );
     pty.send(b"\r");
     pty.wait_for("approved paid roster", |s| {
@@ -4317,7 +4323,7 @@ async fn mixed_free_quota_keeps_the_actual_usable_model_selectable() {
     pty.wait_for("mixed quota offers the one actually ready model", |s| {
         s.contains("Fewer than three ready models")
             && s.contains("1 models are ready for contests.")
-            && s.contains("> Enter/u Use the ones that are ready (default)")
+            && s.contains("> Enter/u Use the ones that are ready (recommended)")
     });
     assert!(!pty.contents().contains("No usable models right now"));
     // Accept only the displayed free, ready-model selection. This acknowledges

@@ -8,6 +8,11 @@ use ratatui::{
     widgets::{Clear, Paragraph, Widget, Wrap},
 };
 
+/// A deliberate physical key press without terminal modifier shortcuts.
+pub fn is_plain_press(key: &KeyEvent) -> bool {
+    key.kind == crossterm::event::KeyEventKind::Press && key.modifiers.is_empty()
+}
+
 #[derive(Clone, Debug)]
 pub struct OptionRow<A> {
     pub key: char,

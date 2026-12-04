@@ -1,5 +1,39 @@
 //! Contextual help. The registry macro generates both the enum and exhaustive inventory.
 mod content {
+    pub mod session_edits {
+        use super::super::{HelpContext, HelpTopic};
+        #[allow(non_upper_case_globals)]
+        pub static SessionRename: HelpTopic = HelpTopic {
+            id: "session-rename",
+            title: "Rename session",
+            summary: "Edit the selected session name. Saving changes its name; the conversation is kept.",
+            keys: &[
+                ("Enter", "Save name (recommended)"),
+                ("Esc", "Back without renaming"),
+                ("Left / Right / Home / End", "Move the cursor"),
+                ("Backspace / Delete", "Edit name"),
+            ],
+            commands: &[],
+            tips: &[],
+            see_also: &[HelpContext::Sessions],
+        };
+        #[allow(non_upper_case_globals)]
+        pub static SessionDelete: HelpTopic = HelpTopic {
+            id: "session-delete",
+            title: "Delete session",
+            summary: "Review the selected session and its files before deleting. Keep is selected first.",
+            keys: &[
+                ("Up / Down", "Choose Keep or Delete"),
+                ("Enter", "Choose selected action; Keep (recommended)"),
+                ("Esc", "Back; keep session"),
+            ],
+            commands: &[],
+            tips: &[
+                "Deleting removes the named session files. Review the confirmation before choosing Delete.",
+            ],
+            see_also: &[HelpContext::Sessions],
+        };
+    }
     pub mod errors;
     pub mod guided;
     pub mod modes;
@@ -69,6 +103,8 @@ Commands => room,
 Settings => room,
 StatusDetails => room,
 Sessions => room,
+SessionRename => session_edits,
+SessionDelete => session_edits,
 Transcript => room,
 Search => room,
 Typeahead => room,
@@ -654,17 +690,12 @@ pub fn patch_running(app: &crate::app::App) -> bool {
 /// Single lifecycle seam; replace this projection with Session's shared accessor when integrated.
 pub fn task_context(app: &crate::app::App) -> Option<(HelpContext, String)> {
     use crate::widgets::contest_status::{self, RunOutcome};
-    let state = app
-        .session
-        .snapshot
-        .context
-        .active_contest
-        .as_ref()
-        .or_else(|| {
-            contest_status::latest_contest(&app.session)
-                .and_then(|id| app.session.contests.get(&id))
-                .and_then(|c| c.state.as_ref())
-        })?;
+    let context = app.session.command_context();
+    let state = context.active_contest.as_ref().or_else(|| {
+        contest_status::latest_contest(&app.session)
+            .and_then(|id| app.session.contests.get(&id))
+            .and_then(|c| c.state.as_ref())
+    })?;
     let mode = contest_context(state);
     let (id, _, kind) = contest_status::identity(state);
     let value = serde_json::to_value(state).ok()?;
@@ -743,15 +774,47 @@ pub fn task_context(app: &crate::app::App) -> Option<(HelpContext, String)> {
             "Waiting for you: Participant selection\nChoose {count} eligible @names, names only, then Enter. /stop cancels selection."
         )
     } else if outcome == RunOutcome::Running
-        && let Some(next) = crate::pause::continuation(&app.session.snapshot.context)
+        && let Some(next) = crate::pause::continuation(&context)
     {
-        format!(
-            "Waiting for you: {phase_label}\n{phase_answer}\nEnter {} · or type {} · /continue \"replacement plan\" edits the plan · /stop cancels",
-            next.label, next.command
-        )
+        if next.label == crate::pause::UNAVAILABLE_LABEL {
+            format!(
+                "Waiting for you: {phase_label}\n{phase_answer}\nReview details are unavailable. {}",
+                crate::pause::UNAVAILABLE_ROW
+            )
+        } else if next.command == "/stop" {
+            format!(
+                "Waiting for you: {phase_label}\n{phase_answer}\nEnter {} (recommended) · /stop or Ctrl+C cancels",
+                next.label
+            )
+        } else {
+            format!(
+                "Waiting for you: {phase_label}\n{phase_answer}\nEnter {} (recommended) · or type {} · /continue \"replacement plan\" edits the plan · /stop cancels",
+                next.label, next.command
+            )
+        }
     } else if outcome == RunOutcome::Running {
+        let next = match kind {
+            squad_protocol::ContestKind::Debate | squad_protocol::ContestKind::Grill
+                if matches!(state, squad_protocol::ContestState::Selection(_)) =>
+            {
+                "Next: choose eligible participants from the replies."
+            }
+            squad_protocol::ContestKind::Census => {
+                "Next: review the findings and accept or revise the plan."
+            }
+            squad_protocol::ContestKind::Readback => {
+                "Next: choose a reading or leave unanswered items open."
+            }
+            squad_protocol::ContestKind::Debugging => {
+                "Next: report the suggested test's result or continue with an unknown result."
+            }
+            squad_protocol::ContestKind::BassAckwardsPrd => {
+                "Next: review the requirements; answer a review prompt when enabled, then save the PRD."
+            }
+            _ => "Next: review the result and choose a follow-up or return to the composer.",
+        };
         format!(
-            "Now running: {} · {phase_label}\n{phase_answer}\nA reply usually takes seconds to a few minutes; elapsed time and provider retry deadlines appear in the room. Enter waits; F6 reads earlier replies; /stop stops work.{}",
+            "Now running: {} · {phase_label}\n{phase_answer}\n{next}\nA reply usually takes seconds to a few minutes; elapsed time and provider retry deadlines appear in the room. Enter waits; F6 reads earlier replies; /stop stops work.{}",
             topic(mode).title,
             if contest_status::has_details(state) {
                 "\nF7 details"
@@ -793,27 +856,7 @@ pub fn keyboard_reference() -> String {
 
 /// Terminal committed state fences a stale pending-human projection.
 pub fn pending_human(app: &crate::app::App) -> Option<&squad_protocol::parser::PendingHuman> {
-    let pending = app.session.snapshot.context.pending_human.as_ref()?;
-    let state = app
-        .session
-        .contests
-        .get(&pending.contest_id)
-        .and_then(|c| c.state.as_ref())
-        .or_else(|| {
-            app.session
-                .snapshot
-                .context
-                .active_contest
-                .as_ref()
-                .filter(|s| crate::widgets::contest_status::identity(s).0 == pending.contest_id)
-        });
-    if state.is_some_and(|s| {
-        crate::widgets::contest_status::outcome(s)
-            != crate::widgets::contest_status::RunOutcome::Running
-    }) {
-        return None;
-    }
-    Some(pending)
+    app.session.pending_human()
 }
 
 /// Capture the precise guided surface before the event loop dismisses its menu.
@@ -837,6 +880,19 @@ pub fn surface_context(app: &crate::app::App, fallback: HelpContext) -> HelpCont
     }
     if app.theme_picker.is_some() {
         return HelpContext::ThemePicker;
+    }
+    if crate::recovery::decision(app).is_some() && app.transient.is_none() {
+        return HelpContext::Error;
+    }
+    if let Some(picker) = &app.session_picker {
+        return match picker.edit {
+            crate::session_picker::PickerEdit::Rename { .. } => HelpContext::SessionRename,
+            crate::session_picker::PickerEdit::Delete { .. } => HelpContext::SessionDelete,
+            _ => HelpContext::Sessions,
+        };
+    }
+    if app.search_open {
+        return HelpContext::Search;
     }
     if app.debug_open {
         return HelpContext::Debug;

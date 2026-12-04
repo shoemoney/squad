@@ -1,0 +1,48 @@
+warning: `package.homepage` is redundant with `package.repository`
+  --> crates/squad-cli/Cargo.toml:10:12
+   |
+ 7 | repository.workspace = true
+   | ----------
+...
+10 | homepage = "https://github.com/shoemoney/squad"
+   |            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+   |
+   = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `squad-cli` (manifest) generated 1 warning
+   Compiling squad-core v0.9.0-beta.1 (/Users/shoemoney/.t3/worktrees/Squad/fix-v1.0.0-catalog-refr-9b73843b2132bac1/crates/squad-core)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.80s
+     Running tests/retired_catalog.rs (/Users/shoemoney/squad-catalog-retirement-target/debug/build/squad-core/71effbd540f884d9/out/retired_catalog-71effbd540f884d9)
+
+running 3 tests
+test skipped_health_checks_cannot_bypass_retirement ... FAILED
+test resumed_selection_retirement_is_disclosed ... FAILED
+test saved_setting_retirement_is_disclosed_before_checks ... FAILED
+
+failures:
+
+---- skipped_health_checks_cannot_bypass_retirement stdout ----
+
+thread 'skipped_health_checks_cannot_bypass_retirement' (7610773) panicked at crates/squad-core/tests/retired_catalog.rs:23:18:
+retired selection silently admitted
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- resumed_selection_retirement_is_disclosed stdout ----
+
+thread 'resumed_selection_retirement_is_disclosed' (7610771) panicked at crates/squad-core/tests/retired_catalog.rs:28:9:
+missing MODEL_RETIRED: {"models":[{"readiness":null,"nick":"a","model":"openrouter/free","free":true,"priceKnown":true,"ok":false,"detail":"temporarily unavailable; The upstream provider failed. Retry later or choose another model","response":null,"latencyMs":1,"cachedAgeSeconds":null},{"readiness":null,"nick":"b","model":"test/model","free":false,"priceKnown":true,"ok":false,"detail":"temporarily unavailable; The upstream provider failed. Retry later or choose another model","response":null,"latencyMs":1,"cachedAgeSeconds":null},{"readiness":null,"nick":"judge","model":"test/model","free":false,"priceKnown":true,"ok":false,"detail":"temporarily unavailable; The upstream provider failed. Retry later or choose another model","response":null,"latencyMs":1,"cachedAgeSeconds":null}],"notice":"Using free models. Have fun, but they are limited and not reliable."}
+
+---- saved_setting_retirement_is_disclosed_before_checks stdout ----
+
+thread 'saved_setting_retirement_is_disclosed_before_checks' (7610772) panicked at crates/squad-core/tests/retired_catalog.rs:28:9:
+missing MODEL_RETIRED: {"models":[{"readiness":null,"nick":"a","model":"openrouter/free","free":true,"priceKnown":true,"ok":false,"detail":"temporarily unavailable; The upstream provider failed. Retry later or choose another model","response":null,"latencyMs":1,"cachedAgeSeconds":null},{"readiness":null,"nick":"b","model":"test/model","free":false,"priceKnown":true,"ok":false,"detail":"temporarily unavailable; The upstream provider failed. Retry later or choose another model","response":null,"latencyMs":1,"cachedAgeSeconds":null},{"readiness":null,"nick":"judge","model":"test/model","free":false,"priceKnown":true,"ok":false,"detail":"temporarily unavailable; The upstream provider failed. Retry later or choose another model","response":null,"latencyMs":1,"cachedAgeSeconds":null}],"notice":"Using free models. Have fun, but they are limited and not reliable."}
+
+
+failures:
+    resumed_selection_retirement_is_disclosed
+    saved_setting_retirement_is_disclosed_before_checks
+    skipped_health_checks_cannot_bypass_retirement
+
+test result: FAILED. 0 passed; 3 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.61s
+
+error: test failed, to rerun pass `-p squad-core --test retired_catalog`

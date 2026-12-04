@@ -1,0 +1,13 @@
+Preflight agents-full: CI idle; nice 15; 0 other Cargo/nextest processes
+
+agents-full finished: 0
+Preflight fmt: CI idle; nice 15; 1 other Cargo/nextest processes
+38068 rtk
+38075 rtk
+38080 /opt/homebrew/bin/cargo
+fmt finished: 0
+Preflight clippy: CI idle; nice 15; 1 other Cargo/nextest processes
+38068 rtk
+38075 rtk
+38080 /opt/homebrew/bin/cargo
+clippy finished: 0

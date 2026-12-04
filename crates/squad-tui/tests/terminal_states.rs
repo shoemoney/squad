@@ -1289,6 +1289,60 @@ fn lifecycle_waits_for_real_human_step_and_terminal_wins() {
         session.latest_lifecycle().unwrap().status,
         LifecycleStatus::Complete
     );
+    composed = Composed::default();
+    composed.prepare(&session, 80, &Palette::new(ColorTier::TrueColor));
+    assert!(composed.outcome_bar[0].contains("Complete"));
+    let mut app = squad_tui::app::App::new(
+        squad_tui::fx::TerminalCaps::resolve(|_| None, false, (120, 40).into()).unwrap(),
+    );
+    app.guided.screen = None;
+    app.focus_input = true;
+    app.session = session;
+    let mut terminal = ratatui::Terminal::new(ratatui::backend::TestBackend::new(120, 40)).unwrap();
+    terminal
+        .draw(|f| squad_tui::ui::render(&mut app, f, Duration::ZERO))
+        .unwrap();
+    let frame: String = terminal
+        .backend()
+        .buffer()
+        .content
+        .iter()
+        .map(|c| c.symbol())
+        .collect();
+    assert!(!frame.contains("Run the test"), "stale human card: {frame}");
+    use crossterm::event::{Event, KeyCode, KeyEvent, KeyModifiers};
+    app.handle(
+        Event::Key(KeyEvent::new(KeyCode::F(1), KeyModifiers::NONE)),
+        Duration::ZERO,
+    );
+    let notice = app.help.as_ref().unwrap().notice.as_deref().unwrap();
+    assert!(notice.starts_with("Latest result:"), "{notice}");
+    app.handle(
+        Event::Key(KeyEvent::new(KeyCode::Esc, KeyModifiers::NONE)),
+        Duration::ZERO,
+    );
+    app.handle(
+        Event::Key(KeyEvent::new(KeyCode::Enter, KeyModifiers::NONE)),
+        Duration::ZERO,
+    );
+    assert!(
+        !matches!(app.pending, Some(Request::HumanAnswer { .. })),
+        "stale Enter submitted an answer"
+    );
+    app.session.snapshot.context.roster = ["alpha", "beta", "gamma"]
+        .map(|nick| nick.parse().unwrap())
+        .to_vec();
+    app.input
+        .apply(squad_tui::widgets::input::EditorAction::Insert(
+            "@all $forge Design a durable queue".into(),
+        ))
+        .unwrap();
+    app.refresh_preview();
+    assert!(
+        app.preview.is_ok(),
+        "completed work blocked a new mode: {:?}",
+        app.preview
+    );
 }
 
 #[test]

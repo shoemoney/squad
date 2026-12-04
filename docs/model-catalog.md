@@ -188,11 +188,19 @@ silently falling through to public endpoints.
 ## 1.0 release metadata audit
 
 The public metadata audit is reproducible with
-`python3 scripts/audit-model-catalog.py --raw docs/reports/v1.0.0-catalog-check/raw --write`.
+`python3 scripts/audit-model-catalog.py --raw /tmp/squad-catalog-NEW/raw --fetch`.
+Choose a new empty directory each time, inspect the evidence, then run
+`python3 scripts/audit-model-catalog.py --raw /tmp/squad-catalog-NEW/raw --write`.
+Regeneration refuses captures older than 24 hours or future timestamps. It always
+uses current repository hints and snapshot, never saved historical shipped files.
+`catalog-baseline.json` records numeric metadata and acknowledged availability
+conditions for every hint and snapshot ID, including hint-only entries. Acknowledged
+conditions pass; a metadata or availability change fails. Supported parameters
+are compared as a sorted set-like list to avoid ordering-only alerts.
 It refreshes existing snapshot IDs only, removes unavailable rows, and sets the
 schema-supported `hidden` flag on unavailable hints while retaining historical proof.
 It never adds or qualifies a replacement. The daily workflow independently runs
-this audit with `--fetch` and without `--write`: any price, capability, expiry,
+this audit with `--fetch` and without `--write`: any new price, capability, expiry,
 missing-ID or empty-provider drift fails the job and uploads its evidence, even
 when an additive catalog proposal already exists. Review the artifact and use
 `--write` locally after inspecting the public responses. The additive proposal

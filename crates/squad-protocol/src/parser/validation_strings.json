@@ -84,7 +84,7 @@
   "@{nick} did not answer, so it cannot be picked.",
   "The pending pick is no longer available.",
   "Not enough answers to start. {n} of {m} members answered.",
-  "Daily max of ${max} reached. Raise SQUAD_DAILY_MAX_USD or wait until tomorrow.",
+  "This session limit of ${max} cannot cover this step. Applies to this session only; resets each local calendar day. New sessions have separate ledgers. Raise SQUAD_DAILY_MAX_USD, choose cheaper models, or go back.",
   "CENSUS_PASSES must be an integer from 1 to 5.",
   "$census needs at least three participants.",
   "$crosscheck needs at least three participants.",

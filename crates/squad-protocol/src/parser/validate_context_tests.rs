@@ -310,7 +310,7 @@ fn engine_diagnostics_are_shared_not_parser_execution() {
     assert_eq!(values[2].code, ErrorCode::DAILY_MAX_REACHED);
     assert_eq!(
         values[2].to_string(),
-        "Daily max of $20.00 reached. Raise SQUAD_DAILY_MAX_USD or wait until tomorrow."
+        "This session limit of $20.00 cannot cover this step. Applies to this session only; resets each local calendar day. New sessions have separate ledgers. Raise SQUAD_DAILY_MAX_USD, choose cheaper models, or go back."
     );
     insta::assert_json_snapshot!("engine_errors", values);
 }

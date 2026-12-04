@@ -1,4 +1,5 @@
 //! Human report and complete rehearsal evidence, rendered from committed events only.
+use squad_protocol::human_money::{self, Rounding};
 use squad_protocol::negotiate::*;
 use squad_protocol::*;
 use std::fmt::Write;
@@ -23,7 +24,7 @@ fn section(out: &mut String, title: &str, value: &impl serde::Serialize) {
                             .as_f64()
                             .or_else(|| value.as_str().and_then(|s| s.parse::<f64>().ok()));
                         let text = if let (true, Some(amount)) = (price_limit, amount) {
-                            format!("${amount:.2}")
+                            human_money::usd(amount, Rounding::Up)
                         } else if matches!(key.as_str(), "response" | "outcome") {
                             squad_protocol::human::humanize(value.as_str().unwrap_or_default())
                         } else {

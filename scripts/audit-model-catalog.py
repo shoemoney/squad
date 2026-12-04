@@ -8,24 +8,50 @@ import json
 from pathlib import Path
 import urllib.request
 import urllib.error
+from datetime import datetime, timezone
 
 ROOT = Path(__file__).resolve().parent.parent
 FIELDS = ("pricing", "context_length", "top_provider", "supported_parameters")
 
 
+def validate_capture(raw):
+    stamp = datetime.fromisoformat(json.loads((raw / "capture.json").read_text())["captured_utc"])
+    age = (datetime.now(timezone.utc) - stamp).total_seconds()
+    if not 0 <= age <= 86400:
+        raise ValueError("stale capture: fetch into a fresh directory before regeneration")
+
+
+def drift(before, now):
+    return [] if before == now else ["metadata or availability changed"]
+
+
+def write_retirements(hints, baseline):
+    reasons = {}
+    for mid, hint in hints["models"].items():
+        if hint.get("hidden", False):
+            conditions = baseline.get(mid, {}).get("conditions", [])
+            reasons[mid] = "; ".join(conditions) or "excluded from chat discovery: " + hint.get("note", "not a supported chat candidate")
+    (ROOT / "crates/squad-agents/src/catalog/builtin-retired.json").write_text(
+        json.dumps(reasons, indent=2, sort_keys=True) + "\n")
+
+
 def audit(raw, write=False):
+    if write:
+        validate_capture(raw)
     snapshot = ROOT / "crates/squad-agents/src/catalog/builtin-models.json"
     hints_path = ROOT / "catalog.json"
-    shipped_path = raw / "shipped-models.json"
-    hints_saved = raw / "shipped-hints.json"
-    old = json.loads((shipped_path if shipped_path.exists() else snapshot).read_text())
-    hints = json.loads((hints_saved if hints_saved.exists() else hints_path).read_text())
+    old = json.loads(snapshot.read_text())
+    hints = json.loads(hints_path.read_text())
+    baseline_path = ROOT / "catalog-baseline.json"
+    baseline = json.loads(baseline_path.read_text()) if baseline_path.exists() else {}
+    observed = {}
     live = {m["id"]: m for m in json.loads((raw / "models.json").read_text())["data"]}
     previous = {m["id"]: m for m in old["data"]}
     rows, refreshed, problems = [], [], []
     counts = dict(unchanged=0, price_changed=0, capability_changed=0, gone=0, no_longer_free=0)
     for mid in dict.fromkeys([*hints["models"], *previous]):
-        before, now = previous.get(mid), live.get(mid)
+        before = baseline.get(mid, {}).get("metadata") or previous.get(mid)
+        now = live.get(mid)
         endpoints = json.loads((raw / (mid.replace("/", "__") + ".json")).read_text()).get("data", {}).get("endpoints", [])
         operational = sum(e.get("status") == 0 for e in endpoints)
         verdict = []
@@ -51,12 +77,18 @@ def audit(raw, write=False):
         unavailable = now is None or not operational or "no longer free" in verdict
         if unavailable and mid in hints["models"]:
             hints["models"][mid]["hidden"] = True
-        if before and now and not unavailable:
+        if mid in previous and now and not unavailable:
             refreshed.append({k: now[k] for k in ("id", "name", *FIELDS) if k in now})
-        if not verdict:
+        metadata = {k: now.get(k) for k in (*FIELDS, "expiration_date")} if now else None
+        if metadata:
+            metadata["supported_parameters"] = sorted(metadata.get("supported_parameters") or [])
+        conditions = [v for v in verdict if v in ("gone", "no provider endpoints", "no operational provider endpoints", "no longer free") or v.startswith("expires ")]
+        observed[mid] = {"metadata": metadata, "conditions": conditions}
+        changed = drift(baseline[mid], observed[mid]) if mid in baseline else verdict
+        if not changed:
             counts["unchanged"] += 1
         else:
-            problems.append(mid + ": " + "; ".join(verdict))
+            problems.append(mid + ": " + "; ".join(changed))
         def summary(m, missing):
             if not m:
                 return missing
@@ -64,12 +96,14 @@ def audit(raw, write=False):
         verdict_text = ", ".join(verdict) or "unchanged"
         rows.append(f"| `{mid}` | {summary(before, 'not recorded')} | {summary(now, 'absent')}; providers={len(endpoints)}, operational={operational} | {verdict_text} |")
     if write:
+        write_retirements(hints, observed)
+        baseline_path.write_text(json.dumps(observed, indent=2, sort_keys=True) + "\n")
         snapshot.write_text(json.dumps({"data": refreshed}, indent=2) + "\n")
         encoded = json.dumps(hints, indent=2, ensure_ascii=False) + "\n"
         hints_path.write_text(encoded)
         (snapshot.parent / "builtin-catalog.json").write_text(encoded)
     report = "# OpenRouter release catalog audit\n\nBase: `c1d41a628747342522c37f8ba848c43489e10df2` (`origin/release-1.0.0`). Branch: `fix/v1.0.0-catalog-refresh`. Capture time: raw/capture.json.\n\n"
-    report += "34 curated hints and 22 snapshot rows form 38 distinct shipped IDs. Hints do not record prices or limits. Counts overlap: " + json.dumps(counts) + ".\n\n"
+    report += f"{len(hints['models'])} curated hints and {len(previous)} snapshot rows. Numeric and availability baselines cover {len(observed)} IDs. Counts overlap: " + json.dumps(counts) + ".\n\n"
     report += "| ID | Shipped metadata | Live metadata | Verdict |\n|---|---|---|---|\n" + "\n".join(rows)
     report += "\n\n## Problems\n\n" + "\n".join("- " + p for p in sorted(problems, key=lambda p: ("gone" not in p, p))) + "\n"
     (raw.parent / "report.md").write_text(report)
@@ -82,8 +116,10 @@ def main():
     parser.add_argument("--fetch", action="store_true")
     parser.add_argument("--write", action="store_true")
     args = parser.parse_args()
-    args.raw.mkdir(parents=True, exist_ok=True)
     if args.fetch:
+        if args.raw.exists() and any(args.raw.iterdir()):
+            parser.error("fetch requires a fresh empty raw directory")
+        args.raw.mkdir(parents=True, exist_ok=True)
         def get(url, path):
             try:
                 with urllib.request.urlopen(url, timeout=20) as response:
@@ -100,6 +136,7 @@ def main():
         snapshot = json.loads((ROOT / "crates/squad-agents/src/catalog/builtin-models.json").read_text())
         for mid in dict.fromkeys([*hints, *(m["id"] for m in snapshot["data"])]):
             get("https://openrouter.ai/api/v1/models/" + mid + "/endpoints", args.raw / (mid.replace("/", "__") + ".json"))
+        (args.raw / "capture.json").write_text(json.dumps({"captured_utc": datetime.now(timezone.utc).isoformat()}) + "\n")
     problems = audit(args.raw, args.write)
     print("\n".join(problems) or "No metadata drift.")
     if problems and not args.write:

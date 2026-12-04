@@ -3564,6 +3564,18 @@
     "sites": 2
   },
   {
+    "key": "surface/SessionDelete",
+    "state": "surface/SessionDelete",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "surface/SessionRename",
+    "state": "surface/SessionRename",
+    "cause": "",
+    "sites": 1
+  },
+  {
     "key": "surface/Sessions",
     "state": "surface/Sessions",
     "cause": "",

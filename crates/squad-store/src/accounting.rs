@@ -32,6 +32,7 @@ use crate::{
     error::{encode, invalid},
 };
 use rusqlite::{Connection, OptionalExtension, params};
+use squad_protocol::human_money::{self, Rounding};
 use squad_protocol::*;
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct DailySpend {
@@ -163,55 +164,108 @@ pub fn admit(db: &Connection, day: &str, additional: i64, max: i64) -> Result<()
             .and_then(|v| v.checked_add(additional))
             .is_none_or(|v| v > max)
     {
+        let available = max
+            .saturating_sub(spend.spent_micros)
+            .saturating_sub(spend.reserved_micros)
+            .max(0);
+        let [required, available, maximum] = refusal_amounts(additional, available, max);
         return Err(StoreError::DomainOwned(
             ErrorCode::DAILY_MAX_REACHED,
             format!(
-                "This step may cost up to ${:.2}; ${:.2} is left of today's ${:.2} limit. Choose fewer or cheaper members, raise today's limit, or go back.",
-                (additional as f64 / 10_000.).ceil() / 100.,
-                (max.saturating_sub(spend.spent_micros)
-                    .saturating_sub(spend.reserved_micros)
-                    .max(0) as f64
-                    / 10_000.)
-                    .floor()
-                    / 100.,
-                max as f64 / 1e6,
+                "This step may cost up to {required}; {available} is left of this session limit of {maximum}. {SESSION_LIMIT_SCOPE} Choose fewer or cheaper members, raise the session limit, or go back."
             ),
         ));
     }
     Ok(())
 }
-/// The refusal every daily-cap rejection starts with (PRD 02, 04, 05, 10), then,
-/// when known, what was spent and what the request needed (micro-dollars).
+/// Human-visible scope; configuration and ledger identifiers stay compatible.
+pub const SESSION_LIMIT_SCOPE: &str = "Applies to this session only; resets each local calendar day. New sessions have separate ledgers.";
+
+fn refusal_amounts(required: i64, available: i64, maximum: i64) -> [String; 3] {
+    let [maximum_display, maximum_left] = human_money::compare_micros(
+        (i128::from(maximum), Rounding::Up),
+        (i128::from(available), Rounding::Down),
+    );
+    let [required_display, available_display] = human_money::compare_micros(
+        (i128::from(required), Rounding::Up),
+        (i128::from(available), Rounding::Down),
+    );
+    [
+        required_display,
+        if maximum == available {
+            maximum_left
+        } else {
+            available_display
+        },
+        maximum_display,
+    ]
+}
+/// The shared refusal, with known required and remaining microdollars.
+/// Callers without holds keep the original zero-held display contract.
 pub fn daily_max_text(max_micros: i64, spent_and_required: Option<(i64, i64)>) -> String {
-    match spent_and_required {
-        Some((spent, required)) => format!(
-            "This step may cost up to ${:.2}; ${:.2} is left of today's ${:.2} limit. Raise SQUAD_DAILY_MAX_USD, choose cheaper models, or go back.",
-            (required as f64 / 10_000.).ceil() / 100.,
-            (max_micros.saturating_sub(spent).max(0) as f64 / 10_000.).floor() / 100.,
-            max_micros as f64 / 1e6
-        ),
+    daily_max_text_with_held(max_micros, spent_and_required, 0)
+}
+/// Describe available session funds after both settled spend and existing holds.
+/// These are display calculations only; admission remains the ledger's job.
+pub fn daily_max_text_with_held(
+    max_micros: i64,
+    spent_and_required: Option<(i64, i64)>,
+    held_micros: i64,
+) -> String {
+    let message = match spent_and_required {
+        Some((spent, required)) => {
+            let available = max_micros
+                .saturating_sub(spent)
+                .saturating_sub(held_micros)
+                .max(0);
+            let [required, available, maximum] = refusal_amounts(required, available, max_micros);
+            format!(
+                "This step may cost up to {required}; {available} is left of this session limit of {}. {SESSION_LIMIT_SCOPE} Raise SQUAD_DAILY_MAX_USD, choose cheaper models, or go back.",
+                maximum
+            )
+        }
         None => format!(
-            "Today's ${:.2} limit cannot cover this step. Raise SQUAD_DAILY_MAX_USD, choose cheaper models, or go back.",
-            max_micros as f64 / 1e6
+            "This session limit of {} cannot cover this step. {SESSION_LIMIT_SCOPE} Raise SQUAD_DAILY_MAX_USD, choose cheaper models, or go back.",
+            human_money::micros(max_micros, Rounding::Up)
         ),
+    };
+    if held_micros > 0 {
+        format!(
+            "{message} Already held for other work {}.",
+            human_money::micros(held_micros, Rounding::Up)
+        )
+    } else {
+        message
     }
 }
 /// Preserve the complete preflight numbers through a rolled-back admission.
 pub fn preview_refusal(estimated: f64, reserved_micros: i64, max: i64, spent: i64) -> String {
     let common = daily_max_text(max, Some((spent, reserved_micros)));
-    let reserved = reserved_micros as f64 / 1e6;
+    let [reservation, _remaining] = human_money::compare_micros(
+        (i128::from(reserved_micros), Rounding::Up),
+        (i128::from(max.saturating_sub(spent).max(0)), Rounding::Down),
+    );
     format!(
-        "{common} Expected cost ${estimated:.6}; reservation ${reserved:.6}; daily limit ${:.6}. The reservation exceeds the remaining daily budget. Choose fewer or cheaper members, shorten the prompt/history, wait until tomorrow, or raise SQUAD_DAILY_MAX_USD.",
-        max as f64 / 1e6
+        "{common} Expected cost {}; reservation {}; session limit {}. The reservation exceeds the remaining session limit. Choose fewer or cheaper members, shorten the prompt/history, wait until the next local day, or raise SQUAD_DAILY_MAX_USD.",
+        human_money::usd(estimated, Rounding::Nearest),
+        reservation,
+        refusal_amounts(reserved_micros, max.saturating_sub(spent).max(0), max)[2]
     )
 }
 
 fn held_budget_text(max: i64, spent: i64, held: i64) -> String {
     let available = max.saturating_sub(spent).saturating_sub(held).max(0);
+    let (parts, _) = human_money::sum_micros(
+        &[
+            (i128::from(held), Rounding::Up),
+            (i128::from(available), Rounding::Down),
+        ],
+        (i128::from(max.saturating_sub(spent).max(0)), Rounding::Down),
+    );
     format!(
-        " Already held for other work ${:.6}; available now ${:.6}.",
-        held as f64 / 1e6,
-        available as f64 / 1e6
+        " Already held for other work {}; available now {}.",
+        parts.first().map_or("unavailable", String::as_str),
+        parts.get(1).map_or("unavailable", String::as_str)
     )
 }
 /// Preview diagnostics include outstanding holds as well as actual spend.
@@ -224,7 +278,7 @@ pub fn preview_refusal_with_held(
 ) -> String {
     format!(
         "{}{}",
-        preview_refusal(estimated, reserved, max, spent),
+        preview_refusal(estimated, reserved, max, spent.saturating_add(held)),
         held_budget_text(max, spent, held)
     )
 }
@@ -1193,9 +1247,9 @@ mod held_refusal_tests {
     fn refusal_distinguishes_spend_holds_and_available_money() {
         let text = super::preview_refusal_with_held(0.2, 400000, 5000000, 100000, 4800000);
         assert!(text.contains("This step may cost up to $0.40"));
-        assert!(text.contains("other work $4.800000"));
-        assert!(text.contains("available now $0.100000"));
-        assert!(text.contains("reservation $0.400000"));
+        assert!(text.contains("other work $4.80;"));
+        assert!(text.contains("available now $0.10."));
+        assert!(text.contains("reservation $0.40;"));
     }
 }
 

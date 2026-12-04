@@ -1,6 +1,7 @@
 //! Affordable saved-follow-up choices derived from the admission planner.
 use super::*;
 use rusqlite::OptionalExtension;
+use squad_protocol::human_money::{self, Rounding};
 impl Router {
     pub(super) fn checked_saved_quote(&mut self, source: SavedFollowup) -> Result<DebateEstimate> {
         match self
@@ -64,6 +65,10 @@ impl Router {
             estimate = price;
         }
         let fits = estimate.reserved_usd <= estimate.remaining_usd;
+        let [alternative_display, _] = human_money::compare_usd(
+            (estimate.reserved_usd, Rounding::Up),
+            (estimate.remaining_usd, Rounding::Down),
+        );
         let suggested = self
             .daily_max
             .saturating_add(
@@ -75,11 +80,16 @@ impl Router {
             .saturating_add(9_999)
             / 10_000
             * 10_000;
+        let [required_display, remaining_display] = human_money::compare_usd(
+            (quote.reserved_usd, Rounding::Up),
+            (quote.remaining_usd, Rounding::Down),
+        );
         failure.text = Text::new(format!(
-            "This step may cost up to ${:.2}; ${:.2} is left of today's ${:.2} limit.",
-            (quote.reserved_usd * 100.).ceil() / 100.,
-            (quote.remaining_usd * 100.).floor() / 100.,
-            self.daily_max as f64 / 1e6
+            "This step may cost up to {}; {} is left of the {} session limit. {}",
+            required_display,
+            remaining_display,
+            human_money::micros(self.daily_max, Rounding::Up),
+            squad_store::accounting::SESSION_LIMIT_SCOPE
         ))
         .map_err(|_| StoreError::Unavailable)?;
         failure.recovery = Some(RecoveryDecision {
@@ -89,17 +99,17 @@ impl Router {
                     key: "1".into(),
                     label: if fits {
                         format!(
-                            "Run with {} (at most ${:.2})",
+                            "Run with {} (at most {}) (recommended)",
                             fitted
                                 .participants
                                 .iter()
                                 .map(ToString::to_string)
                                 .collect::<Vec<_>>()
                                 .join(", "),
-                            (estimate.reserved_usd * 100.).ceil() / 100.
+                            alternative_display
                         )
                     } else {
-                        "Choose cheaper models; no current subset fits".into()
+                        "Choose cheaper models; no current subset fits (recommended)".into()
                     },
                     selected: true,
                     action: if fits {
@@ -116,7 +126,10 @@ impl Router {
                 RecoveryOption {
                     entry_tokens: None,
                     key: "2".into(),
-                    label: format!("Raise today's limit to ${:.2}", suggested as f64 / 1e6),
+                    label: format!(
+                        "Raise session limit to {}",
+                        human_money::micros(suggested, Rounding::Up)
+                    ),
                     selected: false,
                     action: RecoveryAction::RaiseLimit,
                     draft: Some(suggested.to_string()),
@@ -257,7 +270,7 @@ impl Router {
             for (label, candidate) in candidates {
                 let reason = match self.checked_saved_quote(candidate.clone()) {
                     Ok(q) if q.reserved_usd <= q.remaining_usd => None,
-                    Ok(_) => Some("Exceeds the remaining daily budget".to_owned()),
+                    Ok(_) => Some("Exceeds the remaining session limit".to_owned()),
                     Err(_)
                         if candidate.participants.len()
                             < if candidate.mode == FollowupMode::NegativeNancy {
