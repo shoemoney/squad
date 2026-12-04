@@ -6,6 +6,10 @@ All notable changes to Squad will be documented in this file, following
 
 ## Unreleased
 
+- Financial key ownership follows the visible recovery layer; changing a repair selection leaves exactly one recommended choice.
+
+- Saved-recipe repairs retain Enter navigation to readiness or the next price review without attaching approval or changing the selected price class.
+
 - Modified Enter leaves financial reviews unchanged; shorter-plan repairs keep Enter navigation to a separate spending review and retain their forecast label.
 
 - Recovery and paid scan consent reject modified, repeated and unprinted approval shortcuts; direct paid recovery defaults to Back when its quote cannot justify Enter.

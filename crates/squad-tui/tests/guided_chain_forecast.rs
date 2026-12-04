@@ -240,12 +240,19 @@ fn first_paid_tournament_confirmation_shows_current_numeric_likely_and_max_after
         }
         draw_current(&mut app);
         app.handle(
-            Event::Key(KeyEvent::new(KeyCode::Char('t'), KeyModifiers::NONE)),
+            Event::Key(KeyEvent::new(
+                if repaired {
+                    KeyCode::Char('t')
+                } else {
+                    KeyCode::Enter
+                },
+                KeyModifiers::NONE,
+            )),
             Duration::ZERO,
         );
         assert!(
             matches!(app.pending, Some(Request::ContestConfirm { .. })),
-            "the numeric quote still needs the explicit paid choice"
+            "inside-limit Enter and above-limit explicit approval retain the numeric quote"
         );
     }
 }
