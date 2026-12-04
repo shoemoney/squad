@@ -135,3 +135,51 @@ The picker also retains the exact sanitized judge notice for F1 technical eviden
 and clears it when no notice is supplied. Tests inspect rendered help and check
 that old judge evidence does not survive after clearing. Stored core records and
 status identifiers remain unchanged.
+
+The typed refusal's selected recovery action still needs its recovery owner to
+label the fixed default: `crates/squad-core/src/router/mod.rs:146`, exact text
+`Edit the draft and retry (recommended)`. The adjacent model-repair default at
+line 144 should read `Choose different models (recommended)`. These labels must
+remain attached to the recommended action when arrows move the selection.
+The recovery function is outside this lane's ownership even though it shares
+the router file. The refusal snapshots retain this outstanding omission.
+
+CLI test handoff: `crates/squad-cli/src/wizard.rs:3217`, exact expected text:
+`Scan price unavailable right now; session limit bounds it to $2.00.`
+
+Wiki knowledge was linted (417 pages, zero errors, one existing to-do-link warning)
+and pushed on `docs/squad-v100-blind-c-words` in the wiki repository; its shared
+checkout branch and other workers' index/log edits were preserved.
+
+
+## Final checks
+
+- `cargo fmt --all --check`: passed.
+- `cargo clippy -p squad-store -p squad-tui --all-targets -- -D warnings`: passed
+  after the final setup-label source changes.
+- Complete changed-crate run: store 168 passed, zero failed, one existing ignored.
+- Complete final TUI run before the final setup fallback-label follow-up:
+  1,370 passed, 14 existing ignored, one failure, solely
+  `e2e_inventory::every_interactive_source_change_requires_an_inventory_review`.
+  The required inventory/source-lock refresh is intentionally left to integration;
+  none of `docs/e2e/*` or `scripts/e2e/cli-surface.json` was regenerated or committed.
+- All earlier obsolete wording assertions were corrected to the displayed labels
+  and practical help content. “budget” search still finds spending help.
+- Ownership audit: zero changes in the explicitly forbidden files or CLI crate.
+
+The last end-state audit added eight independent failing tests for the ready,
+shaky, paid-key and no-model setup defaults at both dimensions. Their labels now
+say recommended, retaining the same default action and all Back keys. The fixed
+recommendation stays attached to its action rather than following arrow selection.
+
+Final setup follow-up: all eight new default-label tests pass, alongside the four
+free/paid vocabulary cases (12 total); the six existing proven-model cases also
+pass. Current picker-status, dead-end, polish and hostile text-surface regressions
+pass. The earlier partial replacement was caught by the new tests and corrected
+before this final check. No price selection or recovery action changed.
+
+The reserved follow-up help condition at `widgets/help.rs:319–323` must also treat
+nonfinite or nonpositive confirmation limits as explicit approval cases, not only
+`estimated_usd > confirmation_limit_usd`. Keep that condition aligned with the
+new Enter dispatch. CLI test `crates/squad-cli/src/wizard.rs:3661` should expect
+`Passed the recorded plan contest` after its notice source is updated.

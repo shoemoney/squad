@@ -1044,7 +1044,7 @@ impl Picker {
                 buffer,
                 "Fewer than three ready models",
                 &[
-                    ("Enter", "Use default"),
+                    ("Enter", "Use recommended"),
                     ("e", "Expert picker"),
                     ("s", "Include shaky"),
                     ("a", "Add paid key"),
@@ -1059,17 +1059,17 @@ impl Picker {
                 Line::raw("Tournaments need three entrants. Chat works with one."),
                 Line::raw(""),
                 Line::raw(if self.low_ready_default() == 0 {
-                    "> Enter/u Use the ones that are ready (default)"
+                    "> Enter/u Use the ones that are ready (recommended)"
                 } else {
                     "  u       Use the ones that are ready (none available)"
                 }),
                 Line::raw(if self.low_ready_default() == 1 {
-                    "> Enter/s Include shaky ones (default); may fumble contests"
+                    "> Enter/s Include shaky ones (recommended); may fumble contests"
                 } else {
                     "  s       Include shaky ones; they may fumble contests"
                 }),
                 Line::raw(if self.low_ready_default() == 2 {
-                    "> Enter/a Add a key for paid models (default)"
+                    "> Enter/a Add a key for paid models (recommended)"
                 } else {
                     "  a       Add a key for paid models"
                 }),
@@ -1595,7 +1595,7 @@ impl Picker {
             ],
         );
         let actions = [
-            "[r] Retry scan",
+            "[r] Retry scan (recommended)",
             "[k] Change key",
             "[f] Use free models ($0)",
             "[b] Back",
