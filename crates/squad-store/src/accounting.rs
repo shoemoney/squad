@@ -935,12 +935,14 @@ pub fn reconcile(db: &Connection, record: &UsageRecord) -> Result<()> {
         params![record.work_id.to_string(), record.attempt],
         |r| Ok((r.get(0)?, r.get(1)?)),
     )?;
-    let mut merged_usage = record.usage.clone();
-    if let (Some(usage), Some(old_usage)) = (&mut merged_usage, old_usage) {
-        let prior: Usage = serde_json::from_str(&old_usage)?;
-        if usage.cost_usd.is_none() {
-            usage.cost_usd = prior.cost_usd;
-        }
+    let prior_usage: Option<Usage> = old_usage.as_deref().map(serde_json::from_str).transpose()?;
+    // Preserve previously observed counters, but a newer authoritative receipt
+    // replaces their cost even if this receipt omitted its own counters.
+    let mut merged_usage = record.usage.clone().or_else(|| prior_usage.clone());
+    if let Some(usage) = &mut merged_usage {
+        usage.cost_usd = billing::reported_cost_usd(record)
+            .or(usage.cost_usd)
+            .or_else(|| prior_usage.as_ref().and_then(|prior| prior.cost_usd));
     }
     let cost = billing::reported_cost_usd(record)
         .map(reported_micros)
@@ -970,7 +972,7 @@ pub fn reconcile(db: &Connection, record: &UsageRecord) -> Result<()> {
             "DELETE FROM reservations WHERE work_id=? AND attempt=?",
             params![record.work_id.to_string(), record.attempt],
         )?;
-        db.execute("UPDATE attempts SET reported_cost_micros=?1,settled_cost_micros=?1,unresolved=0 WHERE work_id=?2 AND attempt=?3",params![cost,record.work_id.to_string(),record.attempt])?;
+        db.execute("UPDATE attempts SET reported_cost_micros=?1,settled_cost_micros=?1,unresolved=0,usage_json=COALESCE(?4,usage_json) WHERE work_id=?2 AND attempt=?3",params![cost,record.work_id.to_string(),record.attempt,merged_usage.as_ref().map(encode).transpose()?])?;
     }
     // Estimated rows remain discoverable for receipt lookup without reopening
     // their settled unknown count or deleting the conservative charge.

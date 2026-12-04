@@ -8,6 +8,8 @@ All notable changes to Squad will be documented in this file, following
 
 Changes since v0.9.0-beta.1.
 
+- **Fixed:** Receipt corrections explain lower and below-limit charges once; missing-counter corrections replace stale usage costs so replay cannot restore an old charge.
+
 - **Fixed:** Debate quotes identify future replies and judge prompt sizes as planning estimates; larger rendered requests stop for a fresh quote without enlarging accepted spending.
 
 - **Fixed:** Extreme legacy estimates keep consuming capped budgets with saturating arithmetic; corrections cannot add a receipt to an already-charged amount with an unknown baseline.
