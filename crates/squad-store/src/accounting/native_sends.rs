@@ -293,6 +293,22 @@ fn check_previous_generations(db: &Connection, work: WorkId, attempt: u32) -> Re
             if old >= attempt {
                 continue;
             }
+            let possibly_sent: bool = db.query_row(
+                "SELECT EXISTS(SELECT 1 FROM admission_starts
+                    WHERE generation_work_id=?1 AND generation_attempt=?2
+                      AND (sent_at IS NOT NULL OR provider_request_id IS NOT NULL
+                           OR state IN ('sending','unknown','settled')))
+                    OR EXISTS(SELECT 1 FROM attempts WHERE work_id=?1 AND attempt=?2
+                              AND provider_request_id IS NOT NULL)",
+                params![work.to_string(), old],
+                |row| row.get(0),
+            )?;
+            if !possibly_sent
+                && (*field(m, "everUncertain")) != true
+                && failure_outcome(m)? != Some(NativeFailureOutcome::Unconfirmed)
+            {
+                continue;
+            }
             let unresolved:bool=db.query_row("SELECT EXISTS(SELECT 1 FROM admission_starts WHERE generation_work_id=? AND generation_attempt=? AND (state IN ('sending','unknown') OR estimated=1))",params![work.to_string(),old],|r|r.get(0))?;
             let real_generation:bool=db.query_row("SELECT EXISTS(SELECT 1 FROM admission_starts WHERE generation_work_id=? AND generation_attempt=? AND state='settled' AND estimated=0 AND settled_cost_micros IS NOT NULL AND generation_no_charge=0)",params![work.to_string(),old],|r|r.get(0))?;
             let definite = failure_outcome(m)? == Some(NativeFailureOutcome::Definite)
