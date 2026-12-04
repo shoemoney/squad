@@ -218,9 +218,7 @@ fn launch_mode(
         .map_err(|_| ReaderError::NotRunnable)?;
     // Work with a validated logical grant carries its own confirmation.
     // Only a bare, as-yet unreviewed quote uses this default.
-    let confirmation_threshold_micros =
-        crate::admission::ceiling_from_usd(constants::DEFAULT_DEBATE_CONFIRM_USD)
-            .map_err(|_| ReaderError::NotRunnable)?;
+    let confirmation_threshold_micros = crate::admission::DEFAULT_ORDINARY_CONFIRMATION_MICROS;
     let run = store
         .call(|db| {
             crate::admission::RunBudget::open(db, NATIVE_RUN_ID, None)
