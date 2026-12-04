@@ -2043,6 +2043,9 @@ impl App {
         }
     }
     pub fn request_quit(&mut self) {
+        // Make the labelled discard choice visible before it can own input.
+        self.help = None;
+        self.quit_return_help = None;
         if !self.input.text().is_empty()
             || self.export_path.is_some()
             || matches!(&self.guided.screen, Some(crate::guided::Screen::Participants(_, _, material)) if !material.is_empty())
