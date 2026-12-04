@@ -638,7 +638,13 @@ fn dispatch_unit(
     let context = context as u64;
     // The adapter refuses any prompt above this budget, so it also bounds the estimate.
     let ceiling = context.saturating_sub(output.saturating_add(1024.max(context.div_ceil(20))));
-    let input = input_tokens.map_or(ceiling, |tokens| tokens.min(ceiling));
+    if input_tokens.is_some_and(|tokens| tokens > ceiling) {
+        return Err(StoreError::Domain(
+            ErrorCode::CONTEXT_TOO_LARGE,
+            "The completed prompt exceeds this model's context allowance. Shorten the input, choose a larger-context model, or cancel; no provider call was started.",
+        ));
+    }
+    let input = input_tokens.unwrap_or(ceiling);
     reservation_micros(prices.cost(input, output)).map_err(|_| unknown())
 }
 

@@ -12,6 +12,64 @@ pub struct MemberExecutor {
     pub context_length: u64,
 }
 impl MemberExecutor {
+    async fn retry_input(
+        &self,
+        context: &AgentContext,
+        grant: &ExecutionGrant,
+        patch_validation: Option<&PatchValidation>,
+        patch_reminder: Option<&str>,
+        shorter_entry: bool,
+        shorter_feedback: bool,
+    ) -> Result<u64, ReaderError> {
+        let mut next = grant.clone();
+        next.work.attempt += 1;
+        let request = self.shaped(&next);
+        let reservation = request.body().map_err(|_| ReaderError::NotRunnable)?["max_tokens"]
+            .as_u64()
+            .ok_or(ReaderError::NotRunnable)?;
+        let prepared = async {
+            let mut messages = crate::context::member_messages_with_feedback_limit(
+                context,
+                &next,
+                &self.prompt,
+                self.context_length,
+                reservation,
+                visible_tokens(&request),
+                shorter_feedback.then_some(256),
+            )
+            .await?;
+            append_attempt_instructions(
+                &mut messages,
+                &next,
+                patch_validation,
+                patch_reminder,
+                shorter_entry,
+            );
+            crate::context::enforce_budget(
+                &messages,
+                crate::context::input_budget(self.context_length, reservation),
+            )?;
+            Ok::<_, ContextError>(crate::context::estimate(&messages))
+        }
+        .await;
+        match prepared {
+            Ok(bound) => Ok(bound),
+            Err(error) => {
+                failed(
+                    context,
+                    grant,
+                    if matches!(error, ContextError::TooLarge { .. }) {
+                        ErrorCode::CONTEXT_TOO_LARGE
+                    } else {
+                        ErrorCode::INTERNAL_ERROR
+                    },
+                )
+                .await?;
+                Err(ReaderError::NotRunnable)
+            }
+        }
+    }
+
     fn shaped(&self, grant: &ExecutionGrant) -> ChatRequest {
         let mut request = self.request.clone();
         request.model = grant.binding.model.to_string();
@@ -166,6 +224,13 @@ impl WorkExecutor for MemberExecutor {
                     let patch = patch_validation.is_some();
                     append_attempt_instructions(&mut request.messages, &grant,
                         patch_validation.as_ref(), patch_reminder.as_deref(), shorter_entry);
+                    if crate::context::enforce_budget(&request.messages,
+                        crate::context::input_budget(self.context_length, reservation)).is_err() {
+                        abandon(context, &grant).await;
+                        if fallback.is_some() { return Err(ReaderError::NotRunnable); }
+                        failed(context, &grant, ErrorCode::CONTEXT_TOO_LARGE).await?;
+                        return Err(ReaderError::NotRunnable);
+                    }
                     let input_size = crate::context::estimate(&request.messages);
                     let expected_patch_ids = patch_validation.as_ref().map(|p| p.finding_ids.as_slice());
                     let outcome = {
@@ -212,7 +277,9 @@ impl WorkExecutor for MemberExecutor {
                                 }
                                 if grant.work.attempt == 1 {
                                     patch_reminder = Some(output.content);
-                                    grant = crate::worker::start_attempt_sized(context,&grant,2,None).await?;
+                                    let bound = self.retry_input(context, &grant, patch_validation.as_ref(),
+                                        patch_reminder.as_deref(), shorter_entry, shorter_feedback).await?;
+                                    grant = crate::worker::start_attempt_sized(context,&grant,2,Some(bound)).await?;
                                     continue;
                                 }
                                 if patch_cut_off {
@@ -227,7 +294,9 @@ impl WorkExecutor for MemberExecutor {
                                 .map_or(true, |text| text.len() as u64 > u64::from(grant.work.max_output_tokens.unwrap_or(constants::TOURNAMENT_ENTRY_VISIBLE_TOKENS)) * 4);
                             if oversized && grant.work.attempt == 1 {
                                 provider_status(context, &grant, false, format!("{}'s plan exceeded the length allowance. Asking once for a shorter complete plan.", grant.work.target)).await?;
-                                grant = super::tournament::remind_completed_answer(context, &grant, None).await?;
+                                let bound = self.retry_input(context, &grant, patch_validation.as_ref(),
+                                    patch_reminder.as_deref(), true, shorter_feedback).await?;
+                                grant = super::tournament::remind_completed_answer(context, &grant, Some(bound)).await?;
                                 shorter_entry = true;
                                 continue;
                             }
@@ -240,9 +309,8 @@ impl WorkExecutor for MemberExecutor {
                             };
                             if non_answer && grant.work.attempt < u32::from(constants::REPLY_ATTEMPTS) {
                                 fallback = Some(output);
-                                let mut reminder = grant.clone();
-                                reminder.work.attempt += 1;
-                                let input_tokens = self.estimate_input(context, &reminder).await;
+                                let input_tokens = Some(self.retry_input(context, &grant, patch_validation.as_ref(),
+                                    patch_reminder.as_deref(), shorter_entry, shorter_feedback).await?);
                                 grant = super::tournament::remind_completed_answer(
                                     context,
                                     &grant,
@@ -326,10 +394,12 @@ impl WorkExecutor for MemberExecutor {
                                 if let Ok(messages) = crate::context::member_messages_with_feedback_limit(
                                     context, &next, &self.prompt, self.context_length, reservation,
                                     visible_tokens(&self.shaped(&next)), Some(256),
-                                ).await.map(|mut messages| {
+                                ).await.and_then(|mut messages| {
                                     append_attempt_instructions(&mut messages, &next,
                                         patch_validation.as_ref(), patch_reminder.as_deref(), shorter_entry);
-                                    messages
+                                    crate::context::enforce_budget(&messages,
+                                        crate::context::input_budget(self.context_length, reservation))?;
+                                    Ok::<_, ContextError>(messages)
                                 }) && crate::context::estimate(&messages) < input_size {
                                     let smaller = crate::context::estimate(&messages);
                                     provider_status(context, &grant, false, format!(
@@ -363,7 +433,8 @@ impl WorkExecutor for MemberExecutor {
                                     return Err(ReaderError::NotRunnable);
                                 }
                                 tokio::select! { biased; _ = cancel.cancelled() => return Err(ReaderError::StaleWork), _ = tokio::time::sleep_until(wake) => {} }
-                                let input_tokens = self.estimate_input(context, &grant).await;
+                                let input_tokens = Some(self.retry_input(context, &grant, patch_validation.as_ref(),
+                                    patch_reminder.as_deref(), shorter_entry, shorter_feedback).await?);
                                 grant = start_attempt_sized(
                                     context,
                                     &grant,

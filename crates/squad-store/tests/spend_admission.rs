@@ -248,3 +248,44 @@ fn fixed_share_uses_its_frozen_prompt_bound_when_not_yet_rendered() {
         }).unwrap();
     }
 }
+
+#[test]
+fn oversized_completed_prompt_is_refused_instead_of_clamped_for_admission() {
+    let store = Store::open(":memory:").unwrap();
+    let event = support::event(&store);
+    let grant = grant(event.base.id);
+    store
+        .call(move |db| {
+            let tx = db.transaction()?;
+            tx.execute(
+                "INSERT INTO catalog VALUES ('test/price',4096,512,?,'[]',?)",
+                params![
+                    json!({"prompt":"0.000001","completion":"0.000001"}).to_string(),
+                    chrono::Utc::now().to_rfc3339()
+                ],
+            )?;
+            squad_store::work::insert(&tx, &grant.work, &grant.binding, None)?;
+            tx.execute(
+                "UPDATE work SET attempt=1 WHERE work_id=?",
+                [grant.work.work_id.to_string()],
+            )?;
+            let error = a::start_priced(
+                &tx,
+                &grant,
+                chrono::Utc::now(),
+                "2026-12-04",
+                Some(4000),
+                1000000,
+            )
+            .expect_err("a prompt above the context input bound must not receive a smaller hold");
+            assert_eq!(error.domain_code(), Some(ErrorCode::CONTEXT_TOO_LARGE));
+            assert_eq!(a::daily(&tx, "2026-12-04")?.reserved_micros, 0);
+            assert_eq!(
+                tx.query_row("SELECT COUNT(*) FROM attempts", [], |r| r.get::<_, i64>(0))?,
+                0
+            );
+            tx.commit()?;
+            Ok(())
+        })
+        .unwrap();
+}

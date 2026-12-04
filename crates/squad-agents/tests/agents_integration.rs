@@ -1455,6 +1455,21 @@ async fn oversized_tournament_answer_requests_one_shorter_complete_plan() {
             .as_str()
             .is_some_and(|s| s.contains("previous answer exceeded") && s.contains("32768"))
     }));
+    let retry_bound = f
+        .requests
+        .lock()
+        .unwrap()
+        .iter()
+        .find_map(|r| match r {
+            ExecutorRequest::StartAttempt {
+                attempt: 2,
+                input_tokens,
+                ..
+            } => Some(*input_tokens),
+            _ => None,
+        })
+        .unwrap();
+    assert_eq!(retry_bound, Some(captured_input_bound(&calls[1])));
     assert!(f.requests.lock().unwrap().iter().any(|r| matches!(r, ExecutorRequest::Result { output: EnvelopePayload::TournamentEntry(TournamentEntry { outcome: DebateTurnOutcome::Completed { content, .. }, .. }), .. } if content.starts_with("A shorter complete plan"))));
 }
 
@@ -2004,4 +2019,97 @@ async fn deferred_worker_abandons_only_an_attempt_that_really_started() {
             );
         }
     }
+}
+
+#[tokio::test]
+async fn patch_suffix_context_overflow_is_never_sent() {
+    let server = fake::FakeOpenRouter::start().await;
+    server
+        .completions(vec![fake::streaming("unusable", "stop")])
+        .await;
+    let f = Fixture::new("alice", "Revise the plan.");
+    f.grant.lock().unwrap().work.max_output_tokens = Some(100);
+    *f.patch.lock().unwrap() = Some(PatchValidation {
+        finding_ids: vec!["F".repeat(4000)],
+    });
+    let (ctx, _) = f.context();
+    let g = f.grant.lock().unwrap().clone();
+    let mut exec = executor(&server);
+    Arc::get_mut(&mut exec).unwrap().context_length = 4096;
+    assert!(
+        exec.execute(&ctx, g, CancellationToken::new())
+            .await
+            .is_err()
+    );
+    assert!(
+        server.captured_bodies().await.is_empty(),
+        "suffix must fit before transport"
+    );
+    assert!(f.requests.lock().unwrap().iter().any(|r| matches!(r, ExecutorRequest::Failed { error, .. } if error.code == ErrorCode::CONTEXT_TOO_LARGE)));
+}
+
+#[tokio::test]
+async fn patch_repair_reserves_the_previous_answer_and_all_instructions() {
+    let server = fake::FakeOpenRouter::start().await;
+    server.completions(vec![fake::streaming("Incomplete prior answer", "stop"), fake::streaming("Revised plan: Authenticate every write and bound each queue before committing durable state.\n[F1] fixed: Every write checks the caller permission.", "stop")]).await;
+    let f = Fixture::new("alice", "Revise the plan.");
+    *f.patch.lock().unwrap() = Some(PatchValidation {
+        finding_ids: vec!["F1".into()],
+    });
+    let (ctx, _) = f.context();
+    let g = f.grant.lock().unwrap().clone();
+    executor(&server)
+        .execute(&ctx, g, CancellationToken::new())
+        .await
+        .unwrap();
+    let bodies = server.captured_bodies().await;
+    assert_eq!(bodies.len(), 2);
+    let retry_bound = f
+        .requests
+        .lock()
+        .unwrap()
+        .iter()
+        .find_map(|r| match r {
+            ExecutorRequest::StartAttempt {
+                attempt: 2,
+                input_tokens,
+                ..
+            } => Some(*input_tokens),
+            _ => None,
+        })
+        .unwrap();
+    assert_eq!(retry_bound, Some(captured_input_bound(&bodies[1])));
+}
+
+#[tokio::test]
+async fn oversized_patch_repair_is_never_admitted_or_sent() {
+    let server = fake::FakeOpenRouter::start().await;
+    server
+        .completions(vec![
+            fake::streaming(&"Incomplete answer ".repeat(700), "stop"),
+            fake::streaming("unusable", "stop"),
+        ])
+        .await;
+    let f = Fixture::new("alice", "Revise the plan.");
+    f.grant.lock().unwrap().work.max_output_tokens = Some(100);
+    *f.patch.lock().unwrap() = Some(PatchValidation {
+        finding_ids: vec!["F1".into()],
+    });
+    let (ctx, _) = f.context();
+    let g = f.grant.lock().unwrap().clone();
+    let mut exec = executor(&server);
+    Arc::get_mut(&mut exec).unwrap().context_length = 8192;
+    assert!(
+        exec.execute(&ctx, g, CancellationToken::new())
+            .await
+            .is_err()
+    );
+    assert_eq!(server.captured_bodies().await.len(), 1);
+    assert!(
+        !f.requests
+            .lock()
+            .unwrap()
+            .iter()
+            .any(|r| matches!(r, ExecutorRequest::StartAttempt { attempt: 2, .. }))
+    );
 }
