@@ -333,6 +333,12 @@ fn run_meta(
     partial: bool,
 ) -> ResultMeta {
     let mut meta = result::metadata(&session.snapshot.events, id, kind, prompt, partial);
+    meta.provenance = squad_core::export::advice::provenance_with_models(
+        &session.snapshot.events,
+        Some(id),
+        None,
+        &session.snapshot.models,
+    );
     if session.snapshot.events.iter().any(|e| matches!(&e.content, EnvelopePayload::TournamentSetup(s) if s.contest_id == id && s.jury == TournamentJury::Peers)) {
         meta.cost_usd = peer::cost(&session.snapshot.events, id);
         meta.judge = Some("Entrants (peer voting)".into());

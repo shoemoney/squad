@@ -26,6 +26,7 @@ pub struct ExportSnapshot {
     /// Identity persisted by the managed-session registry, never a contest ID.
     pub session_id: Option<String>,
     pub events: Vec<CommittedEnvelope>,
+    pub models: Vec<Model>,
     /// Explicit public projections of committed tournament/grill artifacts.
     /// Keys must identify an artifact/report event in `events`.
     pub artifacts: BTreeMap<EventId, PublicArtifact>,
@@ -288,6 +289,8 @@ fn document_metadata(
             .unwrap_or(&squad_protocol::human::label(&kind)),
         partial,
     );
+    meta.provenance =
+        advice::provenance_with_models(&snapshot.events, Some(id), None, &snapshot.models);
     meta.session_id.clone_from(&snapshot.session_id);
     Ok(meta)
 }
@@ -1524,6 +1527,7 @@ fn store_snapshot(db: &mut rusqlite::Connection) -> squad_store::Result<ExportSn
     let tx = db.transaction()?;
     let events = squad_store::events::page(&tx, None, usize::MAX)?;
     let session_id = managed_session_id(&tx);
+    let models = advice::retained_models(&tx)?;
     let mut tournament_labels = BTreeMap::new();
     for e in &events {
         if let EnvelopePayload::TournamentRanking(ranking) = &e.content {
@@ -1563,6 +1567,7 @@ fn store_snapshot(db: &mut rusqlite::Connection) -> squad_store::Result<ExportSn
     }
     tx.commit()?;
     Ok(ExportSnapshot {
+        models,
         session_id,
         events,
         tournament_labels,

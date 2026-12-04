@@ -47,6 +47,8 @@ pub struct ResultMeta {
     pub contest_id: Option<String>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub contributor_changes: Vec<ContributorChange>,
+    #[serde(default)]
+    pub provenance: super::advice::Provenance,
 }
 
 /// Committed run facts shared by terminal saves and headless document writers.
@@ -125,6 +127,7 @@ pub fn metadata(
             .unwrap_or_default()
     };
     ResultMeta {
+        provenance: super::advice::provenance(events, Some(id), None),
         label,
         scope: kind.as_str().into(),
         topic: prompt.to_owned(),
@@ -181,6 +184,7 @@ pub fn contributor_changes(
 pub fn reply_metadata(events: &[CommittedEnvelope], trigger: EventId, step: &str) -> ResultMeta {
     ResultMeta {
         contributor_changes: contributor_changes(events, None, Some(trigger), step),
+        provenance: super::advice::reply_provenance(events, trigger),
         ..Default::default()
     }
 }
@@ -203,9 +207,17 @@ pub fn answer_metadata(events: &[CommittedEnvelope], answer: EventId) -> ResultM
         }
         _ => None,
     });
-    trigger
+    let mut meta = trigger
         .map(|trigger| reply_metadata(events, trigger, "Answer"))
-        .unwrap_or_default()
+        .unwrap_or_default();
+    if let Some(event) = events.iter().find(|e| e.base.id == answer)
+        && let EnvelopePayload::MessageFinal(reply) | EnvelopePayload::AgentReply(reply) =
+            &event.content
+    {
+        meta.provenance =
+            super::advice::provenance(events, None, Some(reply.completed.generation.message_id));
+    }
+    meta
 }
 
 fn contributor_prose(changes: &[ContributorChange]) -> String {
@@ -2827,6 +2839,7 @@ pub(super) fn render_room(
         topic: "Accepted conversation".into(),
         scope: "room".into(),
         contributor_changes: contributor_changes(events, None, None, "Room answer"),
+        provenance: super::advice::provenance(events, None, None),
         ..Default::default()
     };
     finish_saved(&compose(unrecognised(&doc, &meta), &meta), &meta)
@@ -2860,7 +2873,11 @@ pub fn outcome_summary(markdown: &str) -> Option<String> {
     if !markdown.starts_with("# ") {
         return None;
     }
-    let summary = markdown.split("\n\n").nth(1)?.trim();
+    let summary = markdown
+        .split("\n\n")
+        .skip(1)
+        .find(|block| !block.trim_start().starts_with("Models: "))?
+        .trim();
     (!summary.is_empty() && !summary.starts_with('#'))
         .then(|| summary.split_whitespace().collect::<Vec<_>>().join(" "))
 }
@@ -2947,6 +2964,7 @@ fn compose(parts: Parts, meta: &ResultMeta) -> String {
         ""
     };
     let _ = write!(out, "# {prefix}{}: {topic}\n\n", meta.label);
+    let _ = writeln!(out, "{}\n", meta.provenance.line());
     let _ = write!(out, "{}\n\n", summary_lines(&parts.summary));
     if !meta.contributor_changes.is_empty() {
         let _ = write!(

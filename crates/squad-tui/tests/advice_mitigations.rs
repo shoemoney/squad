@@ -342,3 +342,135 @@ fn rank8_crosscheck_retains_source_plan_and_qualifies_coverage() {
         );
     }
 }
+
+#[test]
+fn rank4_committed_model_and_unknown_tier_precede_advice() {
+    use squad_protocol::*;
+    let payloads = captured_payloads("survey");
+    let report = payloads
+        .iter()
+        .find_map(|p| {
+            if let EnvelopePayload::SurveyReport(r) = p {
+                Some(r)
+            } else {
+                None
+            }
+        })
+        .unwrap();
+    let document = document_from_events(&payloads, ExportScope::Survey, report.contest_id);
+    assert!(
+        document.contains(&format!("Models: {}", report.completed.model)),
+        "{document}"
+    );
+    assert!(document.contains("tier: unknown"));
+    assert!(document.find("Models:").unwrap() < document.find("Model interpretation").unwrap());
+    visible_copy(
+        &document.lines().skip(2).collect::<Vec<_>>().join("\n"),
+        "tier: unknown",
+    );
+}
+
+#[test]
+fn rank4_tier_uses_retained_exact_slug_prices_and_never_billed_cost_or_nickname() {
+    use squad_protocol::*;
+    let payloads = captured_payloads("survey");
+    let report = payloads
+        .iter()
+        .find_map(|p| {
+            if let EnvelopePayload::SurveyReport(r) = p {
+                Some(r)
+            } else {
+                None
+            }
+        })
+        .unwrap();
+    let base = squad_core::router::envelope(
+        EventId::new(),
+        Actor::System,
+        vec![Recipient::Me],
+        EnvelopePayload::SurveyReport(report.clone()),
+    );
+    let mut event = CommittedEnvelope {
+        base: base.base,
+        content: base.content,
+        commit: CommitFields {
+            seq: Cursor::new(1).unwrap(),
+            accepted_at: "2026-12-04T00:00:00Z".parse().unwrap(),
+            commit_index: 0,
+            commit_size: 1,
+        },
+    };
+    if let EnvelopePayload::SurveyReport(r) = &mut event.content {
+        if let Some(usage) = &mut r.completed.usage {
+            usage.cost_usd = Some(0.0);
+        }
+    }
+    let mut model = Model {
+        nick: Actor::Member("free_nickname".parse().unwrap()),
+        requested_slug: "old/free:free".parse().unwrap(),
+        resolved_slug: report.completed.model.clone(),
+        roster_order: Some(0),
+        context_length: 10000,
+        pricing: serde_json::json!({"prompt":"0.001","completion":"0.002"}),
+        resolved_at: "2020-01-01T00:00:00Z".parse().unwrap(),
+    };
+    let facts = |model: &Model| {
+        squad_core::export::advice::provenance_with_models(
+            std::slice::from_ref(&event),
+            Some(report.contest_id),
+            None,
+            std::slice::from_ref(model),
+        )
+    };
+    // The actual composed result card puts app metadata before its widget rows.
+    let mut session = squad_tui::session::Session::default();
+    let events = payloads
+        .iter()
+        .enumerate()
+        .map(|(i, p)| {
+            let mut e = event.clone();
+            e.base.id = EventId::new();
+            e.content = p.clone();
+            e.commit.seq = Cursor::new(i as i64 + 1).unwrap();
+            e
+        })
+        .collect();
+    session.restore(squad_tui::session::RoomSnapshot {
+        events,
+        models: vec![model.clone()],
+        ..Default::default()
+    });
+    for (width, height) in [(80, 24), (120, 36)] {
+        let palette = squad_tui::fx::Palette::new(ColorTier::NoColor);
+        let mut composed = squad_tui::composed::Composed::default();
+        composed.prepare(&session, width, &palette);
+        let id: MessageId = report.contest_id.to_string().parse().unwrap();
+        let top = composed.transcript.start_row(id).unwrap();
+        let area = Rect::new(0, 0, width, height);
+        let mut buffer = Buffer::empty(area);
+        squad_tui::widgets::transcript::render(
+            &composed.transcript,
+            top,
+            area,
+            &mut buffer,
+            &palette,
+        );
+        let visible = words(&screen(&buffer, width));
+        assert!(
+            visible.contains(&format!("Models: {}", report.completed.model)),
+            "{visible}"
+        );
+        assert!(visible.contains("tier: paid"), "{visible}");
+    }
+    let paid = facts(&model).line();
+    assert!(paid.contains("tier: paid"), "{paid}");
+    assert!(!paid.contains("old/free") && !paid.contains("free_nickname"));
+    visible_copy(&paid, "tier: paid");
+    model.pricing = serde_json::json!({"prompt":"0","completion":"0"});
+    visible_copy(&facts(&model).line(), "tier: free");
+    model.resolved_at = "2099-01-01T00:00:00Z".parse().unwrap();
+    assert!(facts(&model).line().contains("tier: unknown"));
+    model.resolved_at = "2020-01-01T00:00:00Z".parse().unwrap();
+    model.resolved_slug = "another/model".parse().unwrap();
+    assert!(facts(&model).line().contains("tier: unknown"));
+}

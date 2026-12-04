@@ -8,7 +8,7 @@ All notable changes to Squad will be documented in this file, following
 
 Changes since v0.9.0-beta.1.
 
-- Label generated operational advice as untested and retain source proposals beside the selected result.
+- Qualify model advice and coverage, retain source proposals, limits and Survey ballots, and show committed model provenance beside saved and live results.
 
 - Make saved documents standalone, preserve accepted evidence and readable labels, and retain saved locations across resume; make finished-result menus default to Read with explicit reader guidance.
 ### PRD quality

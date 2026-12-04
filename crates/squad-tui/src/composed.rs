@@ -1533,7 +1533,44 @@ impl Composed {
                 self.transcript.prepend(older);
             }
         }
-        for model in models {
+        for mut model in models {
+            let contest = session
+                .contests
+                .keys()
+                .chain(session.debates.keys())
+                .chain(session.tournaments.keys())
+                .chain(session.grills.keys())
+                .chain(session.census.keys())
+                .chain(session.probes.keys())
+                .find(|id| identity(**id) == model.id)
+                .copied();
+            let authored_reply = session
+                .transcript
+                .cards
+                .get(&model.id)
+                .is_some_and(|card| matches!(card.author, Actor::Member(_) | Actor::Judge));
+            if contest.is_some() || authored_reply || model.author == "JUDGE" {
+                let provenance = squad_core::export::advice::provenance_with_models(
+                    &session.snapshot.events,
+                    contest,
+                    (authored_reply || model.author == "JUDGE").then_some(model.id),
+                    &session.snapshot.models,
+                );
+                model.before_body.insert(0, Line::raw(provenance.line()));
+            }
+            if let Some(case) = session.cases.keys().find(|id| identity(**id) == model.id) {
+                model.before_body.insert(
+                    0,
+                    Line::raw(
+                        squad_core::export::advice::case_provenance(
+                            &session.snapshot.events,
+                            *case,
+                            &session.snapshot.models,
+                        )
+                        .line(),
+                    ),
+                );
+            }
             self.transcript.upsert(model);
         }
     }

@@ -148,6 +148,11 @@ pub fn save_file(router: &mut crate::router::Router, contest: ContestId) -> Resu
         &doc.title,
         false,
     );
+    let models = router
+        .store
+        .call(|db| crate::export::advice::retained_models(db))?;
+    meta.provenance =
+        crate::export::advice::provenance_with_models(&events, Some(contest), None, &models);
     meta.session_id = router
         .store
         .call(|db| Ok(crate::export::managed_session_id(db)))?;
