@@ -24,7 +24,8 @@ pub(crate) fn try_next(
     {
         return Ok(false);
     }
-    let quota_reset = squad_protocol::free_quota::reset(failure);
+    let quota_reset =
+        squad_protocol::free_quota::reset_at(failure, group.accepted_at.timestamp_millis());
     let quota = quota_reset.is_some();
     let quota_announced = squad_store::free_quota::active(tx, group.accepted_at)?.is_some();
     // Tune compares prompt versions using one frozen executor. Substituting a
