@@ -1066,6 +1066,10 @@ async fn recovery_cap_includes_finalized_missing_id_estimate() {
     assert!(matches!(executor(&mut router, works[0].1.clone(), ExecutorRequest::Account { fence: grant.fence, epoch: grant.epoch, record }), RequestResult::Accepted { .. }));
     let mut error = squad_core::router::error(ErrorCode::INTERNAL_ERROR, "fixture disconnect before receipt");
     error.retryable = false;
+    error.work_id = Some(grant.work.work_id);
+    error.case_id = grant.work.case_id;
+    error.contest_id = grant.work.contest_id;
+    error.debate_id = grant.work.debate_id;
     assert!(matches!(executor(&mut router, works[0].1.clone(), ExecutorRequest::Failed {work_id: grant.work.work_id, attempt: grant.work.attempt, fence: grant.fence, epoch: grant.epoch, error, repair: None}), RequestResult::Accepted { .. }));
     fail(&f, contest);
     let settled = f.store.call(move |db| {
