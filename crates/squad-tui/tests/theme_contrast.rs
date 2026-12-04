@@ -158,3 +158,31 @@ fn every_builtin_is_a_concrete_custom_theme_parent_including_mono() {
         }
     }
 }
+
+#[test]
+fn selection_background_is_distinct_from_neighbors_in_all_nineteen_themes() {
+    let names = data::names(std::path::Path::new("/unused"));
+    assert_eq!(names.len(), 19);
+    for name in names {
+        let theme =
+            Theme::named(ColorTier::TrueColor, &name, std::path::Path::new("/unused")).unwrap();
+        let selected = theme.selected();
+        assert!(selected.add_modifier.contains(Modifier::BOLD));
+        if theme.is_mono() {
+            assert!(selected.add_modifier.contains(Modifier::REVERSED));
+            continue;
+        }
+        let selection_bg = if selected.add_modifier.contains(Modifier::REVERSED) {
+            selected.fg
+        } else {
+            selected.bg
+        }
+        .unwrap();
+        let neighbor = theme.body().bg.unwrap();
+        let ratio = contrast_ratio(to_rgb(selection_bg).unwrap(), to_rgb(neighbor).unwrap());
+        assert!(
+            ratio >= 2.0,
+            "{name}: selected and ordinary backgrounds ratio {ratio}"
+        );
+    }
+}

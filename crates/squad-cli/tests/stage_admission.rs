@@ -704,7 +704,7 @@ fn every_followup_mode_distinguishes_authoritative_quote_approval_from_sample_pr
                 "{mode:?}: quoted work must still await human approval"
             );
             app.handle(
-                Event::Key(KeyEvent::new(KeyCode::Enter, KeyModifiers::NONE)),
+                Event::Key(KeyEvent::new(KeyCode::Char('y'), KeyModifiers::NONE)),
                 Duration::ZERO,
             );
             let approved = app

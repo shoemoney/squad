@@ -1551,7 +1551,17 @@ fn suggested_path_follows_findings_then_patch_nancy_and_build_spec() {
         let menu = app.now_what.menu.as_ref().unwrap();
         assert_eq!(menu.options[menu.selected].action, suggested);
         assert!(!menu.unavailable.contains_key(&menu.selected));
-        assert!(menu.trail.as_ref().unwrap().contains("Negative Nancy"));
+        if kind == ContestKind::Tournament && action.is_none() {
+            assert!(menu.trail.as_ref().unwrap().contains("Negative Nancy"));
+        } else {
+            let label = if action == Some(Action::Patch) {
+                "Patch"
+            } else {
+                squad_tui::help::topic(squad_tui::help::kind_context(kind)).title
+            };
+            assert_eq!(menu.trail.as_deref(), Some(format!("[{label}]").as_str()));
+        }
+
         if kind == ContestKind::BlowItUp {
             assert!(!menu.options.iter().any(|o| o.action == Action::BlowUp));
             assert!(menu.options.iter().any(|o| o.label == "Blow it up again"));
@@ -3867,7 +3877,11 @@ fn every_paid_chain_stage_waits_for_numeric_likely_and_maximum_quotes_before_and
                     remaining_usd: 20.,
                     model_calls: 2,
                 },
-                approval: None,
+                approval: Some(FollowupQuoteAuthority {
+                    quote_request_id: request_id,
+                    fingerprint: "ab".repeat(32),
+                    disclosure: None,
+                }),
             }));
             assert!(!app.now_what.quote_pending);
             let menu = app.now_what.menu.as_ref().unwrap();
@@ -3881,9 +3895,16 @@ fn every_paid_chain_stage_waits_for_numeric_likely_and_maximum_quotes_before_and
                 app.pending.is_none(),
                 "receiving the numeric quote must not approve work"
             );
-            app.handle(key(KeyCode::Enter), std::time::Duration::ZERO);
+            app.handle(
+                key(if repaired {
+                    KeyCode::Char('y')
+                } else {
+                    KeyCode::Enter
+                }),
+                std::time::Duration::ZERO,
+            );
             assert!(
-                matches!(&app.pending,Some(Request::FollowupStart {source:started,..}) if *started==source),
+                matches!(&app.pending,Some(Request::FollowupApprove {source:started,quote_request_id,..}) if *started==source && *quote_request_id==request_id),
                 "{action:?}, repaired={repaired}: the displayed material must start only after explicit approval"
             );
             let _ = request_id;
@@ -3929,5 +3950,100 @@ fn paid_patch_quote_states_how_many_bounded_alternate_authors_it_covers() {
             app.pending.is_none(),
             "disclosing the allowance never approves it"
         );
+    }
+}
+
+#[test]
+fn followup_authorization_is_one_review_inside_and_above_the_limit() {
+    for limit in [0.000001, 2.0] {
+        for approve in [false, true] {
+            let mut app = app();
+            app.confirmation_limit_usd = limit;
+            app.session.snapshot.models = catalog(model());
+            let mut result = plan(ContestKind::Tournament, LifecycleStatus::Complete);
+            let retained = result.id;
+            saved_followups::attach(&mut app, &mut result);
+            app.now_what.result = Some(result);
+            app.rebuild_now_what();
+            app.handle(key(KeyCode::Enter), std::time::Duration::ZERO);
+            let authority = complete_cost_quote(&mut app);
+            let over = limit < 0.5;
+            let menu = app.now_what.menu.as_ref().unwrap();
+            assert_eq!(menu.selected, usize::from(over));
+            if over {
+                assert!(
+                    menu.title
+                        .iter()
+                        .any(|line| line.contains("above your $0.000001 limit"))
+                );
+                assert!(
+                    !menu
+                        .options
+                        .iter()
+                        .any(|row| row.label.contains("Enter starts paid"))
+                );
+            }
+            app.handle(
+                key(if approve && !over {
+                    KeyCode::Enter
+                } else if approve {
+                    KeyCode::Char('y')
+                } else if over {
+                    KeyCode::Enter
+                } else {
+                    KeyCode::Esc
+                }),
+                std::time::Duration::ZERO,
+            );
+            if !approve {
+                assert!(app.pending.is_none());
+                assert_eq!(app.now_what.result.as_ref().unwrap().id, retained);
+                assert!(app.now_what.menu.is_some());
+                assert!(!app.input.text().contains("Saved follow-up:"));
+                app.acknowledge(RequestResult::Internal(InternalResult::FollowupQuote {
+                    approval: None,
+                    estimate: DebateEstimate {
+                        estimated_usd: 0.5,
+                        reserved_usd: 1.25,
+                        remaining_usd: 6.0,
+                        model_calls: 9,
+                    },
+                }));
+                assert!(
+                    app.now_what.quoted_cost.is_none(),
+                    "a late quote cannot authorize a later action"
+                );
+                continue;
+            }
+            let Some(Request::FollowupApprove {
+                quote_request_id,
+                fingerprint,
+                ..
+            }) = app.pending.take()
+            else {
+                panic!("approved follow-up must use the core quote authority")
+            };
+            assert_eq!(fingerprint, authority.fingerprint);
+            assert_eq!(quote_request_id, authority.quote_request_id);
+            assert!(app.cost_review().is_none());
+        }
+    }
+}
+
+#[test]
+fn fresh_grill_debate_and_forge_trails_name_the_completed_mode() {
+    for kind in [ContestKind::Grill, ContestKind::Debate, ContestKind::Forge] {
+        let mut app = app();
+        app.now_what.result = Some(plan(kind, LifecycleStatus::Complete));
+        app.rebuild_now_what();
+        let trail = app.now_what.menu.as_ref().unwrap().trail.as_ref().unwrap();
+        assert_eq!(
+            trail,
+            &format!(
+                "[{}]",
+                squad_tui::help::topic(squad_tui::help::kind_context(kind)).title
+            )
+        );
+        assert!(!trail.contains("Tournament"));
     }
 }

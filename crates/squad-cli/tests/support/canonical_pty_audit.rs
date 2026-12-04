@@ -262,10 +262,10 @@ async fn canonical_flow_commands_quotes_recall_search_regeneration_export_stop_a
     // F6 preserves a previous selection or leaves it for navigation. Clamp
     // forward to the completed member reply, rather than assuming an offset
     // from the earlier search. Exercise queued navigation before quoting.
-    let records = scalar(
-        root.path(),
-        "SELECT COUNT(*) FROM events WHERE kind IN ('user.message','message.final','verdict')",
-    );
+    // Case headers/rulings and contest reports can also receive focus. All
+    // committed events bound the selectable records without assuming their
+    // kinds or how many follow-up records have arrived in the latest frame.
+    let records = scalar(root.path(), "SELECT COUNT(*) FROM events");
     let mut focus_latest = b"\x1b[17~".to_vec();
     for _ in 0..records {
         focus_latest.extend_from_slice(b"\x1b[B");

@@ -1639,7 +1639,7 @@ Close help to return to key entry.", crate::explain::scrub(cause), squad_tui::he
                         _ => continue,
                     };
                     match choice {
-                        0 => picker.low_ready_ack = true,
+                        0 => picker.use_ready(),
                         1 => picker.include_shaky(),
                         _ => {
                             validated = !free_only;
