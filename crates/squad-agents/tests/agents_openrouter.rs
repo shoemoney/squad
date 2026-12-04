@@ -10,6 +10,12 @@ use support::fake_openrouter as fake;
 use tokio_util::sync::CancellationToken;
 use wiremock::ResponseTemplate;
 
+fn priced_probe(client: OpenRouterClient, model: &str) -> OpenRouterClient {
+    client.with_price_limits(std::collections::BTreeMap::from([(
+        model.into(),
+        json!({"prompt":0,"completion":0,"request":0}),
+    )]))
+}
 #[tokio::test]
 async fn reflected_credentials_never_leave_successful_provider_boundaries() {
     let fake = fake::FakeOpenRouter::start().await;
@@ -60,7 +66,10 @@ async fn reflected_credentials_never_leave_successful_provider_boundaries() {
 #[tokio::test]
 async fn ping_deadline_expires_only_when_the_clock_reaches_its_budget() {
     let (peer, _fragments) = fake::FragmentedPeer::controlled().await;
-    let client = OpenRouterClient::new(&peer.base_url, "fake").unwrap();
+    let client = priced_probe(
+        OpenRouterClient::new(&peer.base_url, "fake").unwrap(),
+        fake::MODEL,
+    );
     tokio::time::pause();
     let task = tokio::spawn(async move {
         client
@@ -987,7 +996,7 @@ async fn independent_clients_share_only_the_same_models_cooldown() {
             .await
     });
     let d = tokio::spawn(async move {
-        probe
+        priced_probe(probe, "fixture/rate-shared")
             .ping("fixture/rate-shared", 16, None, Duration::from_secs(1))
             .await
     });
@@ -1084,11 +1093,20 @@ fn assert_search_off(body: &serde_json::Value) {
             .any(|v| v == "online")
     );
     assert_eq!(body["plugins"], json!([{"id":"web","enabled":false}]));
+    if let Some(provider) = body.get("provider") {
+        assert!(
+            provider
+                .as_object()
+                .unwrap()
+                .keys()
+                .all(|key| key == "max_price"),
+            "provider search controls: {body}"
+        );
+    }
     for field in [
         "web_search_options",
         "tools",
         "tool_choice",
-        "provider",
         "search_parameters",
         "x_search",
         "modalities",
@@ -1120,11 +1138,11 @@ async fn every_request_disables_optional_search_including_account_defaults() {
         2
     ])
     .await;
-    client(&fake)
+    priced_probe(client(&fake), fake::MODEL)
         .ping(fake::MODEL, 16, None, Duration::from_secs(5))
         .await
         .unwrap();
-    client(&fake)
+    priced_probe(client(&fake), "~fixture/alias")
         .probe_alias("~fixture/alias", 16)
         .await
         .unwrap();
@@ -1623,7 +1641,10 @@ async fn non_ascii_configured_credentials_are_redacted_from_successful_streams_a
             json!({"id":key,"choices":[{"message":{"content":key}}]}),
         )])
         .await;
-    let json_client = OpenRouterClient::new(&json_fake.base_url(), key).unwrap();
+    let json_client = priced_probe(
+        OpenRouterClient::new(&json_fake.base_url(), key).unwrap(),
+        "~fixture/alias",
+    );
     let value = json_client.probe_alias("~fixture/alias", 16).await.unwrap();
     assert!(!value.to_string().contains(key));
     assert_eq!(value["id"], "[REDACTED]");
