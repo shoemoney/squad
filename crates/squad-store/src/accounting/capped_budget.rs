@@ -110,7 +110,11 @@ pub(super) fn refresh_pool(db: &Connection, cap: &PlanCap, day: &str, max: i64) 
         return Err(invalid("Invalid capped plan balance"));
     }
     let used = cap_exposure(db, cap.contest)?;
-    let permitted = cap.amount.saturating_sub(used).max(0);
+    let permitted = if approval_exhausted(db, cap)? {
+        0
+    } else {
+        cap.amount.saturating_sub(used).max(0)
+    };
     if old_day != day {
         // The old day's unused hold is not a claim on today's headroom.
         let effective = effective_daily_max(db, day, max)?;
@@ -131,8 +135,8 @@ pub(super) fn refresh_pool(db: &Connection, cap: &PlanCap, day: &str, max: i64) 
         )?;
     }
     if remaining > permitted {
-        release_daily(db, day, remaining - permitted)?;
-        remaining = permitted;
+        trim_pool(db, &key, day, remaining, permitted)?;
+        return Ok(permitted);
     } else if remaining < permitted {
         let max = effective_daily_max(db, day, max)?;
         let global = daily(db, day)?;
@@ -152,6 +156,103 @@ pub(super) fn refresh_pool(db: &Connection, cap: &PlanCap, day: &str, max: i64) 
         params![remaining, remaining as f64 / 1e6, key],
     )?;
     Ok(remaining)
+}
+fn trim_pool(db: &Connection, key: &str, day: &str, before: i64, permitted: i64) -> Result<()> {
+    if before > permitted {
+        release_daily(db, day, before - permitted)?;
+        db.execute(
+            "UPDATE reservations SET amount_micros=?,amount_usd=? WHERE reservation_id=?",
+            params![permitted, permitted as f64 / 1e6, key],
+        )?;
+    }
+    Ok(())
+}
+
+/// Adjust the currently approved pool after a receipt changes actual exposure.
+/// This only shrinks unused cash, on the day the pool owns it.
+pub fn trim_native_contest_pool_after_receipt(
+    db: &rusqlite::Transaction<'_>,
+    start: &str,
+    overrun: i64,
+) -> Result<()> {
+    let facts = db
+        .query_row(
+            "SELECT c.contest_id,c.plan_id,c.plan_json,
+                CASE WHEN json_extract(w.scheduling_meta,'$.planId')=c.plan_id
+                     THEN json_extract(w.scheduling_meta,'$.quotaPaidApproval.capMicros') END
+         FROM admission_starts s
+         JOIN attempts a ON a.work_id=s.generation_work_id AND a.attempt=s.generation_attempt
+         JOIN contests c ON c.contest_id=a.contest_id
+         LEFT JOIN work w ON w.work_id=a.work_id
+         WHERE s.start_id=? AND s.state='settled' AND s.estimated=0
+           AND s.settled_cost_micros>s.amount_micros AND c.plan_id IS NOT NULL",
+            [start],
+            |r| {
+                Ok((
+                    r.get::<_, String>(0)?,
+                    r.get::<_, String>(1)?,
+                    r.get::<_, Option<String>>(2)?,
+                    r.get::<_, Option<i64>>(3)?,
+                ))
+            },
+        )
+        .optional()?;
+    let Some((contest, plan, plan_json, mapping_cap)) = facts else {
+        return Ok(());
+    };
+    let saved = plan_json.as_deref().map(saved_cap).transpose()?.flatten();
+    let Some(amount) = saved.into_iter().chain(mapping_cap).min() else {
+        return Ok(());
+    };
+    let contest_id = contest
+        .parse()
+        .map_err(|_| invalid("Invalid capped contest identity"))?;
+    let used = cap_exposure(db, contest_id)?;
+    let permitted = amount.saturating_sub(used).max(0);
+    let key = format!("plan:{plan}");
+    let pool = db.query_row(
+        "SELECT day,amount_micros FROM reservations
+         WHERE reservation_id=? AND plan_id=? AND contest_id=? AND attempt IS NULL AND unresolved=0",
+        params![key, plan, contest],
+        |row| Ok((row.get::<_, String>(0)?,row.get::<_, i64>(1)?)),
+    ).optional()?;
+    let exhausted = if let Some((day, before)) = pool {
+        let remaining = before.saturating_sub(overrun).max(0);
+        trim_pool(db, &key, &day, before, permitted.min(remaining))?;
+        overrun > before
+    } else {
+        false
+    };
+    if exhausted || used > amount {
+        db.execute(
+            "INSERT INTO contest_private_maps(contest_id,scope_key,map_json) VALUES(?,?,json_object(
+                'code','COST_EXCEEDED_APPROVAL','startId',?,'approvedMicros',?,'exposureMicros',?))
+             ON CONFLICT(contest_id,scope_key) DO NOTHING",
+            params![contest, approval_exhaustion_key(&plan, amount), start, amount, used],
+        )?;
+    }
+    Ok(())
+}
+fn approval_exhaustion_key(plan: &str, amount: i64) -> String {
+    format!("billing.approval.exceeded:{plan}:{amount}")
+}
+
+pub(super) fn approval_exhausted(db: &Connection, cap: &PlanCap) -> Result<bool> {
+    Ok(db.query_row(
+        "SELECT EXISTS(SELECT 1 FROM contest_private_maps WHERE contest_id=? AND scope_key=?)",
+        params![
+            cap.contest.to_string(),
+            approval_exhaustion_key(&cap.plan.to_string(), cap.amount)
+        ],
+        |row| row.get(0),
+    )?)
+}
+
+pub(super) fn exceeded_approval() -> StoreError {
+    StoreError::Domain(
+        ErrorCode::COST_EXCEEDED_APPROVAL,
+        "The provider charged more than this contest approved. [r] Review a new quote (recommended); [k] keep results and stop; [Esc] cancel.",
+    )
 }
 pub(super) fn cap_exposure(db: &Connection, contest: ContestId) -> Result<i64> {
     let (reported, estimated) = settled_cost_totals(db, Some(contest), None)?;
@@ -199,6 +300,11 @@ fn fit_output(
         return Ok(());
     }
     let available = refresh_pool(db, &cap, day, max)?;
+    if (approval_exhausted(db, &cap)? || cap_exposure(db, cap.contest)? > cap.amount)
+        && dispatch_unit(db, grant, input)? > 0
+    {
+        return Err(exceeded_approval());
+    }
     let available =
         match crate::free_quota::work_paid_approval(db, &grant.work, grant.binding.model.as_str())?
         {
