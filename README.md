@@ -93,6 +93,9 @@ flowchart TD
     P --> N[💁 Negative Nancy]
     N --> R[📋 Write the PRD]
     R --> F[(📄 Saved PRD)]
+    F ~~~ Z1[" "] ~~~ Z2[" "]
+    style Z1 fill:none,stroke:none
+    style Z2 fill:none,stroke:none
 ```
 
 <sub>In words: Tournament, then Blow it up, then Patch, then Negative Nancy, then Write the PRD, ending in a saved PRD file.</sub>
@@ -314,15 +317,15 @@ A reservation is headroom, not a charge. A run can start and later stop at the d
 When a model fails, refuses or returns nothing usable, another member takes over the role automatically, and the result says so.
 
 ```mermaid
-stateDiagram-v2
-    [*] --> Working
-    Working --> Done: usable answer
-    Working --> Failed: fails or empty
-    Failed --> Takeover: another member
-    Takeover --> Working: same role
-    Takeover --> Partial: none left
-    Done --> [*]
-    Partial --> [*]
+flowchart TD
+    W[Working] -->|usable answer| D[Done]
+    W -->|fails or empty| F[Failed]
+    F -->|another member| T[Takeover]
+    T -->|same role| W
+    T -->|none left| P[Partial]
+    P ~~~ Z1[" "] ~~~ Z2[" "]
+    style Z1 fill:none,stroke:none
+    style Z2 fill:none,stroke:none
 ```
 
 <sub>In words: a failed role passes to another member with the same input; if no eligible member is left, the result can be partial.</sub>
@@ -428,6 +431,9 @@ flowchart TD
     A[✅ Shipped] --> B[🔨 Now: 1.0.0]
     B --> C[⬜ Next]
     C --> D[⬜ Later]
+    D ~~~ Z1[" "] ~~~ Z2[" "]
+    style Z1 fill:none,stroke:none
+    style Z2 fill:none,stroke:none
 ```
 
 | When | What | Certainty |
