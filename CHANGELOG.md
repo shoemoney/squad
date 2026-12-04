@@ -11,7 +11,7 @@ Changes since v0.9.0-beta.1.
 - **Fixed:** An overbilled contest returns unused and provably unsent holds immediately while keeping possible charges from requests already sent.
 - **Fixed:** Reopened native work keeps its original spending run across retries.
 - **Fixed:** A contest with exhausted approval requires a fresh explicit receipt before paid work can resume.
-- **Fixed:** Cancelling or failing work after sealed zero-charge rejections returns its logical reply attempt without erasing the send history.
+- **Fixed:** Cancelling or failing work after sealed zero-charge rejections returns its logical reply attempt without erasing the send history, including when a prepared successor is abandoned after cancellation.
 
 - **Added:** Set `SQUAD_CONFIRM_USD` to change the ordinary confirmation threshold. The default is $2.00, and `squad doctor` shows the effective value.
 

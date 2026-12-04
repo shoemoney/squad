@@ -992,7 +992,18 @@ pub fn abandon_generation_send(db: &Connection, start: &str) -> Result<()> {
             .ok_or_else(|| invalid("Invalid return evidence"))?
             .push(json!(start));
         put(&mut m, "activeStart", Value::Null)?;
-        save_marker(db, work, attempt, &m)
+        save_marker(db, work, attempt, &m)?;
+        // The terminal transition could not give this ordinal back while the
+        // prepared wire remained open. It is now safe if every other wire was
+        // a sealed zero (or there were no other wires at all).
+        if !recoverable && generation_has_only_sealed_zeros(db, work, 0)? {
+            db.execute(
+                "UPDATE work SET attempt=attempt-1 WHERE work_id=? AND attempt=? AND attempt>0
+                 AND status IN ('failed','cancelled')",
+                params![work.to_string(), attempt],
+            )?;
+        }
+        Ok(())
     })
 }
 
@@ -2119,6 +2130,72 @@ mod tests {
                 })
                 .unwrap();
         }
+    }
+
+    #[test]
+    fn cancelled_generation_returns_ordinal_when_prepared_send_is_abandoned() -> Result<()> {
+        for sealed_first in [true, false] {
+            let dir = tempfile::tempdir().unwrap();
+            let path = dir.path().join("cancel.db");
+            crate::Store::open(&path)?.close();
+            let mut db = Connection::open(&path)?;
+            let mut grant = fixture(&mut db);
+            let work = grant.work.work_id;
+            let day = "2026-12-04";
+            let tx = db.transaction()?;
+            let hold = prepare_generation(
+                &tx,
+                &mut grant,
+                chrono::Utc::now(),
+                day,
+                Some(20),
+                1_000_000,
+            )?;
+            if sealed_first {
+                prepare_wire(&tx, &hold, "rejected", 220)?;
+                send_wire(&tx, "rejected")?;
+                settle_wire(&tx, "rejected", 0, Some(429))?;
+                finish_generation_send(&tx, "rejected", true)?;
+            }
+            prepare_wire(&tx, &hold, "unsent", 220)?;
+            let seq: i64 = tx.query_row("SELECT MAX(seq) FROM events", [], |r| r.get(0))?;
+            crate::work::finish(&tx, work, WorkStatus::Cancelled, Cursor::new(seq).unwrap())?;
+            assert_eq!(crate::work::record(&tx, work)?.unwrap().attempt, 1);
+            tx.commit()?;
+
+            let tx = db.transaction()?;
+            release_daily(&tx, day, 220)?;
+            native_prepaid::run_delta(&tx, "native-run", -220)?;
+            tx.execute(
+                "UPDATE admission_jobs SET remaining_micros=220 WHERE job_id='wire:unsent'",
+                [],
+            )?;
+            tx.execute(
+                "UPDATE admission_starts SET state='abandoned' WHERE start_id='unsent'",
+                [],
+            )?;
+            abandon_generation_send(&tx, "unsent")?;
+            tx.commit()?;
+            drop(db);
+
+            for _ in 0..2 {
+                let mut reopened = Connection::open(&path)?;
+                let tx = reopened.transaction()?;
+                restore_managed_generations(&tx)?;
+                abandon_generation_send(&tx, "unsent")?;
+                assert_eq!(crate::work::record(&tx, work)?.unwrap().attempt, 0);
+                assert_eq!(daily(&tx, day)?.reserved_micros, 0);
+                assert_eq!(daily(&tx, day)?.spent_micros, 0);
+                let audit = tx.query_row(
+                    "SELECT SUM(state='abandoned'),SUM(generation_no_charge) FROM admission_starts",
+                    [],
+                    |r| Ok((r.get::<_, i64>(0)?, r.get::<_, i64>(1)?)),
+                )?;
+                assert_eq!(audit, (1, i64::from(sealed_first)));
+                tx.commit()?;
+            }
+        }
+        Ok(())
     }
 
     #[test]
