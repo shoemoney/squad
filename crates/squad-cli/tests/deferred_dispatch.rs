@@ -199,8 +199,16 @@ async fn ordinary_paid_send_requires_approval_and_refuses_a_zero_ceiling_before_
             assert!(quote["quote"]["upperBoundMicros"].as_u64().unwrap() > 0);
             assert!(quote["runId"].is_string());
             assert!(quote["receiptId"].is_string());
-            let command = format!("squad -r send --confirm-question {}", quote["runId"].as_str().unwrap());
-            assert!(records.last().unwrap()["error"]["message"].as_str().unwrap().contains(&command));
+            let command = format!(
+                "squad -r send --confirm-question {}",
+                quote["runId"].as_str().unwrap()
+            );
+            assert!(
+                records.last().unwrap()["error"]["message"]
+                    .as_str()
+                    .unwrap()
+                    .contains(&command)
+            );
             assert_eq!(
                 records.last().unwrap()["error"]["cause"],
                 "approval_required"

@@ -336,6 +336,22 @@ async fn execute<R: RoomApi>(
                 ..
             } => {
                 if let PendingPreflight::Question(review) = &preflight {
+                    if output.json {
+                        let maximum = review.quote.upper_bound_micros;
+                        output
+                            .record(json!({
+                                "type": "cost.quote",
+                                "scope": "Question",
+                                "requestId": pending_id,
+                                "worstCaseUsd": maximum as f64 / 1_000_000.0,
+                                "requiredUsd": maximum as f64 / 1_000_000.0,
+                                "maxUsd": args.max_usd,
+                                "upperBoundMicros": maximum,
+                                "runId": review.run_id,
+                                "receiptId": review.receipt_id,
+                            }))
+                            .map_err(io_error)?;
+                    }
                     output.preflight(pending_id, &preflight).map_err(io_error)?;
                     output.stdout.flush().map_err(io_error)?;
                     let answer = if question_confirmed {

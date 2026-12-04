@@ -431,6 +431,16 @@
   },
   {
     "area": "cli",
+    "feature": "squad send --confirm-question",
+    "id": "cli.arg.squad.send.confirm_question"
+  },
+  {
+    "area": "cli",
+    "feature": "squad send --cancel-question",
+    "id": "cli.arg.squad.send.cancel_question"
+  },
+  {
+    "area": "cli",
     "feature": "squad send --file",
     "id": "cli.arg.squad.send.file"
   },

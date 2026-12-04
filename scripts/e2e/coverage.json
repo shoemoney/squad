@@ -107,6 +107,8 @@
   "cli.arg.squad.run.plan.version": "discovery",
   "cli.arg.squad.run.plan.yes_paid": "plan",
   "cli.arg.squad.run.version": "discovery",
+  "cli.arg.squad.send.cancel_question": "question_review",
+  "cli.arg.squad.send.confirm_question": "question_review",
   "cli.arg.squad.send.file": "send_resume_export",
   "cli.arg.squad.send.help": "discovery",
   "cli.arg.squad.send.max_usd": "cost_admission",

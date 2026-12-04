@@ -13,11 +13,11 @@ TUI and MCP/data evidence is owned by the linked sibling inventories.
 | `cli.arg.squad.bus_log` | squad --bus-log | [crates/squad-cli/src/args.rs:60](../../crates/squad-cli/src/args.rs#L60) | cli | `scripts/e2e/suite.py::send_resume_export` |
 | `cli.arg.squad.bus_log_bodies` | squad --bus-log-bodies | [crates/squad-cli/src/args.rs:63](../../crates/squad-cli/src/args.rs#L63) | cli | `scripts/e2e/suite.py::send_resume_export` |
 | `cli.arg.squad.catalog.help` | squad catalog --help / -h | [crates/squad-cli/src/args.rs:14](../../crates/squad-cli/src/args.rs#L14) | cli | `scripts/e2e/suite.py::discovery` |
-| `cli.arg.squad.catalog.prove.cheap` | squad catalog prove --cheap | [crates/squad-cli/src/args.rs:1039](../../crates/squad-cli/src/args.rs#L1039) | cli | `scripts/e2e/suite.py::catalog_proof` |
-| `cli.arg.squad.catalog.prove.free` | squad catalog prove --free | [crates/squad-cli/src/args.rs:1036](../../crates/squad-cli/src/args.rs#L1036) | cli | `scripts/e2e/suite.py::catalog_free` |
+| `cli.arg.squad.catalog.prove.cheap` | squad catalog prove --cheap | [crates/squad-cli/src/args.rs:1045](../../crates/squad-cli/src/args.rs#L1045) | cli | `scripts/e2e/suite.py::catalog_proof` |
+| `cli.arg.squad.catalog.prove.free` | squad catalog prove --free | [crates/squad-cli/src/args.rs:1042](../../crates/squad-cli/src/args.rs#L1042) | cli | `scripts/e2e/suite.py::catalog_free` |
 | `cli.arg.squad.catalog.prove.help` | squad catalog prove --help / -h | [crates/squad-cli/src/args.rs:14](../../crates/squad-cli/src/args.rs#L14) | cli | `scripts/e2e/suite.py::discovery` |
 | `cli.arg.squad.catalog.prove.max_usd` | squad catalog prove --max-usd | [crates/squad-cli/src/args.rs:368](../../crates/squad-cli/src/args.rs#L368) | cli | `scripts/e2e/suite.py::catalog_proof` |
-| `cli.arg.squad.catalog.prove.model_ids` | squad catalog prove &lt;model_ids&gt; | [crates/squad-cli/src/args.rs:1042](../../crates/squad-cli/src/args.rs#L1042) | cli | `scripts/e2e/suite.py::catalog_proof` |
+| `cli.arg.squad.catalog.prove.model_ids` | squad catalog prove &lt;model_ids&gt; | [crates/squad-cli/src/args.rs:1048](../../crates/squad-cli/src/args.rs#L1048) | cli | `scripts/e2e/suite.py::catalog_proof` |
 | `cli.arg.squad.catalog.prove.version` | squad catalog prove --version / -V | [crates/squad-cli/src/args.rs:14](../../crates/squad-cli/src/args.rs#L14) | cli | `scripts/e2e/suite.py::discovery` |
 | `cli.arg.squad.catalog.refresh` | squad catalog --refresh | [crates/squad-cli/src/args.rs:296](../../crates/squad-cli/src/args.rs#L296) | cli | `scripts/e2e/suite.py::network_policy` |
 | `cli.arg.squad.catalog.version` | squad catalog --version / -V | [crates/squad-cli/src/args.rs:14](../../crates/squad-cli/src/args.rs#L14) | cli | `scripts/e2e/suite.py::discovery` |
@@ -32,68 +32,68 @@ TUI and MCP/data evidence is owned by the linked sibling inventories.
 | `cli.arg.squad.doctor.version` | squad doctor --version / -V | [crates/squad-cli/src/args.rs:14](../../crates/squad-cli/src/args.rs#L14) | cli | `scripts/e2e/suite.py::discovery` |
 | `cli.arg.squad.env_file` | squad --env-file | [crates/squad-cli/src/args.rs:54](../../crates/squad-cli/src/args.rs#L54) | cli | `scripts/e2e/suite.py::configuration` |
 | `cli.arg.squad.expert` | — | — | tui | [tui owner evidence](features-tui.md) |
-| `cli.arg.squad.export.bass_ackwards_prd.help` | squad export bass_ackwards_prd --help / -h | [crates/squad-cli/src/args.rs:449](../../crates/squad-cli/src/args.rs#L449) | cli | `scripts/e2e/suite.py::discovery` |
-| `cli.arg.squad.export.bass_ackwards_prd.id` | squad export bass_ackwards_prd &lt;id&gt; | [crates/squad-cli/src/args.rs:479](../../crates/squad-cli/src/args.rs#L479) | cli | `scripts/e2e/suite.py::mode_bass_ackwards_prd` |
-| `cli.arg.squad.export.bass_ackwards_prd.version` | squad export bass_ackwards_prd --version / -V | [crates/squad-cli/src/args.rs:449](../../crates/squad-cli/src/args.rs#L449) | cli | `scripts/e2e/suite.py::discovery` |
-| `cli.arg.squad.export.blow_it_up.help` | squad export blow_it_up --help / -h | [crates/squad-cli/src/args.rs:449](../../crates/squad-cli/src/args.rs#L449) | cli | `scripts/e2e/suite.py::discovery` |
-| `cli.arg.squad.export.blow_it_up.id` | squad export blow_it_up &lt;id&gt; | [crates/squad-cli/src/args.rs:479](../../crates/squad-cli/src/args.rs#L479) | cli | `scripts/e2e/suite.py::mode_blow_it_up` |
-| `cli.arg.squad.export.blow_it_up.version` | squad export blow_it_up --version / -V | [crates/squad-cli/src/args.rs:449](../../crates/squad-cli/src/args.rs#L449) | cli | `scripts/e2e/suite.py::discovery` |
-| `cli.arg.squad.export.census.help` | squad export census --help / -h | [crates/squad-cli/src/args.rs:449](../../crates/squad-cli/src/args.rs#L449) | cli | `scripts/e2e/suite.py::discovery` |
-| `cli.arg.squad.export.census.id` | squad export census &lt;id&gt; | [crates/squad-cli/src/args.rs:479](../../crates/squad-cli/src/args.rs#L479) | cli | `scripts/e2e/suite.py::mode_census` |
-| `cli.arg.squad.export.census.version` | squad export census --version / -V | [crates/squad-cli/src/args.rs:449](../../crates/squad-cli/src/args.rs#L449) | cli | `scripts/e2e/suite.py::discovery` |
-| `cli.arg.squad.export.crosscheck.help` | squad export crosscheck --help / -h | [crates/squad-cli/src/args.rs:449](../../crates/squad-cli/src/args.rs#L449) | cli | `scripts/e2e/suite.py::discovery` |
-| `cli.arg.squad.export.crosscheck.id` | squad export crosscheck &lt;id&gt; | [crates/squad-cli/src/args.rs:479](../../crates/squad-cli/src/args.rs#L479) | cli | `scripts/e2e/suite.py::mode_crosscheck` |
-| `cli.arg.squad.export.crosscheck.version` | squad export crosscheck --version / -V | [crates/squad-cli/src/args.rs:449](../../crates/squad-cli/src/args.rs#L449) | cli | `scripts/e2e/suite.py::discovery` |
-| `cli.arg.squad.export.debate.help` | squad export debate --help / -h | [crates/squad-cli/src/args.rs:449](../../crates/squad-cli/src/args.rs#L449) | cli | `scripts/e2e/suite.py::discovery` |
-| `cli.arg.squad.export.debate.id` | squad export debate &lt;id&gt; | [crates/squad-cli/src/args.rs:479](../../crates/squad-cli/src/args.rs#L479) | cli | `scripts/e2e/suite.py::mode_debate` |
-| `cli.arg.squad.export.debate.version` | squad export debate --version / -V | [crates/squad-cli/src/args.rs:449](../../crates/squad-cli/src/args.rs#L449) | cli | `scripts/e2e/suite.py::discovery` |
-| `cli.arg.squad.export.debug.help` | squad export debug --help / -h | [crates/squad-cli/src/args.rs:449](../../crates/squad-cli/src/args.rs#L449) | cli | `scripts/e2e/suite.py::discovery` |
-| `cli.arg.squad.export.debug.id` | squad export debug &lt;id&gt; | [crates/squad-cli/src/args.rs:479](../../crates/squad-cli/src/args.rs#L479) | cli | `scripts/e2e/suite.py::mode_debug` |
-| `cli.arg.squad.export.debug.version` | squad export debug --version / -V | [crates/squad-cli/src/args.rs:449](../../crates/squad-cli/src/args.rs#L449) | cli | `scripts/e2e/suite.py::discovery` |
-| `cli.arg.squad.export.decide.help` | squad export decide --help / -h | [crates/squad-cli/src/args.rs:449](../../crates/squad-cli/src/args.rs#L449) | cli | `scripts/e2e/suite.py::discovery` |
-| `cli.arg.squad.export.decide.id` | squad export decide &lt;id&gt; | [crates/squad-cli/src/args.rs:479](../../crates/squad-cli/src/args.rs#L479) | cli | `scripts/e2e/suite.py::mode_decide` |
-| `cli.arg.squad.export.decide.version` | squad export decide --version / -V | [crates/squad-cli/src/args.rs:449](../../crates/squad-cli/src/args.rs#L449) | cli | `scripts/e2e/suite.py::discovery` |
-| `cli.arg.squad.export.forecast.help` | squad export forecast --help / -h | [crates/squad-cli/src/args.rs:449](../../crates/squad-cli/src/args.rs#L449) | cli | `scripts/e2e/suite.py::discovery` |
-| `cli.arg.squad.export.forecast.id` | squad export forecast &lt;id&gt; | [crates/squad-cli/src/args.rs:479](../../crates/squad-cli/src/args.rs#L479) | cli | `scripts/e2e/suite.py::mode_forecast` |
-| `cli.arg.squad.export.forecast.version` | squad export forecast --version / -V | [crates/squad-cli/src/args.rs:449](../../crates/squad-cli/src/args.rs#L449) | cli | `scripts/e2e/suite.py::discovery` |
-| `cli.arg.squad.export.forge.help` | squad export forge --help / -h | [crates/squad-cli/src/args.rs:449](../../crates/squad-cli/src/args.rs#L449) | cli | `scripts/e2e/suite.py::discovery` |
-| `cli.arg.squad.export.forge.id` | squad export forge &lt;id&gt; | [crates/squad-cli/src/args.rs:479](../../crates/squad-cli/src/args.rs#L479) | cli | `scripts/e2e/suite.py::mode_forge` |
-| `cli.arg.squad.export.forge.version` | squad export forge --version / -V | [crates/squad-cli/src/args.rs:449](../../crates/squad-cli/src/args.rs#L449) | cli | `scripts/e2e/suite.py::discovery` |
-| `cli.arg.squad.export.grill.help` | squad export grill --help / -h | [crates/squad-cli/src/args.rs:449](../../crates/squad-cli/src/args.rs#L449) | cli | `scripts/e2e/suite.py::discovery` |
-| `cli.arg.squad.export.grill.id` | squad export grill &lt;id&gt; | [crates/squad-cli/src/args.rs:479](../../crates/squad-cli/src/args.rs#L479) | cli | `scripts/e2e/suite.py::mode_grill` |
-| `cli.arg.squad.export.grill.version` | squad export grill --version / -V | [crates/squad-cli/src/args.rs:449](../../crates/squad-cli/src/args.rs#L449) | cli | `scripts/e2e/suite.py::discovery` |
-| `cli.arg.squad.export.help` | squad export --help / -h | [crates/squad-cli/src/args.rs:449](../../crates/squad-cli/src/args.rs#L449) | cli | `scripts/e2e/suite.py::discovery` |
-| `cli.arg.squad.export.negative_nancy.help` | squad export negative_nancy --help / -h | [crates/squad-cli/src/args.rs:449](../../crates/squad-cli/src/args.rs#L449) | cli | `scripts/e2e/suite.py::discovery` |
-| `cli.arg.squad.export.negative_nancy.id` | squad export negative_nancy &lt;id&gt; | [crates/squad-cli/src/args.rs:479](../../crates/squad-cli/src/args.rs#L479) | cli | `scripts/e2e/suite.py::mode_negative_nancy` |
-| `cli.arg.squad.export.negative_nancy.version` | squad export negative_nancy --version / -V | [crates/squad-cli/src/args.rs:449](../../crates/squad-cli/src/args.rs#L449) | cli | `scripts/e2e/suite.py::discovery` |
-| `cli.arg.squad.export.negotiate.help` | squad export negotiate --help / -h | [crates/squad-cli/src/args.rs:449](../../crates/squad-cli/src/args.rs#L449) | cli | `scripts/e2e/suite.py::discovery` |
-| `cli.arg.squad.export.negotiate.id` | squad export negotiate &lt;id&gt; | [crates/squad-cli/src/args.rs:479](../../crates/squad-cli/src/args.rs#L479) | cli | `scripts/e2e/suite.py::mode_negotiate` |
-| `cli.arg.squad.export.negotiate.version` | squad export negotiate --version / -V | [crates/squad-cli/src/args.rs:449](../../crates/squad-cli/src/args.rs#L449) | cli | `scripts/e2e/suite.py::discovery` |
-| `cli.arg.squad.export.output` | squad export --output / -o | [crates/squad-cli/src/args.rs:451](../../crates/squad-cli/src/args.rs#L451) | cli | `scripts/e2e/suite.py::send_resume_export` |
-| `cli.arg.squad.export.probe.help` | squad export probe --help / -h | [crates/squad-cli/src/args.rs:449](../../crates/squad-cli/src/args.rs#L449) | cli | `scripts/e2e/suite.py::discovery` |
-| `cli.arg.squad.export.probe.id` | squad export probe &lt;id&gt; | [crates/squad-cli/src/args.rs:479](../../crates/squad-cli/src/args.rs#L479) | cli | `scripts/e2e/suite.py::mode_probe` |
-| `cli.arg.squad.export.probe.version` | squad export probe --version / -V | [crates/squad-cli/src/args.rs:449](../../crates/squad-cli/src/args.rs#L449) | cli | `scripts/e2e/suite.py::discovery` |
-| `cli.arg.squad.export.rank.help` | squad export rank --help / -h | [crates/squad-cli/src/args.rs:449](../../crates/squad-cli/src/args.rs#L449) | cli | `scripts/e2e/suite.py::discovery` |
-| `cli.arg.squad.export.rank.id` | squad export rank &lt;id&gt; | [crates/squad-cli/src/args.rs:479](../../crates/squad-cli/src/args.rs#L479) | cli | `scripts/e2e/suite.py::mode_rank` |
-| `cli.arg.squad.export.rank.version` | squad export rank --version / -V | [crates/squad-cli/src/args.rs:449](../../crates/squad-cli/src/args.rs#L449) | cli | `scripts/e2e/suite.py::discovery` |
-| `cli.arg.squad.export.readback.help` | squad export readback --help / -h | [crates/squad-cli/src/args.rs:449](../../crates/squad-cli/src/args.rs#L449) | cli | `scripts/e2e/suite.py::discovery` |
-| `cli.arg.squad.export.readback.id` | squad export readback &lt;id&gt; | [crates/squad-cli/src/args.rs:479](../../crates/squad-cli/src/args.rs#L479) | cli | `scripts/e2e/suite.py::mode_readback` |
-| `cli.arg.squad.export.readback.version` | squad export readback --version / -V | [crates/squad-cli/src/args.rs:449](../../crates/squad-cli/src/args.rs#L449) | cli | `scripts/e2e/suite.py::discovery` |
-| `cli.arg.squad.export.room.help` | squad export room --help / -h | [crates/squad-cli/src/args.rs:449](../../crates/squad-cli/src/args.rs#L449) | cli | `scripts/e2e/suite.py::discovery` |
-| `cli.arg.squad.export.room.version` | squad export room --version / -V | [crates/squad-cli/src/args.rs:449](../../crates/squad-cli/src/args.rs#L449) | cli | `scripts/e2e/suite.py::discovery` |
-| `cli.arg.squad.export.survey.help` | squad export survey --help / -h | [crates/squad-cli/src/args.rs:449](../../crates/squad-cli/src/args.rs#L449) | cli | `scripts/e2e/suite.py::discovery` |
-| `cli.arg.squad.export.survey.id` | squad export survey &lt;id&gt; | [crates/squad-cli/src/args.rs:479](../../crates/squad-cli/src/args.rs#L479) | cli | `scripts/e2e/suite.py::mode_survey` |
-| `cli.arg.squad.export.survey.version` | squad export survey --version / -V | [crates/squad-cli/src/args.rs:449](../../crates/squad-cli/src/args.rs#L449) | cli | `scripts/e2e/suite.py::discovery` |
-| `cli.arg.squad.export.tournament.help` | squad export tournament --help / -h | [crates/squad-cli/src/args.rs:449](../../crates/squad-cli/src/args.rs#L449) | cli | `scripts/e2e/suite.py::discovery` |
-| `cli.arg.squad.export.tournament.id` | squad export tournament &lt;id&gt; | [crates/squad-cli/src/args.rs:479](../../crates/squad-cli/src/args.rs#L479) | cli | `scripts/e2e/suite.py::mode_tournament` |
-| `cli.arg.squad.export.tournament.version` | squad export tournament --version / -V | [crates/squad-cli/src/args.rs:449](../../crates/squad-cli/src/args.rs#L449) | cli | `scripts/e2e/suite.py::discovery` |
-| `cli.arg.squad.export.trace.help` | squad export trace --help / -h | [crates/squad-cli/src/args.rs:449](../../crates/squad-cli/src/args.rs#L449) | cli | `scripts/e2e/suite.py::discovery` |
-| `cli.arg.squad.export.trace.id` | squad export trace &lt;id&gt; | [crates/squad-cli/src/args.rs:479](../../crates/squad-cli/src/args.rs#L479) | cli | `scripts/e2e/suite.py::mode_trace` |
-| `cli.arg.squad.export.trace.version` | squad export trace --version / -V | [crates/squad-cli/src/args.rs:449](../../crates/squad-cli/src/args.rs#L449) | cli | `scripts/e2e/suite.py::discovery` |
-| `cli.arg.squad.export.tune.help` | squad export tune --help / -h | [crates/squad-cli/src/args.rs:449](../../crates/squad-cli/src/args.rs#L449) | cli | `scripts/e2e/suite.py::discovery` |
-| `cli.arg.squad.export.tune.id` | squad export tune &lt;id&gt; | [crates/squad-cli/src/args.rs:479](../../crates/squad-cli/src/args.rs#L479) | cli | `scripts/e2e/suite.py::mode_tune` |
-| `cli.arg.squad.export.tune.version` | squad export tune --version / -V | [crates/squad-cli/src/args.rs:449](../../crates/squad-cli/src/args.rs#L449) | cli | `scripts/e2e/suite.py::discovery` |
-| `cli.arg.squad.export.version` | squad export --version / -V | [crates/squad-cli/src/args.rs:449](../../crates/squad-cli/src/args.rs#L449) | cli | `scripts/e2e/suite.py::discovery` |
+| `cli.arg.squad.export.bass_ackwards_prd.help` | squad export bass_ackwards_prd --help / -h | [crates/squad-cli/src/args.rs:455](../../crates/squad-cli/src/args.rs#L455) | cli | `scripts/e2e/suite.py::discovery` |
+| `cli.arg.squad.export.bass_ackwards_prd.id` | squad export bass_ackwards_prd &lt;id&gt; | [crates/squad-cli/src/args.rs:485](../../crates/squad-cli/src/args.rs#L485) | cli | `scripts/e2e/suite.py::mode_bass_ackwards_prd` |
+| `cli.arg.squad.export.bass_ackwards_prd.version` | squad export bass_ackwards_prd --version / -V | [crates/squad-cli/src/args.rs:455](../../crates/squad-cli/src/args.rs#L455) | cli | `scripts/e2e/suite.py::discovery` |
+| `cli.arg.squad.export.blow_it_up.help` | squad export blow_it_up --help / -h | [crates/squad-cli/src/args.rs:455](../../crates/squad-cli/src/args.rs#L455) | cli | `scripts/e2e/suite.py::discovery` |
+| `cli.arg.squad.export.blow_it_up.id` | squad export blow_it_up &lt;id&gt; | [crates/squad-cli/src/args.rs:485](../../crates/squad-cli/src/args.rs#L485) | cli | `scripts/e2e/suite.py::mode_blow_it_up` |
+| `cli.arg.squad.export.blow_it_up.version` | squad export blow_it_up --version / -V | [crates/squad-cli/src/args.rs:455](../../crates/squad-cli/src/args.rs#L455) | cli | `scripts/e2e/suite.py::discovery` |
+| `cli.arg.squad.export.census.help` | squad export census --help / -h | [crates/squad-cli/src/args.rs:455](../../crates/squad-cli/src/args.rs#L455) | cli | `scripts/e2e/suite.py::discovery` |
+| `cli.arg.squad.export.census.id` | squad export census &lt;id&gt; | [crates/squad-cli/src/args.rs:485](../../crates/squad-cli/src/args.rs#L485) | cli | `scripts/e2e/suite.py::mode_census` |
+| `cli.arg.squad.export.census.version` | squad export census --version / -V | [crates/squad-cli/src/args.rs:455](../../crates/squad-cli/src/args.rs#L455) | cli | `scripts/e2e/suite.py::discovery` |
+| `cli.arg.squad.export.crosscheck.help` | squad export crosscheck --help / -h | [crates/squad-cli/src/args.rs:455](../../crates/squad-cli/src/args.rs#L455) | cli | `scripts/e2e/suite.py::discovery` |
+| `cli.arg.squad.export.crosscheck.id` | squad export crosscheck &lt;id&gt; | [crates/squad-cli/src/args.rs:485](../../crates/squad-cli/src/args.rs#L485) | cli | `scripts/e2e/suite.py::mode_crosscheck` |
+| `cli.arg.squad.export.crosscheck.version` | squad export crosscheck --version / -V | [crates/squad-cli/src/args.rs:455](../../crates/squad-cli/src/args.rs#L455) | cli | `scripts/e2e/suite.py::discovery` |
+| `cli.arg.squad.export.debate.help` | squad export debate --help / -h | [crates/squad-cli/src/args.rs:455](../../crates/squad-cli/src/args.rs#L455) | cli | `scripts/e2e/suite.py::discovery` |
+| `cli.arg.squad.export.debate.id` | squad export debate &lt;id&gt; | [crates/squad-cli/src/args.rs:485](../../crates/squad-cli/src/args.rs#L485) | cli | `scripts/e2e/suite.py::mode_debate` |
+| `cli.arg.squad.export.debate.version` | squad export debate --version / -V | [crates/squad-cli/src/args.rs:455](../../crates/squad-cli/src/args.rs#L455) | cli | `scripts/e2e/suite.py::discovery` |
+| `cli.arg.squad.export.debug.help` | squad export debug --help / -h | [crates/squad-cli/src/args.rs:455](../../crates/squad-cli/src/args.rs#L455) | cli | `scripts/e2e/suite.py::discovery` |
+| `cli.arg.squad.export.debug.id` | squad export debug &lt;id&gt; | [crates/squad-cli/src/args.rs:485](../../crates/squad-cli/src/args.rs#L485) | cli | `scripts/e2e/suite.py::mode_debug` |
+| `cli.arg.squad.export.debug.version` | squad export debug --version / -V | [crates/squad-cli/src/args.rs:455](../../crates/squad-cli/src/args.rs#L455) | cli | `scripts/e2e/suite.py::discovery` |
+| `cli.arg.squad.export.decide.help` | squad export decide --help / -h | [crates/squad-cli/src/args.rs:455](../../crates/squad-cli/src/args.rs#L455) | cli | `scripts/e2e/suite.py::discovery` |
+| `cli.arg.squad.export.decide.id` | squad export decide &lt;id&gt; | [crates/squad-cli/src/args.rs:485](../../crates/squad-cli/src/args.rs#L485) | cli | `scripts/e2e/suite.py::mode_decide` |
+| `cli.arg.squad.export.decide.version` | squad export decide --version / -V | [crates/squad-cli/src/args.rs:455](../../crates/squad-cli/src/args.rs#L455) | cli | `scripts/e2e/suite.py::discovery` |
+| `cli.arg.squad.export.forecast.help` | squad export forecast --help / -h | [crates/squad-cli/src/args.rs:455](../../crates/squad-cli/src/args.rs#L455) | cli | `scripts/e2e/suite.py::discovery` |
+| `cli.arg.squad.export.forecast.id` | squad export forecast &lt;id&gt; | [crates/squad-cli/src/args.rs:485](../../crates/squad-cli/src/args.rs#L485) | cli | `scripts/e2e/suite.py::mode_forecast` |
+| `cli.arg.squad.export.forecast.version` | squad export forecast --version / -V | [crates/squad-cli/src/args.rs:455](../../crates/squad-cli/src/args.rs#L455) | cli | `scripts/e2e/suite.py::discovery` |
+| `cli.arg.squad.export.forge.help` | squad export forge --help / -h | [crates/squad-cli/src/args.rs:455](../../crates/squad-cli/src/args.rs#L455) | cli | `scripts/e2e/suite.py::discovery` |
+| `cli.arg.squad.export.forge.id` | squad export forge &lt;id&gt; | [crates/squad-cli/src/args.rs:485](../../crates/squad-cli/src/args.rs#L485) | cli | `scripts/e2e/suite.py::mode_forge` |
+| `cli.arg.squad.export.forge.version` | squad export forge --version / -V | [crates/squad-cli/src/args.rs:455](../../crates/squad-cli/src/args.rs#L455) | cli | `scripts/e2e/suite.py::discovery` |
+| `cli.arg.squad.export.grill.help` | squad export grill --help / -h | [crates/squad-cli/src/args.rs:455](../../crates/squad-cli/src/args.rs#L455) | cli | `scripts/e2e/suite.py::discovery` |
+| `cli.arg.squad.export.grill.id` | squad export grill &lt;id&gt; | [crates/squad-cli/src/args.rs:485](../../crates/squad-cli/src/args.rs#L485) | cli | `scripts/e2e/suite.py::mode_grill` |
+| `cli.arg.squad.export.grill.version` | squad export grill --version / -V | [crates/squad-cli/src/args.rs:455](../../crates/squad-cli/src/args.rs#L455) | cli | `scripts/e2e/suite.py::discovery` |
+| `cli.arg.squad.export.help` | squad export --help / -h | [crates/squad-cli/src/args.rs:455](../../crates/squad-cli/src/args.rs#L455) | cli | `scripts/e2e/suite.py::discovery` |
+| `cli.arg.squad.export.negative_nancy.help` | squad export negative_nancy --help / -h | [crates/squad-cli/src/args.rs:455](../../crates/squad-cli/src/args.rs#L455) | cli | `scripts/e2e/suite.py::discovery` |
+| `cli.arg.squad.export.negative_nancy.id` | squad export negative_nancy &lt;id&gt; | [crates/squad-cli/src/args.rs:485](../../crates/squad-cli/src/args.rs#L485) | cli | `scripts/e2e/suite.py::mode_negative_nancy` |
+| `cli.arg.squad.export.negative_nancy.version` | squad export negative_nancy --version / -V | [crates/squad-cli/src/args.rs:455](../../crates/squad-cli/src/args.rs#L455) | cli | `scripts/e2e/suite.py::discovery` |
+| `cli.arg.squad.export.negotiate.help` | squad export negotiate --help / -h | [crates/squad-cli/src/args.rs:455](../../crates/squad-cli/src/args.rs#L455) | cli | `scripts/e2e/suite.py::discovery` |
+| `cli.arg.squad.export.negotiate.id` | squad export negotiate &lt;id&gt; | [crates/squad-cli/src/args.rs:485](../../crates/squad-cli/src/args.rs#L485) | cli | `scripts/e2e/suite.py::mode_negotiate` |
+| `cli.arg.squad.export.negotiate.version` | squad export negotiate --version / -V | [crates/squad-cli/src/args.rs:455](../../crates/squad-cli/src/args.rs#L455) | cli | `scripts/e2e/suite.py::discovery` |
+| `cli.arg.squad.export.output` | squad export --output / -o | [crates/squad-cli/src/args.rs:457](../../crates/squad-cli/src/args.rs#L457) | cli | `scripts/e2e/suite.py::send_resume_export` |
+| `cli.arg.squad.export.probe.help` | squad export probe --help / -h | [crates/squad-cli/src/args.rs:455](../../crates/squad-cli/src/args.rs#L455) | cli | `scripts/e2e/suite.py::discovery` |
+| `cli.arg.squad.export.probe.id` | squad export probe &lt;id&gt; | [crates/squad-cli/src/args.rs:485](../../crates/squad-cli/src/args.rs#L485) | cli | `scripts/e2e/suite.py::mode_probe` |
+| `cli.arg.squad.export.probe.version` | squad export probe --version / -V | [crates/squad-cli/src/args.rs:455](../../crates/squad-cli/src/args.rs#L455) | cli | `scripts/e2e/suite.py::discovery` |
+| `cli.arg.squad.export.rank.help` | squad export rank --help / -h | [crates/squad-cli/src/args.rs:455](../../crates/squad-cli/src/args.rs#L455) | cli | `scripts/e2e/suite.py::discovery` |
+| `cli.arg.squad.export.rank.id` | squad export rank &lt;id&gt; | [crates/squad-cli/src/args.rs:485](../../crates/squad-cli/src/args.rs#L485) | cli | `scripts/e2e/suite.py::mode_rank` |
+| `cli.arg.squad.export.rank.version` | squad export rank --version / -V | [crates/squad-cli/src/args.rs:455](../../crates/squad-cli/src/args.rs#L455) | cli | `scripts/e2e/suite.py::discovery` |
+| `cli.arg.squad.export.readback.help` | squad export readback --help / -h | [crates/squad-cli/src/args.rs:455](../../crates/squad-cli/src/args.rs#L455) | cli | `scripts/e2e/suite.py::discovery` |
+| `cli.arg.squad.export.readback.id` | squad export readback &lt;id&gt; | [crates/squad-cli/src/args.rs:485](../../crates/squad-cli/src/args.rs#L485) | cli | `scripts/e2e/suite.py::mode_readback` |
+| `cli.arg.squad.export.readback.version` | squad export readback --version / -V | [crates/squad-cli/src/args.rs:455](../../crates/squad-cli/src/args.rs#L455) | cli | `scripts/e2e/suite.py::discovery` |
+| `cli.arg.squad.export.room.help` | squad export room --help / -h | [crates/squad-cli/src/args.rs:455](../../crates/squad-cli/src/args.rs#L455) | cli | `scripts/e2e/suite.py::discovery` |
+| `cli.arg.squad.export.room.version` | squad export room --version / -V | [crates/squad-cli/src/args.rs:455](../../crates/squad-cli/src/args.rs#L455) | cli | `scripts/e2e/suite.py::discovery` |
+| `cli.arg.squad.export.survey.help` | squad export survey --help / -h | [crates/squad-cli/src/args.rs:455](../../crates/squad-cli/src/args.rs#L455) | cli | `scripts/e2e/suite.py::discovery` |
+| `cli.arg.squad.export.survey.id` | squad export survey &lt;id&gt; | [crates/squad-cli/src/args.rs:485](../../crates/squad-cli/src/args.rs#L485) | cli | `scripts/e2e/suite.py::mode_survey` |
+| `cli.arg.squad.export.survey.version` | squad export survey --version / -V | [crates/squad-cli/src/args.rs:455](../../crates/squad-cli/src/args.rs#L455) | cli | `scripts/e2e/suite.py::discovery` |
+| `cli.arg.squad.export.tournament.help` | squad export tournament --help / -h | [crates/squad-cli/src/args.rs:455](../../crates/squad-cli/src/args.rs#L455) | cli | `scripts/e2e/suite.py::discovery` |
+| `cli.arg.squad.export.tournament.id` | squad export tournament &lt;id&gt; | [crates/squad-cli/src/args.rs:485](../../crates/squad-cli/src/args.rs#L485) | cli | `scripts/e2e/suite.py::mode_tournament` |
+| `cli.arg.squad.export.tournament.version` | squad export tournament --version / -V | [crates/squad-cli/src/args.rs:455](../../crates/squad-cli/src/args.rs#L455) | cli | `scripts/e2e/suite.py::discovery` |
+| `cli.arg.squad.export.trace.help` | squad export trace --help / -h | [crates/squad-cli/src/args.rs:455](../../crates/squad-cli/src/args.rs#L455) | cli | `scripts/e2e/suite.py::discovery` |
+| `cli.arg.squad.export.trace.id` | squad export trace &lt;id&gt; | [crates/squad-cli/src/args.rs:485](../../crates/squad-cli/src/args.rs#L485) | cli | `scripts/e2e/suite.py::mode_trace` |
+| `cli.arg.squad.export.trace.version` | squad export trace --version / -V | [crates/squad-cli/src/args.rs:455](../../crates/squad-cli/src/args.rs#L455) | cli | `scripts/e2e/suite.py::discovery` |
+| `cli.arg.squad.export.tune.help` | squad export tune --help / -h | [crates/squad-cli/src/args.rs:455](../../crates/squad-cli/src/args.rs#L455) | cli | `scripts/e2e/suite.py::discovery` |
+| `cli.arg.squad.export.tune.id` | squad export tune &lt;id&gt; | [crates/squad-cli/src/args.rs:485](../../crates/squad-cli/src/args.rs#L485) | cli | `scripts/e2e/suite.py::mode_tune` |
+| `cli.arg.squad.export.tune.version` | squad export tune --version / -V | [crates/squad-cli/src/args.rs:455](../../crates/squad-cli/src/args.rs#L455) | cli | `scripts/e2e/suite.py::discovery` |
+| `cli.arg.squad.export.version` | squad export --version / -V | [crates/squad-cli/src/args.rs:455](../../crates/squad-cli/src/args.rs#L455) | cli | `scripts/e2e/suite.py::discovery` |
 | `cli.arg.squad.force_ping` | squad --ping | [crates/squad-cli/src/args.rs:48](../../crates/squad-cli/src/args.rs#L48) | cli | `scripts/e2e/suite.py::network_policy` |
 | `cli.arg.squad.guided` | — | — | tui | [tui owner evidence](features-tui.md) |
 | `cli.arg.squad.help` | squad --help / -h | [crates/squad-cli/src/args.rs:14](../../crates/squad-cli/src/args.rs#L14) | cli | `scripts/e2e/suite.py::discovery` |
@@ -122,38 +122,40 @@ TUI and MCP/data evidence is owned by the linked sibling inventories.
 | `cli.arg.squad.resume` | squad --resume / -r | [crates/squad-cli/src/args.rs:51](../../crates/squad-cli/src/args.rs#L51) | cli | `scripts/e2e/suite.py::send_resume_export` |
 | `cli.arg.squad.run.help` | squad run --help / -h | [crates/squad-cli/src/args.rs:14](../../crates/squad-cli/src/args.rs#L14) | cli | `scripts/e2e/suite.py::discovery` |
 | `cli.arg.squad.run.plan.file` | squad run plan --file | [crates/squad-cli/src/args.rs:54](../../crates/squad-cli/src/args.rs#L54) | cli | `scripts/e2e/suite.py::plan` |
-| `cli.arg.squad.run.plan.goal` | squad run plan &lt;goal&gt; | [crates/squad-cli/src/args.rs:1078](../../crates/squad-cli/src/args.rs#L1078) | cli | `scripts/e2e/suite.py::plan` |
+| `cli.arg.squad.run.plan.goal` | squad run plan &lt;goal&gt; | [crates/squad-cli/src/args.rs:1084](../../crates/squad-cli/src/args.rs#L1084) | cli | `scripts/e2e/suite.py::plan` |
 | `cli.arg.squad.run.plan.help` | squad run plan --help / -h | [crates/squad-cli/src/args.rs:14](../../crates/squad-cli/src/args.rs#L14) | cli | `scripts/e2e/suite.py::discovery` |
 | `cli.arg.squad.run.plan.max_usd` | squad run plan --max-usd | [crates/squad-cli/src/args.rs:368](../../crates/squad-cli/src/args.rs#L368) | cli | `scripts/e2e/suite.py::cost_admission` |
-| `cli.arg.squad.run.plan.output` | squad run plan --output / -o | [crates/squad-cli/src/args.rs:407](../../crates/squad-cli/src/args.rs#L407) | cli | `scripts/e2e/suite.py::plan` |
-| `cli.arg.squad.run.plan.start_over` | squad run plan --start-over | [crates/squad-cli/src/args.rs:1075](../../crates/squad-cli/src/args.rs#L1075) | cli | `scripts/e2e/suite.py::plan` |
+| `cli.arg.squad.run.plan.output` | squad run plan --output / -o | [crates/squad-cli/src/args.rs:413](../../crates/squad-cli/src/args.rs#L413) | cli | `scripts/e2e/suite.py::plan` |
+| `cli.arg.squad.run.plan.start_over` | squad run plan --start-over | [crates/squad-cli/src/args.rs:1081](../../crates/squad-cli/src/args.rs#L1081) | cli | `scripts/e2e/suite.py::plan` |
 | `cli.arg.squad.run.plan.version` | squad run plan --version / -V | [crates/squad-cli/src/args.rs:14](../../crates/squad-cli/src/args.rs#L14) | cli | `scripts/e2e/suite.py::discovery` |
 | `cli.arg.squad.run.plan.yes_paid` | squad run plan --yes-paid | [crates/squad-cli/src/args.rs:371](../../crates/squad-cli/src/args.rs#L371) | cli | `scripts/e2e/suite.py::plan` |
 | `cli.arg.squad.run.version` | squad run --version / -V | [crates/squad-cli/src/args.rs:14](../../crates/squad-cli/src/args.rs#L14) | cli | `scripts/e2e/suite.py::discovery` |
+| `cli.arg.squad.send.cancel_question` | squad send --cancel-question | [crates/squad-cli/src/args.rs:388](../../crates/squad-cli/src/args.rs#L388) | cli | `scripts/e2e/suite.py::question_review` |
+| `cli.arg.squad.send.confirm_question` | squad send --confirm-question | [crates/squad-cli/src/args.rs:385](../../crates/squad-cli/src/args.rs#L385) | cli | `scripts/e2e/suite.py::question_review` |
 | `cli.arg.squad.send.file` | squad send --file | [crates/squad-cli/src/args.rs:54](../../crates/squad-cli/src/args.rs#L54) | cli | `scripts/e2e/suite.py::send_resume_export` |
 | `cli.arg.squad.send.help` | squad send --help / -h | [crates/squad-cli/src/args.rs:14](../../crates/squad-cli/src/args.rs#L14) | cli | `scripts/e2e/suite.py::discovery` |
 | `cli.arg.squad.send.max_usd` | squad send --max-usd | [crates/squad-cli/src/args.rs:368](../../crates/squad-cli/src/args.rs#L368) | cli | `scripts/e2e/suite.py::cost_admission` |
 | `cli.arg.squad.send.message` | squad send &lt;message&gt; | [crates/squad-cli/src/args.rs:382](../../crates/squad-cli/src/args.rs#L382) | cli | `scripts/e2e/suite.py::send_resume_export` |
-| `cli.arg.squad.send.no_wait` | squad send --no-wait | [crates/squad-cli/src/args.rs:400](../../crates/squad-cli/src/args.rs#L400) | cli | `scripts/e2e/suite.py::send_resume_export` |
-| `cli.arg.squad.send.quote` | squad send --quote | [crates/squad-cli/src/args.rs:388](../../crates/squad-cli/src/args.rs#L388) | cli | `scripts/e2e/suite.py::send_resume_export` |
+| `cli.arg.squad.send.no_wait` | squad send --no-wait | [crates/squad-cli/src/args.rs:406](../../crates/squad-cli/src/args.rs#L406) | cli | `scripts/e2e/suite.py::send_resume_export` |
+| `cli.arg.squad.send.quote` | squad send --quote | [crates/squad-cli/src/args.rs:394](../../crates/squad-cli/src/args.rs#L394) | cli | `scripts/e2e/suite.py::send_resume_export` |
 | `cli.arg.squad.send.tournament_entry_tokens` | squad send --tournament-entry-tokens | [crates/squad-cli/src/args.rs:374](../../crates/squad-cli/src/args.rs#L374) | cli | `scripts/e2e/suite.py::mode_tournament` |
-| `cli.arg.squad.send.verbose` | squad send --verbose | [crates/squad-cli/src/args.rs:397](../../crates/squad-cli/src/args.rs#L397) | cli | `scripts/e2e/suite.py::send_resume_export` |
+| `cli.arg.squad.send.verbose` | squad send --verbose | [crates/squad-cli/src/args.rs:403](../../crates/squad-cli/src/args.rs#L403) | cli | `scripts/e2e/suite.py::send_resume_export` |
 | `cli.arg.squad.send.version` | squad send --version / -V | [crates/squad-cli/src/args.rs:14](../../crates/squad-cli/src/args.rs#L14) | cli | `scripts/e2e/suite.py::discovery` |
-| `cli.arg.squad.send.yes` | squad send --yes | [crates/squad-cli/src/args.rs:391](../../crates/squad-cli/src/args.rs#L391) | cli | `scripts/e2e/suite.py::budgets` |
+| `cli.arg.squad.send.yes` | squad send --yes | [crates/squad-cli/src/args.rs:397](../../crates/squad-cli/src/args.rs#L397) | cli | `scripts/e2e/suite.py::budgets` |
 | `cli.arg.squad.send.yes_paid` | squad send --yes-paid | [crates/squad-cli/src/args.rs:371](../../crates/squad-cli/src/args.rs#L371) | cli | `scripts/e2e/suite.py::cost_admission` |
-| `cli.arg.squad.sessions.delete.help` | squad sessions delete --help / -h | [crates/squad-cli/src/args.rs:1109](../../crates/squad-cli/src/args.rs#L1109) | cli | `scripts/e2e/suite.py::discovery` |
-| `cli.arg.squad.sessions.delete.id` | squad sessions delete &lt;id&gt; | [crates/squad-cli/src/args.rs:1139](../../crates/squad-cli/src/args.rs#L1139) | cli | `scripts/e2e/suite.py::session_delete` |
-| `cli.arg.squad.sessions.delete.version` | squad sessions delete --version / -V | [crates/squad-cli/src/args.rs:1109](../../crates/squad-cli/src/args.rs#L1109) | cli | `scripts/e2e/suite.py::discovery` |
-| `cli.arg.squad.sessions.delete.with_files` | squad sessions delete --with-files | [crates/squad-cli/src/args.rs:1145](../../crates/squad-cli/src/args.rs#L1145) | cli | `scripts/e2e/suite.py::session_delete` |
-| `cli.arg.squad.sessions.delete.yes` | squad sessions delete --yes | [crates/squad-cli/src/args.rs:1142](../../crates/squad-cli/src/args.rs#L1142) | cli | `scripts/e2e/suite.py::session_delete` |
-| `cli.arg.squad.sessions.help` | squad sessions --help / -h | [crates/squad-cli/src/args.rs:1109](../../crates/squad-cli/src/args.rs#L1109) | cli | `scripts/e2e/suite.py::discovery` |
-| `cli.arg.squad.sessions.list.help` | squad sessions list --help / -h | [crates/squad-cli/src/args.rs:1109](../../crates/squad-cli/src/args.rs#L1109) | cli | `scripts/e2e/suite.py::discovery` |
-| `cli.arg.squad.sessions.list.version` | squad sessions list --version / -V | [crates/squad-cli/src/args.rs:1109](../../crates/squad-cli/src/args.rs#L1109) | cli | `scripts/e2e/suite.py::discovery` |
-| `cli.arg.squad.sessions.rename.help` | squad sessions rename --help / -h | [crates/squad-cli/src/args.rs:1109](../../crates/squad-cli/src/args.rs#L1109) | cli | `scripts/e2e/suite.py::discovery` |
-| `cli.arg.squad.sessions.rename.id` | squad sessions rename &lt;id&gt; | [crates/squad-cli/src/args.rs:1129](../../crates/squad-cli/src/args.rs#L1129) | cli | `scripts/e2e/suite.py::session_rename` |
-| `cli.arg.squad.sessions.rename.name` | squad sessions rename &lt;name&gt; | [crates/squad-cli/src/args.rs:1131](../../crates/squad-cli/src/args.rs#L1131) | cli | `scripts/e2e/suite.py::session_rename` |
-| `cli.arg.squad.sessions.rename.version` | squad sessions rename --version / -V | [crates/squad-cli/src/args.rs:1109](../../crates/squad-cli/src/args.rs#L1109) | cli | `scripts/e2e/suite.py::discovery` |
-| `cli.arg.squad.sessions.version` | squad sessions --version / -V | [crates/squad-cli/src/args.rs:1109](../../crates/squad-cli/src/args.rs#L1109) | cli | `scripts/e2e/suite.py::discovery` |
+| `cli.arg.squad.sessions.delete.help` | squad sessions delete --help / -h | [crates/squad-cli/src/args.rs:1115](../../crates/squad-cli/src/args.rs#L1115) | cli | `scripts/e2e/suite.py::discovery` |
+| `cli.arg.squad.sessions.delete.id` | squad sessions delete &lt;id&gt; | [crates/squad-cli/src/args.rs:1145](../../crates/squad-cli/src/args.rs#L1145) | cli | `scripts/e2e/suite.py::session_delete` |
+| `cli.arg.squad.sessions.delete.version` | squad sessions delete --version / -V | [crates/squad-cli/src/args.rs:1115](../../crates/squad-cli/src/args.rs#L1115) | cli | `scripts/e2e/suite.py::discovery` |
+| `cli.arg.squad.sessions.delete.with_files` | squad sessions delete --with-files | [crates/squad-cli/src/args.rs:1151](../../crates/squad-cli/src/args.rs#L1151) | cli | `scripts/e2e/suite.py::session_delete` |
+| `cli.arg.squad.sessions.delete.yes` | squad sessions delete --yes | [crates/squad-cli/src/args.rs:1148](../../crates/squad-cli/src/args.rs#L1148) | cli | `scripts/e2e/suite.py::session_delete` |
+| `cli.arg.squad.sessions.help` | squad sessions --help / -h | [crates/squad-cli/src/args.rs:1115](../../crates/squad-cli/src/args.rs#L1115) | cli | `scripts/e2e/suite.py::discovery` |
+| `cli.arg.squad.sessions.list.help` | squad sessions list --help / -h | [crates/squad-cli/src/args.rs:1115](../../crates/squad-cli/src/args.rs#L1115) | cli | `scripts/e2e/suite.py::discovery` |
+| `cli.arg.squad.sessions.list.version` | squad sessions list --version / -V | [crates/squad-cli/src/args.rs:1115](../../crates/squad-cli/src/args.rs#L1115) | cli | `scripts/e2e/suite.py::discovery` |
+| `cli.arg.squad.sessions.rename.help` | squad sessions rename --help / -h | [crates/squad-cli/src/args.rs:1115](../../crates/squad-cli/src/args.rs#L1115) | cli | `scripts/e2e/suite.py::discovery` |
+| `cli.arg.squad.sessions.rename.id` | squad sessions rename &lt;id&gt; | [crates/squad-cli/src/args.rs:1135](../../crates/squad-cli/src/args.rs#L1135) | cli | `scripts/e2e/suite.py::session_rename` |
+| `cli.arg.squad.sessions.rename.name` | squad sessions rename &lt;name&gt; | [crates/squad-cli/src/args.rs:1137](../../crates/squad-cli/src/args.rs#L1137) | cli | `scripts/e2e/suite.py::session_rename` |
+| `cli.arg.squad.sessions.rename.version` | squad sessions rename --version / -V | [crates/squad-cli/src/args.rs:1115](../../crates/squad-cli/src/args.rs#L1115) | cli | `scripts/e2e/suite.py::discovery` |
+| `cli.arg.squad.sessions.version` | squad sessions --version / -V | [crates/squad-cli/src/args.rs:1115](../../crates/squad-cli/src/args.rs#L1115) | cli | `scripts/e2e/suite.py::discovery` |
 | `cli.arg.squad.setup.help` | squad setup --help / -h | [crates/squad-cli/src/args.rs:14](../../crates/squad-cli/src/args.rs#L14) | cli | `scripts/e2e/suite.py::discovery` |
 | `cli.arg.squad.setup.version` | squad setup --version / -V | [crates/squad-cli/src/args.rs:14](../../crates/squad-cli/src/args.rs#L14) | cli | `scripts/e2e/suite.py::discovery` |
 | `cli.arg.squad.skip_ping` | squad --no-ping | [crates/squad-cli/src/args.rs:40](../../crates/squad-cli/src/args.rs#L40) | cli | `scripts/e2e/suite.py::network_policy` |
@@ -161,9 +163,9 @@ TUI and MCP/data evidence is owned by the linked sibling inventories.
 | `cli.arg.squad.theme.help` | squad theme --help / -h | [crates/squad-cli/src/args.rs:14](../../crates/squad-cli/src/args.rs#L14) | cli | `scripts/e2e/suite.py::discovery` |
 | `cli.arg.squad.theme.list.help` | squad theme list --help / -h | [crates/squad-cli/src/args.rs:14](../../crates/squad-cli/src/args.rs#L14) | cli | `scripts/e2e/suite.py::discovery` |
 | `cli.arg.squad.theme.list.version` | squad theme list --version / -V | [crates/squad-cli/src/args.rs:14](../../crates/squad-cli/src/args.rs#L14) | cli | `scripts/e2e/suite.py::discovery` |
-| `cli.arg.squad.theme.new.from` | squad theme new --from | [crates/squad-cli/src/args.rs:1021](../../crates/squad-cli/src/args.rs#L1021) | cli | `scripts/e2e/suite.py::themes` |
+| `cli.arg.squad.theme.new.from` | squad theme new --from | [crates/squad-cli/src/args.rs:1027](../../crates/squad-cli/src/args.rs#L1027) | cli | `scripts/e2e/suite.py::themes` |
 | `cli.arg.squad.theme.new.help` | squad theme new --help / -h | [crates/squad-cli/src/args.rs:14](../../crates/squad-cli/src/args.rs#L14) | cli | `scripts/e2e/suite.py::discovery` |
-| `cli.arg.squad.theme.new.name` | squad theme new &lt;name&gt; | [crates/squad-cli/src/args.rs:1017](../../crates/squad-cli/src/args.rs#L1017) | cli | `scripts/e2e/suite.py::themes` |
+| `cli.arg.squad.theme.new.name` | squad theme new &lt;name&gt; | [crates/squad-cli/src/args.rs:1023](../../crates/squad-cli/src/args.rs#L1023) | cli | `scripts/e2e/suite.py::themes` |
 | `cli.arg.squad.theme.new.version` | squad theme new --version / -V | [crates/squad-cli/src/args.rs:14](../../crates/squad-cli/src/args.rs#L14) | cli | `scripts/e2e/suite.py::discovery` |
 | `cli.arg.squad.theme.version` | squad theme --version / -V | [crates/squad-cli/src/args.rs:14](../../crates/squad-cli/src/args.rs#L14) | cli | `scripts/e2e/suite.py::discovery` |
 | `cli.arg.squad.version` | squad --version / -V | [crates/squad-cli/src/args.rs:14](../../crates/squad-cli/src/args.rs#L14) | cli | `scripts/e2e/suite.py::discovery` |
@@ -171,95 +173,95 @@ TUI and MCP/data evidence is owned by the linked sibling inventories.
 | `cli.command.squad.catalog` | squad catalog | [crates/squad-cli/src/args.rs:293](../../crates/squad-cli/src/args.rs#L293) | cli | `scripts/e2e/suite.py::models_catalog` |
 | `cli.command.squad.catalog.help` | squad catalog help | [crates/squad-cli/src/args.rs:14](../../crates/squad-cli/src/args.rs#L14) | cli | `scripts/e2e/suite.py::discovery` |
 | `cli.command.squad.catalog.help.help` | squad catalog help help | [crates/squad-cli/src/args.rs:14](../../crates/squad-cli/src/args.rs#L14) | cli | `scripts/e2e/suite.py::discovery` |
-| `cli.command.squad.catalog.help.prove` | squad catalog help prove | [crates/squad-cli/src/args.rs:1033](../../crates/squad-cli/src/args.rs#L1033) | cli | `scripts/e2e/suite.py::discovery` |
-| `cli.command.squad.catalog.prove` | squad catalog prove | [crates/squad-cli/src/args.rs:1033](../../crates/squad-cli/src/args.rs#L1033) | cli | `scripts/e2e/suite.py::catalog_proof` |
+| `cli.command.squad.catalog.help.prove` | squad catalog help prove | [crates/squad-cli/src/args.rs:1039](../../crates/squad-cli/src/args.rs#L1039) | cli | `scripts/e2e/suite.py::discovery` |
+| `cli.command.squad.catalog.prove` | squad catalog prove | [crates/squad-cli/src/args.rs:1039](../../crates/squad-cli/src/args.rs#L1039) | cli | `scripts/e2e/suite.py::catalog_proof` |
 | `cli.command.squad.completions` | squad completions | [crates/squad-cli/src/args.rs:243](../../crates/squad-cli/src/args.rs#L243) | cli | `scripts/e2e/suite.py::completions` |
 | `cli.command.squad.doctor` | squad doctor | [crates/squad-cli/src/args.rs:320](../../crates/squad-cli/src/args.rs#L320) | cli | `scripts/e2e/suite.py::doctor` |
 | `cli.command.squad.export` | squad export | [crates/squad-cli/src/args.rs:288](../../crates/squad-cli/src/args.rs#L288) | cli | `scripts/e2e/suite.py::send_resume_export` |
-| `cli.command.squad.export.bass_ackwards_prd` | squad export bass_ackwards_prd | [crates/squad-cli/src/args.rs:412](../../crates/squad-cli/src/args.rs#L412) | cli | `scripts/e2e/suite.py::mode_bass_ackwards_prd` |
-| `cli.command.squad.export.blow_it_up` | squad export blow_it_up | [crates/squad-cli/src/args.rs:412](../../crates/squad-cli/src/args.rs#L412) | cli | `scripts/e2e/suite.py::mode_blow_it_up` |
-| `cli.command.squad.export.census` | squad export census | [crates/squad-cli/src/args.rs:412](../../crates/squad-cli/src/args.rs#L412) | cli | `scripts/e2e/suite.py::mode_census` |
-| `cli.command.squad.export.crosscheck` | squad export crosscheck | [crates/squad-cli/src/args.rs:412](../../crates/squad-cli/src/args.rs#L412) | cli | `scripts/e2e/suite.py::mode_crosscheck` |
-| `cli.command.squad.export.debate` | squad export debate | [crates/squad-cli/src/args.rs:412](../../crates/squad-cli/src/args.rs#L412) | cli | `scripts/e2e/suite.py::mode_debate` |
-| `cli.command.squad.export.debug` | squad export debug | [crates/squad-cli/src/args.rs:412](../../crates/squad-cli/src/args.rs#L412) | cli | `scripts/e2e/suite.py::mode_debug` |
-| `cli.command.squad.export.decide` | squad export decide | [crates/squad-cli/src/args.rs:412](../../crates/squad-cli/src/args.rs#L412) | cli | `scripts/e2e/suite.py::mode_decide` |
-| `cli.command.squad.export.forecast` | squad export forecast | [crates/squad-cli/src/args.rs:412](../../crates/squad-cli/src/args.rs#L412) | cli | `scripts/e2e/suite.py::mode_forecast` |
-| `cli.command.squad.export.forge` | squad export forge | [crates/squad-cli/src/args.rs:412](../../crates/squad-cli/src/args.rs#L412) | cli | `scripts/e2e/suite.py::mode_forge` |
-| `cli.command.squad.export.grill` | squad export grill | [crates/squad-cli/src/args.rs:412](../../crates/squad-cli/src/args.rs#L412) | cli | `scripts/e2e/suite.py::mode_grill` |
-| `cli.command.squad.export.help` | squad export help | [crates/squad-cli/src/args.rs:412](../../crates/squad-cli/src/args.rs#L412) | cli | `scripts/e2e/suite.py::discovery` |
-| `cli.command.squad.export.help.bass_ackwards_prd` | squad export help bass_ackwards_prd | [crates/squad-cli/src/args.rs:412](../../crates/squad-cli/src/args.rs#L412) | cli | `scripts/e2e/suite.py::discovery` |
-| `cli.command.squad.export.help.blow_it_up` | squad export help blow_it_up | [crates/squad-cli/src/args.rs:412](../../crates/squad-cli/src/args.rs#L412) | cli | `scripts/e2e/suite.py::discovery` |
-| `cli.command.squad.export.help.census` | squad export help census | [crates/squad-cli/src/args.rs:412](../../crates/squad-cli/src/args.rs#L412) | cli | `scripts/e2e/suite.py::discovery` |
-| `cli.command.squad.export.help.crosscheck` | squad export help crosscheck | [crates/squad-cli/src/args.rs:412](../../crates/squad-cli/src/args.rs#L412) | cli | `scripts/e2e/suite.py::discovery` |
-| `cli.command.squad.export.help.debate` | squad export help debate | [crates/squad-cli/src/args.rs:412](../../crates/squad-cli/src/args.rs#L412) | cli | `scripts/e2e/suite.py::discovery` |
-| `cli.command.squad.export.help.debug` | squad export help debug | [crates/squad-cli/src/args.rs:412](../../crates/squad-cli/src/args.rs#L412) | cli | `scripts/e2e/suite.py::discovery` |
-| `cli.command.squad.export.help.decide` | squad export help decide | [crates/squad-cli/src/args.rs:412](../../crates/squad-cli/src/args.rs#L412) | cli | `scripts/e2e/suite.py::discovery` |
-| `cli.command.squad.export.help.forecast` | squad export help forecast | [crates/squad-cli/src/args.rs:412](../../crates/squad-cli/src/args.rs#L412) | cli | `scripts/e2e/suite.py::discovery` |
-| `cli.command.squad.export.help.forge` | squad export help forge | [crates/squad-cli/src/args.rs:412](../../crates/squad-cli/src/args.rs#L412) | cli | `scripts/e2e/suite.py::discovery` |
-| `cli.command.squad.export.help.grill` | squad export help grill | [crates/squad-cli/src/args.rs:412](../../crates/squad-cli/src/args.rs#L412) | cli | `scripts/e2e/suite.py::discovery` |
-| `cli.command.squad.export.help.help` | squad export help help | [crates/squad-cli/src/args.rs:412](../../crates/squad-cli/src/args.rs#L412) | cli | `scripts/e2e/suite.py::discovery` |
-| `cli.command.squad.export.help.negative_nancy` | squad export help negative_nancy | [crates/squad-cli/src/args.rs:412](../../crates/squad-cli/src/args.rs#L412) | cli | `scripts/e2e/suite.py::discovery` |
-| `cli.command.squad.export.help.negotiate` | squad export help negotiate | [crates/squad-cli/src/args.rs:412](../../crates/squad-cli/src/args.rs#L412) | cli | `scripts/e2e/suite.py::discovery` |
-| `cli.command.squad.export.help.probe` | squad export help probe | [crates/squad-cli/src/args.rs:412](../../crates/squad-cli/src/args.rs#L412) | cli | `scripts/e2e/suite.py::discovery` |
-| `cli.command.squad.export.help.rank` | squad export help rank | [crates/squad-cli/src/args.rs:412](../../crates/squad-cli/src/args.rs#L412) | cli | `scripts/e2e/suite.py::discovery` |
-| `cli.command.squad.export.help.readback` | squad export help readback | [crates/squad-cli/src/args.rs:412](../../crates/squad-cli/src/args.rs#L412) | cli | `scripts/e2e/suite.py::discovery` |
-| `cli.command.squad.export.help.room` | squad export help room | [crates/squad-cli/src/args.rs:412](../../crates/squad-cli/src/args.rs#L412) | cli | `scripts/e2e/suite.py::discovery` |
-| `cli.command.squad.export.help.survey` | squad export help survey | [crates/squad-cli/src/args.rs:412](../../crates/squad-cli/src/args.rs#L412) | cli | `scripts/e2e/suite.py::discovery` |
-| `cli.command.squad.export.help.tournament` | squad export help tournament | [crates/squad-cli/src/args.rs:412](../../crates/squad-cli/src/args.rs#L412) | cli | `scripts/e2e/suite.py::discovery` |
-| `cli.command.squad.export.help.trace` | squad export help trace | [crates/squad-cli/src/args.rs:412](../../crates/squad-cli/src/args.rs#L412) | cli | `scripts/e2e/suite.py::discovery` |
-| `cli.command.squad.export.help.tune` | squad export help tune | [crates/squad-cli/src/args.rs:412](../../crates/squad-cli/src/args.rs#L412) | cli | `scripts/e2e/suite.py::discovery` |
-| `cli.command.squad.export.negative_nancy` | squad export negative_nancy | [crates/squad-cli/src/args.rs:412](../../crates/squad-cli/src/args.rs#L412) | cli | `scripts/e2e/suite.py::mode_negative_nancy` |
-| `cli.command.squad.export.negotiate` | squad export negotiate | [crates/squad-cli/src/args.rs:412](../../crates/squad-cli/src/args.rs#L412) | cli | `scripts/e2e/suite.py::mode_negotiate` |
-| `cli.command.squad.export.probe` | squad export probe | [crates/squad-cli/src/args.rs:412](../../crates/squad-cli/src/args.rs#L412) | cli | `scripts/e2e/suite.py::mode_probe` |
-| `cli.command.squad.export.rank` | squad export rank | [crates/squad-cli/src/args.rs:412](../../crates/squad-cli/src/args.rs#L412) | cli | `scripts/e2e/suite.py::mode_rank` |
-| `cli.command.squad.export.readback` | squad export readback | [crates/squad-cli/src/args.rs:412](../../crates/squad-cli/src/args.rs#L412) | cli | `scripts/e2e/suite.py::mode_readback` |
-| `cli.command.squad.export.room` | squad export room | [crates/squad-cli/src/args.rs:412](../../crates/squad-cli/src/args.rs#L412) | cli | `scripts/e2e/suite.py::send_resume_export` |
-| `cli.command.squad.export.survey` | squad export survey | [crates/squad-cli/src/args.rs:412](../../crates/squad-cli/src/args.rs#L412) | cli | `scripts/e2e/suite.py::mode_survey` |
-| `cli.command.squad.export.tournament` | squad export tournament | [crates/squad-cli/src/args.rs:412](../../crates/squad-cli/src/args.rs#L412) | cli | `scripts/e2e/suite.py::mode_tournament` |
-| `cli.command.squad.export.trace` | squad export trace | [crates/squad-cli/src/args.rs:412](../../crates/squad-cli/src/args.rs#L412) | cli | `scripts/e2e/suite.py::mode_trace` |
-| `cli.command.squad.export.tune` | squad export tune | [crates/squad-cli/src/args.rs:412](../../crates/squad-cli/src/args.rs#L412) | cli | `scripts/e2e/suite.py::mode_tune` |
+| `cli.command.squad.export.bass_ackwards_prd` | squad export bass_ackwards_prd | [crates/squad-cli/src/args.rs:418](../../crates/squad-cli/src/args.rs#L418) | cli | `scripts/e2e/suite.py::mode_bass_ackwards_prd` |
+| `cli.command.squad.export.blow_it_up` | squad export blow_it_up | [crates/squad-cli/src/args.rs:418](../../crates/squad-cli/src/args.rs#L418) | cli | `scripts/e2e/suite.py::mode_blow_it_up` |
+| `cli.command.squad.export.census` | squad export census | [crates/squad-cli/src/args.rs:418](../../crates/squad-cli/src/args.rs#L418) | cli | `scripts/e2e/suite.py::mode_census` |
+| `cli.command.squad.export.crosscheck` | squad export crosscheck | [crates/squad-cli/src/args.rs:418](../../crates/squad-cli/src/args.rs#L418) | cli | `scripts/e2e/suite.py::mode_crosscheck` |
+| `cli.command.squad.export.debate` | squad export debate | [crates/squad-cli/src/args.rs:418](../../crates/squad-cli/src/args.rs#L418) | cli | `scripts/e2e/suite.py::mode_debate` |
+| `cli.command.squad.export.debug` | squad export debug | [crates/squad-cli/src/args.rs:418](../../crates/squad-cli/src/args.rs#L418) | cli | `scripts/e2e/suite.py::mode_debug` |
+| `cli.command.squad.export.decide` | squad export decide | [crates/squad-cli/src/args.rs:418](../../crates/squad-cli/src/args.rs#L418) | cli | `scripts/e2e/suite.py::mode_decide` |
+| `cli.command.squad.export.forecast` | squad export forecast | [crates/squad-cli/src/args.rs:418](../../crates/squad-cli/src/args.rs#L418) | cli | `scripts/e2e/suite.py::mode_forecast` |
+| `cli.command.squad.export.forge` | squad export forge | [crates/squad-cli/src/args.rs:418](../../crates/squad-cli/src/args.rs#L418) | cli | `scripts/e2e/suite.py::mode_forge` |
+| `cli.command.squad.export.grill` | squad export grill | [crates/squad-cli/src/args.rs:418](../../crates/squad-cli/src/args.rs#L418) | cli | `scripts/e2e/suite.py::mode_grill` |
+| `cli.command.squad.export.help` | squad export help | [crates/squad-cli/src/args.rs:418](../../crates/squad-cli/src/args.rs#L418) | cli | `scripts/e2e/suite.py::discovery` |
+| `cli.command.squad.export.help.bass_ackwards_prd` | squad export help bass_ackwards_prd | [crates/squad-cli/src/args.rs:418](../../crates/squad-cli/src/args.rs#L418) | cli | `scripts/e2e/suite.py::discovery` |
+| `cli.command.squad.export.help.blow_it_up` | squad export help blow_it_up | [crates/squad-cli/src/args.rs:418](../../crates/squad-cli/src/args.rs#L418) | cli | `scripts/e2e/suite.py::discovery` |
+| `cli.command.squad.export.help.census` | squad export help census | [crates/squad-cli/src/args.rs:418](../../crates/squad-cli/src/args.rs#L418) | cli | `scripts/e2e/suite.py::discovery` |
+| `cli.command.squad.export.help.crosscheck` | squad export help crosscheck | [crates/squad-cli/src/args.rs:418](../../crates/squad-cli/src/args.rs#L418) | cli | `scripts/e2e/suite.py::discovery` |
+| `cli.command.squad.export.help.debate` | squad export help debate | [crates/squad-cli/src/args.rs:418](../../crates/squad-cli/src/args.rs#L418) | cli | `scripts/e2e/suite.py::discovery` |
+| `cli.command.squad.export.help.debug` | squad export help debug | [crates/squad-cli/src/args.rs:418](../../crates/squad-cli/src/args.rs#L418) | cli | `scripts/e2e/suite.py::discovery` |
+| `cli.command.squad.export.help.decide` | squad export help decide | [crates/squad-cli/src/args.rs:418](../../crates/squad-cli/src/args.rs#L418) | cli | `scripts/e2e/suite.py::discovery` |
+| `cli.command.squad.export.help.forecast` | squad export help forecast | [crates/squad-cli/src/args.rs:418](../../crates/squad-cli/src/args.rs#L418) | cli | `scripts/e2e/suite.py::discovery` |
+| `cli.command.squad.export.help.forge` | squad export help forge | [crates/squad-cli/src/args.rs:418](../../crates/squad-cli/src/args.rs#L418) | cli | `scripts/e2e/suite.py::discovery` |
+| `cli.command.squad.export.help.grill` | squad export help grill | [crates/squad-cli/src/args.rs:418](../../crates/squad-cli/src/args.rs#L418) | cli | `scripts/e2e/suite.py::discovery` |
+| `cli.command.squad.export.help.help` | squad export help help | [crates/squad-cli/src/args.rs:418](../../crates/squad-cli/src/args.rs#L418) | cli | `scripts/e2e/suite.py::discovery` |
+| `cli.command.squad.export.help.negative_nancy` | squad export help negative_nancy | [crates/squad-cli/src/args.rs:418](../../crates/squad-cli/src/args.rs#L418) | cli | `scripts/e2e/suite.py::discovery` |
+| `cli.command.squad.export.help.negotiate` | squad export help negotiate | [crates/squad-cli/src/args.rs:418](../../crates/squad-cli/src/args.rs#L418) | cli | `scripts/e2e/suite.py::discovery` |
+| `cli.command.squad.export.help.probe` | squad export help probe | [crates/squad-cli/src/args.rs:418](../../crates/squad-cli/src/args.rs#L418) | cli | `scripts/e2e/suite.py::discovery` |
+| `cli.command.squad.export.help.rank` | squad export help rank | [crates/squad-cli/src/args.rs:418](../../crates/squad-cli/src/args.rs#L418) | cli | `scripts/e2e/suite.py::discovery` |
+| `cli.command.squad.export.help.readback` | squad export help readback | [crates/squad-cli/src/args.rs:418](../../crates/squad-cli/src/args.rs#L418) | cli | `scripts/e2e/suite.py::discovery` |
+| `cli.command.squad.export.help.room` | squad export help room | [crates/squad-cli/src/args.rs:418](../../crates/squad-cli/src/args.rs#L418) | cli | `scripts/e2e/suite.py::discovery` |
+| `cli.command.squad.export.help.survey` | squad export help survey | [crates/squad-cli/src/args.rs:418](../../crates/squad-cli/src/args.rs#L418) | cli | `scripts/e2e/suite.py::discovery` |
+| `cli.command.squad.export.help.tournament` | squad export help tournament | [crates/squad-cli/src/args.rs:418](../../crates/squad-cli/src/args.rs#L418) | cli | `scripts/e2e/suite.py::discovery` |
+| `cli.command.squad.export.help.trace` | squad export help trace | [crates/squad-cli/src/args.rs:418](../../crates/squad-cli/src/args.rs#L418) | cli | `scripts/e2e/suite.py::discovery` |
+| `cli.command.squad.export.help.tune` | squad export help tune | [crates/squad-cli/src/args.rs:418](../../crates/squad-cli/src/args.rs#L418) | cli | `scripts/e2e/suite.py::discovery` |
+| `cli.command.squad.export.negative_nancy` | squad export negative_nancy | [crates/squad-cli/src/args.rs:418](../../crates/squad-cli/src/args.rs#L418) | cli | `scripts/e2e/suite.py::mode_negative_nancy` |
+| `cli.command.squad.export.negotiate` | squad export negotiate | [crates/squad-cli/src/args.rs:418](../../crates/squad-cli/src/args.rs#L418) | cli | `scripts/e2e/suite.py::mode_negotiate` |
+| `cli.command.squad.export.probe` | squad export probe | [crates/squad-cli/src/args.rs:418](../../crates/squad-cli/src/args.rs#L418) | cli | `scripts/e2e/suite.py::mode_probe` |
+| `cli.command.squad.export.rank` | squad export rank | [crates/squad-cli/src/args.rs:418](../../crates/squad-cli/src/args.rs#L418) | cli | `scripts/e2e/suite.py::mode_rank` |
+| `cli.command.squad.export.readback` | squad export readback | [crates/squad-cli/src/args.rs:418](../../crates/squad-cli/src/args.rs#L418) | cli | `scripts/e2e/suite.py::mode_readback` |
+| `cli.command.squad.export.room` | squad export room | [crates/squad-cli/src/args.rs:418](../../crates/squad-cli/src/args.rs#L418) | cli | `scripts/e2e/suite.py::send_resume_export` |
+| `cli.command.squad.export.survey` | squad export survey | [crates/squad-cli/src/args.rs:418](../../crates/squad-cli/src/args.rs#L418) | cli | `scripts/e2e/suite.py::mode_survey` |
+| `cli.command.squad.export.tournament` | squad export tournament | [crates/squad-cli/src/args.rs:418](../../crates/squad-cli/src/args.rs#L418) | cli | `scripts/e2e/suite.py::mode_tournament` |
+| `cli.command.squad.export.trace` | squad export trace | [crates/squad-cli/src/args.rs:418](../../crates/squad-cli/src/args.rs#L418) | cli | `scripts/e2e/suite.py::mode_trace` |
+| `cli.command.squad.export.tune` | squad export tune | [crates/squad-cli/src/args.rs:418](../../crates/squad-cli/src/args.rs#L418) | cli | `scripts/e2e/suite.py::mode_tune` |
 | `cli.command.squad.help` | squad help | [crates/squad-cli/src/args.rs:14](../../crates/squad-cli/src/args.rs#L14) | cli | `scripts/e2e/suite.py::discovery` |
 | `cli.command.squad.help.catalog` | squad help catalog | [crates/squad-cli/src/args.rs:293](../../crates/squad-cli/src/args.rs#L293) | cli | `scripts/e2e/suite.py::discovery` |
-| `cli.command.squad.help.catalog.prove` | squad help catalog prove | [crates/squad-cli/src/args.rs:1033](../../crates/squad-cli/src/args.rs#L1033) | cli | `scripts/e2e/suite.py::discovery` |
+| `cli.command.squad.help.catalog.prove` | squad help catalog prove | [crates/squad-cli/src/args.rs:1039](../../crates/squad-cli/src/args.rs#L1039) | cli | `scripts/e2e/suite.py::discovery` |
 | `cli.command.squad.help.completions` | squad help completions | [crates/squad-cli/src/args.rs:243](../../crates/squad-cli/src/args.rs#L243) | cli | `scripts/e2e/suite.py::discovery` |
 | `cli.command.squad.help.doctor` | squad help doctor | [crates/squad-cli/src/args.rs:320](../../crates/squad-cli/src/args.rs#L320) | cli | `scripts/e2e/suite.py::discovery` |
 | `cli.command.squad.help.export` | squad help export | [crates/squad-cli/src/args.rs:288](../../crates/squad-cli/src/args.rs#L288) | cli | `scripts/e2e/suite.py::discovery` |
-| `cli.command.squad.help.export.bass_ackwards_prd` | squad help export bass_ackwards_prd | [crates/squad-cli/src/args.rs:412](../../crates/squad-cli/src/args.rs#L412) | cli | `scripts/e2e/suite.py::discovery` |
-| `cli.command.squad.help.export.blow_it_up` | squad help export blow_it_up | [crates/squad-cli/src/args.rs:412](../../crates/squad-cli/src/args.rs#L412) | cli | `scripts/e2e/suite.py::discovery` |
-| `cli.command.squad.help.export.census` | squad help export census | [crates/squad-cli/src/args.rs:412](../../crates/squad-cli/src/args.rs#L412) | cli | `scripts/e2e/suite.py::discovery` |
-| `cli.command.squad.help.export.crosscheck` | squad help export crosscheck | [crates/squad-cli/src/args.rs:412](../../crates/squad-cli/src/args.rs#L412) | cli | `scripts/e2e/suite.py::discovery` |
-| `cli.command.squad.help.export.debate` | squad help export debate | [crates/squad-cli/src/args.rs:412](../../crates/squad-cli/src/args.rs#L412) | cli | `scripts/e2e/suite.py::discovery` |
-| `cli.command.squad.help.export.debug` | squad help export debug | [crates/squad-cli/src/args.rs:412](../../crates/squad-cli/src/args.rs#L412) | cli | `scripts/e2e/suite.py::discovery` |
-| `cli.command.squad.help.export.decide` | squad help export decide | [crates/squad-cli/src/args.rs:412](../../crates/squad-cli/src/args.rs#L412) | cli | `scripts/e2e/suite.py::discovery` |
-| `cli.command.squad.help.export.forecast` | squad help export forecast | [crates/squad-cli/src/args.rs:412](../../crates/squad-cli/src/args.rs#L412) | cli | `scripts/e2e/suite.py::discovery` |
-| `cli.command.squad.help.export.forge` | squad help export forge | [crates/squad-cli/src/args.rs:412](../../crates/squad-cli/src/args.rs#L412) | cli | `scripts/e2e/suite.py::discovery` |
-| `cli.command.squad.help.export.grill` | squad help export grill | [crates/squad-cli/src/args.rs:412](../../crates/squad-cli/src/args.rs#L412) | cli | `scripts/e2e/suite.py::discovery` |
-| `cli.command.squad.help.export.negative_nancy` | squad help export negative_nancy | [crates/squad-cli/src/args.rs:412](../../crates/squad-cli/src/args.rs#L412) | cli | `scripts/e2e/suite.py::discovery` |
-| `cli.command.squad.help.export.negotiate` | squad help export negotiate | [crates/squad-cli/src/args.rs:412](../../crates/squad-cli/src/args.rs#L412) | cli | `scripts/e2e/suite.py::discovery` |
-| `cli.command.squad.help.export.probe` | squad help export probe | [crates/squad-cli/src/args.rs:412](../../crates/squad-cli/src/args.rs#L412) | cli | `scripts/e2e/suite.py::discovery` |
-| `cli.command.squad.help.export.rank` | squad help export rank | [crates/squad-cli/src/args.rs:412](../../crates/squad-cli/src/args.rs#L412) | cli | `scripts/e2e/suite.py::discovery` |
-| `cli.command.squad.help.export.readback` | squad help export readback | [crates/squad-cli/src/args.rs:412](../../crates/squad-cli/src/args.rs#L412) | cli | `scripts/e2e/suite.py::discovery` |
-| `cli.command.squad.help.export.room` | squad help export room | [crates/squad-cli/src/args.rs:412](../../crates/squad-cli/src/args.rs#L412) | cli | `scripts/e2e/suite.py::discovery` |
-| `cli.command.squad.help.export.survey` | squad help export survey | [crates/squad-cli/src/args.rs:412](../../crates/squad-cli/src/args.rs#L412) | cli | `scripts/e2e/suite.py::discovery` |
-| `cli.command.squad.help.export.tournament` | squad help export tournament | [crates/squad-cli/src/args.rs:412](../../crates/squad-cli/src/args.rs#L412) | cli | `scripts/e2e/suite.py::discovery` |
-| `cli.command.squad.help.export.trace` | squad help export trace | [crates/squad-cli/src/args.rs:412](../../crates/squad-cli/src/args.rs#L412) | cli | `scripts/e2e/suite.py::discovery` |
-| `cli.command.squad.help.export.tune` | squad help export tune | [crates/squad-cli/src/args.rs:412](../../crates/squad-cli/src/args.rs#L412) | cli | `scripts/e2e/suite.py::discovery` |
+| `cli.command.squad.help.export.bass_ackwards_prd` | squad help export bass_ackwards_prd | [crates/squad-cli/src/args.rs:418](../../crates/squad-cli/src/args.rs#L418) | cli | `scripts/e2e/suite.py::discovery` |
+| `cli.command.squad.help.export.blow_it_up` | squad help export blow_it_up | [crates/squad-cli/src/args.rs:418](../../crates/squad-cli/src/args.rs#L418) | cli | `scripts/e2e/suite.py::discovery` |
+| `cli.command.squad.help.export.census` | squad help export census | [crates/squad-cli/src/args.rs:418](../../crates/squad-cli/src/args.rs#L418) | cli | `scripts/e2e/suite.py::discovery` |
+| `cli.command.squad.help.export.crosscheck` | squad help export crosscheck | [crates/squad-cli/src/args.rs:418](../../crates/squad-cli/src/args.rs#L418) | cli | `scripts/e2e/suite.py::discovery` |
+| `cli.command.squad.help.export.debate` | squad help export debate | [crates/squad-cli/src/args.rs:418](../../crates/squad-cli/src/args.rs#L418) | cli | `scripts/e2e/suite.py::discovery` |
+| `cli.command.squad.help.export.debug` | squad help export debug | [crates/squad-cli/src/args.rs:418](../../crates/squad-cli/src/args.rs#L418) | cli | `scripts/e2e/suite.py::discovery` |
+| `cli.command.squad.help.export.decide` | squad help export decide | [crates/squad-cli/src/args.rs:418](../../crates/squad-cli/src/args.rs#L418) | cli | `scripts/e2e/suite.py::discovery` |
+| `cli.command.squad.help.export.forecast` | squad help export forecast | [crates/squad-cli/src/args.rs:418](../../crates/squad-cli/src/args.rs#L418) | cli | `scripts/e2e/suite.py::discovery` |
+| `cli.command.squad.help.export.forge` | squad help export forge | [crates/squad-cli/src/args.rs:418](../../crates/squad-cli/src/args.rs#L418) | cli | `scripts/e2e/suite.py::discovery` |
+| `cli.command.squad.help.export.grill` | squad help export grill | [crates/squad-cli/src/args.rs:418](../../crates/squad-cli/src/args.rs#L418) | cli | `scripts/e2e/suite.py::discovery` |
+| `cli.command.squad.help.export.negative_nancy` | squad help export negative_nancy | [crates/squad-cli/src/args.rs:418](../../crates/squad-cli/src/args.rs#L418) | cli | `scripts/e2e/suite.py::discovery` |
+| `cli.command.squad.help.export.negotiate` | squad help export negotiate | [crates/squad-cli/src/args.rs:418](../../crates/squad-cli/src/args.rs#L418) | cli | `scripts/e2e/suite.py::discovery` |
+| `cli.command.squad.help.export.probe` | squad help export probe | [crates/squad-cli/src/args.rs:418](../../crates/squad-cli/src/args.rs#L418) | cli | `scripts/e2e/suite.py::discovery` |
+| `cli.command.squad.help.export.rank` | squad help export rank | [crates/squad-cli/src/args.rs:418](../../crates/squad-cli/src/args.rs#L418) | cli | `scripts/e2e/suite.py::discovery` |
+| `cli.command.squad.help.export.readback` | squad help export readback | [crates/squad-cli/src/args.rs:418](../../crates/squad-cli/src/args.rs#L418) | cli | `scripts/e2e/suite.py::discovery` |
+| `cli.command.squad.help.export.room` | squad help export room | [crates/squad-cli/src/args.rs:418](../../crates/squad-cli/src/args.rs#L418) | cli | `scripts/e2e/suite.py::discovery` |
+| `cli.command.squad.help.export.survey` | squad help export survey | [crates/squad-cli/src/args.rs:418](../../crates/squad-cli/src/args.rs#L418) | cli | `scripts/e2e/suite.py::discovery` |
+| `cli.command.squad.help.export.tournament` | squad help export tournament | [crates/squad-cli/src/args.rs:418](../../crates/squad-cli/src/args.rs#L418) | cli | `scripts/e2e/suite.py::discovery` |
+| `cli.command.squad.help.export.trace` | squad help export trace | [crates/squad-cli/src/args.rs:418](../../crates/squad-cli/src/args.rs#L418) | cli | `scripts/e2e/suite.py::discovery` |
+| `cli.command.squad.help.export.tune` | squad help export tune | [crates/squad-cli/src/args.rs:418](../../crates/squad-cli/src/args.rs#L418) | cli | `scripts/e2e/suite.py::discovery` |
 | `cli.command.squad.help.help` | squad help help | [crates/squad-cli/src/args.rs:14](../../crates/squad-cli/src/args.rs#L14) | cli | `scripts/e2e/suite.py::discovery` |
 | `cli.command.squad.help.man` | squad help man | [crates/squad-cli/src/args.rs:250](../../crates/squad-cli/src/args.rs#L250) | cli | `scripts/e2e/suite.py::discovery` |
 | `cli.command.squad.help.mcp` | — | — | mcp-data | [mcp-data owner evidence](features-mcp-data.md) |
 | `cli.command.squad.help.models` | squad help models | [crates/squad-cli/src/args.rs:304](../../crates/squad-cli/src/args.rs#L304) | cli | `scripts/e2e/suite.py::discovery` |
 | `cli.command.squad.help.modes` | squad help modes | [crates/squad-cli/src/args.rs:254](../../crates/squad-cli/src/args.rs#L254) | cli | `scripts/e2e/suite.py::discovery` |
 | `cli.command.squad.help.run` | squad help run | [crates/squad-cli/src/args.rs:257](../../crates/squad-cli/src/args.rs#L257) | cli | `scripts/e2e/suite.py::discovery` |
-| `cli.command.squad.help.run.plan` | squad help run plan | [crates/squad-cli/src/args.rs:1063](../../crates/squad-cli/src/args.rs#L1063) | cli | `scripts/e2e/suite.py::discovery` |
+| `cli.command.squad.help.run.plan` | squad help run plan | [crates/squad-cli/src/args.rs:1069](../../crates/squad-cli/src/args.rs#L1069) | cli | `scripts/e2e/suite.py::discovery` |
 | `cli.command.squad.help.send` | squad help send | [crates/squad-cli/src/args.rs:283](../../crates/squad-cli/src/args.rs#L283) | cli | `scripts/e2e/suite.py::discovery` |
 | `cli.command.squad.help.sessions` | squad help sessions | [crates/squad-cli/src/args.rs:309](../../crates/squad-cli/src/args.rs#L309) | cli | `scripts/e2e/suite.py::discovery` |
-| `cli.command.squad.help.sessions.delete` | squad help sessions delete | [crates/squad-cli/src/args.rs:1137](../../crates/squad-cli/src/args.rs#L1137) | cli | `scripts/e2e/suite.py::discovery` |
-| `cli.command.squad.help.sessions.list` | squad help sessions list | [crates/squad-cli/src/args.rs:1122](../../crates/squad-cli/src/args.rs#L1122) | cli | `scripts/e2e/suite.py::discovery` |
-| `cli.command.squad.help.sessions.rename` | squad help sessions rename | [crates/squad-cli/src/args.rs:1127](../../crates/squad-cli/src/args.rs#L1127) | cli | `scripts/e2e/suite.py::discovery` |
+| `cli.command.squad.help.sessions.delete` | squad help sessions delete | [crates/squad-cli/src/args.rs:1143](../../crates/squad-cli/src/args.rs#L1143) | cli | `scripts/e2e/suite.py::discovery` |
+| `cli.command.squad.help.sessions.list` | squad help sessions list | [crates/squad-cli/src/args.rs:1128](../../crates/squad-cli/src/args.rs#L1128) | cli | `scripts/e2e/suite.py::discovery` |
+| `cli.command.squad.help.sessions.rename` | squad help sessions rename | [crates/squad-cli/src/args.rs:1133](../../crates/squad-cli/src/args.rs#L1133) | cli | `scripts/e2e/suite.py::discovery` |
 | `cli.command.squad.help.setup` | squad help setup | [crates/squad-cli/src/args.rs:273](../../crates/squad-cli/src/args.rs#L273) | cli | `scripts/e2e/suite.py::discovery` |
 | `cli.command.squad.help.theme` | squad help theme | [crates/squad-cli/src/args.rs:265](../../crates/squad-cli/src/args.rs#L265) | cli | `scripts/e2e/suite.py::discovery` |
 | `cli.command.squad.help.theme.list` | squad help theme list | [crates/squad-cli/src/args.rs:11](../../crates/squad-cli/src/args.rs#L11) | cli | `scripts/e2e/suite.py::discovery` |
-| `cli.command.squad.help.theme.new` | squad help theme new | [crates/squad-cli/src/args.rs:1016](../../crates/squad-cli/src/args.rs#L1016) | cli | `scripts/e2e/suite.py::discovery` |
+| `cli.command.squad.help.theme.new` | squad help theme new | [crates/squad-cli/src/args.rs:1022](../../crates/squad-cli/src/args.rs#L1022) | cli | `scripts/e2e/suite.py::discovery` |
 | `cli.command.squad.man` | squad man | [crates/squad-cli/src/args.rs:250](../../crates/squad-cli/src/args.rs#L250) | cli | `scripts/e2e/suite.py::manual` |
 | `cli.command.squad.mcp` | — | — | mcp-data | [mcp-data owner evidence](features-mcp-data.md) |
 | `cli.command.squad.models` | squad models | [crates/squad-cli/src/args.rs:304](../../crates/squad-cli/src/args.rs#L304) | cli | `scripts/e2e/suite.py::models_catalog` |
@@ -267,26 +269,26 @@ TUI and MCP/data evidence is owned by the linked sibling inventories.
 | `cli.command.squad.run` | squad run | [crates/squad-cli/src/args.rs:257](../../crates/squad-cli/src/args.rs#L257) | cli | `scripts/e2e/suite.py::plan` |
 | `cli.command.squad.run.help` | squad run help | [crates/squad-cli/src/args.rs:14](../../crates/squad-cli/src/args.rs#L14) | cli | `scripts/e2e/suite.py::discovery` |
 | `cli.command.squad.run.help.help` | squad run help help | [crates/squad-cli/src/args.rs:14](../../crates/squad-cli/src/args.rs#L14) | cli | `scripts/e2e/suite.py::discovery` |
-| `cli.command.squad.run.help.plan` | squad run help plan | [crates/squad-cli/src/args.rs:1063](../../crates/squad-cli/src/args.rs#L1063) | cli | `scripts/e2e/suite.py::discovery` |
-| `cli.command.squad.run.plan` | squad run plan | [crates/squad-cli/src/args.rs:1063](../../crates/squad-cli/src/args.rs#L1063) | cli | `scripts/e2e/suite.py::plan` |
+| `cli.command.squad.run.help.plan` | squad run help plan | [crates/squad-cli/src/args.rs:1069](../../crates/squad-cli/src/args.rs#L1069) | cli | `scripts/e2e/suite.py::discovery` |
+| `cli.command.squad.run.plan` | squad run plan | [crates/squad-cli/src/args.rs:1069](../../crates/squad-cli/src/args.rs#L1069) | cli | `scripts/e2e/suite.py::plan` |
 | `cli.command.squad.send` | squad send | [crates/squad-cli/src/args.rs:283](../../crates/squad-cli/src/args.rs#L283) | cli | `scripts/e2e/suite.py::send_resume_export` |
 | `cli.command.squad.sessions` | squad sessions | [crates/squad-cli/src/args.rs:309](../../crates/squad-cli/src/args.rs#L309) | cli | `scripts/e2e/suite.py::sessions` |
-| `cli.command.squad.sessions.delete` | squad sessions delete | [crates/squad-cli/src/args.rs:1137](../../crates/squad-cli/src/args.rs#L1137) | cli | `scripts/e2e/suite.py::session_delete` |
-| `cli.command.squad.sessions.help` | squad sessions help | [crates/squad-cli/src/args.rs:1109](../../crates/squad-cli/src/args.rs#L1109) | cli | `scripts/e2e/suite.py::discovery` |
-| `cli.command.squad.sessions.help.delete` | squad sessions help delete | [crates/squad-cli/src/args.rs:1137](../../crates/squad-cli/src/args.rs#L1137) | cli | `scripts/e2e/suite.py::discovery` |
-| `cli.command.squad.sessions.help.help` | squad sessions help help | [crates/squad-cli/src/args.rs:1109](../../crates/squad-cli/src/args.rs#L1109) | cli | `scripts/e2e/suite.py::discovery` |
-| `cli.command.squad.sessions.help.list` | squad sessions help list | [crates/squad-cli/src/args.rs:1122](../../crates/squad-cli/src/args.rs#L1122) | cli | `scripts/e2e/suite.py::discovery` |
-| `cli.command.squad.sessions.help.rename` | squad sessions help rename | [crates/squad-cli/src/args.rs:1127](../../crates/squad-cli/src/args.rs#L1127) | cli | `scripts/e2e/suite.py::discovery` |
-| `cli.command.squad.sessions.list` | squad sessions list | [crates/squad-cli/src/args.rs:1122](../../crates/squad-cli/src/args.rs#L1122) | cli | `scripts/e2e/suite.py::sessions` |
-| `cli.command.squad.sessions.rename` | squad sessions rename | [crates/squad-cli/src/args.rs:1127](../../crates/squad-cli/src/args.rs#L1127) | cli | `scripts/e2e/suite.py::session_rename` |
+| `cli.command.squad.sessions.delete` | squad sessions delete | [crates/squad-cli/src/args.rs:1143](../../crates/squad-cli/src/args.rs#L1143) | cli | `scripts/e2e/suite.py::session_delete` |
+| `cli.command.squad.sessions.help` | squad sessions help | [crates/squad-cli/src/args.rs:1115](../../crates/squad-cli/src/args.rs#L1115) | cli | `scripts/e2e/suite.py::discovery` |
+| `cli.command.squad.sessions.help.delete` | squad sessions help delete | [crates/squad-cli/src/args.rs:1143](../../crates/squad-cli/src/args.rs#L1143) | cli | `scripts/e2e/suite.py::discovery` |
+| `cli.command.squad.sessions.help.help` | squad sessions help help | [crates/squad-cli/src/args.rs:1115](../../crates/squad-cli/src/args.rs#L1115) | cli | `scripts/e2e/suite.py::discovery` |
+| `cli.command.squad.sessions.help.list` | squad sessions help list | [crates/squad-cli/src/args.rs:1128](../../crates/squad-cli/src/args.rs#L1128) | cli | `scripts/e2e/suite.py::discovery` |
+| `cli.command.squad.sessions.help.rename` | squad sessions help rename | [crates/squad-cli/src/args.rs:1133](../../crates/squad-cli/src/args.rs#L1133) | cli | `scripts/e2e/suite.py::discovery` |
+| `cli.command.squad.sessions.list` | squad sessions list | [crates/squad-cli/src/args.rs:1128](../../crates/squad-cli/src/args.rs#L1128) | cli | `scripts/e2e/suite.py::sessions` |
+| `cli.command.squad.sessions.rename` | squad sessions rename | [crates/squad-cli/src/args.rs:1133](../../crates/squad-cli/src/args.rs#L1133) | cli | `scripts/e2e/suite.py::session_rename` |
 | `cli.command.squad.setup` | — | — | tui | [tui owner evidence](features-tui.md) |
 | `cli.command.squad.theme` | squad theme | [crates/squad-cli/src/args.rs:265](../../crates/squad-cli/src/args.rs#L265) | cli | `scripts/e2e/suite.py::themes` |
 | `cli.command.squad.theme.help` | squad theme help | [crates/squad-cli/src/args.rs:14](../../crates/squad-cli/src/args.rs#L14) | cli | `scripts/e2e/suite.py::discovery` |
 | `cli.command.squad.theme.help.help` | squad theme help help | [crates/squad-cli/src/args.rs:14](../../crates/squad-cli/src/args.rs#L14) | cli | `scripts/e2e/suite.py::discovery` |
 | `cli.command.squad.theme.help.list` | squad theme help list | [crates/squad-cli/src/args.rs:11](../../crates/squad-cli/src/args.rs#L11) | cli | `scripts/e2e/suite.py::discovery` |
-| `cli.command.squad.theme.help.new` | squad theme help new | [crates/squad-cli/src/args.rs:1016](../../crates/squad-cli/src/args.rs#L1016) | cli | `scripts/e2e/suite.py::discovery` |
+| `cli.command.squad.theme.help.new` | squad theme help new | [crates/squad-cli/src/args.rs:1022](../../crates/squad-cli/src/args.rs#L1022) | cli | `scripts/e2e/suite.py::discovery` |
 | `cli.command.squad.theme.list` | squad theme list | [crates/squad-cli/src/args.rs:11](../../crates/squad-cli/src/args.rs#L11) | cli | `scripts/e2e/suite.py::themes` |
-| `cli.command.squad.theme.new` | squad theme new | [crates/squad-cli/src/args.rs:1016](../../crates/squad-cli/src/args.rs#L1016) | cli | `scripts/e2e/suite.py::themes` |
+| `cli.command.squad.theme.new` | squad theme new | [crates/squad-cli/src/args.rs:1022](../../crates/squad-cli/src/args.rs#L1022) | cli | `scripts/e2e/suite.py::themes` |
 | `cli.completions` | Generate Bash, Zsh, Fish, PowerShell and Elvish completions | [crates/squad-cli/src/args.rs:238](../../crates/squad-cli/src/args.rs#L238) | cli | `scripts/e2e/suite.py::completions` |
 | `cli.doctor.census-passes` | Doctor: CENSUS_PASSES | [crates/squad-cli/src/doctor.rs:258](../../crates/squad-cli/src/doctor.rs#L258) | cli | `scripts/e2e/suite.py::doctor` |
 | `cli.doctor.configuration` | Doctor: Configuration | [crates/squad-cli/src/doctor.rs:103](../../crates/squad-cli/src/doctor.rs#L103) | cli | `scripts/e2e/suite.py::doctor` |
@@ -298,7 +300,7 @@ TUI and MCP/data evidence is owned by the linked sibling inventories.
 | `cli.doctor.logging` | Doctor: Logging | [crates/squad-cli/src/doctor.rs:297](../../crates/squad-cli/src/doctor.rs#L297) | cli | `scripts/e2e/suite.py::doctor_faults` |
 | `cli.doctor.model-identity` | Doctor: Model identity | [crates/squad-cli/src/doctor.rs:1](../../crates/squad-cli/src/doctor.rs#L1) | cli | `scripts/e2e/suite.py::doctor` |
 | `cli.doctor.model-resolution` | Doctor: Model resolution | [crates/squad-cli/src/doctor.rs:283](../../crates/squad-cli/src/doctor.rs#L283) | cli | `scripts/e2e/suite.py::doctor_faults` |
-| `cli.doctor.online-checks` | Doctor: Online checks | [crates/squad-cli/src/main.rs:938](../../crates/squad-cli/src/main.rs#L938) | cli | `scripts/e2e/suite.py::doctor_faults` |
+| `cli.doctor.online-checks` | Doctor: Online checks | [crates/squad-cli/src/main.rs:941](../../crates/squad-cli/src/main.rs#L941) | cli | `scripts/e2e/suite.py::doctor_faults` |
 | `cli.doctor.openrouter-key-validity` | Doctor: OpenRouter key validity | [crates/squad-cli/src/doctor.rs:375](../../crates/squad-cli/src/doctor.rs#L375) | cli | `scripts/e2e/suite.py::doctor` |
 | `cli.doctor.openrouter-reachability` | Doctor: OpenRouter reachability | [crates/squad-cli/src/doctor.rs:374](../../crates/squad-cli/src/doctor.rs#L374) | cli | `scripts/e2e/suite.py::doctor` |
 | `cli.doctor.overall` | Doctor: Overall | [crates/squad-cli/src/doctor.rs:311](../../crates/squad-cli/src/doctor.rs#L311) | cli | `scripts/e2e/suite.py::doctor` |
@@ -308,14 +310,14 @@ TUI and MCP/data evidence is owned by the linked sibling inventories.
 | `cli.doctor.terminal-capabilities` | Doctor: Terminal capabilities | [crates/squad-cli/src/doctor.rs:239](../../crates/squad-cli/src/doctor.rs#L239) | cli | `scripts/e2e/suite.py::doctor` |
 | `cli.doctor.working-directory-environment-file` | Doctor: Working-directory environment file | [crates/squad-cli/src/doctor.rs:128](../../crates/squad-cli/src/doctor.rs#L128) | cli | `scripts/e2e/suite.py::configuration` |
 | `cli.exit.0` | Success | [crates/squad-cli/src/main.rs:86](../../crates/squad-cli/src/main.rs#L86) | cli | `scripts/e2e/suite.py::discovery` |
-| `cli.exit.1` | Operation failure or human intervention required | [crates/squad-cli/src/send.rs:591](../../crates/squad-cli/src/send.rs#L591) | cli | `scripts/e2e/suite.py::mode_debug` |
-| `cli.exit.130` | Interrupted | [crates/squad-cli/src/send.rs:661](../../crates/squad-cli/src/send.rs#L661) | cli | `scripts/e2e/suite.py::interrupt` |
+| `cli.exit.1` | Operation failure or human intervention required | [crates/squad-cli/src/send.rs:691](../../crates/squad-cli/src/send.rs#L691) | cli | `scripts/e2e/suite.py::mode_debug` |
+| `cli.exit.130` | Interrupted | [crates/squad-cli/src/send.rs:761](../../crates/squad-cli/src/send.rs#L761) | cli | `scripts/e2e/suite.py::interrupt` |
 | `cli.exit.2` | Usage error | [crates/squad-cli/src/args.rs:11](../../crates/squad-cli/src/args.rs#L11) | cli | `scripts/e2e/suite.py::invalid_arguments` |
 | `cli.exit.3` | Configuration or credentials | [crates/squad-cli/src/explain.rs:12](../../crates/squad-cli/src/explain.rs#L12) | cli | `scripts/e2e/suite.py::configuration` |
 | `cli.exit.4` | Storage or session failure | [crates/squad-cli/src/explain.rs:12](../../crates/squad-cli/src/explain.rs#L12) | cli | `scripts/e2e/suite.py::send_resume_export` |
 | `cli.exit.5` | Provider unavailable | [crates/squad-cli/src/explain.rs:12](../../crates/squad-cli/src/explain.rs#L12) | cli | `scripts/e2e/suite.py::provider_failure` |
 | `cli.exit.6` | Budget refusal | [crates/squad-cli/src/explain.rs:12](../../crates/squad-cli/src/explain.rs#L12) | cli | `scripts/e2e/suite.py::budgets` |
-| `cli.exit.7` | Account daily free quota paused; reset and resume information retained | [crates/squad-cli/src/send.rs:290](../../crates/squad-cli/src/send.rs#L290) | cli | `scripts/e2e/suite.py::quota_output` |
+| `cli.exit.7` | Account daily free quota paused; reset and resume information retained | [crates/squad-cli/src/send.rs:301](../../crates/squad-cli/src/send.rs#L301) | cli | `scripts/e2e/suite.py::quota_output` |
 | `cli.failover` | Judge fallback after provider failure | [crates/squad-core/src/router/blow_it_up.rs:1](../../crates/squad-core/src/router/blow_it_up.rs#L1) | cli | `scripts/e2e/suite.py::failover` |
 | `cli.file.buslog` | Private JSONL bus diagnostics | [crates/squad-cli/src/buslog.rs:1](../../crates/squad-cli/src/buslog.rs#L1) | cli | `scripts/e2e/suite.py::send_resume_export` |
 | `cli.file.logs` | logs/squad.jsonl | [crates/squad-cli/src/logging.rs:157](../../crates/squad-cli/src/logging.rs#L157) | cli | `scripts/e2e/suite.py::doctor` |
@@ -325,12 +327,12 @@ TUI and MCP/data evidence is owned by the linked sibling inventories.
 | `cli.non-tty` | Refuse fullscreen startup without a TTY, before configuration or storage | [crates/squad-cli/src/main.rs:238](../../crates/squad-cli/src/main.rs#L238) | cli | `scripts/e2e/suite.py::discovery` |
 | `cli.output.jsonl` | Versioned JSON lines | [crates/squad-cli/src/output.rs:61](../../crates/squad-cli/src/output.rs#L61) | cli | `scripts/e2e/suite.py::send_resume_export` |
 | `cli.output.markdown` | Markdown export | [crates/squad-cli/src/export.rs:6](../../crates/squad-cli/src/export.rs#L6) | cli | `scripts/e2e/suite.py::send_resume_export` |
-| `cli.output.notices` | JSON and quiet suppress writer and upgrade prose while human notices remain visible | [crates/squad-cli/src/main.rs:577](../../crates/squad-cli/src/main.rs#L577) | cli | `scripts/e2e/suite.py::notice_channels` |
+| `cli.output.notices` | JSON and quiet suppress writer and upgrade prose while human notices remain visible | [crates/squad-cli/src/main.rs:580](../../crates/squad-cli/src/main.rs#L580) | cli | `scripts/e2e/suite.py::notice_channels` |
 | `cli.output.text` | Human text | [crates/squad-cli/src/output.rs:61](../../crates/squad-cli/src/output.rs#L61) | cli | `scripts/e2e/suite.py::discovery` |
 | `cli.precedence` | Flag &gt; process &gt; selected config &gt; default | [crates/squad-protocol/src/config.rs:548](../../crates/squad-protocol/src/config.rs#L548) | cli | `scripts/e2e/suite.py::configuration` |
 | `cli.quota.pause-resume` | Quota text/JSON/quiet channels and saved-output resume contract | [crates/squad-cli/src/output.rs:167](../../crates/squad-cli/src/output.rs#L167) | cli | `scripts/e2e/suite.py::quota_output` |
 | `cli.resume` | Resume newest, UUID or unique prefix | [crates/squad-cli/src/sessions.rs:384](../../crates/squad-cli/src/sessions.rs#L384) | cli | `scripts/e2e/suite.py::send_resume_export` |
-| `cli.sessions.delete-confirmation` | Terminal delete confirmation, safe Enter default and explicit --yes for scripts/JSON | [crates/squad-cli/src/main.rs:600](../../crates/squad-cli/src/main.rs#L600) | cli | `scripts/e2e/suite.py::session_delete` |
+| `cli.sessions.delete-confirmation` | Terminal delete confirmation, safe Enter default and explicit --yes for scripts/JSON | [crates/squad-cli/src/main.rs:603](../../crates/squad-cli/src/main.rs#L603) | cli | `scripts/e2e/suite.py::session_delete` |
 | `cli.sessions.delete-refusals` | Refuse missing/ambiguous selectors and sessions held by another room | [crates/squad-cli/src/sessions.rs:1820](../../crates/squad-cli/src/sessions.rs#L1820) | cli | `scripts/e2e/suite.py::session_delete` |
 | `cli.sessions.delete-retention` | Retain daily spend and external exports; remove session files only with --with-files | [crates/squad-cli/src/sessions.rs:1820](../../crates/squad-cli/src/sessions.rs#L1820) | cli | `scripts/e2e/suite.py::session_delete` |
 | `cli.sessions.rename-validation` | Rename saved sessions without rewriting conversation history; validate names and IDs | [crates/squad-cli/src/sessions.rs:1336](../../crates/squad-cli/src/sessions.rs#L1336) | cli | `scripts/e2e/suite.py::session_rename` |
@@ -376,7 +378,7 @@ TUI and MCP/data evidence is owned by the linked sibling inventories.
 | `env.SQUAD_JUDGE_REASONING_EFFORT` | SQUAD_JUDGE_REASONING_EFFORT | [crates/squad-protocol/src/config.rs:878](../../crates/squad-protocol/src/config.rs#L878) | cli | `scripts/e2e/suite.py::environment_effects` |
 | `env.SQUAD_LOG_LEVEL` | SQUAD_LOG_LEVEL | [crates/squad-protocol/src/config.rs:926](../../crates/squad-protocol/src/config.rs#L926) | cli | `scripts/e2e/suite.py::environment_log` |
 | `env.SQUAD_MODEL_<NICK>` | SQUAD_MODEL_&lt;NICK&gt; | [crates/squad-protocol/src/config.rs:494](../../crates/squad-protocol/src/config.rs#L494) | cli | `scripts/e2e/suite.py::send_resume_export` |
-| `env.SQUAD_MODEL_PERPLEXITY` | SQUAD_MODEL_PERPLEXITY | [crates/squad-cli/src/main.rs:795](../../crates/squad-cli/src/main.rs#L795) | cli | `scripts/e2e/suite.py::send_resume_export` |
+| `env.SQUAD_MODEL_PERPLEXITY` | SQUAD_MODEL_PERPLEXITY | [crates/squad-cli/src/main.rs:798](../../crates/squad-cli/src/main.rs#L798) | cli | `scripts/e2e/suite.py::send_resume_export` |
 | `env.SQUAD_NEGOTIATE_ROUNDS` | SQUAD_NEGOTIATE_ROUNDS | [crates/squad-protocol/src/config.rs:686](../../crates/squad-protocol/src/config.rs#L686) | cli | `scripts/e2e/suite.py::settings` |
 | `env.SQUAD_PERSONA_<NICK>` | SQUAD_PERSONA_&lt;NICK&gt; | [crates/squad-protocol/src/config.rs:616](../../crates/squad-protocol/src/config.rs#L616) | cli | `scripts/e2e/suite.py::environment_effects` |
 | `env.SQUAD_PING` | SQUAD_PING | [crates/squad-protocol/src/config.rs:840](../../crates/squad-protocol/src/config.rs#L840) | cli | `scripts/e2e/suite.py::network_policy` |
@@ -491,21 +493,21 @@ TUI and MCP/data evidence is owned by the linked sibling inventories.
 | `mcp-data.tool.squad_tournament_start` | — | — | mcp-data | [mcp-data owner evidence](features-mcp-data.md) |
 | `mode.bass_ackwards_prd` | $bass_ackwards_prd | [crates/squad-protocol/src/contest.rs:11](../../crates/squad-protocol/src/contest.rs#L11) | cli | `scripts/e2e/suite.py::mode_bass_ackwards_prd` |
 | `mode.blow_it_up` | $blow_it_up | [crates/squad-protocol/src/contest.rs:22](../../crates/squad-protocol/src/contest.rs#L22) | cli | `scripts/e2e/suite.py::mode_blow_it_up` |
-| `mode.census` | $census | [crates/squad-protocol/src/contest.rs:351](../../crates/squad-protocol/src/contest.rs#L351) | cli | `scripts/e2e/suite.py::mode_census` |
-| `mode.crosscheck` | $crosscheck | [crates/squad-protocol/src/contest.rs:352](../../crates/squad-protocol/src/contest.rs#L352) | cli | `scripts/e2e/suite.py::mode_crosscheck` |
-| `mode.debate` | $debate | [crates/squad-protocol/src/contest.rs:348](../../crates/squad-protocol/src/contest.rs#L348) | cli | `scripts/e2e/suite.py::mode_debate` |
+| `mode.census` | $census | [crates/squad-protocol/src/contest.rs:388](../../crates/squad-protocol/src/contest.rs#L388) | cli | `scripts/e2e/suite.py::mode_census` |
+| `mode.crosscheck` | $crosscheck | [crates/squad-protocol/src/contest.rs:389](../../crates/squad-protocol/src/contest.rs#L389) | cli | `scripts/e2e/suite.py::mode_crosscheck` |
+| `mode.debate` | $debate | [crates/squad-protocol/src/contest.rs:385](../../crates/squad-protocol/src/contest.rs#L385) | cli | `scripts/e2e/suite.py::mode_debate` |
 | `mode.debug` | $debug | [crates/squad-protocol/src/contest.rs:28](../../crates/squad-protocol/src/contest.rs#L28) | cli | `scripts/e2e/suite.py::mode_debug` |
 | `mode.decide` | $decide | [crates/squad-protocol/src/contest.rs:18](../../crates/squad-protocol/src/contest.rs#L18) | cli | `scripts/e2e/suite.py::mode_decide` |
 | `mode.forecast` | $forecast | [crates/squad-protocol/src/contest.rs:16](../../crates/squad-protocol/src/contest.rs#L16) | cli | `scripts/e2e/suite.py::mode_forecast` |
 | `mode.forge` | $forge | [crates/squad-protocol/src/contest.rs:14](../../crates/squad-protocol/src/contest.rs#L14) | cli | `scripts/e2e/suite.py::mode_forge` |
-| `mode.grill` | $grill | [crates/squad-protocol/src/contest.rs:350](../../crates/squad-protocol/src/contest.rs#L350) | cli | `scripts/e2e/suite.py::mode_grill` |
+| `mode.grill` | $grill | [crates/squad-protocol/src/contest.rs:387](../../crates/squad-protocol/src/contest.rs#L387) | cli | `scripts/e2e/suite.py::mode_grill` |
 | `mode.negative_nancy` | $negative_nancy | [crates/squad-protocol/src/contest.rs:24](../../crates/squad-protocol/src/contest.rs#L24) | cli | `scripts/e2e/suite.py::mode_negative_nancy` |
 | `mode.negotiate` | $negotiate | [crates/squad-protocol/src/contest.rs:20](../../crates/squad-protocol/src/contest.rs#L20) | cli | `scripts/e2e/suite.py::mode_negotiate` |
-| `mode.probe` | $probe | [crates/squad-protocol/src/contest.rs:354](../../crates/squad-protocol/src/contest.rs#L354) | cli | `scripts/e2e/suite.py::mode_probe` |
+| `mode.probe` | $probe | [crates/squad-protocol/src/contest.rs:391](../../crates/squad-protocol/src/contest.rs#L391) | cli | `scripts/e2e/suite.py::mode_probe` |
 | `mode.rank` | $rank | [crates/squad-protocol/src/contest.rs:32](../../crates/squad-protocol/src/contest.rs#L32) | cli | `scripts/e2e/suite.py::mode_rank` |
 | `mode.readback` | $readback | [crates/squad-protocol/src/contest.rs:26](../../crates/squad-protocol/src/contest.rs#L26) | cli | `scripts/e2e/suite.py::mode_readback` |
-| `mode.survey` | $survey | [crates/squad-protocol/src/contest.rs:353](../../crates/squad-protocol/src/contest.rs#L353) | cli | `scripts/e2e/suite.py::mode_survey` |
-| `mode.tournament` | $tournament | [crates/squad-protocol/src/contest.rs:349](../../crates/squad-protocol/src/contest.rs#L349) | cli | `scripts/e2e/suite.py::mode_tournament` |
+| `mode.survey` | $survey | [crates/squad-protocol/src/contest.rs:390](../../crates/squad-protocol/src/contest.rs#L390) | cli | `scripts/e2e/suite.py::mode_survey` |
+| `mode.tournament` | $tournament | [crates/squad-protocol/src/contest.rs:386](../../crates/squad-protocol/src/contest.rs#L386) | cli | `scripts/e2e/suite.py::mode_tournament` |
 | `mode.trace` | $trace | [crates/squad-protocol/src/contest.rs:30](../../crates/squad-protocol/src/contest.rs#L30) | cli | `scripts/e2e/suite.py::mode_trace` |
 | `mode.tune` | $tune | [crates/squad-protocol/src/contest.rs:9](../../crates/squad-protocol/src/contest.rs#L9) | cli | `scripts/e2e/suite.py::mode_tune` |
 | `setting.CENSUS_PASSES` | CENSUS_PASSES | [crates/squad-protocol/src/parser/types.rs:436](../../crates/squad-protocol/src/parser/types.rs#L436) | cli | `scripts/e2e/suite.py::settings` |

@@ -160,16 +160,10 @@ impl RoomApi for FakeRoom {
 }
 pub fn args(message: &str, json: bool, no_wait: bool) -> squad_cli::args::Send {
     squad_cli::args::Send {
-        file: None,
-        max_usd: None,
-        yes_paid: false,
-        tournament_entry_tokens: None,
         message: message.into(),
-        quote: vec![],
-        yes: false,
         json,
         no_wait,
-        verbose: false,
+        ..Default::default()
     }
 }
 pub async fn send(

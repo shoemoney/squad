@@ -1213,6 +1213,32 @@ def cost_admission(room):
     assert not room.chat(start)
 
 
+@case('question_review')
+def question_review(room):
+    for flag in ('--confirm-question', '--cancel-question'):
+        child = room.fork(flag[2:], {'SQUAD_DEBATE_CONFIRM_USD': '0'})
+        start = len(room.traffic())
+        records = child.invoke('send', '@member0 Quote this exact question', '--json',
+                               code=8, json_output=True)
+        quote = next(record for record in records if record['type'] == 'question.preflight')
+        assert quote['quote']['upperBoundMicros'] > 0, quote
+        assert quote['receiptId'] and quote['runId'], quote
+        assert records[-1]['error']['cause'] == 'approval_required', records[-1]
+        assert flag in records[-1]['error']['message'], records[-1]
+        assert not room.chat(start), 'review formed a provider request before approval'
+        with child.db() as db:
+            assert db.execute('SELECT COUNT(*) FROM work').fetchone()[0] == 0
+        records = child.invoke('-r', 'send', flag, quote['runId'], '--json', json_output=True)
+        if flag == '--confirm-question':
+            assert room.chat(start), 'confirming this run did not dispatch'
+            assert any(record['type'] == 'usage.total' and record['calls'] > 0
+                       for record in records), records[-5:]
+        else:
+            assert any(record['type'] == 'question.cancelled'
+                       and record['runId'] == quote['runId'] for record in records), records
+            assert not room.chat(start), 'cancelling a review dispatched work'
+
+
 import semantic_cases
 semantic_cases.install(sys.modules[__name__])
 
@@ -1268,7 +1294,7 @@ def main():
         with tempfile.TemporaryDirectory(prefix='squad-cli-e2e-') as root:
             scenario = {'provider_failure': 'auth-401', 'interrupt': 'stream-barrier', 'catalog_proof': 'proof-cheap', 'catalog_free': 'ping-free', 'failover': 'attack-fallback', 'network_policy': 'ping-free', 'quota_output': 'ping-free', 'environment_effects': 'patch-five-failover'}.get(name, 'happy')
             try:
-                with (fixture(args.fixture, scenario, record=name in {'send_resume_export', 'mode_tournament', 'catalog_proof', 'quota_output', 'network_policy', 'environment_effects', 'judge_fallback', 'environment_cache', 'environment_log', 'cost_admission'}) if args.fixture else nullcontext({})) as env:
+                with (fixture(args.fixture, scenario, record=name in {'send_resume_export', 'mode_tournament', 'catalog_proof', 'quota_output', 'network_policy', 'environment_effects', 'judge_fallback', 'environment_cache', 'environment_log', 'cost_admission', 'question_review'}) if args.fixture else nullcontext({})) as env:
                     room = Room(args.binary, Path(root), env, artifact)
                     commands = room.commands
                     CASES[name](room)
