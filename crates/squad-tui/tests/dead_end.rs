@@ -299,29 +299,54 @@ fn dead_end_accounting_is_dismissible_and_current_error_wins() {
 #[test]
 fn session_picker_empty_and_listing_failure_keep_a_way_back() {
     use crossterm::event::{Event, KeyCode, KeyEvent, KeyModifiers};
-    let mut app = App::new(TerminalCaps::resolve(|_| None, false, Size::new(80, 24)).unwrap());
-    app.open_sessions();
-    let mut terminal = Terminal::new(TestBackend::new(80, 24)).unwrap();
-    terminal
-        .draw(|f| squad_tui::ui::render(&mut app, f, Duration::ZERO))
-        .unwrap();
-    let text: String = terminal
-        .backend()
-        .buffer()
-        .content
-        .iter()
-        .map(|c| c.symbol())
-        .collect();
-    assert!(
-        text.contains("Esc / q close")
-            && text.contains("No saved sessions")
-            && text.contains("Ctrl+C exit")
-    );
-    app.handle(
-        Event::Key(KeyEvent::new(KeyCode::Esc, KeyModifiers::NONE)),
-        Duration::ZERO,
-    );
-    assert!(app.session_picker.is_none() && !app.quit);
+    for unavailable in [false, true] {
+        for close in [KeyCode::Esc, KeyCode::Char('q')] {
+            let mut app =
+                App::new(TerminalCaps::resolve(|_| None, false, Size::new(80, 24)).unwrap());
+            if unavailable {
+                // No navigation backend is a listing error, not proof that no
+                // sessions exist. Keep its visible retry and leave controls.
+                app.open_sessions();
+            } else {
+                app.session_picker = Some(Default::default());
+            }
+            let mut terminal = Terminal::new(TestBackend::new(80, 24)).unwrap();
+            terminal
+                .draw(|f| squad_tui::ui::render(&mut app, f, Duration::ZERO))
+                .unwrap();
+            let text: String = terminal
+                .backend()
+                .buffer()
+                .content
+                .iter()
+                .map(|c| c.symbol())
+                .collect();
+            assert!(
+                text.contains("Esc / q close") && text.contains("Ctrl+C exit"),
+                "{text}"
+            );
+            if unavailable {
+                assert!(
+                    text.contains("Session list unavailable") && text.contains("Enter retries"),
+                    "{text}"
+                );
+                assert!(
+                    !text.contains("No saved sessions") && !text.contains("Start work"),
+                    "{text}"
+                );
+            } else {
+                assert!(
+                    text.contains("No saved sessions") && text.contains("Start work"),
+                    "{text}"
+                );
+            }
+            app.handle(
+                Event::Key(KeyEvent::new(close, KeyModifiers::NONE)),
+                Duration::ZERO,
+            );
+            assert!(app.session_picker.is_none() && !app.quit);
+        }
+    }
 }
 
 #[test]
