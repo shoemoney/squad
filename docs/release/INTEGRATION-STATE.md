@@ -10,7 +10,7 @@
 ## Latest qualification result
 
 - Frozen ed260f9b3 standard gate passed4,874 top-level tests/0failed/17ignored, fmt and strict Clippy. All four same-head scripts passed, including ShellCheck0.12.
-- Fresh CLI artifact execution was valid but red:54 cases, one failing case;387 feature PASS, one FAIL, two Windows N/A, zero GAP and447 non-CLI delegated rows. `environment_cache` used an alias absent from the fixture catalog; production correctly refused its unpriced probe, leaving no member0. The correction explicitly prices that alias in the case’s loopback catalog and keeps the probe/reuse/expiry assertions, adding exact held-price checks. This successor still needs a focused artifact rerun and exact combined gate.
+- Fresh CLI artifact execution was valid but red:54 cases, one failing case;387 feature PASS, one FAIL, two Windows N/A, zero GAP and447 non-CLI delegated rows. `environment_cache` used an alias absent from the fixture catalog; production correctly refused its unpriced probe, leaving no member0. The correction explicitly prices that alias in the case’s loopback catalog and keeps the probe/reuse/expiry assertions, adding exact held-price checks. The focused artifact rerun now passes on the ed26 binary with the corrected helper, including exact held prices. This does not qualify the successor binary: its exact combined gate and complete fresh CLI suite remain required.
 - Run-specific push hold: wait for CI47323729185 to complete before publishing the corrected successor, until12:31 UTC at most, then notify the coordinator if superseding it. Record its actual final conclusion.
 
 ## Next batch preparation
