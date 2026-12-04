@@ -175,7 +175,7 @@ impl Respond for Answers {
                 serde_json::json!({"ranking":data["entries"].as_array().unwrap().iter().map(|e|serde_json::json!({"label":e["label"],"score":8,"critique":"Supported proposal"})).collect::<Vec<_>>()}),
             )
         } else {
-            streaming(
+            raw_sse(stream_body_chunked(
                 &format!(
                     "ANSWER_{}: I am MEMBER0 from fixture/member0. PERSONA_0",
                     (0..6)
@@ -186,7 +186,8 @@ impl Respond for Answers {
                         .unwrap()
                 ),
                 "stop",
-            )
+                8,
+            ))
         }
     }
 }

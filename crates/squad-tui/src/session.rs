@@ -539,6 +539,9 @@ impl Session {
         let mut archived_cases = BTreeSet::new();
         self.snapshot.events.retain_mut(|event| {
             match &mut event.content {
+                EnvelopePayload::ContestReport(report) if report.contest_id == id
+                    && report.data["tournamentEntryChunk"]["round"].as_u64()
+                        .is_some_and(|round| round < u64::from(current)) => return false,
                 EnvelopePayload::TournamentEntry(entry) if entry.contest_id == id && entry.round < current => {
                     self.transcript.cards.remove(&entry.generation.message_id);
                     self.tournament_entry_changes.remove(&entry.generation.message_id);
@@ -2015,9 +2018,12 @@ impl Session {
                     .or_default()
                     .apply_payload(content);
                 if let Some(commit) = committed
-                    && self.full_log_path.is_some()
                     && s.state == TournamentStatus::Answering
                     && s.round > 1
+                    && self.full_log_path.as_deref().is_some_and(|path| {
+                        crate::tournament_scrollback::log_covers(path, commit.seq.get())
+                            .unwrap_or(false)
+                    })
                 {
                     self.archive_tournament_rounds(s.contest_id, s.round, commit.seq);
                 }
@@ -2027,6 +2033,13 @@ impl Session {
             }
             EnvelopePayload::TournamentEntry(e) => {
                 if let DebateTurnOutcome::Completed { content, .. } = &e.outcome {
+                    let work = e.generation.work_id.to_string();
+                    self.snapshot.events.retain(|event| {
+                        !matches!(&event.content, EnvelopePayload::ContestReport(report)
+                            if report.data["tournamentEntryChunk"]["workId"].as_str() == Some(&work)
+                                && report.data["tournamentEntryChunk"]["attempt"].as_u64()
+                                    == Some(u64::from(e.generation.attempt)))
+                    });
                     use std::hash::{DefaultHasher, Hash, Hasher};
                     let mut hasher = DefaultHasher::new();
                     content.hash(&mut hasher);
@@ -2632,6 +2645,7 @@ impl Session {
                     .artifacts
                     .insert(base.id, a.clone());
             }
+            EnvelopePayload::ContestReport(r) if r.is_entry_checkpoint() => {}
             EnvelopePayload::ContestReport(r) => {
                 if let Some(round) = r.data["round"].as_u64().and_then(|n| u32::try_from(n).ok())
                     && let Some(voter) = r.data["peerBallot"]["voter"]
@@ -4030,9 +4044,17 @@ impl Session {
                 ));
             }
             if view.state == "JUDGING" && view.judge_model == "peers" {
+                let replay = self
+                    .contests
+                    .get(&id)
+                    .and_then(|contest| match &contest.state {
+                        Some(ContestState::Tournament(state)) => Some(state.replay),
+                        _ => None,
+                    })
+                    .unwrap_or_default();
                 let count = self
                     .tournament_ballots
-                    .get(&(id, view.current_round, 0))
+                    .get(&(id, view.current_round, replay))
                     .map_or(0, BTreeSet::len);
                 return Some(format!(
                     "Voting: {count} of {} in · this vote {}:{:02}{limit} · /stop cancels",

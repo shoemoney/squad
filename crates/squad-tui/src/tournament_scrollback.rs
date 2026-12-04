@@ -1,6 +1,9 @@
 //! The live view keeps the current round; earlier text is paged from the session log.
 use crate::markdown::wrap_lines;
-use ratatui::text::{Line, Span};
+use ratatui::{
+    style::Stylize,
+    text::{Line, Span},
+};
 use std::{
     collections::VecDeque,
     fs::File,
@@ -10,12 +13,45 @@ use std::{
 
 pub(crate) const TOURNAMENT_SCROLLBACK_LINES: usize = 256;
 
+/// The writer appends complete frames in commit order. Never evict evidence
+/// until the boundary event's complete frame is available on disk.
+pub(crate) fn log_covers(path: &Path, boundary: i64) -> io::Result<bool> {
+    let mut reader = BufReader::new(File::open(path)?);
+    let mut line = String::new();
+    while reader.read_line(&mut line)? != 0 {
+        if let Some(frame) = line
+            .strip_prefix("<!-- squad-event ")
+            .and_then(|line| line.strip_suffix(" -->\n"))
+        {
+            let mut fields = frame.split_ascii_whitespace();
+            let seq = number::<i64>(fields.next())?;
+            let id = fields.next().ok_or_else(invalid_frame)?;
+            let bytes = number::<i64>(fields.next())?;
+            if bytes < 0 || seq > boundary {
+                return Ok(false);
+            }
+            reader.seek_relative(bytes)?;
+            let mut trailer = String::new();
+            reader.read_line(&mut trailer)?;
+            if trailer != format!("<!-- squad-end {id} -->\n") {
+                return Ok(false);
+            }
+            if seq == boundary {
+                return Ok(true);
+            }
+        }
+        line.clear();
+    }
+    Ok(false)
+}
+
 pub(crate) struct LogPage {
     pub(crate) first: usize,
     pub(crate) end: usize,
     pub(crate) total: usize,
     pub(crate) top: usize,
     source: Vec<String>,
+    headings: Vec<bool>,
     pub(crate) line_starts: Vec<usize>,
     pub(crate) rows: Vec<Line<'static>>,
 }
@@ -45,6 +81,7 @@ impl LogPage {
                 let bytes = number::<u64>(fields.next())?;
                 let mut record = (&mut reader).take(bytes);
                 let mut line = String::new();
+                let mut first = true;
                 while record.read_line(&mut line)? != 0 {
                     if prior_end.is_none_or(|end| total < end) {
                         if lines.len() == TOURNAMENT_SCROLLBACK_LINES {
@@ -53,11 +90,13 @@ impl LogPage {
                         if line.ends_with('\n') {
                             line.pop();
                         }
-                        lines.push_back(std::mem::take(&mut line));
+                        let heading = first && line.starts_with("## ");
+                        lines.push_back((std::mem::take(&mut line), heading));
                     } else {
                         line.clear();
                     }
                     total += 1;
+                    first = false;
                 }
                 if record.limit() != 0 {
                     return Err(invalid_frame());
@@ -71,12 +110,14 @@ impl LogPage {
             header.clear();
         }
         let end = prior_end.unwrap_or(total).min(total);
+        let (source, headings): (Vec<_>, Vec<_>) = lines.into_iter().unzip();
         let mut page = Self {
-            first: end.saturating_sub(lines.len()),
+            first: end.saturating_sub(source.len()),
             end,
             total,
             top: 0,
-            source: lines.into(),
+            source,
+            headings,
             rows: Vec::new(),
             line_starts: Vec::new(),
         };
@@ -87,13 +128,22 @@ impl LogPage {
     pub(crate) fn reflow(&mut self, width: u16) {
         self.rows.clear();
         self.line_starts.clear();
-        for text in &self.source {
+        for (text, heading) in self.source.iter().zip(&self.headings) {
             self.line_starts.push(self.rows.len());
+            let text = if *heading {
+                text.trim_start_matches("## ")
+            } else {
+                text
+            };
             for mut row in wrap_lines(
-                &[Line::raw(text.clone())],
+                &[Line::raw(text.to_owned())],
                 usize::from(width.saturating_sub(5)).max(1),
             ) {
-                row.spans.insert(0, Span::raw("│ "));
+                row.spans
+                    .insert(0, Span::raw(if *heading { "▸ " } else { "│ " }));
+                if *heading {
+                    row = row.bold();
+                }
                 self.rows.push(row);
             }
         }
@@ -149,6 +199,17 @@ mod tests {
     }
 
     #[test]
+    fn an_incomplete_log_frame_cannot_enable_archive_eviction() {
+        let mut file = tempfile::NamedTempFile::new().unwrap();
+        writeln!(file, "# Squad session log\n").unwrap();
+        assert!(!log_covers(file.path(), 2).unwrap());
+        write!(file, "<!-- squad-event 2 fixture 5 -->\nbody\n<!-- squad-").unwrap();
+        assert!(!log_covers(file.path(), 2).unwrap());
+        writeln!(file, "end fixture -->").unwrap();
+        assert!(log_covers(file.path(), 2).unwrap());
+    }
+
+    #[test]
     fn large_saved_bracket_keeps_current_text_and_pages_round_one() {
         let id = ContestId::new();
         let roster = (0..12)
@@ -185,6 +246,15 @@ mod tests {
                     terminal_reason: None,
                 }),
             );
+            let state = events.last().unwrap();
+            writeln!(
+                file,
+                "<!-- squad-event {} {} 0 -->\n<!-- squad-end {} -->",
+                state.commit.seq.get(),
+                state.base.id,
+                state.base.id
+            )
+            .unwrap();
             for member in &roster[..remaining] {
                 let body = format!(
                     "Round {round} @{member}\n{}\n{}\nRound 3 · cut @lookalike\nTAIL {round}/{member}",

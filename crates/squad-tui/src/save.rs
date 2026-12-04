@@ -561,7 +561,7 @@ async fn prepare_artifact(
             squad_protocol::human::deduplicate_finding_descriptions(text.trim()) + "\n"
         }
         (SaveSource::Partial { .. }, Some(Ok(md))) if !md.trim().is_empty() => {
-            result::render(&md, kind, &meta)
+            render_saved_export(&md, kind, &meta)
         }
         (SaveSource::Partial { .. }, _) => {
             return Err(format!(
@@ -569,11 +569,24 @@ async fn prepare_artifact(
                 job.mode, prompt, job.mode
             ));
         }
-        (SaveSource::Export { .. }, Some(Ok(md))) => result::render(&md, kind, &meta),
+        (SaveSource::Export { .. }, Some(Ok(md))) => render_saved_export(&md, kind, &meta),
         (SaveSource::Export { .. }, Some(Err(e))) => return Err(e.message),
         (SaveSource::Export { .. }, None) => unreachable!("export sources always export"),
     };
     Ok((crate::markdown::sanitize(&markdown), meta, prompt, partial))
+}
+
+fn render_saved_export(md: &str, kind: ContestKind, meta: &result::ResultMeta) -> String {
+    let mut rendered = result::render(md, kind, meta);
+    if kind == ContestKind::Tournament
+        && let Some(start) = md.find(squad_core::export::TOURNAMENT_EXCHANGE_HEADING)
+    {
+        let end = md.rfind("\n## Complete record\n").unwrap_or(md.len());
+        if let Some(exchange) = md.get(start..end) {
+            rendered.push_str(exchange);
+        }
+    }
+    rendered
 }
 pub async fn save_artifact(room: &dyn RoomPort, job: SaveJob) -> Result<SavedResult, String> {
     let (markdown, meta, prompt, partial) = prepare_artifact(room, &job).await?;

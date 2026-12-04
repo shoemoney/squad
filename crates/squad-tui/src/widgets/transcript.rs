@@ -503,7 +503,7 @@ impl TranscriptView {
             self.reindex();
         }
     }
-    pub(crate) fn order_by_key(&mut self, key: impl Fn(&TranscriptMessage) -> (bool, MessageId)) {
+    pub(crate) fn order_by_key<K: Ord>(&mut self, key: impl Fn(&TranscriptMessage) -> K) {
         if !self
             .messages
             .is_sorted_by_key(|message| key(&message.model))

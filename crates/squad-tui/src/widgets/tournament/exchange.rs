@@ -97,6 +97,10 @@ pub(crate) fn cards(
     events.sort_by_key(|event| event.commit.seq);
     let mut setups = BTreeMap::new();
     let mut rankings = BTreeMap::new();
+    let mut streams = BTreeMap::new();
+    let mut accepted = std::collections::BTreeSet::new();
+    let mut inactive_attempts = std::collections::BTreeSet::new();
+    let mut states = BTreeMap::new();
     for event in &events {
         match &event.content {
             EnvelopePayload::TournamentSetup(setup) => {
@@ -104,6 +108,27 @@ pub(crate) fn cards(
             }
             EnvelopePayload::TournamentRanking(round) => {
                 rankings.insert((round.contest_id, round.round, round.replay), round);
+            }
+            EnvelopePayload::ContestReport(report)
+                if !compact && let Some(chunk) = report.entry_checkpoint() =>
+            {
+                let key = (chunk.generation.work_id, chunk.generation.attempt);
+                let (_, body) = streams.entry(key).or_insert((event.base.id, String::new()));
+                body.push_str(&chunk.text);
+            }
+            EnvelopePayload::TournamentEntry(entry) if submission(entry).1 => {
+                accepted.insert((entry.generation.work_id, entry.generation.attempt));
+            }
+            EnvelopePayload::WorkState(work)
+                if matches!(
+                    work.status,
+                    WorkStatus::Failed | WorkStatus::Cancelled | WorkStatus::Completed
+                ) =>
+            {
+                inactive_attempts.insert((work.work_id, work.attempt));
+            }
+            EnvelopePayload::TournamentState(state) => {
+                states.insert(state.contest_id, state);
             }
             _ => {}
         }
@@ -119,16 +144,53 @@ pub(crate) fn cards(
     let mut ballots = BTreeMap::<RoundKey, usize>::new();
     let mut cards = Vec::new();
     let mut reported = std::collections::BTreeSet::new();
+    let mut replays = BTreeMap::new();
     for event in events {
         if archived_through.is_some_and(|cursor| event.commit.seq < cursor) {
             continue;
         }
         let message = match &event.content {
+            EnvelopePayload::ContestReport(report)
+                if !compact && let Some(chunk) = report.entry_checkpoint() =>
+            {
+                let key = (chunk.generation.work_id, chunk.generation.attempt);
+                let Some((first, body)) = streams.get(&key) else {
+                    continue;
+                };
+                if *first != event.base.id || accepted.contains(&key) {
+                    continue;
+                }
+                let active = !inactive_attempts.contains(&key)
+                    && chunk
+                        .contest_id
+                        .and_then(|id| states.get(&id))
+                        .is_some_and(|state| {
+                            state.state == TournamentStatus::Answering
+                                && Some(state.round) == chunk.round
+                        })
+                    && streams
+                        .range((key.0, key.1.saturating_add(1))..)
+                        .next()
+                        .is_none_or(|(later, _)| later.0 != key.0);
+                let label = if active {
+                    "submitting"
+                } else {
+                    "interrupted submission"
+                };
+                let mut message = card(
+                    event,
+                    format!("{} · {label} · attempt {}", event.base.sender, key.1),
+                    body,
+                );
+                message.complete = !active;
+                message
+            }
             EnvelopePayload::TournamentState(state) => {
                 let Some(setup) = setups.get(&state.contest_id) else {
                     continue;
                 };
                 let key = (state.contest_id, state.round, state.replay);
+                replays.insert((state.contest_id, state.round), state.replay);
                 let remaining = state.survivors.len();
                 match state.state {
                     TournamentStatus::Answering => {
@@ -147,7 +209,11 @@ pub(crate) fn cards(
                                 "Tournament · Round {} of {} · {remaining} left · {scoring}{}",
                                 state.round,
                                 setup.total_rounds,
-                                if state.replay > 0 { " · replay" } else { "" }
+                                if state.replay > 0 {
+                                    format!(" · replay {}", state.replay)
+                                } else {
+                                    String::new()
+                                }
                             ),
                             "",
                         )
@@ -230,6 +296,19 @@ pub(crate) fn cards(
                     ))
                     .dim(),
                 );
+                if entry.replay > 0 {
+                    message
+                        .after_body
+                        .push(Line::raw(format!("Replay {}", entry.replay)).dim());
+                }
+                if let DebateTurnOutcome::Completed {
+                    usage: Some(usage), ..
+                } = &entry.outcome
+                {
+                    message
+                        .after_body
+                        .push(Line::raw(squad_core::export::entry_usage(usage)).dim());
+                }
                 message.after_body.push(Line::raw(format!(
                     "Now: {} · {} of {} in",
                     if entry.round == 1 {
@@ -299,8 +378,14 @@ pub(crate) fn cards(
                     && let CaseMaterial::Tournament { material } = &case.material
                     && let Some(setup) = setups.get(&contest)
                     && setup.jury == TournamentJury::Peers
-                    && ballots.get(&(contest, material.round, 0))
-                        == Some(&setup.entrants.len()) =>
+                    && ballots.get(&(
+                        contest,
+                        material.round,
+                        replays
+                            .get(&(contest, material.round))
+                            .copied()
+                            .unwrap_or_default(),
+                    )) == Some(&setup.entrants.len()) =>
             {
                 card(
                     event,
@@ -439,6 +524,14 @@ pub(crate) fn cards(
                         .after_body
                         .push(Line::raw(format!("Full log: {}", path.display())));
                 }
+                message
+                    .after_body
+                    .push(Line::raw(format!("Trophies: {}", champion.trophies)));
+                message
+                    .after_body
+                    .extend(champion.placements.iter().map(|placement| {
+                        Line::raw(format!("{}. @{}", placement.placement, placement.nick))
+                    }));
                 message
             }
             _ => continue,

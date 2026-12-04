@@ -22,6 +22,12 @@ pub trait SessionNavigation: Send + Sync {
     fn rename(&self, _id: &str, _name: &str) -> Result<(), String> {
         Err("Session rename is unavailable here.".into())
     }
+    fn reserved_member(&self, _id: &str) -> Option<String> {
+        None
+    }
+    fn rename_member(&self, _id: &str, _old: &str, _name: &str) -> Result<(), String> {
+        Err("Member rename is unavailable here.".into())
+    }
     fn delete(&self, _id: &str, _with_files: bool) -> Result<(), String> {
         Err("Session delete is unavailable here.".into())
     }
@@ -47,6 +53,7 @@ pub enum PickerEdit {
     Rename {
         text: String,
         cursor: usize,
+        member: Option<String>,
     },
     Delete {
         choice: usize,
@@ -92,6 +99,7 @@ impl App {
                     PickerEdit::Rename {
                         text: value,
                         cursor,
+                        ..
                     },
                 ..
             }) = &mut self.session_picker
@@ -122,7 +130,11 @@ impl App {
         }
         if let Some(picker) = &mut self.session_picker {
             match &mut picker.edit {
-                PickerEdit::Rename { text, cursor } => {
+                PickerEdit::Rename {
+                    text,
+                    cursor,
+                    member,
+                } => {
                     match key.code {
                         KeyCode::Esc => {
                             picker.edit = PickerEdit::Browse;
@@ -138,14 +150,26 @@ impl App {
                                     .session_navigation
                                     .as_ref()
                                     .ok_or_else(|| "Session navigation unavailable".to_owned())
-                                    .and_then(|n| n.rename(&entry.id, text));
+                                    .and_then(|n| match member {
+                                        Some(old) => n.rename_member(&entry.id, old, text),
+                                        None => n.rename(&entry.id, text),
+                                    });
                                 match result {
                                     Ok(()) => {
-                                        if self.session_id.as_deref() == Some(&entry.id) {
+                                        if member.is_none()
+                                            && self.session_id.as_deref() == Some(&entry.id)
+                                        {
                                             self.session_name = Some(text.trim().to_owned());
                                         }
+                                        picker.notice = Some(
+                                            if member.is_some() {
+                                                "Member renamed. Enter opens this session."
+                                            } else {
+                                                "Session renamed."
+                                            }
+                                            .into(),
+                                        );
                                         picker.edit = PickerEdit::Browse;
-                                        picker.notice = Some("Session renamed.".into());
                                         if let Some(n) = &self.session_navigation
                                             && let Ok(entries) = n.list()
                                         {
@@ -217,6 +241,15 @@ impl App {
                                     .and_then(|n| n.delete(&entry.id, *choice == 2));
                                 match result {
                                     Ok(()) => {
+                                        if self.session_id.as_ref() == Some(&entry.id) {
+                                            self.session.full_log_path = None;
+                                            self.tournament_archive = None;
+                                            if self.notice.as_deref().is_some_and(|notice| {
+                                                notice.starts_with("Full log: ")
+                                            }) {
+                                                self.notice = None;
+                                            }
+                                        }
                                         picker.entries.remove(picker.selected);
                                         picker.selected = picker
                                             .selected
@@ -258,8 +291,27 @@ impl App {
                         .map(|n| n.name(&entry.id))
                         .unwrap_or_else(|| entry.label.clone());
                     let cursor = text.len();
-                    picker.edit = PickerEdit::Rename { text, cursor };
+                    picker.edit = PickerEdit::Rename {
+                        text,
+                        cursor,
+                        member: None,
+                    };
                     picker.notice = None;
+                }
+            }
+            KeyCode::Char('m') => {
+                if let Some(entry) = picker.entries.get(picker.selected)
+                    && let Some(member) = self
+                        .session_navigation
+                        .as_ref()
+                        .and_then(|n| n.reserved_member(&entry.id))
+                {
+                    picker.edit = PickerEdit::Rename {
+                        text: String::new(),
+                        cursor: 0,
+                        member: Some(member),
+                    };
+                    picker.notice = Some("Enter a new, unused nickname.".into());
                 }
             }
             KeyCode::Char('d') | KeyCode::Delete => {
@@ -328,7 +380,13 @@ pub fn render(picker: &SessionPicker, area: Rect, buffer: &mut Buffer) {
     let (title, footer) = match picker.edit {
         PickerEdit::Browse => (
             "Sessions · Esc / q close",
-            "↑/↓ choose · Enter switch · r rename · d delete · F1 help · Ctrl+C exit",
+            "↑/↓ choose · Enter switch · r rename · m rename member · d delete · F1 help",
+        ),
+        PickerEdit::Rename {
+            member: Some(_), ..
+        } => (
+            "Rename member",
+            "Enter saves · Esc cancels · Ctrl+U clears · F1 help · Ctrl+C exit",
         ),
         PickerEdit::Rename { .. } => (
             "Rename session",
@@ -342,7 +400,12 @@ pub fn render(picker: &SessionPicker, area: Rect, buffer: &mut Buffer) {
     let block = Block::bordered().title(title).title_bottom(footer);
     let inner = block.inner(rect);
     block.render(rect, buffer);
-    if let PickerEdit::Rename { text, cursor } = &picker.edit {
+    if let PickerEdit::Rename {
+        text,
+        cursor,
+        member,
+    } = &picker.edit
+    {
         let width = usize::from(inner.width.saturating_sub(2));
         let before: String = text[..*cursor]
             .chars()
@@ -353,8 +416,12 @@ pub fn render(picker: &SessionPicker, area: Rect, buffer: &mut Buffer) {
             .rev()
             .collect();
         let after = crate::text::help_prefix(&text[*cursor..], width / 2);
+        let label = member.as_ref().map_or_else(
+            || "Rename session".into(),
+            |nick| format!("Rename member @{nick} · reserved for Tournament selection"),
+        );
         Paragraph::new(format!(
-            "Rename session\n\n{before}│{after}\n\nEnter saves · Esc cancels · Ctrl+U clears\n{}",
+            "{label}\n\n{before}│{after}\n\nEnter saves · Esc cancels · Ctrl+U clears\n{}",
             picker.notice.as_deref().unwrap_or("Name cannot be empty.")
         ))
         .wrap(Wrap { trim: false })

@@ -14,6 +14,19 @@ use wiremock::{
 mod tournament_fixture;
 use tournament_fixture::*;
 
+async fn committed_events(room: &RoomHandle) -> Vec<CommittedEnvelope> {
+    let mut after = None;
+    let mut events = Vec::new();
+    loop {
+        let page = room.events_after(after, 256).await.unwrap();
+        let Some(last) = page.last() else {
+            return events;
+        };
+        after = Some(last.commit.seq);
+        events.extend(page);
+    }
+}
+
 #[tokio::test]
 async fn tournament_happy_path_is_blind_private_and_exactly_once() {
     let _ = tracing_subscriber::fmt()
@@ -990,6 +1003,60 @@ async fn peer_fixture(cases: PeerCases) -> Fixture {
 }
 const PEER_COMMAND: &str = "@member0 @member1 @member2 @member3 $tournament Design a bridge @peers";
 
+#[tokio::test]
+async fn disconnected_submission_keeps_its_checkpoint_after_reopen() {
+    const PREFIX: &str = "A partial bridge plan from the disconnected fixture.";
+    let f = Fixture::new().await;
+    let chunk = event(serde_json::json!({
+        "choices": [{"index": 0, "delta": {"content": PREFIX}, "finish_reason": null}]
+    }));
+    Mock::given(method("POST"))
+        .and(path("/api/v1/chat/completions"))
+        .and(wiremock::matchers::body_string_contains(
+            "\"model\":\"fixture/member0\"",
+        ))
+        .respond_with(raw_sse(chunk))
+        .with_priority(1)
+        .mount(&f.fake.server)
+        .await;
+    let room = f.open(OpenMode::Interactive).await;
+    assert!(matches!(
+        room.submit(request(
+            &f.config,
+            "@member0 @member1 @member2 $tournament Design a bridge @judge"
+        ))
+        .await,
+        RequestResult::Accepted { .. }
+    ));
+    f.wait(|| f.count("tournament.entry") >= 3).await;
+    room.shutdown().await.unwrap();
+    let room = f.open(OpenMode::Interactive).await;
+    let events = committed_events(&room).await;
+    let id = events
+        .iter()
+        .find_map(|event| match &event.content {
+            EnvelopePayload::ContestReport(report)
+                if report
+                    .entry_checkpoint()
+                    .is_some_and(|chunk| chunk.text.contains(PREFIX)) =>
+            {
+                Some(report.contest_id)
+            }
+            _ => None,
+        })
+        .expect("the streamed prefix must be durable");
+    let log = std::fs::read_to_string(room.full_log_path()).unwrap();
+    let export = room
+        .export(ExportScope::Tournament, Some(id))
+        .await
+        .unwrap();
+    for text in [log, export] {
+        assert!(text.contains(PREFIX));
+        assert!(text.contains("interrupted submission"));
+    }
+    room.shutdown().await.unwrap();
+}
+
 #[cfg(unix)]
 #[tokio::test]
 async fn peer_log_recovers_after_sigkill() {
@@ -1051,7 +1118,7 @@ async fn peer_log_recovers_after_sigkill() {
 
     let room = f.open(OpenMode::Interactive).await;
     f.wait(|| f.terminal("COMPLETE")).await;
-    let events = room.events_after(None, 500).await.unwrap();
+    let events = committed_events(&room).await;
     let evidence_ids = events
         .iter()
         .filter(|event| match &event.content {
@@ -1130,8 +1197,7 @@ async fn peer_invalid_and_failed_ballots_are_recorded_and_quorum_survives() {
     let live_log = std::fs::read_to_string(&log_path).unwrap();
     // Follow the durable event order, including the eliminated entries and
     // failed ballots. Every complete fixture entry and critique is exported.
-    let mut events = room.page_events(None, 500).await.unwrap();
-    events.sort_by_key(|event| event.commit.seq);
+    let events = committed_events(&room).await;
     let mut rest = exported
         .split_once("### Tournament exchange (verbatim)")
         .unwrap()
@@ -1395,6 +1461,22 @@ async fn peer_stop_releases_unstarted_votes() {
     f.wait(|| f.terminal("JUDGING")).await;
     room.submit(request(&f.config, "/stop")).await;
     f.wait(|| f.terminal("STOPPED")).await;
+    let events = committed_events(&room).await;
+    let ballots = events
+        .iter()
+        .filter_map(|event| match &event.content {
+            EnvelopePayload::ContestReport(report) => report.data.get("peerBallot"),
+            _ => None,
+        })
+        .collect::<Vec<_>>();
+    assert_eq!(ballots.len(), 4);
+    assert!(
+        ballots
+            .iter()
+            .any(|ballot| ballot["failure"] == "voting stopped before this ballot resolved")
+    );
+    let log = std::fs::read_to_string(room.full_log_path()).unwrap();
+    assert!(log.contains("voting stopped before this ballot resolved"));
     let reserved: i64 = f
         .db()
         .query_row(
@@ -1782,8 +1864,15 @@ async fn check_real_router_reminder(case: ReminderCase) {
         0
     );
     let transcript = room.export(ExportScope::Room, None).await.unwrap();
+    let evidence = transcript
+        .split_once(squad_core::export::TOURNAMENT_EXCHANGE_HEADING)
+        .unwrap()
+        .1
+        .split("\n## Complete record\n")
+        .next()
+        .unwrap();
     assert_eq!(
-        transcript.matches("Did not answer: Noted.").count(),
+        evidence.matches("Did not answer: Noted.").count(),
         2,
         "{transcript}"
     );

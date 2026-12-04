@@ -401,38 +401,56 @@ fn tournament_entry_streams_before_commit_and_yields_to_saved_entry() {
             terminal_reason: None,
         }),
     );
-    app.session.reduce(
-        FeedItem::Delta(ProducerEnvelope {
-            base: base(&g),
-            content: EnvelopePayload::Delta(Delta {
-                generation: g.clone(),
-                chunk_index: 0,
-                text: "first chunk before finish".into(),
-                debate_id: None,
-                round: Some(1),
-                case_id: None,
-                contest_id: Some(id),
-                step_id: None,
-            }),
+    let checkpoint = Delta {
+        generation: g.clone(),
+        chunk_index: 0,
+        text: "first chunk before finish".into(),
+        debate_id: None,
+        round: Some(1),
+        case_id: None,
+        contest_id: Some(id),
+        step_id: None,
+    };
+    commit(
+        &mut app.session,
+        &g,
+        EnvelopePayload::ContestReport(ContestReport {
+            contest_id: id,
+            step_id: StepId::new(),
+            artifact_event_ids: Vec::new(),
+            skipped_work_ids: Vec::new(),
+            data: serde_json::json!({"tournamentEntryChunk": checkpoint}),
         }),
-        FeedOrigin::Live,
-        Duration::ZERO,
-        &mut FxQueue::new(),
     );
-    app.session.transcript.flush(Duration::from_millis(51));
+    let checkpoint_id = MessageId::from_event(app.session.snapshot.events.last().unwrap().base.id);
     draw(&mut app, 80);
-    let live = app.composed.transcript.message(g.message_id).unwrap();
+    let live = app.composed.transcript.message(checkpoint_id).unwrap();
     assert!(!live.complete);
     assert!(
         live.before_body
             .iter()
             .any(|line| line.to_string().contains("first chunk before finish"))
     );
+    status(&mut app.session, &g, WorkStatus::Failed);
+    let mut recovered = Session::default();
+    recovered.restore(app.session.snapshot.clone());
+    app.session = recovered;
+    draw(&mut app, 80);
+    let interrupted = app.composed.transcript.message(checkpoint_id).unwrap();
+    assert!(interrupted.complete);
+    assert!(
+        interrupted
+            .before_body
+            .iter()
+            .any(|line| line.to_string().contains("interrupted submission"))
+    );
+    let mut next_attempt = g.clone();
+    next_attempt.attempt += 1;
     commit(
         &mut app.session,
         &g,
         EnvelopePayload::TournamentEntry(TournamentEntry {
-            generation: g.clone(),
+            generation: next_attempt,
             contest_id: id,
             round: 1,
             replay: 0,
@@ -446,5 +464,5 @@ fn tournament_entry_streams_before_commit_and_yields_to_saved_entry() {
         }),
     );
     draw(&mut app, 80);
-    assert!(app.composed.transcript.message(g.message_id).is_none());
+    assert!(app.composed.transcript.message(checkpoint_id).is_some());
 }

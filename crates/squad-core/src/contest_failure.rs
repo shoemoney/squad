@@ -61,6 +61,13 @@ pub fn reason(error: &ErrorPayload) -> String {
     }
 }
 
+pub(crate) fn saved_reason(error: &ErrorPayload) -> String {
+    match error.provider_status {
+        Some(400 | 404 | 413 | 422) => "its provider rejected the request".into(),
+        _ => reason(error),
+    }
+}
+
 #[cfg(test)]
 mod tests {
     #[test]

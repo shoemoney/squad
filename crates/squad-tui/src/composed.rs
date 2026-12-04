@@ -57,7 +57,7 @@ pub struct Composed {
     pub participants: widgets::participants::ParticipantsState,
     pub banners: widgets::banner::BannerCache,
     pub graphics: BTreeMap<MessageId, Graphics>,
-    signature: Option<(usize, usize, usize, u16)>,
+    signature: Option<(usize, usize, usize, u16, Option<Cursor>)>,
     /// Number of reply cards inspected, independent of widget/anchor work.
     pub prepared_cards: usize,
     pub prepared_tournament_cards: usize,
@@ -75,7 +75,7 @@ pub struct Composed {
     pick_id: Option<MessageId>,
     epoch: u64,
     transcript_epoch: u64,
-    artifact_signature: Option<(usize, usize, u16)>,
+    artifact_signature: Option<(usize, usize, u16, Option<Cursor>)>,
     exchange_ids: std::collections::BTreeSet<MessageId>,
 }
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -260,6 +260,7 @@ impl Composed {
             session.transcript.cards.len(),
             session.transcript.revision as usize,
             width,
+            session.snapshot.cursor,
         );
         if self.signature == Some(signature) && !self.outcome_dirty {
             return;
@@ -515,6 +516,7 @@ impl Composed {
                 .map(|c| c.text.len())
                 .sum(),
             width,
+            session.snapshot.cursor,
         );
         if self.artifact_signature != Some(artifact_signature) {
             self.artifact_signature = Some(artifact_signature);
@@ -757,15 +759,29 @@ impl Composed {
                 self.exchange_ids = exchange_ids;
             }
             if !exchange.is_empty() {
-                let mut ids = exchange.iter().map(|card| card.id).collect::<Vec<_>>();
-                ids.sort_unstable();
-                tournament_order = Some(
-                    exchange
-                        .iter()
-                        .map(|card| card.id)
-                        .zip(ids)
-                        .collect::<std::collections::BTreeMap<_, _>>(),
-                );
+                let mut order = std::collections::BTreeMap::new();
+                let mut work_order = std::collections::BTreeMap::new();
+                for event in &session.snapshot.events {
+                    order.insert(MessageId::from_event(event.base.id), event.commit.seq);
+                    match &event.content {
+                        EnvelopePayload::UserMessage(message) => {
+                            order.insert(message.input.message_id, event.commit.seq);
+                        }
+                        EnvelopePayload::MessageFinal(message) => {
+                            order.insert(message.completed.generation.message_id, event.commit.seq);
+                        }
+                        EnvelopePayload::WorkState(work) => {
+                            work_order.insert(work.work_id, event.commit.seq);
+                        }
+                        _ => {}
+                    }
+                }
+                for reply in session.transcript.cards.values() {
+                    if let Some(seq) = reply.work_id.and_then(|id| work_order.get(&id)) {
+                        order.entry(reply.id).or_insert(*seq);
+                    }
+                }
+                tournament_order = Some(order);
                 models.extend(exchange);
             }
             for (id, source) in &session.grills {
@@ -1480,7 +1496,9 @@ impl Composed {
             self.transcript.order_by_key(|model| {
                 (
                     model.author == "PICK",
-                    order.get(&model.id).copied().unwrap_or(model.id),
+                    !order.contains_key(&model.id),
+                    order.get(&model.id).copied(),
+                    model.id,
                 )
             });
         }

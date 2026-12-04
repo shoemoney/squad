@@ -292,6 +292,15 @@ pub(crate) fn evidence(event: &CommittedEnvelope) -> String {
             let _ = writeln!(out, "## Judge · {}\n", ruling.completed.model);
             super::readable::verbatim(&mut out, ruling.content.as_str());
         }
+        EnvelopePayload::CaseOpened(case)
+            if let CaseMaterial::Tournament { material } = &case.material =>
+        {
+            let _ = writeln!(
+                out,
+                "## Round {} · Judge {} started reviewing submissions\n",
+                material.round, case.judge_model
+            );
+        }
         EnvelopePayload::TournamentSetup(setup) => {
             let scoring = if setup.jury == TournamentJury::Peers {
                 tournament_peer_jury(&setup.judge_model, None)
@@ -323,6 +332,7 @@ pub(crate) fn evidence(event: &CommittedEnvelope) -> String {
                 DebateTurnOutcome::Completed {
                     content,
                     finish_reason,
+                    usage,
                     ..
                 } => {
                     super::readable::verbatim(&mut out, content);
@@ -331,9 +341,12 @@ pub(crate) fn evidence(event: &CommittedEnvelope) -> String {
                         "{}\n",
                         entry_diagnostics(entry.generation.attempt, Some(finish_reason))
                     );
+                    if let Some(usage) = usage {
+                        let _ = writeln!(out, "{}\n", entry_usage(usage));
+                    }
                 }
                 DebateTurnOutcome::Forfeit { reason_code, text } => {
-                    let _ = writeln!(out, "Forfeit · {reason_code:?}\n");
+                    let _ = writeln!(out, "Forfeit · interrupted submission · {reason_code:?}\n");
                     super::readable::verbatim(&mut out, text.as_str());
                     let _ = writeln!(
                         out,
@@ -343,6 +356,26 @@ pub(crate) fn evidence(event: &CommittedEnvelope) -> String {
                 }
             }
         }
+        EnvelopePayload::ContestReport(report) if let Some(chunk) = report.entry_checkpoint() => {
+            let _ = writeln!(
+                out,
+                "## Round {} · {} · submission checkpoint · attempt {} · chunk {}\n",
+                chunk.round.unwrap_or_default(),
+                event.base.sender,
+                chunk.generation.attempt,
+                chunk.chunk_index,
+            );
+            super::readable::verbatim(&mut out, &chunk.text);
+        }
+        EnvelopePayload::WorkState(work)
+            if matches!(work.status, WorkStatus::Failed | WorkStatus::Cancelled) =>
+        {
+            let _ = writeln!(
+                out,
+                "Interrupted submission · {} · attempt {}\n",
+                work.target, work.attempt,
+            );
+        }
         EnvelopePayload::ContestReport(report) => {
             if let (Some(round), Some(ballot)) = (
                 report.data["round"].as_u64(),
@@ -350,37 +383,7 @@ pub(crate) fn evidence(event: &CommittedEnvelope) -> String {
                     serde_json::from_value::<TournamentBallot>(value.clone()).ok()
                 }),
             ) {
-                let status = if ballot.response.is_some() {
-                    "accepted"
-                } else {
-                    "unavailable"
-                };
-                let _ = writeln!(
-                    out,
-                    "## Peer ballot · round {round} · {} · {status}\n",
-                    ballot.voter
-                );
-                if let Some(response) = ballot.response {
-                    for note in &response.ranking {
-                        if let Some((_, entrant)) =
-                            ballot.labels.iter().find(|(label, _)| label == &note.label)
-                        {
-                            let _ = writeln!(
-                                out,
-                                "@{} → @{entrant} · blind entry {} · {}/10\n",
-                                ballot.voter, note.label, note.score
-                            );
-                            super::readable::verbatim(&mut out, &note.critique);
-                        }
-                    }
-                } else {
-                    if let Some(failure) = ballot.failure {
-                        super::readable::verbatim(&mut out, &failure);
-                    }
-                    for (label, entrant) in &ballot.labels {
-                        let _ = writeln!(out, "Blind entry {label} · @{entrant}");
-                    }
-                }
+                ballot_evidence(&mut out, round, &ballot);
             }
         }
         EnvelopePayload::TournamentRanking(ranking) => {
@@ -454,6 +457,54 @@ pub(crate) fn evidence(event: &CommittedEnvelope) -> String {
     out
 }
 
+fn ballot_evidence(out: &mut String, round: u64, ballot: &TournamentBallot) {
+    let status = if ballot.response.is_some() {
+        "accepted"
+    } else {
+        "unavailable"
+    };
+    let _ = writeln!(
+        out,
+        "## Peer ballot · round {round} · {} · {status}\n",
+        ballot.voter
+    );
+    if let Some(response) = &ballot.response {
+        for note in &response.ranking {
+            if let Some((_, entrant)) = ballot.labels.iter().find(|(label, _)| label == &note.label)
+            {
+                let _ = writeln!(
+                    out,
+                    "@{} → @{entrant} · blind entry {} · {}/10\n",
+                    ballot.voter, note.label, note.score
+                );
+                super::readable::verbatim(out, &note.critique);
+            }
+        }
+    } else {
+        if let Some(failure) = &ballot.failure {
+            super::readable::verbatim(out, failure);
+        }
+        for (label, entrant) in &ballot.labels {
+            let _ = writeln!(out, "Blind entry {label} · @{entrant}");
+        }
+    }
+}
+
+pub(crate) fn embedded_ballot_evidence(
+    ranking: &TournamentRanking,
+    mut has_report: impl FnMut(&MemberNick) -> bool,
+) -> String {
+    let mut out = String::new();
+    if let Some(peer) = &ranking.peer {
+        for ballot in &peer.ballots {
+            if !has_report(&ballot.voter) {
+                ballot_evidence(&mut out, u64::from(ranking.round), ballot);
+            }
+        }
+    }
+    out
+}
+
 pub fn entry_diagnostics(attempt: u32, reason: Option<&FinishReason>) -> String {
     let reason = match reason {
         Some(FinishReason::Stop) => "stop",
@@ -462,6 +513,13 @@ pub fn entry_diagnostics(attempt: u32, reason: Option<&FinishReason>) -> String 
         None => "unavailable",
     };
     format!("Attempt {attempt} · finish reason: {reason}")
+}
+
+pub fn entry_usage(usage: &Usage) -> String {
+    format!(
+        "Usage: {} input tokens · {} output tokens",
+        usage.input_tokens, usage.output_tokens
+    )
 }
 
 pub(super) fn verbatim_exchange(events: &[CommittedEnvelope], id: ContestId) -> String {
@@ -477,7 +535,46 @@ pub(super) fn verbatim_exchange(events: &[CommittedEnvelope], id: ContestId) -> 
     let mut expected = BTreeMap::new();
     let mut roster_size = 0;
     let mut ranks = BTreeMap::new();
+    let mut checkpoints = std::collections::BTreeSet::new();
+    let mut ballot_reports = std::collections::BTreeSet::new();
     for event in events {
+        match &event.content {
+            EnvelopePayload::ContestReport(report)
+                if let Some(chunk) = report.entry_checkpoint() =>
+            {
+                checkpoints.insert((chunk.generation.work_id, chunk.generation.attempt));
+            }
+            EnvelopePayload::WorkState(work)
+                if !checkpoints.contains(&(work.work_id, work.attempt)) =>
+            {
+                continue;
+            }
+            _ => {}
+        }
+        match &event.content {
+            EnvelopePayload::ContestReport(report) => {
+                if let (Some(round), Some(voter)) = (
+                    report.data["round"].as_u64(),
+                    report.data["peerBallot"]["voter"].as_str(),
+                ) {
+                    ballot_reports.insert((
+                        round,
+                        report.data["replay"].as_u64().unwrap_or_default(),
+                        voter,
+                    ));
+                }
+            }
+            EnvelopePayload::TournamentRanking(ranking) => {
+                out.push_str(&embedded_ballot_evidence(ranking, |voter| {
+                    ballot_reports.contains(&(
+                        u64::from(ranking.round),
+                        u64::from(ranking.replay),
+                        voter.as_str(),
+                    ))
+                }));
+            }
+            _ => {}
+        }
         out.push_str(&evidence(event));
         match &event.content {
             EnvelopePayload::TournamentSetup(setup) => roster_size = setup.entrants.len(),

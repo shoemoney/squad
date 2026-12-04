@@ -38,7 +38,11 @@ impl Respond for Answers {
                 serde_json::json!({"ranking":data["entries"].as_array().unwrap().iter().enumerate().map(|(i,e)|serde_json::json!({"label":e["label"],"score":10_usize.saturating_sub(i).max(1),"critique":"A concrete, supported proposal"})).collect::<Vec<_>>()}),
             )
         } else {
-            fake_openrouter::streaming("A bounded queue with backpressure.", "stop")
+            fake_openrouter::raw_sse(fake_openrouter::stream_body_chunked(
+                "A bounded queue with backpressure.",
+                "stop",
+                8,
+            ))
         }
     }
 }

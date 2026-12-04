@@ -1380,6 +1380,11 @@ pub fn delete(root: &Path, prefix: &str, with_files: bool) -> Result<String, Roo
     }
     squad_store::session_lifecycle::delete(&mut db).map_err(unavailable)?;
     receipt.committed = true;
+    match std::fs::remove_file(session.data_dir.join("log.md")) {
+        Ok(()) => sync(&session.data_dir)?,
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => {}
+        Err(error) => return Err(unavailable(error)),
+    }
     let busy: i64 = db
         .query_row("PRAGMA wal_checkpoint(TRUNCATE)", [], |row| row.get(0))
         .map_err(unavailable)?;
@@ -1647,6 +1652,28 @@ impl squad_tui::session_picker::SessionNavigation for Navigation {
     fn rename(&self, id: &str, name: &str) -> Result<(), String> {
         rename(&self.root, id, name).map_err(|e| e.message)
     }
+    fn reserved_member(&self, id: &str) -> Option<String> {
+        let directory = select_named(&self.root, id).ok()?.data_dir;
+        let nicks = match saved_roster(&directory).ok()? {
+            Some(roster) => roster
+                .members
+                .into_iter()
+                .map(|member| member.nick)
+                .collect::<Vec<_>>(),
+            None => saved_resolution(&directory)
+                .ok()??
+                .members
+                .into_iter()
+                .map(|seat| seat.nick)
+                .collect(),
+        };
+        nicks
+            .into_iter()
+            .find(|nick| matches!(nick.as_str(), "judge" | "peers"))
+    }
+    fn rename_member(&self, id: &str, old: &str, name: &str) -> Result<(), String> {
+        rename_member(&self.root, id, old, name).map_err(|error| error.message)
+    }
     fn delete(&self, id: &str, with_files: bool) -> Result<(), String> {
         delete(&self.root, id, with_files)
             .map(|_| ())
@@ -1776,6 +1803,22 @@ mod tests {
         assert!(spent.label.ends_with(" · $0.000001"), "{}", spent.label);
         let empty = rows.iter().find(|row| row.id == fresh.id).unwrap();
         assert!(empty.label.ends_with(" · $0.000000"), "{}", empty.label);
+    }
+
+    #[test]
+    fn normal_session_deletion_removes_the_internal_log_and_keeps_saved_files() {
+        let root = tempfile::tempdir().unwrap();
+        let session = select(root.path(), None, true).unwrap();
+        let mut db = squad_store::open(session.data_dir.join("squad.db")).unwrap();
+        squad_store::schema::migrate(&mut db).unwrap();
+        drop(db);
+        let log = session.data_dir.join("log.md");
+        let saved = session.data_dir.join("saved-result.md");
+        std::fs::write(&log, "private session fixture").unwrap();
+        std::fs::write(&saved, "saved artifact fixture").unwrap();
+        delete(root.path(), &session.id, false).unwrap();
+        assert!(!log.exists());
+        assert!(saved.is_file());
     }
 
     #[test]

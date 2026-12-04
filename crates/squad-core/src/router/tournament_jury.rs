@@ -4,6 +4,44 @@ use super::tournaments as gate;
 use crate::prompts::PromptPack;
 use rusqlite::{Connection, Transaction, params};
 use squad_protocol::*;
+
+pub(super) fn record_stopped_voters(
+    tx: &Transaction<'_>,
+    group: &mut CommitGroup,
+    id: EventId,
+    state: &TournamentState,
+) -> Result<()> {
+    let setup = squad_store::tournaments::setup(tx, state.contest_id)?;
+    if setup.jury != TournamentJury::Peers {
+        return Ok(());
+    }
+    let saved = load(tx, state)?;
+    for voter in &setup.entrants {
+        if saved.ballots.iter().any(|ballot| ballot.voter == *voter) {
+            continue;
+        }
+        let ballot = TournamentBallot {
+            voter: voter.clone(),
+            labels: labels(state.contest_id, state.round, voter, &state.survivors),
+            response: None,
+            failure: Some("voting stopped before this ballot resolved".into()),
+        };
+        gate::emit(
+            tx,
+            group,
+            id,
+            state.contest_id,
+            EnvelopePayload::ContestReport(ContestReport {
+                contest_id: state.contest_id,
+                step_id: StepId::new(),
+                artifact_event_ids: Vec::new(),
+                skipped_work_ids: Vec::new(),
+                data: serde_json::json!({"peerBallot":ballot,"round":state.round,"replay":state.replay}),
+            }),
+        )?;
+    }
+    Ok(())
+}
 use squad_store::{Result, commit::CommitGroup};
 use std::collections::BTreeMap;
 
@@ -456,7 +494,7 @@ pub fn exhausted(
                     raw.map(|raw| serde_json::from_str::<ErrorPayload>(&raw))
                         .transpose()?
                         .as_ref()
-                        .map(crate::contest_failure::reason)
+                        .map(crate::contest_failure::saved_reason)
                         .unwrap_or_else(|| "it ran out of time before returning a vote".into())
                 }),
             }),

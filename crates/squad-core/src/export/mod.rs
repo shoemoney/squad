@@ -10,12 +10,14 @@ mod readable;
 pub mod result;
 pub mod survey;
 pub(crate) mod tournament;
-pub use tournament::{entry_diagnostics, rank_movement};
+pub use tournament::{entry_diagnostics, entry_usage, rank_movement};
 pub mod tournament_votes;
 use crate::banner::{Banner, render_default};
 use squad_protocol::*;
 use std::collections::{BTreeMap, BTreeSet};
 use std::fmt::{self, Write};
+
+pub const TOURNAMENT_EXCHANGE_HEADING: &str = "\n### Tournament exchange (verbatim)\n\n";
 
 /// A store adapter supplies a consistent, committed snapshot, without a runtime lock.
 pub trait ExportSource {
@@ -130,19 +132,31 @@ pub fn export(
     }
     let kind = scope_kind(&scope);
     let mut output = result::render_export(&body, kind);
-    if scope == ExportScope::Tournament
-        && let Some(id) = id
-    {
+    let tournament_ids = match scope {
+        ExportScope::Tournament => id.into_iter().collect(),
+        ExportScope::Room => snapshot
+            .events
+            .iter()
+            .filter_map(|event| match &event.content {
+                EnvelopePayload::TournamentSetup(setup) => Some(setup.contest_id),
+                _ => None,
+            })
+            .collect::<Vec<_>>(),
+        _ => Vec::new(),
+    };
+    let mut archive = String::new();
+    for id in tournament_ids {
         let evidence = tournament::verbatim_exchange(&snapshot.events, id);
-        if !evidence.is_empty()
-            && let Some(record) = output.find("\n## Complete record\n")
-        {
-            // Keep the source exchange in the visible export, ahead of the
-            // diagnostic appendix stripped by the CLI's human presentation.
-            let mut archive = String::from("\n### Tournament exchange (verbatim)\n\n");
+        if !evidence.is_empty() {
+            archive.push_str(TOURNAMENT_EXCHANGE_HEADING);
             archive.push_str(&evidence);
-            output.insert_str(record, &archive);
         }
+    }
+    if !archive.is_empty() {
+        let before_record = output
+            .find("\n## Complete record\n")
+            .unwrap_or(output.len());
+        output.insert_str(before_record, &archive);
     }
     let originals = snapshot
         .events

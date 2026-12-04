@@ -13,6 +13,12 @@ use std::{
     time::Duration,
 };
 
+fn show_full_log(app: &mut crate::app::App, config: &SquadConfig) {
+    let path = config.data_dir.join("log.md");
+    app.notice = Some(format!("Full log: {}", path.display()));
+    app.session.full_log_path = Some(path);
+}
+
 pub(crate) const REOPEN_EVENT_PAGE_SIZE: usize = 64;
 
 fn error(e: squad_core::room::RoomError) -> RoomError {
@@ -470,9 +476,7 @@ pub async fn run_started_navigable(
         .zip(session_id.as_deref())
         .and_then(|(n, id)| n.title(id));
     app.session_id = session_id;
-    let full_log = config.data_dir.join("log.md");
-    app.notice = Some(format!("Full log: {}", full_log.display()));
-    app.session.full_log_path = Some(full_log);
+    show_full_log(&mut app, &config);
     app.tips_enabled = config.tips;
     app.configure_guidance(&config.data_dir, config.guided_menus);
     if let Some(draft) = draft {
@@ -574,6 +578,7 @@ pub async fn run_started_navigable(
                 next.session_id = Some(target);
                 next.session_navigation = Some(navigation.clone());
                 next.session_picker = None;
+                show_full_log(&mut next, &config);
                 if let Some(error) = shutdown_error {
                     next.notice = Some(format!(
                         "Previous session could not finish closing: {error}. Its draft is kept; repair storage before reopening it."
@@ -597,7 +602,22 @@ pub async fn run_started_navigable(
                 // The old room stays open until the new one opens successfully.
                 app.session_switching.store(false, Ordering::Release);
                 app.quit = false;
-                app.session_picker = None;
+                if navigation.reserved_member(&target).is_some() {
+                    app.open_sessions();
+                    if let Some(picker) = &mut app.session_picker {
+                        if let Some(index) =
+                            picker.entries.iter().position(|entry| entry.id == target)
+                        {
+                            picker.selected = index;
+                        }
+                        picker.notice = Some(
+                            "This session has a reserved nickname. Press m to rename the member."
+                                .into(),
+                        );
+                    }
+                } else {
+                    app.session_picker = None;
+                }
                 app.notice = Some(format!(
                     "Could not switch sessions: {message}. Current room and draft kept. /sessions tries another; Esc closes."
                 ));
