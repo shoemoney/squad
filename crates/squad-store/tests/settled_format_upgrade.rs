@@ -8,31 +8,48 @@ mod schema_v27;
 
 #[test]
 fn saved26_and27_upgrade_create_durable_pending_notice_with_the_verified_copy() {
-    for from in [26,27] {
-        let dir=tempfile::tempdir().unwrap();
-        let path=dir.path().join("squad.db");
-        let mut db=Connection::open(&path).unwrap();
-        if from==26 {schema_v27::migrate26(&mut db).unwrap();}
-        else {populate27(&mut db);}
-        let before=snapshot(&db);
+    for from in [26, 27] {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("squad.db");
+        let mut db = Connection::open(&path).unwrap();
+        if from == 26 {
+            schema_v27::migrate26(&mut db).unwrap();
+        } else {
+            populate27(&mut db);
+        }
+        let before = snapshot(&db);
         schema::migrate(&mut db).unwrap();
         assert_eq!(db.query_row("SELECT count(*) FROM sqlite_schema WHERE type='table' AND name='upgrade_notice_pending'",[],|r|r.get::<_,i64>(0)).unwrap(),1);
         let notice:(i64,i64,Vec<u8>,Option<String>,String)=db.query_row("SELECT from_version,to_version,recovery_path,copy_error,created_at FROM upgrade_notice_pending WHERE singleton=1",[],|r|Ok((r.get(0)?,r.get(1)?,r.get(2)?,r.get(3)?,r.get(4)?))).unwrap();
-        assert_eq!((notice.0,notice.1),(from,28));
-        assert_eq!(notice.3,None);
+        assert_eq!((notice.0, notice.1), (from, 28));
+        assert_eq!(notice.3, None);
         assert!(!notice.4.is_empty());
-        let copies=recovery_copies(dir.path());
-        assert_eq!(copies.len(),1);
-        #[cfg(unix)] {
+        let copies = recovery_copies_for(dir.path(), from);
+        assert_eq!(copies.len(), 1);
+        #[cfg(unix)]
+        {
             use std::os::unix::ffi::OsStrExt;
-            assert_eq!(notice.2,copies[0].as_os_str().as_bytes());
+            assert_eq!(notice.2, copies[0].as_os_str().as_bytes());
         }
-        let copy=Connection::open(&copies[0]).unwrap();
-        assert_eq!(copy.query_row("PRAGMA user_version",[],|r|r.get::<_,i64>(0)).unwrap(),from);
-        for (table,columns,rows) in before {assert_eq!(table_rows(&db,&table,&columns),rows,"upgrade changed {table}");}
+        let copy = Connection::open(&copies[0]).unwrap();
+        assert_eq!(
+            copy.query_row("PRAGMA user_version", [], |r| r.get::<_, i64>(0))
+                .unwrap(),
+            from
+        );
+        for (table, columns, rows) in before {
+            assert_eq!(
+                table_rows(&db, &table, &columns),
+                rows,
+                "upgrade changed {table}"
+            );
+        }
         schema::migrate(&mut db).unwrap();
         let replay:(i64,i64,Vec<u8>,Option<String>,String)=db.query_row("SELECT from_version,to_version,recovery_path,copy_error,created_at FROM upgrade_notice_pending WHERE singleton=1",[],|r|Ok((r.get(0)?,r.get(1)?,r.get(2)?,r.get(3)?,r.get(4)?))).unwrap();
-        assert_eq!(replay,notice,"a reopen must not acknowledge or replace the notice");
+        assert_eq!(
+            replay, notice,
+            "a reopen must not acknowledge or replace the notice"
+        );
     }
 }
 
@@ -580,6 +597,9 @@ fn failing_actual0028_backfill_preserves_original_and_complete_recovery_copy() {
     assert_standalone_copy(&copies[0], &before);
 }
 fn recovery_copies(root: &std::path::Path) -> Vec<std::path::PathBuf> {
+    recovery_copies_for(root, 27)
+}
+fn recovery_copies_for(root: &std::path::Path, from: i64) -> Vec<std::path::PathBuf> {
     std::fs::read_dir(root)
         .unwrap()
         .map(|e| e.unwrap().path())
@@ -587,7 +607,7 @@ fn recovery_copies(root: &std::path::Path) -> Vec<std::path::PathBuf> {
             p.file_name()
                 .unwrap()
                 .to_string_lossy()
-                .contains(".recovery-v27-before-v28-")
+                .contains(&format!(".recovery-v{from}-before-v28-"))
         })
         .collect()
 }
