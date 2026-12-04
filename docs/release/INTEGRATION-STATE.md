@@ -16,6 +16,13 @@ original test assertion is unchanged. Batch15 reruns the exact full gate and all
 scripts on this corrected tree. The macOS7b fix is included and its two formerly
 failing PTYs passed in the Linux run; final macOS CI remains required.
 
+Batch15 completed with4,795 reportedpasses,1failure,17ignored across446
+summaries: the sole failure was the source-lock hash for the reviewed one-line
+sessions.rs repair. The existing storage-error and safety assertions all passed.
+All four same-head script checks passed. The inventory refresh changes only that
+sessions.rs digest; no feature row or mapping changes. Batch16 runs the full exact
+standard gate and same-head checks again before any release-branch push.
+
 Included inputs over qualified release trunk `c09afb3f1`:
 
 - Faster CI `4fc91de6a`, integrated through `85206098c`: native partitions, pinned ShellCheck and resource bounds; retain the original unscaled 45-second guided-chain guard.
