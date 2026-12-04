@@ -114,6 +114,10 @@ fn quota_limits_maximum_wait_parks_without_forfeiting_or_replay_reset() {
     let now = chrono::Utc::now();
     let first = fixture(&store, now);
     let next = reject(&store, first, now, now + chrono::Duration::hours(24));
+    store.call(move |db| {
+        db.execute("UPDATE work SET scheduling_meta=json_set(scheduling_meta,'$.tournamentDispatchDeadline',?) WHERE work_id=?", rusqlite::params![(now+chrono::Duration::minutes(2)).to_rfc3339(),next.to_string()])?;
+        Ok(())
+    }).unwrap();
     let mut router = super::super::Router::new(
         store.clone(),
         vec!["alice".parse().unwrap()],
@@ -126,6 +130,7 @@ fn quota_limits_maximum_wait_parks_without_forfeiting_or_replay_reset() {
         let row = squad_store::work::record(db, next)?.unwrap();
         assert_eq!(row.status, WorkStatus::Queued);
         assert!(!row.runnable, "25h is the maximum automatic wait even after reset expires");
+        assert!(db.query_row("SELECT json_extract(scheduling_meta,'$.tournamentDispatchDeadline') IS NULL FROM work WHERE work_id=?", [next.to_string()], |r|r.get::<_,bool>(0))?,"holding work must discard its old dispatch clock so reopening can start it");
         let notice: String = db.query_row("SELECT json_extract(payload,'$.text') FROM events WHERE kind='system.notice' AND json_extract(payload,'$.code')='FREE_QUOTA_AUTOMATIC_LIMIT'", [], |r| r.get(0))?;
         assert!(notice.contains("25 hours") && notice.contains("squad -r"));
         Ok(())
