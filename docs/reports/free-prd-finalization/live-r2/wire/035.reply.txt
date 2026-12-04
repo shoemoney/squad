@@ -1,0 +1,29 @@
+{
+  "offTask": null,
+  "reasons": [
+    {
+      "duplicateOf": null,
+      "evidence": "Crash after step 4 may leave .tmp file and backup without updating live doc, causing data loss or inconsistency.",
+      "severity": "high",
+      "title": "Atomicity of Write Transactions Not Guaranteed"
+    },
+    {
+      "duplicateOf": null,
+      "evidence": "Rotating current file to .bak before write; if import fails, data is permanently lost as original is overwritten.",
+      "severity": "critical",
+      "title": "Restore Rotation Risk"
+    },
+    {
+      "duplicateOf": null,
+      "evidence": "Import validation rejects duplicate ids but may still overwrite existing tasks if id generation not unique, breaking uniqueness.",
+      "severity": "high",
+      "title": "Duplicate ID Handling"
+    },
+    {
+      "duplicateOf": null,
+      "evidence": "If both live doc and backup are truncated or invalid, recovery falls back to empty state, losing all tasks.",
+      "severity": "medium",
+      "title": "Schema Validation May Miss Corrupt Backups"
+    }
+  ]
+}

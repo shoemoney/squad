@@ -1,0 +1,39 @@
+The user wants me to act as "Negative Nancy" and provide only concrete reasons why the supplied plan will fail. I need to return a JSON object with reasons (max 6) and an offTask field. Each reason has title, evidence, severity, and duplicateOf (null for new reasons). I must not include praise, defense, or proposed repairs.
+
+Let me analyze the plan for a local-first task tracker (v1) and find concrete failure reasons.
+
+Key aspects of the plan:
+- One person, one device, fully offline
+- IndexedDB storage with two-phase write protocol
+- Export/restore with validation
+- Strict schema validation
+- 7-backup retention + good snapshot
+- One-week implementation plan
+
+Potential failure reasons:
+1. IndexedDB transaction complexity - two transactions for write could leave inconsistent state if second transaction fails
+2. No handling of IndexedDB quota limits or storage pressure
+3. No migration path for schema changes (version field exists but no migration logic)
+4. Restore confirmation requires typing task count - error-prone for large task lists
+5. Search implementation not specified - could be O(n) linear scan
+6. No handling of concurrent tab/window access to IndexedDB
+7. Backup files accumulate in IndexedDB - no cleanup of old .bak files beyond 7 generations
+8. No integrity check (checksum/hash) for backups
+9. Plaintext export warning but no option to encrypt
+10. Startup recovery logic complex - multiple failure modes could leave data in unknown state
+
+Let me pick the top 6 concrete reasons with evidence from the plan.
+
+Reason 1: Two-phase write protocol can leave database in inconsistent state if second transaction fails after first succeeds. Evidence: "Write protocol: ... 4. Commit transaction. 5. Open a second readwrite transaction... 6. Commit." If step 5-6 fails, temp key remains but live key unchanged.
+
+Reason 2: No handling of IndexedDB storage quota exceeded - writes will silently fail or throw without recovery. Evidence: Plan mentions "Write protocol" but no quota management or fallback.
+
+Reason 3: Restore confirmation requires typing exact task count - impractical for users with many tasks. Evidence: "Confirmation: user must type the imported task count and click confirm."
+
+Reason 4: No migration strategy for schema version changes despite version field. Evidence: "Export: download plaintext JSON with version" but no migration code in implementation plan.
+
+Reason 5: Search implementation unspecified - likely linear scan O(n) with no indexing. Evidence: "Day 5: search" with no details on algorithm or IndexedDB indexes.
+
+Reason 6: Concurrent access from multiple tabs/windows not addressed - IndexedDB doesn't handle cross-tab transactions. Evidence: Plan assumes single user/device but doesn't mention shared worker or storage event listeners.
+
+Let me format these as JSON.

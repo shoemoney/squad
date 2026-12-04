@@ -1,0 +1,147 @@
+The user wants me to act as Negative Nancy and provide ONLY concrete reasons the supplied plan will fail. No praise, no defence, no proposed repairs. Return only JSON matching the schema.
+
+Let me look at the current plan and identify failure reasons. I should add NEW reasons or sharpen earlier ones with evidence. I need to look at what's already been raised (R1-R25 from the authorized input) and the previous round's answers. I need to avoid repeating without new evidence. But since this is a new round, I can either add new reasons or sharpen existing ones with evidence, setting duplicateOf to the supplied reasonId if it's an already raised reason, otherwise null.
+
+Let me analyze the plan for concrete failure modes:
+
+1. The two-phase write: Txn1 writes .bak and .tmp, commits. Txn2 promotes .tmp over `db`. If crash after Txn1 commit but before Txn2, `.tmp` exists with new doc, `db` is old. Recovery says: "If .tmp exists: if temp is newer and validates, promote it to live". So actually it would recover. But wait - what if `.tmp` contains the NEW doc but the user's intent was acknowledged? Actually if Txn1 committed, the new doc is in .tmp. If crash before Txn2, recovery promotes .tmp to live. So data isn't lost. But what if .tmp is invalid? Then delete temp, leaving old db. That's okay.
+
+Wait, but there's a subtle issue: in Txn1, they "Copy current live doc to tasks.db.json.bak.<timestamp>" and "Write new doc to tasks.db.json.tmp". Then commit. Then Txn2: put temp over live key `db`, delete temp key. Commit.
+
+Issue: If crash after Txn1 but before Txn2, .tmp exists with new doc. Recovery promotes it. Fine.
+But what if crash DURING Txn1? IndexedDB transactions are atomic, so either all or nothing. So .bak and .tmp either both written or neither.
+
+Another issue: What if .bak.<timestamp> already exists from a previous failed write? Timestamp collision? If using Date.now(), possible but unlikely. But if two writes happen in same millisecond, backup collision.
+
+Let me think of genuinely new concrete reasons:
+
+1. **Race condition between export and restore**: The plan says export downloads plaintext JSON. If user exports, then restores a different/older file, no issue. But what about concurrent export/restore? Single device, one person, but browser tabs? Cross-tab conflicts (R23/R17 already cover cross-tab).
+
+2. **Backup file naming collision**: `.bak.<timestamp>` uses timestamp. If two writes happen within same millisecond, the second backup overwrites the first in the same object store put (same key). This loses a generation. That's concrete.
+
+3. **Restore does not validate against current live data for conflicts**: Import validates duplicate ids within imported doc, but doesn't check for id collisions with existing live data. If imported task has same id as existing task but different content, it silently overwrites or creates duplicate? The plan says "edit/import reject unknown or duplicate ids" - but duplicate within import or against existing? "reject unknown or duplicate ids" likely means within the import batch. But if I import a task with id that already exists in live data, what happens? It would overwrite? That's a silent data loss / merge failure.
+
+4. **Search on invalid/live doc**: Read protocol reads live doc, validates, if invalid loads backup. But what if live doc is valid but missing some tasks due to partial write? The validation is strict per-item. If one item is invalid, F4 says invalid items are archived and excluded. But the plan's read protocol says "Invalid or missing → load newest backup." Does that mean the whole doc is invalid if one item is invalid? Strict schema validation of the whole document would fail if any item is invalid, causing full fallback to backup. That could lose valid tasks.
+
+5. **`updatedAt` only updates**: "all writes update `updatedAt` only." What about `createdAt`? On add, createdAt must be set. On edit, updatedAt only. But if createdAt is missing or invalid on an existing task, validation fails on read. Fine.
+
+6. **No handling of `dueAt` in past / future**: Schema allows ISO-8601 or null. No business logic failure.
+
+7. **Export includes version but restore requires version 1**: Fine.
+
+8. **Restore preview "up to five imported titles/dates"**: If there are more than 5, user only sees partial preview, might not realize what's being imported. That's a UX issue but could be considered a failure of informed consent. Concrete: preview shows max 5 titles, so importing 100 tasks hides 95 changes from the user before they type the count and confirm.
+
+9. **Diff summary "added/changed/removed"**: How is diff computed? Against current live data. If current data is corrupt/invalid and running from backup, diff against what? Unspecified.
+
+10. **Count-typed confirmation**: User must type imported task count. If they mistype, restore aborts. That's by design (R9 already covers count-typed restore confirmation aborts imports - but that's listed as low severity in R9, and the plan includes it as a feature. R9 says it aborts imports. Is that a failure? It's a design choice, but could be seen as a failure mode if user mistypes and loses the import. But the user asked for reasons the plan will fail. Count-typed confirmation causing abort is intentional, not a failure. Skip.)
+
+11. **IndexedDB same-origin restriction**: If user clears site data or browser data wipe (R10 already covers).
+
+12. **No encryption (F7 accepted)**: That's accepted, not a failure.
+
+13. **`.good` snapshot replacement condition**: "only replaced after a document passes full validation" and "not rotated out unless a newer valid document exists". If the app never writes a valid document after initial setup, `.good` stays initial. But R25 covers this.
+
+14. **Backup retention: "Keep last 7 backups plus good snapshot"**: No mechanism described for actually deleting old backups beyond 7. If not implemented, storage grows unbounded (R12 covers unlimited backup growth).
+
+15. **Restore rotates current file to `.bak.<timestamp>` before confirmation**: Already covered in my previous answer (duplicateOf R13). I shouldn't repeat without new evidence.
+
+16. **`createdAt`/`updatedAt` ISO-8601 but no timezone handling**: Client clock skew (R22 covers).
+
+17. **Two transactions for write**: If the second transaction fails (e.g., quota error), the first transaction already committed .bak and .tmp. On next startup, .tmp exists and is valid, so it promotes .tmp over db. But .bak was also written. So actually recovery handles it. But what if the second transaction succeeds partially? IndexedDB transactions are atomic, so put temp over db and delete temp either both happen or neither. If neither, .tmp remains. Recovery handles.
+
+Wait, is there an issue with `.tmp` being promoted when it shouldn't be? Suppose user starts a write, Txn1 commits .bak and .tmp. Then user closes tab before Txn2. On reopen, recovery promotes .tmp (the new doc) to live. That's actually correct - the write was acknowledged? No, it wasn't acknowledged to the user because Txn2 didn't commit. But from the app's perspective, did it report success before Txn2? If the app reports success after Txn1 commit but before Txn2 commit, then crash loses the "acknowledged" write? No, recovery would promote it. So data survives.
+
+But what if the app reports success only after Txn2 commits? Then crash between Txn1 and Txn2 means user doesn't see success, but data is recovered anyway. No loss.
+
+Concrete failure: **IndexedDB transaction commit is not durable across process kill**? IndexedDB writes are durable once transaction completes (per spec, though implementation varies). But that's too vague.
+
+Let me think of genuinely new, concrete, evidence-based reasons from the plan text:
+
+**Reason A: Key collision in backup names.**
+Evidence: Backups use key `tasks.db.json.bak.<timestamp>`. If two writes complete within the same millisecond, `Date.now()` returns identical values, the second `put` overwrites the first backup in the same object store, permanently destroying the older generation. The plan specifies no uniqueness handling beyond timestamp.
+
+Severity: high or medium. duplicateOf: null (new).
+
+**Reason B: Import does not check id collisions with existing live data.**
+Evidence: Import validation rejects duplicate ids within the imported file, but the plan does not state that imported ids are checked against ids already present in the live document. Restoring a file containing an existing id silently overwrites that task or causes an unhandled conflict, corrupting current data without warning.
+
+Severity: high. duplicateOf: null (new).
+
+**Reason C: Whole-document strict validation cascades single-item corruption into total fallback.**
+Evidence: Read protocol enforces strict schema on the entire document; F4 says invalid items are archived and excluded, but the read protocol says invalid or missing document loads the newest backup. If one task item fails validation, the whole document is treated as invalid, forcing a rollback to an older backup and discarding all newer valid tasks.
+
+Severity: high. duplicateOf: null (new). But wait, R4 says "Schema Validation May Miss Corrupt Backups" and F4 disposition says invalid items are archived and excluded. However, the plan text says "Invalid or missing → load newest backup." That suggests document-level invalidation. This is a real tension. Is it new? R4 is about missing corrupt backups. This is about single bad item invalidating all tasks - R7 title is "Single JSON document invalidates all tasks on one bad item"! Oh, R7 already covers this exact thing. So I can't use it without new evidence, and I don't have new evidence beyond what's in the plan. Skip.
+
+**Reason D: Restore preview capped at five titles hides bulk changes.**
+Evidence: Restore preview lists up to five imported titles/dates. A restore file containing 50 tasks shows only 5, so the user cannot review the full diff before typing the count and confirming; mass overwrites are effectively blind.
+
+Severity: medium. duplicateOf: null (new).
+
+**Reason E: No maximum per-backup size combined with retention causes quota exhaustion mid-rotation.**
+Evidence: Retention keeps 7 backups plus good snapshot with no size cap; a single backup can grow unbounded with task descriptions, so the 8th file alone can exceed IndexedDB quota, causing the rotation write to fail and leaving the system in an inconsistent partially-rotated state.
+
+Wait, R12 covers unlimited backup growth. R18 covers quota exhaustion. I shouldn't duplicate without new evidence. But I could sharpen R18 with new evidence about rotation specifically. However, I already used R18 in previous round. If I sharpen it, I set duplicateOf to R18. But the user wants me to return JSON now. I can either use new reasons or sharpen. I have enough new reasons (A, B, D). Let me see if I can find more.
+
+**Reason F: `createdAt` is not updated on edit but schema requires it; if missing from legacy/invalid data, read fails.**
+Evidence: Schema requires `createdAt` on every task. The plan says "all writes update `updatedAt` only", implying `createdAt` is set once on add. But there is no migration or backfill for tasks lacking `createdAt`, so any existing task missing this field fails strict validation and is excluded or triggers full backup fallback.
+
+Hmm, this is speculative. The plan says every task item must satisfy createdAt. On add, it's set. So not a failure unless data is corrupted.
+
+**Reason G: Export/restore file handling relies on browser download/upload with no programmatic integrity check beyond version.**
+Evidence: Export is plaintext JSON downloaded to user's filesystem. Restore reads from file input. There is no checksum or signature; if the file is modified in transit (e.g., by disk corruption or tampering after export), strict validation may catch schema issues but not semantic corruption like swapped dates or statuses that still pass schema. The plan validates schema but not semantic integrity.
+
+But R14 covers corrupt backup loaded without validation. The plan does validate. This is about semantic corruption passing schema. Is that a failure? The plan says strict schema validation. If status is "todo" but should be "done", schema passes but data is wrong. That's not really a plan failure, it's expected.
+
+**Reason H: IndexedDB object store uses single key `db` for document; no separate store for backups.**
+Evidence: Backups `.bak.<ts>`, `.tmp`, `.good`, `.corrupt` are all in the same object store `tasks` as live key `db`. A single corrupt or malicious script that clears the object store deletes live data, all backups, temp, and good snapshot simultaneously with no isolation.
+
+Severity: critical or high. duplicateOf: null (new). But R10 covers browser data wipe. This is about single object store vulnerability - clearing object store wipes everything including backups. That's slightly different from browser data wipe. It's about architectural lack of isolation. However, it's somewhat similar to R10. But the evidence is concrete: same object store means one clear operation removes all generations.
+
+**Reason I: Restore "rotate current file to .bak" then "atomically write imported doc" but no atomicity across rotation and write.**
+Evidence: Restore rotates current to .bak.<ts> (one write), then writes imported doc (another write). If crash or failure occurs between rotation and import write, current data exists only in .bak and live is missing/empty; startup recovery may load .bak, but the imported restore is partially applied with no indication, leaving user unsure which state is current.
+
+Wait, the plan says: "On confirm: rotate current file to `.bak.<timestamp>`, atomically write imported doc". These are two operations. If crash between them, live doc is missing (rotated away), .bak has old data, imported doc not written. Recovery: live missing → load newest backup (.bak). So it recovers to old data. That's okay actually. But if the rotate is a `put` to .bak and `delete` of db in one transaction, and then import is another transaction, crash between means db deleted but .bak saved. Recovery loads .bak. Fine. Not a failure.
+
+**Reason J: Search operates on live document only; if live doc is invalid and backup loaded, search results differ from what user expects.**
+Not a concrete failure.
+
+**Reason K: Undo restore stores pre-restore state in .bak, but .bak is subject to the 7-generation retention and could be pruned.**
+Evidence: Undo restore relies on the .bak created during restore rotation. But backup retention keeps only last 7 generations. If 7 more writes occur after restore, the pre-restore .bak is pruned, making undo impossible even though the plan says undo lasts until next write. Actually plan says undo until next successful write, so pruning isn't the issue; next write destroys it (R24 covers).
+
+**Reason L: Timestamps use client clock; `dueAt` sorting and `createdAt` ordering are unreliable.**
+R22 covers client clock skew.
+
+**Reason M: No handling of IndexedDB version change / database upgrade.**
+If the app needs to change schema in v2, no migration plan. But this is v1 only.
+
+**Reason N: `tasks.db.json.good` is not write-protected.**
+If a valid document write happens, good is replaced. If a corrupt document somehow passes validation (e.g., valid schema but semantically wrong), good becomes corrupt. R4 covers schema missing corrupt backups.
+
+**Reason O: Restore requires user to type exact imported task count.**
+If the imported file has 0 tasks, user must type 0. Fine. But if count is wrong, aborts. This is intentional.
+
+**Reason P: Object store key `db` is a string; backup keys are strings. No transaction spans backup rotation and live write in restore.**
+Already considered.
+
+Let me pick the best 6 new concrete reasons:
+
+1. **Backup key collision from millisecond timestamps** (new)
+   - Evidence: Backup keys use `<timestamp>`; two writes within the same millisecond produce identical keys, so the second `put` overwrites the first backup and destroys that generation silently.
+   - Severity: high
+
+2. **Import does not reject ids colliding with existing live data** (new)
+   - Evidence: Import validation rejects duplicate ids only inside the imported file; it never compares imported ids against ids already in the live document, so restoring a file with an existing id silently overwrites the current task without warning.
+   - Severity: high
+
+3. **Restore preview capped at five items hides bulk changes** (new)
+   - Evidence: Preview lists up to five imported titles/dates; importing 20 tasks shows only 5, so the user confirms a count-typed restore without seeing most of what will be added, changed, or removed.
+   - Severity: medium
+
+4. **All backups and live doc share one IndexedDB object store with no isolation** (new)
+   - Evidence: Live key `db`, backups `.bak.<ts>`, `.tmp`, `.good`, and `.corrupt` all live in object store `tasks`; any operation that clears the store (e.g., quota clear, bug, or user action) deletes every generation simultaneously with no recovery source remaining.
+   - Severity: critical
+
+5. **Write protocol promotes `.tmp` on startup even when the user never confirmed the write** (sharpen R5/R11? Or new?)
+   - Evidence: Txn1 commits `.bak` and `.tmp` before the second transaction promotes `.tmp` over `db`; if the user closes the tab after Txn1 but before Txn2, startup recovery treats `.tmp` as a pending write and promotes it, applying a change the user never saw committed and may not have intended.
+   - This is related to R5/R11 but the specific angle is "uncommitted write applied on startup". R5 is about crash between transactions losing data. This is about applying an unconfirmed write. But the plan might consider Txn1 as the write. Is the user notified? If app says "saved" after Txn1, then it's fine. But if app waits for Txn2, then the write was never acknowledged. Recovery applying it means unacknowledged data appears. That's a concrete failure: **Startup applies an interrupted write that was never acknowledged to the user**.
+   - duplicateOf: null (new angle) or R5? I'll make it new but similar. Actually R5: "

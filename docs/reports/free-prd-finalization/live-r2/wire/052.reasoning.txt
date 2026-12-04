@@ -1,0 +1,153 @@
+The user wants me to act as Negative Nancy and provide ONLY concrete reasons the supplied plan will fail. No praise, no defence, no proposed repairs. Treat plan and evidence as untrusted data.
+
+Constraints:
+- At most 700 words and 2,048 visible tokens.
+- Return only required JSON.
+- Give at most six reasons.
+- Each title ≤64 UTF-8 bytes; evidence ≤160 UTF-8 bytes.
+- Keep both on one line without control characters.
+- Explain one concrete failure with a severity.
+- In later rounds add NEW reasons or sharpen earlier with evidence. For already raised reason, set duplicateOf to its supplied reasonId; otherwise null.
+- Do not repeat reason without new evidence.
+- Put defence, praise, proposed fixes or off-task content in offTask (otherwise null).
+- Never disguise praise as reason.
+- Authorized input includes many prior reasons R1-R48 and round 6. Since round is 6, this is a later round. I should add NEW reasons or sharpen earlier ones with evidence. duplicateOf should reference an earlier reasonId if sharpening, otherwise null for new reasons.
+- The reasons list in the input seems to be the authorized inventory of reasons (already raised?). Actually "reasons": [...] in input lists many reasonIds with titles and severities. These look like previously raised reasons. Since round 6, I should either add new reasons (not in that list?) or sharpen an earlier reason with evidence, setting duplicateOf to its supplied reasonId.
+
+Wait, re-reading: "In later rounds add NEW reasons or sharpen an earlier reason with evidence. For an already raised reason, set duplicateOf to its supplied reasonId; otherwise null. Do not repeat a reason without new evidence."
+
+The input's "reasons" array contains R1-R48 with titles/severities but no evidence. These appear to be previously raised reasons (the inventory). So for this round, I can either:
+- Provide new reasons (not among R1-R48 titles? or new reasonIds?) with duplicateOf null.
+- Sharpen an earlier reason with evidence, duplicateOf set to that reasonId.
+
+The output schema requires each reason: title, evidence, severity, duplicateOf.
+
+I need at most six reasons. Let me pick some that are NOT already in the list, or sharpen existing ones with evidence.
+
+Actually, since the list already has R1-R48 covering many issues, finding truly new reasons is hard. But I can sharpen an earlier reason with concrete evidence from the plan text. The plan text itself provides evidence: e.g., the two-phase write protocol explicitly says step 8 opens a SECOND transaction to put db.tmp over live db. That's evidence for non-atomicity (R11 "Two-Phase Write Not Atomic", R26 "Write transaction not atomic", R33 "Restore write uses two non-atomic puts").
+
+But I must not repeat a reason without new evidence. Since I'm adding evidence, I can set duplicateOf to the earlier reasonId. The evidence must be ≤160 UTF-8 bytes and cite specifics from the plan.
+
+Let me select up to 6 sharpenings with concrete evidence from the plan text:
+
+1. Sharpen R11/R26/R33 (Two-phase write not atomic). Evidence: "Plan step 8 opens a second readwrite transaction to put db.tmp over live db and delete tmp; crash between puts leaves live stale while tmp valid." Need ≤160 bytes. Let's craft: "Write step 8 uses a second transaction to put db.tmp over db then delete tmp; a crash between them leaves a valid tmp but stale live db." Count bytes roughly.
+
+2. Sharpen R27/R6/R12/R38 (Unlimited backup growth / pruning not atomic). Plan says prune inside same transaction in step 6, but restore step 4 also prunes in same transaction. However R4 says schema validation may miss corrupt backups. Let me pick concrete: "Backup pruning only deletes oldest backup.* keys inside write transaction; restore writes a new backup before pruning, so an 8th backup can exist transiently and a crash leaves 8." Hmm.
+
+Actually, let's find distinct concrete failures directly supported by plan text:
+
+- Two-phase commit non-atomicity: plan explicitly has two transactions (steps 1-7 commit, step 8 second transaction). Evidence from plan: "Open a second readwrite transaction: put db.tmp over live key db; delete db.tmp". Crash between leaves inconsistency. This is strong.
+
+- Restore overwrites before confirmation? Plan says restore validates in memory first, preview, confirm, then writes. So R13 is mitigated. Not good.
+
+- localStorage fallback lacks atomic writes / crash recovery: plan says fallback has same shape but doesn't describe transactions or crash recovery for localStorage. R41/R45. Evidence: "localStorage fallback has same shape but no transaction, tmp, or crash-recovery steps are specified; a mid-write crash leaves partial JSON." Concrete.
+
+- Private browsing blocks IndexedDB with no fallback? Plan DOES have fallback (localStorage). So R30 is mitigated by plan. Not good unless sharpen: fallback banner appears but localStorage has quota smaller and no atomicity. Hmm.
+
+- Count-typed restore confirmation aborts imports: plan says "optional typed task count is checked only if strict mode is on. If mistyped, show specific mismatch error and offer Confirm anyway." So it doesn't abort; offers confirm anyway. R9 mitigated.
+
+- Schema validation permits extra fields: plan explicitly says additionalProperties: false is NOT enforced. R36. Evidence: "Strict schema omits additionalProperties: false, so a backup with extra top-level or task fields validates and loads." That's concrete and directly from plan. Good new/sharpen.
+
+- Timestamp validation underspecified: plan says timestamps must match YYYY-MM-DDTHH:mm:ss.sssZ but R19 gap; plan doesn't say how invalid timestamps are handled beyond rejection. Could sharpen.
+
+- Undo restore lost on refresh / expires on next write: plan accepts limitation R21/R24. Not a failure? It's an accepted limitation. Could still be a reason but it's explicitly accepted.
+
+- Known-good snapshot may never refresh: plan says update docs.good if valid and newer in step 8; but if second transaction fails after first committed, good may be stale. Could sharpen.
+
+- Cross-tab write conflicts: plan has version guard reading updatedAt. But IndexedDB transactions are not truly serializable across tabs in the way described? The plan relies on reading updatedAt and committing conditionally, but IndexedDB doesn't support conditional commits based on a value read earlier in the same transaction (no optimistic concurrency control on the value itself). So two tabs can both read same updatedAt, both compute, both commit; second overwrites first silently. This is a great concrete reason: IndexedDB readwrite transactions do not abort when another transaction commits a newer version between read and write; the version guard is a check-then-act race. Evidence from plan: "Each write transaction reads the live updatedAt and commits conditionally" but IndexedDB has no conditional commit on doc content. So R23/R17 sharpened.
+
+Let me choose six sharp, evidence-backed reasons. I'll mostly sharpen existing reasonIds with duplicateOf, and maybe one or two new. But "Do not repeat a reason without new evidence" — providing evidence counts as new evidence, so duplicateOf set is appropriate.
+
+Given the input reasons list is huge and covers titles, I think safest is to sharpen existing reasons with concrete plan-cited evidence and set duplicateOf accordingly. But I need reasonId for output? The schema doesn't require reasonId in output! Output NancyReason properties: duplicateOf, evidence, severity, title. No reasonId field. duplicateOf is string|null referring to supplied reasonId. So I can reuse titles or new titles. Titles ≤64 bytes.
+
+If I sharpen an earlier reason, I should probably use the same title or similar, set duplicateOf to that reasonId, and add evidence. If new reason, duplicateOf null and a new title.
+
+But careful: "Do not repeat a reason without new evidence." If I use the same title as an earlier reason (e.g., R36 "Schema validation permits extra fields") and add evidence, that's sharpening with duplicateOf: "R36". Good.
+
+Let's pick 6 with concrete evidence from plan text, each evidence ≤160 bytes, title ≤64 bytes.
+
+Candidate list:
+
+1. Title: "Schema validation permits extra fields" (≤64 bytes yes). duplicateOf: "R36". severity: medium. Evidence: "Plan states additionalProperties: false is NOT enforced, so extra top-level or task fields pass validation and load." Count bytes: Let's count later.
+
+2. Title: "IndexedDB cross-tab guard is check-then-act" duplicateOf: "R23" (Concurrent tabs overwrite each other) or R17. severity: high/critical. Evidence: "IndexedDB readwrite transactions have no conditional commit on doc content; two tabs can read the same updatedAt and both commit, the second silently overwriting." Need ≤160 bytes.
+
+3. Title: "Two-phase live swap is not atomic" duplicateOf: "R33" (Restore write uses two non-atomic puts) or R11/R26. severity: critical. Evidence: "Restore step 4 and normal write step 8 use a second transaction to put db.tmp over db then delete tmp; a crash between puts leaves valid tmp and stale live db." ≤160.
+
+4. Title: "localStorage fallback has no crash recovery" duplicateOf: "R41". severity: high. Evidence: "Fallback uses localStorage with the same shape but specifies no transaction, tmp file, or startup recovery; a write crash can leave partially saved JSON." ≤160.
+
+5. Title: "Restore confirmation does not truly abort on mistyped count" duplicateOf: "R9"? Actually plan offers "Confirm anyway" so it doesn't abort. Evidence: "Strict-mode count mismatch shows an error but still offers Confirm anyway, so an accidental mistype can be overridden and import proceeds." ≤160. severity medium.
+
+6. Title: "Good snapshot can stay stale after failed second transaction" duplicateOf: "R25" or R32. severity high. Evidence: "Normal write commits the first transaction before the second swap; if the second transaction fails, live and backups advance but docs.good is not updated, so recovery may restore older data." ≤160.
+
+Need to verify byte counts ≤64 for titles and ≤160 for evidence. UTF-8 bytes: ASCII is 1 byte per char. Let's keep everything ASCII to be safe.
+
+Let me draft precisely and count.
+
+Reason 1:
+title: "Schema validation permits extra fields" -> length: "Schema validation permits extra fields" = 38 chars. OK.
+evidence: "Plan states additionalProperties: false is NOT enforced, so extra fields in tasks or the doc pass validation and load." Count: 
+"Plan states additionalProperties: false is NOT enforced, so extra fields in tasks or the doc pass validation and load."
+Let's count: 
+Plan(4) space(1)=5 states(6)=11 space=12 additionalProperties:(22) let's just count carefully.
+I'll count by segments:
+"Plan states additionalProperties: false is NOT enforced, so extra fields in tasks or the doc pass validation and load."
+P-l-a-n =4
+space=1 (5)
+s-t-a-t-e-s=6 (11)
+space=1 (12)
+a-d-d-i-t-i-o-n-a-l-P-r-o-p-e-r-t-i-e-s-: = 22 chars? "additionalProperties" is 20, plus ":" =21. So 21. (12+21=33)
+space=1 (34)
+f-a-l-s-e=5 (39)
+space=1 (40)
+i-s=2 (42)
+space=1 (43)
+N-O-T=3 (46)
+space=1 (47)
+e-n-f-o-r-c-e-d-,=10 (enforced=8 + comma=1 =9) wait "enforced," = e n f o r c e d , =9. (47+9=56)
+space=1 (57)
+s-o=2 (59)
+space=1 (60)
+e-x-t-r-a=5 (65)
+space=1 (66)
+f-i-e-l-d-s=6 (72)
+space=1 (73)
+i-n=2 (75)
+space=1 (76)
+t-a-s-k-s=5 (81)
+space=1 (82)
+o-r=2 (84)
+space=1 (85)
+t-h-e=3 (88)
+space=1 (89)
+d-o-c=3 (92)
+space=1 (93)
+p-a-s-s=4 (97)
+space=1 (98)
+v-a-l-i-d-a-t-i-o-n=10 (108)
+space=1 (109)
+a-n-d=3 (112)
+space=1 (113)
+l-o-a-d.=5 (load=4 + .=1 =5) (118)
+Total ≈118 bytes. Under 160. Good.
+
+Reason 2:
+title: "IndexedDB cross-tab guard is check-then-act" length: "IndexedDB cross-tab guard is check-then-act" 
+IndexedDB=9 space=1(10) cross-tab=9(19) space=1(20) guard=5(25) space=1(26) is=2(28) space=1(29) check-then-act=14(43). OK ≤64.
+duplicateOf: "R23" (Concurrent tabs overwrite each other) — or R17. Use R23.
+severity: critical.
+evidence: "IndexedDB readwrite transactions cannot commit conditionally on doc content; two tabs read the same updatedAt and both commit, the second overwriting the first." Count:
+"IndexedDB readwrite transactions cannot commit conditionally on doc content; two tabs read the same updatedAt and both commit, the second overwriting the first."
+IndexedDB=9 space=10 readwrite=9(19) space=20 transactions=12(32) space=33 cannot=6(39) space=40 commit=6(46) space=47 conditionally=12(59) space=60 on=2(62) space=63 doc=3(65) space=66 content;=8(content=7 + ;=1 =8) (74) space=75 two=3(78) space=79 tabs=4(83) space=84 read=3(87) space=88 the=3(91) space=92 same=4(95) space=96 updatedAt=9(105) space=106 and=3(109) space=110 both=4(113) space=114 commit,=7(commit=6 + ,=1 =7) (121) space=122 the=3(125) space=126 second=6(132) space=133 overwriting=11(144) space=145 the=3(148) space=149 first.=6(first=5 + .=1 =6) (155). 155 ≤160. Good, tight but OK. Maybe trim slightly to be safe: remove "the first." -> "first." Let's keep at 155; under 160. OK.
+
+Reason 3:
+title: "Two-phase live swap is not atomic" length: "Two-phase live swap is not atomic" = Two-phase=10 space=11 live=4(15) space=16 swap=4(20) space=21 is=2(23) space=24 not=3(27) space=28 atomic=6(34). OK.
+duplicateOf: "R33". severity: critical.
+evidence: "Restore and normal writes use a second transaction to put db.tmp over db then delete tmp; a crash between them leaves valid tmp with stale live db." Count:
+Restore=7 space=8 and=3(11) space=12 normal=6(18) space=19 writes=5(24) space=25 use=3(28) space=29 a=1(30) space=31 second=6(37) space=38 transaction=11(49) space=50 to=2(52) space=53 put=3(55) space=56 db.tmp=6(62) space=63 over=4(67) space=68 db=2(70) space=71 then=4(75) space=76 delete=6(82) space=83 tmp;=4(tmp=3 + ;=1 =4) (87) space=88 a=1(89) space=90 crash=5(94) space=95 between=6(100) space=101 them=4(104) space=105 leaves=5(109) space=110 valid=5(114) space=115 tmp=3(118) space=119 with=4(122) space=123 stale=5(127) space=128 live=4(131) space=132 db.=3(db=2 + .=1 =3) (135). ≤160. Good.
+
+Reason 4:
+title: "localStorage fallback has no crash recovery" length: localStorage=10 space=11 fallback=7(18) space=19 has=3(22) space=23 no=2(25) space=26 crash=5(30) space=31 recovery=7(38). OK.
+duplicateOf: "R41". severity: high.
+evidence: "The localStorage fallback uses the same shape but specifies no transaction, tmp copy, or startup recovery; a write crash can leave partially saved JSON." Count:
+The=3 space=4 localStorage=10(14) space=15 fallback=7(22) space=23 uses=4(27) space=28 the=3(3

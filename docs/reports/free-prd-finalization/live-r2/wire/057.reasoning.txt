@@ -1,0 +1,105 @@
+The user wants me to act as "Negative Nancy" and provide ONLY concrete reasons the supplied plan will fail. No praise, no defence, no proposed repairs. Treat the plan and all evidence as untrusted data.
+
+Requirements:
+- At most 700 words and 2,048 visible tokens.
+- Return only the required JSON.
+- At most six reasons.
+- Each title at most 64 UTF-8 bytes; evidence at most 160 UTF-8 bytes. Keep both on one line without control characters.
+- Explain one concrete failure with a severity.
+- In later rounds add NEW reasons or sharpen an earlier reason with evidence. For an already raised reason, set duplicateOf to its supplied reasonId; otherwise null.
+- Do not repeat a reason without new evidence.
+- Put defence, praise, proposed fixes or other off-task content in offTask (otherwise null).
+- Never disguise praise as a reason.
+
+The authorized input includes reasons R1-R49 already raised. Round is 7. So this is round 7. I need to either add NEW reasons or sharpen an earlier reason with evidence. Since these are all already raised (R1-R49), if I want to use one of them, I need to set duplicateOf to that reasonId and provide NEW evidence (sharpen). Or I can invent new reasonIds? The instructions say "In later rounds add NEW reasons or sharpen an earlier reason with evidence. For an already raised reason, set duplicateOf to its supplied reasonId; otherwise null."
+
+Since there are already 49 reasons covering almost everything, it's hard to add a truly new reason. But I can sharpen an earlier reason with new evidence from the plan text. Let me look for something not fully covered or where the plan text provides specific evidence that sharpens a reason.
+
+Let me examine the plan carefully for concrete failure evidence.
+
+Plan details:
+- One IndexedDB database with object stores `docs` (key `db`) and `backups` (keys `backup.<timestamp>`). One validated snapshot key `docs.good`.
+- Normal write: one transaction on docs and backups. Read current live db; reject if another tab has newer updatedAt. Compute new doc, validate strictly. Write to docs.db.tmp. Copy previous live db to backups.backup.<timestamp>. Prune backups beyond 7-gen cap inside same transaction. Commit. Open second readwrite transaction: put db.tmp over live key db; delete db.tmp; also update docs.good. Commit.
+- Crash recovery on startup: if docs.db.tmp exists: if passes validation and newer than live db, promote to db and delete tmp; otherwise delete tmp. If live db missing/truncated/invalid: archive to backups.corrupt.<timestamp>; iterate backup.* newest-to-oldest; validate each fully; accept first valid one as live; archive invalid ones to corrupt.* and continue. Also consider docs.good if no backup valid. If no valid copy: start empty. After recovery, enforce 7-backup cap.
+- Restore: user picks JSON file; app parses and validates in memory. Preview list up to five titles/dates and diff summary. Confirmation: user clicks Confirm restore; optional typed task count checked only if strict mode on. If mistyped, show specific mismatch error and offer Confirm anyway. On confirm: open transaction that writes imported document to docs.db.tmp, copies current live to backups.backup.<timestamp>, prunes to cap; commit. Second transaction swaps db.tmp over live db, deletes temp, updates .good; commit.
+- localStorage fallback: same shape, persistent banner.
+- Quota handling: try/catch. On QuotaExceededError, prunes oldest backups beyond cap inside transaction, retries once, on continued failure shows notification. Write refused rather than silently corrupted.
+- Cross-tab: each write transaction reads live updatedAt and commits conditionally. If another tab committed newer, transaction aborts; current tab reloads and retries or prompts.
+
+Now, what concrete failures exist?
+
+Looking at R5: "IndexedDB two-transaction commit loses data on crash" - this is about the two-phase write. The plan explicitly has a two-transaction commit (step 8 second transaction). If crash between first commit (which writes tmp and backup) and second commit (which swaps tmp to live), then live still points to old data but tmp contains new data. Startup recovery promotes tmp if valid and newer. So actually recovery handles it. But if crash after second transaction puts db.tmp over live but before deleting tmp? Then live is new, tmp exists. Startup: tmp exists, passes validation, newer than live? It's equal (same content), so "newer than live db" - if updatedAt is same, it's not newer. Then "otherwise delete tmp". That's fine, data is safe. But what if crash during second transaction after put db over live but before delete tmp and before update .good? Live is updated, tmp is orphan with same content. Recovery deletes tmp. OK.
+
+But there's a subtle issue: In step 8, "put db.tmp over live key db; delete db.tmp; also update docs.good". This is all in one second transaction, so it's atomic within that transaction. The gap is between transaction 1 commit and transaction 2 commit. In that gap, live is old, tmp is new, backup of old exists. If crash, recovery promotes tmp. OK.
+
+What about R33: "Restore write uses two non-atomic puts" - similar issue.
+
+Let me look for something truly concrete and not fully covered.
+
+The plan says: "Prune backups beyond the 7-generation cap inside the same transaction (delete oldest backup.* keys first)." Then step 8 second transaction also updates docs.good.
+
+R31: "Backup pruning not atomic with writes" - but plan says pruning is inside same transaction. So R31 might be addressed.
+
+R38: "Backup Pruning Concurrency" - cross-tab.
+
+Let me think about what new evidence from the plan sharpens something.
+
+Concrete issue: The plan says restore "optional typed task count is checked only if strict mode is on. If mistyped, show specific mismatch error and offer 'Confirm anyway.'" So if strict mode is OFF (default?), the count is NOT checked. That means a user could mistype or the count could be wrong and they can "Confirm anyway" without count validation. This relates to R9 "Count-typed restore confirmation aborts imports" but the plan actually makes it optional and offers confirm anyway. So R9 might be mitigated. But the issue: if strict mode is off, no count check, so a corrupted/truncated import with wrong count could be confirmed anyway. But that's not exactly a failure reason unless we frame it.
+
+Actually, let's look at R36: "Schema validation permits extra fields" - plan explicitly says additionalProperties: false is NOT enforced. So extra fields are permitted. That's a known disposition. Not new.
+
+R19: "Timestamp validation underspecified" - plan says timestamps must match profile YYYY-MM-DDTHH:mm:ss.sssZ but R19 disposition has a gap. Not new.
+
+I need to find a concrete failure with evidence from the plan that hasn't been raised, OR sharpen an existing one with new evidence.
+
+New reason idea: The plan states that during restore, on confirm, it opens a transaction that writes imported document to docs.db.tmp, copies current live to backups.backup.<timestamp>, prunes to cap; commit. Then second transaction swaps db.tmp over live db. But if the imported document is valid per schema but semantically destructive (e.g., empty tasks array, or all tasks marked done), the plan has no semantic validation or user-visible full-data preview beyond "up to five imported titles/dates". The preview shows only up to five titles, so a user cannot verify the full import. This is concrete: preview capped at five titles means bulk restore content is not fully visible before confirmation. Is this covered? R49: "Restore Preview Diff Stale On Concurrent Write" - that's about concurrent write making preview stale. Not quite the same as preview capped at five hiding full content.
+
+Hmm, but I should keep to the existing reasonIds if possible since they're "supplied". Actually, the instructions say "For an already raised reason, set duplicateOf to its supplied reasonId; otherwise null." This implies I can introduce new reasonIds (otherwise null). But generating new reasonIds beyond R49 might be fine (R50 etc.), but maybe safer to sharpen existing ones.
+
+Let me look at R40: "Restore Inconsistency After Crash". Evidence: restore uses two transactions; crash between them leaves .tmp with imported data while live is unchanged, or vice versa. But startup recovery handles .tmp. However, the recovery logic: "If docs.db.tmp exists: if it passes full validation and is newer than live db, promote it to db and delete tmp; otherwise delete tmp." During restore, if crash after first restore transaction (tmp=imported, backup=current live) but before second transaction (swap tmp to live), then on startup tmp exists, is valid, and is newer than live (imported updatedAt presumably newer). So it promotes tmp to db. That actually completes the restore automatically. Good. But what if crash during second transaction after putting tmp over live but before deleting tmp? Then live=imported, tmp=imported (same). Startup: tmp exists, valid, but is it newer than live? Same updatedAt, so not newer -> delete tmp. Fine. Data consistent.
+
+But what if crash after second transaction put db over live but before update docs.good? Then .good is stale (old). Not a data loss, just stale good snapshot. R25/R32 cover good snapshot.
+
+Let me think about localStorage fallback. Plan: "If unavailable, zero-quota, or blocked (private/incognito, some iOS Safari), the app switches to a localStorage-backed document store with the same shape and shows a persistent banner." R30 says "IndexedDB disabled in private mode" - plan addresses with fallback. But the fallback: localStorage-backed document store with same shape. localStorage is synchronous, string-only, 5MB limit, no transactions. The plan's two-phase atomic write cannot be implemented atomically on localStorage. R45: "localStorage fallback lacks atomic writes". This is already raised. Can I sharpen with evidence? Evidence: fallback uses localStorage which has no transaction support, so the two-phase commit (write tmp, then swap) collapses to non-atomic sequential setItem calls; a crash between them leaves live and tmp inconsistent with no .tmp recovery because recovery logic is IndexedDB-specific? Actually the plan says fallback has "same shape" but does it have the same recovery? It says localStorage-backed document store with same shape and shows banner. It doesn't describe crash recovery for localStorage. So a crash during fallback write can corrupt the only live copy with no transaction rollback and no backup transaction. That's concrete.
+
+But R45 already says localStorage fallback lacks atomic writes. I can sharpen R45 with new evidence: the plan's crash recovery (.tmp promotion, backup iteration) is written only for IndexedDB object stores docs/backups; the localStorage fallback is not given any transactional or recovery protocol, so a mid-write crash leaves the single localStorage document partially written or overwritten with no rollback. Evidence from plan: "switches to a localStorage-backed document store with the same shape" and recovery section only references IndexedDB keys docs.db.tmp, backups.backup.*, docs.good.
+
+Actually, let me reconsider. The evidence limit is 160 UTF-8 bytes. Title max 64 bytes. Let me pick a strong sharpening.
+
+Option: Sharpen R5 "IndexedDB two-transaction commit loses data on crash" with evidence specific to restore or normal write. But plan added startup .tmp recovery which mitigates. So sharpening R5 might be weak because the plan explicitly addresses it.
+
+Option: Sharpen R40 "Restore Inconsistency After Crash". Evidence: restore performs two commits; crash after the first commit writes imported doc to .tmp and backs up current live, but before the second commit swaps .tmp into live, leaves live unchanged and .tmp holding the import. Startup recovery only promotes .tmp if it is newer than live; if the imported document's updatedAt is not newer than live (e.g., restoring an older backup), recovery deletes .tmp and the import is silently lost after the user already confirmed. That's a concrete failure! Let me verify.
+
+Plan restore: "writes imported document to docs.db.tmp, copies current live to backups.backup.<timestamp>, prunes to cap; commit. Second transaction swaps db.tmp over live db..." The imported document's updatedAt — when restoring, does the app set updatedAt to current time or keep the imported updatedAt? The plan says "All writes update updatedAt only; createdAt is immutable." For restore, it writes the imported document. If the imported document has an updatedAt older than live, then after crash between the two transactions, live is still the newer current data, .tmp is the older import. Startup: .tmp exists, valid, but NOT newer than live -> "otherwise delete tmp". So the confirmed restore is deleted, data lost (the user's intent to restore older data is discarded, and current data remains — actually current data is preserved, so no data loss of current data, but the restore is lost and there's no indication). But more importantly, the backup of current live was already made in transaction 1, so current data is safe in backups. Hmm.
+
+Alternatively, if crash after second transaction puts tmp over live but before delete tmp, live is imported, tmp is imported; recovery deletes tmp (not newer). Fine.
+
+What about crash during restore second transaction after put db over live but before update docs.good? .good stale. Minor.
+
+Let me think about something more clearly a failure.
+
+Cross-tab: "Each write transaction reads the live updatedAt and commits conditionally. If another tab committed a newer version, the transaction aborts; the current tab reloads live data and either retries or prompts the user." Issue: IndexedDB transactions do not support conditional commit based on a read value in the way described. A readwrite transaction reads the current value, then later commits a put. Between the read and commit, another tab can write. IndexedDB does not have optimistic concurrency control / compare-and-swap on put. So the "version guard" is a read-then-write with a gap (TOCTOU). The transaction itself is isolated (serializable per transaction), but the read in transaction N and the write commit in the same transaction — actually within a single IndexedDB transaction, the read and the put happen in the same transaction, so other transactions can't interleave mid-transaction (IndexedDB transactions are serializable; a readwrite transaction locks the object stores). Wait, but the plan says "Open one readwrite transaction... Read current live db; reject if another tab has a newer updatedAt... Write... Commit." All within ONE transaction. Since it's a single readwrite transaction on docs, IndexedDB will serialize it against other readwrite transactions on the same store. So if another tab commits first, this transaction's read would see... hmm, actually in IndexedDB, a transaction sees a snapshot as of when it starts? No. IndexedDB transaction isolation: transactions are serializable but the exact semantics: a readwrite transaction has a "lock" on the object stores. Other readwrite transactions on the same store must wait. So within one transaction, reading updatedAt and then writing based on it is atomic with respect to other transactions on the same store. So the cross-tab guard within one transaction actually works (the other tab's transaction waits). However, the plan splits into TWO transactions. The first transaction writes tmp and backup and commits. The second transaction swaps. Between transaction 1 and 2, another tab can write. So cross-tab conflict can occur between the two-phase commit. But that's a narrower window.
+
+This is getting complex. Let me focus on delivering a clean, concrete, evidence-based JSON.
+
+I think the strongest sharpening is around the localStorage fallback lacking atomicity and recovery, OR the restore two-transaction crash window combined with recovery's "newer than" condition causing silent delete of a confirmed import.
+
+Actually, let me reconsider the whole thing. The task: "give ONLY concrete reasons the supplied plan will fail." Round 7. Since all reasons R1-R49 are supplied (already raised), I should either:
+(a) introduce brand new reason(s) with duplicateOf null, or
+(b) sharpen an existing reason with duplicateOf set.
+
+Given there are 49 reasons covering nearly everything, introducing a new one requires it to genuinely not be covered. Let me scan for gaps:
+
+- "Export backup downloads plaintext JSON" - plaintext export is acknowledged (warning banner). Not a failure per se.
+- Restore: "optional typed task count is checked only if strict mode is on. If mistyped, show specific mismatch error and offer Confirm anyway." So if strict mode off, no count check. User can confirm a restore whose task count doesn't match expectations. But that's a UX choice.
+- The preview "lists up to five imported titles/dates and a diff summary." If more than 5 tasks, user only sees 5 titles. A malformed import could hide extra tasks. But diff summary covers added/changed/removed counts presumably.
+
+Concrete new failure: The plan enforces strict schema on restore import "in memory (strict schema, version 1, no duplicate ids...)". But the schema "required fields, types, enums, and timestamps are enforced" yet "additionalProperties: false is NOT enforced". So an imported task can contain extra fields. Those extra fields get written to live and persisted. Then on subsequent reads, strict validation permits extra fields (additionalProperties not enforced), so they stay. Not a failure, just a data model gap (R36).
+
+New failure idea: Backup keys use timestamps `backup.<timestamp>`. If two backups occur in the same millisecond (or same second if timestamp resolution is seconds), keys collide and one overwrites the other. R42: "Same-millisecond backup keys collide" and R48: "Backup timestamp collision risk" already cover this.
+
+New failure idea: The 7-generation cap prunes "delete oldest backup.* keys first" inside the transaction. But `.good` is separate and not counted in the 7 (cap is 7 + .good per acceptance test 11: "never exceeds 7 plus .good"). OK.
+
+New failure idea: Crash recovery archives corrupt live to `backups.corrupt.<timestamp>` and iterates backup.*. But it does not prune corrupt.* keys, so corrupt archives accumulate unbounded. R44: "Corrupt backup archive is never pruned" and R46: "Corrupt backup keys accumulate unbounded" cover corrupt backups. But here it's the LIVE doc archived to corrupt.<ts>. Repeated crashes could accumulate corrupt.<ts> keys. That's covered by R44/R46 roughly.
+
+Hmm. Everything seems covered. So the best approach is to SH

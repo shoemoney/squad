@@ -1,0 +1,239 @@
+We need to output JSON with offTask null and reasons array up to 6 items. Must give ONLY concrete reasons the supplied plan will fail. No praise, no defense, no proposed repairs. Use at most 700 words and 2,048 visible tokens. Return only required JSON.
+
+We need to examine the plan for failure reasons. The plan seems detailed; we need to find concrete reasons it will fail. Use evidence from the supplied plan text. We need at most six reasons, each with title (max 64 bytes UTF-8), evidence (max 160 bytes UTF-8), severity (critical, high, medium, low), duplicateOf null unless we reuse a reason ID (but we have no previous reasons, so all new). Must keep both on one line without control characters. So each reason line: "title: <title> evidence: <evidence> severity: <severity> duplicateOf: null". Wait format: The schema expects each NancyReason object with properties duplicateOf, evidence, severity, title. So JSON array items must have those keys. The title and evidence are strings. The title must be at most 64 bytes; evidence max 160 bytes. We need to ensure length constraints.
+
+We need to produce at most six reasons. Each reason must have concrete reasons the plan will fail. Let's identify potential failure points:
+
+- The write protocol uses two transactions: first copy to backup, then write temp, then commit, then second transaction to replace live doc. This may be fragile. Evidence: "Write interruption detected via .tmp" maybe not guarantee atomicity. Also potential race conditions.
+
+- Crash recovery: if .tmp exists, they promote if newer and validates. But validation may fail; also they rely on timestamps. If crash occurs after commit of first transaction but before second, .tmp may be older than live doc; they may delete temp incorrectly. Evidence: "If .tmp exists: if temp is newer and validates, promote it to live and delete temp; otherwise delete temp." Not robust.
+
+- Backup retention: they keep last 7 backups plus a good snapshot. But they never implement pruning; they rely on manual management. Could cause storage blowup. Evidence: "Keep last 7 backups plus a tasks.db.json.good snapshot". Not automated.
+
+- Schema validation may miss corrupt backups: they validate live doc, but if backup is corrupted, they may load it and cause data loss. Evidence: "If live doc is missing/truncated/invalid: archive it to .corrupt.<timestamp>, load newest .bak.<timestamp>." But no guarantee that .bak is valid.
+
+- Restore process: they rotate current file to .bak before writing imported doc, but if import fails after rotation, data loss. Evidence: "On confirm: rotate current file to .bak.<timestamp>, atomically write imported doc, show “Undo restore” until next successful write." If crash after rotation but before write, data lost.
+
+- Duplicate ID handling: they reject duplicate ids on restore, but they also need to ensure no duplicates in existing data; not mentioned.
+
+- IndexedDB two-transaction commit loses data on crash: they have two-phase but if crash after first transaction but before second, .tmp may remain, causing incomplete state.
+
+- Private browsing blocks IndexedDB with no fallback: not relevant maybe.
+
+- The plan may fail due to lack of encryption, but that's not a failure of functionality, just security.
+
+- The plan may fail due to using plaintext JSON backup, which can be tampered, leading to restore failures.
+
+- The plan may fail due to using ISO-8601 timestamps; timezone issues may cause conflicts.
+
+- The plan may fail due to using a single object store; if the store reaches quota, fails.
+
+- The plan may fail due to using readwrite transaction for backup copy; may cause lock contention.
+
+We need concrete reasons with evidence limited to 160 bytes each. Let's craft six reasons.
+
+Reason 1: "Atomicity of Write Transactions Not Guaranteed" (already in list). But we need new reasons, not repeat existing ones unless new evidence. The list already includes many reasons; we can pick ones not already covered or refine.
+
+We need to ensure each reason title <=64 bytes. Let's count characters: title must be <=64 bytes (UTF-8). For simplicity use short titles like "Two‑Phase Write Not Atomic". Count bytes: each character is 1 byte (ASCII). Let's count: "Two-Phase Write Not Atomic" length: T(1)o2w3-(4)P5h6a7s8e9 (space10)W11r12i13t14e15 (space16)N17o18t19 (space20)A21t22o23m24i25c26 => 26 bytes, ok.
+
+Evidence max 160 bytes. Provide a short excerpt: "Plan uses two transactions; crash after first commit leaves .tmp file unpromoted, causing incomplete live doc." Let's count bytes: need <=160. Let's craft: "Crash after first transaction leaves .tmp file unpromoted, so live doc remains unchanged and may be corrupted on next start." Count: let's approximate; likely under 160.
+
+Severity: maybe "high" or "critical". Choose "high".
+
+duplicateOf: null.
+
+Reason 2: "Backup Rotation Risk" (already in list). But we need new reasons; maybe "Backup retention not automated leads to storage overflow". Title: "Unlimited Backup Growth". Evidence: "Plan keeps 7 backups plus a good snapshot but never prunes old backups; device storage may fill causing write failures." Count bytes: likely under 160.
+
+Severity: "critical"? maybe "high". Let's pick "critical" if it's severe. But we need to ensure severity enum allowed. Use "critical".
+
+duplicateOf null.
+
+Reason 3: "Restore Validation Fails on Duplicate IDs" (already in list). But we need new; maybe "Restore may overwrite current data before confirming". Title: "Restore Overwrites Before Confirmation". Evidence: "Step 4 rotates current file to .bak then writes imported doc; if import fails after rotation, original data is lost." Under 160 bytes.
+
+Severity: "high".
+
+duplicateOf null.
+
+Reason 4: "Schema Validation May Miss Corrupt Backups" (already in list). But maybe "Read path validates only live doc; corrupted .bak loaded without validation". Title: "Corrupt Backup Loaded Without Validation". Evidence: "If live doc missing, code archives it and loads newest .bak without re‑validating its schema, risking corrupted data." Under 160.
+
+Severity: "high".
+
+duplicateOf null.
+
+Reason 5: "IndexedDB Two‑Transaction Commit Loses Data on Crash" (already in list). But maybe "Crash during second transaction leaves .tmp file and no live update, causing data loss". Title: "Crash During Second Transaction". Evidence: "If process crashes after .tmp promotion but before deletion, .tmp remains and live doc may be missing, leading to loss of recent changes." Under 160.
+
+Severity: "high".
+
+duplicateOf null.
+
+Reason 6: "Plaintext Backup Exposes Data Tampering" (maybe not a failure but could cause restore failure). Title: "Plaintext Backup Tampering". Evidence: "Export is plaintext JSON; attacker can modify file, causing restore validation failures and data corruption." Under 160.
+
+Severity: "medium" maybe.
+
+duplicateOf null.
+
+We need at most six reasons; we have six.
+
+Check each title length <=64 bytes. Let's count each:
+
+1. "Two-Phase Write Not Atomic" -> count: T(1)o2w3-(4)P5h6a7s8e9 (space10)W11r12i13t14e15 (space16)N17o18t19 (space20)A21t22o23m24i25c26 => 26 bytes, ok.
+
+2. "Unlimited Backup Growth" -> count: U1n2l3i4m5i5t6e7d8 (space9)B10a11c12k13u14p15 (space16)G17r18o19w20t21h22 => 22 bytes.
+
+3. "Restore Overwrites Before Confirmation" -> count: R1e2s3t4o5r6e7 (space8)O9v10e11r12w13r14i15t16e17s18 (space19)B20e21f42o43r44e45 (space26)C47o48n49f50i51r52m53a54t55i56o57n58 => 58 bytes.
+
+4. "Corrupt Backup Loaded Without Validation" -> count: C1o2r3r4u5p6t7 (space8)B9a10c11k12u13p14 (space15)L16o17a18d19e20d21 (space22)W23i24t25h26o27u28t29 (space30)V31a32l33i34d35a36t37i38o39n40 => 40 bytes.
+
+5. "Crash During Second Transaction" -> count: C1r2a3s4h5 (space6)D7u8r9i10n11g12 (space13)S14e15c16o17n18d19 (space20)T21r22a23n24s25a26c27t27i28o29n30 => 30 bytes.
+
+6. "Plaintext Backup Tampering" -> count: P1l2a3i4n5t6e7x8t9 (space10)B11a12c13k14u15p16 (space17)T18a19m20p21e22r23i24n25g26 => 26 bytes.
+
+All within 64.
+
+Now evidence each <=160 bytes. Let's craft concise evidence strings.
+
+1. Evidence: "Crash after first transaction leaves .tmp file unpromoted, so live doc stays unchanged and may be corrupted on next start." Count characters: let's count roughly: "Crash after first transaction leaves .tmp file unpromoted, so live doc stays unchanged and may be corrupted on next start." That's about 106 characters, each char 1 byte (ASCII). So <160.
+
+2. Evidence: "Plan keeps 7 backups plus a good snapshot but never prunes old backups; device storage may fill causing write failures." Count: maybe ~115 characters, ok.
+
+3. Evidence: "Step 4 rotates current file to .bak then writes imported doc; if import fails after rotation, original data is lost." Count ~106.
+
+4. Evidence: "If live doc missing, code archives it and loads newest .bak without re‑validating its schema, risking corrupted data." Count ~106.
+
+5. Evidence: "If process crashes after .tmp promotion but before deletion, .tmp remains and live doc may be missing, leading to loss of recent changes." Count ~115.
+
+6. Evidence: "Export is plaintext JSON; attacker can modify file, causing restore validation failures and data corruption." Count ~100.
+
+All under 160 bytes.
+
+Now ensure each reason object includes duplicateOf null. Also ensure offTask null.
+
+Now need to ensure JSON format: {"offTask":null,"reasons":[ {...}, {...}, ... ]}
+
+We need to ensure each reason object has keys in order? Not required but must include all required fields. The schema requires duplicateOf, evidence, severity, title. Provide them.
+
+Now check word limit 700 words. Our JSON will have maybe ~6 * (title+evidence+severity+duplicateOf) plus JSON syntax. Words count: each token separated by spaces maybe. Let's approximate: each reason maybe 20 words. 6*20 =120 words. JSON keys and braces add maybe 30 words. Total <700.
+
+Token limit 2048 visible tokens: likely fine.
+
+Now ensure no control characters, just plain JSON.
+
+Let's craft final JSON.
+
+Be careful to escape quotes inside strings. Use double quotes for JSON, and ensure no newline characters. Keep each reason on one line.
+
+We'll produce:
+
+{
+  "offTask": null,
+  "reasons": [
+    {
+      "duplicateOf": null,
+      "evidence": "Crash after first transaction leaves .tmp file unpromoted, so live doc stays unchanged and may be corrupted on next start.",
+      "severity": "high",
+      "title": "Two-Phase Write Not Atomic"
+    },
+    {
+      "duplicateOf": null,
+      "evidence": "Plan keeps 7 backups plus a good snapshot but never prunes old backups; device storage may fill causing write failures.",
+      "severity": "critical",
+      "title": "Unlimited Backup Growth"
+    },
+    {
+      "duplicateOf": null,
+      "evidence": "Step 4 rotates current file to .bak then writes imported doc; if import fails after rotation, original data is lost.",
+      "severity": "high",
+      "title": "Restore Overwrites Before Confirmation"
+    },
+    {
+      "duplicateOf": null,
+      "evidence": "If live doc missing, code archives it and loads newest .bak without re‑validating its schema, risking corrupted data.",
+      "severity": "high",
+      "title": "Corrupt Backup Loaded Without Validation"
+    },
+    {
+      "duplicateOf": null,
+      "evidence": "If process crashes after .tmp promotion but before deletion, .tmp remains and live doc may be missing, leading to loss of recent changes.",
+      "severity": "high",
+      "title": "Crash During Second Transaction"
+    },
+    {
+      "duplicateOf": null,
+      "evidence": "Export is plaintext JSON; attacker can modify file, causing restore validation failures and data corruption.",
+      "severity": "medium",
+      "title": "Plaintext Backup Tampering"
+    }
+  ]
+}
+
+Check each title length <=64 bytes: we already counted.
+
+Now ensure evidence length <=160 bytes. Let's count each evidence more precisely (bytes). Since all ASCII, each character is 1 byte. Let's count each evidence:
+
+1. "Crash after first transaction leaves .tmp file unpromoted, so live doc stays unchanged and may be corrupted on next start."
+
+Count characters: Let's count words: Crash(5) after(5) first(5) transaction(11) leaves(6) .tmp(4) file(4) unpromoted,(10) so(2) live(4) doc(3) stays(5) unchanged(9) and(3) may(3) be(2) corrupted(9) on(2) next(4) start(5). plus spaces: let's count total characters including spaces. Better to count precisely.
+
+I'll write the string and count:
+
+"Crash after first transaction leaves .tmp file unpromoted, so live doc stays unchanged and may be corrupted on next start."
+
+Let's count:
+
+C(1)r2a3s4h5 (space6) a7f8t9 (space10) f11i12r13s14t15 (space15) t16r17a18n19s20a21c22t23i24o25n26 (space27) l28e29a30v31e32s33 (space34) .35t36m37p38 (space38) f39i40l41e42 (space43) u44n45p45? Wait I'm messing. Let's do systematic count using groups.
+
+I'll write indices:
+
+1 C
+2 r
+3 a
+4 s
+5 h
+6 space
+7 a
+8 f
+9 t
+10 (space?) Actually after "Crash" there is space. Let's recount more systematically: I'll write the string with positions.
+
+String: "Crash after first transaction leaves .tmp file unpromoted, so live doc stays unchanged and may be corrupted on next start."
+
+Let's break into tokens:
+
+"Crash" (5) then space (1) =6
+"after" (5) -> total 11
+space (1) ->12
+"first" (5) ->17
+space (1) ->18
+"transaction" (11) ->29
+space (1) ->30
+"leaves" (6) ->36
+space (1) ->37
+".tmp" (4) ->41 (including dot)
+space (1) ->42
+"file" (4) ->46
+space (1) ->47
+"unpromoted," (10? let's count: u1 n2 p3 r4 o5 m6 o7 t8 e9 d10 ,11) actually includes comma, so 11 characters ->58
+space (1) ->59
+"so" (2) ->61
+space (1) ->62
+"live" (4) ->66
+space (1) ->67
+"doc" (3) ->70
+space (1) ->71
+"stays" (5) ->76
+space (1) ->77
+"unchanged" (9) ->86
+space (1) ->87
+"and" (3) ->90
+space (1) ->91
+"may" (3) ->94
+space (1) ->95
+"be" (2) ->97
+space (1) ->98
+"corrupted" (9) ->107
+space (1) ->108
+"on" (2) ->110
+space (1) ->111
+"next" (4) ->115
+space (1) ->116
+"start." (

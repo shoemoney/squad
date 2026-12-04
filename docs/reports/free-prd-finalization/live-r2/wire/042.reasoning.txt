@@ -1,0 +1,167 @@
+The user wants me to act as "Negative Nancy" and provide ONLY concrete reasons why the supplied plan will fail. I need to return JSON with up to 6 reasons, each with title (max 64 bytes), evidence (max 160 bytes), severity, and duplicateOf (null or referencing an existing reasonId). Also an offTask field (null or string).
+
+The plan is a local-first task tracker using IndexedDB. I need to find NEW reasons not already covered in the existing reasons list (R1-R25), or sharpen an earlier reason with new evidence (setting duplicateOf to that reasonId).
+
+Let me analyze the plan for new failure modes not already listed:
+
+Existing reasons cover:
+- Atomicity of write transactions (R1, R11, R15)
+- Restore rotation risk (R2, R13)
+- Duplicate ID handling (R3)
+- Schema validation missing corrupt backups (R4, R14)
+- IndexedDB two-transaction commit loses data on crash (R5)
+- Backup retention pruning never implemented (R6, R12)
+- Single JSON document invalidates all tasks (R7)
+- Private browsing blocks IndexedDB (R8)
+- Count-typed restore confirmation aborts imports (R9)
+- Browser data wipe causes total data loss (R10)
+- Plaintext backup tampering (R16)
+- Cross-tab write conflicts (R17, R23)
+- Storage quota exhaustion (R18)
+- Timestamp validation underspecified (R19)
+- Good snapshot update race (R20)
+- Undo restore lost on refresh (R21)
+- Client clock skew breaks ordering (R22)
+- Undo restore expires on next write (R24)
+- Known-good snapshot may never refresh (R25)
+
+Now I need to find NEW issues or sharpen existing ones with new evidence from the revised plan.
+
+Looking at the revised plan details:
+
+1. **Two-transaction write protocol**: Step 1-4 in first transaction (backup + write temp), step 5-6 in second transaction (promote temp to live). The plan says "Open one readwrite transaction" then steps 1-4, then "Open a second readwrite transaction" for step 5-6. But there's a gap: if crash occurs after first transaction commits but before second transaction starts/completes, the temp file exists but live is unchanged. On startup, it promotes temp if newer and validates. But what if the temp is valid but the live doc was also modified by another tab in between? Cross-tab conflict.
+
+2. **Backup rotation**: "Keep last 7 backups plus a tasks.db.json.good snapshot that is only replaced after a document passes full validation." But the write protocol creates a backup on every write (step 2: copy current live doc to bak.<timestamp>). With frequent writes, this could exceed 7 quickly. The pruning logic isn't specified - when does it run? On every write? On startup? If on every write, it needs to be in the same transaction to be atomic. If not, crash during pruning could leave inconsistent state.
+
+3. **Good snapshot update**: "only replaced after a document passes full validation." But when? After the second transaction commits? If so, there's a window where live is updated but good snapshot isn't. If crash then, good snapshot is stale. Also, if validation passes but writing good snapshot fails (quota), what happens?
+
+4. **Restore flow**: "rotate current file to .bak.<timestamp>, atomically write imported doc". But "atomically write" - IndexedDB doesn't have atomic multi-key writes across transactions. The restore does: rotate current to backup (put), then write imported doc (put). Two operations. If crash between them, live is gone, backup exists but not promoted. Startup recovery would need to handle this.
+
+5. **Undo restore**: "show 'Undo restore' until next successful write." But undo restore likely means revert to the backup created during restore. If user refreshes before next write, the undo option is gone (R21 covers this). But also: what if the backup created during restore gets pruned by the 7-backup limit before user clicks undo?
+
+6. **Search implementation**: Not detailed. Could have performance issues with large datasets, but v1 is small.
+
+7. **Schema validation**: "strict schema validation (version, tasks array, per-item fields/types/enums/timestamps)". But what about additional properties? The plan says "edit/import reject unknown or duplicate ids". Does validation reject tasks with extra fields? If not, extra fields could cause issues later.
+
+8. **Timestamp validation**: "ISO-8601 or null" for dueAt, and createdAt/updatedAt required ISO-8601. But ISO-8601 is broad. Does it validate actual parsable dates? What about future dates, past dates? Clock skew (R22) but also invalid date strings like "2024-13-45".
+
+9. **Export backup**: "download plaintext JSON with version". But the live document in IndexedDB has backup keys (bak.*, tmp, good, corrupt). Export only exports the live doc? Or includes metadata? The plan says "download plaintext JSON with version" - likely just the task document. But then restore only gets tasks, not the backup history. That's by design.
+
+10. **Private browsing**: R8 covers IndexedDB blocked. But the plan says "fully offline, one device". No fallback to localStorage or in-memory. So private browsing = no persistence at all.
+
+11. **Concurrent tabs**: R17, R23 cover cross-tab write conflicts. The plan doesn't mention any locking or synchronization between tabs. Two tabs could both read live, both create backups, both write temps, both promote - last write wins, first write's backup may be overwritten or lost.
+
+12. **Backup retention pruning**: "Keep last 7 backups plus a good snapshot". The write protocol creates a backup on every write (step 2). If user makes 10 rapid edits, that's 10 backups. Pruning must delete oldest 3. But pruning isn't in the transaction. If crash during pruning, could have >7 backups or orphaned keys.
+
+13. **Good snapshot promotion**: "only replaced after a document passes full validation". When does validation happen? On read? On write? The write protocol doesn't mention validating before writing. It writes new doc to temp, then promotes. Validation happens on read/startup. So good snapshot might be updated on successful read? Or on successful write after validation? Unclear.
+
+14. **Corrupt backup handling**: "If live doc is missing/truncated/invalid: archive it to .corrupt.<timestamp>, load newest .bak.<timestamp>." But what if the newest backup is also corrupt? It says "load newest .bak.<timestamp>" - singular. Should iterate through backups until valid one found. The plan says "load newest backup" - implies just the newest. If that's corrupt, it would fail to "Nothing valid → start empty".
+
+15. **Restore preview diff**: "diff summary (added/changed/removed)". But diff against what? Current live data. If current live data is large, diff could be expensive. Not a failure but performance.
+
+16. **Count-typed confirmation**: "user must type the imported task count". R9 covers this aborting imports. But also: what if imported task count is large (e.g., 1000)? User must type "1000" exactly. Typo = abort. Could be usability issue but not a failure.
+
+17. **IndexedDB transaction limits**: Browsers may limit transaction lifetime. Long transactions (validation, diff) could abort.
+
+18. **Storage quota**: R18 covers exhaustion unhandled. But the plan creates many keys (live, temp, 7 backups, good, corrupt). Each write adds a backup key. Quota could be hit.
+
+19. **Version field**: Export includes version. Restore validates version 1. But what about forward compatibility? If v2 changes schema, v1 restore would fail. That's fine for v1.
+
+20. **Duplicate ID handling on edit**: "edit/import reject unknown or duplicate ids". On edit, if user changes ID to existing one, rejected. But what if two tabs edit different tasks to same new ID concurrently? Both pass validation (since they read stale live), both write, conflict.
+
+Let me pick 6 NEW reasons not covered by existing R1-R25, or sharpen existing with new evidence.
+
+New reasons I can formulate:
+
+1. **Backup pruning not atomic with writes** - The plan creates a backup on every write but pruning to 7 backups is not in the transaction. Crash during pruning leaves inconsistent backup count; rapid writes exceed 7 before pruning runs. (Not directly covered: R6 says "never implemented", R12 says "unlimited growth", but this is about pruning atomicity)
+
+2. **Good snapshot update race with live promotion** - Good snapshot updated "after document passes full validation" but validation timing unspecified. If updated after second transaction, crash leaves good snapshot stale; if before, good snapshot may point to unpromoted temp. (R20 covers "good snapshot update race" but I can sharpen with new evidence from the revised plan's specific protocol)
+
+3. **Restore's two-step atomic write not atomic** - Restore rotates current to backup then writes imported doc as two separate puts. Crash between steps loses live data; backup exists but startup recovery doesn't promote restore-created backup automatically. (R13 covers "restore overwrites before confirmation" but this is about the atomicity of the restore write itself)
+
+4. **Concurrent tab writes lose backup history** - Two tabs read same live, both create backup with different timestamps, both write temp, both promote in second transaction. Last writer wins; first writer's backup remains but its temp promotion overwrites live. Backup history has both backups but live reflects only last write. (R17, R23 cover cross-tab conflicts but not specifically backup history divergence)
+
+5. **Corrupt backup loading stops at first backup** - Startup recovery: "load newest .bak.<timestamp>" - singular. If newest backup is corrupt, it doesn't try older backups; goes to empty state. (R14 covers "corrupt backup loaded without validation" but this is about not iterating through backups)
+
+6. **Private browsing: no storage fallback, silent data loss** - Plan assumes IndexedDB available. In private browsing (Safari, Firefox), IndexedDB may be blocked or ephemeral. No fallback to localStorage or memory-only mode. User loses all data on close. (R8 covers "private browsing blocks IndexedDB with no fallback" - this is duplicate. Need new.)
+
+Let me find truly new ones:
+
+7. **Timestamp validation underspecified for ISO-8601** - Plan says ISO-8601 but doesn't specify strict parsing (e.g., reject "2024-02-30", require timezone, handle null dueAt). Invalid timestamps could break sorting, search, due date logic. (R19 covers "timestamp validation underspecified" - duplicate)
+
+8. **Export excludes backup history, restore loses it** - Export only downloads live doc. Restore writes imported doc as new live, creates one backup of old live. Previous 7 backups + good snapshot are discarded. User can't restore to pre-restore state beyond one level. (Not explicitly covered)
+
+9. **Undo restore backup vulnerable to pruning** - Restore creates a backup (.bak.<timestamp>) for undo. But backup retention keeps only 7 backups. If user makes 7 writes before clicking undo, the undo backup gets pruned. Undo becomes impossible. (R21 covers "undo restore lost on refresh" but this is about pruning)
+
+10. **Schema validation doesn't reject extra fields** - Plan says "strict schema validation" and "edit/import reject unknown or duplicate ids". But "unknown ids" likely means unknown task IDs, not unknown fields. Extra fields in task objects would pass validation, accumulate, bloat storage, cause future schema migration issues. (New)
+
+11. **Search not specified - could block main thread** - No implementation details for search. Large task list + regex search on main thread causes jank. (Not a concrete failure, more performance)
+
+12. **IndexedDB transaction may abort due to timeout** - The two-transaction write protocol + validation + backup pruning could exceed browser transaction timeout (typically short). Aborted transaction leaves temp/backup in inconsistent state. (New)
+
+13. **No handling of storage pressure eviction** - Browsers may evict IndexedDB data under storage pressure (especially in private browsing). Plan assumes persistence. (Related to R8, R10)
+
+14. **Restore validation doesn't check for ID collisions with current data** - Restore validates "no duplicate ids" within imported file, but doesn't check against current live task IDs. If imported task has same ID as existing, restore would overwrite (since it replaces entire doc). But the diff summary would show "changed". Actually, restore replaces entire document, so ID collision within imported file is checked, but not against current. That's fine because it's a full replace.
+
+15. **Good snapshot never created on fresh start** - "tasks.db.json.good snapshot that is only replaced after a document passes full validation." On first run, no good snapshot exists. If live doc corrupts before first validation pass, no good snapshot to fall back to. (R25 covers "known-good snapshot may never refresh" - similar)
+
+Let me select 6 that are NOT duplicates and have concrete evidence from the plan:
+
+1. **Backup pruning not atomic with writes** - Evidence: "Write protocol step 2 creates backup; retention keeps 7 but pruning not in transaction"
+2. **Good snapshot update timing undefined** - Evidence: "Good snapshot replaced after validation but validation timing unspecified; crash leaves stale good snapshot"
+3. **Restore write not atomic (two puts)** - Evidence: "Restore rotates current to backup then writes imported doc as separate puts; crash between loses live"
+4. **Corrupt backup fallback doesn't iterate** - Evidence: "Startup loads newest .bak only; if corrupt, goes empty instead of trying older backups"
+5. **Undo restore backup subject to 7-backup pruning** - Evidence: "Restore creates undo backup; 7-backup limit may evict it before user clicks undo"
+6. **Schema validation allows extra fields** - Evidence: "Strict schema validates required fields but doesn't reject additional properties; bloats storage"
+
+Check against existing reasons:
+- R6: "Backup retention pruning is never implemented" - my #1 is about pruning atomicity, not implementation. Could be sharpening of R6/R12.
+- R20: "Good snapshot update race" - my #2 sharpens with specific evidence about validation timing.
+- R13: "Restore overwrites before confirmation" - my #3 is about atomicity of the two puts, not about confirmation.
+- R14: "Corrupt backup loaded without validation" - my #4 is about not iterating through backups.
+- R21: "Undo restore lost on refresh" - my #5 is about pruning, not refresh.
+- R4: "Schema validation may miss corrupt backups" - my #6 is about extra fields, not corruption.
+
+I think these are distinct enough. I'll set duplicateOf to null for all since they're new reasons.
+
+Let me craft the JSON with proper byte limits.
+
+Title max 64 UTF-8 bytes. Evidence max 160 UTF-8 bytes.
+
+1. Title: "Backup pruning not atomic with writes" (35 bytes)
+   Evidence: "Write protocol creates backup each write; 7-backup pruning runs outside transaction, crash leaves inconsistent count" (97 bytes)
+
+2. Title: "Good snapshot update timing undefined" (35 bytes)
+   Evidence: "Plan says good snapshot updated after validation but validation timing unspecified; crash leaves stale good snapshot" (97 bytes)
+
+3. Title: "Restore write uses two non-atomic puts" (35 bytes)
+   Evidence: "Restore rotates current to backup then writes imported doc as separate puts; crash between steps loses live data" (97 bytes)
+
+4. Title: "Corrupt backup fallback skips older backups" (39 bytes)
+   Evidence: "Startup loads only newest .bak; if corrupt, fails to empty instead of trying previous backups" (82 bytes)
+
+5. Title: "Undo restore backup evicted by pruning" (36 bytes)
+   Evidence: "Restore creates undo backup but 7-backup limit may prune it before user clicks undo" (75 bytes)
+
+6. Title: "Schema validation permits extra fields" (34 bytes)
+   Evidence: "Strict schema checks required fields but allows additional properties; bloats storage and complicates migration" (95 bytes)
+
+All under limits. Severities: 
+1. high (data loss risk)
+2. high (recovery failure)
+3. critical (data loss on restore crash)
+4. high (recovery failure)
+5. medium (usability/data loss)
+6. medium (long-term maintenance)
+
+Let me assign:
+1. high
+2. high
+3. critical
+4. high
+5. medium
+6. medium
+
+OffTask: null
+
+Now output JSON.

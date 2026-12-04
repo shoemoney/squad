@@ -1,0 +1,41 @@
+{
+  "offTask": null,
+  "reasons": [
+    {
+      "duplicateOf": null,
+      "evidence": "Crash after first transaction leaves .tmp file unpromoted, so live doc stays unchanged and may be corrupted on next start.",
+      "severity": "high",
+      "title": "Two-Phase Write Not Atomic"
+    },
+    {
+      "duplicateOf": null,
+      "evidence": "Plan keeps 7 backups plus a good snapshot but never prunes old backups; device storage may fill causing write failures.",
+      "severity": "critical",
+      "title": "Unlimited Backup Growth"
+    },
+    {
+      "duplicateOf": null,
+      "evidence": "Step 4 rotates current file to .bak then writes imported doc; if import fails after rotation, original data is lost.",
+      "severity": "high",
+      "title": "Restore Overwrites Before Confirmation"
+    },
+    {
+      "duplicateOf": null,
+      "evidence": "If live doc missing, code archives it and loads newest .bak without re‑validating its schema, risking corrupted data.",
+      "severity": "high",
+      "title": "Corrupt Backup Loaded Without Validation"
+    },
+    {
+      "duplicateOf": null,
+      "evidence": "If process crashes after .tmp promotion but before deletion, .tmp remains and live doc may be missing, leading to loss of recent changes.",
+      "severity": "high",
+      "title": "Crash During Second Transaction"
+    },
+    {
+      "duplicateOf": null,
+      "evidence": "Export is plaintext JSON; attacker can modify file, causing restore validation failures and data corruption.",
+      "severity": "medium",
+      "title": "Plaintext Backup Tampering"
+    }
+  ]
+}

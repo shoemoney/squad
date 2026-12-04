@@ -1,0 +1,123 @@
+The user wants me to act as Negative Nancy and provide ONLY concrete reasons the supplied plan will fail. I need to return JSON matching the schema: `{"reasons": [...], "offTask": null or string}`.
+
+Constraints:
+- At most 6 reasons.
+- Each title at most 64 UTF-8 bytes; evidence at most 160 UTF-8 bytes.
+- Keep both on one line without control characters.
+- Explain one concrete failure with a severity.
+- In later rounds add NEW reasons or sharpen an earlier reason with evidence. For an already raised reason, set duplicateOf to its supplied reasonId; otherwise null.
+- Do not repeat a reason without new evidence.
+- offTask for defence/praise/proposed fixes/other off-task content (otherwise null).
+- Never disguise praise as a reason.
+- Round is 5, afterRevision true. There are many prior reasons R1-R36 supplied. I should treat them as already raised? The instruction says "In later rounds add NEW reasons or sharpen an earlier reason with evidence. For an already raised reason, set duplicateOf to its supplied reasonId; otherwise null. Do not repeat a reason without new evidence."
+
+So I need to either provide NEW reasons not in R1-R36, or sharpen an earlier reason with evidence and set duplicateOf to that reasonId.
+
+Let me look at the plan for weaknesses not already covered by R1-R36.
+
+Existing reasons cover:
+- Atomicity of two-phase write (R1, R5, R11, R15, R26, R33)
+- Restore rotation risk (R2)
+- Duplicate ID handling (R3, R28)
+- Schema validation missing corrupt backups (R4, R14, R29)
+- Two-transaction commit loses data on crash (R5, R15)
+- Backup retention pruning never implemented (R6, R12, R27, R31) — but plan says pruning inside transaction and cap 7. Still, R31 says backup pruning not atomic with writes. Plan says prune inside same transaction as backup copy. Actually step 6 says prune backups beyond cap inside the same transaction. R31 might already cover "not atomic with writes".
+- Single JSON document invalidates all tasks (R7)
+- Private browsing blocks IndexedDB with no fallback (R8, R30) — plan has localStorage fallback, so R8/R30 are addressed but maybe fallback has issues.
+- Count-typed restore confirmation aborts imports (R9)
+- Browser data wipe causes total data loss (R10)
+- Restore overwrites before confirmation (R13)
+- Plaintext backup tampering (R16)
+- Cross-tab write conflicts (R17, R23)
+- Storage quota exhaustion unhandled (R18) — plan has quota handling.
+- Timestamp validation underspecified (R19, R32)
+- Good snapshot update race (R20, R32)
+- Undo restore lost on refresh (R21, R24, R35)
+- Client clock skew breaks ordering (R22)
+- Corrupt backup fallback skips older backups (R34)
+- Schema validation permits extra fields (R36) — plan says additionalProperties false NOT enforced, so R36 is about that.
+
+I need NEW reasons. Let me think of failure modes not covered:
+
+1. The restore confirmation "typed task count is checked only if strict mode is on" — but there's no definition of strict mode or how it's enabled. If strict mode is off by default, mistyped count doesn't block, but the plan says "If mistyped, show specific mismatch error and offer Confirm anyway." Actually this is addressed. But maybe: restore has no file-size limit; a huge JSON file can exhaust memory / freeze UI. Not covered.
+
+2. Cross-tab guard: reads live updatedAt and commits conditionally, but IndexedDB transactions don't have conditional commits based on a value read in the same transaction unless you implement it manually (read then compare then put). The plan says "commits conditionally" but IndexedDB doesn't support compare-and-swap on put natively. So a tab could read updatedAt, then another tab writes, then first tab puts overwriting. The version guard only works if checked within the transaction and abort, but IndexedDB doesn't abort on external changes. So the cross-tab guard is not actually enforced by IndexedDB isolation. This is somewhat related to R17/R23 but maybe sharper: "read-then-write is not atomic; cross-tab overwrite still possible because IndexedDB has no conditional commit." But R17/R23 cover cross-tab. Could sharpen with evidence: IndexedDB transactions do not abort when another transaction modifies the same object store; no compare-and-swap primitive, so the version guard cannot prevent lost updates.
+
+3. Startup recovery: "If docs.db.tmp exists: if it passes full validation and is newer than live db, promote it." But if tmp is valid and newer, promoting it could restore a partially written document from a crashed write that was committed to tmp but the second transaction never swapped. Wait, the protocol writes to tmp first, then second transaction puts tmp over db. If crash after step 7 (first transaction committed tmp and backup) but before step 8, tmp contains the new document. Promoting tmp to db is actually correct. But if crash during second transaction after put db over live but before delete tmp, then db is new and tmp still exists; startup would see tmp newer than db? They might be same timestamp, "newer" fails, so tmp deleted — fine. If tmp is older than live, delete. Okay.
+
+4. localStorage fallback: localStorage has a much smaller quota (~5MB) and is synchronous; storing a single JSON document could exceed quota with large task lists. Not covered. Also localStorage is blocked in some private browsing modes too (e.g., Safari private mode blocks localStorage? Actually Safari private mode allows localStorage but it's cleared; some browsers block). The fallback itself may fail silently. New reason: localStorage fallback has no quota handling and may silently fail or be evicted.
+
+5. Backup keys use timestamp `backup.<timestamp>`. If two writes happen within the same millisecond, key collision; one backup overwrites another. Also system clock changes could cause out-of-order keys. R22 covers clock skew breaks ordering. Key collision not exactly covered.
+
+6. Restore: "copies current live to backups.backup.<timestamp>, prunes to cap; commit. Second transaction swaps..." If crash between restore's two transactions, live still old, tmp has import. Startup promotes tmp if valid and newer — could promote imported data without user confirmation? Actually tmp contains imported document; startup would promote it to live automatically, bypassing restore confirmation. That's a failure: crash after restore first transaction but before confirm swap means next startup auto-promotes the staged import without confirmation. But the user already clicked confirm... hmm. The protocol says on confirm: open transaction writes imported to tmp, copies live to backup, commit; second transaction swaps. If crash between, user confirmed, data staged. Promoting on startup is consistent with user intent. Not a failure.
+
+7. `.good` snapshot: "update docs.good to the new document if valid and newer." But `.good` is updated only in the second transaction. If second transaction crashes after updating live but before `.good`, `.good` is stale. Recovery considers `.good` if no backup valid — but backups exist (previous live copied). So okay.
+
+8. Duplicate ID rejection during add: "reject duplicate id against existing live tasks." But during restore validation "no duplicate ids" — good. During edit "reject duplicate id if changing id" — good. But what about import where duplicate ids within imported file? Covered by restore validation.
+
+9. Pruning deletes oldest backups beyond cap inside write transaction. But if the write transaction itself is the one creating a backup, and pruning happens before commit, if transaction aborts, prunes are rolled back — fine.
+
+10. Search: "client-side only" — fine.
+
+11. Export downloads plaintext JSON — warning banner given. Fine.
+
+12. The plan says "One JSON document per storage key." Live doc could grow unbounded with many tasks; IndexedDB object store value size limits? IndexedDB can store large blobs but per-item maybe fine. Not covered.
+
+13. `updatedAt` set to current time; client clock skew. R22 covers ordering.
+
+14. Restore count-typed confirmation: "optional typed task count is checked only if strict mode is on." Strict mode is never defined in the plan — how does the user enable it? If strict mode is off (default), count check is skipped entirely, so a corrupted/truncated backup with fewer tasks could be restored without detecting mismatch beyond schema validation. Schema validation would still pass if each task valid. So count check is an extra integrity check that's opt-in and undefined. This could be sharpened from R9? R9: "Count-typed restore confirmation aborts imports." That's about aborting. New angle: strict mode undefined means count check never runs by default; truncated/altered backup passes validation if items are individually valid. Not exactly R9.
+
+15. Startup recovery iterates backup.* newest-to-oldest; but backup keys are strings; lexical ordering of ISO-8601 timestamps works if fixed width. `backup.<timestamp>` where timestamp is ISO-8601 `YYYY-MM-DDTHH:mm:ss.sssZ` — fixed length, lexicographic = chronological. Fine.
+
+16. "Prune backups beyond the 7-generation cap inside the same transaction (delete oldest backup.* keys first)." But acceptance test 11: "Backup count never exceeds 7 plus .good after repeated writes." If a write fails quota, prunes oldest backups, retries. Fine.
+
+17. localStorage fallback: "same shape" — but localStorage stores strings only; the document is JSON.stringified. Size limit ~5-10MB. No transaction support — read-modify-write not atomic; crash during write can corrupt the single localStorage entry. No fallback for fallback. New reason: localStorage fallback write is non-atomic; crash or page unload mid-write leaves live document truncated/corrupt with no `.tmp` recovery (recovery protocol only covers IndexedDB `.tmp`). This is new and concrete.
+
+18. Cross-tab: localStorage has storage event for cross-tab but IndexedDB doesn't; fallback has no cross-tab guard. One device, one person, but could have multiple tabs. New reason could cover fallback cross-tab.
+
+Let me pick up to 6 strong NEW reasons with sharp evidence:
+
+Candidate 1: IndexedDB lacks conditional compare-and-swap; read-then-write version guard cannot prevent lost updates across tabs. Sharp: transaction isolation doesn't abort on concurrent external writes; both tabs can read same updatedAt, both commit, second silently overwrites first. Severity high. Not duplicating R17/R23 exactly — those say cross-tab conflicts/overwrites exist. I can sharpen with evidence and set duplicateOf R17 or R23. The instruction allows sharpening an earlier reason with evidence. Let me sharpen R23 "Concurrent tabs overwrite each other" with the specific mechanism: IndexedDB has no atomic compare-and-swap, so the version guard is a check-then-act race. duplicateOf: "R23". Evidence ≤160 bytes.
+
+Candidate 2: localStorage fallback write is non-atomic and has no crash recovery; browser crash or tab close during write leaves a truncated JSON string in localStorage with no `.tmp` or backup chain to recover from. Severity high. New reason (not in list). Title: "localStorage fallback write has no crash recovery". Evidence: "Fallback writes JSON string directly; no tmp/backup/recovery for localStorage, so a crash mid-write truncates the only copy." ~120 bytes.
+
+Candidate 3: Strict mode for count-typed restore is undefined and opt-in; by default no count check, so a truncated backup whose items each pass schema validation can be imported and replace live data without detection. Severity medium. New. Title: "Restore count check undefined and off by default". Evidence: "Strict mode is never defined or enabled; truncated file with valid items passes validation and replaces live data silently." Hmm.
+
+Candidate 4: Backup key collision: two writes within same millisecond produce identical `backup.<timestamp>` key, overwriting the previous backup and reducing generations; clock changes worsen. R22 covers clock skew ordering; collision is distinct. Severity medium. New. Title: "Backup timestamp keys collide within one millisecond". Evidence: "Two writes in the same ms generate identical backup.<timestamp>, overwriting the previous backup and breaking the 7-generation chain." ~130 bytes.
+
+Candidate 5: localStorage itself is often blocked/evicted in private browsing and quota (~5MB) far smaller than IndexedDB; the fallback can fail or be silently cleared, leaving no working storage and no clear error. Severity high. Could combine with candidate 2? Keep separate. But evidence: "Safari/private modes block or quota-limit localStorage (~5MB); fallback may fail silently with no working store." This overlaps R8/R30 (private browsing blocks IndexedDB with no fallback) — but plan added fallback; new point is fallback itself unreliable. Might be considered repeating R8. Better to avoid.
+
+Candidate 6: Restore preview lists up to five titles but validation happens in memory before preview; a valid-looking backup with a future `updatedAt` could make `.good` or live appear newer and block legitimate subsequent edits via cross-tab/single-tab guard? Single device, one tab mostly. Not strong.
+
+Candidate 7: "createdAt is immutable" but restore imports document with createdAt values; nothing stops restore from replacing createdAt? Not a failure.
+
+Candidate 8: Export/import file size: no limit on imported JSON; a multi-gigabyte file can freeze the tab or exhaust RAM during in-memory JSON.parse and validation. Severity medium. New. Title: "Unbounded import file exhausts memory". Evidence: "No file-size limit; JSON.parse of a huge backup blocks the UI and can exhaust RAM before validation." ~110 bytes.
+
+Candidate 9: `docs.good` updated only if "valid and newer" — but there's no defined comparison for "newer" beyond updatedAt; clock changes could make `.good` never update. R32 covers good snapshot timing.
+
+Candidate 10: Pruning inside write transaction deletes oldest backups, but if the current write's new backup key collides with an existing one (same ms), generation count logic may miscount. Related to candidate 4.
+
+Candidate 11: Recovery chain archives invalid backups to `corrupt.*` but never prunes `corrupt.*` entries; they accumulate unboundedly. R12/R27 cover unlimited backup growth but about `backup.*`. `corrupt.*` accumulation is new. Severity medium. Title: "Corrupt backup archive is never pruned". Evidence: "Invalid backups are moved to corrupt.* and retained forever, growing unbounded with repeated failed restores." ~100 bytes.
+
+Candidate 12: The plan says all writes update `updatedAt` only; createdAt immutable. But restore writes imported document wholesale, potentially resetting nothing. Fine.
+
+Candidate 13: Search returns results but no pagination; large task lists render all matches. Out of scope/weak.
+
+Candidate 14: Cross-tab version guard only triggers on write; two tabs both reading is fine. But a tab could be stale and user edits based on stale data; guard aborts on commit causing data loss of the user's edit (they must retype). That's UX, covered by R13-ish.
+
+Candidate 15: Timestamp validation regex gap from R19: `YYYY-MM-DDTHH:mm:ss.sssZ` — but "Z" only, no offsets; okay. Underspecified: leap seconds, non-Gregorian? Weak.
+
+Candidate 16: Restore "optional typed task count is checked only if strict mode is on; if mistyped show mismatch and offer Confirm anyway" — even if mistyped, user can confirm anyway, so the check is not a guard. R9 covers "aborts imports" — actually plan doesn't abort; it offers confirm anyway. R9 might be inaccurate but that's prior reason. New angle: "Confirm anyway" means count check never blocks restore, so it provides no protection. Could sharpen R9 with evidence: the mistyped count offers "Confirm anyway," so validation never actually blocks import. duplicateOf R9. Evidence ≤160 bytes: "Even when the count mismatches, 'Confirm anyway' proceeds, so the check never blocks a bad import." ~95 bytes. That's a good sharpening of R9.
+
+Let me select up to 6. I want high quality, distinct, concrete, with severity. Mix of new and sharpened.
+
+Selection:
+1. Sharpen R23 (Concurrent tabs overwrite each other): IndexedDB has no compare-and-swap; read-then-write guard is check-then-act race, so second commit silently overwrites first. Severity high. duplicateOf "R23".
+
+2. New: localStorage fallback write non-atomic, no crash recovery. Severity high. Title ≤64 bytes: "localStorage fallback has no crash recovery". Count bytes: "localStorage fallback has no crash recovery" = let's count: l-o-c-a-l-S-t-o-r-a-g-e (13) space (14) f-a-l-l-b-a-c-k (22) space (23) h-a-s (26) space (27) n-o (29) space (30) c-r-a-s-h (35) space (36) r-e-c-o-v-e-r-y (45). 45 bytes. Good. Evidence: "Fallback writes JSON text directly; a crash or close mid-write truncates the only copy with no tmp or backup recovery." Count: need ≤160 bytes. Roughly 130. Good.
+
+3. New: Backup timestamp key collision within same millisecond overwrites previous backup. Severity medium. Title: "Same-millisecond backup keys collide" (36 bytes). Evidence: "Two writes in one ms create identical backup.<timestamp>, overwriting the previous backup and breaking the generation chain." ~130 bytes.
+
+4. New: Unbounded import file exhausts memory. Severity medium. Title: "No import size limit risks memory exhaustion" (43 bytes). Evidence: "JSON.parse of an arbitrarily large backup file blocks the UI and can exhaust RAM before schema validation runs." ~125 bytes.
+
+5. Sharpen R9: Count check never blocks because "Confirm anyway" proceeds. Severity medium. Title can be same as R9? "Count-typed restore confirmation aborts imports" is R9's title. If I sharpen with duplicateOf R9, I can keep same title or similar. Evidence: "Mistyped

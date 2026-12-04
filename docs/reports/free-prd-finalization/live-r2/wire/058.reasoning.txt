@@ -1,0 +1,146 @@
+The user wants me to act as Negative Nancy and provide concrete reasons why the supplied plan will fail. I need to return only JSON matching the required schema. At most 6 reasons, each title max 64 UTF-8 bytes, evidence max 160 UTF-8 bytes. One line without control characters. duplicateOf null for new reasons, or reference to earlier reasonId if sharpening with new evidence.
+
+This is round 7 effectively, but I'm just given the plan. I should provide new concrete failure reasons based on the actual target text.
+
+Let me analyze the plan for concrete failures:
+
+1. The two-phase write protocol: Step 8 says "Open a second readwrite transaction: put db.tmp over live key db; delete db.tmp; also update docs.good". Crash between step 7 commit and step 8 commit means tmp exists but live is old. Recovery says if tmp passes validation and is newer than live db, promote it. But what if tmp is valid but NOT newer? Then it deletes tmp. However, the user's write was already committed in step 7 (backup created, but live not updated). Wait, actually in step 7 they commit the transaction that writes to docs.db.tmp and copies previous live to backups. Then step 8 is a second transaction that swaps tmp over live. If crash after step 7 but before step 8, tmp contains new data, live contains old data. Startup: if tmp exists and passes full validation and is newer than live db, promote it. Since tmp has newer updatedAt presumably, it would be promoted. But if the write was a restore of an older document? Then tmp might be older than live. Then tmp gets deleted, and the restore is lost. But more importantly: step 8 also updates docs.good. If crash after putting db over live but before updating .good, .good is stale.
+
+2. localStorage fallback: "same shape" but localStorage is synchronous, string-only, quota ~5MB, no transactions. The plan says "localStorage-backed document store with the same shape". But localStorage has no atomic writes, no crash recovery. R41/R45 mention this. Concrete reason: localStorage write is not atomic; crash during write can leave partial/corrupt JSON string, and there's no .tmp mechanism described for fallback.
+
+3. Cross-tab guard: reads live updatedAt and commits conditionally. But IndexedDB transactions don't have conditional commit based on a value read at transaction start in the way described. The transaction reads current live db, then later commits. Another tab can commit between read and commit, causing lost update. The plan says "Native IndexedDB transaction isolation plus the version guard prevents silent overwrites." But IDB doesn't provide serializable isolation across separate transactions; it's per-transaction. So two concurrent readwrite transactions can both read the same version, both compute new docs, both commit - second overwrites first silently. The guard only checks at read time, not at commit time (no CAS). This is concrete.
+
+4. Backup pruning inside same transaction as write: Step 6 prunes backups beyond 7-generation cap inside the same transaction before commit. But if the transaction fails or crashes, backups may be deleted but new live not swapped. Also pruning inside write transaction means if quota exceeded, pruning to free space happens inside the transaction that needs space - might not help or could delete backups needed for recovery.
+
+5. Restore confirmation count-typed: "optional typed task count is checked only if strict mode is on. If mistyped, show specific mismatch error and offer 'Confirm anyway.'" If user mistypes and clicks confirm anyway, restore proceeds even though count mismatch - could indicate truncated/corrupt file. But that's more of a UX issue.
+
+6. Plaintext backup tampering: Export is plaintext JSON. If user stores exported file and it's tampered, restore validates schema but not authenticity/tampering. However, schema validation would catch structural corruption but not semantic tampering (e.g., changing task titles). But the plan does validate in memory.
+
+7. `docs.good` update: "also update docs.good to the new document if valid and newer." But if the new document is valid, .good is updated. If later corruption occurs, .good is used. But .good is only updated on normal writes, not necessarily on restore? Step 4 restore says "updates .good" in second transaction. OK.
+
+8. Timestamp validation underspecified (R19): ISO-8601 profile YYYY-MM-DDTHH:mm:ss.sssZ. But JavaScript Date parsing is lenient. Strict validation must reject non-conforming strings. If validation uses Date.parse or new Date(), it will accept many invalid formats. Concrete failure.
+
+9. Duplicate ID handling during restore: "Restore with duplicate ids is rejected; live untouched." But what about restore where imported doc has duplicate id with existing live task but different content? The plan says preview lists diff, but restore replaces live data. If imported doc is internally valid (no duplicate ids within itself), it replaces everything. That's intended.
+
+10. Quota handling: "On QuotaExceededError, the app prunes oldest backups beyond the cap inside the transaction, retries once". But if the transaction that caused QuotaExceededError is aborted, you can't "retry inside the transaction". Also pruning inside a new transaction to free space then retrying the original write: but the original write transaction is already failed. You'd need a new transaction. And if the live document itself is large, pruning backups won't help. Concrete: quota error on writing the live document cannot be resolved by pruning backups because the live doc is separate from backups and the transaction is already aborted.
+
+11. IndexedDB private browsing: blocks with no fallback? Plan has fallback to localStorage. But private browsing on some browsers blocks localStorage too (e.g., Safari private mode historically blocks localStorage). The plan says "If unavailable, zero-quota, or blocked ... switches to localStorage-backed document store". But if localStorage is also blocked in private mode, app has no storage. Concrete failure.
+
+12. Backup keys: `backup.<timestamp>`. If two backups happen in same millisecond, key collision (R42/R48). The plan doesn't mention uniqueness handling for same-millisecond backups. Concrete: put overwrites previous backup with same timestamp, losing a generation.
+
+13. `docs.db.tmp` recovery: "if it passes full validation and is newer than live db, promote it; otherwise delete tmp." But if tmp is valid and older than live (e.g., restore of older backup was interrupted), it gets deleted, losing the restore data. The user confirmed restore, but crash before swap means data loss. This is similar to R5/R33.
+
+14. Corrupt live doc: archive to backups.corrupt.<timestamp>. But backup cap is 7 generation backups. Corrupt archives are separate keys (`corrupt.*`), but pruning only covers `backup.*` keys? Step: "After recovery, enforce the 7-backup cap: delete oldest backups beyond cap." It says backups, maybe including corrupt? If corrupt archives accumulate unbounded (R46), quota exhaustion.
+
+15. `.good` snapshot: "One validated snapshot key docs.good." But .good is only updated if "valid and newer". If a corrupt write somehow becomes live (shouldn't happen due to validation), .good might be stale or missing.
+
+Let me pick the strongest, most concrete, non-overlapping reasons with short evidence.
+
+I need at most 6 reasons. Let's select 6 distinct ones:
+
+1. Cross-tab lost update: Two tabs read same live updatedAt, both write, second commit silently overwrites first because IndexedDB has no cross-transaction compare-and-swap; guard is read-time only.
+
+Evidence must be ≤160 UTF-8 bytes. Let's draft carefully.
+
+Title: "Cross-tab read-then-write loses updates" (36 bytes)
+Evidence: "Both tabs read identical updatedAt, compute separate new documents, and commit; IndexedDB aborts neither, so the later commit overwrites the earlier one." Let's count bytes. Should be fine under 160.
+
+2. localStorage fallback not atomic / no crash recovery: localStorage write can be interrupted, leaving partial JSON; no .tmp or validation before swap in fallback path.
+
+Title: "localStorage fallback has no atomic write" (35 bytes)
+Evidence: "A localStorage write can be interrupted by crash or quota, leaving a truncated JSON string with no temporary copy or rollback." Count: maybe ~120 bytes.
+
+3. Private browsing blocks both IndexedDB and localStorage: Safari private mode blocks localStorage; plan assumes localStorage fallback works when IndexedDB blocked.
+
+Title: "Private mode blocks localStorage fallback" (35 bytes)
+Evidence: "Safari private browsing blocks localStorage, so the fallback store is unavailable and the app cannot persist any data." ~120 bytes.
+
+4. Same-millisecond backup key collision: backup.<timestamp> uses timestamp; two writes in same millisecond overwrite each other, reducing generations below cap and losing history.
+
+Title: "Same-millisecond backup keys collide" (34 bytes)
+Evidence: "Two backups written within one millisecond share key backup.<ts>; the second put overwrites the first, destroying a generation." ~130 bytes.
+
+5. Quota error on live doc cannot be fixed by pruning backups: QuotaExceededError on writing large live doc aborts transaction; pruning backup store doesn't free space for the live doc and the failed transaction cannot be resumed mid-way.
+
+Title: "Backup pruning cannot fix live-doc quota error" (46 bytes)
+Evidence: "QuotaExceededError on the live document aborts the transaction; pruning backups does not create space for the live doc and the write cannot resume." ~150 bytes. Need to be careful ≤160.
+
+6. Restore two-phase swap can lose confirmed import on crash: Crash after first restore transaction commits (tmp written, current live backed up) but before second transaction swaps tmp over live; startup deletes tmp if not newer than live, discarding the confirmed restore.
+
+Title: "Confirmed restore lost if crash before swap" (40 bytes)
+Evidence: "Crash after commit 1 leaves tmp with imported data and old live; startup deletes tmp when it is not newer than live, discarding the user-confirmed import." ~160 bytes? Let's count roughly.
+
+Actually, I should check byte counts carefully. Let me write them out and count.
+
+Reason 1:
+title: "Cross-tab read-then-write loses updates" = 39 chars? Let's count: C-r-o-s-s- -t-a-b- -r-e-a-d---t-h-e-n---w-r-i-t-e- -l-o-s-e-s- -u-p-d-a-t-e-s. "Cross-tab read-then-write loses updates" -> 38 chars. Under 64 bytes (ASCII).
+evidence: "Both tabs read identical updatedAt, compute separate new documents, and commit; IndexedDB aborts neither, so the later commit overwrites the earlier one." Let's count bytes:
+Both tabs read identical updatedAt, compute separate new documents, and commit; IndexedDB aborts neither, so the later commit overwrites the earlier one.
+Count: I'll estimate ~150. Let's be safe and shorten: "Both tabs read identical updatedAt, write separate documents, and commit; IndexedDB does not abort either, so the later commit silently overwrites the earlier one." Still long. Maybe: "Both tabs read identical updatedAt, write separate documents, and commit; neither aborts, so the later commit silently overwrites the earlier one." That's about 145 bytes. Good.
+
+Reason 2:
+title: "localStorage fallback has no atomic write" = 37 chars.
+evidence: "A localStorage write interrupted by crash or quota leaves a truncated JSON string with no temporary copy or rollback." Count: ~125 bytes. Good.
+
+Reason 3:
+title: "Private mode blocks localStorage fallback" = 37 chars.
+evidence: "Safari private browsing blocks localStorage, so the fallback store is unavailable and no data can persist." Count: ~115 bytes. Good.
+
+Reason 4:
+title: "Same-millisecond backup keys collide" = 35 chars.
+evidence: "Two backups written in the same millisecond share key backup.<ts>; the second put overwrites the first, destroying a generation." Count: ~135 bytes. Good.
+
+Reason 5:
+title: "Backup pruning cannot fix live-doc quota error" = 47 chars.
+evidence: "QuotaExceededError on the live document aborts the transaction; pruning backups does not create space for the live doc." Count: ~120 bytes. Good.
+
+Reason 6:
+title: "Confirmed restore lost if crash before swap" = 42 chars.
+evidence: "Crash after the first restore commit leaves tmp with imported data; startup deletes tmp if not newer than live, discarding the confirmed import." Count: ~150 bytes. Let's see: "Crash after the first restore commit leaves tmp with imported data; startup deletes tmp if not newer than live, discarding the confirmed import." That's about 158 bytes. Might be close. Let's shorten: "Crash after restore commit 1 leaves tmp with imported data; startup deletes tmp if not newer than live, discarding the confirmed import." ~149 bytes.
+
+All duplicateOf null since these are new reasons not in the supplied list? Wait, some overlap with supplied reasons (R17, R30, R42, R47, R33). The instruction says: "In later rounds add NEW reasons or sharpen an earlier reason with evidence. For an already raised reason, set duplicateOf to its supplied reasonId; otherwise null. Do not repeat a reason without new evidence."
+
+The supplied reasons list includes many that overlap:
+- R17: Cross-tab write conflicts (high)
+- R30: IndexedDB disabled in private mode (critical)
+- R42: Same-millisecond backup keys collide (medium)
+- R47: Quota retry inside transaction impossible (high)
+- R33: Restore write uses two non-atomic puts (critical)
+
+So my reasons overlap with supplied reasons. Should I set duplicateOf? The instruction says for an already raised reason, set duplicateOf to its supplied reasonId; otherwise null. Since these are already raised in the supplied list, I should set duplicateOf to the corresponding reasonId if I'm repeating. But I can also sharpen with new evidence. The user wants concrete reasons the plan will fail. If I repeat R17 without new evidence, that's not allowed. But if I provide new evidence or sharpen, I can set duplicateOf.
+
+However, my task is to give concrete reasons. I can either:
+- Provide brand new reasons not in the list (duplicateOf null)
+- Sharpen existing ones with new evidence (duplicateOf set)
+
+Given the list is huge (R1-R49), almost any reasonable failure is already listed. But I can still provide new evidence. Let me try to find genuinely new angles or sharpen with specific evidence from the plan text.
+
+Let's look at the supplied reasons again:
+R17: Cross-tab write conflicts
+R30: IndexedDB disabled in private mode
+R42: Same-millisecond backup keys collide
+R47: Quota retry inside transaction impossible
+R33: Restore write uses two non-atomic puts
+R41: localStorage fallback has no crash recovery
+R45: localStorage fallback lacks atomic writes
+
+So almost everything I thought of is covered. I need to either sharpen with new evidence or find gaps.
+
+Gaps in supplied list:
+- The plan says "strict schema: additionalProperties: false is NOT enforced in v1". R36 says "Schema validation permits extra fields" (medium). So extra fields are allowed.
+- Timestamps must match ISO-8601 profile. R19 says timestamp validation underspecified.
+- The plan says "createdAt is immutable" but nothing enforces it on edit if the client sends a different createdAt.
+- The plan says "One JSON document per storage key." But what if the JSON document is huge? No size limit on individual doc (R43 mentions import size limit).
+- Restore: "optional typed task count is checked only if strict mode is on." What is strict mode? Undefined.
+- Cross-tab: "each write transaction reads the live updatedAt and commits conditionally." But IndexedDB doesn't support conditional commits. The guard is insufficient.
+- `.good` is updated only if "valid and newer." But what defines newer? updatedAt comparison. If client clock is skewed (R22), ordering breaks.
+- Backup retention pruning inside same transaction: if the write transaction itself is large, pruning may not free enough space, and pruning deletes backups before knowing if the write succeeds.
+
+Since I need to give concrete reasons and avoid repeating without new evidence, I should set duplicateOf where applicable and add specific evidence. Or find truly novel ones.
+
+Novel possibilities:
+1. "createdAt immutability not enforced": The plan states createdAt is immutable, but the strict schema enforces types and timestamps, not immutability. A malicious or buggy client could send an edit with a changed createdAt, and the plan doesn't describe rejecting it. Evidence: "Edit operation only rejects unknown id and duplicate id; it never verifies createdAt is unchanged, so a client can rewrite task creation time." This is not explicitly in the supplied list (R19 is timestamp validation underspecified, but not immutability). Title: "Edit can mutate immutable createdAt" (33 bytes). Evidence: "Edit rejects unknown id and duplicate id but never checks createdAt, so a client can alter a task's original creation timestamp." (~130 bytes). duplicateOf null.
+
+2. "Restore count-typed confirmation bypass": "optional typed task count is checked only if strict mode is on. If mistyped, show specific mismatch error and offer Confirm anyway." Strict mode is undefined; user can always click Confirm anyway. This means restore can proceed with mismatched count, potentially importing a truncated/corrupt file that passed schema but has wrong task count. But is this new? R9: Count-typed restore confirmation aborts imports. So covered.
+
+3. "`.good` never updated on restore if not newer": Restore imports older document; .good is only updated if valid and newer. So .good remains pointing to a newer live doc that gets overwritten by older restore. After restore, .good is stale (newer than live). If live later corrupts, recovery uses .good which is newer than the restored state, potentially resurrecting data the user intentionally replaced. This is a concrete failure not obviously covered. R25: Known-good snapshot may never refresh. Close but not exactly. R25 is about never refreshing; here it's about being

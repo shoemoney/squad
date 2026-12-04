@@ -1,0 +1,11 @@
+{
+  "offTask": null,
+  "reasons": [
+    {"duplicateOf":"R26","evidence":"Crash after .tmp write but before commit leaves .tmp orphan and live data inconsistent.","severity":"high","title":"Write transaction not atomic"},
+    {"duplicateOf":"R38","evidence":"Crash after live swap commit loses previous live backup and disables undo, causing permanent inconsistency.","severity":"critical","title":"Restore inconsistency after crash"},
+    {"duplicateOf":"R30","evidence":"Private browsing blocks IndexedDB; fallback uses localStorage lacking transactional safety and version guard, risking data loss.","severity":"critical","title":"IndexedDB disabled in private mode"},
+    {"duplicateOf":"R31","evidence":"Pruning step runs inside transaction; if transaction aborts before commit, oldest backups beyond 7 cap are not deleted, causing unlimited backup growth.","severity":"high","title":"Backup retention pruning not atomic"},
+    {"duplicateOf":"R37","evidence":"Two tabs may read same outdated updatedAt and both commit, causing silent overwrite of one tab's data.","severity":"high","title":"Cross-tab write version guard stale"},
+    {"duplicateOf":"R29","evidence":"Backup files may appear valid per schema but contain corrupted JSON; validation skips deeper integrity checks, allowing bad data to become live.","severity":"high","title":"Corrupt backup loaded without check"}
+  ]
+}

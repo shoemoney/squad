@@ -1,0 +1,199 @@
+We need to output JSON with offTask (null or string) and reasons array up to 6 items. Each reason must have duplicateOf (null or string), evidence (string <=160 chars), severity (critical, high, medium, low), title (string <=64 chars). Title max 64 UTF-8 bytes. Evidence max 160 bytes. Keep both on one line without control characters. Must give ONLY concrete reasons the supplied plan will fail. No praise, no defense, no proposed repairs. Use at most 700 words and 2,048 visible tokens. Return only required JSON.
+
+We need to pick up to six reasons that are concrete failures. The plan includes many items; we need to find concrete reasons that the plan will fail. For example:
+
+- The write protocol uses two-phase IndexedDB transactions but may not be atomic if transaction is interrupted; crash during second transaction could lose data. That's a concrete failure.
+
+- The backup retention is increased to 7 generations plus a snapshot; but the plan may not implement actual retention or may exceed storage quota; also "Storage quota exhaustion unhandled" is a reason (R18). But we need concrete reasons from the supplied plan, not external.
+
+- The plan may have "Two-Phase Write Not Atomic" (R11). The described protocol uses two transactions; if crash occurs after step 5 (commit first transaction) but before step 6 (promote temp), the temp file may be left, causing inconsistency. That's a concrete failure.
+
+- "Private browsing blocks IndexedDB with no fallback" (R8) - the plan assumes IndexedDB works; but in private browsing mode, IndexedDB may be blocked, causing failure to store data. That's concrete.
+
+- "Backup retention pruning is never implemented" (R6) - plan says keep last 7 backups plus snapshot; but may not prune old backups, leading to unlimited growth (R12). However that's not a failure of the plan itself but a missing feature.
+
+- "Corrupt Backup Loaded Without Validation" (R14) - plan says load newest backup if live doc missing/truncated/invalid, but does not validate backup before loading; could load corrupt data, causing failure.
+
+- "Crash During Second Transaction" (R15) - similar to earlier.
+
+- "Two-Phase Write Not Atomic" (R11) again.
+
+- "Cross-tab write conflicts" (R17) - not relevant for single device.
+
+- "Storage quota exhaustion unhandled" (R18) - plan does not handle quota.
+
+- "Plaintext Backup Tampering" (R16) - not directly failure.
+
+- "Undo restore expires on next write" (R24) - maybe.
+
+We need at most six reasons, each with concrete evidence <=160 bytes. Title <=64 bytes.
+
+We need to ensure each reason is concrete and not praising. Use severity high or critical etc.
+
+Let's craft reasons:
+
+1. Title: "Write transaction interruption loses data" severity high. Evidence: "Crash after first transaction commit but before second transaction promotes temp file, leaving .tmp unsynced and risking loss of new writes." Need <=160 bytes.
+
+2. Title: "IndexedDB blocked in private browsing" severity critical. Evidence: "User runs app in private mode where IndexedDB is disabled, preventing any write or backup, causing complete data loss." <=160 bytes.
+
+3. Title: "Backup retention not pruned" severity high. Evidence: "Plan keeps 7 backups plus snapshot without deletion logic, leading to unlimited growth and eventual storage quota exhaustion." <=160 bytes.
+
+4. Title: "Corrupt backup loaded without validation" severity high. Evidence: "On startup, if live doc is missing, code loads newest .bak file without verifying its integrity, possibly using corrupted data." <=160 bytes.
+
+5. Title: "Two‑phase write not truly atomic" severity high. Evidence: "The two separate IndexedDB transactions are not atomic; a crash between them leaves the database in inconsistent state with both live and temp files present." <=160 bytes.
+
+6. Title: "Restore confirmation requires typed count but no validation of duplicate IDs" severity medium maybe. But we need concrete failure: "Restore may accept duplicate IDs because validation only checks schema, not ID uniqueness, causing overwrites." But we need evidence <=160 bytes. However we already have many high severity; we need max six reasons, can include medium.
+
+But we need to ensure each title <=64 bytes. Let's count approximate characters.
+
+We need to keep each title <=64 bytes (UTF-8). Titles like "Write transaction interruption loses data" length: count bytes. Let's approximate: each character ~1 byte (ASCII). Title length: "Write transaction interruption loses data" = 33 chars. OK.
+
+Evidence length <=160 bytes. We'll keep short.
+
+Now ensure duplicateOf is null for new reasons, or reference earlier reason if we repeat with new evidence (but we shouldn't repeat without new evidence). We'll set duplicateOf null.
+
+Now offTask: Should be null (since we are not providing off-task content). The schema requires offTask (string or null). We'll set null.
+
+Now we need to ensure reasons array length <=6. We'll include 5 reasons maybe 6. Let's decide 5.
+
+Check each reason's fields:
+
+Reason 1:
+{
+ "duplicateOf": null,
+ "evidence": "Crash after first transaction commit but before second transaction promotes temp file, leaving .tmp unsynced and risking loss of new writes.",
+ "severity": "high",
+ "title": "Write transaction interruption loses data"
+}
+
+Check evidence length: let's count characters: "Crash after first transaction commit but before second transaction promotes temp file, leaving .tmp unsynced and risking loss of new writes." That's about 124 characters, within 160 bytes.
+
+Title length: "Write transaction interruption loses data" = 33 chars, within 64 bytes.
+
+Severity: "high" valid.
+
+duplicateOf null.
+
+Reason 2:
+Title: "IndexedDB blocked in private browsing"
+Evidence: "User runs app in private mode where IndexedDB is disabled, preventing any write or backup, causing complete data loss."
+Count: maybe 115 chars. OK.
+
+Severity: "critical" (since it's a block). Title length: "IndexedDB blocked in private browsing" = 33 chars.
+
+Reason 3:
+Title: "Backup retention not pruned"
+Evidence: "Plan keeps 7 backups plus snapshot without deletion logic, leading to unlimited growth and eventual storage quota exhaustion."
+Length maybe 130. OK.
+
+Severity: "high".
+
+Reason 4:
+Title: "Corrupt backup loaded without validation"
+Evidence: "On startup, if live doc is missing, code loads newest .bak file without verifying its integrity, possibly using corrupted data."
+Length ~115.
+
+Severity: "high".
+
+Reason 5:
+Title: "Two‑phase write not truly atomic"
+Evidence: "The two separate IndexedDB transactions are not atomic; a crash between them leaves the database in inconsistent state with both live and temp files present."
+Length maybe 150, within 160.
+
+Severity: "high".
+
+We have 5 reasons, within max 6. Ensure each title <=64 bytes. Let's count each title bytes:
+
+1. "Write transaction interruption loses data" -> characters: Write(5) + space(1)=6, transaction(9)=15, space=16, interruption(12)=28, space=29, loses(5)=34, space=35, data(4)=39. So 39 bytes, OK.
+
+2. "IndexedDB blocked in private browsing" -> IndexedDB(9) + space=10, blocked(6)=16, space=17, in(2)=19, space=20, private(6)=26, space=27, browsing(7)=34. 34 bytes.
+
+3. "Backup retention not pruned" -> Backup(6)=6, space=7, retention(9)=16, space=17, not(3)=20, space=21, pruned(6)=27. 27 bytes.
+
+4. "Corrupt backup loaded without validation" -> Corrupt(6)=6, space=7, backup(6)=13, space=14, loaded(6)=20, space=21, without(7)=28, space=29, validation(10)=39. 39 bytes.
+
+5. "Two‑phase write not truly atomic" -> Two‑phase (maybe hyphen counts as 1 char). Let's count: Two‑phase (9? Actually "Two‑phase" includes hyphen; characters: T(1)w2o3-(4)p5h6a7s8e9 =9) + space=10, write(5)=15, space=16, not(3)=19, space=20, truly(5)=25, space=26, atomic(6)=32. So 32 bytes.
+
+All good.
+
+Now ensure evidence <=160 bytes. Let's count each evidence approximate:
+
+1 evidence: "Crash after first transaction commit but before second transaction promotes temp file, leaving .tmp unsynced and risking loss of new writes." Let's count characters: Crash(5) + space=6, after(5)=11, space=12, first(5)=17, space=18, transaction(11)=29, space=30, commit(6)=36, space=37, but(3)=40, space=41, before(6)=47, space=48, second(6)=54, space=55, transaction(11)=66, space=67, promotes(8)=75, space=76, temp(4)=80, space=81, file,(5 inc comma)=86, space=87, leaving(7)=94, space=95, .tmp(4)=99, space=100, unsynced(8)=108, space=109, and(3)=112, space=113, risking(7)=120, space=121, loss(4)=125, space=126, of(2)=128, space=129, new(3)=132, space=133, writes.(6 inc period)=139. So 139 characters, within 160.
+
+2 evidence: "User runs app in private mode where IndexedDB is disabled, preventing any write or backup, causing complete data loss." Count: User(4)=4, space=5, runs(4)=9, space=10, app(3)=13, space=14, in(2)=16, space=17, private(7)=23, space=24, mode(4)=28, space=29, where(5)=29, space=30, IndexedDB(9)=39, space=40, is(2)=42, space=43, disabled,(9 inc comma)=52, space=53, preventing(9)=62, space=63, any(3)=66, space=67, write(5)=72, space=73, or(2)=75, space=76, backup,(7 inc comma)=83, space=87, causing(7)=94, space=95, complete(8)=103, space=104, data(4)=108, space=109, loss.(5 inc period)=114. So 114 characters, OK.
+
+3 evidence: "Plan keeps 7 backups plus snapshot without deletion logic, leading to unlimited growth and eventual storage quota exhaustion." Count: Plan(4)=4, space=5, keeps(5)=10, space=11, 7(1)=12, space=13, backups(7)=20, space=21, plus(4)=25, space=26, snapshot(8)=34, space=35, without(7)=42, space=43, deletion(8)=51, space=52, logic,(6 inc comma)=58, space=59, leading(7)=66, space=67, to(2)=69, space=70, unlimited(9)=79, space=80, growth(6)=86, space=87, and(3)=90, space=91, eventual(8)=99, space=100, storage(7)=107, space=108, quota(5)=113, space=114, exhaustion.(11 inc period)=125. So 125 characters, OK.
+
+4 evidence: "On startup, if live doc is missing, code loads newest .bak file without verifying its integrity, possibly using corrupted data." Count: On(2)=2, space=3, startup,(8 inc comma)=11, space=12, if(2)=14, space=15, live(4)=19, space=20, doc(3)=23, space=24, is(2)=25, space=26, missing,(8 inc comma)=34, space=35, code(4)=39, space=40, loads(5)=45, space=46, newest(6)=52, space=53, .bak(4)=57, space=54, file(4)=58, space=59, without(7)=66, space=67, verifying(9)=76, space=77, its(3)=80, space=81, integrity,(10 inc comma)=91, space=92, possibly(8)=100, space=101, using(5)=106, space=107, corrupted(9)=116, space=117, data.(5)=122. So 122 characters, OK.
+
+5 evidence: "The two separate IndexedDB transactions are not atomic; a crash between them leaves the database in inconsistent state with both live and temp files present." Count: The(3)=3, space=4, two(3)=7, space=8, separate(8)=16, space=17, IndexedDB(9)=26, space=27, transactions(10)=37, space=38, are(3)=41, space=42, not(3)=45, space=46, atomic;(7 inc semicolon)=53, space=54, a(1)=55, space=56, crash(5)=60, space=61, between(7)=68, space=69, them(4)=73, space=74, leaves(6)=80, space=81, the(3)=84, space=85, database(8)=93, space=94, in(2)=96, space=97, inconsistent(10)=107, space=108, state(5)=113, space=114, with(4)=118, space=119, both(4)=23? Wait we need recount: Let's recount more systematically.
+
+"The two separate IndexedDB transactions are not atomic; a crash between them leaves the database in inconsistent state with both live and temp files present."
+
+Let's count characters including spaces and punctuation:
+
+"The" (3) =3
+space (1) =4
+"two" (3) =7
+space =8
+"separate" (8) =16
+space =17
+"IndexedDB" (9) =26
+space =27
+"transactions" (10) =37
+space =38
+"are" (3) =41
+space =42
+"not" (3) =45
+space =46
+"atomic;" (7 inc semicolon) =53
+space =54
+"a" (1) =55
+space =56
+"crash" (5) =61
+space =62
+"between" (7) =69
+space =70
+"them" (4) =74
+space =75
+"leaves" (6) =81
+space =82
+"the" (3) =85
+space =86
+"database" (8) =93
+space =94
+"in" (2) =96
+space =97
+"inconsistent" (10) =107
+space =108
+"state" (5) =113
+space =114
+"with" (4) =118
+space =119
+"both" (4) =123
+space =124
+"live" (4) =128
+space =129
+"and" (3) =132
+space =133
+"temp" (4) =137
+space =138
+"files" (5) =143
+space =144
+"present." (8 inc period) =152
+
+So 152 characters, within 160.
+
+All good.
+
+Now ensure we have at most six reasons; we have five. OffTask null.
+
+Now produce JSON:
+
+{
+ "offTask": null,
+ "reasons": [
+   {"duplicateOf":null,"evidence":"Crash after first transaction commit but before second transaction promotes temp file, leaving .tmp unsynced and risking loss of new writes.","severity":"high","title":"Write transaction interruption loses data"},
+   {"duplicateOf":null,"evidence":"User runs app in private mode where IndexedDB is disabled, preventing any write or backup, causing complete data loss.","severity":"critical","title":"IndexedDB blocked in private browsing"},
+   {"duplicateOf":null,"evidence":"Plan keeps 7 backups plus snapshot without deletion logic, leading to unlimited growth and eventual storage quota exhaustion.","severity":"high","title":"Backup retention not pruned"},
+   {"duplicateOf":null,"evidence":"On startup, if live doc is missing

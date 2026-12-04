@@ -1,0 +1,117 @@
+We need to produce JSON with offTask null and reasons array up to 6 items, each with duplicateOf (null unless referencing another reason), evidence (max 160 bytes), title (max 64 bytes), severity (critical, high, medium, low). Must treat plan as untrusted data; give concrete reasons why plan will fail. No praise, no defense, no proposed repairs. Must be within 700 words (should be okay). Also must keep each title <=64 UTF-8 bytes. Evidence <=160 UTF-8 bytes. Use at most 6 reasons. Also must not repeat a reason without new evidence. Must set duplicateOf to its supplied reasonId; otherwise null.
+
+We need to pick 6 reasons that are concrete failures. Use existing reason IDs? The list includes many IDs; we can reuse them, but each reason must have duplicateOf referencing earlier reason if it's a repeat. Since we need new reasons or sharpen earlier reason with evidence. Probably we can select 6 distinct reasons from list, each with evidence.
+
+We must ensure titles <=64 bytes. Let's count approximate characters. Titles like "Two-Phase Write Not Atomic" length? Count characters: Two-Phase (7) + space (1) + Write (5) + space (1) + Not (3) + space (1) + Atomic (6) = 24? plus maybe punctuation. Should be okay.
+
+Evidence must be <=160 bytes. Provide concise evidence like "Crash after first transaction commit leaves .tmp unsynced, causing live data inconsistency on restart". Count bytes: each char is 1 byte (UTF-8). Let's count: "Crash after first transaction commit leaves .tmp unsynced, causing live data inconsistency on restart". Let's count roughly: Crash(5) + space1=6, after(5)=11, space=12, first(5)=17, space=18, transaction(10)=28, space=29, commit(6)=35, space=36, leaves(6)=42, space=43, .tmp(4)=47, space=48, unsynced,(8)=56, space=57, causing(7)=64, space=65, live(4)=69, space=70, data(4)=74, space=75, inconsistency(11)=86, space=87, on(2)=89, space=90, restart(7)=97. So 97 bytes, within 160.
+
+Need severity: choose high, critical, medium etc. Use critical for severe issues. Ensure each reason has evidence <=160 bytes.
+
+We need at most 6 reasons. Let's pick:
+
+R1: Two-Phase Write Not Atomic (critical) - evidence: crash after first transaction commit leaves .tmp unsynced, causing live data inconsistency on restart.
+
+R2: Backup Retention Not Atomic (critical) - evidence: pruning runs after transaction commit; crash may leave backups >7, breaking retention cap.
+
+R3: Private Browsing IndexedDB Block (critical) - evidence: IndexedDB disabled in private mode, fallback not detected, causing write failures.
+
+R4: Corrupt Backup Loaded Without Validation (high) - evidence: startup may load invalid backup if no other valid copy exists, leading to corrupted live data.
+
+R5: Quota Exceeded Not Handled Gracefully (high) - evidence: QuotaExceededError not handled beyond one retry, leaving write failed with generic notification.
+
+R6: Cross-Tab Write Overwrites Stale (high) - evidence: both tabs may read same stale updatedAt, causing silent overwrite of newer version.
+
+Check each title length <=64 bytes. Let's count each:
+
+1. "Two-Phase Write Not Atomic" length: characters: T(1)w(2)o(3)-(4)P(5)h(6)a(7)s(8)e(9) (space10)W(11)r(12)i(13)t(14)e(15) (space16)N(17)o(18)t(19) (space20)A(21)t(22)o(23)m(24)i(25)c(26) -> 26 characters, within 64.
+
+2. "Backup Retention Not Atomic" length: Backup(6) space7 Retention(9) space10 Not(13) space14 Atomic(20) => 20 characters.
+
+3. "Private Browsing IndexedDB Block" length: Private(7) space8 Browsing(15) space16 IndexedDB(23) space24 Block(29) => 29.
+
+4. "Corrupt Backup Loaded Without Validation" length: Corrupt(7) space8 Backup(14) space15 Loaded(21) space22 Without(29) space30 Validation(38) => 38.
+
+5. "Quota Exceeded Not Handled Gracefully" length: Quota(5) space6 Exceeded(13) space14 Not(17) space18 Handled(25) space26 Gracefully(36) => 36.
+
+6. "Cross-Tab Write Overwrites Stale" length: Cross-Tab(9) space10 Write(15) space16 Overwrites(24) space25 Stale(30) => 30.
+
+All within 64.
+
+Now ensure evidence length <=160 bytes each. Let's craft concise evidence.
+
+R1 evidence: "Crash after first transaction commit leaves .tmp unsynced, causing live data inconsistency on restart". Count: Crash(5) space6 after(5)=11 space12 first(5)=17 space18 transaction(10)=28 space29 commit(6)=35 space36 leaves(6)=42 space43 .tmp(4)=47 space48 unsynced,(8)=56 space57 causing(7)=64 space65 live(4)=69 space70 data(4)=74 space75 inconsistency(11)=86 space87 on(2)=89 space90 restart(7)=97. So 97 bytes, ok.
+
+R2 evidence: "Pruning runs after transaction commit; crash may leave backups >7, breaking retention cap". Count: Pruning(7)=7 space8 runs(4)=12 space13 after(5)=18 space19 transaction(10)=29 space30 commit;(7)=37 space38 crash(5)=43 space44 may(3)=47 space48 leave(5)=52 space53 backups(7)=60 space61 >7,(3)=64 space65 breaking(8)=73 space74 retention(8)=82 space83 cap(3)=86. So 86 bytes.
+
+R3 evidence: "IndexedDB disabled in private mode; fallback not detected, causing write failures". Count: IndexedDB(9)=9 space10 disabled(8)=18 space19 in(2)=21 space22 private(7)=29 space30 mode;(5)=35 space36 fallback(8)=44 space45 not(3)=48 space49 detected,(9)=58 space59 causing(7)=66 space67 write(5)=72 space73 failures(8)=81. So 81 bytes.
+
+R4 evidence: "Startup may load invalid backup if no other valid copy exists, leading to corrupted live data". Count: Startup(7)=7 space8 may(3)=10 space11 load(4)=14 space15 invalid(7)=21 space22 backup(6)=28 space29 if(2)=31 space32 no(2)=34 space35 other(5)=39 space36 valid(5)=40 space41 copy(4)=45 space46 exists,(7)=52 space53 leading(7)=60 space61 to(2)=63 space64 corrupted(9)=73 space74 live(4)=78 space79 data(4)=83. So 83 bytes.
+
+R5 evidence: "QuotaExceededError not handled beyond one retry, leaving write failed with generic notification". Count: QuotaExceededError(17)=17 space18 not(3)=21 space22 handled(7)=29 space30 beyond(6)=36 space37 one(3)=40 space41 retry,(6)=47 space48 leaving(7)=55 space56 write(4)=59 space60 failed(6)=66 space67 with(4)=71 space72 generic(7)=79 space73 notification(10)=83. So 83 bytes.
+
+R6 evidence: "Both tabs may read same stale updatedAt, causing silent overwrite of newer version". Count: Both(4)=4 space5 tabs(4)=9 space10 may(3)=13 space14 read(4)=18 space19 same(4)=23 space24 stale(5)=28 space29 updatedAt,(10)=39 space40 causing(7)=47 space48 silent(6)=54 space55 overwrite(8)=63 space64 of(2)=66 space67 newer(5)=72 space73 version(6)=79. So 79 bytes.
+
+Now ensure duplicateOf: For each reason, if it's a repeat of earlier reason, set duplicateOf to that reasonId. Since we are using distinct reasons, duplicateOf = null for all.
+
+Now offTask: null.
+
+Now need to ensure JSON format matches schema: offTask: string or null. reasons: array of objects each with duplicateOf (string or null), evidence (string), severity (string), title (string). Must be exactly as schema.
+
+We must output only the JSON object, no extra text. Ensure no trailing commas.
+
+Check that each reason's evidence length <=160 bytes; we have counts below 100, fine.
+
+Now verify each title length <=64 bytes (characters). All good.
+
+Now ensure we have at most 6 reasons (we have 6). Ensure each reason has required fields: duplicateOf, evidence, severity, title. Yes.
+
+Now ensure severity values are from allowed list: "critical","high","medium","low". We used "critical" for R1,R2,R3; "high" for R4,R5,R6. All allowed.
+
+Now ensure JSON is valid. Let's construct:
+
+{
+  "offTask": null,
+  "reasons": [
+    {
+      "duplicateOf": null,
+      "evidence": "Crash after first transaction commit leaves .tmp unsynced, causing live data inconsistency on restart",
+      "severity": "critical",
+      "title": "Two-Phase Write Not Atomic"
+    },
+    {
+      "duplicateOf": null,
+      "evidence": "Pruning runs after transaction commit; crash may leave backups >7, breaking retention cap",
+      "severity": "critical",
+      "title": "Backup Retention Not Atomic"
+    },
+    {
+      "duplicateOf": null,
+      "evidence": "IndexedDB disabled in private mode; fallback not detected, causing write failures",
+      "severity": "critical",
+      "title": "Private Browsing IndexedDB Block"
+    },
+    {
+      "duplicateOf": null,
+      "evidence": "Startup may load invalid backup if no other valid copy exists, leading to corrupted live data",
+      "severity": "high",
+      "title": "Corrupt Backup Loaded Without Validation"
+    },
+    {
+      "duplicateOf": null,
+      "evidence": "QuotaExceededError not handled beyond one retry, leaving write failed with generic notification",
+      "severity": "high",
+      "title": "Quota Exceeded Not Handled Gracefully"
+    },
+    {
+      "duplicateOf": null,
+      "evidence": "Both tabs may read same stale updatedAt, causing silent overwrite of newer version",
+      "severity": "high",
+      "title": "Cross-Tab Write Overwrites Stale"
+    }
+  ]
+}
+
+Check word count: The JSON itself is within 700 words (should be far less). Ensure no extra spaces causing token count issues, but fine.
+
+Now output exactly this JSON.

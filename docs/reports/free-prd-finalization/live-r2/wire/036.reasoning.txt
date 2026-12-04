@@ -1,0 +1,25 @@
+The user is asking me to provide negative reasons why the plan will fail, in JSON format. They've provided the plan and previous reasons. I need to provide NEW reasons or sharpen earlier ones with new evidence. Since this appears to be a continuation (round 2), I should add new reasons or sharpen existing ones.
+
+Let me analyze the plan again for new failure modes not covered in the previous 6 reasons:
+
+Previous reasons covered:
+1. Two-phase write inconsistency on second transaction failure
+2. No quota-exceeded handling
+3. Restore confirmation requires typing exact task count
+4. No schema migration logic
+5. Search unspecified - likely O(n)
+6. Concurrent tab access not addressed
+
+New potential issues:
+- The "good" snapshot rotation logic: "only replaced after a document passes full validation" - but what if validation passes but document is semantically wrong?
+- Backup retention: "last 7 backups plus a good snapshot" - but the write protocol creates a backup on every write (step 2), so with frequent writes, the 7 backups could be from the same session, not diverse points in time.
+- The corrupt handling: "archive it to .corrupt.<timestamp>, load newest .bak.<timestamp>" - but if the newest backup is also corrupt (e.g., same corruption source), it loads corrupt data.
+- No mention of IndexedDB versioning/upgrade handling - if the database schema changes, how is onupgradeneeded handled?
+- The "undo restore" feature: "show 'Undo restore' until next successful write" - but what if the user closes the browser? The undo state is lost.
+- No mention of handling private browsing / incognito mode where IndexedDB may be ephemeral or blocked.
+- The validation runs on read - but what about validation performance on large datasets?
+- Export backup: "download plaintext JSON" - but no mention of file size limits or blob handling for large datasets.
+- The plan says "one device" but doesn't handle device storage eviction (browser clearing storage under pressure).
+- No mention of testing the crash recovery logic - it's complex but no test plan for it.
+
+I need to pick up to 6 new reasons with concrete evidence from the plan. Let me select the most critical ones.

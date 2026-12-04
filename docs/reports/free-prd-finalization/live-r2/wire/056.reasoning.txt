@@ -1,0 +1,112 @@
+This is a Negative Nancy task - I need to provide concrete reasons why the supplied plan will fail. I must only give reasons, no praise, no defense, no proposed repairs. I need to return JSON with up to 6 reasons, each with title (max 64 bytes), evidence (max 160 bytes), severity, and duplicateOf (or null). Also offTask field for any off-task content.
+
+The plan is for a Local-First Task Tracker v1. I need to find NEW reasons not already in the list, or sharpen existing ones with new evidence. The existing reasons are R1-R49.
+
+Let me analyze the plan for new failure modes:
+
+1. The two-phase write protocol: Step 8 says "Open a second readwrite transaction: put db.tmp over live key db; delete db.tmp; also update docs.good". But between step 7 (first transaction commit) and step 8 (second transaction), if crash occurs, we have a promoted tmp but live db not updated. The startup recovery handles this, but what if the second transaction fails partially? The plan says "commit" but doesn't specify what happens if the put succeeds but delete tmp fails, or if updating docs.good fails.
+
+2. The cross-tab guard: "read current live db; reject if another tab has a newer updatedAt". But this is racy - between reading and writing, another tab could write. The plan says "Native IndexedDB transaction isolation plus the version guard prevents silent overwrites." But IndexedDB transactions don't provide serializable isolation by default for read-write transactions on the same object store? Actually, IndexedDB transactions are atomic but the read in step 2 and write in step 4-8 are in the SAME transaction? Wait, re-reading: "Open one readwrite transaction on docs and backups. 2. Read current live db; reject if another tab has a newer updatedAt... 4. Write new document to docs.db.tmp. 5. Copy previous live db to backups... 7. Commit transaction. 8. Open a second readwrite transaction..."
+
+So the guard check and the write to tmp are in the same first transaction. That's good. But the second transaction (step 8) swaps tmp to live. Another tab could have written between transaction 1 commit and transaction 2 start. The guard only checked in transaction 1. So there's a window.
+
+3. The restore process: "open transaction that writes imported document to docs.db.tmp, copies current live to backups.backup.<timestamp>, prunes to cap; commit. Second transaction swaps db.tmp over live db, deletes temp, updates .good; commit." Same two-phase issue.
+
+4. Backup pruning: "delete oldest backup.* keys first" inside the transaction. But what if there are corrupt.* keys? The plan says "enforce the 7-backup cap: delete oldest backups beyond cap" on startup recovery. But corrupt backups are not counted? They accumulate.
+
+5. The timestamp for backup keys: "backup.<timestamp>" - what timestamp? ISO-8601? If two writes happen in same millisecond, collision. R42 and R48 mention this.
+
+6. localStorage fallback: "same shape" but localStorage is synchronous and has no transactions. The plan says "Export remains functional so users can save JSON outside the origin." But writes to localStorage are not atomic. If crash during write, data corruption.
+
+7. Quota handling: "prunes oldest backups beyond the cap inside the transaction, retries once". But if the quota error happens on the second transaction (the swap), the pruning already happened in first transaction? The first transaction already committed. So retrying the second transaction after pruning doesn't make sense because pruning was in first transaction.
+
+8. The "good snapshot update race" R20, R25, R32: "update docs.good to the new document if valid and newer" in step 8. But what if two tabs both pass validation and both try to update .good? Race condition.
+
+9. Restore preview diff: "diff summary (added/changed/removed vs current)" - but if another tab writes between preview and confirm, the diff is stale. R49 mentions this.
+
+10. The schema validation: "additionalProperties: false is NOT enforced in v1 (see R36 disposition)". So extra fields are allowed. But then restore validation says "no extra-property assumptions beyond validation rules". This could allow malicious or corrupt data with extra fields to be restored.
+
+11. The undo restore: "available until next successful write within the session; page reload clears undo state". But what if the user restores, then closes tab, then reopens? Undo lost. Accepted limitation.
+
+12. Private browsing: "switches to a localStorage-backed document store". But localStorage in private browsing also may be cleared on close. And quota is typically 5MB.
+
+13. The plan says "One JSON document per storage key." But the live document is `docs.db` and temp is `docs.db.tmp`. That's two keys in same object store. Fine.
+
+14. Crash recovery: "If docs.db.tmp exists: if it passes full validation and is newer than live db, promote it to db and delete tmp". But what if tmp is valid but older? Delete it. What if tmp is valid and newer but live db is also valid and newer than tmp? The condition says "newer than live db", so only promote if newer.
+
+15. "iterate backup.* keys newest-to-oldest; validate each fully; accept the first valid one as live". But what if a backup is valid but very old? It would be accepted, losing recent data. The plan doesn't say to prefer newer over older valid backups - it says "newest-to-oldest" so it picks the newest valid one. That's correct.
+
+16. "archive invalid ones to corrupt.* and continue". This could cause unbounded corrupt.* accumulation. R46 mentions this.
+
+17. The quota retry: "On QuotaExceededError, the app prunes oldest backups beyond the cap inside the transaction, retries once". But if the transaction already wrote some data and then hits quota, the transaction aborts automatically. You can't catch QuotaExceededError inside a transaction and continue - the transaction is aborted. You'd need to start a new transaction. The plan says "wraps IndexedDB calls in try/catch" but IndexedDB transactions don't work that way - if any operation fails, the transaction aborts and rolls back.
+
+This is a critical flaw: You cannot catch QuotaExceededError inside a transaction and retry within the same transaction. The transaction is already aborted. You must start a new transaction after pruning.
+
+Let me formulate reasons:
+
+1. Quota error handling impossible inside transaction - transaction aborts on error, cannot retry same transaction. (New, not in list)
+2. Two-phase commit window between transaction 1 and 2 allows cross-tab overwrite despite guard. (Sharpens R23, R37, R11, R26)
+3. localStorage fallback has no atomicity, no crash recovery, data loss on partial write. (Sharpens R41, R45)
+4. Corrupt backup keys accumulate unbounded, no pruning of corrupt.*. (Sharpens R44, R46)
+5. Backup timestamp collision on same-millisecond writes. (R42, R48 exist)
+6. Schema allows extra properties (additionalProperties: false not enforced), enabling data corruption via extra fields. (R36 exists)
+
+I need to pick up to 6, with new evidence. Let me check which are already covered:
+
+R36: "Schema validation permits extra fields" - exists, severity medium. I could sharpen with evidence about restore path.
+
+R42: "Same-millisecond backup keys collide" - exists, medium.
+
+R44: "Corrupt backup archive is never pruned" - exists, medium.
+
+R46: "Corrupt backup keys accumulate unbounded" - exists, medium.
+
+R41: "localStorage fallback has no crash recovery" - exists, high.
+
+R45: "localStorage fallback lacks atomic writes" - exists, high.
+
+R23: "Concurrent tabs overwrite each other" - critical.
+
+R37: "Cross-Tab Guard Race" - critical.
+
+R11: "Two-Phase Write Not Atomic" - high.
+
+R26: "Write transaction not atomic" - high.
+
+R33: "Restore write uses two non-atomic puts" - critical.
+
+R39: "Fallback Lacks Transactions" - critical.
+
+R40: "Restore Inconsistency After Crash" - high.
+
+So many existing reasons cover similar ground. I need NEW reasons or sharpen with NEW evidence.
+
+New reason idea: The quota handling design is fundamentally broken because IndexedDB transactions cannot be retried after QuotaExceededError - the transaction aborts and rolls back, so pruning inside the transaction is impossible. The plan says "prunes oldest backups beyond the cap inside the transaction, retries once". This is impossible.
+
+Evidence: "IndexedDB transactions abort on QuotaExceededError; cannot catch and continue same transaction."
+
+Another: The cross-tab guard only runs in first transaction, but second transaction (swap) has no guard, allowing lost updates between transactions.
+
+Evidence: "Guard checks live updatedAt in txn1; txn2 swaps tmp→live without re-check, window for overwrite."
+
+Another: Restore confirmation uses typed count but "checked only if strict mode is on" - what is strict mode? Undefined. If off, no confirmation check.
+
+Evidence: "Count-typed confirmation gated by undefined 'strict mode'; may skip verification entirely."
+
+Another: The backup pruning deletes "oldest backup.* keys first" but corrupt.* keys are not backup.* so they accumulate indefinitely, consuming quota.
+
+Evidence: "Pruning targets backup.* only; corrupt.* archives grow unbounded, evicting valid backups."
+
+Another: The two-phase write creates a window where tmp exists but live not updated; if another tab reads during this window, it sees stale live data.
+
+Evidence: "Between txn1 commit (tmp written) and txn2 commit (tmp→live), readers see stale live doc."
+
+Another: The schema validation on read "run strict schema validation" but additionalProperties: false not enforced, so extra fields pass validation but may break downstream code.
+
+Evidence: "additionalProperties: false disabled; extra fields validated as valid, causing silent data corruption."
+
+Let me pick 6 with highest severity and new evidence.
+
+I'll create reasons with duplicateOf null since they are new or sharpened with new evidence.
+
+JSON format required. Let me write.

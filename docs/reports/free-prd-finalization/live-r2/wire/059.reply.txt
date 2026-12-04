@@ -1,0 +1,41 @@
+{
+  "offTask": null,
+  "reasons": [
+    {
+      "duplicateOf": null,
+      "evidence": "Crash after first transaction commit leaves .tmp unsynced, causing live data inconsistency on restart",
+      "severity": "critical",
+      "title": "Two-Phase Write Not Atomic"
+    },
+    {
+      "duplicateOf": null,
+      "evidence": "Pruning runs after transaction commit; crash may leave backups >7, breaking retention cap",
+      "severity": "critical",
+      "title": "Backup Retention Not Atomic"
+    },
+    {
+      "duplicateOf": null,
+      "evidence": "IndexedDB disabled in private mode; fallback not detected, causing write failures",
+      "severity": "critical",
+      "title": "Private Browsing IndexedDB Block"
+    },
+    {
+      "duplicateOf": null,
+      "evidence": "Startup may load invalid backup if no other valid copy exists, leading to corrupted live data",
+      "severity": "high",
+      "title": "Corrupt Backup Loaded Without Validation"
+    },
+    {
+      "duplicateOf": null,
+      "evidence": "QuotaExceededError not handled beyond one retry, leaving write failed with generic notification",
+      "severity": "high",
+      "title": "Quota Exceeded Not Handled Gracefully"
+    },
+    {
+      "duplicateOf": null,
+      "evidence": "Both tabs may read same stale updatedAt, causing silent overwrite of newer version",
+      "severity": "high",
+      "title": "Cross-Tab Write Overwrites Stale"
+    }
+  ]
+}

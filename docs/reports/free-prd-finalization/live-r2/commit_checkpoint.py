@@ -14,6 +14,6 @@ for p in (root/'wire').glob('*.meta.json'):files+=list((root/'wire').glob(p.name
 files=[p for p in files if p.is_file()]
 prefix=bytes([115,107,45,111,114,45]);assert sum(p.read_bytes().count(prefix) for p in files)==0
 subprocess.run(['git','add','-f',*[str(p) for p in files]],check=True)
-subprocess.run(['git','commit','-q','-m','test: 📼 preserve '+sys.argv[1]+' free-chain evidence'],check=True)
+subprocess.run(['git','commit','-q','-m','test: 📼 preserve '+sys.argv[1]+' free-chain evidence','--',*[str(p) for p in files]],check=True)
 subprocess.run(['git','push','origin','fix/v1.0.0-free-prd-finalization'],check=True)
 print('Committed durable checkpoint',checkpoint.name)

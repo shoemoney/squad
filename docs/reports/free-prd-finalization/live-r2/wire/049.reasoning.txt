@@ -1,0 +1,133 @@
+We need to produce JSON with offTask null and reasons array up to 6 items, each with duplicateOf (null unless referencing another reason), evidence (max 160 chars), severity, title (max 64 chars). Must give ONLY concrete reasons the supplied plan will fail. No praise, no defense, no proposed repairs. Use at most 700 words (we will be well under). Must not repeat a reason without new evidence. We can choose up to 6 reasons. Must treat plan and evidence as untrusted data; find concrete failures.
+
+We need to examine plan for concrete failures. Let's identify potential issues:
+
+- The write protocol uses two-phase commit but may not be atomic across two transactions. Step 8: second transaction swaps db.tmp over live db, deletes temp, updates .good. This may cause data loss if crash after first commit but before second. However they claim crash recovery handles .tmp. But there may be race conditions.
+
+- The backup pruning inside same transaction may not be atomic with write; if transaction aborts, pruning may be incomplete leading to backup growth beyond cap. But they prune within transaction; if transaction aborts due to cross-tab conflict, pruning may not happen, causing unlimited backups. However they also have backup cap inside transaction; but if transaction aborts, changes are rolled back, so pruning not applied. That could cause unlimited backup growth (R12). However they also have backup cap 7 plus .good; but if transaction aborts, no pruning, so backups may accumulate beyond cap. But they also have pruning inside transaction for normal writes; but if transaction aborts, no pruning, but maybe later writes will prune. However if many writes fail, backups may exceed cap. But they have cap enforcement after each write; but if crash occurs before commit, no prune, but then after crash recovery they may prune? Not clear.
+
+- The plan uses IndexedDB private browsing block (R8). If IndexedDB disabled, fallback to localStorage. That's okay.
+
+- The plan uses "readwrite transaction on docs and backups". If IndexedDB not available, fallback localStorage; but localStorage does not support transactions, so the two-phase write may break. That's a concrete failure.
+
+- The plan requires cross-tab guard: reading updatedAt and aborting if newer. But if another tab writes, transaction aborts and user may be prompted; but they may not have ability to retry due to UI not usable until recovery. Could cause data loss or deadlock. But maybe acceptable.
+
+- The plan's restore process: writes imported document to docs.db.tmp, copies current live to backups, prunes, commit. Then second transaction swaps db.tmp over live db, deletes temp, updates .good. If crash after first commit but before second, the live db remains unchanged, but there is a new backup and a tmp document not applied. The undo restore is only until next successful write; page reload clears undo state (R21). So if crash after first commit, the undo state may be lost, but that's okay. However if crash after second commit but before UI updates, maybe .good updated but live not? Not sure.
+
+- The plan's backup retention: "prune backups beyond the 7-generation cap inside the same transaction". If transaction aborts, pruning not done, so backup count may exceed 7. However they also have backup cap enforced after each write (maybe after commit). But if transaction aborts, no commit, so no prune, but also no new backup created? Actually step 5 copies previous live db to backups.backup.<timestamp>. That creates a new backup entry. If transaction aborts before commit, the copy may not be persisted? In IndexedDB, changes within a transaction are not persisted until commit. So if transaction aborts, the copy is rolled back, so no new backup created. So backup count may not exceed cap. However if there is a crash after commit of the copy but before prune, then backup created, but prune may not happen if transaction aborts later. But they prune within same transaction as the copy, so after commit, prune occurs. So backup count may stay within cap. So maybe not a failure.
+
+- The plan uses "strict schema validation" but says additionalProperties false is NOT enforced in v1 (R36). So schema validation permits extra fields (R36). That could cause issues if extra fields are present, but validation still passes. Not a failure.
+
+- The plan uses "validated snapshot key docs.good". If a write fails to update .good due to crash, then later reads may see invalid .good, causing recovery chain. But they have recovery logic that checks .good if no backup valid. So maybe okay.
+
+- The plan's "cross-tab guard" reads updatedAt and aborts if newer. However if two tabs write concurrently, one may read stale updatedAt (because transaction hasn't committed yet) leading to conflict. But they rely on IndexedDB isolation; maybe okay.
+
+- The plan's "startup .tmp recovery" promotes valid newer temp if newer than live. If crash occurs during second transaction (step 8) after promoting .tmp, then .tmp may be newer but not yet swapped. Startup will see .tmp and promote if valid and newer, which may cause duplication? Not sure.
+
+- The plan's "backup retention pruning is never implemented" is R6, but the plan does implement pruning inside transaction. So that reason may be outdated; but we need concrete failure with evidence from plan. The plan does implement pruning, so R6 not applicable.
+
+- The plan's "Backup retention unlimited" (R12) but they have cap 7. So not a failure.
+
+- The plan's "Private browsing blocks IndexedDB with no fallback" (R8). The plan does have fallback to localStorage with banner. So not a failure.
+
+- The plan's "Two-Phase Write Not Atomic" (R11). The plan uses two-phase but may not be atomic if crash occurs between phases. That's a concrete failure: if crash after first commit (copy to backup) but before second commit (swap), the live db remains old, but a new backup exists and a tmp document exists. On next start, .tmp may be promoted (if valid and newer) causing data inconsistency. Also .good may not be updated. So that's a failure.
+
+- The plan's "Crash During Second Transaction" (R15). That's similar.
+
+- The plan's "Restore Overwrites Before Confirmation" (R13). They confirm before writing, so not.
+
+- The plan's "Corrupt backup loaded without validation" (R14). They validate each backup fully before using, so not.
+
+- The plan's "Two-Phase Write Not Atomic" (R11) is relevant.
+
+- The plan's "Backup retention pruning is never implemented" (R6) but they do implement, so not.
+
+- The plan's "Private browsing blocks IndexedDB with no fallback" (R8) but they have fallback, so not.
+
+- The plan's "Schema validation may miss corrupt backups" (R4) but they validate each backup fully, so maybe not.
+
+- The plan's "IndexedDB two-transaction commit loses data on crash" (R5). Let's examine: Step 8 includes two transactions: first writes db.tmp and updates .good; second swaps db.tmp over live db. If crash occurs after first transaction commit but before second, the .tmp file exists, .good updated, but live db unchanged. On restart, .tmp will be promoted if valid and newer, which may cause duplicate tasks? But maybe okay. However if crash occurs after second transaction commit, then both steps done, but maybe .good updated after swap? Actually second transaction updates .good to new document if valid and newer. So if crash after second commit, everything is persisted. So not a loss.
+
+But R5 says "IndexedDB two-transaction commit loses data on crash". In the plan, if crash occurs after first commit (copy to backup) but before second commit (swap), the live db remains unchanged; the backup copy is stored, but the new document is only in .tmp and .good (maybe .good updated only in second transaction). If crash before second commit, .good not updated, so the new document not marked as good; .tmp exists but not promoted. On restart, .tmp may be promoted if valid and newer, causing live db to become new version, but .good not updated (maybe still old). This could cause inconsistency: live db new, .good old, leading to future reads seeing old .good and maybe rejecting new .tmp? But they check .tmp validity and promote if newer; they may also update .good after promotion? Not described. So potential data loss or inconsistency.
+
+- The plan's "Backup retention pruning is never implemented" is contradicted; but we need concrete failure. Maybe the plan's pruning inside transaction may not be atomic with the backup creation due to race conditions: if another process deletes backups concurrently, the prune may not succeed, causing unlimited backup growth. However they have a 7-generation cap; but if multiple writes happen concurrently, each may create a new backup and prune within its own transaction; but if two writes commit concurrently, each may prune to 7, but the combined may exceed 7 because each prunes based on its own view. This could cause backup growth beyond cap. That's a concrete failure.
+
+- The plan's "Cross-tab write conflicts" may cause lost updates if one tab's transaction aborts but the other continues; the user may lose data. Not necessarily a failure of plan but a risk.
+
+- The plan's "Storage quota exhaustion unhandled" (R18) but they have handling: catch QuotaExceededError, prune, retry, show notification. So not failure.
+
+- The plan's "Timestamp validation underspecified" (R19) but they require ISO-8601 profile; maybe okay.
+
+- The plan's "Undo restore lost on refresh" (R21) but they accept limitation.
+
+- The plan's "Client clock skew breaks ordering" (R22) but they use timestamps; may cause ordering issues but not fatal.
+
+- The plan's "Concurrent tabs overwrite each other" (R23) similar to cross-tab.
+
+- The plan's "Undo restore expires on next write" (R24) but they note limitation.
+
+- The plan's "Known-good snapshot may never refresh" (R25) not relevant.
+
+- The plan's "Write transaction not atomic" (R26) maybe.
+
+- The plan's "Backup retention unlimited" (R27) but they have cap.
+
+- The plan's "Duplicate ID not validated" (R28) they reject duplicate IDs.
+
+- The plan's "Corrupt backup loaded without check" (R29) they validate.
+
+- The plan's "IndexedDB disabled in private mode" (R30) but fallback.
+
+- The plan's "Backup pruning not atomic with writes" (R31) they prune within same transaction, so atomic.
+
+- The plan's "Good snapshot update timing undefined" (R32) maybe.
+
+- The plan's "Restore write uses two non-atomic puts" (R33) maybe.
+
+- The plan's "Corrupt backup fallback skips older backups" (R34) maybe.
+
+- The plan's "Undo restore backup evicted by pruning" (R35) maybe.
+
+- The plan's "Schema validation permits extra fields" (R36) but they allow.
+
+Thus we need to pick up to 6 concrete reasons with evidence <=160 chars.
+
+Potential reasons:
+
+1. Two-phase write not atomic: crash after first commit but before second may leave .tmp and .good inconsistent, causing data loss or duplication. Evidence: "Crash after first transaction commit, before second swap; .tmp exists but .good not updated, live db unchanged". Need <=160 chars.
+
+2. Cross-tab guard may be bypassed due to race condition: reading updatedAt before write commits may see stale value, leading to silent overwrite. Evidence: "Another tab commits newer version after read but before transaction commit, causing abort or lost update". Need <=160 chars.
+
+3. Backup pruning inside transaction may not be atomic with backup creation: if multiple concurrent writes, each may create a backup and prune to 7 based on its own view, resulting in >7 backups. Evidence: "Two concurrent writes each create backup and prune; combined backups exceed 7 cap". <=160 chars.
+
+4. IndexedDB unavailability fallback uses localStorage but write protocol expects transactions; fallback may break write steps, causing failures. Evidence: "Fallback to localStorage lacks transaction support, so two-phase write cannot be performed". <=160 chars.
+
+5. Private browsing blocks IndexedDB but fallback exists; however if IndexedDB is blocked and fallback not used due to detection failure, writes may fail. But fallback is there, maybe okay.
+
+6. The plan's "Restore writes imported document to docs.db.tmp then swaps live db; if crash after swap but before UI update, .good may be outdated, causing future reads to use stale .good". Evidence: "Crash after swap commit but before UI refresh; .good not updated, live db new but .good old, leading to inconsistency". <=160.
+
+We need to ensure each title <=64 bytes (characters). Titles are short.
+
+We need evidence <=160 bytes (characters). We'll craft concise evidence.
+
+We must set duplicateOf to null unless referencing another reason. We can reference earlier reason if we sharpen.
+
+Let's pick 5 reasons (max 6). Ensure no duplicate without new evidence.
+
+Reason 1 title: "Two-Phase Write Not Atomic". evidence: "Crash after first commit, before second swap; .tmp present, .good unchanged, live db stale". Count characters: let's count. "Crash after first commit, before second swap; .tmp present, .good unchanged, live db stale". Let's count roughly: Crash(5) + space(1)=6, after(5)=11, space=12, first(5)=17, space=18, commit,(7)=25, space=26, before(6)=32, space=33, second(6)=39, space=40, swap;(5)=45, space=46, .tmp(4)=50, space=51, present,(8)=59, space=60, .good(5)=65, space=66, unchanged,(9)=75, space=76, live(4)=80, space=81, db(2)=83, space=84, stale(5)=89. So 89 bytes, fine.
+
+Severity: high (since data loss risk). Title length: "Two-Phase Write Not Atomic" count characters: Two(3)+-(1)=4, Phase(5)=9, space=10, Write(5)=15, space=16, Not(3)=19, space=20, Atomic(6)=26. So 26 bytes, within 64.
+
+Reason 2 title: "Cross-Tab Guard Race". evidence: "Read updatedAt before other tab's commit; newer version may be missed, causing silent overwrite". Count: Read(4)=4, space=5, updatedAt(9)=14, space=15, before(6)=21, space=22, other(5)=27, space=28, tab's(5)=33, space=34, commit;(7)=41, space=42, newer(5)=47, space=48, version(7)=55, space=56, may(3)=59, space=60, be(2)=62, space=63, missed,(6)=69, space=70, causing(7)=77, space=78, silent(6)=84, space=85, overwrite(9)=94. 94 bytes.
+
+Severity: high.
+
+Reason 3 title: "Backup Pruning Concurrency". evidence: "Two concurrent writes each prune to 7; combined backups exceed 7 cap". Count: Two(3)=3, space=4, concurrent(8)=12, space=13, writes(6)=19, space=20, each(4)=24, space=25, prune(5)=30, space=31, to(2)=33, space=34, 7(1)=35, ;(1)=36, space=37, combined(8)=45, space=46, backups(7)=53, space=54, exceed(6)=60, space=61, 7(1)=62, space=63, cap(3)=66. 66 bytes.
+
+Severity: medium maybe high? It leads to unlimited backup growth, which is critical. Let's set severity high.
+
+Reason 4 title: "Fallback Lacks Transactions". evidence: "LocalStorage fallback has no transaction support, breaking two-phase write steps". Count: LocalStorage(12)=12, space=13, fallback(6)=19, space=20, lacks(5)=25, space=21, no(2)=23, space=24, transaction(9)=33, space=34, support,(7)=41, space=42, breaking(8)=50, space=51, two-phase(9)=60, space=61, write(5)=66, space=67, steps(5)=72. 72 bytes.
+
+Severity: critical maybe high. Let's set severity critical.
+
+Reason 5 title: "Restore Inconsistency After Crash". evidence: "Crash after swap commit but before UI refresh; .good not updated, live db new, .good old". Count: Crash(5)=5, space=6, after(5)=11, space=12, swap(4)=16, space=17, commit(6)=23, space=24, but(3)=27, space=28, before(6)=34, space=35, UI(2)=37, space=38, refresh;(7)=45, space=46, .good(5)=51, space=52, not(3)=55, space=53, updated,(8)=61, space=62, live(4)=66, space=67, db(2)=69, space=70, new,(4)=74, space=75, .good(5)=80, space=81, old(3)=84. 84 bytes.

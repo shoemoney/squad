@@ -1,0 +1,177 @@
+The user wants me to rewrite the WHOLE supplied plan against the collected failure reasons. I need to return revised plan in full within 6000 words and 8192 visible tokens. For EVERY supplied reasonId (R1-R36), give exactly one disposition: addressed=true and how, or addressed=false and why reject. Do not omit plan or merely give patch list. Return only required JSON.
+
+I need to construct a JSON object with "plan" string and "dispositions" array covering all reasonIds R1 through R36.
+
+Important: The plan must address all the concerns. Let me carefully go through each reason and decide whether addressed true or false, with why explaining how rewrite addresses it.
+
+Let me list reasons:
+
+R1 - Crash after step 4 may leave .tmp file and backup without updating live doc, causing data loss or inconsistency. (Atomicity of Write Transactions Not Guaranteed) - high
+R2 - Rotating current file to .bak before write; if import fails, data is permanently lost as original is overwritten. (Restore Rotation Risk) - critical
+R3 - Core operations state edit and import reject duplicate ids, but adding a task with an existing id is not explicitly rejected, creating ambiguous records. (Duplicate ID Handling) - high
+R4 - If both live doc and backup are truncated or invalid, recovery falls back to empty state, losing all tasks. (Schema Validation May Miss Corrupt Backups) - medium
+R5 - Crash between the two commits leaves .tmp orphaned and live stale; no rollback spans both IndexedDB transactions. (IndexedDB two-transaction commit loses data on crash) - high
+R6 - Seven backups plus live, temp, good snapshot, and corrupt archives can exceed origin quota, causing writes to fail with QuotaExceededError. (Backup retention pruning is never implemented) - high
+R7 - One bad task field makes the whole document fail strict schema validation; F4's per-item quarantine cannot isolate valid tasks in a single document. (Single JSON document invalidates all tasks on one bad item) - medium
+R8 - IndexedDB is unavailable or zero-quota in incognito/private modes and some iOS Safari configurations; the plan offers no alternative storage. (Private browsing blocks IndexedDB with no fallback) - high
+R9 - Restore is cancelled on any mistyped count and there is no alternative confirmation path, blocking valid data imports. (Count-typed restore confirmation aborts imports) - low
+R10 - The whole task document lives in one browser Origin; clearing site data or resetting the browser destroys it, and optional manual export may not exist. (Browser data wipe causes total data loss) - critical
+R11 - Crash after first transaction leaves .tmp file unpromoted, so live doc stays unchanged and may be corrupted on next start. (Two-Phase Write Not Atomic) - high
+R12 - Plan keeps 7 backups plus a good snapshot but never prunes old backups; device storage may fill causing write failures. (Unlimited Backup Growth) - critical
+R13 - Step 4 rotates current file to .bak then writes imported doc; if import fails after rotation, original data is lost. (Restore Overwrites Before Confirmation) - high
+R14 - If live doc missing, code archives it and loads newest .bak without re-validating its schema, risking corrupted data. (Corrupt Backup Loaded Without Validation) - high
+R15 - If process crashes after .tmp promotion but before deletion, .tmp remains and live doc may be missing, leading to loss of recent changes. (Crash During Second Transaction) - high
+R16 - Export is plaintext JSON; attacker can modify file, causing restore validation failures and data corruption. (Plaintext Backup Tampering) - medium
+R17 - Multiple tabs share IndexedDB; concurrent readwrite transactions cause aborts or silent overwrites (Cross-tab write conflicts) - high
+R18 - IndexedDB quota exceeded throws; no fallback to localStorage or user notification (Storage quota exhaustion unhandled) - high
+R19 - 'ISO-8601' allows variants; no regex or library specified; malformed dates may pass (Timestamp validation underspecified) - medium
+R20 - .good snapshot replaced separately from live write; crash between leaves stale good copy (Good snapshot update race) - high
+R21 - 'Undo restore' until next write; page reload loses undo state; no persistent undo log (Undo restore lost on refresh) - medium
+R22 - createdAt/updatedAt/dueAt from local clock; wrong time corrupts sort, validation, due logic (Client clock skew breaks ordering) - medium
+R23 - Two tabs can read the same live document, then both commit separate two-phase swaps; the later commit silently overwrites the earlier tab's edits. (Concurrent tabs overwrite each other) - high
+R24 - Any add, edit, or complete after restore clears the undo window immediately, so an accidental restore cannot be undone once the user keeps working. (Undo restore expires on next write) - high
+R25 - The plan never states when `.good` is rewritten, so after the first valid save it can remain permanently stale and useless for recovery. (Known-good snapshot may never refresh) - high
+R26 - Crash after first transaction commit but before second transaction writes temp file, leaving .tmp unsynced and risking loss of new writes. (Write transaction not atomic) - high
+R27 - Plan keeps 7 backups plus snapshot but provides no pruning logic, allowing unlimited growth and eventual storage quota exhaustion. (Backup retention unlimited) - critical
+R28 - Import process may insert tasks with duplicate ids because validation is not enforced, causing overwrites and data corruption. (Duplicate ID not validated) - high
+R29 - On startup, if live doc missing, code loads newest .bak file without verifying its integrity, possibly using corrupted data. (Corrupt backup loaded without check) - high
+R30 - Running the app in private browsing mode disables IndexedDB entirely, preventing any write or backup and causing complete data loss. (IndexedDB disabled in private mode) - critical
+R31 - Write protocol creates backup each write; 7-backup pruning runs outside transaction, crash leaves inconsistent count (Backup pruning not atomic with writes) - high
+R32 - Plan says good snapshot updated after validation but validation timing unspecified; crash leaves stale good snapshot (Good snapshot update timing undefined) - high
+R33 - Restore creates undo backup but 7-backup limit may prune it before user clicks undo (Undo restore backup evicted by pruning) - medium
+R34 - Startup loads only newest .bak; if corrupt, fails to empty instead of trying previous backups (Corrupt backup fallback skips older backups) - high
+R35 - Restore creates undo backup but 7-backup limit may prune it before user clicks undo (Undo restore backup evicted by pruning) - medium [Wait R35 and R33 seem similar. Let me check: R33 is "Restore creates undo backup but 7-backup limit may prune it before user clicks undo". R35 is same? Let me re-read.
+
+R33: "Restore creates undo backup but 7-backup limit may prune it before user clicks undo" — Wait no, let me re-read the input carefully.
+
+Looking at input:
+R31: "Backup pruning not atomic with writes"
+R32: "Good snapshot update timing undefined"
+R33: "Restore write uses two non-atomic puts" — evidence: "Restore rotates current to backup then writes imported doc as separate puts; crash between steps loses live data"
+R34: "Corrupt backup fallback skips older backups" — evidence: "Startup loads only newest .bak; if corrupt, fails to empty instead of trying previous backups"
+R35: "Undo restore backup evicted by pruning" — evidence: "Restore creates undo backup but 7-backup limit may prune it before user clicks undo"
+
+Wait, I need to recount. Let me list all 36 reasons from the input:
+
+1. R1 - Atomicity of Write Transactions Not Guaranteed
+2. R2 - Restore Rotation Risk
+3. R3 - Duplicate ID Handling
+4. R4 - Schema Validation May Miss Corrupt Backups
+5. R5 - IndexedDB two-transaction commit loses data on crash
+6. R6 - Backup retention pruning is never implemented
+7. R7 - Single JSON document invalidates all tasks on one bad item
+8. R8 - Private browsing blocks IndexedDB with no fallback
+9. R9 - Count-typed restore confirmation aborts imports
+10. R10 - Browser data wipe causes total data loss
+11. R11 - Two-Phase Write Not Atomic
+12. R12 - Unlimited Backup Growth
+13. R13 - Restore Overwrites Before Confirmation
+14. R14 - Corrupt Backup Loaded Without Validation
+15. R15 - Crash During Second Transaction
+16. R16 - Plaintext Backup Tampering
+17. R17 - Cross-tab write conflicts
+18. R18 - Storage quota exhaustion unhandled
+19. R19 - Timestamp validation underspecified
+20. R20 - Good snapshot update race
+21. R21 - Undo restore lost on refresh
+22. R22 - Client clock skew breaks ordering
+23. R23 - Concurrent tabs overwrite each other
+24. R24 - Undo restore expires on next write
+25. R25 - Known-good snapshot may never refresh
+26. R26 - Write transaction not atomic
+27. R27 - Backup retention unlimited
+28. R28 - Duplicate ID not validated
+29. R29 - Corrupt backup loaded without check
+30. R30 - IndexedDB disabled in private mode
+31. R31 - Backup pruning not atomic with writes
+32. R32 - Good snapshot update timing undefined
+33. R33 - Restore write uses two non-atomic puts
+34. R34 - Corrupt backup fallback skips older backups
+35. R35 - Undo restore backup evicted by pruning
+36. R36 - Schema validation permits extra fields
+
+Wait, let me verify R33 and R35 again from input:
+
+From input after R32:
+{"evidence":"Restore creates undo backup but 7-backup limit may prune it before user clicks undo","reasonId":"R33","severity":"medium","title":"Undo restore backup evicted by pruning"},{"evidence":"Strict schema checks required fields but allows additional properties; bloats storage and complicates migration","reasonId":"R34","severity":"medium","title":"Schema validation permits extra fields"},{"evidence":"One bad task field makes the whole document fail strict schema validation; F4's per-item quarantine cannot isolate valid tasks in a single document.","reasonId":"R7"... wait no.
+
+Let me re-read the input carefully in order:
+
+R1: Crash after step 4...
+R2: Rotating current file to .bak...
+R3: Core operations state edit and import reject duplicate ids, but adding...
+R4: If both live doc and backup are truncated or invalid...
+R5: Crash between the two commits...
+R6: Seven backups plus live...
+R7: One bad task field makes the whole document fail...
+R8: IndexedDB is unavailable...
+R9: Restore is cancelled on any mistyped count...
+R10: The whole task document lives in one browser Origin...
+R11: Crash after first transaction...
+R12: Plan keeps 7 backups plus a good snapshot but never prunes...
+R13: Step 4 rotates current file to .bak then writes imported doc...
+R14: If live doc missing, code archives it and loads newest .bak without re‑validating...
+R15: If process crashes after .tmp promotion but before deletion...
+R16: Export is plaintext JSON...
+R17: Multiple tabs share IndexedDB...
+R18: IndexedDB quota exceeded throws...
+R19: 'ISO-8601' allows variants...
+R20: .good snapshot replaced separately from live write...
+R21: 'Undo restore' until next write; page reload loses undo state...
+R22: createdAt/updatedAt/dueAt from local clock...
+R23: Two tabs can read the same live document...
+R24: Any add, edit, or complete after restore clears the undo window...
+R25: The plan never states when `.good` is rewritten...
+R26: Crash after first transaction commit but before second transaction writes temp file...
+R27: Plan keeps 7 backups plus snapshot but provides no pruning logic...
+R28: Import process may insert tasks with duplicate ids because validation is not enforced...
+R29: On startup, if live doc missing, code loads newest .bak file without verifying its integrity...
+R30: Running the app in private browsing mode disables IndexedDB entirely...
+R31: Write protocol creates backup each write; 7-backup pruning runs outside transaction...
+R32: Plan says good snapshot updated after validation but validation timing unspecified...
+R33: Restore rotates current to backup then writes imported doc as separate puts; crash between steps loses live data
+R34: Startup loads only newest .bak; if corrupt, fails to empty instead of trying previous backups
+R35: Restore creates undo backup but 7-backup limit may prune it before user clicks undo
+R36: Strict schema checks required fields but allows additional properties...
+
+Wait, I need to look at the exact ordering in the input. Let me copy from the user message:
+
+After R32:
+{"evidence":"Restore rotates current to backup then writes imported doc as separate puts; crash between steps loses live data","reasonId":"R33","severity":"critical","title":"Restore write uses two non-atomic puts"},{"evidence":"Startup loads only newest .bak; if corrupt, fails to empty instead of trying previous backups","reasonId":"R34","severity":"high","title":"Corrupt backup fallback skips older backups"},{"evidence":"Restore creates undo backup but 7-backup limit may prune it before user clicks undo","reasonId":"R35","severity":"medium","title":"Undo restore backup evicted by pruning"},{"evidence":"Strict schema checks required fields but allows additional properties; bloats storage and complicates migration","reasonId":"R36","severity":"medium","title":"Schema validation permits extra fields"}
+
+Yes, so:
+R33 = Restore write uses two non-atomic puts (critical)
+R34 = Corrupt backup fallback skips older backups (high)
+R35 = Undo restore backup evicted by pruning (medium)
+R36 = Schema validation permits extra fields (medium)
+
+Wait, but earlier in input I saw R33 as "Restore write uses two non-atomic puts"? Let me re-scan the original input text:
+
+...R32... "Plan says good snapshot updated after validation but validation timing unspecified; crash leaves stale good snapshot" ... R33: "Restore creates undo backup but 7-backup limit may prune it before user clicks undo"? 
+
+No, let me look exactly at what user provided:
+
+```
+{"evidence":"Plan says good snapshot updated after validation but validation timing unspecified; crash leaves stale good snapshot","reasonId":"R32","severity":"high","title":"Good snapshot update timing undefined"},{"evidence":"Restore rotates current to backup then writes imported doc as separate puts; crash between steps loses live data","reasonId":"R33","severity":"critical","title":"Restore write uses two non-atomic puts"},{"evidence":"Startup loads only newest .bak; if corrupt, fails to empty instead of trying previous backups","reasonId":"R34","severity":"high","title":"Corrupt backup fallback skips older backups"},{"evidence":"Restore creates undo backup but 7-backup limit may prune it before user clicks undo","reasonId":"R35","severity":"medium","title":"Undo restore backup evicted by pruning"},{"evidence":"Strict schema checks required fields but allows additional properties; bloats storage and complicates migration","reasonId":"R36","severity":"medium","title":"Schema validation permits extra fields"}
+```
+
+Wait, that's not matching what I quoted earlier. Let me re-read the user's input very carefully. The user's input has:
+
+...R30..., R31..., R32..., then:
+
+{"evidence":"Restore rotates current to backup then writes imported doc as separate puts; crash between steps loses live data","reasonId":"R33","severity":"critical","title":"Restore write uses two non-atomic puts"},{"evidence":"Startup loads only newest .bak; if corrupt, fails to empty instead of trying previous backups","reasonId":"R34","severity":"high","title":"Corrupt backup fallback skips older backups"},{"evidence":"Restore creates undo backup but 7-backup limit may prune it before user clicks undo","reasonId":"R35","severity":"medium","title":"Undo restore backup evicted by pruning"},{"evidence":"Strict schema checks required fields but allows additional properties; bloats storage and complicates migration","reasonId":"R36","severity":"medium","title":"Schema validation permits extra fields"}
+
+Hold on, I need to look at the exact text the user gave. Let me scroll up mentally. The user provided:
+
+```
+{"evidence":"Plan says good snapshot updated after validation but validation timing unspecified; crash leaves stale good snapshot","reasonId":"R32","severity":"high","title":"Good snapshot update timing undefined"},{"evidence":"Restore creates undo backup but 7-backup limit may prune it before user clicks undo","reasonId":"R33","severity":"medium","title":"Undo restore backup evicted by pruning"},{"evidence":"Strict schema checks required fields but allows additional properties; bloats storage and complicates migration","reasonId":"R34","severity":"medium","title":"Schema validation permits extra fields"},{"evidence":"One bad task field makes the whole document fail strict schema validation; F4's per-item quarantine cannot isolate valid tasks in a single document.","reasonId":"R7",... 
+```
+
+No wait, R7 is already earlier. Let me be very careful. I'll reconstruct from the raw text provided in the prompt:
+
+The reasons array:
+
+1. R1 - Crash after step 4...
+2. R2 - Rotating current file to .bak before write...
+3. R3 - Core operations state edit and import reject duplicate ids...
+4. R4

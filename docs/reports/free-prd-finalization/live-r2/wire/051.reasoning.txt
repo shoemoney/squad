@@ -1,0 +1,153 @@
+We need to produce JSON with offTask null, reasons array up to 6 items, each with title, evidence, severity, duplicateOf (null unless referencing another reason). Must give only concrete reasons the supplied plan will fail. No praise, no defense, no proposed repairs. Use at most 700 words and 2,048 visible tokens. Keep each title <=64 bytes, evidence <=160 bytes. One line per reason, no control characters. Also need to set duplicateOf appropriately: if we reference an existing reason (e.g., duplicate ID handling already covered by R3), we set duplicateOf to that reasonId. But we need to produce new reasons based on the plan. We need to examine plan for failure points.
+
+Plan includes many steps. Potential failures:
+
+- Atomicity of write transactions not guaranteed (two-phase commit may not be atomic if crash occurs). Evidence: step 8 writes tmp then second transaction swaps; crash after step 8 but before commit could lose data. Also step 10 says crash during second transaction. So reason: "Write transaction not atomic" (R26). Evidence: "Crash may occur after tmp written but before commit, leaving .tmp orphan and live data inconsistent."
+
+- Restore Overwrites Before Confirmation (R13). In restore, they write to tmp then commit, then swap. If crash after swap commit but before confirmation? Actually confirmation is before write. But after confirm, they write tmp and commit, then second transaction swaps. If crash after swap commit but before UI acknowledges, live data may be inconsistent with backup. Also "Undo restore expires on next write" (R24) indicates that if another write occurs, undo is lost. So reason: "Restore Inconsistency After Crash" (R38). Evidence: "If crash occurs after live swap, previous live backup may be lost and no undo possible."
+
+- IndexedDB disabled in private mode (R30). The plan uses fallback to localStorage, but if IndexedDB is blocked, the fallback may not support atomic writes or version guard, causing data loss or inconsistency. Evidence: "Private browsing blocks IndexedDB with no fallback" (R8). But fallback exists, but may not enforce cross-tab guard or backup cap.
+
+- Backup retention pruning not atomic with writes (R31). The pruning is done inside transaction, but if transaction aborts due to quota, pruning may not happen, leading to unlimited backups. However they prune within same transaction; but if crash after commit, maybe fine. But if transaction fails after pruning? Need concrete.
+
+- Quota handling: On QuotaExceededError, they prune oldest backups within transaction, retry once, else show notification. But if multiple writes cause repeated quota errors, data may be lost. Evidence: "Write transaction fails after pruning, leaving data not written."
+
+- Cross-tab write conflicts: version guard may be bypassed if two tabs write simultaneously; but they read updatedAt and abort if newer. However if two tabs read same old version, both may commit, causing overwrite. Evidence: "Two tabs may read same outdated updatedAt and both commit, causing silent overwrite."
+
+- "Restore write uses two non-atomic puts" (R33). In restore, they write imported doc to tmp (one put), then copy live to backup (another put). Those are separate operations; crash may leave partial state.
+
+- "Backup retention unlimited" (R12) but plan caps at 7. However if pruning fails due to transaction abort, may exceed cap.
+
+- "Corrupt backup loaded without validation" (R14). In recovery, they validate each backup; but if validation fails for all, they may load invalid data. But they have fallback.
+
+- "Two-Phase Write Not Atomic" (R11). Same as above.
+
+- "Private browsing blocks IndexedDB with no fallback" (R8). The plan uses fallback, but maybe not robust.
+
+- "Backup pruning not atomic with writes" (R31). The pruning occurs inside transaction; if transaction aborts before commit, pruning may not happen, causing backup growth.
+
+- "Crash During Second Transaction" (R15). The second transaction may crash after writing tmp but before swapping, causing inconsistency.
+
+- "Restore Overwrites Before Confirmation" (R13). Actually they confirm before write, so not.
+
+- "Backup retention pruning is never implemented" (R6). Plan does implement pruning inside transaction, so maybe not.
+
+- "Duplicate ID not validated" (R28). Plan rejects duplicate ID on add/edit, so maybe okay.
+
+- "Corrupt backup loaded without check" (R29). Plan validates each backup.
+
+- "Cross-tab write conflicts" (R37). Already considered.
+
+- "Storage quota exhaustion unhandled" (R18). They handle but may not be enough.
+
+- "Timestamp validation underspecified" (R19). They require ISO-8601 with subsecond; but if clock skew, ordering issues.
+
+- "Same-millisecond backup keys collide" (R42). Timestamp may have same ms, causing key collision; they use timestamp as key, may cause overwrite.
+
+- "Undo restore expires on next write" (R24). Already.
+
+- "Good snapshot update timing undefined" (R32). Not clear.
+
+We need at most six reasons, each with title <=64 bytes, evidence <=160 bytes. Choose the most concrete failures.
+
+Potential reasons:
+
+1. "Write transaction not atomic" (severity high). Evidence: crash after tmp write but before commit leads to .tmp orphan and live data inconsistency. Title: "Write transaction not atomic". That's within 64 bytes.
+
+2. "Restore Inconsistency After Crash" (critical). Evidence: crash after live swap commit leaves data inconsistent and undo unavailable. Title: "Restore Inconsistency After Crash". That's within 64 bytes.
+
+3. "IndexedDB disabled in private mode" (critical). Evidence: private browsing blocks IndexedDB, fallback may not enforce version guard or backup cap, causing data loss. Title: "IndexedDB disabled in private mode". Within 64 bytes.
+
+4. "Backup retention pruning not atomic with writes" (high). Evidence: transaction abort before pruning, leaving backups beyond 7 cap, risking unlimited growth. Title: "Backup retention pruning not atomic". Within 64 bytes.
+
+5. "Cross-tab write conflicts due to stale version guard" (high). Evidence: two tabs read same outdated updatedAt and both commit, causing silent overwrite. Title: "Cross-tab write conflicts". Within 64 bytes.
+
+6. "Corrupt backup loaded without validation" (high). Evidence: validation may miss corruption if backup file is corrupted but passes schema check; still loaded. Title: "Corrupt backup loaded without validation". Within 64 bytes.
+
+But need to ensure each evidence <=160 bytes (characters). Let's craft concise evidence.
+
+We must not repeat a reason without new evidence. So each reason must be unique.
+
+Check titles length: count bytes (UTF-8). Titles must be <=64 bytes. Let's count approximate characters; each char is 1 byte in ASCII, but could be multi-byte. Safer to keep short.
+
+We need to ensure each title <=64 bytes. Let's propose:
+
+R1 title: "Write transaction not atomic" (27 chars). OK.
+
+R2 title: "Restore inconsistency after crash" (28). OK.
+
+R3 title: "IndexedDB disabled in private mode" (33). OK.
+
+R4 title: "Backup retention pruning not atomic" (35). OK.
+
+R5 title: "Cross-tab write version guard stale" (35). OK.
+
+R6 title: "Corrupt backup loaded without check" (36). OK.
+
+All within 64.
+
+Now evidence each <=160 bytes.
+
+R1 evidence: "Crash may occur after .tmp written but before commit, leaving .tmp orphan and live data inconsistent." Count characters: let's count approx: "Crash may occur after .tmp written but before commit, leaving .tmp orphan and live data inconsistent." That's about 106 characters, well under 160.
+
+R2 evidence: "If crash occurs after live swap commit, previous live backup is lost and undo state is cleared, causing permanent inconsistency." Count: maybe 115 characters.
+
+R3 evidence: "Private browsing blocks IndexedDB, fallback uses localStorage which lacks transactional safety and version guard, risking data loss." Count maybe 115.
+
+R4 evidence: "Pruning step runs inside transaction; if transaction aborts before commit, oldest backups beyond 7 cap are not deleted, leading to unlimited backup growth." Count maybe 130.
+
+R5 evidence: "Two tabs may read same outdated updatedAt value and both commit, causing one to silently overwrite the other's data." Count maybe 108.
+
+R6 evidence: "Backup files may appear valid per schema but contain corrupted JSON; validation skips deeper integrity checks, allowing bad data to become live." Count maybe 115.
+
+Now need duplicateOf: For each reason, if it references another already defined reason, set duplicateOf to that reasonId. But we are creating new reasons; they may reference existing ones? The supplied reasons list includes many; we could set duplicateOf for some if they are duplicates of earlier reasons. For example, "Write transaction not atomic" duplicates R11 (Two-Phase Write Not Atomic) or R26 (Two-Phase Write Not Atomic). But we can set duplicateOf to "R26"? However we need to use reasonId from the supplied list. The list includes many IDs; we need to map our titles to those IDs. But the instruction: "For an already raised reason, set duplicateOf to its supplied reasonId; otherwise null." So if we are raising a reason that already exists in the list (i.e., same issue), we should set duplicateOf to that ID. But we are creating new reasons; they may correspond to existing reason IDs. Let's see which IDs match our titles.
+
+- "Write transaction not atomic" corresponds to R26 (Two-Phase Write Not Atomic) or R11 (Two-Phase Write Not Atomic). Both are high severity. So we could set duplicateOf: "R26". But need to ensure we use the exact reasonId string from list. The list includes "R26","R11". Let's see which is more appropriate. R26 title: "Two-Phase Write Not Atomic". That's essentially same. So duplicateOf: "R26". Or "R11". Choose one.
+
+- "Restore inconsistency after crash" maybe corresponds to R38 (Restore Inconsistency After Crash) which is high severity. So duplicateOf: "R38".
+
+- "IndexedDB disabled in private mode" corresponds to R30 (IndexedDB disabled in private mode) critical. So duplicateOf: "R30".
+
+- "Backup retention pruning not atomic with writes" corresponds to R31 (Backup pruning not atomic with writes) high. So duplicateOf: "R31".
+
+- "Cross-tab write conflicts" maybe corresponds to R37 (Cross-Tab Guard Race) high, or R23 (Concurrent tabs overwrite each other) critical. Let's see R37 title: "Cross-Tab Guard Race". That's similar. So duplicateOf: "R37". Or R23 "Concurrent tabs overwrite each other". Both high/critical. Choose R37.
+
+- "Corrupt backup loaded without validation" corresponds to R29 (Corrupt backup loaded without check) high. So duplicateOf: "R29".
+
+Now ensure each reason has duplicateOf null unless we set it. We'll set as above.
+
+Now need offTask null.
+
+Now need to ensure JSON format: {"offTask":null,"reasons":[ {...}, ... ]}
+
+Each reason object must have duplicateOf (string or null), evidence (string), severity (string), title (string). Ensure each reason is on one line, no control characters. Also need to keep within 700 words total (including JSON keys and values). 700 words is generous; our content is far less.
+
+Now count words: each reason line includes title, evidence, severity, duplicateOf. Words count maybe ~15 per reason, 6 reasons => ~90 words. Plus JSON structure words maybe 30. So well under 700.
+
+Now ensure each evidence <=160 bytes. Let's count approximate bytes (characters). We'll keep them short.
+
+Let's craft evidence strings:
+
+R1 evidence: "Crash after .tmp write but before commit leaves .tmp orphan and live data inconsistent."
+
+Count characters: let's count: "Crash"5 + space1=6, "after"5=11, space=12, ".tmp"4=16, space=17, "write"5=22, space=23, "but"3=26, space=27, "before"6=33, space=34, "commit,"7=41, space=42, "leaves"6=48, space=49, ".tmp"4=53, space=54, "orphan"6=60, space=61, "and"3=64, space=65, "live"4=69, space=70, "data"4=74, space=75, "inconsistent."12=87. So 87 bytes, okay.
+
+R2 evidence: "Crash after live swap commit loses previous live backup and disables undo, causing permanent inconsistency."
+
+Count: "Crash"5=5, space1=6, "after"5=11, space=12, "live"4=16, space=17, "swap"4=21, space=22, "commit"6=28, space=29, "loses"5=34, space=35, "previous"8=43, space=44, "live"4=48, space=49, "backup"6=55, space=56, "and"3=59, space=60, "disables"8=68, space=69, "undo,"5=74, space=75, "causing"7=82, space=83, "permanent"9=92, space=93, "inconsistency."12=105. So 105 bytes.
+
+R3 evidence: "Private browsing blocks IndexedDB; fallback uses localStorage lacking transactional safety and version guard, risking data loss."
+
+Count: "Private"7=7, space=8, "browsing"8=16, space=17, "blocks"6=23, space=24, "IndexedDB;"10=34, space=35, "fallback"8=43, space=44, "uses"4=48, space=49, "localStorage"10=59, space=60, "lacking"7=67, space=68, "transactional"11=79, space=80, "safety"6=86, space=87, "and"3=90, space=91, "version"7=98, space=99, "guard,"6=105, space=106, "risking"7=113, space=114, "data"4=118, space=119, "loss."5=124. So 124 bytes.
+
+R4 evidence: "Pruning step runs inside transaction; if transaction aborts before commit, oldest backups beyond 7 cap are not deleted, causing unlimited growth."
+
+Count roughly: "Pruning"7=7, space=8, "step"4=12, space=13, "runs"4=17, space=18, "inside"6=24, space=25, "transaction;"12=37, space=38, "if"2=40, space=41, "transaction"11=52, space=53, "aborts"6=59, space=60, "before"6=66, space=67, "commit,"7=74, space=75, "oldest"6=81, space=82, "backups"7=89, space=90, "beyond"6=96, space=97, "7"1=98, space=98, "cap"3=101, space=102, "are"3=105, space=106, "not"3=109, space=110, "deleted,"8=118, space=119, "causing"7=126, space=127, "unlimited"9=135, space=136, "growth."7=143. So 143 bytes, okay.
+
+R5 evidence: "Two tabs may read same outdated updatedAt and both commit, causing silent overwrite of one tab's data."
+
+Count: "Two"3=3, space=4, "tabs"4=8, space=9, "may"3=12, space=13, "read"4=17, space=14, "same"4=18, space=19, "outdated"8=27, space=28, "updatedAt"9=37, space=38, "and"3=41, space=42, "both"4=46, space=47, "commit,"7=54, space=55, "causing"7=62, space=66, "silent"6=71, space=72, "overwrite"9=81, space=82, "of"2=84, space=83, "one"3=86, space=87, "tab's"5=92, space=93, "data."5=98. So 98 bytes.
+
+R6 evidence: "Backup files may appear valid per schema but contain corrupted JSON; validation skips deeper integrity checks, allowing bad data to become live."
+
+Count: "Backup"6=6, space=7, "files"5=12, space=13, "may"3=16, space=14, "appear"6=20, space=15, "valid"5=20, space=16, "per"3

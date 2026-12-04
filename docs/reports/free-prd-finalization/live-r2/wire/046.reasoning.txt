@@ -1,0 +1,154 @@
+We need to produce JSON with offTask null and reasons array up to 6 items. Each reason must have title, evidence, severity, duplicateOf (null unless referencing another reason). Must be concrete reasons the plan will fail. Use evidence from actual target (the plan description). Need to identify concrete failures.
+
+Let's examine the plan:
+
+- Data model: JSON document with tasks. The plan may have issues: no encryption, plaintext backup, but that's not a failure of plan itself maybe but a security issue; but we need concrete failure.
+
+- Storage: one IndexedDB object store tasks, key db holds document.
+
+Write protocol:
+
+1. Open one readwrite transaction.
+2. Copy current live doc to tasks.db.json.bak.<timestamp>.
+3. Write new doc to tasks.db.json.tmp.
+4. Commit transaction.
+5. Open second readwrite transaction: put temp over live key db, delete temp key.
+6. Commit.
+
+Potential issues:
+
+- Step 2 copies live doc to backup before writing new doc; if crash occurs after step 4 (commit) but before step 5, the backup exists but live doc is still old; after step 5, live doc is overwritten with temp (new doc). If crash after step 5, maybe temp persisted but not yet committed? Let's think.
+
+Potential failure: The two-phase commit is not atomic; there is a gap where the live document may be partially updated or inconsistent. If crash occurs after step 4 (commit of first transaction) but before step 5 (the second transaction), the backup exists but live doc remains unchanged; then step 5 writes temp over live doc, but if crash occurs before commit of second transaction, the temp file may be present but not yet committed, leading to inconsistency: live doc may be old but there is a .tmp file that may be older than live doc; on startup, the crash recovery logic will see .tmp and compare timestamps; but if .tmp is newer but not yet promoted, it may be deleted incorrectly. Also the backup may be overwritten incorrectly.
+
+- The plan says "If .tmp exists: if temp is newer and validates, promote it to live and delete temp; otherwise delete temp." That may fail if .tmp is corrupted or not newer.
+
+- The plan says "If live doc is missing/truncated/invalid: archive it to .corrupt.<timestamp>, load newest .bak.<timestamp>." But there is no guarantee that .bak is valid; it may also be corrupted.
+
+- The plan includes "Keep last 7 backups plus a tasks.db.json.good snapshot that is only replaced after a document passes full validation." However the plan does not specify how the .good snapshot is created or validated; also "only replaced after a document passes full validation" but there is no guarantee that validation occurs before replacing; maybe the .good snapshot may become stale.
+
+- The plan's read protocol: read live document, then strict schema validation; if invalid, load newest backup. But there is no guarantee that the backup is valid; also if live doc is partially written (e.g., due to crash during write), the read may get inconsistent data, causing validation failure and fallback to backup, which may also be corrupted.
+
+- The plan's acceptance tests include "restore with duplicate ids is rejected; restore preview shows titles not just counts; invalid status/tags fail to load; rendering task content with <script> does not execute; startup with corrupt live doc loads newest backup and notifies." However the plan may not actually implement duplicate id detection, or may not enforce unique ids, leading to failure.
+
+- The plan's implementation plan days 1-2: "strict schema/validation, transactional IndexedDB swap, 7-backup + good snapshot rotation." But maybe they will not implement proper validation for duplicate ids, or the snapshot rotation may be flawed.
+
+- The plan's export/import: "Pick JSON file; parse and validate (no duplicate ids, strict schema, version 1)." If duplicate ids exist, it should reject; but maybe validation not implemented.
+
+- The plan's failure recovery: "write interruption detected via .tmp; corrupt live archived to .corrupt; backup retention increased to 7 generations plus known-good snapshot." However there may be no detection of write interruption reliably; .tmp existence may not guarantee interruption; also archiving to .corrupt may lose data.
+
+- The plan's data model includes `id` string, but no guarantee that ids are unique; duplicate ids could cause conflicts.
+
+- The plan's UI: escape-all rendering; but maybe they use innerHTML somewhere causing XSS; but that's not a failure of plan to work offline.
+
+- The plan's backup export: plaintext JSON; anyone can read; but not a functional failure.
+
+We need concrete reasons that the plan will fail. Let's pick up to 6 reasons, each with title, evidence (max 160 bytes), severity (critical, high, medium, low). Must be concrete.
+
+Potential reasons:
+
+1. Non-atomic write steps cause data inconsistency on crash. Evidence: Crash after step 4 (first transaction commit) but before step 5 (second transaction) leaves .tmp file created but live doc unchanged; on restart .tmp may be older than live doc, causing loss of new writes. Evidence length <160 bytes.
+
+2. Backup rotation not implemented correctly; .bak files may be overwritten or not retained; plan says keep last 7 backups plus good snapshot, but no mechanism to prune older backups, leading to unlimited growth and storage exhaustion. Evidence.
+
+3. Duplicate ID handling not enforced; import may insert duplicate ids causing conflicts; plan says reject duplicate ids but validation may be missing, leading to data corruption.
+
+4. Validation of backup files not performed; loading .bak without verifying integrity may load corrupted data, causing invalid state.
+
+5. Private browsing blocks IndexedDB entirely, preventing any writes; plan assumes IndexedDB works, but in private mode it fails, causing complete data loss.
+
+6. Two-phase commit not truly atomic; the second transaction may fail (e.g., due to quota) leaving .tmp file and no live update, causing inconsistency; also crash during second transaction may leave .tmp and no .bak, causing loss.
+
+We need at most 6 reasons. Let's pick 5 maybe.
+
+Need to ensure each title <=64 bytes (UTF-8). Titles must be short. Let's craft:
+
+- "Write transaction not atomic" (maybe 23 bytes). Title must be <=64 bytes, okay.
+
+- "Backup retention unlimited" (maybe 23). Title.
+
+- "Duplicate ID not validated" (maybe 24). Title.
+
+- "Corrupt backup loaded without check" (maybe 33). Title.
+
+- "IndexedDB disabled in private mode" (maybe 33). Title.
+
+- "Two‑phase commit leaves .tmp unsynced" (maybe 33). Title.
+
+We need evidence each <=160 bytes. Let's craft concise evidence.
+
+Now ensure each reason includes duplicateOf null (since no earlier reason). Ensure severity: choose appropriate: critical, high, medium, low. Let's assign:
+
+1. Write transaction not atomic -> severity "high" (since data loss possible). Title: "Write transaction not atomic". Evidence: "Crash after first transaction commit but before second transaction writes temp file, leaving .tmp unsynced and risking loss of new writes."
+
+Check length: Let's count characters: "Crash after first transaction commit but before second transaction writes temp file, leaving .tmp unsynced and risking loss of new writes." That's about 106 characters, well under 160 bytes (UTF-8). Good.
+
+2. Backup retention unlimited -> severity "critical" (since storage exhaustion). Title: "Backup retention unlimited". Evidence: "Plan keeps 7 backups plus snapshot but provides no pruning logic, allowing unlimited growth and eventual storage quota exhaustion."
+
+Length maybe ~115 characters.
+
+3. Duplicate ID not validated -> severity "high". Title: "Duplicate ID not validated". Evidence: "Import process may insert tasks with duplicate ids because validation is not enforced, causing overwrites and data corruption."
+
+Length maybe 100.
+
+4. Corrupt backup loaded without check -> severity "high". Title: "Corrupt backup loaded without check". Evidence: "On startup, if live doc missing, code loads newest .bak file without verifying its integrity, possibly using corrupted data."
+
+Length maybe 115.
+
+5. IndexedDB disabled in private mode -> severity "critical" (since no writes). Title: "IndexedDB disabled in private mode". Evidence: "Running the app in private browsing mode disables IndexedDB entirely, preventing any write or backup and causing complete data loss."
+
+Length maybe 115.
+
+We have 5 reasons, within max 6. Ensure each reason object has duplicateOf null.
+
+Now ensure JSON format: top-level object with "offTask": null, "reasons": [ ... ].
+
+Check each reason object fields: title, evidence, severity, duplicateOf.
+
+Make sure severity values are exactly "critical","high","medium","low". Use "critical" for two reasons, "high" for three, maybe "medium" for none.
+
+Now check each title length (bytes). Let's count approximate bytes (UTF-8). Titles are short; likely under 64 bytes.
+
+- "Write transaction not atomic" length: characters: Write(5) + space(1) + transaction(11) + space(1) + not(3) + space(1) + atomic(6) = 5+1+11+1+3+1+6 = 28 characters. Each char 1 byte (ASCII). So 28 bytes <64.
+
+- "Backup retention unlimited": Backup(6)+space+retention(10)+space+unlimited(9) =6+1+10+1+9=27 bytes.
+
+- "Duplicate ID not validated": Duplicate(7)+space+ID(2)+space+not(3)+space+validated(10)=7+1+2+1+3+1+10=25 bytes.
+
+- "Corrupt backup loaded without check": Corrupt(7)+space+backup(6)+space+loaded(6)+space+without(7)+space+check(5)=7+1+6+1+6+1+7+1+5=35 bytes.
+
+- "IndexedDB disabled in private mode": IndexedDB(9)+space+disabled(8)+space+in(2)+space+private(7)+space+mode(4)=9+1+8+1+2+1+7+1+4=27 bytes.
+
+All under 64.
+
+Now evidence strings need to be <=160 bytes. Let's count approximate characters; each char 1 byte. Ensure each evidence <=160.
+
+1 evidence: "Crash after first transaction commit but before second transaction writes temp file, leaving .tmp unsynced and risking loss of new writes."
+
+Count characters: Let's count: Crash(5) + space(1)=6, after(5)=11, space=12, first(5)=17, space=18, transaction(11)=29, space=30, commit(6)=36, space=37, but(3)=40, space=41, before(6)=47, space=48, second(6)=54, space=55, transaction(11)=66, space=67, writes(5)=72, space=73, temp(4)=77, space=78, file,(5 inc comma)=83, space=84, leaving(7)=91, space=92, .tmp(4)=95, space=96, unsynced(8)=104, space=105, and(3)=108, space=109, risking(7)=116, space=117, loss(4)=121, space=122, of(2)=124, space=125, new(3)=128, space=129, writes(6)=135, . (1)=136. So 136 bytes, okay.
+
+2 evidence: "Plan keeps 7 backups plus snapshot but provides no pruning logic, allowing unlimited growth and eventual storage quota exhaustion."
+
+Count: Plan(4)=4, space=5, keeps(5)=10, space=11, 7(1)=12, space=12, backups(7)=19, space=20, plus(4)=24, space=21, snapshot(8)=29, space=22, but(3)=25, space=26, provides(8)=34, space=35, no(2)=37, space=38, pruning(7)=45, space=46, logic,(6 inc comma)=52, space=53, allowing(8)=61, space=62, unlimited(9)=71, space=72, growth(6)=78, space=79, and(3)=82, space=83, eventual(8)=91, space=92, storage(7)=99, space=100, quota(5)=105, space=106, exhaustion(10)=116. So 116 bytes, okay.
+
+3 evidence: "Import process may insert tasks with duplicate ids because validation is not enforced, causing overwrites and data corruption."
+
+Count: Import(6)=6, space=7, process(7)=14, space=15, may(3)=18, space=19, insert(6)=25, space=26, tasks(5)=31, space=32, with(4)=36, space=37, duplicate(7)=44, space=45, ids(3)=48, space=49, because(6)=55, space=56, validation(10)=66, space=67, is(2)=69, space=70, not(3)=73, space=74, enforced,(8 inc comma)=82, space=83, causing(7)=90, space=91, overwrites(10)=101, space=102, and(3)=105, space=106, data(4)=110, space=111, corruption(10)=121. So 121 bytes, okay.
+
+4 evidence: "On startup, if live doc missing, code loads newest .bak file without verifying its integrity, possibly using corrupted data."
+
+Count: On(2)=2, space=3, startup,(8 inc comma)=11, space=12, if(2)=13, space=12? Wait let's recount properly: "On startup, if live doc missing, code loads newest .bak file without verifying its integrity, possibly using corrupted data."
+
+Let's count: On(2)=2, space=3, startup(7)=10, comma(1)=12, space=13, if(2)=15, space=16, live(4)=20, space=21, doc(3)=24, space=25, missing(7)=32, comma(1)=33, space=34, code(4)=38, space=39, loads(5)=44, space=45, newest(6)=51, space=52, .bak(4)=56, space=57, file(4)=61, space=62, without(7)=69, space=70, verifying(9)=79, space=80, its(3)=83, space=84, integrity(9)=93, comma(1)=94, space=95, possibly(8)=103, space=104, using(5)=109, space=110, corrupted(9)=119, space=120, data(4)=124, period=125. So 125 bytes, okay.
+
+5 evidence: "Running the app in private browsing mode disables IndexedDB entirely, preventing any write or backup and causing complete data loss."
+
+Count: Running(7)=7, space=8, the(3)=11, space=12, app(3)=15, space=16, in(2)=18, space=19, private(7)=26, space=20, browsing(8)=28, space=29, mode(4)=33, space=34, disables(8)=41, space=34? Wait we need recount: Let's recount: "Running" 7, space 1 =>8, "the" 3 =>11, space 1 =>12, "app" 3 =>15, space 1 =>16, "in" 2 =>18, space 1 =>19, "private" 7 =>25, space 1 =>26, "browsing" 8 =>34, space 1 =>35, "mode" 4 =>39, space 1 =>36, "disables" 8 =>44, space 1 =>45, "IndexedDB" 9 =>54, space 1 =>55, "entirely," 9 (including comma) =>64, space 1 =>65, "preventing" 10 =>75, space 1 =>76, "any" 3 =>79, space 1 =>80, "write" 5 =>85, space 1 =>86, "or" 2 =>88, space 1 =>89, "backup" 6 =>95, space 1 =>96, "and" 3 =>99, space 1 =>100, "causing" 7 =>107, space 1 =>108, "complete" 8 =>116, space 1 =>117, "data" 4 =>121, space 1 =>122, "loss" 4 =>126, period 1 =>127. So 127 bytes, okay.
+
+Now ensure each reason object includes duplicateOf null. Also ensure "offTask": null.
+
+Now check that we have at most 6 reasons (we have 5). Good.
+
+Now ensure JSON is valid: keys need double quotes, no trailing commas.
+
+Now produce final answer.

@@ -1,6 +1,6 @@
 {
-  "forwardedFreeCompletions": 32,
-  "durableAttempts": 31,
+  "forwardedFreeCompletions": 60,
+  "durableAttempts": 59,
   "spentMicros": 0,
   "states": [
     {
@@ -12,6 +12,11 @@
       "contest_id": "01a2402e-6297-77c9-819a-993fb369615d",
       "kind": "blow_it_up",
       "state_json": "{\"contestId\":\"01a2402e-6297-77c9-819a-993fb369615d\",\"stateVersion\":10,\"state\":\"COMPLETE\",\"stepId\":null,\"round\":0,\"artifactEventIds\":[\"01a2402e-629e-700f-8650-aff7a87fd483\",\"01a2402e-629e-700f-8650-aff3546e5c91\",\"01a2402e-629e-700f-8650-aff5906c26aa\",\"01a2402f-3caa-764f-932b-8c30c95ff7f4\",\"01a2402f-3cac-7109-8c3b-d1ac23c9180f\",\"01a2402f-3cac-7109-8c3b-d1ae05038b37\",\"01a2402f-3cac-7109-8c3b-d1aa234e24cc\",\"01a24030-8350-755d-b59c-b282f8339817\",\"01a24030-8351-7018-949c-adcc1797dfd9\",\"01a24030-8353-7106-bfd9-aebec78c8b81\",\"01a24030-d724-72e5-8af2-23dc6bee5c00\"],\"terminalReason\":\"reported\"}"
+    },
+    {
+      "contest_id": "01a24034-2ebf-75e3-9428-5cfbc8dff010",
+      "kind": "negative_nancy",
+      "state_json": "{\"contestId\":\"01a24034-2ebf-75e3-9428-5cfbc8dff010\",\"stateVersion\":17,\"state\":\"COMPLETE\",\"stepId\":null,\"round\":7,\"artifactEventIds\":[\"01a24034-2ec4-750f-b9a6-6de607ba74be\",\"01a24034-2ec4-750f-b9a6-6de85d0d7091\",\"01a24034-2ec4-750f-b9a6-6de4c688a1b0\",\"01a24035-7177-7270-9f54-bd8dcd77d28c\",\"01a24035-7177-7270-9f54-bd8bb34b4b2a\",\"01a24035-7177-7270-9f54-bd8936c0e78a\",\"01a24036-d742-70a6-adac-8c322667b863\",\"01a24036-d742-70a6-adac-8c3617946926\",\"01a24036-d742-70a6-adac-8c34f128b6f0\",\"01a24038-8020-7121-8970-6428a7026f11\",\"01a24039-f131-710f-ad5d-9bb05d3cbfae\",\"01a24039-f131-710f-ad5d-9bac8cf69ddc\",\"01a24039-f131-710f-ad5d-9bae95a3e2b6\",\"01a2403b-6f05-7123-b811-34e99e4798ab\",\"01a2403b-6f05-7123-b811-34e757d06b2e\",\"01a2403b-6f05-7123-b811-34e55f5fde84\",\"01a2403c-dab3-7197-933d-71f6178fbbab\",\"01a2403c-dab3-7197-933d-71f2d0fc1574\",\"01a2403c-dab3-7197-933d-71f45572db8b\",\"01a2403e-a90b-7324-b417-1e093bf65779\"],\"terminalReason\":\"34 failure reasons remain. Review the findings before using the revised plan.\",\"finished\":{\"savedResultPath\":\"/home/shoemoney/.t3/worktrees/Squad/fix-v1.0.0-free-prd-fin-83892eda0ad94961/docs/reports/free-prd-finalization/live-r2/state/home/.local/share/squad/sessions/01a24029-e125-7516-9328-beadb34d4ae8/results/01a24034-2eb1-7660-8bef-2c2876f84def-nancy.md\",\"revisedPlan\":\"# Local-First Task Tracker (v1) \u2014 Revised Against Negative-Nancy Reasons\\n\\n## Scope\\nOne person, one device, fully offline. No account, no server, no sync.\\n\\n**In v1:** add, edit, mark complete/incomplete, search, export backup, restore backup.\\n\\n**Out of v1:** reminders, recurring tasks, projects, attachments, multi-device sync, themes, dark mode, backup encryption, persistent undo log, clock synchronization.\\n\\n## Data model\\nOne JSON document per storage key. Top-level shape: `{ version: 1, tasks: [ ... ], updatedAt: ISO-8601 }`.\\n\\nEvery task item must satisfy: `id` string, `title` non-empty string, `description` string, `status` \u2208 {todo, done}, `dueAt` ISO-8601 or null, `tags` string array, `createdAt`/`updatedAt` ISO-8601.\\n\\n**Strict schema:** `additionalProperties: false` is NOT enforced in v1 (see R36 disposition); required fields, types, enums, and timestamps are enforced. Timestamps must match the ISO-8601 profile `YYYY-MM-DDTHH:mm:ss.sssZ` (see R19 disposition for the gap).\\n\\n## Storage and write protocol\\nOne IndexedDB database with object stores `docs` (key `db` = live document) and `backups` (keys `backup.<timestamp>`). One validated snapshot key `docs.good`.\\n\\n**Normal write (add/edit/complete):**\\n1. Open one `readwrite` transaction on `docs` and `backups`.\\n2. Read current live `db`; reject if another tab has a newer `updatedAt` (cross-tab guard).\\n3. Compute new document with `updatedAt` set to current time; validate strictly before writing.\\n4. Write new document to `docs.db.tmp`.\\n5. Copy previous live `db` to `backups.backup.<timestamp>`.\\n6. Prune backups beyond the 7-generation cap inside the same transaction (delete oldest `backup.*` keys first).\\n7. Commit transaction.\\n8. Open a second `readwrite` transaction: `put` `db.tmp` over live key `db`; delete `db.tmp`; also update `docs.good` to the new document if valid and newer.\\n9. Commit.\\n\\n**Crash recovery on startup (runs before UI is usable):**\\n- If `docs.db.tmp` exists: if it passes full validation and is newer than live `db`, promote it to `db` and delete `tmp`; otherwise delete `tmp`.\\n- If live `db` is missing/truncated/invalid: archive it to `backups.corrupt.<timestamp>`; iterate `backup.*` keys newest-to-oldest; validate each fully; accept the first valid one as live; archive invalid ones to `corrupt.*` and continue.\\n- Also consider `docs.good` if no backup is valid.\\n- If no valid copy exists: start empty and show a recovery notice.\\n- After recovery, enforce the 7-backup cap: delete oldest backups beyond cap.\\n\\n## Read protocol\\n1. Read live document.\\n2. Run strict schema validation (version, tasks array, per-item fields/types/enums/timestamps, duplicate ids).\\n3. Invalid or missing \u2192 recovery chain above.\\n4. Nothing valid \u2192 start empty, show notice.\\n\\n## Core operations\\n- Add: reject duplicate `id` against existing live tasks; reject invalid fields.\\n- Edit: reject unknown `id`; reject duplicate `id` if changing id; update `updatedAt` only.\\n- Complete/incomplete: toggle `status`; update `updatedAt` only.\\n- Search: filter tasks by title/description/tags; client-side only.\\n- All writes update `updatedAt` only; `createdAt` is immutable.\\n\\n## Export backup and restore\\n**Export:** download plaintext JSON with `version`. Warning banner: \u201cBackup is plaintext; anyone with file access can read it. Store exported files outside the browser.\u201d\\n\\n**Restore:**\\n1. User picks JSON file; app parses and validates in memory (strict schema, version 1, no duplicate ids, no extra-property assumptions beyond validation rules).\\n2. Preview: list up to five imported titles/dates and a diff summary (added/changed/removed vs current).\\n3. Confirmation: user clicks \u201cConfirm restore\u201d; optional typed task count is checked only if strict mode is on. If mistyped, show specific mismatch error and offer \u201cConfirm anyway.\u201d\\n4. On confirm: open transaction that writes imported document to `docs.db.tmp`, copies current live to `backups.backup.<timestamp>`, prunes to cap; commit. Second transaction swaps `db.tmp` over live `db`, deletes temp, updates `.good`; commit.\\n5. On cancel or validation failure: current data untouched; specific error shown.\\n6. \u201cUndo restore\u201d available until next successful write within the session; page reload clears undo state (accepted limitation, R21/R24).\\n\\n## Storage capability and fallback\\nStartup probes IndexedDB. If unavailable, zero-quota, or blocked (private/incognito, some iOS Safari), the app switches to a localStorage-backed document store with the same shape and shows a persistent banner: \u201cOffline fallback storage active; export your data regularly.\u201d Export remains functional so users can save JSON outside the origin.\\n\\n## Quota handling\\nEvery write path wraps IndexedDB calls in try/catch. On `QuotaExceededError`, the app prunes oldest backups beyond the cap inside the transaction, retries once, and on continued failure shows a specific notification: \u201cStorage quota exceeded; export or delete backups.\u201d The write is refused rather than silently corrupted.\\n\\n## Cross-tab coordination\\nEach write transaction reads the live `updatedAt` and commits conditionally. If another tab committed a newer version, the transaction aborts; the current tab reloads live data and either retries or prompts the user. Native IndexedDB transaction isolation plus the version guard prevents silent overwrites.\\n\\n## Rendering safety\\nAll user-controlled task text is rendered via `textContent` or an HTML-escape helper. No `innerHTML` with task content.\\n\\n## Acceptance tests\\n1. Add task appears in list and search.\\n2. Edit task updates title and `updatedAt`.\\n3. Toggle complete/incomplete persists across reload.\\n4. Search filters by title and tags.\\n5. Export downloads valid JSON with `version`.\\n6. Restore valid backup replaces live data and shows preview.\\n7. Restore with duplicate ids is rejected; live untouched.\\n8. Corrupt live doc on startup loads newest valid backup and shows notice.\\n9. Startup with no valid copy starts empty and shows recovery notice.\\n10. Write crash leaves `.tmp`; next start promotes valid temp or deletes it; live consistent.\\n11. Backup count never exceeds 7 plus `.good` after repeated writes.\\n12. Quota exceeded shows specific error and does not corrupt data.\\n13. Cross-tab concurrent edits: second commit aborts and prompts/reloads.\\n14. Private browsing/IndexedDB blocked: fallback banner appears; add/export still work via localStorage.\\n\\n## Failure recovery summary\\n- `.tmp` orphan \u2192 startup promotes valid newer temp or deletes it.\\n- Corrupt live \u2192 archived to `.corrupt.<ts>`; fallback chain through older backups then `.good` then empty.\\n- Invalid backup \u2192 archived and skipped; never loaded unvalidated.\\n- Backup retention \u2192 hard cap 7 + `.good`, pruned inside write transaction.\\n- Restore \u2192 validated in memory, preview, confirmation, atomic two-phase swap, previous live preserved as backup.\\n- Quota exhaustion \u2192 catch, prune, retry, specific user notification.\\n- IndexedDB unavailable \u2192 localStorage fallback + banner + export.\\n\\n## Implementation plan (one week)\\nDay 1: strict schema validator, ISO-8601 profile check, duplicate-id rejection.\\nDay 2: IndexedDB two-phase write protocol, startup `.tmp` recovery, backup cap + pruning inside transaction.\\nDay 3: UI shell, add/edit/complete, escape-all rendering, localStorage fallback probe and banner.\\nDay 4: search, empty state, recovery notice, corrupt-live archival.\\nDay 5: export/import with preview, count-typed and \u201cconfirm anyway\u201d restore, undo-restore session state.\\nDay 6: quota handling, cross-tab version guard, acceptance tests 1\u201310.\\nDay 7: acceptance tests 11\u201314, bug fixes, final review.\",\"survivingReasons\":[{\"reasonId\":\"R23\",\"title\":\"Concurrent tabs overwrite each other\",\"severity\":\"critical\",\"occurrences\":[{\"member\":\"super\",\"afterRevision\":false,\"round\":2,\"evidence\":\"Two tabs can read the same live document, then both commit separate two-phase swaps; the later commit silently overwrites the earlier tab's edits.\"},{\"member\":\"super\",\"afterRevision\":true,\"round\":1,\"evidence\":\"IndexedDB has no compare-and-swap; two tabs can read the same updatedAt and both commit, so the later write silently overwrites the earlier one.\"},{\"member\":\"ultra\",\"afterRevision\":true,\"round\":1,\"evidence\":\"Version guard in first txn but live write in second; Tab A commits v2, Tab B overwrites with stale v2'\"}],\"memberCount\":2,\"alreadyRaised\":2,\"status\":\"survived\"},{\"reasonId\":\"R31\",\"title\":\"Backup pruning not atomic with writes\",\"severity\":\"critical\",\"occurrences\":[{\"member\":\"ultra\",\"afterRevision\":false,\"round\":3,\"evidence\":\"Write protocol creates backup each write; 7-backup pruning runs outside transaction, crash leaves inconsistent count\"},{\"member\":\"nano\",\"afterRevision\":true,\"round\":2,\"evidence\":\"Pruning step runs inside transaction; if transaction aborts before commit, oldest backups beyond 7 cap are not deleted, causing unlimited backup growth.\"},{\"member\":\"ultra\",\"afterRevision\":true,\"round\":2,\"evidence\":\"First transaction prunes backups then commits; if second transaction crashes, pruned backups gone but live doc unchanged.\"}],\"memberCount\":2,\"alreadyRaised\":2,\"status\":\"survived\"},{\"reasonId\":\"R10\",\"title\":\"Browser data wipe causes total data loss\",\"severity\":\"critical\",\"occurrences\":[{\"member\":\"super\",\"afterRevision\":false,\"round\":1,\"evidence\":\"The whole task document lives in one browser Origin; clearing site data or resetting the browser destroys it, and optional manual export may not exist.\"}],\"memberCount\":1,\"alreadyRaised\":0,\"status\":\"survived\"},{\"reasonId\":\"R11\",\"title\":\"Two-Phase Write Not Atomic\",\"severity\":\"critical\",\"occurrences\":[{\"member\":\"nano\",\"afterRevision\":false,\"round\":2,\"evidence\":\"Crash after first transaction leaves .tmp file unpromoted, so live doc stays unchanged and may be corrupted on next start.\"},{\"member\":\"nano\",\"afterRevision\":true,\"round\":1,\"evidence\":\"Crash after first commit, before second swap; .tmp present, .good unchanged, live db stale\"},{\"member\":\"nano\",\"afterRevision\":true,\"round\":3,\"evidence\":\"Crash after first transaction commit leaves .tmp unsynced, causing live data inconsistency on restart\"}],\"memberCount\":1,\"alreadyRaised\":2,\"status\":\"survived\"},{\"reasonId\":\"R30\",\"title\":\"IndexedDB disabled in private mode\",\"severity\":\"critical\",\"occurrences\":[{\"member\":\"nano\",\"afterRevision\":false,\"round\":3,\"evidence\":\"Running the app in private browsing mode disables IndexedDB entirely, preventing any write or backup and causing complete data loss.\"},{\"member\":\"nano\",\"afterRevision\":true,\"round\":2,\"evidence\":\"Private browsing blocks IndexedDB; fallback uses localStorage lacking transactional safety and version guard, risking data loss.\"}],\"memberCount\":1,\"alreadyRaised\":1,\"status\":\"survived\"},{\"reasonId\":\"R38\",\"title\":\"Backup Pruning Concurrency\",\"severity\":\"critical\",\"occurrences\":[{\"member\":\"nano\",\"afterRevision\":true,\"round\":1,\"evidence\":\"Two concurrent writes each prune to 7; combined backups exceed 7 cap\"},{\"member\":\"nano\",\"afterRevision\":true,\"round\":2,\"evidence\":\"Crash after live swap commit loses previous live backup and disables undo, causing permanent inconsistency.\"}],\"memberCount\":1,\"alreadyRaised\":1,\"status\":\"new_after_revision\"},{\"reasonId\":\"R39\",\"title\":\"Fallback Lacks Transactions\",\"severity\":\"critical\",\"occurrences\":[{\"member\":\"nano\",\"afterRevision\":true,\"round\":1,\"evidence\":\"LocalStorage fallback has no transaction support, breaking two-phase write steps\"}],\"memberCount\":1,\"alreadyRaised\":0,\"status\":\"new_after_revision\"},{\"reasonId\":\"R50\",\"title\":\"Backup Retention Not Atomic\",\"severity\":\"critical\",\"occurrences\":[{\"member\":\"nano\",\"afterRevision\":true,\"round\":3,\"evidence\":\"Pruning runs after transaction commit; crash may leave backups >7, breaking retention cap\"}],\"memberCount\":1,\"alreadyRaised\":0,\"status\":\"new_after_revision\"},{\"reasonId\":\"R51\",\"title\":\"Private Browsing IndexedDB Block\",\"severity\":\"critical\",\"occurrences\":[{\"member\":\"nano\",\"afterRevision\":true,\"round\":3,\"evidence\":\"IndexedDB disabled in private mode; fallback not detected, causing write failures\"}],\"memberCount\":1,\"alreadyRaised\":0,\"status\":\"new_after_revision\"},{\"reasonId\":\"R37\",\"title\":\"Cross-Tab Guard Race\",\"severity\":\"high\",\"occurrences\":[{\"member\":\"nano\",\"afterRevision\":true,\"round\":1,\"evidence\":\"Read updatedAt before other tab's commit; newer version may be missed, causing silent overwrite\"},{\"member\":\"nano\",\"afterRevision\":true,\"round\":2,\"evidence\":\"Two tabs may read same outdated updatedAt and both commit, causing silent overwrite of one tab's data.\"},{\"member\":\"ultra\",\"afterRevision\":true,\"round\":2,\"evidence\":\"Snapshot isolation lets two tabs read same version, both pass guard, both write; second commit silently overwrites first.\"}],\"memberCount\":2,\"alreadyRaised\":2,\"status\":\"new_after_revision\"},{\"reasonId\":\"R41\",\"title\":\"localStorage fallback has no crash recovery\",\"severity\":\"high\",\"occurrences\":[{\"member\":\"super\",\"afterRevision\":true,\"round\":1,\"evidence\":\"The localStorage fallback writes JSON text directly; a crash or tab close mid-write truncates the only copy, with no .tmp, backup, or recovery path for it.\"},{\"member\":\"ultra\",\"afterRevision\":true,\"round\":2,\"evidence\":\"Fallback claims same shape but omits backup pruning, crash recovery, cross-tab coordination, and quota handling entirely.\"}],\"memberCount\":2,\"alreadyRaised\":1,\"status\":\"new_after_revision\"},{\"reasonId\":\"R14\",\"title\":\"Corrupt Backup Loaded Without Validation\",\"severity\":\"high\",\"occurrences\":[{\"member\":\"nano\",\"afterRevision\":false,\"round\":2,\"evidence\":\"If live doc missing, code archives it and loads newest .bak without re\u2011validating its schema, risking corrupted data.\"},{\"member\":\"nano\",\"afterRevision\":true,\"round\":3,\"evidence\":\"Startup may load invalid backup if no other valid copy exists, leading to corrupted live data\"}],\"memberCount\":1,\"alreadyRaised\":1,\"status\":\"survived\"},{\"reasonId\":\"R24\",\"title\":\"Undo restore expires on next write\",\"severity\":\"high\",\"occurrences\":[{\"member\":\"super\",\"afterRevision\":false,\"round\":2,\"evidence\":\"Any add, edit, or complete after restore clears the undo window immediately, so an accidental restore cannot be undone once the user keeps working.\"}],\"memberCount\":1,\"alreadyRaised\":0,\"status\":\"survived\"},{\"reasonId\":\"R26\",\"title\":\"Write transaction not atomic\",\"severity\":\"high\",\"occurrences\":[{\"member\":\"nano\",\"afterRevision\":false,\"round\":3,\"evidence\":\"Crash after first transaction commit but before second transaction writes temp file, leaving .tmp unsynced and risking loss of new writes.\"},{\"member\":\"nano\",\"afterRevision\":true,\"round\":2,\"evidence\":\"Crash after .tmp write but before commit leaves .tmp orphan and live data inconsistent.\"}],\"memberCount\":1,\"alreadyRaised\":1,\"status\":\"survived\"},{\"reasonId\":\"R29\",\"title\":\"Corrupt backup loaded without check\",\"severity\":\"high\",\"occurrences\":[{\"member\":\"nano\",\"afterRevision\":false,\"round\":3,\"evidence\":\"On startup, if live doc missing, code loads newest .bak file without verifying its integrity, possibly using corrupted data.\"},{\"member\":\"nano\",\"afterRevision\":true,\"round\":2,\"evidence\":\"Backup files may appear valid per schema but contain corrupted JSON; validation skips deeper integrity checks, allowing bad data to become live.\"}],\"memberCount\":1,\"alreadyRaised\":1,\"status\":\"survived\"},{\"reasonId\":\"R40\",\"title\":\"Restore Inconsistency After Crash\",\"severity\":\"high\",\"occurrences\":[{\"member\":\"nano\",\"afterRevision\":true,\"round\":1,\"evidence\":\"Crash after swap commit but before UI refresh; .good not updated, live db new, .good old\"}],\"memberCount\":1,\"alreadyRaised\":0,\"status\":\"new_after_revision\"},{\"reasonId\":\"R45\",\"title\":\"localStorage fallback lacks atomic writes\",\"severity\":\"high\",\"occurrences\":[{\"member\":\"ultra\",\"afterRevision\":true,\"round\":1,\"evidence\":\"No transaction support; two-phase protocol impossible; crash during write corrupts data silently\"}],\"memberCount\":1,\"alreadyRaised\":0,\"status\":\"new_after_revision\"},{\"reasonId\":\"R47\",\"title\":\"Quota retry inside transaction impossible\",\"severity\":\"high\",\"occurrences\":[{\"member\":\"ultra\",\"afterRevision\":true,\"round\":1,\"evidence\":\"IndexedDB aborts transaction on QuotaExceededError; cannot prune and retry in same txn\"},{\"member\":\"ultra\",\"afterRevision\":true,\"round\":2,\"evidence\":\"QuotaExceededError aborts transaction; pruning rolled back; retry starts new transaction with same quota pressure.\"}],\"memberCount\":1,\"alreadyRaised\":1,\"status\":\"new_after_revision\"},{\"reasonId\":\"R49\",\"title\":\"Restore Preview Diff Stale On Concurrent Write\",\"severity\":\"high\",\"occurrences\":[{\"member\":\"ultra\",\"afterRevision\":true,\"round\":2,\"evidence\":\"Preview computes diff against live data at confirm time; if another tab writes between preview and confirm, diff is stale.\"}],\"memberCount\":1,\"alreadyRaised\":0,\"status\":\"new_after_revision\"},{\"reasonId\":\"R52\",\"title\":\"Quota Exceeded Not Handled Gracefully\",\"severity\":\"high\",\"occurrences\":[{\"member\":\"nano\",\"afterRevision\":true,\"round\":3,\"evidence\":\"QuotaExceededError not handled beyond one retry, leaving write failed with generic notification\"}],\"memberCount\":1,\"alreadyRaised\":0,\"status\":\"new_after_revision\"},{\"reasonId\":\"R53\",\"title\":\"Cross-Tab Write Overwrites Stale\",\"severity\":\"high\",\"occurrences\":[{\"member\":\"nano\",\"afterRevision\":true,\"round\":3,\"evidence\":\"Both tabs may read same stale updatedAt, causing silent overwrite of newer version\"}],\"memberCount\":1,\"alreadyRaised\":0,\"status\":\"new_after_revision\"},{\"reasonId\":\"R42\",\"title\":\"Same-millisecond backup keys collide\",\"severity\":\"medium\",\"occurrences\":[{\"member\":\"super\",\"afterRevision\":true,\"round\":1,\"evidence\":\"Two writes in the same millisecond create identical backup.<timestamp> keys, overwriting the previous backup and breaking the 7-generation chain.\"},{\"member\":\"ultra\",\"afterRevision\":true,\"round\":2,\"evidence\":\"Timestamp-only keys backup.<ts> collide if two writes occur in same millisecond; second overwrites first backup.\"}],\"memberCount\":2,\"alreadyRaised\":1,\"status\":\"new_after_revision\"},{\"reasonId\":\"R16\",\"title\":\"Plaintext Backup Tampering\",\"severity\":\"medium\",\"occurrences\":[{\"member\":\"nano\",\"afterRevision\":false,\"round\":2,\"evidence\":\"Export is plaintext JSON; attacker can modify file, causing restore validation failures and data corruption.\"}],\"memberCount\":1,\"alreadyRaised\":0,\"status\":\"survived\"},{\"reasonId\":\"R19\",\"title\":\"Timestamp validation underspecified\",\"severity\":\"medium\",\"occurrences\":[{\"member\":\"ultra\",\"afterRevision\":false,\"round\":2,\"evidence\":\"'ISO-8601' allows variants; no regex or library specified; malformed dates may pass\"}],\"memberCount\":1,\"alreadyRaised\":0,\"status\":\"survived\"},{\"reasonId\":\"R21\",\"title\":\"Undo restore lost on refresh\",\"severity\":\"medium\",\"occurrences\":[{\"member\":\"ultra\",\"afterRevision\":false,\"round\":2,\"evidence\":\"'Undo restore' until next write; page reload loses undo state; no persistent undo log\"}],\"memberCount\":1,\"alreadyRaised\":0,\"status\":\"survived\"},{\"reasonId\":\"R22\",\"title\":\"Client clock skew breaks ordering\",\"severity\":\"medium\",\"occurrences\":[{\"member\":\"ultra\",\"afterRevision\":false,\"round\":2,\"evidence\":\"createdAt/updatedAt/dueAt from local clock; wrong time corrupts sort, validation, due logic\"}],\"memberCount\":1,\"alreadyRaised\":0,\"status\":\"survived\"},{\"reasonId\":\"R35\",\"title\":\"Undo restore backup evicted by pruning\",\"severity\":\"medium\",\"occurrences\":[{\"member\":\"ultra\",\"afterRevision\":false,\"round\":3,\"evidence\":\"Restore creates undo backup but 7-backup limit may prune it before user clicks undo\"}],\"memberCount\":1,\"alreadyRaised\":0,\"status\":\"survived\"},{\"reasonId\":\"R36\",\"title\":\"Schema validation permits extra fields\",\"severity\":\"medium\",\"occurrences\":[{\"member\":\"ultra\",\"afterRevision\":false,\"round\":3,\"evidence\":\"Strict schema checks required fields but allows additional properties; bloats storage and complicates migration\"},{\"member\":\"ultra\",\"afterRevision\":true,\"round\":1,\"evidence\":\"additionalProperties:false not enforced live; restore 'strict schema' ambiguous on extra fields\"}],\"memberCount\":1,\"alreadyRaised\":1,\"status\":\"survived\"},{\"reasonId\":\"R4\",\"title\":\"Schema Validation May Miss Corrupt Backups\",\"severity\":\"medium\",\"occurrences\":[{\"member\":\"nano\",\"afterRevision\":false,\"round\":1,\"evidence\":\"If both live doc and backup are truncated or invalid, recovery falls back to empty state, losing all tasks.\"}],\"memberCount\":1,\"alreadyRaised\":0,\"status\":\"survived\"},{\"reasonId\":\"R43\",\"title\":\"No import size limit risks memory exhaustion\",\"severity\":\"medium\",\"occurrences\":[{\"member\":\"super\",\"afterRevision\":true,\"round\":1,\"evidence\":\"No import size limit; JSON.parse of an arbitrarily large backup blocks the UI and can exhaust RAM before schema validation runs.\"}],\"memberCount\":1,\"alreadyRaised\":0,\"status\":\"new_after_revision\"},{\"reasonId\":\"R44\",\"title\":\"Corrupt backup archive is never pruned\",\"severity\":\"medium\",\"occurrences\":[{\"member\":\"super\",\"afterRevision\":true,\"round\":1,\"evidence\":\"Invalid backups are archived to corrupt.* and never pruned, so repeated failed restores grow storage without bound.\"}],\"memberCount\":1,\"alreadyRaised\":0,\"status\":\"new_after_revision\"},{\"reasonId\":\"R46\",\"title\":\"Corrupt backup keys accumulate unbounded\",\"severity\":\"medium\",\"occurrences\":[{\"member\":\"ultra\",\"afterRevision\":true,\"round\":1,\"evidence\":\"Invalid backups archived to corrupt.* but never pruned; only backup.* capped at 7\"}],\"memberCount\":1,\"alreadyRaised\":0,\"status\":\"new_after_revision\"},{\"reasonId\":\"R48\",\"title\":\"Backup timestamp collision risk\",\"severity\":\"medium\",\"occurrences\":[{\"member\":\"ultra\",\"afterRevision\":true,\"round\":1,\"evidence\":\"backup.<timestamp> uses ms resolution; cross-tab writes in same ms overwrite each other's backup\"}],\"memberCount\":1,\"alreadyRaised\":0,\"status\":\"new_after_revision\"},{\"reasonId\":\"R9\",\"title\":\"Count-typed restore confirmation aborts imports\",\"severity\":\"medium\",\"occurrences\":[{\"member\":\"super\",\"afterRevision\":false,\"round\":1,\"evidence\":\"Restore is cancelled on any mistyped count and there is no alternative confirmation path, blocking valid data imports.\"},{\"member\":\"super\",\"afterRevision\":true,\"round\":1,\"evidence\":\"Even when the typed count mismatches, the app offers \u201cConfirm anyway,\u201d so the count check never blocks a bad import.\"}],\"memberCount\":1,\"alreadyRaised\":1,\"status\":\"survived\"}]}}"
     }
   ],
   "requests": [
@@ -2081,6 +2086,2029 @@
         "clientConnectedAtEnd": true,
         "completeEOF": true
       }
+    },
+    {
+      "number": 33,
+      "started": 1796373491.438404,
+      "model": "nvidia/nemotron-3-ultra-550b-a55b:free",
+      "stream": true,
+      "providerIds": [
+        "gen-1796373491-eA1YbJtSrtFPUHGxje4k"
+      ],
+      "finishReasons": [
+        "stop"
+      ],
+      "usage": [
+        {
+          "prompt_tokens": 2405,
+          "completion_tokens": 934,
+          "total_tokens": 3339,
+          "cost": 0,
+          "is_byok": false,
+          "prompt_tokens_details": {
+            "cached_tokens": 0,
+            "cache_write_tokens": 0,
+            "audio_tokens": 0,
+            "video_tokens": 0
+          },
+          "cost_details": {
+            "upstream_inference_cost": 0,
+            "upstream_inference_prompt_cost": 0,
+            "upstream_inference_completions_cost": 0
+          },
+          "completion_tokens_details": {
+            "reasoning_tokens": 599,
+            "image_tokens": 0,
+            "audio_tokens": 0
+          }
+        }
+      ],
+      "attempt": {
+        "work_id": "01a24034-2ec4-750f-b9a6-6de607ba74be",
+        "attempt": 1,
+        "epoch": 1,
+        "target": "ultra",
+        "context_id": "contest:01a24034-2ebf-75e3-9428-5cfbc8dff010:01a24034-2ec4-750f-b9a6-6de302dfffc4:ultra",
+        "provider_request_id": "gen-1796373491-eA1YbJtSrtFPUHGxje4k",
+        "model": "nvidia/nemotron-3-ultra-550b-a55b:free",
+        "response_model": "nvidia/nemotron-3-ultra-550b-a55b:free",
+        "day": "2026-12-04",
+        "started_at": "2026-12-04T08:38:11.409522299+00:00",
+        "ended_at": "2026-12-04T08:38:30.313572442+00:00",
+        "outcome": "completed",
+        "usage_json": "{\"inputTokens\":2405,\"outputTokens\":934,\"costUsd\":0.0}",
+        "reported_cost_micros": 0,
+        "estimated_cost_usd": null,
+        "unresolved": 0,
+        "debate_id": null,
+        "case_id": null,
+        "contest_id": "01a24034-2ebf-75e3-9428-5cfbc8dff010",
+        "kind": "negative_nancy.attack",
+        "work_status": "completed",
+        "latest_work_error": null
+      },
+      "repairForThisReply": [],
+      "transport": {
+        "number": 33,
+        "path": "/api/v1/chat/completions",
+        "status": 200,
+        "seconds": 18.864532470703125,
+        "bytes": 106462,
+        "clientConnectedAtEnd": true,
+        "completeEOF": true,
+        "quotaHeaders": {}
+      }
+    },
+    {
+      "number": 34,
+      "started": 1796373491.4397807,
+      "model": "nvidia/nemotron-3.5-super-vl:free",
+      "stream": true,
+      "providerIds": [
+        "gen-1796373491-y1ZEPpXbndJTmTKmrRAd"
+      ],
+      "finishReasons": [
+        "stop"
+      ],
+      "usage": [
+        {
+          "prompt_tokens": 2405,
+          "completion_tokens": 4500,
+          "total_tokens": 6905,
+          "cost": 0,
+          "is_byok": false,
+          "prompt_tokens_details": {
+            "cached_tokens": 0,
+            "cache_write_tokens": 0,
+            "audio_tokens": 0,
+            "video_tokens": 0
+          },
+          "cost_details": {
+            "upstream_inference_cost": 0,
+            "upstream_inference_prompt_cost": 0,
+            "upstream_inference_completions_cost": 0
+          },
+          "completion_tokens_details": {
+            "reasoning_tokens": 4095,
+            "image_tokens": 0,
+            "audio_tokens": 0
+          }
+        }
+      ],
+      "attempt": {
+        "work_id": "01a24034-2ec4-750f-b9a6-6de4c688a1b0",
+        "attempt": 1,
+        "epoch": 1,
+        "target": "super",
+        "context_id": "contest:01a24034-2ebf-75e3-9428-5cfbc8dff010:01a24034-2ec4-750f-b9a6-6de302dfffc4:super",
+        "provider_request_id": "gen-1796373491-y1ZEPpXbndJTmTKmrRAd",
+        "model": "nvidia/nemotron-3.5-super-vl:free",
+        "response_model": "nvidia/nemotron-3.5-super-vl:free",
+        "day": "2026-12-04",
+        "started_at": "2026-12-04T08:38:11.407077579+00:00",
+        "ended_at": "2026-12-04T08:38:51.931037544+00:00",
+        "outcome": "completed",
+        "usage_json": "{\"inputTokens\":2405,\"outputTokens\":4500,\"costUsd\":0.0}",
+        "reported_cost_micros": 0,
+        "estimated_cost_usd": null,
+        "unresolved": 0,
+        "debate_id": null,
+        "case_id": null,
+        "contest_id": "01a24034-2ebf-75e3-9428-5cfbc8dff010",
+        "kind": "negative_nancy.attack",
+        "work_status": "completed",
+        "latest_work_error": null
+      },
+      "repairForThisReply": [],
+      "transport": {
+        "number": 34,
+        "path": "/api/v1/chat/completions",
+        "status": 200,
+        "seconds": 40.48216533660889,
+        "bytes": 644597,
+        "clientConnectedAtEnd": true,
+        "completeEOF": true,
+        "quotaHeaders": {}
+      }
+    },
+    {
+      "number": 35,
+      "started": 1796373491.4411237,
+      "model": "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free",
+      "stream": true,
+      "providerIds": [
+        "gen-1796373491-poiLBRHhsm2kJHQtv5u4"
+      ],
+      "finishReasons": [
+        "stop"
+      ],
+      "usage": [
+        {
+          "prompt_tokens": 2418,
+          "completion_tokens": 4353,
+          "total_tokens": 6771,
+          "cost": 0,
+          "is_byok": false,
+          "prompt_tokens_details": {
+            "cached_tokens": 0,
+            "cache_write_tokens": 0,
+            "audio_tokens": 0,
+            "video_tokens": 0
+          },
+          "cost_details": {
+            "upstream_inference_cost": 0,
+            "upstream_inference_prompt_cost": 0,
+            "upstream_inference_completions_cost": 0
+          },
+          "completion_tokens_details": {
+            "reasoning_tokens": 4095,
+            "image_tokens": 0,
+            "audio_tokens": 0
+          }
+        }
+      ],
+      "attempt": {
+        "work_id": "01a24034-2ec4-750f-b9a6-6de85d0d7091",
+        "attempt": 1,
+        "epoch": 1,
+        "target": "nano",
+        "context_id": "contest:01a24034-2ebf-75e3-9428-5cfbc8dff010:01a24034-2ec4-750f-b9a6-6de302dfffc4:nano",
+        "provider_request_id": "gen-1796373491-poiLBRHhsm2kJHQtv5u4",
+        "model": "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free",
+        "response_model": "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free",
+        "day": "2026-12-04",
+        "started_at": "2026-12-04T08:38:11.408305670+00:00",
+        "ended_at": "2026-12-04T08:38:55.250296465+00:00",
+        "outcome": "completed",
+        "usage_json": "{\"inputTokens\":2418,\"outputTokens\":4353,\"costUsd\":0.0}",
+        "reported_cost_micros": 0,
+        "estimated_cost_usd": null,
+        "unresolved": 0,
+        "debate_id": null,
+        "case_id": null,
+        "contest_id": "01a24034-2ebf-75e3-9428-5cfbc8dff010",
+        "kind": "negative_nancy.attack",
+        "work_status": "completed",
+        "latest_work_error": null
+      },
+      "repairForThisReply": [],
+      "transport": {
+        "number": 35,
+        "path": "/api/v1/chat/completions",
+        "status": 200,
+        "seconds": 43.79748249053955,
+        "bytes": 1599686,
+        "clientConnectedAtEnd": true,
+        "completeEOF": true,
+        "quotaHeaders": {}
+      }
+    },
+    {
+      "number": 36,
+      "started": 1796373510.3254225,
+      "model": "nvidia/nemotron-3-ultra-550b-a55b:free",
+      "stream": true,
+      "providerIds": [
+        "gen-1796373510-3BzjhMzBgls10qYWdUxm"
+      ],
+      "finishReasons": [
+        "stop"
+      ],
+      "usage": [
+        {
+          "prompt_tokens": 3036,
+          "completion_tokens": 832,
+          "total_tokens": 3868,
+          "cost": 0,
+          "is_byok": false,
+          "prompt_tokens_details": {
+            "cached_tokens": 0,
+            "cache_write_tokens": 0,
+            "audio_tokens": 0,
+            "video_tokens": 0
+          },
+          "cost_details": {
+            "upstream_inference_cost": 0,
+            "upstream_inference_prompt_cost": 0,
+            "upstream_inference_completions_cost": 0
+          },
+          "completion_tokens_details": {
+            "reasoning_tokens": 472,
+            "image_tokens": 0,
+            "audio_tokens": 0
+          }
+        }
+      ],
+      "attempt": {
+        "work_id": "01a24034-2ec4-750f-b9a6-6de607ba74be",
+        "attempt": 2,
+        "epoch": 1,
+        "target": "ultra",
+        "context_id": "contest:01a24034-2ebf-75e3-9428-5cfbc8dff010:01a24034-2ec4-750f-b9a6-6de302dfffc4:ultra",
+        "provider_request_id": "gen-1796373510-3BzjhMzBgls10qYWdUxm",
+        "model": "nvidia/nemotron-3-ultra-550b-a55b:free",
+        "response_model": "nvidia/nemotron-3-ultra-550b-a55b:free",
+        "day": "2026-12-04",
+        "started_at": "2026-12-04T08:38:30.316475965+00:00",
+        "ended_at": "2026-12-04T08:38:50.183052653+00:00",
+        "outcome": "completed",
+        "usage_json": "{\"inputTokens\":3036,\"outputTokens\":832,\"costUsd\":0.0}",
+        "reported_cost_micros": 0,
+        "estimated_cost_usd": null,
+        "unresolved": 0,
+        "debate_id": null,
+        "case_id": null,
+        "contest_id": "01a24034-2ebf-75e3-9428-5cfbc8dff010",
+        "kind": "negative_nancy.attack",
+        "work_status": "completed",
+        "latest_work_error": null
+      },
+      "repairForThisReply": [],
+      "transport": {
+        "number": 36,
+        "path": "/api/v1/chat/completions",
+        "status": 200,
+        "seconds": 19.846958875656128,
+        "bytes": 96132,
+        "clientConnectedAtEnd": true,
+        "completeEOF": true,
+        "quotaHeaders": {}
+      }
+    },
+    {
+      "number": 37,
+      "started": 1796373531.9499438,
+      "model": "nvidia/nemotron-3.5-super-vl:free",
+      "stream": true,
+      "providerIds": [
+        "gen-1796373531-111rwqdq8PwdR0ulKOmh"
+      ],
+      "finishReasons": [
+        "stop"
+      ],
+      "usage": [
+        {
+          "prompt_tokens": 3106,
+          "completion_tokens": 4464,
+          "total_tokens": 7570,
+          "cost": 0,
+          "is_byok": false,
+          "prompt_tokens_details": {
+            "cached_tokens": 0,
+            "cache_write_tokens": 0,
+            "audio_tokens": 0,
+            "video_tokens": 0
+          },
+          "cost_details": {
+            "upstream_inference_cost": 0,
+            "upstream_inference_prompt_cost": 0,
+            "upstream_inference_completions_cost": 0
+          },
+          "completion_tokens_details": {
+            "reasoning_tokens": 4095,
+            "image_tokens": 0,
+            "audio_tokens": 0
+          }
+        }
+      ],
+      "attempt": {
+        "work_id": "01a24034-2ec4-750f-b9a6-6de4c688a1b0",
+        "attempt": 2,
+        "epoch": 1,
+        "target": "super",
+        "context_id": "contest:01a24034-2ebf-75e3-9428-5cfbc8dff010:01a24034-2ec4-750f-b9a6-6de302dfffc4:super",
+        "provider_request_id": "gen-1796373531-111rwqdq8PwdR0ulKOmh",
+        "model": "nvidia/nemotron-3.5-super-vl:free",
+        "response_model": "nvidia/nemotron-3.5-super-vl:free",
+        "day": "2026-12-04",
+        "started_at": "2026-12-04T08:38:51.933728093+00:00",
+        "ended_at": "2026-12-04T08:39:34.003977667+00:00",
+        "outcome": "completed",
+        "usage_json": "{\"inputTokens\":3106,\"outputTokens\":4464,\"costUsd\":0.0}",
+        "reported_cost_micros": 0,
+        "estimated_cost_usd": null,
+        "unresolved": 0,
+        "debate_id": null,
+        "case_id": null,
+        "contest_id": "01a24034-2ebf-75e3-9428-5cfbc8dff010",
+        "kind": "negative_nancy.attack",
+        "work_status": "completed",
+        "latest_work_error": null
+      },
+      "repairForThisReply": [],
+      "transport": {
+        "number": 37,
+        "path": "/api/v1/chat/completions",
+        "status": 200,
+        "seconds": 42.04275131225586,
+        "bytes": 505283,
+        "clientConnectedAtEnd": true,
+        "completeEOF": true,
+        "quotaHeaders": {}
+      }
+    },
+    {
+      "number": 38,
+      "started": 1796373574.0310974,
+      "model": "nvidia/nemotron-3-ultra-550b-a55b:free",
+      "stream": true,
+      "providerIds": [
+        "gen-1796373574-CzK5485tRLElbIrWKHcX"
+      ],
+      "finishReasons": [
+        "stop"
+      ],
+      "usage": [
+        {
+          "prompt_tokens": 2633,
+          "completion_tokens": 1972,
+          "total_tokens": 4605,
+          "cost": 0,
+          "is_byok": false,
+          "prompt_tokens_details": {
+            "cached_tokens": 0,
+            "cache_write_tokens": 0,
+            "audio_tokens": 0,
+            "video_tokens": 0
+          },
+          "cost_details": {
+            "upstream_inference_cost": 0,
+            "upstream_inference_prompt_cost": 0,
+            "upstream_inference_completions_cost": 0
+          },
+          "completion_tokens_details": {
+            "reasoning_tokens": 1711,
+            "image_tokens": 0,
+            "audio_tokens": 0
+          }
+        }
+      ],
+      "attempt": {
+        "work_id": "01a24035-7177-7270-9f54-bd8bb34b4b2a",
+        "attempt": 1,
+        "epoch": 1,
+        "target": "ultra",
+        "context_id": "contest:01a24034-2ebf-75e3-9428-5cfbc8dff010:01a24035-7177-7270-9f54-bd88d3c73acb:ultra",
+        "provider_request_id": "gen-1796373574-CzK5485tRLElbIrWKHcX",
+        "model": "nvidia/nemotron-3-ultra-550b-a55b:free",
+        "response_model": "nvidia/nemotron-3-ultra-550b-a55b:free",
+        "day": "2026-12-04",
+        "started_at": "2026-12-04T08:39:34.016551226+00:00",
+        "ended_at": "2026-12-04T08:40:16.679268030+00:00",
+        "outcome": "completed",
+        "usage_json": "{\"inputTokens\":2633,\"outputTokens\":1972,\"costUsd\":0.0}",
+        "reported_cost_micros": 0,
+        "estimated_cost_usd": null,
+        "unresolved": 0,
+        "debate_id": null,
+        "case_id": null,
+        "contest_id": "01a24034-2ebf-75e3-9428-5cfbc8dff010",
+        "kind": "negative_nancy.attack",
+        "work_status": "completed",
+        "latest_work_error": null
+      },
+      "repairForThisReply": [],
+      "transport": {
+        "number": 38,
+        "path": "/api/v1/chat/completions",
+        "status": 200,
+        "seconds": 42.637444734573364,
+        "bytes": 226680,
+        "clientConnectedAtEnd": true,
+        "completeEOF": true,
+        "quotaHeaders": {}
+      }
+    },
+    {
+      "number": 39,
+      "started": 1796373574.032769,
+      "model": "nvidia/nemotron-3.5-super-vl:free",
+      "stream": true,
+      "providerIds": [
+        "gen-1796373574-FhKATbtpJ2CgAWjPTP35"
+      ],
+      "finishReasons": [
+        "stop"
+      ],
+      "usage": [
+        {
+          "prompt_tokens": 2633,
+          "completion_tokens": 4493,
+          "total_tokens": 7126,
+          "cost": 0,
+          "is_byok": false,
+          "prompt_tokens_details": {
+            "cached_tokens": 0,
+            "cache_write_tokens": 0,
+            "audio_tokens": 0,
+            "video_tokens": 0
+          },
+          "cost_details": {
+            "upstream_inference_cost": 0,
+            "upstream_inference_prompt_cost": 0,
+            "upstream_inference_completions_cost": 0
+          },
+          "completion_tokens_details": {
+            "reasoning_tokens": 4095,
+            "image_tokens": 0,
+            "audio_tokens": 0
+          }
+        }
+      ],
+      "attempt": {
+        "work_id": "01a24035-7177-7270-9f54-bd8936c0e78a",
+        "attempt": 1,
+        "epoch": 1,
+        "target": "super",
+        "context_id": "contest:01a24034-2ebf-75e3-9428-5cfbc8dff010:01a24035-7177-7270-9f54-bd88d3c73acb:super",
+        "provider_request_id": "gen-1796373574-FhKATbtpJ2CgAWjPTP35",
+        "model": "nvidia/nemotron-3.5-super-vl:free",
+        "response_model": "nvidia/nemotron-3.5-super-vl:free",
+        "day": "2026-12-04",
+        "started_at": "2026-12-04T08:39:34.020160145+00:00",
+        "ended_at": "2026-12-04T08:40:21.496297922+00:00",
+        "outcome": "completed",
+        "usage_json": "{\"inputTokens\":2633,\"outputTokens\":4493,\"costUsd\":0.0}",
+        "reported_cost_micros": 0,
+        "estimated_cost_usd": null,
+        "unresolved": 0,
+        "debate_id": null,
+        "case_id": null,
+        "contest_id": "01a24034-2ebf-75e3-9428-5cfbc8dff010",
+        "kind": "negative_nancy.attack",
+        "work_status": "completed",
+        "latest_work_error": null
+      },
+      "repairForThisReply": [],
+      "transport": {
+        "number": 39,
+        "path": "/api/v1/chat/completions",
+        "status": 200,
+        "seconds": 47.45840287208557,
+        "bytes": 614436,
+        "clientConnectedAtEnd": true,
+        "completeEOF": true,
+        "quotaHeaders": {}
+      }
+    },
+    {
+      "number": 40,
+      "started": 1796373574.0347352,
+      "model": "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free",
+      "stream": true,
+      "providerIds": [
+        "gen-1796373574-XKAjfB8iOBjkBxi74p7S"
+      ],
+      "finishReasons": [
+        "stop"
+      ],
+      "usage": [
+        {
+          "prompt_tokens": 2646,
+          "completion_tokens": 4487,
+          "total_tokens": 7133,
+          "cost": 0,
+          "is_byok": false,
+          "prompt_tokens_details": {
+            "cached_tokens": 0,
+            "cache_write_tokens": 0,
+            "audio_tokens": 0,
+            "video_tokens": 0
+          },
+          "cost_details": {
+            "upstream_inference_cost": 0,
+            "upstream_inference_prompt_cost": 0,
+            "upstream_inference_completions_cost": 0
+          },
+          "completion_tokens_details": {
+            "reasoning_tokens": 4095,
+            "image_tokens": 0,
+            "audio_tokens": 0
+          }
+        }
+      ],
+      "attempt": {
+        "work_id": "01a24035-7177-7270-9f54-bd8dcd77d28c",
+        "attempt": 1,
+        "epoch": 1,
+        "target": "nano",
+        "context_id": "contest:01a24034-2ebf-75e3-9428-5cfbc8dff010:01a24035-7177-7270-9f54-bd88d3c73acb:nano",
+        "provider_request_id": "gen-1796373574-XKAjfB8iOBjkBxi74p7S",
+        "model": "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free",
+        "response_model": "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free",
+        "day": "2026-12-04",
+        "started_at": "2026-12-04T08:39:34.018661636+00:00",
+        "ended_at": "2026-12-04T08:40:11.778210071+00:00",
+        "outcome": "completed",
+        "usage_json": "{\"inputTokens\":2646,\"outputTokens\":4487,\"costUsd\":0.0}",
+        "reported_cost_micros": 0,
+        "estimated_cost_usd": null,
+        "unresolved": 0,
+        "debate_id": null,
+        "case_id": null,
+        "contest_id": "01a24034-2ebf-75e3-9428-5cfbc8dff010",
+        "kind": "negative_nancy.attack",
+        "work_status": "completed",
+        "latest_work_error": null
+      },
+      "repairForThisReply": [],
+      "transport": {
+        "number": 40,
+        "path": "/api/v1/chat/completions",
+        "status": 200,
+        "seconds": 37.733065128326416,
+        "bytes": 1747592,
+        "clientConnectedAtEnd": true,
+        "completeEOF": true,
+        "quotaHeaders": {}
+      }
+    },
+    {
+      "number": 41,
+      "started": 1796373621.511108,
+      "model": "nvidia/nemotron-3.5-super-vl:free",
+      "stream": true,
+      "providerIds": [
+        "gen-1796373621-SkvoQzRisSeDJdTkuxNm"
+      ],
+      "finishReasons": [
+        "stop"
+      ],
+      "usage": [
+        {
+          "prompt_tokens": 3327,
+          "completion_tokens": 4406,
+          "total_tokens": 7733,
+          "cost": 0,
+          "is_byok": false,
+          "prompt_tokens_details": {
+            "cached_tokens": 0,
+            "cache_write_tokens": 0,
+            "audio_tokens": 0,
+            "video_tokens": 0
+          },
+          "cost_details": {
+            "upstream_inference_cost": 0,
+            "upstream_inference_prompt_cost": 0,
+            "upstream_inference_completions_cost": 0
+          },
+          "completion_tokens_details": {
+            "reasoning_tokens": 4095,
+            "image_tokens": 0,
+            "audio_tokens": 0
+          }
+        }
+      ],
+      "attempt": {
+        "work_id": "01a24035-7177-7270-9f54-bd8936c0e78a",
+        "attempt": 2,
+        "epoch": 1,
+        "target": "super",
+        "context_id": "contest:01a24034-2ebf-75e3-9428-5cfbc8dff010:01a24035-7177-7270-9f54-bd88d3c73acb:super",
+        "provider_request_id": "gen-1796373621-SkvoQzRisSeDJdTkuxNm",
+        "model": "nvidia/nemotron-3.5-super-vl:free",
+        "response_model": "nvidia/nemotron-3.5-super-vl:free",
+        "day": "2026-12-04",
+        "started_at": "2026-12-04T08:40:21.499705649+00:00",
+        "ended_at": "2026-12-04T08:41:05.598817851+00:00",
+        "outcome": "completed",
+        "usage_json": "{\"inputTokens\":3327,\"outputTokens\":4406,\"costUsd\":0.0}",
+        "reported_cost_micros": 0,
+        "estimated_cost_usd": null,
+        "unresolved": 0,
+        "debate_id": null,
+        "case_id": null,
+        "contest_id": "01a24034-2ebf-75e3-9428-5cfbc8dff010",
+        "kind": "negative_nancy.attack",
+        "work_status": "completed",
+        "latest_work_error": null
+      },
+      "repairForThisReply": [],
+      "transport": {
+        "number": 41,
+        "path": "/api/v1/chat/completions",
+        "status": 200,
+        "seconds": 44.075671672821045,
+        "bytes": 583656,
+        "clientConnectedAtEnd": true,
+        "completeEOF": true,
+        "quotaHeaders": {}
+      }
+    },
+    {
+      "number": 42,
+      "started": 1796373665.630526,
+      "model": "nvidia/nemotron-3-ultra-550b-a55b:free",
+      "stream": true,
+      "providerIds": [
+        "gen-1796373665-pvfLBoPtg61ArETYUV2s"
+      ],
+      "finishReasons": [
+        "stop"
+      ],
+      "usage": [
+        {
+          "prompt_tokens": 2958,
+          "completion_tokens": 4026,
+          "total_tokens": 6984,
+          "cost": 0,
+          "is_byok": false,
+          "prompt_tokens_details": {
+            "cached_tokens": 0,
+            "cache_write_tokens": 0,
+            "audio_tokens": 0,
+            "video_tokens": 0
+          },
+          "cost_details": {
+            "upstream_inference_cost": 0,
+            "upstream_inference_prompt_cost": 0,
+            "upstream_inference_completions_cost": 0
+          },
+          "completion_tokens_details": {
+            "reasoning_tokens": 3750,
+            "image_tokens": 0,
+            "audio_tokens": 0
+          }
+        }
+      ],
+      "attempt": {
+        "work_id": "01a24036-d742-70a6-adac-8c34f128b6f0",
+        "attempt": 1,
+        "epoch": 1,
+        "target": "ultra",
+        "context_id": "contest:01a24034-2ebf-75e3-9428-5cfbc8dff010:01a24036-d742-70a6-adac-8c31e9611d9e:ultra",
+        "provider_request_id": "gen-1796373665-pvfLBoPtg61ArETYUV2s",
+        "model": "nvidia/nemotron-3-ultra-550b-a55b:free",
+        "response_model": "nvidia/nemotron-3-ultra-550b-a55b:free",
+        "day": "2026-12-04",
+        "started_at": "2026-12-04T08:41:05.612328966+00:00",
+        "ended_at": "2026-12-04T08:42:54.364828315+00:00",
+        "outcome": "completed",
+        "usage_json": "{\"inputTokens\":2958,\"outputTokens\":4026,\"costUsd\":0.0}",
+        "reported_cost_micros": 0,
+        "estimated_cost_usd": null,
+        "unresolved": 0,
+        "debate_id": null,
+        "case_id": null,
+        "contest_id": "01a24034-2ebf-75e3-9428-5cfbc8dff010",
+        "kind": "negative_nancy.attack",
+        "work_status": "completed",
+        "latest_work_error": null
+      },
+      "repairForThisReply": [],
+      "transport": {
+        "number": 42,
+        "path": "/api/v1/chat/completions",
+        "status": 200,
+        "seconds": 108.72166585922241,
+        "bytes": 494908,
+        "clientConnectedAtEnd": true,
+        "completeEOF": true,
+        "quotaHeaders": {}
+      }
+    },
+    {
+      "number": 43,
+      "started": 1796373665.6323717,
+      "model": "nvidia/nemotron-3.5-super-vl:free",
+      "stream": true,
+      "providerIds": [
+        "gen-1796373665-7PEpTB4tyi0xL8aFVDbC"
+      ],
+      "finishReasons": [
+        "stop"
+      ],
+      "usage": [
+        {
+          "prompt_tokens": 2958,
+          "completion_tokens": 4594,
+          "total_tokens": 7552,
+          "cost": 0,
+          "is_byok": false,
+          "prompt_tokens_details": {
+            "cached_tokens": 0,
+            "cache_write_tokens": 0,
+            "audio_tokens": 0,
+            "video_tokens": 0
+          },
+          "cost_details": {
+            "upstream_inference_cost": 0,
+            "upstream_inference_prompt_cost": 0,
+            "upstream_inference_completions_cost": 0
+          },
+          "completion_tokens_details": {
+            "reasoning_tokens": 4095,
+            "image_tokens": 0,
+            "audio_tokens": 0
+          }
+        }
+      ],
+      "attempt": {
+        "work_id": "01a24036-d742-70a6-adac-8c322667b863",
+        "attempt": 1,
+        "epoch": 1,
+        "target": "super",
+        "context_id": "contest:01a24034-2ebf-75e3-9428-5cfbc8dff010:01a24036-d742-70a6-adac-8c31e9611d9e:super",
+        "provider_request_id": "gen-1796373665-7PEpTB4tyi0xL8aFVDbC",
+        "model": "nvidia/nemotron-3.5-super-vl:free",
+        "response_model": "nvidia/nemotron-3.5-super-vl:free",
+        "day": "2026-12-04",
+        "started_at": "2026-12-04T08:41:05.615911624+00:00",
+        "ended_at": "2026-12-04T08:41:46.292085621+00:00",
+        "outcome": "completed",
+        "usage_json": "{\"inputTokens\":2958,\"outputTokens\":4594,\"costUsd\":0.0}",
+        "reported_cost_micros": 0,
+        "estimated_cost_usd": null,
+        "unresolved": 0,
+        "debate_id": null,
+        "case_id": null,
+        "contest_id": "01a24034-2ebf-75e3-9428-5cfbc8dff010",
+        "kind": "negative_nancy.attack",
+        "work_status": "completed",
+        "latest_work_error": null
+      },
+      "repairForThisReply": [],
+      "transport": {
+        "number": 43,
+        "path": "/api/v1/chat/completions",
+        "status": 200,
+        "seconds": 40.65432024002075,
+        "bytes": 636380,
+        "clientConnectedAtEnd": true,
+        "completeEOF": true,
+        "quotaHeaders": {}
+      }
+    },
+    {
+      "number": 44,
+      "started": 1796373665.6347396,
+      "model": "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free",
+      "stream": true,
+      "providerIds": [
+        "gen-1796373665-sXr7ilBkFBr6OleRqnEK"
+      ],
+      "finishReasons": [
+        "stop"
+      ],
+      "usage": [
+        {
+          "prompt_tokens": 2971,
+          "completion_tokens": 5412,
+          "total_tokens": 8383,
+          "cost": 0,
+          "is_byok": false,
+          "prompt_tokens_details": {
+            "cached_tokens": 0,
+            "cache_write_tokens": 0,
+            "audio_tokens": 0,
+            "video_tokens": 0
+          },
+          "cost_details": {
+            "upstream_inference_cost": 0,
+            "upstream_inference_prompt_cost": 0,
+            "upstream_inference_completions_cost": 0
+          },
+          "completion_tokens_details": {
+            "reasoning_tokens": 4095,
+            "image_tokens": 0,
+            "audio_tokens": 0
+          }
+        }
+      ],
+      "attempt": {
+        "work_id": "01a24036-d742-70a6-adac-8c3617946926",
+        "attempt": 1,
+        "epoch": 1,
+        "target": "nano",
+        "context_id": "contest:01a24034-2ebf-75e3-9428-5cfbc8dff010:01a24036-d742-70a6-adac-8c31e9611d9e:nano",
+        "provider_request_id": "gen-1796373665-sXr7ilBkFBr6OleRqnEK",
+        "model": "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free",
+        "response_model": "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free",
+        "day": "2026-12-04",
+        "started_at": "2026-12-04T08:41:05.614383488+00:00",
+        "ended_at": "2026-12-04T08:41:49.657080393+00:00",
+        "outcome": "completed",
+        "usage_json": "{\"inputTokens\":2971,\"outputTokens\":5412,\"costUsd\":0.0}",
+        "reported_cost_micros": 0,
+        "estimated_cost_usd": null,
+        "unresolved": 0,
+        "debate_id": null,
+        "case_id": null,
+        "contest_id": "01a24034-2ebf-75e3-9428-5cfbc8dff010",
+        "kind": "negative_nancy.attack",
+        "work_status": "completed",
+        "latest_work_error": null
+      },
+      "repairForThisReply": [],
+      "transport": {
+        "number": 44,
+        "path": "/api/v1/chat/completions",
+        "status": 200,
+        "seconds": 44.01723051071167,
+        "bytes": 2042467,
+        "clientConnectedAtEnd": true,
+        "completeEOF": true,
+        "quotaHeaders": {}
+      }
+    },
+    {
+      "number": 45,
+      "started": 1796373706.3048065,
+      "model": "nvidia/nemotron-3.5-super-vl:free",
+      "stream": true,
+      "providerIds": [
+        "gen-1796373706-9VT0E8DtP3EsKPnltewV"
+      ],
+      "finishReasons": [
+        "stop"
+      ],
+      "usage": [
+        {
+          "prompt_tokens": 3752,
+          "completion_tokens": 4570,
+          "total_tokens": 8322,
+          "cost": 0,
+          "is_byok": false,
+          "prompt_tokens_details": {
+            "cached_tokens": 0,
+            "cache_write_tokens": 0,
+            "audio_tokens": 0,
+            "video_tokens": 0
+          },
+          "cost_details": {
+            "upstream_inference_cost": 0,
+            "upstream_inference_prompt_cost": 0,
+            "upstream_inference_completions_cost": 0
+          },
+          "completion_tokens_details": {
+            "reasoning_tokens": 4095,
+            "image_tokens": 0,
+            "audio_tokens": 0
+          }
+        }
+      ],
+      "attempt": {
+        "work_id": "01a24036-d742-70a6-adac-8c322667b863",
+        "attempt": 2,
+        "epoch": 1,
+        "target": "super",
+        "context_id": "contest:01a24034-2ebf-75e3-9428-5cfbc8dff010:01a24036-d742-70a6-adac-8c31e9611d9e:super",
+        "provider_request_id": "gen-1796373706-9VT0E8DtP3EsKPnltewV",
+        "model": "nvidia/nemotron-3.5-super-vl:free",
+        "response_model": "nvidia/nemotron-3.5-super-vl:free",
+        "day": "2026-12-04",
+        "started_at": "2026-12-04T08:41:46.294855034+00:00",
+        "ended_at": "2026-12-04T08:42:31.264394244+00:00",
+        "outcome": "completed",
+        "usage_json": "{\"inputTokens\":3752,\"outputTokens\":4570,\"costUsd\":0.0}",
+        "reported_cost_micros": 0,
+        "estimated_cost_usd": null,
+        "unresolved": 0,
+        "debate_id": null,
+        "case_id": null,
+        "contest_id": "01a24034-2ebf-75e3-9428-5cfbc8dff010",
+        "kind": "negative_nancy.attack",
+        "work_status": "completed",
+        "latest_work_error": null
+      },
+      "repairForThisReply": [],
+      "transport": {
+        "number": 45,
+        "path": "/api/v1/chat/completions",
+        "status": 200,
+        "seconds": 44.94606590270996,
+        "bytes": 646435,
+        "clientConnectedAtEnd": true,
+        "completeEOF": true,
+        "quotaHeaders": {}
+      }
+    },
+    {
+      "number": 46,
+      "started": 1796373709.70523,
+      "model": "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free",
+      "stream": true,
+      "providerIds": [
+        "gen-1796373709-w47Tp8COS5l2xm4WVVVe"
+      ],
+      "finishReasons": [
+        "stop"
+      ],
+      "usage": [
+        {
+          "prompt_tokens": 4581,
+          "completion_tokens": 4386,
+          "total_tokens": 8967,
+          "cost": 0,
+          "is_byok": false,
+          "prompt_tokens_details": {
+            "cached_tokens": 2912,
+            "cache_write_tokens": 0,
+            "audio_tokens": 0,
+            "video_tokens": 0
+          },
+          "cost_details": {
+            "upstream_inference_cost": 0,
+            "upstream_inference_prompt_cost": 0,
+            "upstream_inference_completions_cost": 0
+          },
+          "completion_tokens_details": {
+            "reasoning_tokens": 4058,
+            "image_tokens": 0,
+            "audio_tokens": 0
+          }
+        }
+      ],
+      "attempt": {
+        "work_id": "01a24036-d742-70a6-adac-8c3617946926",
+        "attempt": 2,
+        "epoch": 1,
+        "target": "nano",
+        "context_id": "contest:01a24034-2ebf-75e3-9428-5cfbc8dff010:01a24036-d742-70a6-adac-8c31e9611d9e:nano",
+        "provider_request_id": "gen-1796373709-w47Tp8COS5l2xm4WVVVe",
+        "model": "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free",
+        "response_model": "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free",
+        "day": "2026-12-04",
+        "started_at": "2026-12-04T08:41:49.660068864+00:00",
+        "ended_at": "2026-12-04T08:42:44.449623592+00:00",
+        "outcome": "completed",
+        "usage_json": "{\"inputTokens\":4581,\"outputTokens\":4386,\"costUsd\":0.0}",
+        "reported_cost_micros": 0,
+        "estimated_cost_usd": null,
+        "unresolved": 0,
+        "debate_id": null,
+        "case_id": null,
+        "contest_id": "01a24034-2ebf-75e3-9428-5cfbc8dff010",
+        "kind": "negative_nancy.attack",
+        "work_status": "completed",
+        "latest_work_error": null
+      },
+      "repairForThisReply": [],
+      "transport": {
+        "number": 46,
+        "path": "/api/v1/chat/completions",
+        "status": 200,
+        "seconds": 54.73026967048645,
+        "bytes": 1729991,
+        "clientConnectedAtEnd": true,
+        "completeEOF": true,
+        "quotaHeaders": {}
+      }
+    },
+    {
+      "number": 47,
+      "started": 1796373774.3824708,
+      "model": "nvidia/nemotron-3.5-super-vl:free",
+      "stream": true,
+      "providerIds": [
+        "gen-1796373774-4lBxAMeYs8yDCqQkRtq2"
+      ],
+      "finishReasons": [
+        "stop"
+      ],
+      "usage": [
+        {
+          "prompt_tokens": 4111,
+          "completion_tokens": 9753,
+          "total_tokens": 13864,
+          "cost": 0,
+          "is_byok": false,
+          "prompt_tokens_details": {
+            "cached_tokens": 0,
+            "cache_write_tokens": 0,
+            "audio_tokens": 0,
+            "video_tokens": 0
+          },
+          "cost_details": {
+            "upstream_inference_cost": 0,
+            "upstream_inference_prompt_cost": 0,
+            "upstream_inference_completions_cost": 0
+          },
+          "completion_tokens_details": {
+            "reasoning_tokens": 4095,
+            "image_tokens": 0,
+            "audio_tokens": 0
+          }
+        }
+      ],
+      "attempt": {
+        "work_id": "01a24038-8020-7121-8970-6428a7026f11",
+        "attempt": 1,
+        "epoch": 1,
+        "target": "super",
+        "context_id": "contest:01a24034-2ebf-75e3-9428-5cfbc8dff010:01a24038-8020-7121-8970-64279a60b20d:super",
+        "provider_request_id": "gen-1796373774-4lBxAMeYs8yDCqQkRtq2",
+        "model": "nvidia/nemotron-3.5-super-vl:free",
+        "response_model": "nvidia/nemotron-3.5-super-vl:free",
+        "day": "2026-12-04",
+        "started_at": "2026-12-04T08:42:54.374021791+00:00",
+        "ended_at": "2026-12-04T08:44:28.845822704+00:00",
+        "outcome": "completed",
+        "usage_json": "{\"inputTokens\":4111,\"outputTokens\":9753,\"costUsd\":0.0}",
+        "reported_cost_micros": 0,
+        "estimated_cost_usd": null,
+        "unresolved": 0,
+        "debate_id": null,
+        "case_id": null,
+        "contest_id": "01a24034-2ebf-75e3-9428-5cfbc8dff010",
+        "kind": "negative_nancy.revision",
+        "work_status": "completed",
+        "latest_work_error": null
+      },
+      "repairForThisReply": [],
+      "transport": {
+        "number": 47,
+        "path": "/api/v1/chat/completions",
+        "status": 200,
+        "seconds": 94.450514793396,
+        "bytes": 1023547,
+        "clientConnectedAtEnd": true,
+        "completeEOF": true,
+        "quotaHeaders": {}
+      }
+    },
+    {
+      "number": 48,
+      "started": 1796373868.8761785,
+      "model": "nvidia/nemotron-3-ultra-550b-a55b:free",
+      "stream": true,
+      "providerIds": [
+        "gen-1796373868-To5hypiRLaJaluH9xoa9"
+      ],
+      "finishReasons": [
+        "stop"
+      ],
+      "usage": [
+        {
+          "prompt_tokens": 3866,
+          "completion_tokens": 4467,
+          "total_tokens": 8333,
+          "cost": 0,
+          "is_byok": false,
+          "prompt_tokens_details": {
+            "cached_tokens": 0,
+            "cache_write_tokens": 0,
+            "audio_tokens": 0,
+            "video_tokens": 0
+          },
+          "cost_details": {
+            "upstream_inference_cost": 0,
+            "upstream_inference_prompt_cost": 0,
+            "upstream_inference_completions_cost": 0
+          },
+          "completion_tokens_details": {
+            "reasoning_tokens": 4095,
+            "image_tokens": 0,
+            "audio_tokens": 0
+          }
+        }
+      ],
+      "attempt": {
+        "work_id": "01a24039-f131-710f-ad5d-9bae95a3e2b6",
+        "attempt": 1,
+        "epoch": 1,
+        "target": "ultra",
+        "context_id": "contest:01a24034-2ebf-75e3-9428-5cfbc8dff010:01a24039-f131-710f-ad5d-9bab7e94494f:ultra",
+        "provider_request_id": "gen-1796373868-To5hypiRLaJaluH9xoa9",
+        "model": "nvidia/nemotron-3-ultra-550b-a55b:free",
+        "response_model": "nvidia/nemotron-3-ultra-550b-a55b:free",
+        "day": "2026-12-04",
+        "started_at": "2026-12-04T08:44:28.862540985+00:00",
+        "ended_at": "2026-12-04T08:46:06.593971418+00:00",
+        "outcome": "completed",
+        "usage_json": "{\"inputTokens\":3866,\"outputTokens\":4467,\"costUsd\":0.0}",
+        "reported_cost_micros": 0,
+        "estimated_cost_usd": null,
+        "unresolved": 0,
+        "debate_id": null,
+        "case_id": null,
+        "contest_id": "01a24034-2ebf-75e3-9428-5cfbc8dff010",
+        "kind": "negative_nancy.attack",
+        "work_status": "completed",
+        "latest_work_error": null
+      },
+      "repairForThisReply": [],
+      "transport": {
+        "number": 48,
+        "path": "/api/v1/chat/completions",
+        "status": 200,
+        "seconds": 97.70616102218628,
+        "bytes": 504568,
+        "clientConnectedAtEnd": true,
+        "completeEOF": true,
+        "quotaHeaders": {}
+      }
+    },
+    {
+      "number": 49,
+      "started": 1796373868.8779955,
+      "model": "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free",
+      "stream": true,
+      "providerIds": [
+        "gen-1796373868-tnH9MYhqEP3e8gxdxkpq"
+      ],
+      "finishReasons": [
+        "stop"
+      ],
+      "usage": [
+        {
+          "prompt_tokens": 3879,
+          "completion_tokens": 4395,
+          "total_tokens": 8274,
+          "cost": 0,
+          "is_byok": false,
+          "prompt_tokens_details": {
+            "cached_tokens": 0,
+            "cache_write_tokens": 0,
+            "audio_tokens": 0,
+            "video_tokens": 0
+          },
+          "cost_details": {
+            "upstream_inference_cost": 0,
+            "upstream_inference_prompt_cost": 0,
+            "upstream_inference_completions_cost": 0
+          },
+          "completion_tokens_details": {
+            "reasoning_tokens": 4095,
+            "image_tokens": 0,
+            "audio_tokens": 0
+          }
+        }
+      ],
+      "attempt": {
+        "work_id": "01a24039-f131-710f-ad5d-9bb05d3cbfae",
+        "attempt": 1,
+        "epoch": 1,
+        "target": "nano",
+        "context_id": "contest:01a24034-2ebf-75e3-9428-5cfbc8dff010:01a24039-f131-710f-ad5d-9bab7e94494f:nano",
+        "provider_request_id": "gen-1796373868-tnH9MYhqEP3e8gxdxkpq",
+        "model": "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free",
+        "response_model": "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free",
+        "day": "2026-12-04",
+        "started_at": "2026-12-04T08:44:28.861121541+00:00",
+        "ended_at": "2026-12-04T08:45:05.939585870+00:00",
+        "outcome": "completed",
+        "usage_json": "{\"inputTokens\":3879,\"outputTokens\":4395,\"costUsd\":0.0}",
+        "reported_cost_micros": 0,
+        "estimated_cost_usd": null,
+        "unresolved": 0,
+        "debate_id": null,
+        "case_id": null,
+        "contest_id": "01a24034-2ebf-75e3-9428-5cfbc8dff010",
+        "kind": "negative_nancy.attack",
+        "work_status": "completed",
+        "latest_work_error": null
+      },
+      "repairForThisReply": [],
+      "transport": {
+        "number": 49,
+        "path": "/api/v1/chat/completions",
+        "status": 200,
+        "seconds": 37.04974675178528,
+        "bytes": 1758728,
+        "clientConnectedAtEnd": true,
+        "completeEOF": true,
+        "quotaHeaders": {}
+      }
+    },
+    {
+      "number": 50,
+      "started": 1796373868.879682,
+      "model": "nvidia/nemotron-3.5-super-vl:free",
+      "stream": true,
+      "providerIds": [
+        "gen-1796373868-kWeqgA9bMldQMhjwiPAC"
+      ],
+      "finishReasons": [
+        "stop"
+      ],
+      "usage": [
+        {
+          "prompt_tokens": 3866,
+          "completion_tokens": 4469,
+          "total_tokens": 8335,
+          "cost": 0,
+          "is_byok": false,
+          "prompt_tokens_details": {
+            "cached_tokens": 0,
+            "cache_write_tokens": 0,
+            "audio_tokens": 0,
+            "video_tokens": 0
+          },
+          "cost_details": {
+            "upstream_inference_cost": 0,
+            "upstream_inference_prompt_cost": 0,
+            "upstream_inference_completions_cost": 0
+          },
+          "completion_tokens_details": {
+            "reasoning_tokens": 4095,
+            "image_tokens": 0,
+            "audio_tokens": 0
+          }
+        }
+      ],
+      "attempt": {
+        "work_id": "01a24039-f131-710f-ad5d-9bac8cf69ddc",
+        "attempt": 1,
+        "epoch": 1,
+        "target": "super",
+        "context_id": "contest:01a24034-2ebf-75e3-9428-5cfbc8dff010:01a24039-f131-710f-ad5d-9bab7e94494f:super",
+        "provider_request_id": "gen-1796373868-kWeqgA9bMldQMhjwiPAC",
+        "model": "nvidia/nemotron-3.5-super-vl:free",
+        "response_model": "nvidia/nemotron-3.5-super-vl:free",
+        "day": "2026-12-04",
+        "started_at": "2026-12-04T08:44:28.865126130+00:00",
+        "ended_at": "2026-12-04T08:45:18.761198414+00:00",
+        "outcome": "completed",
+        "usage_json": "{\"inputTokens\":3866,\"outputTokens\":4469,\"costUsd\":0.0}",
+        "reported_cost_micros": 0,
+        "estimated_cost_usd": null,
+        "unresolved": 0,
+        "debate_id": null,
+        "case_id": null,
+        "contest_id": "01a24034-2ebf-75e3-9428-5cfbc8dff010",
+        "kind": "negative_nancy.attack",
+        "work_status": "completed",
+        "latest_work_error": null
+      },
+      "repairForThisReply": [],
+      "transport": {
+        "number": 50,
+        "path": "/api/v1/chat/completions",
+        "status": 200,
+        "seconds": 49.86928415298462,
+        "bytes": 635762,
+        "clientConnectedAtEnd": true,
+        "completeEOF": true,
+        "quotaHeaders": {}
+      }
+    },
+    {
+      "number": 51,
+      "started": 1796373966.626751,
+      "model": "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free",
+      "stream": true,
+      "providerIds": [
+        "gen-1796373966-qkRqIy5pHvF9I22UinqL"
+      ],
+      "finishReasons": [
+        "stop"
+      ],
+      "usage": [
+        {
+          "prompt_tokens": 4145,
+          "completion_tokens": 4412,
+          "total_tokens": 8557,
+          "cost": 0,
+          "is_byok": false,
+          "prompt_tokens_details": {
+            "cached_tokens": 0,
+            "cache_write_tokens": 0,
+            "audio_tokens": 0,
+            "video_tokens": 0
+          },
+          "cost_details": {
+            "upstream_inference_cost": 0,
+            "upstream_inference_prompt_cost": 0,
+            "upstream_inference_completions_cost": 0
+          },
+          "completion_tokens_details": {
+            "reasoning_tokens": 4095,
+            "image_tokens": 0,
+            "audio_tokens": 0
+          }
+        }
+      ],
+      "attempt": {
+        "work_id": "01a2403b-6f05-7123-b811-34e99e4798ab",
+        "attempt": 1,
+        "epoch": 1,
+        "target": "nano",
+        "context_id": "contest:01a24034-2ebf-75e3-9428-5cfbc8dff010:01a2403b-6f05-7123-b811-34e43ea514d8:nano",
+        "provider_request_id": "gen-1796373966-qkRqIy5pHvF9I22UinqL",
+        "model": "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free",
+        "response_model": "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free",
+        "day": "2026-12-04",
+        "started_at": "2026-12-04T08:46:06.612823875+00:00",
+        "ended_at": "2026-12-04T08:46:48.418486748+00:00",
+        "outcome": "completed",
+        "usage_json": "{\"inputTokens\":4145,\"outputTokens\":4412,\"costUsd\":0.0}",
+        "reported_cost_micros": 0,
+        "estimated_cost_usd": null,
+        "unresolved": 0,
+        "debate_id": null,
+        "case_id": null,
+        "contest_id": "01a24034-2ebf-75e3-9428-5cfbc8dff010",
+        "kind": "negative_nancy.attack",
+        "work_status": "completed",
+        "latest_work_error": null
+      },
+      "repairForThisReply": [],
+      "transport": {
+        "number": 51,
+        "path": "/api/v1/chat/completions",
+        "status": 200,
+        "seconds": 41.77662944793701,
+        "bytes": 1763861,
+        "clientConnectedAtEnd": true,
+        "completeEOF": true,
+        "quotaHeaders": {}
+      }
+    },
+    {
+      "number": 52,
+      "started": 1796373966.6285946,
+      "model": "nvidia/nemotron-3.5-super-vl:free",
+      "stream": true,
+      "providerIds": [
+        "gen-1796373966-0tvnpa9UXNdMawTvqvuO"
+      ],
+      "finishReasons": [
+        "stop"
+      ],
+      "usage": [
+        {
+          "prompt_tokens": 4132,
+          "completion_tokens": 4489,
+          "total_tokens": 8621,
+          "cost": 0,
+          "is_byok": false,
+          "prompt_tokens_details": {
+            "cached_tokens": 0,
+            "cache_write_tokens": 0,
+            "audio_tokens": 0,
+            "video_tokens": 0
+          },
+          "cost_details": {
+            "upstream_inference_cost": 0,
+            "upstream_inference_prompt_cost": 0,
+            "upstream_inference_completions_cost": 0
+          },
+          "completion_tokens_details": {
+            "reasoning_tokens": 4095,
+            "image_tokens": 0,
+            "audio_tokens": 0
+          }
+        }
+      ],
+      "attempt": {
+        "work_id": "01a2403b-6f05-7123-b811-34e55f5fde84",
+        "attempt": 1,
+        "epoch": 1,
+        "target": "super",
+        "context_id": "contest:01a24034-2ebf-75e3-9428-5cfbc8dff010:01a2403b-6f05-7123-b811-34e43ea514d8:super",
+        "provider_request_id": "gen-1796373966-0tvnpa9UXNdMawTvqvuO",
+        "model": "nvidia/nemotron-3.5-super-vl:free",
+        "response_model": "nvidia/nemotron-3.5-super-vl:free",
+        "day": "2026-12-04",
+        "started_at": "2026-12-04T08:46:06.611329796+00:00",
+        "ended_at": "2026-12-04T08:46:47.545860137+00:00",
+        "outcome": "completed",
+        "usage_json": "{\"inputTokens\":4132,\"outputTokens\":4489,\"costUsd\":0.0}",
+        "reported_cost_micros": 0,
+        "estimated_cost_usd": null,
+        "unresolved": 0,
+        "debate_id": null,
+        "case_id": null,
+        "contest_id": "01a24034-2ebf-75e3-9428-5cfbc8dff010",
+        "kind": "negative_nancy.attack",
+        "work_status": "completed",
+        "latest_work_error": null
+      },
+      "repairForThisReply": [],
+      "transport": {
+        "number": 52,
+        "path": "/api/v1/chat/completions",
+        "status": 200,
+        "seconds": 40.911996364593506,
+        "bytes": 569417,
+        "clientConnectedAtEnd": true,
+        "completeEOF": true,
+        "quotaHeaders": {}
+      }
+    },
+    {
+      "number": 53,
+      "started": 1796373966.630267,
+      "model": "nvidia/nemotron-3-ultra-550b-a55b:free",
+      "stream": true,
+      "providerIds": [
+        "gen-1796373966-P7fcdjzXID4T9NlOvRMz"
+      ],
+      "finishReasons": [
+        "stop"
+      ],
+      "usage": [
+        {
+          "prompt_tokens": 4132,
+          "completion_tokens": 3546,
+          "total_tokens": 7678,
+          "cost": 0,
+          "is_byok": false,
+          "prompt_tokens_details": {
+            "cached_tokens": 0,
+            "cache_write_tokens": 0,
+            "audio_tokens": 0,
+            "video_tokens": 0
+          },
+          "cost_details": {
+            "upstream_inference_cost": 0,
+            "upstream_inference_prompt_cost": 0,
+            "upstream_inference_completions_cost": 0
+          },
+          "completion_tokens_details": {
+            "reasoning_tokens": 3213,
+            "image_tokens": 0,
+            "audio_tokens": 0
+          }
+        }
+      ],
+      "attempt": {
+        "work_id": "01a2403b-6f05-7123-b811-34e757d06b2e",
+        "attempt": 1,
+        "epoch": 1,
+        "target": "ultra",
+        "context_id": "contest:01a24034-2ebf-75e3-9428-5cfbc8dff010:01a2403b-6f05-7123-b811-34e43ea514d8:ultra",
+        "provider_request_id": "gen-1796373966-P7fcdjzXID4T9NlOvRMz",
+        "model": "nvidia/nemotron-3-ultra-550b-a55b:free",
+        "response_model": "nvidia/nemotron-3-ultra-550b-a55b:free",
+        "day": "2026-12-04",
+        "started_at": "2026-12-04T08:46:06.615496130+00:00",
+        "ended_at": "2026-12-04T08:47:12.427056289+00:00",
+        "outcome": "completed",
+        "usage_json": "{\"inputTokens\":4132,\"outputTokens\":3546,\"costUsd\":0.0}",
+        "reported_cost_micros": 0,
+        "estimated_cost_usd": null,
+        "unresolved": 0,
+        "debate_id": null,
+        "case_id": null,
+        "contest_id": "01a24034-2ebf-75e3-9428-5cfbc8dff010",
+        "kind": "negative_nancy.attack",
+        "work_status": "completed",
+        "latest_work_error": null
+      },
+      "repairForThisReply": [],
+      "transport": {
+        "number": 53,
+        "path": "/api/v1/chat/completions",
+        "status": 200,
+        "seconds": 65.78530073165894,
+        "bytes": 399166,
+        "clientConnectedAtEnd": true,
+        "completeEOF": true,
+        "quotaHeaders": {}
+      }
+    },
+    {
+      "number": 54,
+      "started": 1796374007.5578978,
+      "model": "nvidia/nemotron-3.5-super-vl:free",
+      "stream": true,
+      "providerIds": [
+        "gen-1796374007-aPGst8CWu4HmuEQf9I3s"
+      ],
+      "finishReasons": [
+        "stop"
+      ],
+      "usage": [
+        {
+          "prompt_tokens": 4822,
+          "completion_tokens": 4520,
+          "total_tokens": 9342,
+          "cost": 0,
+          "is_byok": false,
+          "prompt_tokens_details": {
+            "cached_tokens": 0,
+            "cache_write_tokens": 0,
+            "audio_tokens": 0,
+            "video_tokens": 0
+          },
+          "cost_details": {
+            "upstream_inference_cost": 0,
+            "upstream_inference_prompt_cost": 0,
+            "upstream_inference_completions_cost": 0
+          },
+          "completion_tokens_details": {
+            "reasoning_tokens": 4095,
+            "image_tokens": 0,
+            "audio_tokens": 0
+          }
+        }
+      ],
+      "attempt": {
+        "work_id": "01a2403b-6f05-7123-b811-34e55f5fde84",
+        "attempt": 2,
+        "epoch": 1,
+        "target": "super",
+        "context_id": "contest:01a24034-2ebf-75e3-9428-5cfbc8dff010:01a2403b-6f05-7123-b811-34e43ea514d8:super",
+        "provider_request_id": "gen-1796374007-aPGst8CWu4HmuEQf9I3s",
+        "model": "nvidia/nemotron-3.5-super-vl:free",
+        "response_model": "nvidia/nemotron-3.5-super-vl:free",
+        "day": "2026-12-04",
+        "started_at": "2026-12-04T08:46:47.548548092+00:00",
+        "ended_at": "2026-12-04T08:47:39.695656090+00:00",
+        "outcome": "completed",
+        "usage_json": "{\"inputTokens\":4822,\"outputTokens\":4520,\"costUsd\":0.0}",
+        "reported_cost_micros": 0,
+        "estimated_cost_usd": null,
+        "unresolved": 0,
+        "debate_id": null,
+        "case_id": null,
+        "contest_id": "01a24034-2ebf-75e3-9428-5cfbc8dff010",
+        "kind": "negative_nancy.attack",
+        "work_status": "completed",
+        "latest_work_error": null
+      },
+      "repairForThisReply": [],
+      "transport": {
+        "number": 54,
+        "path": "/api/v1/chat/completions",
+        "status": 200,
+        "seconds": 52.12499141693115,
+        "bytes": 616203,
+        "clientConnectedAtEnd": true,
+        "completeEOF": true,
+        "quotaHeaders": {}
+      }
+    },
+    {
+      "number": 55,
+      "started": 1796374059.7296245,
+      "model": "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free",
+      "stream": true,
+      "providerIds": [
+        "gen-1796374059-N3jIjy9TRcqmjN0YKJlh"
+      ],
+      "finishReasons": [
+        "length"
+      ],
+      "usage": [
+        {
+          "prompt_tokens": 4169,
+          "completion_tokens": 6144,
+          "total_tokens": 10313,
+          "cost": 0,
+          "is_byok": false,
+          "prompt_tokens_details": {
+            "cached_tokens": 0,
+            "cache_write_tokens": 0,
+            "audio_tokens": 0,
+            "video_tokens": 0
+          },
+          "cost_details": {
+            "upstream_inference_cost": 0,
+            "upstream_inference_prompt_cost": 0,
+            "upstream_inference_completions_cost": 0
+          },
+          "completion_tokens_details": {
+            "reasoning_tokens": 4095,
+            "image_tokens": 0,
+            "audio_tokens": 0
+          }
+        }
+      ],
+      "attempt": {
+        "work_id": "01a2403c-dab3-7197-933d-71f6178fbbab",
+        "attempt": 1,
+        "epoch": 1,
+        "target": "nano",
+        "context_id": "contest:01a24034-2ebf-75e3-9428-5cfbc8dff010:01a2403c-dab3-7197-933d-71f14d54526a:nano",
+        "provider_request_id": "gen-1796374059-N3jIjy9TRcqmjN0YKJlh",
+        "model": "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free",
+        "response_model": "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free",
+        "day": "2026-12-04",
+        "started_at": "2026-12-04T08:47:39.715924115+00:00",
+        "ended_at": "2026-12-04T08:48:38.502007824+00:00",
+        "outcome": "completed",
+        "usage_json": "{\"inputTokens\":4169,\"outputTokens\":6144,\"costUsd\":0.0}",
+        "reported_cost_micros": 0,
+        "estimated_cost_usd": null,
+        "unresolved": 0,
+        "debate_id": null,
+        "case_id": null,
+        "contest_id": "01a24034-2ebf-75e3-9428-5cfbc8dff010",
+        "kind": "negative_nancy.attack",
+        "work_status": "completed",
+        "latest_work_error": null
+      },
+      "repairForThisReply": [
+        {
+          "work_id": "01a2403c-dab3-7197-933d-71f6178fbbab",
+          "attempt": 2,
+          "rejected_output": "{\"offTask\":null,\"reasons\":[{\"duplicateOf\":null,\"evidence\":\"Crash after first transaction commit leaves .tmp unsynced, causing live data inconsistency on restart\",\"severity\":\"high\",\"title\":\"Two-Phase Write Not Atomic\"},{\"duplicateOf\":null,\"evidence\":\"Pruning runs after transaction commit; crash may leave backups >7, breaking retention cap\",\"severity\":\"critical\",\"title\":\"Backup Retention Not Atomic\"},{\"duplicateOf\":null,\"evidence\":\"Private mode disables IndexedDB; app may not detect fallback, causing write failures\",\"severity\":\"critical\",\"title\":\"Private Browsing IndexedDB Block\"},{\"duplicateOf\":null,\"evidence\":\"Invalid backup may be accepted if no other valid copy exists, leading to corrupted live data\",\"severity\":\"high\",\"title\":\"Corrupt Backup Loaded Without Validation\"},{\"duplicateOf\":null,\"evidence\":\"QuotaExceededError not handled beyond one retry, leaving write failed with generic notification\",\"severity\":\"high\",\"title\":\"Quota Exceeded Not Handled Gracefully\"},{\"duplicateOf\":null,\"evidence\":\"Both tabs may read same stale updatedAt, causing silent overwrite of newer version\",\"severity\":\"high\",\"title\":\"Cross-Tab Write Overwrites Stale\"}]},\"round\":7,\"scope\":\"\",\"target\":\"# Local-First Task Tracker (v1) \u2014 Revised Against Negative-Nancy Reasons\\n\\n## Scope\\nOne person, one device, fully offline. No account, no server, no sync.\\n\\n**In v1:** add, edit, mark complete/incomplete, search, export backup, restore backup.\\n\\n**Out of v1:** reminders, recurring tasks, projects, attachments, multi-device sync, themes, dark mode, backup encryption, persistent undo log, clock synchronization.\\n\\n## Data model\\nOne JSON document per storage key. Top-level shape: `{ version: 1, tasks: [ ... ], updatedAt: ISO-8601 }`.\\n\\nEvery task item must satisfy: `id` string, `title` non-empty string, `description` string, `status` \u2208 {todo, done}, `dueAt` ISO-8601 or null, `tags` string array, `createdAt`/`updatedAt` ISO-8601.\\n\\n**Strict schema:** `additionalProperties: false` is NOT enforced in v1 (see R36 disposition); required fields, types, enums, and timestamps are enforced. Timestamps must match the ISO-8601 profile `YYYY-MM-DDTHH:mm:ss.sssZ` (see R19 disposition for the gap).\\n\\n## Storage and write protocol\\nOne IndexedDB database with object stores `docs` (key `db` = live document) and `backups` (keys `backup.<timestamp>`). One validated snapshot key `docs.good`.\\n\\n**Normal write (add/edit/complete):**\\n1. Open one `readwrite` transaction on `docs` and `backups`.\\n2. Read current live `db`; reject if another tab has a newer `updatedAt` (cross-tab guard).\\n3. Compute new document with `updatedAt` set to current time; validate strictly before writing.\\n4. Write new document to `docs.db.tmp`.\\n5. Copy previous live `db` to `backups.backup.<timestamp>`.\\n6. Prune backups beyond the 7-generation cap inside the same transaction (delete oldest `backup.*` keys first).\\n7. Commit transaction.\\n8. Open a second `readwrite` transaction: `put` `db.tmp` over live key `db`; delete `db.tmp`; also update `docs.good` to the new document if valid and newer.\\n9. Commit.\\n\\n**Crash recovery on startup (runs before UI is usable):**\\n- If `docs.db.tmp` exists: if it passes full validation and is newer than live `db`, promote it to `db` and delete `tmp`; otherwise delete `tmp`.\\n- If live `db` is missing/truncated/invalid: archive it to `backups.corrupt.<timestamp>`; iterate `backup.*` keys newest-to-oldest; validate each fully; accept the first valid one as live; archive invalid ones to `corrupt.*` and continue.\\n- Also consider `docs.good` if no backup is valid.\\n- If no valid copy exists: start empty and show a recovery notice.\\n- After recovery, enforce the 7-backup cap: delete oldest backups beyond cap.\\n\\n## Read protocol\\n1. Read live document.\\n2. Run strict schema validation (version, tasks array, per-item fields/types/enums/timestamps, duplicate ids).\\n3. Invalid or missing \u2192 recovery chain above.\\n4. Nothing valid \u2192 start empty, show notice.\\n\\n## Core operations\\n- Add: reject duplicate `id` against existing live tasks; reject invalid fields.\\n- Edit: reject unknown `id`; reject duplicate `id` if changing id; update `updatedAt` only.\\n- Complete/incomplete: toggle `status`; update `updatedAt` only.\\n- Search: filter tasks by title/description/tags; client-side only.\\n- All writes update `updatedAt` only; `createdAt` is immutable.\\n\\n## Export backup and restore\\n**Export:** download plaintext JSON with `version`. Warning banner: \u201cBackup is plaintext; anyone with file access can read it. Store exported files outside the origin.\u201d\\n\\n**Restore:**\\n1. User picks JSON file; app parses and validates in memory (strict schema, version 1, no duplicate ids, no extra-property assumptions beyond validation rules).\\n2. Preview: list up to five imported titles/dates and a diff summary (added/changed/removed vs current).\\n3. Confirmation: user clicks \u201cConfirm restore\u201d; optional typed task count is checked only if strict mode is on. If mistyped, show specific mismatch error and offer \u201cConfirm anyway.\u201d\\n4. On confirm: open transaction that writes imported document to `docs.db.tmp`, copies current live to `backups.backup.<timestamp>`, prunes to cap; commit. Second transaction swaps `db.tmp` over live `db`, deletes temp, updates `.good`; commit.\\n5. On cancel or validation failure: current data untouched; specific error shown.\\n6. \u201cUndo restore\u201d available until next successful write within the session; page reload clears undo state (accepted limitation, R21/R24).\\n\\n## Storage capability and fallback\\nStartup probes IndexedDB. If unavailable, zero-quota, or blocked (private/incognito, some iOS Safari), the app switches to a localStorage-backed document store with the same shape and shows a persistent banner: \u201cOffline fallback storage active; export your data regularly.\u201d Export remains functional so users can save JSON outside the origin.\\n\\n## Quota handling\\nEvery write path wraps IndexedDB calls in try/catch. On `QuotaExceededError`, the app prunes oldest backups beyond the cap inside the transaction, retries once, and on continued failure shows a specific notification: \u201cStorage quota exceeded; export or delete backups.\u201d The write is refused rather than silently corrupted.\\n\\n## Cross-tab coordination\\nEach write transaction reads the live `updatedAt` and commits conditionally. If another tab committed a newer version, the transaction aborts; the current tab reloads live data and either retries or prompts the user. Native IndexedDB transaction isolation plus the version guard prevents silent overwrites.\\n\\n## Rendering safety\\nAll user-controlled task text is rendered via `textContent` or an HTML-escape helper. No `innerHTML` with task content.\\n\\n## Acceptance tests\\n1. Add task appears in list and search.\\n2. Edit task updates title and `updatedAt`.\\n3. Toggle complete/incomplete persists across reload.\\n4. Search filters by title and tags.\\n5. Export downloads valid JSON with `version`.\\n6. Restore valid backup replaces live data and shows preview.\\n7. Restore with duplicate ids is rejected; live untouched.\\n8. Corrupt live doc on startup loads newest valid backup and shows notice.\\n9. Startup with no valid copy starts empty and shows recovery notice.\\n10. Write crash leaves `.tmp`; next start promotes valid temp or deletes it; live consistent.\\n11. Backup count never exceeds 7 plus `.good` after repeated writes.\\n12. Quota exceeded shows specific error and does not corrupt data.\\n13. Cross-tab concurrent edits: second commit aborts and prompts/reloads.\\n14. Private browsing/IndexedDB blocked: fallback banner appears; add/export still work via localStorage.\\n\\n## Failure recovery summary\\n- `.tmp` orphan \u2192 startup promotes valid newer temp or deletes it.\\n- Corrupt live \u2192 archived to `.corrupt.<ts>`; fallback chain through older backups then `.good` then empty.\\n- Invalid backup \u2192 archived and skipped; never loaded unvalidated.\\n- Backup retention \u2192 hard cap 7 + `.good`, pruned inside write transaction.\\n- Restore \u2192 validated in memory, preview, confirmation, atomic two-phase swap, previous live preserved as backup.\\n- Quota exhaustion \u2192 catch, prune, retry, specific user notification.\\n- IndexedDB unavailable \u2192 localStorage fallback + banner + export.\\",
+          "validation_errors_json": "[\"The answer was cut off; return a shorter complete object\"]"
+        }
+      ],
+      "transport": {
+        "number": 55,
+        "path": "/api/v1/chat/completions",
+        "status": 200,
+        "seconds": 58.766233682632446,
+        "bytes": 2271789,
+        "clientConnectedAtEnd": true,
+        "completeEOF": true,
+        "quotaHeaders": {}
+      }
+    },
+    {
+      "number": 56,
+      "started": 1796374059.731561,
+      "model": "nvidia/nemotron-3-ultra-550b-a55b:free",
+      "stream": true,
+      "providerIds": [
+        "gen-1796374059-JkGlLtwuxIDjaqZNhGpG"
+      ],
+      "finishReasons": [
+        "stop"
+      ],
+      "usage": [
+        {
+          "prompt_tokens": 4156,
+          "completion_tokens": 2603,
+          "total_tokens": 6759,
+          "cost": 0,
+          "is_byok": false,
+          "prompt_tokens_details": {
+            "cached_tokens": 0,
+            "cache_write_tokens": 0,
+            "audio_tokens": 0,
+            "video_tokens": 0
+          },
+          "cost_details": {
+            "upstream_inference_cost": 0,
+            "upstream_inference_prompt_cost": 0,
+            "upstream_inference_completions_cost": 0
+          },
+          "completion_tokens_details": {
+            "reasoning_tokens": 2296,
+            "image_tokens": 0,
+            "audio_tokens": 0
+          }
+        }
+      ],
+      "attempt": {
+        "work_id": "01a2403c-dab3-7197-933d-71f45572db8b",
+        "attempt": 1,
+        "epoch": 1,
+        "target": "ultra",
+        "context_id": "contest:01a24034-2ebf-75e3-9428-5cfbc8dff010:01a2403c-dab3-7197-933d-71f14d54526a:ultra",
+        "provider_request_id": "gen-1796374059-JkGlLtwuxIDjaqZNhGpG",
+        "model": "nvidia/nemotron-3-ultra-550b-a55b:free",
+        "response_model": "nvidia/nemotron-3-ultra-550b-a55b:free",
+        "day": "2026-12-04",
+        "started_at": "2026-12-04T08:47:39.714414394+00:00",
+        "ended_at": "2026-12-04T08:48:56.111807778+00:00",
+        "outcome": "completed",
+        "usage_json": "{\"inputTokens\":4156,\"outputTokens\":2603,\"costUsd\":0.0}",
+        "reported_cost_micros": 0,
+        "estimated_cost_usd": null,
+        "unresolved": 0,
+        "debate_id": null,
+        "case_id": null,
+        "contest_id": "01a24034-2ebf-75e3-9428-5cfbc8dff010",
+        "kind": "negative_nancy.attack",
+        "work_status": "completed",
+        "latest_work_error": null
+      },
+      "repairForThisReply": [],
+      "transport": {
+        "number": 56,
+        "path": "/api/v1/chat/completions",
+        "status": 200,
+        "seconds": 76.37462258338928,
+        "bytes": 297643,
+        "clientConnectedAtEnd": true,
+        "completeEOF": true,
+        "quotaHeaders": {}
+      }
+    },
+    {
+      "number": 57,
+      "started": 1796374059.7333896,
+      "model": "nvidia/nemotron-3.5-super-vl:free",
+      "stream": true,
+      "providerIds": [
+        "gen-1796374059-uV1G74EzJr2wtmR0F2ez"
+      ],
+      "finishReasons": [
+        "stop"
+      ],
+      "usage": [
+        {
+          "prompt_tokens": 4156,
+          "completion_tokens": 4183,
+          "total_tokens": 8339,
+          "cost": 0,
+          "is_byok": false,
+          "prompt_tokens_details": {
+            "cached_tokens": 0,
+            "cache_write_tokens": 0,
+            "audio_tokens": 0,
+            "video_tokens": 0
+          },
+          "cost_details": {
+            "upstream_inference_cost": 0,
+            "upstream_inference_prompt_cost": 0,
+            "upstream_inference_completions_cost": 0
+          },
+          "completion_tokens_details": {
+            "reasoning_tokens": 4095,
+            "image_tokens": 0,
+            "audio_tokens": 0
+          }
+        }
+      ],
+      "attempt": {
+        "work_id": "01a2403c-dab3-7197-933d-71f2d0fc1574",
+        "attempt": 1,
+        "epoch": 1,
+        "target": "super",
+        "context_id": "contest:01a24034-2ebf-75e3-9428-5cfbc8dff010:01a2403c-dab3-7197-933d-71f14d54526a:super",
+        "provider_request_id": "gen-1796374059-uV1G74EzJr2wtmR0F2ez",
+        "model": "nvidia/nemotron-3.5-super-vl:free",
+        "response_model": "nvidia/nemotron-3.5-super-vl:free",
+        "day": "2026-12-04",
+        "started_at": "2026-12-04T08:47:39.718524369+00:00",
+        "ended_at": "2026-12-04T08:48:24.103923578+00:00",
+        "outcome": "completed",
+        "usage_json": "{\"inputTokens\":4156,\"outputTokens\":4183,\"costUsd\":0.0}",
+        "reported_cost_micros": 0,
+        "estimated_cost_usd": null,
+        "unresolved": 0,
+        "debate_id": null,
+        "case_id": null,
+        "contest_id": "01a24034-2ebf-75e3-9428-5cfbc8dff010",
+        "kind": "negative_nancy.attack",
+        "work_status": "completed",
+        "latest_work_error": null
+      },
+      "repairForThisReply": [],
+      "transport": {
+        "number": 57,
+        "path": "/api/v1/chat/completions",
+        "status": 200,
+        "seconds": 44.36545133590698,
+        "bytes": 590055,
+        "clientConnectedAtEnd": true,
+        "completeEOF": true,
+        "quotaHeaders": {}
+      }
+    },
+    {
+      "number": 58,
+      "started": 1796374104.1261213,
+      "model": "nvidia/nemotron-3.5-super-vl:free",
+      "stream": true,
+      "providerIds": [
+        "gen-1796374104-MnGzHYvzotZNcF93Qp97"
+      ],
+      "finishReasons": [
+        "stop"
+      ],
+      "usage": [
+        {
+          "prompt_tokens": 4539,
+          "completion_tokens": 4535,
+          "total_tokens": 9074,
+          "cost": 0,
+          "is_byok": false,
+          "prompt_tokens_details": {
+            "cached_tokens": 0,
+            "cache_write_tokens": 0,
+            "audio_tokens": 0,
+            "video_tokens": 0
+          },
+          "cost_details": {
+            "upstream_inference_cost": 0,
+            "upstream_inference_prompt_cost": 0,
+            "upstream_inference_completions_cost": 0
+          },
+          "completion_tokens_details": {
+            "reasoning_tokens": 4095,
+            "image_tokens": 0,
+            "audio_tokens": 0
+          }
+        }
+      ],
+      "attempt": {
+        "work_id": "01a2403c-dab3-7197-933d-71f2d0fc1574",
+        "attempt": 2,
+        "epoch": 1,
+        "target": "super",
+        "context_id": "contest:01a24034-2ebf-75e3-9428-5cfbc8dff010:01a2403c-dab3-7197-933d-71f14d54526a:super",
+        "provider_request_id": "gen-1796374104-MnGzHYvzotZNcF93Qp97",
+        "model": "nvidia/nemotron-3.5-super-vl:free",
+        "response_model": "nvidia/nemotron-3.5-super-vl:free",
+        "day": "2026-12-04",
+        "started_at": "2026-12-04T08:48:24.108508685+00:00",
+        "ended_at": "2026-12-04T08:49:09.855436860+00:00",
+        "outcome": "completed",
+        "usage_json": "{\"inputTokens\":4539,\"outputTokens\":4535,\"costUsd\":0.0}",
+        "reported_cost_micros": 0,
+        "estimated_cost_usd": null,
+        "unresolved": 0,
+        "debate_id": null,
+        "case_id": null,
+        "contest_id": "01a24034-2ebf-75e3-9428-5cfbc8dff010",
+        "kind": "negative_nancy.attack",
+        "work_status": "completed",
+        "latest_work_error": null
+      },
+      "repairForThisReply": [],
+      "transport": {
+        "number": 58,
+        "path": "/api/v1/chat/completions",
+        "status": 200,
+        "seconds": 45.714077949523926,
+        "bytes": 614134,
+        "clientConnectedAtEnd": true,
+        "completeEOF": true,
+        "quotaHeaders": {}
+      }
+    },
+    {
+      "number": 59,
+      "started": 1796374118.5508134,
+      "model": "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free",
+      "stream": true,
+      "providerIds": [
+        "gen-1796374118-pcf6DFtJf8pLtZ3aKhJL"
+      ],
+      "finishReasons": [
+        "stop"
+      ],
+      "usage": [
+        {
+          "prompt_tokens": 6442,
+          "completion_tokens": 3131,
+          "total_tokens": 9573,
+          "cost": 0,
+          "is_byok": false,
+          "prompt_tokens_details": {
+            "cached_tokens": 4144,
+            "cache_write_tokens": 0,
+            "audio_tokens": 0,
+            "video_tokens": 0
+          },
+          "cost_details": {
+            "upstream_inference_cost": 0,
+            "upstream_inference_prompt_cost": 0,
+            "upstream_inference_completions_cost": 0
+          },
+          "completion_tokens_details": {
+            "reasoning_tokens": 2773,
+            "image_tokens": 0,
+            "audio_tokens": 0
+          }
+        }
+      ],
+      "attempt": {
+        "work_id": "01a2403c-dab3-7197-933d-71f6178fbbab",
+        "attempt": 2,
+        "epoch": 1,
+        "target": "nano",
+        "context_id": "contest:01a24034-2ebf-75e3-9428-5cfbc8dff010:01a2403c-dab3-7197-933d-71f14d54526a:nano",
+        "provider_request_id": "gen-1796374118-pcf6DFtJf8pLtZ3aKhJL",
+        "model": "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free",
+        "response_model": "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free",
+        "day": "2026-12-04",
+        "started_at": "2026-12-04T08:48:38.506889228+00:00",
+        "ended_at": "2026-12-04T08:49:09.057110181+00:00",
+        "outcome": "completed",
+        "usage_json": "{\"inputTokens\":6442,\"outputTokens\":3131,\"costUsd\":0.0}",
+        "reported_cost_micros": 0,
+        "estimated_cost_usd": null,
+        "unresolved": 0,
+        "debate_id": null,
+        "case_id": null,
+        "contest_id": "01a24034-2ebf-75e3-9428-5cfbc8dff010",
+        "kind": "negative_nancy.attack",
+        "work_status": "completed",
+        "latest_work_error": null
+      },
+      "repairForThisReply": [],
+      "transport": {
+        "number": 59,
+        "path": "/api/v1/chat/completions",
+        "status": 200,
+        "seconds": 30.49371314048767,
+        "bytes": 1219923,
+        "clientConnectedAtEnd": true,
+        "completeEOF": true,
+        "quotaHeaders": {}
+      }
+    },
+    {
+      "number": 60,
+      "started": 1796374136.1216292,
+      "model": "nvidia/nemotron-3-ultra-550b-a55b:free",
+      "stream": true,
+      "providerIds": [
+        "gen-1796374136-w22czNFLoWo3PZwKndZM"
+      ],
+      "finishReasons": [
+        "stop"
+      ],
+      "usage": [
+        {
+          "prompt_tokens": 4759,
+          "completion_tokens": 2317,
+          "total_tokens": 7076,
+          "cost": 0,
+          "is_byok": false,
+          "prompt_tokens_details": {
+            "cached_tokens": 0,
+            "cache_write_tokens": 0,
+            "audio_tokens": 0,
+            "video_tokens": 0
+          },
+          "cost_details": {
+            "upstream_inference_cost": 0,
+            "upstream_inference_prompt_cost": 0,
+            "upstream_inference_completions_cost": 0
+          },
+          "completion_tokens_details": {
+            "reasoning_tokens": 2007,
+            "image_tokens": 0,
+            "audio_tokens": 0
+          }
+        }
+      ],
+      "attempt": {
+        "work_id": "01a2403c-dab3-7197-933d-71f45572db8b",
+        "attempt": 2,
+        "epoch": 1,
+        "target": "ultra",
+        "context_id": "contest:01a24034-2ebf-75e3-9428-5cfbc8dff010:01a2403c-dab3-7197-933d-71f14d54526a:ultra",
+        "provider_request_id": "gen-1796374136-w22czNFLoWo3PZwKndZM",
+        "model": "nvidia/nemotron-3-ultra-550b-a55b:free",
+        "response_model": "nvidia/nemotron-3-ultra-550b-a55b:free",
+        "day": "2026-12-04",
+        "started_at": "2026-12-04T08:48:56.114751980+00:00",
+        "ended_at": "2026-12-04T08:49:38.050970936+00:00",
+        "outcome": "completed",
+        "usage_json": "{\"inputTokens\":4759,\"outputTokens\":2317,\"costUsd\":0.0}",
+        "reported_cost_micros": 0,
+        "estimated_cost_usd": null,
+        "unresolved": 0,
+        "debate_id": null,
+        "case_id": null,
+        "contest_id": "01a24034-2ebf-75e3-9428-5cfbc8dff010",
+        "kind": "negative_nancy.attack",
+        "work_status": "completed",
+        "latest_work_error": null
+      },
+      "repairForThisReply": [],
+      "transport": {
+        "number": 60,
+        "path": "/api/v1/chat/completions",
+        "status": 200,
+        "seconds": 41.91705393791199,
+        "bytes": 225069,
+        "clientConnectedAtEnd": true,
+        "completeEOF": true,
+        "quotaHeaders": {}
+      }
     }
   ],
   "modeRepairs": [
@@ -2089,6 +4117,12 @@
       "attempt": 2,
       "rejected_output": "{\"additions\": [{\"blastRadius\": \"All task data for the single user; plaintext backup readable by anyone with device or file access\", \"exploit\": \"Exported backup is plaintext JSON with no encryption; anyone with access to the device or exported file can read all tasks.\", \"likelihood\": \"possible\", \"localId\": \"add-local-1\", \"severity\": \"medium\", \"targetQuote\": \"Export: download `task-tracker-backup-<date>.json` containing the full document, including `version`.\", \"title\": \"Exported backups are unencrypted and expose all task data\"}, {\"blastRadius\": \"All task data for the single user; no recoverable copy if corruption goes unnoticed\", \"exploit\": \"Backup rotation keeps only the last 3 generations; older good copies are deleted, so undetected corruption can cycle through all backups and leave nothing to restore.\", \"likelihood\": \"unlikely\", \"localId\": \"add-local-2\", \"severity\": \"high\", \"targetQuote\": \"Before swapping, copy the previous good document to `tasks.db.json.bak.<timestamp>`; keep only the last 3 backups.\", \"title\": \"Three-backup rotation can delete all good generations before corruption is noticed\"}], \"verdicts\": [{\"defeatingQuote\": null, \"duplicateOf\": null, \"reason\": \"Target recovery table covers interrupted writes: delete .tmp and load newest backup; only in-flight edits are lost, not prior data.\", \"vectorId\": \"b99d6e20-bb82-459b-a5e4-2bbac29ff62a\", \"verdict\": \"weak\"}, {\"defeatingQuote\": null, \"duplicateOf\": null, \"reason\": \"Current data is rotated to .bak before restore and kept in backups, so a wrong restore is recoverable rather than permanently lost.\", \"vectorId\": \"c0f7ab03-9933-4eec-a869-45c9db5ab568\", \"verdict\": \"weak\"}, {\"defeatingQuote\": \"Reject bad JSON, wrong `version`, or missing `tasks`/`id`/`title`.\", \"duplicateOf\": null, \"reason\": \"Rejecting invalid backups is intentional validation; validation failure leaves current data untouched.\", \"vectorId\": \"94561c38-65e5-4d5e-aeb6-d8a996320901\", \"verdict\": \"false_positive\"}, {\"defeatingQuote\": null, \"duplicateOf\": null, \"reason\": \"Crash scenarios leave the prior valid live document or a backup; the recovery table covers interrupted writes, and only in-flight edits are lost.\", \"vectorId\": \"d30fa36c-114f-48ec-81fc-e14877ca693e\", \"verdict\": \"weak\"}]}",
       "validation_errors_json": "[\"challenge reason exceeds 20 words\"]"
+    },
+    {
+      "work_id": "01a2403c-dab3-7197-933d-71f6178fbbab",
+      "attempt": 2,
+      "rejected_output": "{\"offTask\":null,\"reasons\":[{\"duplicateOf\":null,\"evidence\":\"Crash after first transaction commit leaves .tmp unsynced, causing live data inconsistency on restart\",\"severity\":\"high\",\"title\":\"Two-Phase Write Not Atomic\"},{\"duplicateOf\":null,\"evidence\":\"Pruning runs after transaction commit; crash may leave backups >7, breaking retention cap\",\"severity\":\"critical\",\"title\":\"Backup Retention Not Atomic\"},{\"duplicateOf\":null,\"evidence\":\"Private mode disables IndexedDB; app may not detect fallback, causing write failures\",\"severity\":\"critical\",\"title\":\"Private Browsing IndexedDB Block\"},{\"duplicateOf\":null,\"evidence\":\"Invalid backup may be accepted if no other valid copy exists, leading to corrupted live data\",\"severity\":\"high\",\"title\":\"Corrupt Backup Loaded Without Validation\"},{\"duplicateOf\":null,\"evidence\":\"QuotaExceededError not handled beyond one retry, leaving write failed with generic notification\",\"severity\":\"high\",\"title\":\"Quota Exceeded Not Handled Gracefully\"},{\"duplicateOf\":null,\"evidence\":\"Both tabs may read same stale updatedAt, causing silent overwrite of newer version\",\"severity\":\"high\",\"title\":\"Cross-Tab Write Overwrites Stale\"}]},\"round\":7,\"scope\":\"\",\"target\":\"# Local-First Task Tracker (v1) \u2014 Revised Against Negative-Nancy Reasons\\n\\n## Scope\\nOne person, one device, fully offline. No account, no server, no sync.\\n\\n**In v1:** add, edit, mark complete/incomplete, search, export backup, restore backup.\\n\\n**Out of v1:** reminders, recurring tasks, projects, attachments, multi-device sync, themes, dark mode, backup encryption, persistent undo log, clock synchronization.\\n\\n## Data model\\nOne JSON document per storage key. Top-level shape: `{ version: 1, tasks: [ ... ], updatedAt: ISO-8601 }`.\\n\\nEvery task item must satisfy: `id` string, `title` non-empty string, `description` string, `status` \u2208 {todo, done}, `dueAt` ISO-8601 or null, `tags` string array, `createdAt`/`updatedAt` ISO-8601.\\n\\n**Strict schema:** `additionalProperties: false` is NOT enforced in v1 (see R36 disposition); required fields, types, enums, and timestamps are enforced. Timestamps must match the ISO-8601 profile `YYYY-MM-DDTHH:mm:ss.sssZ` (see R19 disposition for the gap).\\n\\n## Storage and write protocol\\nOne IndexedDB database with object stores `docs` (key `db` = live document) and `backups` (keys `backup.<timestamp>`). One validated snapshot key `docs.good`.\\n\\n**Normal write (add/edit/complete):**\\n1. Open one `readwrite` transaction on `docs` and `backups`.\\n2. Read current live `db`; reject if another tab has a newer `updatedAt` (cross-tab guard).\\n3. Compute new document with `updatedAt` set to current time; validate strictly before writing.\\n4. Write new document to `docs.db.tmp`.\\n5. Copy previous live `db` to `backups.backup.<timestamp>`.\\n6. Prune backups beyond the 7-generation cap inside the same transaction (delete oldest `backup.*` keys first).\\n7. Commit transaction.\\n8. Open a second `readwrite` transaction: `put` `db.tmp` over live key `db`; delete `db.tmp`; also update `docs.good` to the new document if valid and newer.\\n9. Commit.\\n\\n**Crash recovery on startup (runs before UI is usable):**\\n- If `docs.db.tmp` exists: if it passes full validation and is newer than live `db`, promote it to `db` and delete `tmp`; otherwise delete `tmp`.\\n- If live `db` is missing/truncated/invalid: archive it to `backups.corrupt.<timestamp>`; iterate `backup.*` keys newest-to-oldest; validate each fully; accept the first valid one as live; archive invalid ones to `corrupt.*` and continue.\\n- Also consider `docs.good` if no backup is valid.\\n- If no valid copy exists: start empty and show a recovery notice.\\n- After recovery, enforce the 7-backup cap: delete oldest backups beyond cap.\\n\\n## Read protocol\\n1. Read live document.\\n2. Run strict schema validation (version, tasks array, per-item fields/types/enums/timestamps, duplicate ids).\\n3. Invalid or missing \u2192 recovery chain above.\\n4. Nothing valid \u2192 start empty, show notice.\\n\\n## Core operations\\n- Add: reject duplicate `id` against existing live tasks; reject invalid fields.\\n- Edit: reject unknown `id`; reject duplicate `id` if changing id; update `updatedAt` only.\\n- Complete/incomplete: toggle `status`; update `updatedAt` only.\\n- Search: filter tasks by title/description/tags; client-side only.\\n- All writes update `updatedAt` only; `createdAt` is immutable.\\n\\n## Export backup and restore\\n**Export:** download plaintext JSON with `version`. Warning banner: \u201cBackup is plaintext; anyone with file access can read it. Store exported files outside the origin.\u201d\\n\\n**Restore:**\\n1. User picks JSON file; app parses and validates in memory (strict schema, version 1, no duplicate ids, no extra-property assumptions beyond validation rules).\\n2. Preview: list up to five imported titles/dates and a diff summary (added/changed/removed vs current).\\n3. Confirmation: user clicks \u201cConfirm restore\u201d; optional typed task count is checked only if strict mode is on. If mistyped, show specific mismatch error and offer \u201cConfirm anyway.\u201d\\n4. On confirm: open transaction that writes imported document to `docs.db.tmp`, copies current live to `backups.backup.<timestamp>`, prunes to cap; commit. Second transaction swaps `db.tmp` over live `db`, deletes temp, updates `.good`; commit.\\n5. On cancel or validation failure: current data untouched; specific error shown.\\n6. \u201cUndo restore\u201d available until next successful write within the session; page reload clears undo state (accepted limitation, R21/R24).\\n\\n## Storage capability and fallback\\nStartup probes IndexedDB. If unavailable, zero-quota, or blocked (private/incognito, some iOS Safari), the app switches to a localStorage-backed document store with the same shape and shows a persistent banner: \u201cOffline fallback storage active; export your data regularly.\u201d Export remains functional so users can save JSON outside the origin.\\n\\n## Quota handling\\nEvery write path wraps IndexedDB calls in try/catch. On `QuotaExceededError`, the app prunes oldest backups beyond the cap inside the transaction, retries once, and on continued failure shows a specific notification: \u201cStorage quota exceeded; export or delete backups.\u201d The write is refused rather than silently corrupted.\\n\\n## Cross-tab coordination\\nEach write transaction reads the live `updatedAt` and commits conditionally. If another tab committed a newer version, the transaction aborts; the current tab reloads live data and either retries or prompts the user. Native IndexedDB transaction isolation plus the version guard prevents silent overwrites.\\n\\n## Rendering safety\\nAll user-controlled task text is rendered via `textContent` or an HTML-escape helper. No `innerHTML` with task content.\\n\\n## Acceptance tests\\n1. Add task appears in list and search.\\n2. Edit task updates title and `updatedAt`.\\n3. Toggle complete/incomplete persists across reload.\\n4. Search filters by title and tags.\\n5. Export downloads valid JSON with `version`.\\n6. Restore valid backup replaces live data and shows preview.\\n7. Restore with duplicate ids is rejected; live untouched.\\n8. Corrupt live doc on startup loads newest valid backup and shows notice.\\n9. Startup with no valid copy starts empty and shows recovery notice.\\n10. Write crash leaves `.tmp`; next start promotes valid temp or deletes it; live consistent.\\n11. Backup count never exceeds 7 plus `.good` after repeated writes.\\n12. Quota exceeded shows specific error and does not corrupt data.\\n13. Cross-tab concurrent edits: second commit aborts and prompts/reloads.\\n14. Private browsing/IndexedDB blocked: fallback banner appears; add/export still work via localStorage.\\n\\n## Failure recovery summary\\n- `.tmp` orphan \u2192 startup promotes valid newer temp or deletes it.\\n- Corrupt live \u2192 archived to `.corrupt.<ts>`; fallback chain through older backups then `.good` then empty.\\n- Invalid backup \u2192 archived and skipped; never loaded unvalidated.\\n- Backup retention \u2192 hard cap 7 + `.good`, pruned inside write transaction.\\n- Restore \u2192 validated in memory, preview, confirmation, atomic two-phase swap, previous live preserved as backup.\\n- Quota exhaustion \u2192 catch, prune, retry, specific user notification.\\n- IndexedDB unavailable \u2192 localStorage fallback + banner + export.\\",
+      "validation_errors_json": "[\"The answer was cut off; return a shorter complete object\"]"
     }
   ],
   "errorScope": "latest_work_error is per work, not per attempt; repair records preserve specific earlier rejection diagnostics"

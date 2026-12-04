@@ -1,0 +1,116 @@
+The user wants me to act as "Negative Nancy" and provide only concrete reasons why the supplied plan will fail. I need to return JSON with up to 6 reasons, each with title (max 64 bytes), evidence (max 160 bytes), severity, and duplicateOf (null or existing reasonId). No praise, defense, or fixes. Must be within 700 words and 2048 tokens.
+
+I have the previous reasons list (R1-R49) and the revised plan. I need to find NEW reasons or sharpen earlier ones with new evidence. I should not repeat reasons without new evidence. I'll analyze the revised plan for new failure modes not covered by existing reasons, or sharpen existing ones with specific evidence from the plan.
+
+Let me examine the plan carefully:
+
+1. **Two-phase write**: Txn1 writes to tmp, copies live to backup, prunes backups. Txn2 swaps tmp→live, deletes tmp, updates .good. Two separate transactions.
+
+2. **Cross-tab guard**: Only in txn1 reads live updatedAt. Txn2 doesn't re-check.
+
+3. **Quota handling**: "wraps IndexedDB calls in try/catch. On QuotaExceededError, the app prunes oldest backups beyond the cap inside the transaction, retries once" - but IndexedDB transactions abort on quota error; you can't continue same transaction.
+
+3. **Corrupt backups**: Archived to corrupt.* but never pruned.
+
+4. **Restore count check**: "optional typed task count is checked only if strict mode is on" - strict mode undefined.
+
+5. **Extra fields**: "additionalProperties: false is NOT enforced in v1" - extra fields pass validation.
+
+6. **localStorage fallback**: "localStorage-backed document store with the same shape" but localStorage has no transactions, no atomicity, quota issues.
+
+7. **Backup keys**: `backup.<timestamp>` - timestamp collision risk if same millisecond.
+
+8. **Undo restore**: "available until next successful write within the session; page reload clears undo state" - lost on refresh.
+
+9. **Good snapshot update**: "also update docs.good to the new document if valid and newer" - timing undefined, race.
+
+10. **Private browsing**: fallback to localStorage, but localStorage also blocked in some private modes (Safari).
+
+11. **Import size limit**: No limit mentioned, could cause memory exhaustion.
+
+12. **Backup retention**: "hard cap 7 + .good, pruned inside write transaction" - but pruning in txn1, then txn2 separate.
+
+13. **Cross-tab coordination**: "Each write transaction reads the live updatedAt and commits conditionally" - but two transactions, guard only in first.
+
+14. **Crash recovery**: If tmp exists and valid, promote. But what if tmp is valid but older than live? Plan says "if it passes full validation and is newer than live db, promote it". Good.
+
+15. **Restore**: Two-phase same as normal write.
+
+16. **Schema validation**: Timestamps must match ISO-8601 profile `YYYY-MM-DDTHH:mm:ss.sssZ` - but JavaScript Date.toISOString() produces `YYYY-MM-DDTHH:mm:ss.sssZ` always? Actually it produces `YYYY-MM-DDTHH:mm:ss.sssZ` or `YYYY-MM-DDTHH:mm:ssZ` if milliseconds zero. The profile requires milliseconds. Could reject valid dates.
+
+17. **Duplicate ID handling**: "reject duplicate id against existing live tasks" - but what about duplicate IDs in imported backup? "restore with duplicate ids is rejected" - good.
+
+18. **Export**: plaintext JSON, warning banner.
+
+19. **Search**: client-side only.
+
+20. **Acceptance tests**: 14 tests.
+
+Now, I need to produce up to 6 reasons. I'll pick the most critical new ones or sharpenings.
+
+Potential new reasons:
+
+1. **Quota retry inside transaction impossible** (already R47, but I can sharpen with evidence from plan: "prunes oldest backups beyond the cap inside the transaction, retries once" - but transaction aborts on QuotaExceededError, cannot retry same transaction). This is a sharpening of R47. duplicateOf: "R47".
+
+2. **Cross-tab guard gap between two transactions** (similar to R37 "Cross-Tab Guard Race" and R23 "Concurrent tabs overwrite each other"). The plan says guard in txn1 only. Txn2 swaps without re-check. This is a sharpening. duplicateOf: "R37" or "R23". I'll use R37.
+
+3. **Corrupt.* archives never pruned, exhaust quota** (similar to R44 "Corrupt backup archive is never pruned" and R46 "Corrupt backup keys accumulate unbounded"). Sharpening. duplicateOf: "R44".
+
+4. **Strict mode undefined for restore count check** (related to R9 "Count-typed restore confirmation aborts imports"). New evidence: "optional typed task count is checked only if strict mode is on" - strict mode not defined. duplicateOf: "R9".
+
+5. **Extra fields pass validation, corrupt downstream** (R36 "Schema validation permits extra fields"). Sharpening: additionalProperties: false disabled. duplicateOf: "R36".
+
+6. **localStorage fallback lacks atomic writes and crash recovery** (R41 "localStorage fallback has no crash recovery", R45 "localStorage fallback lacks atomic writes"). Sharpening. duplicateOf: "R41".
+
+7. **Backup timestamp collision risk** (R42 "Same-millisecond backup keys collide", R48 "Backup timestamp collision risk"). Sharpening. duplicateOf: "R42".
+
+8. **No import size limit risks memory exhaustion** (R43). Already exists.
+
+9. **Private browsing blocks localStorage too** (R30 "IndexedDB disabled in private mode"). Safari private mode blocks both. New evidence: fallback to localStorage but localStorage also blocked. Could be new reason.
+
+10. **Good snapshot update race** (R20, R32). Sharpening.
+
+11. **Two-phase write not atomic** (R5, R11, R33). Already covered.
+
+12. **Undo restore lost on refresh** (R21, R24). Accepted limitation.
+
+I need to choose 6. I'll pick sharpenings with duplicateOf set to existing reasonIds, and maybe one new reason if there's a gap.
+
+Let me craft JSON:
+
+Reason 1: Quota retry inside transaction impossible (R47)
+Reason 2: Cross-tab guard gap between two transactions (R37)
+Reason 3: Corrupt.* archives never pruned, exhaust quota (R44)
+Reason 4: Strict mode undefined for restore count check (R9)
+Reason 5: Extra fields pass validation, corrupt downstream (R36)
+Reason 6: localStorage fallback also blocked in private mode (R30) - new evidence.
+
+But R30 is "IndexedDB disabled in private mode". The plan says fallback to localStorage. But localStorage also blocked in Safari private mode. So the fallback fails. This sharpens R30.
+
+Alternatively, "Backup timestamp collision risk" (R42). The plan uses `backup.<timestamp>` with ISO-8601 timestamp? It says `backup.<timestamp>` and `corrupt.<timestamp>`. Timestamp likely from `Date.now()` or `new Date().toISOString()`. If using `Date.now()`, millisecond precision, collision possible under load. If using ISO string with milliseconds, still collision possible if two writes same ms. Plan doesn't specify uniqueness handling.
+
+I'll go with the six above.
+
+Now format each: title <=64 bytes, evidence <=160 bytes.
+
+1. Title: "Quota retry inside transaction impossible" (40 bytes)
+Evidence: "IndexedDB transactions abort on QuotaExceededError; cannot catch and continue same transaction. Pruning then retry requires new transaction, but plan assumes in-transaction retry." (158 bytes)
+
+2. Title: "Cross-tab guard gap between two transactions" (42 bytes)
+Evidence: "Guard checks live updatedAt in txn1; txn2 swaps tmp→live without re-check, window for overwrite." (90 bytes)
+
+3. Title: "Corrupt.* archives never pruned, exhaust quota" (41 bytes)
+Evidence: "Pruning targets backup.* only; corrupt.* archives grow unbounded, evicting valid backups." (84 bytes)
+
+4. Title: "Strict mode undefined for restore count check" (42 bytes)
+Evidence: "Count-typed confirmation gated by undefined 'strict mode'; may skip verification entirely." (84 bytes)
+
+5. Title: "Extra fields pass validation, corrupt downstream" (42 bytes)
+Evidence: "additionalProperties: false disabled; extra fields validated as valid, causing silent data corruption." (90 bytes)
+
+6. Title: "Private mode blocks localStorage fallback too" (41 bytes)
+Evidence: "Safari private browsing blocks both IndexedDB and localStorage; fallback fails silently." (84 bytes)
+
+All severities: critical, critical, high, high, medium, critical.
+
+Now JSON.

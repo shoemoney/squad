@@ -1,0 +1,41 @@
+, code loads newest .bak file without verifying its integrity, possibly using corrupted data.","severity":"high","title":"Corrupt backup loaded without validation"},
+   {"duplicateOf":null,"evidence":"The two separate IndexedDB transactions are not atomic; a crash between them leaves the database in inconsistent state with both live and temp files present.","severity":"high","title":"Two‑phase write not truly atomic"}
+ ],
+ "offTask":null
+}
+
+Check that each reason is on one line without control characters. The JSON must be valid. Ensure no line breaks inside strings. The JSON formatting can have line breaks but strings must be continuous. We'll put each reason on its own line but ensure no newline inside strings. That's fine.
+
+Now ensure total words <=700. Let's count words: OffTask (1) maybe not count. Reasons each have title (few words) and evidence (many). Let's count approximate words:
+
+Reason 1 title: Write(1) transaction(2) interruption(3) loses(4) data(5) =>5 words. Evidence: Crash(1) after(2) first(3) transaction(4) commit(5) but(6) before(7) second(8) transaction(9) promotes(10) temp(11) file,(12) leaving(13) .tmp(13) unsynced(14) and(15) risking(16) loss(17) of(18) new(19) writes.(20) =>20 words. Title+evidence ~25.
+
+Reason 2 title: IndexedDB(1) blocked(2) in(3) private(4) browsing(5) =>5. Evidence: User(1) runs(2) app(3) in(4) private(5) mode(6) where(6) IndexedDB(7) is(7) disabled,(8) preventing(8) any(9) write(10) or(11) backup,(12) causing(13) complete(14) data(15) loss.(16) =>21 words. Title+evidence ~26.
+
+Reason 3 title: Backup(1) retention(2) not(3) pruned(4) =>4. Evidence: Plan(1) keeps(2) 7(3) backups(4) plus(5) snapshot(6) without(7) deletion(8) logic,(9) leading(10) to(11) unlimited(12) growth(13) and(14) eventual(15) storage(16) quota(17) exhaustion.(18) =>18 words. Title+evidence ~22.
+
+Reason 4 title: Corrupt(1) backup(2) loaded(3) without(4) validation(5) =>5. Evidence: On(1) startup,(2) if(2) live(3) doc(4) is(5) missing,(6) code(7) loads(8) newest(9) .bak(10) file(11) without(12) verifying(13) its(14) integrity,(15) possibly(16) using(17) corrupted(18) data.(19) =>19 words. Title+evidence ~24.
+
+Reason 5 title: Two‑phase(1) write(2) not(3) truly(4) atomic(5) =>5. Evidence: The(1) two(2) separate(3) IndexedDB(4) transactions(5) are(5) not(6) atomic;(6) a(7) crash(8) between(9) them(10) leaves(11) the(11) database(12) in(12) inconsistent(13) state(14) with(15) both(16) live(16) and(17) temp(17) files(18) present.(19) =>19 words. Title+evidence ~24.
+
+Total words approx 25+26+22+24+24 =121 words. Plus offTask maybe 1. So well under 700.
+
+Now ensure token count <=2048 visible tokens. Likely fine.
+
+Now ensure JSON format: The schema expects "offTask" and "reasons". OffTask can be null. Ensure "offTask": null (lowercase). Also ensure "reasons" array items have duplicateOf (string or null), evidence, severity, title. We have duplicateOf null.
+
+Check that each reason's evidence string does not contain control characters (like newline). We'll keep them as single line.
+
+Now produce final answer.
+
+{
+  "offTask": null,
+  "reasons": [
+    {"duplicateOf":null,"evidence":"Crash after first transaction commit but before second transaction promotes temp file, leaving .tmp unsynced and risking loss of new writes.","severity":"high","title":"Write transaction interruption loses data"},
+    {"duplicateOf":null,"evidence":"User runs app in private mode where IndexedDB is disabled, preventing any write or backup, causing complete data loss.","severity":"critical","title":"IndexedDB blocked in private browsing"},
+    {"duplicateOf":null,"evidence":"Plan keeps 7 backups plus snapshot without deletion logic, leading to unlimited growth and eventual storage quota exhaustion.","severity":"high","title":"Backup retention not pruned"},
+    {"duplicateOf":null,"evidence":"On startup, if live doc is missing, code loads newest .bak file without verifying its integrity, possibly using corrupted data.","severity":"high","title":"Corrupt backup loaded without validation"},
+    {"duplicateOf":null,"evidence":"The two separate IndexedDB transactions are not atomic; a crash between them leaves the database in inconsistent state with both live and temp files present.","severity":"high","title":"Two‑phase write not truly atomic"}
+  ],
+  "offTask": null
+}

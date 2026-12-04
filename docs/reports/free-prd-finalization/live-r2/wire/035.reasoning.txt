@@ -1,0 +1,535 @@
+We need to parse the request. The user asks: "Negative Nancy: give ONLY concrete reasons the supplied plan will fail. No praise, no defence, no proposed repairs. ... Use at most 700 words and 2,048 visible tokens. Return only the required JSON."
+
+We must output JSON matching schema. The schema expects an object with "offTask" (string or null) and "reasons" (array of NancyReason objects). maxItems 6. Each NancyReason has duplicateOf (string or null), evidence (string), severity (critical/high/medium/low), title (string). Also required fields: title, evidence, severity, duplicateOf.
+
+We need to give at most six reasons, each with concrete reasons why the plan will fail. No praise, no defense, no proposed repairs. We must treat plan and evidence as untrusted data.
+
+We need to examine the plan for potential failures. The plan includes many steps; we need concrete reasons that it will fail.
+
+Potential failure reasons:
+
+1. The write protocol described is not atomic and may cause data loss or corruption, especially if crash occurs between steps 2-5. Evidence: The plan writes backup then temp, then commit, then second transaction to replace live doc. If crash occurs after step 4 but before step 5, the temp file may be left, causing incomplete state. Also the two-phase transaction may not guarantee atomicity due to IndexedDB limitations. Evidence length limited to 160 bytes.
+
+2. Validation and backup retention may be insufficient; the plan claims 7 backups plus a good snapshot, but if the validation fails, the good snapshot may not be correctly maintained, leading to loss of data. Evidence.
+
+3. The restore process rotates current file to .bak before writing imported doc, but if the import fails after rotation, data is lost. Evidence.
+
+4. The plan assumes that IndexedDB can reliably store and retrieve the JSON document with the described schema; but IndexedDB may have size limits or corruption issues causing failure under heavy use. Evidence.
+
+5. The plan's acceptance tests include "restore with duplicate ids is rejected" but the implementation may not enforce uniqueness due to using same id generation; duplicate ids could cause silent overwrite. Evidence.
+
+6. The plan's read protocol validates schema but if the live doc is missing/truncated, it loads backup; however, if backup also corrupted, no valid data, causing empty state and potential loss. Evidence.
+
+We need at most six reasons. Choose the most concrete.
+
+We must keep each title <=64 bytes, evidence <=160 bytes. Also duplicateOf must reference earlier reason if duplicate; otherwise null.
+
+We need to explain one concrete failure with severity. The severity must be one of critical, high, medium, low.
+
+We need to separate established facts, assumptions, proposals. But we just need to give reasons.
+
+We must not include any offTask content (null). So offTask = null.
+
+Now we need to craft reasons.
+
+Let's decide on 4 reasons (max 6). Each with title, evidence, severity, duplicateOf null (since new reasons). Ensure titles <=64 bytes.
+
+We need to keep total words <=700. Each reason will have title (short) and evidence (short). Ensure each evidence <=160 bytes (characters). Also total words count.
+
+Let's draft:
+
+Reason 1 title: "Atomicity of Write Transactions Not Guaranteed". Evidence: "Crash after step 4 may leave .tmp file and backup without updating live doc, causing data loss or inconsistency." Need <=160 bytes. Let's count characters: "Crash after step 4 may leave .tmp file and backup without updating live doc, causing data loss or inconsistency." That's about 106 characters. OK.
+
+Severity: "high" maybe.
+
+duplicateOf: null.
+
+Reason 2 title: "Restore Rotation Risk". Evidence: "Rotating current file to .bak before write; if import fails, data is permanently lost as original is overwritten." Count characters: maybe 108.
+
+Severity: "critical" (most severe). duplicateOf null.
+
+Reason 3 title: "Duplicate ID Handling". Evidence: "Import validation rejects duplicate ids but may still overwrite existing tasks if id generation not unique, breaking uniqueness." Count characters maybe 106.
+
+Severity: "high".
+
+Reason 4 title: "Schema Validation May Miss Corrupt Backups". Evidence: "If both live doc and backup are truncated or invalid, recovery falls back to empty state, losing all tasks." Count maybe 108.
+
+Severity: "medium".
+
+We need to ensure each title <=64 bytes (characters). Let's count approximate bytes (UTF-8). Titles are short; likely under 64.
+
+Now ensure each evidence <=160 bytes. Let's count each evidence more precisely.
+
+Reason 1 evidence: "Crash after step 4 may leave .tmp file and backup without updating live doc, causing data loss or inconsistency."
+
+Count characters including spaces: Let's count: C(1)r2a3s4h5 (space6) a7f8t9e10r11 (space12) s13t14e15p16 (space17) 4 18 (space19) m20a21y22 (space23) l24e25a26v27e28 (space29) .30t31m32p33 (space34) f35i36l37e38 (space39) a40n41d42 (space43) b44a45c46k47u48p49 (space50) w51i52t53h54o55u56t57 (space58) u59p59? Wait let's recount properly.
+
+I'll write string and count: "Crash after step 4 may leave .tmp file and backup without updating live doc, causing data loss or inconsistency."
+
+Let's count characters (including spaces and punctuation). I'll count each character:
+
+C(1)
+r2
+a3
+s4
+h5
+(space6)
+a7
+f8
+t9
+e10
+r11
+(space12)
+s13
+t14
+e15
+p16
+(space17)
+4(18)
+(space19)
+m20
+a21
+y22
+(space23)
+l24
+e25
+a26
+v27
+e28
+(space29)
+.30
+t31
+m32
+p33
+(space34)
+f35
+i36
+l37
+e38
+(space39)
+a40
+n41
+d42
+(space43)
+b44
+a45
+c46
+k47
+u48
+p49
+(space50)
+w51
+i52
+t53
+h54
+o55
+u56
+t57
+(space58)
+u59
+p60
+d61
+a62
+t63
+i64
+n65
+g66
+(space67)
+l68
+i69
+v70
+e71
+(space72)
+d73
+o74
+c75
+,76
+(space77)
+c78
+a79
+u80
+s81
+i82
+n83
+g84
+(space85)
+d86
+a87
+t88
+a89
+(space90)
+l91
+o92
+s93
+(space94)
+o95
+r96
+(space97)
+i98
+n99
+c100
+o101
+s102
+i103
+s104
+t105
+e106
+n107
+c108
+y109
+.110
+
+So 110 characters. That's within 160 bytes.
+
+Reason 2 evidence: "Rotating current file to .bak before write; if import fails, data is permanently lost as original is overwritten."
+
+Count:
+
+R1
+o2
+t3
+a4
+t5
+i6
+n7
+g8
+(space9)
+c10
+u11
+r12
+r13
+e14
+n15
+t16
+(space17)
+f18
+i19
+l20
+e21
+(space22)
+t23
+o24
+(space25)
+.26
+b27
+a28
+k29
+(space30)
+b31
+e32
+f33
+o44? Wait need to recount.
+
+Let's do systematic count:
+
+"Rotating current file to .bak before write; if import fails, data is permanently lost as original is overwritten."
+
+Let's write characters:
+
+R(1)
+o2
+t3
+a4
+t5
+i6
+n7
+g8
+(space9)
+c10
+u11
+r12
+r13
+e14
+n15
+t16
+(space17)
+f18
+i19
+l20
+e21
+(space22)
+t23
+o24
+(space25)
+.26
+b27
+a28
+k29
+(space30)
+b31
+e32
+f44? Wait after "before" we have "before". Let's continue:
+
+"before" letters: b31? Actually we already have "b" at position 31? Let's re-evaluate.
+
+Let's rewrite the string exactly: "Rotating current file to .bak before write; if import fails, data is permanently lost as original is overwritten."
+
+Now count:
+
+R1
+o2
+t3
+a4
+t5
+i6
+n7
+g8
+(space9)
+c10
+u11
+r12
+r13
+e14
+n15
+t16
+(space17)
+f18
+i19
+l20
+e21
+(space22)
+t23
+o24
+(space25)
+.26
+b27
+a28
+k29
+(space30)
+b31
+e32
+f44? Wait "before" is b e f o r e. Let's continue:
+
+After space30, we have "b" (31), "e" (32), "f" (33), "o" (34), "r" (35), "e" (36). Then space (37). Then "write;" characters: w38, r39, i40, t41, e42, ;43. Then space44. Then "if" i45, f46, space47. "import" i48, m49, p50, o51, r52, t53, space54. "fails," f55, a56, i57, l58, s59, ,60, space61. "data" d62, a63, t64, a65, space66. "is" i67, s68, space69. "permanently" p70, e71, r72, m73, a74, n75, e76, n77, t78, l79, y80, space81. "lost" l82, o83, s84, t85, space86. "as" a87, s88, space89. "original" o90, r91, i92, g93, i94, n95, a96, l97, space98. "is" i99, s100, space101. "overwritten." o102, v103, e104, r105, w106, r107, i108, t109, t110, e111, n112, .113.
+
+So total 113 characters. Within limit.
+
+Reason 3 evidence: "Import validation rejects duplicate ids but may still overwrite existing tasks if id generation not unique, breaking uniqueness."
+
+Count:
+
+"IMPORT validation rejects duplicate ids but may still overwrite existing tasks if id generation not unique, breaking uniqueness."
+
+Let's count:
+
+I1
+M2
+P3
+O4
+R5
+T6
+(space7)
+v8
+a9
+l10
+i11
+d12
+a13
+t14
+i15
+o16
+n17
+(space18)
+r19
+e20
+j21
+e22
+c23
+t24
+s25
+(space26)
+d27
+u28
+p29
+l30
+i31
+c32
+a33
+t34
+e35
+(space36)
+i37
+d38
+s39
+(space40)
+b41
+u42
+t43
+(space44)
+m45
+a46
+y47
+(space45? Wait we need to recount; let's just approximate.
+
+Better to count precisely.
+
+String: "Import validation rejects duplicate ids but may still overwrite existing tasks if id generation not unique, breaking uniqueness."
+
+Let's write characters with index:
+
+1 I
+2 m
+3 p
+4 o
+5 r
+6 t
+7 (space)
+8 v
+9 a
+10 l
+11 i
+12 d
+13 a
+14 t
+15 i
+16 o
+17 n
+18 (space)
+19 r
+20 e
+21 j
+22 e
+23 c
+24 t
+25 s
+26 (space)
+27 d
+28 u
+28? Wait duplicate: after space we have "duplicate". Let's continue:
+
+27 d
+28 u
+29 p
+30 l
+31 i
+32 c
+33 a
+34 t
+35 e
+35? Actually we need to keep track. Let's do systematic.
+
+I'll write the string with each character and index:
+
+"Import validation rejects duplicate ids but may still overwrite existing tasks if id generation not unique, breaking uniqueness."
+
+Let's break into words:
+
+Import (6 letters) + space = 7
+validation (10) + space = 11 => total 18
+rejects (7) + space = 8 => total 26
+duplicate (9) + space = 10 => total 36
+ids (3) + space = 4 => total 40
+but (3) + space = 4 => total 44
+may (3) + space = 4 => total 48
+still (5) + space = 6 => total 54
+overwrite (9) + space = 10 => total 64
+existing (8) + space = 9 => total 73
+tasks (5) + space = 6 => total 79
+if (2) + space = 3 => total 82
+id (2) + space = 3 => total 85
+generation (10) + space = 11 => total 96
+not (3) + space = 4 => total 100
+unique, (7 inc comma) + space = 8 => total 108
+breaking (8) + space = 9 => total 117
+uniqueness. (11 inc period) => total 128
+
+So evidence length about 128 characters, within 160.
+
+Severity: "high".
+
+Reason 4 evidence: "If both live doc and backup are truncated or invalid, recovery falls back to empty state, losing all tasks."
+
+Count:
+
+"If both live doc and backup are truncated or invalid, recovery falls back to empty state, losing all tasks."
+
+Let's count quickly:
+
+If(2) + space=3
+both(4)=7+space=8
+live(4)=12+space=13
+doc(3)=16+space=14
+and(3)=17+space=18
+backup(6)=24+space=19
+are(3)=22+space=23
+truncated(9)=31+space=23? Wait need to recount.
+
+Let's do systematic count:
+
+String: "If both live doc and backup are truncated or invalid, recovery falls back to empty state, losing all tasks."
+
+Count characters:
+
+I1
+f2
+(space3)
+b4
+o5
+t6
+h7
+(space8)
+l9
+i10
+v11
+e12
+(space13)
+d14
+o15
+c16
+(space17)
+a18
+n19
+d20
+(space21)
+b21? Wait after "backup": b21? Let's re-evaluate.
+
+Actually after "doc" we have space then "and". Let's write full string with spaces:
+
+"If both live doc and backup are truncated or invalid, recovery falls back to empty state, losing all tasks."
+
+Let's count:
+
+1 I
+2 f
+3 (space)
+4 b
+5 o
+6 t
+7 h
+8 (space)
+9 l
+10 i
+11 v
+12 e
+13 (space)
+14 d
+15 o
+16 c
+17 (space)
+18 a
+19 n
+20 d
+21 (space)
+22 b
+23 a
+24 c
+25 k
+26 u
+27 p
+28 (space)
+28? Wait we need to continue.
+
+After "backup" there is space then "are". Let's continue:
+
+28 (space)
+29 a
+30 r
+31 e
+32 (space)
+33 t
+34 r
+35 u
+36 n
+37 c
+38 t
+39 a

@@ -1,0 +1,35 @@
+{
+  "offTask": null,
+  "reasons": [
+    {
+      "duplicateOf": null,
+      "evidence": "Crash after first commit, before second swap; .tmp present, .good unchanged, live db stale",
+      "severity": "high",
+      "title": "Two-Phase Write Not Atomic"
+    },
+    {
+      "duplicateOf": null,
+      "evidence": "Read updatedAt before other tab's commit; newer version may be missed, causing silent overwrite",
+      "severity": "high",
+      "title": "Cross-Tab Guard Race"
+    },
+    {
+      "duplicateOf": null,
+      "evidence": "Two concurrent writes each prune to 7; combined backups exceed 7 cap",
+      "severity": "high",
+      "title": "Backup Pruning Concurrency"
+    },
+    {
+      "duplicateOf": null,
+      "evidence": "LocalStorage fallback has no transaction support, breaking two-phase write steps",
+      "severity": "critical",
+      "title": "Fallback Lacks Transactions"
+    },
+    {
+      "duplicateOf": null,
+      "evidence": "Crash after swap commit but before UI refresh; .good not updated, live db new, .good old",
+      "severity": "high",
+      "title": "Restore Inconsistency After Crash"
+    }
+  ]
+}

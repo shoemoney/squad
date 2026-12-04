@@ -1,0 +1,155 @@
+The user wants me to act as "Negative Nancy" and provide only concrete reasons why the supplied plan will fail. I need to analyze the plan and find up to 6 new reasons (or sharpen existing ones with new evidence) that aren't already covered in the provided list of 36 reasons.
+
+Let me analyze the plan carefully for new failure modes:
+
+1. The plan uses a two-phase write with two separate transactions. The first transaction writes to `db.tmp` and creates a backup, then commits. The second transaction swaps `db.tmp` to live `db` and updates `.good`. If the browser crashes between transaction 1 and 2, we have a `db.tmp` that's newer than live `db`. The startup recovery handles this by promoting valid newer temp. But what if the crash happens DURING the second transaction? IndexedDB transactions are atomic, so either the whole second transaction commits or rolls back. But the plan says "Open a second readwrite transaction: put db.tmp over live key db; delete db.tmp; also update docs.good". If this transaction fails halfway (e.g., after putting db.tmp but before deleting it or updating .good), we could have inconsistent state. Actually, IndexedDB transactions are all-or-nothing, so this should be fine.
+
+2. The cross-tab guard: "Read current live db; reject if another tab has a newer updatedAt". But this check happens in the first transaction. Between reading and committing, another tab could write. The transaction isolation should prevent this, but the plan says "Native IndexedDB transaction isolation plus the version guard prevents silent overwrites." However, IndexedDB's transaction isolation is per-object-store. If two transactions both read the same version, both could proceed. The version guard only works if the check and write are in the same transaction. The plan says step 2 is "Read current live db; reject if another tab has a newer updatedAt" - this is in the first transaction. But the actual write to live db happens in the SECOND transaction. So there's a race: Tab A reads v1 in first transaction, Tab B reads v1 in first transaction. Tab A completes first transaction (writes tmp, backup), commits. Tab B completes first transaction, commits. Tab A starts second transaction, writes tmp to live (v2), commits. Tab B starts second transaction, writes tmp to live (v2 but based on stale read), overwrites Tab A's changes. The version guard check happened in the first transaction but the live write is in the second. This is a real race condition.
+
+3. The restore flow: two-phase swap similar to normal write. Same race condition potential.
+
+4. The backup pruning happens in the first transaction. But the cap is 7 backups + .good. The pruning deletes oldest backup.* keys. But what if there are already 7 backups and we add one more? The pruning should keep it at 7. But the plan says "Prune backups beyond the 7-generation cap inside the same transaction (delete oldest backup.* keys first)." This seems okay.
+
+5. The localStorage fallback: "If unavailable, zero-quota, or blocked... switches to localStorage-backed document store with the same shape". But localStorage is synchronous and has no transaction support. The two-phase write protocol can't be implemented atomically in localStorage. The plan doesn't specify how the fallback handles writes. This is a gap.
+
+6. The quota handling: "On QuotaExceededError, the app prunes oldest backups beyond the cap inside the transaction, retries once". But if the quota is exceeded because the live document itself is too large (not backups), pruning backups won't help. Also, the retry is inside the same transaction? IndexedDB transactions can't be retried - once aborted, you need a new transaction.
+
+7. The schema validation: "additionalProperties: false is NOT enforced in v1". This means extra fields are allowed. But the restore validation says "strict schema, version 1, no duplicate ids, no extra-property assumptions beyond validation rules". There's a contradiction: if additionalProperties is not enforced, extra fields are allowed in live data, but restore might reject them? Or not? The plan says "no extra-property assumptions beyond validation rules" - unclear.
+
+8. The timestamp validation: "Timestamps must match the ISO-8601 profile YYYY-MM-DDTHH:mm:ss.sssZ". But JavaScript's Date.toISOString() produces exactly this format. However, the plan doesn't specify how to handle timestamps that are valid ISO-8601 but don't match this exact profile (e.g., no milliseconds, or timezone offset). The validator must be strict.
+
+9. The undo restore: "available until next successful write within the session; page reload clears undo state". The undo state is only in memory. If the user restores, then closes the tab, the undo is lost. The plan accepts this limitation. But what if the user restores, then the browser crashes before next write? The undo is lost. That's accepted.
+
+10. The corrupt backup fallback: "iterate backup.* keys newest-to-oldest; validate each fully; accept the first valid one as live; archive invalid ones to corrupt.* and continue." But if a backup is corrupt, it's archived to corrupt.*. However, the corrupt.* keys are not pruned. They could accumulate indefinitely. The plan only prunes backup.* keys, not corrupt.*. This could lead to unbounded growth of corrupt backups.
+
+11. The good snapshot: "update docs.good to the new document if valid and newer." But what defines "newer"? updatedAt comparison. If clock skew (R22), this could be problematic. But R22 is already listed.
+
+12. The export backup: "download plaintext JSON with version". The plan doesn't specify if the exported JSON includes the updatedAt at top level. It says "with version". The data model says top-level shape includes version, tasks, updatedAt. So export should include all.
+
+13. The restore preview: "list up to five imported titles/dates and a diff summary". The diff is computed in memory. If the imported document is huge, this could block the main thread. But that's a performance issue, not a correctness failure.
+
+14. The count-typed confirmation: "optional typed task count is checked only if strict mode is on. If mistyped, show specific mismatch error and offer 'Confirm anyway'." This seems like a UX issue, not a failure.
+
+15. The startup recovery: "If docs.db.tmp exists: if it passes full validation and is newer than live db, promote it to db and delete tmp; otherwise delete tmp." But what if live db is valid and newer than tmp? Then tmp is deleted. But tmp might have been from a write that crashed after first transaction but before second. If live db was updated by another tab after the first transaction, then tmp is stale and should be deleted. This seems correct.
+
+16. The cross-tab coordination: "Each write transaction reads the live updatedAt and commits conditionally. If another tab committed a newer version, the transaction aborts; the current tab reloads live data and either retries or prompts the user." But as I analyzed, the version check is in the first transaction, but the live write is in the second. The conditional commit only applies to the first transaction. The second transaction has no version check. This is a critical flaw.
+
+Let me check existing reasons for duplicates:
+- R1: "Atomicity of Write Transactions Not Guaranteed" - related to two-phase write
+- R5: "IndexedDB two-transaction commit loses data on crash" - similar
+- R11: "Two-Phase Write Not Atomic" - same
+- R15: "Crash During Second Transaction" - same
+- R20: "Good snapshot update race" - related
+- R26: "Write transaction not atomic" - same
+- R33: "Restore write uses two non-atomic puts" - same for restore
+
+- R17: "Cross-tab write conflicts" - exists
+- R23: "Concurrent tabs overwrite each other" - exists
+
+- R6: "Backup retention pruning is never implemented" - but plan now has pruning in transaction
+- R12: "Unlimited Backup Growth" - similar
+- R27: "Backup retention unlimited" - same
+- R31: "Backup pruning not atomic with writes" - plan says pruning inside transaction
+
+- R30: "IndexedDB disabled in private mode" - plan has fallback
+- R8: "Private browsing blocks IndexedDB with no fallback" - plan has fallback
+
+- R35: "Undo restore backup evicted by pruning" - related
+
+- R34: "Corrupt backup fallback skips older backups" - plan iterates newest to oldest
+
+- R36: "Schema validation permits extra fields" - exists
+
+- R10: "Browser data wipe causes total data loss" - inherent to local-only
+
+- R2: "Restore Rotation Risk" - vague
+
+- R3: "Duplicate ID Handling" - plan rejects duplicates
+
+- R4: "Schema Validation May Miss Corrupt Backups" - plan validates fully
+
+- R7: "Single JSON document invalidates all tasks on one bad item" - inherent to single document
+
+- R9: "Count-typed restore confirmation aborts imports" - plan allows "confirm anyway"
+
+- R13: "Restore Overwrites Before Confirmation" - plan has preview and confirmation
+
+- R14: "Corrupt Backup Loaded Without Validation" - plan validates fully
+
+- R16: "Plaintext Backup Tampering" - plan warns
+
+- R18: "Storage quota exhaustion unhandled" - plan handles with prune and retry
+
+- R19: "Timestamp validation underspecified" - plan specifies profile
+
+- R21: "Undo restore lost on refresh" - accepted limitation
+
+- R22: "Client clock skew breaks ordering" - exists
+
+- R24: "Undo restore expires on next write" - accepted
+
+- R25: "Good snapshot may never refresh" - plan updates if valid and newer
+
+- R28: "Duplicate ID not validated" - plan validates
+
+- R29: "Corrupt backup loaded without check" - plan validates
+
+- R32: "Good snapshot update timing undefined" - plan says "if valid and newer"
+
+Now, new reasons not covered:
+
+1. **Cross-tab race in second transaction**: The version guard is in first transaction but live write is in second. Another tab can overwrite between first and second transaction. This is not fully covered by R17/R23 which are about cross-tab conflicts generally. The specific mechanism of two-phase write creating a window for overwrite is new.
+
+2. **localStorage fallback lacks atomic writes**: The fallback to localStorage doesn't have transaction support, so the two-phase protocol can't be implemented. Corruption or loss on crash is likely. Not covered by existing reasons (R8/R30 are about IndexedDB blocked, not about fallback correctness).
+
+3. **Corrupt backup keys accumulate unbounded**: Invalid backups are archived to `corrupt.*` but never pruned. Only `backup.*` keys are capped at 7. Corrupt keys can grow indefinitely. Not covered.
+
+4. **Quota retry inside transaction impossible**: On QuotaExceededError, the plan says "prunes oldest backups beyond the cap inside the transaction, retries once". But IndexedDB transactions cannot be retried; once an error occurs, the transaction is aborted. You must start a new transaction. This is a concrete implementation error.
+
+5. **Schema validation inconsistency**: The plan says `additionalProperties: false` is NOT enforced, but restore validation says "strict schema... no extra-property assumptions beyond validation rules". If live data can have extra fields (since additionalProperties not enforced), but restore might reject them? Or the validator allows extra fields? The phrase "no extra-property assumptions" is ambiguous. Could lead to restore rejecting valid live data or accepting invalid data. Not directly covered by R36 (which is about extra fields permitted).
+
+6. **Good snapshot update condition ambiguous**: "update docs.good to the new document if valid and newer." Newer than what? The current `.good`? What if `.good` is missing? What if clock skew makes updatedAt unreliable (R22)? But R22 exists. The ambiguity of "newer" is new.
+
+7. **Restore two-phase same race condition**: Restore uses same two-phase swap, so same cross-tab race.
+
+8. **Startup recovery promotes tmp without checking if live db was updated by another tab**: If tmp exists and is valid and newer than live db, it promotes. But live db might have been updated by another tab after the first transaction created tmp. The tmp's updatedAt would be older than the new live db, so "newer than live db" check would fail and tmp would be deleted. That seems correct. But what if the other tab's update hasn't been written yet? Not possible, the other tab would have completed its second transaction.
+
+9. **Backup timestamp keys: collision risk**: Keys are `backup.<timestamp>`. If two writes happen in the same millisecond, timestamps could collide. The plan uses ISO-8601 with milliseconds. JavaScript Date.now() has millisecond resolution. In a single-threaded event loop, two writes can't happen at exactly same ms unless from different tabs. Cross-tab writes could collide. Not covered.
+
+10. **No handling of IndexedDB versionchange**: If the database schema changes in future, versionchange event must be handled. Not in v1 scope, but could cause issues.
+
+11. **The `docs.good` key is in the same object store `docs` as `db` and `db.tmp`**: The plan says "One IndexedDB database with object stores `docs` (key `db` = live document) and `backups`... One validated snapshot key `docs.good`." So `docs` store has keys `db`, `db.tmp`, `good`. The backup pruning only prunes `backup.*` keys in `backups` store. `docs.good` is never pruned. That's fine.
+
+12. **The first transaction writes to `docs.db.tmp` and `backups.backup.<timestamp>`**: But `db.tmp` is in `docs` store, backup in `backups` store. The transaction spans both stores. Good.
+
+13. **The second transaction: `put db.tmp over live key db; delete db.tmp; also update docs.good`**: All in `docs` store. Good.
+
+14. **Crash during first transaction**: IndexedDB rolls back automatically. No partial write. Good.
+
+15. **Crash during second transaction**: Atomic, so either all three operations commit or none. If commit, live db updated, tmp deleted, good updated. If abort, tmp remains, live db unchanged. Startup recovery handles tmp. Good.
+
+16. **But the cross-tab race**: Tab A first transaction reads v1, writes tmp_v2, backup_v1. Commits. Tab B first transaction reads v1 (before Tab A's second transaction), writes tmp_v2', backup_v1. Commits. Tab A second transaction: puts tmp_v2 to live (v2), deletes tmp, updates good. Commits. Tab B second transaction: puts tmp_v2' to live (v2' based on v1), overwrites Tab A's v2. Tab B's version guard in first transaction passed because it read v1. But by the time its second transaction runs, live is v2. No check in second transaction. This is a real bug.
+
+Existing R17 "Cross-tab write conflicts" and R23 "Concurrent tabs overwrite each other" are general. The specific evidence is the two-phase write separating version check from live write. I'll sharpen this with new evidence.
+
+17. **localStorage fallback: no crash recovery**: The plan doesn't describe any crash recovery for localStorage. If browser crashes during write, data could be corrupted. No tmp mechanism. Not covered.
+
+18. **Quota handling: pruning backups may not free enough space**: If the live document itself is large, pruning backups won't help. The retry will fail again. The write is refused, but user has no way to proceed except export/delete manually. The notification says "export or delete backups" but deleting backups is done by app? User must do it. Not a failure per se.
+
+19. **Export backup: includes only live document, not backups or good**: That's by design.
+
+20. **Restore: if user confirms anyway after count mismatch, the imported document might have duplicate IDs?**: The validation in step 1 checks for duplicate IDs. So even if count mismatches, duplicates are caught. Good.
+
+21. **The plan says "strict schema validation (version, tasks array, per-item fields/types/enums/timestamps, duplicate ids)"**: But `additionalProperties: false` not enforced. So extra fields allowed. But duplicate IDs checked. Good.
+
+22. **Timestamp validation: "YYYY-MM-DDTHH:mm:ss.sssZ" profile**: This requires milliseconds and Zulu timezone. JavaScript's `toISOString()` produces this. But what if a timestamp has no milliseconds (e.g., `2024-01-01T12:00:00Z`)? The regex would reject. The plan must specify that the validator accepts only exactly this format. This is strict but could reject valid ISO-8601. Not a failure, just strict.
+
+23. **The `updatedAt` on live document is set to current time on every write**: But if clock skew (R22), ordering breaks. R22 exists.
+
+24. **The backup key uses timestamp: `backup.<timestamp>`**: The timestamp is from `updatedAt` of the previous live document? Step 5: "Copy previous live db to backups.backup.<timestamp>." What timestamp? The previous live's `updatedAt`? Or current time? If previous live's `updatedAt`, then backup key reflects when that version was created. Good. But if two writes happen in same ms, collision. Low probability but possible.
+
+25. **The plan says "Prune backups beyond the 7-generation cap inside the same transaction (delete oldest backup.* keys first)."**: But the cap is 7 backups + .good. The first transaction adds one backup, then prunes to keep 7. So after pruning, there are at most 7 backup.* keys. Good.
+
+26. **Startup recovery: "After recovery, enforce the 7-backup cap: delete oldest backups beyond cap."**: This handles case where corrupt backups were archived but backup.* keys exceed cap? The corrupt.* are not backup.*. So only backup.* counted. Good.
+
+27. **The `corrupt.*` keys are in `backups` store?**: "archive it to `backups.corrupt.<

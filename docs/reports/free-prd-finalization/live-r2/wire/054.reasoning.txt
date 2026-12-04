@@ -1,0 +1,113 @@
+The user wants me to act as Negative Nancy and provide ONLY concrete reasons the supplied plan will fail. No praise, no defence, no proposed repairs. Return JSON within 700 words and 2,048 visible tokens. At most six reasons. Each title at most 64 UTF-8 bytes; evidence at most 160 UTF-8 bytes. Both on one line without control characters. Explain one concrete failure with a severity. For already raised reasons, set duplicateOf to its supplied reasonId; otherwise null. Do not repeat a reason without new evidence. Put off-task content in offTask (otherwise null).
+
+I need to look at the target plan and the already raised reasons (R1-R48) from the authorized input. This appears to be round 6 or later (the authorized input had "round":6). I should add NEW reasons or sharpen earlier ones with evidence. I need to make sure titles are <=64 bytes, evidence <=160 bytes, duplicateOf references existing reasonId if sharpening, otherwise null.
+
+Let me think of concrete failure reasons not already covered, or sharpen existing ones with new evidence from the plan text.
+
+The plan text details:
+- One IndexedDB database with docs and backups stores.
+- Normal write: open one readwrite transaction on docs and backups; read current live db; reject if another tab has newer updatedAt; compute new doc; validate strictly; write to docs.db.tmp; copy previous live to backups.backup.<timestamp>; prune backups beyond 7-gen cap inside same transaction; commit. Then second readwrite transaction: put db.tmp over live db; delete tmp; update docs.good; commit.
+- Crash recovery on startup.
+- Read protocol.
+- Export/Restore.
+- localStorage fallback.
+- Quota handling.
+- Cross-tab coordination: readwrite transaction reads live updatedAt and commits conditionally. But IndexedDB doesn't support conditional commits based on read content within a transaction in the way described (it's not optimistic concurrency control at the DB level; the version guard is application-level but two tabs can still both read same updatedAt, both compute, both write; the second commit overwrites because there's no actual conditional write mechanism in IndexedDB). R23 already covers "Concurrent tabs overwrite each other". But maybe I can sharpen with evidence from plan: "Cross-tab coordination claims version guard prevents silent overwrites, but IndexedDB readwrite transactions have no conditional commit; both tabs read same updatedAt and both commit." duplicateOf R23.
+
+But I need new reasons or sharpen with evidence. Since round is 6, many reasons already raised. I need to find new concrete failures.
+
+Let's scan R1-R48 to see what's covered:
+R1 Atomicity of Write Transactions Not Guaranteed
+R2 Restore Rotation Risk
+R3 Duplicate ID Handling
+R4 Schema Validation May Miss Corrupt Backups
+R5 IndexedDB two-transaction commit loses data on crash
+R6 Backup retention pruning is never implemented (but plan says it is implemented)
+R7 Single JSON document invalidates all tasks on one bad item
+R8 Private browsing blocks IndexedDB with no fallback (plan has fallback)
+R9 Count-typed restore confirmation aborts imports
+R10 Browser data wipe causes total data loss
+R11 Two-Phase Write Not Atomic
+R12 Unlimited Backup Growth (plan has cap)
+R13 Restore Overwrites Before Confirmation
+R14 Corrupt Backup Loaded Without Validation
+R15 Crash During Second Transaction
+R16 Plaintext Backup Tampering
+R17 Cross-tab write conflicts
+R18 Storage quota exhaustion unhandled
+R19 Timestamp validation underspecified
+R20 Good snapshot update race
+R21 Undo restore lost on refresh
+R22 Client clock skew breaks ordering
+R23 Concurrent tabs overwrite each other
+R24 Undo restore expires on next write
+R25 Known-good snapshot may never refresh
+R26 Write transaction not atomic
+R27 Backup retention unlimited
+R28 Duplicate ID not validated
+R29 Corrupt backup loaded without check
+R30 IndexedDB disabled in private mode
+R31 Backup pruning not atomic with writes
+R32 Good snapshot update timing undefined
+R33 Restore write uses two non-atomic puts
+R34 Corrupt backup fallback skips older backups
+R35 Undo restore backup evicted by pruning
+R36 Schema validation permits extra fields
+R37 Cross-Tab Guard Race
+R38 Backup Pruning Concurrency
+R39 Fallback Lacks Transactions
+R40 Restore Inconsistency After Crash
+R41 localStorage fallback has no crash recovery
+R42 Same-millisecond backup keys collide
+R43 No import size limit risks memory exhaustion
+R44 Corrupt backup archive is never pruned
+R45 localStorage fallback lacks atomic writes
+R46 Corrupt backup keys accumulate unbounded
+R47 Quota retry inside transaction impossible
+R48 Backup timestamp collision risk
+
+Many are covered. I need to find NEW reasons. Let's think carefully about the plan.
+
+Potential new reasons:
+1. Backup key timestamp collision when two writes happen in same millisecond (R42/R48 cover collision risk). Covered.
+2. Pruning oldest backups inside same transaction while also writing backup: if pruning deletes oldest and then crash, but that's R31/R38.
+3. Restore: "copies current live to backups.backup.<timestamp>, prunes to cap; commit. Second transaction swaps..." If crash between restore's first and second transaction, live is old, backup exists, tmp exists. Startup recovery promotes tmp if valid and newer. But tmp is the imported document, which might be valid. Actually that might be okay.
+4. The plan says "validate strictly before writing" but additionalProperties: false is NOT enforced. So extra fields are allowed (R36).
+5. ISO-8601 profile: R19 says gap. Covered.
+6. Duplicate ID rejection: "Add: reject duplicate id against existing live tasks". But during restore, duplicate ids rejected in memory. However, what about edit changing id to existing? Covered R3/R28.
+7. Search: client-side only, fine.
+8. localStorage fallback: "same shape" but localStorage is synchronous, string-only, no transactions. R39/R41/R45 cover.
+9. Quota handling: "prunes oldest backups beyond the cap inside the transaction, retries once". But if quota exceeded, pruning inside the same transaction might not free space because the transaction hasn't committed yet? In IndexedDB, quota is checked at commit. Pruning inside the same transaction doesn't free space until commit, so retrying inside the same transaction won't help. This is a concrete failure. Is it covered? R47 "Quota retry inside transaction impossible". Yes, R47 covers that.
+10. Cross-tab: "If another tab committed a newer version, the transaction aborts". IndexedDB doesn't abort transactions based on another tab's commit unless using a lock or version. The app reads updatedAt, but there's no mechanism to abort the transaction. So the second tab's put will succeed and overwrite. Covered R17/R23/R37.
+11. Restore confirmation: optional typed task count checked only if strict mode on. If mistyped, show error and offer "Confirm anyway." So user can bypass. R9 covers.
+12. Undo restore: available until next successful write within session; page reload clears undo state. R21/R24 cover.
+13. Corrupt live doc on startup: archives to backups.corrupt.<timestamp>. But backup cap is 7 plus .good. Corrupt archives might count against cap? The plan says "After recovery, enforce the 7-backup cap: delete oldest backups beyond cap." Does .corrupt count? If corrupt archives accumulate, they could fill quota. R44 covers "Corrupt backup archive is never pruned" and R46 "Corrupt backup keys accumulate unbounded".
+14. Export plaintext: R16 covers tampering.
+15. What about the fact that `docs.good` is updated only if valid and newer, but if second transaction fails after first committed, live is old but backups include the new version as backup. So recovery could pick the backup. That's maybe okay.
+16. New idea: The plan uses `backup.<timestamp>` keys. If system clock is skewed or goes backward (DST, manual change), timestamps may not be monotonic, so "newest-to-oldest" iteration by key string may not reflect actual recency. R22 covers client clock skew breaks ordering. R48 covers timestamp collision. But timestamp non-monotonicity due to clock going backward is slightly different. Could sharpen R22 with evidence: "UpdatedAt uses client Date.now(); if the user's clock is set backward after a write, a later task can have an earlier timestamp, breaking the cross-tab 'newer updatedAt' guard and backup 'newest-to-oldest' iteration." duplicateOf R22.
+17. New idea: `createdAt` is immutable, but on restore, imported document includes createdAt. If restoring over existing tasks, createdAt preserved. Fine.
+18. New idea: Backup retention cap of 7 is per write transaction, but restore also writes a backup and prunes. However, export doesn't create a backup. Fine.
+19. New idea: The startup recovery iterates `backup.*` keys newest-to-oldest. IndexedDB keys are strings; `backup.2024-...` sorts lexicographically. ISO-8601 timestamps sort lexicographically if same format. But if milliseconds omitted or timezone differs, lexicographic order may not match chronological. The plan specifies `YYYY-MM-DDTHH:mm:ss.sssZ`, so lexicographic works. But if client clock skew causes non-monotonic timestamps, order breaks.
+20. New idea: The read protocol validates live document. If invalid, runs recovery chain. But recovery chain runs before UI is usable. If IndexedDB is unavailable (private mode), startup probes and switches to localStorage. But recovery chain assumes IndexedDB. If IndexedDB blocked, can't read live doc to validate. The plan says "Startup probes IndexedDB. If unavailable... switches to localStorage-backed document store". But then how does it recover previous data from IndexedDB if it was previously available but now blocked? Data might be stuck in IndexedDB inaccessible. That's a concrete failure: if browser switches from normal to private mode, existing IndexedDB data becomes inaccessible, localStorage starts empty, data loss. Is this covered? R8/R30 cover private browsing blocks IndexedDB with fallback, but not the data inaccessibility across mode switch. Could be new: "Private mode after prior normal use makes existing IndexedDB data unreadable while localStorage starts empty, causing apparent total data loss." But is that in scope? One person, one device. If user opens in private, data gone. R10 "Browser data wipe causes total data loss" covers data wipe but not mode switch.
+21. New idea: Restore preview lists up to five imported titles/dates and diff summary. If the backup has thousands of tasks, preview is limited but restore still loads all into memory. R43 covers import size limit memory exhaustion.
+22. New idea: The plan says "All writes update updatedAt only; createdAt is immutable." But edit operation: "reject unknown id; reject duplicate id if changing id; update updatedAt only." It doesn't say it re-validates the whole document after edit? It says "validate strictly before writing" in normal write protocol. So okay.
+23. New idea: `docs.good` is updated in second transaction "if valid and newer". But if the second transaction commits the live swap but crashes before updating .good (though both in same transaction, so atomic). Actually step 8 says second transaction puts db.tmp over live db, deletes tmp, also updates docs.good. All in one transaction, so atomic. Good.
+24. New idea: The normal write writes to db.tmp, then commits first transaction. Then second transaction swaps. Between the two transactions, another tab could read db.tmp? Read protocol reads live document, not tmp. So okay.
+25. New idea: Cross-tab guard reads live updatedAt at start of transaction. But by the time it commits, another tab may have written. IndexedDB readwrite transactions don't have serializable snapshot isolation across tabs; they can interleave. The plan claims "Native IndexedDB transaction isolation plus the version guard prevents silent overwrites." This is false: IDB transaction isolation is per transaction, not across concurrent readwrite transactions on same object store; they run concurrently and last write wins. There's no automatic abort. This is covered by R17/R23/R37.
+26. New idea: Backup pruning deletes oldest `backup.*` keys first inside same transaction as write. But if the write transaction then fails (e.g., quota), the pruning is rolled back too? Actually if transaction fails, nothing commits, so pruning doesn't happen. Then retry after pruning doesn't help because prune wasn't applied. R47 covers.
+27. New idea: Restore "On confirm: open transaction that writes imported document to docs.db.tmp, copies current live to backups.backup.<timestamp>, prunes to cap; commit. Second transaction swaps..." If the imported document is huge, the transaction may exceed quota mid-way. R43 covers memory, not quota during restore.
+28. New idea: `additionalProperties: false` NOT enforced means a task could have a field `__proto__` or `constructor` if JSON.parse allows? JSON.parse of '{"__proto__":...}' creates object with prototype? Actually JSON.parse creates a plain object; setting __proto__ via JSON.parse is possible in some JS engines? `JSON.parse('{"__proto__": {"x":1}}')` does not set prototype in modern engines (it creates own property). But extra fields could include malicious keys. Not a strong failure.
+29. New idea: Timestamps must match ISO-8601 profile. But `dueAt` can be null. Fine.
+30. New idea: The plan states "One JSON document per storage key." Live doc is one JSON document containing all tasks. If the task list grows large, parsing/stringifying the whole document on every write is slow and memory-heavy, but not a failure per se.
+31. New idea: No encryption (out of scope). Not a failure within scope.
+32. New idea: Restore "optional typed task count is checked only if strict mode is on." Strict mode is not defined elsewhere; it's unspecified when strict mode is on/off. Could be underspecified. But maybe too vague.
+33. New idea: Startup recovery "If docs.db.tmp exists: if it passes full validation and is newer than live db, promote it; otherwise delete tmp." If tmp is older than live (e.g., write started but live was updated by another tab in between), tmp is deleted, losing that write's data. The user's add/edit is lost because tmp is discarded without retrying against current live. This is a concrete data loss scenario. Is it covered? R15 "Crash During Second Transaction" covers crash, but not normal concurrent overwrite where tmp is stale and deleted. R20 "Good snapshot update race" not quite. This could be new: "Stale .tmp from a failed or interrupted write is deleted on startup if older than live, discarding the user's pending change without recovery." But is this in the plan? The plan says crash recovery deletes tmp if invalid or not newer. If a write's first transaction committed (tmp written) but second transaction hasn't run yet (user closes tab?), tmp remains. On next startup, if live has been updated (maybe by same tab? no, tab closed). Actually if same tab crashes after first commit but before second, live is old, tmp is newer, so tmp promoted. Good. If another tab updated live after first commit but before crash, tmp may be older than live; then tmp deleted, losing the first tab's write. But that's an edge case. Could sharpen R5/R15.
+34. New idea: Export backup downloads plaintext JSON. If user exports, then restores the same file, fine. But if export file is modified externally (tampered), restore validates, so okay.
+35. New Idea: The plan uses `backup.<timestamp>` keys. Timestamp generated at write time. If two writes occur within same millisecond on the same device, keys collide; the second backup overwrites the first, reducing effective history below 7. R42/R48 cover collision risk. Covered.
+36. New idea: The cross-tab guard compares `updatedAt` strings. If timestamps are generated with `new Date().toISOString()`, they include milliseconds. Two tabs writing at same millisecond could have same updatedAt. The guard rejects if another tab has newer updatedAt; if equal, it's not newer, so write proceeds. This could allow lost update if both read same updatedAt and both write with same or slightly different updatedAt. Covered by R23/R37.
+37. New idea: localStorage fallback has a persistent banner but export remains functional. However, import/restore via localStorage fallback: the plan doesn't specify if restore works via fallback. Probably yes, same shape. But localStorage has quota (usually 5MB). R43 covers memory.
+38. New idea: The plan says "QuotaExceededError... prunes oldest backups beyond the cap inside the transaction, retries once." If the live document itself is too large (not backups), pruning backups won't help; the write still fails and is refused. User data cannot be saved. Is this covered? R18 "Storage quota exhaustion unhandled" but plan does handle it. R47 covers retry inside transaction. But "live doc too large" is a specific quota failure not solved by pruning backups. Could be new: "If the live task document itself exceeds remaining quota, pruning backups cannot free enough space and the write is refused, blocking all adds/edits." But maybe too similar to R18/R47.
+39. New idea: The read protocol validates live document on every read. If the document is large, validation on every read is expensive but not failure.
+40. New idea: Restore undo state is session-only. If user restores, then browser crashes (not just refresh), undo state lost. R21 covers refresh.
+41. New idea: `docs.good` is a single known-good snapshot. If a corrupt write somehow overwrites live and .good simultaneously (they are in same transaction), then both could be bad? But .good is only updated if valid. So okay.
+42. New idea: Backup keys use timestamp but no sequence number. If

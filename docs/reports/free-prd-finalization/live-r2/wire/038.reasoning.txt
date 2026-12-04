@@ -1,0 +1,104 @@
+The user wants me to act as "Negative Nancy" and provide only concrete reasons why the supplied plan will fail. I need to return JSON with reasons, each having a title (max 64 bytes), evidence (max 160 bytes), severity, and duplicateOf (null or referencing an existing reasonId). I can provide up to 6 reasons. This is round 2, so I should add NEW reasons or sharpen earlier ones with new evidence. I must not repeat a reason without new evidence.
+
+Let me analyze the plan for new failure points not already covered by R1-R10.
+
+Existing reasons:
+- R1: Atomicity of Write Transactions Not Guaranteed
+- R2: Restore Rotation Risk
+- R3: Duplicate ID Handling
+- R4: Schema Validation May Miss Corrupt Backups
+- R5: IndexedDB two-transaction commit loses data on crash
+- R6: Backup retention pruning is never implemented
+- R7: Single JSON document invalidates all tasks on one bad item
+- R8: Private browsing blocks IndexedDB with no fallback
+- R9: Count-typed restore confirmation aborts imports
+- R10: Browser data wipe causes total data loss
+
+I need to find NEW issues or sharpen existing ones with new evidence from the revised plan.
+
+Looking at the revised plan:
+
+1. **Two-transaction write protocol**: The plan says "Open one readwrite transaction... Commit transaction. Open a second readwrite transaction... Commit." This is still two separate transactions - not atomic. R1 and R5 already cover atomicity issues. But maybe I can sharpen with new evidence about the specific two-phase approach.
+
+2. **Backup retention**: "Keep last 7 backups plus a tasks.db.json.good snapshot that is only replaced after a document passes full validation." R6 says "Backup retention pruning is never implemented" - but the plan now mentions keeping 7 backups. However, there's no implementation detail on HOW pruning happens. Could sharpen.
+
+3. **Single JSON document**: R7 covers this. The plan still uses one document.
+
+4. **Private browsing**: R8 covers this.
+
+5. **Count-typed confirmation**: R9 covers this.
+
+6. **Browser data wipe**: R10 covers this.
+
+7. **Restore preview**: Shows up to 5 titles/dates and diff summary. What if there are thousands of tasks? The preview is limited but the confirmation requires typing the count. Could be a UX issue but not a concrete failure.
+
+8. **Schema validation**: "Run strict schema validation (version, tasks array, per-item fields/types/enums/timestamps)." What constitutes "strict"? No details on timestamp format validation (ISO-8601 can vary).
+
+9. **Crash recovery**: "If .tmp exists: if temp is newer and validates, promote it to live and delete temp; otherwise delete temp." How is "newer" determined? Timestamp in filename? What if clock skew?
+
+10. **Good snapshot**: "tasks.db.json.good snapshot that is only replaced after a document passes full validation." When is it replaced? After every successful write? Only on startup? Race conditions?
+
+11. **Export warning**: "Backup is plaintext; anyone with file access can read it." This is a privacy issue but not a functional failure.
+
+12. **Undo restore**: "show 'Undo restore' until next successful write." How is undo implemented? No details.
+
+13. **Search implementation**: No details on search - could be O(n) scan, fine for small data but not specified.
+
+14. **IndexedDB quota**: No handling of storage quota exceeded.
+
+15. **Concurrent tabs**: No handling of multiple tabs open - IndexedDB transactions across tabs can conflict.
+
+16. **Version field**: "version 1" in restore validation. No migration path.
+
+17. **Tags array**: "tags string array" - no validation on tag content (length, duplicates, special chars).
+
+18. **DueAt null**: ISO-8601 or null - but validation of ISO-8601 is tricky.
+
+19. **CreatedAt/UpdatedAt**: Must be ISO-8601 - but who generates them? Client clock can be wrong.
+
+20. **Edit/import reject unknown or duplicate ids**: How are "unknown" ids defined? For edit, unknown means not in current doc? For import, unknown means what?
+
+21. **All writes update updatedAt only**: What about createdAt on new tasks? "All writes update updatedAt only" - but new tasks need createdAt.
+
+22. **Recovery notice**: "show recovery notice" - but no details on what the notice says or if user can act.
+
+23. **Automate acceptance tests 1-11**: Tests include "rendering task content with <script> does not execute" - but the plan says "escape-all rendering". Need to verify CSP or sanitization.
+
+Let me identify NEW reasons not covered by R1-R10:
+
+1. **No cross-tab coordination**: Multiple tabs can cause conflicting IndexedDB transactions. Not in R1-R10.
+
+2. **Storage quota exhaustion not handled**: IndexedDB has limits; no fallback or warning. Not in R1-R10.
+
+3. **Timestamp validation underspecified**: "ISO-8601" acceptance criteria undefined; invalid timestamps may pass. Not in R1-R10.
+
+4. **Good snapshot replacement race condition**: When/how the .good snapshot is updated isn't atomic with live write. Could sharpen R5 or R1, but distinct.
+
+5. **Undo restore mechanism unspecified**: "show 'Undo restore' until next successful write" - no implementation, could be lost on refresh. Not in R1-R10.
+
+6. **Client clock dependency**: createdAt/updatedAt/dueAt rely on local clock; wrong clock breaks ordering and validation. Not in R1-R10.
+
+7. **Search performance unbounded**: No indexing; linear scan on every keystroke. Not in R1-R10.
+
+8. **Tag validation missing**: Tags array accepts any strings; no length/duplicate/character limits. Not in R1-R10.
+
+9. **Version lock-in**: Restore requires "version 1"; no forward/backward compatibility. Not in R1-R10.
+
+10. **Import duplicate ID rejection vs edit unknown ID rejection**: Inconsistent semantics; "unknown" not defined. Not in R1-R10.
+
+I need to pick up to 6, with severity and evidence <=160 bytes each. Title <=64 bytes.
+
+Let me craft 6 new reasons:
+
+1. **Cross-tab write conflicts** - severity high - evidence: "Multiple tabs share IndexedDB; concurrent readwrite transactions cause aborts or silent overwrites"
+2. **Storage quota exhaustion unhandled** - severity high - evidence: "IndexedDB quota exceeded throws; no fallback to localStorage or user notification"
+3. **Timestamp validation underspecified** - severity medium - evidence: "'ISO-8601' allows variants; no regex or library specified; malformed dates may pass"
+4. **Good snapshot update race** - severity high - evidence: ".good snapshot replaced separately from live write; crash between leaves stale good copy"
+5. **Undo restore lost on refresh** - severity medium - evidence: "'Undo restore' until next write; page reload loses undo state; no persistent undo log"
+6. **Client clock skew breaks ordering** - severity medium - evidence: "createdAt/updatedAt/dueAt from local clock; wrong time corrupts sort, validation, due logic"
+
+Check duplicates: R1 is atomicity, R5 is two-transaction commit loses data on crash. My #4 is about .good snapshot specifically, distinct. R8 is private browsing blocks IndexedDB. My #2 is quota, distinct. R10 is browser data wipe. My #2 is quota exhaustion, distinct.
+
+Now format as JSON. Each reason needs duplicateOf: null (since new). OffTask: null.
+
+Let me write the JSON.

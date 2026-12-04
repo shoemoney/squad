@@ -1,0 +1,1 @@
+{"offTask": null, "reasons": [{"duplicateOf": "R5", "evidence": "Crash between the two writes leaves docs.db.tmp holding imported data while live is unchanged; startup recovery promotes tmp only if newer than live, so restoring an older document is silently deleted after user confirmation.", "severity": "high", "title": "Restore two-phase swap loses confirmed import"}]}

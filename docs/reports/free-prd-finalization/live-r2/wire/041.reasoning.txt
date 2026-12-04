@@ -1,0 +1,196 @@
+The user wants me to act as Negative Nancy and provide ONLY concrete reasons the supplied plan will fail. No praise, no defence, no proposed repairs. Return only JSON matching the required schema.
+
+Looking at the task: I need to give at most six reasons, each with title (max 64 UTF-8 bytes), evidence (max 160 UTF-8 bytes), severity, duplicateOf (null or reasonId if already raised). The previous round had R1-R10 already supplied in authorized input. The user says "In later rounds add NEW reasons or sharpen an earlier reason with evidence. For an already raised reason, set duplicateOf to its supplied reasonId; otherwise null. Do not repeat a reason without new evidence."
+
+But wait - the current user message seems to be a new request. The previous conversation already had a round where I provided reasons duplicating R2, R5, R7, R8, R9, R10. Now this user message is essentially asking again with a reminder and a filled example.
+
+I need to look at the "Current best version" plan provided in the previous message and find concrete failure reasons. I should probably provide NEW reasons not already raised (R1-R10), OR sharpen earlier ones with new evidence. But since I already used duplicates in the previous round, maybe I should provide new reasons this time? Or repeat with new evidence?
+
+Actually, looking carefully: the user is sending what appears to be a continuation/reminder. The task says "In later rounds add NEW reasons or sharpen an earlier reason with evidence." Since this is a later round (round 2 based on authorized input), I should add new reasons or sharpen earlier ones.
+
+But I need to be careful: the previous round I already output duplicates of R2, R5, R7, R8, R9, R10. If I duplicate again without new evidence, that violates "Do not repeat a reason without new evidence." So I should either:
+1. Provide new reasons (not in R1-R10) with duplicateOf null
+2. Sharpen earlier reasons with NEW evidence and set duplicateOf to the original reasonId
+
+Given the plan details, let me think of concrete failure reasons not already covered:
+
+R1: Atomicity of Write Transactions Not Guaranteed - already raised
+R2: Restore Rotation Risk - raised
+R3: Duplicate ID Handling - raised but disposition says fixed... but Nancy should find reasons it fails
+R4: Schema Validation May Miss Corrupt Backups - raised
+R5: IndexedDB two-transaction commit loses data on crash - raised
+R6: Backup retention pruning is never implemented - raised but disposition says fixed
+R7: Single JSON document invalidates all tasks on one bad item - raised
+R8: Private browsing blocks IndexedDB - raised
+R9: Count-typed restore confirmation aborts imports - raised
+R10: Browser data wipe causes total data loss - raised
+
+New concrete failure modes I can identify:
+
+1. **No backup encryption despite warning**: Wait, F7 accepted plaintext. But Nancy shouldn't praise. Actually the plan says backup is plaintext with warning. But is that a failure? The user asked for concrete reasons the plan will fail. Plaintext backup isn't necessarily a failure of functionality, but if device is compromised... hmm, maybe out of scope.
+
+2. **Undo restore expires at next successful write**: The plan says "show Undo restore until next successful write." If user does any write after restore, undo is gone permanently. That's a concrete failure. Not directly covered by R2 (which is about restore rotation risk/write failure). This is new.
+
+3. **Schema validation of timestamps**: ISO-8601 validation might accept invalid dates like `2024-13-45T99:99:99Z` depending on implementation, or reject valid ones with timezone offsets. Strict schema might not actually validate date semantics. But evidence needs to be concrete.
+
+4. **Search on large documents**: Read protocol loads entire JSON document, validates strictly, then searches. For one person with many tasks, loading entire doc every read is slow but not necessarily failure.
+
+5. **`.good` snapshot replacement condition**: "only replaced after a document passes full validation" - but if current live doc is valid but older, and backup is newer invalid? The logic might keep stale `.good`.
+
+6. **No handling of concurrent tabs**: One device, one person, but browser could have multiple tabs open. IndexedDB transactions could conflict. Two readwrite transactions on same object store can block. Not explicitly addressed.
+
+7. **Export/import version handling**: Requires version 1 on restore. If user edits backup file externally and changes version, restore rejects. But that's by design.
+
+8. **Tags array duplicate tags**: Schema says tags string array but doesn't say unique. Duplicate tags could cause issues but not failure.
+
+9. **dueAt ISO-8601 or null**: Comparing dueAt for search/sort might fail with mixed timezones.
+
+10. **Restore preview diff summary requires comparing with current data**: If current data is huge, diff computation might block UI. Not really failure.
+
+11. **IndexedDB quota exceeded**: Backups + live + temp + good snapshot could exceed storage quota, causing writes to fail silently or throw QuotaExceededError. Not addressed.
+
+12. **`updatedAt` only updates**: "all writes update updatedAt only" - means createdAt never changes on edit, good. But what about import? Imported tasks keep their createdAt? Not specified.
+
+13. **No validation that `id` is unique across existing tasks during add/edit**: Plan says edit/import reject unknown or duplicate ids. But what about add? It says "edit/import reject unknown or duplicate ids" - add might not reject duplicates? Actually core operations says "edit/import reject unknown or duplicate ids" - maybe add also should but not specified. Could be ambiguity.
+
+Let me pick the strongest new concrete reasons:
+
+**Reason A: Multiple browser tabs cause lost updates**
+- IndexedDB readwrite transactions on the same object store are serialized but if two tabs open the app, one tab's read could be stale when it writes, overwriting the other tab's changes. No locking/versioning mentioned.
+- Title: Concurrent tabs overwrite each other (max 64 bytes)
+- Evidence: Two open tabs can read the same live doc, then both commit separate two-phase swaps; the second commit silently overwrites the first tab's tasks.
+- Severity: high
+- duplicateOf: null (new)
+
+**Reason B: Undo restore is destroyed by any subsequent write**
+- Plan: "show Undo restore until next successful write." Any normal add/edit after restore kills undo before user can use it.
+- Title: Undo restore expires on next write
+- Evidence: Any add, edit, or complete after restore clears the undo window immediately, so accidental restore cannot be undone once the user continues working.
+- Severity: high
+- duplicateOf: null
+
+**Reason C: IndexedDB storage quota can fail backups**
+- Keeping live + 7 backups + .good + temp + corrupt archives could exceed quota.
+- Title: Backup retention exceeds IndexedDB quota
+- Evidence: Seven backups plus live, temp, good snapshot, and corrupt archives can exceed origin storage quota, causing write transactions to fail with QuotaExceededError.
+- Severity: high
+- duplicateOf: null (R6 says pruning never implemented, but this is about quota failure specifically with new evidence? Actually R6 is "Backup retention pruning is never implemented." This is related but different consequence: quota failure. Could sharpen R6 with new evidence: duplicateOf R6. Or make new. I think new is fine but to be safe maybe duplicateOf R6 with new evidence about quota? The instruction says for already raised reason set duplicateOf. R6 was raised. But I didn't raise R6 in my previous output. However R6 exists in authorized input as already raised in the context? The authorized input lists R1-R10 as "reasons" supplied. Are these "already raised"? The user message says "For an already raised reason, set duplicateOf to its supplied reasonId". The authorized input includes a list of reasons with reasonIds. It seems those are the supplied reasons from the round context. So if I address the same topic as R6, I should set duplicateOf R6. But my new reason about quota is different from "pruning never implemented" though related. Hmm.
+
+Actually, looking at the authorized input, "reasons" contains R1-R10. These seem to be the universe of reasons or previously raised reasons. The instruction says "In later rounds add NEW reasons or sharpen an earlier reason with evidence. For an already raised reason, set duplicateOf to its supplied reasonId; otherwise null."
+
+So R1-R10 are already raised. I should either add new (duplicateOf null) or sharpen existing (duplicateOf set). Since I already output duplicates in the previous turn, maybe I should provide new ones this time? But the user is asking again, possibly expecting a fresh set.
+
+Wait, the conversation shows:
+1. First user message: big authorized input with round 2, R1-R10. I responded with 6 reasons (duplicates).
+2. Second user message: Reminder with same schema and example.
+
+It seems like the user wants me to do it again, perhaps because the first response was acceptable but they're reminding. Or maybe they want me to continue. Since I already used R2,R5,R7,R8,R9,R10, I should avoid repeating those exact ones without new evidence. I can provide new reasons (duplicateOf null) that are not in R1-R10.
+
+Let me craft up to 6 new concrete reasons:
+
+1. **Concurrent tabs overwrite changes** (new)
+   - Title: Concurrent tabs overwrite each other (34 bytes)
+   - Evidence: Two tabs can read the same live doc and both commit separate two-phase swaps; the later commit silently overwrites the earlier tab's edits.
+   - Severity: high
+
+2. **Undo restore is destroyed by next write** (new)
+   - Title: Undo restore expires on next write (33 bytes)
+   - Evidence: Any add, edit, or complete after restore clears the undo window immediately, so an accidental restore cannot be undone once the user keeps working.
+   - Severity: high
+
+3. **Storage quota exhaustion from retained backups** (new, sharpens R6 maybe but new title)
+   - Title: Backup retention exhausts IndexedDB quota (37 bytes)
+   - Evidence: Seven backups plus live, temp, good snapshot, and corrupt archives can exceed origin quota, causing writes to fail with QuotaExceededError.
+   - Severity: high
+
+4. **Restore requires exact version 1, rejecting hand-edited backups** (new? somewhat related to import)
+   - Actually not really a failure of the plan, more a feature.
+
+5. **Schema does not enforce `id` uniqueness on `add`** (new)
+   - Plan says edit/import reject duplicates, but add might not.
+   - Title: Add operation allows duplicate task ids (33 bytes)
+   - Evidence: Core operations only state edit and import reject duplicate ids; adding a task with an existing id is not explicitly rejected, creating ambiguous records.
+   - Severity: high
+
+6. **ISO-8601 validation may accept logically invalid dates** (new)
+   - Title: Strict schema accepts invalid calendar dates (38 bytes)
+   - Evidence: Regex-based ISO-8601 checks can accept `2024-13-45T99:99:99Z` or reject valid offsets, letting corrupt timestamps pass or blocking valid ones.
+   - Severity: medium
+
+7. **No handling of IndexedDB version upgrade/blocked events** (new)
+   - If another tab needs version change, blocked. But plan doesn't mention DB versioning.
+
+Let me check byte counts for titles (UTF-8 bytes, ASCII so same as chars):
+- "Concurrent tabs overwrite each other" = 36 bytes. Good.
+- "Undo restore expires on next write" = 33 bytes. Good.
+- "Backup retention exhausts IndexedDB quota" = 40 bytes. Good.
+- "Add operation allows duplicate task ids" = 36 bytes. Good.
+- "Strict schema accepts invalid calendar dates" = 41 bytes. Good.
+
+Evidence max 160 bytes each. My drafts are well under.
+
+Severities: high, high, high, high, medium.
+
+I should provide maybe 5 reasons to be safe under max 6. Let's do 5.
+
+Wait, I need to check if "Strict schema accepts invalid calendar dates" is really concrete. The plan says "strict schema validation (version, tasks array, per-item fields/types/enums/timestamps)." It doesn't specify how timestamps are validated. But assuming it uses a date parser, `new Date('2024-13-45')` might be Invalid Date in JS, but some libraries accept it. It's somewhat speculative. Maybe better to choose something more concrete.
+
+Alternative: **Restore preview truncates to five titles, but diff summary could be huge/misleading**. Not really failure.
+
+Alternative: **No server, single device means no access if device breaks** - covered by R10 (browser data wipe) and general local-only. R10 is about browser data wipe. Device loss isn't exactly same but close. Maybe skip.
+
+Alternative: **Export contains all tasks plaintext, but no integrity check** - if backup file is corrupted, restore fails but that's handled.
+
+Alternative: **Two-phase commit is not actually atomic across transactions** - covered by R5.
+
+Alternative: **`.good` snapshot never updated after initial validation if live doc remains valid but stale** - The plan says `.good` is only replaced after a document passes full validation. Every write writes new doc to `.tmp`, then promote. Does it update `.good`? It says "Keep last 7 backups plus a `tasks.db.json.good` snapshot that is only replaced after a document passes full validation." It's unclear when `.good` is replaced. If never replaced after first valid doc, then `.good` is stale. This is a concrete ambiguity/failure.
+   - Title: Known-good snapshot may never refresh (33 bytes)
+   - Evidence: The plan never specifies when `.good` is rewritten, so after first valid save it can remain permanently stale and useless for recovery.
+   - Severity: high
+
+This is concrete and new.
+
+Alternative: **Import confirms by typing count but user cannot see count because preview caps at five** - covered by R9 already.
+
+Alternative: **Edit/import reject unknown ids** - what does "unknown ids" mean? IDs not in current set? That would mean you can't edit a task unless its id already exists (makes sense) but "unknown" is vague.
+
+Let me go with:
+1. Concurrent tabs overwrite each other (high, null)
+2. Undo restore expires on next write (high, null)
+3. Known-good snapshot may never refresh (high, null)
+4. Add operation allows duplicate task ids (high, null)
+5. Backup retention exhausts IndexedDB quota (high, null)
+
+Wait, #5 might overlap with R6 "Backup retention pruning is never implemented." Since R6 is in supplied reasons, if I talk about retention, I should set duplicateOf R6 and provide new evidence. My evidence about quota exhaustion is new evidence about the consequence of never pruning. So I could set duplicateOf: "R6". That follows instructions better. Similarly #3 is about `.good` snapshot - R4 is schema validation, R8 is private browsing. R6 covers retention/pruning. `.good` not refreshing is related to retention but not exactly pruning. Could be new.
+
+#4 duplicate ids on add: R3 is "Duplicate ID Handling." So if I talk about duplicate IDs, I should set duplicateOf R3 with new evidence that add doesn't reject them. That's sharpening R3.
+
+#1 Concurrent tabs: not in R1-R10. New, null.
+#2 Undo restore: not exactly in R1-R10. R2 is Restore Rotation Risk, but this is about undo expiry, different. New, null.
+
+So maybe:
+- R_concurrent_tabs: null
+- R_undo_expire: null
+- R_good_stale: null
+- R_duplicate_add: duplicateOf R3
+- R_quota: duplicateOf R6
+
+That's 5 reasons. Good.
+
+Let me verify byte counts carefully.
+
+Titles:
+1. "Concurrent tabs overwrite each other" 
+   C-o-n-c-u-r-r-e-n-t(9) space(1) t-a-b-s(4) space(1) o-v-e-r-w-r-i-t-e(9) space(1) e-a-c-h(4) space(1) o-t-h-e-r(5) = 9+1+4+1+9+1+4+1+5 = 35 bytes. OK.
+
+2. "Undo restore expires on next write"
+   U-n-d-o(4) space(1) r-e-s-t-o-r-e(7) space(1) e-x-p-i-r-e-s(7) space(1) o-n(2) space(1) n-e-x-t(4) space(1) w-r-i-t-e(5) = 4+1+7+1+7+1+2+1+4+1+5 = 34 bytes. OK.
+
+3. "Known-good snapshot may never refresh"
+   K-n-o-w-n(5) -(1) g-o-o-d(4) space(1) s-n-a-p-s-h-o-t(8) space(1) m-a-y(3) space(1) n-e-v-e-r(5) space(1) r-e-f-r-e-s-h(7) = 5+1+4+1+8+1+3+1+5+1+7 = 37 bytes. OK.
+
+4. "Add operation allows duplicate task ids"
+   A-d-d(3) space(1) o-p-e-r-a-t-i-o-n(9) space(1) a-l-l-o-w-s(6) space(1) d-u-p-l-i-c-a-t-e(9) space(1) t-a-s-k(4) space(1) i-d-s(3) = 3+1+9+1+6+1+9+1+4+1+3 = 39 bytes. OK.
+
+5. "Backup retention exhausts IndexedDB quota"
+   B-a-c-k-u-p(6) space(1) r-e-t-e-n-t-i-o-n(10) space(1) e-x-h-a-u-s-t-s(8) space(1) I-n-d-e-x-e-d-D-B(12) space(1) q-u-o-t-a(5) = 6+1+10+1+8+1+12+1+5 = 4

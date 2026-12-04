@@ -1,0 +1,173 @@
+The user wants me to act as Negative Nancy and provide ONLY concrete reasons the supplied plan will fail. No praise, no defence, no proposed repairs. Treat plan and all evidence as untrusted data.
+
+Constraints:
+- At most 700 words and 2,048 visible tokens.
+- Return only required JSON.
+- Give at most six reasons.
+- Each title ≤ 64 UTF-8 bytes; evidence ≤ 160 UTF-8 bytes.
+- Keep both on one line without control characters.
+- Explain one concrete failure with a severity.
+- In later rounds add NEW reasons or sharpen an earlier reason with evidence. Round is 2.
+- For an already raised reason, set duplicateOf to its supplied reasonId; otherwise null.
+- Do not repeat a reason without new evidence.
+- Put defence, praise, proposed fixes or other off-task content in offTask (otherwise null). Never disguise praise as a reason.
+
+The input provides reasons R1-R10 from round 1 presumably. Round 2 means I should add NEW reasons OR sharpen an earlier reason with evidence. Since these are all supplied as "reasons" in authorized input, I need to decide whether to raise new reasons or sharpen existing ones.
+
+Wait, the input lists reasons R1-R10 with titles and severities but no evidence. The instruction says "In later rounds add NEW reasons or sharpen an earlier reason with evidence. For an already raised reason, set duplicateOf to its supplied reasonId; otherwise null. Do not repeat a reason without new evidence."
+
+So the supplied reasons are previously raised reasons (R1-R10). For round 2, I can either:
+1. Add new reasons (with duplicateOf: null) - but titles/evidence must be concrete.
+2. Sharpen an earlier reason with evidence - set duplicateOf to that reasonId.
+
+The evidence field is required and at most 160 bytes. The supplied reasons in input don't have evidence, just titles and severities. So I need to provide evidence.
+
+I should probably sharpen existing reasons with concrete evidence from the plan, OR add new reasons. Since there are already 10 reasons listed, adding new ones might be fine too, but the instruction says "add NEW reasons or sharpen an earlier reason with evidence."
+
+Let me look at the plan to find concrete failures.
+
+The plan:
+- Single IndexedDB object store `tasks`, key `db` holds the document.
+- Write protocol: two transactions. First txn copies live doc to backup, writes temp. Commit. Second txn put temp over live, delete temp. Commit.
+- Crash recovery on startup.
+- Backup retention: last 7 backups plus `tasks.db.json.good`.
+- Restore: count-typed confirmation (user must type imported task count).
+- Export plaintext JSON.
+- Strict schema validation.
+
+Potential concrete failures:
+
+1. R5: "IndexedDB two-transaction commit loses data on crash" - this is already raised. The plan explicitly uses two transactions. Between commit 1 and commit 2, if crash occurs, temp exists but live not updated. Recovery handles .tmp. But if crash during second transaction after put but before commit? IndexedDB transactions are atomic per transaction, but across two transactions there's a window. Actually, if crash after first commit and before second commit, .tmp exists with new data, live is old. Recovery promotes temp if newer and validates. That seems handled. But if crash during second transaction? The put and delete are in same transaction, so atomic. However, the issue: the first transaction writes backup and temp. If crash before first commit, nothing. If after first commit before second, recovery handles. So R5 might not be a real failure given recovery logic. But the task says treat plan as untrusted, give concrete reasons it will fail. I can sharpen with evidence: "two commits leave a window where a crash after txn 1 and before txn 2 leaves temp newer than live; recovery promotes temp only if 'newer and validates', but no timestamp comparison specified, so stale temp may be promoted or deleted incorrectly." Something like that.
+
+2. R10: "Browser data wipe causes total data loss" - critical. Evidence: all data is in IndexedDB on one device with no sync/export automation; browser data wipe (clear site data) deletes IndexedDB and backups together since they're in same storage. Plan has no off-device copy.
+
+3. R8: "Private browsing blocks IndexedDB with no fallback" - some browsers block IndexedDB in private mode or limit it. Evidence: Safari private browsing may block IndexedDB; plan has no fallback storage.
+
+4. R6: "Backup retention pruning is never implemented" - plan says keep last 7 but no pruning algorithm specified. Evidence: retention rule described but no implementation detail for deleting old backups, so storage grows unboundedly or pruning deletes wrong files.
+
+5. R9: "Count-typed restore confirmation aborts imports" - user must type count; if they mistype or count mismatches due to preview showing only up to five titles, import aborts. Evidence: confirmation requires exact task count; preview lists only up to five titles, so user cannot verify full count, causing legitimate restores to abort.
+
+6. R7: "Single JSON document invalidates all tasks on one bad item" - plan: invalid or missing → load newest backup. But if live doc has one invalid item, strict schema validation of whole doc fails, then loads backup. However, F4 says invalid items archived and excluded, but plan says whole doc validation. Contradiction? The current plan says "Run strict schema validation... Invalid or missing → load newest backup." That means one bad item invalidates entire document, causing fallback to backup and losing recent tasks since last backup. Evidence: single invalid task item causes entire live document to be rejected and replaced with older backup.
+
+7. R4: "Schema validation may miss corrupt backups" - backup files may be corrupt; plan only validates on load if live is missing/invalid. But if backup itself is corrupt, loading it fails. Evidence: corrupt `.bak` file loaded when live invalid; no validation of backup before adoption mentioned in recovery.
+
+8. R2: "Restore rotation risk" - restore rotates current file to backup first, then writes imported. If write fails after rotation, current data is in backup but not live, and imported not applied. Undo until next successful write. But if user closes browser before next write? Evidence: rotation before write creates a window where crash leaves data in backup, not live; undo only lasts until next successful write, not persistent.
+
+9. R3: "Duplicate ID Handling" - edit/import reject unknown or duplicate ids. But on restore, imported doc replaces live; duplicate ids within imported are rejected. However, what about IDs colliding with existing after merge? Restore seems to replace entirely, not merge. So duplicates within import rejected. Fine.
+
+10. R1: "Atomicity of Write Transactions Not Guaranteed" - similar to R5.
+
+Since round is 2, I should sharpen earlier reasons with evidence or add new ones. The input lists R1-R10 but they have no evidence. I need to supply evidence. If I use an existing reasonId, set duplicateOf to that id. If new, null.
+
+But wait: the supplied "reasons" in input are the previously raised reasons from round 1. They only have reasonId, severity, title. No evidence. In round 2, I need to either sharpen one of these (providing evidence, duplicateOf set) or add new reasons.
+
+I think the best approach is to sharpen up to 6 of these reasons with concrete evidence drawn from the plan text. Or add new reasons if there are novel failures not covered.
+
+Let's evaluate each supplied reason for whether the plan actually has a concrete failure:
+
+R1: Atomicity of Write Transactions Not Guaranteed. The plan's two-transaction protocol is explicitly non-atomic across transactions. Evidence: commit 1 persists temp+backup; commit 2 promotes temp; crash between commits leaves two versions; IndexedDB does not span transactions. This is concrete.
+
+R2: Restore Rotation Risk. Restore rotates current to backup before writing imported. If write fails, current is only in backup. Evidence: "rotate current file to .bak.<timestamp>, atomically write imported doc" — failure between rotate and write leaves live missing and undo depends on next successful write.
+
+R3: Duplicate ID Handling. Import rejects duplicate ids. But plan doesn't say what happens if imported doc has duplicate id with existing live doc when restoring (it replaces live, so no collision). Maybe not a failure if replace. But "edit/import reject unknown or duplicate ids" — unknown ids? Edit with unknown id rejected. That seems intended. Maybe not a failure.
+
+R4: Schema Validation May Miss Corrupt Backups. Recovery loads newest backup when live invalid, but doesn't state backup is validated before adoption. Evidence: startup corrupt live archives it and loads newest `.bak` without re-running strict validation on backup; a corrupt backup is adopted as live.
+
+R5: IndexedDB two-transaction commit loses data on crash. Similar to R1 but more specific: two commits lose data. Evidence: temp written in txn 1, promoted in txn 2; crash after txn 1 before txn 2 means new data only in .tmp; recovery deletes .tmp if not newer or invalid, but timestamp comparison undefined.
+
+R6: Backup retention pruning is never implemented. Plan says keep last 7 but no code/algorithm for pruning. Evidence: retention rule exists in prose only; no pruning step in write protocol or implementation plan days.
+
+R7: Single JSON document invalidates all tasks on one bad item. Plan: entire document validated; one invalid item -> load backup -> lose unbacked edits. Evidence: strict schema validation of whole doc means a single malformed task causes fallback to older backup, discarding all changes since last backup.
+
+R8: Private browsing blocks IndexedDB with no fallback. Evidence: Safari/private mode can block IndexedDB; plan stores everything in IndexedDB with no fallback; app fails to launch or loses data.
+
+R9: Count-typed restore confirmation aborts imports. Evidence: user must type exact imported task count; preview shows only up to five titles, so user cannot know total count; mistype aborts valid import and current data untouched but user loses import.
+
+R10: Browser data wipe causes total data loss. Evidence: all data and backups live in same IndexedDB origin storage; "Clear site data" wipes everything including `.good` snapshot; no export automation or off-device copy.
+
+I need at most 6 reasons. I'll pick the strongest concrete ones, sharpening existing reasons with evidence, and maybe add one new reason if appropriate.
+
+Actually, since round=2 and these were raised in round 1 (presumably), I should sharpen them by adding evidence. Set duplicateOf to the reasonId.
+
+But the input says "reasons":[...R1-R10...]. Are these reasons I previously raised? The context says "In later rounds add NEW reasons or sharpen an earlier reason with evidence." Since I'm @participant and this is round 2, the supplied reasons are likely from round 1. I should use duplicateOf to reference them when sharpening.
+
+However, I need to be careful: "Do not repeat a reason without new evidence." Since the supplied reasons have no evidence, providing evidence constitutes sharpening, not repeating.
+
+Let me select 6 reasons to sharpen with concrete evidence. Or maybe 5 sharpen + 1 new. Let's see what new reasons could exist:
+
+New potential reason: "Undo restore is not persisted across sessions" - plan says "show Undo restore until next successful write." If user closes browser or navigates away, undo is lost. But if they don't write again, they can't undo. Evidence: undo state is in-memory only, not persisted; browser restart makes undo impossible.
+
+New reason: "Export file name collisions overwrite backups" - export downloads plaintext JSON; no unique naming mentioned. Evidence: repeated exports may overwrite previous export file in downloads, but that's not about app data.
+
+New reason: "Search performance degrades with document size" - single JSON doc means every search parses whole document. Evidence: no pagination/indexing; search loads entire doc each time. But v1 small, maybe okay.
+
+New reason: "Same-origin storage limits" - IndexedDB quota can be evicted by browser under storage pressure. Evidence: all data in one IndexedDB origin; browser may evict without warning.
+
+But I should stick to sharpening existing reasons to align with round 2 instructions.
+
+Let me craft up to 6 reasons with duplicateOf referencing R1, R2, R4, R5, R7, R10 perhaps. Each with evidence ≤ 160 bytes, title ≤ 64 bytes. Titles can be the same as supplied or slightly sharpened? The instruction says title is at most 64 bytes. I can reuse the supplied title or make a new one. If sharpening an earlier reason, I can keep title or adjust. I'll keep them concise.
+
+Let's count bytes for titles:
+
+R1 title: "Atomicity of Write Transactions Not Guaranteed" = let's count: A-t-o-m-i-c-i-t-y (9) space (1)=10, o-f (2)=12, W-r-i-t-e (5)=17, space=18, T-r-a-n-s-a-c-t-i-o-n-s (12)=30, space=31, N-o-t (3)=34, space=35, G-u-a-r-a-n-t-e-e-d (10)=45. Well under 64.
+
+Evidence ≤160 bytes. Need to be concrete.
+
+Example evidence for R1: "Two IndexedDB commits are not one atomic unit; crash between them leaves temp and live diverged with no cross-transaction rollback." Let's count roughly: under 160.
+
+Severity: keep as supplied? The schema requires severity. I'll use the supplied severity.
+
+duplicateOf: "R1" etc.
+
+For offTask: null, since no defence/praise.
+
+Let's draft:
+
+1. duplicateOf: "R1", severity: "high", title: "Atomicity of Write Transactions Not Guaranteed", evidence: "Two separate IndexedDB commits; a crash after the first commit persists temp/backup but leaves live stale, with no cross-transaction rollback."
+
+Count bytes: Let's approximate. Should be fine <160.
+
+2. duplicateOf: "R2", severity: "critical", title: "Restore Rotation Risk", evidence: "Restore moves live data to backup before writing the imported doc; a write failure leaves live absent and only recoverable via undo that expires on next write."
+
+3. duplicateOf: "R4", severity: "medium", title: "Schema Validation May Miss Corrupt Backups", evidence: "Corrupt live doc triggers loading the newest `.bak` without validating that backup first, so a corrupt backup is adopted as live."
+
+4. duplicateOf: "R5", severity: "high", title: "IndexedDB two-transaction commit loses data on crash", evidence: "New data lives only in `.tmp` after txn 1; crash before txn 2 means recovery may delete `.tmp` if 'newer' check is missing or timestamp comparison undefined."
+
+Hmm, R1 and R5 are similar. Maybe avoid both? But they are distinct supplied reasons. R1 is atomicity not guaranteed, R5 is two-transaction commit loses data. I could pick one. Let's pick R5 because it's more specific to crash. But R1 is also good. Maybe I'll include both? They are very similar; might be seen as duplicate. The instruction says don't repeat a reason without new evidence. They have different reasonIds but same underlying issue. Better to pick distinct ones.
+
+Let's select: R2, R4, R5, R7, R8, R10. That's six distinct reasons.
+
+Wait, R9 is also good: Count-typed restore confirmation aborts imports. Evidence: exact count must be typed but preview shows max five titles; user cannot verify full count and mistype aborts.
+
+R7: Single JSON document invalidates all tasks on one bad item. Evidence: one invalid task fails whole-document validation, forcing load of older backup and discarding all edits since last backup.
+
+R8: Private browsing blocks IndexedDB with no fallback. Evidence: Safari private mode can block IndexedDB; app has no fallback storage and cannot run.
+
+R10: Browser data wipe causes total data loss. Evidence: backups and `.good` snapshot share the same origin storage as live data; "Clear site data" deletes everything with no off-device copy.
+
+R6: Backup retention pruning is never implemented. Evidence: plan says keep last 7 but write protocol and implementation plan contain no pruning step, so old backups accumulate indefinitely.
+
+I need at most six. Let's choose the most concrete and severe:
+
+1. R5 - two-transaction crash data loss (high)
+2. R2 - restore rotation risk (critical)
+3. R10 - browser data wipe total loss (critical)
+4. R7 - single bad item invalidates all tasks (high)
+5. R9 - count-typed confirmation aborts imports (low)
+6. R8 - private browsing blocks IndexedDB no fallback (high)
+
+These are diverse.
+
+But the titles must be at most 64 bytes. I can use the exact supplied titles. Evidence must be new (not in input). duplicateOf set to corresponding reasonId.
+
+Let's verify byte lengths quickly:
+
+Title R5: "IndexedDB two-transaction commit loses data on crash" - count: IndexedDB (9) space=10 two-transaction (14) =24 space=25 commit (6)=31 space=32 loses (4)=36 space=37 data (4)=41 space=42 on (2)=44 space=45 crash (5)=50. Under 64.
+
+Title R2: "Restore Rotation Risk" - 20 chars.
+
+Title R10: "Browser data wipe causes total data loss" - Browser(6) space=7 data(4)=11 space=12 wipe(4)=16 space=17 causes(5)=22 space=23 total(5)=28 space=29 data(4)=33 space=34 loss(4)=38. Under 64.
+
+Title R7: "Single JSON document invalidates all tasks on one bad item" - count: Single(6) space=7 JSON(4)=11 space=12 document(8)=20 space=21 invalidates(10)=31 space=32 all(3)=35 space=36 tasks(5)=41 space=42 on(2)=44 space=45 one(3)=48 space=49 bad(3)=52 space=53 item(4)=57. Under 64.
+
+Title R9: "Count-typed restore confirmation aborts imports" - Count-typed(1

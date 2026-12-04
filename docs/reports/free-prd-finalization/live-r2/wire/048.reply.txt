@@ -1,0 +1,41 @@
+{
+  "reasons": [
+    {
+      "title": "Cross-tab race in second transaction",
+      "evidence": "Version guard in first txn but live write in second; Tab A commits v2, Tab B overwrites with stale v2'",
+      "severity": "critical",
+      "duplicateOf": "R23"
+    },
+    {
+      "title": "localStorage fallback lacks atomic writes",
+      "evidence": "No transaction support; two-phase protocol impossible; crash during write corrupts data silently",
+      "severity": "high",
+      "duplicateOf": null
+    },
+    {
+      "title": "Corrupt backup keys accumulate unbounded",
+      "evidence": "Invalid backups archived to corrupt.* but never pruned; only backup.* capped at 7",
+      "severity": "medium",
+      "duplicateOf": null
+    },
+    {
+      "title": "Quota retry inside transaction impossible",
+      "evidence": "IndexedDB aborts transaction on QuotaExceededError; cannot prune and retry in same txn",
+      "severity": "high",
+      "duplicateOf": null
+    },
+    {
+      "title": "Schema validation inconsistency: extra fields",
+      "evidence": "additionalProperties:false not enforced live; restore 'strict schema' ambiguous on extra fields",
+      "severity": "medium",
+      "duplicateOf": "R36"
+    },
+    {
+      "title": "Backup timestamp collision risk",
+      "evidence": "backup.<timestamp> uses ms resolution; cross-tab writes in same ms overwrite each other's backup",
+      "severity": "medium",
+      "duplicateOf": null
+    }
+  ],
+  "offTask": null
+}

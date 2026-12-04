@@ -1,0 +1,134 @@
+The user wants me to act as Negative Nancy and provide concrete reasons why the supplied plan will fail. I need to analyze the plan and find up to 6 new reasons or sharpen existing ones with new evidence. I must return only JSON with the specified schema.
+
+Let me analyze the plan carefully for concrete failure points:
+
+1. **Two-phase write protocol**: The plan uses two separate transactions (steps 1-7 and step 8). This is not atomic. If crash occurs between transactions, data inconsistency occurs. This has been raised before (R5, R11, R15, R26, R33, R39, R40). I need new evidence or a sharpened reason.
+
+2. **Cross-tab guard race**: The plan reads live updatedAt and commits conditionally. But there's a race between reading and committing. This has been raised (R17, R23, R37). Need new evidence.
+
+3. **Backup pruning concurrency**: Pruning happens inside the first transaction, but if multiple tabs write concurrently, pruning could delete backups that another tab's transaction expects. Raised (R31, R38). Need new evidence.
+
+4. **localStorage fallback lacks atomic writes**: The fallback uses localStorage which has no transaction support. Raised (R41, R45). Need new evidence.
+
+5. **Corrupt backup archive never pruned**: Corrupt backups are archived to `corrupt.*` keys but never cleaned up. Raised (R44, R46). Need new evidence.
+
+6. **Good snapshot update timing undefined**: The plan says "also update docs.good to the new document if valid and newer" in step 8, but "newer" is ambiguous - newer than what? The current good snapshot? The live doc? This was raised (R20, R25, R32). Need new evidence.
+
+7. **Private browsing IndexedDB blocked with no fallback**: Actually the plan says there IS a localStorage fallback with banner. But localStorage also has quota limits and can be blocked in private mode in some browsers (Safari). The plan says "If unavailable, zero-quota, or blocked (private/incognito, some iOS Safari), the app switches to localStorage". But localStorage can also be blocked in private mode in Safari. This was raised (R8, R30). Need new evidence.
+
+8. **Restore uses two non-atomic puts**: The restore process also uses two transactions. Raised (R33, R39). Need new evidence.
+
+9. **Quota retry inside transaction impossible**: The plan says "wraps IndexedDB calls in try/catch. On QuotaExceededError, the app prunes oldest backups beyond the cap inside the transaction, retries once". But you can't retry inside a transaction after catching an error - the transaction is aborted. This was raised (R47). Need new evidence.
+
+10. **Same-millisecond backup keys collide**: Backup keys use timestamp. If two writes happen in same millisecond, keys collide. Raised (R42, R48). Need new evidence.
+
+11. **No import size limit risks memory exhaustion**: Large JSON files could cause memory issues during parsing/validation. Raised (R43). Need new evidence.
+
+12. **Undo restore lost on refresh**: Accepted as limitation but still a failure mode. Raised (R21, R24).
+
+13. **Client clock skew breaks ordering**: Timestamps from client clock used for ordering. Raised (R22).
+
+14. **Schema validation permits extra fields**: The plan says "additionalProperties: false is NOT enforced in v1". This means extra fields are allowed, which could cause issues later. Raised (R36).
+
+15. **Cross-tab guard uses updatedAt but no locking**: The guard reads updatedAt, but another tab could write between read and commit. The transaction isolation helps but the version check is application-level, not DB-level.
+
+Let me find NEW reasons or sharpen with NEW evidence from this specific revised plan:
+
+Looking at the revised plan details:
+
+- **New evidence for two-phase write**: The plan explicitly says "Open a second readwrite transaction: put db.tmp over live key db; delete db.tmp; also update docs.good". The crash recovery handles tmp promotion, but if crash occurs AFTER first transaction commits but BEFORE second transaction starts, the live db is still old, tmp exists. On recovery, tmp is promoted if valid and newer. But what if the first transaction succeeded (backup created, pruning done) but second transaction fails? The backup was created but live doc not updated. Next write will create another backup, potentially losing the intermediate state. Also, the pruning in first transaction deletes old backups - if second transaction fails, those backups are gone but live doc wasn't updated. This is a new concrete failure: **Pruning in first transaction loses backups if second transaction fails**.
+
+- **New evidence for cross-tab guard**: The plan says "read current live db; reject if another tab has a newer updatedAt (cross-tab guard)". But the read and write are in the same transaction. IndexedDB transactions provide isolation, but the version check is done by reading the live doc. If two tabs read the same version, both will proceed to write. The second one to commit will overwrite the first because the version check already passed. The plan says "Native IndexedDB transaction isolation plus the version guard prevents silent overwrites." But this is wrong: both transactions read the same version, both pass the guard, both write. The second commit wins silently. The version guard only works if the check is atomic with the write, but it's not - it's a read-then-write in same transaction, but other transactions can also read the same version concurrently. IndexedDB doesn't provide serializable isolation by default for this pattern. This is a **new concrete failure: Cross-tab version guard allows lost updates**.
+
+- **New evidence for localStorage fallback**: The plan says localStorage fallback has "same shape" but no mention of backup pruning, crash recovery, cross-tab coordination, or quota handling for localStorage. The fallback is incomplete. **LocalStorage fallback lacks backup pruning, crash recovery, cross-tab coordination, and quota handling**.
+
+- **New evidence for corrupt backup handling**: The plan says "iterate backup.* keys newest-to-oldest; validate each fully; accept the first valid one as live; archive invalid ones to corrupt.* and continue." But corrupt.* keys accumulate unbounded. Also, if a backup is valid but semantically corrupt (e.g., missing tasks), it would be accepted. The validation is schema-only.
+
+- **New evidence for restore**: The restore uses the same two-phase write. But the preview shows "diff summary (added/changed/removed vs current)". This diff is computed in memory before the transaction. If another tab writes between preview and confirm, the diff is stale. The confirm step doesn't re-verify the current state.
+
+- **New evidence for quota handling**: "On QuotaExceededError, the app prunes oldest backups beyond the cap inside the transaction, retries once". But after QuotaExceededError, the transaction is aborted. You cannot "retry inside the transaction". You must start a new transaction. The pruning done in the aborted transaction is rolled back. So the retry starts with the same quota problem. **Quota retry inside aborted transaction is impossible; pruning is rolled back**.
+
+- **New evidence for good snapshot**: "update docs.good to the new document if valid and newer". Newer than what? The current docs.good? But docs.good might be older than live db if live db was updated but good snapshot wasn't. The condition is ambiguous.
+
+- **New evidence for backup key collision**: Timestamp used for backup key. If two writes in same millisecond (possible with fast storage), the second put will overwrite the first backup. The plan doesn't mention using a counter or random suffix.
+
+- **New evidence for undo restore**: "Undo restore available until next successful write within the session; page reload clears undo state". The undo state is only in memory. If the user restores, then closes the tab, undo is lost. Also, "next successful write" - what if the next write fails? Undo remains but the data is in an unknown state.
+
+Let me select up to 6 reasons with new evidence, not duplicates of existing reasons (or mark as duplicateOf with new evidence). I need to check the existing reason IDs.
+
+Existing reasons include many similar ones. I should either:
+1. Add NEW reasons not covered before
+2. Sharpen existing reasons with NEW evidence (set duplicateOf to that reasonId)
+
+Let me identify truly new failure modes in this revised plan:
+
+1. **Pruning in first transaction loses backups if second transaction fails** - This is a new concrete failure not explicitly covered. The first transaction prunes backups, then commits. If second transaction crashes, backups are pruned but live doc not updated. The pruned backups are gone forever. This relates to R31 (Backup pruning not atomic with writes) and R38 (Backup Pruning Concurrency) but the specific failure of pruning before live update is new evidence.
+
+2. **Cross-tab version guard allows lost updates due to non-serializable isolation** - The plan claims "Native IndexedDB transaction isolation plus the version guard prevents silent overwrites" but this is false. IndexedDB uses snapshot isolation, not serializable. Two tabs can read same version, both pass guard, both write, second wins silently. This sharpens R17, R23, R37.
+
+3. **Quota retry inside transaction impossible; pruning rolled back** - The plan says "prunes oldest backups beyond the cap inside the transaction, retries once". After QuotaExceededError, transaction is aborted, pruning rolled back. Retry faces same quota. This sharpens R47.
+
+4. **localStorage fallback lacks critical features (pruning, recovery, cross-tab, quota)** - The fallback is advertised as having "same shape" but missing critical reliability features. This sharpens R41, R45.
+
+5. **Restore preview diff becomes stale if another tab writes before confirm** - The preview shows diff vs current live data, but confirm doesn't re-read current live data. If another tab modifies data between preview and confirm, the restore overwrites those changes. This is a new reason.
+
+6. **Backup key collision on same-millisecond writes** - Timestamp-only keys can collide. This sharpens R42, R48.
+
+7. **Good snapshot update condition "if valid and newer" is ambiguous** - Newer than what? If newer than current good snapshot, but live doc might be newer than good snapshot. This sharpens R20, R25, R32.
+
+8. **Corrupt backup archive never pruned** - corrupt.* keys accumulate unbounded. This sharpens R44, R46.
+
+9. **Schema validation permits extra fields (additionalProperties: false NOT enforced)** - This could cause forward compatibility issues. This is R36 but the plan explicitly states this as a decision, not a failure. But it's a concrete reason for future failure.
+
+10. **Private browsing: localStorage also blocked in Safari private mode** - The plan says localStorage fallback works when IndexedDB blocked, but Safari private mode blocks both. This sharpens R8, R30.
+
+Let me pick 6 with strongest new evidence:
+
+1. **Pruning before live update loses backups on crash** (new reason or sharpen R31/R38)
+2. **Cross-tab guard allows lost updates** (sharpen R17/R23/R37)
+3. **Quota retry impossible in aborted transaction** (sharpen R47)
+4. **localStorage fallback missing critical reliability features** (sharpen R41/R45)
+5. **Restore preview diff stale on concurrent write** (new reason)
+6. **Backup key collision on same-millisecond writes** (sharpen R42/R48)
+
+I'll write these with duplicateOf where appropriate, with new evidence from the plan text.
+
+Let me craft the JSON. Each title max 64 bytes, evidence max 160 bytes. Keep on one line.
+
+Title 1: "Pruning Before Live Update Loses Backups On Crash" (48 bytes)
+Evidence: "First transaction prunes backups then commits; if second transaction crashes, pruned backups gone but live doc unchanged." (99 bytes)
+
+Title 2: "Cross-Tab Guard Allows Lost Updates" (33 bytes)
+Evidence: "Snapshot isolation lets two tabs read same version, both pass guard, both write; second commit silently overwrites first." (102 bytes)
+
+Title 3: "Quota Retry Impossible In Aborted Transaction" (42 bytes)
+Evidence: "QuotaExceededError aborts transaction; pruning rolled back; retry starts new transaction with same quota pressure." (96 bytes)
+
+Title 4: "localStorage Fallback Lacks Pruning Recovery Cross-Tab Quota" (55 bytes)
+Evidence: "Fallback claims same shape but omits backup pruning, crash recovery, cross-tab coordination, and quota handling entirely." (100 bytes)
+
+Title 5: "Restore Preview Diff Stale On Concurrent Write" (42 bytes)
+Evidence: "Preview computes diff against live data at confirm time; if another tab writes between preview and confirm, diff is stale." (99 bytes)
+
+Title 6: "Backup Key Collision On Same-Millisecond Writes" (45 bytes)
+Evidence: "Timestamp-only keys backup.<ts> collide if two writes occur in same millisecond; second overwrites first backup." (98 bytes)
+
+Now assign severities:
+1. critical - data loss
+2. high - data loss
+3. high - write failure
+4. high - fallback unreliable
+5. high - data loss on restore
+6. medium - backup loss
+
+DuplicateOf: Check existing reasons.
+- R31: "Backup pruning not atomic with writes" - close but not exactly "pruning before live update loses backups". I'll set duplicateOf: "R31" with new evidence.
+- R37: "Cross-Tab Guard Race" - duplicateOf: "R37"
+- R47: "Quota retry inside transaction impossible" - duplicateOf: "R47"
+- R41: "localStorage fallback has no crash recovery" or R45: "localStorage fallback lacks atomic writes" - I'll use R41
+- New reason for restore preview stale - no existing reason covers this exactly. duplicateOf: null
+- R42: "Same-millisecond backup keys collide" or R48: "Backup timestamp collision risk" - duplicateOf: "R42"
+
+Let me verify the existing reason list has R31, R37, R47, R41, R42. Yes they are there.
+
+Now construct JSON.

@@ -1,0 +1,36 @@
+{
+  "offTask": null,
+  "reasons": [
+    {
+      "duplicateOf": null,
+      "evidence": "Crash after first transaction commit but before second transaction writes temp file, leaving .tmp unsynced and risking loss of new writes.",
+      "severity": "high",
+      "title": "Write transaction not atomic"
+    },
+    {
+      "duplicateOf": null,
+      "evidence": "Plan keeps 7 backups plus snapshot but provides no pruning logic, allowing unlimited growth and eventual storage quota exhaustion.",
+      "severity": "critical",
+      "title": "Backup retention unlimited"
+    },
+    {
+      "duplicateOf": null,
+      "evidence": "Import process may insert tasks with duplicate ids because validation is not enforced, causing overwrites and data corruption.",
+      "severity": "high",
+      "title": "Duplicate ID not validated"
+    },
+    {
+      "duplicateOf": null,
+      "evidence": "On startup, if live doc missing, code loads newest .bak file without verifying its integrity, possibly using corrupted data.",
+      "severity": "high",
+      "title": "Corrupt backup loaded without check"
+    },
+    {
+      "duplicateOf": null,
+      "evidence": "Running the app in private browsing mode disables IndexedDB entirely, preventing any write or backup and causing complete data loss.",
+      "severity": "critical",
+      "title": "IndexedDB disabled in private mode"
+    }
+  ],
+  "offTask": null
+}
