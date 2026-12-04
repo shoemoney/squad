@@ -1,4 +1,4 @@
-# Offline MCP client conformance
+# 📚 Offline MCP client conformance
 
 Opt-in developer checks; `cargo test --workspace` never invokes npm or pip.
 The Rust protocol matrix lives in `crates/squad-cli/tests/mcp.rs` and uses the
@@ -61,10 +61,37 @@ limitation stated above.
 
 Primary sources read when implementing the adapters:
 
-- [Inspector CLI](https://github.com/modelcontextprotocol/inspector/blob/main/clients/cli/README.md)
-- [Python client documentation](https://py.sdk.modelcontextprotocol.io/client/)
-- [TypeScript client documentation](https://github.com/modelcontextprotocol/typescript-sdk/blob/v1.x/docs/client.md)
+- 🔹 [Inspector CLI](https://github.com/modelcontextprotocol/inspector/blob/main/clients/cli/README.md)
+- 🔹 [Python client documentation](https://py.sdk.modelcontextprotocol.io/client/)
+- 🔹 [TypeScript client documentation](https://github.com/modelcontextprotocol/typescript-sdk/blob/v1.x/docs/client.md)
 
 The installed clients' implementation was also inspected for cancellation,
 request timeouts, output validation and task capability handling. These links
 describe moving upstream branches; versions above identify the recorded run.
+
+## 🧭 Harness map
+
+| File / option | Purpose |
+| --- | --- |
+| `run.py --target DIR --clients DIR --output FILE` | Use prebuilt `debug/squad` and `debug/examples/mock_openrouter`; write matrix and fixture examples |
+| `--stack python` | Official Python SDK adapter in `client.py` |
+| `--stack typescript` | Official TypeScript SDK adapter in `client.mjs` |
+| `--stack inspector` | Inspector CLI through its config-based interface |
+| `tap.py` | Observe stdio wire traffic without changing protocol messages |
+
+Repeat `--stack` to select several clients. Omitting it runs all client stacks over
+both stdio and HTTP. `--output` is required and is rewritten after each matrix row,
+so a retained partial artifact is not proof that the complete matrix passed.
+Read its `failures` array and the runner exit code. CLI/UI registration commands in
+[client setup](../../docs/mcp-clients.md) are mapped to these adapters; desktop and
+terminal client UIs are not exercised by this harness.
+
+```mermaid
+flowchart LR
+    A[Prebuilt binaries and pinned clients] --> B[Fresh isolated fixture]
+    B --> C[stdio and authenticated HTTP]
+    C --> D[List and validate advertised schemas]
+    D --> E[Valid calls and refusals]
+    E --> F[Progress, concurrency and lifecycle checks]
+    F --> G[Matrix, examples and failures JSON]
+```
