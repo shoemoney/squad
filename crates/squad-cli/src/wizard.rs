@@ -3977,7 +3977,7 @@ mod patch_recovery_tests {
         assert!(
             picker.message.contains("Only 1")
                 && picker.message.contains("paid roster → free roster")
-                && picker.message.contains("$0 replies")
+                && picker.message.contains("$0.00 replies")
         );
     }
     #[test]

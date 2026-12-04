@@ -1659,7 +1659,7 @@ mod tests {
         let spent = rows.iter().find(|row| row.id == session.id).unwrap();
         assert!(spent.label.ends_with(" · $0.000001"), "{}", spent.label);
         let empty = rows.iter().find(|row| row.id == fresh.id).unwrap();
-        assert!(empty.label.ends_with(" · $0.000000"), "{}", empty.label);
+        assert!(empty.label.ends_with(" · $0.00"), "{}", empty.label);
     }
 
     #[test]

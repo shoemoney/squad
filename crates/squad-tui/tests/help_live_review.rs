@@ -134,11 +134,11 @@ fn live_second(size: (u16, u16)) {
         "retired roster leaked into help: {notice}"
     );
     assert!(
-        human_price::contains(&notice, "$0.23"),
+        human_price::contains(notice, "$0.23"),
         "help uses live cost: {notice}"
     );
     assert!(
-        !human_price::contains(&notice, "$0.12"),
+        !human_price::contains(notice, "$0.12"),
         "retired cost leaked into help: {notice}"
     );
     let visible = render(&help, size);

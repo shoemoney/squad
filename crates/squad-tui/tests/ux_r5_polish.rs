@@ -231,7 +231,7 @@ fn preflight_is_an_aligned_table_that_never_cuts_a_figure_in_half() {
             "33 calls",
         ] {
             assert!(
-                rows.iter().any(|r| human_price::contains(&r, figure)),
+                rows.iter().any(|r| human_price::contains(r, figure)),
                 "{figure} was cut:\n{text}"
             );
         }

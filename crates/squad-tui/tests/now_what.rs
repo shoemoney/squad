@@ -377,7 +377,7 @@ fn cost_is_visible_before_a_paid_followup_and_confirmation_can_back_out() {
             .unwrap()
             .title
             .iter()
-            .any(|line| human_price::contains(&line, "Likely $0.50; at most $1.25"))
+            .any(|line| human_price::contains(line, "Likely $0.50; at most $1.25"))
     );
     assert!(app.pending.is_none());
     assert_eq!(app.now_what.confirmation, Some(Action::BlowUp));
@@ -3989,7 +3989,7 @@ fn followup_authorization_is_one_review_inside_and_above_the_limit() {
             assert_eq!(menu.selected, usize::from(over));
             if over {
                 assert!(menu.title.iter().any(|line| human_price::contains(
-                    &line,
+                    line,
                     "above your $0.000001 confirmation limit"
                 )));
                 assert!(

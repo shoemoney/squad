@@ -66,7 +66,7 @@ fn room_header(width: u16, height: u16) {
     );
     for amount in ["$3.42", "$20.00", "$1.50", "$15.08"] {
         assert!(
-            price_count(&header, amount) > 0,
+            price_count(header, amount) > 0,
             "{width}x{height} missing {amount}: {header}"
         );
     }
