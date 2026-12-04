@@ -424,13 +424,18 @@ fn writer_notice_child() {
     let Some(path) = std::env::var_os("SQUAD_UPGRADE_NOTICE_TEST_DB") else {
         return;
     };
-    for _ in 0..2 {
-        crate::Store::open(&path).unwrap().close();
+    for index in 0..2 {
+        let store = crate::Store::open(&path).unwrap();
+        if index == 1 {
+            store.acknowledge_upgrade_notice().unwrap();
+        }
+        store.close();
     }
+    crate::Store::open(&path).unwrap().close();
 }
 
 #[test]
-fn writer_announces_upgrade_once_with_recovery_path() {
+fn writer_replays_upgrade_until_acknowledged_with_recovery_path() {
     let (root, path, db) = fixture(26);
     drop(db);
     let output = std::process::Command::new(std::env::current_exe().unwrap())
@@ -453,7 +458,7 @@ fn writer_announces_upgrade_once_with_recovery_path() {
             .lines()
             .filter(|line| line.starts_with("Session upgraded "))
             .count(),
-        1,
+        2,
         "{notice}"
     );
     assert!(
@@ -825,4 +830,121 @@ fn committed_upgrade_persists_pending_notice_without_a_writer_or_display() {
             .unwrap(),
         1
     );
+}
+
+// Provisional integration catalog: the billing owner alone edits numbered 0028.
+const NOTICE_DDL: &str = "CREATE TABLE IF NOT EXISTS upgrade_notice_pending (
+ singleton INTEGER PRIMARY KEY CHECK(singleton=1), from_version INTEGER NOT NULL,
+ to_version INTEGER NOT NULL, recovery_path BLOB, copy_error TEXT, created_at TEXT NOT NULL,
+ CHECK ((recovery_path IS NOT NULL) != (copy_error IS NOT NULL))) STRICT;";
+fn migrate_with_pending_contract(
+    db: &mut Connection,
+    checkpoint: &mut impl FnMut(&str, i64) -> rusqlite::Result<()>,
+) -> rusqlite::Result<Option<UpgradeNotice>> {
+    let sql = format!("{}\n{NOTICE_DDL}", migration_sql(28, NUMBERED_MIGRATIONS)?);
+    let catalog: Vec<_> = NUMBERED_MIGRATIONS
+        .iter()
+        .map(|(v, original)| (*v, if *v == 28 { sql.as_str() } else { *original }))
+        .collect();
+    migrate_with(db, 28, &catalog, checkpoint)
+}
+
+#[test]
+fn pending_notice_contract_replays_schema_only_upgrade_and_acknowledges_explicitly() {
+    let (_root, path, mut db) = fixture(26);
+    let fresh = migrate_with_pending_contract(&mut db, &mut |_, _| Ok(()))
+        .unwrap()
+        .unwrap();
+    let read = crate::upgrade_notice::pending_upgrade_notice(&db)
+        .unwrap()
+        .unwrap();
+    assert_eq!((read.from_version, read.to_version), (26, 28));
+    assert_eq!(read.recovery_copy.as_ref(), Some(&fresh.recovery_copy));
+    assert!(!read.created_at.is_empty());
+    drop(db); // No first frame, callback, stderr or writer acknowledged anything.
+    for _ in 0..2 {
+        let store = crate::Store::open(&path).unwrap();
+        let notice = store.pending_upgrade_notice().unwrap().unwrap();
+        assert_eq!(notice.recovery_copy.as_ref(), Some(&fresh.recovery_copy));
+        assert!(store.upgrade_notice().is_some());
+        store.close();
+    }
+    let store = crate::Store::open(&path).unwrap();
+    store.call(|db| { db.execute_batch("CREATE TRIGGER fail_notice_ack BEFORE DELETE ON upgrade_notice_pending BEGIN SELECT RAISE(ABORT,'injected ack write failure'); END;")?; Ok(()) }).unwrap();
+    assert!(store.acknowledge_upgrade_notice().is_err());
+    assert!(store.pending_upgrade_notice().unwrap().is_some());
+    store
+        .call(|db| {
+            db.execute_batch("DROP TRIGGER fail_notice_ack")?;
+            Ok(())
+        })
+        .unwrap();
+    store.acknowledge_upgrade_notice().unwrap();
+    store.acknowledge_upgrade_notice().unwrap();
+    assert!(store.pending_upgrade_notice().unwrap().is_none());
+    store.close();
+    let store = crate::Store::open(&path).unwrap();
+    assert!(store.pending_upgrade_notice().unwrap().is_none());
+    store.close();
+}
+
+#[test]
+fn pending_notice_contract_reports_missing_copy_and_survives_deletion() {
+    let (_root, _path, mut db) = fixture(27);
+    let fresh = migrate_with_pending_contract(&mut db, &mut |_, _| Ok(()))
+        .unwrap()
+        .unwrap();
+    crate::session_lifecycle::delete(&mut db).unwrap();
+    assert!(
+        crate::upgrade_notice::pending_upgrade_notice(&db)
+            .unwrap()
+            .unwrap()
+            .recovery_copy
+            .is_some()
+    );
+    std::fs::remove_file(fresh.recovery_copy).unwrap();
+    let pending = crate::upgrade_notice::pending_upgrade_notice(&db)
+        .unwrap()
+        .unwrap();
+    assert!(pending.recovery_copy.is_none());
+    assert!(pending.recovery_problem.unwrap().contains("unavailable"));
+    assert!(!pending.text.contains("Recovery copy:"));
+    assert!(
+        crate::upgrade_notice::pending_upgrade_notice(&db)
+            .unwrap()
+            .is_some()
+    );
+    crate::upgrade_notice::acknowledge_upgrade_notice(&db).unwrap();
+    assert!(
+        crate::upgrade_notice::pending_upgrade_notice(&db)
+            .unwrap()
+            .is_none()
+    );
+}
+
+#[test]
+fn pending_notice_contract_commit_boundary_is_atomic() {
+    for fail in ["notice_recorded", "before_commit", "committed"] {
+        let (_root, path, mut db) = fixture(26);
+        assert!(
+            migrate_with_pending_contract(&mut db, &mut |stage, _| if stage == fail {
+                Err(rusqlite::Error::InvalidQuery)
+            } else {
+                Ok(())
+            })
+            .is_err()
+        );
+        drop(db);
+        let db = crate::open(path).unwrap();
+        let version: i64 = db
+            .query_row("PRAGMA user_version", [], |r| r.get(0))
+            .unwrap();
+        assert_eq!(version, if fail == "committed" { 28 } else { 26 });
+        assert_eq!(
+            crate::upgrade_notice::pending_upgrade_notice(&db)
+                .unwrap()
+                .is_some(),
+            fail == "committed"
+        );
+    }
 }

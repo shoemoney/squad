@@ -8,6 +8,8 @@ All notable changes to Squad will be documented in this file, following
 
 Changes since v0.9.0-beta.1.
 
+- **Fixed:** Saved-data upgrade notices remain pending across restarts until explicitly acknowledged, with missing recovery copies reported.
+
 - **Fixed:** Session deletion retains receipt replay and conflicting-cost evidence alongside existing billing totals and holds.
 - **Fixed:** Session deletion also retains whole-run billing ceilings and one-use approval/start facts for late charges.
 
