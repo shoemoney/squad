@@ -1,0 +1,13 @@
+{
+  "qualified_code": "e74e868c077ca19ff2758eca8b47ee157dfde671",
+  "qualification_base": "c1d41a628747342522c37f8ba848c43489e10df2",
+  "review_trunk": "0dd4b95f5daa056b899ea27b00b6c35d39b1383c",
+  "room_lock": {
+    "path": "crates/squad-store/src/room_lock.rs",
+    "sha256": "e9aeaf5dd541e406290fc6ad242aee0b6f5828ac7027ff9902340753d40a230b",
+    "identical_to_qualification_base": true,
+    "identical_to_review_trunk": true,
+    "blocking_api_present": false
+  },
+  "scope": "CI scratch follow-up changes no Rust source, suite assertion, test deadline, scheduling group, or qualified executable. Full-suite receipts remain pinned to e74e868c; current trunk was not merged or requalified."
+}

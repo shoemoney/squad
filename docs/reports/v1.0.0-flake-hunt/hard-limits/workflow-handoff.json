@@ -1,0 +1,11 @@
+{
+  "prepared_at": "2026-12-04T13:44:38.533496+00:00",
+  "branch": "test/v1.0.0-flake-hunt",
+  "worktree": "/home/shoemoney/.t3/worktrees/Squad/test-v1.0.0-flake-hunt-63866e6baba8dcdc",
+  "state": "awaiting integrator SSH fetch and workflow review/push from dev1",
+  "ci_only_commit": "c5d47510d74c8f9138442f1357574929d4874f0c",
+  "qualified_rust_test_head": "e74e868c077ca19ff2758eca8b47ee157dfde671",
+  "workflow_changes_preserved": true,
+  "authentication_workaround": false,
+  "current_trunk_not_merged": "0dd4b95f5daa056b899ea27b00b6c35d39b1383c"
+}
