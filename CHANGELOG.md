@@ -10,6 +10,8 @@ Changes since v0.9.0-beta.1.
 
 ### MCP
 
+- **Fixed:** State when rejected requests started no review work or generation charges.
+
 - **Fixed:** Report the actual number of distinct configured members selected.
 
 - **Fixed:** Verify saved report paths stay inside their project folder.

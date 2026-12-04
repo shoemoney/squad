@@ -50,7 +50,7 @@ fn result(value: Result<Value, BackendError>) -> CallToolResult {
             if error.code == squad_protocol::ErrorCode::MODEL_CATALOG_UNAVAILABLE {
                 return CallToolResult::structured_error(json!({
                     "code":error.code,
-                    "message":"Could not reach OpenRouter to load the model list.\n1. Recommended: run squad doctor --online to check the connection and model list.\n2. Run squad setup to review configuration.\n3. Disconnect; keep existing work.",
+                    "message":"Could not reach OpenRouter to load the model list.\nNo review work started. This request started no generation calls and incurred no generation charges; already accepted work may still run.\n1. Recommended: run squad doctor --online to check the connection and model list.\n2. Run squad setup to review configuration.\n3. Disconnect; keep existing work.",
                     "fix":"Run squad doctor --online; use squad setup to review configuration, or disconnect.",
                     "options":[
                         {"key":"1","label":"Recommended: check the connection and model list","selected":true,"action":"diagnose","command":"squad doctor --online"},
@@ -768,6 +768,8 @@ mod boundary_tests {
                 text.starts_with("Could not reach OpenRouter to load the model list."),
                 "{text}"
             );
+            assert!(text.contains("No review work started"), "{text}");
+            assert!(text.contains("incurred no generation charges"), "{text}");
             for phrase in [
                 "1. Recommended:",
                 "squad doctor --online",

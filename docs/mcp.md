@@ -522,4 +522,4 @@ returned, including in SDK errors or protocol metadata. Ordinary question and
 tournament history remains shared within the selected room; temporary answer
 snapshots and task handles belong to their creating legacy protocol session or modern authenticated owner.
 
-Caller-supplied `entry_tokens` (256–8192) and `history_seq` (nonnegative) are validated before opening a room or requesting the model catalog.
+Caller-supplied `entry_tokens` (256–8192) and `history_seq` (nonnegative) are validated before opening a room or requesting the model catalog. Catalog and connection refusals explicitly state that this request started no review/generation or generation charges; already accepted work may still run.

@@ -3321,6 +3321,7 @@ async fn report_save_failure_retains_cost_and_offers_save_only_recovery() {
     assert_eq!(options[2]["action"], "finish");
     assert!(options.iter().all(|choice| choice.get("call").is_none()));
     assert!(value["cost"]["calls"].as_u64().unwrap() > 0);
+    assert!(value["cost"]["unknownCalls"].is_u64());
     let id = value["runId"].as_str().unwrap();
     let selected = squad_cli::sessions::select(&root.path().join("room"), Some(""), false).unwrap();
     let db = rusqlite::Connection::open(selected.data_dir.join("squad.db")).unwrap();

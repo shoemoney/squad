@@ -339,6 +339,8 @@ mod tests {
         expired.retention = Duration::ZERO;
         let old = expired.get_task(&id).unwrap_err();
         let unknown = expired.get_task("invented").unwrap_err();
+        assert_eq!(old.data.as_ref().unwrap()["code"], "TASK_EXPIRED");
+        assert_eq!(unknown.data.as_ref().unwrap()["code"], "TASK_NOT_FOUND");
         assert_ne!(old.message, unknown.message);
     }
 

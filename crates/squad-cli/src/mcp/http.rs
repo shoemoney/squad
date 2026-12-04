@@ -384,7 +384,7 @@ impl Endpoint {
 
 fn connection_failure(status: StatusCode, cause: &str, repair: &str) -> Response {
     let message = format!(
-        "{cause}\n1. Recommended: {repair}\n2. Connection help: run squad mcp --help or read docs/mcp.md.\n3. Disconnect; keep existing work."
+        "{cause}\nNo review work started. This request started no generation calls and incurred no generation charges; already accepted work may still run.\n1. Recommended: {repair}\n2. Connection help: run squad mcp --help or read docs/mcp.md.\n3. Disconnect; keep existing work."
     );
     (status, Json(serde_json::json!({"isError":true,"code":status.as_u16(),"message":message,"fix":repair,
         "options":[
@@ -811,6 +811,18 @@ mod tests {
             assert_eq!(value["isError"], true);
             assert_eq!(value["code"], status);
             assert!(value["message"].as_str().unwrap().starts_with(cause));
+            assert!(
+                value["message"]
+                    .as_str()
+                    .unwrap()
+                    .contains("No review work started")
+            );
+            assert!(
+                value["message"]
+                    .as_str()
+                    .unwrap()
+                    .contains("incurred no generation charges")
+            );
             for phrase in [
                 "1. Recommended:",
                 "2.",
