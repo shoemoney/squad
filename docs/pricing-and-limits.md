@@ -1,5 +1,7 @@
 # 💸 Know the price before you run
 
+> ⚠️ The limit labelled daily is scoped to each session, not a shared account-wide daily allowance. `SQUAD_DAILY_MAX_USD` keeps its current name; deletion retains the session ledger. See [session management](session-management.md).
+
 [First run](getting-started.md) · [Measured examples](costs.md) · [Recovery](troubleshooting.md)
 
 ## 🧰 What you need

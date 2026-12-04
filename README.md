@@ -28,7 +28,7 @@ curl -fsSL https://raw.githubusercontent.com/shoemoney/squad/main/install.sh | b
 
 ---
 
-**🥊 Many minds, one room, a plan that survived attack.** Rust and Ratatui, every model call through OpenRouter, sessions in local SQLite, 19 modes, a 34-model catalog (11 free, 23 paid), and [4,000+ automated tests](docs/reports/v1.0.0-first-run-and-attack-recovery.md) (the candidate's full gate recorded 4,050 passing at `2380d62ae0`).
+**🥊 Many minds, one room, a plan that survived attack.** Rust and Ratatui, every model call through OpenRouter, sessions in local SQLite, 19 modes, a 30+ model catalog ([snapshot](catalog.json): 11 free, 23 paid at `c1d41a628`), and [4,000+ automated tests](docs/reports/v1.0.0-first-run-and-attack-recovery.md) (the candidate's full gate recorded 4,050 passing at `2380d62ae0`).
 
 > 🧪 **Prerelease.** Latest published release: **v0.9.0-beta.1**. The installer gives the latest **stable** release, v0.8.0. **1.0.0 is in release qualification and is not released.** 🆕 marks what is only on the 1.0 candidate. [Which version do I get?](docs/install.md)
 
@@ -185,7 +185,7 @@ flowchart TD
 | 🥊 **Compete** | Models answer independently, rank each other blind, and the weakest is eliminated until one champion remains |
 | 💣 **Challenge** | The champion is attacked, patched and attacked again before you rely on it |
 | 💾 **Save** | Sessions live in local SQLite; results and PRDs save as files |
-| 💸 **Spend safely** | A price is shown before paid work; a daily limit applies; free models cost nothing |
+| 💸 **Spend safely** | A price is shown before paid work; a per-session daily limit applies; free models cost nothing |
 | 🛟 **Recover** | When a member fails, another takes the role over |
 | 🔌 **Plug in** | The same room is available to coding agents as a tool server |
 
@@ -213,7 +213,7 @@ flowchart TD
 | You ask whether the plan is safe | Blow it up and Negative Nancy attack it on purpose |
 | You copy the answer into the next prompt | Guided follow-ups carry saved material into the next step |
 | You assemble the document yourself | Write the PRD works backward from the result and saves a file |
-| You track each call's cost elsewhere | A price shows before paid work, with a daily ledger in the room |
+| You track each call's cost elsewhere | A price shows before paid work, with a daily ledger scoped to each session |
 | One model fails and the chat is over | Another member takes the role over and the room shows it |
 | You need a card to try it | Free models work with no card |
 
@@ -427,7 +427,7 @@ One run each; prices move, so the quote the app shows before each step is the nu
 | Setting | Default | Effect |
 |:--|:--|:--|
 | `SQUAD_DEBATE_CONFIRM_USD` | `2` | Expected cost above this needs approval |
-| `SQUAD_DAILY_MAX_USD` | `150` | Daily spending limit; each attempt must fit its reservation before dispatch |
+| `SQUAD_DAILY_MAX_USD` | `150` | Per-session daily spending limit; each attempt must fit its reservation before dispatch |
 
 A reservation is headroom, not a charge. A run can start and later stop at the daily limit, and unknown receipts can hold reserved funds until reconciled. When the likely cost fits but the full reservation does not, a stage can offer a hard remaining-budget ceiling; its warning explains that work may stop and the result may be partial. [Pricing, free setup and limits](docs/pricing-and-limits.md)
 
@@ -502,7 +502,9 @@ Your coding client connects over stdio or authenticated Streamable HTTP and uses
 | `squad export` | Export saved results |
 | `squad catalog` | Browse the model catalog |
 | `squad models` | Print the roster |
-| `squad sessions` | List saved sessions |
+| `squad sessions` | List, rename or delete saved sessions; [controls and safety](docs/session-management.md) |
+| `squad completions bash` | Generate shell completions (also zsh and fish) |
+| `squad man` | Print the manual page in roff format |
 | `squad doctor` | Check setup |
 | `squad theme` | List or create themes |
 | `squad help` | Show command help |
@@ -523,7 +525,7 @@ Headless: `squad send '@all What should this release include?' --yes --json`. `-
 
 </details>
 
-Generated from the branch binary's `--help`; [captured output](docs/install-proof/refresh-branch-offline.txt). Use `squad <command> --help` for flags.
+Command inventory checked against `crates/squad-cli/src/args.rs` at `c1d41a628`; earlier binary [captured output](docs/install-proof/refresh-branch-offline.txt). Use `squad <command> --help` for flags.
 
 ## 📦 Platform grid
 
@@ -582,6 +584,8 @@ flowchart TD
 ➡️ **[The full roadmap](ROADMAP.md)**
 
 ## 🧪 Evidence and limits
+
+🚧 [Release documentation drift checklist](docs/reports/v1.0.0-docs-drift.md): recording refreshes, pending product changes and verification gaps. Existing recordings predate the release trunk.
 
 | 🔎 Evidence | Scope |
 |:--|:--|

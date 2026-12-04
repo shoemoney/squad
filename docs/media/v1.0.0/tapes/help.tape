@@ -19,7 +19,7 @@ Sleep 1s
 Type `python3 "$REC_REPO/docs/media/v1.0.0/reader-driver.py" squad`
 Enter
 Wait+Screen@30s /Build a plan/
-Ctrl+L
+F1
 Sleep 1s
 Show
 Sleep 3s
