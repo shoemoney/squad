@@ -731,8 +731,17 @@ pub(crate) fn start_with_budget(
         let mut grant = ExecutionGrant { price_ceiling: None, binding, work, owner, fence, epoch: epoch as u64, lease_until: record.lease_until.ok_or(StoreError::Unavailable)?, deadline: record.deadline };
         let day = day.unwrap_or_else(|| chrono::Local::now().format("%Y-%m-%d").to_string());
         let already_started: bool = tx.query_row("SELECT EXISTS(SELECT 1 FROM attempts WHERE work_id=? AND attempt=?)", params![work_id.to_string(), attempt], |row| row.get(0))?;
-        let start = crate::admission::prepare_native_generation_in(tx, &mut grant, group.accepted_at, &day, input_tokens, max)
-            .and_then(|_| freeze_attempt_price(tx, &mut grant, input_tokens, already_started));
+        let owned_runtime: bool = tx.query_row(
+            "SELECT EXISTS(SELECT 1 FROM admission_runs WHERE run_id=?)",
+            [crate::runtime::NATIVE_RUN_ID],
+            |row| row.get(0),
+        )?;
+        let start = if owned_runtime {
+            crate::admission::prepare_native_generation_in(tx, &mut grant, group.accepted_at, &day, input_tokens, max).map(|_| ())
+        } else {
+            // Direct router callers have no installed native sender.
+            squad_store::accounting::start_budgeted(tx, &mut grant, group.accepted_at, &day, input_tokens, max)
+        }.and_then(|()| freeze_attempt_price(tx, &mut grant, input_tokens, already_started));
         match start {
             Ok(()) => {
                 if !already_started { tx.execute("UPDATE work SET scheduling_meta=json_remove(scheduling_meta,'$.knownResponseAttempt') WHERE work_id=?",[work_id.to_string()])?; }

@@ -191,6 +191,8 @@ fn admitted_queued_work(
     )?)
 }
 
+pub(crate) const NATIVE_RUN_ID: &str = "native-room";
+
 fn launch_mode(
     config: &SquadConfig,
     store: Store,
@@ -219,7 +221,7 @@ fn launch_mode(
             .map_err(|_| ReaderError::NotRunnable)?;
     let run = store
         .call(|db| {
-            crate::admission::RunBudget::open(db, "native-room", None)
+            crate::admission::RunBudget::open(db, NATIVE_RUN_ID, None)
                 .map_err(|_| squad_store::StoreError::Unavailable)
         })
         .map_err(|_| unavailable())?;
