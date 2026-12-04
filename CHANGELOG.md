@@ -6,6 +6,8 @@ All notable changes to Squad will be documented in this file, following
 
 ## Unreleased
 
+- **Fixed:** Label each guided stage price as an upper bound and explain that planned bounds are not charges.
+
 - **Fixed:** Keep Cancel highlighted in guided review above the confirmation limit or without one; the other choices require their labelled explicit keys.
 Changes since v0.9.0-beta.1.
 

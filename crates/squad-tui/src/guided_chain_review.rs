@@ -374,11 +374,14 @@ pub fn render(
             },
         ));
     }
+    lines.push(Line::raw(
+        "Planned full-attempt bounds: upper limits, not charges.",
+    ));
     for stage in &review.forecast.stages {
         lines.push(Line::raw(
             match (stage.first_pass_bound_usd, stage.reserved_usd) {
                 (Some(first), Some(all)) => format!(
-                    "{}: first-pass ${first:.6}; all attempts ${all:.6}",
+                    "{}: first-pass bound ${first:.6}; all attempts ${all:.6}",
                     stage.stage
                 ),
                 _ => format!(

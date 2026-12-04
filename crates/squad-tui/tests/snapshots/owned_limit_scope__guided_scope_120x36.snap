@@ -11,13 +11,13 @@ expression: text
 │   2/c Choose cheaper paid models; keep the brief                                                                     │
 │ > 3/t Keep chosen models · run stage by stage (recommended)                                                          │
 │   4/q Cancel · keep the brief                                                                                        │
-│ tournament: first-pass $2.349800; all attempts $3.524600                                                             │
-│ attack: first-pass $4.740000; all attempts $12.660000                                                                │
-│ patch: first-pass $0.100000; all attempts $0.200000                                                                  │
-│ nancy: first-pass $0.200000; all attempts $0.400000                                                                  │
-│ prd: first-pass $0.300000; all attempts $0.600000                                                                    │
+│ Planned full-attempt bounds: upper limits, not charges.                                                              │
+│ tournament: first-pass bound $2.349800; all attempts $3.524600                                                       │
+│ attack: first-pass bound $4.740000; all attempts $12.660000                                                          │
+│ patch: first-pass bound $0.100000; all attempts $0.200000                                                            │
+│ nancy: first-pass bound $0.200000; all attempts $0.400000                                                            │
+│ prd: first-pass bound $0.300000; all attempts $0.600000                                                              │
 │ F1: assumptions and projections; each later stage is quoted again.                                                   │
-│                                                                                                                      │
 │                                                                                                                      │
 │                                                                                                                      │
 │                                                                                                                      │
