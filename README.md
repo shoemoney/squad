@@ -82,7 +82,7 @@ prefix of at least eight characters. `squad sessions` lists the saved IDs.
 
 | | Today (v0.8.0) | 🆕 1.0 candidate |
 |:--|:--|:--|
-| 🚪 **First run** | Run `squad setup`, then `squad` | `squad` on a fresh machine opens setup by itself |
+| 🚪 **First run** | Bare `squad` opens setup for a missing or invalid key; `squad setup` also works | Same key-triggered setup, plus roster selection when a new launch has a valid key but only implicit default models |
 | 🔑 **Key** | Key entry screen and model picker | Masked key entry, a key check, then roster choice. The key is saved only when you finish setup or explicitly choose to save it |
 | 🎚️ **Paid presets** | Choose models yourself | **Cheap**, **Mid** (default) and **Premium** presets, prices shown |
 | 💸 **Price prompt** | A cost preview before paid contests | A likely and a maximum price before each paid chain step ([details](#-pricing-and-limits)) |
@@ -551,7 +551,7 @@ Homebrew installs the published stable formula; the tap has no beta formula. No 
 | 🧭 **Journey** | Start menu, guided chain from Tournament to a saved PRD, checked recovery | Same chain, with a price quote at every paid step |
 | 🛟 **Recovery** | Member fail-over, state-preserving help, clearer saved results | Setup keeps your key out of the file unless you choose to save it |
 | 💸 **Money** | Cost preview, daily limit, free roster | Cheap, Mid and Premium presets; likely and maximum price before every paid step |
-| 🚪 **First run** | `squad setup`, then `squad` | `squad` on a fresh machine opens setup by itself |
+| 🚪 **First run** | Bare `squad` opens setup for a missing or invalid key; `squad setup` also works | Same key-triggered setup, plus roster selection when a new launch has a valid key but only implicit default models |
 | 🛠️ **Installer** | macOS arm64 and Linux x64 | Hardened for a stock machine, checked in CI |
 
 [Changelog](CHANGELOG.md) · [Beta notes](docs/release/notes-v0.9.0-beta.1.md) · [1.0 notes (draft)](docs/release/notes-v1.0.0.md)
