@@ -14,7 +14,7 @@ fn saved_grill_opens_with_the_final_plan_even_when_appendix_heading_is_empty() {
             ..Default::default()
         },
     );
-    assert!(saved.starts_with("# Grill: Bounded jobs\n"));
+    assert!(saved.starts_with("# Grill: `\"Bounded jobs\"`\n"));
     let (main, appendix) = saved.split_once(result::APPENDIX_HEADING).unwrap();
     assert!(main.contains("Final plan with backpressure."));
     assert!(main.contains("1 attributed question"));

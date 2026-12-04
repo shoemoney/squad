@@ -122,7 +122,7 @@ async fn forge_winner_is_saved_alone_with_default_name_and_0600() {
     );
     let (main, appendix) = body.split_once("## Run details").unwrap();
     assert!(main.starts_with("# Forge:"));
-    assert!(main.contains("# Forge: Write a launch plan for Squad!"));
+    assert!(main.contains("# Forge: `\"Write a launch plan for Squad!\"`"));
     assert!(main.contains(
         "## Full result\n\n````markdown\nThe winning artifact body.\nSecond line.\n````"
     ));
@@ -599,8 +599,10 @@ async fn stopped_contest_save_keeps_subject_and_labels_partial() {
     let file = dir.path().join("write-a-launch-plan-partial-1.md");
     let body = std::fs::read_to_string(file).unwrap();
     assert!(
-        body.contains("# Forge: Write a launch plan for Squad!")
-            && body.contains("> **PARTIAL — stopped before completion.**")
+        body.contains("# Partial result — Forge: `\"Write a launch plan for Squad!\"`")
+            && body.contains(
+                "> **Partial result** Accepted work is retained; no final result is claimed."
+            )
             && body.contains("A partial draft")
     );
     let result = save::save_file(&Stub(String::new()), job(&a, None, dir.path().into())).await;
@@ -663,8 +665,9 @@ async fn stopped_pick_saves_only_its_collected_answers_or_reports_none() {
             );
             let body = std::fs::read_to_string(path).unwrap();
             assert!(
-                body.contains("> **PARTIAL — stopped before completion.**")
-                    && body.contains("# Debate: Which migration is safer?")
+                body.contains(
+                    "> **Partial result** Accepted work is retained; no final result is claimed."
+                ) && body.contains("# Partial result — Debate: `\"Which migration is safer?\"`")
                     && body.contains("This contest answer only")
                     && !body.contains("winning artifact")
             );
@@ -817,7 +820,14 @@ async fn saved_plain_reply_qualifies_model_and_preserves_authored_literals() {
             .starts_with("Models: fixture/accepted · tier: paid"),
         "{document}"
     );
-    assert!(document.contains(original), "{document}");
+    assert!(
+        document.contains(
+            &original
+                .replace('\r', "\\u{000d}")
+                .replace('\u{1b}', "\\u{001b}")
+        ),
+        "{document}"
+    );
     assert!(
         document.contains("````markdown\n# Authored title"),
         "{document}"
@@ -836,7 +846,13 @@ fn patch_document_discloses_unknown_provenance_without_rewriting_authored_text()
             .starts_with("Models: unknown · tier: unknown"),
         "{document}"
     );
-    assert!(document.contains(original));
+    assert!(
+        document.contains(
+            &original
+                .replace('\r', "\\u{000d}")
+                .replace('\u{1b}', "\\u{001b}")
+        )
+    );
     let mut meta = squad_core::export::result::ResultMeta::default();
     meta.provenance
         .models
@@ -850,7 +866,13 @@ fn patch_document_discloses_unknown_provenance_without_rewriting_authored_text()
             .starts_with("Models: fixture/accepted · tier: paid")
     );
     assert_eq!(document.matches("Models:").count(), 1);
-    assert!(document.contains(original));
+    assert!(
+        document.contains(
+            &original
+                .replace('\r', "\\u{000d}")
+                .replace('\u{1b}', "\\u{001b}")
+        )
+    );
     let empty = squad_tui::plan_chain::patch_document("[F1] fixed: Retain the risk.", None);
     assert!(empty.contains("No revised plan text was supplied."));
     assert!(

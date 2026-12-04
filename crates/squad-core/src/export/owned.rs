@@ -3,6 +3,7 @@
 //! only after composition. Unselected accepted fields remain quoted evidence.
 use super::ExportSnapshot;
 use serde_json::Value;
+use sha2::Digest;
 use squad_protocol::*;
 use std::collections::BTreeMap;
 use std::fmt::Write;
@@ -29,7 +30,10 @@ impl Registry {
             let index = self.sources.len();
             self.by_text.insert(text.clone(), index);
             self.sources.push(Source {
-                token: format!("squadsourcefield{}end", uuid::Uuid::new_v4().simple()),
+                token: format!(
+                    "squadsourcefield{:x}end",
+                    sha2::Sha256::digest(format!("{context}\0{text}").as_bytes())
+                ),
                 text: text.clone(),
                 contexts: Vec::new(),
             });
@@ -42,7 +46,7 @@ impl Registry {
         text.clone_from(&source.token);
     }
 }
-fn identity(key: &str) -> bool {
+pub(super) fn identity(key: &str) -> bool {
     key == "id"
         || key.ends_with("Id")
         || key.ends_with("Ids")
@@ -102,6 +106,7 @@ fn identity(key: &str) -> bool {
                 | "markdown"
                 | "dataDir"
                 | "models"
+                | "lenses"
                 | "promptRefs"
                 | "filename"
                 | "sha256"
@@ -110,7 +115,6 @@ fn identity(key: &str) -> bool {
                 | "criticalPath"
                 | "levels"
                 | "dependencies"
-                | "verdict"
         )
 }
 fn resolve<'a>(schema: &'a Value, root: &'a Value) -> &'a Value {
@@ -193,7 +197,8 @@ fn walk(
     }
     match value {
         Value::String(text) => {
-            if identity(key)
+            if key == "sources"
+                || identity(key)
                 || matches!(
                     key,
                     "terminalReason" | "finishReason" | "day" | "savedResultPath" | "path"
@@ -232,6 +237,9 @@ fn walk(
             }
         }
         Value::Object(fields) => {
+            if key == "provenance" && fields.values().all(Value::is_string) {
+                return;
+            }
             for (index, (field, value)) in fields.iter_mut().enumerate() {
                 if identity(field) || field == "providerMetadata" || field == "generation" {
                     continue;
@@ -256,7 +264,19 @@ fn walk(
                     }
                 }
                 let label = if declared {
-                    squad_protocol::human::humanize(field)
+                    squad_protocol::human::humanize(
+                        &field
+                            .chars()
+                            .enumerate()
+                            .flat_map(|(i, c)| {
+                                if i > 0 && c.is_uppercase() {
+                                    vec![' ', c.to_ascii_lowercase()]
+                                } else {
+                                    vec![c]
+                                }
+                            })
+                            .collect::<String>(),
+                    )
                 } else {
                     format!("entry {}", index + 1)
                 };
@@ -415,16 +435,29 @@ pub fn protect(snapshot: &ExportSnapshot, id: ContestId) -> (ExportSnapshot, Vec
             }
         } else {
             if kind.ends_with(".setup")
+                && !value["payload"]["sourceEventIds"]
+                    .as_array()
+                    .is_some_and(|ids| !ids.is_empty())
                 && let Some(settings_schema) = artifact_schema(&kind)
             {
                 walk(
-                    &mut value["payload"]["settings"],
+                    &mut value["payload"],
                     &[&settings_schema],
                     &settings_schema,
                     "",
                     &context,
                     &mut registry,
                 );
+                if let Some(settings) = value["payload"].get_mut("settings") {
+                    walk(
+                        settings,
+                        &[&settings_schema],
+                        &settings_schema,
+                        "",
+                        &context,
+                        &mut registry,
+                    );
+                }
             }
             walk(&mut value, &[&schema], &schema, "", &context, &mut registry);
         }
@@ -581,6 +614,11 @@ fn protect_tune(data: &mut Value, context: &str, registry: &mut Registry) {
 
 fn artifact_schema(kind: &str) -> Option<Value> {
     match kind {
+        "tune.setup" => Some(validation::schema::<squad_protocol::tune::TuneSetup>()),
+        "trace.setup" => Some(validation::schema::<squad_protocol::trace::TraceSetup>()),
+        "crosscheck.normalize.normalize_inventory" => Some(validation::schema::<
+            squad_protocol::crosscheck::CrosscheckNormalization,
+        >()),
         "census.setup" => Some(validation::schema::<CensusSetup>()),
         "crosscheck.setup" => Some(validation::schema::<crosscheck::CrosscheckSetup>()),
         "survey.setup" => Some(validation::schema::<survey::SurveySetup>()),

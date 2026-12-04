@@ -382,40 +382,6 @@ fn document_references(
     names
 }
 
-pub(crate) fn source_prose(text: &str, authors: &BTreeMap<String, String>) -> String {
-    super::readable::map_prose(text, |prose| {
-        regex::Regex::new(r"\bT[1-9][0-9]*\b")
-            .expect("source tree reference")
-            .replace_all(prose, |capture: &regex::Captures<'_>| {
-                authors.get(&capture[0]).map_or_else(
-                    || capture[0].to_owned(),
-                    |author| format!("the tree by @{author}"),
-                )
-            })
-            .into_owned()
-    })
-}
-
-pub(crate) fn document_prose(
-    setup: &BassAckwardsPrdSetup,
-    done: &BassAckwardsPrdDone,
-    document: &BassAckwardsPrdDocument,
-    text: &str,
-) -> String {
-    let numbers = document
-        .lines()
-        .iter()
-        .enumerate()
-        .map(|(i, item)| {
-            (
-                identity(&item.key, &item.local_id).to_owned(),
-                format!("Task {}", i + 1),
-            )
-        })
-        .collect();
-    task_prose(text, &document_references(setup, done, document, &numbers))
-}
-
 fn milestone_title(title: &str, number: usize) -> String {
     let prefix = format!("Milestone {number}");
     title
@@ -493,6 +459,7 @@ fn task_prose(text: &str, names: &BTreeMap<String, std::collections::BTreeSet<St
     })
 }
 
+#[cfg(test)]
 pub(crate) fn review_prose(text: &str) -> String {
     super::readable::map_prose(text, |prose| {
         let prose = prose.replace(
@@ -871,11 +838,15 @@ pub fn readable_risks(material: &str) -> String {
         let handling = finding["handling"]
             .as_str()
             .unwrap_or("Unresolved; verify before release.");
-        let caption = format!(
-            "**{}:** {}",
-            super::readable::inline(title),
-            super::readable::inline(evidence)
-        );
+        let caption = if evidence.trim().starts_with(title.trim()) {
+            format!("**{}**", super::readable::inline(evidence))
+        } else {
+            format!(
+                "**{}:** {}",
+                super::readable::inline(title),
+                super::readable::inline(evidence)
+            )
+        };
         let source_note = if excerpts {
             format!(
                 " [Source excerpt {}](#imported-finding-excerpt-{}) (partial title/mitigation as supplied; verify the complete saved finding before implementation).",

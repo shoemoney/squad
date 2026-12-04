@@ -1499,7 +1499,13 @@ async fn stdio_peer_jury_argument_estimate_and_vote_export() {
     assert!(markdown.contains("Ballot unavailable"), "{result}");
     assert!(markdown.contains("Judge (fallback):"), "{result}");
     assert!(markdown.contains("Supported proposal with a rollback drill."));
-    assert!(!markdown.contains("score 9.000/10"));
+    assert!(
+        !markdown
+            .split("### Document metadata")
+            .next()
+            .unwrap()
+            .contains("score 9.000/10")
+    );
     session.finish().await;
 }
 

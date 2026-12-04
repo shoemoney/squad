@@ -120,7 +120,7 @@ fn failed_decide_states_partial_status_before_its_computed_winner() {
         },
     );
     assert!(
-        document.starts_with("# Partial result — Decide: Choose storage\n"),
+        document.starts_with("# Failed — Decide: `\"Choose storage\"`\n"),
         "{document}"
     );
     assert!(document.contains("The final judge explanation is missing."));

@@ -794,6 +794,12 @@ async fn ledger_d26_canonical_native_files_keep_managed_metadata_and_frozen_targ
             let raw: String = db.query_row("SELECT json_extract(payload,'$.body') FROM events WHERE kind='contest.artifact' AND json_extract(payload,'$.artifactKind')='bass_ackwards_prd.report' ORDER BY seq DESC LIMIT 1", [], |row| row.get(0)).unwrap();
             let report: bass_ackwards_prd::BassAckwardsPrdReport =
                 serde_json::from_str(&raw).unwrap();
+            assert!(
+                !serde_json::to_string(&report)
+                    .unwrap()
+                    .contains("squadsourcefield"),
+                "persisted accepted report must contain original source text"
+            );
             let accepted = report
                 .review_log
                 .iter()
@@ -1041,6 +1047,20 @@ async fn all_nineteen_saved_documents_preserve_hostile_accepted_fields_as_data()
         match saved {
             Err(error) => failures.push(format!("{name}: {error}")),
             Ok(saved) => {
+                fn json_strings(value: &serde_json::Value, out: &mut Vec<String>) {
+                    match value {
+                        serde_json::Value::String(s) => out.push(s.clone()),
+                        serde_json::Value::Array(v) => v.iter().for_each(|v| json_strings(v, out)),
+                        serde_json::Value::Object(v) => {
+                            v.values().for_each(|v| json_strings(v, out))
+                        }
+                        _ => {}
+                    }
+                }
+                assert!(
+                    !saved.contains("squadsourcefield"),
+                    "{name}: unfilled internal source slot"
+                );
                 let mut quoted = Vec::new();
                 let mut code = false;
                 let mut source_buffer = String::new();
@@ -1060,6 +1080,9 @@ async fn all_nineteen_saved_documents_preserve_hostile_accepted_fields_as_data()
                                 .strip_prefix('`')
                                 .and_then(|v| v.strip_suffix('`'))
                                 .unwrap_or(raw);
+                            if let Ok(value) = serde_json::from_str::<serde_json::Value>(raw) {
+                                json_strings(&value, &mut quoted);
+                            }
                             quoted.push(
                                 serde_json::from_str::<String>(raw)
                                     .unwrap_or_else(|_| source_buffer.clone()),

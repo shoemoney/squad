@@ -139,8 +139,7 @@ pub fn save_file(router: &mut crate::router::Router, contest: ContestId) -> Resu
     );
     let (protected_report, source_fields) =
         crate::export::owned::protect_prd_report(&report).map_err(|_| store::invalid())?;
-    report = protected_report;
-    report.markdown = crate::export::bass_ackwards_prd::saved_report_text(&report);
+    report.markdown = crate::export::bass_ackwards_prd::saved_report_text(&protected_report);
     let events = router
         .store
         .call(|db| squad_store::events::page(db, None, usize::MAX))?;

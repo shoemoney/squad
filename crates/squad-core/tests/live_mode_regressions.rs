@@ -83,7 +83,12 @@ fn captured_survey_findings_resolve_every_claim_after_export_and_save() {
         for document in [&exported, &saved] {
             let body = document.split("## Run details").next().unwrap();
             for claim in &claims.extraction.claims {
-                assert!(body.contains(&claim.claim), "{route} lost {}", claim.claim);
+                assert!(
+                    body.contains(&claim.claim)
+                        || body.contains(&serde_json::to_string(&claim.claim).unwrap()),
+                    "{route} lost {}",
+                    claim.claim
+                );
             }
             assert!(!body.contains("Claims and their IDs"));
         }
@@ -196,13 +201,21 @@ fn captured_nancy_keeps_later_stage_evidence_and_proposal_limits() {
             "{:?}\n{native}",
             readability::violations(&native)
         );
-        assert!(
-            !native
-                .split("## Run details")
-                .next()
-                .unwrap()
-                .contains("offTask")
-        );
+        let mut literal = false;
+        let mut quote = 0usize;
+        let mut prose = String::new();
+        for event in pulldown_cmark::Parser::new(&native) {
+            use pulldown_cmark::{Event, Tag, TagEnd};
+            match event {
+                Event::Start(Tag::CodeBlock(_)) => literal = true,
+                Event::End(TagEnd::CodeBlock) => literal = false,
+                Event::Start(Tag::BlockQuote(_)) => quote += 1,
+                Event::End(TagEnd::BlockQuote(_)) => quote -= 1,
+                Event::Text(text) if !literal && quote == 0 => prose.push_str(&text),
+                _ => {}
+            }
+        }
+        assert!(!prose.contains("offTask"), "{prose}");
         let (_, saved) = save(
             &source,
             ContestKind::NegativeNancy,

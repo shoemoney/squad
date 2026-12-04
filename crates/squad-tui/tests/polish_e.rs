@@ -225,7 +225,7 @@ fn patch_save_keeps_dispositions_readable_and_machine_tags_in_room_evidence_only
     assert!(saved.starts_with("# Patched plan\n"));
     assert!(
         saved.contains("## Risks addressed")
-            && saved.contains("**Stale worker:**")
+            && saved.contains("**`\"Stale worker\"`:**")
             && saved.contains("Raised by alpha.")
     );
     assert!(

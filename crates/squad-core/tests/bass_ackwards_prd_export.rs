@@ -64,8 +64,8 @@ fn house_style_includes_check_findings_and_positions_not_keys() {
     assert!(saved.find("## Overview").unwrap() < saved.find("## Requirements").unwrap());
     assert!(saved.find("## Requirements").unwrap() < saved.find("## Definition of done").unwrap());
     assert!(saved.find("## Milestones").unwrap() < saved.find("## Risks addressed").unwrap());
-    assert!(saved.contains("Raised by alpha. Persist alerts before sending."));
-    assert!(saved.contains("Raised by beta. Accepted: test recovery before launch."));
+    assert!(saved.contains("Raised by alpha. `\"Persist alerts before sending.\"`"));
+    assert!(saved.contains("Raised by beta. `\"Accepted: test recovery before launch.\"`"));
     assert_eq!(saved.matches("Alerts can be lost").count(), 1);
     assert!(!saved.contains("01900000") && !saved.contains("Saved evidence"));
     let shareable = squad_core::export::result::render(

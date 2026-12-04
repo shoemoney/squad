@@ -57,9 +57,12 @@ fn export_display_strips_osc_but_saved_artifact_preserves_source() {
     };
     squad_cli::export::run(dir.path(), &args, &mut bytes).unwrap();
     assert!(!bytes.contains(&0x1b));
-    assert!(String::from_utf8(bytes).unwrap().contains("beforeafter"));
+    let display = String::from_utf8(bytes).unwrap();
+    assert!(display.contains("before") && display.contains("after"));
     let artifact = dir.path().join("transcript.md");
     args.output = Some(artifact.clone());
     squad_cli::export::run(dir.path(), &args, &mut Vec::new()).unwrap();
-    assert!(std::fs::read_to_string(artifact).unwrap().contains(attack));
+    let saved = std::fs::read_to_string(artifact).unwrap();
+    assert!(!saved.contains('\u{1b}'));
+    assert!(saved.contains("before") && saved.contains("after") && saved.contains("\\u{001b}"));
 }

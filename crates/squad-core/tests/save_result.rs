@@ -23,7 +23,7 @@ fn partial_forecast_renders_its_frame_in_human_terms_with_the_label_on_top() {
     let mut lines = saved.lines();
     assert_eq!(
         lines.next().unwrap(),
-        "# Partial result — Forecast: Will the project launch by 2027-12-31?"
+        "# Partial result — Forecast: `\"Will the project launch by 2027-12-31?\"`"
     );
     assert!(
         saved.contains(
@@ -33,7 +33,7 @@ fn partial_forecast_renders_its_frame_in_human_terms_with_the_label_on_top() {
     let main = saved.split("## Run details").next().unwrap();
     assert!(!main.contains('{') && !main.contains("```json"), "{main}");
     assert!(
-        main.contains("- **Resolution criteria:** Public production release"),
+        main.contains("- **Resolution criteria:** `\"Public production release\"`"),
         "{main}"
     );
     assert!(
@@ -103,7 +103,7 @@ fn topic_title_preserves_authored_identity() {
     let saved = result::render_answers("## @a\n\nAnswer\n", &m);
     assert_eq!(
         saved.lines().next().unwrap(),
-        "# Forecast: Review 01a228a1-1f30-70dd-a385-6e9fd6dd5abd"
+        "# Forecast: `\"Review 01a228a1-1f30-70dd-a385-6e9fd6dd5abd\"`"
     );
 }
 
@@ -252,8 +252,8 @@ fn resaving_a_legacy_prd_moves_its_serialized_input_out_of_the_deliverable() {
     );
     assert!(saved.contains("## Requirements") && saved.contains("## Risks addressed"));
     assert!(
-        saved.contains("**Stale writes:**")
-            && saved.contains("Raised by alpha. Fence result writes.")
+        saved.contains("**`\"Stale writes\"`:**")
+            && saved.contains("Raised by alpha. `\"Fence result writes.\"`")
     );
     assert!(!saved.contains("Original plan") && !saved.contains("Saved evidence 1"));
 }

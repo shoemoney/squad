@@ -137,10 +137,8 @@ pub fn export(
         }
     }
     let kind = scope_kind(&scope);
-    let mut output = owned::restore(
-        &result::render_export_with_sources(&body, kind, &sources),
-        &sources,
-    );
+    let protected_document = result::render_export_with_sources(&body, kind, &sources);
+    let mut output = owned::restore(&protected_document, &sources);
     if let Some(session_id) = &snapshot.session_id {
         output.push_str(&format!(
             "\n### Managed session provenance\n\n```json\n{}\n```\n",
@@ -170,6 +168,7 @@ pub fn export(
     if let (Some(kind), Some(id)) = (kind, id) {
         let mut meta = document_metadata(&snapshot, kind, id)?;
         meta.sources = sources.clone();
+        meta.source_document = Some(protected_document);
         use std::fmt::Write;
         let _ = write!(
             output,

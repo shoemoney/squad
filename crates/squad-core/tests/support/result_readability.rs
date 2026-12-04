@@ -271,7 +271,7 @@ pub fn standalone_violations(markdown: &str) -> Vec<String> {
             }
             Event::Start(Tag::BlockQuote(_)) => answer_depth += 1,
             Event::End(TagEnd::BlockQuote(_)) => answer_depth = answer_depth.saturating_sub(1),
-            Event::Text(text) | Event::Code(text) if answer_depth == 0 || json => {
+            Event::Text(text) if answer_depth == 0 || json => {
                 if in_heading {
                     heading.push_str(&text);
                 }
@@ -351,7 +351,13 @@ pub fn standalone_violations(markdown: &str) -> Vec<String> {
         if doubled_bullet.is_match(line) {
             errors.push(format!("doubled bullet prefix: {line}"));
         }
-        if internal_reference.is_match(line) {
+        let prose: String = pulldown_cmark::Parser::new(line)
+            .filter_map(|event| match event {
+                pulldown_cmark::Event::Text(text) => Some(text.to_string()),
+                _ => None,
+            })
+            .collect();
+        if internal_reference.is_match(&prose) {
             errors.push(format!("undefined internal reference: {line}"));
         }
     }

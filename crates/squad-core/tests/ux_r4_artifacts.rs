@@ -100,7 +100,7 @@ fn stopped_forecast_keeps_its_topic_and_partial_evidence() {
         ContestKind::Forecast,
         &m,
     );
-    assert!(saved.contains("# forecast: Owning topic"));
+    assert!(saved.contains("# forecast: `\"Owning topic\"`"));
     assert!(saved.contains(result::PARTIAL_LABEL));
     assert!(saved.contains("Resolution: public launch"));
     assert!(!saved.contains("## Empty"), "{saved}");

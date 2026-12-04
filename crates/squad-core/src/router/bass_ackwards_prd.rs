@@ -1928,11 +1928,6 @@ fn full_document(
             ));
         }
     }
-    let reviews: Vec<Value> =
-        store::optional(tx, setup.contest_id, "review_log")?.unwrap_or_default();
-    let must_haves: Vec<Value> =
-        store::optional(tx, setup.contest_id, "must_have_log")?.unwrap_or_default();
-    crate::export::bass_ackwards_prd::append_review_evidence(&mut out, &reviews, &must_haves);
 
     if store::optional::<bool>(tx, setup.contest_id, "judge_failed")?.unwrap_or(false)
         && let Some((title, rest)) = out.split_once('\n')

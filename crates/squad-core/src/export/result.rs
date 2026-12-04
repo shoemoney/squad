@@ -40,6 +40,8 @@ pub struct ResultMeta {
     pub partial: bool,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub sources: Vec<super::owned::Source>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub source_document: Option<String>,
     pub members: Vec<String>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub planned_members: Vec<String>,
@@ -211,6 +213,7 @@ pub fn metadata(
         judge,
         rounds: rounds.and_then(|r| u32::try_from(r).ok()),
         sources: Vec::new(),
+        source_document: None,
         cost_usd: cost,
         charge_usd,
         estimate_usd,
@@ -453,6 +456,9 @@ fn value_md(v: &Value, depth: usize, out: &mut String) {
     match v {
         Value::Object(map) => {
             for (k, v) in map {
+                if k == "markdown" || super::owned::identity(k) {
+                    continue;
+                }
                 match scalar(v) {
                     Some(s) => {
                         let _ = writeln!(out, "{pad}- **{}:** {s}", humanize(k));
@@ -1242,7 +1248,7 @@ fn grill(doc: &Doc, _: &ResultMeta) -> Option<Parts> {
     Some(Parts {
         summary: format!(
             "{} The final plan was revised through {}. Review the answers before using it.",
-            super::advice::GRILL_SUMMARY,
+            "Untested model procedure; not run or safety-verified by Squad.",
             plural(questions, "attributed question", "attributed questions")
         ),
         body: format!(
@@ -2739,6 +2745,9 @@ pub fn render(full: &str, kind: ContestKind, meta: &ResultMeta) -> String {
     });
     let has_owned_meta = owned_meta.is_some();
     let mut display_meta = owned_meta.unwrap_or_else(|| meta.clone());
+    if let Some(source_document) = display_meta.source_document.take() {
+        return render(&source_document, kind, &display_meta);
+    }
     if kind == ContestKind::Debate && display_meta.judge.is_none() {
         display_meta.judge = doc.prefixed("Verdict ·").find_map(|section| {
             section
@@ -2759,6 +2768,12 @@ pub fn render(full: &str, kind: ContestKind, meta: &ResultMeta) -> String {
         })
     {
         display_meta.partial = true;
+        display_meta.status = doc
+            .secs
+            .iter()
+            .flat_map(|s| s.body.lines())
+            .find_map(|line| line.trim().strip_prefix("Status: "))
+            .map(str::to_owned);
     }
     let meta = &display_meta;
 
@@ -3163,7 +3178,7 @@ fn compose(parts: Parts, meta: &ResultMeta) -> String {
         .strip_prefix("Original question:\n")
         .and_then(|text| text.split("\n\n").next())
         .unwrap_or(&meta.topic);
-    let topic = retain_identities(topic.lines().next().unwrap_or_default());
+    let topic = super::readable::inline(topic.lines().next().unwrap_or_default());
     let mut out = String::new();
     let prefix = if meta.partial {
         match meta.status.as_deref() {
