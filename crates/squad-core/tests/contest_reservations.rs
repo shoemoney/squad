@@ -1066,3 +1066,73 @@ async fn run09_nancy_prices_offer_a_computed_version_within_six_dollars() {
     }
     room.shutdown().await.unwrap();
 }
+
+#[tokio::test]
+async fn ordinary_reply_above_default_review_limit_never_prepares_a_wire_send() {
+    let mut f = Fixture::new(1000.).await;
+    f.config.ping.enabled = false;
+    let room = f.open().await;
+    f.db()
+        .execute(
+            "UPDATE catalog SET pricing_json=? WHERE slug=?",
+            [r#"{"prompt":"0.005","completion":"0.005"}"#, ROSTER[0].1],
+        )
+        .unwrap();
+    let result = room
+        .submit(f.request(&room, "@claude Review this design").await)
+        .await;
+    assert!(
+        matches!(result, RequestResult::Accepted { .. }),
+        "{result:?}"
+    );
+    let error = squad_test_support::timeout(
+        Duration::from_secs(15),
+        "ordinary logical quote requires review",
+        async {
+            loop {
+                let db = f.db();
+                let error = db.query_row(
+                    "SELECT error_json FROM work WHERE target='claude' AND status='failed'",
+                    [],
+                    |row| row.get::<_, String>(0),
+                );
+                match error {
+                    Ok(error) => break serde_json::from_str::<ErrorPayload>(&error).unwrap(),
+                    Err(rusqlite::Error::QueryReturnedNoRows) => {}
+                    Err(error) => panic!("{error:?}"),
+                }
+                tokio::time::sleep(Duration::from_millis(20)).await;
+            }
+        },
+    )
+    .await
+    .unwrap();
+    assert_eq!(error.code, ErrorCode::COST_UNKNOWN);
+    assert!(error.text.as_str().contains("reply's quote"), "{error:?}");
+    assert!(
+        error
+            .recovery
+            .unwrap()
+            .options
+            .iter()
+            .any(|option| option.selected)
+    );
+    let counts = f
+        .db()
+        .query_row(
+            "SELECT (SELECT count(*) FROM attempts), (SELECT count(*) FROM admission_starts),
+                (SELECT count(*) FROM events WHERE kind='message.final')",
+            [],
+            |row| {
+                Ok((
+                    row.get::<_, i64>(0)?,
+                    row.get::<_, i64>(1)?,
+                    row.get::<_, i64>(2)?,
+                ))
+            },
+        )
+        .unwrap();
+    assert_eq!(counts, (0, 0, 0));
+    assert!(f.fake.captured_bodies().await.is_empty());
+    room.shutdown().await.unwrap();
+}
