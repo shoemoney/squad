@@ -28,6 +28,16 @@ fn fixture(store: &Store, now: DateTime) -> WorkId {
 }
 
 fn reject(store: &Store, work_id: WorkId, now: DateTime, reset: DateTime) -> WorkId {
+    reject_with_fallback(store, work_id, now, reset, false)
+}
+
+fn reject_with_fallback(
+    store: &Store,
+    work_id: WorkId,
+    now: DateTime,
+    reset: DateTime,
+    fallback: bool,
+) -> WorkId {
     store.call(move |db| {
         let id = EventId::new();
         let mut next = None;
@@ -40,7 +50,7 @@ fn reject(store: &Store, work_id: WorkId, now: DateTime, reset: DateTime) -> Wor
             failure.work_id = Some(work_id);
             failure.provider_status = Some(429);
             failure.provider_message = Some(json!({"error":{"message":"free-models-per-day","metadata":{
-                "limit_source":"openrouter_free_tier_daily", "quota_received_ms":now.timestamp_millis(), "quota_reset_ms":reset.timestamp_millis()
+                "limit_source":"openrouter_free_tier_daily", "quota_received_ms":now.timestamp_millis(), "quota_reset_ms":reset.timestamp_millis(), "quota_reset_fallback":fallback
             }}}).to_string());
             assert!(super::try_next(tx, group, id, &grant.work, &failure)?);
             let raw: String = tx.query_row("SELECT json_extract(scheduling_meta,'$.replacedBy') FROM work WHERE work_id=?", [work_id.to_string()], |r| r.get(0))?;
@@ -569,4 +579,228 @@ fn quota_natural_reset_hard_kill_between_release_writes_rearms_once() {
 #[test]
 fn unit_review4_all_rearm_write_and_started_result_kill_boundaries() {
     quota_natural_reset_hard_kill_between_release_writes_rearms_once();
+}
+
+#[test]
+fn unit_hold_screen_provider_reset_and_matching_rearm_use_original_receipt() {
+    let store = Store::open(":memory:").unwrap();
+    let now = DateTime::from_timestamp_millis(chrono::Utc::now().timestamp_millis()).unwrap();
+    let origin = now - chrono::Duration::hours(4);
+    let mut work = fixture(&store, origin);
+    for cycle in 0..2 {
+        let at = origin + chrono::Duration::hours(cycle * 2);
+        work = reject(&store, work, at, at - chrono::Duration::seconds(1));
+    }
+    let due = now + chrono::Duration::hours(12);
+    work = reject(&store, work, now, due);
+    let marker = store.call(move |db| {
+        let (marker, epoch, accepted): (i64, i64, String) = db.query_row("SELECT seq,epoch,accepted_at FROM events WHERE kind='system.notice' AND json_extract(payload,'$.code')='FREE_QUOTA_AUTOMATIC_LIMIT' AND json_extract(payload,'$.workId')=? ORDER BY seq DESC LIMIT 1", [work.to_string()], |r| Ok((r.get(0)?,r.get(1)?,r.get(2)?)))?;
+        let raw: Option<String> = db.query_row("SELECT payload FROM events WHERE kind='error' AND json_extract(payload,'$.recovery.details.freeQuotaHold.workId')=? AND json_extract(payload,'$.recovery.details.freeQuotaHold.state')='held' ORDER BY seq DESC LIMIT 1", [work.to_string()], |r| r.get(0)).optional()?;
+        let error: ErrorPayload = serde_json::from_str(&raw.expect("screen-visible held facts must be published with the original marker"))?;
+        let facts = &error.recovery.unwrap().details["freeQuotaHold"];
+        assert_eq!(facts["workId"], work.to_string());
+        assert_eq!(facts["markerSeq"], json!(Cursor::new(marker).unwrap()));
+        assert_eq!(facts["markerEpoch"], epoch);
+        assert_eq!(facts["expectedResetAt"], json!(due));
+            assert!(facts["checkAfter"].is_null());
+        assert_eq!(facts["resetReceivedAt"], json!(now));
+        assert_eq!(facts["resetKind"], "provider");
+        assert_eq!(facts["state"], "held");
+        assert_eq!(accepted.parse::<DateTime>().unwrap(), now, "facts must use original acceptance, not a later display/replay clock");
+        assert_eq!(db.query_row("SELECT COUNT(*) FROM events WHERE kind='work.state' AND json_extract(payload,'$.workId')=? AND json_extract(payload,'$.status')='running'", [work.to_string()], |r| r.get::<_,i64>(0))?,0);
+        Ok(marker)
+    }).unwrap();
+    let mut router = super::super::Router::new(
+        store.clone(),
+        vec!["alice".parse().unwrap()],
+        BTreeMap::new(),
+        1_000_000,
+    )
+    .unwrap();
+    super::super::quota_limits::resume_after_reset(
+        &mut router,
+        due - chrono::Duration::milliseconds(1),
+    )
+    .unwrap();
+    store
+        .call(move |db| {
+            assert!(!squad_store::work::record(db, work)?.unwrap().runnable);
+            Ok(())
+        })
+        .unwrap();
+    super::super::quota_limits::resume_after_reset(
+        &mut router,
+        due + chrono::Duration::milliseconds(1),
+    )
+    .unwrap();
+    super::super::quota_limits::resume_after_reset(
+        &mut router,
+        due + chrono::Duration::milliseconds(2),
+    )
+    .unwrap();
+    store.call(move |db| {
+        let raw: String = db.query_row("SELECT payload FROM events WHERE kind='error' AND json_extract(payload,'$.recovery.details.freeQuotaHold.workId')=? AND json_extract(payload,'$.recovery.details.freeQuotaHold.state')='rearmed' ORDER BY seq DESC LIMIT 1", [work.to_string()], |r| r.get(0))?;
+        let error: ErrorPayload = serde_json::from_str(&raw)?;
+        let facts = &error.recovery.unwrap().details["freeQuotaHold"];
+        assert_eq!(facts["markerSeq"],json!(Cursor::new(marker).unwrap()),"release must retire this exact work's marker");
+        assert_eq!(facts["expectedResetAt"],json!(due));
+        assert_eq!(facts["resetReceivedAt"],json!(now),"the timer is not a new provider receipt");
+        assert_eq!(facts["resetKind"],"provider");
+        assert_eq!(db.query_row("SELECT COUNT(*) FROM events WHERE kind='error' AND json_extract(payload,'$.recovery.details.freeQuotaHold.workId')=? AND json_extract(payload,'$.recovery.details.freeQuotaHold.state')='rearmed'",[work.to_string()],|r|r.get::<_,i64>(0))?,1);
+        assert!(squad_store::work::record(db,work)?.unwrap().runnable);
+        assert_eq!(db.query_row("SELECT COUNT(*) FROM events WHERE kind='work.state' AND json_extract(payload,'$.workId')=? AND json_extract(payload,'$.status')='running'",[work.to_string()],|r|r.get::<_,i64>(0))?,0,"eligibility alone cannot tell the screen a provider call started");
+        assert_eq!(db.query_row("SELECT COUNT(*) FROM attempts WHERE work_id=?",[work.to_string()],|r|r.get::<_,i64>(0))?,0);
+        Ok(())
+    }).unwrap();
+}
+
+#[test]
+fn unit_hold_screen_unusable_reset_is_explicitly_unknown_not_replay_now() {
+    let store = Store::open(":memory:").unwrap();
+    let now = DateTime::from_timestamp_millis(chrono::Utc::now().timestamp_millis()).unwrap();
+    let work = fixture(&store, now);
+    // A saved legacy hold has no usable provider receipt/reset. Do not pass it
+    // through today's refusal normalizer, which correctly supplies a fallback.
+    store.call(move |db| {
+        let id=EventId::new();
+        squad_store::commit::commit(db,id,"legacy-unknown-hold","legacy-unknown-hold",|tx,group| {
+            group.accepted_at=now;
+            tx.execute("UPDATE work SET runnable=0,scheduling_meta=json_set(scheduling_meta,'$.quotaAutomaticHold',json('true'),'$.quotaAutomaticReplacements',3,'$.quotaFirstPauseMs',?) WHERE work_id=?",rusqlite::params![now.timestamp_millis(),work.to_string()])?;
+            group.push(tx,super::super::envelope(id,Actor::System,vec![Recipient::Me],EnvelopePayload::SystemNotice(SystemNotice {
+                code:Text::new("FREE_QUOTA_AUTOMATIC_LIMIT").unwrap(),text:Text::diagnostic("Legacy hold without a usable reset"),work_id:Some(work),debate_id:None,case_id:None,contest_id:None,
+            })))?;
+            Ok(group.accepted(id))
+        })?;
+        Ok(())
+    }).unwrap();
+    let mut router = super::super::Router::new(
+        store.clone(),
+        vec!["alice".parse().unwrap()],
+        BTreeMap::new(),
+        1_000_000,
+    )
+    .unwrap();
+    super::super::quota_limits::resume_after_reset(&mut router, now + chrono::Duration::hours(1))
+        .unwrap();
+    store.call(move |db| {
+        let raw: Option<String> = db.query_row("SELECT payload FROM events WHERE kind='error' AND json_extract(payload,'$.recovery.details.freeQuotaHold.workId')=? ORDER BY seq DESC LIMIT 1",[work.to_string()],|r|r.get(0)).optional()?;
+        let error:ErrorPayload=serde_json::from_str(&raw.expect("unusable reset still needs explicit screen-visible facts"))?;
+        let facts=&error.recovery.unwrap().details["freeQuotaHold"];
+        assert_eq!(facts["resetKind"],"unknown");
+        assert!(facts["expectedResetAt"].is_null());
+        assert!(facts["checkAfter"].is_null());
+        assert!(facts["resetReceivedAt"].is_null());
+        assert_eq!(facts["state"],"held");
+        assert!(!squad_store::work::record(db,work)?.unwrap().runnable);
+        Ok(())
+    }).unwrap();
+}
+
+#[test]
+fn unit_hold_screen_fallback_check_never_claims_a_provider_reset() {
+    let store = Store::open(":memory:").unwrap();
+    let now = DateTime::from_timestamp_millis(chrono::Utc::now().timestamp_millis()).unwrap();
+    let origin = now - chrono::Duration::hours(4);
+    let mut work = fixture(&store, origin);
+    for cycle in 0..2 {
+        let at = origin + chrono::Duration::hours(cycle * 2);
+        work = reject(&store, work, at, at - chrono::Duration::seconds(1));
+    }
+    let check = now + chrono::Duration::hours(1);
+    work = reject_with_fallback(&store, work, now, check, true);
+    store.call(move |db| {
+        let raw:Option<String>=db.query_row("SELECT payload FROM events WHERE kind='error' AND json_extract(payload,'$.recovery.details.freeQuotaHold.workId')=? ORDER BY seq DESC LIMIT 1",[work.to_string()],|r|r.get(0)).optional()?;
+        let error:ErrorPayload=serde_json::from_str(&raw.expect("fallback holds need truthful published check facts"))?;
+        let facts=&error.recovery.unwrap().details["freeQuotaHold"];
+        assert!(facts["expectedResetAt"].is_null(),"a fallback is not an expected provider reset");
+        assert_eq!(facts["checkAfter"],json!(check));
+        assert_eq!(facts["resetReceivedAt"],json!(now));
+        assert_eq!(facts["resetKind"],"fallback");
+        Ok(())
+    }).unwrap();
+    let mut router = super::super::Router::new(
+        store.clone(),
+        vec!["alice".parse().unwrap()],
+        BTreeMap::new(),
+        1_000_000,
+    )
+    .unwrap();
+    assert!(
+        super::super::quota_limits::resume_after_reset(
+            &mut router,
+            check + chrono::Duration::milliseconds(1)
+        )
+        .unwrap()
+        .is_empty(),
+        "a fallback check does not automatically release a hold"
+    );
+    store
+        .call(move |db| {
+            assert!(!squad_store::work::record(db, work)?.unwrap().runnable);
+            Ok(())
+        })
+        .unwrap();
+}
+#[test]
+fn unit_hold_screen_legacy_saved_marker_backfills_facts_once_before_reset() {
+    let store = Store::open(":memory:").unwrap();
+    let receipt = DateTime::from_timestamp_millis(chrono::Utc::now().timestamp_millis()).unwrap();
+    let due = receipt + chrono::Duration::hours(12);
+    let work = fixture(&store, receipt);
+    let marker=store.call(move |db| {
+        let id=EventId::new();
+        let mut marker=None;
+        squad_store::commit::commit(db,id,"legacy-hold","legacy-hold",|tx,group| {
+            group.accepted_at=receipt;
+            tx.execute("UPDATE work SET runnable=0,scheduling_meta=json_set(scheduling_meta,'$.quotaAutomaticHold',json('true'),'$.quotaAutomaticReplacements',3,'$.quotaFirstPauseMs',?,'$.quotaResumeAtMs',?,'$.quotaResumeReceivedMs',?,'$.quotaResumeKind','provider') WHERE work_id=?",rusqlite::params![receipt.timestamp_millis(),due.timestamp_millis(),receipt.timestamp_millis(),work.to_string()])?;
+            marker=Some(group.push(tx,super::super::envelope(id,Actor::System,vec![Recipient::Me],EnvelopePayload::SystemNotice(SystemNotice {
+                code:Text::new("FREE_QUOTA_AUTOMATIC_LIMIT").unwrap(),text:Text::diagnostic("Legacy saved quota hold"),work_id:Some(work),debate_id:None,case_id:None,contest_id:None,
+            })))?);
+            Ok(group.accepted(id))
+        })?;
+        Ok(marker.unwrap())
+    }).unwrap();
+    let mut router = super::super::Router::new(
+        store.clone(),
+        vec!["alice".parse().unwrap()],
+        BTreeMap::new(),
+        1_000_000,
+    )
+    .unwrap();
+    let outcomes = super::super::quota_limits::resume_after_reset(
+        &mut router,
+        receipt + chrono::Duration::minutes(10),
+    )
+    .unwrap();
+    assert_eq!(
+        outcomes.len(),
+        1,
+        "existing held jobs need one published-facts backfill before their reset"
+    );
+    assert!(
+        super::super::quota_limits::resume_after_reset(
+            &mut router,
+            receipt + chrono::Duration::minutes(11)
+        )
+        .unwrap()
+        .is_empty(),
+        "timer ticks must not duplicate held facts"
+    );
+    store.call(move |db| {
+        let raw:Option<String>=db.query_row("SELECT payload FROM events WHERE kind='error' AND json_extract(payload,'$.recovery.details.freeQuotaHold.workId')=? ORDER BY seq DESC LIMIT 1",[work.to_string()],|r|r.get(0)).optional()?;
+        let error:ErrorPayload=serde_json::from_str(&raw.expect("legacy marker must get facts without waiting for release"))?;
+        let facts=&error.recovery.unwrap().details["freeQuotaHold"];
+        assert_eq!(facts["markerSeq"],json!(marker));
+        assert_eq!(facts["expectedResetAt"],json!(due));
+        assert_eq!(facts["resetReceivedAt"],json!(receipt),"maintenance time is never a replacement provider receipt");
+        assert_eq!(facts["state"],"held");
+        assert_eq!(db.query_row("SELECT COUNT(*) FROM events WHERE kind='system.notice' AND json_extract(payload,'$.code')='FREE_QUOTA_AUTOMATIC_LIMIT' AND json_extract(payload,'$.workId')=?",[work.to_string()],|r|r.get::<_,i64>(0))?,1);
+        assert_eq!(db.query_row("SELECT COUNT(*) FROM events WHERE kind='error' AND json_extract(payload,'$.recovery.details.freeQuotaHold.workId')=?",[work.to_string()],|r|r.get::<_,i64>(0))?,1);
+        assert_eq!(db.query_row("SELECT COUNT(*) FROM events WHERE kind='system.notice' AND json_extract(payload,'$.code')='FREE_QUOTA_REARMED' AND json_extract(payload,'$.workId')=?",[work.to_string()],|r|r.get::<_,i64>(0))?,0);
+        let row=squad_store::work::record(db,work)?.unwrap();
+        assert_eq!(row.status,WorkStatus::Queued);
+        assert!(!row.runnable);
+        assert_eq!(db.query_row("SELECT COUNT(*) FROM attempts WHERE work_id=?",[work.to_string()],|r|r.get::<_,i64>(0))?,0);
+        Ok(())
+    }).unwrap();
 }

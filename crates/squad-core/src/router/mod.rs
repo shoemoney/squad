@@ -19,11 +19,12 @@ mod free_quota;
 pub(crate) mod fresh;
 pub mod grill;
 pub mod guided_chain;
+pub mod held_cancel;
 pub mod picks;
 mod prd_recovery;
 pub mod preflight;
 pub mod probe;
-pub(crate) mod quota_limits;
+pub mod quota_limits;
 pub(crate) mod quota_pause;
 pub mod recovery;
 pub mod references;
@@ -962,6 +963,13 @@ impl Router {
                     }
                 },
                 Request::FreeQuotaPaid {quote_id,..}=>free_quota::paid(tx, group, id, quote_id, max)?,
+                Request::FreeQuotaPaidFor {quote_id,contest_id,work_id,..}=> {
+                    if contest_id.is_none() && work_id.is_none() {
+                        return Err(StoreError::Domain(ErrorCode::INVALID_REFERENCE, "Select a held job before requesting its paid quote; keep waiting or cancel that job."));
+                    }
+                    free_quota::paid_targeted(tx, group, id, quote_id, contest_id, work_id, max)?;
+                },
+                Request::CancelHeldWork {work_id,marker_seq,..}=>held_cancel::apply(tx, group, id, work_id, marker_seq)?,
                 Request::Retry {work_id,..}=>retry::apply(tx,group,id,work_id)?,
                 Request::Regen {message_id,..}=>regen::apply(tx,group,id,message_id)?,
                 Request::Clear {..}=>clear::apply(tx,group,id,defaults)?,
@@ -1534,6 +1542,8 @@ pub fn request_id(request: &Request) -> EventId {
             .parse()
             .expect("same UUID version"),
         Request::FreeQuotaPaid { request_id, .. }
+        | Request::FreeQuotaPaidFor { request_id, .. }
+        | Request::CancelHeldWork { request_id, .. }
         | Request::RaiseDailyLimit { request_id, .. }
         | Request::FollowupQuote { request_id, .. }
         | Request::FollowupStart { request_id, .. }

@@ -8,6 +8,12 @@ All notable changes to Squad will be documented in this file, following
 
 Changes since v0.9.0-beta.1.
 
+- **Fixed:** Bind a held-job paid quote and its one-use approval to the selected saved contest and work, price its frozen stages without unrelated room models, and refuse unsupported standalone paid conversion explicitly.
+
+- **Fixed:** Publish original-receipt quota hold and reset facts, backfill saved holds once, and expose reset maintenance without claiming a provider start; fallback checks never promise a provider reset.
+
+- **Added:** Cancel an individually selected held reply, case or debate using its current saved marker; release only that job’s unused reservations and retain started unknown charges.
+
 - **Fixed:** Never automatically resend an interrupted provider stream without a saved terminal result; retain its possible charge and labelled recovery, and keep definitive responses, unsent proofs and committed repairs distinct.
 
 - **Fixed:** Recognize daily allowance identity supplied only in HTTP headers, preserve its validated reset and handle non-object error bodies safely without confusing ordinary throttles with daily limits.
