@@ -2721,8 +2721,13 @@ impl App {
                         && !self.session.snapshot.preflights.is_empty()
                         && !self.awaiting_ack =>
                     {
+                        let view = crate::widgets::preflight::PreflightView {
+                            plan: self.session.snapshot.preflights[0].clone(),
+                            pending: self.awaiting_ack,
+                        };
                         let confirm = bindings::matches(key, Action::Confirm)
-                            || (key.code == KeyCode::Enter && self.recovery_review);
+                            || (key.code == KeyCode::Enter
+                                && view.enter_runs(self.confirmation_limit_usd));
                         self.recovery_min_context = None;
                         self.recovery_review = false;
                         if !confirm {

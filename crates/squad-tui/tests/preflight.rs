@@ -298,7 +298,10 @@ fn zero_cost_debate_preflight_reads_free_at_zero_or_positive_paid_cap() {
 
 #[test]
 fn confirmation_policy_inside_above_and_without_limit_at_both_sizes() {
-    use squad_tui::{fx::{ColorTier, ThemeMode}, theme::Theme};
+    use squad_tui::{
+        fx::{ColorTier, ThemeMode},
+        theme::Theme,
+    };
     let view = debate(3, true, false, false, 10);
     for (width, height) in [(80, 24), (120, 36)] {
         for (limit, run) in [(1.0, true), (0.01, false), (0.0, false), (f64::NAN, false)] {
@@ -306,11 +309,23 @@ fn confirmation_policy_inside_above_and_without_limit_at_both_sizes() {
             let area = ratatui::layout::Rect::new(0, 0, width, height);
             let mut buffer = ratatui::buffer::Buffer::empty(area);
             squad_tui::widgets::preflight::render_themed_with_limit(
-                &view, "", area, &mut buffer,
-                &Theme::with_mode(ColorTier::NoColor, ThemeMode::Mono), run, limit,
+                &view,
+                "",
+                area,
+                &mut buffer,
+                &Theme::with_mode(ColorTier::NoColor, ThemeMode::Mono),
+                run,
+                limit,
             );
             let text: String = buffer.content.iter().map(|cell| cell.symbol()).collect();
-            assert!(text.contains(if run { "Run (recommended)" } else { "Back (recommended)" }), "{text}");
+            assert!(
+                text.contains(if run {
+                    "Run (recommended)"
+                } else {
+                    "Back (recommended)"
+                }),
+                "{text}"
+            );
             assert!(text.contains("Esc"), "{text}");
         }
     }
@@ -335,5 +350,43 @@ fn over_limit_review_explains_y_and_keeps_enter_as_editing() {
                 .count(),
             1
         );
+    }
+}
+#[test]
+fn enter_confirmation_contract_inside_above_and_without_limit() {
+    use crossterm::event::{Event, KeyCode, KeyEvent, KeyModifiers};
+    use squad_tui::{app::App, fx::TerminalCaps};
+    for size in [(80, 24), (120, 36)] {
+        for (limit, enter_runs) in [(1.0, true), (0.01, false), (0.0, false)] {
+            for code in [
+                KeyCode::Enter,
+                KeyCode::Esc,
+                KeyCode::Char('n'),
+                KeyCode::Char('y'),
+            ] {
+                let mut app =
+                    App::new(TerminalCaps::resolve(|_| None, false, size.into()).unwrap());
+                app.guided.screen = None;
+                app.confirmation_limit_usd = limit;
+                app.session
+                    .snapshot
+                    .preflights
+                    .push(debate(3, true, false, false, 10).plan);
+                app.handle(
+                    Event::Key(KeyEvent::new(code, KeyModifiers::NONE)),
+                    std::time::Duration::ZERO,
+                );
+                let approve = code == KeyCode::Char('y') || (code == KeyCode::Enter && enter_runs);
+                assert!(
+                    if approve {
+                        matches!(app.pending, Some(Request::DebateConfirm { .. }))
+                    } else {
+                        matches!(app.pending, Some(Request::DebateCancel { .. }))
+                    },
+                    "{size:?}, limit {limit}, {code:?}: {:?}",
+                    app.pending
+                );
+            }
+        }
     }
 }
