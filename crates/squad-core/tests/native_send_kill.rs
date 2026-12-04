@@ -1695,6 +1695,8 @@ fn expired_prepared_native_send_preserves_logical_attempt_in_either_recovery_ord
 mod followup;
 #[path = "native_send_kill/pacing.rs"]
 mod pacing;
+#[path = "native_send_kill/question_cuts.rs"]
+mod question_cuts;
 
 fn captured_native_receipt(
     grant: &ExecutionGrant,

@@ -151,6 +151,10 @@ async fn followup_writer_child() {
         return;
     };
     let operation = std::env::var(CUT_OPERATION).unwrap();
+    if operation == "cross_day_account" {
+        cross_day_account_child(&path).await;
+        return;
+    }
     let (store, grant) = fixture(&path);
     let grant = prepare(&store, grant);
     let send = admit(&store, grant.clone());
@@ -229,6 +233,132 @@ async fn followup_writer_child() {
         std::env::var("SQUAD_NATIVE_KILL_TX").is_err(),
         "cut was not reached"
     );
+}
+
+async fn cross_day_account_child(path: &Path) {
+    let (store, grant) = fixture(path);
+    let grant = prepare(&store, grant);
+    let send = admit(&store, grant.clone());
+    let older = send.start_id().to_owned();
+    let (latest, owner, stream, _server) = park(&store, send, true).await;
+    apply_older_receipt(&store, older.clone());
+    let copy = older.clone();
+    store
+        .call(move |db| {
+            let tx = db.transaction_with_behavior(TransactionBehavior::Immediate)?;
+            let day: String = tx.query_row(
+                "SELECT day FROM admission_starts WHERE start_id=?",
+                [&copy],
+                |r| r.get(0),
+            )?;
+            let older_day = chrono::NaiveDate::parse_from_str(&day, "%Y-%m-%d")
+                .unwrap()
+                .pred_opt()
+                .unwrap()
+                .to_string();
+            tx.execute(
+                "UPDATE admission_starts SET day=? WHERE start_id=?",
+                rusqlite::params![older_day, copy],
+            )?;
+            tx.execute(
+                "UPDATE spend_daily SET spent_micros=spent_micros-? WHERE day=?",
+                rusqlite::params![OLDER_COST_MICROS, day],
+            )?;
+            tx.execute(
+                "INSERT INTO spend_daily VALUES (?,?,0,0)",
+                rusqlite::params![older_day, OLDER_COST_MICROS],
+            )?;
+            tx.commit()?;
+            Ok(())
+        })
+        .unwrap();
+    std::fs::write(
+        path.with_extension("wires.json"),
+        serde_json::to_vec(&[older.clone(), latest]).unwrap(),
+    )
+    .unwrap();
+    install_trace(&store, path);
+    let corrected = OLDER_COST_MICROS + 4;
+    squad_core::router::executor::account(
+        &store,
+        grant.owner.clone(),
+        grant.epoch,
+        captured_native_receipt(&grant, OLDER_PROVIDER_ID, Some(&older), corrected),
+        1_000_000,
+    )
+    .unwrap();
+    store
+        .call(|db| {
+            db.trace_v2(TraceEventCodes::empty(), None::<fn(TraceEvent<'_>)>)?;
+            Ok(())
+        })
+        .unwrap();
+    drop(stream);
+    owner.flush_cleanup().unwrap();
+    assert!(std::env::var("SQUAD_NATIVE_KILL_TX").is_err());
+}
+
+#[test]
+fn cross_day_account_writer_cuts_preserve_the_newer_hold_and_old_billing_day() {
+    let base = tempfile::tempdir().unwrap();
+    let path = base.path().join("account.sqlite");
+    let operation = "cross_day_account";
+    let result = launch_followup(&path, operation, None);
+    assert!(result.status.success(), "{result:?}");
+    let trace: Vec<Vec<String>> =
+        serde_json::from_slice(&std::fs::read(path.with_extension("trace.json")).unwrap()).unwrap();
+    let target = trace
+        .iter()
+        .position(|writes| {
+            writes
+                .iter()
+                .any(|sql| sql.contains("receipt_fingerprint=COALESCE"))
+        })
+        .unwrap();
+    for cut in (1..=trace[target].len())
+        .map(|n| format!("write:{n}"))
+        .chain(["before_commit".into(), "after_commit".into()])
+    {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("account.sqlite");
+        let result = launch_followup(&path, operation, Some((target, &cut)));
+        assert_eq!(result.status.code(), Some(73), "{cut}: {result:?}");
+        let [older, latest]: [String; 2] =
+            serde_json::from_slice(&std::fs::read(path.with_extension("wires.json")).unwrap())
+                .unwrap();
+        let mut db = Connection::open(&path).unwrap();
+        let (older_day, actual): (String, i64) = db
+            .query_row(
+                "SELECT day,settled_cost_micros FROM admission_starts WHERE start_id=?",
+                [&older],
+                |r| Ok((r.get(0)?, r.get(1)?)),
+            )
+            .unwrap();
+        let (latest_day, state, amount): (String, String, i64) = db
+            .query_row(
+                "SELECT day,state,amount_micros FROM admission_starts WHERE start_id=?",
+                [&latest],
+                |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)),
+            )
+            .unwrap();
+        assert_ne!(older_day, latest_day);
+        assert_eq!(
+            actual,
+            OLDER_COST_MICROS + if cut == "after_commit" { 4 } else { 0 }
+        );
+        assert_eq!(ledger(&db)[&older_day], balance(0, 0, 0, actual, 0));
+        assert_eq!(
+            (state.as_str(), ledger(&db)[&latest_day].wires),
+            ("prepared", amount)
+        );
+        assert_hold_invariant(&db);
+        for _ in 0..2 {
+            assert!(restore_admission(&mut db).unwrap().is_empty());
+            assert_eq!(ledger(&db)[&older_day].spent, Some(actual));
+            assert_eq!(ledger(&db)[&latest_day].wires, 0);
+            assert_hold_invariant(&db);
+        }
+    }
 }
 
 fn launch_followup(
