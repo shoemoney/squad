@@ -274,6 +274,13 @@ impl WorkReader for ScopedReaders {
                 let material: String = db.query_row("SELECT map_json FROM contest_private_maps WHERE contest_id=? AND scope_key=?",rusqlite::params![work.contest_id.ok_or(ReaderError::Forbidden)?.to_string(),format!("crosscheck.input:{}",id)],|r|r.get(0)).map_err(|_|ReaderError::Forbidden)?;
                 let material:serde_json::Value=serde_json::from_str(&material).map_err(|_|ReaderError::Forbidden)?;
                 values.insert("crosscheck_material_json".into(),material["value"].to_string());
+                let frozen:Option<String>=db.query_row("SELECT map_json FROM contest_private_maps WHERE contest_id=? AND scope_key=?",rusqlite::params![work.contest_id.ok_or(ReaderError::Forbidden)?.to_string(),format!("crosscheck.prompt:{id}")],|r|r.get(0)).optional().map_err(|_|ReaderError::Forbidden)?;
+                if let Some(frozen)=frozen { let v:serde_json::Value=serde_json::from_str(&frozen).map_err(|_|ReaderError::Forbidden)?; values.insert("crosscheck_frozen_prompt".into(),v["value"].to_string()); }
+                let created:Option<String>=db.query_row("SELECT accepted_at FROM events WHERE kind='user.message' AND json_extract(payload,'$.contestId')=? ORDER BY seq LIMIT 1",[work.contest_id.ok_or(ReaderError::Forbidden)?.to_string()],|r|r.get(0)).optional().map_err(|_|ReaderError::Forbidden)?;
+                if let Some(created)=created {values.insert("crosscheck_prompt_created".into(),created);}
+                let original:Option<String>=db.query_row("SELECT json_extract(payload,'$.text') FROM events WHERE kind='user.message' AND json_extract(payload,'$.contestId')=? ORDER BY seq LIMIT 1",[work.contest_id.ok_or(ReaderError::Forbidden)?.to_string()],|r|r.get(0)).optional().map_err(|_|ReaderError::Forbidden)?;
+                if let Some(original)=original {values.insert("crosscheck_original_command".into(),original);}
+
                 let saved: Option<String> = db.query_row("SELECT map_json FROM contest_private_maps WHERE contest_id=? AND scope_key='crosscheck.prompts'",[work.contest_id.ok_or(ReaderError::Forbidden)?.to_string()],|r|r.get(0)).optional().map_err(|_| ReaderError::Forbidden)?;
                 if let Some(saved) = saved {
                     let saved: serde_json::Value = serde_json::from_str(&saved).map_err(|_| ReaderError::Forbidden)?;

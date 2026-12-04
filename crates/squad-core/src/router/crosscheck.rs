@@ -1,7 +1,7 @@
 //! Crosscheck adapter for the shared admission, step, work and barrier engine.
 use super::{Router, envelope};
 use crate::orchestrator::crosscheck::{self as script, PrivateRouting};
-use rusqlite::{Connection, Transaction, params};
+use rusqlite::{Connection, OptionalExtension, Transaction, params};
 use squad_protocol::*;
 use squad_store::{Result, StoreError, commit::CommitGroup};
 use std::collections::BTreeMap;
@@ -479,6 +479,7 @@ pub fn allocate(
     work: Vec<Work>,
     private_maps: BTreeMap<String, serde_json::Value>,
     bindings: &BTreeMap<String, ExecutorBinding>,
+    config: Option<&SquadConfig>,
 ) -> Result<()> {
     let mut state = squad_store::crosscheck::state(tx, step.contest_id)?;
     if state.status.is_terminal()
@@ -644,6 +645,30 @@ pub fn allocate(
         let mut binding = b.clone();
         if judge {
             binding.effort = constants::NEW_MODE_JUDGE_REASONING_EFFORT;
+        }
+        if let Some(config) = config {
+            let mut saved: Option<String> = tx.query_row("SELECT map_json FROM contest_private_maps WHERE contest_id=? AND scope_key='crosscheck.prompts'",[step.contest_id.to_string()],|r|r.get(0)).optional()?;
+            if saved.is_none() {
+                let source:Option<String>=tx.query_row("SELECT map_json FROM contest_private_maps WHERE contest_id=? AND scope_key LIKE 'crosscheck.prompt:%' ORDER BY scope_key LIMIT 1",[step.contest_id.to_string()],|r|r.get(0)).optional()?;
+                if let Some(source) = source {
+                    let source: serde_json::Value = serde_json::from_str(&source)?;
+                    saved = Some(serde_json::json!({"value":source["value"]["pack"]}).to_string());
+                }
+            }
+            if let Some(saved) = saved {
+                let saved: serde_json::Value = serde_json::from_str(&saved)?;
+                let pack: crate::prompts::PromptPack =
+                    serde_json::from_value(saved["value"].clone())?;
+                let inputs = pack
+                    .crosscheck_inputs(config, &binding, &w, &material, None)
+                    .map_err(|_| invalid())?;
+                put(
+                    tx,
+                    step.contest_id,
+                    &format!("crosscheck.prompt:{}", w.work_id),
+                    &serde_json::json!({"pack":pack,"inputs":inputs}),
+                )?;
+            }
         }
         squad_store::work::insert(tx, &w, &binding, None)?;
         squad_store::contest_steps::attach_work(tx, step.step_id, &w)?;

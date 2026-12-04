@@ -299,6 +299,13 @@ pub fn failed(
         if failure.work_id != Some(work_id) || failure.case_id != work.case_id || failure.contest_id != work.contest_id || failure.debate_id != work.debate_id {
             return Err(super::authorization::forbidden());
         }
+        if matches!(work.kind,WorkKind::CrosscheckInventory|WorkKind::CrosscheckCell|WorkKind::CrosscheckAudit|WorkKind::CrosscheckGoal|WorkKind::CrosscheckNormalize|WorkKind::CrosscheckRule)
+            && failure.recovery.as_ref().is_some_and(|r| r.details["promptRecovery"] == "original_source_unavailable")
+        {
+            terminal(tx, group, id, &work, failure.clone())?;
+            group.push(tx,envelope(id,Actor::System,vec![Recipient::Me],EnvelopePayload::Error(failure)))?;
+            return Ok(group.accepted(id));
+        }
         if squad_protocol::free_quota::reset(&failure).is_some() {
             failure.retryable = false;
             failure.retry_action = None;

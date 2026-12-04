@@ -121,12 +121,11 @@ impl PromptPack {
             return serde_json::from_str(saved)
                 .map_err(|e| PromptError::new("crosscheck", None, e.to_string()));
         }
-        let mut pack = Self::embedded()?;
-        pack.templates.insert(
-            "crosscheck.normalize".into(),
-            include_str!("crosscheck_normalize_v1.txt").into(),
-        );
-        Ok(pack)
+        Err(PromptError::new(
+            "crosscheck",
+            None,
+            "Original prompt source was not saved",
+        ))
     }
 
     pub fn manifest(&self) -> &Manifest {

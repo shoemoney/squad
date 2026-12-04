@@ -68,7 +68,14 @@ fn repair_variants_change_only_through_the_registered_suffix() {
 #[test]
 fn legacy_crosscheck_source_survives_pending_work_and_new_pack_changes() {
     let current = squad_core::prompts::PromptPack::embedded().unwrap();
-    let legacy = squad_core::prompts::PromptPack::crosscheck_replay_pack(None).unwrap();
+    assert!(squad_core::prompts::PromptPack::crosscheck_replay_pack(None).is_err());
+    let dir = tempfile::tempdir().unwrap();
+    std::fs::write(
+        dir.path().join("crosscheck.normalize.md"),
+        include_str!("../src/prompts/crosscheck_normalize_v1.txt"),
+    )
+    .unwrap();
+    let legacy = squad_core::prompts::PromptPack::from_override_dir(Some(dir.path())).unwrap();
     let source = legacy
         .composition_source("crosscheck.normalize.normalize_inventory", false)
         .unwrap();

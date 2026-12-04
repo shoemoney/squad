@@ -655,6 +655,7 @@ impl Router {
         }
         let digest = squad_store::commit::digest(&(&step, &projections, &work, &private_maps))?;
         let bindings = self.bindings.clone();
+        let config = self.engine_config.clone();
         self.store.commit(
             request_id,
             "contest-engine".into(),
@@ -673,6 +674,7 @@ impl Router {
                         work,
                         private_maps,
                         &bindings,
+                        config.as_ref(),
                     )?;
                     return Ok(group.accepted(request_id));
                 }

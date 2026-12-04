@@ -989,7 +989,7 @@ async fn legacy_pending_normalization_reopens_with_byte_identical_provider_messa
         })
         .unwrap();
     room.shutdown().await.unwrap();
-    // Release stores have neither a saved Crosscheck pack nor a prompt ref.
+    // Remove the contest pack; the per-work source snapshot must still replay exactly.
     f.db()
         .execute(
             "DELETE FROM contest_private_maps WHERE scope_key='crosscheck.prompts'",
@@ -1025,4 +1025,171 @@ async fn legacy_pending_normalization_reopens_with_byte_identical_provider_messa
         0
     );
     room.shutdown().await.unwrap();
+}
+
+async fn packless_pending_history(custom: bool) {
+    use wiremock::matchers::body_string_contains;
+    struct SlowNormalize;
+    impl Respond for SlowNormalize {
+        fn respond(&self, r: &HttpRequest) -> ResponseTemplate {
+            CrosscheckAnswers
+                .respond(r)
+                .set_delay(Duration::from_secs(2))
+        }
+    }
+    let mut f = Fixture::new().await;
+    let overrides = f._dir.path().join("legacy-prompts");
+    std::fs::create_dir(&overrides).unwrap();
+    std::fs::write(
+        overrides.join("crosscheck.normalize.md"),
+        if custom {
+            include_str!("../src/prompts/crosscheck_normalize_v1.txt").replace(
+                "Normalize wording",
+                "CUSTOM_ORIGINAL_SENTENCE\nNormalize wording",
+            )
+        } else {
+            squad_core::prompts::PromptPack::embedded()
+                .unwrap()
+                .template("crosscheck.normalize")
+                .unwrap()
+                .to_owned()
+        },
+    )
+    .unwrap();
+    f.config.prompts.directory = Some(overrides);
+    Mock::given(method("POST"))
+        .and(path("/api/v1/chat/completions"))
+        .and(body_string_contains("normalize independent inventories"))
+        .respond_with(SlowNormalize)
+        .mount(&f.fake.server)
+        .await;
+    let room = f.open(OpenMode::Interactive).await;
+    room.submit(request(
+        &f.config,
+        "@all $crosscheck Maintain service.\n--\nKeep service available.",
+    ))
+    .await;
+    squad_test_support::timeout(Duration::from_secs(15), "pending normalization", async {
+        while !f.fake.captured_bodies().await.iter().any(|v| {
+            v["messages"][1]["content"]
+                .as_str()
+                .is_some_and(|s| s.contains("normalize independent inventories"))
+        }) {
+            tokio::time::sleep(Duration::from_millis(20)).await;
+        }
+    })
+    .await
+    .unwrap();
+    let before = f
+        .fake
+        .captured_bodies()
+        .await
+        .into_iter()
+        .find(|v| {
+            v["messages"][1]["content"]
+                .as_str()
+                .is_some_and(|s| s.contains("normalize independent inventories"))
+        })
+        .unwrap();
+    if custom {
+        assert!(before.to_string().contains("CUSTOM_ORIGINAL_SENTENCE"));
+    }
+    room.shutdown().await.unwrap();
+    // Release stores have neither a saved Crosscheck pack nor a prompt ref.
+    f.db()
+        .execute(
+            "DELETE FROM contest_private_maps WHERE scope_key='crosscheck.prompts' OR scope_key LIKE 'crosscheck.prompt:%'",
+            [],
+        )
+        .unwrap();
+    if !custom {
+        f.config.prompts.directory = None;
+    }
+    let count = f.fake.captured_bodies().await.len();
+    let room = f.open(OpenMode::Interactive).await;
+    if !custom {
+        f.wait(|| f.count("error") > 0 || f.count("crosscheck.report") > 0)
+            .await;
+        assert_eq!(
+            f.fake.captured_bodies().await.len(),
+            count,
+            "unrecoverable earlier-head prompt must not be guessed"
+        );
+        let events = squad_store::events::page(&f.db(), None, 2000).unwrap();
+        assert!(events.iter().any(|e| matches!(&e.content,EnvelopePayload::Error(error) if error.recovery.as_ref().is_some_and(|r| r.options.iter().any(|o| o.selected && o.label.contains("current prompts"))))));
+        let error = events
+            .iter()
+            .find_map(|e| match &e.content {
+                EnvelopePayload::Error(error) if error.recovery.is_some() => Some(error),
+                _ => None,
+            })
+            .unwrap();
+        let recovery = error.recovery.as_ref().unwrap();
+        let draft = recovery
+            .options
+            .iter()
+            .find(|o| o.selected)
+            .unwrap()
+            .draft
+            .as_ref()
+            .unwrap();
+        assert!(draft.contains("$crosscheck"));
+        assert_eq!(recovery.options[1].action, RecoveryAction::Cancel);
+        f.wait(|| {
+            !f.db()
+                .query_row("SELECT active FROM contests LIMIT 1", [], |r| {
+                    r.get::<_, bool>(0)
+                })
+                .unwrap()
+        })
+        .await;
+        assert_eq!(f.fake.captured_bodies().await.len(), count);
+        let result = room.submit(request(&f.config, draft)).await;
+        assert!(matches!(result, RequestResult::Accepted { .. }));
+        f.wait(|| f.count("crosscheck.report") == 1).await;
+        let requests = f.fake.captured_bodies().await;
+        assert!(
+            requests
+                .iter()
+                .skip(count)
+                .any(|v| v.to_string().contains("Do not add or strengthen"))
+        );
+        room.shutdown().await.unwrap();
+        return;
+    }
+    f.wait(|| f.count("crosscheck.report") == 1).await;
+    let after = f
+        .fake
+        .captured_bodies()
+        .await
+        .into_iter()
+        .skip(count)
+        .find(|v| {
+            v["messages"][1]["content"]
+                .as_str()
+                .is_some_and(|s| s.contains("normalize independent inventories"))
+        })
+        .unwrap();
+    assert_eq!(before["messages"], after["messages"]);
+    assert!(after.to_string().contains("CUSTOM_ORIGINAL_SENTENCE"));
+    assert_eq!(
+        f.db()
+            .query_row(
+                "SELECT COUNT(*) FROM contest_private_maps WHERE scope_key='crosscheck.prompts'",
+                [],
+                |r| r.get::<_, i64>(0)
+            )
+            .unwrap(),
+        0
+    );
+    room.shutdown().await.unwrap();
+}
+
+#[tokio::test]
+async fn packless_custom_override_is_replayed_from_its_retained_file() {
+    packless_pending_history(true).await;
+}
+#[tokio::test]
+async fn packless_earlier_head_requires_a_choice_instead_of_guessing_release() {
+    packless_pending_history(false).await;
 }
