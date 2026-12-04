@@ -459,7 +459,7 @@ pub async fn stream_attempt(
                     }
                 }
                 return Ok(StreamOutput {
-                    content,
+                    content: client.scrub_success(&content),
                     finish_reason: finish.expect("checked finish"),
                     usage: account.record.usage,
                 });
