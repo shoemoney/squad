@@ -2071,3 +2071,181 @@ async fn cancelled_initial_debate_keeps_private_editor_input_without_publishing_
     assert!(room.events_after(None, 500).await.unwrap().iter().all(|event| !matches!(&event.content, EnvelopePayload::UserMessage(message) if message.debate_id == Some(plan.debate_id))));
     room.shutdown().await.unwrap();
 }
+
+#[tokio::test]
+async fn held_paid_tournament_prices_stable_later_round_through_settlement() {
+    held_paid_tournament_later_round(false).await;
+}
+
+#[tokio::test]
+async fn held_paid_rolling_tournament_cannot_replenish_past_accepted_quote() {
+    held_paid_tournament_later_round(true).await;
+}
+
+async fn held_paid_tournament_later_round(raise_price: bool) {
+    let mut f = Fixture::new().await;
+    f.config.ping.enabled = false;
+    f.config.agents[0].model = "fixture/member0:free".into();
+    f.fake.server.reset().await;
+    let models = (0..6)
+        .map(|i| format!("fixture/member{i}"))
+        .chain(["fixture/member0:free".into(), "fixture/judge".into()])
+        .map(|id| {
+            let price = if id.ends_with(":free") {
+                "0"
+            } else {
+                "0.000000001"
+            };
+            serde_json::json!({
+                "id": id, "context_length": 1_000_000,
+                "top_provider": { "max_completion_tokens": 65536 },
+                "supported_parameters": ["reasoning"],
+                "pricing": {"prompt": price, "completion": price}
+            })
+        })
+        .collect::<Vec<_>>();
+    f.fake.catalog(serde_json::json!({"data": models})).await;
+    let db_path = f.config.data_dir.join("squad.db");
+    Mock::given(method("POST"))
+        .and(path("/api/v1/chat/completions"))
+        .respond_with(move |req: &HttpRequest| {
+            let body: serde_json::Value = serde_json::from_slice(&req.body).unwrap();
+            let db = rusqlite::Connection::open(&db_path).unwrap();
+            db.busy_timeout(Duration::from_secs(1)).unwrap();
+            if body["model"] == "fixture/member0:free" {
+                // Model the last refusal of an existing quota episode. The
+                // actual Failed handler allocates and parks the held seat.
+                let updated = db.execute(
+                    "UPDATE work SET scheduling_meta=json_set(scheduling_meta,'$.quotaAutomaticReplacements',2)
+                     WHERE target='member0' AND kind='reply' AND round=1 AND status='running'", [],
+                ).unwrap();
+                assert_eq!(updated, 1);
+                let reset = (chrono::Utc::now() + chrono::Duration::hours(1)).timestamp_millis();
+                return ResponseTemplate::new(429)
+                    .insert_header("x-ratelimit-reset", reset.to_string().as_str())
+                    .set_body_json(serde_json::json!({"error":{"code":429,"message":"free-models-per-day"}}));
+            }
+            if body["model"] == "fixture/judge" {
+                let round: u32 = db.query_row(
+                    "SELECT max(round) FROM work WHERE kind='judge.tournament' AND status='running'", [],
+                    |r| r.get(0)
+                ).unwrap();
+                if round == 1 {
+                    // All opening replies are already saved. Keep member0 in
+                    // contention and change the catalog before round two exists.
+                    let mut query = db.prepare(
+                        "SELECT label,nick FROM tournament_labels WHERE round=1 ORDER BY (nick='member0') DESC,nick",
+                    ).unwrap();
+                    let ranking = query.query_map([], |r| Ok(serde_json::json!({
+                        "label":r.get::<_,String>(0)?,
+                        "score": if r.get::<_,String>(1)?=="member0" {10} else {7},
+                        "critique":"Supported proposal"
+                    }))).unwrap().collect::<Result<Vec<_>,_>>().unwrap();
+                    if raise_price {
+                        db.execute(
+                            "UPDATE catalog SET pricing_json='{\"prompt\":\"0.0005\",\"completion\":\"0.0005\"}' WHERE slug='fixture/member0'",
+                            [],
+                        ).unwrap();
+                    }
+                    return structured_judge(serde_json::json!({"ranking":ranking}));
+                }
+            }
+            Answers.respond(req)
+        })
+        .mount(&f.fake.server)
+        .await;
+
+    let room = f.open(OpenMode::Interactive).await;
+    let result = room
+        .submit(request(
+            &f.config,
+            "@member0 @member1 @member2 $tournament Design a bridge",
+        ))
+        .await;
+    assert!(
+        matches!(result, RequestResult::Accepted { .. }),
+        "{result:?}"
+    );
+
+    f.wait(|| {
+        f.db().query_row(
+        "SELECT EXISTS(SELECT 1 FROM work WHERE target='member0' AND round=1 AND status='queued'
+           AND json_extract(scheduling_meta,'$.quotaAutomaticHold')=true)", [], |r| r.get(0),
+    ).unwrap()
+    })
+    .await;
+    let (contest, held, rolling): (String, String, bool) = f.db().query_row(
+        "SELECT w.contest_id,w.work_id,json_extract(c.plan_json,'$.base.settings.rollingReservation')
+          FROM work w JOIN contests c USING(contest_id) WHERE w.target='member0' AND w.round=1
+          AND json_extract(w.scheduling_meta,'$.quotaAutomaticHold')=true", [],
+          |r| Ok((r.get(0)?,r.get(1)?,r.get(2)?)),
+    ).unwrap();
+    assert!(rolling);
+    let select = |quote_id| Request::FreeQuotaPaidFor {
+        request_id: EventId::new(),
+        quote_id,
+        contest_id: Some(contest.parse().unwrap()),
+        work_id: Some(held.parse().unwrap()),
+    };
+    let preview = room.submit(select(None)).await;
+    assert!(
+        matches!(preview, RequestResult::Accepted { .. }),
+        "{preview:?}"
+    );
+    let (quote_id, ceiling): (String, i64) = f
+        .db()
+        .query_row(
+            "SELECT json_extract(map_json,'$.quoteId'),json_extract(map_json,'$.amountMicros')
+        FROM contest_private_maps WHERE scope_key LIKE 'quota.paid.quote:%'",
+            [],
+            |r| Ok((r.get(0)?, r.get(1)?)),
+        )
+        .unwrap();
+    let approval = room.submit(select(Some(quote_id.parse().unwrap()))).await;
+    assert!(
+        matches!(approval, RequestResult::Accepted { .. }),
+        "{approval:?}"
+    );
+    let resolved_round_two = || {
+        f.db().query_row(
+        "SELECT EXISTS(SELECT 1 FROM work WHERE target='member0' AND kind='reply' AND round=2
+         AND status IN ('completed','failed','cancelled'))", [], |r| r.get(0),
+    ).unwrap()
+    };
+    f.wait(resolved_round_two).await;
+    let db = f.db();
+    let (state, error, sends, settled): (String, Option<String>, i64, i64) = db.query_row(
+        "SELECT w.status,json_extract(w.error_json,'$.code'),
+           (SELECT COUNT(*) FROM admission_starts WHERE generation_work_id=w.work_id AND sent_at IS NOT NULL),
+           (SELECT COALESCE(SUM(settled_cost_micros),0) FROM attempts WHERE work_id=w.work_id AND reported_cost_micros IS NOT NULL)
+         FROM work w WHERE target='member0' AND kind='reply' AND round=2", [],
+         |r| Ok((r.get(0)?,r.get(1)?,r.get(2)?,r.get(3)?)),
+    ).unwrap();
+    if raise_price {
+        assert_eq!(
+            (state.as_str(), error.as_deref(), sends),
+            ("failed", Some("DAILY_MAX_REACHED"), 0)
+        );
+    } else {
+        assert_eq!((state.as_str(), sends), ("completed", 1));
+        assert!(settled > 0, "a real later-stage paid receipt was settled");
+    }
+    let (spent, reserved): (i64, i64) = db.query_row(
+        "SELECT spent_micros,reserved_micros FROM spend_daily WHERE reserved_micros+spent_micros>0", [],
+        |r| Ok((r.get(0)?,r.get(1)?)),
+    ).unwrap();
+    assert!(
+        spent + reserved <= ceiling,
+        "spent {spent} + reserved {reserved} exceeded approved {ceiling}"
+    );
+    assert_eq!(
+        db.query_row(
+            "SELECT COUNT(*) FROM contest_private_maps WHERE scope_key LIKE 'quota.paid.quote:%'",
+            [],
+            |r| r.get::<_, i64>(0)
+        )
+        .unwrap(),
+        1
+    );
+    room.shutdown().await.unwrap();
+}
