@@ -68,7 +68,7 @@ fn recover_matching(
         }
         // An attempt row is conservative evidence even if an interrupted older
         // implementation failed to persist its convenience flag.
-        db.execute("UPDATE work SET attempt=attempt-CASE WHEN ?2 OR (provider_may_have_started=0 AND NOT EXISTS(SELECT 1 FROM attempts WHERE attempts.work_id=work.work_id AND attempts.attempt=work.attempt)) THEN 1 ELSE 0 END, status='queued',lease_owner=NULL,lease_until=NULL,lease_fence=lease_fence+1,provider_may_have_started=0,execution_deadline=CASE WHEN kind LIKE 'probe.%' OR kind LIKE 'grill.%' OR kind IN ('tune.cases','tune.freeze','tune.execute','tune.score','tune.mutate','bass_ackwards_prd.done','bass_ackwards_prd.freeze','bass_ackwards_prd.tree','bass_ackwards_prd.merge','bass_ackwards_prd.review','bass_ackwards_prd.revise','bass_ackwards_prd.must_have','bass_ackwards_prd.finalize','bass_ackwards_prd.apply','forge.draft','forge.rank','forge.fuse','forge.judge','forecast.frame','forecast.estimate','forecast.revise','forecast.cruxes','decide.options','decide.shortlist','decide.criteria','decide.freeze','decide.score','decide.explain','negotiate.map','negotiate.brief','negotiate.package','negotiate.move','negotiate.counter','negotiate.playbook','blow_it_up.attack','negative_nancy.attack','negative_nancy.revision','blow_it_up.challenge','blow_it_up.rule','readback.interpret','readback.diff','readback.rewrite','debug.hypothesize','debug.merge','debug.test','debug.select','debug.report','trace.extract','trace.merge','trace.verify','trace.assemble','rank.compare','rank.explain') THEN NULL ELSE execution_deadline END WHERE work_id=?1", params![id,managed_unsent])?;
+        db.execute("UPDATE work SET attempt=attempt-CASE WHEN ?2 OR (provider_may_have_started=0 AND NOT EXISTS(SELECT 1 FROM attempts WHERE attempts.work_id=work.work_id AND attempts.attempt=work.attempt)) THEN 1 ELSE 0 END, status='queued',lease_owner=NULL,lease_until=NULL,lease_fence=lease_fence+1,provider_may_have_started=0,execution_deadline=CASE WHEN ?2 THEN execution_deadline WHEN kind LIKE 'probe.%' OR kind LIKE 'grill.%' OR kind IN ('tune.cases','tune.freeze','tune.execute','tune.score','tune.mutate','bass_ackwards_prd.done','bass_ackwards_prd.freeze','bass_ackwards_prd.tree','bass_ackwards_prd.merge','bass_ackwards_prd.review','bass_ackwards_prd.revise','bass_ackwards_prd.must_have','bass_ackwards_prd.finalize','bass_ackwards_prd.apply','forge.draft','forge.rank','forge.fuse','forge.judge','forecast.frame','forecast.estimate','forecast.revise','forecast.cruxes','decide.options','decide.shortlist','decide.criteria','decide.freeze','decide.score','decide.explain','negotiate.map','negotiate.brief','negotiate.package','negotiate.move','negotiate.counter','negotiate.playbook','blow_it_up.attack','negative_nancy.attack','negative_nancy.revision','blow_it_up.challenge','blow_it_up.rule','readback.interpret','readback.diff','readback.rewrite','debug.hypothesize','debug.merge','debug.test','debug.select','debug.report','trace.extract','trace.merge','trace.verify','trace.assemble','rank.compare','rank.explain') THEN NULL ELSE execution_deadline END WHERE work_id=?1", params![id,managed_unsent])?;
         if !managed_unsent {
             crate::accounting::release_unstarted_work(
                 db,
@@ -203,7 +203,9 @@ pub fn claim(
     }
     if let Some(deadline) = execution_deadline {
         db.execute(
-            "UPDATE work SET execution_deadline=? WHERE work_id=?",
+            r#"UPDATE work SET execution_deadline=? WHERE work_id=?
+               AND (execution_deadline IS NULL OR
+                    json_type(scheduling_meta,'$.nativeGenerations."' || attempt || '"') IS NULL)"#,
             params![deadline.to_rfc3339(), id.to_string()],
         )?;
     }

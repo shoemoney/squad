@@ -747,3 +747,70 @@ async fn cancellation_releases_returned_cash_after_an_older_send_is_billed() {
     owner.flush_cleanup().unwrap();
     check(&db);
 }
+
+#[tokio::test]
+async fn owned_final_gate_review_can_resume_after_cleanup() {
+    use futures::StreamExt;
+    use squad_agents::openrouter::{OpenRouterClient, StreamEvent, TransportError};
+    use tokio_util::sync::CancellationToken;
+    let (_dir, store, mut db, mut grant) = fixture();
+    let now = chrono::Utc::now();
+    let day = chrono::Local::now().format("%Y-%m-%d").to_string();
+    let mut policy = AdmissionPolicy {
+        daily_limit_micros: 1_000_000,
+        confirmation_threshold_micros: 1_000_000,
+        force_review: false,
+    };
+    let tx = db.transaction().unwrap();
+    prepare_native_generation_in(
+        &tx,
+        &mut grant,
+        now,
+        &day,
+        Some(squad_agents::context::estimate_request(&request())),
+        1_000_000,
+    )
+    .unwrap();
+    let mut run = RunBudget::open_in(&tx, "owned-final-gate-review", None).unwrap();
+    let NativeSendDecision::Run(first) =
+        decide_native_send_in(&tx, &mut run, &grant, request(), &policy, None)
+    else {
+        panic!("first grant fits original threshold");
+    };
+    let first_id = first.start_id().to_owned();
+    tx.commit().unwrap();
+    let owner = AdmissionOwner::new(store, policy.clone());
+    policy.confirmation_threshold_micros = 0;
+    owner.set_policy(policy.clone());
+    let mock = wiremock::MockServer::start().await;
+    let client = OpenRouterClient::new(&mock.uri(), "fixture").unwrap();
+    let events = first
+        .start_provider(&owner, &client, CancellationToken::new())
+        .collect::<Vec<_>>()
+        .await;
+    owner.flush_cleanup().unwrap();
+    assert!(mock.received_requests().await.unwrap().is_empty());
+    let id = events
+        .iter()
+        .find_map(|event| match event {
+            StreamEvent::AttemptFailed {
+                error: TransportError::AdmissionRefused { receipt_id, .. },
+                ..
+            } => receipt_id.as_deref(),
+            _ => None,
+        })
+        .expect("review locator");
+    let state: String = db
+        .query_row(
+            "SELECT state FROM admission_starts WHERE start_id=?",
+            [&first_id],
+            |row| row.get(0),
+        )
+        .unwrap();
+    assert_eq!(state, "abandoned");
+    let approval = lookup_review(&db, id).unwrap().accept(&db).unwrap();
+    let tx = db.transaction().unwrap();
+    let mut run = RunBudget::open_in(&tx, "owned-final-gate-review", None).unwrap();
+    let result = decide_native_send_in(&tx, &mut run, &grant, request(), &policy, Some(approval));
+    assert!(matches!(result, NativeSendDecision::Run(_)), "{result:?}");
+}

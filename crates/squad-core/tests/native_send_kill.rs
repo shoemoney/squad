@@ -663,3 +663,6 @@ fn expired_prepared_native_send_preserves_logical_attempt_in_either_recovery_ord
         assert_eq!(send.send_ordinal(), 1);
     }
 }
+
+#[path = "native_send_kill/pacing.rs"]
+mod pacing;
