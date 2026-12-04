@@ -8,6 +8,8 @@ All notable changes to Squad will be documented in this file, following
 
 Changes since v0.9.0-beta.1.
 
+- **Fixed:** An above-quote provider receipt reduces capacity for every later send, including scopes funded or prepared earlier.
+
 - **Fixed:** A definite native failure can retry within its attempt and spending limits while its possible charge stays reserved for reconciliation.
 
 - **Fixed:** Complete HTTP 429 rejections can release their holds when the provider omits a message and supplies no billing evidence.
