@@ -47,6 +47,10 @@ pub fn account(
             )?;
             record.day = day;
             record.started_at = started.parse().map_err(|_| StoreError::Unavailable)?;
+            let (settled_before,reported_before): (Option<i64>,Option<i64>) = tx.query_row(
+                "SELECT settled_cost_micros,reported_cost_micros FROM attempts WHERE work_id=? AND attempt=?",
+                params![record.work_id.to_string(),record.attempt], |row| Ok((row.get(0)?,row.get(1)?)),
+            )?;
             let spent_before = squad_store::accounting::daily(tx, &record.day)?.spent_micros;
             super::accounting::reconcile(tx, &owner, &record)?;
             let spent_after = squad_store::accounting::daily(tx, &record.day)?.spent_micros;
@@ -76,6 +80,23 @@ pub fn account(
                         }),
                     ),
                 )?;
+            }
+            if let Some(previous) = settled_before.or(reported_before)
+                && billing::reported_cost_usd(&record).is_some()
+                && !(spent_after > spent_before && spent_after > limit)
+            {
+                let actual: i64 = tx.query_row(
+                    "SELECT reported_cost_micros FROM attempts WHERE work_id=? AND attempt=?",
+                    params![record.work_id.to_string(),record.attempt], |row| row.get(0),
+                )?;
+                if reported_before.is_none() || actual != previous {
+                    group.push(tx,envelope(id,Actor::System,vec![Recipient::Me],
+                        EnvelopePayload::SystemNotice(SystemNotice {
+                            code: Text::diagnostic(billing::COST_CORRECTION_NOTICE_CODE),
+                            text: Text::diagnostic(billing::cost_correction_notice_text(record.work_id,previous,actual,reported_before.is_none())),
+                            work_id:Some(record.work_id),debate_id:record.debate_id,case_id:record.case_id,contest_id:record.contest_id,
+                        })))?;
+                }
             }
             let mut record = stored_usage(tx, record)?;
             let current = squad_store::work::record(tx, record.work_id)?;
@@ -529,6 +550,24 @@ pub fn failed(
             terminal(tx, group, id, &work, failure)?;
             super::tournaments::publish_forfeit(tx, group, id, &work)?;
             super::picks::refresh(tx,group,id)?;
+            return Ok(group.accepted(id));
+        }
+        // The client returns each HTTP rejection before another POST. Legacy
+        // case/final judges previously relied on that client's hidden retries;
+        // now the writer queues a fresh ordinal only after saving this definite
+        // non-daily rejection, within the already admitted judge attempt limit.
+        if work.kind == WorkKind::Judge
+            && failure.provider_status == Some(429)
+            && attempt < u32::from(constants::attempt_limit(&work.kind))
+        {
+            debug_assert!(explicit_response);
+            tx.execute("UPDATE work SET status='queued',lease_fence=lease_fence+1,lease_owner=NULL,lease_until=NULL WHERE work_id=?",[work_id.to_string()])?;
+            super::contests::queued(tx,group,&work)?;
+            group.push(tx,envelope(id,Actor::System,vec![Recipient::Me],EnvelopePayload::SystemNotice(SystemNotice {
+                code: Text::diagnostic("PROVIDER_RETRY"),
+                text: Text::diagnostic(format!("{}; rejection saved, retrying (attempt {} of {}).",failure.text.as_str().trim_end_matches('.'),attempt+1,constants::attempt_limit(&work.kind))),
+                work_id:Some(work_id),debate_id:work.debate_id,case_id:work.case_id,contest_id:work.contest_id,
+            })))?;
             return Ok(group.accepted(id));
         }
         if (failure.provider_status == Some(429) || failure.code == ErrorCode::PROVIDER_TIMEOUT)

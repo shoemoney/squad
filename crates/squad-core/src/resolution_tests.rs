@@ -584,3 +584,237 @@ async fn quick_reopen_rechecks_probe_orphan_after_grace_without_another_open() {
         "a missing ID must not trigger a provider query"
     );
 }
+
+#[test]
+fn probe_estimates_remain_distinct_from_receipts_in_every_terminal_path() {
+    for terminal in ["normal", "drop", "orphan"] {
+        let dir = tempfile::tempdir().unwrap();
+        let store = Store::open(dir.path().join("probe.db")).unwrap();
+        let mut ledger = ResolutionPersistence::new(store.clone(), 10_000).unwrap();
+        ledger.before_probe("ping:a", "paid/model", 1, 16).unwrap();
+        match terminal {
+            "normal" => ledger
+                .after_probe(
+                    "ping:a",
+                    "paid/model",
+                    1,
+                    &ProbeAttempt {
+                        max_tokens: 16,
+                        generation_id: None,
+                        response_model: None,
+                        usage: None,
+                        error: None,
+                    },
+                )
+                .unwrap(),
+            "orphan" => {
+                ledger.probes.clear();
+                store
+                    .call(|db| {
+                        db.execute("UPDATE attempts SET started_at='2000-01-01T00:00:00Z'", [])?;
+                        Ok(())
+                    })
+                    .unwrap();
+                settle_orphaned_probes(&store).unwrap();
+            }
+            _ => {}
+        }
+        drop(ledger);
+        assert_eq!(totals(&store), (0, 0, 10_000), "{terminal}");
+        let (reported,settled,estimate):(Option<i64>,Option<i64>,Option<f64>)=store.call(|db| Ok(db.query_row("SELECT reported_cost_micros,settled_cost_micros,estimated_cost_usd FROM attempts",[],|r|Ok((r.get(0)?,r.get(1)?,r.get(2)?)))?)).unwrap();
+        assert_eq!(
+            (reported, settled, estimate),
+            (None, Some(10_000), Some(0.01)),
+            "{terminal}: an estimate is not a receipt"
+        );
+        let day = chrono::Local::now().format("%Y-%m-%d").to_string();
+        assert_eq!(
+            store
+                .call(move |db| squad_store::accounting::budget(db, &day, 10_000))
+                .unwrap()
+                .estimated_usd,
+            0.01
+        );
+        let events = store
+            .call(|db| squad_store::events::page(db, None, usize::MAX))
+            .unwrap();
+        assert_eq!(events.iter().filter(|event| matches!(&event.content,EnvelopePayload::SystemNotice(n) if n.code.as_str()==billing::ESTIMATE_NOTICE_CODE)).count(),1,"{terminal}: one durable estimate explanation");
+    }
+}
+
+#[tokio::test]
+async fn probe_estimate_accepts_direct_and_id_only_then_cost_only_receipts_once() {
+    for id_only in [false, true] {
+        let dir = tempfile::tempdir().unwrap();
+        let store = Store::open(dir.path().join("probe.db")).unwrap();
+        let mut original = ResolutionPersistence::new(store.clone(), 10_000).unwrap();
+        original
+            .before_probe("ping:a", "paid/model", 1, 16)
+            .unwrap();
+        let id = original.probes["ping:a"];
+        original.probes.clear();
+        drop(original);
+        store
+            .call(|db| {
+                db.execute("UPDATE attempts SET started_at='2000-01-01T00:00:00Z'", [])?;
+                Ok(())
+            })
+            .unwrap();
+        let mut ledger = ResolutionPersistence::new(store.clone(), 10_000).unwrap();
+        ledger.probes.insert("ping:a".into(), id);
+        assert_eq!(totals(&store), (0, 0, 10_000));
+        if id_only {
+            ledger
+                .after_probe(
+                    "ping:a",
+                    "paid/model",
+                    1,
+                    &ProbeAttempt {
+                        max_tokens: 16,
+                        generation_id: Some("gen-late-probe".into()),
+                        response_model: None,
+                        usage: None,
+                        error: None,
+                    },
+                )
+                .unwrap();
+            let unresolved: bool = store
+                .call(|db| Ok(db.query_row("SELECT unresolved FROM attempts", [], |r| r.get(0))?))
+                .unwrap();
+            assert!(
+                !unresolved,
+                "an ID-only update cannot reopen settled unknown bookkeeping"
+            );
+            assert_eq!(totals(&store), (0, 0, 10_000));
+            let fake = FakeOpenRouter::start().await;
+            fake.generation("gen-late-probe", serde_json::json!({"total_cost":0.002}))
+                .await;
+            let client = OpenRouterClient::new(&fake.base_url(), "fixture-key").unwrap();
+            reconcile_probes(&store, &client).await.unwrap();
+        }
+        for _ in 0..2 {
+            ledger
+                .after_probe(
+                    "ping:a",
+                    "paid/model",
+                    1,
+                    &ProbeAttempt {
+                        max_tokens: 16,
+                        generation_id: Some("gen-late-probe".into()),
+                        response_model: None,
+                        usage: Some(squad_agents::openrouter::Usage {
+                            cost: Some(0.002),
+                            ..Default::default()
+                        }),
+                        error: None,
+                    },
+                )
+                .unwrap();
+            assert_eq!(
+                totals(&store),
+                (0, 0, 2_000),
+                "actual replaces the estimate exactly once, id_only={id_only}"
+            );
+        }
+        let evidence: (Option<i64>, bool) = store
+            .call(|db| {
+                Ok(db.query_row(
+                    "SELECT reported_cost_micros,usage_json IS NULL FROM attempts",
+                    [],
+                    |r| Ok((r.get(0)?, r.get(1)?)),
+                )?)
+            })
+            .unwrap();
+        assert_eq!(
+            evidence,
+            (Some(2_000), true),
+            "cost-only lookup must not invent zero counters"
+        );
+        let day = chrono::Local::now().format("%Y-%m-%d").to_string();
+        assert_eq!(
+            store
+                .call(move |db| squad_store::accounting::budget(db, &day, 10_000))
+                .unwrap()
+                .estimated_usd,
+            0.0
+        );
+        let events = store
+            .call(|db| squad_store::events::page(db, None, usize::MAX))
+            .unwrap();
+        assert_eq!(events.iter().filter(|event| matches!(&event.content,EnvelopePayload::SystemNotice(notice) if notice.code.as_str()==billing::COST_CORRECTION_NOTICE_CODE)).count(),1,"one correction explanation despite repeated actual receipts");
+    }
+}
+
+#[tokio::test]
+async fn known_id_probe_without_receipt_finalizes_after_grace_and_recovers_actual() {
+    let dir = tempfile::tempdir().unwrap();
+    let store = Store::open(dir.path().join("probe.db")).unwrap();
+    let mut ledger = ResolutionPersistence::new(store.clone(), 10_000).unwrap();
+    ledger.before_probe("ping:a", "paid/model", 1, 16).unwrap();
+    let pending = ProbeAttempt {
+        max_tokens: 16,
+        generation_id: Some("gen-unavailable".into()),
+        response_model: None,
+        usage: None,
+        error: None,
+    };
+    ledger
+        .after_probe("ping:a", "paid/model", 1, &pending)
+        .unwrap();
+    let fake = FakeOpenRouter::start().await;
+    fake.generation("gen-unavailable", serde_json::json!({"total_cost":null}))
+        .await;
+    let client = OpenRouterClient::new(&fake.base_url(), "fixture-key").unwrap();
+    store
+        .call(|db| {
+            db.execute(
+                "UPDATE attempts SET started_at=?,ended_at=?",
+                params![
+                    (chrono::Utc::now() - chrono::Duration::seconds(240)).to_rfc3339(),
+                    (chrono::Utc::now() - chrono::Duration::seconds(240)).to_rfc3339()
+                ],
+            )?;
+            Ok(())
+        })
+        .unwrap();
+    reconcile_probes(&store, &client).await.unwrap();
+    assert_eq!(
+        totals(&store),
+        (10_000, 1, 0),
+        "five-minute receipt grace remains intact"
+    );
+    store
+        .call(|db| {
+            db.execute(
+                "UPDATE attempts SET started_at=?1,ended_at=?1",
+                [(chrono::Utc::now() - chrono::Duration::seconds(301)).to_rfc3339()],
+            )?;
+            Ok(())
+        })
+        .unwrap();
+    reconcile_probes(&store, &client).await.unwrap();
+    assert_eq!(
+        totals(&store),
+        (0, 0, 10_000),
+        "a permanently unavailable known-ID receipt cannot strand a probe hold"
+    );
+    ledger
+        .after_probe("ping:a", "paid/model", 1, &pending)
+        .unwrap();
+    assert_eq!(
+        totals(&store),
+        (0, 0, 10_000),
+        "late ID-only updates leave settled unknown count at zero"
+    );
+    fake.server.reset().await;
+    fake.generation("gen-unavailable", serde_json::json!({"total_cost":0.002}))
+        .await;
+    reconcile_probes(&store, &client).await.unwrap();
+    reconcile_probes(&store, &client).await.unwrap();
+    assert_eq!(totals(&store), (0, 0, 2_000));
+    assert_eq!(
+        fake.server.received_requests().await.unwrap().len(),
+        1,
+        "the actual receipt resolves lookup once"
+    );
+}

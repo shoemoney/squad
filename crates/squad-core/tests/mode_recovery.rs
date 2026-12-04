@@ -329,6 +329,7 @@ async fn execute(
     let mut before = None;
     let mut answered = BTreeSet::new();
     let mut reopen_guard: Option<(usize, Rows, Rows)> = None;
+    let mut expects_unknown = false;
     let mut stopped_after_unknown = false;
     let mut unknown_terminal_before_stop = None;
     loop {
@@ -378,6 +379,9 @@ async fn execute(
             }
         }
         if due || human_crash {
+            // AfterCalls is reached only after the server accepted a request
+            // beyond its response limit; a human checkpoint need not have one.
+            expects_unknown = due;
             before = Some(snapshot(&rig.config));
             crash(room).await;
             // Capture the post-shutdown send/physical-attempt boundary before
@@ -401,6 +405,12 @@ async fn execute(
             &db(&rig.config),
             "SELECT work_id FROM work WHERE json_extract(scheduling_meta,'$.resultUnknown')=1",
         );
+        if expects_unknown {
+            assert!(
+                !unknown.is_empty(),
+                "{label}: server-accepted request with a withheld result must reopen as unknown"
+            );
+        }
         if !unknown.is_empty()
             && let Some((calls, attempts, work)) = &reopen_guard
         {
@@ -828,6 +838,7 @@ mod forge {
                 })
             },
             inner: std::sync::Arc::new(Answers {
+                paused: std::sync::Arc::new(std::sync::atomic::AtomicUsize::new(0)),
                 scenario: Scenario::Happy,
                 report_calls: std::sync::Arc::new(std::sync::atomic::AtomicUsize::new(0)),
             }),
@@ -1103,7 +1114,7 @@ mod tune {
                     Box::pin(async move { m.mount(&f.fake.server).await })
                 })
             },
-            inner: std::sync::Arc::new(Answers { scenario: Scenario::Happy, calls: std::sync::Arc::new(std::sync::atomic::AtomicUsize::new(0)), executions: std::sync::Arc::new(std::sync::atomic::AtomicUsize::new(0)) }),
+            inner: std::sync::Arc::new(Answers { paused: std::sync::Arc::new(std::sync::atomic::AtomicUsize::new(0)), scenario: Scenario::Happy, calls: std::sync::Arc::new(std::sync::atomic::AtomicUsize::new(0)), executions: std::sync::Arc::new(std::sync::atomic::AtomicUsize::new(0)) }),
             starts: vec!["$TUNE_GENERATIONS=1 @all $tune PROMPT answer clearly\n--\nprovide helpful concise answers".to_string()],
             human: vec![],
             _keep: Box::new(f),

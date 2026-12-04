@@ -90,6 +90,7 @@ enum Fault {
     Recover,
     Stop,
     Outer,
+    OuterNoConsent,
     Exhausted,
     Dormant,
     Assemble,
@@ -265,7 +266,85 @@ async fn owned_run(fault: Fault) -> (Fixture, squad_store::Store, ContestId) {
        db.execute("UPDATE work SET runnable=0,scheduling_meta=json_set(scheduling_meta,'$.openModeDormant',1) WHERE work_id=?",[w.work_id.to_string()])?;Ok(())
       }).unwrap();
     }
+    if fault == Fault::OuterNoConsent {
+        let error = match squad_core::room::RoomHandle::open_with_client(
+            f.config.clone(),
+            "main",
+            OpenMode::Interactive,
+            OpenRouterClient::new(&f.fake.base_url(), "fake-key").unwrap(),
+        )
+        .await
+        {
+            Ok(room) => {
+                room.shutdown().await.unwrap();
+                panic!("a historical paid room needs saved startup scan consent")
+            }
+            Err(error) => error,
+        };
+        assert_eq!(error.code, ErrorCode::MODEL_UNAVAILABLE);
+        for option in [
+            "paid scan not approved",
+            "Recommended: Retry scan (r)",
+            "Back (Esc)",
+            "cancel setup",
+        ] {
+            assert!(
+                error.message.contains(option),
+                "missing labelled option {option}: {}",
+                error.message
+            );
+        }
+        assert_eq!(
+            f.fake
+                .server
+                .received_requests()
+                .await
+                .unwrap()
+                .iter()
+                .filter(|r| r.method == "POST")
+                .count(),
+            0,
+            "without startup consent neither a paid probe nor Trace work may leave the process"
+        );
+        assert_eq!(
+            f.db()
+                .query_row("SELECT COUNT(*) FROM attempts", [], |r| r.get::<_, i64>(0))
+                .unwrap(),
+            0
+        );
+        return (f, store, c);
+    }
     if fault == Fault::Outer {
+        // This direct router fixture already contains paid historical work. Record
+        // the person's room-model scan choice separately from contest consent,
+        // just as a real room open does; the opposite case below keeps it absent.
+        let choices: BTreeMap<_, _> = f
+            .config
+            .agents
+            .iter()
+            .map(|agent| {
+                (
+                    agent.nick.to_string(),
+                    BTreeMap::from([(agent.model.clone(), true)]),
+                )
+            })
+            .chain(std::iter::once((
+                "judge".to_owned(),
+                BTreeMap::from([(f.config.judge.model.clone(), true)]),
+            )))
+            .collect();
+        let saved = serde_json::json!({
+            "catalog": {"fetched_at": 0, "models": {}}, "cached": false,
+            "members": [], "judge": {"nick": "judge", "configured": "",
+                "model": null, "error": "startup scan incomplete", "probes": [], "free": false},
+            "diagnostics": [], "roomProbeChoices": choices,
+        })
+        .to_string();
+        store.call(move |db| {
+            db.execute_batch("CREATE TABLE IF NOT EXISTS startup_resolution (id INTEGER PRIMARY KEY CHECK(id=1), snapshot_json TEXT NOT NULL CHECK(json_valid(snapshot_json))) STRICT")?;
+            db.execute("INSERT INTO startup_resolution VALUES (1,?)", [saved])?;
+            Ok(())
+        }).unwrap();
         let room = squad_core::room::RoomHandle::open_with_client(
             f.config.clone(),
             "main",
@@ -611,6 +690,11 @@ async fn stop_and_startup_recovery_preserve_private_assignments() {
 async fn full_room_runtime_completes_trace_after_outer_dispatch_integration() {
     let (f, _, _) = owned_run(Fault::Outer).await;
     assert_eq!(f.fake.captured_bodies().await.len(), 14);
+}
+
+#[tokio::test]
+async fn historical_trace_room_without_scan_consent_sends_nothing_and_names_options() {
+    let _ = owned_run(Fault::OuterNoConsent).await;
 }
 
 #[tokio::test]

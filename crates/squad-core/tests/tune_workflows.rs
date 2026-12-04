@@ -16,6 +16,7 @@ struct Fixture {
     _dir: tempfile::TempDir,
     config: SquadConfig,
     fake: FakeOpenRouter,
+    paused: std::sync::Arc<std::sync::atomic::AtomicUsize>,
 }
 impl Fixture {
     async fn scenario(count: usize, scenario: Scenario) -> Self {
@@ -47,9 +48,11 @@ impl Fixture {
         let fake = FakeOpenRouter::start().await;
         let models=config.agents.iter().map(|a|a.model.clone()).chain(std::iter::once(config.judge.model.clone())).map(|id|serde_json::json!({"id":id,"context_length":1000000,"top_provider":{"max_completion_tokens":65536},"supported_parameters":["reasoning","response_format","structured_outputs"],"pricing":{"prompt":"0.000001","completion":"0.000002"}})).collect::<Vec<_>>();
         fake.catalog(serde_json::json!({"data":models})).await;
+        let paused = std::sync::Arc::new(std::sync::atomic::AtomicUsize::new(0));
         Mock::given(method("POST"))
             .and(path("/api/v1/chat/completions"))
             .respond_with(Answers {
+                paused: paused.clone(),
                 scenario,
                 calls: std::sync::Arc::new(std::sync::atomic::AtomicUsize::new(0)),
                 executions: std::sync::Arc::new(std::sync::atomic::AtomicUsize::new(0)),
@@ -60,6 +63,7 @@ impl Fixture {
             _dir: dir,
             config,
             fake,
+            paused,
         }
     }
     async fn open(&self, mode: OpenMode) -> RoomHandle {
@@ -207,6 +211,7 @@ enum Scenario {
 }
 #[derive(Clone)]
 struct Answers {
+    paused: std::sync::Arc<std::sync::atomic::AtomicUsize>,
     scenario: Scenario,
     calls: std::sync::Arc<std::sync::atomic::AtomicUsize>,
     executions: std::sync::Arc<std::sync::atomic::AtomicUsize>,
@@ -265,6 +270,8 @@ impl Respond for Answers {
                 return if matches!(self.scenario, Scenario::Pause("execute"))
                     || (self.scenario == Scenario::Pause("holdout_execute") && execution >= 12)
                 {
+                    self.paused
+                        .fetch_add(1, std::sync::atomic::Ordering::SeqCst);
                     response.set_delay(Duration::from_millis(300))
                 } else {
                     response
@@ -336,6 +343,8 @@ impl Respond for Answers {
                     .unwrap()
                     .starts_with('H'))
         {
+            self.paused
+                .fetch_add(1, std::sync::atomic::Ordering::SeqCst);
             response.set_delay(Duration::from_millis(300))
         } else if self.scenario == Scenario::Slow && stage == "cases" {
             response.set_delay(Duration::from_secs(2))
@@ -570,9 +579,10 @@ async fn stop_reopened_unknown(
         .unwrap()
         .collect::<Result<Vec<_>, _>>()
         .unwrap();
-    if unknown.is_empty() {
-        return false;
-    }
+    assert!(
+        !unknown.is_empty(),
+        "server-accepted request with a withheld result must reopen as unknown"
+    );
     assert_eq!(
         restart_contract_rows(
             config,
@@ -743,6 +753,9 @@ async fn restart_keeps_seed_suite_and_accepted_execution_pairs() {
             .unwrap()
             .collect::<Result<_, _>>()
             .unwrap();
+        // Phase/Running alone does not prove the provider accepted a request.
+        f.wait(|| f.paused.load(std::sync::atomic::Ordering::SeqCst) > 0)
+            .await;
         room.shutdown().await.unwrap();
         let calls_before = f.fake.captured_bodies().await.len();
         let attempts_before = restart_contract_rows(

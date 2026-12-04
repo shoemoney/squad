@@ -23,6 +23,12 @@ than preventing access to otherwise readable data.
 
 ## Candidate format 28
 
+Unshipped migration 0028 also creates the admission run, job-hold, approval and
+provider-start tables. They contain financial identities, fingerprints and
+amounts, never prompt or output text. Run ceilings survive quitting and resuming;
+retained billing rows cannot authorize new work in a deleted session. They are
+created atomically with the migration, after the same recovery copy.
+
 The candidate writes SQLite schema **28**. Schema 27 added session lifecycle
 metadata; 28 adds `attempts.settled_cost_micros`, an integer amount used by daily,
 plan-cap and fallback accounting. It distinguishes an accounted estimate from a
@@ -37,7 +43,7 @@ again. The estimate backfill accepts only scaled values from zero through
 settlement field NULL. This bound limits floating-point conversion risk; it
 cannot recover integer precision already lost when older code stored a charge
 as a floating-point dollar estimate. Migration does not reconstruct an exact
-historical charge from that lost information. Unresolved estimates remain NULL.
+historical charge from that lost information. Such finalized legacy estimates consume cap totals conservatively at the saturating integer maximum; an incoming receipt cannot automatically replace an irrecoverable integer baseline. The existing daily charge remains intact while explicit ledger/recovery-copy reconciliation is required. Unresolved estimates remain NULL.
 Conversation rows, queued work, open holds, daily totals and plan caps remain
 unchanged by this migration.
 
@@ -93,7 +99,7 @@ guarantee.
 
 ## Recovery-copy lifetime and returning to an older build
 
-Recovery images have no automatic pruning. Keep them while rollback or billing
+Ordinary deletion reports the retained recovery-image count, directory and an interactive removal command. Recovery images have no automatic pruning. Keep them while rollback or billing
 reconciliation may be needed. A source-format-26 image from a 26 → 28 upgrade is
 beta-compatible; a source-format-27 image from a 27 → 28 upgrade is not. It
 requires a schema-27-compatible build. A compatible image restores its snapshot,
@@ -130,4 +136,6 @@ A tournament seat has one live reply row, not only one replacement over its life
 
 Tournament answer admission uses structured provider refusal, cutoff/filter finish reasons or empty output. A normally finished nonempty reply is an answer regardless of wording; acknowledgements and deferrals do not buy a reminder or cause a forfeit. Admitted byte-limit and patch-schema repairs remain separate structured checks. It does not infer refusal from prose: a valid translation such as “Sorry.” and text such as “I can’t assist with this request.” are retained without a structured refusal signal. Prose refusal detection is deferred to a possible 1.1 design.
 
-Rejected provider output used to prove a completed attempt is private work metadata, not a public usage event. Each attempt retains at most 4,096 UTF-8 bytes across its raw output and terminal error, plus original lengths, digests, structured status, identifiers and cost facts. Accepted answers remain readable through their normal result events. This proof carrier was introduced only on the unreleased repair branch (`63199e255`), not the fetched trunk history (`0dd4b95f5`); this repair adds no saved-data migration.
+A contestant’s own declined, cut-off or filtered answer remains readable in that contestant’s Forfeit card, including its original response and reason. Validation-rejected judge output, score sheets and repair evidence stay private; they must not become a Forfeit, public usage diagnostic or exported result.
+
+The private Account proof carrier retains at most 4,096 UTF-8 bytes across raw output and terminal error per attempt, plus original lengths, digests, structured status, identifiers and cost facts. The separate private `judge_repairs` and `mode_repairs` tables retain rejected text for the authorized repair prompt under that work’s output allowance; they do not share the Account carrier’s 4,096-byte prefix limit and their SQL tables have no independent byte constraint. Public snapshots, replay and exports do not read those repair tables. Accepted answers remain readable through normal result events. The Account carrier was introduced only on the unreleased repair branch (`63199e255`), not fetched trunk (`0dd4b95f5`); this repair adds no saved-data migration.

@@ -1190,14 +1190,59 @@ async fn tournament_long_plan_allowance_reaches_the_provider_request() {
 
 #[tokio::test]
 async fn tournament_rate_waits_do_not_consume_a_long_answers_generation_budget() {
+    use futures::StreamExt;
     let mut fragments = vec![];
     for _ in 0..25 {
         fragments.push(fake::event(serde_json::json!({"choices":[{"index":0,"delta":{"content":"Concrete plan. "},"finish_reason":null}]})).into_bytes());
     }
     fragments.push(fake::stream_body("Verify the result.", "stop").into_bytes());
-    let peer =
-        fake::FragmentedPeer::start_with_rejections(fragments, Duration::from_secs(20), false, 3)
-            .await;
+    let peer = fake::FragmentedPeer::start(fragments, Duration::from_secs(20), false).await;
+    // Seed one independently admitted rejection, then proxy the next single
+    // invocation to the unchanged incremental long-answer fixture. This keeps
+    // the full180s shared wait without authorizing in-transport resend.
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let proxy_base = format!("http://{}/api/v1/", listener.local_addr().unwrap());
+    let upstream = peer
+        .base_url
+        .strip_prefix("http://")
+        .unwrap()
+        .split('/')
+        .next()
+        .unwrap()
+        .to_owned();
+    let proxy_requests = Arc::new(std::sync::atomic::AtomicUsize::new(0));
+    let counted = proxy_requests.clone();
+    let proxy = tokio::spawn(async move {
+        use tokio::io::{AsyncReadExt, AsyncWriteExt};
+        let (mut seed, _) = listener.accept().await.unwrap();
+        let mut received = vec![];
+        loop {
+            let mut bytes = [0; 4096];
+            let count = seed.read(&mut bytes).await.unwrap();
+            assert!(count > 0, "seed request closed before its body");
+            received.extend_from_slice(&bytes[..count]);
+            if let Some(end) = received.windows(4).position(|w| w == b"\r\n\r\n") {
+                let headers = String::from_utf8_lossy(&received[..end]).to_ascii_lowercase();
+                let size = headers
+                    .lines()
+                    .find_map(|line| {
+                        line.strip_prefix("content-length:")
+                            .and_then(|s| s.trim().parse::<usize>().ok())
+                    })
+                    .unwrap();
+                if received.len() >= end + 4 + size {
+                    break;
+                }
+            }
+        }
+        counted.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
+        seed.write_all(b"HTTP/1.1 429 Too Many Requests\r\nRetry-After: 180\r\nContent-Length: 0\r\nConnection: close\r\n\r\n").await.unwrap();
+        drop(seed);
+        let (mut current, _) = listener.accept().await.unwrap();
+        counted.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
+        let mut upstream = tokio::net::TcpStream::connect(upstream).await.unwrap();
+        let _ = tokio::io::copy_bidirectional(&mut current, &mut upstream).await;
+    });
     let server = fake::FakeOpenRouter::start().await;
     let f = Fixture::new("alice", "Design a reliable release plan.");
     {
@@ -1215,7 +1260,32 @@ async fn tournament_rate_waits_do_not_consume_a_long_answers_generation_budget()
     let mut member = executor(&server);
     let member_config = Arc::get_mut(&mut member).unwrap();
     member_config.request.model = "fixture/tournament-clock-budget".into();
-    member_config.client = OpenRouterClient::new(&peer.base_url, "fake-key").unwrap();
+    member_config.client = OpenRouterClient::new(&proxy_base, "fake-key").unwrap();
+    let seed_client = member_config.client.clone();
+    let mut seed_request = member_config.request.clone();
+    seed_request.policy = ExecutionPolicy::SingleAttempt(DeadlineClass::Ordinary);
+    // Keep virtual time fixed while the loopback seed response establishes the
+    // cooldown, so the generation's actual credited wait is exactly180s.
+    tokio::time::pause();
+    let seed = tokio::spawn(async move {
+        seed_client
+            .stream(seed_request, CancellationToken::new())
+            .collect::<Vec<_>>()
+            .await
+    });
+    spin("seeded cooldown", || seed.is_finished()).await;
+    let seed_events = seed.await.unwrap();
+    assert!(seed_events.iter().any(
+        |event| matches!(event,StreamEvent::AttemptFailed {attempt:1,error} if error.rate_limited())
+    ));
+    assert_eq!(
+        seed_events
+            .iter()
+            .filter(|event| matches!(event, StreamEvent::AttemptStarted { .. }))
+            .count(),
+        1
+    );
+    assert_eq!(proxy_requests.load(std::sync::atomic::Ordering::SeqCst), 1);
     let (context, _) = f.context();
     let grant = f.grant.lock().unwrap().clone();
     let task = tokio::spawn(async move {
@@ -1249,29 +1319,12 @@ async fn tournament_rate_waits_do_not_consume_a_long_answers_generation_budget()
             server.captured_bodies().await.len()
         );
     }
-    tokio::time::pause();
     for step in 1..=18 {
         tokio::time::advance(Duration::from_millis(10_001)).await;
         spin("wait credit", || f.requests.lock().unwrap().iter().any(|request| matches!(request,
             ExecutorRequest::CreditRateLimitWait { waited_ms, .. } if *waited_ms >= (step * 10_000).min(180_000)
         )) || task.is_finished()).await;
         assert!(!task.is_finished(), "rate waits exhausted the entry budget");
-        if step % 6 == 0 && step < 18 {
-            spin("next cooldown", || {
-                let requests = f.requests.lock().unwrap();
-                let waits = requests
-                    .iter()
-                    .filter_map(|request| match request {
-                        ExecutorRequest::CreditRateLimitWait { waited_ms, .. } => Some(*waited_ms),
-                        _ => None,
-                    })
-                    .rev()
-                    .take(2)
-                    .collect::<Vec<_>>();
-                waits.len() == 2 && waits[0] == waits[1] && waits[0] >= step * 10_000
-            })
-            .await;
-        }
     }
     spin("first delta", || {
         f.requests
@@ -1319,6 +1372,13 @@ async fn tournament_rate_waits_do_not_consume_a_long_answers_generation_budget()
     task.await.unwrap().unwrap();
     let requests = f.requests.lock().unwrap();
     assert!(requests.iter().all(|request| !matches!(request, ExecutorRequest::CreditRateLimitWait { waited_ms, .. } if *waited_ms > 180_000)));
+    assert!(requests.iter().any(|request| matches!(
+        request,
+        ExecutorRequest::CreditRateLimitWait {
+            waited_ms: 180_000,
+            ..
+        }
+    )));
     assert!(
         !requests
             .iter()
@@ -1341,7 +1401,17 @@ async fn tournament_rate_waits_do_not_consume_a_long_answers_generation_budget()
     assert!(content.ends_with("Verify the result."));
     drop(requests);
     tokio::time::resume();
-    assert_eq!(peer.requests.load(std::sync::atomic::Ordering::SeqCst), 4);
+    assert_eq!(
+        proxy_requests.load(std::sync::atomic::Ordering::SeqCst),
+        2,
+        "one separately failed seed and one admitted entry invocation"
+    );
+    assert_eq!(
+        peer.requests.load(std::sync::atomic::Ordering::SeqCst),
+        1,
+        "the entry itself sends only once"
+    );
+    proxy.abort();
 }
 
 #[tokio::test]

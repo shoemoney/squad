@@ -175,7 +175,7 @@ pub(super) async fn reconcile_pending(
 ) {
     tokio::select! {
         _ = cancel.cancelled() => return,
-        result = crate::resolution::reconcile_probes(store, client) => {
+        result = crate::resolution::reconcile_probes_live(store, client, bus) => {
             if let Err(error) = result { tracing::warn!(%error, "Probe receipt recovery failed"); }
         }
     }
@@ -493,6 +493,207 @@ mod receipt_completion_tests {
         assert_eq!(
             notices, 1,
             "cost-only actual receipt emits one durable over-limit correction notice"
+        );
+    }
+}
+
+#[cfg(test)]
+mod probe_feed_tests {
+    use super::*;
+    use wiremock::{Mock, MockServer, ResponseTemplate, matchers::method};
+
+    fn direct_notice(store: &Store, text: &str) -> CommittedEnvelope {
+        let event = EventId::new();
+        let work = WorkId::new();
+        let text = text.to_owned();
+        store.commit(event,"direct-probe-fixture".into(),event.to_string(),move |tx,group| {
+            tx.execute("INSERT INTO spend_daily(day,spent_micros,reserved_micros,unknown_calls) VALUES ('2026-12-04',10000,0,0) ON CONFLICT(day) DO UPDATE SET spent_micros=spent_micros+10000",[])?;
+            tx.execute("INSERT INTO attempts(work_id,attempt,epoch,target,context_id,model,day,started_at,ended_at,outcome,unresolved,settled_cost_micros,estimated_cost_usd) VALUES (?,1,(SELECT epoch FROM room_meta),'member0','probe:member0','fixture/model','2026-12-04',?2,?2,'completed',0,10000,0.01)",rusqlite::params![work.to_string(),group.accepted_at.to_rfc3339()])?;
+            group.push(tx,crate::router::envelope(event,Actor::System,vec![Recipient::Me],EnvelopePayload::SystemNotice(SystemNotice {
+                code:Text::diagnostic(billing::ESTIMATE_NOTICE_CODE),text:Text::diagnostic(text),work_id:Some(work),debate_id:None,case_id:None,contest_id:None,
+            })))?;
+            Ok(group.accepted(event))
+        }).unwrap().events.pop().unwrap()
+    }
+
+    #[tokio::test]
+    async fn direct_probe_notice_precedes_later_request_and_arrives_while_idle_once() {
+        let dir = tempfile::tempdir().unwrap();
+        let (store, bus) = super::tests::bus_and_store(dir.path());
+        let mut feed = bus.subscribe();
+        let direct = direct_notice(&store, "live alias recovery estimate");
+        // Clear is deliberately immediate: the preceding notice must publish
+        // before the request can delete its row or emit a later sequence.
+        let RequestResult::Accepted { event_ids, .. } = bus
+            .send(Request::Clear {
+                request_id: EventId::new(),
+            })
+            .await
+        else {
+            panic!("clear accepted");
+        };
+        let FeedItem::Committed(first) = tokio::time::timeout(Duration::from_secs(3), feed.recv())
+            .await
+            .unwrap()
+            .unwrap()
+        else {
+            panic!("committed direct notice");
+        };
+        assert_eq!(
+            first.base.id, direct.base.id,
+            "a later request event cannot overtake an earlier direct probe commit"
+        );
+        let FeedItem::Committed(balance) = feed.recv().await.unwrap() else {
+            panic!("fresh direct-probe budget");
+        };
+        let EnvelopePayload::BudgetState(balance) = balance.content else {
+            panic!(
+                "a direct probe notice must carry a fresh live budget before later request events"
+            );
+        };
+        assert_eq!(
+            (
+                balance.day.as_str(),
+                balance.spent_usd,
+                balance.estimated_usd,
+                balance.limit_usd
+            ),
+            ("2026-12-04", 0.01, 0.01, 20.0)
+        );
+        assert!(!event_ids.is_empty());
+        for _ in event_ids {
+            let FeedItem::Committed(later) = feed.recv().await.unwrap() else {
+                panic!("committed request event");
+            };
+            assert!(later.commit.seq > first.commit.seq);
+        }
+        let idle = direct_notice(&store, "idle live alias recovery estimate");
+        let FeedItem::Committed(delivered) =
+            tokio::time::timeout(Duration::from_secs(3), feed.recv())
+                .await
+                .expect("idle router must forward a newly committed probe notice")
+                .unwrap()
+        else {
+            panic!("committed idle notice");
+        };
+        assert_eq!(delivered.base.id, idle.base.id);
+        let FeedItem::Committed(balance) = feed.recv().await.unwrap() else {
+            panic!("fresh idle-probe budget");
+        };
+        let EnvelopePayload::BudgetState(balance) = balance.content else {
+            panic!("idle direct-probe budget");
+        };
+        assert_eq!(
+            (balance.spent_usd, balance.estimated_usd, balance.limit_usd),
+            (0.02, 0.02, 20.0)
+        );
+        bus.send(Request::Configure {
+            request_id: EventId::new(),
+            updates: Vec::new(),
+        })
+        .await;
+        assert!(
+            matches!(
+                feed.try_recv(),
+                Err(tokio::sync::broadcast::error::TryRecvError::Empty)
+            ),
+            "high-water forwarding must not duplicate earlier notices"
+        );
+    }
+
+    #[tokio::test]
+    async fn probe_estimates_and_receipt_corrections_reach_live_feed_in_order() {
+        let dir = tempfile::tempdir().unwrap();
+        let (store, bus) = super::tests::bus_and_store(dir.path());
+        let mut feed = bus.subscribe();
+        let work = WorkId::new();
+        store.call(move |db| {
+            db.execute("INSERT INTO attempts(work_id,attempt,epoch,target,context_id,provider_request_id,model,day,started_at,ended_at,outcome,unresolved) VALUES (?1,1,(SELECT epoch FROM room_meta),'member0','probe:member0','gen-probe-live','fixture/model','2026-12-04','2000-01-01T00:00:00Z','2000-01-01T00:00:01Z','completed',1)",[work.to_string()])?;
+            squad_store::accounting::reserve(db,"probe-live",Some(work),"2026-12-04",10_000,20_000_000)?;
+            db.execute("UPDATE reservations SET attempt=1,unresolved=1 WHERE reservation_id='probe-live'",[])?;
+            db.execute("UPDATE spend_daily SET unknown_calls=1 WHERE day='2026-12-04'",[])?;Ok(())
+        }).unwrap();
+        let server = MockServer::start().await;
+        Mock::given(method("GET"))
+            .respond_with(
+                ResponseTemplate::new(200)
+                    .set_body_json(serde_json::json!({"data":{"total_cost":null}})),
+            )
+            .mount(&server)
+            .await;
+        let client =
+            OpenRouterClient::new(&format!("{}/api/v1/", server.uri()), "fixture-key").unwrap();
+        let cancel = CancellationToken::new();
+        reconcile_pending(&store, &bus, &client, &cancel, &mut Retries::default()).await;
+        let durable = store
+            .call(|db| squad_store::events::page(db, None, usize::MAX))
+            .unwrap();
+        assert!(durable.iter().any(|event| matches!(&event.content,EnvelopePayload::SystemNotice(notice) if notice.code.as_str()==billing::ESTIMATE_NOTICE_CODE)),"first prove the probe notice was durably committed");
+        let FeedItem::Committed(estimate) =
+            tokio::time::timeout(Duration::from_secs(1), feed.recv())
+                .await
+                .expect("durable probe estimate must reach the live feed")
+                .unwrap()
+        else {
+            panic!("committed estimate");
+        };
+        assert!(
+            matches!(&estimate.content,EnvelopePayload::SystemNotice(notice) if notice.code.as_str()==billing::ESTIMATE_NOTICE_CODE)
+        );
+        let FeedItem::Committed(balance) = feed.recv().await.unwrap() else {
+            panic!("committed estimate balance");
+        };
+        let EnvelopePayload::BudgetState(balance) = balance.content else {
+            panic!("estimate budget");
+        };
+        assert_eq!(
+            (
+                balance.day.as_str(),
+                balance.spent_usd,
+                balance.estimated_usd,
+                balance.reserved_usd,
+                balance.unknown_calls,
+                balance.limit_usd
+            ),
+            ("2026-12-04", 0.01, 0.01, 0.0, 0, 20.0)
+        );
+        server.reset().await;
+        Mock::given(method("GET"))
+            .respond_with(
+                ResponseTemplate::new(200)
+                    .set_body_json(serde_json::json!({"data":{"total_cost":0.002}})),
+            )
+            .mount(&server)
+            .await;
+        reconcile_pending(&store, &bus, &client, &cancel, &mut Retries::default()).await;
+        let FeedItem::Committed(correction) = feed.recv().await.unwrap() else {
+            panic!("committed correction");
+        };
+        assert!(
+            matches!(&correction.content,EnvelopePayload::SystemNotice(notice) if notice.code.as_str()==billing::COST_CORRECTION_NOTICE_CODE)
+        );
+        let FeedItem::Committed(balance) = feed.recv().await.unwrap() else {
+            panic!("committed actual balance");
+        };
+        let EnvelopePayload::BudgetState(balance) = balance.content else {
+            panic!("actual budget");
+        };
+        assert_eq!(
+            (
+                balance.spent_usd,
+                balance.estimated_usd,
+                balance.unknown_calls,
+                balance.limit_usd
+            ),
+            (0.002, 0.0, 0, 20.0)
+        );
+        reconcile_pending(&store, &bus, &client, &cancel, &mut Retries::default()).await;
+        assert!(
+            matches!(
+                feed.try_recv(),
+                Err(tokio::sync::broadcast::error::TryRecvError::Empty)
+            ),
+            "identical actual receipt emits no duplicate feed events"
         );
     }
 }

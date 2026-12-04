@@ -2,11 +2,14 @@
 use super::types::{CallBound, ContestRouter, DebatePlan, FrozenModel};
 use squad_protocol::*;
 
+/// Public quote disclosure: future provider text is not byte-bounded by words.
+pub const INPUT_ESTIMATE_NOTICE: &str = "Prompt sizes, including future replies and judge prompts, are planning estimates. Quoted per-call and total amounts stay fixed. A costlier rendered request stops before sending and needs a fresh quote.";
+
 #[derive(Debug, Clone, Copy)]
 pub struct ContextBounds {
     /// Includes each participant's admitted private history and setup exactly once.
     pub members: [u64; 2],
-    /// Topic, solutions, instruction, rubric and case system prompt.
+    /// Planning allowance for topic, solutions, instruction, rubric and judge prompt.
     pub judge: u64,
 }
 fn cost(model: &FrozenModel, input: u64, output: u64) -> Result<f64, ErrorCode> {
@@ -107,7 +110,8 @@ fn call(
         estimated_usd,
     })
 }
-/// Freeze all invocation bounds. `remaining_usd` is a display snapshot only;
+/// Freeze input estimates and fixed monetary reservations.
+/// `remaining_usd` is a display snapshot only;
 /// the router must recheck/reserve the live daily ledger atomically on admission.
 pub fn freeze(
     plan: &mut DebatePlan,
@@ -174,8 +178,9 @@ pub fn freeze(
     }
     let mut calls = Vec::new();
     // Prior turns are re-sent in the same unit as ordinary dispatch (UTF-8 bytes
-    // plus framing), so each is bounded by its word limit or four bytes per
-    // visible token, whichever is lower, exactly like the other modes' artifacts.
+    // plus framing). Word/token ratios below are planning allowances, not byte
+    // limits on arbitrary future provider text. Larger rendered requests must
+    // stop at the fixed quote rather than enlarge its authorized amounts.
     let turn = crate::router::bounds::limited(
         constants::DEBATE_TURN_VISIBLE_TOKENS,
         plan.prompts.turn_words.max(plan.prompts.final_turn_words),

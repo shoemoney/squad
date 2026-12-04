@@ -817,7 +817,8 @@ fn member_context_bound(
         })?);
     }
     // Opening solutions are not known yet. Their identities have the same UUID
-    // width, and their text is already covered by preflight's prior-turn bounds.
+    // width. Their future text uses preflight's prior-turn planning estimates;
+    // larger actual requests still require a fresh quote before dispatch.
     let solutions = plan
         .sources
         .solutions

@@ -16,6 +16,7 @@ struct Fixture {
     _dir: tempfile::TempDir,
     config: SquadConfig,
     fake: FakeOpenRouter,
+    paused: std::sync::Arc<std::sync::atomic::AtomicUsize>,
 }
 impl Fixture {
     async fn scenario(count: usize, scenario: Scenario) -> Self {
@@ -46,9 +47,11 @@ impl Fixture {
         let fake = FakeOpenRouter::start().await;
         let models=config.agents.iter().map(|a|a.model.clone()).chain(std::iter::once(config.judge.model.clone())).map(|id|serde_json::json!({"id":id,"context_length":1000000,"top_provider":{"max_completion_tokens":65536},"supported_parameters":["reasoning"],"pricing":{"prompt":"0.000001","completion":"0.000002"}})).collect::<Vec<_>>();
         fake.catalog(serde_json::json!({"data":models})).await;
+        let paused = std::sync::Arc::new(std::sync::atomic::AtomicUsize::new(0));
         Mock::given(method("POST"))
             .and(path("/api/v1/chat/completions"))
             .respond_with(Answers {
+                paused: paused.clone(),
                 scenario,
                 report_calls: std::sync::Arc::new(std::sync::atomic::AtomicUsize::new(0)),
             })
@@ -58,6 +61,7 @@ impl Fixture {
             _dir: dir,
             config,
             fake,
+            paused,
         }
     }
     async fn open(&self, mode: OpenMode) -> RoomHandle {
@@ -175,6 +179,7 @@ enum Scenario {
 }
 #[derive(Clone)]
 struct Answers {
+    paused: std::sync::Arc<std::sync::atomic::AtomicUsize>,
     scenario: Scenario,
     report_calls: std::sync::Arc<std::sync::atomic::AtomicUsize>,
 }
@@ -264,6 +269,8 @@ impl Respond for Answers {
                 | (Scenario::SlowFuse, "fuse")
                 | (Scenario::SlowJudge, "judge")
         ) {
+            self.paused
+                .fetch_add(1, std::sync::atomic::Ordering::SeqCst);
             result.set_delay(Duration::from_millis(600))
         } else {
             result
@@ -532,9 +539,10 @@ async fn stop_reopened_unknown(
         .unwrap()
         .collect::<Result<Vec<_>, _>>()
         .unwrap();
-    if unknown.is_empty() {
-        return false;
-    }
+    assert!(
+        !unknown.is_empty(),
+        "server-accepted request with a withheld result must reopen as unknown"
+    );
     assert_eq!(
         restart_contract_rows(
             config,
@@ -696,6 +704,9 @@ async fn restart_and_stop_fence_each_provider_state() {
                 .unwrap()
         })
         .await;
+        // Phase/Running alone does not prove the provider accepted a request.
+        f.wait(|| f.paused.load(std::sync::atomic::Ordering::SeqCst) > 0)
+            .await;
         room.shutdown().await.unwrap();
         let maps_before = private_maps(&f);
         let accepted_before = accepted_work(&f);

@@ -25,22 +25,157 @@ impl ResolutionPersistence {
         })
     }
 }
+fn probe_commit(
+    store: &Store,
+    operation: impl FnOnce(
+        &rusqlite::Transaction<'_>,
+        &mut squad_store::commit::CommitGroup,
+        EventId,
+    ) -> squad_store::Result<bool>
+    + Send
+    + 'static,
+) -> squad_store::Result<Vec<CommittedEnvelope>> {
+    probe_commit_with_budget(store, None, operation)
+}
+
+fn probe_commit_with_budget(
+    store: &Store,
+    budget: Option<(String, i64)>,
+    operation: impl FnOnce(
+        &rusqlite::Transaction<'_>,
+        &mut squad_store::commit::CommitGroup,
+        EventId,
+    ) -> squad_store::Result<bool>
+    + Send
+    + 'static,
+) -> squad_store::Result<Vec<CommittedEnvelope>> {
+    let event = EventId::new();
+    store
+        .commit(
+            event,
+            "probe-accounting".into(),
+            event.to_string(),
+            move |tx, group| {
+                let changed = operation(tx, group, event)?;
+                if let Some((day, max)) = budget.filter(|_| changed) {
+                    group.push(
+                        tx,
+                        crate::router::envelope(
+                            event,
+                            Actor::System,
+                            vec![Recipient::Me],
+                            EnvelopePayload::BudgetState(squad_store::accounting::budget(
+                                tx, &day, max,
+                            )?),
+                        ),
+                    )?;
+                }
+                Ok(group.accepted(event))
+            },
+        )
+        .map(|outcome| outcome.events)
+}
+
+fn probe_notice(
+    tx: &rusqlite::Transaction<'_>,
+    group: &mut squad_store::commit::CommitGroup,
+    event: EventId,
+    work: WorkId,
+    code: &str,
+    text: String,
+) -> squad_store::Result<()> {
+    group.push(
+        tx,
+        crate::router::envelope(
+            event,
+            Actor::System,
+            vec![Recipient::Me],
+            EnvelopePayload::SystemNotice(SystemNotice {
+                code: Text::diagnostic(code),
+                text: Text::diagnostic(text),
+                work_id: Some(work),
+                debate_id: None,
+                case_id: None,
+                contest_id: None,
+            }),
+        ),
+    )?;
+    Ok(())
+}
+
+/// A conservative probe settlement keeps its integer baseline distinct from a
+/// provider receipt. Repeated terminal snapshots cannot settle it again.
+fn estimate_probe(
+    tx: &rusqlite::Transaction<'_>,
+    group: &mut squad_store::commit::CommitGroup,
+    event: EventId,
+    work: WorkId,
+    attempt: u32,
+    outcome: &str,
+) -> squad_store::Result<bool> {
+    let (day,unknown,settled,reported):(String,bool,Option<i64>,Option<i64>)=tx.query_row(
+        "SELECT day,unresolved,settled_cost_micros,reported_cost_micros FROM attempts WHERE work_id=? AND attempt=?",
+        params![work.to_string(),attempt],|row|Ok((row.get(0)?,row.get(1)?,row.get(2)?,row.get(3)?)))?;
+    if !unknown || settled.is_some() || reported.is_some() {
+        return Ok(false);
+    }
+    let amount: i64 = tx.query_row(
+        "SELECT COALESCE(SUM(amount_micros),0) FROM reservations WHERE work_id=? AND attempt=?",
+        params![work.to_string(), attempt],
+        |row| row.get(0),
+    )?;
+    squad_store::accounting::settle_reserved_probe(tx, &day, amount)?;
+    tx.execute(
+        "DELETE FROM reservations WHERE work_id=? AND attempt=?",
+        params![work.to_string(), attempt],
+    )?;
+    tx.execute("UPDATE attempts SET ended_at=COALESCE(ended_at,?),outcome=?,estimated_cost_usd=?,settled_cost_micros=?,unresolved=0 WHERE work_id=? AND attempt=?",
+        params![group.accepted_at.to_rfc3339(),outcome,amount as f64/1e6,amount,work.to_string(),attempt])?;
+    probe_notice(
+        tx,
+        group,
+        event,
+        work,
+        billing::ESTIMATE_NOTICE_CODE,
+        billing::probe_estimate_notice_text(work, amount),
+    )?;
+    Ok(true)
+}
+
 // All ping timeouts are at most 60 seconds; identity probes are bounded at
-// 90 seconds. A two-minute grace avoids touching another live scan's requests.
+// 90 seconds. A two-minute orphan grace protects live no-ID requests; known IDs
+// retain a five-minute receipt grace anchored to start, which late metadata cannot renew.
 fn settle_orphaned_probes(store: &Store) -> squad_store::Result<()> {
-    store.call(|db| {
-        let tx=db.transaction()?;
-        let cutoff=(chrono::Utc::now()-chrono::Duration::seconds(120)).to_rfc3339();
-        let mut q=tx.prepare("SELECT a.work_id,a.attempt,a.day,r.amount_micros FROM attempts a JOIN reservations r ON r.work_id=a.work_id AND r.attempt=a.attempt WHERE a.unresolved=1 AND a.provider_request_id IS NULL AND a.context_id=('probe:' || a.target) AND julianday(a.started_at)<julianday(?)")?;
-        let rows=q.query_map([cutoff],|r|Ok((r.get::<_,String>(0)?,r.get::<_,u32>(1)?,r.get::<_,String>(2)?,r.get::<_,i64>(3)?)))?.collect::<Result<Vec<_>,_>>()?;
-        drop(q);
-        for (id,attempt,day,amount) in rows {
-            squad_store::accounting::settle_reserved_probe(&tx,&day,amount)?;
-            tx.execute("DELETE FROM reservations WHERE work_id=? AND attempt=?",params![id,attempt])?;
-            tx.execute("UPDATE attempts SET ended_at=COALESCE(ended_at,?),outcome='cancelled',reported_cost_micros=?2,settled_cost_micros=?2,unresolved=0 WHERE work_id=? AND attempt=?",params![chrono::Utc::now().to_rfc3339(),amount,id,attempt])?;
+    settle_expired_probe_events(store, None).map(|_| ())
+}
+
+fn settle_expired_probe_events(
+    store: &Store,
+    budget: Option<(String, i64)>,
+) -> squad_store::Result<Vec<CommittedEnvelope>> {
+    let rows=store.call(|db| {
+        let now=chrono::Utc::now();
+        let orphan_cutoff=(now-chrono::Duration::seconds(120)).to_rfc3339();
+        let receipt_cutoff=(now-chrono::Duration::minutes(5)).to_rfc3339();
+        let mut query=db.prepare("SELECT a.work_id,a.attempt FROM attempts a WHERE a.unresolved=1 AND a.settled_cost_micros IS NULL AND a.reported_cost_micros IS NULL AND a.context_id=('probe:' || a.target) AND ((a.provider_request_id IS NULL AND julianday(a.started_at)<julianday(?1)) OR (a.provider_request_id IS NOT NULL AND julianday(a.started_at)<=julianday(?2)))")?;
+        Ok(query.query_map(params![orphan_cutoff,receipt_cutoff],|row|Ok((row.get::<_,String>(0)?,row.get::<_,u32>(1)?)))?.collect::<Result<Vec<_>,_>>()?)
+    })?;
+    if rows.is_empty() {
+        return Ok(Vec::new());
+    }
+    probe_commit_with_budget(store, budget, move |tx, group, event| {
+        let mut changed = false;
+        for (work, attempt) in rows {
+            changed |= estimate_probe(
+                tx,
+                group,
+                event,
+                work.parse().map_err(|_| StoreError::Unavailable)?,
+                attempt,
+                "cancelled",
+            )?;
         }
-        tx.commit()?;
-        Ok(())
+        Ok(changed)
     })
 }
 // Missing receipts are charged conservatively: the provider may have billed
@@ -52,21 +187,23 @@ impl Drop for ResolutionPersistence {
             .values()
             .map(ToString::to_string)
             .collect::<Vec<_>>();
-        let result = self.store.call(move |db| {
-            let tx = db.transaction()?;
+        if ids.is_empty() {
+            return;
+        }
+        let result = probe_commit(&self.store, move |tx, group, event| {
+            let mut changed = false;
             for id in ids {
-                let mut query = tx.prepare("SELECT attempt FROM attempts WHERE work_id=? AND ended_at IS NULL AND provider_request_id IS NULL")?;
-                let attempts = query.query_map([&id], |r| r.get::<_,u32>(0))?.collect::<Result<Vec<_>,_>>()?;
+                let mut query=tx.prepare("SELECT attempt FROM attempts WHERE work_id=? AND ended_at IS NULL AND provider_request_id IS NULL")?;
+                let attempts = query
+                    .query_map([&id], |row| row.get::<_, u32>(0))?
+                    .collect::<Result<Vec<_>, _>>()?;
                 drop(query);
+                let work = id.parse().map_err(|_| StoreError::Unavailable)?;
                 for attempt in attempts {
-                    let (day, amount): (String,i64) = tx.query_row("SELECT day,amount_micros FROM reservations WHERE work_id=? AND attempt=?", params![id,attempt], |r| Ok((r.get(0)?,r.get(1)?)))?;
-                    squad_store::accounting::settle_reserved_probe(&tx,&day,amount)?;
-                    tx.execute("DELETE FROM reservations WHERE work_id=? AND attempt=?",params![id,attempt])?;
-                    tx.execute("UPDATE attempts SET outcome='cancelled',ended_at=?,reported_cost_micros=?2,settled_cost_micros=?2,unresolved=0 WHERE work_id=? AND attempt=?",params![chrono::Utc::now().to_rfc3339(),amount,id,attempt])?;
+                    changed |= estimate_probe(tx, group, event, work, attempt, "cancelled")?;
                 }
             }
-            tx.commit()?;
-            Ok(())
+            Ok(changed)
         });
         if let Err(error) = result {
             tracing::warn!(%error, "Could not release cancelled probe reservation");
@@ -162,7 +299,7 @@ impl ResolutionStore for ResolutionPersistence {
             if let Some(model)=&snapshot.judge.model {
                 squad_store::models::save_model(tx,&Model {nick:Actor::Judge,requested_slug:Text::new(snapshot.judge.configured.clone()).map_err(|_|StoreError::Unavailable)?,resolved_slug:Text::new(model.id.clone()).map_err(|_|StoreError::Unavailable)?,roster_order:None,context_length:u64::from(model.context_length),pricing:model.pricing.clone(),resolved_at:chrono::Utc::now()}).map_err(|_|StoreError::Unavailable)?;
             }
-            tx.execute("INSERT INTO startup_resolution VALUES (1,?) ON CONFLICT(id) DO UPDATE SET snapshot_json=excluded.snapshot_json",[serde_json::to_string(&snapshot)?])?;
+            tx.execute("INSERT INTO startup_resolution VALUES (1,?) ON CONFLICT(id) DO UPDATE SET snapshot_json=CASE WHEN json_type(startup_resolution.snapshot_json,'$.roomProbeChoices')='object' THEN json_set(excluded.snapshot_json,'$.roomProbeChoices',json_extract(startup_resolution.snapshot_json,'$.roomProbeChoices')) ELSE excluded.snapshot_json END",[serde_json::to_string(&snapshot)?])?;
             if snapshot.cached {
                 group.push(tx,crate::router::envelope(id,Actor::System,vec![Recipient::Me],EnvelopePayload::SystemNotice(SystemNotice{code:Text::new("MODEL_CATALOG_CACHED").expect("literal"),text:Text::new("WARNING: using cached OpenRouter catalog after three transient failures").expect("literal"),work_id:None,debate_id:None,case_id:None,contest_id:None})))?;
             }
@@ -237,42 +374,132 @@ impl ResolutionStore for ResolutionPersistence {
     ) -> squad_store::Result<()> {
         let id = *self.probes.get(nick).ok_or(StoreError::Unavailable)?;
         let probe = probe.clone();
-        self.store.call(move |db| {
-            let tx=db.transaction()?;
-            let (day,old,unknown):(String,Option<i64>,bool)=tx.query_row("SELECT day,COALESCE(settled_cost_micros,reported_cost_micros),unresolved FROM attempts WHERE work_id=? AND attempt=?",params![id.to_string(),attempt],|r|Ok((r.get(0)?,r.get(1)?,r.get(2)?)))?;
-            let usage=probe.usage.as_ref().and_then(squad_agents::accounting::known_usage);
-            let reserved: i64 = tx.query_row("SELECT amount_micros FROM reservations WHERE work_id=? AND attempt=?",params![id.to_string(),attempt],|r|r.get(0)).optional()?.unwrap_or(old.unwrap_or(0));
-            // A billing receipt is authoritative even when token counters are absent.
-            let reported=probe.usage.as_ref().and_then(|u|u.cost).filter(|cost|cost.is_finite() && *cost >= 0.0).map(squad_store::accounting::reported_micros).transpose().map_err(|_|StoreError::Unavailable)?;
-            let cost=reported.or_else(|| probe.generation_id.is_none().then_some(
-                if probe.error.as_deref()==Some("OpenRouter transport: RequestNotSent") {0} else {reserved}
-            ));
-            if let Some(cost)=cost {
-                let reservation = format!("startup:{id}:{attempt}");
-                let reserve: i64 = tx.query_row("SELECT amount_micros FROM reservations WHERE reservation_id=?",[&reservation],|r|r.get(0)).optional()?.unwrap_or(0);
-                squad_store::accounting::release_daily(&tx,&day,reserve)?;
-                tx.execute("DELETE FROM reservations WHERE reservation_id=?",[reservation])?;
-                tx.execute("UPDATE spend_daily SET spent_micros=spent_micros+?,unknown_calls=unknown_calls-? WHERE day=?",params![cost-old.unwrap_or(0),u32::from(unknown),day])?;}
-            tx.execute("UPDATE attempts SET ended_at=?,outcome=?,provider_request_id=?,response_model=?,usage_json=?,reported_cost_micros=COALESCE(?6,reported_cost_micros),settled_cost_micros=COALESCE(?6,settled_cost_micros),unresolved=? WHERE work_id=? AND attempt=?",params![chrono::Utc::now().to_rfc3339(),if probe.error.is_some(){"failed"}else{"completed"},probe.generation_id,probe.response_model,usage.map(|u|serde_json::to_string(&u)).transpose()?,cost,cost.is_none(),id.to_string(),attempt])?;
-            tx.commit()?;Ok(())
-        })
+        record_probe_result(&self.store, id, attempt, probe, None).map(|_| ())
     }
+}
+
+fn record_probe_result(
+    store: &Store,
+    id: WorkId,
+    attempt: u32,
+    probe: ProbeAttempt,
+    budget: Option<(String, i64)>,
+) -> squad_store::Result<Vec<CommittedEnvelope>> {
+    probe_commit_with_budget(store, budget, move |tx, group, event| {
+        let (day,unknown,prior_reported):(String,bool,Option<i64>)=tx.query_row(
+                "SELECT day,unresolved,reported_cost_micros FROM attempts WHERE work_id=? AND attempt=?",
+                params![id.to_string(),attempt],|row|Ok((row.get(0)?,row.get(1)?,row.get(2)?)))?;
+        let usage = probe
+            .usage
+            .as_ref()
+            .and_then(squad_agents::accounting::known_usage);
+        // Cost-only receipts are authoritative; absent counters remain unknown.
+        let reported = probe
+            .usage
+            .as_ref()
+            .and_then(|usage| usage.cost)
+            .filter(|cost| cost.is_finite() && *cost >= 0.0)
+            .map(squad_store::accounting::reported_micros)
+            .transpose()
+            .map_err(|_| StoreError::Unavailable)?
+            .or_else(|| {
+                (probe.error.as_deref() == Some("OpenRouter transport: RequestNotSent"))
+                    .then_some(0)
+            });
+        let changed;
+        if let Some(cost) = reported {
+            let baseline = squad_store::accounting::correction_baseline(tx, id, attempt)?;
+            let reserved:i64=tx.query_row("SELECT COALESCE(SUM(amount_micros),0) FROM reservations WHERE work_id=? AND attempt=?",params![id.to_string(),attempt],|row|row.get(0))?;
+            changed = unknown || reserved > 0 || baseline != Some(cost) || prior_reported.is_none();
+            squad_store::accounting::release_daily(tx, &day, reserved)?;
+            tx.execute(
+                "DELETE FROM reservations WHERE work_id=? AND attempt=?",
+                params![id.to_string(), attempt],
+            )?;
+            let delta = cost
+                .checked_sub(baseline.unwrap_or(0))
+                .ok_or(StoreError::Unavailable)?;
+            tx.execute("UPDATE spend_daily SET spent_micros=spent_micros+?,unknown_calls=unknown_calls-? WHERE day=?",params![delta,u32::from(unknown),day])?;
+            tx.execute("UPDATE attempts SET reported_cost_micros=?,settled_cost_micros=?,unresolved=0 WHERE work_id=? AND attempt=?",params![cost,cost,id.to_string(),attempt])?;
+            if let Some(previous) =
+                baseline.filter(|previous| prior_reported.is_none() || cost != *previous)
+            {
+                probe_notice(
+                    tx,
+                    group,
+                    event,
+                    id,
+                    billing::COST_CORRECTION_NOTICE_CODE,
+                    billing::cost_correction_notice_text(
+                        id,
+                        previous,
+                        cost,
+                        prior_reported.is_none(),
+                    ),
+                )?;
+            }
+        } else if probe.generation_id.is_none() {
+            changed = estimate_probe(
+                tx,
+                group,
+                event,
+                id,
+                attempt,
+                if probe.error.is_some() {
+                    "failed"
+                } else {
+                    "completed"
+                },
+            )?;
+        } else {
+            changed = false;
+        }
+        // ID-only updates preserve both settled authority and unknown count.
+        tx.execute("UPDATE attempts SET ended_at=?,outcome=?,provider_request_id=COALESCE(?,provider_request_id),response_model=COALESCE(?,response_model),usage_json=COALESCE(?,usage_json) WHERE work_id=? AND attempt=?",
+                params![group.accepted_at.to_rfc3339(),if probe.error.is_some(){"failed"}else{"completed"},probe.generation_id,probe.response_model,usage.map(|usage|serde_json::to_string(&usage)).transpose()?,id.to_string(),attempt])?;
+        Ok(changed)
+    })
 }
 
 /// Startup probes can carry aliases and ping-only targets, so they cannot go
 /// through the executable-work ingress. Settle receipts through their ledger.
+#[cfg(test)]
 pub(crate) async fn reconcile_probes(
     store: &Store,
     client: &squad_agents::openrouter::OpenRouterClient,
 ) -> squad_store::Result<()> {
-    // A quick reopen can precede the orphan grace; the normal five-second
-    // recovery loop must revisit those rows even when no generation ID exists.
-    settle_orphaned_probes(store)?;
-    let rows = store.call(|db| {
-        let mut q = db.prepare("SELECT work_id,target,model,attempt,provider_request_id FROM attempts WHERE unresolved=1 AND provider_request_id IS NOT NULL AND context_id=('probe:' || target)")?;
-        Ok(q.query_map([], |r| Ok((r.get::<_,String>(0)?,r.get::<_,String>(1)?,r.get::<_,String>(2)?,r.get::<_,u32>(3)?,r.get::<_,String>(4)?)))?.collect::<Result<Vec<_>,_>>()?)
+    reconcile_probes_inner(store, client, None).await
+}
+
+pub(crate) async fn reconcile_probes_live(
+    store: &Store,
+    client: &squad_agents::openrouter::OpenRouterClient,
+    bus: &crate::bus::InProcessBus,
+) -> squad_store::Result<()> {
+    reconcile_probes_inner(store, client, Some(bus)).await
+}
+
+async fn reconcile_probes_inner(
+    store: &Store,
+    client: &squad_agents::openrouter::OpenRouterClient,
+    bus: Option<&crate::bus::InProcessBus>,
+) -> squad_store::Result<()> {
+    // Money commits and their feed publication share the router queue in a live
+    // room. Startup/direct callers keep durable replay without a running bus.
+    if let Some(bus) = bus {
+        bus.commit_accounting(|store, day, max| {
+            settle_expired_probe_events(store, Some((day, max)))
+        })
+        .await?;
+    } else {
+        settle_orphaned_probes(store)?;
+    }
+    let rows=store.call(|db| {
+        let mut query=db.prepare("SELECT work_id,attempt,provider_request_id FROM attempts WHERE reported_cost_micros IS NULL AND (unresolved=1 OR settled_cost_micros IS NOT NULL) AND provider_request_id IS NOT NULL AND context_id=('probe:' || target)")?;
+        Ok(query.query_map([],|row|Ok((row.get::<_,String>(0)?,row.get::<_,u32>(1)?,row.get::<_,String>(2)?)))?.collect::<Result<Vec<_>,_>>()?)
     })?;
-    for (id, nick, model, attempt, generation) in rows {
+    for (id, attempt, generation) in rows {
+        // Provider I/O never runs on the serialized router thread.
         let Ok(Ok(value)) = tokio::time::timeout(
             std::time::Duration::from_secs(10),
             client.generation(&generation),
@@ -286,32 +513,41 @@ pub(crate) async fn reconcile_probes(
             .get("total_cost")
             .or_else(|| data.get("cost"))
             .and_then(serde_json::Value::as_f64)
+            .filter(|cost| cost.is_finite() && *cost >= 0.0)
         else {
             continue;
         };
-        let mut ledger = ResolutionPersistence::new(store.clone(), i64::MAX)?;
-        ledger.probes.insert(
-            nick.clone(),
-            id.parse().map_err(|_| StoreError::Unavailable)?,
-        );
-        ledger.after_probe(
-            &nick,
-            &model,
-            attempt,
-            &ProbeAttempt {
-                max_tokens: 0,
-                generation_id: Some(generation),
-                response_model: None,
-                error: None,
-                usage: Some(squad_agents::openrouter::Usage {
-                    cost: Some(cost),
-                    prompt_tokens: Some(0),
-                    completion_tokens: Some(0),
-                    total_tokens: Some(0),
-                    ..Default::default()
-                }),
-            },
-        )?;
+        let work = id.parse().map_err(|_| StoreError::Unavailable)?;
+        let probe = ProbeAttempt {
+            max_tokens: 0,
+            generation_id: Some(generation),
+            response_model: None,
+            error: None,
+            usage: Some(squad_agents::openrouter::Usage {
+                cost: Some(cost),
+                prompt_tokens: data
+                    .get("native_tokens_prompt")
+                    .filter(|v| !v.is_null())
+                    .or_else(|| data.get("tokens_prompt"))
+                    .or_else(|| data.get("prompt_tokens"))
+                    .and_then(serde_json::Value::as_u64),
+                completion_tokens: data
+                    .get("native_tokens_completion")
+                    .filter(|v| !v.is_null())
+                    .or_else(|| data.get("tokens_completion"))
+                    .or_else(|| data.get("completion_tokens"))
+                    .and_then(serde_json::Value::as_u64),
+                ..Default::default()
+            }),
+        };
+        if let Some(bus) = bus {
+            bus.commit_accounting(move |store, day, max| {
+                record_probe_result(store, work, attempt, probe, Some((day, max)))
+            })
+            .await?;
+        } else {
+            record_probe_result(store, work, attempt, probe, None)?;
+        }
     }
     Ok(())
 }
@@ -335,7 +571,8 @@ impl squad_agents::openrouter::ModelRecovery for AliasRecovery {
             if !refreshed.insert(model.clone()) {
                 return;
             }
-            let Ok(mut persistence) = ResolutionPersistence::new(self.store.clone(), self.max)
+            let Ok(mut persistence) =
+                crate::startup_consent::ConsentStore::new(self.store.clone(), self.max)
             else {
                 return;
             };

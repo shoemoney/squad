@@ -7,6 +7,57 @@ use squad_store::schema;
 mod schema_v27;
 
 #[test]
+fn saved26_and27_upgrade_create_durable_pending_notice_with_the_verified_copy() {
+    for from in [26, 27] {
+        let dir = tempfile::tempdir().unwrap();
+        // SQLite resolves /var to /private/var on macOS. Start with that
+        // physical directory so exact stored path-byte assertions stay exact.
+        let root = dir.path().canonicalize().unwrap();
+        let path = root.join("squad.db");
+        let mut db = Connection::open(&path).unwrap();
+        if from == 26 {
+            schema_v27::migrate26(&mut db).unwrap();
+        } else {
+            populate27(&mut db);
+        }
+        let before = snapshot(&db);
+        schema::migrate(&mut db).unwrap();
+        assert_empty_financial_tables(&db);
+        assert_eq!(db.query_row("SELECT count(*) FROM sqlite_schema WHERE type='table' AND name='upgrade_notice_pending'",[],|r|r.get::<_,i64>(0)).unwrap(),1);
+        let notice:(i64,i64,Vec<u8>,Option<String>,String)=db.query_row("SELECT from_version,to_version,recovery_path,copy_error,created_at FROM upgrade_notice_pending WHERE singleton=1",[],|r|Ok((r.get(0)?,r.get(1)?,r.get(2)?,r.get(3)?,r.get(4)?))).unwrap();
+        assert_eq!((notice.0, notice.1), (from, 28));
+        assert_eq!(notice.3, None);
+        assert!(!notice.4.is_empty());
+        let copies = recovery_copies_for(&root, from);
+        assert_eq!(copies.len(), 1);
+        #[cfg(unix)]
+        {
+            use std::os::unix::ffi::OsStrExt;
+            assert_eq!(notice.2, copies[0].as_os_str().as_bytes());
+        }
+        let copy = Connection::open(&copies[0]).unwrap();
+        assert_eq!(
+            copy.query_row("PRAGMA user_version", [], |r| r.get::<_, i64>(0))
+                .unwrap(),
+            from
+        );
+        for (table, columns, rows) in before {
+            assert_eq!(
+                table_rows(&db, &table, &columns),
+                rows,
+                "upgrade changed {table}"
+            );
+        }
+        schema::migrate(&mut db).unwrap();
+        let replay:(i64,i64,Vec<u8>,Option<String>,String)=db.query_row("SELECT from_version,to_version,recovery_path,copy_error,created_at FROM upgrade_notice_pending WHERE singleton=1",[],|r|Ok((r.get(0)?,r.get(1)?,r.get(2)?,r.get(3)?,r.get(4)?))).unwrap();
+        assert_eq!(
+            replay, notice,
+            "a reopen must not acknowledge or replace the notice"
+        );
+    }
+}
+
+#[test]
 fn old_schema27_writer_refuses_new_settled_billing_before_writing() {
     let mut db = Connection::open_in_memory().unwrap();
     schema::migrate(&mut db).unwrap();
@@ -40,6 +91,7 @@ fn schema27_settlements_backfill_only_safe_authority_without_recharging() {
     let before = snapshot(&db);
     schema::migrate(&mut db).unwrap();
     schema::migrate(&mut db).unwrap();
+    assert_empty_financial_tables(&db);
     for (table, columns, rows) in before {
         assert_eq!(
             table_rows(&db, &table, &columns),
@@ -107,6 +159,164 @@ fn schema27_settlements_backfill_only_safe_authority_without_recharging() {
 }
 
 type Rows = Vec<Vec<rusqlite::types::Value>>;
+const MIGRATION_28_FINANCIAL_TABLES: [&str; 5] = [
+    "admission_runs",
+    "admission_jobs",
+    "admission_approvals",
+    "admission_starts",
+    "retired_billing_evidence",
+];
+
+fn assert_empty_financial_tables(db: &Connection) {
+    for table in MIGRATION_28_FINANCIAL_TABLES {
+        assert_eq!(
+            db.query_row(
+                "SELECT strict FROM pragma_table_list WHERE name=? AND type='table'",
+                [table],
+                |r| r.get::<_, i64>(0),
+            )
+            .unwrap(),
+            1,
+            "{table} must be STRICT"
+        );
+        assert_eq!(
+            db.query_row(&format!("SELECT COUNT(*) FROM {table}"), [], |r| {
+                r.get::<_, i64>(0)
+            })
+            .unwrap(),
+            0,
+            "upgrading must not invent financial evidence in {table}"
+        );
+    }
+}
+
+fn assert_no_financial_tables(db: &Connection) {
+    for table in MIGRATION_28_FINANCIAL_TABLES {
+        assert_eq!(
+            db.query_row(
+                "SELECT COUNT(*) FROM sqlite_schema WHERE type='table' AND name=?",
+                [table],
+                |r| r.get::<_, i64>(0),
+            )
+            .unwrap(),
+            0,
+            "failed0028 must not leave {table}"
+        );
+    }
+}
+
+#[test]
+fn genuine_schema26_upgrade_adds_empty_admission_tables_without_changing_old_rows() {
+    let mut db = Connection::open_in_memory().unwrap();
+    schema_v27::migrate26(&mut db).unwrap();
+    assert_eq!(
+        db.query_row("PRAGMA user_version", [], |r| r.get::<_, i64>(0))
+            .unwrap(),
+        26
+    );
+    assert_eq!(
+        db.query_row(
+            "SELECT COUNT(*) FROM sqlite_schema WHERE type='table' AND name='session_lifecycle'",
+            [],
+            |r| r.get::<_, i64>(0),
+        )
+        .unwrap(),
+        0,
+        "fixture must never have applied0027"
+    );
+    db.execute(
+        "INSERT INTO spend_daily VALUES ('2026-12-04',123,456,0)",
+        [],
+    )
+    .unwrap();
+    let before = snapshot(&db);
+    schema::migrate(&mut db).unwrap();
+    schema::migrate(&mut db).unwrap();
+    assert_empty_financial_tables(&db);
+    for (table, columns, rows) in before {
+        assert_eq!(table_rows(&db, &table, &columns), rows, "changed {table}");
+    }
+}
+
+#[test]
+fn failure_after_admission_creation_rolls_back_all0028_tables_and_old_rows() {
+    let mut db = Connection::open_in_memory().unwrap();
+    populate27(&mut db);
+    // The last CREATE TABLE collides after the preceding admission tables were
+    // created, proving transaction rollback rather than just an early failure.
+    db.execute_batch("CREATE INDEX admission_starts ON spend_daily(day);")
+        .unwrap();
+    let before = snapshot(&db);
+    let error = schema::migrate(&mut db).unwrap_err();
+    assert!(error.to_string().contains("admission_starts"), "{error:?}");
+    assert_no_financial_tables(&db);
+    assert_eq!(
+        db.query_row("PRAGMA user_version", [], |r| r.get::<_, i64>(0))
+            .unwrap(),
+        27
+    );
+    assert_eq!(
+        db.query_row(
+            "SELECT COUNT(*) FROM sqlite_schema WHERE type='index' AND name='admission_starts' AND tbl_name='spend_daily'",
+            [],
+            |r| r.get::<_, i64>(0),
+        )
+        .unwrap(),
+        1,
+        "the preexisting index survives rollback"
+    );
+    for (table, columns, rows) in before {
+        assert_eq!(table_rows(&db, &table, &columns), rows, "changed {table}");
+    }
+}
+
+#[test]
+fn precision_lost_legacy_charge_never_corrects_from_an_invented_zero() {
+    use squad_protocol::*;
+    let mut db = Connection::open_in_memory().unwrap();
+    populate27(&mut db);
+    let work = WorkId::new();
+    db.execute(
+        "UPDATE attempts SET work_id=? WHERE work_id='precision_lost'",
+        [work.to_string()],
+    )
+    .unwrap();
+    schema::migrate(&mut db).unwrap();
+    let before = squad_store::accounting::daily(&db, "2026-12-06").unwrap();
+    let now = chrono::Utc::now();
+    let record = UsageRecord {
+        work_id: work,
+        attempt: 1,
+        target: Target::Member("alice".parse().unwrap()),
+        context_id: ContextId("alice".into()),
+        model: Text::new("test/model").unwrap(),
+        provider_request_id: Some("late".into()),
+        started_at: now,
+        ended_at: Some(now),
+        outcome: UsageOutcome::Failed,
+        usage: Some(Usage {
+            input_tokens: 1,
+            output_tokens: 1,
+            cost_usd: Some(0.125),
+        }),
+        day: "2026-12-06".into(),
+        debate_id: None,
+        case_id: None,
+        contest_id: None,
+        response_model: None,
+        estimated_cost_usd: None,
+        provider_metadata: Default::default(),
+    };
+    for _ in 0..2 {
+        let error = squad_store::accounting::reconcile(&db, &record)
+            .expect_err("lost integer baseline must require explicit recovery");
+        assert!(error.to_string().contains("baseline"), "{error}");
+        assert_eq!(
+            squad_store::accounting::daily(&db, "2026-12-06").unwrap(),
+            before
+        );
+    }
+}
 type TableSnapshot = (String, Vec<String>, Rows);
 fn snapshot(db: &Connection) -> Vec<TableSnapshot> {
     let tables:Vec<String>=db.prepare("SELECT name FROM sqlite_schema WHERE type='table' AND name NOT LIKE 'sqlite_%' ORDER BY name").unwrap().query_map([],|r|r.get(0)).unwrap().collect::<Result<_,_>>().unwrap();
@@ -355,6 +565,7 @@ fn failing_actual0028_backfill_preserves_original_and_complete_recovery_copy() {
     let before = snapshot(&db);
     let copy_before_first_sql = observe_first0028(&mut db, root.path());
     let error = schema::migrate(&mut db).unwrap_err();
+    assert_no_financial_tables(&db);
     assert!(copy_before_first_sql.load(std::sync::atomic::Ordering::SeqCst));
     assert!(
         error.to_string().contains("injected0028backfill"),
@@ -391,6 +602,9 @@ fn failing_actual0028_backfill_preserves_original_and_complete_recovery_copy() {
     assert_standalone_copy(&copies[0], &before);
 }
 fn recovery_copies(root: &std::path::Path) -> Vec<std::path::PathBuf> {
+    recovery_copies_for(root, 27)
+}
+fn recovery_copies_for(root: &std::path::Path, from: i64) -> Vec<std::path::PathBuf> {
     std::fs::read_dir(root)
         .unwrap()
         .map(|e| e.unwrap().path())
@@ -398,7 +612,7 @@ fn recovery_copies(root: &std::path::Path) -> Vec<std::path::PathBuf> {
             p.file_name()
                 .unwrap()
                 .to_string_lossy()
-                .contains(".recovery-v27-before-v28-")
+                .contains(&format!(".recovery-v{from}-before-v28-"))
         })
         .collect()
 }
@@ -417,6 +631,7 @@ fn assert_standalone_copy(path: &std::path::Path, before: &[TableSnapshot]) {
             .unwrap(),
         "ok"
     );
+    assert_no_financial_tables(&copy);
     for (table, columns, rows) in before {
         assert_eq!(
             table_rows(&copy, table, columns),
@@ -464,4 +679,63 @@ fn observe_first0028(
     )
     .unwrap();
     seen
+}
+
+#[test]
+fn failure_after_retired_evidence_creation_rolls_back_the_entire_28_upgrade() {
+    use rusqlite::hooks::{AuthAction, AuthContext, Authorization};
+    use std::sync::{
+        Arc,
+        atomic::{AtomicBool, Ordering},
+    };
+    let root = tempfile::tempdir().unwrap();
+    let path = root.path().join("squad.db");
+    let mut db = Connection::open(&path).unwrap();
+    populate27(&mut db);
+    let before = snapshot(&db);
+    let created = Arc::new(AtomicBool::new(false));
+    let observed = created.clone();
+    db.authorizer(Some(move |context: AuthContext<'_>| match context.action {
+        AuthAction::CreateTable {
+            table_name: "retired_billing_evidence",
+        } => {
+            observed.store(true, Ordering::SeqCst);
+            Authorization::Allow
+        }
+        AuthAction::Insert {
+            table_name: "upgrade_notice_pending",
+        } => Authorization::Deny,
+        _ => Authorization::Allow,
+    }))
+    .unwrap();
+    assert!(schema::migrate(&mut db).is_err());
+    assert!(
+        created.load(Ordering::SeqCst),
+        "fault must follow the actual final numbered DDL"
+    );
+    assert_eq!(
+        db.query_row("PRAGMA user_version", [], |r| r.get::<_, i64>(0))
+            .unwrap(),
+        27
+    );
+    assert_no_financial_tables(&db);
+    assert_eq!(
+        db.query_row(
+            "SELECT COUNT(*) FROM sqlite_schema WHERE name='upgrade_notice_pending'",
+            [],
+            |r| r.get::<_, i64>(0)
+        )
+        .unwrap(),
+        0
+    );
+    for (table, columns, rows) in &before {
+        assert_eq!(
+            table_rows(&db, table, columns),
+            *rows,
+            "rolled-back upgrade changed {table}"
+        );
+    }
+    let copies = recovery_copies(root.path());
+    assert_eq!(copies.len(), 1);
+    assert_standalone_copy(&copies[0], &before);
 }
