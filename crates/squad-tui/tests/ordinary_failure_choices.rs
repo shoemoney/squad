@@ -232,3 +232,169 @@ fn ledger_receipts_and_saved_partial_output_are_explicit_at_both_sizes() {
         }
     }
 }
+
+#[test]
+fn selected_retry_still_requires_provider_start_admission() {
+    for size in [(80, 24), (120, 36)] {
+        let store = squad_store::Store::open(":memory:").unwrap();
+        let nick = Nick::new("claude").unwrap();
+        let mut router = squad_core::router::Router::new(
+            store.clone(),
+            vec![nick.clone()],
+            std::collections::BTreeMap::from([(
+                "claude".into(),
+                ExecutorBinding {
+                    model: Text::new("test/model").unwrap(),
+                    effort: ReasoningEffort::Low,
+                },
+            )]),
+            0,
+        )
+        .unwrap();
+        store.call(|db|{db.execute("INSERT INTO catalog VALUES ('test/model',131072,65536,'{\"prompt\":\"0\",\"completion\":\"0\"}','[]','2026-11-25T00:00:00Z')",[])?;Ok(())}).unwrap();
+        let meta = parser::SubmissionMeta::default();
+        let parsed = parse("@claude retry", &meta, &router.parse_context().unwrap()).unwrap();
+        router
+            .process(
+                Request::from_parsed(EventId::new(), parsed, &meta, false).unwrap(),
+                None,
+            )
+            .unwrap();
+        let (work, message, trigger): (String, String, String) = store
+            .call(|db| {
+                Ok(db.query_row(
+                    "SELECT work_id,message_id,trigger_event_id FROM work LIMIT 1",
+                    [],
+                    |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)),
+                )?)
+            })
+            .unwrap();
+        store
+            .call(|db| {
+                db.execute("UPDATE work SET status='failed',attempt=1", [])?;
+                Ok(())
+            })
+            .unwrap();
+        let g = GenerationIdentity {
+            work_id: work.parse().unwrap(),
+            message_id: message.parse().unwrap(),
+            trigger_event_id: trigger.parse().unwrap(),
+            attempt: 1,
+        };
+        let mut a = App::new(TerminalCaps::resolve(|_| None, false, size.into()).unwrap());
+        status(&mut a.session, &g, WorkStatus::Failed);
+        a.session.error_payload.as_mut().unwrap().provider_status = Some(500);
+        a.handle(
+            crossterm::event::Event::Key(crossterm::event::KeyEvent::new(
+                crossterm::event::KeyCode::Enter,
+                crossterm::event::KeyModifiers::NONE,
+            )),
+            Duration::ZERO,
+        );
+        let request = a.pending.take().expect("explicit Retry choice");
+        assert!(matches!(request,Request::Retry{work_id,..} if work_id==g.work_id));
+        router.process(request, None).unwrap();
+        let replacement: String = store
+            .call(|db| {
+                Ok(
+                    db.query_row("SELECT replacement_work_id FROM superseded", [], |r| {
+                        r.get(0)
+                    })?,
+                )
+            })
+            .unwrap();
+        let replacement: WorkId = replacement.parse().unwrap();
+        let owner = ExecutorKey::Member(nick);
+        let claimed = router
+            .process(
+                Request::Internal(InternalRequest::Executor(ExecutorRequest::Claim {
+                    work_id: replacement,
+                })),
+                Some(owner.clone()),
+            )
+            .unwrap();
+        let RequestResult::Internal(InternalResult::Claimed(grant)) = claimed.result else {
+            panic!("claim")
+        };
+        store
+            .call(|db| {
+                db.execute(
+                    "UPDATE catalog SET pricing_json='{\"prompt\":\"1\",\"completion\":\"1\"}'",
+                    [],
+                )?;
+                Ok(())
+            })
+            .unwrap();
+        let started = router
+            .process(
+                Request::Internal(InternalRequest::Executor(ExecutorRequest::StartAttempt {
+                    work_id: replacement,
+                    attempt: grant.work.attempt,
+                    fence: grant.fence,
+                    input_tokens: Some(10),
+                })),
+                Some(owner),
+            )
+            .unwrap();
+        assert!(
+            matches!(&started.result,RequestResult::Rejected{error,..} if error.code==ErrorCode::DAILY_MAX_REACHED),
+            "{:?}",
+            started.result
+        );
+        let attempts: i64 = store
+            .call(|db| Ok(db.query_row("SELECT COUNT(*) FROM attempts", [], |r| r.get(0))?))
+            .unwrap();
+        assert_eq!(attempts, 0, "no provider attempt above the limit");
+    }
+}
+
+#[test]
+fn debate_count_refusal_requires_two_explicit_existing_members() {
+    use crossterm::event::{Event, KeyCode, KeyEvent, KeyModifiers};
+    for size in [(80, 24), (120, 36)] {
+        let mut a = App::new(TerminalCaps::resolve(|_| None, false, size.into()).unwrap());
+        a.session.snapshot.context.roster = ["alice", "bob", "carol"]
+            .into_iter()
+            .map(|n| Nick::new(n).unwrap())
+            .collect();
+        a.input
+            .restore_submission("$debate Compare `@carol` safely");
+        a.session.error_payload=Some(serde_json::from_value(serde_json::json!({"code":"INVALID_COMMAND","text":"$debate requires exactly two distinct debaters.","retryable":false})).unwrap());
+        let press = |a: &mut App, key| {
+            a.handle(
+                Event::Key(KeyEvent::new(key, KeyModifiers::NONE)),
+                Duration::ZERO,
+            )
+        };
+        press(&mut a, KeyCode::Enter);
+        assert!(a.debate_repair.is_some(), "open exactly-two picker");
+        assert!(a.debate_repair.as_ref().unwrap().selected.is_empty());
+        press(&mut a, KeyCode::Down);
+        press(&mut a, KeyCode::Char(' '));
+        press(&mut a, KeyCode::Down);
+        press(&mut a, KeyCode::Char(' '));
+        press(&mut a, KeyCode::Down);
+        press(&mut a, KeyCode::Char(' '));
+        assert_eq!(
+            a.debate_repair.as_ref().unwrap().selected.len(),
+            2,
+            "a third member cannot silently replace a chosen member"
+        );
+        press(&mut a, KeyCode::Down);
+        press(&mut a, KeyCode::Enter);
+        assert!(a.debate_repair.is_none());
+        assert!(a.input.text().contains("@alice @bob"));
+        assert!(
+            a.input.text().contains("`@carol`"),
+            "protected source text is preserved"
+        );
+        assert!(a.pending.is_none());
+        let parsed = parse(
+            a.input.text(),
+            &parser::SubmissionMeta::default(),
+            &a.session.snapshot.context,
+        )
+        .unwrap();
+        assert!(matches!(parsed, parser::ParsedInput::Debate { .. }));
+    }
+}

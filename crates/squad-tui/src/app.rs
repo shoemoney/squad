@@ -65,6 +65,7 @@ pub struct App {
     prd_admission_source: Option<SavedFollowup>,
     retired_prd_requests: std::collections::BTreeSet<EventId>,
     pub picker_requested: bool,
+    pub debate_repair: Option<crate::recovery::debate::Picker>,
     pub key_repair_requested: bool,
     pub key_repair_available: bool,
     pub prd_free_scan_requested: bool,
@@ -486,6 +487,7 @@ impl App {
             confirmation_limit_usd: squad_protocol::constants::DEFAULT_DEBATE_CONFIRM_USD,
             readiness_admission: Default::default(),
             picker_requested: false,
+            debate_repair: None,
             key_repair_requested: false,
             key_repair_available: false,
             prd_free_scan_requested: false,
@@ -2289,6 +2291,20 @@ impl App {
                 return;
             }
             if self.help.is_none() && crate::recovery::key(self, key) {
+                return;
+            }
+            if self.help.is_none() && key.code == KeyCode::F(7) && self.open_error_details() {
+                return;
+            }
+            if self.help.is_none()
+                && key.code == KeyCode::Esc
+                && self
+                    .transient
+                    .as_ref()
+                    .is_some_and(|t| t.starts_with("Status details\n"))
+            {
+                self.transient = None;
+                self.dirty = true;
                 return;
             }
             if bindings::matches(key, Action::Redraw) {
