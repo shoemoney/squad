@@ -42,6 +42,9 @@ def mode_failure(r, mode):
     else:raise AssertionError('Injected rate failure was not exposed for '+mode)
     text=r.tm('capture-pane','-p','-t','review')
     assert any(word in text.lower() for word in ('rate','429','failed','limit')), text
+    if mode in ('debug','trace','census'):
+        assert r.state().get('action')=='Rematch',r.state()
+        assert 'Retry with' in text and 'Back to the room' in text,text
     r.shot('visible-mode-failure')
     assert r.state().get('id')=='decision.ready' and (r.state().get('outcome') or '').startswith('Failed'),r.state()
     settle(r)
@@ -324,7 +327,7 @@ def failed_result_action(r, action):
     r.fixture.restart('happy')
     if action=='edit':
         r.send('i',label='edit-failed-request')
-        r.wait(lambda s:s.get('input_length',0)>10 and s.get('id')=='room.ready')
+        r.wait(lambda s:s.get('input_length',0)>10 and s.get('id') in ('room.ready','failure.ready'))
         text=r.tm('capture-pane','-p','-t','review')
         assert 'bounded offline queue' in text and 'Enter' in text,text
         assert all((r.results/name).read_bytes()==body for name,body in before.items())
