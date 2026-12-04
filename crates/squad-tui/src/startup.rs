@@ -836,6 +836,35 @@ pub fn render_ping_failure_themed(
             ("?", "Help"),
         ],
     );
+    let charge = report.charge_message();
+    let brief = charge
+        .split_once(" Check the accompanying")
+        .map_or(charge, |(brief, _)| brief);
+    let mut tail = vec![
+        Line::raw(brief),
+        Line::raw("Check charges later: https://openrouter.ai/activity"),
+    ];
+    tail.push(Line::raw(""));
+    tail.push(Line::styled(
+        "q/Esc: Recommended — leave; inspect settings before another call",
+        theme.chrome(),
+    ));
+    tail.push(Line::raw(
+        "Enter/r: New check; paid checks require approval",
+    ));
+    tail.push(Line::raw("  m        Choose different models"));
+    if can_continue {
+        tail.push(Line::raw("  c        Continue without the failed ones"));
+    }
+    if credits {
+        tail.push(Line::raw("  a        Add credits (show link)"));
+    }
+    let tail_rows = Paragraph::new(tail.clone())
+        .wrap(Wrap { trim: false })
+        .line_count(body.width);
+    let main_height = body
+        .height
+        .saturating_sub(u16::try_from(tail_rows).unwrap_or(u16::MAX));
     let answered = report.models.iter().filter(|m| m.ok).count();
     let mut lines = vec![
         Line::raw(format!(
@@ -862,8 +891,7 @@ pub fn render_ping_failure_themed(
                 + 1
         })
         .sum();
-    let compact = explanation_rows + 6 + usize::from(can_continue) + usize::from(credits)
-        > usize::from(body.height);
+    let compact = explanation_rows + 2 > usize::from(main_height);
     for (kind, explanation) in groups {
         let mut names: Vec<_> = report
             .models
@@ -937,25 +965,21 @@ pub fn render_ping_failure_themed(
         };
         lines.push(Line::styled(summary, theme.quiet_chrome()));
     }
-    lines.push(Line::raw(""));
-    lines.push(Line::styled(
-        "q/Esc: Recommended — leave; inspect settings before another call",
-        theme.chrome(),
-    ));
-    lines.push(Line::raw(
-        "Enter/r: New check; paid checks require approval",
-    ));
-    lines.push(Line::raw("  m        Choose different models"));
-    if can_continue {
-        lines.push(Line::raw("  c        Continue without the failed ones"));
-    }
-    if credits {
-        lines.push(Line::raw("  a        Add credits (show link)"));
-    }
-    lines.push(Line::raw("  q/Esc    Quit; keep settings"));
-    Paragraph::new(lines)
-        .wrap(Wrap { trim: false })
-        .render(body, buffer);
+    Paragraph::new(lines).wrap(Wrap { trim: false }).render(
+        Rect {
+            height: main_height,
+            ..body
+        },
+        buffer,
+    );
+    Paragraph::new(tail).wrap(Wrap { trim: false }).render(
+        Rect {
+            y: body.y + main_height,
+            height: body.height - main_height,
+            ..body
+        },
+        buffer,
+    );
 }
 
 pub fn render_ping_help(area: Rect, buffer: &mut ratatui::buffer::Buffer) {
@@ -1031,6 +1055,7 @@ pub fn recovery_help(report: &squad_core::ping::PingReport) -> crate::widgets::h
             .filter(|m| !m.ok)
             .map(|model| format!("{}: {}", model.nick, model.explanation())),
     );
+    lines.push(report.charge_message().into());
     help.notice = Some(lines.join("\n"));
     help
 }

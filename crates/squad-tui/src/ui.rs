@@ -51,6 +51,7 @@ fn paint_theme_picker(
 }
 
 pub fn render(app: &mut App, frame: &mut Frame<'_>, now: Duration) {
+    crate::failure_view::prepare(app);
     app.viewport_size = frame.area().as_size();
     if crate::free_quota::render(app, frame) {
         let area = frame.area();
@@ -249,7 +250,20 @@ fn render_with_waits(app: &mut App, frame: &mut Frame<'_>, now: Duration, waits:
         } else {
             text.clone()
         };
-        if app.session.phase_notice.is_some()
+        let failure = app.session.error_payload.as_ref().filter(|_| {
+            app.session
+                .last_error
+                .as_ref()
+                .is_some_and(|notice| notice == text)
+                || app
+                    .session
+                    .phase_notice
+                    .as_ref()
+                    .is_some_and(|(_, notice)| notice == text)
+        });
+        if let Some(error) = failure {
+            crate::failure_view::compact(error, area.width)
+        } else if app.session.phase_notice.is_some()
             || app
                 .session
                 .error_payload
@@ -1645,7 +1659,7 @@ fn mixed_header(paid: &[String], free: usize, width: usize) -> String {
 fn cost_notice(unknown_calls: u32) -> String {
     if unknown_calls > 0 {
         format!(
-            "Cost unknown: {unknown_calls} calls have no final receipt. F7 Recommended: inspect usage before another call · Esc dismiss"
+            "Cost unknown: {unknown_calls} calls have no final receipt; started calls may remain billable. F7 Recommended: inspect usage before another call · Esc dismiss"
         )
     } else {
         "No unresolved receipts are recorded. F7 Recommended: inspect model prices and held reserves · Esc dismiss".to_owned()

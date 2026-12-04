@@ -1616,6 +1616,7 @@ impl Picker {
                 Line::raw(""),
                 Line::raw(self.message.clone()),
                 Line::raw("Esc: Recommended — leave and inspect the catalog without model calls: squad catalog. Alternative: repair the connection before requesting a new list with r. q: keep settings and leave."),
+                Line::raw(if self.results.is_empty() { squad_protocol::public_failure::NO_MODEL_CHARGE } else { squad_protocol::public_failure::UNKNOWN_CHARGE }),
             ])
             .wrap(Wrap { trim: false })
             .render(body, buffer);
@@ -1717,6 +1718,7 @@ impl Picker {
             "Press r to try again. If it keeps happening, press Esc to check your key."
         };
         lines.push(Line::raw(cause));
+        lines.push(Line::raw(squad_protocol::public_failure::UNKNOWN_CHARGE));
         lines.push(Line::raw(
             "Esc: Recommended — review leave/setup choices without starting another check.",
         ));

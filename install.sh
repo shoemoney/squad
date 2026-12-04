@@ -201,6 +201,7 @@ No supported installer exists for this platform. setup.sh supports only the plat
 2. Review manual source-build prerequisites (support is not guaranteed):
    https://github.com/$REPO/blob/main/README.md
 3. Exit; nothing was installed.
+This installer made no model call and created no model charge.
 EOF
   exit 1
 }

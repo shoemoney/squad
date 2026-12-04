@@ -253,6 +253,14 @@ pub fn terminal_lines(state: &ContestState) -> Option<Vec<String>> {
     } else {
         action.into()
     };
+    let action = if result != RunOutcome::Complete {
+        format!(
+            "{action}\n{}",
+            squad_protocol::public_failure::UNKNOWN_CHARGE
+        )
+    } else {
+        action
+    };
     Some(vec![heading.into(), explanation, action])
 }
 

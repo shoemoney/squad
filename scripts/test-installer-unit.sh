@@ -442,6 +442,7 @@ def platform(case, os_name, arch, libc=None):
                "missing actionable platform refusal")
     if os_name == "FreeBSD" or (os_name == "Linux" and arch == "aarch64"):
         case.check("Recommended:" in case.result.stdout, "missing recommended platform choice")
+        case.check("no model charge" in case.result.stdout, "missing explicit model charge state")
         case.check("3. Exit; nothing was installed" in case.result.stdout, "missing way out")
         case.check("&& ./setup.sh" not in case.result.stdout, "unsupported source route still recommended")
     case.no_downloads()

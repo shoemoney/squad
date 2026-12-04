@@ -503,7 +503,10 @@ impl App {
                         .file_name()
                         .is_some_and(|n| n.to_string_lossy().starts_with(".env"))
                     {
-                        Err("Choose a plan file, not an environment file.")
+                        Err(format!(
+                            "Choose a plan file, not an environment file.\n{}",
+                            squad_protocol::public_failure::NO_MODEL_CHARGE
+                        ))
                     } else {
                         read_material(path)
                     }
@@ -622,13 +625,30 @@ impl App {
         }
     }
 }
-fn read_material(path: &Path) -> Result<String, &'static str> {
+fn read_material(path: &Path) -> Result<String, String> {
+    read_material_inner(path).map_err(|message| {
+        let message = if message.contains("Recommended:") { message.to_owned() } else { format!("{message}\nRecommended: choose a readable UTF-8 plan file of at most 64 KiB.\nAlternative: paste a shorter plan. Esc: cancel; keep the draft.") };
+        format!(
+            "{message}\n{}",
+            squad_protocol::public_failure::NO_MODEL_CHARGE
+        )
+    })
+}
+fn read_material_inner(path: &Path) -> Result<String, &'static str> {
     use std::io::Read;
     if !std::fs::metadata(path)
-        .map_err(|_| "Cannot inspect that file.\nRecommended: choose a readable regular UTF-8 plan file of at most 64 KiB.\nAlternative: paste a shorter plan. Esc: cancel; keep the draft.")?
+        .map_err(|error| match error.kind() {
+            std::io::ErrorKind::NotFound => "The plan file does not exist.",
+            std::io::ErrorKind::PermissionDenied => {
+                "File permissions prevent inspecting the plan file."
+            }
+            _ => "The plan file could not be inspected.",
+        })?
         .is_file()
     {
-        return Err("Choose a regular plan file.\nRecommended: choose a readable regular UTF-8 plan file of at most 64 KiB.\nAlternative: paste a shorter plan. Esc: cancel; keep the draft.");
+        return Err(
+            "Choose a regular plan file.\nRecommended: choose a readable regular UTF-8 plan file of at most 64 KiB.\nAlternative: paste a shorter plan. Esc: cancel; keep the draft.",
+        );
     }
     let file = std::fs::File::open(path).map_err(|_| "Cannot open that plan file.\nRecommended: choose a readable regular UTF-8 plan file of at most 64 KiB.\nAlternative: paste a shorter plan. Esc: cancel; keep the draft.")?;
     let mut text = String::new();

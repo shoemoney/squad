@@ -472,8 +472,13 @@ fn write_error(_path: &Path, error: &std::io::Error) -> String {
         _ if error.raw_os_error() == Some(28) => "The save destination has no free space.",
         _ => "The result could not be written to the save destination.",
     };
+    public_write_error(cause)
+}
+
+pub(crate) fn public_write_error(cause: &str) -> String {
     format!(
-        "{cause} Saved evidence is kept.\n1. Recommended: choose a writable folder and save without generating more work: /save out.md\n2. Keep the result and repair the destination before saving again.\nEsc: leave this notice; keep the result."
+        "{cause} Saved evidence is kept.\n{}\n1. Recommended: choose a writable folder and save without generating more work: /save out.md\n2. Keep the result and repair the destination before saving again.\nEsc: leave this notice; keep the result.",
+        squad_protocol::public_failure::UNKNOWN_CHARGE
     )
 }
 
