@@ -362,7 +362,7 @@ jobs:
         env:
           RELEASE_TAG: ${{ needs.plan.outputs.tag }}
           RELEASE_COMMIT: ${{ github.sha }}
-        run: env -u GH_TOKEN python3 scripts/release/check_acceptance.py --reports-dir acceptance-summaries --artifacts-dir target/distrib --tag "$RELEASE_TAG" --commit "$RELEASE_COMMIT"
+        run: env -u GH_TOKEN python3 scripts/release/check_acceptance.py --reports-dir acceptance-summaries --artifacts-dir target/distrib --tag "$RELEASE_TAG" --commit "$RELEASE_COMMIT" --run-id "$GITHUB_RUN_ID" --run-attempt "$GITHUB_RUN_ATTEMPT"
       - id: host
         shell: bash
         run: |

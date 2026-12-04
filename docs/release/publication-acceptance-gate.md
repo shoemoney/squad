@@ -21,6 +21,7 @@ The acceptance matrix runs natively on Apple Silicon macOS and Linux x86_64 with
 Planning now uses dist plan, which performs no release creation. The host job depends on successful acceptance of both platforms. Before any dist host create/upload/release or gh release create operation, scripts/release/check_acceptance.py requires exactly two current-run platform summaries and checks:
 
 - strict CANDIDATE_PASS mode, actual tag/commit, no rehearsal or relaxation;
+- the exact expected workflow run ID and attempt, not a prior run or host-only rerun;
 - exact current archive and executable digests, measured version, and binary-bound source pin;
 - all mandatory acceptance checks, all three owner suites, zero runner errors, exact policy denominator and at least one product PASS per suite;
 - no failed, skipped, XFAIL or NOT_RUN observations, including supplementary development observations; approved N/A requires its exact tagged platform reason;
@@ -91,3 +92,23 @@ offline command, then uninstall and remove the local tap. Capture `brew list
 `--rehearsal-target` formula is explicitly limited to its one platform. Neither
 rehearsal formula may be published. Production rendering still requires both
 release archives and uses the release workspace version.
+
+
+## Workflow run and attempt binding
+
+The verifier records `workflow_run.id` and `workflow_run.attempt` from the native
+acceptance job's `GITHUB_RUN_ID`/`GITHUB_RUN_ATTEMPT`, before constructing the
+credential-free product environment. The publisher supplies its trusted current
+values as mandatory checker flags `--run-id` and `--run-attempt`. Both must be
+positive decimal identifiers. Missing, malformed, older-run and older-attempt
+contexts refuse publication even when tag, commit and bytes are identical.
+The Python API may obtain expected context from the Actions environment, but
+refuses absent context; the command-line publication entrypoint always requires
+both flags explicitly. There is no switch to bypass freshness.
+
+A host-only rerun has a new attempt and cannot reuse earlier native summaries.
+Rerun native acceptance for the current attempt before retrying publication.
+This is context binding inside the trusted Actions/artifact boundary, not a
+signature, reproducible-build proof or external transaction guarantee. The review
+found no ordinary workflow bypass through skipped acceptance or `always()`;
+publication remains behind both native jobs and the exact-byte checker.

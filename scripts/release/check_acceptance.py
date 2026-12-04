@@ -7,6 +7,8 @@ import argparse
 import collections
 import hashlib
 import json
+import os
+import re
 from pathlib import Path
 import subprocess
 import tarfile
@@ -17,7 +19,11 @@ TARGETS = {'aarch64-apple-darwin': 'Darwin/arm64', 'x86_64-unknown-linux-gnu': '
 
 REQUIRED_CHECKS = {'sources', 'checksum', 'packaged-cli-inventory', 'install', 'version', 'help', 'doctor', 'first-screen', 'terminal-restoration', 'offline-saved-result', 'migration-fixture', 'cli-platform-contracts', 'binary-integrity-cli', 'binary-integrity-tui', 'binary-integrity-mcp-data', 'uninstall'}
 
-def validate_summary(summary, tag, commit, policy, archive_sha, binary_sha, version):
+def validate_summary(summary, tag, commit, policy, archive_sha, binary_sha, version, run_id=None, run_attempt=None):
+    run_id = os.environ.get('GITHUB_RUN_ID') if run_id is None else run_id
+    run_attempt = os.environ.get('GITHUB_RUN_ATTEMPT') if run_attempt is None else run_attempt
+    require(all(isinstance(value, str) and re.fullmatch(r'[1-9][0-9]*', value) for value in (run_id, run_attempt)), 'expected workflow run/attempt required')
+    require(summary.get('workflow_run') == {'id': run_id, 'attempt': run_attempt}, 'acceptance belongs to a different workflow run/attempt')
     require(summary.get('verdict') == 'CANDIDATE_PASS', 'not strict candidate acceptance')
     require(summary.get('publication_candidate') is True and summary.get('rehearsal') is False, 'wrong verifier mode')
     require(summary.get('relaxations') == [], 'relaxed acceptance is forbidden')
@@ -61,7 +67,7 @@ def validate_summary(summary, tag, commit, policy, archive_sha, binary_sha, vers
                     require(counterpart in rows and rows[counterpart].get('status') == 'PASS', 'shipping counterpart absent')
     return target
 
-def check(reports, artifacts, tag, commit, root):
+def check(reports, artifacts, tag, commit, root, run_id=None, run_attempt=None):
     require(subprocess.check_output(['git', '-C', str(root), 'rev-parse', 'HEAD'], text=True).strip() == commit, 'controller checkout differs from candidate')
     require(subprocess.check_output(['git', '-C', str(root), 'rev-parse', tag + '^{commit}'], text=True).strip() == commit, 'tag differs from candidate')
     policy = json.loads((root / 'scripts/release/row-policy.json').read_text(), object_pairs_hook=unique_object)
@@ -91,7 +97,7 @@ def check(reports, artifacts, tag, commit, root):
             observed = Path(directory) / 'observed-squad'
             observed.write_bytes(binary)
             check_inventory_manifest(pin, expected, observed, version, target)
-            validate_summary(summary, tag, commit, policy, archive_sha, binary_sha, version)
+            validate_summary(summary, tag, commit, policy, archive_sha, binary_sha, version, run_id, run_attempt)
             seen.add(target)
     require(seen == set(TARGETS), 'platform acceptance missing')
 if __name__ == '__main__':
@@ -100,10 +106,12 @@ if __name__ == '__main__':
     parser.add_argument('--artifacts-dir', type=Path, required=True)
     parser.add_argument('--tag', required=True)
     parser.add_argument('--commit', required=True)
+    parser.add_argument('--run-id', required=True)
+    parser.add_argument('--run-attempt', required=True)
     parser.add_argument('--root', type=Path, default=Path(__file__).resolve().parents[2])
     args = parser.parse_args()
     try:
-        check(args.reports_dir, args.artifacts_dir, args.tag, args.commit, args.root.resolve())
+        check(args.reports_dir, args.artifacts_dir, args.tag, args.commit, args.root.resolve(), args.run_id, args.run_attempt)
         print('Both native platform acceptance reports bind the exact candidate archives; publication permitted.')
     except Exception as error:
         parser.exit(1, 'Publication refused: ' + str(error) + '\n')

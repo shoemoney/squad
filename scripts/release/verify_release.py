@@ -385,6 +385,7 @@ class Verification:
                          controller_sha=sp.check_output(['git', 'rev-parse', 'HEAD'], cwd=ROOT, text=True).strip())
         self.data['tool_versions'] = dict(python=sys.version, bash=sp.check_output(
             ['/bin/bash', '--version'], env=self.env, text=True).splitlines()[0])
+        self.data['workflow_run'] = dict(id=os.environ.get('GITHUB_RUN_ID'), attempt=os.environ.get('GITHUB_RUN_ATTEMPT'))
         self.data['controller_sha256'] = digest(Path(__file__))
         for name in SUITES:
             self.data['suites'][name] = dict(normalize({}, ['harness-' + name + '-inventory']),

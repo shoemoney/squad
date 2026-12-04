@@ -13,6 +13,8 @@ from pathlib import Path
 import shlex
 import shutil
 import subprocess
+import signal
+import time
 import sys
 import tarfile
 import tempfile
@@ -21,8 +23,6 @@ ROOT = Path(sys.argv[1])
 BASH = str(Path(sys.argv[2]).resolve())
 MACOS = platform.system() == "Darwin"
 TOOLS = ("uname", "mkdir", "mktemp", "rm", "cp", "mv", "chmod", "tar", "xz")
-if not MACOS:
-    TOOLS += ("ldd",)
 REAL = {name: shutil.which(name) for name in TOOLS}
 # xz is deliberately unavailable on stock macOS. Keep its negative contract
 # using a harmless placeholder; native libarchive must never invoke it.
@@ -69,8 +69,7 @@ class Case:
         os_name, arch = ("Darwin", "arm64") if MACOS else ("Linux", "x86_64")
         script(self.bin / "uname", 'case "$1" in -s) echo ' + os_name +
                ';; -m) echo ' + arch + ';; *) exit 1;; esac\n')
-        if not MACOS:
-            script(self.bin / "ldd", 'echo "ldd (GNU libc) 2.39"\n')
+        script(self.bin / "ldd", 'echo "ldd (GNU libc) 2.39"\n')
         script(self.bin / "curl", '''printf 'curl %s\\n' "$*" >> "$DOWNLOAD_LOG"
 output=""; url=""
 while [ "$#" -gt 0 ]; do
@@ -128,6 +127,21 @@ fi
             "MIRROR": str(self.mirror), "DOWNLOAD_LOG": str(root / "downloads"),
             "TMPDIR": str(root), "NO_COLOR": "1", "LC_ALL": "C",
         }
+        self.system = root / 'system'
+        (self.system/'usr/bin').mkdir(parents=True)
+        (self.system/'bin').mkdir()
+        # Trusted timer fixture, independent of host coreutils/ldd and PATH.
+        timer=self.system/'usr/bin/timeout'
+        timer.write_text('#!'+sys.executable+'\n'+"""import os,signal,subprocess,sys
+assert sys.argv[1:4] == ['-k','1','2']
+p=subprocess.Popen(sys.argv[4:],start_new_session=True)
+try: result=p.wait(timeout=2)
+except subprocess.TimeoutExpired:
+    os.killpg(p.pid,signal.SIGKILL);p.wait();result=124
+sys.exit(result)
+""")
+        timer.chmod(0o755)
+        self.env['SQUAD_TEST_SYSTEM_ROOT']=str(self.system)
         self.result = None
 
     def checksum(self, text):
@@ -170,12 +184,10 @@ def test(name, callback):
 
 
 def libc_test(name, callback):
-    global SKIP
-    if MACOS:
-        SKIP += 1
-        print("SKIP " + name + ": skipped on macOS: needs ldd", flush=True)
-    else:
-        test(name, callback)
+    def linux(case):
+        script(case.bin/'uname','case "$1" in -s) echo Linux;; -m) echo x86_64;; esac\n')
+        callback(case)
+    test(name, linux)
 
 
 def missing(case, name):
@@ -196,8 +208,7 @@ def missing(case, name):
 
 for tool in TOOLS + ("curl", HASH_TOOL):
     test("preflight/" + tool, lambda case, tool=tool: missing(case, tool))
-if MACOS:
-    libc_test("preflight/ldd", lambda case: missing(case, "ldd"))
+libc_test("preflight/ldd", lambda case: missing(case, "ldd"))
 
 
 def install(case):
@@ -719,7 +730,12 @@ def wrapped_retry_tokens(case):
            ('eyJ'+'B'*30+'.payload.signature',lambda token:'--version='+token),
            ('C'*40,lambda token:'https://download.invalid/'+token+'/archive'),
            ('D'*40,lambda token:'--dir=https://download.invalid/'+token+'/archive'),
-           ('E'*40,lambda token:'--version='+token)]
+           ('E'*40,lambda token:'--version='+token),
+           ('F'*40+'.opaque-segment',lambda token:'--version='+token),
+           ('G'*40+'.opaque-segment',lambda token:'--version=prefix('+token+')'),
+           ('H'*40+'.opaque-segment',lambda token:'--dir='+token+'/archive'),
+           ('I'*40+'.opaque-segment',lambda token:'--version={value:'+token+'}'),
+           ('J'*20+'.'+'K'*20,lambda token:'--version='+token)]
     output=''
     for token,wrap in forms:
         result=subprocess.run([BASH,'-s','--',wrap(token)],input=cut,env=case.env,capture_output=True)
@@ -731,8 +747,11 @@ def wrapped_retry_tokens(case):
             case.check(guard.returncode!=0,'POSIX retry unexpectedly succeeded')
             output+=(guard.stdout+guard.stderr).decode()
         case.check(output.count(token)==0,'wrapped retry token appeared in log')
-    case.check(all(output.count(token)==0 for token,_ in forms),'token log grep must have zero matches')
-    print('Wrapped retry credential forms: 5; captured-log token matches: 0; POSIX guard exercised: '+str(bool(shutil.which('dash'))))
+    log=case.root/'retry-captured.log';log.write_text(output)
+    for token,_ in forms:
+        grep=subprocess.run([shutil.which('grep'),'-F','-c','--',token,str(log)],capture_output=True,text=True)
+        case.check(grep.returncode==1 and grep.stdout.strip()=='0','fixed-string captured-log grep must have zero token matches')
+    print('Wrapped retry credential forms: '+str(len(forms))+'; captured-log token matches: 0; POSIX guard exercised: '+str(bool(shutil.which('dash'))))
 test('retry/wrapped-token-log-zero-matches',wrapped_retry_tokens)
 
 def libc_fixture(case, family, stray=False, setup=False):
@@ -741,9 +760,9 @@ def libc_fixture(case, family, stray=False, setup=False):
     script(case.bin/'ldd','printf probe >> "$HOME/libc-probes"\nprintf "%s\\n" '+shlex.quote(outputs[family])+'\n')
     fixture_lib=case.root/'lib';fixture_lib.mkdir()
     if stray:(fixture_lib/'ld-musl-x86_64.so.1').write_text('unrelated installed musl loader')
-    # Virtualize the old hardcoded /lib access to reproduce it on any host,
-    # without writing to this machine's /lib. The new PATH-only probe needs
-    # no substitution; its actual release script is otherwise unchanged.
+    # The historical /lib regression is reproduced without touching the host.
+    # Current fixed tool locations are virtualized by SQUAD_TEST_SYSTEM_ROOT;
+    # the production script is otherwise unchanged.
     source=ROOT/('setup.sh' if setup else 'install.sh')
     text=source.read_text().replace('/lib/ld-musl-*',shlex.quote(str(fixture_lib))+'/ld-musl-*')
     selected=case.root/source.name;selected.write_text(text)
@@ -777,6 +796,70 @@ for setup in (False,True):
     prefix='setup-libc/' if setup else 'libc/'
     for label,family,stray in [('glibc-only','glibc',False),('musl-only','musl',False),('glibc-with-stray-musl-loader','glibc',True),('neither-detectable','unknown',False)]:
         test(prefix+label,lambda c,f=family,s=stray,z=setup:libc_fixture(c,f,s,z))
+
+def bounded_libc(case, mode, setup):
+    script(case.bin/'uname','case "$1" in -s) echo Linux;; -m) echo x86_64;; esac\n')
+    selected=case.root/('setup.sh' if setup else 'install.sh')
+    selected.write_text((ROOT/selected.name).read_text())
+    if setup:
+        (case.bin/'dirname').symlink_to(shutil.which('dirname'))
+        script(case.bin/'id','echo 0\n')
+        script(case.bin/'apt-get','printf reached > "$HOME/package-called"; exit 42\n')
+    trusted=case.system/'usr/bin/ldd'
+    good='printf "ldd (GNU libc) 2.43\\n"\n'
+    script(case.bin/'ldd',good)
+    if mode in ('trusted-before-path','bin-before-path'):
+        if mode=='bin-before-path':trusted=case.system/'bin/ldd'
+        script(trusted,good)
+        script(case.bin/'ldd','printf called > "$HOME/untrusted-called"; while :; do :; done\n')
+    elif mode=='trusted-order':
+        script(trusted,good)
+        script(case.system/'bin/ldd','echo musl libc\n')
+        script(case.bin/'ldd','echo musl libc\n')
+    elif mode=='timeout':script(case.bin/'ldd','while :; do :; done\n')
+    elif mode=='banner-then-hang':script(case.bin/'ldd',good+'while :; do :; done\n')
+    elif mode=='unknown-first-line':script(case.bin/'ldd','printf "unknown runtime\\nldd (GNU libc) 2.43\\n"\n')
+    elif mode=='failed-gnu':script(case.bin/'ldd',good+'exit 1\n')
+    elif mode=='no-trusted-timer':(case.system/'usr/bin/timeout').unlink()
+    args=['--yes','--no-build'] if setup else ['--dry-run','--dir',str(case.dest)]
+    started=time.monotonic()
+    p=subprocess.Popen([BASH,str(selected),*args],env=case.env,text=True,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,start_new_session=True)
+    try:output,_=p.communicate(timeout=5)
+    except subprocess.TimeoutExpired:
+        os.killpg(p.pid,signal.SIGKILL);p.communicate()
+        raise AssertionError('libc probe exceeded five-second external deadline')
+    case.result=subprocess.CompletedProcess(p.args,p.returncode,output)
+    case.check(time.monotonic()-started<5,'libc probe was unbounded')
+    if mode in ('trusted-before-path','bin-before-path','trusted-order','path-fallback'):
+        case.check(p.returncode==(42 if setup else 0),'trusted/fallback GNU probe was not accepted')
+        case.check(not (case.home/'untrusted-called').exists(),'untrusted PATH ldd ran despite a fixed-location probe')
+    else:
+        case.check(p.returncode!=0 and 'cannot determine' in output.lower() and '(recommended)' in output and 'C —' in output,'failed/unknown/timed-out libc guessed or lacked recovery choices')
+        case.no_downloads()
+        case.check(not (case.home/'package-called').exists(),'package manager ran after unclassified libc')
+    case.check(not (case.dest/'squad').exists(),'probe-only case installed anything')
+
+def mac_never_probes(case, setup):
+    script(case.bin/'uname','case "$1" in -s) echo Darwin;; -m) echo arm64;; esac\n')
+    for path in (case.bin/'ldd',case.system/'usr/bin/ldd',case.system/'usr/bin/timeout'):
+        script(path,'printf called > "$HOME/linux-probe-called"; exit 91\n')
+    selected=case.root/('setup.sh' if setup else 'install.sh')
+    selected.write_text((ROOT/selected.name).read_text())
+    if setup:
+        (case.bin/'dirname').symlink_to(shutil.which('dirname'))
+        script(case.bin/'id','echo 0\n')
+        script(case.bin/'xcode-select','exit 0\n')
+        script(case.bin/'brew','printf reached > "$HOME/mac-brew-called"; exit 42\n')
+    args=['--yes','--no-build'] if setup else ['--dry-run','--dir',str(case.dest)]
+    case.result=subprocess.run([BASH,str(selected),*args],env=case.env,text=True,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,timeout=5)
+    case.check(not (case.home/'linux-probe-called').exists(),'macOS executed Linux ldd/timer probe')
+    case.check(case.result.returncode==(42 if setup else 0),'macOS route did not reach its expected action')
+for setup in (False,True):
+    test(('setup-libc/' if setup else 'libc/')+'macos-never-probes',lambda c,z=setup:mac_never_probes(c,z))
+
+for setup in (False,True):
+    for mode in ('trusted-before-path','bin-before-path','trusted-order','path-fallback','timeout','banner-then-hang','unknown-first-line','failed-gnu','no-trusted-timer'):
+        test(('setup-libc/' if setup else 'libc/')+mode,lambda c,m=mode,z=setup:bounded_libc(c,m,z))
 
 print("\nOffline installer contracts: %d passed, %d failed, %d skipped" % (PASS, FAIL, SKIP))
 sys.exit(1 if FAIL else 0)

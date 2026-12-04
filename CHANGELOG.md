@@ -7,6 +7,12 @@ All notable changes to Squad will be documented in this file, following
 ## [1.0.0] - 2026-12-04
 Changes since v0.9.0-beta.1.
 
+### Release installation and acceptance
+
+- **Fixed:** Redact dotted and wrapped opaque retry credentials in Bash and POSIX recovery, with zero-match log checks.
+- **Fixed:** Prefer fixed system libc tools, bound Linux probes with trusted coreutils timeout, and refuse unknown results; installer fixtures no longer depend on host ldd.
+- **Fixed:** Bind publication acceptance summaries to the expected workflow run and attempt; a host-only rerun needs fresh native acceptance.
+
 ### CLI contracts
 
 - **Fixed:** Daily free-request quota pauses use documented exit 7, preserve JSON error/reset/resume information, and respect quiet text output.

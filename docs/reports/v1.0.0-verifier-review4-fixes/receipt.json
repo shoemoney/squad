@@ -1,0 +1,29 @@
+{
+  "base_commit": "70b439910e9fa6f7a4b0a9a9b8a35039bcaa3676",
+  "installer_red": {
+    "passed": 99,
+    "failed": 13,
+    "skipped": 0
+  },
+  "installer_green": {
+    "passed": 114,
+    "failed": 0,
+    "skipped": 0
+  },
+  "http_recovery": {
+    "passed": 3,
+    "failed": 0
+  },
+  "release_python_passed": 59,
+  "optimized_publication_passed": 6,
+  "stock_machine_passed": 8,
+  "demo_passed": 15,
+  "cargo_commands": 0,
+  "file_sha256": {
+    "release-green.log": "f7a9c662ac96250e843384d8bd9b916abc0794384295c05fa0e60cc7a8b9aeaf",
+    "freshness-red.log": "ce7a9b69c94c3309a835cc0d245176ba81e6f105a55e0cbe686df541264a39a1",
+    "setup-green.log": "987d72e01db2b39eb724039ecea25ac7c33f1f0ef8420e704cb47d48c5212362",
+    "optimized-publication-green.log": "c4b330fea10dd0aa7941feb533bd5cf65013adf58da632ea7007506ababfe304",
+    "installer-red.log": "1ed4e9f58938b360663f1d1462a2eb7bb8253cf5c7fbc684d4b1a35ac3e62e80"
+  }
+}

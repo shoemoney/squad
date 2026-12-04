@@ -280,6 +280,19 @@ class Contract(unittest.TestCase):
                 with contextlib.suppress(OSError):
                     controller.work.parent.rmdir()
 
+    def test_summary_captures_workflow_run_before_clearing_product_environment(self):
+        from unittest.mock import patch
+        with tempfile.TemporaryDirectory() as directory:
+            report=Path(directory)/'report';report.mkdir()
+            with patch.dict(os.environ,{'GITHUB_RUN_ID':'123','GITHUB_RUN_ATTEMPT':'2'}):
+                controller=verify.Verification(verify.arguments(['v1.0.0','--method','archive']),report)
+            try:
+                self.assertEqual(controller.data['workflow_run'],{'id':'123','attempt':'2'})
+                self.assertNotIn('GITHUB_RUN_ID',controller.env)
+            finally:
+                verify.shutil.rmtree(controller.work)
+                with contextlib.suppress(OSError):controller.work.parent.rmdir()
+
     def test_source_checkout_umask_preserves_fingerprint_without_exposing_home(self):
         with tempfile.TemporaryDirectory() as directory:
             controller = verify.Verification.__new__(verify.Verification)
