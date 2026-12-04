@@ -131,3 +131,9 @@ Its real corrections are incorporated here:
 Next: dev2 merges the repair branch without copying/editing its adapted tests, repairs P1–P3 red-first, then reports full cross-crate validation. Integrator waits for that new product head before starting any successor gate. Main/trunk remains0dd4b95f5.
 
 Runtime after repair: unverified.
+
+## Gate26 follow-up: saved paid scan consent
+
+Coordinator relay from the words owner's fixed-P1 run exposes a downstream expectation in `patch_cutoff_models_default_preserves_findings_then_nancy_resume_saves_prd`. Cause519ae4f88 deliberately labels the saved paid room's existing paid choice `(recommended)` before `(billed)`; the old adjacent-label predicate never recognized that consent screen. The preserved default keeps the person's saved paid choice; it is not permission for a new price class.
+
+The test now recognizes the consent label and billing marker on the same row, then independently requires that row's recommended marker and selected `> Enter/a` key before Enter. It retains the optional free-first scan path, all recovery uniqueness, readiness/model/roster checks, saved PRD and accounting assertions, and the original deadlines. No product code changes. Gate26 remains pinned without this adaptation; this follow-up's runtime is UNRUN until the successor gate. This is a newly exposed downstream expectation, not a revision of the interrupted gate25's24 observed names.

@@ -1268,13 +1268,27 @@ async fn patch_cutoff_models_default_preserves_findings_then_nancy_resume_saves_
             pty.wait_for("model scan or picker", |s| {
                 s.contains("Choose models")
                     || s.contains("Optional paid scan (billed)")
-                    || s.contains("Include paid models for this saved room (billed)")
+                    || s.lines().any(|line| {
+                        line.contains("Include paid models for this saved room")
+                            && line.contains("(billed)")
+                    })
             });
-            if pty.contents().contains("Optional paid scan (billed)")
-                || pty
-                    .contents()
-                    .contains("Include paid models for this saved room (billed)")
-            {
+            let scan = pty.contents();
+            let saved_paid_row = scan.lines().find(|line| {
+                line.contains("Include paid models for this saved room")
+                    && line.contains("(billed)")
+            });
+            if let Some(row) = saved_paid_row {
+                assert!(
+                    row.contains("(recommended)"),
+                    "the saved paid-room consent row must carry its recommendation: {scan}"
+                );
+                assert!(
+                    row.contains("> Enter/a"),
+                    "Enter must keep the saved paid choice on this consent screen: {scan}"
+                );
+            }
+            if scan.contains("Optional paid scan (billed)") || saved_paid_row.is_some() {
                 pty.send(b"\r");
             }
             pty.wait_for("working model picker", |s| {
