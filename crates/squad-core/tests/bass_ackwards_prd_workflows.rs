@@ -5,10 +5,12 @@ mod fake_openrouter;
 #[path = "support/prd_retained_quota.rs"]
 mod prd_retained_quota;
 use fake_openrouter::*;
+// Preserve mode_recovery's unregistered-test shim in nested support modules.
 use squad_agents::openrouter::OpenRouterClient;
 use squad_core::room::RoomHandle;
 use squad_protocol::*;
 use std::{collections::BTreeMap, time::Duration};
+use tokio as quota_test_runtime;
 use wiremock::{
     Mock, Request as HttpRequest, Respond, ResponseTemplate,
     matchers::{method, path},
