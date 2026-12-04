@@ -1236,3 +1236,35 @@ async fn recovery_cap_includes_finalized_missing_id_estimate() {
         Ok(())
     }).unwrap();
 }
+
+#[tokio::test]
+async fn recovery_continue_above_threshold_requires_confirmation() {
+    let (f, mut router, works) = tournament().await;
+    for (work, owner) in &works[..2] {
+        accept_entry(&mut router, work, owner);
+    }
+    let mut router = router.with_confirmation_threshold(0.0).unwrap();
+    let contest = works[0].0.contest_id.unwrap();
+    fail(&f, contest);
+    let keep = draft(&f, "Continue with existing answers");
+    assert!(matches!(
+        submit(&f, &mut router, &keep),
+        RequestResult::Rejected { .. }
+    ));
+    assert_no_recovery_spend(&f);
+    let confirm = draft(&f, "Confirm continue");
+    assert!(matches!(
+        submit(&f, &mut router, &confirm),
+        RequestResult::Accepted { .. }
+    ));
+    f.store
+        .call(|db| {
+            assert_eq!(
+                db.query_row("SELECT COUNT(*) FROM work WHERE kind='reply'", [], |r| r
+                    .get::<_, i64>(0))?,
+                3
+            );
+            Ok(())
+        })
+        .unwrap();
+}
