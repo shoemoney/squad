@@ -1,0 +1,20 @@
+{
+  "name": "member-failover",
+  "seconds": 25.96,
+  "width": 1312,
+  "height": 900,
+  "gif_bytes": 775384,
+  "mp4_bytes": 593220,
+  "credential_prefix_matches": {
+    "tape": 0,
+    "gif_frames_text": 0,
+    "mp4_metadata": 0,
+    "gif_bytes": 0
+  },
+  "sha256": {
+    ".gif": "41194f2c8e53c0207e367fb3ecee297da77c049418758259bfd2dfde2fbdd5a9",
+    ".mp4": "986c95e3a6b6731fb93fc85a901c76c6d02445a791da2e8143c47d681306cbcc"
+  },
+  "full_size_frames": 6,
+  "visual_review": "passed"
+}

@@ -1,0 +1,84 @@
+File: /tmp/tmp1ghc4o5b.tape
+Output .mp4 /home/shoemoney/.t3/worktrees/Squad/docs-v1.0.0-final-media-926bd9925af7a67f/docs/media/v1.0.0/member-failover.mp4
+Set Shell bash
+Set FontFamily DejaVu Sans Mono
+Set FontSize 26
+Set LetterSpacing 0
+Set Width 1312
+Set Height 900
+Set Padding 40
+Set Theme Catppuccin Mocha
+Set TypingSpeed 45ms
+Set Framerate 10
+Set WindowBar Colorful
+Env REC_BINARY=/data/cache/targets/squad-v100-media/release/squad
+Env CARGO_TARGET_DIR=/data/cache/targets/squad-v100-media
+Env REC_FIXTURE=/data/cache/targets/rc09/debug/examples/mock_openrouter
+Hide 
+Type REC_PROFILE=failover REC_PACE=0.6 source docs/media/v1.0.0/fixture-shell.sh patch-format
+Enter 1
+Sleep 1s
+Type python3 "$REC_REPO/docs/media/v1.0.0/reader-driver.py" squad
+Enter 1
+Wait 30s Screen Build a plan
+Type @all $tournament Design a job queue that survives a crash
+Escape 1
+Enter 1
+Wait 40s Screen Now what\?
+Sleep 500ms
+Type b
+Wait 15s Screen Run this step
+Enter 1
+Wait 40s Screen Blow it up tested the plan
+Wait 15s Screen Now what\?
+Sleep 500ms
+Type p
+Wait 15s Screen Run this step
+Sleep 500ms
+Show 
+Screenshot /home/shoemoney/.t3/worktrees/Squad/docs-v1.0.0-final-media-926bd9925af7a67f/docs/media/v1.0.0/evidence/member-failover/marks/cost.png
+Sleep 3s
+Enter 1
+Ctrl T
+Sleep 1s
+Screenshot /home/shoemoney/.t3/worktrees/Squad/docs-v1.0.0-final-media-926bd9925af7a67f/docs/media/v1.0.0/evidence/member-failover/marks/progress-01.png
+Sleep 1s
+Screenshot /home/shoemoney/.t3/worktrees/Squad/docs-v1.0.0-final-media-926bd9925af7a67f/docs/media/v1.0.0/evidence/member-failover/marks/progress-02.png
+Sleep 1s
+Screenshot /home/shoemoney/.t3/worktrees/Squad/docs-v1.0.0-final-media-926bd9925af7a67f/docs/media/v1.0.0/evidence/member-failover/marks/progress-03.png
+Sleep 1s
+Screenshot /home/shoemoney/.t3/worktrees/Squad/docs-v1.0.0-final-media-926bd9925af7a67f/docs/media/v1.0.0/evidence/member-failover/marks/progress-04.png
+Sleep 1s
+Screenshot /home/shoemoney/.t3/worktrees/Squad/docs-v1.0.0-final-media-926bd9925af7a67f/docs/media/v1.0.0/evidence/member-failover/marks/progress-05.png
+Sleep 1s
+Screenshot /home/shoemoney/.t3/worktrees/Squad/docs-v1.0.0-final-media-926bd9925af7a67f/docs/media/v1.0.0/evidence/member-failover/marks/progress-06.png
+Sleep 1s
+Screenshot /home/shoemoney/.t3/worktrees/Squad/docs-v1.0.0-final-media-926bd9925af7a67f/docs/media/v1.0.0/evidence/member-failover/marks/progress-07.png
+Sleep 1s
+Screenshot /home/shoemoney/.t3/worktrees/Squad/docs-v1.0.0-final-media-926bd9925af7a67f/docs/media/v1.0.0/evidence/member-failover/marks/progress-08.png
+Sleep 1s
+Screenshot /home/shoemoney/.t3/worktrees/Squad/docs-v1.0.0-final-media-926bd9925af7a67f/docs/media/v1.0.0/evidence/member-failover/marks/progress-09.png
+Sleep 1s
+Screenshot /home/shoemoney/.t3/worktrees/Squad/docs-v1.0.0-final-media-926bd9925af7a67f/docs/media/v1.0.0/evidence/member-failover/marks/progress-10.png
+Sleep 1s
+Screenshot /home/shoemoney/.t3/worktrees/Squad/docs-v1.0.0-final-media-926bd9925af7a67f/docs/media/v1.0.0/evidence/member-failover/marks/progress-11.png
+Sleep 1s
+Screenshot /home/shoemoney/.t3/worktrees/Squad/docs-v1.0.0-final-media-926bd9925af7a67f/docs/media/v1.0.0/evidence/member-failover/marks/progress-12.png
+Ctrl T
+Sleep 2s
+Screenshot /home/shoemoney/.t3/worktrees/Squad/docs-v1.0.0-final-media-926bd9925af7a67f/docs/media/v1.0.0/evidence/member-failover/marks/tail.png
+Sleep 4s
+Type v
+Sleep 1s
+Screenshot /home/shoemoney/.t3/worktrees/Squad/docs-v1.0.0-final-media-926bd9925af7a67f/docs/media/v1.0.0/evidence/member-failover/marks/saved-result.png
+Sleep 4s
+Hide 
+Ctrl C
+Sleep 300ms
+Ctrl C
+Sleep 500ms
+Type python3 "$REC_REPO/docs/media/v1.0.0/save-failover.py" "$REC_ROOT/data" "/home/shoemoney/.t3/worktrees/Squad/docs-v1.0.0-final-media-926bd9925af7a67f/docs/media/v1.0.0/evidence/member-failover/events.json"
+Enter 1
+Sleep 500ms
+Creating /home/shoemoney/.t3/worktrees/Squad/docs-v1.0.0-final-media-926bd9925af7a67f/docs/media/v1.0.0/member-failover.mp4...
+Host your GIF on vhs.charm.sh: vhs publish <file>.gif

@@ -6,7 +6,7 @@ All recordings use the **synthetic offline fixture**, loopback only, disposable 
 
 1312 px wide, DejaVu Sans Mono 26 px, real-time playback. No time cuts or speed changes. Startup/preparation before the shown feature is hidden; every shown sequence is continuous. GIFs use `gifsicle -O3 --lossy=80`, below 8,000,000 bytes; MP4s retained. Six full-size GIF frames are extracted per recording with ffmpeg and visually reviewed; their OCR, tape bytes, GIF bytes and MP4 metadata have zero matches for the provider key prefix.
 
-Tools: VHS 0.10.0, ttyd 1.7.7, ffmpeg 8.0.1, gifsicle 1.96, Tesseract 5. No installations or system changes needed. Capture helpers reuse the beta pipeline; the PTY helper only maps unsupported VHS function keys and forwards original app bytes.
+Tools: VHS 0.10.0, ttyd 1.7.7, ffmpeg 8.0.1, gifsicle 1.96, Tesseract 5.5.0. No installations or system changes needed. Capture helpers reuse the beta pipeline; the PTY helper only maps unsupported VHS function keys and forwards original app bytes.
 
 Build under the shared lock (one CLI build, no workspace tests):
 
@@ -21,6 +21,7 @@ Re-record from repo root using `python3 docs/media/v1.0.0/capture.py NAME`, then
 | [chain](chain.gif) · [MP4](chain.mp4) | 3,017,448 | 2,005,199 | 36.2 | Tournament, priced admission, Blow it up, Patch, Negative Nancy and saved PRD using a synthetic offline fixture. | [Six stills](evidence/chain/contact.png), [checks](evidence/chain/measure.json), [tape](tapes/chain.tape) |
 | [help](help.gif) · [MP4](help.mp4) | 442,897 | 251,189 | 9.0 | Context help and global key reference using a synthetic offline fixture. | [Six stills](evidence/help/contact.png), [checks](evidence/help/measure.json), [tape](tapes/help.tape) |
 | [hero](hero.gif) · [MP4](hero.mp4) | 1,527,187 | 1,280,450 | 62.2 | Blind tournament question, anonymous entries, elimination, named champion and saved result using a synthetic offline fixture. | [Six stills](evidence/hero/contact.png), [checks](evidence/hero/measure.json), [tape](tapes/hero.tape) |
+| [member-failover](member-failover.gif) · [MP4](member-failover.mp4) | 775,384 | 593,220 | 26.0 | Failed patch author, replacement member, completion and saved patch reader using a synthetic offline fixture. | [Six stills](evidence/member-failover/contact.png), [checks](evidence/member-failover/measure.json), [tape](tapes/member-failover.tape) |
 | [price-prompt](price-prompt.gif) · [MP4](price-prompt.mp4) | 943,909 | 677,091 | 14.8 | Likely and maximum cost, an affordable run and a capped follow-up quote using a synthetic offline fixture. | [Six stills](evidence/price-prompt/contact.png), [checks](evidence/price-prompt/measure.json), [tape](tapes/price-prompt.tape) |
 | [sessions](sessions.gif) · [MP4](sessions.mp4) | 239,638 | 183,040 | 9.0 | Session picker and reopening the earlier tournament room using a synthetic offline fixture. | [Six stills](evidence/sessions/contact.png), [checks](evidence/sessions/measure.json), [tape](tapes/sessions.tape) |
 | [setup](setup.gif) · [MP4](setup.mp4) | 932,247 | 675,864 | 18.4 | Fresh HOME, automatic setup, masked key, key check, roster and explicit save using a synthetic offline fixture. | [Six stills](evidence/setup/contact.png), [checks](evidence/setup/measure.json), [tape](tapes/setup.tape) |
