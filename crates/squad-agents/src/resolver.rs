@@ -254,6 +254,21 @@ impl std::fmt::Display for ResolutionError {
         }
     }
 }
+impl ResolutionError {
+    pub fn public_cause(&self) -> squad_protocol::PublicCause {
+        use squad_protocol::PublicCause;
+        match self {
+            Self::Catalog(error) => error.public_cause(),
+            Self::InvalidCatalog => PublicCause::source(
+                "OpenRouter returned a model catalog that could not be read safely.",
+            ),
+            Self::Persistence => {
+                PublicCause::source("The model-resolution record could not be saved.")
+            }
+            Self::Configuration(error) => error.public_cause(),
+        }
+    }
+}
 impl std::error::Error for ResolutionError {}
 
 pub fn normalize_catalog(value: Value) -> Result<Catalog, ResolutionError> {

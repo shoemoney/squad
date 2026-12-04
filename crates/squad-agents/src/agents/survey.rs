@@ -144,10 +144,10 @@ impl WorkExecutor for SurveyExecutor {
                     };
                     let error = ErrorPayload {
                         code: ErrorCode::JUDGE_INVALID_VERDICT,
-                        text: Text::new(format!(
-                            "Survey output failed validation: {validation_error}"
-                        ))
-                        .expect("safe diagnostic"),
+                        text: Text::public(squad_protocol::PublicCause::InvalidOutput {
+                            format: squad_protocol::OutputFormat::Survey,
+                            cut_off: false,
+                        }),
                         retryable: false,
                         related_event_id: None,
                         work_id: Some(grant.work.work_id),

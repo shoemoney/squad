@@ -63,8 +63,10 @@ pub async fn execute(
         if grant.work.kind == WorkKind::ProbeReport && grant.work.attempt < 3 && !repair_used {
             let mut error = ErrorPayload {
                 code: ErrorCode::JUDGE_INVALID_VERDICT,
-                text: Text::new("Probe report failed schema or semantic validation")
-                    .expect("literal"),
+                text: Text::public(squad_protocol::PublicCause::InvalidOutput {
+                    format: squad_protocol::OutputFormat::Probe,
+                    cut_off: false,
+                }),
                 retryable: false,
                 related_event_id: Some(grant.work.trigger_event_id),
                 work_id: Some(grant.work.work_id),

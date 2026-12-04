@@ -85,7 +85,10 @@ pub fn check_data_dir(path: &Path) -> Result<(), RoomError> {
                 "Data directory is not writable: {}. Please grant write access to this directory for the intended user, or choose a writable directory with --data-dir. Cause: {error}",
                 path.display()
             ),
-        )
+        ).with_public_cause(squad_protocol::PublicCause::LocalIo {
+            operation: squad_protocol::IoOperation::OpenDataFolder,
+            kind: squad_protocol::IoFailure::from_io(&error),
+        })
     })
 }
 
@@ -93,12 +96,29 @@ pub fn check_data_dir(path: &Path) -> Result<(), RoomError> {
 pub struct RoomError {
     pub code: ErrorCode,
     pub message: String,
+    /// Source-owned cause; message remains a compatibility diagnostic.
+    pub public_cause: Option<squad_protocol::PublicCause>,
 }
 impl RoomError {
     pub fn new(code: ErrorCode, message: impl Into<String>) -> Self {
         Self {
             code,
             message: message.into(),
+            public_cause: Some(squad_protocol::PublicCause::Code { code }),
+        }
+    }
+    pub fn public(code: ErrorCode, cause: &'static str) -> Self {
+        Self::new(code, cause).with_public_cause(squad_protocol::PublicCause::source(cause))
+    }
+    pub fn with_public_cause(mut self, cause: squad_protocol::PublicCause) -> Self {
+        self.public_cause = Some(cause);
+        self
+    }
+    pub fn into_payload(self) -> ErrorPayload {
+        let error = crate::router::error(self.code, self.message);
+        match self.public_cause {
+            Some(cause) => error.with_public_cause(cause),
+            None => error,
         }
     }
 }
@@ -111,7 +131,54 @@ impl std::error::Error for RoomError {}
 impl From<StoreError> for RoomError {
     fn from(value: StoreError) -> Self {
         let code = value.domain_code().unwrap_or(ErrorCode::INTERNAL_ERROR);
-        Self::new(code, value.to_string())
+        let cause = store_public_cause(&value);
+        Self::new(code, value.to_string()).with_public_cause(cause)
+    }
+}
+fn store_public_cause(error: &StoreError) -> squad_protocol::PublicCause {
+    use squad_protocol::{IoFailure, IoOperation, PublicCause as C};
+    match error {
+        StoreError::AtPath(_, error) => store_public_cause(error),
+        StoreError::Refusal(error) => error
+            .public_cause()
+            .cloned()
+            .unwrap_or(C::Code { code: error.code }),
+        StoreError::Domain(_, text) => C::source(text),
+        StoreError::DomainOwned(code, _) => C::Code { code: *code },
+        StoreError::Json(_) => C::LocalIo {
+            operation: IoOperation::ReadSavedData,
+            kind: IoFailure::InvalidData,
+        },
+        StoreError::Unavailable => C::source("The saved-data service is unavailable."),
+        StoreError::Sql(error) => {
+            if matches!(error, rusqlite::Error::InvalidParameterName(name) if name == "squad-newer-schema")
+            {
+                return C::source(
+                    "This saved database was created by a newer version of Squad; upgrade before opening this session and keep its files.",
+                );
+            }
+            if matches!(error, rusqlite::Error::InvalidParameterName(name) if name == "squad-development-schema")
+            {
+                return C::source(
+                    "This saved database came from an incompatible development build; keep its directory as a backup and use a separate data directory.",
+                );
+            }
+            use rusqlite::ErrorCode as E;
+            let kind = match error.sqlite_error_code() {
+                Some(E::DiskFull) => IoFailure::NoSpace,
+                Some(E::ReadOnly | E::PermissionDenied | E::AuthorizationForStatementDenied) => {
+                    IoFailure::Permission
+                }
+                Some(E::DatabaseBusy | E::DatabaseLocked) => IoFailure::Busy,
+                Some(E::DatabaseCorrupt | E::NotADatabase) => IoFailure::InvalidData,
+                Some(E::CannotOpen) => IoFailure::Missing,
+                _ => IoFailure::Other,
+            };
+            C::LocalIo {
+                operation: IoOperation::ReadSavedData,
+                kind,
+            }
+        }
     }
 }
 pub type RoomFuture<'a, T> = Pin<Box<dyn Future<Output = Result<T, RoomError>> + Send + 'a>>;
@@ -187,6 +254,7 @@ fn runtime_error(error: ReaderError) -> RoomError {
         }
     };
     RoomError::new(ErrorCode::UNAVAILABLE, cause)
+        .with_public_cause(squad_protocol::PublicCause::source(cause))
 }
 impl RoomRuntime for LiveRuntime {
     fn ready(&mut self) -> RoomFuture<'_, ()> {
@@ -194,7 +262,7 @@ impl RoomRuntime for LiveRuntime {
             self.handle
                 .as_mut()
                 .ok_or_else(|| {
-                    RoomError::new(
+                    RoomError::public(
                         ErrorCode::UNAVAILABLE,
                         "The room runtime is paused; reopen the room",
                     )
@@ -288,8 +356,9 @@ pub fn default_launcher() -> impl RuntimeLauncher {
     DefaultLauncher
 }
 pub(crate) fn configured_client(config: &SquadConfig) -> Result<OpenRouterClient, RoomError> {
-    OpenRouterClient::from_config(config)
-        .map_err(|e| RoomError::new(ErrorCode::CONFIG_INVALID, e.to_string()))
+    OpenRouterClient::from_config(config).map_err(|e| {
+        RoomError::new(ErrorCode::CONFIG_INVALID, e.to_string()).with_public_cause(e.public_cause())
+    })
 }
 // Explicit unlock also releases inherited descriptors during concurrent process startup.
 struct RoomLease(RoomLock);
@@ -322,7 +391,7 @@ pub struct RoomHandle {
 impl RoomHandle {
     pub async fn open(config: SquadConfig, room: &str, mode: OpenMode) -> Result<Self, RoomError> {
         if room != "main" || config.room != "main" {
-            return Err(RoomError::new(
+            return Err(RoomError::public(
                 ErrorCode::ROOM_NOT_FOUND,
                 "Only room main is supported",
             ));
@@ -396,21 +465,29 @@ impl RoomHandle {
     ) -> Result<Self, RoomError> {
         let headless = headless || mode == OpenMode::OneShot;
         if room != "main" || config.room != "main" {
-            return Err(RoomError::new(
+            return Err(RoomError::public(
                 ErrorCode::ROOM_NOT_FOUND,
                 "Only room main is supported",
             ));
         }
-        squad_agents::registry::Registry::new(&config)
-            .map_err(|e| RoomError::new(ErrorCode::CONFIG_INVALID, e.to_string()))?;
+        squad_agents::registry::Registry::new(&config).map_err(|e| {
+            RoomError::new(ErrorCode::CONFIG_INVALID, e.to_string())
+                .with_public_cause(e.public_cause())
+        })?;
         let daily_max = squad_store::accounting::reported_micros(config.budget.daily_max_usd)
-            .map_err(|_| RoomError::new(ErrorCode::CONFIG_INVALID, "Invalid daily max"))?;
+            .map_err(|_| RoomError::public(ErrorCode::CONFIG_INVALID, "Invalid daily max"))?;
         check_data_dir(&config.data_dir)?;
-        let lock = RoomLock::acquire(&config.data_dir.join("main.lock"))
-            .map_err(|e| RoomError::new(ErrorCode::UNAVAILABLE, e.to_string()))?;
+        let lock = RoomLock::acquire(&config.data_dir.join("main.lock")).map_err(|e| {
+            RoomError::new(ErrorCode::UNAVAILABLE, e.to_string()).with_public_cause(
+                squad_protocol::PublicCause::LocalIo {
+                    operation: squad_protocol::IoOperation::OpenDataFolder,
+                    kind: squad_protocol::IoFailure::from_io(&e),
+                },
+            )
+        })?;
         let lock = RoomLease(lock);
         if squad_store::session_lifecycle::is_deleted(&config.data_dir) {
-            return Err(RoomError::new(
+            return Err(RoomError::public(
                 ErrorCode::SESSION_NOT_FOUND,
                 "No such session: this session was deleted. Run squad to start a new session.",
             ));
@@ -439,7 +516,7 @@ impl RoomHandle {
                 resolver::ResolutionError::Configuration(_) => ErrorCode::CONFIG_INVALID,
                 _ => ErrorCode::MODEL_CATALOG_UNAVAILABLE,
             };
-            RoomError::new(code, e.to_string())
+            RoomError::new(code, e.to_string()).with_public_cause(e.public_cause())
         })?;
         if let Some(seat) = resolution
             .members
@@ -452,14 +529,12 @@ impl RoomHandle {
             } else {
                 format!("SQUAD_MODEL_{}", seat.nick.to_uppercase())
             };
-            return Err(RoomError::new(
-                ErrorCode::CONFIG_INVALID,
-                squad_protocol::config::ConfigError::UnknownModel {
-                    variable,
-                    slug: seat.configured.clone(),
-                }
-                .to_string(),
-            ));
+            let error = squad_protocol::config::ConfigError::UnknownModel {
+                variable,
+                slug: seat.configured.clone(),
+            };
+            return Err(RoomError::new(ErrorCode::CONFIG_INVALID, error.to_string())
+                .with_public_cause(error.public_cause()));
         }
         let report = crate::ping::check(&client, &config, &resolution, &store, progress).await?;
         if report.failed() && !headless {
@@ -504,7 +579,7 @@ impl RoomHandle {
                     .agents
                     .get(index)
                     .ok_or_else(|| {
-                        RoomError::new(
+                        RoomError::public(
                             ErrorCode::INVALID_REFERENCE,
                             "Saved roster does not match configured members",
                         )
@@ -516,7 +591,7 @@ impl RoomHandle {
                 pinned.nick.clone(),
                 ExecutorBinding {
                     model: Text::new(model.id.clone()).map_err(|_| {
-                        RoomError::new(ErrorCode::CONFIG_INVALID, "Invalid resolved model")
+                        RoomError::public(ErrorCode::CONFIG_INVALID, "Invalid resolved model")
                     })?,
                     effort,
                 },
@@ -657,7 +732,7 @@ impl RoomHandle {
                 }),
                 Err(error) => RequestResult::Rejected {
                     request_id: EventId::new(),
-                    error: crate::router::error(error.code, error.message),
+                    error: error.into_payload(),
                 },
             };
         }
@@ -710,7 +785,7 @@ impl RoomHandle {
                 if let Err(error) = stopped {
                     return RequestResult::Rejected {
                         request_id: id,
-                        error: crate::router::error(error.code, error.message),
+                        error: error.into_payload(),
                     };
                 }
             }
@@ -731,7 +806,7 @@ impl RoomHandle {
                 if let Err(error) = restarted {
                     return RequestResult::Rejected {
                         request_id: id,
-                        error: crate::router::error(error.code, error.message),
+                        error: error.into_payload(),
                     };
                 }
             }
@@ -806,7 +881,7 @@ impl RoomHandle {
             .unwrap_or_else(std::sync::PoisonError::into_inner)
             .as_ref()
             .map(|r| r.store.clone())
-            .ok_or_else(|| RoomError::new(ErrorCode::NOT_READY, "Room is shut down"))
+            .ok_or_else(|| RoomError::public(ErrorCode::NOT_READY, "Room is shut down"))
     }
     pub async fn page_events(
         &self,
@@ -1049,7 +1124,7 @@ fn local_day() -> String {
 }
 fn check_limit(limit: usize) -> Result<(), RoomError> {
     if !(1..=500).contains(&limit) {
-        return Err(RoomError::new(
+        return Err(RoomError::public(
             ErrorCode::INVALID_COMMAND,
             "Page limit must be between 1 and 500",
         ));
@@ -1092,7 +1167,7 @@ fn export_error(error: crate::export::ExportError) -> RoomError {
         crate::export::ExportError::ReadFailed => ErrorCode::UNAVAILABLE,
         _ => ErrorCode::INVALID_COMMAND,
     };
-    RoomError::new(code, error.to_string())
+    RoomError::new(code, error.to_string()).with_public_cause(error.public_cause())
 }
 /// Read-only export never acquires `main.lock` or starts provider workers.
 pub fn export_offline(
@@ -1102,7 +1177,7 @@ pub fn export_offline(
     id: Option<ContestId>,
 ) -> Result<String, RoomError> {
     if room != "main" {
-        return Err(RoomError::new(
+        return Err(RoomError::public(
             ErrorCode::ROOM_NOT_FOUND,
             "Only room main is supported",
         ));

@@ -600,7 +600,17 @@ pub async fn failed_detail(
                 repair: None,
                 error: ErrorPayload {
                     code,
-                    text: Text::diagnostic(text),
+                    text: Text::diagnostic(text).with_public_cause(
+                        transport.map(TransportError::public_cause).unwrap_or_else(|| {
+                            if detail == Some("The answer was cut off, including after a request for a shorter patch. Try another member, review the saved plan, or leave.") {
+                                squad_protocol::PublicCause::source(squad_protocol::public_failure::PATCH_CUT_OFF)
+                            } else if code == ErrorCode::MODE_INVALID_OUTPUT && grant.work.context_id.0.starts_with("followup:") {
+                                squad_protocol::PublicCause::source(squad_protocol::public_failure::PATCH_INVALID)
+                            } else {
+                                squad_protocol::PublicCause::source(summary)
+                            }
+                        }),
+                    ),
                     retryable,
                     related_event_id: Some(grant.work.trigger_event_id),
                     work_id: Some(grant.work.work_id),

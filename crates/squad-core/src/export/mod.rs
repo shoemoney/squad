@@ -100,6 +100,20 @@ impl fmt::Display for ExportError {
         })
     }
 }
+impl ExportError {
+    pub fn public_cause(&self) -> squad_protocol::PublicCause {
+        squad_protocol::PublicCause::source(match self {
+            Self::RoomIdForbidden => "Room export does not accept a contest identifier.",
+            Self::ContestIdRequired => "This export needs the saved contest identifier.",
+            Self::ContestNotFound => "The selected contest could not be found.",
+            Self::ReportNotReady => "The contest has no completed report yet.",
+            Self::ScopeMismatch => "The selected contest does not match this export type.",
+            Self::UnsupportedScope => "This export type is not available in this build.",
+            Self::InvalidSnapshot => "The saved export history does not match its expected format.",
+            Self::ReadFailed => "The saved export history could not be read.",
+        })
+    }
+}
 impl std::error::Error for ExportError {}
 
 /// Shared live/offline entry point. The source controls read transaction ownership.

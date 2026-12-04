@@ -108,6 +108,23 @@ pub enum Status {
     },
 }
 impl Status {
+    pub fn public_cause(&self) -> Option<squad_protocol::PublicCause> {
+        let text = match self {
+            Self::NotesFallback { .. } => {
+                "Model descriptions could not be refreshed; the included descriptions are available."
+            }
+            Self::Fallback {
+                unreadable: true, ..
+            } => {
+                "The refreshed model list could not be read safely; the available local list is kept."
+            }
+            Self::Fallback {
+                unreadable: false, ..
+            } => "The model list could not be downloaded; the available local list is kept.",
+            _ => return None,
+        };
+        Some(squad_protocol::PublicCause::source(text))
+    }
     fn format_status(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
             Self::Updated {

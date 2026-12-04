@@ -271,6 +271,35 @@ impl PingReport {
             ErrorCode::MODEL_UNAVAILABLE,
             serde_json::to_string(self).expect("ping report"),
         )
+        .with_public_cause(squad_protocol::PublicCause::ModelChecks {
+            failures: self
+                .models
+                .iter()
+                .filter_map(|model| {
+                    let kind = model.failure()?;
+                    use squad_protocol::ModelCheckFailure as K;
+                    Some(squad_protocol::ModelCheckCause {
+                        nick: model.nick.clone(),
+                        kind: match kind {
+                            FailureKind::Busy => K::Busy,
+                            FailureKind::NoAccess => K::NoAccess,
+                            FailureKind::NeedsCredits => K::NeedsCredits,
+                            FailureKind::NotFound => K::NotFound,
+                            FailureKind::PriceUnavailable => K::PriceUnavailable,
+                            FailureKind::TimedOut => K::TimedOut,
+                            FailureKind::NotChecked => K::NotChecked,
+                            FailureKind::CheckBlocked => K::CheckBlocked,
+                            FailureKind::Connection => K::Connection,
+                            FailureKind::Overloaded => K::Overloaded,
+                            FailureKind::Unavailable => K::Unavailable,
+                            FailureKind::Rejected => K::Rejected,
+                            FailureKind::BadResponse => K::BadResponse,
+                            FailureKind::Other => K::Other,
+                        },
+                    })
+                })
+                .collect(),
+        })
     }
 }
 /// Classify sanitized transport or resolver text without displaying provider payloads or IDs.
@@ -434,7 +463,7 @@ async fn check_impl(
         .unwrap_or(&config.data_dir);
     let cache_store = squad_store::model_ping::PingCache::open(&root.join("model-ping.db"))?;
     let max = squad_store::accounting::reported_micros(config.budget.daily_max_usd)
-        .map_err(|_| RoomError::new(ErrorCode::CONFIG_INVALID, "Invalid daily limit"))?;
+        .map_err(|_| RoomError::public(ErrorCode::CONFIG_INVALID, "Invalid daily limit"))?;
     if config.ping.enabled {
         for seat in snapshot
             .members
@@ -758,10 +787,17 @@ pub async fn diagnose_with_progress(
 ) -> Result<PingReport, RoomError> {
     crate::room::check_data_dir(&config.data_dir)?;
     let _lock = squad_store::room_lock::RoomLock::acquire(&config.data_dir.join("main.lock"))
-        .map_err(|e| RoomError::new(ErrorCode::UNAVAILABLE, e.to_string()))?;
+        .map_err(|e| {
+            RoomError::new(ErrorCode::UNAVAILABLE, e.to_string()).with_public_cause(
+                squad_protocol::PublicCause::LocalIo {
+                    operation: squad_protocol::IoOperation::OpenDataFolder,
+                    kind: squad_protocol::IoFailure::from_io(&e),
+                },
+            )
+        })?;
     let store = crate::room::open_configured_store(config, &config.data_dir.join("squad.db"))?;
     let max = squad_store::accounting::reported_micros(config.budget.daily_max_usd)
-        .map_err(|_| RoomError::new(ErrorCode::CONFIG_INVALID, "Invalid daily budget"))?;
+        .map_err(|_| RoomError::public(ErrorCode::CONFIG_INVALID, "Invalid daily budget"))?;
     let mut persistence = ResolutionPersistence::new(store.clone(), max)?;
     let client = crate::room::configured_client(config)?;
     let snapshot = squad_agents::resolver::resolve_persisted_with_progress(
@@ -772,7 +808,10 @@ pub async fn diagnose_with_progress(
         progress,
     )
     .await
-    .map_err(|e| RoomError::new(ErrorCode::MODEL_UNAVAILABLE, e.to_string()))?;
+    .map_err(|e| {
+        RoomError::new(ErrorCode::MODEL_UNAVAILABLE, e.to_string())
+            .with_public_cause(e.public_cause())
+    })?;
     check_impl(&client, config, &snapshot, &store, progress, true).await
 }
 
@@ -783,11 +822,15 @@ pub async fn scan_catalog(
     crate::room::check_data_dir(&config.data_dir)?;
     let store = crate::room::open_configured_store(config, &config.data_dir.join("squad.db"))?;
     let max = squad_store::accounting::reported_micros(config.budget.daily_max_usd)
-        .map_err(|_| RoomError::new(ErrorCode::CONFIG_INVALID, "Invalid daily budget"))?;
+        .map_err(|_| RoomError::public(ErrorCode::CONFIG_INVALID, "Invalid daily budget"))?;
     let persistence = ResolutionPersistence::new(store, max)?;
-    let cached = persistence
-        .cached_catalog()
-        .map_err(|error| RoomError::new(ErrorCode::UNAVAILABLE, error.to_string()))?;
+    let cached = persistence.cached_catalog().map_err(|error| {
+        RoomError::new(ErrorCode::UNAVAILABLE, error.to_string()).with_public_cause(
+            squad_protocol::PublicCause::source(
+                "The saved model-check record could not be read or updated.",
+            ),
+        )
+    })?;
     let client = crate::room::configured_client(config)?;
     squad_agents::resolver::acquire_catalog(
         &client,
@@ -796,7 +839,10 @@ pub async fn scan_catalog(
     )
     .await
     .map(|(catalog, _)| catalog)
-    .map_err(|error| RoomError::new(ErrorCode::MODEL_CATALOG_UNAVAILABLE, error.to_string()))
+    .map_err(|error| {
+        RoomError::new(ErrorCode::MODEL_CATALOG_UNAVAILABLE, error.to_string())
+            .with_public_cause(error.public_cause())
+    })
 }
 
 /// Execute the exact setup snapshot whose role list and bound were disclosed.
@@ -808,14 +854,24 @@ pub async fn diagnose_snapshot_with_progress(
 ) -> Result<PingReport, RoomError> {
     crate::room::check_data_dir(&config.data_dir)?;
     let _lock = squad_store::room_lock::RoomLock::acquire(&config.data_dir.join("main.lock"))
-        .map_err(|error| RoomError::new(ErrorCode::UNAVAILABLE, error.to_string()))?;
+        .map_err(|error| {
+            RoomError::new(ErrorCode::UNAVAILABLE, error.to_string()).with_public_cause(
+                squad_protocol::PublicCause::source(
+                    "The saved model-check record could not be read or updated.",
+                ),
+            )
+        })?;
     let store = crate::room::open_configured_store(config, &config.data_dir.join("squad.db"))?;
     let max = squad_store::accounting::reported_micros(config.budget.daily_max_usd)
-        .map_err(|_| RoomError::new(ErrorCode::CONFIG_INVALID, "Invalid daily budget"))?;
+        .map_err(|_| RoomError::public(ErrorCode::CONFIG_INVALID, "Invalid daily budget"))?;
     let mut persistence = ResolutionPersistence::new(store.clone(), max)?;
-    persistence
-        .save_resolution(snapshot)
-        .map_err(|error| RoomError::new(ErrorCode::UNAVAILABLE, error.to_string()))?;
+    persistence.save_resolution(snapshot).map_err(|error| {
+        RoomError::new(ErrorCode::UNAVAILABLE, error.to_string()).with_public_cause(
+            squad_protocol::PublicCause::source(
+                "The saved model-check record could not be read or updated.",
+            ),
+        )
+    })?;
     let client = crate::room::configured_client(config)?;
     check_impl(&client, config, snapshot, &store, progress, true).await
 }
@@ -885,7 +941,7 @@ impl ProofLedger {
     ) -> Result<Self, RoomError> {
         crate::room::check_data_dir(&config.data_dir)?;
         let lock = squad_store::room_lock::RoomLock::acquire(&config.data_dir.join("main.lock"))
-            .map_err(|_| RoomError::new(ErrorCode::UNAVAILABLE, "Close the room before proving models, choose another data directory, or leave."))?;
+            .map_err(|_| RoomError::public(ErrorCode::UNAVAILABLE, "Close the room before proving models, choose another data directory, or leave."))?;
         let store = crate::room::open_configured_store(config, &config.data_dir.join("squad.db"))?;
         let models = catalog.clone();
         store.call(move |db| {
@@ -897,7 +953,7 @@ impl ProofLedger {
             Ok(())
         })?;
         let max = squad_store::accounting::reported_micros(config.budget.daily_max_usd)
-            .map_err(|_| RoomError::new(ErrorCode::CONFIG_INVALID, "Invalid daily budget"))?;
+            .map_err(|_| RoomError::public(ErrorCode::CONFIG_INVALID, "Invalid daily budget"))?;
         Ok(Self {
             ledger: ResolutionPersistence::new(store, max)?,
             _lock: lock,

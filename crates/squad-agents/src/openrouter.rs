@@ -468,6 +468,60 @@ impl fmt::Display for TransportError {
 }
 impl std::error::Error for TransportError {}
 impl TransportError {
+    /// Source classification only. Provider bodies and model text never enter
+    /// this field, even when retained privately for transport recovery.
+    pub fn public_cause(&self) -> squad_protocol::PublicCause {
+        use squad_protocol::{ErrorCode, PublicCause as C, TimeoutPhase};
+        match self {
+            Self::RateLimitDeadline { seconds } => C::Cooldown { seconds: *seconds },
+            Self::FirstTokenTimeout { seconds } => C::Timeout {
+                phase: TimeoutPhase::FirstOutput,
+                seconds: *seconds,
+            },
+            Self::IdleTimeout => C::Timeout {
+                phase: TimeoutPhase::ProviderActivity,
+                seconds: limits::IDLE_TIMEOUT_MS / 1000,
+            },
+            Self::EmptyResponse(kind) => C::source(kind.public_message()),
+            Self::ProviderResponse {
+                status: None,
+                message,
+                raw,
+            } if raw.is_empty()
+                && message
+                    == "Provider JSON response exceeded the 16 MiB limit; request a smaller response or try another model" =>
+            {
+                C::source("The provider response exceeds Squad's 16 MiB limit.")
+            }
+            Self::Failure { kind, status, .. } => C::source(squad_protocol::public_failure::cause(
+                ErrorCode::PROVIDER_ERROR,
+                *status,
+                kind.message(),
+            )),
+            Self::RequestNotSent => C::source(squad_protocol::public_failure::NOT_SENT),
+            Self::Network | Self::Disconnected => {
+                C::source("The connection dropped before the reply completed.")
+            }
+            Self::InvalidConfiguration => {
+                C::source("The configured provider credentials are malformed.")
+            }
+            Self::InvalidModel => C::source("The configured model name is invalid."),
+            Self::ModelNotFound => C::source("The selected model is missing or retired."),
+            Self::UnsupportedReasoning => {
+                C::source("The selected model does not support the reasoning setting.")
+            }
+            Self::OutputLimit => C::source("The requested output allowance is invalid."),
+            Self::MalformedEvent => C::source("The provider returned an unreadable stream event."),
+            Self::Deadline => C::source("The provider timed out before completing the reply."),
+            Self::Cancelled => C::source(
+                "The provider operation was cancelled; already started calls may remain billable.",
+            ),
+            _ => C::Provider {
+                code: ErrorCode::PROVIDER_ERROR,
+                status: self.http_status(),
+            },
+        }
+    }
     pub fn http_status(&self) -> Option<u16> {
         match self {
             Self::Failure { status, .. } => *status,
