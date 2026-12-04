@@ -15,7 +15,7 @@
   "crates/squad-tui/src/composed.rs": "ce952e7b93dea63bd89b479fbe153b22e4073611bc13116bc31ea130bcd6f876",
   "crates/squad-tui/src/event_loop.rs": "0f9c513a48f7619ace26d0c9c975931e633f13e92c45938f0d6347717429cc16",
   "crates/squad-tui/src/failure_groups.rs": "5ee35af7f102958cf8c8da085bce3daa8d201c4396d7c74a42563a624bc7fa76",
-  "crates/squad-tui/src/failure_view.rs": "0af018cc3f682d1cd67e6a4b93f63fd46daa50f7a1c61377790ee07055f927d6",
+  "crates/squad-tui/src/failure_view.rs": "6f49538df3985d053af963d7082846e9eb7c2c0ec8f47750a83296f126a6d5b0",
   "crates/squad-tui/src/followup_prices.rs": "4769f10b5aad71aca927de6466daae49e7a90791dfffcd067eb8f55f988b3fd9",
   "crates/squad-tui/src/followup_recovery.rs": "6bae90f4ac878e8e642924eee59d7ad61b3d486e2a670591a323480a497646c5",
   "crates/squad-tui/src/followup_sources.rs": "09fe9e1baa794049ae9a2765e7f1e9295da4785f0e0c1a8fc35c2790ac953042",

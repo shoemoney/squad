@@ -133,7 +133,11 @@ async fn rejected_http_requests_are_not_requeued_and_share_only_cause_and_status
         let error: ErrorPayload = serde_json::from_str(&raw).unwrap();
         assert!(!error.retryable);
         assert_eq!(error.provider_status, Some(status));
-        assert!(error.text.as_str().contains("The provider"));
+        let public = error
+            .public_cause()
+            .expect("typed provider cause")
+            .sentence();
+        assert!(error.text.as_str().starts_with(&public), "{error:?}");
         assert!(error.text.as_str().contains(&format!("HTTP {status}")));
         assert!(!error.text.as_str().contains("unsupported message role"));
         assert!(
@@ -144,10 +148,11 @@ async fn rejected_http_requests_are_not_requeued_and_share_only_cause_and_status
                 .contains("FixtureCloud")
         );
         let saved: String = db.query_row("SELECT json_extract(payload,'$.providerMetadata.provider_error.message') FROM events WHERE kind='usage.record' AND json_extract(payload,'$.providerMetadata.provider_error.message') IS NOT NULL LIMIT 1",[],|r|r.get(0)).unwrap();
-        assert!(saved.starts_with("The provider"));
+        assert_eq!(saved, public);
         assert!(!saved.contains("unsupported message role"));
         let forfeit:String=db.query_row("SELECT payload FROM events WHERE kind='tournament.entry' AND json_extract(payload,'$.entrant')='member0' AND json_extract(payload,'$.round')=2",[],|r|r.get(0)).unwrap();
-        assert!(forfeit.contains("provider rejected the request"));
+        assert!(forfeit.contains("forfeit"));
+        assert!(!forfeit.contains("unsupported message role"));
         let id: String = db
             .query_row(
                 "SELECT contest_id FROM contests WHERE kind='tournament'",

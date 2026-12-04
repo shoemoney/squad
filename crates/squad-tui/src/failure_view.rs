@@ -79,6 +79,12 @@ pub fn prepare(app: &mut crate::app::App) {
     for (index, public) in updates {
         // Patch the view in place. Replaying the whole session here would erase
         // sibling streams that have not committed their final answer yet.
+        let retry_hint = match &app.session.snapshot.events[index].content {
+            EnvelopePayload::WorkState(work) if app.session.can_retry(work.work_id) => {
+                Some(app.session.retry_next_action(work.work_id))
+            }
+            _ => None,
+        };
         match &mut app.session.snapshot.events[index].content {
             EnvelopePayload::Error(error) => *error = public,
             EnvelopePayload::WorkState(work) => {
@@ -90,10 +96,6 @@ pub fn prepare(app: &mut crate::app::App) {
                 if let Some(case) = work.case_id.and_then(|id| app.session.cases.get_mut(&id)) {
                     case.failure = Some(public.text.to_string());
                 }
-                let retry_hint = app
-                    .session
-                    .can_retry(work.work_id)
-                    .then(|| app.session.retry_next_action(work.work_id));
                 let mut changed = Vec::new();
                 for card in app
                     .session
