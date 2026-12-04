@@ -2900,7 +2900,7 @@ async fn help_coverage_live_results_and_reader_roundtrip() {
             let screen = pty.contents();
             let flat = screen.split_whitespace().collect::<Vec<_>>().join(" ");
             assert!(
-                flat.contains("> 3/t Continue to the paid tournament"),
+                flat.contains("> 3/t/T Run the paid tournament"),
                 "only a covered preselected forward review may advance: {screen}"
             );
             assert!(
