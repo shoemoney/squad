@@ -609,8 +609,19 @@ async fn structured_capable_round_judge_prices_and_sends_plain_wire_request() {
     let runtime = f.start(OpenMode::Interactive);
     f.until(|| matches!(f.status(id), WorkStatus::Completed | WorkStatus::Failed))
         .await;
-    assert_eq!(f.status(id), WorkStatus::Completed);
     let requests = f.fake.captured_bodies().await;
+    let record = f
+        .store
+        .call(move |db| squad_store::work::record(db, id))
+        .unwrap()
+        .unwrap();
+    assert_eq!(
+        record.status,
+        WorkStatus::Completed,
+        "error={:?}; POSTs={}",
+        record.error,
+        requests.len()
+    );
     assert_eq!(requests.len(), 1);
     assert!(requests[0].get("response_format").is_none());
     let paid_send = f
