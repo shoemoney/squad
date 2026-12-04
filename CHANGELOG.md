@@ -7,6 +7,8 @@ All notable changes to Squad will be documented in this file, following
 ## Unreleased
 
 - **Fixed:** Wire failed-reply recovery to checked key replacement and a picker for the failed seat, preserve its price class and saved work, recommend only enabled actions, and keep retries behind ordinary spending admission. Key replacement applies only to the current run.
+- **Fixed:** Match paid preflight notices to the actual Enter default: Run within the confirmation limit, Back above it or without one.
+
 
 - **Fixed:** Give rename and deletion their own help, bind failure details to the current event, and offer a Debate picker requiring exactly two explicitly selected members. Failed-reply receipts distinguish known charges, unknown charges and saved partial output.
 - **Changed:** Label preflight Run/Back defaults as recommended and clarify that Enter preserves the chosen price class; Enter runs the exact preflight within its allowance and goes back above it or with no allowance.
