@@ -2271,6 +2271,7 @@ fn render_reconciled_document(
     d: &BassAckwardsPrdDocument,
     checks: &BassAckwardsPrdChecks,
 ) -> String {
+    let review_material = &setup.end_result;
     let history = crate::export::bass_ackwards_prd::readable_risks(&setup.end_result);
     let (setup, doc, sections) = script::reconciled_view(setup, d);
     let history = if history.is_empty() {
@@ -2283,7 +2284,14 @@ fn render_reconciled_document(
                 .replace("\n## Risks still open", "\n#### Previously marked open")
         )
     };
-    crate::export::bass_ackwards_prd::render_document(&setup, done, &doc, checks).replacen(
+    crate::export::bass_ackwards_prd::render_document_with_material(
+        &setup,
+        done,
+        &doc,
+        checks,
+        review_material,
+    )
+    .replacen(
         "\n## Appendix",
         &format!("{sections}\n## Appendix{history}\n"),
         1,
@@ -2334,20 +2342,6 @@ fn full_document(
         out.push_str(&super::prd_partial_recovery::failure_details(
             tx, setup, stage,
         )?);
-    }
-    let gaps = script::request_gaps(d, &done(tx, setup.contest_id)?, &setup.end_result);
-    let dependencies = script::dependency_findings(d);
-    let mut editorial = script::editorial_findings(d);
-    editorial.extend(script::review_findings(d, &setup.end_result));
-    editorial.extend(script::state_findings(d, &setup.end_result));
-    out.push_str("\n### Original request, dependency and review checks\n\n");
-    if gaps.is_empty() {
-        out.push_str("Named request terms are covered by requirements or tasks. This lexical check does not establish semantic completeness.\n");
-    } else {
-        out.push_str(&format!("Coverage incomplete: original request terms missing from requirements/tasks: {}. Review before implementation.\n", gaps.join(", ")));
-    }
-    for finding in dependencies.into_iter().chain(editorial) {
-        out.push_str(&format!("- {finding}\n"));
     }
     let (cost_micros, unresolved) = stage_accounting(tx, setup.contest_id)?;
     let (reported, estimated): (i64, i64) = tx.query_row(

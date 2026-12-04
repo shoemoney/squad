@@ -10,7 +10,7 @@ Changes since v0.9.0-beta.1.
 
 - **Fixed:** Cancelling a preview restores the original composer caret, selection, attachments and guided participant text.
 
-- **Fixed:** PRD prerequisite checks abstain on optional, negated, conditional and incidental key mentions, preserving valid plans and dependency direction.
+- **Changed:** PRD prose checks are advisory notes saved and exported with the plan; wording never rejects a document or spends a repair request. Structural validation remains required.
 - **Fixed:** PRD transport and quality failures show the private rejected-reply location or archive failure; partial documents retain the latest cause beside older evidence.
 - **Changed:** Exhausted PRD recovery recommends keeping saved work, states the four-generation-attempt bound, and requires an explicit retry or paid quote choice.
 - **Changed:** Guided free and paid chains disclose the 100-request / 60-minute ceiling before their first tournament starts.

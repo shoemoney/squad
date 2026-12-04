@@ -32,7 +32,7 @@ pub async fn execute(
         grant,
     ));
     // Reuse the executor's streaming, context guard, deadlines and repair path.
-    // Only candidate document validation is supplied by core.
+    // Core adds evidence pointers to failures; prose findings never reject output.
     let scoped = AgentContext {
         executor: context.executor.clone(),
         mailbox: tokio::sync::mpsc::channel(1).1,
@@ -40,14 +40,8 @@ pub async fn execute(
         work: context.work.clone(),
         render: context.render.clone(),
         cancel: context.cancel.clone(),
-        submit: std::sync::Arc::new(QualitySubmit {
+        submit: std::sync::Arc::new(EvidenceSubmit {
             inner: context.submit.clone(),
-            work: context.work.clone(),
-            kind: grant.work.kind.clone(),
-            data: material["data"].clone(),
-            trigger: grant.work.trigger_event_id,
-            case: grant.work.case_id,
-            contest: grant.work.contest_id,
             evidence: Some(evidence.clone()),
         }),
     };
@@ -61,17 +55,11 @@ pub async fn execute(
     .await?;
     Ok(())
 }
-struct QualitySubmit {
+struct EvidenceSubmit {
     inner: std::sync::Arc<dyn ExecutorSubmit>,
-    work: std::sync::Arc<dyn WorkReader>,
-    kind: WorkKind,
-    data: serde_json::Value,
-    trigger: EventId,
-    case: Option<CaseId>,
-    contest: Option<ContestId>,
     evidence: Option<std::sync::Arc<squad_agents::prd_rejections::Evidence>>,
 }
-impl ExecutorSubmit for QualitySubmit {
+impl ExecutorSubmit for EvidenceSubmit {
     fn submit(&self, mut request: ExecutorRequest) -> SubmitFuture<'_> {
         Box::pin(async move {
             if let ExecutorRequest::Failed { error, .. } = &mut request
@@ -93,85 +81,6 @@ impl ExecutorSubmit for QualitySubmit {
                     .recovery
                     .get_or_insert_with(|| squad_agents::prd_rejections::recovery(summary.clone()));
                 recovery.details["prdRejectionEvidence"] = summary;
-            }
-            if let ExecutorRequest::Result {
-                work_id,
-                attempt,
-                fence,
-                epoch,
-                ref output,
-            } = request
-                && let EnvelopePayload::ContestArtifact(artifact) = output
-                && let Some(body) = &artifact.body
-            {
-                let findings = crate::orchestrator::bass_ackwards_prd::quality_findings(
-                    &self.kind, &self.data, body,
-                );
-                if !findings.is_empty() {
-                    let evidence = self
-                        .evidence
-                        .as_ref()
-                        .filter(|sink| sink.enabled())
-                        .map(|sink| sink.reject("quality", &findings, &body.to_string()));
-                    let explanation = squad_agents::prd_rejections::explanation(&findings[0]);
-                    let location = evidence
-                        .as_ref()
-                        .map(squad_agents::prd_rejections::disclosure)
-                        .unwrap_or_default();
-                    let detail = findings[0].split_whitespace().collect::<Vec<_>>().join(" ");
-                    let detail: String = detail.chars().take(240).collect();
-                    let repaired = self
-                        .work
-                        .repair_for_attempt(work_id, attempt)
-                        .await
-                        .map(|repair| repair.is_some())
-                        .unwrap_or(true);
-                    let repair = (!repaired
-                        && attempt < u32::from(constants::attempt_limit(&self.kind)))
-                    .then(|| JudgeRepairData {
-                        attempt: attempt + 1,
-                        rejected_output: body.to_string(),
-                        validation_errors: findings
-                            .into_iter()
-                            .take(8)
-                            .map(|f| {
-                                f.chars()
-                                    .scan(0, |bytes, c| {
-                                        *bytes += c.len_utf8();
-                                        (*bytes <= 200).then_some(c)
-                                    })
-                                    .collect()
-                            })
-                            .collect(),
-                    });
-                    return self
-                        .inner
-                        .submit(ExecutorRequest::Failed {
-                            work_id,
-                            attempt,
-                            fence,
-                            epoch,
-                            repair,
-                            error: ErrorPayload {
-                                code: ErrorCode::JUDGE_INVALID_MODE_OUTPUT,
-                                text: Text::diagnostic(format!(
-                                    "{explanation}. PRD structure checks failed: {detail}.{location}"
-                                )),
-                                retryable: false,
-                                related_event_id: Some(self.trigger),
-                                work_id: Some(work_id),
-                                debate_id: None,
-                                case_id: self.case,
-                                earliest_cursor: None,
-                                retry_action: None,
-                                contest_id: self.contest,
-                                provider_status: None,
-                                recovery: evidence.map(squad_agents::prd_rejections::recovery),
-                                provider_message: None,
-                            },
-                        })
-                        .await;
-                }
             }
             self.inner.submit(request).await
         })
@@ -290,22 +199,6 @@ mod quality_submit_tests {
     use super::*;
     use std::sync::{Arc, Mutex};
 
-    struct NoEarlierRepair;
-    impl WorkReader for NoEarlierRepair {
-        fn unfinished(&self) -> ReaderFuture<'_, Vec<WorkRecord>> {
-            Box::pin(async { Ok(vec![]) })
-        }
-        fn get(&self, _: WorkId) -> ReaderFuture<'_, Option<WorkRecord>> {
-            Box::pin(async { Ok(None) })
-        }
-        fn repair_for_attempt(
-            &self,
-            _: WorkId,
-            _: u32,
-        ) -> ReaderFuture<'_, Option<JudgeRepairData>> {
-            Box::pin(async { Ok(None) })
-        }
-    }
     #[derive(Default)]
     struct CapturedSubmit(Mutex<Vec<ExecutorRequest>>);
     impl ExecutorSubmit for CapturedSubmit {
@@ -353,14 +246,8 @@ mod quality_submit_tests {
             "",
         );
         let inner = Arc::new(CapturedSubmit::default());
-        let submit = QualitySubmit {
+        let submit = EvidenceSubmit {
             inner: inner.clone(),
-            work: Arc::new(NoEarlierRepair),
-            kind: WorkKind::BassAckwardsPrdMerge,
-            data: serde_json::json!({}),
-            trigger: EventId::new(),
-            case: None,
-            contest: None,
             evidence: Some(evidence),
         };
         let mut original =
@@ -407,155 +294,58 @@ mod quality_submit_tests {
     }
 
     #[tokio::test]
-    async fn quality_failure_after_transport_retries_never_requests_an_unauthorized_attempt() {
+    async fn prose_findings_forward_original_result_without_repair() {
         let captured: serde_json::Value = serde_json::from_str(include_str!(
             "../../tests/fixtures/prd-quality/captured-task-tracker.json"
         ))
         .unwrap();
-        let kind = WorkKind::BassAckwardsPrdMerge;
-        let limit = u32::from(constants::attempt_limit(&kind));
-        let data =
-            serde_json::json!({"endResult":captured["setup"]["endResult"],"done":captured["done"]});
-        let body = captured["document"].clone();
-        assert!(
-            !crate::orchestrator::bass_ackwards_prd::quality_findings(&kind, &data, &body)
-                .is_empty()
-        );
-        for (attempt, archive_fails) in [(1, false), (limit, false), (limit, true)] {
+        for prose in [
+            "Do not start before task 1",
+            "Telemetry client is optional; offline logs suffice",
+            "Requires K3; K4 is optional",
+        ] {
+            let mut body = captured["document"].clone();
+            body["milestones"][0]["phases"][0]["lineItems"][0]["text"] =
+                serde_json::json!("Build the telemetry client");
+            body["milestones"][0]["phases"][0]["lineItems"][1]["precondition"] =
+                serde_json::json!(prose);
             let inner = Arc::new(CapturedSubmit::default());
-            let work_id = WorkId::new();
-            let directory = tempfile::tempdir().unwrap();
-            let config = SquadConfig::load_with_env(
-                &squad_protocol::config::LoadOptions {
-                    env_file: None,
-                    data_dir: None,
-                    working_dir: directory.path().to_owned(),
-                    config_dir: None,
-                    default_data_dir: directory.path().to_owned(),
-                },
-                &std::collections::BTreeMap::from([(
-                    "OPENROUTER_API_KEY".into(),
-                    "fixture-key".into(),
-                )]),
-            )
-            .unwrap();
-            if archive_fails {
-                std::fs::write(directory.path().join("rejections"), "occupied").unwrap();
-            }
-            let evidence = Arc::new(squad_agents::prd_rejections::Evidence::for_attempt(
-                directory.path(),
-                config.openrouter_api_key,
-                work_id,
-                attempt,
-                "fixture/model".into(),
-                kind.clone(),
-            ));
-            let raw_reply = format!(" \n{}\n", serde_json::to_string_pretty(&body).unwrap());
-            evidence.remember(&raw_reply, FinishReason::Length);
-            let submit = QualitySubmit {
+            let submit = EvidenceSubmit {
                 inner: inner.clone(),
-                work: Arc::new(NoEarlierRepair),
-                kind: kind.clone(),
-                data: data.clone(),
-                trigger: EventId::new(),
-                case: None,
-                contest: Some(ContestId::new()),
-                evidence: Some(evidence),
+                evidence: None,
             };
-            let request = ExecutorRequest::Result {
-                work_id,
-                attempt,
-                fence: 7,
-                epoch: 9,
-                output: EnvelopePayload::ContestArtifact(ContestArtifact {
-                    kind: Some(ContestKind::BassAckwardsPrd),
-                    round: Some(0),
-                    actor: Some(Actor::Judge),
-                    audience: Some(ArtifactAudience::Human),
-                    body: Some(body.clone()),
-                    contest_id: ContestId::new(),
-                    step_id: StepId::new(),
-                    artifact_kind: Text::new("merge").unwrap(),
-                    work_id: Some(work_id),
-                    source_refs: vec![],
-                    data: body.clone(),
-                }),
-            };
-            assert!(matches!(
-                submit.submit(request).await,
-                RequestResult::Accepted { .. }
-            ));
+            let work_id = WorkId::new();
+            submit
+                .submit(ExecutorRequest::Result {
+                    work_id,
+                    attempt: 1,
+                    fence: 7,
+                    epoch: 9,
+                    output: EnvelopePayload::ContestArtifact(ContestArtifact {
+                        kind: Some(ContestKind::BassAckwardsPrd),
+                        round: Some(0),
+                        actor: Some(Actor::Judge),
+                        audience: Some(ArtifactAudience::Human),
+                        body: Some(body.clone()),
+                        contest_id: ContestId::new(),
+                        step_id: StepId::new(),
+                        artifact_kind: Text::new("merge").unwrap(),
+                        work_id: Some(work_id),
+                        source_refs: vec![],
+                        data: body.clone(),
+                    }),
+                })
+                .await;
             let forwarded = inner.0.lock().unwrap();
-            assert_eq!(forwarded.len(), 1);
-            let ExecutorRequest::Failed {
-                work_id: actual,
-                attempt: actual_attempt,
-                fence,
-                epoch,
-                repair,
-                error,
+            let ExecutorRequest::Result {
+                output: EnvelopePayload::ContestArtifact(artifact),
+                ..
             } = &forwarded[0]
             else {
-                panic!("quality-invalid output must become a settled failure")
+                panic!("prose finding must never reject or repair: {prose}")
             };
-            assert_eq!(
-                (*actual, *actual_attempt, *fence, *epoch),
-                (work_id, attempt, 7, 9)
-            );
-            assert_eq!(error.code, ErrorCode::JUDGE_INVALID_MODE_OUTPUT);
-            let summary = &error.recovery.as_ref().unwrap().details["prdRejectionEvidence"];
-            if archive_fails {
-                assert!(summary["archiveError"].is_string());
-                assert!(
-                    error
-                        .text
-                        .as_str()
-                        .contains("Private rejection evidence could not be saved"),
-                    "exhausted quality rejection must name archive failure: {}",
-                    error.text
-                );
-            } else {
-                assert!(
-                    error.recovery.as_ref().is_some_and(|recovery| {
-                        recovery.details["prdRejectionEvidence"]["path"].is_string()
-                    }),
-                    "every rejected quality reply, including the exhausted attempt, needs private evidence"
-                );
-                let archive: serde_json::Value = serde_json::from_slice(
-                    &std::fs::read(summary["path"].as_str().unwrap()).unwrap(),
-                )
-                .unwrap();
-                assert_eq!(
-                    archive["body"], raw_reply,
-                    "quality must preserve exact transport bytes rather than reserialize the object"
-                );
-                assert_eq!(archive["finishReason"], "length");
-                assert_eq!(archive["attempt"], attempt);
-                assert_eq!(archive["layer"], "quality");
-                let findings =
-                    crate::orchestrator::bass_ackwards_prd::quality_findings(&kind, &data, &body);
-                assert_eq!(archive["rules"], findings.join("\n"));
-            }
-            assert!(
-                summary.get("body").is_none(),
-                "raw reply must never enter session events or exports"
-            );
-            assert!(
-                error
-                    .text
-                    .as_str()
-                    .contains("Original request terms missing"),
-                "the current quality check remains visible even after all transport attempts: {}",
-                error.text
-            );
-            if attempt == limit {
-                assert!(
-                    repair.is_none(),
-                    "no repair is authorized after the final transport attempt"
-                );
-            } else {
-                assert_eq!(repair.as_ref().unwrap().attempt, attempt + 1);
-            }
+            assert_eq!(artifact.body.as_ref(), Some(&body));
+            assert_eq!(forwarded.len(), 1);
         }
     }
 }

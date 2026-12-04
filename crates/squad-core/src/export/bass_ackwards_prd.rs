@@ -78,6 +78,15 @@ pub fn render_document(
     d: &BassAckwardsPrdDocument,
     c: &BassAckwardsPrdChecks,
 ) -> String {
+    render_document_with_material(s, done, d, c, &s.end_result)
+}
+pub(crate) fn render_document_with_material(
+    s: &BassAckwardsPrdSetup,
+    done: &BassAckwardsPrdDone,
+    d: &BassAckwardsPrdDocument,
+    c: &BassAckwardsPrdChecks,
+    material: &str,
+) -> String {
     let mut numbers = BTreeMap::new();
     for milestone in &d.milestones {
         for phase in &milestone.phases {
@@ -239,6 +248,14 @@ pub fn render_document(
         let _ = writeln!(out, "- {}", prose(q));
     }
     out.push_str(&readable_risks(&s.end_result));
+    let notes = crate::orchestrator::bass_ackwards_prd::advisory_notes(d, done, material);
+    if !notes.is_empty() {
+        out.push_str("\n## Check this — advisory review notes\n\nThese wording-based checks can be mistaken. They do not change the PRD, its structure checks, or model requests. Review the named passages before implementation.\n");
+        for note in notes {
+            // Diagnostics name canonical keys/fields, unlike task display prose.
+            let _ = writeln!(out, "- Check this: {note}");
+        }
+    }
     out.push_str("\n## Appendix\n\n### Single-source done items\n");
     for g in &done.single_source {
         let _ = writeln!(out, "- {}", g.text);

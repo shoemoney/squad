@@ -462,7 +462,7 @@ mod tests {
         assert_eq!(editorial_findings(&d).len(), 1);
     }
     #[test]
-    fn stale_risks_and_answered_questions_fail_candidate_repair_gate() {
+    fn stale_risks_and_answered_questions_are_advisory_without_coverage_failure() {
         let mut d = document();
         let line = &mut d.milestones[0].phases[0].line_items[0];
         line.text = "Restore file limit is 16 MB. Implement one-step revert and clear the snapshot after use.".into();
@@ -482,12 +482,17 @@ mod tests {
         .unwrap();
         let done: BassAckwardsPrdDone = serde_json::from_value(captured["done"].clone()).unwrap();
         let checks = super::super::checks_for_request(&d, &done, "");
-        assert!(!checks.covered);
+        assert_eq!(
+            checks,
+            super::super::checks(&d, &done),
+            "only declared mapping/coverage affects structural checks"
+        );
         assert!(
-            checks
+            !checks
                 .uncovered
                 .iter()
-                .any(|f| f.contains("already answered"))
+                .any(|f| f.contains("already answered")),
+            "prose notes cannot become structural coverage failures"
         );
         d.milestones[0].phases[0].line_items[0].risk =
             "Corrupt restore files must leave the working copy intact.".into();

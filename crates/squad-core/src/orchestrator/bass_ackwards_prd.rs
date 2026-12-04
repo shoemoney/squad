@@ -306,10 +306,9 @@ pub fn checks(d: &BassAckwardsPrdDocument, done: &BassAckwardsPrdDone) -> BassAc
         .filter(|i| !served.contains(&i.id))
         .map(|i| i.id.clone())
         .collect::<Vec<_>>();
-    let dependencies = dependency_findings(d).is_empty()
-        && lines
-            .iter()
-            .all(|l| l.depends_on.iter().all(|d| ids.contains(d)));
+    let dependencies = lines
+        .iter()
+        .all(|l| l.depends_on.iter().all(|d| ids.contains(d)));
     let mut paths: BTreeMap<String, Vec<String>> = BTreeMap::new();
     for _ in 0..lines.len() {
         for l in &lines {
@@ -520,11 +519,9 @@ pub fn dependency_findings(d: &BassAckwardsPrdDocument) -> Vec<String> {
             ("precondition", line.precondition.as_str()),
         ] {
             let at = format!("{}.{field}", identity(&line.key, &line.local_id));
-            if uncertain.is_match(prose) {
-                continue;
-            }
             let refs = prose
                 .split([';', '\n'])
+                .filter(|clause| !uncertain.is_match(clause))
                 .filter_map(|clause| {
                     if let Some(c) = references.captures(clause) {
                         Some((
@@ -659,21 +656,12 @@ pub fn checks_for_request(
     done: &BassAckwardsPrdDone,
     material: &str,
 ) -> BassAckwardsPrdChecks {
-    let mut result = checks(d, done);
-    let gaps = request_gaps(d, done, material);
-    let mut editorial = editorial_findings(d);
-    editorial.extend(review_findings(d, material));
-    editorial.extend(state_findings(d, material));
-    result.covered &= gaps.is_empty() && editorial.is_empty();
-    result.uncovered.extend(editorial);
-    result.uncovered.extend(
-        gaps.into_iter()
-            .map(|term| format!("Original request: {term}")),
-    );
-    result
+    // Request vocabulary and prose interpretation are advisory only.
+    let _ = material;
+    checks(d, done)
 }
-/// Validate candidate documents before committing them, using the same bounded
-/// diagnostic repair as schema failures. Sparse updates are checked after expansion.
+/// Advisory prose review only. These notes never reject output or request repair.
+/// Sparse updates are reviewed after expansion; structural validation lives in protocol.
 #[allow(clippy::indexing_slicing)] // Read-only JSON properties; absent fields are null.
 pub fn quality_findings(
     kind: &WorkKind,
@@ -700,24 +688,39 @@ pub fn quality_findings(
     let Some(candidate) = candidate else {
         return vec![];
     };
-    let mut findings = dependency_findings(&candidate);
-    findings.extend(editorial_findings(&candidate));
-    findings.extend(review_findings(
+    let done = serde_json::from_value::<BassAckwardsPrdDone>(data["done"].clone()).ok();
+    prose_notes(
         &candidate,
+        done.as_ref(),
         data["endResult"].as_str().unwrap_or(""),
-    ));
-    findings.extend(state_findings(
-        &candidate,
-        data["endResult"].as_str().unwrap_or(""),
-    ));
-    if let Ok(done) = serde_json::from_value::<BassAckwardsPrdDone>(data["done"].clone()) {
-        let gaps = request_gaps(&candidate, &done, data["endResult"].as_str().unwrap_or(""));
+    )
+}
+fn prose_notes(
+    d: &BassAckwardsPrdDocument,
+    done: Option<&BassAckwardsPrdDone>,
+    material: &str,
+) -> Vec<String> {
+    let mut notes = dependency_findings(d);
+    notes.extend(editorial_findings(d));
+    notes.extend(review_findings(d, material));
+    notes.extend(state_findings(d, material));
+    if let Some(done) = done {
+        let gaps = request_gaps(d, done, material);
         if !gaps.is_empty() {
-            findings.insert(0, format!("Original request terms missing from requirements/tasks: {}. Specify the complete build on the patched plan; integrate findings without narrowing scope.", gaps.join(", ")));
+            notes.insert(0, format!("Lexical review: original request words not repeated in requirements/tasks: {}. Check whether synonyms already cover them or requirements need clarification; wording alone does not prove missing work.", gaps.join(", ")));
         }
     }
-    findings
+    notes
 }
+/// Human-facing heuristic notes, kept separate from declared structure checks.
+pub fn advisory_notes(
+    d: &BassAckwardsPrdDocument,
+    done: &BassAckwardsPrdDone,
+    material: &str,
+) -> Vec<String> {
+    prose_notes(d, Some(done), material)
+}
+
 fn path_order(path: &[String], ids: &[String]) -> Vec<usize> {
     path.iter()
         .map(|p| ids.iter().position(|i| i == p).unwrap_or(usize::MAX))
@@ -1167,6 +1170,56 @@ mod quality_regressions {
             .unwrap()
     }
     #[test]
+    fn advisory_render_preserves_canonical_key_and_referring_field() {
+        let mut d = dependency_valid_capture();
+        keyed_line(&mut d, "K3").text = "Write the operator guide".into();
+        keyed_line(&mut d, "K19").precondition = "Requires K3; K4 is optional".into();
+        let setup = serde_json::from_value(captured()["setup"].clone()).unwrap();
+        let done = serde_json::from_value(captured()["done"].clone()).unwrap();
+        let notes = advisory_notes(&d, &done, "");
+        let exact = notes
+            .iter()
+            .find(|n| n.contains("K19.precondition") && n.contains("K3"))
+            .unwrap();
+        let rendered = crate::export::bass_ackwards_prd::render_document(
+            &setup,
+            &done,
+            &d,
+            &checks(&d, &done),
+        );
+        assert!(
+            rendered.contains(exact),
+            "advisory diagnostics must retain canonical keys and field names: {rendered}"
+        );
+    }
+
+    #[test]
+    fn prose_notes_do_not_change_structural_checks_and_mixed_clause_names_dependency() {
+        let mut d = dependency_valid_capture();
+        keyed_line(&mut d, "K3").text = "Write the operator guide".into();
+        keyed_line(&mut d, "K19").precondition = "Requires K3; K4 is optional".into();
+        let done = serde_json::from_value(captured()["done"].clone()).unwrap();
+        let notes = quality_findings(
+            &WorkKind::BassAckwardsPrdMerge,
+            &serde_json::json!({}),
+            &serde_json::to_value(&d).unwrap(),
+        );
+        assert!(
+            notes
+                .iter()
+                .any(|note| note.contains("K19.precondition") && note.contains("K3")),
+            "{notes:?}"
+        );
+        assert!(checks_for_request(&d, &done, "Must support deletion").covered);
+        assert!(checks_for_request(&d, &done, "Must support deletion").dependencies);
+        keyed_line(&mut d, "K19").depends_on.push("K999".into());
+        assert!(
+            !checks(&d, &done).dependencies,
+            "declared missing dependencies remain structural failures"
+        );
+    }
+
+    #[test]
     fn valid_captured_variants_abstain_on_optional_negated_and_incidental_keys() {
         for (field, prose, needs_k3) in [
             (
@@ -1239,7 +1292,7 @@ mod quality_regressions {
         assert!(dependency_findings(&d).is_empty());
     }
     #[test]
-    fn captured_variant_explicit_prerequisite_keys_reach_quality_repair() {
+    fn captured_variant_explicit_prerequisite_keys_reach_advisory_notes() {
         // Synthetic key-reference variants of the capture, not the unavailable Q08 paid output.
         let f = captured();
         for (target, field, prose) in [
@@ -1325,21 +1378,21 @@ mod quality_regressions {
         }
     }
     #[test]
-    fn captured_prd_does_not_pass_declared_dependency_check() {
+    fn captured_prd_declared_dependencies_pass_despite_inferred_missing_edges() {
         let f = captured();
         let d = serde_json::from_value(f["document"].clone()).unwrap();
         let done = serde_json::from_value(f["done"].clone()).unwrap();
         assert!(
-            !checks(&d, &done).dependencies,
-            "three missing producer edges must fail"
+            checks(&d, &done).dependencies,
+            "inferred producer edges are advisory, not declared structure"
         );
     }
     #[test]
-    fn captured_prd_does_not_cover_original_request() {
+    fn captured_prd_structural_coverage_ignores_literal_request_vocabulary() {
         let f = captured();
         let d = serde_json::from_value(f["document"].clone()).unwrap();
         let done = serde_json::from_value(f["done"].clone()).unwrap();
-        assert!(!checks_for_request(&d, &done, f["setup"]["endResult"].as_str().unwrap()).covered);
+        assert!(checks_for_request(&d, &done, f["setup"]["endResult"].as_str().unwrap()).covered);
     }
     #[test]
     fn captured_producer_edges_put_consumers_at_later_levels() {

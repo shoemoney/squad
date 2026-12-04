@@ -1692,8 +1692,113 @@ async fn retained_explicit_failed_free_judge_never_selects_paid_room_alternative
     f.assert_ledger();
 }
 
-/// Loopback-only replay: the captured bad merge is rejected and its existing
-/// repair grant receives a scripted complete build. No provider is contacted.
+async fn assert_advisory_replay(
+    f: &Fixture,
+    h: &Harness,
+    retained_phrase: &str,
+    expected_covered: bool,
+) {
+    assert_eq!(h.state().state, BassAckwardsPrdStatus::Complete);
+    let db = f.db();
+    let repairs: i64 = db
+        .query_row("SELECT COUNT(*) FROM mode_repairs", [], |r| r.get(0))
+        .unwrap();
+    assert_eq!(repairs, 0, "prose must never spend a format-repair request");
+    let raw: String = db
+        .query_row(
+            "SELECT body FROM bass_ackwards_prd_records WHERE record_key='document'",
+            [],
+            |r| r.get(0),
+        )
+        .unwrap();
+    let stored: bass_ackwards_prd::BassAckwardsPrdDocument = serde_json::from_str(&raw).unwrap();
+    let stored_done: bass_ackwards_prd::BassAckwardsPrdDone =
+        squad_store::bass_ackwards_prd::get(&db, h.state().contest_id, "done").unwrap();
+    let structural = squad_core::orchestrator::bass_ackwards_prd::checks(&stored, &stored_done);
+    let saved_checks: bass_ackwards_prd::BassAckwardsPrdChecks =
+        squad_store::bass_ackwards_prd::get(&db, h.state().contest_id, "checks").unwrap();
+    assert_eq!(
+        saved_checks, structural,
+        "prose cannot override declared structure checks"
+    );
+    assert_eq!(
+        saved_checks.covered, expected_covered,
+        "coverage reflects only the original declared DoD mapping"
+    );
+    assert!(saved_checks.dependencies);
+    assert!(saved_checks.acyclic);
+    let (cost_micros, unresolved) =
+        squad_core::router::bass_ackwards_prd::stage_accounting(&db, h.state().contest_id).unwrap();
+    let reported: i64 = db
+        .query_row(
+            "SELECT COALESCE(SUM(reported_cost_micros),0) FROM attempts",
+            [],
+            |r| r.get(0),
+        )
+        .unwrap();
+    assert_eq!(cost_micros, reported);
+    assert_eq!(unresolved, 0);
+
+    assert!(
+        raw.contains(retained_phrase),
+        "original model prose must remain saved: {raw}"
+    );
+    let contest = h.state().contest_id;
+    let report: bass_ackwards_prd::BassAckwardsPrdReport = h
+        .store
+        .call(move |db| squad_store::bass_ackwards_prd::get(db, contest, "report"))
+        .unwrap();
+    if expected_covered {
+        assert!(report.markdown.contains("PRD structure checks passed: 4/4"));
+    } else {
+        assert!(
+            report
+                .markdown
+                .contains("Checks have findings; review the PRD structure checks below.")
+        );
+    }
+    assert!(report.markdown.contains(&format!(
+        "PRD stage at save: ${:.6}",
+        reported as f64 / 1_000_000.
+    )));
+    assert!(
+        report.markdown.contains("Check this"),
+        "advisory notes must be saved and exported: {}",
+        report.markdown
+    );
+    let bodies = f.fake.captured_bodies().await;
+    assert!(
+        bodies.iter().all(|b| !b["messages"]
+            .to_string()
+            .contains("Repair your prior response")),
+        "no extra repair POST for prose"
+    );
+    let merges = bodies
+        .iter()
+        .filter(|b| {
+            b["response_format"]["json_schema"]["schema"]["properties"]
+                .get("milestones")
+                .is_some()
+        })
+        .count();
+    assert_eq!(merges, 1, "original merge is accepted on its first request");
+    let finalizers = bodies
+        .iter()
+        .filter(|body| {
+            body["messages"][1]["content"]
+                .as_str()
+                .map(extract_data)
+                .is_some_and(|data| data.get("additions").is_some())
+        })
+        .count();
+    assert_eq!(
+        finalizers, 1,
+        "finalization accepts the original retained prose without repair requests"
+    );
+    f.assert_ledger();
+}
+
+/// Loopback-only replay: captured prose is retained; heuristic findings never repair.
 #[derive(Clone)]
 struct QualityReplay {
     repair_succeeds: bool,
@@ -1948,7 +2053,7 @@ impl Respond for QualityReplay {
     }
 }
 #[tokio::test]
-async fn captured_task_tracker_merge_replays_offline_through_quality_repair() {
+async fn captured_task_tracker_prose_is_saved_with_notes_without_repair() {
     let f = Fixture::with_answers(QualityReplay {
         repair_succeeds: true,
         editorial_defect: false,
@@ -1972,53 +2077,16 @@ async fn captured_task_tracker_merge_replays_offline_through_quality_repair() {
         "{result:?}"
     );
     h.pump().await;
-    let db = f.db();
-    let doc: String = db
-        .query_row(
-            "SELECT body FROM bass_ackwards_prd_records WHERE record_key='document'",
-            [],
-            |r| r.get(0),
-        )
-        .unwrap();
-    let doc: Value = serde_json::from_str(&doc).unwrap();
-    assert_eq!(doc["title"], "Local-First Task Tracker v1");
-    let repairs: i64 = db.query_row("SELECT COUNT(*) FROM mode_repairs WHERE rejected_output LIKE '%Restore and Upgrade Gates%'", [], |r| r.get(0)).unwrap();
-    assert_eq!(repairs, 1);
-    let checks: String = db
-        .query_row(
-            "SELECT body FROM bass_ackwards_prd_records WHERE record_key='checks'",
-            [],
-            |r| r.get(0),
-        )
-        .unwrap();
-    let checks: Value = serde_json::from_str(&checks).unwrap();
-    assert_eq!(checks["covered"], true, "{checks}");
-    assert_eq!(checks["dependencies"], true, "{checks}");
-    let (cost_micros, unresolved) =
-        squad_core::router::bass_ackwards_prd::stage_accounting(&db, h.state().contest_id).unwrap();
-    let reported: i64 = db
-        .query_row(
-            "SELECT COALESCE(SUM(reported_cost_micros),0) FROM attempts",
-            [],
-            |r| r.get(0),
-        )
-        .unwrap();
-    assert_eq!(cost_micros, reported);
-    assert_eq!(unresolved, 0);
-    let contest = h.state().contest_id;
-    let report: bass_ackwards_prd::BassAckwardsPrdReport = h
-        .store
-        .call(move |db| squad_store::bass_ackwards_prd::get(db, contest, "report"))
-        .unwrap();
-    assert!(report.markdown.contains(&format!(
-        "PRD stage at save: ${:.6}",
-        reported as f64 / 1_000_000.
-    )));
-    f.assert_ledger();
+    assert_advisory_replay(&f, &h, "Restore and Upgrade Gates", false).await;
+    let title:String=f.db().query_row("SELECT json_extract(body,'$.title') FROM bass_ackwards_prd_records WHERE record_key='document'",[],|r|r.get(0)).unwrap();
+    assert_eq!(
+        title,
+        "Local-First Task Tracker v1 Restore and Upgrade Gates"
+    );
 }
 
 #[tokio::test]
-async fn captured_prd_quality_exhaustion_keeps_diagnostics_and_retained_step() {
+async fn captured_prd_prose_does_not_exhaust_or_regenerate() {
     let f = Fixture::with_answers(QualityReplay {
         repair_succeeds: false,
         editorial_defect: false,
@@ -2038,24 +2106,16 @@ async fn captured_prd_quality_exhaustion_keeps_diagnostics_and_retained_step() {
     ));
     assert!(matches!(result, RequestResult::Accepted { .. }));
     h.pump().await;
-    let state = h.state();
-    assert_eq!(state.state, BassAckwardsPrdStatus::Failed);
-    h.store.call(move |db| {
-        let checkpoint:Value=squad_store::bass_ackwards_prd::get(db,state.contest_id,"stage_recovery")?;
-        assert_eq!(checkpoint["stage"],"MERGING");
-        assert!(squad_store::bass_ackwards_prd::optional::<Value>(db,state.contest_id,"document")?.is_none(),"a rejected merge cannot become a final build specification");
-        let cause:String=db.query_row("SELECT error_json FROM work WHERE contest_id=? AND status='failed' ORDER BY rowid DESC LIMIT 1",[state.contest_id.to_string()],|r|r.get(0))?;
-        assert!(cause.contains("offline"),"the real rejected-output finding must remain visible: {cause}");
-        let notice:String=db.query_row("SELECT json_extract(payload,'$.text') FROM events WHERE kind='system.notice' AND json_extract(payload,'$.code')='PRD_STAGE_STOPPED' AND json_extract(payload,'$.contestId')=?",[state.contest_id.to_string()],|r|r.get(0))?;
-        assert!(notice.contains("merged PRD is missing"));
-        Ok(())
-    }).unwrap();
-    f.assert_ledger();
+    assert_advisory_replay(&f, &h, "Restore and Upgrade Gates", false).await;
+    let title:String=f.db().query_row("SELECT json_extract(body,'$.title') FROM bass_ackwards_prd_records WHERE record_key='document'",[],|r|r.get(0)).unwrap();
+    assert_eq!(
+        title,
+        "Local-First Task Tracker v1 Restore and Upgrade Gates"
+    );
 }
 
-/// Round-five report descriptions, scripted locally; not the unavailable wick file.
 #[tokio::test]
-async fn captured_report_editorial_conflicts_use_existing_repair_path() {
+async fn captured_report_editorial_conflicts_are_notes_without_repair() {
     let f = Fixture::with_answers(QualityReplay {
         repair_succeeds: true,
         editorial_defect: true,
@@ -2077,34 +2137,21 @@ async fn captured_report_editorial_conflicts_use_existing_repair_path() {
         RequestResult::Accepted { .. }
     ));
     h.pump().await;
-    assert_eq!(h.state().state, BassAckwardsPrdStatus::Complete);
-    let db = f.db();
-    let rejected: String = db
-        .query_row(
-            "SELECT rejected_output FROM mode_repairs WHERE rejected_output LIKE '%two-slot%'",
-            [],
-            |r| r.get(0),
-        )
-        .unwrap();
-    assert!(rejected.contains("5 MB"));
-    assert!(rejected.contains("What is the restore file limit?"));
+    assert_advisory_replay(&f, &h, "two-slot", true).await;
     let contest = h.state().contest_id;
     let report: bass_ackwards_prd::BassAckwardsPrdReport = h
         .store
         .call(move |db| squad_store::bass_ackwards_prd::get(db, contest, "report"))
         .unwrap();
-    let current = report.markdown.split("## Appendix").next().unwrap();
-    assert!(!current.contains("two-slot"));
-    assert!(!current.contains("What is the restore file limit?"));
-    assert!(current.contains("## Risks addressed"));
+    assert!(report.markdown.contains("What is the restore file limit?"));
+    assert!(report.markdown.contains("## Risks addressed"));
     assert!(report.markdown.contains("### Historical review evidence"));
     assert!(report.markdown.contains("#### Previously marked addressed"));
     assert_eq!(report.markdown.matches("## Risks addressed").count(), 1);
-    f.assert_ledger();
 }
 
 #[tokio::test]
-async fn reported_native_remedies_and_prerequisite_prose_use_bounded_repair() {
+async fn reported_native_remedies_and_prerequisite_prose_are_notes_without_repair() {
     let f = Fixture::with_answers(QualityReplay {
         repair_succeeds: true,
         editorial_defect: false,
@@ -2139,43 +2186,17 @@ async fn reported_native_remedies_and_prerequisite_prose_use_bounded_repair() {
         RequestResult::Accepted { .. }
     ));
     h.pump().await;
-    assert_eq!(h.state().state, BassAckwardsPrdStatus::Complete);
-    let db = f.db();
-    let repaired: i64 = db
-        .query_row(
-            "SELECT COUNT(*) FROM mode_repairs WHERE rejected_output LIKE '%before affected work%'",
-            [],
-            |r| r.get(0),
-        )
-        .unwrap();
-    assert_eq!(repaired, 1);
+    assert_advisory_replay(&f, &h, "before affected work", true).await;
     let contest = h.state().contest_id;
     let report: bass_ackwards_prd::BassAckwardsPrdReport = h
         .store
         .call(move |db| squad_store::bass_ackwards_prd::get(db, contest, "report"))
         .unwrap();
-    assert!(report.markdown.contains("PRD structure checks passed: 4/4"));
-    assert!(
-        report
-            .markdown
-            .contains("superseded by single-owner SQLite")
-    );
-    let risks = report
-        .markdown
-        .split("## Risks addressed")
-        .nth(1)
-        .unwrap()
-        .split("## Appendix")
-        .next()
-        .unwrap();
-    assert!(!risks.contains("IndexedDB"));
-    assert!(!risks.contains("Web Worker"));
     assert!(report.markdown.contains("#### Previously marked addressed"));
-    f.assert_ledger();
 }
 
 #[tokio::test]
-async fn reported_aggregate_fixes_and_open_risk_state_use_existing_repair() {
+async fn reported_aggregate_fixes_and_open_risk_state_are_notes_without_repair() {
     let f = Fixture::with_answers(QualityReplay {
         repair_succeeds: true,
         editorial_defect: false,
@@ -2200,52 +2221,17 @@ async fn reported_aggregate_fixes_and_open_risk_state_use_existing_repair() {
         RequestResult::Accepted { .. }
     ));
     h.pump().await;
-    assert_eq!(h.state().state, BassAckwardsPrdStatus::Complete);
-    let db = f.db();
-    let repairs: i64 = db
-        .query_row(
-            "SELECT COUNT(*) FROM mode_repairs WHERE rejected_output LIKE '%core store and fixes%'",
-            [],
-            |r| r.get(0),
-        )
-        .unwrap();
-    assert_eq!(repairs, 1);
-    let raw: String = db
-        .query_row(
-            "SELECT body FROM bass_ackwards_prd_records WHERE record_key='document'",
-            [],
-            |r| r.get(0),
-        )
-        .unwrap();
-    let doc: bass_ackwards_prd::BassAckwardsPrdDocument = serde_json::from_str(&raw).unwrap();
-    let lines = doc.lines();
-    let unit = lines.iter().find(|l| l.local_id == "unit_gate").unwrap();
-    for id in ["required_lock", "preview_race"] {
-        let producer = lines.iter().find(|l| l.local_id == id).unwrap();
-        assert!(unit.depends_on.contains(&producer.key.clone().unwrap()));
-    }
+    assert_advisory_replay(&f, &h, "core store and fixes", true).await;
     let contest = h.state().contest_id;
     let report: bass_ackwards_prd::BassAckwardsPrdReport = h
         .store
         .call(move |db| squad_store::bass_ackwards_prd::get(db, contest, "report"))
         .unwrap();
-    assert!(report.markdown.contains("PRD structure checks passed: 4/4"));
-    let risks = report
-        .markdown
-        .split("## Risks still open")
-        .nth(1)
-        .unwrap()
-        .split("## Appendix")
-        .next()
-        .unwrap();
-    assert!(risks.contains("lock remains unimplemented"));
-    assert!(!risks.contains("lock is implemented"));
     assert!(report.markdown.contains("#### Previously marked open"));
-    f.assert_ledger();
 }
 
 #[tokio::test]
-async fn reported_fixed_limits_and_snapshot_remedies_use_existing_repair() {
+async fn reported_fixed_limits_and_snapshot_remedies_are_notes_without_repair() {
     let f = Fixture::with_answers(QualityReplay {
         repair_succeeds: true,
         editorial_defect: false,
@@ -2271,31 +2257,111 @@ async fn reported_fixed_limits_and_snapshot_remedies_use_existing_repair() {
         RequestResult::Accepted { .. }
     ));
     h.pump().await;
-    assert_eq!(h.state().state, BassAckwardsPrdStatus::Complete);
-    let db = f.db();
-    let repairs: i64 = db
-        .query_row(
-            "SELECT COUNT(*) FROM mode_repairs WHERE rejected_output LIKE '%one-step revert%'",
-            [],
-            |r| r.get(0),
-        )
-        .unwrap();
-    assert_eq!(repairs, 1);
+    assert_advisory_replay(&f, &h, "one-step revert", true).await;
     let contest = h.state().contest_id;
     let report: bass_ackwards_prd::BassAckwardsPrdReport = h
         .store
         .call(move |db| squad_store::bass_ackwards_prd::get(db, contest, "report"))
         .unwrap();
-    assert!(report.markdown.contains("PRD structure checks passed: 4/4"));
-    let current = report.markdown.split("## Appendix").next().unwrap();
-    assert!(current.contains("5 MB is replaced by 16 MB"));
-    assert!(current.contains("snapshot ring is superseded"));
     assert!(report.markdown.contains("#### Previously marked addressed"));
-    f.assert_ledger();
 }
 
-/// Actual accepted rehearsal material, not the missing rejected final replies.
-/// Rejecting unsafe or duplicate additions is a valid way to finish this input.
+/// Retained finalizer captures: prose is advisory; declared references remain binding.
+#[test]
+fn finalizer_accepts_prose_counterexamples_and_rejects_structural_damage() {
+    use squad_core::orchestrator::bass_ackwards_prd::{checks_for_request, quality_findings};
+    let original: Value = serde_json::from_str(include_str!(
+        "fixtures/free-prd-finalization/retained-validation-input.json"
+    ))
+    .unwrap();
+    for (case, prose) in [
+        ("negated positional", "Do not start before task 1"),
+        (
+            "optional deliverable",
+            "Telemetry client is optional; offline logs suffice",
+        ),
+        ("mixed declaration", "Requires K3; K4 is optional"),
+        ("synonym", "Remove saved records"),
+    ] {
+        let mut data = original.clone();
+        data["endResult"] = json!("Must support deletion");
+        data["document"]["milestones"][0]["phases"][0]["lineItems"][0]["text"] =
+            json!("Build the telemetry client");
+        let consumer = &mut data["document"]["milestones"][0]["phases"][0]["lineItems"][1];
+        consumer["precondition"] = json!(prose);
+        consumer["dependsOn"] = if case == "negated positional" {
+            json!(["K3"])
+        } else {
+            json!([])
+        };
+        if case == "synonym" {
+            for milestone in data["document"]["milestones"].as_array_mut().unwrap() {
+                for phase in milestone["phases"].as_array_mut().unwrap() {
+                    for line in phase["lineItems"].as_array_mut().unwrap() {
+                        line["text"] = json!("Remove saved records");
+                    }
+                }
+            }
+            for item in data["done"]["items"].as_array_mut().unwrap() {
+                item["test"] = json!("Remove saved records");
+            }
+        }
+        let output = json!({"decisions":data["sourceIds"].as_array().unwrap().iter().map(|id|json!({"ref":id,"verdict":"reject","reason":"Already covered by the retained plan","appliedTo":[],"removes":[]})).collect::<Vec<_>>(),"edits":[]});
+        bass_ackwards_prd::validate_output(&WorkKind::BassAckwardsPrdFinalize, &data, &output)
+            .unwrap();
+        let notes = quality_findings(&WorkKind::BassAckwardsPrdFinalize, &data, &output);
+        if case == "mixed declaration" {
+            assert!(
+                notes
+                    .iter()
+                    .any(|n| n.contains("K4.precondition") && n.contains("K3")),
+                "{notes:?}"
+            );
+        }
+        if case == "synonym" {
+            assert!(
+                notes.iter().any(|n| n.contains("deletion")),
+                "lexical mismatch is advisory: {notes:?}"
+            );
+        }
+        let d: bass_ackwards_prd::BassAckwardsPrdDocument =
+            serde_json::from_value(data["document"].clone()).unwrap();
+        let done = serde_json::from_value(data["done"].clone()).unwrap();
+        let checks = checks_for_request(&d, &done, "Must support deletion");
+        assert!(checks.dependencies && checks.acyclic, "{case}: {checks:?}");
+        let mut broken = output.clone();
+        broken.as_object_mut().unwrap().remove("edits");
+        assert!(
+            bass_ackwards_prd::validate_output(&WorkKind::BassAckwardsPrdFinalize, &data, &broken)
+                .is_err(),
+            "missing required field stays rejected"
+        );
+        let mut broken_data = data.clone();
+        broken_data["document"]["milestones"][0]["phases"][0]["lineItems"][0]["dependsOn"] =
+            json!(["K999"]);
+        assert!(
+            bass_ackwards_prd::validate_output(
+                &WorkKind::BassAckwardsPrdFinalize,
+                &broken_data,
+                &output
+            )
+            .is_err(),
+            "declared dangling dependency stays rejected"
+        );
+        broken_data["document"]["milestones"][0]["phases"][0]["lineItems"][0]["dependsOn"] =
+            json!(["K3"]);
+        assert!(
+            bass_ackwards_prd::validate_output(
+                &WorkKind::BassAckwardsPrdFinalize,
+                &broken_data,
+                &output
+            )
+            .is_err(),
+            "declared cycle stays rejected"
+        );
+    }
+}
+
 #[test]
 fn retained_rehearsal_input_allows_explicit_rejection_without_weakening_guards() {
     let data: Value = serde_json::from_str(include_str!(
