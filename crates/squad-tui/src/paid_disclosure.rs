@@ -1,6 +1,148 @@
 //! Approval belongs to an exact quote rendered at the current terminal size.
 use crate::app::App;
-use squad_protocol::{EventId, PlanId};
+use squad_protocol::{ContestId, Cursor, EnvelopePayload, EventId, PendingPreflight, PlanId};
+
+// View authority is scoped to an exact plan, including its owner and carrier.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum PreflightKey {
+    Debate(ContestId, PlanId),
+    Contest(ContestId, PlanId),
+}
+impl PreflightKey {
+    fn owner(self) -> ContestId {
+        match self {
+            Self::Debate(owner, _) | Self::Contest(owner, _) => owner,
+        }
+    }
+    fn of(plan: &PendingPreflight) -> Self {
+        match plan {
+            PendingPreflight::Debate(plan) => Self::Debate(plan.debate_id, plan.plan_id),
+            PendingPreflight::Contest(plan) => Self::Contest(plan.contest_id, plan.plan_id),
+        }
+    }
+}
+#[derive(Clone, Copy, Debug)]
+pub(crate) struct AcknowledgedPreflight {
+    key: PreflightKey,
+    cursor: Cursor,
+    owner_signature: Option<(u64, squad_protocol::ContestKind)>,
+}
+fn quoted_plan(payload: &EnvelopePayload) -> Option<PreflightKey> {
+    let plan = match payload {
+        EnvelopePayload::DebatePreflight(plan) => {
+            return Some(PreflightKey::Debate(plan.debate_id, plan.plan_id));
+        }
+        EnvelopePayload::ContestPreflight(plan)
+        | EnvelopePayload::TunePreflight(plan)
+        | EnvelopePayload::BassAckwardsPrdPreflight(plan)
+        | EnvelopePayload::ForgePreflight(plan)
+        | EnvelopePayload::ForecastPreflight(plan)
+        | EnvelopePayload::DecidePreflight(plan)
+        | EnvelopePayload::NegotiatePreflight(plan)
+        | EnvelopePayload::BlowItUpPreflight(plan)
+        | EnvelopePayload::NegativeNancyPreflight(plan)
+        | EnvelopePayload::ReadbackPreflight(plan)
+        | EnvelopePayload::DebuggingPreflight(plan)
+        | EnvelopePayload::TracePreflight(plan)
+        | EnvelopePayload::RankPreflight(plan) => plan,
+        EnvelopePayload::TournamentPreflight(plan) => &plan.base,
+        EnvelopePayload::ProbePreflight(plan) => &plan.base,
+        EnvelopePayload::CrosscheckPreflight(plan) => &plan.base,
+        _ => return None,
+    };
+    Some(PreflightKey::Contest(plan.contest_id, plan.plan_id))
+}
+impl App {
+    fn preflight_owner_state(&self, owner: ContestId) -> Option<&squad_protocol::ContestState> {
+        self.session
+            .contests
+            .get(&owner)
+            .and_then(|view| view.state.as_ref())
+            .or_else(|| {
+                self.session
+                    .snapshot
+                    .context
+                    .active_contest
+                    .as_ref()
+                    .filter(|state| crate::widgets::contest_status::identity(state).0 == owner)
+            })
+    }
+    fn preflight_owner_signature(
+        &self,
+        owner: ContestId,
+    ) -> Option<(u64, squad_protocol::ContestKind)> {
+        self.preflight_owner_state(owner).map(|state| {
+            let (_, version, kind) = crate::widgets::contest_status::identity(state);
+            (version, kind)
+        })
+    }
+    pub(crate) fn acknowledge_preflight(&mut self, plan: &PendingPreflight, cursor: Cursor) {
+        let key = PreflightKey::of(plan);
+        self.acknowledged_preflight = Some(AcknowledgedPreflight {
+            key,
+            cursor,
+            owner_signature: self.preflight_owner_signature(key.owner()),
+        });
+    }
+    /// A restored vector can lag committed resolution and terminal owner state.
+    /// Fresh exact acknowledgements bridge the feed lag of a deliberate repair.
+    pub(crate) fn preflight_is_live(&self, plan: &PendingPreflight) -> bool {
+        let key = PreflightKey::of(plan);
+        let owner = key.owner();
+        let mut quote_cursor = None;
+        let mut state_cursor = None;
+        for event in &self.session.snapshot.events {
+            let resolved = match &event.content {
+                EnvelopePayload::DebatePreflightResult(result) => {
+                    Some(PreflightKey::Debate(result.debate_id, result.plan_id))
+                }
+                EnvelopePayload::ContestPreflightResult(result) => {
+                    Some(PreflightKey::Contest(result.contest_id, result.plan_id))
+                }
+                _ => None,
+            };
+            // Every result status consumes this exact immutable plan identity.
+            if resolved == Some(key) {
+                return false;
+            }
+            if quoted_plan(&event.content) == Some(key) {
+                quote_cursor = Some(quote_cursor.map_or(event.commit.seq, |cursor: Cursor| {
+                    cursor.max(event.commit.seq)
+                }));
+            }
+            if crate::widgets::contest_status::event_contest_id(&event.content) == Some(owner) {
+                state_cursor = Some(state_cursor.map_or(event.commit.seq, |cursor: Cursor| {
+                    cursor.max(event.commit.seq)
+                }));
+            }
+        }
+        let terminal = self
+            .preflight_owner_state(owner)
+            .is_some_and(|state| !crate::session::contest_active(state));
+        if !terminal {
+            return true;
+        }
+        let acknowledged = self.acknowledged_preflight.filter(|ack| ack.key == key);
+        match state_cursor {
+            Some(state) => {
+                quote_cursor.is_some_and(|quote|quote > state)
+                // A speculative acknowledgement may use the current head cursor.
+                || acknowledged.is_some_and(|ack|ack.cursor >= state)
+            }
+            None => acknowledged.is_some_and(|ack| {
+                // Opaque snapshots can advance for unrelated work. Preserve the
+                // same owner version, or a fresh acknowledgement at this head;
+                // a later changed terminal owner cannot keep an old review.
+                self.session
+                    .snapshot
+                    .cursor
+                    .is_some_and(|head| ack.cursor >= head)
+                    || (ack.owner_signature.is_some()
+                        && ack.owner_signature == self.preflight_owner_signature(owner))
+            }),
+        }
+    }
+}
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) enum ReviewId {

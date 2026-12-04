@@ -51,6 +51,7 @@ impl EscapeAction {
 pub struct App {
     pub confirmation_limit_usd: f64,
     pub(crate) paid_disclosure: Option<crate::paid_disclosure::Receipt>,
+    pub(crate) acknowledged_preflight: Option<crate::paid_disclosure::AcknowledgedPreflight>,
     pub readiness_admission: crate::readiness_admission::Admission,
     pub now_what: crate::now_what::NowWhat,
 
@@ -242,11 +243,15 @@ impl App {
                 .as_ref()
                 .is_some_and(|(day, count)| *day == spend.day && spend.unknown_calls <= *count)
     }
-    /// A returned admission plan always needs its own explicit decision.
-    /// Exact quoted follow-ups use the fingerprinted FollowupApprove request;
-    /// a changed plan must never be hidden or approved by a price comparison.
+    /// Only a live exact plan owns paid review; stale restored rows do not.
+    /// Fresh changed-plan acknowledgements bridge feed lag. Price comparisons
+    /// never retire or approve a plan; quoted follow-ups keep their fingerprint.
     pub fn cost_review(&self) -> Option<&PendingPreflight> {
-        self.session.snapshot.preflights.first()
+        self.session
+            .snapshot
+            .preflights
+            .iter()
+            .find(|plan| self.preflight_is_live(plan))
     }
     pub fn help_context(&self) -> crate::help::HelpContext {
         if crate::free_quota::reset(self).is_some() {
@@ -487,6 +492,7 @@ impl App {
             now_what: Default::default(),
             confirmation_limit_usd: squad_protocol::constants::DEFAULT_DEBATE_CONFIRM_USD,
             paid_disclosure: None,
+            acknowledged_preflight: None,
             readiness_admission: Default::default(),
             picker_requested: false,
             debate_repair: None,
@@ -832,8 +838,9 @@ impl App {
             RequestResult::PendingConfirmation {
                 request_id,
                 preflight,
-                ..
+                cursor,
             } => {
+                self.acknowledge_preflight(&preflight, cursor);
                 self.recovery_review =
                     guided_initial_review || self.followup_review_matches(request_id, &preflight);
                 self.observe_guided_chain_plan(&preflight);
@@ -1608,7 +1615,7 @@ impl App {
             Export
         } else if self.transient.is_some() {
             Transient
-        } else if !self.session.snapshot.preflights.is_empty() {
+        } else if self.cost_review().is_some() {
             if self.awaiting_ack { Wait } else { Plan }
         } else if self.participant_details {
             Participants
@@ -1659,12 +1666,11 @@ impl App {
             }
             Transient => self.transient = None,
             Plan => {
+                let plan = self.cost_review().expect("live review selected").clone();
                 self.preflight_cancel_pending = true;
-                self.preflight_restore_pending = !matches!(self.session.snapshot.preflights.first(), Some(PendingPreflight::Debate(plan)) if plan.judge_only);
-                self.queue(actions::preflight(
-                    &self.session.snapshot.preflights[0],
-                    false,
-                ));
+                self.preflight_restore_pending =
+                    !matches!(&plan, PendingPreflight::Debate(plan) if plan.judge_only);
+                self.queue(actions::preflight(&plan, false));
             }
             Participants => self.participant_details = false,
             Actions => {
@@ -1853,7 +1859,7 @@ impl App {
         } else if self.participant_details {
             bindings::matches(key, Action::Participants)
                 || matches!(key.code, KeyCode::Up | KeyCode::Down)
-        } else if !self.session.snapshot.preflights.is_empty() {
+        } else if self.cost_review().is_some() {
             bindings::matches(key, Action::Confirm)
                 || bindings::matches(key, Action::Cancel)
                 || key.code == KeyCode::Enter
@@ -1896,7 +1902,7 @@ impl App {
             || self.participant_details
             || self.transient.is_some()
             || self.action_menu
-            || !self.session.snapshot.preflights.is_empty()
+            || self.cost_review().is_some()
     }
     /// The composer is the surface that receives editing keys right now.
     pub fn composer_active(&self) -> bool {
@@ -2013,13 +2019,11 @@ impl App {
             self.request_quit();
             return;
         }
-        if !self.session.snapshot.preflights.is_empty() && !self.awaiting_ack {
+        if let Some(plan) = self.cost_review().filter(|_| !self.awaiting_ack).cloned() {
             self.preflight_cancel_pending = true;
-            self.preflight_restore_pending = !matches!(self.session.snapshot.preflights.first(), Some(PendingPreflight::Debate(plan)) if plan.judge_only);
-            self.queue(actions::preflight(
-                &self.session.snapshot.preflights[0],
-                false,
-            ));
+            self.preflight_restore_pending =
+                !matches!(&plan, PendingPreflight::Debate(plan) if plan.judge_only);
+            self.queue(actions::preflight(&plan, false));
         } else if self.contest_running() || self.reply_running() || self.awaiting_ack {
             // Let the settled cancellation and its recovery menu own the room.
             if self.theme_picker.is_some() {
@@ -2754,11 +2758,12 @@ impl App {
                         || bindings::matches(key, Action::Cancel)
                         || (key.code == KeyCode::Char('q') && key.modifiers.is_empty())
                         || key.code == KeyCode::Enter)
-                        && !self.session.snapshot.preflights.is_empty()
+                        && self.cost_review().is_some()
                         && !self.awaiting_ack =>
                     {
+                        let plan = self.cost_review().expect("live review selected").clone();
                         let view = crate::widgets::preflight::PreflightView {
-                            plan: self.session.snapshot.preflights[0].clone(),
+                            plan: plan.clone(),
                             pending: self.awaiting_ack,
                         };
                         let wants_confirm = bindings::matches(key, Action::Confirm)
@@ -2777,12 +2782,10 @@ impl App {
                         self.recovery_review = false;
                         if !confirm {
                             self.preflight_cancel_pending = true;
-                            self.preflight_restore_pending = !matches!(self.session.snapshot.preflights.first(), Some(PendingPreflight::Debate(plan)) if plan.judge_only);
+                            self.preflight_restore_pending =
+                                !matches!(&plan, PendingPreflight::Debate(plan) if plan.judge_only);
                         }
-                        self.queue(actions::preflight(
-                            &self.session.snapshot.preflights[0],
-                            confirm,
-                        ));
+                        self.queue(actions::preflight(&plan, confirm));
                         return;
                     }
                     _ => {}
