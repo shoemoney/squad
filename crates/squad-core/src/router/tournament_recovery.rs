@@ -13,6 +13,7 @@ struct Choice {
     contest: ContestId,
     version: u64,
     action: String,
+    approved: bool,
 }
 #[derive(serde::Serialize, serde::Deserialize)]
 struct Offer {
@@ -20,11 +21,20 @@ struct Offer {
     version: u64,
     retry: Option<Quote>,
     keep: Option<Quote>,
+    #[serde(default)]
+    approval: Option<Approval>,
+}
+#[derive(serde::Serialize, serde::Deserialize)]
+struct Approval {
+    token: EventId,
+    action: String,
 }
 #[derive(serde::Serialize, serde::Deserialize, PartialEq)]
 struct Quote {
     fingerprint: String,
     micros: i64,
+    #[serde(default)]
+    estimated_usd: Option<f64>,
     settings: serde_json::Value,
 }
 fn store_map(
@@ -152,6 +162,7 @@ fn price(tx: &Transaction<'_>, s: &TournamentState, retry: bool) -> Result<Quote
             &identities,
         ))?,
         micros: priced.reserved_micros,
+        estimated_usd: Some(super::expected_cost::expected(tx, &bindings, &steps)?),
         settings: priced.settings(),
     })
 }
@@ -184,30 +195,57 @@ pub fn submit_followup(
     id: EventId,
     source: &SavedFollowup,
     max: i64,
+    threshold: f64,
 ) -> Result<Option<RequestResult>> {
-    let row:Option<(String,String)>=tx.query_row("SELECT contest_id,map_json FROM contest_private_maps WHERE scope_key=? AND json_extract(map_json,'$.token')=?",params![SCOPE,source.question.to_string()],|r|Ok((r.get(0)?,r.get(1)?))).optional()?;
+    let row:Option<(String,String)>=tx.query_row("SELECT contest_id,map_json FROM contest_private_maps WHERE scope_key=?1 AND (json_extract(map_json,'$.token')=?2 OR json_extract(map_json,'$.approval.token')=?2)",params![SCOPE,source.question.to_string()],|r|Ok((r.get(0)?,r.get(1)?))).optional()?;
     let Some((contest, raw)) = row else {
         return Ok(None);
     };
     let saved: Offer = serde_json::from_str(&raw)?;
     let contest: ContestId = contest.parse().map_err(|_| gate::invalid())?;
     let state = squad_store::tournaments::state(tx, contest)?;
-    let action = match source.mode {
-        FollowupMode::RepeatOriginal => "retry",
-        FollowupMode::Ask => "continue",
-        FollowupMode::Patch => "stop",
-        _ => return Err(gate::invalid()),
+    let mut approved = false;
+    let action = if let Some(approval) = saved
+        .approval
+        .as_ref()
+        .filter(|a| a.token == source.question)
+    {
+        let expected = draft_source(&state, approval.token, &approval.action)?;
+        let back_action = if approval.action == "retry" {
+            "continue"
+        } else {
+            "retry"
+        };
+        if source == &expected {
+            approved = true;
+            approval.action.as_str()
+        } else if source == &draft_source(&state, approval.token, "stop")? {
+            "stop"
+        } else if source == &draft_source(&state, approval.token, back_action)? {
+            "back"
+        } else {
+            return Err(gate::invalid());
+        }
+    } else {
+        let action = match source.mode {
+            FollowupMode::RepeatOriginal => "retry",
+            FollowupMode::Ask => "continue",
+            FollowupMode::Patch => "stop",
+            _ => return Err(gate::invalid()),
+        };
+        if &draft_source(&state, saved.token, action)? != source {
+            return Err(gate::invalid());
+        }
+        action
     };
-    if &draft_source(&state, saved.token, action)? != source {
-        return Err(gate::invalid());
-    }
     let choice = Choice {
         token: saved.token,
         contest,
         version: saved.version,
         action: action.into(),
+        approved,
     };
-    submit_choice(tx, group, id, choice, max).map(Some)
+    submit_choice(tx, group, id, choice, max, threshold).map(Some)
 }
 
 /// Called after the terminal state and reservation release are durable in this
@@ -226,6 +264,7 @@ pub fn offer(
     let offer = Offer {
         token,
         version: s.state_version,
+        approval: None,
         retry: price(tx, s, true).ok(),
         keep: if has_answers {
             price(tx, s, false).ok()
@@ -377,6 +416,7 @@ fn submit_choice(
     id: EventId,
     choice: Choice,
     max: i64,
+    threshold: f64,
 ) -> Result<RequestResult> {
     let mut s = squad_store::tournaments::state(tx, choice.contest)?;
     let raw: Option<String> = tx
@@ -402,6 +442,16 @@ fn submit_choice(
             );
         }
         return Err(gate::invalid());
+    }
+    if choice.action == "back" {
+        offer(tx, group, id, &s)?;
+        return refusal(
+            tx,
+            id,
+            &s,
+            ErrorCode::INVALID_STATE_TRANSITION,
+            "Choose a recovery action, or Stop. No new work was started.",
+        );
     }
     if choice.action == "stop" {
         let ids = tx
@@ -429,8 +479,8 @@ fn submit_choice(
             );
         }
         let quote = match choice.action.as_str() {
-            "retry" => saved.retry,
-            "continue" => saved.keep,
+            "retry" => saved.retry.as_ref(),
+            "continue" => saved.keep.as_ref(),
             _ => return Err(gate::invalid()),
         };
         let Some(quote) = quote else {
@@ -444,7 +494,7 @@ fn submit_choice(
             );
         };
         let fresh = price(tx, &s, choice.action == "retry");
-        if fresh.as_ref().ok() != Some(&quote) {
+        if fresh.as_ref().ok() != Some(quote) {
             // Regeneration invalidates every draft from the old quote. The
             // changed price must be explicitly chosen, never silently funded.
             offer(tx, group, id, &s)?;
@@ -471,6 +521,69 @@ fn submit_choice(
                 ErrorCode::INVALID_STATE_TRANSITION,
                 "Earlier tournament work is still pending. Retry after it settles, choose another action, or Stop.",
             );
+        }
+        // Recheck the live configured threshold on every selection; an initial
+        // price-labelled action is not the separate approval required above it.
+        let estimate = quote.estimated_usd.unwrap_or(quote.micros as f64 / 1e6);
+        if !choice.approved && estimate > threshold {
+            let micros = quote.micros;
+            let mut saved = saved;
+            let token = EventId::new();
+            saved.approval = Some(Approval {
+                token,
+                action: choice.action.clone(),
+            });
+            let back_action = if choice.action == "retry" {
+                "continue"
+            } else {
+                "retry"
+            };
+            let make_option =
+                |key: &str, label: String, action: &str, selected| -> Result<RecoveryOption> {
+                    Ok(RecoveryOption {
+                        key: key.into(),
+                        label,
+                        selected,
+                        action: RecoveryAction::Submit,
+                        entry_tokens: None,
+                        draft: Some(serde_json::to_string(&draft_source(&s, token, action)?)?),
+                    })
+                };
+            let options = vec![
+                make_option(
+                    "1",
+                    format!(
+                        "Confirm {} (at most ${})",
+                        choice.action,
+                        format!("{:.6}", micros as f64 / 1e6)
+                    ),
+                    &choice.action,
+                    false,
+                )?,
+                make_option("2", "Back to recovery choices".into(), back_action, false)?,
+                make_option("3", "Stop".into(), "stop", true)?,
+            ];
+            store_map(tx, s.contest_id, SCOPE, serde_json::to_value(&saved)?)?;
+            let mut error = super::error(
+                ErrorCode::INVALID_STATE_TRANSITION,
+                "This recovery exceeds the configured confirmation threshold. Confirm the bounded cost, go Back, or Stop; no new work was started.",
+            );
+            error.contest_id = Some(s.contest_id);
+            error.recovery = Some(RecoveryDecision {
+                options,
+                details: serde_json::json!({"tournamentRecovery":true,"confirmationRequired":true,"quoteId":token}),
+            });
+            gate::emit(
+                tx,
+                group,
+                id,
+                s.contest_id,
+                EnvelopePayload::Error(error.clone()),
+            )?;
+            return Ok(RequestResult::Rejected {
+                request_id: id,
+                error,
+            });
         }
         let day = chrono::Local::now().format("%Y-%m-%d").to_string();
         let plan = PlanId::new();
