@@ -128,6 +128,24 @@ class Contract(unittest.TestCase):
         self.assertEqual(summary['counts'].get('SKIP'),1)
         self.assertEqual(summary['counts'].get('FAIL'),1)
 
+    def test_tagless_publication_rehearsal_is_explicit_and_not_publishable(self):
+        with tempfile.TemporaryDirectory() as directory:
+            args=verify.arguments(['v0.9.0-beta.1','--publication-candidate','--rehearsal-source','1'*40,'--artifacts-dir',directory])
+            self.assertEqual(args.source_ref,'1'*40)
+            self.assertIn('--rehearsal-source',args.relaxations)
+            for argv in (['v1.0.0','--rehearsal-source','1'*40,'--artifacts-dir',directory],['v1.0.0','--publication-candidate','--rehearsal-source','HEAD','--artifacts-dir',directory]):
+                with contextlib.redirect_stderr(io.StringIO()),self.assertRaises(SystemExit):verify.arguments(argv)
+
+    def test_unapproved_development_gap_keeps_shipping_pass_identity(self):
+        with tempfile.TemporaryDirectory() as directory:
+            c=verify.Verification.__new__(verify.Verification)
+            c.bin=Path(directory)/'shipping';c.bin.write_bytes(b'shipping')
+            c.data=dict(binary_sha256=verify.digest(c.bin),release_tag_commit='1'*40)
+            c.policies={'tui':{'visible':dict(execution='shipping'),'gap':dict(execution='shipping')}}
+            raw=dict(features=dict(visible=dict(status='PASS'),gap=dict(status='NEEDS_DEV_BUILD')))
+            with self.assertRaises(RuntimeError):c.development_rows('tui',raw,{},Path(directory))
+            self.assertEqual(raw['features']['visible']['execution']['role'],'shipping')
+
     def test_development_commit_must_equal_candidate(self):
         commit = '1' * 40
         verify.development_identity('squad 1.0.0 (commit ' + commit + '; built now)', commit, 'v1.0.0')

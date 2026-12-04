@@ -45,3 +45,22 @@ Green: **50 release Python tests**, **83 installer contracts** plus three HTTP r
 Archive binding/publication checks were exercised on synthetic archives and summaries with mocked version probes; no Cargo, real candidate build, real artifact acceptance, CI run, tag, publication, signing or service change occurred. The store N+1 harness now explicitly closes its SQLite writer before freezing bytes, avoiding an open connection at the refusal boundary. The duplicate MCP IDs and outstanding owner execution gaps still block full acceptance correctly.
 
 Workflow changes are committed locally for the authorized workflow-scope push. No ordinary OAuth push of this workflow change was attempted.
+
+
+## Tagless qualified-source rehearsal
+
+For an explicitly qualified commit that has not been tagged, --publication-candidate
+may be paired with --rehearsal-source FULL_SHA and --artifacts-dir. This mode is
+always marked rehearsal, prints the controller policy/scripts overlay, and can
+produce only REHEARSAL_PASS or FAIL. It cannot authorize publication. The source
+pin records the qualified source commit and the separate controller-policy commit;
+a normal published/candidate pin comparison rejects that overlay. Suite/tool
+source overrides remain forbidden. The qualified source version is preserved.
+
+If that source still has duplicate inventory definitions but its exact unique ID
+set matches the independent controller policy, the diagnostic rehearsal records
+an inventory FAIL (including every duplicate occurrence), freezes the pre-run
+policy denominator and continues collecting all suite observations. The FAIL is
+never removed and the final gate cannot pass. Published and strict tagged
+publication-candidate mode still stop on duplicate inventories. This continuation
+exists to report useful artifact evidence without waiving the duplicate check.

@@ -43,6 +43,7 @@ def arguments(argv=None):
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument('tag', help='exact published tag, e.g. v1.0.0')
     p.add_argument('--artifacts-dir', type=Path, help='local archives for explicit rehearsal or strict publication-candidate acceptance')
+    p.add_argument('--rehearsal-source', help='UNPUBLISHED ONLY: qualified full source SHA, controller policy/scripts overlay; cannot authorize publication')
     p.add_argument('--publication-candidate', action='store_true', help='strict pre-publication acceptance of local artifacts against the actual tag; no source/suite/tool overrides')
     p.add_argument('--source-ref', help='rehearsal only: exact candidate source commit (no tag required)')
     p.add_argument('--suite-ref', action='append', default=[], metavar='OWNER=REF',
@@ -61,8 +62,12 @@ def arguments(argv=None):
         p.error('--live must run natively; keys are never forwarded to Docker')
     if args.keep and args.linux:
         p.error('--keep is native-only; disposable Docker containers cannot retain a sandbox')
+    if args.rehearsal_source:
+        if not args.publication_candidate or not args.artifacts_dir or args.source_ref or not re.fullmatch('[a-f0-9]{40}',args.rehearsal_source):
+            p.error('--rehearsal-source requires publication-candidate, artifacts-dir and an exact qualified SHA; no source-ref')
+        args.source_ref=args.rehearsal_source
     if args.publication_candidate:
-        if not args.artifacts_dir or args.source_ref:
+        if not args.artifacts_dir or (args.source_ref and not args.rehearsal_source):
             p.error('--publication-candidate requires --artifacts-dir and forbids --source-ref')
     elif bool(args.artifacts_dir) != bool(args.source_ref):
         p.error('--artifacts-dir and --source-ref are required together')
@@ -82,6 +87,8 @@ def arguments(argv=None):
     if (not args.artifacts_dir or args.publication_candidate) and (refs or overrides):
         p.error('published tags forbid --suite-ref and externally supplied verifier tooling: ' + ', '.join(overrides))
     args.relaxations = (['--artifacts-dir', '--source-ref'] if args.artifacts_dir and not args.publication_candidate else []) + (['--suite-ref'] if refs else []) + overrides
+    if args.rehearsal_source:
+        args.relaxations += ['--rehearsal-source', 'controller-policy-scripts-overlay']
     args.suite_refs = refs
     return args
 
@@ -423,11 +430,12 @@ class Verification:
             raise RuntimeError('could not fetch suite sources')
         self.data['release_tag_commit'] = sp.check_output(
             ['git', '-C', ROOT, 'rev-parse', source_ref + '^{commit}'], text=True).strip()
-        self.policies = json.loads(sp.check_output(['git', '-C', ROOT, 'show', source_ref + ':scripts/release/row-policy.json'], text=True), object_pairs_hook=unique_object)
-        self.data['row_policy_commit'] = self.data['release_tag_commit']
+        policy_ref = sp.check_output(['git','-C',ROOT,'rev-parse','HEAD'],text=True).strip() if self.args.rehearsal_source else source_ref
+        self.policies = json.loads(sp.check_output(['git', '-C', ROOT, 'show', policy_ref + ':scripts/release/row-policy.json'], text=True), object_pairs_hook=unique_object)
+        self.data['row_policy_commit'] = policy_ref if self.args.rehearsal_source else self.data['release_tag_commit']
         self.data['execution_approval_gaps'] = {name:{key:row['approval_gap'] for key,row in rows.items() if 'approval_gap' in row} for name,rows in self.policies.items()}
-        self.data['release_source_evidence'] = ('Local candidate source commit; unpublished rehearsal' if self.args.artifacts_dir and not self.args.publication_candidate else 'Tag commit and mandatory embedded shipping commit must match')
-        self.data['rehearsal'] = bool(self.args.artifacts_dir and not self.args.publication_candidate)
+        self.data['release_source_evidence'] = ('Local candidate source commit; unpublished rehearsal' if self.args.artifacts_dir and (not self.args.publication_candidate or self.args.rehearsal_source) else 'Tag commit and mandatory embedded shipping commit must match')
+        self.data['rehearsal'] = bool(self.args.artifacts_dir and (not self.args.publication_candidate or self.args.rehearsal_source))
         self.data['publication_candidate'] = self.args.publication_candidate
         self.data['relaxations'] = self.args.relaxations
         if self.args.relaxations:
@@ -445,7 +453,7 @@ class Verification:
             table = tree / 'docs/e2e' / SUITES[name][2]
             if name == 'cli':
                 table = self.work / 'inventory-cli' / 'FEATURES.md'
-                if self.run([sys.executable, tree / 'scripts/release/prepare_inventory.py', '--root', tree, '--output', table],
+                if self.run([sys.executable, self.release_script(tree,'prepare_inventory.py'), '--root', tree, '--output', table, *(['--policy-root', ROOT] if self.args.rehearsal_source else [])],
                             'inventory-cli.log', self.netenv, cwd=tree):
                     raise RuntimeError('CLI inventory generation/policy validation failed; see inventory-cli.log')
                 self.data['cli_inventory_manifest'] = json.loads(table.with_name('cli-inventory.json').read_text(), object_pairs_hook=unique_object)
@@ -453,10 +461,20 @@ class Verification:
             if not ids:
                 raise RuntimeError(f'{name} inventory absent from {ref}; integrate the owner suite or supply --suite-ref {name}=REVIEWED_SHA')
             policy = self.policies[name]
-            validate_policy(policy, ids)
+            try:
+                validate_policy(policy, ids)
+            except RuntimeError as error:
+                if not self.args.rehearsal_source or set(ids)!=set(policy):raise
+                duplicates=[key for key,count in collections.Counter(ids).items() if count>1]
+                self.check('inventory-'+name,'FAIL',str(error)+'; duplicate IDs: '+', '.join(duplicates))
+                self.data.setdefault('inventory_failures',{})[name]=dict(duplicate_ids=duplicates,occurrences=ids)
+                ids=list(policy)  # Independent pre-run policy denominator; the failure above remains terminal.
             self.data['suites'][name] = dict(normalize({}, ids), source_ref=ref, source_sha=sha,
                                            detail='Suite not yet run')
         self.check('sources', 'PASS', 'separate detached worktrees; source SHAs in summary.json')
+
+    def release_script(self, tree, name):
+        return (ROOT if self.args.rehearsal_source else tree) / 'scripts/release' / name
 
     def prepare_tools(self):
         tree = self.work / 'source-development'
@@ -515,10 +533,10 @@ class Verification:
         features = {r['id']: r for r in features} if isinstance(features, list) else features
         policy = self.policies[name]
         selected = [k for k, r in policy.items() if r['execution'] == 'development']
-        if any(r.get('status') == 'NEEDS_DEV_BUILD' and k not in selected for k, r in features.items()):
-            raise RuntimeError('runtime development request outside tagged owner policy')
         normalize(raw, list(policy))  # reject duplicate observations before conversion
         binary_rows(features, 'shipping', self.bin, self.data['binary_sha256'], self.data['release_tag_commit'])
+        if any(r.get('status') == 'NEEDS_DEV_BUILD' and k not in selected for k, r in features.items()):
+            raise RuntimeError('runtime development request outside tagged owner policy')
         if not selected:
             return raw, None
         binary = self.development()
@@ -799,7 +817,7 @@ class Verification:
                     cmd += ['--source-commit', self.data['release_tag_commit']]
                 dest = self.report / 'tui/results.json'
             if name == 'mcp-data':
-                cmd = [sys.executable, tree / 'scripts/release/mcp_contract_rows.py', self.bin]
+                cmd = [sys.executable, self.release_script(tree,'mcp_contract_rows.py'), self.bin, '--suite-root', tree]
             old = self.data['suites'][name]
             started = time.monotonic()
             try:
@@ -816,7 +834,7 @@ class Verification:
                 if name == 'cli':
                     raw = cli_features(raw, old['rows'])
                     proof_file = self.report / 'cli-platform-contracts.json'
-                    proof_rc = self.run([sys.executable, tree / 'scripts/release/cli_platform_rows.py', self.bin, '--output', proof_file],
+                    proof_rc = self.run([sys.executable, self.release_script(tree,'cli_platform_rows.py'), self.bin, '--output', proof_file],
                                         'cli-platform-contracts.log', suiteenv, cwd=tree, timeout=180)
                     proof = json.loads(proof_file.read_text(), object_pairs_hook=unique_object) if proof_file.exists() else {}
                     check_candidate(proof, self.bin, self.data['binary_sha256'])
@@ -1048,6 +1066,7 @@ def container_run(args, report):
         cmd += ['--artifacts-dir', '/candidate-artifacts']
         if args.publication_candidate:
             cmd += ['--publication-candidate']
+            if args.rehearsal_source:cmd += ['--rehearsal-source',args.rehearsal_source]
         else:
             cmd += ['--source-ref', args.source_ref]
     for owner, ref in args.suite_refs.items():

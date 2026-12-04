@@ -21,7 +21,7 @@ def probe(binary):
     return subprocess.check_output([str(binary),'--version'],cwd=binary.parent,
         env=dict(HOME=str(binary.parent),PATH='/usr/bin:/bin:/usr/sbin:/sbin'),text=True,stderr=subprocess.STDOUT,timeout=30).strip()
 
-def bind_archive(path,tag,probe_version=probe):
+def bind_archive(path,tag,probe_version=probe,source_pin=None):
     target=next((t for t in TARGETS if path.name=='squad-cli-'+t+'.tar.xz'),None)
     if target is None:raise RuntimeError('unsupported archive '+path.name)
     prefix='squad-cli-'+target+'/'
@@ -33,10 +33,14 @@ def bind_archive(path,tag,probe_version=probe):
         names=[m.name for m in members]
         if len(names)!=len(set(names)):raise RuntimeError('duplicate archive members')
         binary_member=archive.getmember(prefix+'squad')
-        pin_member=archive.getmember(prefix+'cli-inventory.json')
+        try:pin_member=archive.getmember(prefix+'cli-inventory.json')
+        except KeyError:
+            if source_pin is None:raise RuntimeError('source inventory pin missing from compiled archive')
+            pin_member=tarfile.TarInfo(prefix+'cli-inventory.json');pin_member.mode=0o644;pin_member.mtime=binary_member.mtime
+            members.append(pin_member)
         if not binary_member.isfile() or not pin_member.isfile():raise RuntimeError('binary/pin must be regular files')
         binary=archive.extractfile(binary_member).read()
-        pin=json.loads(archive.extractfile(pin_member).read(),object_pairs_hook=unique_object)
+        pin=json.loads(source_pin.read_text() if source_pin is not None else archive.extractfile(pin_member).read(),object_pairs_hook=unique_object)
         with tempfile.TemporaryDirectory(prefix='squad-bind-') as directory:
             executable=Path(directory)/'squad';executable.write_bytes(binary);executable.chmod(0o700)
             version=probe_version(executable)
@@ -75,6 +79,7 @@ if __name__=='__main__':
     targets.add_argument('--target',action='append',choices=TARGETS)
     targets.add_argument('--targets-json')
     parser.add_argument('--dist-manifest',type=Path)
+    parser.add_argument('--source-pin',type=Path,help='explicit source/controller pin for tagless rehearsal archives built before pin integration')
     args=parser.parse_args()
     selected=args.target if args.target is not None else json.loads(args.targets_json)
     if not isinstance(selected,list) or not selected or any(t not in TARGETS for t in selected) or len(selected)!=len(set(selected)):
@@ -84,7 +89,7 @@ if __name__=='__main__':
     if not archives:parser.exit(1,'No compiled release archives to bind\n')
     replacements={}
     for archive in archives:
-        replacements.update(bind_archive(archive,args.tag));print('Bound '+archive.name)
+        replacements.update(bind_archive(archive,args.tag,source_pin=args.source_pin));print('Bound '+archive.name)
     # cargo-dist may carry archive/sidecar SHA-256 values in its local metadata.
     if args.dist_manifest:
         value=json.loads(args.dist_manifest.read_text(),object_pairs_hook=unique_object)
