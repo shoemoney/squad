@@ -86,3 +86,45 @@ async fn a_manual_retry_cannot_replay_a_rejected_request_unchanged() {
     assert_eq!(f.fake.captured_bodies().await.len(), 1);
     room.shutdown().await.unwrap();
 }
+
+#[tokio::test]
+async fn explicit_retry_preserves_free_choice_and_accepted_quote() {
+    let f = Fixture::new().await;
+    f.fake
+        .completions(vec![provider_error(503), provider_error(503)])
+        .await;
+    let room = f.open(OpenMode::Interactive).await;
+    room.submit(f.request("@member0 original free choice"))
+        .await;
+    f.wait(|| f.scalar("SELECT COUNT(*) FROM work WHERE status='failed'") == 1)
+        .await;
+    let db = f.db();
+    let original: String = db
+        .query_row("SELECT work_id FROM work", [], |r| r.get(0))
+        .unwrap();
+    // This saved selection predates a catalog refresh; retry is not paid approval.
+    db.execute("UPDATE work SET scheduling_meta=json_set(scheduling_meta,'$.selectedPriceClass','free','$.attemptReservationMicros',0)",[]).unwrap();
+    let before = f.fake.captured_bodies().await.len();
+    assert!(matches!(
+        room.submit(Request::Retry {
+            request_id: EventId::new(),
+            work_id: original.parse().unwrap()
+        })
+        .await,
+        RequestResult::Accepted { .. }
+    ));
+    f.wait(|| {
+        f.scalar("SELECT COUNT(*) FROM work WHERE status='failed'") == 2
+            || f.scalar("SELECT COUNT(*) FROM events WHERE kind='message.final'") > 0
+    })
+    .await;
+    let (class,share):(String,i64)=db.query_row("SELECT json_extract(scheduling_meta,'$.selectedPriceClass'),COALESCE(json_extract(scheduling_meta,'$.attemptReservationMicros'),-1) FROM work WHERE work_id<>?",[original],|r|Ok((r.get(0)?,r.get(1)?))).unwrap();
+    assert_eq!(class, "free");
+    assert_eq!(share, 0);
+    assert_eq!(
+        f.fake.captured_bodies().await.len(),
+        before,
+        "retry must not POST against paid catalog"
+    );
+    room.shutdown().await.unwrap();
+}

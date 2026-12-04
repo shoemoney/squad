@@ -13,6 +13,8 @@ Changes since v0.9.0-beta.1.
 - **Fixed:** Late billing corrections for another day preserve today’s fixed over-limit warning, including after reopening, until today’s limit changes or the day rolls over.
 
 - **Fixed:** Terminal billing estimates, over-limit corrections and ignored quota resets survive reopening; daily figures roll over on render and late prior-day receipts cannot replace today’s balance.
+- **Fixed:** Retry and automatic replacement preserve the original price-class choice and accepted quote; missing paid consent cannot become paid consent after a catalog refresh.
+
 - **Fixed:** Unrecoverable work receipts settle at their reserved estimate after five minutes, including known IDs and crashed leases; live requests remain protected and late receipts still correct the charge.
 
 - **Fixed:** Authoritative provider costs settle charges even when token counters are missing; absent counts remain unknown, and corrections still trigger limit warnings.
