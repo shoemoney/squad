@@ -301,6 +301,7 @@ fn ordinary_action(action: &Request) -> bool {
 }
 fn supported(action: &Request) -> bool {
     ordinary_action(action)
+        || super::contest_quote::supports(action)
         || match action {
             Request::UserMessage { parsed, .. } | Request::ContestPreview { parsed, .. } => {
                 matches!(
