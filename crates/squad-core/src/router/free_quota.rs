@@ -313,6 +313,21 @@ fn selected_models(tx: &rusqlite::Transaction<'_>, contest: &str) -> Result<Vec<
     Ok(models.into_iter().collect())
 }
 
+// All paid entry points share the same durable held-work definition. An
+// unrelated account pause is not authority to price or convert another job.
+fn current_held_contest(
+    tx: &rusqlite::Transaction<'_>,
+    epoch: i64,
+    contest: Option<ContestId>,
+    work: Option<WorkId>,
+) -> Result<Option<String>> {
+    Ok(tx.query_row(
+        "SELECT w.contest_id FROM work w JOIN contests c ON c.contest_id=w.contest_id WHERE w.epoch=?1 AND c.epoch=?1 AND c.active=1 AND w.status='queued' AND w.runnable=0 AND CASE WHEN json_valid(w.scheduling_meta) THEN json_type(w.scheduling_meta,'$.replacedBy') IS NULL AND json_type(w.scheduling_meta,'$.quotaAutomaticHold')='true' ELSE 0 END AND (?2 IS NULL OR w.contest_id=?2) AND (?3 IS NULL OR w.work_id=?3) AND EXISTS(SELECT 1 FROM events e WHERE e.epoch=w.epoch AND e.kind='system.notice' AND e.sender='system' AND json_extract(e.payload,'$.code')='FREE_QUOTA_AUTOMATIC_LIMIT' AND json_extract(e.payload,'$.workId')=w.work_id) ORDER BY w.rowid DESC LIMIT 1",
+        params![epoch,contest.map(|id|id.to_string()),work.map(|id|id.to_string())],
+        |row|row.get(0),
+    ).optional()?)
+}
+
 pub fn paid(
     tx: &rusqlite::Transaction<'_>,
     group: &mut CommitGroup,
@@ -335,7 +350,6 @@ pub fn paid_targeted(
     work_id: Option<WorkId>,
     max: i64,
 ) -> Result<()> {
-    let account_paused = squad_store::free_quota::active(tx, group.accepted_at)?.is_some();
     let epoch: i64 = tx.query_row("SELECT epoch FROM room_meta", [], |r| r.get(0))?;
     let reviewed: Option<PaidQuote> = if let Some(quote_id) = confirm {
         let mut query =
@@ -378,56 +392,34 @@ pub fn paid_targeted(
         .map(|quote| quote.contest_id)
         .or(contest_id);
     let work_contest = if let Some(work) = selected_work {
-        let owner: Option<(Option<String>, bool)> = tx.query_row(
-            "SELECT contest_id,json_extract(scheduling_meta,'$.quotaAutomaticHold')=1 FROM work WHERE work_id=? AND epoch=? AND status='queued' AND json_type(scheduling_meta,'$.replacedBy') IS NULL",
-            params![work.to_string(), epoch], |row| Ok((row.get(0)?, row.get::<_, Option<bool>>(1)?.unwrap_or(false)))
+        let owner: Option<Option<String>> = tx.query_row(
+            "SELECT contest_id FROM work WHERE work_id=? AND epoch=? AND status='queued' AND json_type(scheduling_meta,'$.replacedBy') IS NULL",
+            params![work.to_string(), epoch], |row| row.get(0),
         ).optional()?;
-        let (owner, held) = owner.ok_or_else(stale)?;
+        let owner = owner.ok_or_else(stale)?;
         let owner = owner.ok_or(StoreError::Domain(ErrorCode::INVALID_COMMAND,
             "This saved job has no reviewed paid continuation plan. Keep waiting for its free allowance reset, or cancel this selected job; another job's paid quote cannot approve it."))?;
         let owner: ContestId = owner.parse().map_err(|_| stale())?;
         if selected_contest.is_some_and(|selected| selected != owner) {
             return Err(stale());
         }
-        if targeted {
-            let current_held: bool=tx.query_row("SELECT EXISTS(SELECT 1 FROM work w WHERE w.work_id=? AND w.epoch=? AND w.status='queued' AND w.runnable=0 AND CASE WHEN json_valid(w.scheduling_meta) THEN json_type(w.scheduling_meta,'$.replacedBy') IS NULL AND json_type(w.scheduling_meta,'$.quotaAutomaticHold')='true' ELSE 0 END AND EXISTS(SELECT 1 FROM events e WHERE e.epoch=w.epoch AND e.kind='system.notice' AND e.sender='system' AND json_extract(e.payload,'$.code')='FREE_QUOTA_AUTOMATIC_LIMIT' AND json_extract(e.payload,'$.workId')=w.work_id))",params![work.to_string(),epoch],|r|r.get(0))?;
-            if !current_held {
-                return Err(stale());
-            }
-        } else if !account_paused && !held {
-            return Err(unavailable());
+        if current_held_contest(tx, epoch, Some(owner), Some(work))?.is_none() {
+            return Err(stale());
         }
         Some(owner)
     } else {
         None
     };
-    // Explicit selection is authoritative. Legacy callers without a selection
-    // retain their existing newest-contest behavior.
+    // Explicit selection is authoritative. An unselected legacy caller may
+    // choose only the newest contest with its own valid current held work.
     let contest = if let Some(selected) = selected_contest.or(work_contest) {
         selected.to_string()
     } else {
-        tx.query_row("SELECT w.contest_id FROM work w JOIN contests c ON c.contest_id=w.contest_id WHERE w.status='queued' AND c.active=1 AND w.epoch=(SELECT epoch FROM room_meta) AND json_type(w.scheduling_meta,'$.replacedBy') IS NULL AND (? OR json_extract(w.scheduling_meta,'$.quotaAutomaticHold')=1) ORDER BY w.rowid DESC LIMIT 1", [account_paused], |r| r.get::<_, String>(0)).optional()?.ok_or_else(unavailable)?
+        current_held_contest(tx, epoch, None, None)?.ok_or_else(unavailable)?
     };
-    let live: bool = tx.query_row("SELECT EXISTS(SELECT 1 FROM work WHERE contest_id=? AND epoch=? AND status='queued' AND json_type(scheduling_meta,'$.replacedBy') IS NULL)",params![contest,epoch],|row|row.get(0))?;
-    if !live {
+    if current_held_contest(tx, epoch, Some(contest.parse().map_err(|_| stale())?), None)?.is_none()
+    {
         return Err(stale());
-    }
-    let active: bool = tx.query_row(
-        "SELECT EXISTS(SELECT 1 FROM contests WHERE contest_id=? AND active=1 AND epoch=?)",
-        params![contest, epoch],
-        |r| r.get(0),
-    )?;
-    if !active {
-        return Err(stale());
-    }
-    let held: bool = tx.query_row("SELECT EXISTS(SELECT 1 FROM work WHERE contest_id=? AND status='queued' AND json_type(scheduling_meta,'$.replacedBy') IS NULL AND json_extract(scheduling_meta,'$.quotaAutomaticHold')=1)", [&contest], |r|r.get(0))?;
-    if targeted {
-        let current_held:bool=tx.query_row("SELECT EXISTS(SELECT 1 FROM work w WHERE w.contest_id=? AND w.epoch=? AND w.status='queued' AND w.runnable=0 AND CASE WHEN json_valid(w.scheduling_meta) THEN json_type(w.scheduling_meta,'$.replacedBy') IS NULL AND json_type(w.scheduling_meta,'$.quotaAutomaticHold')='true' ELSE 0 END AND EXISTS(SELECT 1 FROM events e WHERE e.epoch=w.epoch AND e.kind='system.notice' AND e.sender='system' AND json_extract(e.payload,'$.code')='FREE_QUOTA_AUTOMATIC_LIMIT' AND json_extract(e.payload,'$.workId')=w.work_id))",params![contest,epoch],|r|r.get(0))?;
-        if !current_held {
-            return Err(stale());
-        }
-    } else if !account_paused && !held {
-        return Err(unavailable());
     }
     let models = if targeted {
         selected_models(tx, &contest)?

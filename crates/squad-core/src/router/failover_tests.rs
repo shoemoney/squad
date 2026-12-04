@@ -639,6 +639,7 @@ fn quota_paid_switch_quotes_first_reserves_before_resume_and_preserves_role() {
         let pool = format!("plan:{plan_id}");
         squad_store::accounting::reserve(&tx,&pool,None,&day,0,1_000_000)?;
         tx.execute("UPDATE reservations SET contest_id=?,plan_id=? WHERE reservation_id=?",params![contest.to_string(),plan_id.to_string(),pool])?;
+        let work = held_work_after_nonheld_preview_refusal(&tx, &mut group, &work)?;
         super::super::free_quota::paid(&tx,&mut group,id,None,1_000_000)?;
         assert!(squad_store::free_quota::paid_binding(&tx, Some(contest), "fixture/model:free")?.is_none());
         assert_eq!(squad_store::accounting::daily(&tx,&day)?.reserved_micros,0);
@@ -692,6 +693,7 @@ async fn quota_paid_switch_frozen_forge_history_builds_paid_request() {
         let pool = format!("plan:{plan_id}");
         squad_store::accounting::reserve(tx,&pool,None,&day,0,1_000_000)?;
         tx.execute("UPDATE reservations SET contest_id=?,plan_id=? WHERE reservation_id=?",params![contest.to_string(),plan_id.to_string(),pool])?;
+        let work = held_work_after_nonheld_preview_refusal(tx, group, &work)?;
         super::super::free_quota::paid(tx,group,id,None,1_000_000)?;
         assert!(squad_store::free_quota::paid_binding(tx, Some(contest), "fixture/model:free")?.is_none());
         assert_eq!(squad_store::accounting::daily(tx,&day)?.reserved_micros,0);
@@ -874,6 +876,7 @@ fn quota_paid_switch_after_local_midnight_transfers_the_reservation_day() {
         squad_store::accounting::reserve(&tx,&pool,None,&old_day,old_hold,1_000_000)?;
         assert_eq!(squad_store::accounting::daily(&tx,&old_day)?.reserved_micros,old_hold);
         tx.execute("UPDATE reservations SET contest_id=?,plan_id=? WHERE reservation_id=?",params![contest.to_string(),plan_id.to_string(),pool])?;
+        let work = held_work_after_nonheld_preview_refusal(&tx, &mut group, &work)?;
         super::super::free_quota::paid(&tx,&mut group,id,None,1_000_000)?;
         assert!(squad_store::free_quota::paid_binding(&tx, Some(contest), "fixture/model:free")?.is_none());
         assert_eq!(squad_store::accounting::daily(&tx,&day)?.reserved_micros,0);
@@ -943,6 +946,157 @@ fn approved_paid_variants_remain_eligible_for_parameter_failover() {
     }).unwrap();
 }
 
+// Each original first preview is genuinely nonheld and must refuse. Exercise
+// that refusal first, then enter a separate positive phase through the real
+// quota replacement path. Re-quoting never calls this fixture helper.
+fn held_work_after_nonheld_preview_refusal(
+    tx: &rusqlite::Transaction<'_>,
+    group: &mut squad_store::commit::CommitGroup,
+    work: &Work,
+) -> Result<Work> {
+    let contest = work.contest_id.unwrap();
+    assert_eq!(tx.query_row("SELECT COUNT(*) FROM contest_private_maps WHERE contest_id=? AND scope_key='quota.paid'", [contest.to_string()], |r|r.get::<_,i64>(0))?, 0, "this is the first paid preview, not an already approved stage");
+    assert!(tx.query_row("SELECT status='queued' AND runnable=1 AND COALESCE(json_extract(scheduling_meta,'$.quotaAutomaticHold'),0)=0 FROM work WHERE work_id=?", [work.work_id.to_string()], |r|r.get::<_,bool>(0))?, "the original preview is for genuinely nonheld work");
+    let nonheld = paid_preview_protected_rows(tx)?;
+    let refusal = super::super::free_quota::paid(tx, group, EventId::new(), None, 1_000_000);
+    assert!(
+        matches!(refusal, Err(StoreError::Domain(ErrorCode::INVALID_COMMAND, reason))
+            if reason.contains("Wait for the reset") && reason.contains("or quit")),
+        "the original nonheld preview must refuse with wait and quit choices: {refusal:?}"
+    );
+    assert_eq!(
+        paid_preview_protected_rows(tx)?,
+        nonheld,
+        "nonheld refusal changes no quote, reservation, binding, money, work or event"
+    );
+
+    // Older quote fixtures initialized this row with placeholder metadata.
+    // Give the replacement path a typed origin without changing frozen content.
+    let incomplete: bool = tx.query_row(
+        "SELECT meta='{}' FROM history WHERE context_id=?",
+        [&work.context_id.0],
+        |r| r.get(0),
+    )?;
+    if incomplete {
+        let source = squad_store::events::by_id(tx, work.trigger_event_id)?.unwrap();
+        let projection = squad_store::history::attributed(
+            &source,
+            work.context_id.clone(),
+            "fixture",
+            HistoryRole::User,
+            None,
+            "EXACT_ADMITTED_PLAN_AND_FINDINGS".into(),
+        )?;
+        tx.execute(
+            "UPDATE history SET meta=? WHERE context_id=? AND meta='{}'",
+            params![serde_json::to_string(&projection.meta)?, work.context_id.0],
+        )?;
+    }
+    // Reuse the original typed quota refusal, receipt and reset. The real
+    // replacement path copies the episode and calls park_if_expired itself.
+    let raw_error: String = tx.query_row("SELECT error_json FROM work WHERE contest_id=? AND json_extract(error_json,'$.providerStatus')=429 ORDER BY rowid DESC LIMIT 1", [contest.to_string()], |r|r.get(0))?;
+    let failure: ErrorPayload = serde_json::from_str(&raw_error)?;
+    let (_, original_binding) = squad_store::work::template(tx, work.work_id)?.unwrap();
+    let mut current = work.clone();
+    for _ in 0..super::super::quota_limits::MAX_AUTOMATIC_REPLACEMENTS {
+        let mut current_failure = failure.clone();
+        current_failure.work_id = Some(current.work_id);
+        current_failure.contest_id = current.contest_id;
+        current_failure.case_id = current.case_id;
+        current_failure.debate_id = current.debate_id;
+        if let Some(action) = &mut current_failure.retry_action {
+            action.work_id = current.work_id;
+        }
+        assert!(
+            try_next(tx, group, EventId::new(), &current, &current_failure)?,
+            "the real quota replacement path must retain this supported seat"
+        );
+        let stored: String = tx.query_row(
+            "SELECT error_json FROM work WHERE work_id=?",
+            [current.work_id.to_string()],
+            |r| r.get(0),
+        )?;
+        let stored: ErrorPayload = serde_json::from_str(&stored)?;
+        assert_eq!(stored.work_id, Some(current.work_id));
+        assert_eq!(stored.contest_id, current.contest_id);
+        assert_eq!(stored.case_id, current.case_id);
+        assert_eq!(stored.debate_id, current.debate_id);
+        let next: String = tx.query_row(
+            "SELECT json_extract(scheduling_meta,'$.replacedBy') FROM work WHERE work_id=?",
+            [current.work_id.to_string()],
+            |r| r.get(0),
+        )?;
+        let (replacement, binding) =
+            squad_store::work::template(tx, next.parse().unwrap())?.unwrap();
+        assert_eq!(binding, original_binding);
+        assert_eq!(replacement.kind, work.kind);
+        assert_eq!(replacement.target, work.target);
+        assert_eq!(replacement.context_id, work.context_id);
+        assert_eq!(replacement.history_through, work.history_through);
+        assert_eq!(replacement.contest_id, work.contest_id);
+        assert_eq!(replacement.step_id, work.step_id);
+        current = replacement;
+        let held: bool = tx.query_row("SELECT status='queued' AND runnable=0 AND json_extract(scheduling_meta,'$.quotaAutomaticHold')=1 FROM work WHERE work_id=?", [current.work_id.to_string()], |r|r.get::<_,Option<bool>>(0))?.unwrap_or(false);
+        if held {
+            break;
+        }
+    }
+    assert!(tx.query_row("SELECT status='queued' AND runnable=0 AND json_extract(scheduling_meta,'$.quotaAutomaticHold')=1 AND json_extract(scheduling_meta,'$.quotaAutomaticReplacements')=? FROM work WHERE work_id=?", params![i64::try_from(super::super::quota_limits::MAX_AUTOMATIC_REPLACEMENTS).unwrap(),current.work_id.to_string()], |r|r.get::<_,bool>(0))?);
+    let marker: i64 = tx.query_row("SELECT seq FROM events WHERE kind='system.notice' AND sender='system' AND json_extract(payload,'$.code')='FREE_QUOTA_AUTOMATIC_LIMIT' AND json_extract(payload,'$.workId')=? ORDER BY seq DESC LIMIT 1", [current.work_id.to_string()], |r|r.get(0))?;
+    assert!(tx.query_row("SELECT EXISTS(SELECT 1 FROM events WHERE kind='error' AND json_extract(payload,'$.recovery.details.freeQuotaHold.workId')=? AND json_extract(payload,'$.recovery.details.freeQuotaHold.state')='held')", [current.work_id.to_string()], |r|r.get::<_,bool>(0))?);
+
+    // The same first preview still refuses if its real current marker is
+    // absent. A savepoint restores exactly the production-created hold.
+    let original = paid_preview_protected_rows(tx)?;
+    tx.execute_batch("SAVEPOINT paid_fixture_without_marker")?;
+    assert_eq!(tx.execute("UPDATE events SET payload=json_set(payload,'$.code','FIXTURE_NO_HELD_MARKER') WHERE seq=?", [marker])?, 1);
+    let without_marker = paid_preview_protected_rows(tx)?;
+    assert!(
+        super::super::free_quota::paid(tx, group, EventId::new(), None, 1_000_000).is_err(),
+        "removing the actual held marker must refuse the unchanged paid preview"
+    );
+    assert_eq!(
+        paid_preview_protected_rows(tx)?,
+        without_marker,
+        "missing-marker refusal changes no durable state"
+    );
+    tx.execute_batch(
+        "ROLLBACK TO paid_fixture_without_marker; RELEASE paid_fixture_without_marker",
+    )?;
+    assert_eq!(
+        paid_preview_protected_rows(tx)?,
+        original,
+        "restore the exact original held state"
+    );
+    Ok(current)
+}
+
+fn paid_preview_protected_rows(tx: &rusqlite::Transaction<'_>) -> Result<Vec<String>> {
+    let mut saved = Vec::new();
+    for table in [
+        "work",
+        "reservations",
+        "contest_private_maps",
+        "attempts",
+        "spend_daily",
+        "events",
+        "contests",
+    ] {
+        let mut query = tx.prepare(&format!("SELECT * FROM {table} ORDER BY rowid"))?;
+        let width = query.column_count();
+        let rows = query
+            .query_map([], |row| {
+                let values = (0..width)
+                    .map(|i| row.get::<_, rusqlite::types::Value>(i))
+                    .collect::<rusqlite::Result<Vec<_>>>()?;
+                Ok(format!("{values:?}"))
+            })?
+            .collect::<rusqlite::Result<Vec<_>>>()?;
+        saved.extend(rows.into_iter().map(|row| format!("{table}:{row}")));
+    }
+    Ok(saved)
+}
+
 fn paid_review_fixture(
     tx: &rusqlite::Transaction<'_>,
     group: &mut squad_store::commit::CommitGroup,
@@ -1007,16 +1161,18 @@ fn paid_quote_for_stopped_a_cannot_switch_unreviewed_b_with_identical_price_and_
             let tx = db.transaction()?;
             let mut group = squad_store::commit::CommitGroup::speculative(&tx)?;
             let a = paid_review_fixture(&tx, &mut group)?;
+            let a = held_work_after_nonheld_preview_refusal(&tx, &mut group, &a)?;
             let (quote_a, amount_a, mapping_a) = paid_review(&tx, &mut group)?;
             tx.execute(
                 "UPDATE contests SET active=0,state_version=state_version+1 WHERE contest_id=?",
                 [a.contest_id.unwrap().to_string()],
             )?;
             tx.execute(
-                "UPDATE work SET status='cancelled',runnable=0 WHERE contest_id=?",
+                "UPDATE work SET status='cancelled',runnable=0 WHERE contest_id=? AND status='queued'",
                 [a.contest_id.unwrap().to_string()],
             )?;
             let b = paid_review_fixture(&tx, &mut group)?;
+            let b = held_work_after_nonheld_preview_refusal(&tx, &mut group, &b)?;
             let before: String = tx.query_row(
                 "SELECT scheduling_meta FROM work WHERE work_id=?",
                 [b.work_id.to_string()],
@@ -1092,7 +1248,8 @@ fn paid_quote_is_consumed_once_without_a_second_reservation_or_dispatch() {
     store.call(|db| {
         let tx = db.transaction()?;
         let mut group = squad_store::commit::CommitGroup::speculative(&tx)?;
-        paid_review_fixture(&tx,&mut group)?;
+        let work = paid_review_fixture(&tx,&mut group)?;
+        held_work_after_nonheld_preview_refusal(&tx, &mut group, &work)?;
         let (quote,amount,_) = paid_review(&tx,&mut group)?;
         super::super::free_quota::paid(&tx,&mut group,EventId::new(),Some(quote),1_000_000)?;
         let day = group.accepted_at.with_timezone(&chrono::Local).format("%Y-%m-%d").to_string();
@@ -1113,6 +1270,7 @@ fn paid_quote_refuses_changed_plan_material_mapping_or_price_before_spending() {
             let tx = db.transaction()?;
             let mut group = squad_store::commit::CommitGroup::speculative(&tx)?;
             let work = paid_review_fixture(&tx,&mut group)?;
+            let work = held_work_after_nonheld_preview_refusal(&tx, &mut group, &work)?;
             let (quote,amount,_) = paid_review(&tx,&mut group)?;
             match change {
                 "plan" => {tx.execute("UPDATE contests SET plan_json=json_set(plan_json,'$.reviewedBrief','A revised plan') WHERE contest_id=?",[work.contest_id.unwrap().to_string()])?;},
@@ -1286,12 +1444,13 @@ async fn quota_chained_substitution(paid: bool) {
         let work = fallback.work;
         assert!(try_next(tx,group,id,&work,&failure)?);
         let next: String = tx.query_row("SELECT json_extract(scheduling_meta,'$.replacedBy') FROM work WHERE work_id=?",[work.work_id.to_string()],|r|r.get(0))?;
-        let work = squad_store::work::template(tx,next.parse().unwrap())?.unwrap().0;
+        let mut work = squad_store::work::template(tx,next.parse().unwrap())?.unwrap().0;
         let day = now.with_timezone(&chrono::Local).format("%Y-%m-%d").to_string();
         let pool = format!("plan:{plan_id}");
         squad_store::accounting::reserve(tx,&pool,None,&day,0,1_000_000)?;
         tx.execute("UPDATE reservations SET contest_id=?,plan_id=? WHERE reservation_id=?",params![contest.to_string(),plan_id.to_string(),pool])?;
         if paid {
+        work = held_work_after_nonheld_preview_refusal(tx, group, &work)?;
         super::super::free_quota::paid(tx,group,id,None,1_000_000)?;
         assert!(squad_store::free_quota::paid_binding(tx, Some(contest), "fixture/model:free")?.is_none());
         assert_eq!(squad_store::accounting::daily(tx,&day)?.reserved_micros,0);

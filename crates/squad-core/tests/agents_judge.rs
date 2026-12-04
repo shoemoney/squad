@@ -117,18 +117,22 @@ async fn traced_judge_rejections(
             );
             let id = self.id;
             self.store.call(move |db| {
-                let (attempt,meta):(u32,String)=db.query_row("SELECT attempt,scheduling_meta FROM work WHERE work_id=?",[id.to_string()],|r|Ok((r.get(0)?,r.get(1)?)))?;
-                assert_eq!(attempt,index as u32+1,"one durable ordinal for each physical POST");
-                let meta:serde_json::Value=serde_json::from_str(&meta)?;
-                for previous in 1..attempt {
-                    let proof=&meta["privateAttemptResults"][format!("attempt{previous}")];
-                    assert_eq!(proof["outcome"],"failed");
-                    assert_eq!(proof["providerTerminalResponse"]["status"],429);
-                    assert!(proof["providerTerminalResponse"]["error"]["prefix"].as_str().unwrap().contains("429"));
-                    let ended:bool=db.query_row("SELECT ended_at IS NOT NULL FROM attempts WHERE work_id=? AND attempt=?",rusqlite::params![id.to_string(),previous],|r|r.get(0))?;
-                    assert!(ended,"previous HTTP rejection is committed before another send");
-                }
-                assert_ne!(meta["resultUnknown"],true,"unknown response must never authorize another send");
+                let attempt: u32 = db.query_row(
+                    "SELECT attempt FROM work WHERE work_id=?",
+                    [id.to_string()], |r| r.get(0),
+                )?;
+                assert_eq!(attempt, 1, "throttling keeps one logical generation");
+                let sends: (i64, i64) = db.query_row(
+                    "SELECT count(*), coalesce(sum(state='settled' AND outcome_status=429 AND settled_cost_micros=0 AND generation_no_charge=1 AND provider_request_id IS NULL),0) FROM admission_starts WHERE generation_work_id=? AND generation_attempt=?",
+                    rusqlite::params![id.to_string(), attempt], |r| Ok((r.get(0)?,r.get(1)?)),
+                )?;
+                assert_eq!(sends, (index as i64 + 1, index as i64),
+                    "every earlier rejection is durably settled before accepting the next POST");
+                let ordinal: i64 = db.query_row(
+                    "SELECT max(attempt_no) FROM admission_starts WHERE generation_work_id=? AND generation_attempt=?",
+                    rusqlite::params![id.to_string(), attempt], |r| r.get(0),
+                )?;
+                assert_eq!(ordinal, index as i64 + 1);
                 Ok(())
             }).unwrap();
             self.responses[index].clone()
@@ -525,6 +529,42 @@ async fn final_and_round_deadlines_are_terminal_without_hidden_retries() {
         assert_eq!(error.code, ErrorCode::PROVIDER_TIMEOUT);
         runtime.shutdown().await.unwrap();
     }
+}
+
+#[tokio::test]
+async fn judge_throttling_stops_after_four_physical_sends_in_one_generation() {
+    let f = Fixture::new(2, 20_000_000).await;
+    let (id, _) = f.standalone("exhaust physical throttle budget");
+    traced_judge_rejections(
+        &f,
+        id,
+        (0..4)
+            .map(|_| {
+                wiremock::ResponseTemplate::new(429)
+                    .insert_header("Retry-After", "0")
+                    .set_body_json(
+                        serde_json::json!({"error":{"code":429,"message":"rate limited"}}),
+                    )
+            })
+            .collect(),
+    )
+    .await;
+    let runtime = f.start(OpenMode::Interactive);
+    f.until(|| f.status(id) == WorkStatus::Failed).await;
+    runtime.shutdown().await.unwrap();
+    assert_eq!(f.fake.captured_bodies().await.len(), 4);
+    f.store.call(move |db| {
+        let generations: i64 = db.query_row(
+            "SELECT count(*) FROM attempts WHERE work_id=?", [id.to_string()], |r|r.get(0),
+        )?;
+        assert_eq!(generations, 1);
+        let sends: i64 = db.query_row(
+            "SELECT count(*) FROM admission_starts WHERE generation_work_id=? AND generation_attempt=1 AND state='settled' AND outcome_status=429 AND settled_cost_micros=0 AND generation_no_charge=1",
+            [id.to_string()], |r|r.get(0),
+        )?;
+        assert_eq!(sends, 4);
+        Ok(())
+    }).unwrap();
 }
 
 #[tokio::test]

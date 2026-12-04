@@ -128,18 +128,6 @@ fn effective_limits(_kind: &WorkKind, class: DeadlineClass, reasoning: bool) -> 
     class.footer(reasoning)
 }
 
-fn authorized_generation_deadline(
-    _kind: &WorkKind,
-    saved: Option<DateTime>,
-    utc_now: DateTime,
-    now: tokio::time::Instant,
-) -> Option<tokio::time::Instant> {
-    // Preserve the executor's saved deadline exactly; this layer adds no cap.
-    saved.map(|deadline| {
-        now.checked_add((deadline - utc_now).to_std().unwrap_or_default())
-            .unwrap_or(now)
-    })
-}
 /// Label only real receipt lookups, without changing accounting or cancellation.
 async fn reconcile_with_wait_notice(
     context: &AgentContext,
@@ -390,18 +378,12 @@ pub(super) async fn stream_attempt_observed(
         account.attribution(grant, pass);
     }
     account.submit(context.submit.as_ref()).await?;
-    let authorized_deadline = authorized_generation_deadline(
-        &grant.work.kind,
-        grant.deadline,
-        chrono::Utc::now(),
-        tokio::time::Instant::now(),
-    );
     let ExecutionPolicy::SingleAttempt(class) = request.policy else {
         unreachable!("attempt policy")
     };
     let limits_text = effective_limits(&grant.work.kind, class, request.supports_reasoning);
     let initial_silence = class.silent_ms(request.supports_reasoning) / 1000;
-    let mut stream = client.stream_until(request, cancel.clone(), authorized_deadline);
+    let mut stream = client.stream_leased_native_generation(request, grant.clone(), cancel.clone());
     let mut last_activity = tokio::time::Instant::now();
     let mut got_activity = false;
     let mut warned = false;
@@ -787,7 +769,16 @@ pub async fn failed_detail(
     transport: Option<&TransportError>,
     detail: Option<&str>,
 ) -> Result<(), ReaderError> {
-    let code = if transport.and_then(TransportError::failure_kind)
+    let admission_refusal = match transport {
+        Some(TransportError::AdmissionRefused {
+            message,
+            receipt_id,
+        }) => Some((message, receipt_id)),
+        _ => None,
+    };
+    let code = if admission_refusal.is_some() {
+        ErrorCode::COST_UNKNOWN
+    } else if transport.and_then(TransportError::failure_kind)
         == Some(crate::openrouter::ProviderFailureKind::FreeQuotaExhausted)
     {
         ErrorCode::RATE_LIMITED
@@ -811,6 +802,7 @@ pub async fn failed_detail(
     };
     let rejected = transport.is_some_and(|error| error.request_rejected() || error.size_rejected());
     let retryable = grant.work.kind == WorkKind::Reply
+        && admission_refusal.is_none()
         && !rejected
         && code != ErrorCode::CONTEXT_TOO_LARGE
         && transport
@@ -823,7 +815,9 @@ pub async fn failed_detail(
         ErrorCode::CONTEXT_TOO_LARGE => "The material is too large for this model",
         _ => "The model could not finish this step",
     };
-    let text = if let Some(detail) = detail {
+    let text = if let Some((message, _)) = admission_refusal {
+        message.clone()
+    } else if let Some(detail) = detail {
         detail.to_owned()
     } else if code == ErrorCode::MODE_INVALID_OUTPUT
         && grant.work.context_id.0.starts_with("followup:")
@@ -866,6 +860,43 @@ pub async fn failed_detail(
     } else {
         text
     };
+    let recovery = admission_refusal.map(|(_, receipt)| RecoveryDecision {
+        options: vec![
+            RecoveryOption {
+                entry_tokens: None,
+                key: "r".into(),
+                label: if receipt.is_some() {
+                    "Review exact quote (recommended)"
+                } else {
+                    "Review request and budget (recommended)"
+                }
+                .into(),
+                selected: true,
+                action: RecoveryAction::Edit,
+                draft: None,
+            },
+            RecoveryOption {
+                entry_tokens: None,
+                key: "m".into(),
+                label: "Choose cheaper or free models".into(),
+                selected: false,
+                action: RecoveryAction::Models,
+                draft: None,
+            },
+            RecoveryOption {
+                entry_tokens: None,
+                key: "Esc".into(),
+                label: "Cancel and keep saved work".into(),
+                selected: false,
+                action: RecoveryAction::Cancel,
+                draft: None,
+            },
+        ],
+        details: receipt.as_ref().map_or_else(
+            || serde_json::json!({}),
+            |id| serde_json::json!({"receiptId":id}),
+        ),
+    });
     acknowledged(
         context
             .submit
@@ -891,7 +922,7 @@ pub async fn failed_detail(
                     contest_id: grant.work.contest_id,
                     provider_status,
                     provider_message,
-                    recovery: None,
+                    recovery,
                 },
             })
             .await,
@@ -1110,7 +1141,7 @@ mod nancy_deadline_tests {
     use super::*;
 
     #[test]
-    fn nancy_preserves_saved_deadline_and_policy_limits_without_a_new_cap() {
+    fn nancy_preserves_policy_limits_without_a_new_cap() {
         for kind in [
             WorkKind::NegativeNancyAttack,
             WorkKind::NegativeNancyRevision,
@@ -1122,19 +1153,6 @@ mod nancy_deadline_tests {
             assert!(text.starts_with(&class.footer(true)), "{text}");
             assert!(text.contains("Model cooldown can add up to 180 s"));
             assert!(!text.contains("generation remains capped"));
-            let now = tokio::time::Instant::now();
-            let utc = chrono::Utc::now();
-            let later = utc + chrono::Duration::seconds(600);
-            assert_eq!(
-                authorized_generation_deadline(&kind, Some(later), utc, now),
-                Some(now + std::time::Duration::from_secs(600))
-            );
-            assert_eq!(authorized_generation_deadline(&kind, None, utc, now), None);
-            let earlier = utc + chrono::Duration::seconds(60);
-            assert_eq!(
-                authorized_generation_deadline(&kind, Some(earlier), utc, now),
-                Some(now + std::time::Duration::from_secs(60))
-            );
         }
     }
 }

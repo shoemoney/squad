@@ -8,6 +8,8 @@ mod prd_all_quota;
 mod prd_chain_limits;
 #[path = "support/prd_rejection_disclosure.rs"]
 mod prd_rejection_disclosure;
+#[path = "support/ledger.rs"]
+mod ledger;
 #[path = "support/prd_retained_quota.rs"]
 mod prd_retained_quota;
 #[path = "support/prd_unknown_result.rs"]
@@ -87,32 +89,7 @@ impl Fixture {
         rusqlite::Connection::open(self.config.data_dir.join("squad.db")).unwrap()
     }
     fn assert_ledger(&self) {
-        let mut db = self.db();
-        let tx = db.transaction().unwrap();
-        let (spent,reserved,unknown):(i64,i64,i64)=tx.query_row("SELECT COALESCE(SUM(spent_micros),0),COALESCE(SUM(reserved_micros),0),COALESCE(SUM(unknown_calls),0) FROM spend_daily",[],|r|Ok((r.get(0)?,r.get(1)?,r.get(2)?))).unwrap();
-        let settled: i64 = tx
-            .query_row(
-                "SELECT COALESCE(SUM(settled_cost_micros),0) FROM attempts",
-                [],
-                |r| r.get(0),
-            )
-            .unwrap();
-        let held: i64 = tx
-            .query_row(
-                "SELECT COALESCE(SUM(amount_micros),0) FROM reservations",
-                [],
-                |r| r.get(0),
-            )
-            .unwrap();
-        let pending: i64 = tx
-            .query_row(
-                "SELECT COUNT(*) FROM attempts WHERE unresolved=1",
-                [],
-                |r| r.get(0),
-            )
-            .unwrap();
-        assert_eq!((spent, reserved, unknown), (settled, held, pending));
-        assert!(spent >= 0 && reserved >= 0);
+        ledger::assert_ledger(&self.db(), 0);
     }
     async fn wait(&self, check: impl Fn() -> bool) {
         let db = self.db();

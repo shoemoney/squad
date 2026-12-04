@@ -1330,3 +1330,111 @@ async fn native_paid_permit_sends_once_for_optional_routing_rate_and_inflight_re
         assert_eq!(count(&db, "admission_starts"), 1);
     }
 }
+
+#[test]
+fn oversized_receipt_blocks_funded_followup_at_admission() {
+    oversized_receipt_blocks_funded_followup(false);
+}
+
+#[test]
+fn oversized_receipt_blocks_prepared_followup_at_send() {
+    oversized_receipt_blocks_funded_followup(true);
+}
+
+fn oversized_receipt_blocks_funded_followup(already_prepared: bool) {
+    let mut db = database(true);
+    let p = policy(100_000);
+    let first = call(&db, "catalog-proof", "first");
+    let second = call(&db, "catalog-proof", "second");
+    let a = first.quote().upper_bound_micros();
+    let b = second.quote().upper_bound_micros();
+    assert!(b >= 2);
+    let cap = a + b;
+    let actual = a + b / 2;
+    let mut run = RunBudget::open(&mut db, "catalog-proof", Some(cap)).unwrap();
+    drop(funded(
+        &mut db,
+        &mut run,
+        "catalog-proof",
+        &["first", "second"],
+        &p,
+    ));
+    let AdmissionDecision::Run(sent) = decide_admission(
+        &mut db,
+        &mut run,
+        AdmissionRequest::Invocation(first.clone()),
+        &p,
+        None,
+    ) else {
+        panic!("first call admitted")
+    };
+    let first_id = sent.start_id().unwrap();
+    assert!(matches!(
+        send_gate(&mut db, first_id, &first, &p, None),
+        Ok(GateDecision::Allowed)
+    ));
+    let earlier_permit = if already_prepared {
+        let AdmissionDecision::Run(permit) = decide_admission(
+            &mut db,
+            &mut run,
+            AdmissionRequest::Invocation(second.clone()),
+            &p,
+            None,
+        ) else {
+            panic!("second call fits before the first receipt")
+        };
+        Some(permit)
+    } else {
+        None
+    };
+    let receipt = ProviderReceipt::from_usage(
+        Some("catalog-first"),
+        &squad_agents::openrouter::Usage {
+            cost: Some(actual as f64 / 1e6),
+            ..Default::default()
+        },
+    )
+    .unwrap()
+    .unwrap();
+    settle(&mut db, first_id, &receipt).unwrap();
+    assert_eq!(run.remaining(&db).unwrap(), Some(0));
+    if let Some(prepared) = earlier_permit {
+        let id = prepared.start_id().unwrap();
+        assert!(
+            matches!(
+                send_gate(&mut db, id, &second, &p, None),
+                Ok(GateDecision::Refused {
+                    reason: Refusal::CallerCeilingExceeded,
+                    ..
+                })
+            ),
+            "prepared continuation must be refused at the POST gate"
+        );
+        assert!(
+            !abandon_prepared(&mut db, id).unwrap(),
+            "gate already released the unsent hold"
+        );
+    } else {
+        assert!(
+            matches!(
+                decide_admission(
+                    &mut db,
+                    &mut run,
+                    AdmissionRequest::Invocation(second),
+                    &p,
+                    None
+                ),
+                AdmissionDecision::Refuse(Refusal::CallerCeilingExceeded)
+            ),
+            "unused funded scope must still fit after an oversized receipt"
+        );
+        abandon_job(&mut db, "catalog-proof", "catalog-proof").unwrap();
+    }
+    assert_eq!(run.remaining(&db).unwrap(), Some(cap - actual));
+    assert_eq!(
+        squad_store::accounting::daily(&db, &day())
+            .unwrap()
+            .spent_micros,
+        actual as i64
+    );
+}

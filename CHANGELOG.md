@@ -23,6 +23,7 @@ Changes since v0.9.0-beta.1.
 - **Changed:** Exhausted PRD recovery recommends keeping saved work, states the four-generation-attempt bound, and requires an explicit retry or paid quote choice.
 - **Changed:** Guided free and paid chains disclose the 100-request / 60-minute ceiling before their first tournament starts.
 - **Fixed:** Ordinary judge rate-limit responses are saved before retrying under a fresh durable attempt within the original limit, rather than relying on hidden client retries or failing after the first throttle.
+- **Fixed:** Legacy and targeted paid-continuation requests both require the selected contest’s own current held work; an unrelated account pause cannot quote or convert unheld free work.
 
 - **Fixed:** Context-sized PRD summaries and stages subtract the same prompt and separately emitted schema allowance used by request admission, then freeze smaller stage limits that fit the selected models.
 
@@ -105,6 +106,20 @@ Changes since v0.9.0-beta.1.
 - **Fixed:** Failed paid tournament recovery requires a separate one-use approval above the configured forecast threshold, with Stop selected and fresh price and daily-cap checks before work starts.
 - **Fixed:** Tournament cutoffs, empty or filtered answers, and exhausted non-answer reminders forfeit only their seat while retaining actual provider usage.
 - **Fixed:** Unclaimed ordinary replies stop blocking tournaments after two minutes, pause their dispatch clock during free-account quota waits, and offer safe dismissal or editing the original question.
+- **Fixed:** Native recovery preserves unsent attempts and valid approvals, counts late earlier receipts, and carries bounded cooldown credit and fallback pacing across sends.
+
+- **Fixed:** An above-quote provider receipt reduces capacity for every later send, including scopes funded or prepared earlier.
+
+- **Fixed:** A definite native failure can retry within its attempt and spending limits while its possible charge stays reserved for reconciliation.
+
+- **Fixed:** Complete HTTP 429 rejections can release their holds when the provider omits a message and supplies no billing evidence.
+
+- **Fixed:** Saved-data upgrade 28 can resume or replay existing schema objects without overwriting corrected charges.
+
+- **Fixed:** Regeneration supersedes a completed reply while retaining its original price choice and quote, without misclassifying it as failed-work replacement.
+
+- **Fixed:** Native rate-limit retries retain one logical reply attempt while each physical send has its own settled rejection and returned hold before the next admission.
+
 - **Fixed:** Queued requests apply the live limit when the writer admits their actual send.
 - **Fixed:** Incomplete provider errors cannot invent zero-cost receipts; valid top-level receipts remain usable despite opaque diagnostics.
 

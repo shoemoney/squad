@@ -552,23 +552,20 @@ pub fn failed(
             super::picks::refresh(tx,group,id)?;
             return Ok(group.accepted(id));
         }
-        // The client returns each HTTP rejection before another POST. Legacy
-        // case/final judges previously relied on that client's hidden retries;
-        // now the writer queues a fresh ordinal only after saving this definite
-        // non-daily rejection, within the already admitted judge attempt limit.
-        if work.kind == WorkKind::Judge
-            && failure.provider_status == Some(429)
-            && attempt < u32::from(constants::attempt_limit(&work.kind))
-        {
-            debug_assert!(explicit_response);
-            tx.execute("UPDATE work SET status='queued',lease_fence=lease_fence+1,lease_owner=NULL,lease_until=NULL WHERE work_id=?",[work_id.to_string()])?;
-            super::contests::queued(tx,group,&work)?;
-            group.push(tx,envelope(id,Actor::System,vec![Recipient::Me],EnvelopePayload::SystemNotice(SystemNotice {
-                code: Text::diagnostic("PROVIDER_RETRY"),
-                text: Text::diagnostic(format!("{}; rejection saved, retrying (attempt {} of {}).",failure.text.as_str().trim_end_matches('.'),attempt+1,constants::attempt_limit(&work.kind))),
-                work_id:Some(work_id),debate_id:work.debate_id,case_id:work.case_id,contest_id:work.contest_id,
-            })))?;
-            return Ok(group.accepted(id));
+        // The native sender owns the complete physical 429 retry budget.
+        // A rate limit returned after a physical send is a terminal outcome.
+        if failure.provider_status == Some(429) {
+            let native_send: bool = tx.query_row(
+                "SELECT EXISTS(SELECT 1 FROM admission_starts WHERE generation_work_id=? AND generation_attempt=? AND state<>'abandoned')",
+                params![work_id.to_string(), attempt],
+                |row| row.get(0),
+            )?;
+            if native_send {
+                terminal(tx,group,id,&work,failure)?;
+                super::tournaments::publish_forfeit(tx,group,id,&work)?;
+                super::picks::refresh(tx,group,id)?;
+                return Ok(group.accepted(id));
+            }
         }
         if (failure.provider_status == Some(429) || failure.code == ErrorCode::PROVIDER_TIMEOUT)
             && super::failover::try_next(tx, group, id, &work, &failure)? {
@@ -769,8 +766,17 @@ pub(crate) fn start_with_budget(
         let mut grant = ExecutionGrant { price_ceiling: None, binding, work, owner, fence, epoch: epoch as u64, lease_until: record.lease_until.ok_or(StoreError::Unavailable)?, deadline: record.deadline };
         let day = day.unwrap_or_else(|| chrono::Local::now().format("%Y-%m-%d").to_string());
         let already_started: bool = tx.query_row("SELECT EXISTS(SELECT 1 FROM attempts WHERE work_id=? AND attempt=?)", params![work_id.to_string(), attempt], |row| row.get(0))?;
-        let start = squad_store::accounting::start_budgeted(tx, &mut grant, group.accepted_at, &day, input_tokens, max)
-            .and_then(|()| freeze_attempt_price(tx, &mut grant, input_tokens, already_started));
+        let owned_runtime: bool = tx.query_row(
+            "SELECT EXISTS(SELECT 1 FROM admission_runs WHERE run_id=?)",
+            [crate::runtime::NATIVE_RUN_ID],
+            |row| row.get(0),
+        )?;
+        let start = if owned_runtime {
+            crate::admission::prepare_native_generation_in(tx, &mut grant, group.accepted_at, &day, input_tokens, max).map(|_| ())
+        } else {
+            // Direct router callers have no installed native sender.
+            squad_store::accounting::start_budgeted(tx, &mut grant, group.accepted_at, &day, input_tokens, max)
+        }.and_then(|()| freeze_attempt_price(tx, &mut grant, input_tokens, already_started));
         match start {
             Ok(()) => {
                 if !already_started { tx.execute("UPDATE work SET scheduling_meta=json_remove(scheduling_meta,'$.knownResponseAttempt') WHERE work_id=?",[work_id.to_string()])?; }

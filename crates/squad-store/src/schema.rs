@@ -126,6 +126,19 @@ fn migrate_with(
             match next {
                 24 => migrate_followup_contexts(&tx)?,
                 25 => migrate_negative_nancy(&tx, catalog)?,
+                28 => {
+                    // SQLite cannot conditionally ADD COLUMN. Keep this narrow
+                    // replay adapter inside the versioned upgrade transaction.
+                    let settled: bool = tx.query_row(
+                        "SELECT EXISTS(SELECT 1 FROM pragma_table_info('attempts') WHERE name='settled_cost_micros')",
+                        [],
+                        |row| row.get(0),
+                    )?;
+                    if !settled {
+                        tx.execute_batch("ALTER TABLE attempts ADD COLUMN settled_cost_micros INTEGER CHECK (settled_cost_micros >= 0);")?;
+                    }
+                    tx.execute_batch(migration_sql(next, catalog)?)?;
+                }
                 _ => tx.execute_batch(migration_sql(next, catalog)?)?,
             }
             checkpoint("after_migration", next)?;

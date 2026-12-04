@@ -75,7 +75,7 @@ impl JudgeAttemptRunner for Runner {
     fn execute<'a>(
         &'a self,
         context: &'a AgentContext,
-        mut grant: ExecutionGrant,
+        grant: ExecutionGrant,
         cancel: CancellationToken,
     ) -> JudgeExecutionFuture<'a> {
         Box::pin(async move {
@@ -168,7 +168,9 @@ impl JudgeAttemptRunner for Runner {
                 )
                 .await;
             }
-            let prepared = self.prepare(context, &mut grant).await;
+            // Composition selection can change the renderer's prompt reference.
+            // Keep the authorized work identity intact for the native sender.
+            let prepared = self.prepare(context, &mut grant.clone()).await;
             let (request, debaters, tally, invocation, rubric) = match prepared {
                 Ok(prepared) => prepared,
                 Err(e) => {
@@ -181,9 +183,8 @@ impl JudgeAttemptRunner for Runner {
                 match stream_attempt(context, &grant, &self.client, request, cancel, false).await {
                     Ok(output) => output,
                     Err(ExecutionError::Reader(e)) => return Err(e),
-                    // Every HTTP rejection returns to the writer before a new
-                    // send. It owns bounded 429 ordinals and invalid-output repairs;
-                    // a lost provider result is never retried here.
+                    // The native sender already finished its bounded physical
+                    // retry loop. This path reports the logical outcome.
                     Err(ExecutionError::Transport(e) | ExecutionError::RetryAfter(e, _)) => {
                         let code = match &e {
                             squad_agents::openrouter::TransportError::Cancelled => {

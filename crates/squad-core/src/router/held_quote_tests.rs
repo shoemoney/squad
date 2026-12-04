@@ -803,3 +803,282 @@ fn unit_review5_held_paid_approval_retires_both_markers_before_provider_start() 
         Ok(())
     });
 }
+
+#[test]
+fn unit_review7_legacy_paid_quote_refuses_unheld_contest_during_another_jobs_pause() {
+    fixture(|tx, group, j| {
+        active_daily_pause(tx, group, j.ordinary)?;
+        tx.execute("UPDATE work SET runnable=1,scheduling_meta=json_remove(scheduling_meta,'$.quotaAutomaticHold') WHERE contest_id=?",[j.contest.to_string()])?;
+        let saved = snapshot(tx, j.seat)?;
+        let reserved: i64 = tx.query_row(
+            "SELECT coalesce(sum(amount_micros),0) FROM reservations",
+            [],
+            |r| r.get(0),
+        )?;
+        let result = paid(tx, group, EventId::new(), None, 1_000_000);
+        assert!(
+            result.is_err(),
+            "the old constructor cannot quote an unheld contest merely because a different job paused the account"
+        );
+        assert_eq!(snapshot(tx, j.seat)?, saved);
+        assert_eq!(
+            tx.query_row(
+                "SELECT COUNT(*) FROM contest_private_maps WHERE scope_key LIKE 'quota.paid%'",
+                [],
+                |r| r.get::<_, i64>(0)
+            )?,
+            0
+        );
+        assert_eq!(
+            tx.query_row(
+                "SELECT coalesce(sum(amount_micros),0) FROM reservations",
+                [],
+                |r| r.get::<_, i64>(0)
+            )?,
+            reserved
+        );
+        assert_eq!(
+            tx.query_row("SELECT COUNT(*) FROM attempts", [], |r| r.get::<_, i64>(0))?,
+            0
+        );
+        Ok(())
+    });
+}
+
+#[test]
+fn unit_review7_legacy_paid_approval_refuses_a_quote_after_its_contest_is_unheld() {
+    fixture(|tx, group, j| {
+        active_daily_pause(tx, group, j.ordinary)?;
+        paid(tx, group, EventId::new(), None, 1_000_000)?;
+        let quote = latest_quote(tx)?;
+        tx.execute("UPDATE work SET runnable=1,scheduling_meta=json_remove(scheduling_meta,'$.quotaAutomaticHold') WHERE contest_id=?",[j.contest.to_string()])?;
+        let saved = snapshot(tx, j.seat)?;
+        let reserved: i64 = tx.query_row(
+            "SELECT coalesce(sum(amount_micros),0) FROM reservations",
+            [],
+            |r| r.get(0),
+        )?;
+        let result = paid(tx, group, EventId::new(), Some(quote), 1_000_000);
+        assert!(
+            result.is_err(),
+            "an old quote cannot convert a now-unheld contest while an unrelated allowance pause is still active"
+        );
+        assert_eq!(snapshot(tx, j.seat)?, saved);
+        assert_eq!(
+            tx.query_row(
+                "SELECT COUNT(*) FROM contest_private_maps WHERE scope_key='quota.paid'",
+                [],
+                |r| r.get::<_, i64>(0)
+            )?,
+            0
+        );
+        assert_eq!(
+            tx.query_row(
+                "SELECT coalesce(sum(amount_micros),0) FROM reservations",
+                [],
+                |r| r.get::<_, i64>(0)
+            )?,
+            reserved
+        );
+        let used: bool = tx.query_row(
+            "SELECT json_extract(map_json,'$.used') FROM contest_private_maps WHERE scope_key=?",
+            [format!("{QUOTE_PREFIX}{quote}")],
+            |r| r.get(0),
+        )?;
+        assert!(!used, "refusal does not consume the one-use quote");
+        assert_eq!(
+            tx.query_row("SELECT COUNT(*) FROM attempts", [], |r| r.get::<_, i64>(0))?,
+            0
+        );
+        Ok(())
+    });
+}
+
+#[test]
+fn unit_review7_legacy_paid_approval_refuses_a_matching_pre_fix_unheld_quote() {
+    fixture(|tx, group, j| {
+        active_daily_pause(tx, group, j.ordinary)?;
+        paid(tx, group, EventId::new(), None, 1_000_000)?;
+        let quote = latest_quote(tx)?;
+        tx.execute("UPDATE work SET runnable=1,scheduling_meta=json_remove(scheduling_meta,'$.quotaAutomaticHold') WHERE contest_id=?",[j.contest.to_string()])?;
+        // Model a saved quote the old preview path could issue AFTER the hold
+        // was already absent. Its digest therefore matches the unheld state;
+        // approval eligibility must refuse independently of the stale guard.
+        let key = format!("{QUOTE_PREFIX}{quote}");
+        let raw: String = tx.query_row(
+            "SELECT map_json FROM contest_private_maps WHERE scope_key=?",
+            [&key],
+            |r| r.get(0),
+        )?;
+        let mut saved_quote: PaidQuote = serde_json::from_str(&raw)?;
+        assert!(!saved_quote.targeted);
+        saved_quote.material_digest =
+            material_digest(tx, &j.contest.to_string(), &saved_quote.mapping, false)?;
+        tx.execute(
+            "UPDATE contest_private_maps SET map_json=? WHERE scope_key=?",
+            params![serde_json::to_string(&saved_quote)?, key],
+        )?;
+        let saved = snapshot(tx, j.seat)?;
+        let reserved: i64 = tx.query_row(
+            "SELECT coalesce(sum(amount_micros),0) FROM reservations",
+            [],
+            |r| r.get(0),
+        )?;
+        let result = paid(tx, group, EventId::new(), Some(quote), 1_000_000);
+        assert!(
+            result.is_err(),
+            "matching old quote material is not authority to pay for a contest whose own work is not held"
+        );
+        assert_eq!(snapshot(tx, j.seat)?, saved);
+        assert_eq!(
+            tx.query_row(
+                "SELECT COUNT(*) FROM contest_private_maps WHERE scope_key='quota.paid'",
+                [],
+                |r| r.get::<_, i64>(0)
+            )?,
+            0
+        );
+        assert_eq!(
+            tx.query_row(
+                "SELECT coalesce(sum(amount_micros),0) FROM reservations",
+                [],
+                |r| r.get::<_, i64>(0)
+            )?,
+            reserved
+        );
+        assert!(!tx.query_row(
+            "SELECT json_extract(map_json,'$.used') FROM contest_private_maps WHERE scope_key=?",
+            [format!("{QUOTE_PREFIX}{quote}")],
+            |r| r.get::<_, bool>(0)
+        )?);
+        assert_eq!(
+            tx.query_row("SELECT COUNT(*) FROM attempts", [], |r| r.get::<_, i64>(0))?,
+            0
+        );
+        Ok(())
+    });
+}
+
+#[test]
+fn unit_review7_paid_contest_mapping_covers_a_later_unheld_stage_without_new_quote() {
+    fixture(|tx, group, j| {
+        tx.execute(
+            "UPDATE contests SET plan_json=json_set(plan_json,'$.contestId',?1,'$.kind','forge','$.expiresAt',?2,'$.estimate.estimatedUsd',0,'$.estimate.remainingUsd',1,'$.estimate.modelCalls',2,'$.participants',json('[\"alice\"]'),'$.confirmationRequired',json('false')) WHERE contest_id=?1",
+            params![j.contest.to_string(), (group.accepted_at + chrono::Duration::minutes(5)).to_rfc3339()],
+        )?;
+        active_daily_pause(tx, group, j.ordinary)?;
+        paid_targeted(
+            tx,
+            group,
+            EventId::new(),
+            None,
+            Some(j.contest),
+            Some(j.seat),
+            1_000_000,
+        )?;
+        let quote = latest_quote(tx)?;
+        paid_targeted(
+            tx,
+            group,
+            EventId::new(),
+            Some(quote),
+            Some(j.contest),
+            Some(j.seat),
+            1_000_000,
+        )?;
+        let (mut later, binding) = squad_store::work::template(tx, j.seat)?.unwrap();
+        assert_eq!(
+            binding.model.as_str(),
+            "fixture/selected:free",
+            "saved original binding stays free; the approved contest mapping supplies paid dispatch"
+        );
+        let step = StepId::new();
+        later.kind = WorkKind::ForgeRank;
+        later.work_id = WorkId::new();
+        later.message_id = MessageId::new();
+        later.step_id = Some(step);
+        later.in_reply_to_message_id = None;
+        later.context_id = ContextId(format!("contest:{}:{step}:alice", j.contest));
+        later.prompt_ref = Some(PromptRef {
+            template_id: Text::new("forge.rank").unwrap(),
+            pack_version: Text::new("1.0.0").unwrap(),
+            template_hash: Text::new("frozen").unwrap(),
+        });
+        let source = squad_store::events::by_id(tx, later.trigger_event_id)?.unwrap();
+        let seq = source.commit.seq;
+        squad_store::history::project(
+            tx,
+            &squad_store::history::attributed(
+                &source,
+                later.context_id.clone(),
+                "fixture",
+                HistoryRole::User,
+                None,
+                "Frozen material for the next Forge stage".into(),
+            )?,
+        )?;
+        later.history_through = HistoryPosition::new(tx.query_row(
+            "SELECT MAX(pos) FROM history WHERE context_id=?",
+            [&later.context_id.0],
+            |row| row.get::<_, i64>(0),
+        )?)
+        .unwrap();
+        let later_id = later.work_id;
+        squad_store::contest_steps::insert(
+            tx,
+            &ContestStep {
+                contest_id: j.contest,
+                step_id: step,
+                ordinal: 1,
+                script_version: Text::new("fixture").unwrap(),
+                move_name: ContestMove::Fanout,
+                inputs: vec![],
+                assignments: vec![ContestAssignment {
+                    target: later.target.clone(),
+                    context_id: later.context_id.clone(),
+                    payload_refs: vec![],
+                    work_id: Some(later_id),
+                }],
+            },
+            seq,
+        )?;
+        squad_store::work::insert(tx, &later, &binding, None)?;
+        let meta: serde_json::Value = serde_json::from_str(&snapshot(tx, later_id)?)?;
+        assert_ne!(
+            meta.get("quotaAutomaticHold").and_then(|v| v.as_bool()),
+            Some(true),
+            "a newly allocated later stage was never held"
+        );
+        assert!(
+            squad_store::free_quota::active(tx, group.accepted_at)?.is_some(),
+            "the unrelated free-account pause still exists"
+        );
+        let reserved: i64 = tx.query_row(
+            "SELECT coalesce(sum(amount_micros),0) FROM reservations",
+            [],
+            |r| r.get(0),
+        )?;
+        let owner = squad_store::work::owner(&later)?;
+        let grant = squad_store::leases::claim(tx, later_id, &owner, group.accepted_at, None)?.expect("the existing whole-contest approval authorizes a later stage without another hold or quote");
+        assert_eq!(grant.binding.model.as_str(), "fixture/selected");
+        assert_eq!(grant.work.contest_id, Some(j.contest));
+        assert_eq!(grant.work.history_through, later.history_through);
+        assert_eq!(tx.query_row("SELECT count(*) FROM contest_private_maps WHERE scope_key LIKE 'quota.paid.quote:%'",[],|r|r.get::<_,i64>(0))?,1);
+        assert_eq!(tx.query_row("SELECT count(*) FROM events WHERE kind='system.notice' AND json_extract(payload,'$.code')='FREE_QUOTA_PAID_APPROVED'",[],|r|r.get::<_,i64>(0))?,1);
+        assert_eq!(
+            tx.query_row(
+                "SELECT coalesce(sum(amount_micros),0) FROM reservations",
+                [],
+                |r| r.get::<_, i64>(0)
+            )?,
+            reserved,
+            "claim does not enlarge the accepted quote"
+        );
+        assert_eq!(
+            tx.query_row("SELECT count(*) FROM attempts", [], |r| r.get::<_, i64>(0))?,
+            0,
+            "a claim is not a provider start"
+        );
+        Ok(())
+    });
+}

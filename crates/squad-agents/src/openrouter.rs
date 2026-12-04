@@ -716,6 +716,7 @@ pub struct HttpRejectionProof {
     body: Value,
     complete: bool,
     envelope_complete: bool,
+    body_received: bool,
 }
 impl HttpRejectionProof {
     pub fn status(&self) -> u16 {
@@ -733,6 +734,11 @@ impl HttpRejectionProof {
     /// even when unrelated diagnostic detail exceeds its display depth.
     pub fn has_complete_envelope(&self) -> bool {
         self.envelope_complete
+    }
+    /// Transport received the complete HTTP failure, irrespective of whether
+    /// the response body supplies structured billing evidence.
+    pub fn body_received(&self) -> bool {
+        self.body_received
     }
 }
 
@@ -763,6 +769,7 @@ pub struct OpenRouterClient {
     model_recovery: Option<std::sync::Arc<dyn ModelRecovery>>,
     price_limits: Option<std::sync::Arc<std::collections::BTreeMap<String, Value>>>,
     admission_gate: Option<std::sync::Arc<dyn ProviderAdmission>>,
+    native_sender: Option<std::sync::Arc<dyn crate::accounting::NativeGenerationSender>>,
 }
 impl fmt::Debug for OpenRouterClient {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
@@ -774,6 +781,59 @@ impl fmt::Debug for OpenRouterClient {
 pub type EventStream = Pin<Box<dyn Stream<Item = StreamEvent> + Send>>;
 
 impl OpenRouterClient {
+    pub fn with_native_generation_sender(
+        mut self,
+        sender: std::sync::Arc<dyn crate::accounting::NativeGenerationSender>,
+    ) -> Self {
+        self.native_sender = Some(sender);
+        self
+    }
+
+    /// Route the immutable rendered request through its native financial owner.
+    /// Transport-only clients retain their existing single-POST behavior.
+    pub fn stream_native_generation(
+        &self,
+        request: ChatRequest,
+        grant: squad_protocol::ExecutionGrant,
+        cancel: CancellationToken,
+        deadline: Option<Instant>,
+    ) -> EventStream {
+        self.stream_native_generation_with_deadlines(request, grant, cancel, deadline, deadline)
+    }
+
+    /// A saved generation deadline can earn the existing tournament cooldown
+    /// credit. A caller cutoff passed to the public method remains strict.
+    pub(crate) fn stream_leased_native_generation(
+        &self,
+        request: ChatRequest,
+        grant: squad_protocol::ExecutionGrant,
+        cancel: CancellationToken,
+    ) -> EventStream {
+        let deadline = grant.deadline.map(|deadline| {
+            let now = Instant::now();
+            now.checked_add((deadline - chrono::Utc::now()).to_std().unwrap_or_default())
+                .unwrap_or(now)
+        });
+        self.stream_native_generation_with_deadlines(request, grant, cancel, deadline, None)
+    }
+
+    fn stream_native_generation_with_deadlines(
+        &self,
+        request: ChatRequest,
+        grant: squad_protocol::ExecutionGrant,
+        cancel: CancellationToken,
+        raw_deadline: Option<Instant>,
+        caller_cutoff: Option<Instant>,
+    ) -> EventStream {
+        if let Some(sender) = &self.native_sender
+            && sender.supports(&grant)
+        {
+            let mut raw = self.clone();
+            raw.native_sender = None;
+            return sender.stream(raw, request, grant, cancel, caller_cutoff);
+        }
+        self.stream_until(request, cancel, raw_deadline)
+    }
     pub fn with_admission_gate(mut self, gate: std::sync::Arc<dyn ProviderAdmission>) -> Self {
         self.admission_gate = Some(gate);
         self
@@ -856,6 +916,7 @@ impl OpenRouterClient {
             model_recovery: None,
             price_limits: None,
             admission_gate: None,
+            native_sender: None,
         })
     }
 
@@ -907,12 +968,15 @@ impl OpenRouterClient {
         }
         let raw = String::from_utf8_lossy(&body);
         let parsed = serde_json::from_slice::<Value>(&body);
-        complete &= parsed.is_ok();
+        let body_received = complete;
+        let envelope_complete = complete && parsed.is_ok();
+        // A fully received empty 429 has no body that can contain billing
+        // evidence. Nonempty malformed bodies cannot prove its absence.
+        complete &= parsed.is_ok() || (status == 429 && body.is_empty());
         let mut value = parsed.unwrap_or(Value::Null);
         if cost_post && let Some(gate) = &self.admission_gate {
             self.redact_value(&mut value);
             let diagnostic = self.redact_diagnostic(&value, 0);
-            let envelope_complete = complete;
             complete &= !diagnostic
                 .to_string()
                 .contains(rejection::DIAGNOSTIC_NESTING_LIMIT);
@@ -921,6 +985,7 @@ impl OpenRouterClient {
                 body: diagnostic,
                 complete,
                 envelope_complete,
+                body_received,
             };
             if let Err(error) = gate.observe_http_rejection(&proof) {
                 return error;
@@ -1302,6 +1367,26 @@ impl OpenRouterClient {
         cancel: CancellationToken,
         authorized_deadline: Option<Instant>,
     ) -> EventStream {
+        self.stream_prepared_with_pacing(
+            prepared,
+            cancel,
+            authorized_deadline,
+            None,
+            limits::TOURNAMENT_WAIT_CREDIT_MS,
+            1,
+        )
+    }
+    /// One POST with an owner's remaining cooldown allowance and send ordinal.
+    /// Timing inputs never create retry or financial authority.
+    pub fn stream_prepared_with_pacing(
+        &self,
+        prepared: PreparedChatRequest,
+        cancel: CancellationToken,
+        authorized_deadline: Option<Instant>,
+        strict_deadline: Option<Instant>,
+        wait_credit_ms: u64,
+        send_ordinal: u32,
+    ) -> EventStream {
         let this = self.clone();
         Box::pin(async_stream::stream! {
             let PreparedChatRequest { request, mut body } = prepared;
@@ -1314,10 +1399,12 @@ impl OpenRouterClient {
             };
             let constant_deadline = Instant::now() + class.duration();
             let mut deadline = authorized_deadline.map_or(constant_deadline, |limit| limit.min(constant_deadline));
+            if let Some(strict)=strict_deadline {deadline=deadline.min(strict);}
             let credit_waits = matches!(class, DeadlineClass::TournamentEntry { .. });
+            let wait_credit_ms=wait_credit_ms.min(limits::TOURNAMENT_WAIT_CREDIT_MS);
             let mut credited_wait_ms = 0_u64;
             let attempt = 1_u8;
-            let rate_retries = 0;
+            let rate_retries = send_ordinal.clamp(1,squad_protocol::constants::MAX_RATE_LIMIT_SENDS)-1;
                 if cancel.is_cancelled() {
                     yield StreamEvent::AttemptFailed { attempt, error: TransportError::Cancelled }; return;
                 }
@@ -1331,7 +1418,8 @@ impl OpenRouterClient {
                     let prior_wait_ms = credited_wait_ms;
                     // This is the same final bound the stream can reach after
                     // consuming all remaining cooldown credit.
-                    let wait_limit = deadline + Duration::from_millis(limits::TOURNAMENT_WAIT_CREDIT_MS - credited_wait_ms);
+                    let wait_limit = deadline + Duration::from_millis(wait_credit_ms - credited_wait_ms);
+                    let wait_limit=strict_deadline.map_or(wait_limit,|strict|wait_limit.min(strict));
                     let wait = rate_limit::wait(&key, &cancel, rate_retries.max(1), wait_limit);
                     tokio::pin!(wait);
                     if let std::task::Poll::Ready(result) = futures::poll!(wait.as_mut()) {
@@ -1354,9 +1442,10 @@ impl OpenRouterClient {
                                 _ = tick.tick() => None,
                             };
                             if !matches!(result, Some(Err(TransportError::Cancelled))) {
-                                let elapsed = (began.elapsed().as_millis().min(u128::from(limits::TOURNAMENT_WAIT_CREDIT_MS)) as u64 + prior_wait_ms).min(limits::TOURNAMENT_WAIT_CREDIT_MS);
+                                let elapsed = (began.elapsed().as_millis().min(u128::from(wait_credit_ms)) as u64 + prior_wait_ms).min(wait_credit_ms);
                                 if elapsed > credited_wait_ms {
                                     deadline += Duration::from_millis(elapsed - credited_wait_ms);
+                                    if let Some(strict)=strict_deadline {deadline=deadline.min(strict);}
                                     credited_wait_ms = elapsed;
                                     yield StreamEvent::RateLimitWait { elapsed_ms: credited_wait_ms };
                                 }
