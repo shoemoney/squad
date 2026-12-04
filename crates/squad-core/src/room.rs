@@ -293,6 +293,11 @@ pub struct RoomHandle {
     observations: Mutex<(FeedReceiver, BTreeMap<MemberNick, Presence>)>,
     offline: BTreeMap<MemberNick, Presence>,
 }
+enum RoomStartup {
+    Interactive,
+    Headless,
+    Prepared(Box<ResolutionSnapshot>),
+}
 impl RoomHandle {
     pub async fn open(config: SquadConfig, room: &str, mode: OpenMode) -> Result<Self, RoomError> {
         if room != "main" || config.room != "main" {
@@ -320,8 +325,16 @@ impl RoomHandle {
         client: OpenRouterClient,
         launcher: &dyn RuntimeLauncher,
     ) -> Result<Self, RoomError> {
-        Self::open_with_launcher_progress(config, room, mode, client, launcher, &|_| {}, false)
-            .await
+        Self::open_with_launcher_progress(
+            config,
+            room,
+            mode,
+            client,
+            launcher,
+            &|_| {},
+            RoomStartup::Interactive,
+        )
+        .await
     }
     /// Open with transient seat progress, before the durable snapshot is ready.
     pub async fn open_with_progress(
@@ -338,7 +351,7 @@ impl RoomHandle {
             client,
             &default_launcher(),
             progress,
-            false,
+            RoomStartup::Interactive,
         )
         .await
     }
@@ -352,7 +365,41 @@ impl RoomHandle {
             client,
             &default_launcher(),
             &|_| {},
-            true,
+            RoomStartup::Headless,
+        )
+        .await
+    }
+    /// Create an empty destination from already resolved bindings, without
+    /// catalog requests, alias probes or model checks. No conversation or spend
+    /// is copied into the new store.
+    pub async fn open_prepared_session(
+        config: SquadConfig,
+        snapshot: ResolutionSnapshot,
+    ) -> Result<Self, RoomError> {
+        if snapshot.members.len() != config.agents.len()
+            || snapshot
+                .members
+                .iter()
+                .zip(&config.agents)
+                .any(|(seat, agent)| {
+                    seat.nick != agent.nick.as_str() || seat.configured != agent.model
+                })
+            || snapshot.judge.configured != config.judge.model
+        {
+            return Err(RoomError::new(
+                ErrorCode::CONFIG_INVALID,
+                "Resolved roster does not match this session. Keep or Esc returns; reopen Sessions to try again.",
+            ));
+        }
+        let client = configured_client(&config)?;
+        Self::open_with_launcher_progress(
+            config,
+            "main",
+            OpenMode::Interactive,
+            client,
+            &default_launcher(),
+            &|_| {},
+            RoomStartup::Prepared(Box::new(snapshot)),
         )
         .await
     }
@@ -366,9 +413,14 @@ impl RoomHandle {
         client: OpenRouterClient,
         launcher: &dyn RuntimeLauncher,
         progress: &(dyn Fn(&resolver::PinnedModel) + Send + Sync),
-        headless: bool,
+        startup: RoomStartup,
     ) -> Result<Self, RoomError> {
-        let headless = headless || mode == OpenMode::OneShot;
+        let headless = matches!(startup, RoomStartup::Headless) || mode == OpenMode::OneShot;
+        let prepared = match startup {
+            RoomStartup::Prepared(snapshot) => Some(*snapshot),
+            _ => None,
+        };
+        let reuse_resolution = prepared.is_some();
         if room != "main" || config.room != "main" {
             return Err(RoomError::new(
                 ErrorCode::ROOM_NOT_FOUND,
@@ -400,21 +452,26 @@ impl RoomHandle {
                 max: daily_max,
                 refreshed: tokio::sync::Mutex::new(std::collections::BTreeSet::new()),
             }));
-        let mut resolution = resolver::resolve_persisted_with_progress(
-            &client,
-            &config,
-            u64::try_from(chrono::Utc::now().timestamp()).unwrap_or(0),
-            &mut persistence,
-            progress,
-        )
-        .await
-        .map_err(|e| {
-            let code = match &e {
-                resolver::ResolutionError::Configuration(_) => ErrorCode::CONFIG_INVALID,
-                _ => ErrorCode::MODEL_CATALOG_UNAVAILABLE,
-            };
-            RoomError::new(code, e.to_string())
-        })?;
+        let mut resolution = if let Some(snapshot) = prepared {
+            persistence.save_resolution(&snapshot)?;
+            snapshot
+        } else {
+            resolver::resolve_persisted_with_progress(
+                &client,
+                &config,
+                u64::try_from(chrono::Utc::now().timestamp()).unwrap_or(0),
+                &mut persistence,
+                progress,
+            )
+            .await
+            .map_err(|e| {
+                let code = match &e {
+                    resolver::ResolutionError::Configuration(_) => ErrorCode::CONFIG_INVALID,
+                    _ => ErrorCode::MODEL_CATALOG_UNAVAILABLE,
+                };
+                RoomError::new(code, e.to_string())
+            })?
+        };
         if let Some(seat) = resolution
             .members
             .iter()
@@ -435,7 +492,12 @@ impl RoomHandle {
                 .to_string(),
             ));
         }
-        let report = crate::ping::check(&client, &config, &resolution, &store, progress).await?;
+        let mut check_config = config.clone();
+        if reuse_resolution {
+            check_config.ping.enabled = false;
+        }
+        let report =
+            crate::ping::check(&client, &check_config, &resolution, &store, progress).await?;
         if report.failed() && !headless {
             return Err(report.error());
         }

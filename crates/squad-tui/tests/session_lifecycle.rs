@@ -121,3 +121,289 @@ fn long_selected_name_and_metadata_fit_at_both_sizes() {
         assert!(screen.contains("chat · $1.2345"));
     }
 }
+
+#[test]
+fn delete_open_session_has_safe_labelled_choices_and_escape_at_both_sizes() {
+    for (w, h) in [(80, 24), (120, 36)] {
+        for others in [false, true] {
+            let mut rows = vec![("open".into(), "Original".into())];
+            if others {
+                rows.push(("other".into(), "Other".into()));
+            }
+            let nav = Arc::new(Navigation(Mutex::new(rows), Mutex::default()));
+            let mut app = App::new(TerminalCaps::resolve(|_| None, false, (w, h).into()).unwrap());
+            app.session_id = Some("open".into());
+            app.handle(Event::Paste("keep my draft".into()), Duration::ZERO);
+            app.session_navigation = Some(nav.clone());
+            app.open_sessions();
+            press(&mut app, KeyCode::Char('d'));
+            assert!(matches!(
+                app.session_picker.as_ref().unwrap().edit,
+                PickerEdit::Delete { choice: 0, .. }
+            ));
+            let area = ratatui::layout::Rect::new(0, 0, w, h);
+            let mut buffer = ratatui::buffer::Buffer::empty(area);
+            render(app.session_picker.as_ref().unwrap(), area, &mut buffer);
+            let screen: String = buffer.content.iter().map(|c| c.symbol()).collect();
+            assert!(screen.contains("> Keep (recommended)"), "{screen}");
+            assert!(screen.contains("new empty session"), "{screen}");
+            assert!(screen.contains("Spending ledger is kept"), "{screen}");
+            assert!(screen.contains("Esc keeps"), "{screen}");
+            press(&mut app, KeyCode::Enter);
+            assert!(nav.1.lock().unwrap().is_empty());
+            press(&mut app, KeyCode::Char('d'));
+            press(&mut app, KeyCode::Down);
+            press(&mut app, KeyCode::Esc);
+            assert!(nav.1.lock().unwrap().is_empty());
+            assert!(app.switch_session.is_none());
+            press(&mut app, KeyCode::Char('d'));
+            press(&mut app, KeyCode::Down);
+            press(&mut app, KeyCode::Enter);
+            assert!(app.switch_session.is_some());
+            assert!(nav.1.lock().unwrap().is_empty(), "open before deleting");
+        }
+    }
+}
+
+fn synthetic_config(root: &std::path::Path) -> squad_protocol::SquadConfig {
+    squad_protocol::SquadConfig::load_with_env(
+        &squad_protocol::config::LoadOptions {
+            env_file: None,
+            data_dir: Some(root.join("data")),
+            working_dir: root.into(),
+            config_dir: None,
+            default_data_dir: root.join("data"),
+        },
+        &std::collections::BTreeMap::from([
+            ("OPENROUTER_API_KEY".into(), "synthetic-key".into()),
+            ("SQUAD_PING".into(), "off".into()),
+        ]),
+    )
+    .unwrap()
+}
+
+struct LifecycleNavigation {
+    rows: Mutex<Vec<String>>,
+    fail: bool,
+    old_closed: Arc<std::sync::atomic::AtomicBool>,
+    db: std::path::PathBuf,
+}
+impl SessionNavigation for LifecycleNavigation {
+    fn list(&self) -> Result<Vec<SessionEntry>, String> {
+        unreachable!()
+    }
+    fn open(&self, _: &str) -> squad_tui::session::RoomFuture<'_, OpenSession> {
+        unreachable!()
+    }
+    fn open_new(
+        &self,
+        config: squad_protocol::SquadConfig,
+    ) -> squad_tui::session::RoomFuture<'_, NewSession> {
+        Box::pin(async move {
+            assert!(!self.old_closed.load(std::sync::atomic::Ordering::SeqCst));
+            if self.fail {
+                return Err("fixture allocation failed".into());
+            }
+            self.rows.lock().unwrap().push("new".into());
+            Ok((
+                "new".into(),
+                config,
+                Arc::new(ClosingRoom(Default::default())) as Arc<dyn squad_tui::session::RoomPort>,
+            ))
+        })
+    }
+    fn delete(&self, id: &str, _: bool) -> Result<(), String> {
+        assert!(self.old_closed.load(std::sync::atomic::Ordering::SeqCst));
+        let mut rows = self.rows.lock().unwrap();
+        assert!(
+            rows.contains(&"new".into()),
+            "destination must exist before deletion"
+        );
+        let mut db = squad_store::open(&self.db).unwrap();
+        squad_store::session_lifecycle::delete(&mut db).unwrap();
+        rows.retain(|row| row != id);
+        assert!(!rows.is_empty());
+        Ok(())
+    }
+}
+struct ClosingRoom(Arc<std::sync::atomic::AtomicBool>);
+impl squad_tui::session::RoomPort for ClosingRoom {
+    fn submit(
+        &self,
+        _: squad_protocol::Request,
+    ) -> squad_tui::session::RoomFuture<'_, squad_protocol::RequestResult> {
+        unreachable!()
+    }
+    fn subscribe(
+        &self,
+        _: Option<squad_protocol::Cursor>,
+    ) -> Result<squad_tui::session::RoomFeed, squad_tui::session::RoomError> {
+        unreachable!()
+    }
+    fn page_events(
+        &self,
+        _: Option<squad_protocol::Cursor>,
+        _: usize,
+    ) -> squad_tui::session::RoomFuture<
+        '_,
+        Result<Vec<squad_protocol::CommittedEnvelope>, squad_tui::session::RoomError>,
+    > {
+        unreachable!()
+    }
+    fn state(&self) -> squad_tui::session::RoomFuture<'_, squad_tui::session::RoomSnapshot> {
+        unreachable!()
+    }
+    fn export(
+        &self,
+        _: squad_protocol::ExportScope,
+        _: Option<squad_protocol::ContestId>,
+    ) -> squad_tui::session::RoomFuture<'_, Result<String, squad_tui::session::RoomError>> {
+        unreachable!()
+    }
+    fn shutdown(
+        &self,
+    ) -> squad_tui::session::RoomFuture<'_, Result<(), squad_tui::session::RoomError>> {
+        Box::pin(async {
+            self.0.store(true, std::sync::atomic::Ordering::SeqCst);
+            Ok(())
+        })
+    }
+}
+#[tokio::test]
+async fn deletion_opens_destination_before_closing_and_retains_ledger() {
+    for others in [false, true] {
+        for fail in [false, true] {
+            for with_files in [false, true] {
+                let root = tempfile::tempdir().unwrap();
+                let path = root.path().join("old.db");
+                let mut db = squad_store::open(&path).unwrap();
+                squad_store::schema::migrate(&mut db).unwrap();
+                db.execute_batch("CREATE TABLE conversation(text TEXT); INSERT INTO conversation VALUES ('original'); INSERT INTO spend_daily(day,spent_micros,reserved_micros,unknown_calls) VALUES ('2026-12-04',42,0,0);").unwrap();
+                let closed = Arc::new(std::sync::atomic::AtomicBool::new(false));
+                let mut rows = vec!["old".into()];
+                if others {
+                    rows.push("other".into());
+                }
+                let nav = LifecycleNavigation {
+                    rows: Mutex::new(rows.clone()),
+                    fail,
+                    old_closed: closed.clone(),
+                    db: path,
+                };
+                let config = synthetic_config(root.path());
+                let result = navigate(
+                    &nav,
+                    &SessionDestination::New,
+                    config,
+                    &ClosingRoom(closed.clone()),
+                    Some(("old", with_files)),
+                )
+                .await;
+                if fail {
+                    assert!(result.is_err());
+                    assert!(!closed.load(std::sync::atomic::Ordering::SeqCst));
+                    assert_eq!(*nav.rows.lock().unwrap(), rows);
+                    assert_eq!(
+                        db.query_row("SELECT text FROM conversation", [], |r| r
+                            .get::<_, String>(0))
+                            .unwrap(),
+                        "original"
+                    );
+                } else {
+                    let (id, _, _, notice, deleted) = result.unwrap();
+                    assert!(deleted);
+                    assert_eq!(id, "new");
+                    assert_eq!(notice.unwrap(), deletion_notice("old", with_files));
+                    assert_eq!(
+                        db.query_row("SELECT count(*) FROM conversation", [], |r| r
+                            .get::<_, i64>(0))
+                            .unwrap(),
+                        0
+                    );
+                }
+                assert_eq!(
+                    db.query_row("SELECT spent_micros FROM spend_daily", [], |r| r
+                        .get::<_, i64>(0))
+                        .unwrap(),
+                    42
+                );
+            }
+        }
+    }
+}
+#[test]
+fn deletion_notice_names_deleted_and_kept_items_on_one_line_at_both_sizes() {
+    for (w, h) in [(80, 24), (120, 36)] {
+        for files in [false, true] {
+            let text = deletion_notice("01234567-aaaa-bbbb-cccc-0123456789ab", files);
+            assert!(text.contains("Deleted 0123456"));
+            assert!(text.contains(if files { "files deleted" } else { "files kept" }));
+            assert!(text.contains("spending ledger kept."));
+            assert!(!text.contains('\n'));
+            let mut app = App::new(TerminalCaps::resolve(|_| None, false, (w, h).into()).unwrap());
+            app.notice = Some(text.clone());
+            let mut terminal =
+                ratatui::Terminal::new(ratatui::backend::TestBackend::new(w, h)).unwrap();
+            terminal
+                .draw(|frame| squad_tui::ui::render(&mut app, frame, Duration::ZERO))
+                .unwrap();
+            let screen: String = terminal
+                .backend()
+                .buffer()
+                .content
+                .iter()
+                .map(|c| c.symbol())
+                .collect();
+            assert!(screen.contains(&text), "{screen}");
+            let picker = SessionPicker {
+                notice: Some(text.clone()),
+                ..Default::default()
+            };
+            let area = ratatui::layout::Rect::new(0, 0, w, h);
+            let mut buffer = ratatui::buffer::Buffer::empty(area);
+            render(&picker, area, &mut buffer);
+            assert!(buffer.content.chunks(w as usize).any(|line| {
+                line.iter()
+                    .map(|c| c.symbol())
+                    .collect::<String>()
+                    .contains(&text)
+            }));
+        }
+    }
+}
+
+#[test]
+fn failed_creation_returns_to_picker_and_keeps_original_draft() {
+    for (w, h) in [(80, 24), (120, 36)] {
+        let nav = Arc::new(Navigation(
+            Mutex::new(vec![("open".into(), "Original".into())]),
+            Mutex::default(),
+        ));
+        let mut app = App::new(TerminalCaps::resolve(|_| None, false, (w, h).into()).unwrap());
+        app.session_id = Some("open".into());
+        app.handle(Event::Paste("original draft".into()), Duration::ZERO);
+        app.session_navigation = Some(nav.clone());
+        app.open_sessions();
+        press(&mut app, KeyCode::Char('d'));
+        press(&mut app, KeyCode::Down);
+        press(&mut app, KeyCode::Enter);
+        app.switch_session.take();
+        app.session_navigation_failed("fixture allocation failed");
+        assert!(!app.quit);
+        assert_eq!(app.input.text(), "original draft");
+        assert_eq!(app.session_id.as_deref(), Some("open"));
+        assert!(matches!(
+            app.session_picker.as_ref().unwrap().edit,
+            PickerEdit::Delete { .. }
+        ));
+        assert!(nav.1.lock().unwrap().is_empty());
+        let area = ratatui::layout::Rect::new(0, 0, w, h);
+        let mut buffer = ratatui::buffer::Buffer::empty(area);
+        render(app.session_picker.as_ref().unwrap(), area, &mut buffer);
+        let screen: String = buffer.content.iter().map(|c| c.symbol()).collect();
+        assert!(screen.contains("fixture allocation failed"));
+        assert!(screen.contains("Enter retries"));
+        press(&mut app, KeyCode::Esc);
+        assert_eq!(app.input.text(), "original draft");
+    }
+}
