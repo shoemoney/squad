@@ -55,25 +55,57 @@ fn submit_source(option: &squad_protocol::RecoveryOption) -> Option<SavedFollowu
     (option.action == RecoveryAction::Submit).then_some(())?;
     serde_json::from_str(option.draft.as_deref()?).ok()
 }
-// A raw entry repair can navigate to a mandatory whole-chain review. It is
-// not financial approval: the normal submission remains preconfirmed=false.
-fn opens_guided_review(app: &App, option: &squad_protocol::RecoveryOption) -> bool {
-    if option.action != RecoveryAction::Submit
-        || option.entry_tokens.is_none()
-        || decision(app).is_some_and(|recovery| {
-            recovery.details["stageQuoteApprovals"]
-                .get(&option.key)
-                .is_some()
-        })
-    {
+// A repair can navigate to readiness or a financial review without approving
+// anything. Preserve the selected price class and never attach quote authority.
+fn opens_unapproved_review(app: &App, option: &squad_protocol::RecoveryOption) -> bool {
+    if option.action != RecoveryAction::Submit {
         return false;
     }
+    let attaches_authority = decision(app).is_some_and(|recovery| {
+        recovery.details["stageQuoteApprovals"]
+            .get(&option.key)
+            .is_some()
+    });
     let Some(draft) = option.draft.as_deref() else {
         return false;
     };
-    // Saved recipes have their own frozen-quote authority and are never this
-    // raw-input navigation path, regardless of the current room's prices.
-    if serde_json::from_str::<SavedFollowup>(draft).is_ok() {
+    if let Ok(source) = serde_json::from_str::<SavedFollowup>(draft) {
+        // This dispatch builds FollowupStart, never FollowupApprove. Core still
+        // owns admission. A free-roster switch remains an explicit choice.
+        // A blocked saved action is a repair, not its old quote's Run row.
+        // Enter re-enters Core admission; only the printed key uses authority.
+        if attaches_authority && app.now_what.blocked_action.is_none() {
+            return false;
+        }
+        if source.prd_free_roster && !app.free_room() {
+            return false;
+        }
+        let mut source_free = !source.participants.is_empty();
+        for nick in source.participants.iter().chain(source.leader.iter()) {
+            let Some(model) = app
+                .session
+                .snapshot
+                .models
+                .iter()
+                .find(|model| model.nick == squad_protocol::Actor::Member(nick.clone()))
+            else {
+                return false;
+            };
+            source_free &= model.free();
+        }
+        if source.mode == squad_protocol::FollowupMode::Prd
+            && let Some(judge) = app
+                .session
+                .snapshot
+                .models
+                .iter()
+                .find(|model| model.nick == squad_protocol::Actor::Judge)
+        {
+            source_free &= judge.free();
+        }
+        return source_free == app.free_room();
+    }
+    if attaches_authority || option.entry_tokens.is_none() {
         return false;
     }
     let meta = squad_protocol::parser::SubmissionMeta::default();
@@ -82,10 +114,34 @@ fn opens_guided_review(app: &App, option: &squad_protocol::RecoveryOption) -> bo
         .and_then(|parsed| {
             Request::from_parsed_with_context(EventId::new(), parsed, &meta, context, false)
         })
-        .is_ok_and(|request| app.guided_chain_forecast_required(&request))
+        .is_ok_and(|request| {
+            let Request::UserMessage {
+                parsed: squad_protocol::ParsedInput::Tournament { entrants, .. },
+                ..
+            } = request
+            else {
+                return false;
+            };
+            // An entry allowance forces Core's confirmation in expert mode too.
+            // Selecting free survivors from a paid roster changes price class.
+            let entrants_free = !entrants.is_empty()
+                && entrants.iter().all(|nick| {
+                    app.session.snapshot.models.iter().any(|model| {
+                        model.nick == squad_protocol::Actor::Member(nick.clone()) && model.free()
+                    })
+                });
+            let judge_free = draft.split_whitespace().any(|token| token == "@peers")
+                || app
+                    .session
+                    .snapshot
+                    .models
+                    .iter()
+                    .any(|model| model.nick == squad_protocol::Actor::Judge && model.free());
+            (entrants_free && judge_free) == app.free_room()
+        })
 }
 fn submit_enter_allowed(app: &App, option: &squad_protocol::RecoveryOption) -> bool {
-    if opens_guided_review(app, option) {
+    if opens_unapproved_review(app, option) {
         return true;
     }
     let authority = decision(app)
@@ -146,10 +202,10 @@ fn safe_paid_default(app: &mut App) {
         recovery
             .options
             .iter()
-            .position(|option| option.selected && opens_guided_review(app, option))
+            .position(|option| option.selected && opens_unapproved_review(app, option))
     });
-    if let Some(index) = navigation {
-        let option = &mut app
+    if let Some(selected) = navigation {
+        let options = &mut app
             .session
             .error_payload
             .as_mut()
@@ -157,13 +213,21 @@ fn safe_paid_default(app: &mut App) {
             .recovery
             .as_mut()
             .unwrap()
-            .options[index];
-        if !option.label.contains("(recommended)") {
-            if let Some(start) = option.label.find(" (") {
-                option.label.insert_str(start, " (recommended)");
-            } else {
-                option.label.push_str(" (recommended)");
+            .options;
+        let mut changed = false;
+        for (index, option) in options.iter_mut().enumerate() {
+            let previous = option.label.clone();
+            option.label = option.label.replace(" (recommended)", "");
+            if index == selected {
+                if let Some(start) = option.label.find(" (") {
+                    option.label.insert_str(start, " (recommended)");
+                } else {
+                    option.label.push_str(" (recommended)");
+                }
             }
+            changed |= option.label != previous;
+        }
+        if changed {
             app.recovery_menu_view = None;
         }
     }
@@ -355,7 +419,9 @@ pub fn key(app: &mut App, key: &KeyEvent) -> bool {
                     }
                 }
                 app.recovery_menu_view = None;
-                return apply_option(app, option);
+                let navigation_enter =
+                    key.code == KeyCode::Enter && opens_unapproved_review(app, &option);
+                return apply_option(app, option, navigation_enter);
             }
             crate::widgets::menu::Choice::Prompt => return false,
         }
@@ -430,10 +496,20 @@ pub fn key(app: &mut App, key: &KeyEvent) -> bool {
                 || app.now_what.blocked_action == Some(crate::now_what::Action::Prd)
                 || app.now_what.confirmation == Some(crate::now_what::Action::Prd);
             let prd_free_scan = recovery.details["prdFreeScan"] == true;
-            let authority = recovery.details["stageQuoteApprovals"]
-                .get(&option.key)
-                .cloned()
-                .and_then(|value| serde_json::from_value::<FollowupQuoteAuthority>(value).ok());
+            // Enter on a repair navigates with a fresh unapproved request.
+            // Its printed key can separately approve the frozen option quote.
+            let navigation_enter =
+                key.code == KeyCode::Enter && opens_unapproved_review(app, &option);
+            let authority = (!navigation_enter)
+                .then(|| {
+                    recovery.details["stageQuoteApprovals"]
+                        .get(&option.key)
+                        .cloned()
+                        .and_then(|value| {
+                            serde_json::from_value::<FollowupQuoteAuthority>(value).ok()
+                        })
+                })
+                .flatten();
 
             if option.action == RecoveryAction::Models && !prd_refusal {
                 app.recovery_min_context = recovery.details["contextFailures"]
@@ -610,14 +686,22 @@ pub fn key(app: &mut App, key: &KeyEvent) -> bool {
     true
 }
 
-fn apply_option(app: &mut App, option: squad_protocol::RecoveryOption) -> bool {
+fn apply_option(
+    app: &mut App,
+    option: squad_protocol::RecoveryOption,
+    navigation_enter: bool,
+) -> bool {
     // Reuse the same recovery actions; only selection/painting is shared with menus.
     let origin = app.guided.admission_origin.take();
     let event_key = KeyEvent::new(
-        match option.key.to_ascii_lowercase().as_str() {
-            "esc" | "escape" => KeyCode::Esc,
-            "enter" => KeyCode::Enter,
-            _ => KeyCode::Char(option.key.chars().next().unwrap_or('q')),
+        if navigation_enter {
+            KeyCode::Enter
+        } else {
+            match option.key.to_ascii_lowercase().as_str() {
+                "esc" | "escape" => KeyCode::Esc,
+                "enter" => KeyCode::Enter,
+                _ => KeyCode::Char(option.key.chars().next().unwrap_or('q')),
+            }
         },
         KeyModifiers::NONE,
     );
@@ -632,6 +716,7 @@ fn apply_option(app: &mut App, option: squad_protocol::RecoveryOption) -> bool {
         .as_ref()
         .is_some_and(|request| app.guided_chain_forecast_required(request));
     if !needs_chain_review
+        && app.free_room()
         && origin.is_some()
         && option.action == RecoveryAction::Submit
         && option.entry_tokens.is_some()

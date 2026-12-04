@@ -21,13 +21,13 @@ fn draw(app: &mut App, size: (u16, u16)) -> String {
         .collect::<Vec<_>>()
         .join("\n")
 }
-async fn navigation(size: (u16, u16), shared: bool) {
+async fn navigation(size: (u16, u16), shared: bool, guided: bool) {
     let root = tempfile::tempdir().unwrap();
     let launcher = support::Launcher::default();
     let (room, server) = support::open4(root.path(), &launcher, OpenMode::OneShot).await;
     let state = room.state().await;
     let mut app = App::new(TerminalCaps::resolve(|_| None, false, size.into()).unwrap());
-    app.guided.enabled = true;
+    app.guided.enabled = guided;
     app.guided.screen = None;
     app.confirmation_limit_usd = 0.000001;
     app.session
@@ -138,10 +138,21 @@ async fn navigation(size: (u16, u16), shared: bool) {
     );
     app.acknowledge(result);
     let screen = draw(&mut app, size);
-    assert!(
-        app.guided_chain_review.is_some(),
-        "real whole-chain review must appear: {screen}"
-    );
+    if guided {
+        assert!(
+            app.guided_chain_review.is_some(),
+            "real whole-chain review must appear: {screen}"
+        );
+    } else {
+        assert!(
+            app.guided_chain_review.is_none(),
+            "expert mode must retain its native cost review: {screen}"
+        );
+        assert!(
+            screen.contains("Preflight") && screen.contains("Back") && screen.contains("Run"),
+            "native review must expose the distinct approval and way out: {screen}"
+        );
+    }
     assert!(
         matches!(app.cost_review(),Some(PendingPreflight::Contest(plan)) if plan.plan_id==plan_id)
     );
@@ -153,17 +164,256 @@ async fn navigation(size: (u16, u16), shared: bool) {
 }
 #[tokio::test]
 async fn recovery_review_navigation_direct_80x24() {
-    navigation((80, 24), false).await;
+    navigation((80, 24), false, true).await;
 }
 #[tokio::test]
 async fn recovery_review_navigation_direct_120x36() {
-    navigation((120, 36), false).await;
+    navigation((120, 36), false, true).await;
 }
 #[tokio::test]
 async fn recovery_review_navigation_shared_80x24() {
-    navigation((80, 24), true).await;
+    navigation((80, 24), true, true).await;
 }
 #[tokio::test]
 async fn recovery_review_navigation_shared_120x36() {
-    navigation((120, 36), true).await;
+    navigation((120, 36), true, true).await;
+}
+
+#[tokio::test]
+async fn expert_direct_navigation_80x24() {
+    navigation((80, 24), false, false).await;
+}
+#[tokio::test]
+async fn expert_direct_navigation_120x36() {
+    navigation((120, 36), false, false).await;
+}
+
+fn raw_free_survivors_keep_price_class(size: (u16, u16)) {
+    // Three surviving entrants keep the tournament syntactically valid; the
+    // unselected fourth seat establishes the current paid room's price class.
+    let draft = "@free1 @free2 @free3 @peers $tournament Design a bridge";
+    for shared in [false, true] {
+        for explicit in [false, true] {
+            let mut app = App::new(TerminalCaps::resolve(|_| None, false, size.into()).unwrap());
+            app.guided.enabled = shared;
+            app.guided.screen = None;
+            app.session.snapshot.context.roster = ["free1", "free2", "free3", "paid"]
+                .map(|nick| nick.parse().unwrap())
+                .into();
+            app.session.snapshot.models = ["free1", "free2", "free3", "paid"]
+                .map(|nick| {
+                    let price = if nick == "paid" { "0.000001" } else { "0" };
+                    serde_json::from_value(serde_json::json!({
+                        "nick":nick,
+                        "requestedSlug":format!("fixture/{nick}"),
+                        "resolvedSlug":format!("fixture/{nick}"),
+                        "contextLength":1000000,
+                        "pricing":{"prompt":price,"completion":price},
+                        "resolvedAt":"2026-12-01T00:00:00Z"
+                    }))
+                    .unwrap()
+                })
+                .into();
+            assert!(!app.free_room());
+            if shared {
+                app.guided.admission_origin = Some((
+                    squad_tui::guided::Door::Build,
+                    "$tournament".into(),
+                    "Design a bridge".into(),
+                    "@free1 @free2 @free3 @peers".into(),
+                ));
+            }
+            let mut error = squad_core::router::error(
+                ErrorCode::CONTEXT_TOO_LARGE,
+                "Review the remaining free entrants or keep the chosen price class.",
+            );
+            error.recovery = Some(RecoveryDecision {
+                options: vec![
+                    RecoveryOption {
+                        key: "1".into(),
+                        label: "Use free survivors".into(),
+                        selected: true,
+                        action: RecoveryAction::Submit,
+                        draft: Some(draft.into()),
+                        entry_tokens: Some(1024),
+                    },
+                    RecoveryOption {
+                        key: "q".into(),
+                        label: "Back".into(),
+                        selected: false,
+                        action: RecoveryAction::Cancel,
+                        draft: None,
+                        entry_tokens: None,
+                    },
+                ],
+                details: serde_json::json!({"preStart":true}),
+            });
+            app.session.last_error = Some(error.text.to_string());
+            app.session.error_payload = Some(error);
+            app.expire(Duration::ZERO);
+            let screen = draw(&mut app, size);
+            let options = &recovery::decision(&app).unwrap().options;
+            assert!(
+                !options[0].selected,
+                "Enter cannot change price class: {screen}"
+            );
+            assert!(options[1].selected, "Back must be selected: {screen}");
+            assert!(screen.contains("Back (recommended)"), "{screen}");
+            app.handle(
+                Event::Key(KeyEvent::new(
+                    if explicit {
+                        KeyCode::Char('1')
+                    } else {
+                        KeyCode::Enter
+                    },
+                    KeyModifiers::NONE,
+                )),
+                Duration::ZERO,
+            );
+            if explicit {
+                assert!(
+                    matches!(&app.pending,
+                        Some(Request::UserMessage {
+                            input,
+                            parsed: ParsedInput::Tournament { entrants, .. },
+                            preconfirmed: false,
+                            ..
+                        }) if input.tournament_entry_tokens == Some(1024)
+                            && entrants.iter().all(|nick| nick.as_str().starts_with("free"))
+                    ),
+                    "the printed key changes class explicitly but still only requests review: {:?}",
+                    app.pending
+                );
+            } else {
+                assert!(
+                    app.pending.is_none(),
+                    "Enter must return without submitting"
+                );
+                assert!(app.readiness_admission.pending.is_none());
+            }
+        }
+    }
+}
+#[test]
+fn raw_free_survivors_cannot_change_price_class_on_enter_80x24() {
+    raw_free_survivors_keep_price_class((80, 24));
+}
+#[test]
+fn raw_free_survivors_cannot_change_price_class_on_enter_120x36() {
+    raw_free_survivors_keep_price_class((120, 36));
+}
+
+fn navigation_has_one_selected_recommendation(size: (u16, u16), shared: bool) {
+    let mut app = App::new(TerminalCaps::resolve(|_| None, false, size.into()).unwrap());
+    app.guided.enabled = shared;
+    app.guided.screen = None;
+    app.session.snapshot.context.roster = ["a", "b", "c"].map(|nick| nick.parse().unwrap()).into();
+    app.session.snapshot.models = ["a", "b", "c"]
+        .map(|nick| {
+            serde_json::from_value(serde_json::json!({
+                "nick":nick,
+                "requestedSlug":format!("fixture/{nick}"),
+                "resolvedSlug":format!("fixture/{nick}"),
+                "contextLength":1000000,
+                "pricing":{"prompt":"0.000001","completion":"0.000001"},
+                "resolvedAt":"2026-12-01T00:00:00Z"
+            }))
+            .unwrap()
+        })
+        .into();
+    if shared {
+        app.guided.admission_origin = Some((
+            squad_tui::guided::Door::Build,
+            "$tournament".into(),
+            "Design a bridge".into(),
+            "@all @peers".into(),
+        ));
+    }
+    let mut error = squad_core::router::error(
+        ErrorCode::CONTEXT_TOO_LARGE,
+        "Choose fitting entrants or a shorter entry allowance.",
+    );
+    error.recovery = Some(RecoveryDecision {
+        options: vec![
+            RecoveryOption {
+                key: "1".into(),
+                label: "Use fitting entrants".into(),
+                selected: true,
+                action: RecoveryAction::Submit,
+                draft: Some("@all @peers $tournament Design a bridge".into()),
+                entry_tokens: Some(2048),
+            },
+            RecoveryOption {
+                key: "2".into(),
+                // Producer recommendations can arrive on a different row.
+                label: "Use shorter plans (recommended)".into(),
+                selected: false,
+                action: RecoveryAction::Submit,
+                draft: Some("@all @peers $tournament Design a bridge".into()),
+                entry_tokens: Some(1024),
+            },
+            RecoveryOption {
+                key: "q".into(),
+                label: "Back".into(),
+                selected: false,
+                action: RecoveryAction::Cancel,
+                draft: None,
+                entry_tokens: None,
+            },
+        ],
+        details: serde_json::json!({"preStart":true}),
+    });
+    app.session.last_error = Some(error.text.to_string());
+    app.session.error_payload = Some(error);
+    let check = |app: &mut App, expected: usize| {
+        recovery::ensure_decision(app);
+        let screen = draw(app, size);
+        let options = &recovery::decision(app).unwrap().options;
+        assert_eq!(
+            options
+                .iter()
+                .filter(|option| option.label.contains("(recommended)"))
+                .count(),
+            1,
+            "one recommendation must survive presentation: {screen}"
+        );
+        assert!(
+            options[expected].selected,
+            "selection must be retained: {screen}"
+        );
+        assert!(
+            options[expected].label.contains("(recommended)"),
+            "the selected navigation row must own the sole recommendation: {screen}"
+        );
+        assert!(app.pending.is_none());
+    };
+    check(&mut app, 0);
+    app.handle(
+        Event::Key(KeyEvent::new(KeyCode::Down, KeyModifiers::NONE)),
+        Duration::ZERO,
+    );
+    check(&mut app, 1);
+    // Repeated ensure/draw must not accumulate or move the marker.
+    check(&mut app, 1);
+    app.handle(
+        Event::Key(KeyEvent::new(KeyCode::Up, KeyModifiers::NONE)),
+        Duration::ZERO,
+    );
+    check(&mut app, 0);
+}
+#[test]
+fn direct_navigation_has_one_selected_recommendation_80x24() {
+    navigation_has_one_selected_recommendation((80, 24), false);
+}
+#[test]
+fn direct_navigation_has_one_selected_recommendation_120x36() {
+    navigation_has_one_selected_recommendation((120, 36), false);
+}
+#[test]
+fn shared_navigation_has_one_selected_recommendation_80x24() {
+    navigation_has_one_selected_recommendation((80, 24), true);
+}
+#[test]
+fn shared_navigation_has_one_selected_recommendation_120x36() {
+    navigation_has_one_selected_recommendation((120, 36), true);
 }

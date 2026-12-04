@@ -1,6 +1,7 @@
 #[path = "support/saved_followups.rs"]
 mod saved_followups;
-use crossterm::event::{Event, KeyCode, KeyEvent, KeyModifiers};
+use crossterm::event::{Event, KeyCode, KeyEvent, KeyEventKind, KeyModifiers};
+use ratatui::{Terminal, backend::TestBackend};
 use squad_core::ping::readiness::{Check, Readiness, VERSION};
 use squad_protocol::*;
 use squad_tui::{
@@ -61,7 +62,7 @@ fn press(app: &mut App, code: KeyCode) {
         Duration::ZERO,
     );
 }
-fn recover(app: &mut App, mode: FollowupMode) {
+fn prepare_recovery(app: &mut App, mode: FollowupMode) -> SavedFollowup {
     let source = SavedFollowup {
         mode,
         question: EventId::new(),
@@ -103,14 +104,11 @@ fn recover(app: &mut App, mode: FollowupMode) {
         details: serde_json::json!({"savedFollowup":true,"preStart":true}),
     });
     app.session.error_payload = Some(error);
-    let size = app.viewport_size;
-    let mut terminal =
-        ratatui::Terminal::new(ratatui::backend::TestBackend::new(size.width, size.height))
-            .unwrap();
-    terminal
-        .draw(|frame| squad_tui::ui::render(app, frame, Duration::ZERO))
-        .unwrap();
-    press(app, KeyCode::Char('1'));
+    source
+}
+fn recover(app: &mut App, mode: FollowupMode) {
+    prepare_recovery(app, mode);
+    press(app, KeyCode::Enter);
 }
 #[test]
 fn saved_recovery_uses_shared_readiness_and_tracks_patch_reply() {
@@ -162,4 +160,166 @@ fn cancelled_readiness_clears_durable_followup_and_restores_result_choices() {
         assert!(resumed.now_what.pending_reply.is_none());
         assert!(resumed.now_what.lineage.is_none());
     }
+}
+
+fn draw(app: &mut App, size: (u16, u16)) -> String {
+    app.expire(Duration::ZERO);
+    let mut terminal = Terminal::new(TestBackend::new(size.0, size.1)).unwrap();
+    terminal
+        .draw(|frame| squad_tui::ui::render(app, frame, Duration::ZERO))
+        .unwrap();
+    terminal
+        .backend()
+        .buffer()
+        .content
+        .chunks(size.0 as usize)
+        .map(|row| row.iter().map(|cell| cell.symbol()).collect::<String>())
+        .collect::<Vec<_>>()
+        .join("\n")
+}
+fn set_paid_room(app: &mut App) {
+    for model in &mut app.session.snapshot.models {
+        model.pricing = serde_json::json!({"prompt":"0.000001","completion":"0.000001"});
+    }
+}
+fn selected(app: &App) -> &RecoveryOption {
+    app.session
+        .error_payload
+        .as_ref()
+        .unwrap()
+        .recovery
+        .as_ref()
+        .unwrap()
+        .options
+        .iter()
+        .find(|option| option.selected)
+        .unwrap()
+}
+fn saved_recipe_navigation(size: (u16, u16), paid: bool, attached: bool) {
+    for mode in [FollowupMode::Patch, FollowupMode::Prd] {
+        let dir = tempfile::tempdir().unwrap();
+        let mut app = fixture(dir.path());
+        app.handle(Event::Resize(size.0, size.1), Duration::ZERO);
+        if paid {
+            set_paid_room(&mut app);
+        }
+        let source = prepare_recovery(&mut app, mode);
+        if attached {
+            app.session
+                .error_payload
+                .as_mut()
+                .unwrap()
+                .recovery
+                .as_mut()
+                .unwrap()
+                .details["stageQuoteApprovals"] = serde_json::json!({"1": FollowupQuoteAuthority {
+                quote_request_id: EventId::new(), fingerprint: "ab".repeat(32), disclosure: None,
+            }});
+        }
+        let before = draw(&mut app, size);
+        assert_eq!(selected(&app).action, RecoveryAction::Submit, "{before}");
+        assert!(before.contains("Use summary (recommended)"), "{before}");
+        assert!(before.contains("Back"), "{before}");
+        assert!(before.contains("Enter"), "{before}");
+        // No quote authority is needed to navigate to the normal readiness /
+        // quote process. It must never turn navigation into financial approval.
+        assert!(app.now_what.quoted_cost.is_none());
+        for (modifiers, kind) in [
+            (KeyModifiers::CONTROL, KeyEventKind::Press),
+            (KeyModifiers::ALT, KeyEventKind::Press),
+            (KeyModifiers::SUPER, KeyEventKind::Press),
+            (KeyModifiers::SHIFT, KeyEventKind::Press),
+            (KeyModifiers::NONE, KeyEventKind::Repeat),
+            (KeyModifiers::NONE, KeyEventKind::Release),
+        ] {
+            app.handle(
+                Event::Key(KeyEvent::new_with_kind(KeyCode::Enter, modifiers, kind)),
+                Duration::ZERO,
+            );
+            assert!(app.pending.is_none(), "{mode:?}, {modifiers:?}, {kind:?}");
+            assert!(app.readiness_admission.pending.is_none());
+            assert!(app.now_what.pending_request.is_none());
+            assert_eq!(selected(&app).action, RecoveryAction::Submit);
+            assert_eq!(draw(&mut app, size), before, "{modifiers:?}, {kind:?}");
+        }
+        press(&mut app, KeyCode::Enter);
+        assert!(app.pending.is_none(), "readiness must intercept navigation");
+        assert!(matches!(
+            &app.readiness_admission.pending,
+            Some(Request::FollowupStart { source: actual, .. }) if actual == &source
+        ));
+        assert!(matches!(
+            &app.now_what.pending_request,
+            Some(Request::FollowupStart { source: actual, .. }) if actual == &source
+        ));
+        let readiness = draw(&mut app, size);
+        assert!(readiness.contains("Run anyway"), "{readiness}");
+        press(&mut app, KeyCode::Char('r'));
+        assert!(
+            matches!(
+                &app.pending,
+                Some(Request::FollowupStart { source: actual, .. }) if actual == &source
+            ),
+            "navigation must request a fresh quote, never FollowupApprove"
+        );
+    }
+}
+#[test]
+fn free_saved_recipe_enter_only_navigates_80x24() {
+    saved_recipe_navigation((80, 24), false, false);
+}
+#[test]
+fn free_saved_recipe_enter_only_navigates_120x36() {
+    saved_recipe_navigation((120, 36), false, false);
+}
+#[test]
+fn paid_saved_recipe_enter_only_navigates_80x24() {
+    saved_recipe_navigation((80, 24), true, false);
+}
+#[test]
+fn paid_saved_recipe_enter_only_navigates_120x36() {
+    saved_recipe_navigation((120, 36), true, false);
+}
+fn free_saved_recipe_in_paid_room(size: (u16, u16)) {
+    let dir = tempfile::tempdir().unwrap();
+    let mut app = fixture(dir.path());
+    app.handle(Event::Resize(size.0, size.1), Duration::ZERO);
+    let mut source = prepare_recovery(&mut app, FollowupMode::Prd);
+    source.prd_free_roster = true;
+    app.session
+        .error_payload
+        .as_mut()
+        .unwrap()
+        .recovery
+        .as_mut()
+        .unwrap()
+        .options[0]
+        .draft = Some(serde_json::to_string(&source).unwrap());
+    // The stored recipe promised a free roster. Resolving the same physical
+    // member names to paid models must leave the explicit way out selected.
+    set_paid_room(&mut app);
+    let before = draw(&mut app, size);
+    assert_eq!(selected(&app).action, RecoveryAction::Cancel, "{before}");
+    assert!(before.contains("Back (recommended)"), "{before}");
+    press(&mut app, KeyCode::Enter);
+    assert!(app.pending.is_none());
+    assert!(app.readiness_admission.pending.is_none());
+    assert!(app.now_what.pending_request.is_none());
+}
+#[test]
+fn free_saved_recipe_cannot_change_to_paid_on_enter_80x24() {
+    free_saved_recipe_in_paid_room((80, 24));
+}
+#[test]
+fn free_saved_recipe_cannot_change_to_paid_on_enter_120x36() {
+    free_saved_recipe_in_paid_room((120, 36));
+}
+
+#[test]
+fn attached_repair_quote_does_not_turn_enter_navigation_into_approval_80x24() {
+    saved_recipe_navigation((80, 24), true, true);
+}
+#[test]
+fn attached_repair_quote_does_not_turn_enter_navigation_into_approval_120x36() {
+    saved_recipe_navigation((120, 36), true, true);
 }

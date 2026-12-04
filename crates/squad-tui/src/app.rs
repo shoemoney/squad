@@ -2236,7 +2236,8 @@ impl App {
                 || self.theme_picker.is_some()
                 || self.readiness_admission.pending.is_some()
                 || self.debate_repair.is_some();
-            let recovery_paid_owner = crate::recovery::decision(self).is_some_and(|recovery| {
+            let visible_recovery = crate::recovery::decision(self);
+            let recovery_paid_owner = visible_recovery.is_some_and(|recovery| {
                 recovery
                     .options
                     .iter()
@@ -2244,9 +2245,11 @@ impl App {
             });
             let room_modal =
                 self.session_picker.is_some() || self.debug_open || self.export_path.is_some();
-            let native_owner =
-                !room_modal && (self.cost_review().is_some() || self.guided_chain_review.is_some());
+            let native_owner = !room_modal
+                && visible_recovery.is_none()
+                && (self.cost_review().is_some() || self.guided_chain_review.is_some());
             let saved_owner = !room_modal
+                && visible_recovery.is_none()
                 && !self.participant_details
                 && !self.action_menu
                 && !self.search_open

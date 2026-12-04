@@ -266,10 +266,22 @@ async fn accept_menu_request(app: &mut App, room: &RoomHandle, request: Request)
                 plan.estimate.model_calls,
                 plan.estimate.reserved_usd
             );
+            let enter_runs = squad_tui::widgets::preflight::PreflightView {
+                plan: PendingPreflight::Contest(plan.clone()),
+                pending: false,
+            }
+            .enter_runs(app.confirmation_limit_usd);
             app.acknowledge(result);
             draw_review(app);
             app.handle(
-                Event::Key(KeyEvent::new(KeyCode::Char('y'), KeyModifiers::NONE)),
+                Event::Key(KeyEvent::new(
+                    if enter_runs {
+                        KeyCode::Enter
+                    } else {
+                        KeyCode::Char('y')
+                    },
+                    KeyModifiers::NONE,
+                )),
                 Duration::ZERO,
             );
             let Some(Request::ContestConfirm {
