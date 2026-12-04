@@ -8,6 +8,8 @@ All notable changes to Squad will be documented in this file, following
 
 Changes since v0.9.0-beta.1.
 
+- **Fixed:** Existing exports are kept under numbered names unless replacement is explicitly chosen; terminal collisions offer keep both, replace and cancel.
+
 - **Fixed:** Refuse newer saved sessions before updating interactive selection metadata.
 - **Fixed:** Report completed upgrades with the recovery path and numbered rollback instructions.
 - **Fixed:** Session deletion counts retained recovery copies and shows how to remove them; copies are retained indefinitely until explicit removal.

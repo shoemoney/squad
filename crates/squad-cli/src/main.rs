@@ -712,7 +712,7 @@ fn run(mut cli: Cli) -> Result<u8, CliFailure> {
             .data_dir(&options)
             .map_err(|error| error.to_string())?;
         let mut bytes = Vec::new();
-        squad_cli::export::run(&data_dir, export, &mut bytes).map_err(|error| CliFailure {
+        squad_cli::export::run_with_prompt(&data_dir, export, &mut bytes, !cli.json && !cli.quiet).map_err(|error| CliFailure {
             code: error.code,
             message: error.message,
         })?;
