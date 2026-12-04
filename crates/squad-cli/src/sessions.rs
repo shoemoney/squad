@@ -45,7 +45,6 @@ pub(crate) fn saved_paid_class(config: &squad_protocol::SquadConfig) -> Option<b
 /// The scan snapshot is provisional. Keep the active roster separately so
 /// cancelling a model scan cannot turn its candidates into the resumed room.
 pub(crate) fn remember_config(config: &squad_protocol::SquadConfig) -> Result<(), RoomError> {
-    use std::io::Write;
     let snapshot = saved_resolution(&config.data_dir)?;
     if snapshot.is_none() && !config.data_dir.join("session-roster.json").exists() {
         return Ok(());
@@ -81,6 +80,16 @@ pub(crate) fn remember_config(config: &squad_protocol::SquadConfig) -> Result<()
             })
         })
         .unwrap_or(false);
+    remember_selected_config(config, paid)
+}
+
+/// Persist explicit role choices after a successful open, using that room's
+/// resolved price class. Keep aliases may differ from their run-local pins.
+pub(crate) fn remember_selected_config(
+    config: &squad_protocol::SquadConfig,
+    paid: bool,
+) -> Result<(), RoomError> {
+    use std::io::Write;
     let roster = SavedRoster {
         members: config
             .agents

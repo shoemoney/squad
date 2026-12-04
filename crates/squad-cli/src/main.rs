@@ -996,6 +996,10 @@ fn run(mut cli: Cli) -> Result<u8, CliFailure> {
                     }
                     let mut stdout = std::io::stdout();
                     let json = plan.as_ref().map_or(args.json, |p| p.json);
+                    let runtime = squad_cli::saved_retirement::Runtime {
+                        inner: &runtime,
+                        interactive: !cli.quiet && !cli.json && !json,
+                    };
                     let mut human_stdout = squad_tui::accessibility::TextOutput { inner: std::io::stdout(), ascii: presentation.ascii };
                     let mut human_stderr = squad_tui::accessibility::TextOutput { inner: std::io::stderr(), ascii: presentation.ascii };
                     let mut sink_out = std::io::sink();

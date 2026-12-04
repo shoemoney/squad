@@ -25,6 +25,7 @@ pub mod send;
 
 pub mod adapter;
 
+pub mod saved_retirement;
 pub mod sessions;
 
 pub mod onboarding;
