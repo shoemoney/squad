@@ -1,0 +1,18 @@
+running 1 test
+test preflight_enter_owns_stale_transcript_focus ... FAILED
+
+failures:
+
+---- preflight_enter_owns_stale_transcript_focus stdout ----
+
+thread 'preflight_enter_owns_stale_transcript_focus' (1521348) panicked at crates/squad-tui/tests/paid_dispatch.rs:126:9:
+transcript stole Enter at (80, 24)
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    preflight_enter_owns_stale_transcript_focus
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 7 filtered out; finished in 0.00s
+
+error: test failed, to rerun pass `-p squad-tui --test paid_dispatch`

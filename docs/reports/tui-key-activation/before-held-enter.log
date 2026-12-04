@@ -1,0 +1,18 @@
+running 1 test
+test held_enter_cannot_authorize_a_followup_after_quote_arrival ... FAILED
+
+failures:
+
+---- held_enter_cannot_authorize_a_followup_after_quote_arrival stdout ----
+
+thread 'held_enter_cannot_authorize_a_followup_after_quote_arrival' (1521132) panicked at crates/squad-tui/tests/now_what.rs:4063:9:
+held Enter approved paid work at (80, 24)
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    held_enter_cannot_authorize_a_followup_after_quote_arrival
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 79 filtered out; finished in 0.03s
+
+error: test failed, to rerun pass `-p squad-tui --test now_what`
