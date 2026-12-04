@@ -287,3 +287,58 @@ fn rank5_negotiate_limits_and_unchecked_compliance_survive_summary_and_screen() 
         visible_copy(&text, "Pay within 15 days");
     }
 }
+
+#[test]
+fn rank8_crosscheck_retains_source_plan_and_qualifies_coverage() {
+    use squad_protocol::*;
+    let mut payloads = captured_payloads("crosscheck");
+    let report = payloads
+        .iter()
+        .find_map(|p| {
+            if let EnvelopePayload::CrosscheckReport(r) = p {
+                Some(r)
+            } else {
+                None
+            }
+        })
+        .unwrap();
+    let setup = CrosscheckSetup {
+        contest_id: report.contest_id,
+        plan_id: report.plan_id,
+        plan_version: report.plan_version,
+        plan: "Backups on another directory of the same host."
+            .parse()
+            .unwrap(),
+        participants: vec![],
+        goal: None,
+    };
+    payloads.insert(0, EnvelopePayload::CrosscheckSetup(setup.clone()));
+    let document = document_from_events(&payloads, ExportScope::Crosscheck, setup.contest_id);
+    assert!(
+        result::outcome_summary(&document)
+            .unwrap()
+            .contains("Model-inferred coverage")
+    );
+    assert!(document.contains("Backups on another directory of the same host."));
+    assert!(document.contains("Coverage ledger"));
+    let view = squad_tui::widgets::crosscheck::CrosscheckView {
+        setup: Some(setup),
+        ..Default::default()
+    };
+    for (width, height) in [(80, 24), (120, 36)] {
+        let area = Rect::new(0, 0, width, height);
+        let mut buffer = Buffer::empty(area);
+        squad_tui::widgets::crosscheck::render(
+            &view,
+            area,
+            &mut buffer,
+            &squad_tui::fx::Palette::new(ColorTier::NoColor),
+        );
+        let text = words(&screen(&buffer, width));
+        assert!(text.contains("Model-inferred coverage"), "{text}");
+        assert!(
+            text.contains("Backups on another directory of the same host."),
+            "{text}"
+        );
+    }
+}

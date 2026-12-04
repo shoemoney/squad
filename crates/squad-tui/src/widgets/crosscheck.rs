@@ -42,7 +42,10 @@ impl CrosscheckView {
         }
     }
     pub fn lines(&self) -> Vec<Line<'static>> {
-        let mut rows = vec![Line::from("CROSSCHECK")];
+        let mut rows = vec![
+            Line::from("CROSSCHECK"),
+            Line::from(squad_core::export::advice::CROSSCHECK),
+        ];
         if let Some(s) = &self.state {
             rows.push(Line::from(format!(
                 "{} · plan v{} · grid v{}",

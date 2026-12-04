@@ -11,3 +11,6 @@ pub const SURVEY: &str =
 
 pub const NEGOTIATE_SUMMARY: &str = "Compliance with your limits is unverified.";
 pub const NEGOTIATE: &str = "Compliance with your limits is unverified. Our-side limits may have been inferred by a model; the compliance judgment has not been checked. Confirm BATNAs, concessions and every offer against your original limits before use.";
+
+pub const CROSSCHECK_SUMMARY: &str = "Model-inferred coverage; no verified guarantee.";
+pub const CROSSCHECK: &str = "Model-inferred coverage; no verified guarantee. Coverage judgments and location or deployment inferences come from models. Backup durability and recovery have not been tested. Check the source plan and cited passages beside the report before relying on its conclusions.";

@@ -71,9 +71,11 @@ pub(super) fn render(payload: &EnvelopePayload) -> Option<String> {
         EnvelopePayload::CrosscheckSetup(s) => {
             let _ = writeln!(
                 out,
-                "## CROSSCHECK\n\nPlan version {}\n\n{}\n",
-                s.plan_version, s.plan
+                "## CROSSCHECK\n\n{}\n\n### Source plan\n\nPlan version {}\n",
+                super::advice::CROSSCHECK,
+                s.plan_version
             );
+            super::readable::verbatim(&mut out, s.plan.as_str());
             if let Some(goal) = &s.goal {
                 let _ = writeln!(out, "Goal: {}\n", goal.goal);
                 for c in &goal.constraints {

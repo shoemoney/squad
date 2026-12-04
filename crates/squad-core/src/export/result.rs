@@ -1243,7 +1243,8 @@ fn crosscheck(doc: &Doc, _: &ResultMeta) -> Option<Parts> {
     }
     let clean_audit = tail.iter().any(|l| l.contains("Clean audit: true"));
     let summary = format!(
-        "{} found on the coverage grid; the closure audit {}.",
+        "{} {} found on the coverage grid; the closure audit {}.",
+        super::advice::CROSSCHECK_SUMMARY,
         plural(total, "gap", "gaps"),
         if clean_audit {
             "passed"
@@ -1251,7 +1252,16 @@ fn crosscheck(doc: &Doc, _: &ResultMeta) -> Option<Parts> {
             "needs review"
         }
     );
-    let mut appendix = sec_md(&doc.secs[ledger_at], 0);
+    body.insert_str(0, &format!("{}\n\n", super::advice::CROSSCHECK));
+    let mut appendix = String::new();
+    for source in doc
+        .secs
+        .iter()
+        .filter(|section| section.title == "Source plan")
+    {
+        appendix.push_str(&sec_md(source, 0));
+    }
+    appendix.push_str(&sec_md(&doc.secs[ledger_at], 0));
     for ruling in doc.secs.iter().filter(|section| section.title == "Ruling") {
         appendix.push_str(&sec_md(ruling, 0));
     }
