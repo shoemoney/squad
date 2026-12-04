@@ -1146,7 +1146,7 @@ impl Picker {
         title.push_str(" · F1 Help");
         let mut footer = vec![("Space", "Tick")];
         if self.count() > 0 {
-            footer.push(("Enter", "Save if valid"));
+            footer.push(("Enter", "Save and open"));
         }
         footer.extend([
             ("r", "Retry scan"),

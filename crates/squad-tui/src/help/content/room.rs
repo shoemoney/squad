@@ -74,7 +74,7 @@ pub static Typeahead: HelpTopic = HelpTopic {
 pub static Confirm: HelpTopic = HelpTopic {
     id: "confirm",
     title: "Plan confirmation",
-    summary: "Enter runs work inside your limit and never approves work above it. Above your limit or with no run allowance set, Enter goes back to edit the request; Y explicitly approves the selected plan. Enter never changes the price class you picked. Press y to approve or n or q to cancel. Esc keeps your draft. Review participants, work and estimated cost, plus the upper bound. Approval does not override the daily cap.",
+    summary: "Enter runs work inside your limit and never approves work above it. Above your limit or with no run allowance set, Enter goes back to edit the request; Y explicitly approves the selected plan. Enter never changes the price class you picked. Press y to approve or n or q to cancel. Esc keeps your draft. Review participants, work and estimated cost, plus the upper bound. Approval does not override the session limit.",
     keys: &[
         super::super::bindings::hint(super::super::bindings::Action::Confirm),
         super::super::bindings::hint(super::super::bindings::Action::Cancel),
@@ -85,7 +85,7 @@ pub static Confirm: HelpTopic = HelpTopic {
     ],
     commands: &[("/help", "Open contextual help")],
     tips: &[
-        "Approval cannot override the daily spending limit. While awaiting acknowledgement, approval is paused.",
+        "Approval cannot override the session spending limit. While awaiting acknowledgement, approval is paused.",
         "Esc or F1 closes help and returns to the same screen.",
     ],
     see_also: &[HelpContext::Composer],
@@ -204,7 +204,7 @@ pub static Settings: HelpTopic = HelpTopic {
 pub static Sessions: HelpTopic = HelpTopic {
     id: "sessions",
     title: "Sessions",
-    summary: "From the room, list saved sessions with /sessions or Ctrl+P then Sessions. While browsing, Up/Down selects and PgUp/PgDn moves eight rows; Enter switches a healthy session only when work, acknowledgement and plans are idle. Press r to rename (Left/Right/Home/End moves the cursor, Delete removes the next character, Enter saves, Esc cancels; empty names are refused). Press d or Delete to delete: Keep is selected first; Up/Down, Left/Right or Tab changes the deletion choice. Conversation deletion keeps saved files; a separate option also removes session directory files. Exports elsewhere stay at their chosen paths. Daily spend is retained. Switch rooms before deleting the currently open session. Finish or /stop active work and cancel pending plans first. Drafts stay with their session while this app is open. While browsing, Esc or q closes without switching. During rename, q is name text; Esc cancels renaming.",
+    summary: "From the room, list saved sessions with /sessions or Ctrl+P then Sessions. While browsing, Up/Down selects and PgUp/PgDn moves eight rows; Enter switches a healthy session only when work, acknowledgement and plans are idle. Press r to rename (Left/Right/Home/End moves the cursor, Delete removes the next character, Enter saves, Esc cancels; empty names are refused). Press d or Delete to delete: Keep is selected first; Up/Down, Left/Right or Tab changes the deletion choice. Conversation deletion keeps saved files; a separate option also removes session directory files. Exports elsewhere stay at their chosen paths. Session spend is retained. Switch rooms before deleting the currently open session. Finish or /stop active work and cancel pending plans first. Drafts stay with their session while this app is open. While browsing, Esc or q closes without switching. During rename, q is name text; Esc cancels renaming.",
     keys: super::super::bindings::RECOVERY_KEYS,
     commands: &[("/sessions", "List and switch sessions")],
     tips: &["Esc or F1 closes help and returns to the same screen."],
@@ -403,7 +403,7 @@ pub static FreeQuota: HelpTopic = HelpTopic {
     commands: &[],
     tips: &[
         "If work is still active, Enter also cancels it first and keeps the room open. Unsaved text uses the normal discard confirmation.",
-        "Reviewing a quote does not spend money. Paid approval is checked against that exact quote and the daily spending limit.",
+        "Reviewing a quote does not spend money. Paid approval is checked against that exact quote and the session spending limit.",
         "Esc never quits, changes the saved session, or approves paid switching.",
         "Esc or F1 closes help and returns to the same screen.",
     ],

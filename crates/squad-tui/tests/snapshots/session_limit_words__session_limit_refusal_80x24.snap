@@ -21,7 +21,7 @@ expression: visible
 
 
 
-
  > 1. Edit the draft and retry
    Esc. Cancel; keep the draft
- ↑/↓ move · Enter choose · PgUp/PgDn read · F1 help · Esc cancel · Ctrl+C exit
+ Esc cancel · Enter choose · ↑/↓
+ Ctrl+C stop work / quit (draft asks) · PgUp/PgDn read · F1 help

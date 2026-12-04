@@ -329,7 +329,7 @@ fn source_references_and_shared_script_progress_reach_the_ui() {
         plan.settings = serde_json::json!({"extractionRequired": true});
     }
     app.session.snapshot.preflights = vec![plan];
-    app.confirmation_limit_usd = 0.0; // Exercise the Back footer while checking source layout.
+    app.confirmation_limit_usd = 1.0; // Keep this source-layout fixture within its explicit allowance.
     let modal = draw(&mut app, 80, 24);
     assert!(
         modal.contains("Authoritative") && modal.contains("queue source"),

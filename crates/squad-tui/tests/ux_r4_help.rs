@@ -273,8 +273,23 @@ fn f1_plan_confirmation_explains_authorization_before_reference() {
     let h = a.help.as_ref().unwrap();
     assert_eq!(h.context, HelpContext::Confirm);
     let text = frame(h);
+    let prose = text
+        .replace('│', " ")
+        .split_whitespace()
+        .collect::<Vec<_>>()
+        .join(" ");
     assert!(
-        text.find("Enter runs work inside").unwrap() < text.find("/help:").unwrap_or(text.len())
+        prose
+            .find("Run (recommended)")
+            .expect("explicit authorization")
+            < prose.find("/help:").unwrap_or(prose.len()),
+        "{text}"
+    );
+    assert!(
+        prose.contains(
+            "Expected cost: $1.000000; upper bound: $1.000000; session remaining: $10.000000."
+        ),
+        "{text}"
     );
     assert!(text.contains("Expected cost") && text.contains("upper bound"));
     assert_eq!(

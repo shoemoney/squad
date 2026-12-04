@@ -23,6 +23,6 @@ expression: visible
 │                                                                              │
 │                                                                              │
 │                                                                              │
-│                                                                              │
-│ ↑/↓ Choose · Enter Use selected · y Approve · Esc/q Back · F1 Help           │
+│ ↑/↓ Choose · Enter selected choice · y Approve · q/Esc back · F1 Help        │
+│ Ctrl+C stops work or quits (draft asks)                                      │
 └──────────────────────────────────────────────────────────────────────────────┘
