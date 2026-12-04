@@ -1,8 +1,8 @@
 {
   "schemaVersion": 1,
-  "kind": "extracted actual source-mutation proofs from complete runs",
-  "inputPolicy": "Every Git-tracked file regardless of extension; only commented generated evidence exclusions",
-  "sourceInputCount": 25488,
+  "kind": "actual source mutation proofs extracted from complete runs",
+  "inputPolicy": "Every Git-tracked file regardless of extension; explicit generated evidence exclusions only",
+  "sourceInputCount": 25630,
   "explicitExclusions": [
     "docs/e2e/features-mcp-data.md",
     "docs/e2e/results-mcp-data*.json",
@@ -16,36 +16,36 @@
   "runs": {
     "candidate": {
       "derivedFrom": "results-mcp-data.json",
-      "resultSha256": "45ec4e50c38355a3ab05c7c2f35cd57f4ec91c37b86afa9d48ab83913cdfc2f9",
+      "resultSha256": "722db9d881a230049f9da84a335f9b6797d4d57990621a1060c1585adee376c5",
       "completeInventory": true,
       "featureCount": 483,
       "artifacts": {
         "binary": {
           "role": "binary",
           "version": "0.9.0-beta.1",
-          "sourceCommit": "a6a38393ce8defde8326a872a050da65455dee56",
+          "sourceCommit": "0dbbcb7ae87c7da4af08cf99079fdbb44cb62c99",
           "sourceEvidence": "embedded build metadata",
-          "path": "/private/tmp/squad-round3-final-candidate",
-          "snapshot": "/var/folders/1_/1m1_h1hx11l93by48kcgn_gc0000gn/T/squad-e2e-binary-po_9_hmh/squad",
-          "sha256": "ecb9d9a971fb738f90697b370db3ecfd89730906502cfd519455d0d4cd4f4a35"
+          "path": "/private/tmp/squad-round3-qualified-candidate",
+          "snapshot": "/var/folders/1_/1m1_h1hx11l93by48kcgn_gc0000gn/T/squad-e2e-binary-czdzra9v/squad",
+          "sha256": "d6f3e85158c30deb4dd46aef5ced4cb57f7e26ebba4bb7b9711f15ef5bd012a9"
         },
         "fixture": {
           "role": "fixture",
-          "sourceCommit": "a6a38393ce8defde8326a872a050da65455dee56",
+          "sourceCommit": "0dbbcb7ae87c7da4af08cf99079fdbb44cb62c99",
           "version": "0.9.0-beta.1",
           "path": "/Users/shoemoney/squad-targets/e2e-data/debug/examples/mock_openrouter",
-          "snapshot": "/var/folders/1_/1m1_h1hx11l93by48kcgn_gc0000gn/T/squad-e2e-binary-po_9_hmh/mock_openrouter",
-          "sha256": "6681a4249f550d99bd4275aa0e15a45f5335f70ca5dbdc28949522c6ca3ee2e6",
-          "sourceFingerprint": "ce7186b1af6b926b45ec1829b74400d1c6279d5a13b79b05bf27b6042bb1c101"
+          "snapshot": "/var/folders/1_/1m1_h1hx11l93by48kcgn_gc0000gn/T/squad-e2e-binary-czdzra9v/mock_openrouter",
+          "sha256": "a107be45963b1739ceea37c2f5cbe07187009662899856fa2c541d7d19894b29",
+          "sourceFingerprint": "a94b54227cd8da00a952031511808155a41181eb19a91cab1878d50dee395c81"
         },
         "companion": {
           "role": "companion",
-          "sourceCommit": "a6a38393ce8defde8326a872a050da65455dee56",
+          "sourceCommit": "0dbbcb7ae87c7da4af08cf99079fdbb44cb62c99",
           "version": "0.9.0-beta.1",
           "path": "/Users/shoemoney/squad-targets/e2e-data/debug/squad-mcp-companion",
-          "snapshot": "/var/folders/1_/1m1_h1hx11l93by48kcgn_gc0000gn/T/squad-e2e-binary-po_9_hmh/mcp-companion",
-          "sha256": "47d084b825ea2e3b4d54add4dee722b1708f51f6158ce20a524bde29870c0745",
-          "sourceFingerprint": "ce7186b1af6b926b45ec1829b74400d1c6279d5a13b79b05bf27b6042bb1c101"
+          "snapshot": "/var/folders/1_/1m1_h1hx11l93by48kcgn_gc0000gn/T/squad-e2e-binary-czdzra9v/mcp-companion",
+          "sha256": "104b4a02977aeef0fc0ea62ff96216d14e13d81d76093be3bfce1688cb208377",
+          "sourceFingerprint": "a94b54227cd8da00a952031511808155a41181eb19a91cab1878d50dee395c81"
         }
       },
       "sourceMutationChecks": [
@@ -77,7 +77,7 @@
     },
     "installed": {
       "derivedFrom": "results-mcp-data-installed.json",
-      "resultSha256": "ee54acff13886cffe3f96b5b8f8fd91597e81fcb8ac9409bb85099dedbaa21f1",
+      "resultSha256": "a9a73386dd0b698ee3c1fb02ccf8d9ddd6c4761973b3ad54796927d10b6a8fdb",
       "completeInventory": true,
       "featureCount": 483,
       "artifacts": {
@@ -87,26 +87,26 @@
           "sourceCommit": "a8dfd63161d32c83c863bd0e2d572dc7130d5efc",
           "sourceEvidence": "release tag; artifact has no embedded commit",
           "path": "/private/tmp/squad-round3-installed/bin/squad",
-          "snapshot": "/var/folders/1_/1m1_h1hx11l93by48kcgn_gc0000gn/T/squad-e2e-binary-hmcpo8qz/squad",
+          "snapshot": "/var/folders/1_/1m1_h1hx11l93by48kcgn_gc0000gn/T/squad-e2e-binary-btyyi3x8/squad",
           "sha256": "3ff4f786b334b28a1ea592e50a21d137bd4819846a41277d9a12d9b59126a3b2"
         },
         "fixture": {
           "role": "fixture",
-          "sourceCommit": "a6a38393ce8defde8326a872a050da65455dee56",
+          "sourceCommit": "0dbbcb7ae87c7da4af08cf99079fdbb44cb62c99",
           "version": "0.9.0-beta.1",
           "path": "/Users/shoemoney/squad-targets/e2e-data/debug/examples/mock_openrouter",
-          "snapshot": "/var/folders/1_/1m1_h1hx11l93by48kcgn_gc0000gn/T/squad-e2e-binary-hmcpo8qz/mock_openrouter",
-          "sha256": "6681a4249f550d99bd4275aa0e15a45f5335f70ca5dbdc28949522c6ca3ee2e6",
-          "sourceFingerprint": "ce7186b1af6b926b45ec1829b74400d1c6279d5a13b79b05bf27b6042bb1c101"
+          "snapshot": "/var/folders/1_/1m1_h1hx11l93by48kcgn_gc0000gn/T/squad-e2e-binary-btyyi3x8/mock_openrouter",
+          "sha256": "a107be45963b1739ceea37c2f5cbe07187009662899856fa2c541d7d19894b29",
+          "sourceFingerprint": "a94b54227cd8da00a952031511808155a41181eb19a91cab1878d50dee395c81"
         },
         "companion": {
           "role": "companion",
-          "sourceCommit": "a6a38393ce8defde8326a872a050da65455dee56",
+          "sourceCommit": "0dbbcb7ae87c7da4af08cf99079fdbb44cb62c99",
           "version": "0.9.0-beta.1",
           "path": "/Users/shoemoney/squad-targets/e2e-data/debug/squad-mcp-companion",
-          "snapshot": "/var/folders/1_/1m1_h1hx11l93by48kcgn_gc0000gn/T/squad-e2e-binary-hmcpo8qz/mcp-companion",
-          "sha256": "47d084b825ea2e3b4d54add4dee722b1708f51f6158ce20a524bde29870c0745",
-          "sourceFingerprint": "ce7186b1af6b926b45ec1829b74400d1c6279d5a13b79b05bf27b6042bb1c101"
+          "snapshot": "/var/folders/1_/1m1_h1hx11l93by48kcgn_gc0000gn/T/squad-e2e-binary-btyyi3x8/mcp-companion",
+          "sha256": "104b4a02977aeef0fc0ea62ff96216d14e13d81d76093be3bfce1688cb208377",
+          "sourceFingerprint": "a94b54227cd8da00a952031511808155a41181eb19a91cab1878d50dee395c81"
         }
       },
       "sourceMutationChecks": [

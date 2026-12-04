@@ -107,12 +107,12 @@ data-save-tune                                                    PASS          
 data-session-create                                               PASS              -                 -
 data-session-delete                                               PASS              -                 -
 data-session-delete-confirmation                                  PASS              -                 -
-data-session-delete-confirmation-clean                            XFAIL             -                 -
+data-session-delete-confirmation-clean                            PASS              -                 -
 data-session-delete-confirmed                                     PASS              -                 -
 data-session-delete-database-refusal                              XFAIL             -                 -
 data-session-delete-directory-refusal                             XFAIL             -                 -
 data-session-delete-file-policy                                   PASS              -                 -
-data-session-delete-hardlink-refusal                              XFAIL             -                 -
+data-session-delete-hardlink-refusal                              PASS              -                 -
 data-session-delete-no-refund                                     PASS              -                 -
 data-session-delete-receipt-exclusive                             XFAIL             -                 -
 data-session-deleted-selection                                    PASS              -                 -
@@ -482,5 +482,5 @@ mcp-stdio-startup-no-probes                                       PASS          
 mcp-stdio-tournament                                              PASS              PASS              -
 mcp-stdio-tournament-start                                        PASS              PASS              -
 mcp-tasks                                                         PASS              -                 -
-JSON: /tmp/squad-round3-final-candidate.json
-Feature counts: {"FAIL": 0, "GAP": 0, "NEEDS_DEV_BUILD": 0, "NOT_APPLICABLE": 2, "PASS": 476, "XFAIL": 5}
+JSON: /tmp/squad-round3-qualified-candidate.json
+Feature counts: {"FAIL": 0, "GAP": 0, "NEEDS_DEV_BUILD": 0, "NOT_APPLICABLE": 2, "PASS": 478, "XFAIL": 3}

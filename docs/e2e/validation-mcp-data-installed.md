@@ -1,4 +1,4 @@
-The public-installer v0.9.0-beta.1 run contains all 483 feature IDs: **375 PASS, 104 FAIL, 2 NEEDS_DEV_BUILD, 2 NOT_APPLICABLE**, zero GAP and zero XFAIL. It exits 1 and completeInventory is true. No row is silently skipped.
+The public-installer v0.9.0-beta.1 run contains all 483 feature IDs: **389 PASS, 90 FAIL, 2 NEEDS_DEV_BUILD, 2 NOT_APPLICABLE**, zero GAP and zero XFAIL. It exits 1 and completeInventory is true. No row is silently skipped.
 
 The [installer receipt](installed-mcp-data-receipt.json), [full JSON](results-mcp-data-installed.json), [complete console table](results-mcp-data-installed.table.txt) and [companion failure log](installed-mcp-companion.log) retain the evidence. The helper source commit and whole-tracked-tree fingerprint are pinned in the JSON header; the beta source identity is explicitly release-tag evidence because that artifact has no embedded commit.
 
@@ -10,7 +10,6 @@ Failures below distinguish baseline features/fixes, diagnostic presentation diff
 
 | Feature ID | Status | Evidence / classification |
 | --- | --- | --- |
-| `data-export-room-roundtrip` | FAIL | Real TUI left the bracketed-paste prefix literal in the composer; /save did not acknowledge or write its destination. CLI/TUI owner area. |
 | `data-released-v080-version-step` | FAIL | The two released artifacts both use schema 26; this pair cannot prove the new schema-27 upgrade. Historical layouts remain separate proofs. |
 | `data-newer-schema-diagnostic` | FAIL | Generic storage error instead of the current explicit newer-schema diagnostic (E2E-DATA-002). |
 | `data-migration-01` | FAIL | Beta fails migration with the custom view/trigger fixture; preservation repair is absent. |
@@ -57,15 +56,13 @@ Failures below distinguish baseline features/fixes, diagnostic presentation diff
 | `data-session-delete-confirmation-clean` | FAIL | Session lifecycle or deletion safety contract postdates the beta; actual assertions and errors are retained in the full JSON. |
 | `data-credential-storage` | FAIL | Strict diagnostic label differs: beta says Credential presence: present. Failure does not establish credential loss. |
 | `data-model-roster-edit` | FAIL | Strict diagnostic label differs: beta says Credential presence: present. Failure does not establish credential loss. |
+| `data-model-default-roster` | FAIL | Beta defaults predate the current concrete model IDs and shipped free judge; the real doctor output must match the current source definitions. |
 | `data-writer-version-marker` | FAIL | Writer-version marker postdates beta. |
-| `data-export-tournament` | FAIL | Real TUI left the bracketed-paste prefix literal in the composer; /save did not acknowledge or write its destination. CLI/TUI owner area. |
-| `data-export-grill` | FAIL | Real TUI left the bracketed-paste prefix literal in the composer; /save did not acknowledge or write its destination. CLI/TUI owner area. |
-| `data-export-census` | FAIL | Real TUI left the bracketed-paste prefix literal in the composer; /save did not acknowledge or write its destination. CLI/TUI owner area. |
-| `data-export-crosscheck` | FAIL | Real TUI left the bracketed-paste prefix literal in the composer; /save did not acknowledge or write its destination. CLI/TUI owner area. |
-| `data-export-forge` | FAIL | Real TUI left the bracketed-paste prefix literal in the composer; /save did not acknowledge or write its destination. CLI/TUI owner area. |
-| `data-export-readback` | FAIL | Real TUI left the bracketed-paste prefix literal in the composer; /save did not acknowledge or write its destination. CLI/TUI owner area. |
+| `data-export-forecast` | FAIL | Real TUI left the bracketed-paste prefix literal in the composer; /save did not acknowledge or write its destination. CLI/TUI owner area. |
+| `data-export-negotiate` | FAIL | Real TUI left the bracketed-paste prefix literal in the composer; /save did not acknowledge or write its destination. CLI/TUI owner area. |
+| `data-export-blow-it-up` | FAIL | Real TUI left the bracketed-paste prefix literal in the composer; /save did not acknowledge or write its destination. CLI/TUI owner area. |
 | `data-export-trace` | FAIL | Real TUI left the bracketed-paste prefix literal in the composer; /save did not acknowledge or write its destination. CLI/TUI owner area. |
-| `data-export-tune` | FAIL | Real TUI left the bracketed-paste prefix literal in the composer; /save did not acknowledge or write its destination. CLI/TUI owner area. |
+| `data-export-rank` | FAIL | Real TUI left the bracketed-paste prefix literal in the composer; /save did not acknowledge or write its destination. CLI/TUI owner area. |
 | `mcp-existing-binary-suite` | FAIL | 39 tests pass; automatic_mcp_resume_preserves_saved_member_and_judge_bindings and modes_http_generates_private_token_once_and_reuses_it fail. |
 | `mcp-input-startargs-entry-tokens` | FAIL | Conservative dependency gate is unsatisfied: mcp-stdio-fields, mcp-http-fields, mcp-existing-binary-suite. |
 | `mcp-input-startargs-jury` | FAIL | Conservative dependency gate is unsatisfied: mcp-stdio-fields, mcp-http-fields, mcp-existing-binary-suite. |
@@ -86,11 +83,8 @@ Failures below distinguish baseline features/fixes, diagnostic presentation diff
 | `mcp-input-modeargs-members` | FAIL | Conservative dependency gate is unsatisfied: mcp-stdio-fields, mcp-http-fields, mcp-existing-binary-suite. |
 | `mcp-input-modeargs-max-usd` | FAIL | Conservative dependency gate is unsatisfied: mcp-stdio-fields, mcp-http-fields, mcp-existing-binary-suite. |
 | `mcp-input-modeargs-rounds` | FAIL | Conservative dependency gate is unsatisfied: mcp-stdio-fields, mcp-http-fields, mcp-existing-binary-suite. |
-| `data-export-room` | FAIL | Saved-result proof depends on failed data-export-room-roundtrip. |
 | `data-budget-debate-confirm-usd` | FAIL | Conservative dependency gate is unsatisfied: mcp-existing-binary-suite. |
-| `data-session-resume` | FAIL | Session lifecycle or deletion safety contract postdates the beta; actual assertions and errors are retained in the full JSON. |
 | `data-session-delete` | FAIL | Lifecycle command/confirmation contract postdates beta: E2E-DATA-003/004. |
-| `data-event-replay` | FAIL | Conservative dependency gate is unsatisfied: data-export-room-roundtrip. |
 | `data-money-per-run-ceiling` | FAIL | Conservative dependency gate is unsatisfied: mcp-stdio-ceiling, mcp-http-ceiling, mcp-existing-binary-suite. |
 | `mcp-http-bind-defaults` | FAIL | Conservative dependency gate is unsatisfied: mcp-http-bind-policy, mcp-existing-binary-suite. |
 | `mcp-progress` | FAIL | Conservative dependency gate is unsatisfied: mcp-existing-binary-suite. |
@@ -100,19 +94,11 @@ Failures below distinguish baseline features/fixes, diagnostic presentation diff
 | `mcp-option-mcp-oauth-issuer` | FAIL | Explicit CA-file configuration postdates beta; the missing-CA diagnostic/trusted private issuer fixture cannot be proved. Dependent OAuth rows fail. |
 | `mcp-option-mcp-oauth-audience` | FAIL | Explicit CA-file configuration postdates beta; the missing-CA diagnostic/trusted private issuer fixture cannot be proved. Dependent OAuth rows fail. |
 | `mcp-option-mcp-oauth-subject` | FAIL | Explicit CA-file configuration postdates beta; the missing-CA diagnostic/trusted private issuer fixture cannot be proved. Dependent OAuth rows fail. |
-| `data-option-export-scope` | FAIL | Conservative dependency gate is unsatisfied: data-export-room-roundtrip, data-export-debate, data-export-tournament. |
-| `data-option-export-id` | FAIL | Conservative dependency gate is unsatisfied: data-export-debate, data-export-tournament. |
-| `data-option-export-output` | FAIL | Conservative dependency gate is unsatisfied: data-export-room-roundtrip. |
 | `mcp-input-alias-entrants` | FAIL | Conservative dependency gate is unsatisfied: mcp-stdio-fields, mcp-http-fields, mcp-existing-binary-suite. |
-| `data-save-tune` | FAIL | Saved-result proof depends on failed data-export-tune. |
-| `data-save-forge` | FAIL | Saved-result proof depends on failed data-export-forge. |
-| `data-save-readback` | FAIL | Saved-result proof depends on failed data-export-readback. |
+| `data-save-forecast` | FAIL | Saved-result proof depends on failed data-export-forecast. |
+| `data-save-negotiate` | FAIL | Saved-result proof depends on failed data-export-negotiate. |
+| `data-save-blow-it-up` | FAIL | Saved-result proof depends on failed data-export-blow-it-up. |
 | `data-save-trace` | FAIL | Saved-result proof depends on failed data-export-trace. |
-| `data-save-room` | FAIL | Saved-result proof depends on failed data-export-room-roundtrip. |
-| `data-save-grill` | FAIL | Saved-result proof depends on failed data-export-grill. |
-| `data-save-tournament` | FAIL | Saved-result proof depends on failed data-export-tournament. |
-| `data-save-census` | FAIL | Saved-result proof depends on failed data-export-census. |
-| `data-save-crosscheck` | FAIL | Saved-result proof depends on failed data-export-crosscheck. |
-| `data-export-existing-permissions` | FAIL | Saved-result proof depends on failed data-export-room-roundtrip. |
+| `data-save-rank` | FAIL | Saved-result proof depends on failed data-export-rank. |
 | `data-session-delete-no-refund` | FAIL | Session lifecycle or deletion safety contract postdates the beta; actual assertions and errors are retained in the full JSON. |
 | `data-session-deleted-selection` | FAIL | Session lifecycle or deletion safety contract postdates the beta; actual assertions and errors are retained in the full JSON. |

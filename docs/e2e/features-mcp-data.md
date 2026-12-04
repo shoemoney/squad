@@ -1,10 +1,14 @@
-Qualified session branch 6c073cf96 and property lane 1badf85c6 are now merged by the coordinator’s updated instruction. The full expanded real-binary suite completed at a6a38393c: 483 rows, 476 PASS, 5 XFAIL, 2 NOT_APPLICABLE, zero FAIL/GAP/NEEDS_DEV_BUILD. The five E2E-DATA-005 safety rows are explicitly pending the integrator repair e9b6029c7, now pushed in release 39e923cf2 and awaiting merged-head verification. The five XFAILs reproduce pending deletion-safety defects; they block release eligibility. Native integration additionally fails E2E-MCP-006 because the sibling-owned TUI repair lookup lacks this branch’s two new CA diagnostics; see validation-mcp-data-help-handoff.md.
-
 # MCP and data release coverage
+
+Complete candidate evidence is built at **0dbbcb7ae**, containing release **39e923cf2** and only the requested CA-help cherry-pick **8b300eabd**. **483 rows: 478 PASS, 3 explained XFAIL, 2 NOT_APPLICABLE, zero FAIL/GAP/NEEDS_DEV_BUILD.** Every ID occurs once in JSON and the console table. The three unfinished E2E-DATA-005 cases are integrator follow-up items and do not delay this lane’s standard-gate qualification.
+
+The public-installer beta run contains all 483 IDs: **389 PASS, 90 FAIL, 2 NEEDS_DEV_BUILD, 2 NOT_APPLICABLE**, zero GAP/XFAIL. Every failed/development-only row is listed in validation-mcp-data-installed.md. Artifact identities, transport observations and 29 candidate negative/isolation receipts are in results-mcp-data.json.
+
+The standard gate is run after this evidence is committed, without another commit afterward. Its exact-head receipt is written outside the tree as `/tmp/squad-mcp-data-gate-<full-HEAD>.json`, with command, exit, counts and log SHA. See validation-mcp-data-native.json for the locator; the final report supplies the exact qualification SHA. This table records completed binary proofs and does not predeclare a native gate result.
 
 | Feature / expected failure | Defect | Owner area | Current disposition |
 | --- | --- | --- | --- |
-| Native help_coverage / checked_in_audit_covers_the_runtime_help_inventory | E2E-MCP-006 | TUI help lookup; diagnostic trigger is this branch | FAIL — exact two-entry repair handoff in validation-mcp-data-help-handoff.md; test stays unmodified |
+| Native help_coverage / checked_in_audit_covers_the_runtime_help_inventory | E2E-MCP-006 | TUI help lookup; diagnostic trigger is this branch | RESOLVED — only owner commit 8b300eabd picked as 0dbbcb7ae; unchanged regression passes locally |
 | data-migration-01 | E2E-DATA-001 | store / this branch | PASS — full semantic sqlite_master equals fresh |
 | data-migration-02 | E2E-DATA-001 | store / this branch | PASS — full semantic sqlite_master equals fresh |
 | data-migration-03 | E2E-DATA-001 | store / this branch | PASS — full semantic sqlite_master equals fresh |
@@ -27,24 +31,12 @@ Qualified session branch 6c073cf96 and property lane 1badf85c6 are now merged by
 | data-older-binary-newer-schema | E2E-DATA-002 | immutable released executable | NOT APPLICABLE — not fixable in released v0.8.0 binary; current-build refusal is proved by data-newer-schema-diagnostic |
 | data-session-rename | E2E-DATA-003 | session lifecycle / feat/v1.0.0-session-rename-delete | PASS — merged branch; original test unchanged |
 | data-session-delete | E2E-DATA-004 | qualified lifecycle branch, now integrated | PASS — documented --yes invocation retains original assertions; real terminal/default-Keep, typed confirmation, file policy and ledger proofs pass |
-| data-session-delete-directory-refusal | E2E-DATA-005 | integrator / pending delete safety repair | XFAIL — look-alike and linked directory is not refused before touching data |
-| data-session-delete-database-refusal | E2E-DATA-005 | integrator / pending delete safety repair | XFAIL — look-alike and linked database is not refused before touching data |
-| data-session-delete-hardlink-refusal | E2E-DATA-005 | integrator / pending delete safety repair | XFAIL — hard-linked database is not refused |
-| data-session-delete-receipt-exclusive | E2E-DATA-005 | integrator / pending delete safety repair | XFAIL — receipt is not secured exclusively before data scrubbing |
-| data-session-delete-confirmation-clean | E2E-DATA-005 | integrator / pending delete safety repair | XFAIL — confirmation exposes stored terminal control characters |
+| data-session-delete-directory-refusal | E2E-DATA-005 | integrator / pending delete safety repair | XFAIL — symlink refused; copied session identity is accepted and deleted |
+| data-session-delete-database-refusal | E2E-DATA-005 | integrator / pending delete safety repair | XFAIL — symlink refused; a copied real database identity is accepted and deleted |
+| data-session-delete-hardlink-refusal | E2E-DATA-005 | integrator / pending delete safety repair | PASS — hard-linked database refused with protected bytes unchanged |
+| data-session-delete-receipt-exclusive | E2E-DATA-005 | integrator / pending delete safety repair | XFAIL — exclusive creation/canary preservation pass, but scrubbing precedes the receipt claim |
+| data-session-delete-confirmation-clean | E2E-DATA-005 | integrator / pending delete safety repair | PASS — no terminal controls; original UUID/Keep assertions unchanged |
 
-
-Round-three MCP/data result: **483 feature rows: 476 PASS, 5 explained XFAIL, 2 NOT_APPLICABLE, zero FAIL, zero GAP and zero NEEDS_DEV_BUILD**. All ordinary rename/delete proofs now pass on the qualified merged branch. The five E2E-DATA-005 rows are real reproductions of the integrator-owned pending safety repair. The expanded installed-beta run is complete: 375 PASS, 104 FAIL, 2 NEEDS_DEV_BUILD and 2 NOT_APPLICABLE across all 483 IDs. Every failed/development-only row is individually listed in validation-mcp-data-installed.md. The repaired full native gate is in progress; its earlier one-failure attempt is retained. Artifact identities and 29 negative/isolation receipts are in the current full JSON.
-
-Money/data defects and limitations come first:
-
-- **E2E-DATA-001:** fixed preservation of custom work indexes/triggers and views across historical rebuilds. Every starting version, including both v24 layouts, is compared with a fresh database using all semantic sqlite_master columns. Released binaries upgrading pre-v20 databases could already have destroyed custom DDL; arbitrary lost definitions cannot be reconstructed on open without a backup. Canonical application objects are all present after every migration.
-- **E2E-DATA-002:** not fixable in the already released v0.8.0 binary. The current executable refuses newer schemas clearly and without data loss. The merged writer-version marker warns about downgrade reads/writes and retains the highest writer version.
-- **E2E-DATA-003:** session rename passes the original test unchanged after merging the lifecycle worker's branch.
-- **E2E-DATA-004:** PASS after the coordinator-authorized merge of qualified lifecycle 6c073cf96. The historical scratch proof is retained. Real terminal default-Keep, typed delete, noninteractive/JSON refusal without --yes, --with-files, external export preservation, durable tombstones and unchanged spend all pass.
-- **E2E-DATA-005:** five pending safety failures: selected directory and DB identity, hard links, exclusive receipt before scrubbing, and terminal control cleanup. Owner: integrator. Real-process regressions remain XFAIL until its repair is pushed and proven.
-
-The seeded money property mixes admission, completion, transport failure, decline, cancellation, idempotent retry, fail-over and process resume in one durable session. Every action occurs in each seed; later actions and ordering are randomized. Deterministic seeds and per-step ledger checks make failures reproducible.
 
 Run `scripts/e2e/run-mcp-data.sh /absolute/path/to/squad`. Build `mock_openrouter` separately, or set `SQUAD_E2E_FIXTURE` to it. Fetch the historical executable with `python3 scripts/e2e/fetch-v080.py CACHE_DIRECTORY`, then set `SQUAD_E2E_V080` to the printed path. The fetcher validates both the published checksum and pinned release digest before extracting only the executable. No real provider credentials or inherited environment are used.
 
@@ -355,8 +347,8 @@ Each run freezes a private executable copy before starting test processes. The r
 | `mcp-output-pingresult-response` | `crates/squad-core/src/ping.rs:28` | Roster/result serialized PingResult.response: `Option<String>` | `validate_output` / `validate_report_type`; binary evidence: `mcp-http-ask`, `mcp-stdio-ask` (all observations in JSON) |
 | `mcp-output-pingresult-latency-ms` | `crates/squad-core/src/ping.rs:29` | Roster/result serialized PingResult.latency_ms: `u64` | `validate_output` / `validate_report_type`; binary evidence: `mcp-http-ask`, `mcp-stdio-ask` (all observations in JSON) |
 | `mcp-output-pingresult-cached-age-seconds` | `crates/squad-core/src/ping.rs:30` | Roster/result serialized PingResult.cached_age_seconds: `Option<u64>` | `validate_output` / `validate_report_type`; binary evidence: `mcp-http-ask`, `mcp-stdio-ask` (all observations in JSON) |
-| `mcp-output-pingreport-models` | `crates/squad-core/src/ping.rs:193` | Roster/result serialized PingReport.models: `Vec<PingResult>` | `validate_output` / `validate_report_type`; binary evidence: `mcp-http-ask`, `mcp-stdio-ask` (all observations in JSON) |
-| `mcp-output-pingreport-notice` | `crates/squad-core/src/ping.rs:194` | Roster/result serialized PingReport.notice: `Option<String>` | `validate_output` / `validate_report_type`; binary evidence: `mcp-http-ask`, `mcp-stdio-ask` (all observations in JSON) |
+| `mcp-output-pingreport-models` | `crates/squad-core/src/ping.rs:201` | Roster/result serialized PingReport.models: `Vec<PingResult>` | `validate_output` / `validate_report_type`; binary evidence: `mcp-http-ask`, `mcp-stdio-ask` (all observations in JSON) |
+| `mcp-output-pingreport-notice` | `crates/squad-core/src/ping.rs:202` | Roster/result serialized PingReport.notice: `Option<String>` | `validate_output` / `validate_report_type`; binary evidence: `mcp-http-ask`, `mcp-stdio-ask` (all observations in JSON) |
 | `mcp-stdio-fields` | `crates/squad-cli/src/mcp/types.rs:46` | Input fields: token bounds, jury, idempotency, participants, confirmation, alias and focus | `fields_case` (stdio) |
 | `mcp-http-fields` | `crates/squad-cli/src/mcp/types.rs:46` | Input fields: token bounds, jury, idempotency, participants, confirmation, alias and focus | `fields_case` (http) |
 | `data-save-tune` | `crates/squad-tui/src/save.rs:584` | Saved `tune` result: explicit private Markdown file, no overwrite, result reread; default name uses prompt slug and sequence | `export_scope_case` starts the real terminal process, runs /save, reads private result bytes and checks no overwrite |
@@ -547,11 +539,11 @@ Each run freezes a private executable copy before starting test processes. The r
 | `data-session-delete-no-refund` | `crates/squad-store/src/session_lifecycle.rs:59` | Retired ledger retains daily spend without refund | Confirmed delete and file-policy cases compare actual spend_daily rows |
 | `data-session-deleted-selection` | `crates/squad-cli/src/sessions.rs:957` | Deleted sessions cannot resume, export or enter MCP, and are not recreated | `delete_proofs.file_policy_case` real process refusals |
 | `data-session-writer-metadata` | `crates/squad-cli/src/sessions.rs:1009` | Invalid writer metadata refuses mutators without data loss | `delete_proofs.writer_metadata_case` |
-| `data-session-delete-directory-refusal` | `crates/squad-cli/src/sessions.rs:1046` | Refuse symlinked/look-alike session directories before protected data changes | PENDING integrator safety repair, E2E-DATA-005; `delete_proofs.path_refusal_case(directory)` runs real hostile paths |
-| `data-session-delete-database-refusal` | `crates/squad-cli/src/sessions.rs:1046` | Refuse symlinked/look-alike databases before protected data changes | PENDING integrator safety repair, E2E-DATA-005; `delete_proofs.path_refusal_case(database)` |
-| `data-session-delete-hardlink-refusal` | `crates/squad-cli/src/sessions.rs:1046` | Refuse multiply linked databases before data is touched | PENDING integrator safety repair, E2E-DATA-005; `delete_proofs.path_refusal_case(hardlink)` |
-| `data-session-delete-receipt-exclusive` | `crates/squad-cli/src/sessions.rs:1067` | Receipt open uses O_CREAT/O_EXCL before scrubbing; racing entry is not overwritten | PENDING integrator safety repair, E2E-DATA-005; real-process open/openat observer inserts a collision and checks flags, receipt and database rows |
-| `data-session-delete-confirmation-clean` | `crates/squad-cli/src/main.rs:475` | Confirmation cleans hostile stored display text without changing data on Keep | PENDING integrator safety repair, E2E-DATA-005; `delete_proofs.clean_confirmation_case` |
+| `data-session-delete-directory-refusal` | `crates/squad-cli/src/sessions.rs:1046` | Refuse symlinked/look-alike session directories before protected data changes | E2E-DATA-005 follow-up; `delete_proofs.path_refusal_case(directory)` runs real hostile paths |
+| `data-session-delete-database-refusal` | `crates/squad-cli/src/sessions.rs:1046` | Refuse symlinked/look-alike databases before protected data changes | E2E-DATA-005 follow-up; `delete_proofs.path_refusal_case(database)` |
+| `data-session-delete-hardlink-refusal` | `crates/squad-cli/src/sessions.rs:1046` | Refuse multiply linked databases before data is touched | PASS after e9b6029c7; `delete_proofs.path_refusal_case(hardlink)` |
+| `data-session-delete-receipt-exclusive` | `crates/squad-cli/src/sessions.rs:1067` | Receipt open uses O_CREAT/O_EXCL before scrubbing; racing entry is not overwritten | E2E-DATA-005 follow-up; real-process open/openat observer inserts a collision and checks flags, receipt and database rows |
+| `data-session-delete-confirmation-clean` | `crates/squad-cli/src/main.rs:475` | Confirmation cleans hostile stored display text without changing data on Keep | PASS after e9b6029c7; `delete_proofs.clean_confirmation_case` |
 
 Round three replaces the prior seven proof gaps with process proofs or an unsupported-behaviour classification. OAuth uses a throwaway CA and a separately signed HTTPS leaf, two different RSA signing keys, signed wrong-issuer/audience/subject and expired tokens, tampered signatures, untrusted trust roots, and retired-key refusals. Refusals assert the HTTP status and resource-metadata challenge the client sees.
 
@@ -559,7 +551,7 @@ Task expiry preserves the advertised 1,800,000 ms TTL. A fixture library advance
 
 Non-null probe-derived Presence.error_code is unsupported by MCP: startup probes are disabled, and unavailable explicit models are refused before seats are built. The N/A row makes no claim that MCP publishes those codes. Existing startup-no-probes process tests verify omission even with SQUAD_PING=on, and the wire validator rejects a newly emitted non-null code pending inventory review.
 
-The historical scratch proof at 24c3e051d contains owner tip 6c073cf96 and passes rename/confirmed deletion. The coordinator subsequently qualified that branch and explicitly requested its integration, so it is now merged here. E2E-DATA-004 is judged by the real supported confirmation/file/export behavior rather than an unpublished remote-trunk ref. The integrator's additional E2E-DATA-005 path/receipt/text safety repair remains pending until pushed.
+The historical scratch proof at 24c3e051d contains owner tip 6c073cf96 and passes rename/confirmed deletion. The coordinator subsequently qualified that branch and explicitly requested its integration, so it is now merged here. E2E-DATA-004 is judged by the real supported confirmation/file/export behavior rather than an unpublished remote-trunk ref. Integrator repair e9b6029c7 is merged. Link/hard-link refusal and clean confirmation pass; copied identities and receipt-before-scrub remain the three follow-up failures.
 
 Installed mode: `SQUAD_BIN=/absolute/path/to/squad scripts/e2e/run-mcp-data.sh`. No artifact-specific failures are suppressed. Missing dev-only hooks are NEEDS_DEV_BUILD, not PASS. Build tooling sequentially with `python3 scripts/e2e/prepare-mcp-data.py`; its compiler-reported artifact receipt replaces modification-time discovery. The suite freezes binary, fixture and companion, prints SHA-256/version/source commit in its header, and verifies hashes before execution. Older published artifacts without an embedded commit explicitly identify the release-tag provenance instead. Optional SQUAD_E2E_EXPECT_BINARY_SHA256, SQUAD_E2E_EXPECT_BINARY_VERSION and SQUAD_E2E_EXPECT_BINARY_SOURCE_COMMIT pins must match.
 
