@@ -116,9 +116,10 @@ pub fn sweep(router: &mut Router, now: DateTime) -> Result<Vec<CommitOutcome>> {
             let id = raw.parse().map_err(|_| StoreError::Unavailable)?;
             let record = squad_store::work::record(db, id)?.ok_or(StoreError::Unavailable)?;
             let (work, binding) = squad_store::work::template(db, id)?.ok_or(StoreError::Unavailable)?;
-            if let Some(scope) = scope.as_ref() {
-                if !work.contest_id.is_some_and(|id| scope.contains(&id)) && !scoped_ordinary_wait(db, &work, scope)? { continue; }
-            }
+            if let Some(scope) = scope.as_ref()
+                && !work.contest_id.is_some_and(|id| scope.contains(&id))
+                && !scoped_ordinary_wait(db, &work, scope)?
+            { continue; }
             let mut dispatch_expired = false;
             if record.status == WorkStatus::Queued && (is_tournament_work(db, &work)? || ordinary_reply(&work)) {
                 if quota_active && quota_blocks_work(db, &work, &binding, now)? { continue; }
