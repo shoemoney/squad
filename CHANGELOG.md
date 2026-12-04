@@ -8,6 +8,8 @@ All notable changes to Squad will be documented in this file, following
 
 ### Fixed
 
+- Constrain contest provider routing to the admission catalogue token prices; retain the price ceiling on retries and refuse unpriced replacement models.
+
 - Bind paid quota-continuation approval to a one-use quote for the exact saved contest, material, member mapping and amount; require fresh review after any change.
 
 - Pause saved contests when the account-wide daily free quota is exhausted, show the local reset time and a quoted paid-continuation choice, and use headless exit 7 instead of cycling through free members.

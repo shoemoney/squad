@@ -510,6 +510,7 @@ pub struct OpenRouterClient {
     endpoint: reqwest::Url,
     authorization: HeaderValue,
     model_recovery: Option<std::sync::Arc<dyn ModelRecovery>>,
+    price_limits: Option<std::sync::Arc<std::collections::BTreeMap<String, Value>>>,
 }
 impl fmt::Debug for OpenRouterClient {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
@@ -521,6 +522,12 @@ impl fmt::Debug for OpenRouterClient {
 pub type EventStream = Pin<Box<dyn Stream<Item = StreamEvent> + Send>>;
 
 impl OpenRouterClient {
+    /// Bind all retries and provider fallbacks to the catalog used for admission.
+    pub fn with_price_limits(mut self, limits: std::collections::BTreeMap<String, Value>) -> Self {
+        self.price_limits = Some(std::sync::Arc::new(limits));
+        self
+    }
+
     pub fn with_model_recovery(mut self, recovery: std::sync::Arc<dyn ModelRecovery>) -> Self {
         self.model_recovery = Some(recovery);
         self
@@ -572,6 +579,7 @@ impl OpenRouterClient {
             endpoint,
             authorization,
             model_recovery: None,
+            price_limits: None,
         })
     }
 
@@ -867,6 +875,12 @@ impl OpenRouterClient {
                 Ok(body) => body,
                 Err(error) => { yield StreamEvent::AttemptFailed { attempt: 0, error }; return; }
             };
+            if let Some(limits) = &this.price_limits {
+                let Some(limit) = limits.get(&request.model) else {
+                    yield StreamEvent::AttemptFailed { attempt: 0, error: TransportError::InvalidConfiguration }; return;
+                };
+                body["provider"]["max_price"] = limit.clone();
+            }
             let (attempts, class) = match request.policy {
                 ExecutionPolicy::OrdinaryReply => (limits::REPLY_ATTEMPTS, DeadlineClass::Ordinary),
                 ExecutionPolicy::SingleAttempt(class) => (1, class),
@@ -1429,6 +1443,55 @@ mod tests {
                 .await,
             Err(TransportError::Deadline)
         );
+    }
+
+    #[tokio::test]
+    async fn recorded_nebius_overrun_is_excluded_by_the_request_price_ceiling() {
+        use futures::StreamExt;
+        use wiremock::{
+            Mock, MockServer, ResponseTemplate,
+            matchers::{body_partial_json, method},
+        };
+        let server = MockServer::start().await;
+        let ceiling = json!({"prompt":0.02,"completion":0.20,"request":0});
+        Mock::given(method("POST"))
+            .and(body_partial_json(json!({"provider":{"max_price":ceiling}})))
+            .respond_with(
+                ResponseTemplate::new(503).insert_header("retry-after", "18446744073709551615"),
+            )
+            .expect(1)
+            .mount(&server)
+            .await;
+        let client = OpenRouterClient::new(&format!("{}/", server.uri()), "fixture")
+            .unwrap()
+            .with_price_limits(std::collections::BTreeMap::from([(
+                "deepseek/fixture".into(),
+                ceiling,
+            )]));
+        let _ = client
+            .stream(
+                ChatRequest {
+                    model: "deepseek/fixture".into(),
+                    messages: vec![],
+                    visible_ceiling: 4096,
+                    published_output_limit: 8192,
+                    supports_reasoning: true,
+                    supports_structured_output: true,
+                    reasoning_effort: ReasoningEffort::Medium,
+                    reasoning_explicit: false,
+                    response_format: None,
+                    policy: ExecutionPolicy::SingleAttempt(DeadlineClass::FinalJudge),
+                },
+                CancellationToken::new(),
+            )
+            .collect::<Vec<_>>()
+            .await;
+        // Recorded receipt: 2,655 input / 8,192 output tokens, Nebius $0.30/$1.20.
+        let recorded = 2655.0 * 0.30 / 1e6 + 8192.0 * 1.20 / 1e6;
+        assert!((recorded - 0.0106269_f64).abs() < 1e-12);
+        assert!(recorded > 0.003384);
+        assert!(2655.0 * 0.02 / 1e6 + 8192.0 * 0.20 / 1e6 < 0.003384);
+        server.verify().await;
     }
 
     #[tokio::test]
