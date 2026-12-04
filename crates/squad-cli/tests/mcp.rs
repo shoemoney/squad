@@ -252,7 +252,10 @@ fn check_tools(list: &Value) {
         ask["inputSchema"]["properties"].as_object().unwrap().len(),
         5
     );
-    assert_eq!(ask["inputSchema"]["properties"]["max_usd"]["minimum"], 0);
+    assert_eq!(
+        ask["inputSchema"]["properties"]["max_usd"]["minimum"].as_f64(),
+        Some(0.0)
+    );
     assert_eq!(
         ask["inputSchema"]["properties"]["max_usd"]["type"],
         json!(["number", "null"])
@@ -3917,12 +3920,18 @@ async fn legacy_paid_starts_return_exact_approval_calls_without_generation() {
             );
             assert_eq!(start["approvedQuote"], Value::Null, "{start}");
             assert_eq!(start["charge"]["costUsd"], 0.0, "{start}");
-            assert_eq!(
-                start["next_call"]["name"], "squad_contest_confirm",
-                "{start}"
-            );
-            assert_eq!(start["next_call"]["arguments"]["run_id"], start["runId"]);
-            assert_eq!(start["next_call"]["arguments"]["confirm"], true);
+            let next_call = &start["next_call"];
+            assert_eq!(next_call["arguments"]["run_id"], start["runId"]);
+            if allow {
+                assert_eq!(next_call["name"], "squad_contest_confirm");
+                assert_eq!(next_call["arguments"]["confirm"], true);
+                assert_eq!(
+                    next_call["arguments"]["quote_receipt"],
+                    start["review"]["receiptId"]
+                );
+            } else {
+                assert_eq!(next_call["name"], "squad_contest_cancel");
+            }
             assert!(provider.captured_bodies().await.is_empty());
             assert_eq!(
                 provider.server.received_requests().await.unwrap().len(),

@@ -998,7 +998,9 @@ fn contest_quote_unavailable() -> BackendError {
     BackendError::new(
         ErrorCode::COST_UNKNOWN,
         "Squad could not provide an exact quote for this contest. This call started no work. Cancel the preview or use a verified free direct review.",
-    )
+    ).with_response(json!({
+        "fix": "Cancel any open tournament preview, choose a verified free direct review, or stop.",
+    }))
 }
 
 async fn submit_confirmation(
