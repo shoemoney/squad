@@ -790,21 +790,36 @@ fn start_inner(
     )?;
     Ok(())
 }
-/// Resolve unrecoverable request IDs conservatively after a bounded grace period.
+/// Work without an authoritative receipt settles conservatively after five
+/// minutes. Only a matching, current, genuinely live lease delays settlement.
+const FINALIZABLE_RECEIPT: &str = "a.unresolved=1 AND a.settled_cost_micros IS NULL
+    AND a.context_id <> ('probe:' || a.target)
+    AND julianday(COALESCE(a.ended_at,a.started_at)) <= julianday(?1)
+    AND NOT EXISTS (SELECT 1 FROM work w WHERE w.work_id=a.work_id
+        AND w.attempt=a.attempt AND w.epoch=a.epoch
+        AND w.epoch=(SELECT epoch FROM room_meta) AND w.status='running'
+        AND julianday(w.lease_until)>julianday(?2)
+        AND (w.execution_deadline IS NULL OR julianday(w.execution_deadline)>julianday(?2)))";
+
+pub fn has_due_lost_ids(db: &Connection, now: DateTime) -> Result<bool> {
+    let cutoff = (now - chrono::Duration::minutes(5)).to_rfc3339();
+    Ok(db.query_row(
+        &format!("SELECT EXISTS(SELECT 1 FROM attempts a WHERE {FINALIZABLE_RECEIPT})"),
+        params![cutoff, now.to_rfc3339()],
+        |row| row.get(0),
+    )?)
+}
+
 pub fn finalize_lost_ids(db: &Connection, now: DateTime) -> Result<Vec<(WorkId, i64)>> {
     let cutoff = (now - chrono::Duration::minutes(5)).to_rfc3339();
-    let mut query = db.prepare(
+    let mut query = db.prepare(&format!(
         "SELECT a.work_id,a.attempt,a.day,COALESCE(SUM(r.amount_micros),0)
          FROM attempts a LEFT JOIN reservations r ON r.work_id=a.work_id AND r.attempt=a.attempt
-         WHERE a.unresolved=1 AND a.provider_request_id IS NULL
-           AND a.context_id <> ('probe:' || a.target)
-           AND julianday(COALESCE(a.ended_at,a.started_at)) <= julianday(?1)
-           AND NOT EXISTS (SELECT 1 FROM work w WHERE w.work_id=a.work_id
-               AND w.attempt=a.attempt AND w.epoch=a.epoch AND w.status='running')
-         GROUP BY a.work_id,a.attempt,a.day ORDER BY a.rowid",
-    )?;
+         WHERE {FINALIZABLE_RECEIPT}
+         GROUP BY a.work_id,a.attempt,a.day ORDER BY a.rowid"
+    ))?;
     let rows = query
-        .query_map([cutoff], |r| {
+        .query_map(params![cutoff, now.to_rfc3339()], |r| {
             Ok((
                 r.get::<_, String>(0)?,
                 r.get::<_, u32>(1)?,
@@ -861,10 +876,10 @@ pub fn reconcile(db: &Connection, record: &UsageRecord) -> Result<()> {
     {
         return Err(invalid("Accounting attribution mismatch"));
     }
-    let (old_usage, old_ended, reported): (Option<String>, Option<String>, Option<i64>) = db.query_row(
-        "SELECT usage_json,ended_at,reported_cost_micros FROM attempts WHERE work_id=? AND attempt=?",
+    let (old_usage, old_ended): (Option<String>, Option<String>) = db.query_row(
+        "SELECT usage_json,ended_at FROM attempts WHERE work_id=? AND attempt=?",
         params![record.work_id.to_string(), record.attempt],
-        |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)),
+        |r| Ok((r.get(0)?, r.get(1)?)),
     )?;
     let mut merged_usage = record.usage.clone();
     if let (Some(usage), Some(old_usage)) = (&mut merged_usage, old_usage) {
@@ -903,21 +918,8 @@ pub fn reconcile(db: &Connection, record: &UsageRecord) -> Result<()> {
         )?;
         db.execute("UPDATE attempts SET reported_cost_micros=?1,settled_cost_micros=?1,unresolved=0 WHERE work_id=?2 AND attempt=?3",params![cost,record.work_id.to_string(),record.attempt])?;
     }
-    // A late generation ID makes a conservatively settled attempt recoverable.
-    // Keep its charge until the lookup returns an actual receipt, and reopen
-    // only once. A stale snapshot cannot reopen a provider-settled attempt.
-    if cost.is_none()
-        && !unknown
-        && old.is_some()
-        && reported.is_none()
-        && record.provider_request_id.is_some()
-    {
-        update_daily(db, &day, 0, 0, 1)?;
-        db.execute(
-            "UPDATE attempts SET unresolved=1 WHERE work_id=? AND attempt=?",
-            params![record.work_id.to_string(), record.attempt],
-        )?;
-    }
+    // Estimated rows remain discoverable for receipt lookup without reopening
+    // their settled unknown count or deleting the conservative charge.
     if stale_pending {
         db.execute("UPDATE attempts SET provider_request_id=COALESCE(?1,provider_request_id) WHERE work_id=?2 AND attempt=?3",
             params![record.provider_request_id,record.work_id.to_string(),record.attempt])?;

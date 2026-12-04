@@ -29,7 +29,7 @@ fn dollars(micros: i64) -> String {
 }
 pub fn estimate_notice_text(work: WorkId, micros: i64) -> String {
     format!(
-        "Billing estimate finalized: {} for work {work}. The provider request ID was lost and no receipt arrived within five minutes. The full reserved maximum now counts toward the original day's spend; this is an estimate, not a provider receipt. A later receipt corrects it automatically. No action is required; continue within the remaining limit, review your provider receipts, or stop the run.",
+        "Billing estimate finalized: {} for work {work}. No authoritative provider receipt arrived within five minutes. The full reserved maximum now counts toward the original day's spend; this is an estimate, not a provider receipt. A later receipt corrects it automatically. No action is required; continue within the remaining limit, review your provider receipts, or stop the run.",
         dollars(micros)
     )
 }
