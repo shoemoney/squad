@@ -52,3 +52,6 @@ Fourth wave: `fix-check-spend-2.md` (second read of spend admission, 6411ce4b2),
 | changelog-readme-truth.md | changelog and README against 613 commits | release-1.0.0 and docs/v1.0.0-final-sync |
 | keys-and-colour.md | key map, colour independence, Esc, paste | release-1.0.0 d3577a5e9 |
 | fix-check-paid-stall.md | the paid tournament that never ended | 33b0bed8e |
+| fix-check-schema-28.md | saved-data version 28 and the recovery copy | f7eb65bc2 |
+| fix-check-verifier-2.md | release verifier holes and installer follow-ups | dd0a3a8df |
+| fix-check-help-truth.md | help and footers after the truth fixes | c4ec8280b |
