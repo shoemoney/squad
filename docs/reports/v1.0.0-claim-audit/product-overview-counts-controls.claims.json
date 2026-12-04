@@ -1,0 +1,165 @@
+{
+  "source_revision": "0dd4b95f5",
+  "claims": [
+    {
+      "claim": "The default members are `claude`, `fable`, `openai`, `gemini`, `grok`, and `muse`. The roster can include arbitrary OpenRouter slugs, including the same model under different nicks and personas. The canonical numbers table defines membership limits and nick restrictions.",
+      "doc": "docs/prd/01-product-overview.md:66",
+      "document_revision": "93a71f277",
+      "queue_id": "6be5b67160d10e79",
+      "source": "0dd4b95f5:crates/squad-protocol/src/config.rs:417",
+      "verdict": "false-fixed",
+      "note": "Added omitted Perplexity seat."
+    },
+    {
+      "claim": "`SQUAD_ROUNDS` seeds `ROUNDS` when the room has no stored value. Its default is 10, minimum 1, maximum 20. Runtime assignments update the stored room variable, which takes precedence over the startup seed. Each admitted debate captures its round count.",
+      "doc": "docs/prd/01-product-overview.md:74",
+      "document_revision": "93a71f277",
+      "queue_id": "006ecca58d79912d",
+      "source": "0dd4b95f5:crates/squad-protocol/src/constants.rs:16",
+      "verdict": "true on trunk"
+    },
+    {
+      "claim": "`SQUAD_GRILL_ROUNDS` seeds the separate stored room variable `GRILL_ROUNDS`, with default 2, minimum 1, maximum 10. Each admitted grill captures its round count. **Command grammar and parser** owns assignments and reads of both variables.",
+      "doc": "docs/prd/01-product-overview.md:76",
+      "document_revision": "93a71f277",
+      "queue_id": "a2f7f4e38594a290",
+      "source": "0dd4b95f5:crates/squad-protocol/src/constants.rs:25",
+      "verdict": "true on trunk"
+    },
+    {
+      "claim": "Optional `SQUAD_CENSUS_PASSES` seeds the separate stored room variable `CENSUS_PASSES`, with default 2, minimum 1, maximum 5. It is not included in `.env.example`. **Command grammar and parser** owns its assignments and reads.",
+      "doc": "docs/prd/01-product-overview.md:78",
+      "document_revision": "93a71f277",
+      "queue_id": "31f625f93495339f",
+      "source": "0dd4b95f5:crates/squad-protocol/src/config.rs:350",
+      "verdict": "true on trunk"
+    },
+    {
+      "claim": "Squad has one persistent room, `main`. `/clear` wipes its conversation state, member contexts, contests, judging cases, and scoreboard through the authoritative router operation. It is not a local display reset. It does not reset daily spending.",
+      "doc": "docs/prd/01-product-overview.md:92",
+      "document_revision": "93a71f277",
+      "queue_id": "3cf68382b94ad1ec",
+      "source": "0dd4b95f5:crates/squad-protocol/src/constants.rs:4; crates/squad-cli/src/sessions.rs:1087",
+      "verdict": "false-fixed",
+      "note": "Scoped room to each saved session."
+    },
+    {
+      "claim": "The daily max replaces the former room spending limit. `SQUAD_DAILY_MAX_USD` defaults to 150. The always-visible spend bar shows actual OpenRouter-reported costs for the local calendar day, pending reservations, and the max. The daily limit applies to one saved session and resets each local calendar day; a new session has its own ledger. It is not an account-wide or machine-wide cap. At the max, Squad stops sending new paid requests until the next local day or until the max is raised; in-flight calls finish. Contest preflight must fit within the remaining daily amount. `SQUAD_DEBATE_CONFIRM_USD` remains the confirmation threshold, with default 2.",
+      "doc": "docs/prd/01-product-overview.md:104",
+      "document_revision": "93a71f277",
+      "queue_id": "10b1e0041e40bedb",
+      "source": "0dd4b95f5:crates/squad-protocol/src/constants.rs:162; crates/squad-core/src/router/bounds.rs:679",
+      "verdict": "false-fixed",
+      "note": "Included bounded partial execution where likely cost fits."
+    },
+    {
+      "claim": "   - **Acceptance:** `SQUAD_ROUNDS` seeds an unset room variable with default 10, within 1 to 20. `$ROUNDS=5` anywhere in a submission and `/set ROUNDS 5` update the same room variable under **Command grammar and parser**. Bare `$ROUNDS` reads the current value. Invalid assignments preserve the previous value. An admitted debate retains its captured round count.",
+      "doc": "docs/prd/01-product-overview.md:146",
+      "document_revision": "93a71f277",
+      "queue_id": "869df1b069f6bb4b",
+      "source": "0dd4b95f5:crates/squad-protocol/src/constants.rs:16; crates/squad-protocol/src/parser/parser.rs:716",
+      "verdict": "true on trunk"
+    },
+    {
+      "claim": "    - **Acceptance:** `/stop` stops all generation; `/stop @nick` targets one member. Escape closes the topmost transient element first. With nothing open, Escape requests a global stop; during a contest, a second Escape within 2 s confirms it. Animation skipping does not consume Escape or input keys. Stopping a debate preserves its transcript and prevents further automatic rounds or judging. `/stop` cancels outstanding round scoring work. `/judge [debateId]` can judge a stopped or finished debate\u2019s existing transcript and whatever round scores exist, without scoring rounds retroactively. Manual judging uses the judge-only preflight and state transitions in **Contests**; cancellation or plan expiry restores the stored prior status.",
+      "doc": "docs/prd/01-product-overview.md:178",
+      "document_revision": "93a71f277",
+      "queue_id": "c4b8671090f6e1b0",
+      "source": "0dd4b95f5:crates/squad-tui/src/app.rs:1665; crates/squad-protocol/src/parser/parser.rs:716",
+      "verdict": "true on trunk"
+    },
+    {
+      "claim": "    - **Acceptance:** An always-visible bar such as `$3.42 \u25b0\u25b0\u25b0\u25b1\u25b1\u25b1\u25b1\u25b1\u25b1\u25b1 $150.00` shows today\u2019s actual spend and `SQUAD_DAILY_MAX_USD`, default 150, in the participants panel footer or status line when narrow. A lighter pending segment shows reserved estimates until actual costs arrive. Spend uses OpenRouter-reported per-call cost, including billed failures, cancellations, retries, and judging, committed with the completing event. Unresolved cost is recorded as `cost unknown`, subject to the current-trunk exception below; the bar gains a `~` prefix and `squad doctor` reports the count. The local calendar day determines today\u2019s total for this session data folder. Bar colour changes at 75% and 90%. At the max, new paid generation requests receive `DAILY_MAX_REACHED`; with the default max the message is `Daily max of $150.00 reached. Raise SQUAD_DAILY_MAX_USD or wait until tomorrow.` In-flight calls finish. A contest whose preflight estimate exceeds the remaining daily amount is refused before execution with the same code. **Hardening** owns the cost guard.",
+      "doc": "docs/prd/01-product-overview.md:214",
+      "document_revision": "93a71f277",
+      "queue_id": "9f2a45c0da453dca",
+      "source": "0dd4b95f5:crates/squad-tui/src/fx/meter.rs:34; crates/squad-core/src/router/bounds.rs:679",
+      "verdict": "false-fixed",
+      "note": "Corrected the preflight refusal exception."
+    },
+    {
+      "claim": "    - **Acceptance:** `SQUAD_FX` supports `full` by default, `lite`, and `off`. Static rendering remains complete and correct with effects off. **TUI effects and motion** owns effects design, including banner animation.",
+      "doc": "docs/prd/01-product-overview.md:245",
+      "document_revision": "93a71f277",
+      "queue_id": "c6b78b7c2219b73d",
+      "source": "0dd4b95f5:crates/squad-tui/src/fx/level.rs:32; crates/squad-tui/src/fx/caps.rs:141",
+      "verdict": "false-fixed",
+      "note": "Documented automatic selection and reduced motion."
+    },
+    {
+      "claim": "    - **Acceptance:** `@all -nick` works and judging is implied. Fewer than three entrants is refused with `$tournament needs at least three entrants.` Every surviving entrant answers in parallel under ordinary output limits. The judge receives shuffled anonymous labels each round and returns a strict ranking with integer scores from 1 to 10 and a one-line critique per entrant. The label map never enters the judge context, and the judge model is not swapped when Fable competes. Each entrant receives only its own answer and per-round rank, score, critique, and survival result; survivors improve their answers in the next round. Exactly one entrant is eliminated each round, producing one champion after k\u22121 rounds for k entrants. Exhausted entrant attempts become forfeits ranked last under the contest contract. Ranking validation, three judging attempts, and the one permitted round replay follow **Contests**. The human sees all entries and rankings. At completion, every entrant receives only the final nicks and placements, without others\u2019 answers or critiques. The champion\u2019s trophy count increments once, survives restart, and appears beside the debate record. Preflight shows the call count and estimate for k + (k\u22121) + ... + 2 answers and k\u22121 judging calls, including permitted attempt and replay allowances. Tournament banners and ranking reveals follow **TUI** and **TUI effects and motion**.",
+      "doc": "docs/prd/01-product-overview.md:253",
+      "document_revision": "93a71f277",
+      "queue_id": "2107c3ff28cda70a",
+      "source": "0dd4b95f5:crates/squad-protocol/src/parser/parser.rs:372; crates/squad-core/src/orchestrator/tournament.rs:14",
+      "verdict": "false-fixed",
+      "note": "Updated the participant refusal text."
+    },
+    {
+      "claim": "    - **Acceptance:** `SQUAD_GRILL_ROUNDS` seeds an unset `GRILL_ROUNDS` with default 2, within 1 to 10. `$GRILL_ROUNDS=n` and `/set GRILL_ROUNDS n` update the same stored room variable under **Command grammar and parser**. Invalid assignments preserve the previous value. Each admitted grill retains its captured count.",
+      "doc": "docs/prd/01-product-overview.md:262",
+      "document_revision": "93a71f277",
+      "queue_id": "848ce74aed052985",
+      "source": "0dd4b95f5:crates/squad-protocol/src/constants.rs:25; crates/squad-protocol/src/parser/parser.rs:716",
+      "verdict": "true on trunk"
+    },
+    {
+      "claim": "If any call returns no cost, the bar shows `~` and `squad doctor` reports the unresolved count. At the daily max, new paid generation requests are refused with `DAILY_MAX_REACHED`; in-flight calls finish. A contest estimate that does not fit the remaining daily amount is refused before execution. The next local day or a raised max permits new requests. Restarting or clearing the room does not erase the day\u2019s spending.",
+      "doc": "docs/prd/01-product-overview.md:337",
+      "document_revision": "93a71f277",
+      "queue_id": "8ba2fb25a55d72c8",
+      "source": "0dd4b95f5:crates/squad-store/src/accounting.rs:685; crates/squad-core/src/router/bounds.rs:679",
+      "verdict": "false-fixed",
+      "note": "Aligned unresolved receipts and bounded admission with trunk."
+    },
+    {
+      "claim": "There is no pick step. Preflight shows the call count and estimate against the remaining daily amount. With the default seven entrants, the planned successful path contains 27 entry calls and six judging calls; the estimate also includes permitted retries, repairs, and the allowed round replay.",
+      "doc": "docs/prd/01-product-overview.md:347",
+      "document_revision": "93a71f277",
+      "queue_id": "df9913d2575d4b2f",
+      "source": "0dd4b95f5:crates/squad-core/src/orchestrator/tournament.rs:14",
+      "verdict": "true on trunk"
+    },
+    {
+      "claim": "Grok\u2019s collected answer becomes the initial plan. Every other member that answered becomes a griller. Preflight then shows the captured `GRILL_ROUNDS`, call count, and estimate against the remaining daily amount. With all six answers and the default two rounds, the planned successful path contains `2 \u00d7 (5 \u00d7 2 + 1)` calls, plus permitted retry allowances. The preceding ordinary answers are excluded from this estimate.",
+      "doc": "docs/prd/01-product-overview.md:369",
+      "document_revision": "93a71f277",
+      "queue_id": "a7003d8a6b9035a9",
+      "source": "0dd4b95f5:crates/squad-core/src/orchestrator/grill.rs:43; crates/squad-protocol/src/config.rs:417",
+      "verdict": "false-fixed",
+      "note": "Identified the six-member example separately from the default roster."
+    },
+    {
+      "claim": "Preflight shows the pass count, call count, and estimate against the remaining daily amount. With six members, one successful pass contains six hunts, one merge, six ratings, and one finalisation: 14 calls. The default two passes contain 28 planned calls, with permitted attempts included in the estimate.",
+      "doc": "docs/prd/01-product-overview.md:387",
+      "document_revision": "93a71f277",
+      "queue_id": "1d9fdd028e27dcd9",
+      "source": "0dd4b95f5:crates/squad-core/src/orchestrator/census.rs:5",
+      "verdict": "true on trunk"
+    },
+    {
+      "claim": "Preflight shows the planned calls and estimate against the remaining daily amount. With six members, the successful path contains 16 calls: six inventories, one normalisation, six reviews, two audits, and one ruling. Omitting the goal and constraints requires an additional judge call to extract them from the plan.",
+      "doc": "docs/prd/01-product-overview.md:405",
+      "document_revision": "93a71f277",
+      "queue_id": "59ecb298d27d8a98",
+      "source": "0dd4b95f5:crates/squad-protocol/src/crosscheck.rs:113",
+      "verdict": "true on trunk"
+    },
+    {
+      "claim": "Preflight shows the call count and estimate against the remaining daily amount. With six members, the successful path contains 20 calls: six answers, one extraction, six votes, six second votes, and one report. To reuse the room\u2019s most recent parallel answers to one question, submit `@all $survey`; that path contains 14 planned calls. Estimates include permitted attempts.",
+      "doc": "docs/prd/01-product-overview.md:425",
+      "document_revision": "93a71f277",
+      "queue_id": "ed767209fc37789a",
+      "source": "0dd4b95f5:crates/squad-protocol/src/survey.rs:116",
+      "verdict": "true on trunk"
+    },
+    {
+      "claim": "| Candidate selection, for question-first starts | Type two eligible `@members`, or `/stop`. | First two eligible members on empty-composer Enter. |",
+      "doc": "docs/modes/debate.md:53",
+      "document_revision": "93a71f277",
+      "queue_id": "fcab4276ceb0986c",
+      "source": "0dd4b95f5:crates/squad-tui/src/pause.rs:59; crates/squad-protocol/src/parser/parser.rs:716",
+      "verdict": "true on trunk"
+    }
+  ]
+}

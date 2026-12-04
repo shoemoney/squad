@@ -4119,6 +4119,120 @@
       "id": "8389f8832c875ea5",
       "classification": "not-a-claim",
       "reason": "Unchecked rehearsal step; no present-tense claim about a recording or app default."
+    },
+    {
+      "id": "6be5b67160d10e79",
+      "classification": "claim",
+      "source": "0dd4b95f5:crates/squad-protocol/src/config.rs:417",
+      "verdict": "false-fixed"
+    },
+    {
+      "id": "006ecca58d79912d",
+      "classification": "claim",
+      "source": "0dd4b95f5:crates/squad-protocol/src/constants.rs:16",
+      "verdict": "true on trunk"
+    },
+    {
+      "id": "a2f7f4e38594a290",
+      "classification": "claim",
+      "source": "0dd4b95f5:crates/squad-protocol/src/constants.rs:25",
+      "verdict": "true on trunk"
+    },
+    {
+      "id": "31f625f93495339f",
+      "classification": "claim",
+      "source": "0dd4b95f5:crates/squad-protocol/src/config.rs:350",
+      "verdict": "true on trunk"
+    },
+    {
+      "id": "3cf68382b94ad1ec",
+      "classification": "claim",
+      "source": "0dd4b95f5:crates/squad-protocol/src/constants.rs:4; crates/squad-cli/src/sessions.rs:1087",
+      "verdict": "false-fixed"
+    },
+    {
+      "id": "10b1e0041e40bedb",
+      "classification": "claim",
+      "source": "0dd4b95f5:crates/squad-protocol/src/constants.rs:162; crates/squad-core/src/router/bounds.rs:679",
+      "verdict": "false-fixed"
+    },
+    {
+      "id": "869df1b069f6bb4b",
+      "classification": "claim",
+      "source": "0dd4b95f5:crates/squad-protocol/src/constants.rs:16; crates/squad-protocol/src/parser/parser.rs:716",
+      "verdict": "true on trunk"
+    },
+    {
+      "id": "c4b8671090f6e1b0",
+      "classification": "claim",
+      "source": "0dd4b95f5:crates/squad-tui/src/app.rs:1665; crates/squad-protocol/src/parser/parser.rs:716",
+      "verdict": "true on trunk"
+    },
+    {
+      "id": "9f2a45c0da453dca",
+      "classification": "claim",
+      "source": "0dd4b95f5:crates/squad-tui/src/fx/meter.rs:34; crates/squad-core/src/router/bounds.rs:679",
+      "verdict": "false-fixed"
+    },
+    {
+      "id": "c6b78b7c2219b73d",
+      "classification": "claim",
+      "source": "0dd4b95f5:crates/squad-tui/src/fx/level.rs:32; crates/squad-tui/src/fx/caps.rs:141",
+      "verdict": "false-fixed"
+    },
+    {
+      "id": "2107c3ff28cda70a",
+      "classification": "claim",
+      "source": "0dd4b95f5:crates/squad-protocol/src/parser/parser.rs:372; crates/squad-core/src/orchestrator/tournament.rs:14",
+      "verdict": "false-fixed"
+    },
+    {
+      "id": "848ce74aed052985",
+      "classification": "claim",
+      "source": "0dd4b95f5:crates/squad-protocol/src/constants.rs:25; crates/squad-protocol/src/parser/parser.rs:716",
+      "verdict": "true on trunk"
+    },
+    {
+      "id": "8ba2fb25a55d72c8",
+      "classification": "claim",
+      "source": "0dd4b95f5:crates/squad-store/src/accounting.rs:685; crates/squad-core/src/router/bounds.rs:679",
+      "verdict": "false-fixed"
+    },
+    {
+      "id": "df9913d2575d4b2f",
+      "classification": "claim",
+      "source": "0dd4b95f5:crates/squad-core/src/orchestrator/tournament.rs:14",
+      "verdict": "true on trunk"
+    },
+    {
+      "id": "a7003d8a6b9035a9",
+      "classification": "claim",
+      "source": "0dd4b95f5:crates/squad-core/src/orchestrator/grill.rs:43; crates/squad-protocol/src/config.rs:417",
+      "verdict": "false-fixed"
+    },
+    {
+      "id": "1d9fdd028e27dcd9",
+      "classification": "claim",
+      "source": "0dd4b95f5:crates/squad-core/src/orchestrator/census.rs:5",
+      "verdict": "true on trunk"
+    },
+    {
+      "id": "59ecb298d27d8a98",
+      "classification": "claim",
+      "source": "0dd4b95f5:crates/squad-protocol/src/crosscheck.rs:113",
+      "verdict": "true on trunk"
+    },
+    {
+      "id": "ed767209fc37789a",
+      "classification": "claim",
+      "source": "0dd4b95f5:crates/squad-protocol/src/survey.rs:116",
+      "verdict": "true on trunk"
+    },
+    {
+      "id": "fcab4276ceb0986c",
+      "classification": "claim",
+      "source": "0dd4b95f5:crates/squad-tui/src/pause.rs:59; crates/squad-protocol/src/parser/parser.rs:716",
+      "verdict": "true on trunk"
     }
   ]
 }
