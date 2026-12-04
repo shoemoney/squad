@@ -1,0 +1,9 @@
+| item | verdict | file:line evidence | smallest test that would show the defect |
+|---|---|---|---|
+| Earlier count/version/date false positives ("probability is 3 developers", "probability of 3 of 5 builds", "version 0.5 probability field is empty") | closed | `crates/squad-agents/tests/agents_forecast.rs:120-139` negative loop | N/A — the existing negative assertions cover these cases |
+| Bare percentage without a probability word still triggers | false positive | `crates/squad-agents/src/agents/forecast.rs:265-270` (number + `%`/`percent` clause never checks `probability_word`) | `assert!(revision_prose_warning(&json!({"probabilityPct":50,"changeReason":"The task is 50% complete."})).is_none())` fails |
+| `"probability of <decimal> is ..."` no longer warns | false negative | `crates/squad-agents/src/agents/forecast.rs:415-446` (`of` branch consumes the value as a prefix before looking for `is`) | `assert!(revision_prose_warning(&json!({"probabilityPct":50,"changeReason":"The probability of 0.5 is low."})).is_some())` fails |
+| `"probability of <odds> is ..."` no longer warns | false negative | `crates/squad-agents/src/agents/forecast.rs:415-446` (`of` branch loses `3 in 5` / `3 out of 5` before the following `is`) | `assert!(revision_prose_warning(&json!({"probabilityPct":50,"changeReason":"The probability of 3 in 5 is low."})).is_some())` fails |
+| Decimal followed by `"not"` / `"or"` no longer warns | false negative | `crates/squad-agents/src/agents/forecast.rs:402-413` (`ends_probability_value` allow-list excludes conjunctions) | `assert!(revision_prose_warning(&json!({"probabilityPct":50,"changeReason":"The probability is 0.5, not 0.3."})).is_some())` fails |
+| Positive fixture `"Probability: 50"` moved to the negative list | weakened | `crates/squad-agents/tests/agents_forecast.rs:72,125` | The previous positive assertion for `"Probability: 50"` now fails |
+

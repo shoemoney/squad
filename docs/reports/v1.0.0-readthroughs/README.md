@@ -136,3 +136,9 @@ Fourth wave: `fix-check-spend-2.md` (second read of spend admission, 6411ce4b2),
 | fix-check-one-admission-8.md | shared admission eighth pass: change first, 19 of 29 closed fully | c14edcea1..6accbaaeb |
 | fix-check-tournament-live-view-2.md | Tournament live view, log file, default of four: change first | a739bdad5..998f8f1ce |
 | fix-check-one-admission-9.md | shared admission ninth pass: change first, 22 of 32 closed fully | 6accbaaeb..85098ff8f |
+| fix-check-core-unit-6.md | squad-core bridge wiring sixth pass: change first | 50e0f335d..234870c3d |
+| fix-check-linux-release-checks-3.md | Linux release checks third pass: change first | bdd0e3fc1..7906faf82 |
+| fix-check-never-guess-5.md | terminal never-guess fifth pass: change first | 489af60fa..201db437d |
+| fix-check-saved-documents-2.md | saved documents second pass: change first | a010afe59 |
+| fix-check-catalog-3.md | model catalog third pass: change first | 92ba22ccb..7d9fa0a5a |
+| fix-check-forecast-warning.md | Forecast numeric warning fix (Kimi read): change first | 988f8568d..eb2defb00 |
