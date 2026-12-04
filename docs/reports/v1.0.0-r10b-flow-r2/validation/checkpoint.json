@@ -7,10 +7,7 @@
     "source_head": "7c4256afd",
     "command": "flock ~/.cache/squad-dev4-cargo.lock env CARGO_BUILD_JOBS=16 nice -n 10 cargo fmt --all -- --check"
   },
-  "remaining": [
-    "remote target cleanup",
-    "final report and wiki"
-  ],
+  "remaining": [],
   "clippy": {
     "status": "passed",
     "exit_code": 0,
@@ -96,14 +93,21 @@
     "build_jobs": 2,
     "nice": 10,
     "boost": 0,
-    "status": "Full CLI complete; focused template follow-up complete; guided stress nine running",
+    "status": "all requested checks run; four unchanged-trunk/host failures remain",
     "interrupted_attempt": "16-job parallel linking caused memory pressure; only owned processes stopped before any tests; no result counted",
     "profile_environment": {
       "CARGO_PROFILE_DEV_DEBUG": 0,
       "CARGO_PROFILE_TEST_DEBUG": 0
     },
     "second_interruption": "Two-job normal debug build remained I/O bound; stopped before tests, deleted owned target, restarted without debug information; debug assertions and optimizations unchanged",
-    "template_correction": "CLI compile-time audit requires the tracked .env.example; restored from af3d68618 without inspecting or displaying contents; actual dotenv paths remain excluded"
+    "template_correction": "CLI compile-time audit requires the tracked .env.example; restored from af3d68618 without inspecting or displaying contents; actual dotenv paths remain excluded",
+    "cleanup": {
+      "host": "dev2",
+      "owned_validation_root_removed": true,
+      "target_size_before_cleanup": "16G",
+      "boost_after": 0,
+      "active_owned_builds": 0
+    }
   },
   "doctests": {
     "status": "passed",
@@ -151,5 +155,6 @@
       "seconds": 0.036,
       "same_host_musl_refusal": true
     }
-  }
+  },
+  "qualification": "unverified: two baseline-reproducible TUI workflow guards and two unchanged installer/setup host failures"
 }

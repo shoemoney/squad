@@ -101,95 +101,109 @@ help distinguishes that from exiting after cancellation settles.
 
 ## Validation
 
-Production source: `7c4256afd`; remote immutable export: `af3d68618`
-(the intervening commits add only reviewed snapshots and validation receipts).
-Logs live in `validation/`; generated snapshot runs are not counted as gates.
-Tests unset `NO_COLOR`, `COLORTERM`, `SQUAD_THEME`, `COLORFGBG`, `INSTA_UPDATE`
-and `INSTA_FORCE_PASS`. Assertions, deadlines and timeout multipliers remain
-unchanged. The full workspace runtime suite is reserved for the integrator.
+The repair and all requested guided repetitions pass. Overall qualification is
+**unverified**: four tests remain failing on the validation hosts, as detailed
+below. The integrator owns the exact combined workspace gate elsewhere; no
+whole-workspace runtime suite was run here.
+
+Production source: `7c4256afd`; immutable dev2 export: `af3d68618`, with its two
+required tracked configuration examples restored from that same commit without
+inspecting or displaying their contents. Later branch commits change only
+validation tooling, receipts and documentation. Logs are in `validation/`.
 
 | Check | Result |
 | --- | --- |
-| Formatting | Passed on final production source. |
-| Workspace Clippy, all targets, warnings denied | Passed on final production source. |
-| Original exhaustive registry test | Byte-for-byte preserved from reconciled lane `003b990a1` and original lane `428b3b579`. |
-| Strict guided-menu suite | 41 passed; snapshot updates disabled. |
-| Isolated restored editor-cue PTY | Passed in 11.309 seconds on the original deadline. |
-| Full TUI on dev4 | 1,348 passed / 3 failed / 14 skipped; 1,351 selected. |
-| Composed snapshot follow-up | Both diffs reviewed: recommendation suffix only. Strict test passed. |
-| Two dev4 workflow failures, each rerun alone | Same unchanged 45-second guards failed (80.151s / 98.729s total). |
-| Pinned release control for those workflows | Both fail on `c1d41a628` too (80.043s / 99.149s), with byte-identical test sources. |
-| Full TUI on dev2 | 1,349 passed / 2 failed / 14 skipped; 289.041s. Same two workflow guards, 76.812s / 96.636s. |
-| Full CLI on dev2 | 782 run: 778 passed / 4 failed / 2 skipped; 1,121.541s. Two missing-template failures recovered in focused follow-up; two installer/setup failures remain. |
+| `cargo fmt --all -- --check` | Passed on final production source. |
+| Workspace Clippy, all targets, `-D warnings` | Passed on final production source. |
+| Original exhaustive registry test | Passed; byte-for-byte preserved from lane `003b990a1` and original `428b3b579`. |
+| New waiting-state agreement regression | Passed in the full TUI run. |
+| Strict guided-menu suite | 41 passed; snapshot updating disabled. |
+| Full TUI, `review-state`, dev2 | 1,351 run: 1,349 passed, two failed, 14 skipped; 289.041s. |
+| Full CLI, dev2 | 782 run: 778 passed, four failed, two skipped; 1,121.541s. Two failures recovered in focused follow-up, leaving two installer/setup failures. |
+| Focused CLI template follow-up | Three passed, one setup failure; 34.749s. Both missing-template failures recovered. |
 | Doctests, both changed crates | Command passed; neither crate defines doctest cases. |
-| Ten repetitions of every guided PTY | Pending. |
+| Guided PTY journeys | **17 journeys × 10 = 170 passes**. |
+| Split-draw contract | **10 passes**; 180 guided checks overall. |
+| Nine additional serial stress iterations | All nine passed, 18/18 each; 1,738.247s. The first run of each check is in the full CLI gate. |
+| Inventory and help audit | 768 rows / zero gaps; 773 sites / 715 approved contracts. |
+| CI-only trunk routing test | Four passed. |
 
-The Census regression was observed before implementation, together with the
-unchanged strict registry failure. Recommendation coverage was also added red
-first. The gate later caught a removed “Type below” cue: it failed both under
-suite load and alone at the original 30-second deadline. Restoring the cue fixed
-that isolated PTY. Read all six affected input snapshots before accepting only
-the cue/action rows, consuming one blank row.
+Tests unset `NO_COLOR`, `COLORTERM`, `SQUAD_THEME`, `COLORFGBG`, `INSTA_UPDATE`
+and `INSTA_FORCE_PASS`. No assertion, deadline, timeout multiplier or provider
+fixture material was weakened. Nextest retries remain zero. Generated snapshot
+runs are not counted as gates. `guided-stress-checkpoints.json` records every
+case and duration; its verifier checks the same 18 unique names in every round.
 
-The dev4 release control was forced through a clean TUI rebuild after an initial
-archive probe reused lane artifacts. That first probe is explicitly invalid and
-is not counted. The valid control executable lacks the lane-only `is_human_wait`
-symbol. Both workflow test sources have SHA-256
-`1a8d777805816451e79796e0a8d507c2797ff61181c7605b4cd9265574335a2b`.
-The two failures are therefore baseline-reproducible on dev4.
+### Four remaining failures
+
+- `now_what_workflows::realistic_large_tournament_keeps_every_option_and_loads_only_selected_artifacts`
+  fails its unchanged 45-second follow-up guard. It failed alone on dev4
+  (80.151s total), on forced-rebuilt pinned trunk `c1d41a628` (80.043s), and in
+  dev2's full TUI run (76.812s).
+- `now_what_workflows::offline_each_menu_option_chains_saves_and_uses_fresh_provider_context`
+  fails the same guard: alone on dev4 (98.729s), pinned trunk (99.149s), and
+  dev2's full TUI run (96.636s). Both workflow test sources are byte-identical
+  to pinned trunk, SHA-256
+  `1a8d777805816451e79796e0a8d507c2797ff61181c7605b4cd9265574335a2b`.
+- `m6_setup::shipped_example_is_exactly_foundations_and_setup_preserves_private_credentials`
+  fails again in its serial focused follow-up (1.033s). The underlying installer
+  diagnostic passes negative-platform checks but fails three successful latest
+  installs on this host.
+- `ux_r5_install::latest_installer_and_readme_explain_published_version_independently_of_candidate`
+  fails again alone (0.036s), reporting a musl host. System `ldd` reports Ubuntu
+  glibc 2.43, but a co-installed `/lib/ld-musl-x86_64.so.1` exists. Unchanged
+  `install.sh` treats any such loader as musl before consulting `ldd`.
+
+Seven relevant installer/setup files, including both Rust tests, are
+byte-identical to pinned trunk; blob identities and host facts are recorded in
+`installer-host-control.json`. No system loader or installer behavior was
+changed. These failures are reported, not hidden by assertion changes.
+
+### Regression and snapshot evidence
+
+The generic Census regression was observed before implementation, together
+with the unchanged strict registry failure. Recommendation coverage was also
+added red first. The full gate then caught removal of the “Type below” readiness
+cue: it failed at 30 seconds under suite load and again alone. Restoring the cue
+fixed the isolated PTY in 11.309 seconds. Read all six resulting input diffs
+before accepting only the cue/action rows, consuming one blank row.
+
+The first dev4 full TUI run had 1,348 passes and three failures. One was the
+expected recommendation suffix in two composed-pick snapshots. Read both diffs,
+accepted that one-line change only, and reran the composed screen strictly; it
+passes, including in the later full TUI run. The other failures are the two
+workflow guards above.
+
+The initial pinned-trunk archive probe reused lane artifacts and is explicitly
+invalid. A package clean and forced baseline rebuild removed the lane-only
+`is_human_wait` symbol, making the later control valid. No result from the
+invalid probe is counted.
 
 ## Machine recovery and cleanup
 
 Dev4 hard-reset at approximately 07:33 UTC on 2026-12-04. Background commands
 and temporary logs were lost; the worktree and commits were intact. Interrupted
 runs are not passes. Every subsequent dev4 Cargo command used the shared
-`~/.cache/squad-dev4-cargo.lock`, 16 jobs and nice priority 10; boost remained off.
-Dev4's owned 32 GB target and baseline source were removed before moving the
-remaining validation to dev2. No protected branch was checked out or pushed.
+`~/.cache/squad-dev4-cargo.lock`, 16 jobs and nice priority 10, with boost off.
+Its owned 32 GB target and baseline source were removed before dev2 validation.
 
-Code moved through Git to a fresh, immutable dev2 source export that excludes
-actual dotenv paths without inspecting their contents. One dedicated remote target is
-used. Dev2 boost was recorded enabled before validation and disabled for the
-run; it remains off under the task’s processor-boost rule. Two dev2 builds were active within the
-fleet allowance, but parallel linking caused memory pressure. Only this lane's
-processes were stopped; its interrupted compile and queued CLI run count as no
-results. Resumed with two build jobs and nice priority 10 under the shared lock.
-The nextest CI profile reserves lifecycle test capacity; no test deadline was
-changed to compensate for load.
+Dev2 used one dedicated target, two build jobs, nice priority 10 and boost off.
+Normal debug linking caused memory/I/O pressure, so two interrupted compiles
+were discarded before tests. A fresh target omitted debug information with
+`CARGO_PROFILE_DEV_DEBUG=0` and `CARGO_PROFILE_TEST_DEBUG=0`; debug assertions,
+optimization and deadlines remained unchanged. Release tests built the normal
+optimized binary. Compilation was paused before runtime tests while two other
+fleet builds occupied the host, then resumed when they finished.
 
-The two-job debug build remained heavily limited by disk I/O while another fleet
-build linked on the same host. It was stopped before tests, and that owned
-target was deleted. The fresh validation uses `CARGO_PROFILE_DEV_DEBUG=0` and
-`CARGO_PROFILE_TEST_DEBUG=0` to omit debug information. Debug assertions,
-optimization, fixture content, test code, deadlines and timeout multipliers
-remain unchanged. This build-profile difference is explicit; the integrator
-runs its normal combined gate elsewhere.
+An overbroad source export initially omitted the two committed configuration
+examples. The compile failure ran no tests; two runtime free-roster failures
+were recovered after restoring the examples from the exact exported commit.
+Real dotenv files remained excluded; template contents were never displayed or
+inspected. The corrected export tool retains only the two required examples.
 
-The dev2 strict lifecycle registry and new waiting-state agreement regression
-both pass. Its only TUI failures are the two workflows already reproduced on
-pinned trunk. The compilation was paused before runtime tests while two other
-fleet builds occupied the host, then resumed when both finished.
-
-The CLI compile-time foundations audit includes the repository’s tracked
-`.env.example` template. Restored that required template from the exact exported
-commit without displaying or inspecting its contents; real dotenv files remain
-excluded. The initial compile attempt ran no tests and is not qualification.
-The exporter retains the two required tracked examples, `.env.example` and
-`.env.example.free`, without inspecting or displaying their contents.
-
-## CLI follow-up and installer host limitation
-
-All 18 guided checks passed within the full CLI gate: 17 PTY journeys and the
-split-draw unit check. Nine additional serial repetitions are running.
-
-After restoring the committed free-model example, both free-judge failures pass
-(18.925s and 2.297s); the existing unticked-judge test also passes (12.491s).
-The setup check still fails alone in that serial four-test follow-up.
-The installer dry-run failure says the host is musl, while its system `ldd`
-reports Ubuntu glibc 2.43. A co-installed `/lib/ld-musl-x86_64.so.1` exists;
-`install.sh` classifies any such loader as musl before consulting `ldd`.
-The installer-unit diagnostic passes its negative-platform cases but fails the
-three successful latest-install cases. The installer, setup script, installer
-unit test and both Rust checks are byte-identical to pinned release trunk.
-No system loader, assertion or installer behavior is changed by this lane.
-The installer Rust check is queued for a separate isolated rerun.
+All final logs were copied before cleanup. Dev2's owned validation source,
+logs and 16 GB target were removed, with zero active owned builds. Dev4's target
+and baseline source remain absent. Boost remains off on both hosts; shared
+Cargo locks and shared caches were left intact. No machine was rebooted by this
+lane. Source and checkpoints were pushed normally to the permitted branch;
+no protected branch was pushed, no force-push was used and no tag was created.
