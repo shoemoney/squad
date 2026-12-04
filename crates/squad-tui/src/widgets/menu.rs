@@ -844,6 +844,7 @@ mod layout_tests {
             .unwrap();
         let expected = std::collections::BTreeMap::from([
             ("crates/squad-tui/src/theme/picker.rs".to_owned(), 1),
+            ("crates/squad-tui/src/session_picker.rs".to_owned(), 1),
             ("crates/squad-tui/src/followup_recovery.rs".to_owned(), 1),
             ("crates/squad-tui/src/guided.rs".to_owned(), 1),
             ("crates/squad-tui/src/recovery.rs".to_owned(), 1),
@@ -909,6 +910,18 @@ mod layout_tests {
         assert_eq!(
             found, expected,
             "New Menu caller needs a runtime fixture in the all_menu_callers contract"
+        );
+        check(
+            &crate::session_picker::SessionPicker {
+                entries: vec![crate::session_picker::SessionEntry {
+                    id: "read-only-id".into(),
+                    label: "Other room".into(),
+                    unavailable: false,
+                }],
+                keep_current: true,
+                ..Default::default()
+            }
+            .browse_menu(),
         );
         let mut host = app();
         for kind in [
