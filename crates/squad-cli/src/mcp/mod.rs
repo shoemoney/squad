@@ -148,7 +148,7 @@ impl SquadMcp {
             }
             error => error,
         };
-        result(value)
+        self.backend.redact_result(result(value))
     }
     async fn run_mode(
         &self,
@@ -642,5 +642,29 @@ mod context_recovery_tests {
         );
         assert_eq!(data["recovery"]["options"][0]["selected"], true);
         assert_eq!(data["recovery"]["options"][1]["action"], "cancel");
+    }
+}
+
+#[cfg(test)]
+mod boundary_tests {
+    use super::*;
+    #[tokio::test]
+    async fn legacy_stored_text_is_scrubbed_at_response_boundary() {
+        let root = tempfile::tempdir().unwrap();
+        let key = format!("sk-or-v1-{}", "a".repeat(64));
+        let config = SquadConfig::load_with_env(
+            &squad_protocol::config::LoadOptions {
+                env_file: None, data_dir: None, working_dir: root.path().into(),
+                config_dir: None, default_data_dir: root.path().join("data"),
+            },
+            &std::collections::BTreeMap::from([("OPENROUTER_API_KEY".into(), key.clone())]),
+        ).unwrap();
+        let server = SquadMcp::new(Arc::new(Backend::new(Ok(config), false)));
+        for value in [Ok(json!({"markdown": format!("Original brief: {key}"), "rankings": [{"reason": key}]})),
+            Err(BackendError {code: squad_protocol::ErrorCode::NOT_READY, message: key.clone(), recovery: None})] {
+            let wire = serde_json::to_string(&server.result(value).await).unwrap();
+            assert!(!wire.contains(&key), "stored credential reached MCP");
+            assert!(wire.contains("[REDACTED]"));
+        }
     }
 }
