@@ -504,6 +504,74 @@ fn rows_for_work(app: &App, work: WorkId) -> Option<HeldRow> {
     held_work(app).into_iter().find(|((id, _), _)| *id == work)
 }
 
+#[derive(Clone)]
+enum QuotaChoice {
+    Stay,
+    Leave,
+    Review,
+    Approve(EventId),
+}
+fn pause_menu(app: &App, reset: DateTime) -> crate::widgets::menu::Menu<QuotaChoice> {
+    use crate::widgets::menu::{Menu, OptionRow};
+    let row = |key, label: &str, description: &str, action| OptionRow {
+        key,
+        label: label.into(),
+        compact_label: None,
+        description: description.into(),
+        price: None,
+        action,
+    };
+    let active = running(app);
+    let mut title = vec![squad_protocol::free_quota::line(reset)];
+    if let Some((_, quote)) = latest_quote(app) {
+        title.push(quote.into());
+    }
+    if let Some(notice) = app.notice.as_deref().or(app.session.last_error.as_deref()) {
+        title.push(notice.into());
+    }
+    let mut options = vec![
+        row(
+            's',
+            "Stay; wait for the free reset",
+            "Keep this room and exact quote. No paid work is approved; costs nothing.",
+            QuotaChoice::Stay,
+        ),
+        row(
+            'q',
+            if active {
+                "Cancel active work; keep room open"
+            } else {
+                "Quit; keep saved session"
+            },
+            if active {
+                "Cancel the active work and keep this room open."
+            } else {
+                "Exit now; retain saved work and the exact quote."
+            },
+            QuotaChoice::Leave,
+        ),
+        row(
+            'p',
+            "Review PAID switching",
+            "Request a read-only quote; review its exact price before approval.",
+            QuotaChoice::Review,
+        ),
+    ];
+    if let Some((id, _)) = latest_quote(app) {
+        options.push(row(
+            'c',
+            "Approve the exact displayed PAID quote",
+            "Explicit paid approval; the current spending limit still applies.",
+            QuotaChoice::Approve(id),
+        ));
+    }
+    let mut menu = Menu::new(title, options, 0);
+    menu.selected = app.session.quota_choice.min(menu.options.len() - 1);
+    menu.recommended = Some(0);
+    menu.hint = "↑/↓ select · Enter choose · Esc Stay · q/Ctrl+C quit/cancel · F1 help".into();
+    menu
+}
+
 pub fn handle(app: &mut App, event: &Event) -> bool {
     if reset(app).is_none() {
         return false;
@@ -520,6 +588,10 @@ pub fn handle(app: &mut App, event: &Event) -> bool {
     if let Some(row) = selected(app) {
         app.session.quota_held_selection = Some(job_id(app, row));
         match key.code {
+            bindings::ENTER | bindings::QUIT_LETTER => {
+                app.interrupt();
+                return true;
+            }
             crossterm::event::KeyCode::Up | crossterm::event::KeyCode::Down => {
                 let rows = rows(app);
                 let i = rows.iter().position(|r| r.0 == row.0).unwrap_or(0);
@@ -582,24 +654,23 @@ pub fn handle(app: &mut App, event: &Event) -> bool {
             _ => {}
         }
     }
-    match key.code {
-        bindings::ENTER | bindings::QUIT_LETTER => app.interrupt(),
-        // Esc never exits Squad, abandons a quote, or approves paid work.
-        bindings::ESCAPE => {}
-        bindings::FREE_QUOTA_REVIEW => {
+    let mut menu = pause_menu(app, reset(app).expect("quota surface"));
+    let choice = menu.key(*key);
+    app.session.quota_choice = menu.selected;
+    match choice {
+        crate::widgets::menu::Choice::Selected(QuotaChoice::Stay) => app.session.quota_choice = 0,
+        crate::widgets::menu::Choice::Selected(QuotaChoice::Leave) => app.interrupt(),
+        crate::widgets::menu::Choice::Selected(QuotaChoice::Review) => {
             app.queue(Request::FreeQuotaPaid {
                 request_id: EventId::new(),
                 quote_id: None,
-            });
+            })
         }
-        bindings::FREE_QUOTA_APPROVE => {
-            let quote = latest_quote(app).map(|(quote_id, _)| quote_id);
-            if let Some(quote) = quote {
-                app.queue(Request::FreeQuotaPaid {
-                    request_id: EventId::new(),
-                    quote_id: Some(quote),
-                });
-            }
+        crate::widgets::menu::Choice::Selected(QuotaChoice::Approve(id)) => {
+            app.queue(Request::FreeQuotaPaid {
+                request_id: EventId::new(),
+                quote_id: Some(id),
+            })
         }
         _ => {}
     }
@@ -752,21 +823,10 @@ pub fn render(app: &App, frame: &mut Frame<'_>) -> bool {
     }
     let area = frame.area();
     Clear.render(area, frame.buffer_mut());
-    let quote = latest_quote(app).map(|(_, text)| text);
-    let running = running(app);
-    let choices = if running {
-        "> Enter: cancel active work; keep this room open\n[q] Cancel active work; keep this room open · Ctrl+C cancels"
-    } else {
-        "> Enter: wait and resume this saved session later (exit now)\n[q] Quit; keep the saved session · Ctrl+C quits when idle"
-    };
-    let approval = if quote.is_some() {
-        "\n[c] Approve the exact displayed paid quote"
-    } else {
-        ""
-    };
-    Paragraph::new(format!("{}\n\n{}\n[p] Review paid switching{}\n[Esc] Stay and wait for the free reset (recommended); keep session and quote\n[F1 / ?] Quota help\n\n{}\n{}", squad_protocol::free_quota::line(reset), choices, approval, quote.unwrap_or(""), app.notice.as_deref().or(app.session.last_error.as_deref()).or(app.transient.as_deref()).unwrap_or("")))
-        .block(app.theme.panel_focused("Account free quota exhausted"))
-        .wrap(Wrap { trim: false }).render(area, frame.buffer_mut());
+    let block = app.theme.panel_focused("Account free quota exhausted");
+    let inner = block.inner(area);
+    block.render(area, frame.buffer_mut());
+    pause_menu(app, reset).render(inner, frame.buffer_mut(), &app.theme, false);
     true
 }
 

@@ -1,0 +1,28 @@
+---
+source: crates/squad-tui/tests/free_quota.rs
+expression: screen
+---
+╭ Account free quota exhausted ────────────────────────────────────────────────╮
+│ [s] Stay; wait for the free reset (recommended)                              │
+│ Account daily free-request quota exhausted; completed work is saved. Resets  │
+│ 2026-12-04 12:00:00 -06:00 (-06:00). Wait and resume this session later with │
+│ squad -r, review a quote for paid members in the resumed session, or quit.   │
+│ PAID continuation quote: up to $0.123456 for this saved contest's full call  │
+│ bound. Paid models: provider/long-model-name, provider/another-model. Press  │
+│ c to approve this exact quote within your limits; Stay keeps saved work      │
+│ without payment.                                                             │
+│                                                                              │
+│ > 1. [s] Stay; wait for the free reset                                       │
+│   2. [q] Cancel active work; keep room open                                  │
+│   3. [p] Review PAID switching                                               │
+│   4. [c] Approve the exact displayed PAID quote                              │
+│                                                                              │
+│     Keep this room and exact quote. No paid work is approved; costs nothing. │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│ ↑/↓ select · Enter choose · Esc Stay · q/Ctrl+C quit/cancel · F1 help        │
+╰──────────────────────────────────────────────────────────────────────────────╯

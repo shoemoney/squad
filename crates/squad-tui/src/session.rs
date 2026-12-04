@@ -310,6 +310,7 @@ pub struct Session {
     /// Initial interactive replay boundary; reopening is not a provider start.
     pub quota_reopen_cursor: Option<Cursor>,
     pub quota_held_back: bool,
+    pub quota_choice: usize,
     pub quota_discard_confirmation: bool,
     pub quota_held_selection: Option<crate::free_quota::HeldJob>,
     pub quota_discard_target: Option<(WorkId, Cursor)>,

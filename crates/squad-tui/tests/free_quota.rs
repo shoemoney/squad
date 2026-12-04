@@ -32,7 +32,7 @@ fn quota_screen_defaults_to_durable_wait_and_paid_starts_with_a_quote() {
         .iter()
         .map(|c| c.symbol())
         .collect();
-    assert!(text.contains("> Enter: wait and resume"), "{text}");
+    assert!(text.contains("Stay; wait for the free reset"), "{text}");
     assert!(text.contains("Resets") && text.contains("[q] Quit"));
     key(&mut a, KeyCode::Char('p'));
     assert!(matches!(
@@ -42,7 +42,7 @@ fn quota_screen_defaults_to_durable_wait_and_paid_starts_with_a_quote() {
     assert!(!a.quit);
     let mut waiting = app(squad_protocol::free_quota::now().timestamp_millis() + 3_600_000);
     key(&mut waiting, KeyCode::Enter);
-    assert!(waiting.quit);
+    assert!(!waiting.quit);
     assert!(waiting.pending.is_none());
     assert_eq!(waiting.session.snapshot.events.len(), 1);
     let reset = app(1);
@@ -1108,7 +1108,7 @@ fn ordinary_pause(active: bool, quoted: bool) -> (App, String) {
         quote.content = EnvelopePayload::SystemNotice(SystemNotice {
             code: Text::diagnostic(format!("FREE_QUOTA_PAID_QUOTE:{}", EventId::new())),
             text: Text::diagnostic(
-                "PAID continuation quote: up to $0.123456 for this saved contest's full call bound. Paid models: provider/long-model-name, provider/another-model. Press c to approve this exact quote within your limits; Enter never approves paid work.",
+                "PAID continuation quote: up to $0.123456 for this saved contest's full call bound. Paid models: provider/long-model-name, provider/another-model. Press c to approve this exact quote within your limits; Stay keeps saved work without payment.",
             ),
             work_id: None,
             contest_id: None,
@@ -1135,18 +1135,33 @@ fn audit_four_quota_choices_name_waiting_as_recommended() {
                 let (mut a, reset) = ordinary_pause(active, quoted);
                 let screen = drawn(&mut a, w, h);
                 assert_eq!(screen.matches("(recommended)").count(), 1, "{screen}");
-                assert!(screen.contains("free reset (recommended)"), "{screen}");
                 assert!(
-                    screen.contains("[q]") && screen.contains("[Esc]"),
+                    screen.contains("Stay; wait for the free reset (recommended)"),
+                    "{screen}"
+                );
+                assert!(
+                    screen.contains("[q]")
+                        && screen.contains("Esc Stay")
+                        && screen.contains("F1 help"),
                     "{screen}"
                 );
                 if quoted {
-                    assert!(screen.contains("$0.123456"), "{screen}");
+                    assert!(
+                        screen.contains("$0.123456") && screen.contains("payment."),
+                        "{screen}"
+                    );
                 }
-                if !active && quoted && (w, h) == (80, 24) {
+                if quoted && (w, h) == (80, 24) {
                     assert!(screen.contains(&reset), "{screen}");
                     let screen = screen.replace(&reset, "2026-12-04 12:00:00 -06:00 (-06:00)");
-                    insta::assert_snapshot!("quota_pause_paid_quote_full_80x24", screen);
+                    insta::assert_snapshot!(
+                        if active {
+                            "quota_pause_active_paid_quote_full_80x24"
+                        } else {
+                            "quota_pause_paid_quote_full_80x24"
+                        },
+                        screen
+                    );
                 }
             }
         }
@@ -1667,6 +1682,40 @@ fn typed_hold_facts_from_another_marker_epoch_or_sender_are_ignored() {
             let screen = drawn(&mut a, w, h);
             assert!(!screen.contains("Squad will check again at"), "{screen}");
             assert!(screen.contains("expected back at"), "{screen}");
+        }
+    }
+}
+
+#[test]
+fn stay_is_default_and_remains_recommended_while_browsing_quota_choices() {
+    for (w, h) in [(80, 24), (120, 40)] {
+        for active in [false, true] {
+            for quoted in [false, true] {
+                let (mut a, _) = ordinary_pause(active, quoted);
+                let before = a.session.snapshot.events.clone();
+                let screen = drawn(&mut a, w, h);
+                assert!(
+                    screen.contains("Stay") && screen.contains("(recommended)"),
+                    "{screen}"
+                );
+                key(&mut a, KeyCode::Enter);
+                assert!(!a.quit && a.pending.is_none());
+                assert_eq!(a.session.snapshot.events, before);
+                for _ in 0..4 {
+                    key(&mut a, KeyCode::Down);
+                    let screen = drawn(&mut a, w, h);
+                    assert_eq!(screen.matches("(recommended)").count(), 1, "{screen}");
+                    assert!(
+                        screen
+                            .lines()
+                            .any(|line| line.contains("Stay") && line.contains("(recommended)")),
+                        "{screen}"
+                    );
+                }
+                key(&mut a, KeyCode::Esc);
+                assert!(!a.quit && a.pending.is_none());
+                assert_eq!(a.session.snapshot.events, before);
+            }
         }
     }
 }

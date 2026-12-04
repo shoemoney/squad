@@ -89,8 +89,8 @@ fn quota_help_filters_and_closes_without_changing_the_paused_decision() {
         "[c] Approve",
         "$0.001000",
         "Spending cap refused",
-        "[Esc] Stay",
-        "[F1 / ?]",
+        "Esc Stay",
+        "F1 help",
     ] {
         assert!(restored.contains(action), "missing {action}: {restored}");
     }
@@ -103,8 +103,8 @@ fn quota_help_filters_and_closes_without_changing_the_paused_decision() {
 fn quota_help_never_submits_and_paid_review_still_needs_a_quote() {
     let mut a = app(squad_protocol::free_quota::now().timestamp_millis() + 3_600_000);
     let visible = frame(&mut a);
-    assert!(visible.contains("> Enter: wait and resume") && visible.contains("(exit now)"));
-    assert!(visible.contains("[q] Quit"));
+    assert!(visible.contains("Stay; wait for the free reset") && visible.contains("(recommended)"));
+    assert!(visible.contains("Quit; keep saved session"));
     assert!(!visible.contains("[c] Approve"));
     key(&mut a, KeyCode::Char('c'));
     assert!(a.pending.is_none());
@@ -150,7 +150,7 @@ fn quota_exit_retains_the_shared_interrupt_and_unsaved_draft_guards() {
     assert!(frame(&mut active).contains("Cancelling work"));
     let mut draft = app(squad_protocol::free_quota::now().timestamp_millis() + 3_600_000);
     let _ = draft.input.apply(EditorAction::Insert("keep me".into()));
-    key(&mut draft, KeyCode::Enter);
+    key(&mut draft, KeyCode::Char('q'));
     assert!(draft.quit_confirmation && !draft.quit);
     assert!(frame(&mut draft).contains("Discard unsaved draft?"));
     key(&mut draft, KeyCode::Esc);
@@ -251,13 +251,13 @@ fn paused_native_contest() -> App {
 #[test]
 fn quota_paused_native_contest_quits_without_cancelling_queued_resume() {
     for (code, modifiers) in [
-        (KeyCode::Enter, KeyModifiers::NONE),
+        (KeyCode::Char('q'), KeyModifiers::NONE),
         (KeyCode::Char('q'), KeyModifiers::NONE),
         (KeyCode::Char('c'), KeyModifiers::CONTROL),
     ] {
         let mut a = paused_native_contest();
         let before = serde_json::to_value(&a.session.snapshot.events).unwrap();
-        assert!(frame(&mut a).contains("> Enter: wait and resume"));
+        assert!(frame(&mut a).contains("Stay; wait for the free reset"));
         a.handle(Event::Key(KeyEvent::new(code, modifiers)), Duration::ZERO);
         assert!(a.quit, "{code:?} must retain the paused session and exit");
         assert!(a.pending.is_none(), "waiting must never submit Stop");
@@ -302,7 +302,8 @@ fn quota_quote_is_read_only_while_real_running_work_and_paid_approval_cancel_fir
         Some(Request::FreeQuotaPaid { quote_id: None, .. })
     ));
 
-    for code in [KeyCode::Enter, KeyCode::Char('q')] {
+    {
+        let code = KeyCode::Char('q');
         let mut active = paused_native_contest();
         let mut running = active.session.snapshot.events.last().unwrap().clone();
         running.base.id = EventId::new();
@@ -317,7 +318,7 @@ fn quota_quote_is_read_only_while_real_running_work_and_paid_approval_cancel_fir
             Duration::ZERO,
             &mut squad_tui::fx::FxQueue::default(),
         );
-        assert!(frame(&mut active).contains("cancel active work"));
+        assert!(frame(&mut active).contains("Cancel active work"));
         key(&mut active, code);
         assert!(!active.quit && matches!(active.pending, Some(Request::Stop { .. })));
     }
