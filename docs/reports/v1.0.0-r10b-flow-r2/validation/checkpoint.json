@@ -57,6 +57,13 @@
       "guard_seconds": 45,
       "multiplier": 1,
       "next": "release-trunk baseline comparison"
+    },
+    "isolated_every_option": {
+      "status": "failed",
+      "seconds": 98.729,
+      "guard_seconds": 45,
+      "multiplier": 1,
+      "next": "release-trunk baseline comparison"
     }
   }
 }

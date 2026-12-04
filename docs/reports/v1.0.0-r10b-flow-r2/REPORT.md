@@ -153,3 +153,8 @@ assertion, deadline or fixture material has changed.
 The large-tournament workflow also failed alone in 80.151 seconds at the same
 45-second follow-up guard. It remains unqualified pending baseline comparison;
 this is not being dismissed merely as a suite-load failure.
+
+The every-option workflow also failed alone in 98.729 seconds at its unchanged
+45-second follow-up guard. A source-only archive of pinned trunk `c1d41a628`,
+excluding every `.env` path, is prepared for control testing. The branch is not
+switched; the control uses the same single build target and shared Cargo lock.
