@@ -2815,9 +2815,10 @@ async fn help_coverage_live_setup_topics_and_origin_roundtrip() {
         review_latest(&channel)["id"] == "setup.key"
     });
     pty.send(b"?");
-    pty.wait_for("literal question mark in key", |_| {
-        review_latest(&channel)["input_length"] == 1
+    pty.wait_for("literal question mark is masked in key editor", |screen| {
+        screen.contains("Key:") && screen.contains('•')
     });
+    assert_eq!(review_latest(&channel)["input_length"], 0);
     assert!(review_latest(&channel)["help"].is_null());
     assert!(!pty.contents().contains("F1/?"));
     live_help_contract(&mut pty, &channel, "setup-key", "OpenRouter key", b"\x1bOP");

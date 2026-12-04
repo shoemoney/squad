@@ -15,6 +15,7 @@ do not bypass its existing build lock or start a competing build. Requirements:
 cc/clang, glibc dynamic loader, Python, tar/xz, and this branch checked out clean.
 
 ```sh
+set -eu
 # Run this helper-preparation command under dev3's existing shared build guard.
 export CARGO_TARGET_DIR=/data/cache/targets/squad-receipt-linux-observer
 export CARGO_BUILD_JOBS=3
