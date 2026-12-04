@@ -376,7 +376,8 @@ Apache-2.0. See [LICENSE](LICENSE) and [NOTICE](NOTICE).
 Holding Enter does not approve a new price or confirmation. With enhanced
 keyboard reporting, release Enter, read the displayed confirmation, then press it
 again. On terminals that report every Enter as a press and never report release,
-a new confirmation requires a different key first: use an arrow then Enter, or
-its labelled approval key. If Enter is still latched, Squad explains how to
+Squad cannot distinguish a held Enter from a new press after an earlier submission.
+Use the displayed approval key (for example, Y) after reading the price; arrows
+cannot prove Enter was released. If Enter is still latched, Squad explains how to
 return to the confirmation; that key sends no work. Arrows and page scrolling
 continue to repeat.

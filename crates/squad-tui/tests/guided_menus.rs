@@ -1676,3 +1676,57 @@ fn repeat_enter_never_advances_any_guided_step() {
         }
     }
 }
+
+#[test]
+fn guided_repaired_three_dollar_plan_never_enters_above_two_dollar_threshold() {
+    for (width, height) in [(80, 24), (120, 36)] {
+        for code in [KeyCode::Enter, KeyCode::Char('y')] {
+            let mut a = app();
+            a.recovery_review = true;
+            a.guided.screen = Some(Screen::Input(Door::Build, "$forge".into()));
+            paste(&mut a, "Design a bounded service");
+            frame(&mut a, width, height);
+            key(&mut a, KeyCode::Enter);
+            frame(&mut a, width, height);
+            key(&mut a, KeyCode::Enter);
+            let request = a.pending.take().expect("guided admission");
+            let id = squad_core::router::request_id(&request);
+            a.confirmation_limit_usd = 2.0;
+            let mut plan = initial_guided_preflight(ContestKind::Forge);
+            let PendingPreflight::Contest(ref mut quote) = plan else {
+                unreachable!()
+            };
+            quote.estimate = DebateEstimate {
+                estimated_usd: 3.0,
+                reserved_usd: 4.0,
+                remaining_usd: 150.0,
+                model_calls: 3,
+            };
+            let expected = quote.plan_id;
+            a.acknowledge(RequestResult::PendingConfirmation {
+                request_id: id,
+                preflight: plan,
+                cursor: Cursor::new(1).unwrap(),
+            });
+            assert!(a.recovery_review);
+            let visible = frame(&mut a, width, height);
+            assert!(
+                visible.contains("$3.000000")
+                    && visible.contains("$4.000000")
+                    && visible.contains("$150.000000"),
+                "{visible}"
+            );
+            a.input_frame_shown();
+            key(&mut a, code);
+            assert!(
+                if code == KeyCode::Enter {
+                    matches!(a.pending,Some(Request::ContestCancel{plan_id,..}) if plan_id==expected)
+                } else {
+                    matches!(a.pending,Some(Request::ContestConfirm{plan_id,..}) if plan_id==expected)
+                },
+                "{width}x{height}: {:?}",
+                a.pending
+            );
+        }
+    }
+}

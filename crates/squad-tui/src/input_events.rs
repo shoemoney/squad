@@ -123,6 +123,8 @@ impl<W: Write> Drop for KeyboardSession<W> {
 #[derive(Default, Debug)]
 pub struct ActivationGuard {
     enter_down: bool,
+    enter_latched: bool,
+    approval_preframe_events: usize,
     legacy_rearmed_surface: Option<String>,
     enhanced: bool,
     enter_surface: Option<String>,
@@ -155,6 +157,9 @@ impl ActivationGuard {
         self.frame_shown_with_pending(surface, 0);
     }
     pub fn frame_shown_with_pending(&mut self, surface: String, pending: usize) {
+        if self.shown.as_ref() != Some(&surface) {
+            self.approval_preframe_events = pending;
+        }
         if self.shown.as_ref() != Some(&surface) && self.enter_surface.is_some() {
             self.preframe_events = pending;
         }
@@ -162,6 +167,7 @@ impl ActivationGuard {
     }
     pub fn non_key_event(&mut self) {
         self.preframe_events = self.preframe_events.saturating_sub(1);
+        self.approval_preframe_events = self.approval_preframe_events.saturating_sub(1);
     }
     /// Observe a non-activating raw key without trusting reply bytes as a gesture.
     pub fn passive_key(
@@ -174,6 +180,7 @@ impl ActivationGuard {
         self.enhanced |= enhanced || key.kind == KeyEventKind::Release;
         if key.code == KeyCode::Enter && key.kind != KeyEventKind::Release {
             self.enter_down = true;
+            self.enter_latched = true;
             self.enter_surface.get_or_insert(surface);
         }
     }
@@ -184,6 +191,36 @@ impl ActivationGuard {
             self.legacy_rearmed_surface = Some(surface);
         }
     }
+    pub fn dispatch_approval(
+        &mut self,
+        key: &crossterm::event::KeyEvent,
+        surface: String,
+        framed: bool,
+        enhanced: bool,
+    ) -> bool {
+        let activates = key.kind == KeyEventKind::Press
+            && matches!(
+                key.code,
+                KeyCode::Enter | KeyCode::Char('y' | '3' | 't' | 'c')
+            );
+        if framed
+            && activates
+            && (self.shown.as_ref() != Some(&surface)
+                || self.approval_preframe_events > 0
+                || (key.code == KeyCode::Enter
+                    && !self.enhanced
+                    && !enhanced
+                    && self.enter_latched))
+        {
+            self.non_key_event();
+            if key.code == KeyCode::Enter {
+                self.enter_latched = true;
+                self.enter_down = true;
+            }
+            return false;
+        }
+        self.dispatch(key, surface, framed, enhanced)
+    }
     pub fn dispatch(
         &mut self,
         key: &crossterm::event::KeyEvent,
@@ -191,6 +228,10 @@ impl ActivationGuard {
         framed: bool,
         enhanced: bool,
     ) -> bool {
+        self.approval_preframe_events = self.approval_preframe_events.saturating_sub(1);
+        if key.code == KeyCode::Enter && key.kind == KeyEventKind::Press {
+            self.enter_latched = true;
+        }
         if self.preframe_events > 0 {
             self.preframe_events -= 1;
             if key.code == KeyCode::Enter && key.kind == KeyEventKind::Press {
@@ -202,6 +243,7 @@ impl ActivationGuard {
         if key.kind == KeyEventKind::Release {
             if key.code == KeyCode::Enter {
                 self.enter_down = false;
+                self.enter_latched = false;
             }
             return false;
         }

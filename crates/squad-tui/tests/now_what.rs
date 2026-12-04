@@ -4156,6 +4156,15 @@ fn physical_enter_needs_a_new_gesture_after_the_quote_is_displayed() {
                 a.handle(key(KeyCode::Up), std::time::Duration::ZERO);
             }
             a.handle(key(KeyCode::Enter), std::time::Duration::ZERO);
+            if !enhanced {
+                assert!(
+                    a.pending.is_none(),
+                    "navigation cannot prove Enter release on a legacy terminal"
+                );
+                a.handle(key(KeyCode::Esc), std::time::Duration::ZERO);
+                paint(&mut a, &mut t);
+                a.handle(key(KeyCode::Char('y')), std::time::Duration::ZERO);
+            }
             assert!(
                 a.pending.is_some(),
                 "fresh gesture failed at {size:?}, enhanced={enhanced}"

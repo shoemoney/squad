@@ -121,15 +121,15 @@ fn pending_confirmation_notice_agrees_with_selected_default() {
 
 #[test]
 fn preflight_enter_owns_stale_transcript_focus() {
-    preflight_focus_after_draw(2.0, true);
+    preflight_focus_after_draw(2.0, true, false);
 }
 
 #[test]
 fn preflight_enter_above_limit_cancels_with_stale_transcript_focus() {
-    preflight_focus_after_draw(0.01, false);
+    preflight_focus_after_draw(0.01, false, false);
 }
 
-fn preflight_focus_after_draw(limit: f64, runs: bool) {
+fn preflight_focus_after_draw(limit: f64, runs: bool, completion: bool) {
     for (size, recovery) in [(80, 24), (120, 36)]
         .into_iter()
         .flat_map(|size| [false, true].map(|recovery| (size, recovery)))
@@ -151,6 +151,15 @@ fn preflight_focus_after_draw(limit: f64, runs: bool) {
             std::time::Duration::ZERO,
         );
         assert!(!a.focus_input);
+        if completion {
+            a.focus_input = true;
+            a.handle(Event::Paste("/".into()), std::time::Duration::ZERO);
+            a.handle(
+                Event::Key(KeyEvent::new(KeyCode::Tab, KeyModifiers::NONE)),
+                std::time::Duration::ZERO,
+            );
+            assert!(a.completion_open);
+        }
         let plan = debate(3, true, false, false, 10);
         let plan_id = plan.plan_id();
         a.acknowledge(RequestResult::PendingConfirmation {
@@ -293,4 +302,10 @@ fn repeat_enter_is_inert_across_room_modal_owners() {
             }
         }
     }
+}
+
+#[test]
+fn drawn_preflight_enter_owns_retained_completion() {
+    preflight_focus_after_draw(2.0, true, true);
+    preflight_focus_after_draw(0.01, false, true);
 }

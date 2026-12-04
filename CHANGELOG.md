@@ -6,6 +6,8 @@ All notable changes to Squad will be documented in this file, following
 
 ## Unreleased
 
+- **Fixed:** Paid approval has its own drawn-frame and queued-input barrier even before the first Enter. Retained completions cannot consume a shown preflight’s Enter. Legacy terminals require the displayed approval key when Enter release cannot be established.
+
 - **Fixed:** Recovery help takes priority over retained transcript focus, and unreadable saved plan chains open help for their own recovery choices. Verify preflight Enter against the same plan and allowance after the quote is drawn.
 
 - **Fixed:** Bind fresh Enter gestures and deferred terminal input to the displayed decision; Help navigation and terminal reply bytes cannot authorize an underlying price. Keep shared menu navigation and editor repetition available.

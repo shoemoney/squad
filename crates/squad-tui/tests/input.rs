@@ -388,3 +388,33 @@ fn help_navigation_does_not_rearm_the_price_behind_help() {
     gate.frame_shown("quote".into());
     assert!(!gate.dispatch(&enter, "quote".into(), true, false));
 }
+
+#[test]
+fn approval_first_enter_requires_its_own_draw_and_queue_boundary() {
+    use crossterm::event::{KeyCode, KeyEvent, KeyModifiers};
+    use squad_tui::input_events::ActivationGuard;
+    let enter = KeyEvent::new(KeyCode::Enter, KeyModifiers::NONE);
+    for queued in [false, true] {
+        let mut gate = ActivationGuard::default();
+        gate.frame_shown("editor".into());
+        if queued {
+            gate.frame_shown_with_pending("price".into(), 1);
+        }
+        assert!(
+            !gate.dispatch_approval(&enter, "price".into(), true, true),
+            "first Enter crossed price boundary; queued={queued}"
+        );
+    }
+}
+#[test]
+fn legacy_navigation_cannot_prove_a_held_approval_enter_was_released() {
+    use crossterm::event::{KeyCode, KeyEvent, KeyModifiers};
+    use squad_tui::input_events::ActivationGuard;
+    let enter = KeyEvent::new(KeyCode::Enter, KeyModifiers::NONE);
+    let mut gate = ActivationGuard::default();
+    gate.frame_shown("submit".into());
+    assert!(gate.dispatch(&enter, "submit".into(), true, false));
+    gate.frame_shown("price".into());
+    gate.user_gesture("price".into(), true);
+    assert!(!gate.dispatch_approval(&enter, "price".into(), true, false));
+}

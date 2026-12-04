@@ -867,6 +867,8 @@ impl App {
                 self.observe_guided_chain_plan(&preflight);
                 self.session.snapshot.preflights = vec![preflight];
                 self.paid_disclosure = None;
+                self.completion_open = false;
+                self.completion_tabbed = false;
                 let view = crate::widgets::preflight::PreflightView {
                     plan: self.session.snapshot.preflights[0].clone(),
                     pending: false,
@@ -2168,17 +2170,31 @@ impl App {
             && !editor_only
         {
             let surface = self.input_surface();
-            if !self.activation_guard.dispatch(
-                key,
-                surface,
-                self.input_attached || self.draws > 0,
-                self.input_events.kitty,
-            ) {
+            let approval = self.cost_review().is_some()
+                || self.now_what.confirmation.is_some()
+                || self.guided_chain_review.is_some()
+                || crate::free_quota::visible(self);
+            let accepted = if approval {
+                self.activation_guard.dispatch_approval(
+                    key,
+                    surface,
+                    self.input_attached || self.draws > 0,
+                    self.input_events.kitty,
+                )
+            } else {
+                self.activation_guard.dispatch(
+                    key,
+                    surface,
+                    self.input_attached || self.draws > 0,
+                    self.input_events.kitty,
+                )
+            };
+            if !accepted {
                 if key.code == KeyCode::Enter && key.kind == KeyEventKind::Press {
                     let mut help = crate::widgets::help::HelpState::read_only(
                         crate::help::HelpContext::Confirm,
                     );
-                    help.notice = Some("Fresh confirmation key required\nEnter is held, or the current view appeared after it was pressed. Esc returns to the choice. Then select with arrows and press Enter, or use its labelled key. This key did not approve work.".into());
+                    help.notice = Some("Fresh confirmation key required\nEnter is held, or the current view appeared after it was pressed. Esc returns to the choice. On enhanced keyboards release Enter before pressing it again. On legacy terminals use the labelled approval key after reading the price. This key did not approve work.".into());
                     self.help = Some(help);
                     self.dirty = true;
                 }
@@ -2743,6 +2759,7 @@ impl App {
                 return;
             }
             if self.focus_input
+                && self.cost_review().is_none()
                 && !self.participant_details
                 && !self.search_open
                 && self.export_path.is_none()
