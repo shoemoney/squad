@@ -419,15 +419,13 @@ async fn rejects_nonplain_approval(size: (u16, u16), saved_paid: bool) {
         ("Repeat(a)", b"\x1b[97;1:2u"),
         ("Release(a)", b"\x1b[97;1:3u"),
     ];
-    if saved_paid {
-        events.extend([
-            ("Shift+Enter", b"\x1b[13;2u".as_slice()),
-            ("Alt+Enter", b"\x1b[13;3u".as_slice()),
-            ("Ctrl+Enter", b"\x1b[13;5u".as_slice()),
-            ("Super+Enter", b"\x1b[13;9u".as_slice()),
-            ("Repeat(Enter)", b"\x1b[13;1:2u".as_slice()),
-        ]);
-    }
+    events.extend([
+        ("Shift+Enter", b"\x1b[13;2u".as_slice()),
+        ("Alt+Enter", b"\x1b[13;3u".as_slice()),
+        ("Ctrl+Enter", b"\x1b[13;5u".as_slice()),
+        ("Super+Enter", b"\x1b[13;9u".as_slice()),
+        ("Repeat(Enter)", b"\x1b[13;1:2u".as_slice()),
+    ]);
     // Each independently named red reaches a different unintended input first.
     let first = match (saved_paid, size.0) {
         (false, 80) => "Alt+a",
@@ -519,6 +517,9 @@ fn decode_kitty_key_event_child() {
         ),
         (KeyCode::Char('a'), KeyModifiers::SUPER, KeyEventKind::Press),
         (KeyCode::Char('a'), KeyModifiers::NONE, KeyEventKind::Repeat),
+        (KeyCode::Enter, KeyModifiers::CONTROL, KeyEventKind::Press),
+        (KeyCode::Enter, KeyModifiers::ALT, KeyEventKind::Press),
+        (KeyCode::Enter, KeyModifiers::SUPER, KeyEventKind::Press),
         (KeyCode::Enter, KeyModifiers::SHIFT, KeyEventKind::Press),
         (KeyCode::Enter, KeyModifiers::NONE, KeyEventKind::Repeat),
     ];
@@ -537,9 +538,347 @@ fn kitty_sequences_decode_real_modifiers_and_repeat_events() {
     let root = tempfile::tempdir().unwrap();
     let mut pty = Pty::spawn_sized(root.path(), &[("SQUAD_PAID_SCAN_DECODE", "1")], 80, 24);
     pty.wait_for("decoder ready", |s| s.contains("KEY DECODER READY"));
-    pty.send(b"\x1b[97;3u\x1b[97;5u\x1b[97;9u\x1b[97;1:2u\x1b[13;2u\x1b[13;1:2u");
+    pty.send(b"\x1b[97;3u\x1b[97;5u\x1b[97;9u\x1b[97;1:2u\x1b[13;5u\x1b[13;3u\x1b[13;9u\x1b[13;2u\x1b[13;1:2u");
     pty.wait_for("decoder checked actual crossterm events", |s| {
         s.contains("KEY DECODER VERIFIED")
     });
     assert_eq!(pty.wait_exit().exit_code(), 0);
+}
+
+fn native_session_db(root: &Path) -> rusqlite::Connection {
+    let data = root.join("data");
+    let index = rusqlite::Connection::open_with_flags(
+        data.join("sessions.db"),
+        rusqlite::OpenFlags::SQLITE_OPEN_READ_ONLY,
+    )
+    .unwrap();
+    let id: String = index
+        .query_row(
+            "SELECT id FROM sessions ORDER BY opened DESC,id DESC LIMIT 1",
+            [],
+            |row| row.get(0),
+        )
+        .unwrap();
+    rusqlite::Connection::open_with_flags(
+        data.join("sessions").join(id).join("squad.db"),
+        rusqlite::OpenFlags::SQLITE_OPEN_READ_ONLY,
+    )
+    .unwrap()
+}
+async fn native_modified_enter_preserves_exact_quote(size: (u16, u16)) {
+    let root = tempfile::tempdir().unwrap();
+    let server = scan_provider::OfflineServer::start("happy", 0, 0)
+        .await
+        .unwrap();
+    let extra = [
+        ("OPENROUTER_API_KEY", "fixture-key"),
+        ("OPENROUTER_BASE_URL", server.base_url.as_str()),
+        ("SQUAD_MODEL_MEMBER0", "fixture/member0"),
+        ("SQUAD_MODEL_MEMBER1", "fixture/member1"),
+        ("SQUAD_MODEL_MEMBER2", "fixture/member2"),
+        ("SQUAD_JUDGE_MODEL", "fixture/judge"),
+        ("SQUAD_PING", "off"),
+        ("SQUAD_ROUNDS", "1"),
+        ("SQUAD_DAILY_MAX_USD", "200"),
+        ("SQUAD_DEBATE_CONFIRM_USD", "0.000001"),
+        ("SQUAD_FX", "off"),
+        ("SQUAD_CATALOG", "off"),
+    ];
+    let mut pty = Pty::spawn_sized(root.path(), &extra, size.0, size.1);
+    pty.wait_for("room start", |s| s.contains("What are you here to do?"));
+    pty.send(b"\x07");
+    pty.wait_for("expert start", |s| s.contains("[p]lan"));
+    pty.send(b"@all $tournament Design an offline guard test\r");
+    let native_review =
+        |s: &str| s.contains("Preflight") && s.contains("Enter: Back") && s.contains("Y Run");
+    pty.wait_for("complete native paid quote", native_review);
+    let db = native_session_db(root.path());
+    let quote = || {
+        db.query_row("SELECT plan_id,plan_json FROM contests WHERE kind='tournament' ORDER BY rowid DESC LIMIT 1", [], |row| Ok((row.get::<_, String>(0)?, row.get::<_, String>(1)?))).unwrap()
+    };
+    let frozen = quote();
+    let raw: serde_json::Value = serde_json::from_str(&frozen.1).unwrap();
+    assert_eq!(raw["base"]["planId"].as_str(), Some(frozen.0.as_str()));
+    assert!(
+        db.query_row(
+            "SELECT EXISTS(SELECT 1 FROM events WHERE kind='tournament.preflight')",
+            [],
+            |row| row.get::<_, bool>(0)
+        )
+        .unwrap()
+    );
+    let count = |table: &str| {
+        db.query_row(&format!("SELECT COUNT(*) FROM {table}"), [], |row| {
+            row.get::<_, i64>(0)
+        })
+        .unwrap()
+    };
+    let receipts = count("receipts");
+    assert_eq!(count("attempts"), 0);
+    let calls = server.chat_log().len();
+    for (label, bytes) in [
+        ("Ctrl+Enter", b"\x1b[13;5u".as_slice()),
+        ("Alt+Enter", b"\x1b[13;3u".as_slice()),
+        ("Super+Enter", b"\x1b[13;9u".as_slice()),
+        ("Shift+Enter", b"\x1b[13;2u".as_slice()),
+    ] {
+        pty.send(bytes);
+        pty.send(b"\x1bOP");
+        pty.wait_for("help processing barrier after modified Enter", |s| {
+            s.contains("Help") && s.contains("Tab index")
+        });
+        assert_eq!(
+            count("receipts"),
+            receipts,
+            "{label} produced a durable request receipt"
+        );
+        assert_eq!(count("attempts"), 0, "{label} started provider work");
+        assert_eq!(quote(), frozen, "{label} changed the durable quote");
+        assert_eq!(
+            server.chat_log().len(),
+            calls,
+            "{label} called the local provider"
+        );
+        pty.send(b"\x1b");
+        pty.wait_for("identical native quote after help closes", native_review);
+        assert_eq!(
+            quote(),
+            frozen,
+            "help close changed the quote after {label}"
+        );
+        assert_eq!(count("receipts"), receipts);
+        assert_eq!(count("attempts"), 0);
+    }
+    pty.send(b"y");
+    pty.wait_for("fresh plain y confirms that exact native plan", |_| {
+        db.query_row("SELECT EXISTS(SELECT 1 FROM events WHERE kind='contest.preflight.result' AND json_extract(payload,'$.planId')=?1 AND json_extract(payload,'$.status')='confirmed')", [&frozen.0], |row| row.get::<_,bool>(0)).unwrap()
+    });
+    pty.wait_for("approved plan starts local fixture work", |_| {
+        count("attempts") > 0
+    });
+    let unrelated: i64 = db.query_row("SELECT COUNT(*) FROM events WHERE kind='contest.preflight.result' AND json_extract(payload,'$.status')='confirmed' AND json_extract(payload,'$.planId')!=?1", [&frozen.0], |row| row.get(0)).unwrap();
+    assert_eq!(
+        unrelated, 0,
+        "fresh approval must bind only the displayed plan"
+    );
+    pty.send(b"\x03");
+    pty.wait_for("work cancellation settles", |_| {
+        db.query_row(
+            "SELECT NOT EXISTS(SELECT 1 FROM work WHERE status IN ('queued','running'))",
+            [],
+            |row| row.get::<_, bool>(0),
+        )
+        .unwrap()
+    });
+    // A settled SQL cancellation can arrive before the App processes its feed.
+    // Close the settled notice, then wait for the real idle controls before
+    // sending the distinct quit intent. No deadline or financial assertion changes.
+    pty.send(b"\x1b");
+    pty.wait_for("idle controls after stopped work", |s| {
+        s.contains("Ctrl+C quit") && !s.contains("Cancelling work")
+    });
+    pty.send(b"\x03");
+    assert_eq!(pty.wait_exit().exit_code(), 0);
+}
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn native_modified_enter_preserves_quote_and_zero_attempts_80x24() {
+    native_modified_enter_preserves_exact_quote((80, 24)).await;
+}
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn native_modified_enter_preserves_quote_and_zero_attempts_120x36() {
+    native_modified_enter_preserves_exact_quote((120, 36)).await;
+}
+
+async fn raw_shorter_plan_enter_navigates_without_spending(size: (u16, u16)) {
+    let root = tempfile::tempdir().unwrap();
+    let server = scan_provider::OfflineServer::start("chaos-chain-paid", 0, 0)
+        .await
+        .unwrap();
+    let extra = [
+        ("OPENROUTER_API_KEY", "fixture-key"),
+        ("OPENROUTER_BASE_URL", server.base_url.as_str()),
+        ("SQUAD_MODEL_MEMBER0", "fixture/member0"),
+        ("SQUAD_MODEL_MEMBER1", "fixture/member1"),
+        ("SQUAD_MODEL_MEMBER2", "fixture/member2"),
+        ("SQUAD_MODEL_MEMBER3", "fixture/member3"),
+        ("SQUAD_JUDGE_MODEL", "fixture/judge"),
+        ("SQUAD_PING", "off"),
+        ("SQUAD_ROUNDS", "1"),
+        ("SQUAD_DAILY_MAX_USD", "200"),
+        ("SQUAD_DEBATE_CONFIRM_USD", "100"),
+        ("SQUAD_FX", "off"),
+        ("SQUAD_CATALOG", "off"),
+    ];
+    let mut pty = Pty::spawn_sized(root.path(), &extra, size.0, size.1);
+    pty.wait_for("guided start", |s| s.contains("What are you here to do?"));
+    pty.send(b"\r");
+    pty.wait_for("guided build", |s| {
+        s.contains("Compete to choose the best plan")
+    });
+    pty.send(b"\r");
+    pty.wait_for("guided question", |s| s.contains("Type below"));
+    let brief = "NO_CONSENSUS Design a bounded offline marketplace";
+    pty.send(format!("{brief}\r").as_bytes());
+    pty.wait_for("guided participants", |s| s.contains("Who takes part"));
+    pty.send(b"\r");
+    pty.wait_for("actual computed shorter-plan context repair", |s| {
+        s.contains("Shorter plans for all 4 entrants")
+            && s.contains("Currently selected:")
+            && s.contains("forecast $")
+    });
+    let repair = pty.contents();
+    let normalized = repair.split_whitespace().collect::<Vec<_>>().join(" ");
+    assert!(
+        normalized.contains("forecast $0.02"),
+        "the real context-repair row is a forecast, not paid authority: {repair}"
+    );
+    let db = native_session_db(root.path());
+    let calls_before = (
+        server.chat_log().len(),
+        server.ping_requests().len(),
+        server.probe_requests().len(),
+    );
+    let no_spend = || {
+        let (attempts, holds, reserved): (i64, i64, i64) = db.query_row(
+            "SELECT (SELECT COUNT(*) FROM attempts), (SELECT COUNT(*) FROM reservations), (SELECT COALESCE(SUM(reserved_micros),0) FROM spend_daily)", [], |row| Ok((row.get(0)?, row.get(1)?, row.get(2)?))
+        ).unwrap();
+        assert_eq!(
+            (attempts, holds, reserved),
+            (0, 0, 0),
+            "review navigation must not start or reserve provider work"
+        );
+        assert_eq!(
+            (
+                server.chat_log().len(),
+                server.ping_requests().len(),
+                server.probe_requests().len()
+            ),
+            calls_before,
+            "review navigation must not call a model"
+        );
+    };
+    no_spend();
+    pty.send(b"\r");
+    pty.wait_for("whole-chain review reached without spending", |s| {
+        // Run this assertion on every observed transition, including before the
+        // complete whole-chain review has become visible.
+        no_spend();
+        s.contains("Whole guided path · before paid work")
+            && s.contains("Cancel · keep the brief")
+            && s.contains("Planned full-attempt bounds:")
+            && !s.contains("Preflight")
+    });
+    no_spend();
+    // Setup is deliberately deferred until the distinct review is approved.
+    // Before approval, the durable pending request owns the retained brief.
+    let pending: String = db.query_row(
+        "SELECT pending_request_json FROM contests WHERE kind='tournament' ORDER BY rowid DESC LIMIT 1",
+        [], |row| row.get(0),
+    ).unwrap();
+    let pending: serde_json::Value = serde_json::from_str(&pending).unwrap();
+    let retained: squad_protocol::UserMessageInput =
+        serde_json::from_value(pending["input"].clone()).unwrap_or_else(|error| {
+            panic!("invalid frozen UserMessageInput: {error}; pending={pending:#}")
+        });
+    let frozen: String = db
+        .query_row(
+            "SELECT plan_json FROM contests WHERE kind='tournament' ORDER BY rowid DESC LIMIT 1",
+            [],
+            |row| row.get(0),
+        )
+        .unwrap();
+    let frozen: squad_protocol::TournamentPreflight = serde_json::from_str(&frozen).unwrap();
+    let context = squad_protocol::parser::ParseContext {
+        roster: frozen.base.participants,
+        ..Default::default()
+    };
+    // Recovery can rebuild the native command with a newline after the mode.
+    // Decode the saved contract with the real parser rather than assuming its
+    // command spelling or whitespace; the prompt itself must remain exact.
+    let parsed = squad_protocol::parser::parse(
+        retained.text.as_str(),
+        &squad_protocol::parser::SubmissionMeta {
+            quote: retained.quote.unwrap_or_default(),
+            reply_to: retained.reply_to.unwrap_or_default(),
+        },
+        &context,
+    )
+    .unwrap_or_else(|error| panic!("invalid frozen tournament: {error:?}; pending={pending:#}"));
+    let squad_protocol::ParsedInput::Tournament { prompt, .. } = parsed else {
+        panic!("expected frozen tournament, got {parsed:?}; pending={pending:#}");
+    };
+    assert_eq!(
+        prompt, brief,
+        "the frozen request must retain the exact original brief before approval"
+    );
+    let setups_before: i64 = db
+        .query_row(
+            "SELECT COUNT(*) FROM events WHERE kind='tournament.setup'",
+            [],
+            |row| row.get(0),
+        )
+        .unwrap();
+    assert_eq!(
+        setups_before, 0,
+        "navigation must not publish the future paid setup"
+    );
+    let plan: String = db
+        .query_row(
+            "SELECT plan_id FROM contests WHERE kind='tournament' ORDER BY rowid DESC LIMIT 1",
+            [],
+            |row| row.get(0),
+        )
+        .unwrap();
+    // Navigation used Enter without spending. Only this distinct, fully drawn
+    // within-limit review may now accept Enter on its recommended Run row.
+    assert!(pty.contents().contains("3/t/T") && pty.contents().contains("Run"));
+    assert!(
+        pty.contents().contains("Enter Use selected"),
+        "{}",
+        pty.contents()
+    );
+    pty.send(b"\r");
+    pty.wait_for("explicit review approval starts this plan", |_| {
+        db.query_row("SELECT EXISTS(SELECT 1 FROM events WHERE kind='contest.preflight.result' AND json_extract(payload,'$.planId')=?1 AND json_extract(payload,'$.status')='confirmed') AND EXISTS(SELECT 1 FROM attempts)", [&plan], |row| row.get::<_,bool>(0)).unwrap()
+    });
+    let setup: String = db
+        .query_row(
+            "SELECT payload FROM events WHERE kind='tournament.setup' ORDER BY seq DESC LIMIT 1",
+            [],
+            |row| row.get(0),
+        )
+        .unwrap();
+    let setup: serde_json::Value = serde_json::from_str(&setup).unwrap();
+    assert_eq!(
+        setup["prompt"].as_str(),
+        Some(brief),
+        "approved setup must retain the exact original brief"
+    );
+
+    pty.send(b"\x03");
+    pty.wait_for("stop approved work", |_| {
+        db.query_row(
+            "SELECT NOT EXISTS(SELECT 1 FROM work WHERE status IN ('queued','running'))",
+            [],
+            |row| row.get::<_, bool>(0),
+        )
+        .unwrap()
+    });
+    // A settled SQL cancellation can arrive before the App processes its feed.
+    // Close the settled notice, then wait for the real idle controls before
+    // sending the distinct quit intent. No deadline or financial assertion changes.
+    pty.send(b"\x1b");
+    pty.wait_for("idle controls after stopped work", |s| {
+        s.contains("Ctrl+C quit") && !s.contains("Cancelling work")
+    });
+    pty.send(b"\x03");
+    assert_eq!(pty.wait_exit().exit_code(), 0);
+}
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn raw_shorter_plan_enter_only_reviews_80x24() {
+    raw_shorter_plan_enter_navigates_without_spending((80, 24)).await;
+}
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn raw_shorter_plan_enter_only_reviews_120x36() {
+    raw_shorter_plan_enter_navigates_without_spending((120, 36)).await;
 }

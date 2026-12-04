@@ -6,7 +6,9 @@ All notable changes to Squad will be documented in this file, following
 
 ## Unreleased
 
-- Recovery and paid scan consent reject modified, repeated and unprinted approval shortcuts; recovery defaults to Back when its quote cannot justify Enter.
+- Modified Enter leaves financial reviews unchanged; shorter-plan repairs keep Enter navigation to a separate spending review and retain their forecast label.
+
+- Recovery and paid scan consent reject modified, repeated and unprinted approval shortcuts; direct paid recovery defaults to Back when its quote cannot justify Enter.
 
 - Paid reviews require a fresh advertised key: numeric menu aliases, held repeats and modified Enter cannot approve; guided `t`/`T` and shifted `?` match their labels.
 - Human prices preserve ceiling/remaining comparisons with fractional-micro estimates; amounts below one microdollar use a six-decimal bound instead of zero.

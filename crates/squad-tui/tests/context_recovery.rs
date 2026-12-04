@@ -1021,14 +1021,7 @@ fn guided_shorter_entry_repair_preserves_paid_chain_review_and_free_auto_confirm
             .collect();
         assert!(recovery::key(
             &mut app,
-            &KeyEvent::new(
-                if paid == Some(false) {
-                    KeyCode::Enter
-                } else {
-                    KeyCode::Char('1')
-                },
-                KeyModifiers::NONE
-            )
+            &KeyEvent::new(KeyCode::Enter, KeyModifiers::NONE)
         ));
         let Some(Request::UserMessage {
             input,

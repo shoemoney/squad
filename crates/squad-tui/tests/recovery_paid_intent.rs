@@ -445,11 +445,22 @@ fn verified_free_enter(size: (u16, u16)) {
             KeyModifiers::NONE,
             KeyEventKind::Press,
         );
-        assert_eq!(
+        assert!(
             matches!(app.pending, Some(Request::UserMessage { .. })),
-            known_free,
-            "only authoritative known-free metadata preserves free Enter"
+            "a free repair or navigation to a required review remains Enter-accessible"
         );
+        if !known_free {
+            assert!(
+                matches!(
+                    app.pending,
+                    Some(Request::UserMessage {
+                        preconfirmed: false,
+                        ..
+                    })
+                ),
+                "unknown prices may only navigate to review, never count as free consent"
+            );
+        }
     }
 }
 #[test]
