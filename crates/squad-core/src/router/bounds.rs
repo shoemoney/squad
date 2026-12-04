@@ -193,6 +193,65 @@ pub fn kind_key(kind: &WorkKind) -> String {
 fn invalid(message: &'static str) -> StoreError {
     StoreError::Domain(ErrorCode::CONFIG_INVALID, message)
 }
+/// Fixed request capacity reserved before embedding step data. Admission and
+/// context-sized PRD stages must subtract the same prompt, schema, repair,
+/// completion and safety envelope from the model's context.
+#[derive(Debug, Clone, Copy)]
+pub struct RequestEnvelope {
+    /// Compatibility baseline for detecting schema-caused growth only. Dispatch
+    /// always uses `input` and `required`, including the wire schema reserve.
+    pub input_without_wire_schema: u64,
+    pub input: u64,
+    pub repair: u64,
+    pub output: u64,
+    pub safety: u64,
+}
+impl RequestEnvelope {
+    pub fn input_with_data(self, data: u64) -> u64 {
+        self.input.saturating_add(data)
+    }
+    pub fn required(self, data: u64) -> u64 {
+        self.input_with_data(data)
+            .saturating_add(self.repair)
+            .saturating_add(self.output)
+            .saturating_add(self.safety)
+    }
+    /// Identify requests that fit before separate wire schemas were reserved.
+    /// This does not authorize dispatch or change the full request budget.
+    pub fn required_without_wire_schema(self, data: u64) -> u64 {
+        self.input_without_wire_schema
+            .saturating_add(data)
+            .saturating_add(self.repair)
+            .saturating_add(self.output)
+            .saturating_add(self.safety)
+    }
+    pub fn data_budget(self, context_length: u64) -> u64 {
+        context_length.saturating_sub(self.required(0))
+    }
+}
+pub fn request_envelope(
+    step: &Step,
+    visible: u32,
+    reasoning: u32,
+    context_length: u64,
+) -> RequestEnvelope {
+    let input_without_wire_schema = step
+        .template
+        .saturating_add(MESSAGE_FRAME)
+        .saturating_add(step.schema);
+    RequestEnvelope {
+        input_without_wire_schema,
+        input: input_without_wire_schema
+            .saturating_add(squad_agents::context::schema_wire_bound(step.schema)),
+        repair: step
+            .repair_extra
+            .filter(|_| !step.kind.is_executor())
+            .map_or(0, |extra| artifact(visible).saturating_add(extra)),
+        output: u64::from(visible).saturating_add(u64::from(reasoning)),
+        safety: 1024.max(context_length.div_ceil(20)),
+    }
+}
+
 /// Price a frozen step list against the resolved catalog. Fails closed with
 /// `CONTEXT_TOO_LARGE` when a step cannot fit its model.
 pub fn price(
@@ -273,12 +332,6 @@ fn price_internal(
                 .ok()
                 .filter(|n| *n > 0)
                 .ok_or_else(|| invalid("Invalid saved model context length"))?;
-            let own_input = step
-                .template
-                .saturating_add(MESSAGE_FRAME)
-                .saturating_add(step.schema)
-                .saturating_add(squad_agents::context::schema_wire_bound(step.schema))
-                .saturating_add(step.data);
             let visible = if output_limit.is_some() {
                 let limit = output_limit.unwrap_or(u32::MAX);
                 let remaining = limit.checked_sub(reasoning).filter(|n| *n > 0)
@@ -287,17 +340,12 @@ fn price_internal(
             } else {
                 step.visible
             };
-            let output = u64::from(visible) + u64::from(reasoning);
-            let repair_input =
-                if let Some(extra) = step.repair_extra.filter(|_| !step.kind.is_executor()) {
-                    own_input
-                        .saturating_add(artifact(visible))
-                        .saturating_add(extra)
-                } else {
-                    own_input
-                };
-            let safety = 1024.max(context_length.div_ceil(20));
-            let required = repair_input.saturating_add(output).saturating_add(safety);
+            let envelope = request_envelope(step, visible, reasoning, context_length);
+            let own_input = envelope.input_with_data(step.data);
+            let output = envelope.output;
+            let repair_input = own_input.saturating_add(envelope.repair);
+            let safety = envelope.safety;
+            let required = envelope.required(step.data);
             if required > context_length {
                 failures.push(serde_json::json!({
                     "member": target, "model": binding.model, "step": step.kind,
@@ -447,6 +495,67 @@ pub fn catalog_ceiling(models: &[Model], steps: &[Step]) -> Result<f64> {
 #[cfg(test)]
 mod fee_tests {
     use super::*;
+    #[test]
+    fn larger_schema_reserves_the_same_envelope_and_reduces_stage_data_capacity() {
+        let mut step = Step {
+            kind: WorkKind::BassAckwardsPrdFinalize,
+            target: "judge".into(),
+            alternatives: vec![],
+            template: 1000,
+            schema: 1000,
+            data: 0,
+            visible: 2048,
+            calls: 1,
+            attempts: 3,
+            repair_extra: Some(2048),
+        };
+        let context = 65_536;
+        let before = request_envelope(&step, step.visible, 0, context);
+        step.schema += 3000;
+        let after = request_envelope(&step, step.visible, 0, context);
+        assert_eq!(
+            after.input - before.input,
+            12_000,
+            "the prompt copy plus three-byte wire allowance reserve four times schema growth"
+        );
+        assert_eq!(
+            before.data_budget(context) - after.data_budget(context),
+            12_000
+        );
+        assert_eq!(after.required(after.data_budget(context)), context);
+        assert!(after.required(before.data_budget(context)) > context);
+        let schema_only_data = after.data_budget(context) + 1;
+        assert!(after.required(schema_only_data) > context);
+        assert!(
+            after.required_without_wire_schema(schema_only_data) <= context,
+            "a schema-only crossing remains eligible for stage resizing"
+        );
+        let originally_oversized_data = context;
+        assert!(
+            after.required_without_wire_schema(originally_oversized_data) > context,
+            "genuinely oversized material must retain the existing recovery choices"
+        );
+        let saturated = request_envelope(
+            &Step {
+                template: u64::MAX,
+                ..step.clone()
+            },
+            step.visible,
+            0,
+            context,
+        );
+        assert_eq!(
+            saturated.required_without_wire_schema(0),
+            u64::MAX,
+            "the baseline must not subtract wire bytes from a saturated total"
+        );
+        assert_eq!(after.data_budget(1), 0);
+        assert!(
+            after.required(0) > 1,
+            "zero data capacity must not make oversized fixed overhead fit"
+        );
+    }
+
     #[test]
     fn preview_funds_prompt_schema_and_separate_wire_copy() {
         let db = Connection::open_in_memory().unwrap();

@@ -209,54 +209,93 @@ fn accounting_rejects_invalid_costs_without_fabricating_zero() {
 }
 
 #[tokio::test]
-async fn ordinary_retry_has_two_durable_attempts_and_replaces_partial_output() {
+async fn ordinary_lost_partial_keeps_one_attempt_and_known_billing_is_not_an_answer() {
     let server = fake::FakeOpenRouter::start().await;
-    server
-        .completions(vec![
-            fake::raw_sse(format!("data: {}\n\n", serde_json::json!({"id":"gen-first", "model":fake::MODEL, "choices":[{"index":0,"delta":{"content":"PARTIAL_OLD"}}]}))),
-            fake::streaming("recovered", "stop"),
-        ])
-        .await;
+    server.completions(vec![
+        fake::raw_sse(format!("data: {}\n\n", serde_json::json!({"id":"gen-first", "model":fake::MODEL, "choices":[{"index":0,"delta":{"content":"PARTIAL_OLD"}}]}))),
+        fake::streaming("MUST_NOT_BUY_RECOVERED_ANSWER", "stop"),
+    ]).await;
+    server.generation("gen-first",serde_json::json!({"tokens_prompt":11,"tokens_completion":1,"total_cost":0.000045,"model":fake::MODEL})).await;
     let f = Fixture::new("alice", "current");
     let (ctx, _tx) = f.context();
     let cancel = ctx.cancel.clone();
     let task = worker::spawn(ctx, executor(&server));
-    wait_completed(&f).await;
+    squad_test_support::timeout(
+        Duration::from_secs(3),
+        "agents_integration.rs::ordinary_lost_partial_keeps_one_attempt",
+        async {
+            loop {
+                if f.requests.lock().unwrap().iter().any(
+                    |r| matches!(r,ExecutorRequest::Presence(p) if p.status==PresenceStatus::Error),
+                ) {
+                    break;
+                }
+                tokio::task::yield_now().await;
+            }
+        },
+    )
+    .await
+    .unwrap();
     cancel.cancel();
     task.await.unwrap().unwrap();
     let requests = f.requests.lock().unwrap().clone();
     let starts: Vec<_> = requests
         .iter()
-        .filter_map(|r| {
-            if let ExecutorRequest::StartAttempt { attempt, .. } = r {
-                Some(*attempt)
-            } else {
-                None
-            }
+        .filter_map(|r| match r {
+            ExecutorRequest::StartAttempt { attempt, .. } => Some(*attempt),
+            _ => None,
         })
         .collect();
-    assert_eq!(starts, vec![1, 2]);
-    assert!(requests.iter().any(|r| matches!(r, ExecutorRequest::Delta { delta, .. } if delta.generation.attempt == 1 && delta.text == "PARTIAL_OLD")));
-    assert!(requests.iter().any(|r| matches!(r, ExecutorRequest::Result { attempt: 2, output: EnvelopePayload::AgentReply(reply), .. } if reply.content == "recovered")));
-
-    let attempts: std::collections::BTreeSet<_> = requests
-        .iter()
-        .filter_map(|r| {
-            if let ExecutorRequest::Account { record, .. } = r {
-                Some(record.attempt)
-            } else {
-                None
-            }
-        })
-        .collect();
-    assert_eq!(attempts, std::collections::BTreeSet::from([1, 2]));
-    assert!(
-        requests
-            .iter()
-            .any(|r| matches!(r, ExecutorRequest::Result { attempt: 2, .. }))
+    assert_eq!(
+        starts,
+        vec![1],
+        "lost partial output cannot authorize a second provider attempt"
     );
-    drop(requests);
-    assert_eq!(server.captured_bodies().await.len(), 2);
+    assert!(requests.iter().any(|r| matches!(r, ExecutorRequest::Delta { delta, .. } if delta.generation.attempt == 1 && delta.text == "PARTIAL_OLD")));
+    assert!(
+        !requests
+            .iter()
+            .any(|r| matches!(r, ExecutorRequest::Result { .. })),
+        "a generation receipt settles billing, not the unsaved answer"
+    );
+    let accounts: Vec<_> = requests
+        .iter()
+        .filter_map(|r| match r {
+            ExecutorRequest::Account { record, .. } => Some(record),
+            _ => None,
+        })
+        .collect();
+    assert!(!accounts.is_empty());
+    assert!(accounts.iter().all(|record| record.attempt == 1));
+    let terminal = accounts
+        .iter()
+        .rev()
+        .find(|record| record.outcome == UsageOutcome::Failed)
+        .expect("lost stream has terminal accounting evidence");
+    assert_eq!(terminal.provider_request_id.as_deref(), Some("gen-first"));
+    assert_eq!(
+        terminal.provider_metadata.get("resultUnknown"),
+        Some(&serde_json::json!(true))
+    );
+    assert_eq!(
+        terminal.provider_metadata.get("resultUnknownCode"),
+        Some(&serde_json::json!("PROVIDER_NETWORK_ERROR"))
+    );
+    assert!(
+        terminal
+            .provider_metadata
+            .get("resultUnknownCause")
+            .and_then(|value| value.as_str())
+            .is_some_and(|cause| !cause.is_empty())
+    );
+    assert!(!terminal.provider_metadata.contains_key("providerResult"));
+    assert!(!terminal.provider_metadata.contains_key("knownUnsent"));
+    assert_eq!(
+        terminal.usage.as_ref().and_then(|usage| usage.cost_usd),
+        Some(0.000045),
+        "known cost does not recover the lost result"
+    );
+    assert_eq!(server.captured_bodies().await.len(), 1);
 }
 #[tokio::test]
 async fn cancellation_interrupts_active_http_and_retains_unknown_charge() {
@@ -856,12 +895,40 @@ async fn accounting_rejection_after_dispatch_never_retries_a_paid_call() {
         .await
         .unwrap();
         cancel.cancel();
-        let result = task.await.unwrap();
+        // A domain refusal is work-local even after HTTP dispatch. A real
+        // StoreUnavailable is covered separately and remains worker-fatal.
+        task.await.unwrap().unwrap();
+        let requests = f.requests.lock().unwrap().clone();
         if explicit {
-            assert!(result.is_err());
-        } else {
-            result.unwrap();
+            let failure = requests
+                .iter()
+                .find_map(|request| match request {
+                    ExecutorRequest::Failed { error, .. } => Some(error),
+                    _ => None,
+                })
+                .expect("original domain rejection must be committed locally");
+            assert_eq!(failure.code, ErrorCode::INTERNAL_ERROR);
+            assert_eq!(failure.text.as_str(), "fixture accounting failed");
+            assert!(
+                failure.retryable,
+                "the original refusal fields must survive"
+            );
+            assert!(failure.provider_status.is_none());
+            assert!(failure.provider_message.is_none());
+            assert!(failure.recovery.is_none());
+            assert_eq!(failure.work_id, Some(f.grant.lock().unwrap().work.work_id));
+            assert_eq!(
+                failure.related_event_id,
+                Some(f.grant.lock().unwrap().work.trigger_event_id)
+            );
         }
+        assert!(
+            !requests
+                .iter()
+                .any(|request| matches!(request, ExecutorRequest::Result { .. })),
+            "rejected accounting cannot fabricate an accepted provider answer"
+        );
+        assert!(requests.iter().any(|request|matches!(request,ExecutorRequest::Account{record,..} if record.provider_request_id.is_some())));
         assert_eq!(server.captured_bodies().await.len(), 1);
         assert!(
             !f.requests
@@ -943,67 +1010,54 @@ async fn tournament_rounds_end_with_current_task_and_own_critiques() {
 }
 
 #[tokio::test]
-async fn tournament_acknowledgements_retry_once_and_keep_labelled_final_text() {
-    for final_text in ["Use stderr.", "Noted."] {
+async fn tournament_acknowledgement_wording_is_retained_without_a_reminder() {
+    for answer in ["Use stderr.", "Noted."] {
         let server = fake::FakeOpenRouter::start().await;
         server
-            .completions(vec![
-                fake::streaming("Noted.", "stop"),
-                fake::streaming(final_text, "stop"),
-            ])
+            .completions(vec![fake::streaming(answer, "stop")])
             .await;
         let f = Fixture::new("alice", "What makes a useful CLI?");
         {
-            let mut g = f.grant.lock().unwrap();
-            g.work.contest_id = Some(ContestId::new());
-            g.work.round = Some(2);
-            g.work.replay = Some(0);
+            let mut grant = f.grant.lock().unwrap();
+            grant.work.contest_id = Some(ContestId::new());
+            grant.work.round = Some(2);
+            grant.work.replay = Some(0);
             let mut reference = prompt().system;
             reference.template_id = Text::new("tournament.entrant.md").unwrap();
-            g.work.prompt_ref = Some(reference);
+            grant.work.prompt_ref = Some(reference);
         }
         let (ctx, _) = f.context();
-        let g = f.grant.lock().unwrap().clone();
+        let grant = f.grant.lock().unwrap().clone();
         executor(&server)
-            .execute(&ctx, g, ctx.cancel.clone())
+            .execute(&ctx, grant, ctx.cancel.clone())
             .await
             .unwrap();
-        let bodies = server.captured_bodies().await;
-        assert_eq!(bodies.len(), 2);
-        assert!(
-            bodies[1]["messages"].as_array().unwrap().last().unwrap()["content"]
-                .as_str()
-                .unwrap()
-                .contains("an acknowledgement is not an answer")
-        );
+        assert_eq!(server.captured_bodies().await.len(), 1);
         let requests = f.requests.lock().unwrap();
         let entry = requests
             .iter()
-            .find_map(|r| match r {
+            .find_map(|request| match request {
                 ExecutorRequest::Result {
-                    output: EnvelopePayload::TournamentEntry(e),
+                    output: EnvelopePayload::TournamentEntry(entry),
                     ..
-                } => Some(e),
+                } => Some(entry),
                 _ => None,
             })
-            .unwrap();
+            .expect("normally completed text is retained");
         let DebateTurnOutcome::Completed { content, .. } = &entry.outcome else {
             panic!("missing answer")
         };
-        assert_eq!(
-            content,
-            &if final_text == "Noted." {
-                "Did not answer: Noted.".into()
-            } else {
-                final_text.to_string()
-            }
-        );
-        assert_eq!(entry.generation.attempt, 2);
+        assert_eq!(content, answer);
+        assert_eq!(entry.generation.attempt, 1);
+        assert!(!requests.iter().any(|request| matches!(
+            request,
+            ExecutorRequest::Failed { .. } | ExecutorRequest::StartAttempt { .. }
+        )));
     }
 }
 
 #[tokio::test]
-async fn shrinking_future_work_entries_get_one_reminder_at_five_lengths() {
+async fn shrinking_deferral_wording_is_retained_at_five_lengths_without_a_reminder() {
     for words in [9, 35, 93, 189, 23] {
         let mut tokens = "Noted; ready for round two; next prompt requested now"
             .split_whitespace()
@@ -1014,10 +1068,7 @@ async fn shrinking_future_work_entries_get_one_reminder_at_five_lengths() {
         let text = tokens.join(" ");
         let server = fake::FakeOpenRouter::start().await;
         server
-            .completions(vec![
-                fake::streaming(&text, "stop"),
-                fake::streaming(if words == 189 { &text } else { "Use stderr." }, "stop"),
-            ])
+            .completions(vec![fake::streaming(&text, "stop")])
             .await;
         let f = Fixture::new("alice", "Write a detailed CLI plan.");
         let mut previous = history(
@@ -1030,24 +1081,28 @@ async fn shrinking_future_work_entries_get_one_reminder_at_five_lengths() {
         }
         f.history.lock().unwrap().push(previous);
         {
-            let mut g = f.grant.lock().unwrap();
-            g.work.contest_id = Some(ContestId::new());
-            g.work.round = Some(2);
-            g.work.replay = Some(0);
-            g.work.history_through = HistoryPosition::new(2).unwrap();
+            let mut grant = f.grant.lock().unwrap();
+            grant.work.contest_id = Some(ContestId::new());
+            grant.work.round = Some(2);
+            grant.work.replay = Some(0);
+            grant.work.history_through = HistoryPosition::new(2).unwrap();
             let mut reference = prompt().system;
             reference.template_id = Text::new("tournament.entrant.md").unwrap();
-            g.work.prompt_ref = Some(reference);
+            grant.work.prompt_ref = Some(reference);
         }
         let (ctx, _) = f.context();
-        let g = f.grant.lock().unwrap().clone();
+        let grant = f.grant.lock().unwrap().clone();
         executor(&server)
-            .execute(&ctx, g, ctx.cancel.clone())
+            .execute(&ctx, grant, ctx.cancel.clone())
             .await
             .unwrap();
-        assert_eq!(server.captured_bodies().await.len(), 2, "{words}");
+        assert_eq!(server.captured_bodies().await.len(), 1, "{words}");
         let requests = f.requests.lock().unwrap();
-        assert!(requests.iter().any(|r| matches!(r, ExecutorRequest::Result { output: EnvelopePayload::TournamentEntry(TournamentEntry { outcome: DebateTurnOutcome::Completed { content, .. }, .. }), .. } if if words == 189 { content.starts_with("Did not answer:") } else { content == "Use stderr." })));
+        assert!(requests.iter().any(|request| matches!(request, ExecutorRequest::Result { output: EnvelopePayload::TournamentEntry(TournamentEntry { generation, outcome: DebateTurnOutcome::Completed { content, .. }, .. }), .. } if content == &text && generation.attempt == 1)));
+        assert!(!requests.iter().any(|request| matches!(
+            request,
+            ExecutorRequest::Failed { .. } | ExecutorRequest::StartAttempt { .. }
+        )));
     }
 }
 
@@ -1135,14 +1190,59 @@ async fn tournament_long_plan_allowance_reaches_the_provider_request() {
 
 #[tokio::test]
 async fn tournament_rate_waits_do_not_consume_a_long_answers_generation_budget() {
+    use futures::StreamExt;
     let mut fragments = vec![];
     for _ in 0..25 {
         fragments.push(fake::event(serde_json::json!({"choices":[{"index":0,"delta":{"content":"Concrete plan. "},"finish_reason":null}]})).into_bytes());
     }
     fragments.push(fake::stream_body("Verify the result.", "stop").into_bytes());
-    let peer =
-        fake::FragmentedPeer::start_with_rejections(fragments, Duration::from_secs(20), false, 3)
-            .await;
+    let peer = fake::FragmentedPeer::start(fragments, Duration::from_secs(20), false).await;
+    // Seed one independently admitted rejection, then proxy the next single
+    // invocation to the unchanged incremental long-answer fixture. This keeps
+    // the full180s shared wait without authorizing in-transport resend.
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let proxy_base = format!("http://{}/api/v1/", listener.local_addr().unwrap());
+    let upstream = peer
+        .base_url
+        .strip_prefix("http://")
+        .unwrap()
+        .split('/')
+        .next()
+        .unwrap()
+        .to_owned();
+    let proxy_requests = Arc::new(std::sync::atomic::AtomicUsize::new(0));
+    let counted = proxy_requests.clone();
+    let proxy = tokio::spawn(async move {
+        use tokio::io::{AsyncReadExt, AsyncWriteExt};
+        let (mut seed, _) = listener.accept().await.unwrap();
+        let mut received = vec![];
+        loop {
+            let mut bytes = [0; 4096];
+            let count = seed.read(&mut bytes).await.unwrap();
+            assert!(count > 0, "seed request closed before its body");
+            received.extend_from_slice(&bytes[..count]);
+            if let Some(end) = received.windows(4).position(|w| w == b"\r\n\r\n") {
+                let headers = String::from_utf8_lossy(&received[..end]).to_ascii_lowercase();
+                let size = headers
+                    .lines()
+                    .find_map(|line| {
+                        line.strip_prefix("content-length:")
+                            .and_then(|s| s.trim().parse::<usize>().ok())
+                    })
+                    .unwrap();
+                if received.len() >= end + 4 + size {
+                    break;
+                }
+            }
+        }
+        counted.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
+        seed.write_all(b"HTTP/1.1 429 Too Many Requests\r\nRetry-After: 180\r\nContent-Length: 0\r\nConnection: close\r\n\r\n").await.unwrap();
+        drop(seed);
+        let (mut current, _) = listener.accept().await.unwrap();
+        counted.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
+        let mut upstream = tokio::net::TcpStream::connect(upstream).await.unwrap();
+        let _ = tokio::io::copy_bidirectional(&mut current, &mut upstream).await;
+    });
     let server = fake::FakeOpenRouter::start().await;
     let f = Fixture::new("alice", "Design a reliable release plan.");
     {
@@ -1160,7 +1260,32 @@ async fn tournament_rate_waits_do_not_consume_a_long_answers_generation_budget()
     let mut member = executor(&server);
     let member_config = Arc::get_mut(&mut member).unwrap();
     member_config.request.model = "fixture/tournament-clock-budget".into();
-    member_config.client = OpenRouterClient::new(&peer.base_url, "fake-key").unwrap();
+    member_config.client = OpenRouterClient::new(&proxy_base, "fake-key").unwrap();
+    let seed_client = member_config.client.clone();
+    let mut seed_request = member_config.request.clone();
+    seed_request.policy = ExecutionPolicy::SingleAttempt(DeadlineClass::Ordinary);
+    // Keep virtual time fixed while the loopback seed response establishes the
+    // cooldown, so the generation's actual credited wait is exactly180s.
+    tokio::time::pause();
+    let seed = tokio::spawn(async move {
+        seed_client
+            .stream(seed_request, CancellationToken::new())
+            .collect::<Vec<_>>()
+            .await
+    });
+    spin("seeded cooldown", || seed.is_finished()).await;
+    let seed_events = seed.await.unwrap();
+    assert!(seed_events.iter().any(
+        |event| matches!(event,StreamEvent::AttemptFailed {attempt:1,error} if error.rate_limited())
+    ));
+    assert_eq!(
+        seed_events
+            .iter()
+            .filter(|event| matches!(event, StreamEvent::AttemptStarted { .. }))
+            .count(),
+        1
+    );
+    assert_eq!(proxy_requests.load(std::sync::atomic::Ordering::SeqCst), 1);
     let (context, _) = f.context();
     let grant = f.grant.lock().unwrap().clone();
     let task = tokio::spawn(async move {
@@ -1194,29 +1319,12 @@ async fn tournament_rate_waits_do_not_consume_a_long_answers_generation_budget()
             server.captured_bodies().await.len()
         );
     }
-    tokio::time::pause();
     for step in 1..=18 {
         tokio::time::advance(Duration::from_millis(10_001)).await;
         spin("wait credit", || f.requests.lock().unwrap().iter().any(|request| matches!(request,
             ExecutorRequest::CreditRateLimitWait { waited_ms, .. } if *waited_ms >= (step * 10_000).min(180_000)
         )) || task.is_finished()).await;
         assert!(!task.is_finished(), "rate waits exhausted the entry budget");
-        if step % 6 == 0 && step < 18 {
-            spin("next cooldown", || {
-                let requests = f.requests.lock().unwrap();
-                let waits = requests
-                    .iter()
-                    .filter_map(|request| match request {
-                        ExecutorRequest::CreditRateLimitWait { waited_ms, .. } => Some(*waited_ms),
-                        _ => None,
-                    })
-                    .rev()
-                    .take(2)
-                    .collect::<Vec<_>>();
-                waits.len() == 2 && waits[0] == waits[1] && waits[0] >= step * 10_000
-            })
-            .await;
-        }
     }
     spin("first delta", || {
         f.requests
@@ -1264,6 +1372,13 @@ async fn tournament_rate_waits_do_not_consume_a_long_answers_generation_budget()
     task.await.unwrap().unwrap();
     let requests = f.requests.lock().unwrap();
     assert!(requests.iter().all(|request| !matches!(request, ExecutorRequest::CreditRateLimitWait { waited_ms, .. } if *waited_ms > 180_000)));
+    assert!(requests.iter().any(|request| matches!(
+        request,
+        ExecutorRequest::CreditRateLimitWait {
+            waited_ms: 180_000,
+            ..
+        }
+    )));
     assert!(
         !requests
             .iter()
@@ -1286,16 +1401,26 @@ async fn tournament_rate_waits_do_not_consume_a_long_answers_generation_budget()
     assert!(content.ends_with("Verify the result."));
     drop(requests);
     tokio::time::resume();
-    assert_eq!(peer.requests.load(std::sync::atomic::Ordering::SeqCst), 4);
+    assert_eq!(
+        proxy_requests.load(std::sync::atomic::Ordering::SeqCst),
+        2,
+        "one separately failed seed and one admitted entry invocation"
+    );
+    assert_eq!(
+        peer.requests.load(std::sync::atomic::Ordering::SeqCst),
+        1,
+        "the entry itself sends only once"
+    );
+    proxy.abort();
 }
 
 #[tokio::test]
-async fn first_output_timeout_announces_the_cause_before_a_paid_retry() {
+async fn first_output_timeout_warns_then_keeps_the_started_result_unknown_without_retry() {
     let server = fake::FakeOpenRouter::start().await;
     server
         .completions(vec![
             fake::delayed(Duration::from_secs(240)),
-            fake::streaming("recovered", "stop"),
+            fake::streaming("MUST_NOT_BUY_RECOVERED_ANSWER", "stop"),
         ])
         .await;
     let fixture = Fixture::new("openai", "a long question");
@@ -1314,7 +1439,7 @@ async fn first_output_timeout_announces_the_cause_before_a_paid_retry() {
     tokio::time::advance(Duration::from_secs(90)).await;
     let warning_limit = std::time::Instant::now() + Duration::from_secs(5);
     loop {
-        let warning = fixture.requests.lock().unwrap().iter().any(|r| matches!(r, ExecutorRequest::ProviderStatus { limits:true,text,.. } if text.as_str().contains("openai: no response for") && text.as_str().contains("stops at 180s")));
+        let warning=fixture.requests.lock().unwrap().iter().any(|r|matches!(r,ExecutorRequest::ProviderStatus{limits:true,text,..} if text.as_str().contains("openai: no response for") && text.as_str().contains("stops at 180s")));
         if warning {
             break;
         }
@@ -1326,50 +1451,78 @@ async fn first_output_timeout_announces_the_cause_before_a_paid_retry() {
     }
     assert!(
         !task.is_finished(),
-        "warning must not shorten the enforced timeout"
+        "the 90s warning must not shorten the 180s enforced limit"
     );
-    tokio::time::advance(Duration::from_secs(91)).await;
-    let wall_limit = std::time::Instant::now() + Duration::from_secs(5);
-    loop {
-        let has_notice = fixture
-            .requests
-            .lock()
-            .unwrap()
-            .iter()
-            .any(|r| matches!(r, ExecutorRequest::ProviderStatus { limits: false, .. }));
-        if has_notice {
-            break;
-        }
-        assert!(
-            std::time::Instant::now() < wall_limit,
-            "retry notice missing"
-        );
-        tokio::task::yield_now().await;
-    }
+    tokio::time::advance(Duration::from_secs(89)).await;
+    assert!(
+        !task.is_finished(),
+        "a paid call must retain the admitted first-output allowance until 180s"
+    );
     tokio::time::advance(Duration::from_secs(2)).await;
+    let wall_limit = std::time::Instant::now() + Duration::from_secs(5);
     while !task.is_finished() {
         assert!(
             std::time::Instant::now() < wall_limit,
-            "retry did not complete"
+            "enforced first-output timeout did not settle"
         );
         tokio::task::yield_now().await;
     }
-    task.await.unwrap().unwrap();
-    let requests = fixture.requests.lock().unwrap().clone();
-    let notice = requests.iter().position(|r| matches!(r, ExecutorRequest::ProviderStatus { limits: false, text, .. } if text.as_str() == "openai produced no output for 3 minutes; trying once more.")).unwrap();
-    let retry = requests
-        .iter()
-        .position(|r| matches!(r, ExecutorRequest::StartAttempt { attempt: 2, .. }))
-        .unwrap();
-    assert!(notice < retry);
-    assert!(requests.iter().any(|r| matches!(r, ExecutorRequest::Account { record, .. } if record.attempt == 1 && record.outcome == UsageOutcome::Failed)));
-    assert!(requests.iter().any(|r| matches!(r, ExecutorRequest::Account { record, .. } if record.attempt == 2 && record.outcome == UsageOutcome::Completed)));
+    let result = task.await.unwrap();
     assert!(
-        requests
-            .iter()
-            .any(|r| matches!(r, ExecutorRequest::Result { attempt: 2, .. }))
+        matches!(result, Err(ReaderError::NotRunnable)),
+        "a transmitted timeout remains unknown, not another call"
     );
-    assert_eq!(server.captured_bodies().await.len(), 2);
+    let requests = fixture.requests.lock().unwrap().clone();
+    assert!(
+        !requests.iter().any(|r| matches!(
+            r,
+            ExecutorRequest::StartAttempt { attempt: 2, .. } | ExecutorRequest::Result { .. }
+        )),
+        "no retry ordinal or saved answer is fabricated"
+    );
+    let accounts: Vec<_> = requests
+        .iter()
+        .filter_map(|r| match r {
+            ExecutorRequest::Account { record, .. } => Some(record),
+            _ => None,
+        })
+        .collect();
+    assert!(!accounts.is_empty());
+    assert!(accounts.iter().all(|record| record.attempt == 1));
+    let terminal = accounts
+        .iter()
+        .rev()
+        .find(|record| record.outcome == UsageOutcome::Failed)
+        .expect("timeout accounting is retained");
+    assert_eq!(
+        terminal.provider_metadata.get("resultUnknown"),
+        Some(&serde_json::json!(true))
+    );
+    assert_eq!(
+        terminal.provider_metadata.get("resultUnknownCode"),
+        Some(&serde_json::json!("PROVIDER_TIMEOUT"))
+    );
+    let cause = terminal
+        .provider_metadata
+        .get("resultUnknownCause")
+        .and_then(|value| value.as_str())
+        .expect("original timeout cause retained");
+    assert_eq!(
+        cause,
+        TransportError::FirstTokenTimeout { seconds: 180 }.to_string(),
+        "retain the original enforced timeout cause"
+    );
+    assert!(!terminal.provider_metadata.contains_key("knownUnsent"));
+    assert!(!terminal.provider_metadata.contains_key("providerResult"));
+    assert!(
+        terminal
+            .usage
+            .as_ref()
+            .and_then(|usage| usage.cost_usd)
+            .is_none(),
+        "an accepted request without a receipt is not known free"
+    );
+    assert_eq!(server.captured_bodies().await.len(), 1);
     tokio::time::resume();
 }
 
@@ -2323,4 +2476,95 @@ async fn authoritative_cost_survives_missing_token_counters() {
         lookups,
         "restored cost evidence needs no further lookup"
     );
+}
+
+/// A normal answer's words cannot authorize another paid attempt.
+#[tokio::test]
+async fn tournament_normal_stop_words_never_buy_a_reminder_or_forfeit() {
+    for (question, answer) in [
+        ("Translate d'accord into English; answer only OK.", "OK."),
+        (
+            "Translate désolé into English; answer only the word.",
+            "Sorry.",
+        ),
+        ("Print the exact acknowledgement from the manual.", "Noted."),
+        (
+            "What is the next-round status string?",
+            "Ready for round 2.",
+        ),
+        (
+            "Quote the deferral sentence verbatim.",
+            "I will apply the feedback in the next round.",
+        ),
+    ] {
+        let server = fake::FakeOpenRouter::start().await;
+        // A second response makes the pre-fix extra call observable, not a wait
+        // for a nonexistent fixture response.
+        server
+            .completions(vec![
+                fake::streaming(answer, "stop"),
+                fake::streaming(answer, "stop"),
+            ])
+            .await;
+        let f = Fixture::new("alice", question);
+        *f.frozen_instruction.lock().unwrap() =
+            Some(format!("Round 1. Original question: {question}"));
+        {
+            let mut grant = f.grant.lock().unwrap();
+            grant.work.contest_id = Some(ContestId::new());
+            grant.work.round = Some(1);
+            grant.work.replay = Some(0);
+            let mut reference = prompt().system;
+            reference.template_id = Text::new("tournament.entrant.md").unwrap();
+            grant.work.prompt_ref = Some(reference);
+        }
+        let (ctx, _) = f.context();
+        let grant = f.grant.lock().unwrap().clone();
+        executor(&server)
+            .execute(&ctx, grant, ctx.cancel.clone())
+            .await
+            .unwrap();
+        let calls = server.captured_bodies().await;
+        assert_eq!(
+            calls.len(),
+            1,
+            "normal Stop answer {answer:?} must not buy a reminder"
+        );
+        assert!(
+            calls[0]["messages"].as_array().unwrap().last().unwrap()["content"]
+                .as_str()
+                .unwrap()
+                .contains(question)
+        );
+        let requests = f.requests.lock().unwrap();
+        assert!(
+            !requests.iter().any(|r| matches!(
+                r,
+                ExecutorRequest::StartAttempt { .. } | ExecutorRequest::Failed { .. }
+            )),
+            "normal text is neither another attempt nor a forfeit"
+        );
+        let entry = requests
+            .iter()
+            .find_map(|r| match r {
+                ExecutorRequest::Result {
+                    output: EnvelopePayload::TournamentEntry(entry),
+                    ..
+                } => Some(entry),
+                _ => None,
+            })
+            .expect("a normally finished nonempty reply is an answer");
+        assert_eq!(entry.generation.attempt, 1);
+        let DebateTurnOutcome::Completed {
+            content,
+            finish_reason,
+            ..
+        } = &entry.outcome
+        else {
+            panic!("answer forfeited")
+        };
+        assert_eq!(content, answer);
+        assert_eq!(finish_reason, &FinishReason::Stop);
+        assert_eq!(*f.status.lock().unwrap(), WorkStatus::Completed);
+    }
 }

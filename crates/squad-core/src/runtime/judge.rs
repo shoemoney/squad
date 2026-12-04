@@ -181,8 +181,9 @@ impl JudgeAttemptRunner for Runner {
                 match stream_attempt(context, &grant, &self.client, request, cancel, false).await {
                     Ok(output) => output,
                     Err(ExecutionError::Reader(e)) => return Err(e),
-                    // The transport has already waited and exhausted the 429 budget.
-                    // Only invalid output requests a router-owned repair attempt.
+                    // Every HTTP rejection returns to the writer before a new
+                    // send. It owns bounded 429 ordinals and invalid-output repairs;
+                    // a lost provider result is never retried here.
                     Err(ExecutionError::Transport(e) | ExecutionError::RetryAfter(e, _)) => {
                         let code = match &e {
                             squad_agents::openrouter::TransportError::Cancelled => {

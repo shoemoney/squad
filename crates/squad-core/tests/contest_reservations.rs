@@ -311,13 +311,13 @@ const MODES: [Scenario; 7] = [
 /// (mode, expected full-plan upper bound USD, tolerance). Probe is checked separately for
 /// every possible role split rather than against a sampled random range.
 const EXPECTED: [(&str, f64, f64); 6] = [
-    ("debate", 7.62, 0.01),
+    ("debate", 7.785260, 0.01),
     // Includes 8,192-token entries and full answers carried into later rounds.
-    ("tournament", 43.27, 0.01),
-    ("grill", 4.19, 0.01),
-    ("census", 19.56, 0.01),
-    ("crosscheck", 13.12, 0.01),
-    ("survey", 14.53, 0.01),
+    ("tournament", 43.541940, 0.01),
+    ("grill", 4.204720, 0.01),
+    ("census", 20.302284, 0.01),
+    ("crosscheck", 13.800432, 0.01),
+    ("survey", 16.186566, 0.01),
 ];
 #[tokio::test]
 async fn default_roster_contests_reserve_from_step_bounds_not_context_windows() {
@@ -384,12 +384,12 @@ async fn probe_reservations_cover_every_role_split() {
     // All six partitions of the four differently priced participants. Each
     // snapshot is role-specific, so random admission cannot change the limit.
     for (names, expected) in [
-        (["gemini", "grok"], 8.561),
-        (["gemini", "muse"], 8.190),
-        (["gemini", "openai"], 10.249),
-        (["grok", "muse"], 8.561),
-        (["grok", "openai"], 10.106),
-        (["muse", "openai"], 10.249),
+        (["gemini", "grok"], 9.075054),
+        (["gemini", "muse"], 8.690582),
+        (["gemini", "openai"], 10.801538),
+        (["grok", "muse"], 9.075054),
+        (["grok", "openai"], 10.649654),
+        (["muse", "openai"], 10.801538),
     ] {
         plan.setup.explainers = names.iter().map(|n| n.parse().unwrap()).collect();
         plan.setup.checkers = members
@@ -427,11 +427,55 @@ async fn probe_reservations_cover_every_role_split() {
     assert!(checked_admitted_split);
 }
 #[tokio::test]
-async fn small_contests_fit_the_default_daily_cap() {
-    // All modes fit $20 initially. The tournament's all-retry upper bound is
+async fn default_daily_cap_admits_fitting_contests_and_refuses_complete_census_bound() {
+    // Census now includes the separately emitted schema allowance and exceeds
+    // $20. Other initial plans fit; the tournament's all-retry upper bound is
     // still larger than $20, but every actual attempt must pass the hard gate.
     for (mode, seed, command) in MODES {
         let f = Fixture::new(20.).await;
+        if mode == "census" {
+            let room = f.open().await;
+            let result = room.submit(f.request(&room, command).await).await;
+            let RequestResult::Rejected { error, .. } = result else {
+                panic!("complete Census bound must stop before starting: {result:?}")
+            };
+            assert_eq!(error.code, ErrorCode::DAILY_MAX_REACHED);
+            assert!(error.text.as_str().contains("$20.31"), "{error:?}");
+            assert!(error.text.as_str().contains("$20.00"), "{error:?}");
+            assert!(
+                error.text.as_str().contains("choose cheaper models"),
+                "{error:?}"
+            );
+            let recovery = error
+                .recovery
+                .expect("daily refusal supplies concrete continuation choices");
+            assert!(recovery.options.iter().any(|o| o.selected));
+            assert!(
+                recovery
+                    .options
+                    .iter()
+                    .all(|o| !o.key.is_empty() && !o.label.is_empty())
+            );
+            assert!(
+                recovery
+                    .options
+                    .iter()
+                    .any(|o| matches!(o.action, RecoveryAction::Cancel))
+            );
+            assert_eq!(
+                f.db()
+                    .query_row("SELECT count(*) FROM contests WHERE active=1", [], |r| r
+                        .get::<_, i64>(0))
+                    .unwrap(),
+                0
+            );
+            assert!(
+                f.fake.captured_bodies().await.is_empty(),
+                "over-cap Census sends no request"
+            );
+            room.shutdown().await.unwrap();
+            continue;
+        }
         let result = f.quote(seed, command).await;
         let q = result.unwrap_or_else(|e| panic!("{mode}: {e:?}"));
         assert!(q.reserved < 20., "{mode}: {q:?}");

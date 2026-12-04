@@ -1,7 +1,7 @@
 //! Credential-contained OpenRouter transport, independent of Work and ingress.
 //!
-//! Events are provisional and scoped to a provider-call attempt. An ordinary retry
-//! replaces previous provisional output. The caller owns durable admission,
+//! Every stream performs at most one physical POST. An owner may sequence a
+//! fresh invocation only after durable admission and acknowledgement. The caller owns
 //! accounting, final-result validation and acknowledgement. Use `SingleAttempt`
 //! for engine-owned work; only ordinary replies may use `OrdinaryReply`.
 
@@ -28,6 +28,10 @@ use std::{
 };
 use tokio::time::{Instant, sleep_until};
 use tokio_util::sync::CancellationToken;
+
+use squad_protocol::free_quota::{
+    is_daily_identifier as daily_resource_in_message, is_daily_limit_source as daily_limit_source,
+};
 
 const MAX_JSON_RESPONSE_BYTES: usize = 16 * 1024 * 1024;
 fn oversized_json() -> TransportError {
@@ -86,7 +90,8 @@ impl ReasoningReservation for ReasoningEffort {
     }
 }
 
-/// Retry authorization and deadline class; these are not environment settings.
+/// Deadline selection; every policy performs at most one physical POST.
+/// OrdinaryReply remains compatible with ordinary deadlines, never retry consent.
 #[derive(Clone, Copy, Debug)]
 pub enum ExecutionPolicy {
     OrdinaryReply,
@@ -172,6 +177,13 @@ pub struct ChatRequest {
     pub policy: ExecutionPolicy,
 }
 impl ChatRequest {
+    /// Seal the exact rendered request before quoting or optional-hint repair.
+    pub fn prepared(&self) -> Result<PreparedChatRequest, TransportError> {
+        Ok(PreparedChatRequest {
+            request: self.clone(),
+            body: self.body()?,
+        })
+    }
     /// Reserve reasoning first, then clamp visible output to the remaining limit.
     pub fn body(&self) -> Result<Value, TransportError> {
         if self.model.is_empty()
@@ -257,6 +269,179 @@ impl ChatRequest {
     }
 }
 
+/// An exact, validated streaming body. Financial callers can inspect it, but
+/// cannot replace it with arbitrary JSON or silently change required fields.
+#[derive(Clone, Debug)]
+pub struct PreparedChatRequest {
+    request: ChatRequest,
+    body: Value,
+}
+impl PreparedChatRequest {
+    pub fn body(&self) -> &Value {
+        &self.body
+    }
+    pub fn request(&self) -> &ChatRequest {
+        &self.request
+    }
+    /// Remove only optional hints, retaining the already-sized output budget,
+    /// structured schema, messages and provider routing/price ceiling.
+    pub fn without_optional_parameters(&self) -> Result<Self, TransportError> {
+        if self.request.reasoning_explicit {
+            return Err(TransportError::UnsupportedReasoning);
+        }
+        let mut repaired = self.clone();
+        let fields = repaired
+            .body
+            .as_object_mut()
+            .ok_or(TransportError::InvalidConfiguration)?;
+        for field in [
+            "reasoning",
+            "temperature",
+            "top_p",
+            "top_k",
+            "frequency_penalty",
+            "presence_penalty",
+        ] {
+            fields.remove(field);
+        }
+        Ok(repaired)
+    }
+}
+
+#[cfg(test)]
+mod prepared_request_tests {
+    use super::*;
+    #[test]
+    fn removing_optional_reasoning_keeps_the_exact_budget_and_required_schema() {
+        let request = ChatRequest {
+            model: "fixture/model".into(),
+            messages: vec![ChatMessage {
+                role: "user".into(),
+                name: None,
+                content: "hello".into(),
+            }],
+            visible_ceiling: 16,
+            published_output_limit: 8192,
+            supports_reasoning: true,
+            supports_structured_output: true,
+            reasoning_effort: ReasoningEffort::Low,
+            reasoning_explicit: false,
+            response_format: Some(
+                json!({"type":"json_schema","json_schema":{"name":"answer","strict":true,"schema":{"type":"object"}}}),
+            ),
+            policy: ExecutionPolicy::SingleAttempt(DeadlineClass::Ordinary),
+        };
+        let original = request.prepared().unwrap();
+        let repaired = original.without_optional_parameters().unwrap();
+        assert_eq!(original.body()["max_tokens"], 1040);
+        let mut expected = original.body().clone();
+        expected.as_object_mut().unwrap().remove("reasoning");
+        assert_eq!(repaired.body(), &expected);
+        assert!(
+            original.body().get("reasoning").is_some(),
+            "repair cannot mutate the original accepted body"
+        );
+        assert_eq!(repaired.body()["provider"]["require_parameters"], true);
+        let mut explicit = request;
+        explicit.reasoning_explicit = true;
+        assert!(matches!(
+            explicit.prepared().unwrap().without_optional_parameters(),
+            Err(TransportError::UnsupportedReasoning)
+        ));
+    }
+}
+
+/// Exact non-streaming request assembled before financial admission. The shape
+/// is sealed so a quoted ping cannot silently turn into a larger alias probe.
+#[derive(Clone, Debug)]
+pub struct ProbeRequest {
+    model: String,
+    kind: ProbeKind,
+    max_tokens: u32,
+    effort: Option<String>,
+}
+#[derive(Clone, Debug)]
+enum ProbeKind {
+    Ping,
+    Contest(String),
+    Alias,
+}
+impl ProbeRequest {
+    pub fn ping(
+        model: &str,
+        max_tokens: u32,
+        effort: Option<&str>,
+    ) -> Result<Self, TransportError> {
+        Self::new(model, ProbeKind::Ping, max_tokens, effort)
+    }
+    pub fn contest(
+        model: &str,
+        prompt: &str,
+        max_tokens: u32,
+        effort: Option<&str>,
+    ) -> Result<Self, TransportError> {
+        Self::new(model, ProbeKind::Contest(prompt.into()), max_tokens, effort)
+    }
+    pub fn alias(
+        model: &str,
+        max_tokens: u32,
+        effort: Option<&str>,
+    ) -> Result<Self, TransportError> {
+        Self::new(model, ProbeKind::Alias, max_tokens, effort)
+    }
+    fn new(
+        model: &str,
+        kind: ProbeKind,
+        max_tokens: u32,
+        effort: Option<&str>,
+    ) -> Result<Self, TransportError> {
+        let request = Self {
+            model: model.into(),
+            kind,
+            max_tokens,
+            effort: effort.map(str::to_owned),
+        };
+        request.body()?;
+        Ok(request)
+    }
+    pub fn model(&self) -> &str {
+        &self.model
+    }
+    /// The same body builder is used by admission and every raw probe adapter.
+    pub fn body(&self) -> Result<Value, TransportError> {
+        if self.model.is_empty()
+            || !self.model.contains('/')
+            || self.model.split(':').any(|part| part == "online")
+            || self.max_tokens == 0
+            || matches!(self.kind, ProbeKind::Alias)
+                && (!self.model.starts_with('~') || !matches!(self.max_tokens, 16 | 2048))
+            || !matches!(self.kind, ProbeKind::Alias) && self.model.starts_with('~')
+        {
+            return Err(TransportError::InvalidModel);
+        }
+        if self
+            .effort
+            .as_deref()
+            .is_some_and(|e| !matches!(e, "none" | "minimal" | "low" | "medium" | "high" | "xhigh"))
+        {
+            return Err(TransportError::UnsupportedReasoning);
+        }
+        let prompt = match &self.kind {
+            ProbeKind::Ping => "Answer with one word \"ping\".",
+            ProbeKind::Contest(prompt) => prompt.as_str(),
+            ProbeKind::Alias => "Reply OK.",
+        };
+        if prompt.trim().is_empty() {
+            return Err(TransportError::InvalidConfiguration);
+        }
+        let mut body = json!({"model":self.model,"messages":[{"role":"user","content":prompt}],"stream":false,"max_tokens":self.max_tokens,"plugins":[{"id":"web","enabled":false}]});
+        if let Some(effort) = &self.effort {
+            body["reasoning"] = json!({"effort":effort});
+        }
+        Ok(body)
+    }
+}
+
 /// Provider totals, with unknown values retained as None. Reasoning is already
 /// included in completion_tokens and must never be added to it again.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
@@ -336,6 +521,15 @@ pub enum EmptyResponseKind {
 /// Carries sanitized provider messages without attaching request URLs or headers.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum TransportError {
+    /// A local durable admission gate refused before any HTTP request was sent.
+    AdmissionRefused {
+        message: String,
+        receipt_id: Option<String>,
+    },
+    /// The request may have started; retain its hold for receipt recovery.
+    AccountingFailed {
+        message: String,
+    },
     /// Classified HTTP, JSON or SSE rejection with credential-redacted diagnostics.
     Failure {
         kind: ProviderFailureKind,
@@ -374,6 +568,20 @@ pub enum TransportError {
 }
 impl fmt::Display for TransportError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        if let Self::AccountingFailed { message } = self {
+            return f.write_str(message);
+        }
+        if let Self::AdmissionRefused {
+            message,
+            receipt_id,
+        } = self
+        {
+            f.write_str(message)?;
+            if let Some(id) = receipt_id {
+                write!(f, " Approval receipt: {id}.")?;
+            }
+            return Ok(());
+        }
         if let Self::Failure {
             kind,
             status,
@@ -500,6 +708,53 @@ pub trait ModelRecovery: Send + Sync {
     ) -> Pin<Box<dyn std::future::Future<Output = ()> + Send + '_>>;
 }
 
+/// Transport-created proof of an actual HTTP rejection. In-band JSON/SSE
+/// failures cannot manufacture this immutable HTTP provenance.
+#[derive(Debug, Clone)]
+pub struct HttpRejectionProof {
+    status: u16,
+    body: Value,
+    complete: bool,
+    envelope_complete: bool,
+}
+impl HttpRejectionProof {
+    pub fn status(&self) -> u16 {
+        self.status
+    }
+    pub fn body(&self) -> &Value {
+        &self.body
+    }
+    /// A clipped body, interrupted read or opaque nesting boundary cannot
+    /// establish that all billing evidence was inspected.
+    pub fn is_complete(&self) -> bool {
+        self.complete
+    }
+    /// A complete valid envelope can carry an authoritative top-level receipt
+    /// even when unrelated diagnostic detail exceeds its display depth.
+    pub fn has_complete_envelope(&self) -> bool {
+        self.envelope_complete
+    }
+}
+
+/// The writable authority owner runs this at the final POST boundary, after
+/// cooldowns. A refusal is known unsent and never retryable.
+pub trait ProviderAdmission: Send + Sync {
+    fn before_send(&self, body: &Value) -> Result<(), TransportError>;
+    /// Connection establishment failed conclusively before an HTTP request
+    /// could be sent. Timeouts and failures after connection never use this.
+    fn request_not_sent(&self) -> Result<(), TransportError> {
+        Ok(())
+    }
+    /// Preserve billing/lookup evidence even when a successful HTTP envelope
+    /// contains a provider failure and cannot be returned as a successful probe.
+    fn observe_response(&self, _body: &Value) -> Result<(), TransportError> {
+        Ok(())
+    }
+    fn observe_http_rejection(&self, proof: &HttpRejectionProof) -> Result<(), TransportError> {
+        self.observe_response(proof.body())
+    }
+}
+
 #[derive(Clone)]
 pub struct OpenRouterClient {
     http: Client,
@@ -507,6 +762,7 @@ pub struct OpenRouterClient {
     authorization: HeaderValue,
     model_recovery: Option<std::sync::Arc<dyn ModelRecovery>>,
     price_limits: Option<std::sync::Arc<std::collections::BTreeMap<String, Value>>>,
+    admission_gate: Option<std::sync::Arc<dyn ProviderAdmission>>,
 }
 impl fmt::Debug for OpenRouterClient {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
@@ -518,6 +774,10 @@ impl fmt::Debug for OpenRouterClient {
 pub type EventStream = Pin<Box<dyn Stream<Item = StreamEvent> + Send>>;
 
 impl OpenRouterClient {
+    pub fn with_admission_gate(mut self, gate: std::sync::Arc<dyn ProviderAdmission>) -> Self {
+        self.admission_gate = Some(gate);
+        self
+    }
     /// Bind all retries and provider fallbacks to the catalog used for admission.
     pub fn with_price_limits(
         mut self,
@@ -595,10 +855,11 @@ impl OpenRouterClient {
             authorization,
             model_recovery: None,
             price_limits: None,
+            admission_gate: None,
         })
     }
 
-    async fn http_error(&self, response: reqwest::Response) -> TransportError {
+    async fn http_error(&self, response: reqwest::Response, cost_post: bool) -> TransportError {
         let status = response.status().as_u16();
         let received_ms = chrono::Utc::now().timestamp_millis();
         let retry_after = retry_delay(response.headers(), status);
@@ -609,12 +870,20 @@ impl OpenRouterClient {
             .headers()
             .get("x-ratelimit-limit-source")
             .and_then(|value| value.to_str().ok())
-            .is_some_and(|value| value.eq_ignore_ascii_case("openrouter_free_tier_daily"))
+            .is_some_and(daily_limit_source)
             || response
                 .headers()
                 .get("x-ratelimit-resource")
                 .and_then(|value| value.to_str().ok())
-                .is_some_and(|value| value.to_ascii_lowercase().contains("free-models-per-day"));
+                .is_some_and(|value| {
+                    let value = value.trim();
+                    // The resource header is one identifier, unlike prose in
+                    // an error body. The shared matcher owns the closed list.
+                    value
+                        .bytes()
+                        .all(|byte| byte.is_ascii_alphanumeric() || matches!(byte, b'_' | b'-'))
+                        && daily_resource_in_message(value)
+                });
         let quota_reset = response
             .headers()
             .get("x-ratelimit-reset")
@@ -623,28 +892,51 @@ impl OpenRouterClient {
         // Keep a bounded, credential-redacted provider diagnostic, never headers.
         let mut bytes = response.bytes_stream();
         let mut body = Vec::new();
-        while let Some(Ok(chunk)) = bytes.next().await {
+        let mut complete = true;
+        while let Some(chunk) = bytes.next().await {
+            let Ok(chunk) = chunk else {
+                complete = false;
+                break;
+            };
             let left = 16_384usize.saturating_sub(body.len());
             body.extend_from_slice(&chunk[..chunk.len().min(left)]);
             if chunk.len() > left {
+                complete = false;
                 break;
             }
         }
         let raw = String::from_utf8_lossy(&body);
-        let mut value: Value = serde_json::from_str(&raw).unwrap_or(Value::Null);
+        let parsed = serde_json::from_slice::<Value>(&body);
+        complete &= parsed.is_ok();
+        let mut value = parsed.unwrap_or(Value::Null);
+        if cost_post && let Some(gate) = &self.admission_gate {
+            self.redact_value(&mut value);
+            let diagnostic = self.redact_diagnostic(&value, 0);
+            let envelope_complete = complete;
+            complete &= !diagnostic
+                .to_string()
+                .contains(rejection::DIAGNOSTIC_NESTING_LIMIT);
+            let proof = HttpRejectionProof {
+                status,
+                body: diagnostic,
+                complete,
+                envelope_complete,
+            };
+            if let Err(error) = gate.observe_http_rejection(&proof) {
+                return error;
+            }
+        }
         // Retain only the numeric quota facts; never persist arbitrary headers.
         if status == 429
             && (header_daily_allowance
                 || value
                     .pointer("/error/message")
                     .and_then(Value::as_str)
-                    .is_some_and(|s| s.to_ascii_lowercase().contains("free-models-per-day"))
+                    .is_some_and(squad_protocol::free_quota::is_daily_identifier)
                 || value
                     .pointer("/error/metadata/limit_source")
                     .and_then(Value::as_str)
-                    .is_some_and(|source| {
-                        source.eq_ignore_ascii_case("openrouter_free_tier_daily")
-                    }))
+                    .is_some_and(daily_limit_source))
         {
             // HTTP allowance identity can accompany a scalar, array or plain
             // error string. Normalize the JSON containers before indexing them;
@@ -723,36 +1015,13 @@ impl OpenRouterClient {
         max_tokens: u32,
         effort: Option<&str>,
     ) -> Result<Value, TransportError> {
-        if alias.split(':').any(|v| v == "online")
-            || !alias.starts_with('~')
-            || !alias.contains('/')
-            || !matches!(max_tokens, 16 | 2048)
-        {
-            return Err(TransportError::InvalidModel);
-        }
-        let mut body = json!({"model": alias, "messages": [{"role": "user", "content": "Reply OK."}], "stream": false, "max_tokens": max_tokens, "plugins": [{"id":"web","enabled":false}]});
-        if let Some(effort) = effort {
-            body["reasoning"] = json!({"effort": effort});
-        }
-        self.apply_model_price_limits(alias, &mut body)?;
-        self.wait_for_model(
-            alias,
+        let request = ProbeRequest::alias(alias, max_tokens, effort)?;
+        self.probe(
+            &request,
             &CancellationToken::new(),
             Duration::from_millis(limits::FIRST_TOKEN_TIMEOUT_MS),
         )
-        .await?;
-        // A tiny non-streaming identity probe gets the protocol's first-token
-        // budget, rather than the five-minute ordinary completion budget.
-        tokio::time::timeout(
-            Duration::from_millis(limits::FIRST_TOKEN_TIMEOUT_MS),
-            self.json_model_call(
-                self.http.post(self.endpoint.clone()).json(&body),
-                Some(alias),
-                body.pointer("/provider/max_price").is_some(),
-            ),
-        )
         .await
-        .unwrap_or(Err(TransportError::Deadline))
     }
 
     /// A bounded, non-streaming reachability request. Content is checked by the caller.
@@ -782,26 +1051,8 @@ impl OpenRouterClient {
         timeout: Duration,
         cancel: &CancellationToken,
     ) -> Result<Value, TransportError> {
-        if model.split(':').any(|v| v == "online") {
-            return Err(TransportError::InvalidModel);
-        }
-        if cancel.is_cancelled() {
-            return Err(TransportError::Cancelled);
-        }
-        let mut body = json!({"model":model,"messages":[{"role":"user","content":"Answer with one word \"ping\"."}],"stream":false,"max_tokens":max_tokens,"plugins":[{"id":"web","enabled":false}]});
-        if let Some(effort) = effort {
-            body["reasoning"] = json!({"effort":effort});
-        }
-        self.apply_model_price_limits(model, &mut body)?;
-        self.wait_for_model(model, cancel, timeout).await?;
-        tokio::select! {
-            biased;
-            _ = cancel.cancelled() => Err(TransportError::Cancelled),
-            response = tokio::time::timeout(
-                timeout,
-                self.json_model_call(self.http.post(self.endpoint.clone()).json(&body), Some(model), body.pointer("/provider/max_price").is_some()),
-            ) => response.unwrap_or(Err(TransportError::Deadline)),
-        }
+        let request = ProbeRequest::ping(model, max_tokens, effort)?;
+        self.probe(&request, cancel, timeout).await
     }
 
     /// Bounded contest probe, priced from the same catalog rates as admission.
@@ -814,31 +1065,52 @@ impl OpenRouterClient {
         effort: Option<&str>,
         timeout: Duration,
     ) -> Result<Value, TransportError> {
-        if model.id.split(':').any(|v| v == "online") {
-            return Err(TransportError::InvalidModel);
-        }
+        let request = ProbeRequest::contest(&model.id, prompt, max_tokens, effort)?;
         let ceiling = squad_protocol::provider_price_ceiling(&model.pricing)
             .ok_or(TransportError::InvalidConfiguration)?;
-        let mut body = json!({"model":model.id,"messages":[{"role":"user","content":prompt}],"stream":false,"max_tokens":max_tokens,"plugins":[{"id":"web","enabled":false}],"provider":{"max_price":ceiling}});
-        self.apply_model_price_limits(&model.id, &mut body)?;
-        if let Some(effort) = effort {
-            body["reasoning"] = json!({"effort":effort});
+        self.send_probe(&request, &CancellationToken::new(), timeout, Some(ceiling))
+            .await
+    }
+
+    /// Send exactly one typed non-streaming invocation. The caller binds the
+    /// admitted current price ceiling; queueing cannot create a second POST.
+    pub async fn probe(
+        &self,
+        request: &ProbeRequest,
+        cancel: &CancellationToken,
+        timeout: Duration,
+    ) -> Result<Value, TransportError> {
+        self.send_probe(request, cancel, timeout, None).await
+    }
+    async fn send_probe(
+        &self,
+        request: &ProbeRequest,
+        cancel: &CancellationToken,
+        timeout: Duration,
+        ceiling: Option<Value>,
+    ) -> Result<Value, TransportError> {
+        if cancel.is_cancelled() {
+            return Err(TransportError::Cancelled);
         }
-        let cancel = CancellationToken::new();
+        if timeout.is_zero() {
+            return Err(TransportError::Deadline);
+        }
+        let mut body = request.body()?;
+        if let Some(ceiling) = ceiling {
+            body["provider"]["max_price"] = ceiling;
+        }
+        self.apply_model_price_limits(request.model(), &mut body)?;
         let deadline = Instant::now()
             .checked_add(timeout)
             .ok_or(TransportError::Deadline)?;
-        tokio::time::timeout_at(deadline, async {
-            self.wait_for_model(&model.id, &cancel, timeout).await?;
-            self.json_model_call(
-                self.http.post(self.endpoint.clone()).json(&body),
-                Some(&model.id),
-                body.pointer("/provider/max_price").is_some(),
-            )
-            .await
-        })
-        .await
-        .unwrap_or(Err(TransportError::Deadline))
+        tokio::select! {
+            biased;
+            _=cancel.cancelled()=>Err(TransportError::Cancelled),
+            result=tokio::time::timeout_at(deadline,async {
+                self.wait_for_model(request.model(),cancel,timeout).await?;
+                self.json_model_call(self.http.post(self.endpoint.clone()).json(&body),Some(request.model()),true).await
+            })=>result.unwrap_or(Err(TransportError::Deadline)),
+        }
     }
 
     fn apply_model_price_limits(
@@ -933,23 +1205,46 @@ impl OpenRouterClient {
             // cooldown, but must never dispatch another request prematurely.
             rate_limit::wait_probe(&key, &CancellationToken::new(), Instant::now()).await?;
         }
-        let response = request
+        let request = request
             .header(reqwest::header::AUTHORIZATION, self.authorization.clone())
             .timeout(Duration::from_millis(limits::TOTAL_TIMEOUT_MS))
-            .send()
-            .await
-            .map_err(|e| {
-                if e.is_connect() && !e.is_timeout() {
-                    TransportError::RequestNotSent
-                } else {
-                    TransportError::Network
+            .build()
+            .map_err(|_| TransportError::InvalidConfiguration)?;
+        if model.is_some()
+            && request.method() == reqwest::Method::POST
+            && let Some(gate) = &self.admission_gate
+        {
+            let body = request
+                .body()
+                .and_then(reqwest::Body::as_bytes)
+                .and_then(|bytes| serde_json::from_slice::<Value>(bytes).ok())
+                .ok_or(TransportError::InvalidConfiguration)?;
+            gate.before_send(&body)?;
+        }
+        let response = self.http.execute(request).await.map_err(|e| {
+            if e.is_connect() && !e.is_timeout() {
+                if model.is_some()
+                    && let Some(gate) = &self.admission_gate
+                    && let Err(error) = gate.request_not_sent()
+                {
+                    return error;
                 }
-            })?;
+                TransportError::RequestNotSent
+            } else {
+                TransportError::Network
+            }
+        })?;
         let header = retry_delay(response.headers(), response.status().as_u16());
         let mut result = if !response.status().is_success() {
-            Err(self.http_error(response).await)
+            Err(self.http_error(response, model.is_some()).await)
         } else {
-            let value = bounded_json(response).await?;
+            let mut value = bounded_json(response).await?;
+            self.redact_value(&mut value);
+            if model.is_some()
+                && let Some(gate) = &self.admission_gate
+            {
+                gate.observe_response(&value)?;
+            }
             if response_error(&value).is_some() {
                 Err(self.provider_error(&value, None, &value.to_string()))
             } else {
@@ -984,27 +1279,45 @@ impl OpenRouterClient {
         cancel: CancellationToken,
         authorized_deadline: Option<Instant>,
     ) -> EventStream {
+        match request.prepared() {
+            Ok(prepared) => self.stream_prepared_until(prepared, cancel, authorized_deadline),
+            Err(error) => Box::pin(futures::stream::once(async move {
+                StreamEvent::AttemptFailed { attempt: 0, error }
+            })),
+        }
+    }
+
+    /// Send the sealed body, including an explicitly selected optional-hint
+    /// repair, without rebuilding output limits from changed capability flags.
+    pub fn stream_prepared(
+        &self,
+        request: PreparedChatRequest,
+        cancel: CancellationToken,
+    ) -> EventStream {
+        self.stream_prepared_until(request, cancel, None)
+    }
+    pub fn stream_prepared_until(
+        &self,
+        prepared: PreparedChatRequest,
+        cancel: CancellationToken,
+        authorized_deadline: Option<Instant>,
+    ) -> EventStream {
         let this = self.clone();
         Box::pin(async_stream::stream! {
-            let mut body = match request.body() {
-                Ok(body) => body,
-                Err(error) => { yield StreamEvent::AttemptFailed { attempt: 0, error }; return; }
-            };
+            let PreparedChatRequest { request, mut body } = prepared;
             if let Err(error) = this.apply_price_limits(&request.model, &mut body) {
                 yield StreamEvent::AttemptFailed { attempt: 0, error }; return;
             }
-            let (attempts, class) = match request.policy {
-                ExecutionPolicy::OrdinaryReply => (limits::REPLY_ATTEMPTS, DeadlineClass::Ordinary),
-                ExecutionPolicy::SingleAttempt(class) => (1, class),
+            let class = match request.policy {
+                ExecutionPolicy::OrdinaryReply => DeadlineClass::Ordinary,
+                ExecutionPolicy::SingleAttempt(class) => class,
             };
             let constant_deadline = Instant::now() + class.duration();
             let mut deadline = authorized_deadline.map_or(constant_deadline, |limit| limit.min(constant_deadline));
             let credit_waits = matches!(class, DeadlineClass::TournamentEntry { .. });
             let mut credited_wait_ms = 0_u64;
-            let mut attempt = 1;
-            let mut rate_retries = 0;
-            let mut optional_parameters_removed = false;
-            loop {
+            let attempt = 1_u8;
+            let rate_retries = 0;
                 if cancel.is_cancelled() {
                     yield StreamEvent::AttemptFailed { attempt, error: TransportError::Cancelled }; return;
                 }
@@ -1097,21 +1410,6 @@ impl OpenRouterClient {
                 if !generation_started {
                     error.classify_price_filter(body.pointer("/provider/max_price").is_some());
                 }
-                if matches!(error.failure_kind(), Some(ProviderFailureKind::UnsupportedParameters | ProviderFailureKind::ParameterCombinationRejected))
-                    && !generation_started && !optional_parameters_removed
-                {
-                    // Keep the role's schema, tools and output budget. Only remove
-                    // optional sampling/reasoning hints; never relax required routing.
-                    let mut changed = false;
-                    for field in ["temperature", "top_p", "top_k", "frequency_penalty", "presence_penalty"] {
-                        changed |= body.as_object_mut().is_some_and(|body| body.remove(field).is_some());
-                    }
-                    if !request.reasoning_explicit {
-                        changed |= body.as_object_mut().is_some_and(|body| body.remove("reasoning").is_some());
-                    }
-                    optional_parameters_removed = true;
-                    if changed { continue; }
-                }
                 if error.missing_model()
                     && let Some(recovery) = &this.model_recovery {
                     tokio::select! {
@@ -1129,34 +1427,12 @@ impl OpenRouterClient {
                     retry_after = Some(delay);
                 }
                 if let Some(delay) = retry_after { yield StreamEvent::RetryAfter { delay }; }
-                // A rejected rate-limited request has no generation to replace.
-                // Keep its admitted attempt identity and retry only before output.
-                if paced && !generation_started && rate_retries < 3 {
-                    rate_retries += 1;
-                    continue;
-                }
-                let error = if paced && !generation_started && rate_retries > 0 {
-                    let status = error.http_status().unwrap_or(429);
-                    TransportError::Failure { kind: error.failure_kind().unwrap_or(ProviderFailureKind::RateLimited), status: Some(status), message: format!("{}; rate-limit retries exhausted: {rate_retries}", error.provider_reason().unwrap_or("Rate limit exceeded")), raw: error.provider_raw().unwrap_or_default().to_owned() }
-                } else { error };
-                let retry = !paced && attempt < attempts && error.retryable();
+                // A raw client cannot prove that an external store committed
+                // the failed attempt, quote and next hold. Yield its terminal
+                // rejection and stop; only the writable owner can issue a new
+                // invocation after durable acknowledgement.
                 yield StreamEvent::AttemptFailed { attempt, error };
-                if !retry { return; }
-                // Full jitter over the exponential window; first retry is [0, 1s].
-                let window_ms = (1_000_u64 << (attempt - 1)).min(30_000);
-                let jitter = Duration::from_millis(rand::random_range(0..=window_ms));
-                let delay = retry_after.unwrap_or_default().max(jitter);
-                let wake = Instant::now().checked_add(delay);
-                let Some(wake) = wake.filter(|wake| *wake < deadline) else {
-                    yield StreamEvent::AttemptFailed { attempt, error: TransportError::Deadline }; return;
-                };
-                tokio::select! {
-                    biased;
-                    _ = cancel.cancelled() => { yield StreamEvent::AttemptFailed { attempt, error: TransportError::Cancelled }; return; },
-                    _ = sleep_until(wake) => {}
-                }
-                attempt += 1;
-            }
+                return;
         })
     }
 
@@ -1167,13 +1443,21 @@ impl OpenRouterClient {
         retry_after: &'a mut Option<Duration>,
     ) -> Pin<Box<dyn Stream<Item = Result<StreamEvent, TransportError>> + Send + 'a>> {
         Box::pin(async_stream::try_stream! {
+            if let Some(gate) = &self.admission_gate { gate.before_send(body)?; }
             let response = self.http.post(self.endpoint.clone())
                 .header(reqwest::header::AUTHORIZATION, self.authorization.clone())
-                .json(body).send().await.map_err(|_| TransportError::Network)?;
+                .json(body).send().await.map_err(|error| {
+                    if error.is_connect() && !error.is_timeout() {
+                        if let Some(gate) = &self.admission_gate
+                            && let Err(error) = gate.request_not_sent() { return error; }
+
+                        TransportError::RequestNotSent
+                    } else { TransportError::Network }
+                })?;
             let status = response.status();
             if !status.is_success() {
                 *retry_after = retry_delay(response.headers(), response.status().as_u16());
-                Err(self.http_error(response).await)?;
+                Err(self.http_error(response, true).await)?;
                 return;
             }
             // Some gateways return an error JSON envelope after committing 200,
@@ -1720,7 +2004,7 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn enormous_non_rate_limited_retry_after_returns_a_deadline_error() {
+    async fn enormous_retry_after_keeps_the_first_rejection_without_a_second_post() {
         use futures::StreamExt;
         use wiremock::{Mock, MockServer, ResponseTemplate, matchers::method};
         let server = MockServer::start().await;
@@ -1750,13 +2034,17 @@ mod tests {
             )
             .collect::<Vec<_>>()
             .await;
-        assert!(events.iter().any(|event| matches!(
+        assert!(events.iter().any(|event| matches!(event,
+            StreamEvent::AttemptFailed { error, .. } if error.http_status() == Some(503)
+        )));
+        assert!(!events.iter().any(|event| matches!(
             event,
             StreamEvent::AttemptFailed {
                 error: TransportError::Deadline,
                 ..
             }
         )));
+        server.verify().await;
     }
 
     #[test]
@@ -2026,7 +2314,7 @@ mod setup_quota_header_tests {
                 .send()
                 .await
                 .unwrap();
-            let error = client.http_error(response).await;
+            let error = client.http_error(response, true).await;
             assert_eq!(
                 error.failure_kind(),
                 Some(ProviderFailureKind::FreeQuotaExhausted)
@@ -2142,5 +2430,229 @@ mod uncertain_stream_retry_tests {
             TransportError::EmptyResponse(EmptyResponseKind::NoContent).retryable(),
             "a completely received empty terminal response is a local result"
         );
+    }
+}
+
+#[cfg(test)]
+mod exact_daily_identity_tests {
+    use super::*;
+
+    async fn http_rejection(header: Option<(&str, &str)>, body: Value) -> TransportError {
+        use wiremock::{
+            Mock, MockServer, ResponseTemplate,
+            matchers::{method, path},
+        };
+        let server = MockServer::builder()
+            .listener(std::net::TcpListener::bind("127.0.0.1:0").unwrap())
+            .start()
+            .await;
+        let reset = chrono::Utc::now().timestamp_millis() + 12 * 60 * 60 * 1000;
+        let mut response = ResponseTemplate::new(429)
+            .insert_header("x-ratelimit-remaining", "0")
+            .insert_header("x-ratelimit-reset", reset.to_string().as_str())
+            .set_body_json(body);
+        if let Some((name, value)) = header {
+            response = response.insert_header(name, value);
+        }
+        Mock::given(method("POST"))
+            .and(path("/error"))
+            .respond_with(response)
+            .expect(1)
+            .mount(&server)
+            .await;
+        let client =
+            OpenRouterClient::new(&format!("{}/api/v1/", server.uri()), "fixture-key").unwrap();
+        let response = reqwest::Client::new()
+            .post(format!("{}/error", server.uri()))
+            .send()
+            .await
+            .unwrap();
+        let error = client.http_error(response, true).await;
+        server.verify().await;
+        error
+    }
+
+    #[tokio::test]
+    async fn unit_review5_high_balance_header_is_daily() {
+        let error = http_rejection(
+            Some((
+                "x-ratelimit-resource",
+                "  FREE-MODELS-PER-DAY-HIGH-BALANCE  ",
+            )),
+            json!({"error":{"code":429,"message":"Rate limit exceeded"}}),
+        )
+        .await;
+        assert_eq!(
+            error.failure_kind(),
+            Some(ProviderFailureKind::FreeQuotaExhausted)
+        );
+        assert!(error.free_quota_reset_ms().is_some());
+    }
+
+    #[tokio::test]
+    async fn unit_review5_high_balance_body_is_daily() {
+        let error = http_rejection(None,
+            json!({"error":{"code":429,"message":"Rate limit exceeded: free-models-per-day-high-balance. "}}),
+        ).await;
+        assert_eq!(
+            error.failure_kind(),
+            Some(ProviderFailureKind::FreeQuotaExhausted)
+        );
+        assert!(error.free_quota_reset_ms().is_some());
+    }
+
+    #[tokio::test]
+    async fn unit_review5_high_balance_resource_cousins_remain_ordinary() {
+        for resource in [
+            "free-models-per-min",
+            "free-models-per-day-high-balance-per-minute",
+            "free-models-per-day-high-balance2",
+            "not-free-models-per-day-high-balance",
+        ] {
+            assert_ordinary(
+                http_rejection(
+                    Some(("x-ratelimit-resource", resource)),
+                    json!({"error":{"code":429,"message":"Rate limit exceeded"}}),
+                )
+                .await,
+            );
+            assert_ordinary(http_rejection(None,json!({"error":{"code":429,"message":format!("Rate limit exceeded: {resource}.")}})).await);
+        }
+    }
+
+    fn assert_ordinary(error: TransportError) {
+        assert_eq!(
+            error.failure_kind(),
+            Some(ProviderFailureKind::RateLimited),
+            "a different resource is not the account's daily free allowance"
+        );
+        assert_eq!(error.free_quota_reset_ms(), None);
+        assert!(
+            !error
+                .provider_reason()
+                .unwrap_or_default()
+                .contains("[free-quota-reset-ms="),
+            "ordinary throttle must not receive a daily reset control marker"
+        );
+        let raw: Value = serde_json::from_str(error.provider_raw().unwrap()).unwrap();
+        let saved: squad_protocol::ErrorPayload = serde_json::from_value(json!({
+            "code":"RATE_LIMITED", "text":"Provider rate limit", "retryable":false,
+            "providerStatus":429, "providerMessage":raw.to_string(),
+        }))
+        .unwrap();
+        assert!(
+            !squad_protocol::free_quota::is_allowance_refusal(&saved),
+            "an ordinary transport refusal must not become a saved daily pause"
+        );
+        assert_ne!(
+            raw.pointer("/error/metadata/limit_source"),
+            Some(&json!("openrouter_free_tier_daily")),
+            "no canonical daily source may be synthesized for a substring cousin"
+        );
+    }
+
+    #[tokio::test]
+    async fn unit_review5_prefixed_daily_resource_header_is_an_ordinary_throttle() {
+        assert_ordinary(
+            http_rejection(
+                Some(("x-ratelimit-resource", "not-free-models-per-day")),
+                json!({"error":{"code":429,"message":"Rate limit exceeded"}}),
+            )
+            .await,
+        );
+    }
+
+    #[tokio::test]
+    async fn unit_review5_suffixed_daily_resource_header_is_an_ordinary_throttle() {
+        assert_ordinary(
+            http_rejection(
+                Some(("x-ratelimit-resource", "free-models-per-day-per-minute")),
+                json!({"error":{"code":429,"message":"Rate limit exceeded"}}),
+            )
+            .await,
+        );
+    }
+
+    #[tokio::test]
+    async fn unit_review5_daily_body_identifier_requires_a_whole_resource_token() {
+        for resource in [
+            "not-free-models-per-day",
+            "free-models-per-day-per-minute",
+            "free-models-per-day_extra",
+        ] {
+            assert_ordinary(
+                http_rejection(
+                    None,
+                    json!({"error":{"code":429,
+                "message":format!("Rate limit exceeded: {resource}.")}}),
+                )
+                .await,
+            );
+        }
+    }
+
+    #[tokio::test]
+    async fn unit_review5_daily_limit_source_requires_an_exact_identifier() {
+        for source in [
+            "not-openrouter_free_tier_daily",
+            "openrouter_free_tier_daily_per_minute",
+        ] {
+            assert_ordinary(
+                http_rejection(
+                    Some(("x-ratelimit-limit-source", source)),
+                    json!({"error":{"code":429,"message":"Rate limit exceeded"}}),
+                )
+                .await,
+            );
+            assert_ordinary(
+                http_rejection(
+                    None,
+                    json!({"error":{"code":429,
+                "message":"Rate limit exceeded","metadata":{"limit_source":source}}}),
+                )
+                .await,
+            );
+        }
+    }
+
+    #[tokio::test]
+    async fn unit_review5_daily_identity_fields_trim_and_ignore_ascii_case() {
+        for (name, identity) in [
+            ("x-ratelimit-resource", "  FrEe-MoDeLs-PeR-DaY  "),
+            ("x-ratelimit-limit-source", "  OpEnRoUtEr_FrEe_TiEr_DaIlY  "),
+        ] {
+            let error = http_rejection(
+                Some((name, identity)),
+                json!({"error":{"code":429,"message":"Rate limit exceeded"}}),
+            )
+            .await;
+            assert_eq!(
+                error.failure_kind(),
+                Some(ProviderFailureKind::FreeQuotaExhausted)
+            );
+            assert!(error.free_quota_reset_ms().is_some());
+        }
+        let error = http_rejection(
+            None,
+            json!({"error":{"code":429,"message":"Rate limit exceeded",
+            "metadata":{"limit_source":"  OpEnRoUtEr_FrEe_TiEr_DaIlY  "}}}),
+        )
+        .await;
+        assert_eq!(
+            error.failure_kind(),
+            Some(ProviderFailureKind::FreeQuotaExhausted)
+        );
+        assert!(error.free_quota_reset_ms().is_some());
+        let error = http_rejection(
+            None,
+            json!({"error":{"code":429,
+            "message":"Rate limit exceeded: FREE-MODELS-PER-DAY."}}),
+        )
+        .await;
+        assert_eq!(
+            error.failure_kind(),
+            Some(ProviderFailureKind::FreeQuotaExhausted)
+        );
+        assert!(error.free_quota_reset_ms().is_some());
     }
 }

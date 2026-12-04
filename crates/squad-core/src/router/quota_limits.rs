@@ -130,7 +130,7 @@ pub(crate) fn park_if_expired(
             }),
         ),
     )?;
-    publish_hold_facts(tx, group, id, work, &meta, marker, false)?;
+    publish_hold_facts(tx, group, id, work, &meta, marker, None)?;
     Ok(())
 }
 
@@ -248,23 +248,14 @@ fn release_at_reset(
         .ok_or(StoreError::Unavailable)?
         .remove("tournamentDispatchDeadline");
     tx.execute("UPDATE work SET runnable=1,execution_deadline=NULL,scheduling_meta=? WHERE work_id=? AND status='queued'",params![serde_json::to_string(&meta)?,work.work_id.to_string()])?;
-    let marker: Option<i64> = tx.query_row("SELECT seq FROM events WHERE kind='system.notice' AND epoch=(SELECT epoch FROM room_meta) AND json_extract(payload,'$.code')='FREE_QUOTA_AUTOMATIC_LIMIT' AND json_extract(payload,'$.workId')=? ORDER BY seq DESC LIMIT 1", [work.work_id.to_string()], |r| r.get(0)).optional()?;
-    group.push(tx,super::envelope(id,Actor::System,vec![Recipient::Me],EnvelopePayload::SystemNotice(SystemNotice {
-        code:Text::new("FREE_QUOTA_REARMED").expect("code"),
-        text:Text::diagnostic("The recorded free-allowance reset was reached. This saved free request is eligible again under the current account and spending limits. Its input and model are unchanged; this notice does not claim that a provider call has started."),
-        work_id:Some(work.work_id),debate_id:work.debate_id,case_id:work.case_id,contest_id:work.contest_id,
-    })))?;
-    if let Some(marker) = marker {
-        publish_hold_facts(
-            tx,
-            group,
-            id,
-            work,
-            &meta,
-            Cursor::new(marker).map_err(|_| StoreError::Unavailable)?,
-            true,
-        )?;
-    }
+    publish_release(
+        tx,
+        group,
+        id,
+        work,
+        &meta,
+        squad_protocol::free_quota::FreeQuotaReleaseReason::ProviderReset,
+    )?;
     Ok(())
 }
 
@@ -282,8 +273,9 @@ fn publish_hold_facts(
     work: &Work,
     meta: &serde_json::Value,
     marker: Cursor,
-    rearmed: bool,
+    release_reason: Option<squad_protocol::free_quota::FreeQuotaReleaseReason>,
 ) -> Result<()> {
+    let rearmed = release_reason.is_some();
     let marker_epoch: u64 = tx
         .query_row(
             "SELECT epoch FROM events WHERE seq=?",
@@ -317,10 +309,19 @@ fn publish_hold_facts(
     };
     let mut error = super::error(
         ErrorCode::RATE_LIMITED,
-        if rearmed {
-            "The saved free request is eligible after its recorded allowance reset. This eligibility notice is not a provider-start event. Return to saved work; free continuation stays within your limit."
-        } else {
-            "Automatic free retry is held. The recorded reset facts below belong to this saved request and its original provider receipt; an unknown reset is not an automatic-resume promise. Keep the work saved, or use the labelled request controls."
+        match release_reason {
+            Some(squad_protocol::free_quota::FreeQuotaReleaseReason::ProviderReset) => {
+                "The saved free request is eligible after its recorded allowance reset. This eligibility notice is not a provider-start event. Return to saved work; free continuation stays within your limit."
+            }
+            Some(squad_protocol::free_quota::FreeQuotaReleaseReason::ManualReopen) => {
+                "Your interactive reopening made this saved free request eligible again. Its original reset or fallback facts are retained; reopening does not claim a provider reset or provider start."
+            }
+            Some(squad_protocol::free_quota::FreeQuotaReleaseReason::PaidApproval) => {
+                "Your explicit paid quote approval released this saved request's free-quota hold. Paid work remains subject to the approved quote and current account limit; no provider call is claimed to have started."
+            }
+            None => {
+                "Automatic free retry is held. The recorded reset facts below belong to this saved request and its original provider receipt; an unknown reset is not an automatic-resume promise. Keep the work saved, or use the labelled request controls."
+            }
         },
     );
     error.work_id = Some(work.work_id);
@@ -330,10 +331,14 @@ fn publish_hold_facts(
     error.recovery = Some(RecoveryDecision {
         options: vec![RecoveryOption {
             key: "Enter".into(),
-            label: if rearmed {
-                "Return to saved work (recommended; free continuation stays within your limit)"
-            } else {
-                "Wait with saved work (recommended; no paid continuation approved)"
+            label: match release_reason {
+                Some(squad_protocol::free_quota::FreeQuotaReleaseReason::PaidApproval) => {
+                    "Return to saved work (recommended; only the approved paid quote may run)"
+                }
+                Some(_) => {
+                    "Return to saved work (recommended; free continuation stays within your limit)"
+                }
+                None => "Wait with saved work (recommended; no paid continuation approved)",
             }
             .into(),
             selected: true,
@@ -350,6 +355,7 @@ fn publish_hold_facts(
             check_after,
             reset_kind: kind,
             state: if rearmed { FreeQuotaHoldState::Rearmed } else { FreeQuotaHoldState::Held },
+            release_reason,
         })?}),
     });
     group.push(
@@ -362,6 +368,64 @@ fn publish_hold_facts(
         ),
     )?;
     Ok(())
+}
+
+/// Retire the latest held marker inside the same transaction that releases it.
+/// The caller owns admission and the runnable/paid-map write. This publishes
+/// eligibility only, preserves original reset facts, and never starts work.
+pub(crate) fn publish_release(
+    tx: &Transaction<'_>,
+    group: &mut CommitGroup,
+    id: EventId,
+    work: &Work,
+    pre_release_meta: &serde_json::Value,
+    reason: squad_protocol::free_quota::FreeQuotaReleaseReason,
+) -> Result<()> {
+    let marker:Option<i64>=tx.query_row("SELECT e.seq FROM events e JOIN work w ON w.work_id=? AND w.epoch=e.epoch WHERE e.kind='system.notice' AND e.sender='system' AND json_extract(e.payload,'$.code')='FREE_QUOTA_AUTOMATIC_LIMIT' AND json_extract(e.payload,'$.workId')=w.work_id ORDER BY e.seq DESC LIMIT 1",[work.work_id.to_string()],|row|row.get(0)).optional()?;
+    let Some(marker) = marker else {
+        return Ok(());
+    };
+    let released:bool=tx.query_row("SELECT EXISTS(SELECT 1 FROM events e JOIN work w ON w.work_id=? AND w.epoch=e.epoch WHERE e.kind='error' AND e.sender='system' AND json_extract(e.payload,'$.recovery.details.freeQuotaHold.workId')=w.work_id AND json_extract(e.payload,'$.recovery.details.freeQuotaHold.markerEpoch')=w.epoch AND json_extract(e.payload,'$.recovery.details.freeQuotaHold.markerSeq')=? AND json_extract(e.payload,'$.recovery.details.freeQuotaHold.state')='rearmed')",params![work.work_id.to_string(),marker.to_string()],|row|row.get(0))?;
+    if released {
+        return Ok(());
+    }
+    use squad_protocol::free_quota::FreeQuotaReleaseReason;
+    let text = match reason {
+        FreeQuotaReleaseReason::ProviderReset => {
+            "The recorded provider allowance reset made this saved free request eligible again. Its model and input are unchanged; no provider call has started."
+        }
+        FreeQuotaReleaseReason::ManualReopen => {
+            "Your interactive reopening made this saved free request eligible again. Original provider or fallback facts are unchanged; no provider reset or provider start is claimed."
+        }
+        FreeQuotaReleaseReason::PaidApproval => {
+            "Your explicit paid quote approval released this saved request's free-quota hold. Only approved paid work within the quote and current limit is eligible; no provider call has started."
+        }
+    };
+    group.push(
+        tx,
+        super::envelope(
+            id,
+            Actor::System,
+            vec![Recipient::Me],
+            EnvelopePayload::SystemNotice(SystemNotice {
+                code: Text::new("FREE_QUOTA_REARMED").expect("literal"),
+                text: Text::diagnostic(text),
+                work_id: Some(work.work_id),
+                debate_id: work.debate_id,
+                case_id: work.case_id,
+                contest_id: work.contest_id,
+            }),
+        ),
+    )?;
+    publish_hold_facts(
+        tx,
+        group,
+        id,
+        work,
+        pre_release_meta,
+        Cursor::new(marker).map_err(|_| StoreError::Unavailable)?,
+        Some(reason),
+    )
 }
 
 fn missing_held_facts(db: &Connection, work_id: WorkId) -> Result<Option<Cursor>> {
@@ -420,7 +484,7 @@ pub(crate) fn maintain(router: &mut super::Router, now: DateTime) -> Result<Vec<
                     if let Some(marker) = missing_held_facts(tx, work_id)? {
                         // Old saved markers receive facts once, never another
                         // hold marker, reset receipt, episode or provider start.
-                        publish_hold_facts(tx, group, id, &work, &meta, marker, false)?;
+                        publish_hold_facts(tx, group, id, &work, &meta, marker, None)?;
                     }
                 }
             }
@@ -459,6 +523,14 @@ pub(crate) fn reopen(
             }
         }
         tx.execute("UPDATE work SET runnable=1,execution_deadline=NULL,scheduling_meta=json_remove(json_set(scheduling_meta,'$.quotaAutomaticReplacements',0,'$.quotaFirstPauseMs',?),'$.quotaAutomaticHold','$.tournamentDispatchDeadline') WHERE work_id=?",params![now.timestamp_millis(),raw])?;
+        publish_release(
+            tx,
+            group,
+            id,
+            &work,
+            &meta,
+            squad_protocol::free_quota::FreeQuotaReleaseReason::ManualReopen,
+        )?;
     }
     Ok(())
 }

@@ -185,7 +185,7 @@ fn selected_models(tx: &rusqlite::Transaction<'_>, contest: &str) -> Result<Vec<
         |row| Ok((row.get(0)?, row.get(1)?)),
     )?;
     let mut sources = vec![serde_json::from_str::<serde_json::Value>(&raw)?];
-    let mut query=tx.prepare("SELECT scope_key,map_json FROM contest_private_maps WHERE contest_id=? AND (scope_key LIKE '%.setup' OR scope_key IN ('engine.plan','tournament.bindings','grill.provenance'))")?;
+    let mut query=tx.prepare("SELECT scope_key,map_json FROM contest_private_maps WHERE contest_id=? AND (scope_key LIKE '%.setup' OR scope_key IN ('engine.plan','tournament.bindings','survey.bindings','grill.provenance','grill.settings'))")?;
     let values = query
         .query_map([contest], |row| {
             Ok((row.get::<_, String>(0)?, row.get::<_, String>(1)?))
@@ -193,11 +193,48 @@ fn selected_models(tx: &rusqlite::Transaction<'_>, contest: &str) -> Result<Vec<
         .collect::<rusqlite::Result<Vec<_>>>()?;
     for (scope, raw) in values {
         let value: serde_json::Value = serde_json::from_str(&raw)?;
-        sources.push(if scope == "tournament.bindings" {
-            serde_json::json!({"bindings":value})
-        } else {
-            value
-        });
+        sources.push(
+            if matches!(scope.as_str(), "tournament.bindings" | "survey.bindings") {
+                serde_json::json!({"bindings":value})
+            } else {
+                value
+            },
+        );
+    }
+    // These native modes freeze their setup in typed tables rather than a
+    // *.setup private-map key. Read only their admitted setup, never the room
+    // roster, so later stages (including Survey's judge) stay in this quote.
+    for table in [
+        "survey_sources",
+        "census_runs",
+        "forecast_runs",
+        "readback_runs",
+        "debugging_runs",
+        "trace_runs",
+        "rank_runs",
+        "negative_nancy_runs",
+        "blow_it_up_runs",
+    ] {
+        let raw: Option<String> = tx
+            .query_row(
+                &format!("SELECT setup_json FROM {table} WHERE contest_id=?"),
+                [contest],
+                |row| row.get(0),
+            )
+            .optional()?;
+        if let Some(raw) = raw {
+            sources.push(serde_json::from_str(&raw)?);
+        }
+    }
+    let decide: Option<String> = tx
+        .query_row(
+            "SELECT body FROM decide_records WHERE contest_id=? AND record_key='setup'",
+            [contest],
+            |row| row.get(0),
+        )
+        .optional()?;
+    if let Some(raw) = decide {
+        sources.push(serde_json::from_str(&raw)?);
     }
     let prd: Option<String> = tx
         .query_row(
@@ -217,6 +254,8 @@ fn selected_models(tx: &rusqlite::Transaction<'_>, contest: &str) -> Result<Vec<
     }
     for source in &sources {
         roles(source, &mut selected);
+        roles(&source["value"], &mut selected);
+        roles(&source["setup"], &mut selected);
         roles(&source["base"], &mut selected);
         roles(&source["settings"]["setup"], &mut selected);
         roles(&source["base"]["settings"]["setup"], &mut selected);
@@ -328,6 +367,9 @@ pub fn paid_targeted(
     {
         return Err(stale());
     }
+    let targeted = contest_id.is_some()
+        || work_id.is_some()
+        || reviewed.as_ref().is_some_and(|quote| quote.targeted);
     let selected_work = reviewed
         .as_ref()
         .and_then(|quote| quote.work_id)
@@ -348,7 +390,12 @@ pub fn paid_targeted(
         if selected_contest.is_some_and(|selected| selected != owner) {
             return Err(stale());
         }
-        if !account_paused && !held {
+        if targeted {
+            let current_held: bool=tx.query_row("SELECT EXISTS(SELECT 1 FROM work w WHERE w.work_id=? AND w.epoch=? AND w.status='queued' AND w.runnable=0 AND CASE WHEN json_valid(w.scheduling_meta) THEN json_type(w.scheduling_meta,'$.replacedBy') IS NULL AND json_type(w.scheduling_meta,'$.quotaAutomaticHold')='true' ELSE 0 END AND EXISTS(SELECT 1 FROM events e WHERE e.epoch=w.epoch AND e.kind='system.notice' AND e.sender='system' AND json_extract(e.payload,'$.code')='FREE_QUOTA_AUTOMATIC_LIMIT' AND json_extract(e.payload,'$.workId')=w.work_id))",params![work.to_string(),epoch],|r|r.get(0))?;
+            if !current_held {
+                return Err(stale());
+            }
+        } else if !account_paused && !held {
             return Err(unavailable());
         }
         Some(owner)
@@ -375,13 +422,14 @@ pub fn paid_targeted(
         return Err(stale());
     }
     let held: bool = tx.query_row("SELECT EXISTS(SELECT 1 FROM work WHERE contest_id=? AND status='queued' AND json_type(scheduling_meta,'$.replacedBy') IS NULL AND json_extract(scheduling_meta,'$.quotaAutomaticHold')=1)", [&contest], |r|r.get(0))?;
-    if !account_paused && !held {
+    if targeted {
+        let current_held:bool=tx.query_row("SELECT EXISTS(SELECT 1 FROM work w WHERE w.contest_id=? AND w.epoch=? AND w.status='queued' AND w.runnable=0 AND CASE WHEN json_valid(w.scheduling_meta) THEN json_type(w.scheduling_meta,'$.replacedBy') IS NULL AND json_type(w.scheduling_meta,'$.quotaAutomaticHold')='true' ELSE 0 END AND EXISTS(SELECT 1 FROM events e WHERE e.epoch=w.epoch AND e.kind='system.notice' AND e.sender='system' AND json_extract(e.payload,'$.code')='FREE_QUOTA_AUTOMATIC_LIMIT' AND json_extract(e.payload,'$.workId')=w.work_id))",params![contest,epoch],|r|r.get(0))?;
+        if !current_held {
+            return Err(stale());
+        }
+    } else if !account_paused && !held {
         return Err(unavailable());
     }
-
-    let targeted = contest_id.is_some()
-        || work_id.is_some()
-        || reviewed.as_ref().is_some_and(|quote| quote.targeted);
     let models = if targeted {
         selected_models(tx, &contest)?
     } else {
@@ -503,6 +551,28 @@ pub fn paid_targeted(
         )?;
         tx.execute("UPDATE work SET scheduling_meta=json_remove(json_set(scheduling_meta,'$.attemptReservationMicros',?),'$.fallbackBudgetMicros') WHERE contest_id=? AND status='queued'", params![unit,contest])?;
         tx.execute("INSERT INTO contest_private_maps(contest_id,scope_key,map_json) VALUES (?,'quota.paid',?) ON CONFLICT(contest_id,scope_key) DO UPDATE SET map_json=excluded.map_json", params![contest,serde_json::to_string(&mapping)?])?;
+        // Paid approval is one logical-contest conversion. Retire each current
+        // held marker with matching facts before its metadata is removed; all
+        // writes remain in this same validated approval transaction.
+        let mut held_query=tx.prepare("SELECT work_id,scheduling_meta FROM work WHERE contest_id=? AND epoch=? AND status='queued' AND runnable=0 AND CASE WHEN json_valid(scheduling_meta) THEN json_type(scheduling_meta,'$.replacedBy') IS NULL AND json_type(scheduling_meta,'$.quotaAutomaticHold')='true' ELSE 0 END ORDER BY rowid")?;
+        let held_rows = held_query
+            .query_map(params![contest, epoch], |row| {
+                Ok((row.get::<_, String>(0)?, row.get::<_, String>(1)?))
+            })?
+            .collect::<rusqlite::Result<Vec<_>>>()?;
+        for (work_id, raw_meta) in held_rows {
+            let work_id = work_id.parse().map_err(|_| stale())?;
+            let (work, _) = squad_store::work::template(tx, work_id)?.ok_or_else(stale)?;
+            let meta = serde_json::from_str(&raw_meta)?;
+            super::quota_limits::publish_release(
+                tx,
+                group,
+                id,
+                &work,
+                &meta,
+                squad_protocol::free_quota::FreeQuotaReleaseReason::PaidApproval,
+            )?;
+        }
         tx.execute("UPDATE work SET runnable=CASE WHEN json_extract(scheduling_meta,'$.quotaAutomaticHold')=1 THEN 1 ELSE runnable END,scheduling_meta=json_remove(scheduling_meta,'$.quotaAutomaticHold','$.quotaAutomaticReplacements','$.quotaFirstPauseMs','$.tournamentDispatchDeadline') WHERE contest_id=? AND status='queued'", [&contest])?;
 
         accepted.used = true;
@@ -540,40 +610,11 @@ pub fn paid_targeted(
         quote_id
     };
     let approved = confirm.is_some();
-    group.push(
-        tx,
-        envelope(
-            id,
-            Actor::System,
-            vec![Recipient::Me],
-            EnvelopePayload::SystemNotice(SystemNotice {
-                code: Text::diagnostic(if approved {
-                    "FREE_QUOTA_PAID_APPROVED".into()
-                } else {
-                    format!("FREE_QUOTA_PAID_QUOTE:{quote_id}")
-                }),
-                text: Text::diagnostic(format!(
-                    "{}: up to {} for the retained contest's full call bound. Paid members: {}. {}",
-                    if approved {
-                        "Paid continuation approved"
-                    } else {
-                        "Paid continuation quote"
-                    },
-                    human_money::micros(quote, Rounding::Up),
-                    mapping.values().cloned().collect::<Vec<_>>().join(", "),
-                    if approved {
-                        "Resuming saved work."
-                    } else {
-                        "Press c to accept this quote, or Enter to wait for the free reset."
-                    }
-                )),
-                work_id: selected_work,
-                debate_id: None,
-                case_id: None,
-                contest_id: Some(contest.parse().map_err(|_| stale())?),
-            }),
-        ),
-    )?;
+    group.push(tx, envelope(id, Actor::System, vec![Recipient::Me], EnvelopePayload::SystemNotice(SystemNotice {
+        code: Text::diagnostic(if approved { "FREE_QUOTA_PAID_APPROVED".into() } else { format!("FREE_QUOTA_PAID_QUOTE:{quote_id}") }),
+        text: Text::diagnostic(format!("{}: up to {} for the whole contest's full call bound, including all held seats. Paid members: {}. {}", if approved {"Paid continuation approved"} else {"Paid continuation quote"}, human_money::micros(quote,Rounding::Up), mapping.values().cloned().collect::<Vec<_>>().join(", "), if approved {"Resuming all held seats in this whole contest; the selected work identifies the contest, not a per-seat purchase."} else {"Press c to accept this quote, or Enter to wait for the free reset."})),
+        work_id: selected_work, debate_id: None, case_id: None, contest_id: Some(contest.parse().map_err(|_| stale())?),
+    })))?;
     Ok(())
 }
 

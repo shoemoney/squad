@@ -1,6 +1,56 @@
 //! Durable account-wide daily free quota facts shared by clients and scheduler.
 use crate::*;
 
+/// Recognize either published daily allowance identifier as a complete token.
+/// Hyphens and underscores belong to identifiers, so related allowance names
+/// cannot accidentally acquire the account-wide daily-quota behavior.
+pub fn is_daily_identifier(text: &str) -> bool {
+    text.split(|c: char| !(c.is_ascii_alphanumeric() || matches!(c, '_' | '-')))
+        .any(|token| {
+            token.eq_ignore_ascii_case("free-models-per-day")
+                || token.eq_ignore_ascii_case("free-models-per-day-high-balance")
+        })
+}
+
+#[cfg(test)]
+mod daily_identifier_tests {
+    #[test]
+    fn matches_exact_identifier_case_insensitively_with_public_punctuation() {
+        for text in [
+            "free-models-per-day",
+            "free-models-per-day-high-balance",
+            "Rate limit exceeded: free-models-per-day.",
+            "Quota \"FREE-MODELS-PER-DAY\" reached",
+            "[free-models-per-day]",
+            "Rate limit exceeded: free-models-per-day-high-balance.",
+            "[FREE-MODELS-PER-DAY-HIGH-BALANCE]",
+        ] {
+            assert!(super::is_daily_identifier(text), "{text}");
+        }
+    }
+
+    #[test]
+    fn rejects_cousin_identifiers_and_missing_allowance() {
+        for text in [
+            "free-models-per-min",
+            "not-free-models-per-day",
+            "free-models-per-day-per-minute",
+            "free-models-per-day-high-balance-per-minute",
+            "free-models-per-day-high-balance2",
+            "prefix-free-models-per-day-high-balance",
+            "prefix-free-models-per-day",
+            "free-models-per-day_extra",
+            "extra_free-models-per-day",
+            "free-models-per-day2",
+            "2free-models-per-day",
+            "ordinary request rate limit",
+            "",
+        ] {
+            assert!(!super::is_daily_identifier(text), "{text}");
+        }
+    }
+}
+
 /// Durable screen facts carried in `ErrorPayload.recovery.details.freeQuotaHold`.
 /// Eligibility is not proof that a provider call started.
 #[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
@@ -14,6 +64,9 @@ pub struct FreeQuotaHoldFacts {
     pub check_after: Option<DateTime>,
     pub reset_kind: FreeQuotaResetKind,
     pub state: FreeQuotaHoldState,
+    /// Why a hold became eligible; absent in older saved facts and while held.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub release_reason: Option<FreeQuotaReleaseReason>,
 }
 
 #[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
@@ -29,6 +82,15 @@ pub enum FreeQuotaResetKind {
 pub enum FreeQuotaHoldState {
     Held,
     Rearmed,
+}
+
+/// Additive release provenance. Existing Held/Rearmed states stay readable.
+#[derive(Debug, Clone, Copy, PartialEq, serde::Serialize, serde::Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub enum FreeQuotaReleaseReason {
+    ProviderReset,
+    ManualReopen,
+    PaidApproval,
 }
 
 impl FreeQuotaHoldFacts {
@@ -121,6 +183,19 @@ fn reset_with_receipt(error: &ErrorPayload, received_ms: Option<i64>) -> Option<
     chrono::DateTime::from_timestamp_millis(metadata_reset_at(&meta, received)?)
 }
 
+/// Exact canonical HTTP/metadata daily-allowance source identifier.
+pub fn is_daily_limit_source(value: &str) -> bool {
+    value
+        .trim()
+        .eq_ignore_ascii_case("openrouter_free_tier_daily")
+}
+
+fn has_identifier(message: &str, identifier: &str) -> bool {
+    message
+        .split(|c: char| !(c.is_ascii_alphanumeric() || c == '_' || c == '-'))
+        .any(|token| token.eq_ignore_ascii_case(identifier))
+}
+
 /// Daily allowance identification is independent of reset control data.
 /// Ordinary per-minute rate limiting is not an account-wide daily refusal.
 pub fn is_allowance_refusal(error: &ErrorPayload) -> bool {
@@ -135,21 +210,13 @@ pub fn is_allowance_refusal(error: &ErrorPayload) -> bool {
     value
         .pointer("/error/metadata/limit_source")
         .and_then(serde_json::Value::as_str)
-        .is_some_and(|source| source.eq_ignore_ascii_case("openrouter_free_tier_daily"))
+        .is_some_and(is_daily_limit_source)
         || value
             .pointer("/error/message")
             .and_then(serde_json::Value::as_str)
-            .is_some_and(|text| text.to_ascii_lowercase().contains("free-models-per-day"))
-        || error
-            .text
-            .as_str()
-            .to_ascii_lowercase()
-            .contains("free-models-per-day")
-        || error
-            .text
-            .as_str()
-            .to_ascii_lowercase()
-            .contains("openrouter_free_tier_daily")
+            .is_some_and(is_daily_identifier)
+        || is_daily_identifier(error.text.as_str())
+        || has_identifier(error.text.as_str(), "openrouter_free_tier_daily")
 }
 
 fn daily_metadata(error: &ErrorPayload) -> Option<serde_json::Value> {
@@ -277,5 +344,76 @@ mod tests {
         let received = now().timestamp_millis() - 6 * 86_400_000;
         let meta = json!({"quota_received_ms":received,"quota_reset_ms":received + 7 * 86_400_000});
         assert_eq!(metadata_reset(&meta), None);
+    }
+    #[test]
+    fn unit_review5_high_balance_saved_refusal_is_daily() {
+        let received = 1_800_000_000_000;
+        let reset = received + 43_200_000;
+        for message in [
+            "free-models-per-day-high-balance",
+            "Rate limit exceeded: FREE-MODELS-PER-DAY-HIGH-BALANCE.",
+        ] {
+            let provider = json!({"error":{"message":message,"metadata":{"quota_received_ms":received,"quota_reset_ms":reset}}});
+            let failure: ErrorPayload=serde_json::from_value(json!({"code":"RATE_LIMITED","text":"Provider rate limit","retryable":false,"providerStatus":429,"providerMessage":provider.to_string()})).unwrap();
+            assert!(
+                is_allowance_refusal(&failure),
+                "the captured high-balance resource is daily"
+            );
+            assert_eq!(
+                reset_at(&failure, received).map(|v| v.timestamp_millis()),
+                Some(reset)
+            );
+            let legacy: ErrorPayload=serde_json::from_value(json!({"code":"RATE_LIMITED","text":message,"retryable":false,"providerStatus":429})).unwrap();
+            assert!(is_allowance_refusal(&legacy));
+        }
+    }
+
+    #[test]
+    fn unit_review5_persisted_daily_identity_rejects_resource_and_source_cousins() {
+        let received = 1_800_000_000_000;
+        for value in [
+            json!({"error":{"message":"Rate limit exceeded: not-free-models-per-day.","metadata":{"quota_reset_ms":received + 43_200_000}}}),
+            json!({"error":{"message":"Rate limit exceeded: free-models-per-day-per-minute.","metadata":{"quota_reset_ms":received + 43_200_000}}}),
+            json!({"error":{"message":"Rate limit exceeded","metadata":{"limit_source":"not-openrouter_free_tier_daily","quota_reset_ms":received + 43_200_000}}}),
+            json!({"error":{"message":"Rate limit exceeded","metadata":{"limit_source":"openrouter_free_tier_daily_per_minute","quota_reset_ms":received + 43_200_000}}}),
+        ] {
+            let failure: ErrorPayload = serde_json::from_value(json!({"code":"RATE_LIMITED", "text":"Provider rate limit", "retryable":false,"providerStatus":429,"providerMessage":value.to_string()})).unwrap();
+            assert!(
+                !is_allowance_refusal(&failure),
+                "different quota identity must remain an ordinary rate limit: {value}"
+            );
+            assert_eq!(reset_at(&failure, received), None);
+        }
+        for text in [
+            "not-free-models-per-day",
+            "free-models-per-day-per-minute",
+            "not-openrouter_free_tier_daily",
+            "openrouter_free_tier_daily_per_minute",
+        ] {
+            let failure: ErrorPayload = serde_json::from_value(
+                json!({"code":"RATE_LIMITED", "text":text, "retryable":false,"providerStatus":429}),
+            )
+            .unwrap();
+            assert!(
+                !is_allowance_refusal(&failure),
+                "legacy diagnostic text still requires a whole canonical identifier"
+            );
+        }
+    }
+
+    #[test]
+    fn unit_review5_persisted_daily_identity_preserves_exact_trimmed_sources_and_body_tokens() {
+        let received = 1_800_000_000_000;
+        for value in [
+            json!({"error":{"message":"Rate limit exceeded: FrEe-MoDeLs-PeR-DaY.","metadata":{"quota_reset_ms":received + 43_200_000}}}),
+            json!({"error":{"message":"Rate limit exceeded","metadata":{"limit_source":"  OpEnRoUtEr_FrEe_TiEr_DaIlY  ","quota_reset_ms":received + 43_200_000}}}),
+        ] {
+            let failure: ErrorPayload = serde_json::from_value(json!({"code":"RATE_LIMITED", "text":"Provider rate limit", "retryable":false,"providerStatus":429,"providerMessage":value.to_string()})).unwrap();
+            assert!(is_allowance_refusal(&failure));
+            assert_eq!(
+                reset_at(&failure, received).map(|at| at.timestamp_millis()),
+                Some(received + 43_200_000)
+            );
+        }
     }
 }

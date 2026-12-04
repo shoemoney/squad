@@ -684,6 +684,14 @@ async fn rate_limit_wait_uses_tournament_deadline_credit_without_extra_attempts(
     let credited:i64=f.db().query_row("SELECT coalesce(sum(json_extract(scheduling_meta,'$.tournamentWaitMs')),0) FROM work WHERE kind LIKE 'negative_nancy.%'",[],|r|r.get(0)).unwrap();
     assert!(credited >= 1000, "{credited}");
     let attempts:i64=f.db().query_row("SELECT count(*) FROM attempts a JOIN work w USING(work_id) WHERE w.kind LIKE 'negative_nancy.%'",[],|r|r.get(0)).unwrap();
+    let bodies = f.fake.captured_bodies().await;
+    let db = f.db();
+    let mut q = db.prepare("SELECT w.kind,w.target,a.attempt,a.ended_at,a.reported_cost_micros,a.unresolved,w.scheduling_meta FROM attempts a JOIN work w USING(work_id) WHERE w.kind LIKE 'negative_nancy.%' ORDER BY a.rowid").unwrap();
+    let rows = q.query_map([], |r| Ok(serde_json::json!({"kind":r.get::<_,String>(0)?,"target":r.get::<_,String>(1)?,"attempt":r.get::<_,u32>(2)?,"endedAt":r.get::<_,Option<String>>(3)?,"reportedCostMicros":r.get::<_,Option<i64>>(4)?,"unresolved":r.get::<_,i64>(5)?,"meta":r.get::<_,String>(6)?}))).unwrap().collect::<Result<Vec<_>,_>>().unwrap();
+    eprintln!(
+        "NANCY_ORDERED_SENDS {}",
+        serde_json::json!({"httpBodies":bodies,"attempts":rows})
+    );
     assert_eq!(attempts, 7);
     room.shutdown().await.unwrap();
 }

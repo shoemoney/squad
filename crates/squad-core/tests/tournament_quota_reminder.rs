@@ -68,12 +68,15 @@ async fn reminder_quota_pause(uppercase_metadata: bool, header_only: bool, heade
     Mock::given(method("POST")).and(path("/api/v1/chat/completions"))
         .respond_with(move |r: &HttpRequest| {
             let body: serde_json::Value = serde_json::from_slice(&r.body).unwrap();
-            let task = body["messages"].as_array().unwrap().last().unwrap()["content"].as_str().unwrap();
-            if body["model"] == "fixture/member0" && task.starts_with("Tournament entry task: round 1.") {
-                calls.fetch_add(1, Ordering::SeqCst);
+            let entry_task = body["messages"].as_array().unwrap().iter().any(|message| message["content"].as_str().is_some_and(|text| text.starts_with("Tournament entry task: round 1.")));
+            if body["model"] == "fixture/member0" && entry_task {
+                let call = calls.fetch_add(1, Ordering::SeqCst) + 1;
                 if !allow.load(Ordering::SeqCst) {
-                    if !task.contains("an acknowledgement is not an answer") {
-                        return streaming("Noted.", "stop");
+                    if call == 1 {
+                        // Structured encoded-byte overflow, never answer wording,
+                        // permits this already-admitted shorter-answer repair.
+                        let oversized = "x".repeat(constants::TOURNAMENT_ENTRY_VISIBLE_TOKENS as usize * 4 + 1);
+                        return raw_sse(stream_body_chunked(&oversized, "stop", 1024));
                     }
                     let reset = (chrono::Utc::now() + if header_only { chrono::Duration::hours(12) } else { chrono::Duration::seconds(3) }).timestamp_millis();
                     reset_seen.store(reset, Ordering::SeqCst);
@@ -112,7 +115,19 @@ async fn reminder_quota_pause(uppercase_metadata: bool, header_only: bool, heade
         squad_store::free_quota::active(&f.db(), chrono::Utc::now())
             .unwrap()
             .is_some(),
-        "the reminder's daily refusal must reach Failed and commit a resumable quota pause, not a fallback TournamentEntry"
+        "the reminder's daily refusal must reach Failed and commit a resumable quota pause, not a fallback TournamentEntry; calls={}, work={:?}",
+        target_calls.load(Ordering::SeqCst),
+        f.db()
+            .prepare("SELECT status,attempt,error_json FROM work WHERE target='member0'")
+            .unwrap()
+            .query_map([], |r| Ok((
+                r.get::<_, String>(0)?,
+                r.get::<_, i64>(1)?,
+                r.get::<_, Option<String>>(2)?
+            )))
+            .unwrap()
+            .collect::<Result<Vec<_>, _>>()
+            .unwrap()
     );
     assert_eq!(
         target_calls.load(Ordering::SeqCst),
