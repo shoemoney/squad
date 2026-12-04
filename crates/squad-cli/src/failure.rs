@@ -131,34 +131,34 @@ enum PublicFact {
 /// use squad_cli::failure::PublicCause;
 /// let _ = PublicCause::http(401, "private provider body");
 /// ```
-pub struct PublicCause(PublicFact);
+pub struct PublicCause(Box<PublicFact>);
 impl PublicCause {
     pub fn fixed(phrase: PublicPhrase) -> Self {
-        Self(PublicFact::Phrase(phrase))
+        Self(Box::new(PublicFact::Phrase(phrase)))
     }
     pub fn http(status: u16) -> Self {
-        Self(PublicFact::Http(status))
+        Self(Box::new(PublicFact::Http(status)))
     }
     pub fn arguments(facts: crate::args::ArgumentFailure) -> Self {
-        Self(PublicFact::Arguments(facts))
+        Self(Box::new(PublicFact::Arguments(facts)))
     }
     pub fn runtime(fact: crate::async_runtime::InvalidWorkerOverride) -> Self {
-        Self(PublicFact::Runtime(fact))
+        Self(Box::new(PublicFact::Runtime(fact)))
     }
     pub fn theme(fact: crate::themes::ThemeFailure) -> Self {
-        Self(PublicFact::Theme(fact))
+        Self(Box::new(PublicFact::Theme(fact)))
     }
     pub fn configuration(fact: crate::configuration_failure::ConfigurationFailure) -> Self {
-        Self(PublicFact::Configuration(fact))
+        Self(Box::new(PublicFact::Configuration(fact)))
     }
     pub fn session(session: &crate::sessions::Session, issue: PublicPhrase) -> Self {
         match uuid::Uuid::parse_str(&session.id) {
-            Ok(id) => Self(PublicFact::Session { id, issue }),
+            Ok(id) => Self(Box::new(PublicFact::Session { id, issue })),
             Err(_) => Self::fixed(issue),
         }
     }
     pub fn report(&self) -> String {
-        match &self.0 {
+        match self.0.as_ref() {
             PublicFact::Phrase(phrase) => {
                 let mut text = if matches!(phrase, PublicPhrase::Fullscreen) {
                     format!(
@@ -197,7 +197,7 @@ impl PublicCause {
         }
     }
     fn charge(&self) -> Charge {
-        if matches!(self.0, PublicFact::Http(_)) {
+        if matches!(self.0.as_ref(), PublicFact::Http(_)) {
             Charge::Unknown
         } else {
             Charge::NotStarted

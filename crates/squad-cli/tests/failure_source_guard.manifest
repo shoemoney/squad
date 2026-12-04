@@ -45,7 +45,7 @@ squad-cli/src/diagnostics.rs|68e0edf7f569b730|1
 squad-cli/src/doctor.rs|ea2f83c61ba78bfb|1
 squad-cli/src/explain.rs|8112699218b180fd|1
 squad-cli/src/export.rs|16388d98929cd7bd|1
-squad-cli/src/failure.rs|a793f492a97fcd9d|1
+squad-cli/src/failure.rs|585f240e97b2156a|1
 squad-cli/src/lib.rs|e7e348390de0ee66|1
 squad-cli/src/lifecycle.rs|9f88b4de34c186eb|1
 squad-cli/src/logging.rs|521e56f2c0b61148|1
@@ -68,7 +68,7 @@ squad-cli/src/resource_limits.rs|f14ed76ff7be133c|1
 squad-cli/src/room_api.rs|2a108866406f6071|1
 squad-cli/src/send.rs|42e4a930cc91d948|1
 squad-cli/src/sessions.rs|1529ab4ea6299e90|1
-squad-cli/src/themes.rs|d5bad944e6379289|1
+squad-cli/src/themes.rs|4bbb731f20baf461|1
 squad-cli/src/wizard.rs|1b2b99da23f16c18|1
 squad-cli/src/wizard/credential.rs|066aea0f6ba52c11|1
 squad-cli/src/wizard/quota.rs|83237e57a7beb340|1

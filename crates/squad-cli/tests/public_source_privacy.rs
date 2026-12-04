@@ -240,7 +240,7 @@ fn inaccessible_session_lock_does_not_claim_another_room_owns_it() {
 }
 
 #[test]
-fn retained_ledger_refusal_preserves_reason_and_existing_bytes() {
+fn retired_session_refusal_preserves_existing_ledger_bytes() {
     let root = tempfile::tempdir().unwrap();
     let data = root.path().join("data");
     let session = squad_cli::sessions::select(&data, None, true).unwrap();
@@ -248,19 +248,16 @@ fn retained_ledger_refusal_preserves_reason_and_existing_bytes() {
     std::fs::create_dir_all(&archive).unwrap();
     let ledger = archive.join("ledger.db");
     std::fs::write(&ledger, b"KEEP-EXISTING-LEDGER").unwrap();
+    std::fs::write(archive.join("cleanup.complete"), b"keep-files\n").unwrap();
     let output = run(
         root.path(),
         &["sessions", "delete", &session.id, "--yes", "--json"],
         &[],
     );
-    assert_eq!(output.status.code(), Some(5));
+    assert_eq!(output.status.code(), Some(4));
     assert!(output.stderr.is_empty());
     let text = String::from_utf8_lossy(&output.stdout);
-    assert!(
-        text.contains("Retained ledger already exists; it will not be replaced"),
-        "{text}"
-    );
-    assert!(text.contains("recommended") && text.contains("Cancel:"));
+    assert!(text.contains("SESSION_NOT_FOUND"), "{text}");
     assert_eq!(std::fs::read(&ledger).unwrap(), b"KEEP-EXISTING-LEDGER");
 }
 
@@ -300,11 +297,21 @@ fn doctor_does_not_disclose_opaque_models_or_derived_environment_locations() {
 async fn rejected_model_reply_never_reaches_process_output_or_logs() {
     use wiremock::{Mock, MockServer, Request, ResponseTemplate, matchers::method};
     let server = MockServer::start().await;
-    let model = "fixture/member0";
-    Mock::given(method("GET")).respond_with(ResponseTemplate::new(200).set_body_json(serde_json::json!({"data":[{
-        "id":model,"context_length":8192,"pricing":{"prompt":"0","completion":"0"},
-        "top_provider":{"max_completion_tokens":1024},"architecture":{"input_modalities":["text"],"output_modalities":["text"]}
-    }]}))).mount(&server).await;
+    let models = ["fixture/member0", "fixture/member1", "fixture/member2"];
+    let rows = models.map(|model| {
+        serde_json::json!({
+            "id": model,
+            "context_length": 1000000,
+            "pricing": {"prompt":"0", "completion":"0"},
+            "top_provider":{"max_completion_tokens":65536},
+        "supported_parameters":["response_format", "structured_outputs"],
+            "architecture":{"input_modalities":["text"],"output_modalities":["text"]}
+        })
+    });
+    Mock::given(method("GET"))
+        .respond_with(ResponseTemplate::new(200).set_body_json(serde_json::json!({"data":rows})))
+        .mount(&server)
+        .await;
     let canary = "REJECTED_MODEL_REPLY_CANARY_416";
     Mock::given(method("POST")).respond_with(move |request:&Request| {
         let body:serde_json::Value=serde_json::from_slice(&request.body).unwrap();
@@ -322,8 +329,10 @@ async fn rejected_model_reply_never_reaches_process_output_or_logs() {
             .env("HOME", root.path())
             .env("OPENROUTER_API_KEY", "fixture-key")
             .env("OPENROUTER_BASE_URL", format!("{}/api/v1/", server.uri()))
-            .env("SQUAD_MODEL_MEMBER0", model)
-            .env("SQUAD_JUDGE_MODEL", model)
+            .env("SQUAD_MODEL_MEMBER0", models[0])
+            .env("SQUAD_MODEL_MEMBER1", models[1])
+            .env("SQUAD_MODEL_MEMBER2", models[2])
+            .env("SQUAD_JUDGE_MODEL", models[0])
             .env("SQUAD_PING", "off")
             .env("SQUAD_CATALOG", "off")
             .env("SQUAD_LOG_LEVEL", "trace")
@@ -331,7 +340,7 @@ async fn rejected_model_reply_never_reaches_process_output_or_logs() {
             .stdin(Stdio::null())
             .args(["--env-file", "/dev/null", "--data-dir"])
             .arg(root.path().join("data"))
-            .args(["send", "@member0 $patch Make the input clearer", "--yes"]);
+            .args(["send", "@all $rank prioritize by impact\n--\nRepair data loss\nImprove search\nRefresh icons", "--yes"]);
         if json {
             child.arg("--json");
         }

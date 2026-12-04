@@ -71,12 +71,15 @@ pub fn create(name: &str, from: &str, dir: &Path) -> Result<PathBuf, CreationErr
             crate::failure::PublicPhrase::ThemeName,
         ));
     }
-    let data = builtin(from)
-        .ok_or_else(|| CreationError::Input(crate::failure::PublicPhrase::ThemeSource))?;
+    let data = builtin(from).ok_or(CreationError::Input(
+        crate::failure::PublicPhrase::ThemeSource,
+    ))?;
     let hex = |color| {
         squad_tui::fx::palette::to_rgb(color)
             .map(|(r, g, b)| format!("#{r:02x}{g:02x}{b:02x}"))
-            .ok_or_else(|| CreationError::Input(crate::failure::PublicPhrase::ThemeColour))
+            .ok_or(CreationError::Input(
+                crate::failure::PublicPhrase::ThemeColour,
+            ))
     };
     let mut text = format!(
         "# Edit any role below; omitted roles inherit the original.\ninherits = {from:?}\nlight = {}\n",
