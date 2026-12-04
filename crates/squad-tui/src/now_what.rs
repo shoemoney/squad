@@ -2393,7 +2393,7 @@ impl App {
                         })
                         .unwrap_or_else(|| "Using: the same prompt and models".into()),
                     if self.now_what.quote_pending { "Calculating likely and maximum cost…".into() } else { format!("Follow-up worst case: {estimate}") },
-                    "The daily spending limit still applies.".into(),
+                    format!("Session limit: {}", crate::widgets::preflight::SESSION_LIMIT_SCOPE),
                 ],
                 vec![
                     row(

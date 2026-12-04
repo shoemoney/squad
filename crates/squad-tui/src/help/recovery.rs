@@ -210,7 +210,7 @@ pub fn terminal_repair(reason: &str) -> Option<&'static str> {
             "Findings were retained without a ruling. Read the unruled evidence before patching or relying on the report."
         }
         "daily_max_reached" => {
-            "The daily budget stopped this run. Keep partial evidence; wait for the next reset or change the configured limit before starting again."
+            "The available session funds could not cover the next step. Keep partial evidence, wait until the next local calendar day, or change the configured limit. Applies to this session only; resets each local calendar day. New sessions have separate ledgers."
         }
         "cancelled" | "stopped" => {
             "Work was stopped. Keep useful partial evidence and start again when ready."

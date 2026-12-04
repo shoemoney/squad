@@ -224,7 +224,8 @@ impl App {
                                             .min(picker.entries.len().saturating_sub(1));
                                         picker.edit = PickerEdit::Browse;
                                         picker.notice = Some(
-                                            "Session deleted. Daily spend is retained.".into(),
+                                            "Session deleted. Its spending ledger is retained."
+                                                .into(),
                                         );
                                     }
                                     Err(error) => picker.notice = Some(error),
@@ -389,7 +390,7 @@ pub fn render(picker: &SessionPicker, area: Rect, buffer: &mut Buffer) {
                 if *choice == i { ">" } else { " " }
             ));
         }
-        text.push_str("\n↑/↓ choose · Enter confirms · Esc keeps\nDaily spend is retained.\n");
+        text.push_str("\n↑/↓ choose · Enter confirms · Esc keeps\nThis session’s spending ledger is retained.\n");
         text.push_str(picker.notice.as_deref().unwrap_or(""));
         Paragraph::new(text)
             .wrap(Wrap { trim: false })

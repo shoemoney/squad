@@ -65,9 +65,14 @@ fn refusal(width: u16, height: u16) {
             "keep this request".into(),
         ))
         .unwrap();
+    let error = squad_core::router::error(squad_protocol::ErrorCode::DAILY_MAX_REACHED, refusal);
+    assert_eq!(
+        serde_json::to_value(&error).unwrap()["code"],
+        "DAILY_MAX_REACHED"
+    );
     app.acknowledge(squad_protocol::RequestResult::Rejected {
         request_id: squad_protocol::EventId::new(),
-        error: squad_core::router::error(squad_protocol::ErrorCode::DAILY_MAX_REACHED, refusal),
+        error,
     });
     let mut terminal =
         ratatui::Terminal::new(ratatui::backend::TestBackend::new(width, height)).unwrap();
@@ -78,6 +83,7 @@ fn refusal(width: u16, height: u16) {
     let plain = words(&visible);
     assert!(plain.contains("session limit"), "{visible}");
     assert!(plain.contains(SCOPE), "{visible}");
+    assert!(!plain.contains("DAILY_MAX_REACHED"), "{visible}");
     insta::assert_snapshot!(format!("session_limit_refusal_{width}x{height}"), visible);
     app.handle(
         crossterm::event::Event::Key(crossterm::event::KeyEvent::new(
@@ -108,4 +114,17 @@ fn session_limit_refusal_80x24() {
 #[test]
 fn session_limit_refusal_120x36() {
     refusal(120, 36);
+}
+
+#[test]
+fn cap_help_and_terminal_recovery_name_saved_session_and_local_day() {
+    use squad_tui::help::{DeadEnd, next_action, recovery};
+    for message in [
+        next_action(DeadEnd::CapRefusal).message,
+        recovery::terminal_repair("daily_max_reached")
+            .unwrap()
+            .into(),
+    ] {
+        assert!(message.contains(SCOPE), "{message}");
+    }
 }

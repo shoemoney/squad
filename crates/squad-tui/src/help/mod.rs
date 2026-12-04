@@ -206,7 +206,7 @@ pub fn next_action(state: DeadEnd) -> NextAction {
         DeadEnd::Validation => "Correct the input using the error details, then press Enter.",
         DeadEnd::EmptyRoom => "Write @all and a question, then press Enter.",
         DeadEnd::CapRefusal => {
-            "Raise SQUAD_DAILY_MAX_USD in configuration and restart, or wait: the daily max resets tomorrow."
+            "Raise SQUAD_DAILY_MAX_USD in configuration and restart, or wait until the next local calendar day."
         }
         DeadEnd::Stopped => {
             "Use /save when partial results exist; otherwise /export <scope> inspects the contest."
@@ -217,11 +217,19 @@ pub fn next_action(state: DeadEnd) -> NextAction {
             "Check model configuration with squad doctor or choose another @member."
         }
     };
-    NextAction {
-        message: message.replace(
+    let message = if state == DeadEnd::CapRefusal {
+        format!(
+            "{message} {}",
+            crate::widgets::preflight::SESSION_LIMIT_SCOPE
+        )
+    } else {
+        message.replace(
             "press t",
             &format!("press {}", bindings::key(bindings::Action::Retry)),
-        ),
+        )
+    };
+    NextAction {
+        message,
         keys: bindings::RECOVERY_KEYS,
     }
 }

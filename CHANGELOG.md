@@ -5,6 +5,7 @@ All notable changes to Squad will be documented in this file, following
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## Unreleased
+- Clarify the saved-session spending limit in recovery help, while follow-up quotes calculate, and when deleting a session.
 
 - Financial keys follow the visible recovery screen; review repairs keep one recommended choice when selection changes.
 

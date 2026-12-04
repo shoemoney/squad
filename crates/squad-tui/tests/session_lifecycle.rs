@@ -83,6 +83,21 @@ fn unicode_rename_help_cancel_safe_delete_and_empty_state() {
     press(&mut app, KeyCode::Enter);
     assert_eq!(nav.name("other"), "新名 · notes");
     press(&mut app, KeyCode::Char('d'));
+    for (width, height) in [(80, 24), (120, 36)] {
+        let area = ratatui::layout::Rect::new(0, 0, width, height);
+        let mut buffer = ratatui::buffer::Buffer::empty(area);
+        render(app.session_picker.as_ref().unwrap(), area, &mut buffer);
+        let screen: String = buffer.content.iter().map(|c| c.symbol()).collect();
+        let plain = screen
+            .replace('│', " ")
+            .split_whitespace()
+            .collect::<Vec<_>>()
+            .join(" ");
+        assert!(
+            plain.contains("This session’s spending ledger is retained."),
+            "{plain}"
+        );
+    }
     press(&mut app, KeyCode::Enter);
     assert!(nav.1.lock().unwrap().is_empty());
     press(&mut app, KeyCode::Delete);
@@ -91,6 +106,10 @@ fn unicode_rename_help_cancel_safe_delete_and_empty_state() {
     press(&mut app, KeyCode::Enter);
     assert_eq!(*nav.1.lock().unwrap(), vec![true]);
     assert!(app.session_picker.as_ref().unwrap().entries.is_empty());
+    assert_eq!(
+        app.session_picker.as_ref().unwrap().notice.as_deref(),
+        Some("Session deleted. Its spending ledger is retained.")
+    );
     let area = ratatui::layout::Rect::new(0, 0, 80, 24);
     let mut buffer = ratatui::buffer::Buffer::empty(area);
     render(app.session_picker.as_ref().unwrap(), area, &mut buffer);

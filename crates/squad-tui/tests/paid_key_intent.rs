@@ -955,3 +955,21 @@ fn nonspending_recovery_over_saved_quote_shift_enter_80x24() {
 fn nonspending_recovery_over_saved_quote_shift_enter_120x36() {
     nonspending_recovery_over_hidden_quote((120, 36), true);
 }
+
+#[test]
+fn saved_quote_names_session_limit_while_calculating_and_when_ready() {
+    for (width, height) in [(80, 24), (120, 36)] {
+        for (mut app, _) in [
+            calculating_quote(width, height, 2.0, 0.50, None),
+            quoted(width, height, 2.0, 0.50),
+        ] {
+            let visible = draw(&mut app, width, height);
+            let plain = visible
+                .replace('│', " ")
+                .split_whitespace()
+                .collect::<Vec<_>>()
+                .join(" ");
+            assert!(plain.contains("Applies to this session only; resets each local calendar day. New sessions have separate ledgers."), "{visible}");
+        }
+    }
+}

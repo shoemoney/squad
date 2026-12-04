@@ -954,8 +954,6 @@ impl App {
                             menu.title
                                 .splice(index..=index, capped.lines().map(str::to_owned));
                         }
-                        menu.title
-                            .retain(|line| line != "The daily spending limit still applies.");
                     }
                     if capped.is_none()
                         && let Some(disclosure) = disclosure
@@ -966,12 +964,12 @@ impl App {
                     for title in &mut menu.title {
                         *title = crate::widgets::preflight::session_limit_words(title);
                     }
-                    menu.title
-                        .retain(|title| title != "The session limit still applies.");
-                    menu.title.push(format!(
+                    let scope = format!(
                         "Session limit: {}",
                         crate::widgets::preflight::SESSION_LIMIT_SCOPE
-                    ));
+                    );
+                    menu.title.retain(|title| title != &scope);
+                    menu.title.push(scope);
                     menu.options[0].label = if estimate.reserved_usd == 0.0 {
                         "Run this step".into()
                     } else {
