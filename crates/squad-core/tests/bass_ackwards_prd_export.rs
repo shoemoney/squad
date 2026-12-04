@@ -121,7 +121,7 @@ fn house_style_includes_check_findings_and_positions_not_keys() {
 }
 
 #[test]
-fn full_evidence_keeps_the_exact_source_ledger_without_exporting_arbitrary_settings() {
+fn shareable_evidence_references_the_retained_ledger_without_exporting_settings() {
     let id = ContestId::new();
     let goal = "Original question:\nQueue\n\nSaved evidence 1:\n{\"id\":\"F1\",\"source\":\"01900000-0000-7000-8000-000000000001\"}\n";
     let event = squad_core::router::envelope(
@@ -151,17 +151,10 @@ fn full_evidence_keeps_the_exact_source_ledger_without_exporting_arbitrary_setti
         ..Default::default()
     };
     let exported = squad_core::export::bass_ackwards_prd::render(&snapshot, id).unwrap();
-    let raw = exported
-        .split("```json\n")
-        .nth(1)
-        .unwrap()
-        .split("\n```")
-        .next()
-        .unwrap();
-    let source: serde_json::Value = serde_json::from_str(raw).unwrap();
-    assert_eq!(source["endResult"], goal);
-    assert_eq!(source["today"], "Prototype");
-    assert!(!exported.contains("private-setting-sentinel") && !exported.contains("privateField"));
+    assert!(exported.contains(&format!("Record 1 in retained contest {id}")));
+    assert!(!exported.contains("```json"));
+    assert!(!exported.contains("private-setting-sentinel"));
+    assert!(!exported.contains("privateField"));
 }
 
 #[test]

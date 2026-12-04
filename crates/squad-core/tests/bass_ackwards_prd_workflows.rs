@@ -349,7 +349,8 @@ async fn default_six_members_save_one_file_blind_and_restart_without_calls() {
         .await
         .unwrap();
     assert!(exported.contains("PRD saved to"));
-    assert!(exported.contains("This quote does not exist anywhere"));
+    assert!(!exported.contains("This quote does not exist anywhere"));
+    assert!(exported.contains(&format!("retained contest {}", state.contest_id)));
     room.shutdown().await.unwrap();
     let room = f.open(OpenMode::Interactive).await;
     assert_eq!(f.fake.captured_bodies().await.len(), 28);
