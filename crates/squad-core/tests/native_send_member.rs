@@ -263,12 +263,12 @@ async fn check_native_member_failure(
     let grant = worker::start_attempt_sized(&context, &grant, grant.work.attempt, estimate)
         .await
         .unwrap();
-    let cap = if run_cap.is_none() {
+    let cap = if let Some(cap) = run_cap {
+        cap
+    } else {
         let hold =
             squad_store::accounting::GenerationHold::load(&db, &grant, chrono::Utc::now()).unwrap();
         hold.amount_micros().try_into().unwrap()
-    } else {
-        run_cap.unwrap()
     };
     let run = RunBudget::open(&mut db, "member-unknown-run", Some(cap)).unwrap();
     executor.client = executor

@@ -6,7 +6,7 @@ pub use admission::{
     settle_admission_receipt,
 };
 mod capped_budget;
-pub use capped_budget::{reserve_capped_plan, start_budgeted};
+pub use capped_budget::{refresh_capped_plan_pool, reserve_capped_plan, start_budgeted};
 mod native_sends;
 pub use native_sends::*;
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
