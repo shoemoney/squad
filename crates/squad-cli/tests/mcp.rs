@@ -1532,6 +1532,25 @@ fn mode_call(name: &str, args: Value) -> Value {
     json!({"name":name,"arguments":args,"_meta":{"progressToken":"review"}})
 }
 
+fn report_is_contained(root: &Path, relative: &Path) -> bool {
+    relative.is_relative()
+        && root
+            .join(relative)
+            .canonicalize()
+            .ok()
+            .zip(root.canonicalize().ok())
+            .is_some_and(|(path, root)| path.is_file() && path.starts_with(root))
+}
+
+#[test]
+fn report_path_assertion_rejects_parent_escape() {
+    let parent = tempfile::tempdir().unwrap();
+    let root = parent.path().join("room");
+    std::fs::create_dir(&root).unwrap();
+    std::fs::write(parent.path().join("outside.md"), "fixture").unwrap();
+    assert!(!report_is_contained(&root, Path::new("../outside.md")));
+}
+
 fn assert_review(root: &Path, result: &Value) {
     assert_ne!(result["isError"], true, "{result}");
     let result = &result["structuredContent"];
@@ -1563,7 +1582,7 @@ fn assert_review(root: &Path, result: &Value) {
         "report path should be relative to the server working folder: {relative:?}"
     );
     let path = root.join(relative);
-    assert!(path.is_file());
+    assert!(report_is_contained(root, relative));
     assert!(
         !std::fs::read_to_string(&path)
             .unwrap()

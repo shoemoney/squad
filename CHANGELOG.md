@@ -10,6 +10,8 @@ Changes since v0.9.0-beta.1.
 
 ### MCP
 
+- **Fixed:** Verify saved report paths stay inside their project folder.
+
 - **Fixed:** Reject invalid caller limits before opening a room or contacting the model provider.
 
 - **Fixed:** Reserve completed answers for their retention period and distinguish expired handles from unknown ones.
