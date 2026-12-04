@@ -420,9 +420,106 @@ impl SendTrace {
             .map(|bytes| String::from_utf8(bytes).unwrap())
             .expect("diagnostic receipt must contain the exact readable provider response body");
         let ordinal = records.len() + 1;
+
+        let request_body: serde_json::Value = serde_json::from_slice(&request.body).unwrap();
+        let starts: Vec<_> = saved["attempts"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .filter(|a| a["model"] == request_body["model"] && a["ended_at"].is_null())
+            .collect();
+        assert_eq!(
+            starts.len(),
+            1,
+            "send {ordinal}: one identifiable durable provider start"
+        );
+        let start = starts[0];
+        let work = saved["work"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .find(|w| w["work_id"] == start["work_id"])
+            .unwrap();
+        let seat = if work["step_id"].is_null() {
+            serde_json::Value::Null
+        } else {
+            serde_json::json!({"kind":work["kind"],"stepId":work["step_id"],"target":work["target"]})
+        };
+        if !seat.is_null()
+            && let Some(previous) = records
+                .iter()
+                .rev()
+                .find(|record| record["logicalSeat"] == seat)
+        {
+            assert!(
+                start["work_id"] != previous["workId"] || start["attempt"] != previous["attempt"],
+                "send {ordinal}: never resend one physical attempt"
+            );
+            let prior = saved["work"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .find(|w| w["work_id"] == previous["workId"])
+                .unwrap();
+            let metadata: serde_json::Value =
+                serde_json::from_str(prior["scheduling_meta"].as_str().unwrap()).unwrap();
+            assert_ne!(
+                metadata["resultUnknown"], true,
+                "send {ordinal}: an unknown predecessor cannot authorize another request"
+            );
+            let key = format!("attempt{}", previous["attempt"].as_u64().unwrap());
+            let proof = &metadata["privateAttemptResults"][&key];
+            // These are response-body facts committed before HTTP acceptance,
+            // rather than an inference from settled billing or the final DB.
+            assert_eq!(
+                proof["outcome"], "completed",
+                "send {ordinal}: prior terminal response must already be saved"
+            );
+            assert_eq!(proof["attempt"], previous["attempt"]);
+            assert_eq!(proof["model"], previous["request"]["model"]);
+            let mut expected_content = String::new();
+            let mut expected_finish = None;
+            for event in previous["providerAnswer"]
+                .as_str()
+                .unwrap()
+                .lines()
+                .filter_map(|line| line.strip_prefix("data: "))
+                .filter_map(|line| serde_json::from_str::<serde_json::Value>(line).ok())
+            {
+                for choice in event["choices"].as_array().unwrap() {
+                    if let Some(content) = choice["delta"]["content"].as_str() {
+                        expected_content.push_str(content);
+                    }
+                    if let Some(finish) = choice["finish_reason"].as_str() {
+                        expected_finish = Some(finish.to_owned());
+                    }
+                }
+            }
+            assert_eq!(
+                proof["providerResult"]["finishReason"],
+                expected_finish.expect("fixture response has a terminal finish reason")
+            );
+            let content = &proof["providerResult"]["content"];
+            assert_eq!(
+                content["prefix"], expected_content,
+                "send {ordinal}: exact predecessor response is saved before continuation"
+            );
+            assert_eq!(
+                content["bytes"].as_u64(),
+                Some(expected_content.len() as u64)
+            );
+            assert_eq!(content["truncated"], false);
+            assert_eq!(
+                content["digest"],
+                squad_store::commit::digest(&expected_content.as_str()).unwrap()
+            );
+        }
         records.push(serde_json::json!({
             "send": ordinal,
-            "request": serde_json::from_slice::<serde_json::Value>(&request.body).unwrap(),
+            "request": request_body,
+            "logicalSeat": seat,
+            "workId": start["work_id"],
+            "attempt": start["attempt"],
             "providerAnswer": body,
             "providerResponseTemplate": template,
             "committedBeforeThisResponse": saved,
@@ -726,8 +823,10 @@ async fn invalid_pass_is_retried_and_skipped_without_survival() {
     trace.emit("grill invalid_pass_is_retried_and_skipped_without_survival");
     trace.emit_terminal_and_check("grill invalid_pass_is_retried_and_skipped_without_survival");
     no_reservation(&f);
-    assert_eq!(calls(&f, "grill.question"), 12);
-    assert_bounded_replacements(&f, "grill.question", 4);
+    // Three complete six-call known-rejection chains, then one final
+    // question. Its 49,443µ$ remainder cannot fund another 65,427µ$ share.
+    assert_eq!(calls(&f, "grill.question"), 19);
+    assert_bounded_replacements(&f, "grill.question", 6);
     assert_eq!(f.count("grill.pass"), 4);
     assert_eq!(f.count("grill.plan"), 1);
     assert_eq!(status(&f), "COMPLETE");
@@ -748,8 +847,8 @@ async fn leader_exhaustion_preserves_last_plan() {
     trace.emit_terminal_and_check("grill leader_exhaustion_preserves_last_plan");
     no_reservation(&f);
     assert_eq!(status(&f), "FAILED");
-    assert_eq!(calls(&f, "grill.answer"), 3);
-    assert_bounded_replacements(&f, "grill.answer", 1);
+    assert_eq!(calls(&f, "grill.answer"), 6);
+    assert_bounded_replacements(&f, "grill.answer", 2);
     assert_eq!(f.count("grill.plan"), 1);
     assert_eq!(f.count("grill.answer"), 0);
     let export = room
