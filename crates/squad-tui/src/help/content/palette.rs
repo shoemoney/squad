@@ -20,6 +20,7 @@ pub static Palette: HelpTopic = HelpTopic {
     tips: &[
         "Enter runs an action or inserts a draft at the composer cursor. Your previous draft is saved to history.",
         "Prefix matches rank before word starts, then subsequences. Provider-starting shortcuts require their original controls.",
+        "Esc or F1 closes help and returns to the same screen.",
     ],
     see_also: &[HelpContext::Composer, HelpContext::Commands],
 };

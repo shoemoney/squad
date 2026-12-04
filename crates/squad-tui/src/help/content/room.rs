@@ -12,7 +12,7 @@ pub static Composer: HelpTopic = HelpTopic {
         super::super::bindings::hint(super::super::bindings::Action::Help),
     ],
     commands: &[("/help", "Open contextual help")],
-    tips: &["Esc dismisses the outcome bar after overlays and active stop actions."],
+    tips: &["Esc dismisses the outcome bar after overlays and active stop actions.", "Esc or F1 closes help and returns to the same screen."],
     see_also: &[HelpContext::Composer, HelpContext::Palette],
 };
 #[allow(non_upper_case_globals)]
@@ -29,7 +29,7 @@ pub static Transcript: HelpTopic = HelpTopic {
         super::super::bindings::hint(super::super::bindings::Action::Copy),
     ],
     commands: &[("/help", "Open contextual help")],
-    tips: &[],
+    tips: &["Esc or F1 closes help and returns to the same screen."],
     see_also: &[HelpContext::Composer],
 };
 #[allow(non_upper_case_globals)]
@@ -45,7 +45,7 @@ pub static Search: HelpTopic = HelpTopic {
         super::super::bindings::hint(super::super::bindings::Action::Escape),
     ],
     commands: &[("/help", "Open contextual help")],
-    tips: &[],
+    tips: &["Esc or F1 closes help and returns to the same screen."],
     see_also: &[HelpContext::Composer],
 };
 #[allow(non_upper_case_globals)]
@@ -61,7 +61,7 @@ pub static Typeahead: HelpTopic = HelpTopic {
         super::super::bindings::hint(super::super::bindings::Action::Escape),
     ],
     commands: &[("/help", "Open contextual help")],
-    tips: &["Shift+Tab selects the previous suggestion."],
+    tips: &["Shift+Tab selects the previous suggestion.", "Esc or F1 closes help and returns to the same screen."],
     see_also: &[HelpContext::Composer],
 };
 #[allow(non_upper_case_globals)]
@@ -75,7 +75,7 @@ pub static Confirm: HelpTopic = HelpTopic {
         super::super::bindings::hint(super::super::bindings::Action::Escape),
     ],
     commands: &[("/help", "Open contextual help")],
-    tips: &[],
+    tips: &["Esc or F1 closes help and returns to the same screen."],
     see_also: &[HelpContext::Composer],
 };
 #[allow(non_upper_case_globals)]
@@ -106,7 +106,7 @@ pub static QuitConfirm: HelpTopic = HelpTopic {
         ),
     ],
     commands: &[],
-    tips: &["Opening help never approves discarding a draft."],
+    tips: &["Opening help never approves discarding a draft.", "Esc or F1 closes help and returns to the same screen."],
     see_also: &[HelpContext::Composer],
 };
 #[allow(non_upper_case_globals)]
@@ -124,6 +124,7 @@ pub static ExportPath: HelpTopic = HelpTopic {
         "Bare /export debate targets the latest debate in this room; an explicit ID after the mode still works. No such contest means no destination editor.",
         "Destination problem: path exists or not writable? Keep this editor open and change the path; Tab offers an unused filename after a collision. Existing files are never overwritten.",
         "/export room exports the room transcript and evidence; /save saves a result artifact.",
+        "Esc or F1 closes help and returns to the same screen.",
     ],
     see_also: &[HelpContext::Composer],
 };
@@ -136,7 +137,7 @@ pub static Pick: HelpTopic = HelpTopic {
         super::super::bindings::Action::Help,
     )],
     commands: &[("/help", "Open contextual help")],
-    tips: &[],
+    tips: &["Esc or F1 closes help and returns to the same screen."],
     see_also: &[HelpContext::Composer],
 };
 #[allow(non_upper_case_globals)]
@@ -158,7 +159,7 @@ pub static HumanStep: HelpTopic = HelpTopic {
         ),
         ("/help", "Open contextual help"),
     ],
-    tips: &[],
+    tips: &["Esc or F1 closes help and returns to the same screen."],
     see_also: &[HelpContext::Composer],
 };
 
@@ -169,7 +170,7 @@ pub static Commands: HelpTopic = HelpTopic {
     summary: "Supported room commands and their syntax",
     keys: super::super::bindings::RECOVERY_KEYS,
     commands: &[],
-    tips: &[],
+    tips: &["Esc or F1 closes help and returns to the same screen."],
     see_also: &[HelpContext::Composer],
 };
 
@@ -180,7 +181,7 @@ pub static Settings: HelpTopic = HelpTopic {
     summary: "Current room values, valid ranges and scope. Use /set NAME VALUE to change the next contest.",
     keys: super::super::bindings::RECOVERY_KEYS,
     commands: &[],
-    tips: &[],
+    tips: &["Esc or F1 closes help and returns to the same screen."],
     see_also: &[HelpContext::Composer],
 };
 
@@ -191,7 +192,7 @@ pub static Sessions: HelpTopic = HelpTopic {
     summary: "List saved sessions with /sessions or Ctrl+P then Sessions. While browsing, Up/Down selects and PgUp/PgDn moves eight rows; Enter switches a healthy session only when work, acknowledgement and plans are idle. Press r to rename (Left/Right/Home/End moves the cursor, Delete removes the next character, Enter saves, Esc cancels; empty names are refused). Press d or Delete to delete: Keep is selected first; Up/Down, Left/Right or Tab changes the deletion choice. Conversation deletion keeps saved files; a separate option also removes session directory files. Exports elsewhere stay at their chosen paths. Daily spend is retained. Switch rooms before deleting the currently open session. Finish or /stop active work and cancel pending plans first. Drafts stay with their session while this app is open. While browsing, Esc or q closes without switching. During rename, q is name text; Esc cancels renaming.",
     keys: super::super::bindings::RECOVERY_KEYS,
     commands: &[("/sessions", "List and switch sessions")],
-    tips: &[],
+    tips: &["Esc or F1 closes help and returns to the same screen."],
     see_also: &[HelpContext::Composer],
 };
 
@@ -218,6 +219,7 @@ pub static GuidedMenus: HelpTopic = HelpTopic {
     tips: &[
         "Now what? groups Keep going and Finish. Its displayed w choice writes or revises the PRD, with the original question, current plan and fixed, surviving or accepted findings in fresh context. The private session chain manifest survives quit and resume; new startup plans create separate chains.",
         "$, @ and / switch to the normal prompt. Ctrl+P opens commands; F1 and ? open help and return to the same menu. Ctrl+G persists the preference. After three completed contests, the expert offer appears once; every answer dismisses it permanently.",
+        "Esc or F1 closes help and returns to the same screen.",
     ],
     see_also: &[HelpContext::Composer, HelpContext::Palette],
 };
@@ -237,6 +239,7 @@ pub static AdmissionWaiting: HelpTopic = HelpTopic {
     commands: &[],
     tips: &[
         "If the room stops responding, quit and reopen the same session with squad -r. Inspect its history before sending again; do not assume an unacknowledged request was unbilled.",
+        "Esc or F1 closes help and returns to the same screen.",
     ],
     see_also: &[HelpContext::Confirm, HelpContext::Sessions],
 };
@@ -264,6 +267,7 @@ pub static ResultReader: HelpTopic = HelpTopic {
     tips: &[
         "The saved file and exports retain the complete result and technical details. The details toggle only changes this reader and never starts provider work.",
         "If no readable result is retained, return with Esc and inspect its failure or save/export options. Reading and opening help never starts another contest.",
+        "Esc or F1 closes help and returns to the same screen.",
     ],
     see_also: &[HelpContext::ResultMenu, HelpContext::Reports],
 };
@@ -285,6 +289,7 @@ pub static ThemePicker: HelpTopic = HelpTopic {
     commands: &[("/theme", "Open theme selection")],
     tips: &[
         "If a custom theme cannot load, choose a built-in theme or Esc to restore the previous one. Repair the custom theme file before trying it again.",
+        "Esc or F1 closes help and returns to the same screen.",
     ],
     see_also: &[HelpContext::Commands],
 };
@@ -305,6 +310,7 @@ pub static StatusDetails: HelpTopic = HelpTopic {
     commands: &[],
     tips: &[
         "If work failed, read its cause and use the offered recovery choices after closing this view. For a missing result, return to the room and select its saved result. Opening these details never retries a call.",
+        "Esc or F1 closes help and returns to the same screen.",
     ],
     see_also: &[HelpContext::ResultReader, HelpContext::Error],
 };
@@ -323,6 +329,7 @@ pub static PatchRunning: HelpTopic = HelpTopic {
     commands: &[("/stop", "Stop the patch")],
     tips: &[
         "You can read earlier replies while the patch runs. Completed evidence remains saved if you stop.",
+        "Esc or F1 closes help and returns to the same screen.",
     ],
     see_also: &[HelpContext::Composer, HelpContext::BlowItUp],
 };
@@ -362,8 +369,9 @@ pub static FreeQuota: HelpTopic = HelpTopic {
     commands: &[],
     tips: &[
         "If work is still active, Enter also cancels it first and keeps the room open. Unsaved text uses the normal discard confirmation.",
-        "Reviewing a quote does not spend money. Paid approval is checked against that exact quote and the spending cap.",
+        "Reviewing a quote does not spend money. Paid approval is checked against that exact quote and the daily spending limit.",
         "Esc never quits, changes the saved session, or approves paid switching.",
+        "Esc or F1 closes help and returns to the same screen.",
     ],
     see_also: &[HelpContext::Confirm],
 };
