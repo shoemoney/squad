@@ -969,3 +969,119 @@ async fn later_recovery_retains_feedback_from_a_recovered_logical_round() {
         Ok(())
     }).unwrap();
 }
+
+fn recovery_menu(f: &Fixture) -> RecoveryDecision {
+    f.store.call(|db| {
+        let raw: String = db.query_row("SELECT payload FROM events WHERE kind='error' ORDER BY seq DESC LIMIT 1", [], |r| r.get(0))?;
+        Ok(serde_json::from_str::<ErrorPayload>(&raw)?.recovery.unwrap())
+    }).unwrap()
+}
+
+fn assert_no_recovery_spend(f: &Fixture) {
+    f.store.call(|db| {
+        assert_eq!(db.query_row("SELECT COUNT(*) FROM work WHERE round>1", [], |r| r.get::<_, i64>(0))?, 0);
+        assert_eq!(db.query_row("SELECT COUNT(*) FROM reservations WHERE work_id IS NULL", [], |r| r.get::<_, i64>(0))?, 0);
+        Ok(())
+    }).unwrap();
+}
+
+#[tokio::test]
+async fn recovery_above_threshold_requires_one_use_second_confirmation() {
+    let (f, router, works) = tournament().await;
+    let mut router = router.with_confirmation_threshold(0.0).unwrap();
+    let contest = works[0].0.contest_id.unwrap();
+    fail(&f, contest);
+    let retry = draft(&f, "Retry failed seats");
+    let result = submit(&f, &mut router, &retry);
+    assert!(matches!(result, RequestResult::Rejected { .. }), "initial recovery must stop for a separate approval: {result:?}");
+    assert_no_recovery_spend(&f);
+    let menu = recovery_menu(&f);
+    assert_eq!(menu.options.len(), 3);
+    assert!(menu.options.iter().any(|o| o.selected && o.label == "Stop"));
+    let confirm = draft(&f, "Confirm");
+    let back = draft(&f, "Back");
+    assert!(matches!(submit(&f, &mut router, &back), RequestResult::Rejected { .. }));
+    assert_no_recovery_spend(&f);
+    assert!(matches!(submit(&f, &mut router, &confirm), RequestResult::Rejected { .. }), "Back invalidates the old approval");
+    let retry = draft(&f, "Retry failed seats");
+    assert!(matches!(submit(&f, &mut router, &retry), RequestResult::Rejected { .. }));
+    let confirm = draft(&f, "Confirm");
+    assert!(matches!(submit(&f, &mut router, &confirm), RequestResult::Accepted { .. }));
+    assert!(matches!(submit(&f, &mut router, &confirm), RequestResult::Rejected { .. }));
+}
+
+#[tokio::test]
+async fn recovery_confirmation_rechecks_threshold_quote_and_daily_cap() {
+    let (f, router, works) = tournament().await;
+    let mut router = router.with_confirmation_threshold(0.0).unwrap();
+    let contest = works[0].0.contest_id.unwrap();
+    fail(&f, contest);
+    let retry = draft(&f, "Retry failed seats");
+    assert!(matches!(submit(&f, &mut router, &retry), RequestResult::Rejected { .. }));
+    let confirm = draft(&f, "Confirm");
+    f.store.call(|db| { db.execute("UPDATE catalog SET pricing_json=?", [r#"{"prompt":"0.00000002","completion":"0.00000002"}"#])?; Ok(()) }).unwrap();
+    assert!(matches!(submit(&f, &mut router, &confirm), RequestResult::Rejected {error,..} if error.code == ErrorCode::CONTEST_PLAN_STALE));
+    assert_no_recovery_spend(&f);
+    let retry = draft(&f, "Retry failed seats");
+    assert!(matches!(submit(&f, &mut router, &retry), RequestResult::Rejected { .. }));
+    let confirm = draft(&f, "Confirm");
+    f.store.call(|db| { db.execute("UPDATE spend_daily SET spent_micros=20000000", [])?; Ok(()) }).unwrap();
+    assert!(matches!(submit(&f, &mut router, &confirm), RequestResult::Rejected {error,..} if error.code == ErrorCode::DAILY_MAX_REACHED));
+    assert_no_recovery_spend(&f);
+    f.store.call(|db| { db.execute("UPDATE spend_daily SET spent_micros=0", [])?; Ok(()) }).unwrap();
+    assert!(matches!(submit(&f, &mut router, &confirm), RequestResult::Accepted { .. }));
+
+    // A threshold lowered after a menu was produced also requires a new approval.
+    let (f, router, works) = tournament().await;
+    let contest = works[0].0.contest_id.unwrap();
+    fail(&f, contest);
+    let retry = draft(&f, "Retry failed seats");
+    let mut router = router.with_confirmation_threshold(0.0).unwrap();
+    assert!(matches!(submit(&f, &mut router, &retry), RequestResult::Rejected { .. }));
+    assert_no_recovery_spend(&f);
+    let stop = draft(&f, "Stop");
+    assert!(matches!(submit(&f, &mut router, &stop), RequestResult::Accepted { .. }));
+}
+
+#[tokio::test]
+async fn recovery_labels_never_understate_microdollar_caps() {
+    let (f, _router, works) = tournament().await;
+    let contest = works[0].0.contest_id.unwrap();
+    fail(&f, contest);
+    let amount: i64 = f.store.call(move |db| Ok(db.query_row("SELECT json_extract(map_json,'$.retry.micros') FROM contest_private_maps WHERE contest_id=? AND scope_key='tournament.recovery'", [contest.to_string()], |r| r.get(0))?)).unwrap();
+    let exact = format!("at most ${}.{:06}", amount / 1_000_000, amount % 1_000_000);
+    let menu = recovery_menu(&f);
+    assert!(menu.options.iter().find(|o| o.label.starts_with("Retry failed seats")).unwrap().label.contains(&exact), "recovery cap must show all integer microdollars: {exact}");
+}
+
+#[tokio::test]
+async fn recovery_cap_includes_finalized_missing_id_estimate() {
+    let (f, mut router, works) = tournament().await;
+    let contest = works[0].0.contest_id.unwrap();
+    let grant = start(&mut router, &works[0].0, &works[0].1);
+    let mut record = account(&grant, None);
+    record.outcome = UsageOutcome::Failed;
+    record.provider_request_id = None;
+    record.usage = None;
+    assert!(matches!(executor(&mut router, works[0].1.clone(), ExecutorRequest::Account { fence: grant.fence, epoch: grant.epoch, record }), RequestResult::Accepted { .. }));
+    let mut error = squad_core::router::error(ErrorCode::INTERNAL_ERROR, "fixture disconnect before receipt");
+    error.retryable = false;
+    assert!(matches!(executor(&mut router, works[0].1.clone(), ExecutorRequest::Failed {work_id: grant.work.work_id, attempt: grant.work.attempt, fence: grant.fence, epoch: grant.epoch, error, repair: None}), RequestResult::Accepted { .. }));
+    fail(&f, contest);
+    let settled = f.store.call(move |db| {
+        let rows = squad_store::accounting::finalize_lost_ids(db, chrono::Utc::now() + chrono::Duration::minutes(6))?;
+        assert_eq!(rows.len(), 1);
+        assert!(rows[0].1 > 0);
+        Ok(rows[0].1)
+    }).unwrap();
+    let quote: i64 = f.store.call(move |db| Ok(db.query_row("SELECT json_extract(map_json,'$.retry.micros') FROM contest_private_maps WHERE contest_id=? AND scope_key='tournament.recovery'", [contest.to_string()], |r|r.get(0))?)).unwrap();
+    let retry = draft(&f, "Retry failed seats");
+    assert!(matches!(submit(&f, &mut router, &retry), RequestResult::Accepted { .. }));
+    f.store.call(move |db| {
+        let cap:i64 = db.query_row("SELECT json_extract(plan_json,'$.base.settings.remainingBudgetCapMicros') FROM contests WHERE contest_id=?",[contest.to_string()],|r|r.get(0))?;
+        assert_eq!(cap, settled + quote, "historical estimates must not consume the fresh quote twice");
+        Ok(())
+    }).unwrap();
+    let (work, owner) = current_reply(&f, contest);
+    start(&mut router, &work, &owner);
+}
