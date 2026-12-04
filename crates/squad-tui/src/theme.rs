@@ -192,8 +192,9 @@ impl Theme {
             block.title(Span::styled(format!(" {title} "), title_style))
         }
     }
-    /// A surface that owns the screen: heavy border in the accent, the title as the focus
-    /// label. Mono uses a heavy border and bold title.
+    /// A surface that owns the screen: plain lines with an accented focus label.
+    /// Use the same glyph set as ordinary panels; heavy lines lack font coverage
+    /// in some terminals. Mono retains a bold title and edge.
     pub fn overlay<'a>(&self, title: &'a str) -> Block<'a> {
         let edge = if self.is_mono() {
             self.body().add_modifier(Modifier::BOLD)
@@ -202,7 +203,7 @@ impl Theme {
         };
         let block = Block::bordered()
             .style(self.surface())
-            .border_type(BorderType::Thick)
+            .border_type(BorderType::Plain)
             .border_style(edge)
             .padding(Padding::horizontal(1));
         if title.is_empty() {
