@@ -47,9 +47,17 @@ fn redact_keys(text: &str) -> String {
             let whitespace = &word[token.len()..];
             let lower = token.to_ascii_lowercase();
             let secret = bearer
-                || lower
-                    .match_indices("sk-")
-                    .any(|(at, _)| token[at..].len() >= 12);
+                || token.char_indices().any(|(at, _)| {
+                    token
+                        .get(at..at + 3)
+                        .is_some_and(|prefix| prefix.eq_ignore_ascii_case("sk-"))
+                        && token.len() - at >= 12
+                        && (at == 0
+                            || !token[..at]
+                                .chars()
+                                .last()
+                                .is_some_and(char::is_alphanumeric))
+                });
             bearer = lower.trim_matches(|c: char| !c.is_ascii_alphanumeric()) == "bearer";
             format!("{}{whitespace}", if secret { "[REDACTED]" } else { token })
         })

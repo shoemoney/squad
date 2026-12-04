@@ -69,3 +69,15 @@ fn structured_http_status_is_public_without_provider_body() {
     );
     assert!(!text.contains("No work started"));
 }
+
+#[test]
+fn harmless_sk_substring_is_not_key_material() {
+    for value in [
+        "flask-configuration-value",
+        "İflask-configuration-value",
+        "漢字desk-configuration-value",
+    ] {
+        let text = render_public(ErrorCode::INVALID_COMMAND, &PublicCause::local(value));
+        assert!(text.contains(value), "{text}");
+    }
+}
