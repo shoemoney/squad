@@ -100,11 +100,14 @@ Nothing here starts before 1.0 is out.
 The first three items are one piece of work: a layer that decides where each member's answer comes from, with three sources behind it.
 
 ```mermaid
-flowchart LR
-    R[Seat] --> L{Source?}
+flowchart TD
+    R[Each seat] --> L[Source layer]
     L --> A[🏠 Local]
-    L --> B[🤖 CLI]
+    L --> B[🤖 Plan CLI]
     L --> C[🌐 OpenRouter]
+    B ~~~ Z1[" "] ~~~ Z2[" "]
+    style Z1 fill:none,stroke:none
+    style Z2 fill:none,stroke:none
 ```
 
 <sub>In words: each seat's answer comes from a local model, from a coding-plan client you already pay for, or from OpenRouter, and one room can mix all three.</sub>
