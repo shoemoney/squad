@@ -2019,7 +2019,7 @@ pub fn retained_merge_failed_models(
         let failure: ErrorPayload = serde_json::from_str(&raw)?;
         // Account allowance exhaustion does not exhaust this physical model.
         // Use the same typed receipt classifier as live failover and Patch recovery.
-        if squad_protocol::free_quota::reset(&failure).is_none() {
+        if !squad_protocol::free_quota::is_allowance_refusal(&failure) {
             failed.insert(model);
         }
     }
