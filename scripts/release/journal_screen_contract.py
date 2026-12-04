@@ -20,4 +20,3 @@ def scan(paths):
 
 def matches(state,target):
     return (state.get('surface')==target[8:] if target.startswith('surface:') else state.get('id')==target)
-
