@@ -830,8 +830,8 @@ pub fn render_ping_failure_themed(
         buffer,
         "Model check needs attention",
         &[
-            ("r", "New check; paid approval required"),
-            ("m", "Choose different models"),
+            ("r", "New check"),
+            ("m", "Models"),
             ("Enter/q/Esc", "Leave"),
             ("?", "Help"),
         ],

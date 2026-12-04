@@ -367,7 +367,7 @@ fn ping_recovery_always_names_a_way_forward_at_both_sizes() {
                 .collect();
             let flat = text.split_whitespace().collect::<Vec<_>>().join(" ");
             assert!(
-                flat.contains("r New check; paid approval required")
+                flat.contains("r: New check; paid checks require approval")
                     && flat.contains("Enter/q/Esc Leave")
                     && flat.contains("Help")
             );

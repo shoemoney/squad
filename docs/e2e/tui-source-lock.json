@@ -101,7 +101,7 @@
   "crates/squad-tui/src/session.rs": "d560bf185cfa53bf8344e9538df6f74400ae126926a4c23d863867cdc4389320",
   "crates/squad-tui/src/session_picker.rs": "684f08d370a9a91b47b84493d2ba908c027ed1c9965022ef11bbb8bc5720ec7b",
   "crates/squad-tui/src/stage_failure_progress.rs": "f9de6d3129b75f2f7cb5d544af9586f7b5e5c031b8440ad107b130f46890568b",
-  "crates/squad-tui/src/startup.rs": "9e02badc5e800ce974266bb7c4fe8008d1aa1c779070b0c6faebe5efdf0c3215",
+  "crates/squad-tui/src/startup.rs": "bcb6cf03902e8c1df0c820cd09364c25d2560b5a0fdf21616abebe23be74f5d2",
   "crates/squad-tui/src/terminal.rs": "2602cf1ad67fe2744dbd63fea43840b6f48a188a45e47595dc644e063119b3ff",
   "crates/squad-tui/src/text.rs": "629a30de5cf100d5656d3cc58989a18dea3774101def703eb4429c93b9486eb1",
   "crates/squad-tui/src/theme/builtins.rs": "d41a391546522cd3a30c29196f6e91bd3ba901747cb767bfc9daf8cf952379a0",
