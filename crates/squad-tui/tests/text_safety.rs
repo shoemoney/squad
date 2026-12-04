@@ -142,7 +142,7 @@ fn markdown_rows_fit_even_when_one_grapheme_exceeds_the_viewport() {
 }
 
 proptest! {
-    #![proptest_config(ProptestConfig::with_cases(128))]
+    #![proptest_config(squad_test_support::property::config_with_cases(128))]
     #[test]
     fn arbitrary_unicode_layout_is_bounded(source in ".{0,256}", width in 1usize..201) {
         for row in markdown::wrap_lines(&[Line::raw(source.clone())], width) {

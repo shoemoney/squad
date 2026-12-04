@@ -53,6 +53,7 @@ tokio-util = { version = "0.7", features = ["rt"] }
 schemars = "1"
 
 [dev-dependencies]
+proptest.workspace = true
 pulldown-cmark = { version = "0.13", default-features = false }
 regex = "1"
 unicode-width = "0.2"
