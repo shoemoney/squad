@@ -74,7 +74,12 @@ fn resumable(app: &App) -> bool {
         };
         work.error
             .as_ref()
-            .and_then(squad_protocol::free_quota::reset)
+            .and_then(|error| {
+                squad_protocol::free_quota::reset_at(
+                    error,
+                    event.commit.accepted_at.timestamp_millis(),
+                )
+            })
             .is_some()
             && work.contest_id.is_some_and(|id| {
                 app.session

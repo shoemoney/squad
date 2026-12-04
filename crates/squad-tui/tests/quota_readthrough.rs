@@ -209,7 +209,27 @@ fn c4_quote_only_exit_acknowledgements_never_schedule_stop_at_both_sizes(size: (
     }
 }
 fn c5_terminal_quota_has_back_to_room_result_and_sessions_at_both_sizes(size: (u16, u16)) {
+    for legacy in [false, true] {
+        terminal_quota_back(size, legacy);
+    }
+}
+fn terminal_quota_back(size: (u16, u16), legacy: bool) {
     let mut a = paused(size);
+    if legacy {
+        for event in &mut a.session.snapshot.events {
+            if let EnvelopePayload::WorkState(work) = &mut event.content
+                && let Some(error) = &mut work.error
+                && let Some(message) = &mut error.provider_message
+            {
+                let mut metadata: serde_json::Value = serde_json::from_str(message).unwrap();
+                metadata["error"]["metadata"]
+                    .as_object_mut()
+                    .unwrap()
+                    .remove("quota_received_ms");
+                *message = metadata.to_string();
+            }
+        }
+    }
     let mut event = a
         .session
         .snapshot
