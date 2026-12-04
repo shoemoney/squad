@@ -13,6 +13,8 @@ Changes since v0.9.0-beta.1.
 - **Fixed:** Late billing corrections for another day preserve today’s fixed over-limit warning, including after reopening, until today’s limit changes or the day rolls over.
 
 - **Fixed:** Terminal billing estimates, over-limit corrections and ignored quota resets survive reopening; daily figures roll over on render and late prior-day receipts cannot replace today’s balance.
+- **Fixed:** Probe estimates stay distinct from receipts, unavailable receipts cannot strand holds, and late billing notices and balances reach live clients in order.
+
 - **Fixed:** Receipt corrections explain lower and below-limit charges once; missing-counter corrections replace stale usage costs so replay cannot restore an old charge.
 
 - **Fixed:** Debate quotes identify future replies and judge prompt sizes as planning estimates; larger rendered requests stop for a fresh quote without enlarging accepted spending.

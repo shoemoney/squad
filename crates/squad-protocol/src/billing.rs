@@ -37,6 +37,12 @@ pub fn estimate_notice_text(work: WorkId, micros: i64) -> String {
         dollars(micros)
     )
 }
+pub fn probe_estimate_notice_text(work: WorkId, micros: i64) -> String {
+    format!(
+        "Startup model check billing estimate finalized: {} for probe {work}. No authoritative provider receipt is available. The full reserved maximum now counts toward the original day's spend; this is an estimate, not a provider receipt. A later receipt corrects it automatically. No action is required; continue within the remaining limit, review your provider receipts, or stop the run.",
+        dollars(micros)
+    )
+}
 pub fn cost_correction_notice_text(
     work: WorkId,
     previous: i64,
