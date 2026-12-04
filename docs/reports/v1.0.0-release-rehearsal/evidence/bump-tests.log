@@ -1,0 +1,20 @@
+Current-version checks passed: 1.0.0
+Current-version checks passed: 1.0.0
+CHANGELOG.md
+Cargo.lock
+Cargo.toml
+README.md
+crates/example/output.snap
+dist/cli/squad.1
+docs/current.md
+docs/install.md
+CHANGELOG.md
+Cargo.lock
+Cargo.toml
+README.md
+crates/example/output.snap
+dist/cli/squad.1
+docs/current.md
+docs/install.md
+Current-version checks passed: 1.1.0-beta.2
+Bump fixtures passed: SemVer, dirty/untracked, dry-run, edits, history, repeat safety and stale current notices.

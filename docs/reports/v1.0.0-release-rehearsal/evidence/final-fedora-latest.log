@@ -1,0 +1,223 @@
+Updating and loading repositories:
+ Fedora 45 - x86_64                     100% |   8.0 MiB/s |  71.8 MiB |  00m09s
+ Fedora 45 - x86_64 - Updates           100% |   1.0 MiB/s |  16.4 MiB |  00m16s
+ Fedora 45 openh264 (From Cisco) - x86_ 100% | 470.0   B/s |   5.3 KiB |  00m11s
+Repositories loaded.
+Package "bash-5.3.15-2.fc45.x86_64" is already installed.
+Package "curl-8.21.0-8.fc45.x86_64" is already installed.
+Package "ca-certificates-2026.2.92_v9.0.319-2.fc45.noarch" is already installed.
+Package "xz-1:5.8.3-2.fc45.x86_64" is already installed.
+Package "shadow-utils-2:4.20.0-2.fc45.x86_64" is already installed.
+
+Package                     Arch   Version          Repository      Size
+Installing:
+ python3                    x86_64 0:3.15.2-1.fc45  updates     28.7 KiB
+ ruby                       x86_64 0:4.0.10-41.fc45 updates     97.9 KiB
+ util-linux                 x86_64 0:2.42.4-1.fc45  fedora       3.7 MiB
+Installing dependencies:
+ expat                      x86_64 0:2.9.0-1.fc45   updates    349.6 KiB
+ libfdisk                   x86_64 0:2.42.4-1.fc45  fedora     392.3 KiB
+ liblastlog2                x86_64 0:2.42.4-1.fc45  fedora      37.6 KiB
+ mpdecimal                  x86_64 0:4.0.1-4.fc45   fedora     221.2 KiB
+ python-pip-wheel           noarch 0:26.1.2-5.fc45  fedora       1.2 MiB
+ python3-libs               x86_64 0:3.15.2-1.fc45  updates     48.3 MiB
+ ruby-libs                  x86_64 0:4.0.10-41.fc45 updates     15.5 MiB
+ rubygem-io-console         x86_64 0:0.8.2-41.fc45  updates     33.2 KiB
+ rubygem-irb                noarch 0:1.16.0-41.fc45 updates    342.3 KiB
+ rubygem-json               x86_64 0:2.21.2-1.fc45  fedora     273.2 KiB
+ rubygem-psych              x86_64 0:5.3.1-41.fc45  updates    141.5 KiB
+ rubygem-rbs                x86_64 0:3.10.0-41.fc45 updates      5.8 MiB
+ rubygem-rdoc               noarch 0:7.0.4-201.fc45 fedora       2.1 MiB
+ rubypick                   noarch 0:1.1.1-25.fc45  fedora       4.4 KiB
+Installing weak dependencies:
+ python-unversioned-command noarch 0:3.15.2-1.fc45  updates     23.0   B
+ ruby-bundled-gems          x86_64 0:4.0.10-41.fc45 updates      2.7 MiB
+ ruby-default-gems          noarch 0:4.0.10-41.fc45 updates     61.5 KiB
+ rubygem-bigdecimal         x86_64 0:4.0.1-41.fc45  updates    157.5 KiB
+ rubygem-bundler            noarch 0:4.0.20-41.fc45 updates      1.5 MiB
+ rubygems                   noarch 0:4.0.24-1.fc45  updates      1.7 MiB
+
+Transaction Summary:
+ Installing:        23 packages
+
+Total size of inbound packages is 22 MiB. Need to download 22 MiB.
+After this operation, 85 MiB extra will be used (install 85 MiB, remove 0 B).
+[ 1/23] python3-0:3.15.2-1.fc45.x86_64  100% | 253.3 KiB/s |  27.9 KiB |  00m00s
+[ 2/23] mpdecimal-0:4.0.1-4.fc45.x86_64 100% | 490.1 KiB/s |  98.5 KiB |  00m00s
+[ 3/23] util-linux-0:2.42.4-1.fc45.x86_ 100% |   5.1 MiB/s |   1.3 MiB |  00m00s
+[ 4/23] python-pip-wheel-0:26.1.2-5.fc4 100% |   3.9 MiB/s |   1.2 MiB |  00m00s
+[ 5/23] libfdisk-0:2.42.4-1.fc45.x86_64 100% |   2.7 MiB/s | 169.6 KiB |  00m00s
+[ 6/23] python3-libs-0:3.15.2-1.fc45.x8 100% |  19.5 MiB/s |  11.2 MiB |  00m01s
+[ 7/23] liblastlog2-0:2.42.4-1.fc45.x86 100% | 318.4 KiB/s |  24.8 KiB |  00m00s
+[ 8/23] ruby-0:4.0.10-41.fc45.x86_64    100% | 402.4 KiB/s |  43.5 KiB |  00m00s
+[ 9/23] python-unversioned-command-0:3. 100% | 169.2 KiB/s |  10.0 KiB |  00m00s
+[10/23] ruby-libs-0:4.0.10-41.fc45.x86_ 100% |  31.5 MiB/s |   4.4 MiB |  00m00s
+[11/23] rubypick-0:1.1.1-25.fc45.noarch 100% | 133.9 KiB/s |   9.9 KiB |  00m00s
+[12/23] rubygem-bigdecimal-0:4.0.1-41.f 100% |   1.2 MiB/s |  73.3 KiB |  00m00s
+[13/23] rubygems-0:4.0.24-1.fc45.noarch 100% |   2.3 MiB/s | 461.5 KiB |  00m00s
+[14/23] ruby-bundled-gems-0:4.0.10-41.f 100% |   9.9 MiB/s | 728.6 KiB |  00m00s
+[15/23] ruby-default-gems-0:4.0.10-41.f 100% | 631.9 KiB/s |  39.2 KiB |  00m00s
+[16/23] rubygem-psych-0:5.3.1-41.fc45.x 100% |   1.0 MiB/s |  59.6 KiB |  00m00s
+[17/23] rubygem-io-console-0:0.8.2-41.f 100% | 406.3 KiB/s |  25.2 KiB |  00m00s
+[18/23] rubygem-irb-0:1.16.0-41.fc45.no 100% |   1.8 MiB/s | 120.4 KiB |  00m00s
+[19/23] rubygem-rbs-0:3.10.0-41.fc45.x8 100% |   8.9 MiB/s |   1.1 MiB |  00m00s
+[20/23] rubygem-rdoc-0:7.0.4-201.fc45.n 100% |   3.5 MiB/s | 535.8 KiB |  00m00s
+[21/23] rubygem-json-0:2.21.2-1.fc45.x8 100% |   1.3 MiB/s | 112.9 KiB |  00m00s
+[22/23] rubygem-bundler-0:4.0.20-41.fc4 100% |   5.6 MiB/s | 474.2 KiB |  00m00s
+[23/23] expat-0:2.9.0-1.fc45.x86_64     100% | 555.9 KiB/s | 136.2 KiB |  00m00s
+--------------------------------------------------------------------------------
+[23/23] Total                           100% |   3.5 MiB/s |  22.3 MiB |  00m06s
+Running transaction
+[ 1/25] Verify package files            100% | 469.0   B/s |  23.0   B |  00m00s
+[ 2/25] Prepare transaction             100% | 884.0   B/s |  23.0   B |  00m00s
+[ 3/25] Installing ruby-libs-0:4.0.10-4 100% | 287.7 MiB/s |  15.5 MiB |  00m00s
+[ 4/25] Installing ruby-0:4.0.10-41.fc4 100% |   6.1 MiB/s |  99.5 KiB |  00m00s
+[ 5/25] Installing rubypick-0:1.1.1-25. 100% | 341.4 KiB/s |   5.1 KiB |  00m00s
+[ 6/25] Installing ruby-default-gems-0: 100% |   4.3 MiB/s |  70.1 KiB |  00m00s
+[ 7/25] Installing rubygem-psych-0:5.3. 100% |  21.0 MiB/s | 150.4 KiB |  00m00s
+[ 8/25] Installing rubygems-0:4.0.24-1. 100% |  71.3 MiB/s |   1.8 MiB |  00m00s
+[ 9/25] Installing rubygem-io-console-0 100% |   6.9 MiB/s |  35.5 KiB |  00m00s
+[10/25] Installing rubygem-json-0:2.21. 100% |  39.1 MiB/s | 280.5 KiB |  00m00s
+[11/25] Installing rubygem-rdoc-0:7.0.4 100% |  87.5 MiB/s |   2.1 MiB |  00m00s
+[12/25] Installing rubygem-irb-0:1.16.0 100% |  19.5 MiB/s | 359.3 KiB |  00m00s
+[13/25] Installing ruby-bundled-gems-0: 100% |  86.2 MiB/s |   2.8 MiB |  00m00s
+[14/25] Installing rubygem-rbs-0:3.10.0 100% | 144.3 MiB/s |   5.9 MiB |  00m00s
+[15/25] Installing expat-0:2.9.0-1.fc45 100% |  21.5 MiB/s | 351.7 KiB |  00m00s
+[16/25] Installing liblastlog2-0:2.42.4 100% |   3.0 MiB/s |  39.7 KiB |  00m00s
+[17/25] Installing libfdisk-0:2.42.4-1. 100% |  64.0 MiB/s | 393.2 KiB |  00m00s
+[18/25] Installing python-pip-wheel-0:2 100% | 207.7 MiB/s |   1.2 MiB |  00m00s
+[19/25] Installing mpdecimal-0:4.0.1-4. 100% |  24.2 MiB/s | 222.7 KiB |  00m00s
+[20/25] Installing python3-libs-0:3.15. 100% | 380.4 MiB/s |  48.7 MiB |  00m00s
+[21/25] Installing python3-0:3.15.2-1.f 100% |   2.0 MiB/s |  30.4 KiB |  00m00s
+[22/25] Installing python-unversioned-c 100% |  27.6 KiB/s | 424.0   B |  00m00s
+[23/25] Installing util-linux-0:2.42.4- 100% |  87.4 MiB/s |   3.8 MiB |  00m00s
+[24/25] Installing rubygem-bundler-0:4. 100% |  53.7 MiB/s |   1.6 MiB |  00m00s
+[25/25] Installing rubygem-bigdecimal-0 100% |   1.1 MiB/s | 161.0 KiB |  00m00s
+Complete!
+NAME="Fedora Linux"
+VERSION="45 (Container Image)"
+RELEASE_TYPE=stable
+ID=fedora
+VERSION_ID=45
+VERSION_CODENAME=""
+PRETTY_NAME="Fedora Linux 45 (Container Image)"
+ANSI_COLOR="0;38;2;60;110;180"
+LOGO=fedora-logo-icon
+CPE_NAME="cpe:/o:fedoraproject:fedora:45"
+DEFAULT_HOSTNAME="fedora"
+HOME_URL="https://fedoraproject.org/"
+DOCUMENTATION_URL="https://docs.fedoraproject.org/en-US/fedora/f45/"
+SUPPORT_URL="https://ask.fedoraproject.org/"
+BUG_REPORT_URL="https://bugzilla.redhat.com/"
+REDHAT_BUGZILLA_PRODUCT="Fedora"
+REDHAT_BUGZILLA_PRODUCT_VERSION=45
+REDHAT_SUPPORT_PRODUCT="Fedora"
+REDHAT_SUPPORT_PRODUCT_VERSION=45
+SUPPORT_END=2027-12-08
+VARIANT="Container Image"
+VARIANT_ID=container
+ldd (GNU libc) 2.44
+Copyright (C) 2024 Free Software Foundation, Inc.
+This is free software; see the source for copying conditions.  There is NO
+warranty; not even for MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
+Written by Roland McGrath and Ulrich Drepper.
+$ bash /input/install.sh --version v1.0.0
+Installing squad v1.0.0 for x86_64-unknown-linux-gnu
+Checksum verified.
+Installed squad 1.0.0 (commit c124bef308266da308c67d10e692d1eeb42b1d62; built 2026-12-04T06:15:11Z; target x86_64-unknown-linux-gnu) to /home/clean/.local/bin/squad
+Run squad --version and squad --help for this version; read documentation at its release tag.
+
+Next:
+  1. Put your OpenRouter key where Squad reads it (https://openrouter.ai/keys): OPENROUTER_API_KEY in
+     ~/.config/squad/.env on Linux or ~/Library/Application Support/squad/.env on macOS.
+  2. Run: squad doctor     (it checks your setup and says what to fix)
+  3. Run: squad            (opens the room)
+
+To remove this copy (your config and sessions are kept):
+  curl -fsSL https://raw.githubusercontent.com/shoemoney/squad/main/install.sh | bash -s -- --uninstall --dir /home/clean/.local/bin --version v1.0.0
+ exit= 0
+$ squad --version
+squad 1.0.0 (commit c124bef308266da308c67d10e692d1eeb42b1d62; built 2026-12-04T06:15:11Z; target x86_64-unknown-linux-gnu)
+ exit= 0
+$ squad --help
+Chat with a team of models, or manage saved sessions
+
+Usage: squad [OPTIONS] [COMMAND]
+
+Commands:
+  completions  Print a shell completion script without loading configuration
+  man          Print the squad manual page in roff format
+  modes        List available modes without configuration or provider calls
+  run          Create a plan without opening the interactive screen
+  theme        List themes or create a custom TOML theme
+  setup        Set up an OpenRouter key and choose a team of models
+  mcp          Serve tools to MCP clients using standard input/output or authenticated HTTP
+  send         Send one message to a saved session without opening the screen
+  export       Export saved conversation or contest results without starting model calls
+  catalog      List free models from the local cache or public catalog
+  models       List the configured models in team order
+  sessions     List, rename or delete saved sessions (files are kept unless requested)
+  doctor       Check local setup and show a labelled result and fix for each problem
+  help         Print this message or the help of the given subcommand(s)
+
+Options:
+      --json                   Emit versioned JSON for programs; never prompt
+      --plain                  Avoid fullscreen and show headless alternatives (also SQUAD_PLAIN=1)
+      --quiet                  Suppress human command output and progress (JSON results remain available)
+      --theme <THEME>          Colour theme (default: configured theme or automatic; see squad theme list)
+      --expert                 Use compact decision menus (default: saved preference)
+      --guided                 Show guided decision menus (default: saved preference)
+      --no-ping                Skip startup reachability requests (default: configured ping policy) [alias: --skip-ping]
+      --ping                   Check every model even if it passed recently (default: reuse recent checks) [alias: --force-ping]
+  -r, --resume [<session-id>]  Resume the newest session, or use -r <id> / --resume <id> for a UUID or unique prefix
+      --env-file <path>        Load this environment file (default: project .env, then user config)
+      --data-dir <path>        Use this data directory (default: SQUAD_DATA_DIR or platform data directory)
+      --bus-log <file>         Write message delivery diagnostics as JSON lines (default: no file)
+      --bus-log-bodies         Include human-visible message bodies in bus diagnostics; requires --bus-log
+      --no-catalog-update      Disable catalog network requests (also SQUAD_CATALOG=off in config or environment)
+      --mcp-http <ADDR>        Serve MCP over authenticated HTTP (shortcut for mcp --http ADDR)
+  -h, --help                   Print help
+  -V, --version                Print version
+
+Examples:
+  squad                     Start a new interactive session
+  squad -r                  Resume the newest session
+  squad -r <session-id>     Resume a selected session
+  squad sessions            List sessions and their ids
+  squad send '@all hello'   Send to the newest session
+  squad doctor              Check setup without opening a room
+
+Exit codes: 0 success; 1 operation failed; 2 usage; 3 configuration/credentials; 4 storage/session; 5 unavailable/provider; 6 budget refusal; 130 interrupted
+ exit= 0
+$ squad --env-file /dev/null --no-ping --no-catalog-update modes
+forge
+tune
+bass_ackwards_prd
+forecast
+decide
+negotiate
+blow_it_up
+negative_nancy
+readback
+debug
+trace
+rank
+debate
+tournament
+grill
+census
+crosscheck
+survey
+probe
+ exit= 0
+PTY transcript: [?1049h[?2004h[?25l[?1000h[?1002h[?1003h[?1015h[?1006h[1;1H[38;5;231;48;5;16mChoose where to keep setup                                                                                              [2;1Hnull cannot save a private key and roster.                                                                              [3;1HThis input file cannot store private settings. Choose another file or continue session-only.                            [4;1HChoose a destination before any further provider checks. No model scan starts until this is resolved.                   [5;1H                                                                                                                        [6;1H[7m[1m[38;5;221;48;5;16m> 1. [s] Continue for this session only                                                                                 [7;1H[27m[22m[38;5;231;48;5;16m  2. [p] Choose a writable settings file                                                                                [8;1H  3. [q] Exit setup                                                                                                     [9;1H                                                                                                                        [10;1H    [38;5;246;48;5;16mKeep the key in memory; save only nonsecret model IDs in this session. Supply the key again after exit.             [11;1H[38;5;231;48;5;16m                                                                                                                        [12;1H                                                                                                                        [13;1H                                                                                                                        [14;1H                                                                                                                        [15;1H                                                                                                                        [16;1H                                                                                                                        [17;1H                                                                                                                        [18;1H                                                                                                                        [19;1H                                                                                                                        [20;1H                                                                                                                        [21;1H                                                                                                                        [22;1H                                                                                                                        [23;1H                                                                                                                        [24;1H                                                                                                                        [25;1H                                                                                                                        [26;1H                                                                                                                        [27;1H                                                                                                                        [28;1H                                                                                                                        [29;1H                                                                                                                        [30;1H                                                                                                                        [31;1H                                                                                                                        [32;1H                                                                                                                        [33;1H                                                                                                                        [36;1H↑/↓ choose · Enter select · s session only · p file path · Esc/q exit · F1/? help                                       [39m[49m[59m[0m[?25l[?2026l[?1006l[?1015l[?1003l[?1002l[?1000l[?2004l[?25h[?1049lNo setup changes were saved. Run squad again when you are ready.
+
+PTY exit= 0 quit sent= True
+$ bash /input/install.sh --uninstall
+Removed /home/clean/.local/bin/squad (squad 1.0.0 (commit c124bef308266da308c67d10e692d1eeb42b1d62; built 2026-12-04T06:15:11Z; target x86_64-unknown-linux-gnu)).
+Your key, config and sessions were not touched:
+  config: ~/.config/squad (Linux) or ~/Library/Application Support/squad (macOS)
+  data:   ~/.local/share/squad (Linux) or ~/Library/Application Support/squad (macOS)
+If you added a PATH line to a shell rc file, you can delete it.
+ exit= 0
+Remaining paths: [".bash_logout", ".bash_profile", ".bashrc", ".local", ".local/bin"]

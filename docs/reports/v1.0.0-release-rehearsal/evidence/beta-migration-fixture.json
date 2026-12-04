@@ -1,0 +1,7 @@
+{
+  "version": "v0.8.0",
+  "asset": "squad-cli-x86_64-unknown-linux-gnu.tar.xz",
+  "archive_sha256": "bac8a817a482479c25ea38bba83435bfbaec30c964dda83e84458394aa1d03e1",
+  "binary_sha256": "7008ac80ed53b1928fe1c2689a6817e59a3e1efe13fc20de1f757a16562430a7",
+  "source": "https://github.com/shoemoney/squad/releases/tag/v0.8.0"
+}

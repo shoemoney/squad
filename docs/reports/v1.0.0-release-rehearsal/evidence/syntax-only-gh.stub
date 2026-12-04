@@ -1,0 +1,2 @@
+#!/bin/sh
+cat /home/shoemoney/squad-rehearsal-1.0.0/tap-metadata.json

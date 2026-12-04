@@ -1,0 +1,223 @@
+Unable to find image 'rockylinux:10' locally
+10: Pulling from library/rockylinux
+836c867348db: Pulling fs layer
+3c5765af92c3: Download complete
+836c867348db: Download complete
+836c867348db: Pull complete
+Digest: sha256:48fbd5632d0593a347f3a36b30ae857b3a4a66862a013be9d2ce47d1eb94d61c
+Status: Downloaded newer image for rockylinux:10
+Rocky Linux 10 - BaseOS                         664 kB/s | 6.9 MB     00:10
+Rocky Linux 10 - AppStream                      494 kB/s | 2.6 MB     00:05
+Rocky Linux 10 - Extras                          23 kB/s | 6.2 kB     00:00
+Package bash-5.2.26-6.el10.x86_64 is already installed.
+Package curl-8.12.1-6.el10.x86_64 is already installed.
+Package ca-certificates-2026.2.92_v9.0.319-100.3.el10_2.noarch is already installed.
+Package tar-2:1.35-13.el10_2.x86_64 is already installed.
+Package python3-3.12.16-2.el10_3.x86_64 is already installed.
+Package util-linux-2.40.2-23.el10_3.x86_64 is already installed.
+Package shadow-utils-2:4.15.0-13.el10.x86_64 is already installed.
+Dependencies resolved.
+================================================================================
+ Package              Arch        Version                     Repository   Size
+================================================================================
+Installing:
+ xz                   x86_64      1:5.6.2-5.el10              baseos      456 k
+Upgrading:
+ curl                 x86_64      8.12.1-9.el10_3             baseos      217 k
+ libblkid             x86_64      2.40.2-24.el10_3.24         baseos      124 k
+ libcurl-minimal      x86_64      8.12.1-9.el10_3             baseos      296 k
+ libfdisk             x86_64      2.40.2-24.el10_3.24         baseos      160 k
+ libmount             x86_64      2.40.2-24.el10_3.24         baseos      157 k
+ libsmartcols         x86_64      2.40.2-24.el10_3.24         baseos       82 k
+ libuuid              x86_64      2.40.2-24.el10_3.24         baseos       27 k
+ util-linux           x86_64      2.40.2-24.el10_3.24         baseos      1.2 M
+ util-linux-core      x86_64      2.40.2-24.el10_3.24         baseos      523 k
+
+Transaction Summary
+================================================================================
+Install  1 Package
+Upgrade  9 Packages
+
+Total download size: 3.2 M
+Downloading Packages:
+(1/10): curl-8.12.1-9.el10_3.x86_64.rpm         641 kB/s | 217 kB     00:00
+(2/10): libblkid-2.40.2-24.el10_3.24.x86_64.rpm 327 kB/s | 124 kB     00:00
+(3/10): xz-5.6.2-5.el10.x86_64.rpm              1.1 MB/s | 456 kB     00:00
+(4/10): libfdisk-2.40.2-24.el10_3.24.x86_64.rpm 2.7 MB/s | 160 kB     00:00
+(5/10): libcurl-minimal-8.12.1-9.el10_3.x86_64. 2.7 MB/s | 296 kB     00:00
+(6/10): libsmartcols-2.40.2-24.el10_3.24.x86_64 1.4 MB/s |  82 kB     00:00
+(7/10): libuuid-2.40.2-24.el10_3.24.x86_64.rpm  498 kB/s |  27 kB     00:00
+(8/10): libmount-2.40.2-24.el10_3.24.x86_64.rpm 1.2 MB/s | 157 kB     00:00
+(9/10): util-linux-core-2.40.2-24.el10_3.24.x86 6.7 MB/s | 523 kB     00:00
+(10/10): util-linux-2.40.2-24.el10_3.24.x86_64. 9.2 MB/s | 1.2 MB     00:00
+--------------------------------------------------------------------------------
+Total                                           567 kB/s | 3.2 MB     00:05
+Running transaction check
+Transaction check succeeded.
+Running transaction test
+Transaction test succeeded.
+Running transaction
+  Preparing        :                                                        1/1
+  Upgrading        : libuuid-2.40.2-24.el10_3.24.x86_64                    1/19
+  Upgrading        : libblkid-2.40.2-24.el10_3.24.x86_64                   2/19
+  Upgrading        : libmount-2.40.2-24.el10_3.24.x86_64                   3/19
+  Upgrading        : libsmartcols-2.40.2-24.el10_3.24.x86_64               4/19
+  Upgrading        : util-linux-core-2.40.2-24.el10_3.24.x86_64            5/19
+  Upgrading        : libfdisk-2.40.2-24.el10_3.24.x86_64                   6/19
+  Upgrading        : libcurl-minimal-8.12.1-9.el10_3.x86_64                7/19
+  Upgrading        : curl-8.12.1-9.el10_3.x86_64                           8/19
+  Upgrading        : util-linux-2.40.2-24.el10_3.24.x86_64                 9/19
+  Running scriptlet: util-linux-2.40.2-24.el10_3.24.x86_64                 9/19
+  Installing       : xz-1:5.6.2-5.el10.x86_64                             10/19
+  Running scriptlet: util-linux-2.40.2-23.el10_3.x86_64                   11/19
+  Cleanup          : util-linux-2.40.2-23.el10_3.x86_64                   11/19
+  Running scriptlet: util-linux-2.40.2-23.el10_3.x86_64                   11/19
+  Cleanup          : util-linux-core-2.40.2-23.el10_3.x86_64              12/19
+  Cleanup          : libfdisk-2.40.2-23.el10_3.x86_64                     13/19
+  Cleanup          : libmount-2.40.2-23.el10_3.x86_64                     14/19
+  Cleanup          : curl-8.12.1-6.el10.x86_64                            15/19
+  Cleanup          : libblkid-2.40.2-23.el10_3.x86_64                     16/19
+  Cleanup          : libuuid-2.40.2-23.el10_3.x86_64                      17/19
+  Cleanup          : libcurl-minimal-8.12.1-6.el10.x86_64                 18/19
+  Cleanup          : libsmartcols-2.40.2-23.el10_3.x86_64                 19/19
+  Running scriptlet: libsmartcols-2.40.2-23.el10_3.x86_64                 19/19
+
+Upgraded:
+  curl-8.12.1-9.el10_3.x86_64
+  libblkid-2.40.2-24.el10_3.24.x86_64
+  libcurl-minimal-8.12.1-9.el10_3.x86_64
+  libfdisk-2.40.2-24.el10_3.24.x86_64
+  libmount-2.40.2-24.el10_3.24.x86_64
+  libsmartcols-2.40.2-24.el10_3.24.x86_64
+  libuuid-2.40.2-24.el10_3.24.x86_64
+  util-linux-2.40.2-24.el10_3.24.x86_64
+  util-linux-core-2.40.2-24.el10_3.24.x86_64
+Installed:
+  xz-1:5.6.2-5.el10.x86_64
+
+Complete!
+NAME="Rocky Linux"
+VERSION="10.3 (Red Quartz)"
+RELEASE_TYPE="stable"
+ID="rocky"
+ID_LIKE="rhel centos fedora"
+VERSION_ID="10.3"
+PLATFORM_ID="platform:el10"
+PRETTY_NAME="Rocky Linux 10.3 (Red Quartz)"
+ANSI_COLOR="0;32"
+LOGO="fedora-logo-icon"
+CPE_NAME="cpe:/o:rocky:rocky:10::baseos"
+HOME_URL="https://rockylinux.org/"
+VENDOR_NAME="RESF"
+VENDOR_URL="https://resf.org/"
+BUG_REPORT_URL="https://bugs.rockylinux.org/"
+SUPPORT_END="2035-05-31"
+ROCKY_SUPPORT_PRODUCT="Rocky-Linux-10"
+ROCKY_SUPPORT_PRODUCT_VERSION="10.3"
+REDHAT_SUPPORT_PRODUCT="Rocky Linux"
+REDHAT_SUPPORT_PRODUCT_VERSION="10.3"
+ldd (GNU libc) 2.39
+Copyright (C) 2024 Free Software Foundation, Inc.
+This is free software; see the source for copying conditions.  There is NO
+warranty; not even for MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
+Written by Roland McGrath and Ulrich Drepper.
+$ bash /input/install.sh --version v1.0.0
+Installing squad v1.0.0 for x86_64-unknown-linux-gnu
+Checksum verified.
+Installed squad 1.0.0 (commit c124bef308266da308c67d10e692d1eeb42b1d62; built 2026-12-04T06:15:11Z; target x86_64-unknown-linux-gnu) to /home/clean/.local/bin/squad
+Run squad --version and squad --help for this version; read documentation at its release tag.
+
+Next:
+  1. Put your OpenRouter key where Squad reads it (https://openrouter.ai/keys): OPENROUTER_API_KEY in
+     ~/.config/squad/.env on Linux or ~/Library/Application Support/squad/.env on macOS.
+  2. Run: squad doctor     (it checks your setup and says what to fix)
+  3. Run: squad            (opens the room)
+
+To remove this copy (your config and sessions are kept):
+  curl -fsSL https://raw.githubusercontent.com/shoemoney/squad/main/install.sh | bash -s -- --uninstall --dir /home/clean/.local/bin --version v1.0.0
+ exit= 0
+$ squad --version
+squad 1.0.0 (commit c124bef308266da308c67d10e692d1eeb42b1d62; built 2026-12-04T06:15:11Z; target x86_64-unknown-linux-gnu)
+ exit= 0
+$ squad --help
+Chat with a team of models, or manage saved sessions
+
+Usage: squad [OPTIONS] [COMMAND]
+
+Commands:
+  completions  Print a shell completion script without loading configuration
+  man          Print the squad manual page in roff format
+  modes        List available modes without configuration or provider calls
+  run          Create a plan without opening the interactive screen
+  theme        List themes or create a custom TOML theme
+  setup        Set up an OpenRouter key and choose a team of models
+  mcp          Serve tools to MCP clients using standard input/output or authenticated HTTP
+  send         Send one message to a saved session without opening the screen
+  export       Export saved conversation or contest results without starting model calls
+  catalog      List free models from the local cache or public catalog
+  models       List the configured models in team order
+  sessions     List, rename or delete saved sessions (files are kept unless requested)
+  doctor       Check local setup and show a labelled result and fix for each problem
+  help         Print this message or the help of the given subcommand(s)
+
+Options:
+      --json                   Emit versioned JSON for programs; never prompt
+      --plain                  Avoid fullscreen and show headless alternatives (also SQUAD_PLAIN=1)
+      --quiet                  Suppress human command output and progress (JSON results remain available)
+      --theme <THEME>          Colour theme (default: configured theme or automatic; see squad theme list)
+      --expert                 Use compact decision menus (default: saved preference)
+      --guided                 Show guided decision menus (default: saved preference)
+      --no-ping                Skip startup reachability requests (default: configured ping policy) [alias: --skip-ping]
+      --ping                   Check every model even if it passed recently (default: reuse recent checks) [alias: --force-ping]
+  -r, --resume [<session-id>]  Resume the newest session, or use -r <id> / --resume <id> for a UUID or unique prefix
+      --env-file <path>        Load this environment file (default: project .env, then user config)
+      --data-dir <path>        Use this data directory (default: SQUAD_DATA_DIR or platform data directory)
+      --bus-log <file>         Write message delivery diagnostics as JSON lines (default: no file)
+      --bus-log-bodies         Include human-visible message bodies in bus diagnostics; requires --bus-log
+      --no-catalog-update      Disable catalog network requests (also SQUAD_CATALOG=off in config or environment)
+      --mcp-http <ADDR>        Serve MCP over authenticated HTTP (shortcut for mcp --http ADDR)
+  -h, --help                   Print help
+  -V, --version                Print version
+
+Examples:
+  squad                     Start a new interactive session
+  squad -r                  Resume the newest session
+  squad -r <session-id>     Resume a selected session
+  squad sessions            List sessions and their ids
+  squad send '@all hello'   Send to the newest session
+  squad doctor              Check setup without opening a room
+
+Exit codes: 0 success; 1 operation failed; 2 usage; 3 configuration/credentials; 4 storage/session; 5 unavailable/provider; 6 budget refusal; 130 interrupted
+ exit= 0
+$ squad --env-file /dev/null --no-ping --no-catalog-update modes
+forge
+tune
+bass_ackwards_prd
+forecast
+decide
+negotiate
+blow_it_up
+negative_nancy
+readback
+debug
+trace
+rank
+debate
+tournament
+grill
+census
+crosscheck
+survey
+probe
+ exit= 0
+PTY transcript: [?1049h[?2004h[?25l[?1000h[?1002h[?1003h[?1015h[?1006h[1;1H[38;5;231;48;5;16mChoose where to keep setup                                                                                              [2;1Hnull cannot save a private key and roster.                                                                              [3;1HThis input file cannot store private settings. Choose another file or continue session-only.                            [4;1HChoose a destination before any further provider checks. No model scan starts until this is resolved.                   [5;1H                                                                                                                        [6;1H[7m[1m[38;5;221;48;5;16m> 1. [s] Continue for this session only                                                                                 [7;1H[27m[22m[38;5;231;48;5;16m  2. [p] Choose a writable settings file                                                                                [8;1H  3. [q] Exit setup                                                                                                     [9;1H                                                                                                                        [10;1H    [38;5;246;48;5;16mKeep the key in memory; save only nonsecret model IDs in this session. Supply the key again after exit.             [11;1H[38;5;231;48;5;16m                                                                                                                        [12;1H                                                                                                                        [13;1H                                                                                                                        [14;1H                                                                                                                        [15;1H                                                                                                                        [16;1H                                                                                                                        [17;1H                                                                                                                        [18;1H                                                                                                                        [19;1H                                                                                                                        [20;1H                                                                                                                        [21;1H                                                                                                                        [22;1H                                                                                                                        [23;1H                                                                                                                        [24;1H                                                                                                                        [25;1H                                                                                                                        [26;1H                                                                                                                        [27;1H                                                                                                                        [28;1H                                                                                                                        [29;1H                                                                                                                        [30;1H                                                                                                                        [31;1H                                                                                                                        [32;1H                                                                                                                        [33;1H                                                                                                                        [36;1H↑/↓ choose · Enter select · s session only · p file path · Esc/q exit · F1/? help                                       [39m[49m[59m[0m[?25l[?2026l[?1006l[?1015l[?1003l[?1002l[?1000l[?2004l[?25h[?1049lNo setup changes were saved. Run squad again when you are ready.
+
+PTY exit= 0 quit sent= True
+$ bash /input/install.sh --uninstall
+Removed /home/clean/.local/bin/squad (squad 1.0.0 (commit c124bef308266da308c67d10e692d1eeb42b1d62; built 2026-12-04T06:15:11Z; target x86_64-unknown-linux-gnu)).
+Your key, config and sessions were not touched:
+  config: ~/.config/squad (Linux) or ~/Library/Application Support/squad (macOS)
+  data:   ~/.local/share/squad (Linux) or ~/Library/Application Support/squad (macOS)
+If you added a PATH line to a shell rc file, you can delete it.
+ exit= 0
+Remaining paths: [".bash_logout", ".bash_profile", ".bashrc", ".local", ".local/bin"]

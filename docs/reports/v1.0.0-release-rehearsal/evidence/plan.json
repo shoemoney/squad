@@ -1,0 +1,265 @@
+{
+  "dist_version": "0.34.0",
+  "announcement_tag": "v1.0.0",
+  "announcement_tag_is_implicit": false,
+  "announcement_is_prerelease": false,
+  "announcement_title": "1.0.0 - 2026-12-04",
+  "announcement_changelog": "Changes since v0.9.0-beta.1.\n\n### PRD quality\n\n- **Fixed:** Bound PRD quality repair by the remaining attempt allowance and reject contrary scope promoted from a single source.\n- **Fixed:** Keep guided PRDs anchored to the complete original request and patched plan; repair missing named capabilities and declared producer dependencies, and disclose remaining coverage gaps.\n- **Fixed:** Reconcile PRD review remedies, risk state, questions and prose prerequisites with final tasks through bounded repair; preserve historical evidence and keep planned decisions open.\n- **Fixed:** Label PRD stage spend from reconciled attempt microdollars and disclose unresolved receipts.\n\n### First run and setup\n\n- **Fixed:** Show the exact key-save destination and visibly refuse early input while the room is still opening.\n\n- **Fixed:** Find spending help by searching for cost or budget, and see how to configure custom models.\n- **Fixed:** Check a shared member and judge model once during setup instead of paying for duplicate checks.\n- **Fixed:** Complete guided model setup on a first launch even when your key is already supplied by the environment.\n- **Fixed:** Approve paid model checks against the same model list that setup actually scans.\n- **Fixed:** Choose a usable settings destination or a session-only setup before any provider check.\n- **Added:** Save a validated key for later only by completing setup or choosing the explicit save action when quota blocks setup.\n- **Fixed:** See current model failures and dated proof in the picker instead of a stale cached success.\n- **Fixed:** Use the ready-model action without ending up with an empty selection.\n\n### Money and limits\n\n- **Fixed:** State capped follow-up cost once in three lines, preserving the Back default and spending guards.\n\n- **Fixed:** Keep provider-reported charges for failed replies and model checks even when token counts are missing.\n- **Fixed:** Stop a supposedly free model proof if a response reports an unexpected or invalid charge.\n- **Fixed:** Run an explicitly free Census even when the paid spending cap is exhausted.\n- **Fixed:** See the outcome and reported cost of headless planning and model proofs.\n- **Added:** Review the paid guided chain before starting and see a likely price and maximum before each stage, including Patch.\n- **Fixed:** Keep your selected paid models when accepting stage-by-stage review above the projected whole-chain limit.\n- **Fixed:** Keep each stage within its approved remaining budget and output allowance, including reasoning and request fees.\n- **Fixed:** Price Patch from its actual rendered prompt and include only runnable eligible replacement authors in its maximum.\n- **Fixed:** Approve the exact quoted follow-up and receive a fresh review if its material or price changes.\n\n### The guided chain\n\n- **Fixed:** Try eligible untried Patch authors without cycling through authors that already failed on the retained material.\n- **Fixed:** Wait for a complete committed replacement before declaring Patch failed.\n- **Fixed:** Resume checked follow-up recovery with its admission and cancellation choices intact, clear completed PRD recovery prompts and keep current recovery ahead of older replacement notices.\n- **Fixed:** Accept source-backed attack quotations with harmless formatting differences while rejecting invented evidence and changing retry input.\n- **Fixed:** Keep completed PRD planning trees through judge repair and restart, with a disclosed local assembly if eligible merge judges are exhausted.\n- **Fixed:** Continue exact reviewed recovery after a model change and stop offering retries for superseded refusals.\n\n### Results and saved documents\n\n- **Fixed:** Read human command results without protocol records unless you request JSON or diagnostics.\n- **Fixed:** Keep exact export filenames, literal links, code fences and Survey prose in saved output.\n- **Fixed:** See result totals drawn from accepted evidence and Nancy findings labelled by their recorded stage.\n- **Fixed:** See missing Crosscheck remediation stated explicitly instead of a repeated risk presented as a proposed fix.\n\n### Modes\n\n- **Fixed:** Retry failed Debug, Trace and Census runs from their committed task fields.\n- **Fixed:** Complete, edit or cancel PRD human review without leaving acknowledgement stuck.\n\n- **Fixed:** Keep supplied Forecast rules, deadlines and as-of dates fixed across restart and preserve Grill constraints during rebuilds.\n- **Fixed:** Use structured separator input normally and get a roster-change choice when Probe or Negotiate needs another participant.\n- **Fixed:** Retain Tune proposals and the winning prompt in human output without candidate internals, with clearer damaged-history recovery.\n- **Fixed:** Treat cut-off negotiation output as incomplete instead of accepting it as a finished agreement.\n\n### Sessions\n\n- **Fixed:** Refuse copied session identities before changing data and reserve deletion safely before clearing conversation records.\n\n- **Added:** Rename sessions and confirm deletion from the session picker or the sessions commands.\n- **Fixed:** Keep saved files by default, external exports and recorded daily spending when deleting a session, and refuse deletion of an open session.\n- **Fixed:** Prevent stale resumes from reopening deleted sessions and keep the ledger recoverable when cleanup is blocked.\n- **Fixed:** Restore the resumed room's saved models and serialize concurrent session selection safely.\n\n### The tool server\n\n- **Fixed:** Close the tool server's room even when graceful cancellation cleanup times out.\n- **Fixed:** Keep credentials out of helper process environments and validate the HTTP server's bearer token as visible ASCII.\n\n### Install and platforms\n\n- **Added:** Generate shell completions and a manual page, and inspect build identity and clearer doctor checks.\n- **Changed:** Use consistent output-file flags and command-specific suggestions for invalid choices.\n- **Fixed:** Install on stock macOS without a separate xz command when tar already supports it, with clearer prerequisite and staging failures.\n- **Fixed:** Run the installer without awk and keep your custom installation path in removal instructions.\n\n### Reliability\n\n- **Fixed:** Keep key references unique to their actual context, including panel-close and transcript-quit actions.\n\n- **Fixed:** Respect provider cooldowns and structured-output support, and hide credentials echoed in failed-response metadata.\n- **Fixed:** Reject incomplete saved event groups and damaged saved rosters instead of resuming an inconsistent room.\n- **Fixed:** Keep Shift+End selection working and handle empty Markdown viewports safely.\n- **Changed:** Reuse transcript layouts and decode saved events in batches to reduce repeated work during resize and resume.\n- **Fixed:** Reach case cards, reports, streaming replies, copying and contextual help through their advertised controls.\n- **Fixed:** Keep prior results when a follow-up is cancelled and explain actual pause, stop and approval actions without losing overlay help.\n- **Fixed:** Distinguish selected rows across built-in themes and name the completed mode correctly in navigation.\n\n### Documentation\n\n- Refresh recorded walkthroughs, installation guidance and generated command references; recordings retain their original version labels.\n- Document a one-command installed-release verification procedure with explicit failure and evidence reporting.\n\n### Development checks\n\n- **Changed:** Partition CI across both runners per platform with exact inventory and disk-space checks.\n- **Fixed:** Reject stale terminal-journey evidence after assertion helpers, mappings or source inputs change.\n- **Fixed:** Compare help restoration against completed terminal frames, preserving all structural state checks.",
+  "announcement_github_body": "## Release Notes\n\nChanges since v0.9.0-beta.1.\n\n### PRD quality\n\n- **Fixed:** Bound PRD quality repair by the remaining attempt allowance and reject contrary scope promoted from a single source.\n- **Fixed:** Keep guided PRDs anchored to the complete original request and patched plan; repair missing named capabilities and declared producer dependencies, and disclose remaining coverage gaps.\n- **Fixed:** Reconcile PRD review remedies, risk state, questions and prose prerequisites with final tasks through bounded repair; preserve historical evidence and keep planned decisions open.\n- **Fixed:** Label PRD stage spend from reconciled attempt microdollars and disclose unresolved receipts.\n\n### First run and setup\n\n- **Fixed:** Show the exact key-save destination and visibly refuse early input while the room is still opening.\n\n- **Fixed:** Find spending help by searching for cost or budget, and see how to configure custom models.\n- **Fixed:** Check a shared member and judge model once during setup instead of paying for duplicate checks.\n- **Fixed:** Complete guided model setup on a first launch even when your key is already supplied by the environment.\n- **Fixed:** Approve paid model checks against the same model list that setup actually scans.\n- **Fixed:** Choose a usable settings destination or a session-only setup before any provider check.\n- **Added:** Save a validated key for later only by completing setup or choosing the explicit save action when quota blocks setup.\n- **Fixed:** See current model failures and dated proof in the picker instead of a stale cached success.\n- **Fixed:** Use the ready-model action without ending up with an empty selection.\n\n### Money and limits\n\n- **Fixed:** State capped follow-up cost once in three lines, preserving the Back default and spending guards.\n\n- **Fixed:** Keep provider-reported charges for failed replies and model checks even when token counts are missing.\n- **Fixed:** Stop a supposedly free model proof if a response reports an unexpected or invalid charge.\n- **Fixed:** Run an explicitly free Census even when the paid spending cap is exhausted.\n- **Fixed:** See the outcome and reported cost of headless planning and model proofs.\n- **Added:** Review the paid guided chain before starting and see a likely price and maximum before each stage, including Patch.\n- **Fixed:** Keep your selected paid models when accepting stage-by-stage review above the projected whole-chain limit.\n- **Fixed:** Keep each stage within its approved remaining budget and output allowance, including reasoning and request fees.\n- **Fixed:** Price Patch from its actual rendered prompt and include only runnable eligible replacement authors in its maximum.\n- **Fixed:** Approve the exact quoted follow-up and receive a fresh review if its material or price changes.\n\n### The guided chain\n\n- **Fixed:** Try eligible untried Patch authors without cycling through authors that already failed on the retained material.\n- **Fixed:** Wait for a complete committed replacement before declaring Patch failed.\n- **Fixed:** Resume checked follow-up recovery with its admission and cancellation choices intact, clear completed PRD recovery prompts and keep current recovery ahead of older replacement notices.\n- **Fixed:** Accept source-backed attack quotations with harmless formatting differences while rejecting invented evidence and changing retry input.\n- **Fixed:** Keep completed PRD planning trees through judge repair and restart, with a disclosed local assembly if eligible merge judges are exhausted.\n- **Fixed:** Continue exact reviewed recovery after a model change and stop offering retries for superseded refusals.\n\n### Results and saved documents\n\n- **Fixed:** Read human command results without protocol records unless you request JSON or diagnostics.\n- **Fixed:** Keep exact export filenames, literal links, code fences and Survey prose in saved output.\n- **Fixed:** See result totals drawn from accepted evidence and Nancy findings labelled by their recorded stage.\n- **Fixed:** See missing Crosscheck remediation stated explicitly instead of a repeated risk presented as a proposed fix.\n\n### Modes\n\n- **Fixed:** Retry failed Debug, Trace and Census runs from their committed task fields.\n- **Fixed:** Complete, edit or cancel PRD human review without leaving acknowledgement stuck.\n\n- **Fixed:** Keep supplied Forecast rules, deadlines and as-of dates fixed across restart and preserve Grill constraints during rebuilds.\n- **Fixed:** Use structured separator input normally and get a roster-change choice when Probe or Negotiate needs another participant.\n- **Fixed:** Retain Tune proposals and the winning prompt in human output without candidate internals, with clearer damaged-history recovery.\n- **Fixed:** Treat cut-off negotiation output as incomplete instead of accepting it as a finished agreement.\n\n### Sessions\n\n- **Fixed:** Refuse copied session identities before changing data and reserve deletion safely before clearing conversation records.\n\n- **Added:** Rename sessions and confirm deletion from the session picker or the sessions commands.\n- **Fixed:** Keep saved files by default, external exports and recorded daily spending when deleting a session, and refuse deletion of an open session.\n- **Fixed:** Prevent stale resumes from reopening deleted sessions and keep the ledger recoverable when cleanup is blocked.\n- **Fixed:** Restore the resumed room's saved models and serialize concurrent session selection safely.\n\n### The tool server\n\n- **Fixed:** Close the tool server's room even when graceful cancellation cleanup times out.\n- **Fixed:** Keep credentials out of helper process environments and validate the HTTP server's bearer token as visible ASCII.\n\n### Install and platforms\n\n- **Added:** Generate shell completions and a manual page, and inspect build identity and clearer doctor checks.\n- **Changed:** Use consistent output-file flags and command-specific suggestions for invalid choices.\n- **Fixed:** Install on stock macOS without a separate xz command when tar already supports it, with clearer prerequisite and staging failures.\n- **Fixed:** Run the installer without awk and keep your custom installation path in removal instructions.\n\n### Reliability\n\n- **Fixed:** Keep key references unique to their actual context, including panel-close and transcript-quit actions.\n\n- **Fixed:** Respect provider cooldowns and structured-output support, and hide credentials echoed in failed-response metadata.\n- **Fixed:** Reject incomplete saved event groups and damaged saved rosters instead of resuming an inconsistent room.\n- **Fixed:** Keep Shift+End selection working and handle empty Markdown viewports safely.\n- **Changed:** Reuse transcript layouts and decode saved events in batches to reduce repeated work during resize and resume.\n- **Fixed:** Reach case cards, reports, streaming replies, copying and contextual help through their advertised controls.\n- **Fixed:** Keep prior results when a follow-up is cancelled and explain actual pause, stop and approval actions without losing overlay help.\n- **Fixed:** Distinguish selected rows across built-in themes and name the completed mode correctly in navigation.\n\n### Documentation\n\n- Refresh recorded walkthroughs, installation guidance and generated command references; recordings retain their original version labels.\n- Document a one-command installed-release verification procedure with explicit failure and evidence reporting.\n\n### Development checks\n\n- **Changed:** Partition CI across both runners per platform with exact inventory and disk-space checks.\n- **Fixed:** Reject stale terminal-journey evidence after assertion helpers, mappings or source inputs change.\n- **Fixed:** Compare help restoration against completed terminal frames, preserving all structural state checks.\n\n## Download squad-cli 1.0.0\n\n|  File  | Platform | Checksum |\n|--------|----------|----------|\n| [squad-cli-aarch64-apple-darwin.tar.xz](https://github.com/shoemoney/squad/releases/download/v1.0.0/squad-cli-aarch64-apple-darwin.tar.xz) | Apple Silicon macOS | [checksum](https://github.com/shoemoney/squad/releases/download/v1.0.0/squad-cli-aarch64-apple-darwin.tar.xz.sha256) |\n| [squad-cli-x86_64-unknown-linux-gnu.tar.xz](https://github.com/shoemoney/squad/releases/download/v1.0.0/squad-cli-x86_64-unknown-linux-gnu.tar.xz) | x64 Linux | [checksum](https://github.com/shoemoney/squad/releases/download/v1.0.0/squad-cli-x86_64-unknown-linux-gnu.tar.xz.sha256) |\n\n",
+  "releases": [
+    {
+      "app_name": "squad-cli",
+      "app_version": "1.0.0",
+      "env": {
+        "install_dir_env_var": "SQUAD_CLI_INSTALL_DIR",
+        "unmanaged_dir_env_var": "SQUAD_CLI_UNMANAGED_INSTALL",
+        "disable_update_env_var": "SQUAD_CLI_DISABLE_UPDATE",
+        "no_modify_path_env_var": "SQUAD_CLI_NO_MODIFY_PATH",
+        "print_quiet_env_var": "SQUAD_CLI_PRINT_QUIET",
+        "print_verbose_env_var": "SQUAD_CLI_PRINT_VERBOSE",
+        "download_url_env_var": "SQUAD_CLI_DOWNLOAD_URL",
+        "github_base_url_env_var": "SQUAD_CLI_INSTALLER_GITHUB_BASE_URL",
+        "ghe_base_url_env_var": "SQUAD_CLI_INSTALLER_GHE_BASE_URL",
+        "github_token_env_var": "SQUAD_CLI_GITHUB_TOKEN"
+      },
+      "display_name": "squad-cli",
+      "display": true,
+      "artifacts": [
+        "source.tar.gz",
+        "source.tar.gz.sha256",
+        "squad.rb",
+        "sha256.sum",
+        "squad-cli-aarch64-apple-darwin.tar.xz",
+        "squad-cli-aarch64-apple-darwin.tar.xz.sha256",
+        "squad-cli-x86_64-unknown-linux-gnu.tar.xz",
+        "squad-cli-x86_64-unknown-linux-gnu.tar.xz.sha256"
+      ],
+      "hosting": {
+        "github": {
+          "artifact_base_url": "https://github.com",
+          "artifact_download_path": "/shoemoney/squad/releases/download/v1.0.0",
+          "owner": "shoemoney",
+          "repo": "squad"
+        }
+      }
+    }
+  ],
+  "artifacts": {
+    "sha256.sum": {
+      "name": "sha256.sum",
+      "kind": "unified-checksum"
+    },
+    "source.tar.gz": {
+      "name": "source.tar.gz",
+      "kind": "source-tarball",
+      "checksum": "source.tar.gz.sha256"
+    },
+    "source.tar.gz.sha256": {
+      "name": "source.tar.gz.sha256",
+      "kind": "checksum"
+    },
+    "squad-cli-aarch64-apple-darwin.tar.xz": {
+      "name": "squad-cli-aarch64-apple-darwin.tar.xz",
+      "kind": "executable-zip",
+      "target_triples": [
+        "aarch64-apple-darwin"
+      ],
+      "assets": [
+        {
+          "name": "CHANGELOG.md",
+          "path": "CHANGELOG.md",
+          "kind": "changelog"
+        },
+        {
+          "name": "LICENSE",
+          "path": "LICENSE",
+          "kind": "license"
+        },
+        {
+          "name": "LICENSE",
+          "path": "LICENSE",
+          "kind": "unknown"
+        },
+        {
+          "name": "NOTICE",
+          "path": "NOTICE",
+          "kind": "unknown"
+        },
+        {
+          "name": "README.md",
+          "path": "README.md",
+          "kind": "readme"
+        },
+        {
+          "name": "README.md",
+          "path": "README.md",
+          "kind": "unknown"
+        },
+        {
+          "name": "_squad",
+          "path": "_squad",
+          "kind": "unknown"
+        },
+        {
+          "id": "squad-cli-aarch64-apple-darwin-exe-squad",
+          "name": "squad",
+          "path": "squad",
+          "kind": "executable"
+        },
+        {
+          "name": "squad.1",
+          "path": "squad.1",
+          "kind": "unknown"
+        },
+        {
+          "name": "squad.bash",
+          "path": "squad.bash",
+          "kind": "unknown"
+        },
+        {
+          "name": "squad.fish",
+          "path": "squad.fish",
+          "kind": "unknown"
+        }
+      ],
+      "checksum": "squad-cli-aarch64-apple-darwin.tar.xz.sha256"
+    },
+    "squad-cli-aarch64-apple-darwin.tar.xz.sha256": {
+      "name": "squad-cli-aarch64-apple-darwin.tar.xz.sha256",
+      "kind": "checksum",
+      "target_triples": [
+        "aarch64-apple-darwin"
+      ]
+    },
+    "squad-cli-x86_64-unknown-linux-gnu.tar.xz": {
+      "name": "squad-cli-x86_64-unknown-linux-gnu.tar.xz",
+      "kind": "executable-zip",
+      "target_triples": [
+        "x86_64-unknown-linux-gnu"
+      ],
+      "assets": [
+        {
+          "name": "CHANGELOG.md",
+          "path": "CHANGELOG.md",
+          "kind": "changelog"
+        },
+        {
+          "name": "LICENSE",
+          "path": "LICENSE",
+          "kind": "license"
+        },
+        {
+          "name": "LICENSE",
+          "path": "LICENSE",
+          "kind": "unknown"
+        },
+        {
+          "name": "NOTICE",
+          "path": "NOTICE",
+          "kind": "unknown"
+        },
+        {
+          "name": "README.md",
+          "path": "README.md",
+          "kind": "readme"
+        },
+        {
+          "name": "README.md",
+          "path": "README.md",
+          "kind": "unknown"
+        },
+        {
+          "name": "_squad",
+          "path": "_squad",
+          "kind": "unknown"
+        },
+        {
+          "id": "squad-cli-x86_64-unknown-linux-gnu-exe-squad",
+          "name": "squad",
+          "path": "squad",
+          "kind": "executable"
+        },
+        {
+          "name": "squad.1",
+          "path": "squad.1",
+          "kind": "unknown"
+        },
+        {
+          "name": "squad.bash",
+          "path": "squad.bash",
+          "kind": "unknown"
+        },
+        {
+          "name": "squad.fish",
+          "path": "squad.fish",
+          "kind": "unknown"
+        }
+      ],
+      "checksum": "squad-cli-x86_64-unknown-linux-gnu.tar.xz.sha256"
+    },
+    "squad-cli-x86_64-unknown-linux-gnu.tar.xz.sha256": {
+      "name": "squad-cli-x86_64-unknown-linux-gnu.tar.xz.sha256",
+      "kind": "checksum",
+      "target_triples": [
+        "x86_64-unknown-linux-gnu"
+      ]
+    },
+    "squad.rb": {
+      "name": "squad.rb",
+      "kind": "extra-artifact"
+    }
+  },
+  "systems": {
+    "plan:all:": {
+      "id": "plan:all:",
+      "cargo_version_line": "cargo 1.99.1 (5f94df478 2026-08-27)",
+      "build_environment": {
+        "linux": {
+          "glibc_version": {
+            "major": 2,
+            "series": 43
+          }
+        }
+      }
+    }
+  },
+  "publish_prereleases": false,
+  "force_latest": false,
+  "ci": {
+    "github": {
+      "artifacts_matrix": {
+        "include": [
+          {
+            "runner": "squad-mac-release",
+            "host": "aarch64-apple-darwin",
+            "install_dist": {
+              "shell": "sh",
+              "run": "curl --proto '=https' --tlsv1.2 -LsSf https://github.com/axodotdev/cargo-dist/releases/download/v0.34.0/cargo-dist-installer.sh | sh"
+            },
+            "dist_args": "--artifacts=local --target=aarch64-apple-darwin",
+            "targets": [
+              "aarch64-apple-darwin"
+            ],
+            "cache_provider": "github"
+          },
+          {
+            "runner": "ubuntu-22.04",
+            "host": "x86_64-unknown-linux-gnu",
+            "install_dist": {
+              "shell": "sh",
+              "run": "curl --proto '=https' --tlsv1.2 -LsSf https://github.com/axodotdev/cargo-dist/releases/download/v0.34.0/cargo-dist-installer.sh | sh"
+            },
+            "dist_args": "--artifacts=local --target=x86_64-unknown-linux-gnu",
+            "targets": [
+              "x86_64-unknown-linux-gnu"
+            ],
+            "cache_provider": "github"
+          }
+        ]
+      },
+      "pr_run_mode": "skip"
+    }
+  },
+  "linkage": [],
+  "upload_files": []
+}
