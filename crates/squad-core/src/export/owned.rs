@@ -303,6 +303,7 @@ fn visible_event(kind: &str) -> bool {
                 | "case.opened"
                 | "case.followup"
                 | "census.case_material"
+                | "contest.pick_requested"
                 | "contest.step"
                 | "contest.transition"
                 | "contest.human_requested"
@@ -909,7 +910,11 @@ pub fn restore(markdown: &str, sources: &[Source]) -> String {
                     }
                 })
                 .collect();
-            out = out.replacen(&source.token, &replacement, 1);
+            out = out.replacen(
+                &source.token,
+                &format!("Source excerpt {}: {replacement}", index + 1),
+                1,
+            );
             out = out.replace(&source.token, &format!("Source excerpt {}", index + 1));
         } else if !out.contains(&visible) && !out.contains(&encoded) {
             let _ = writeln!(

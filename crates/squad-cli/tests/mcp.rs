@@ -1499,13 +1499,21 @@ async fn stdio_peer_jury_argument_estimate_and_vote_export() {
     assert!(markdown.contains("Ballot unavailable"), "{result}");
     assert!(markdown.contains("Judge (fallback):"), "{result}");
     assert!(markdown.contains("Supported proposal with a rollback drill."));
-    assert!(
-        !markdown
-            .split("### Document metadata")
-            .next()
-            .unwrap()
-            .contains("score 9.000/10")
-    );
+    let mut literal = false;
+    let mut quote = 0usize;
+    let mut prose = String::new();
+    for event in pulldown_cmark::Parser::new(markdown.split("## Run details").next().unwrap()) {
+        use pulldown_cmark::{Event, Tag, TagEnd};
+        match event {
+            Event::Start(Tag::CodeBlock(_)) => literal = true,
+            Event::End(TagEnd::CodeBlock) => literal = false,
+            Event::Start(Tag::BlockQuote(_)) => quote += 1,
+            Event::End(TagEnd::BlockQuote(_)) => quote -= 1,
+            Event::Text(text) if !literal && quote == 0 => prose.push_str(&text),
+            _ => {}
+        }
+    }
+    assert!(!prose.contains("score 9.000/10"), "{prose}");
     session.finish().await;
 }
 

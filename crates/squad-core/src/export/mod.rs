@@ -409,37 +409,76 @@ fn followup_document(input: &UserMessageInput, events: &[CommittedEnvelope]) -> 
             findings.insert(id.to_owned(), title.to_owned());
         }
     }
-    let plan = readable_material(&content.plan)
-        .lines()
-        .map(|line| {
+    let plan = content
+        .plan
+        .split_inclusive('\n')
+        .map(|raw| {
+            let line = raw.strip_suffix('\n').unwrap_or(raw);
             if let Some((id, disposition)) = line
                 .trim()
                 .strip_prefix('[')
                 .and_then(|line| line.split_once(']'))
                 && let Some(title) = findings.get(id)
             {
-                format!("{title}:{}", disposition)
+                format!(
+                    "{title}:{}{}",
+                    disposition,
+                    if raw.ends_with('\n') { "\n" } else { "" }
+                )
             } else {
-                line.to_owned()
+                raw.to_owned()
             }
         })
-        .collect::<Vec<_>>()
-        .join("\n");
-    let mut rows = display
-        .rows
-        .into_iter()
-        .take(content.findings.len())
-        .collect::<Vec<_>>();
+        .collect::<String>();
+    let mut rows = Vec::new();
+    for (index, finding) in content.findings.iter().enumerate() {
+        let Ok(value) = serde_json::from_str::<serde_json::Value>(finding) else {
+            continue;
+        };
+        rows.push(format!("Source finding {}", index + 1));
+        for (field, label) in [
+            ("title", "Finding"),
+            ("exploit", "How failure occurs"),
+            ("text", "Evidence"),
+            ("evidence", "Evidence"),
+            ("blastRadius", "Impact"),
+            ("mitigation", "Proposed mitigation"),
+            ("residual", "Residual risk"),
+        ] {
+            if let Some(text) = value["detail"][field]
+                .as_str()
+                .filter(|text| !text.is_empty())
+            {
+                rows.push(format!("{label}:\n\n{}", result::literal_answer(text)));
+            }
+        }
+        if let Some(text) = value["handling"].as_str() {
+            rows.push(format!(
+                "Disposition rationale:\n\n{}",
+                result::literal_answer(text)
+            ));
+        }
+        if let Some(occurrences) = value["detail"]["occurrences"].as_array() {
+            for occurrence in occurrences {
+                if let Some(text) = occurrence["evidence"].as_str() {
+                    rows.push(format!(
+                        "Recorded source evidence:\n\n{}",
+                        result::literal_answer(text)
+                    ));
+                }
+            }
+        }
+    }
     rows.push(format!(
-        "Original question: {}",
-        readable_material(&content.question)
+        "Original question:\n\n{}",
+        result::literal_answer(&content.question)
     ));
-    rows.push(format!("Saved plan:\n{plan}"));
+    rows.push(format!("Saved plan:\n\n{}", result::literal_answer(&plan)));
     for (i, entry) in content.final_entries.iter().enumerate() {
         rows.push(format!(
-            "Final entry {}:\n{}",
+            "Final entry {}:\n\n{}",
             i + 1,
-            readable_material(entry)
+            result::literal_answer(entry)
         ));
     }
     Some(format!("{}\n\n{}", display.message, rows.join("\n")))

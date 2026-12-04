@@ -95,13 +95,14 @@ fn tournament_distinguishes_planned_rounds_from_accepted_rankings() {
 fn stopped_forecast_keeps_its_topic_and_partial_evidence() {
     let mut m = meta("forecast");
     m.partial = true;
+    m.status = Some("stopped".into());
     let saved = result::render(
         "# FORECAST\n\nOutcome: cancelled\n\n## Frame\n\nResolution: public launch\n\n## Empty\n",
         ContestKind::Forecast,
         &m,
     );
-    assert!(saved.contains("# forecast: `\"Owning topic\"`"));
-    assert!(saved.contains(result::PARTIAL_LABEL));
+    assert!(saved.starts_with("# Stopped — forecast: `\"Owning topic\"`"));
+    assert!(saved.contains("> **Stopped** Accepted work is retained; no final result is claimed."));
     assert!(saved.contains("Resolution: public launch"));
     assert!(!saved.contains("## Empty"), "{saved}");
     assert!(!saved.contains("won the debate"));

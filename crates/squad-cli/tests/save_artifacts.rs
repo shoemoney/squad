@@ -639,6 +639,10 @@ async fn every_saved_document_is_standalone_and_matches_headless_output() {
         if !violations.is_empty() {
             failures.push(format!("{name}: {violations:?}"));
         }
+        assert!(
+            !terminal.contains("CHOOSE WHO GETS GRILLED"),
+            "app-owned selection banner must not become accepted prose"
+        );
         if let Ok(dir) = std::env::var("SAVE_DUMP") {
             std::fs::write(format!("{dir}/{name}.standalone.md"), &terminal).unwrap();
         }
@@ -679,6 +683,18 @@ async fn every_saved_document_is_standalone_and_matches_headless_output() {
     }
     reviewed.room.shutdown().await.unwrap();
     for (name, document) in chain::standalone_chain_documents().await {
+        let mut literal = false;
+        for event in pulldown_cmark::Parser::new(&document) {
+            match event {
+                pulldown_cmark::Event::Start(pulldown_cmark::Tag::CodeBlock(_)) => literal = true,
+                pulldown_cmark::Event::End(pulldown_cmark::TagEnd::CodeBlock) => literal = false,
+                pulldown_cmark::Event::Text(text) if !literal => assert!(
+                    !text.contains("PATCHED_CHAIN_PLAN") && !text.contains("SOURCE_fixture/"),
+                    "{name}: frozen model source escaped quotation"
+                ),
+                _ => {}
+            }
+        }
         let violations = readability::standalone_violations(&document);
         if !violations.is_empty() {
             failures.push(format!("{name}: {violations:?}"));
@@ -977,6 +993,48 @@ async fn all_nineteen_saved_documents_preserve_hostile_accepted_fields_as_data()
                         | "deliverable"
                         | "goal"
                         | "overview"
+                        | "name"
+                        | "definition"
+                        | "dependsOnAssumptions"
+                        | "leftOnTable"
+                        | "limit"
+                        | "priority"
+                        | "agreeReasons"
+                        | "changeEvidence"
+                        | "assumptionsToConfirm"
+                        | "anchors"
+                        | "check"
+                        | "counterOffer"
+                        | "element"
+                        | "evidenceGaps"
+                        | "focus"
+                        | "gets"
+                        | "give"
+                        | "gives"
+                        | "inspectable"
+                        | "nextAction"
+                        | "objection"
+                        | "observation"
+                        | "onlyFor"
+                        | "opener"
+                        | "ourInterests"
+                        | "ourLimit"
+                        | "ourSide"
+                        | "plan"
+                        | "questions"
+                        | "questionsToAsk"
+                        | "reasoning"
+                        | "revisedPlan"
+                        | "targetQuote"
+                        | "theirLikelyLimit"
+                        | "theirModelledLimit"
+                        | "topicText"
+                        | "walkAway"
+                        | "walkAwayLine"
+                        | "endResult"
+                        | "target"
+                        | "limits"
+                        | "decision"
                 ) =>
             {
                 let hostile = format!(
@@ -1075,6 +1133,17 @@ async fn all_nineteen_saved_documents_preserve_hostile_accepted_fields_as_data()
                         }
                         Event::End(TagEnd::CodeBlock) => {
                             code = false;
+                            // A literal block may identify its source before the
+                            // JSON string. Decode complete JSON strings inside
+                            // that code node; never parse them as document prose.
+                            for line in source_buffer.lines() {
+                                if let Some((_, literal)) = line.split_once('`')
+                                    && let Some(literal) = literal.strip_suffix('`')
+                                    && let Ok(value) = serde_json::from_str::<String>(literal)
+                                {
+                                    quoted.push(value);
+                                }
+                            }
                             let raw = source_buffer.trim();
                             let raw = raw
                                 .strip_prefix('`')
