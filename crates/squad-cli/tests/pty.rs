@@ -1742,7 +1742,7 @@ async fn wizard_paid_scan_needs_consent_and_explicit_free_fallback() {
     // test's original free-room contract explicitly under the new Mid preset.
     pty.send(b"f");
     pty.wait_for("free-only default selection", |s| {
-        s.contains("9 ticked.") && s.contains("tick up to 12")
+        s.contains("8 ticked.") && s.contains("tick up to 12")
     });
     assert_eq!(
         review_latest(&channel)["checked"]
@@ -1773,7 +1773,7 @@ async fn wizard_paid_scan_needs_consent_and_explicit_free_fallback() {
     );
     pty.send(b"f");
     pty.wait_for("fresh readiness after explicit retry", |s| {
-        s.contains("9 ticked.") && server.probe_requests().len() == 2 * probes_before_retry
+        s.contains("8 ticked.") && server.probe_requests().len() == 2 * probes_before_retry
     });
     assert_eq!(
         review_latest(&channel)["checked"]
