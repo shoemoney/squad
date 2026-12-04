@@ -1,0 +1,132 @@
+coo
+
+$ python3 "$REC_REPO/docs/media/v1.0.0/mcp-demo. py"
+
+PASS initialize: {'name': ‘squad', ‘version': '0.9.0-beta.1'}
+
+RASS stools /laisis els tools
+
+
+coo
+
+$ python3 "$REC_REPO/docs/media/v1.0.0/mcp-demo.py"
+
+PASS initialize: {'name': ‘squad’, ‘version': '0.9.0-beta.1'}
+
+RASS stools /laisis4 ols) tOoLs
+
+PASS tools/call squad_roster
+
+Server roster response:
+
+claude
+
+gemini
+
+openai
+
+Judge: configured
+
+PASS: protocol handshake, tool discovery and roster response
+
+$f
+
+
+coo
+
+$ python3 "$REC_REPO/docs/media/v1.0.0/mcp-demo.py"
+
+PASS initialize: {'name': ‘squad’, ‘version': '0.9.0-beta.1'}
+
+RASS stools /laisis4 als) books
+
+PASS tools/call squad_roster
+
+Server roster response:
+
+claude
+
+gemini
+
+openai
+
+Judge: configured
+
+PASS: protocol handshake, tool discovery and roster response
+
+$
+
+
+coo
+
+$ python3 "$REC_REPO/docs/media/v1.0.0/mcp-demo. py"
+
+PASS initialize: {'name': ‘squad’, ‘version': '0.9.0-beta.1'}
+
+RASS stools /laisis4 als tools
+
+PASS tools/call squad_roster
+
+Server roster response:
+
+claude
+
+gemini
+
+openai
+
+Judge: configured
+
+PASS: protocol handshake, tool discovery and roster response
+
+$
+
+
+coo
+
+$ python3 "$REC_REPO/docs/media/v1.0.0/mcp-demo. py"
+
+PASS initialize: {'name': ‘squad’, ‘version': '0.9.0-beta.1'}
+
+RASS stools /laisis4 als tools
+
+PASS tools/call squad_roster
+
+Server roster response:
+
+claude
+
+gemini
+
+openai
+
+Judge: configured
+
+PASS: protocol handshake, tool discovery and roster response
+
+$f
+
+
+coo
+
+$ python3 "$REC_REPO/docs/media/v1.0.0/mcp-demo.py"
+
+PASS initialize: {'name': ‘squad’, ‘version': '0.9.0-beta.1'}
+
+RASS stools /lasis4 als tools
+
+PASS tools/call squad_roster
+
+Server roster response:
+
+claude
+
+gemini
+
+openai
+
+Judge: configured
+
+PASS: protocol handshake, tool discovery and roster response
+
+$f

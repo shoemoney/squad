@@ -1,0 +1,20 @@
+{
+  "name": "tool-server",
+  "seconds": 7.96,
+  "width": 1312,
+  "height": 1120,
+  "gif_bytes": 135842,
+  "mp4_bytes": 65413,
+  "credential_prefix_matches": {
+    "tape": 0,
+    "gif_frames_text": 0,
+    "mp4_metadata": 0,
+    "gif_bytes": 0
+  },
+  "sha256": {
+    ".gif": "5a5d351639b98ddf46d3ca52820022de2f2936bc3fe06fa8df4d0c6d8be555a2",
+    ".mp4": "a8170a30285135e725ce9410c1b403b52288c26aa837aed6e882fec5d2204b21"
+  },
+  "full_size_frames": 6,
+  "visual_review": "passed"
+}
