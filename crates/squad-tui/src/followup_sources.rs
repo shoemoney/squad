@@ -921,7 +921,11 @@ mod prd_repeat_tests {
                 .find(|option| option.key == 'r')
                 .unwrap();
             assert_eq!(retry.action, Action::Rematch);
-            assert!(retry.label.starts_with("Write PRD"));
+            assert!(
+                retry.label.starts_with("Try again: Write PRD"),
+                "{}",
+                retry.label
+            );
             assert!(!retry.label.contains("Rematch"));
             app.choose_now_what(action);
             let Some(Request::FollowupQuote {
