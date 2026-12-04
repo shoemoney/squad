@@ -105,11 +105,22 @@ data-save-tournament                                              PASS          
 data-save-trace                                                   PASS              -                 -
 data-save-tune                                                    PASS              -                 -
 data-session-create                                               PASS              -                 -
-data-session-delete                                               XFAIL             -                 -
+data-session-delete                                               PASS              -                 -
+data-session-delete-confirmation                                  PASS              -                 -
+data-session-delete-confirmation-clean                            XFAIL             -                 -
 data-session-delete-confirmed                                     PASS              -                 -
+data-session-delete-database-refusal                              XFAIL             -                 -
+data-session-delete-directory-refusal                             XFAIL             -                 -
+data-session-delete-file-policy                                   PASS              -                 -
+data-session-delete-hardlink-refusal                              XFAIL             -                 -
+data-session-delete-no-refund                                     PASS              -                 -
+data-session-delete-receipt-exclusive                             XFAIL             -                 -
+data-session-deleted-selection                                    PASS              -                 -
 data-session-list                                                 PASS              -                 -
 data-session-rename                                               PASS              -                 -
+data-session-rename-history                                       PASS              -                 -
 data-session-resume                                               PASS              -                 -
+data-session-writer-metadata                                      PASS              -                 -
 data-writer-version-marker                                        PASS              -                 -
 mcp-existing-binary-suite                                         PASS              -                 -
 mcp-http-alias-pin-refusal                                        PASS              -                 PASS
@@ -471,3 +482,5 @@ mcp-stdio-startup-no-probes                                       PASS          
 mcp-stdio-tournament                                              PASS              PASS              -
 mcp-stdio-tournament-start                                        PASS              PASS              -
 mcp-tasks                                                         PASS              -                 -
+JSON: /tmp/squad-round3-combined-candidate.json
+Feature counts: {"FAIL": 0, "GAP": 0, "NEEDS_DEV_BUILD": 0, "NOT_APPLICABLE": 2, "PASS": 476, "XFAIL": 5}

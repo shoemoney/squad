@@ -42,5 +42,5 @@ test stdio_requires_server_opt_in_for_self_confirmation ... ok
 test stdio_tournament_confirms_runs_and_retries_once_per_request ... ok
 test streamable_http_requires_bearer_for_discovery_and_calls ... ok
 
-test result: ok. 41 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 49.26s
+test result: ok. 41 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 61.49s
 

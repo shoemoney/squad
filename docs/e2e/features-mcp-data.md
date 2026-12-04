@@ -1,4 +1,4 @@
-Qualified session branch 6c073cf96 and property lane 1badf85c6 are now merged by the coordinator’s updated instruction. New real-binary lifecycle proofs are in progress. The five E2E-DATA-005 safety rows are explicitly pending the integrator’s not-yet-pushed repair. Earlier 472-row results remain historical until the expanded suite reruns.
+Qualified session branch 6c073cf96 and property lane 1badf85c6 are now merged by the coordinator’s updated instruction. The full expanded real-binary suite completed at a2e6b6f55: 483 rows, 476 PASS, 5 XFAIL, 2 NOT_APPLICABLE, zero FAIL/GAP/NEEDS_DEV_BUILD. The five E2E-DATA-005 safety rows are explicitly pending the integrator’s not-yet-pushed repair. The five XFAILs reproduce pending deletion-safety defects; they block release eligibility.
 
 # MCP and data release coverage
 
@@ -25,17 +25,23 @@ Qualified session branch 6c073cf96 and property lane 1badf85c6 are now merged by
 | data-migration-19 | E2E-DATA-001 | store / this branch | PASS — full semantic sqlite_master equals fresh |
 | data-older-binary-newer-schema | E2E-DATA-002 | immutable released executable | NOT APPLICABLE — not fixable in released v0.8.0 binary; current-build refusal is proved by data-newer-schema-diagnostic |
 | data-session-rename | E2E-DATA-003 | session lifecycle / feat/v1.0.0-session-rename-delete | PASS — merged branch; original test unchanged |
-| data-session-delete | E2E-DATA-004 | qualified lifecycle branch, now integrated | Verification pending — documented --yes invocation retains the original deletion assertions; real terminal/default-Keep and file-policy proofs added |
+| data-session-delete | E2E-DATA-004 | qualified lifecycle branch, now integrated | PASS — documented --yes invocation retains original assertions; real terminal/default-Keep, typed confirmation, file policy and ledger proofs pass |
+| data-session-delete-directory-refusal | E2E-DATA-005 | integrator / pending delete safety repair | XFAIL — look-alike and linked directory is not refused before touching data |
+| data-session-delete-database-refusal | E2E-DATA-005 | integrator / pending delete safety repair | XFAIL — look-alike and linked database is not refused before touching data |
+| data-session-delete-hardlink-refusal | E2E-DATA-005 | integrator / pending delete safety repair | XFAIL — hard-linked database is not refused |
+| data-session-delete-receipt-exclusive | E2E-DATA-005 | integrator / pending delete safety repair | XFAIL — receipt is not secured exclusively before data scrubbing |
+| data-session-delete-confirmation-clean | E2E-DATA-005 | integrator / pending delete safety repair | XFAIL — confirmation exposes stored terminal control characters |
 
 
-Round-three MCP/data result: **472 feature rows: 469 PASS, 1 explained XFAIL, 2 NOT_APPLICABLE, zero FAIL, zero GAP and zero NEEDS_DEV_BUILD**. The JSON and feature table contain exactly the same IDs. All six supported former GAP rows pass; non-null unavailable-seat presence is explicitly unsupported over MCP. The delete XFAIL is pending integration of the owner branch into origin/release-1.0.0, with a passing scratch-merge proof. The installed beta result is separate: 387 PASS, 81 FAIL, 2 NEEDS_DEV_BUILD and 2 NOT_APPLICABLE. The exact gate on base 4f8298ff5 passed formatting/Clippy and retained seven CLI/TUI/deadline failures; trunk subsequently advanced to 2475c5981, so a merged-head rerun is pending and no final green is claimed. Artifact identities and 29 negative/isolation receipts are in the JSON.
+Round-three MCP/data result: **483 feature rows: 476 PASS, 5 explained XFAIL, 2 NOT_APPLICABLE, zero FAIL, zero GAP and zero NEEDS_DEV_BUILD**. All ordinary rename/delete proofs now pass on the qualified merged branch. The five E2E-DATA-005 rows are real reproductions of the integrator-owned pending safety repair. The exact native gate and expanded installed-beta rerun are in progress; earlier installed/native evidence is historical. Artifact identities and 29 negative/isolation receipts are in the current full JSON.
 
 Money/data defects and limitations come first:
 
 - **E2E-DATA-001:** fixed preservation of custom work indexes/triggers and views across historical rebuilds. Every starting version, including both v24 layouts, is compared with a fresh database using all semantic sqlite_master columns. Released binaries upgrading pre-v20 databases could already have destroyed custom DDL; arbitrary lost definitions cannot be reconstructed on open without a backup. Canonical application objects are all present after every migration.
 - **E2E-DATA-002:** not fixable in the already released v0.8.0 binary. The current executable refuses newer schemas clearly and without data loss. The merged writer-version marker warns about downgrade reads/writes and retains the highest writer version.
 - **E2E-DATA-003:** session rename passes the original test unchanged after merging the lifecycle worker's branch.
-- **E2E-DATA-004:** refusal without `--yes` and durable deletion with `--yes` are tested. The row remains XFAIL because the feature is on `origin/feat/v1.0.0-session-rename-delete`, not `origin/release-1.0.0`; the scratch merge proof passes. No newer session implementation was merged here.
+- **E2E-DATA-004:** PASS after the coordinator-authorized merge of qualified lifecycle 6c073cf96. The historical scratch proof is retained. Real terminal default-Keep, typed delete, noninteractive/JSON refusal without --yes, --with-files, external export preservation, durable tombstones and unchanged spend all pass.
+- **E2E-DATA-005:** five pending safety failures: selected directory and DB identity, hard links, exclusive receipt before scrubbing, and terminal control cleanup. Owner: integrator. Real-process regressions remain XFAIL until its repair is pushed and proven.
 
 The seeded money property mixes admission, completion, transport failure, decline, cancellation, idempotent retry, fail-over and process resume in one durable session. Every action occurs in each seed; later actions and ordering are randomized. Deterministic seeds and per-step ledger checks make failures reproducible.
 

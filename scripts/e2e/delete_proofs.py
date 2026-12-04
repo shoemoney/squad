@@ -40,6 +40,21 @@ async def create(m,home,provider,prompt='DELETE_PROOF_KEEP_CONVERSATION'):
     return identifier,directory
 
 
+async def lifecycle_control(m,home,provider):
+    """An unsupported command must never masquerade as an adversarial refusal."""
+    identifier,directory=await create(m,home,provider,'LIFECYCLE_POSITIVE_CONTROL')
+    code,out,err=await m.cli(home,provider,'sessions','rename',identifier,'Positive control','--json')
+    m.check(code==0 and json.loads(out)['type']=='session.updated','lifecycle positive control rename failed: '+err)
+    before=rows(directory/'squad.db')
+    code,out,err=await m.cli(home,provider,'sessions','delete',identifier,'--yes','--json')
+    m.check(code==0 and json.loads(out)['type']=='session.updated','lifecycle positive control delete failed: '+err)
+    m.check((directory/'.deleted').is_file(),'lifecycle positive control did not create a deletion receipt')
+    retired=home/'room/deleted-sessions'/identifier/'ledger.db'
+    m.check(retired.is_file(),'lifecycle positive control did not retire the ledger')
+    after=rows(retired)
+    m.check(not after['events'] and after['spend_daily']==before['spend_daily'],'lifecycle positive control lost spend or retained conversation')
+
+
 async def exports(m,home,provider,identifier,directory):
     internal=directory/'owned-export.md';external=home/('external-'+identifier+'.md')
     for path in (internal,external):
@@ -127,6 +142,7 @@ async def writer_metadata_case(m):
     with tempfile.TemporaryDirectory(prefix='squad-lifecycle-writer-') as temporary:
         home=Path(temporary)
         async with m.Provider() as provider:
+            await lifecycle_control(m,home,provider)
             identifier,directory=await create(m,home,provider)
             before=rows(directory/'squad.db')
             (home/'room/writer-version.json').write_text('{invalid writer metadata')
@@ -144,6 +160,7 @@ async def path_refusal_case(m,kind):
         with tempfile.TemporaryDirectory(prefix='squad-delete-path-') as temporary:
             home=Path(temporary)
             async with m.Provider() as provider:
+                await lifecycle_control(m,home,provider)
                 identifier,directory=await create(m,home,provider)
                 protected=directory/'squad.db'
                 if attack=='directory-link':
@@ -186,6 +203,7 @@ async def receipt_exclusive_case(m):
         home=Path(temporary);gate=home/'gate';gate.mkdir();library=home/'receipt.dylib'
         subprocess.run(['clang','-dynamiclib','-Wall','-Werror',str(m.ROOT/'scripts/e2e/delete_receipt_interpose.c'),'-o',str(library)],check=True,stdout=subprocess.DEVNULL,stderr=subprocess.PIPE)
         async with m.Provider() as provider:
+            await lifecycle_control(m,home,provider)
             identifier,directory=await create(m,home,provider);before=rows(directory/'squad.db')
             m.PINS['binary'].verify()
             process=await asyncio.create_subprocess_exec(str(m.BINARY),'--env-file','/dev/null','--data-dir','room','sessions','delete',identifier,'--yes',cwd=home,

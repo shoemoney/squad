@@ -756,6 +756,12 @@
     "sites": 1
   },
   {
+    "key": "mcp/oauth/006ed8e62ac4328e",
+    "state": "mcp/oauth/76",
+    "cause": "invalid MCP OAuth CA file",
+    "sites": 2
+  },
+  {
     "key": "mcp/oauth/045115fa008fa331",
     "state": "mcp/oauth/227",
     "cause": "could not fetch MCP OIDC provider metadata",
@@ -819,6 +825,12 @@
     "key": "mcp/oauth/ea6313da69d99d96",
     "state": "mcp/oauth/213",
     "cause": "could not fetch MCP OAuth provider metadata",
+    "sites": 1
+  },
+  {
+    "key": "mcp/oauth/f66506fa482bfeab",
+    "state": "mcp/oauth/72",
+    "cause": "could not read MCP OAuth CA file",
     "sites": 1
   },
   {
