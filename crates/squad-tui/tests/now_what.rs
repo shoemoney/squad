@@ -4125,6 +4125,18 @@ fn physical_enter_needs_a_new_gesture_after_the_quote_is_displayed() {
                 visible.contains("Fresh confirmation key required"),
                 "rearm instructions hidden at {size:?}: {visible}"
             );
+            a.handle(key(KeyCode::F(1)), std::time::Duration::ZERO);
+            assert!(
+                a.help
+                    .as_ref()
+                    .unwrap()
+                    .notice
+                    .as_deref()
+                    .unwrap()
+                    .contains("Fresh confirmation key required")
+            );
+            assert!(a.pending.is_none());
+            a.handle(key(KeyCode::Esc), std::time::Duration::ZERO);
             if enhanced {
                 let mut release = KeyEvent::new(KeyCode::Enter, KeyModifiers::NONE);
                 release.kind = KeyEventKind::Release;

@@ -164,6 +164,14 @@ pub struct App {
 }
 impl App {
     fn add_recovery_help(&self, help: &mut crate::widgets::help::HelpState) {
+        if let Some(text) = self
+            .transient
+            .as_deref()
+            .filter(|text| text.starts_with("Fresh confirmation key required\n"))
+        {
+            help.notice = Some(text.into());
+            return;
+        }
         if matches!(
             help.display_context(),
             crate::help::HelpContext::Sessions
@@ -2004,7 +2012,26 @@ impl App {
         if !crate::free_quota::visible(self) {
             self.ensure_guided_chain_review();
         }
-        if let Event::Key(key) = &event {
+        let editor_only = matches!(&event, Event::Key(_))
+            && self.composer_active()
+            && !crate::free_quota::visible(self)
+            && self.guided_chain_review.is_none()
+            && self
+                .input_events
+                .translate(event.clone())
+                .is_some_and(|action| !matches!(action, EditorAction::Submit));
+        if editor_only
+            && let Event::Key(key) = &event
+            && key.code != KeyCode::Enter
+        {
+            // Observe deliberate editing gestures without filtering text repeats.
+            let _ =
+                self.activation_guard
+                    .dispatch(key, String::new(), false, self.input_events.kitty);
+        }
+        if let Event::Key(key) = &event
+            && !editor_only
+        {
             let surface = self.input_surface();
             if !self.activation_guard.dispatch(
                 key,
