@@ -1486,9 +1486,7 @@ impl Picker {
                 Some(FailureKind::NotChecked) => {
                     "Paid, not checked yet. Press r, then a, to include paid models.".into()
                 }
-                Some(FailureKind::Busy) => {
-                    "Busy (rate limited) right now. You can still tick it; it clears soon.".into()
-                }
+                Some(FailureKind::Busy) => RATE_LIMIT_RECOVERY.into(),
                 Some(FailureKind::NotFound) => {
                     "OpenRouter has no model by this name any more. Leave it unticked.".into()
                 }
@@ -1765,5 +1763,18 @@ fn readiness_order(r: &PingResult) -> u8 {
         Readiness::Ready | Readiness::Unknown => 0,
         Readiness::Shaky => 1,
         Readiness::NotReady => 2,
+    }
+}
+
+const RATE_LIMIT_RECOVERY: &str = "The provider is rate limiting this model; the reset time is unknown. r: Recommended — check again later. Space: change the selection to use another model. Esc: go back.";
+
+#[cfg(test)]
+mod rate_limit_copy_tests {
+    #[test]
+    fn rate_limit_reset_is_not_promised() {
+        assert!(super::RATE_LIMIT_RECOVERY.contains("reset time is unknown"));
+        assert!(super::RATE_LIMIT_RECOVERY.contains("Recommended"));
+        assert!(super::RATE_LIMIT_RECOVERY.contains("Esc"));
+        assert!(!super::RATE_LIMIT_RECOVERY.contains("clears soon"));
     }
 }

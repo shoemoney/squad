@@ -324,8 +324,11 @@ pub fn fallback_decision() -> squad_protocol::RecoveryDecision {
 /// Explain the provider cause before generic result navigation.
 pub fn provider_repair(error: &squad_protocol::ErrorPayload) -> &'static str {
     match error.provider_status {
-        Some(401 | 403) => {
+        Some(401) => {
             "Fix the rejected key before starting again. Run squad doctor, correct the configured key, then return to this retained result."
+        }
+        Some(403) => {
+            "OpenRouter refused access; account permissions, guardrails or spending limits may block this request. 1. Recommended: review account access and limits, then run squad doctor --online. 2. Choose another model. Esc: keep the result and leave."
         }
         Some(429) => {
             "Wait for the provider's retry-after time, then retry or choose another model. Your result and material are kept."
@@ -337,5 +340,27 @@ pub fn provider_repair(error: &squad_protocol::ErrorPayload) -> &'static str {
             "The connection dropped. Check the connection and reconnect to the saved session, then use its offered retry or model-change choice. Your material is kept."
         }
         _ => repair(error.code),
+    }
+}
+
+#[cfg(test)]
+mod provider_cause_tests {
+    #[test]
+    fn forbidden_access_does_not_diagnose_a_bad_key() {
+        let mut error = squad_core_fixture();
+        error.provider_status = Some(403);
+        let text = super::provider_repair(&error);
+        assert!(text.contains("permissions, guardrails or spending limits"));
+        assert!(text.contains("Recommended"));
+        assert!(!text.contains("rejected key"));
+        error.provider_status = Some(401);
+        assert!(super::provider_repair(&error).contains("rejected key"));
+    }
+
+    fn squad_core_fixture() -> squad_protocol::ErrorPayload {
+        serde_json::from_value(
+            serde_json::json!({"code":"PROVIDER_ERROR","text":"refused","retryable":false}),
+        )
+        .unwrap()
     }
 }

@@ -26,6 +26,8 @@ Changes since v0.9.0-beta.1.
 
 ### First run and setup
 
+- **Fixed:** Explain unsupported installer platforms without directing them into an unsupported setup script; distinguish access restrictions from rejected keys and stop promising a rate-limit reset.
+
 - **Fixed:** Show the exact key-save destination and visibly refuse early input while the room is still opening.
 
 - **Fixed:** Find spending help by searching for cost or budget, and see how to configure custom models.
