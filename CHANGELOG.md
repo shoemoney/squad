@@ -23,6 +23,8 @@ Changes since v0.9.0-beta.1.
 - **Fixed:** Executor submission refusals retain their original cause and recovery choices in a dedicated capability error.
 
 - **Tests:** Positively unsent worker cancellations require a known zero-cost accounting record while still proving the executor was never polled.
+- **Fixed:** Tournament recovery upper-bound prices show all six decimal places from integer microdollars, so small or large caps are never rounded below their admitted amount.
+
 - **Fixed:** Failed paid tournament recovery requires a separate one-use approval above the configured forecast threshold, with Stop selected and fresh price and daily-cap checks before work starts.
 
 - **Fixed:** Legacy quota receipts match native saved errors regardless of JSON key order, preserving the original daily-reset barrier across replay.
