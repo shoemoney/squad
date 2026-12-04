@@ -167,6 +167,8 @@ pub enum ApprovalReason {
 /// Hard refusal: approval cannot waive one of these bounds or invalid state.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Refusal {
+    ReceiptMismatch,
+    PreparedStartOutstanding,
     InvalidAmount,
     InvalidQuote,
     InvalidDailyState,
@@ -182,6 +184,12 @@ impl Refusal {
     /// True human reason; callers attach their platform's labelled action list.
     pub fn message(self) -> &'static str {
         match self {
+            Self::ReceiptMismatch => {
+                "This receipt belongs to a different request. [r] Reconcile the matching receipt (recommended); [e] count the reserved estimate; [Esc] keep the charge unresolved and stop."
+            }
+            Self::PreparedStartOutstanding => {
+                "This job still has an unsent prepared request. [c] Cancel that request before replacing the job (recommended); [r] keep the original job; [Esc] stop."
+            }
             Self::ApprovalRequired => {
                 "A new explicit approval is required before sending. Review the exact quote (recommended), choose cheaper models, or cancel."
             }

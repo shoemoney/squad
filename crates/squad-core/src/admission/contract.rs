@@ -3,7 +3,9 @@ use super::identity::ReplacementProof;
 use super::{PriceClass, PriceClassChoice, Quote, Refusal, upper_bound_from_usd};
 use rusqlite::Connection;
 use serde_json::{Value, json};
-use squad_agents::openrouter::{ChatRequest, DeadlineClass, ExecutionPolicy, ProbeRequest};
+use squad_agents::openrouter::{
+    ChatRequest, DeadlineClass, ExecutionPolicy, PreparedChatRequest, ProbeRequest,
+};
 use squad_store::accounting::CatalogPrices;
 
 /// Mandatory identity and the request produced by the prompt renderer. There is
@@ -25,6 +27,7 @@ pub struct NonstreamSpec {
 #[derive(Clone, Debug)]
 enum RequestWitness {
     Streaming(ChatRequest),
+    Repaired(PreparedChatRequest),
     Nonstream(ProbeRequest),
 }
 struct CurrentCatalog {
@@ -146,6 +149,7 @@ impl DispatchContract {
         }
         let model = match &witness {
             RequestWitness::Streaming(r) => r.model.as_str(),
+            RequestWitness::Repaired(r) => r.request().model.as_str(),
             RequestWitness::Nonstream(r) => r.model(),
         };
         let output = body["max_tokens"]
@@ -239,6 +243,7 @@ impl DispatchContract {
     pub(super) fn model(&self) -> &str {
         match &self.witness {
             RequestWitness::Streaming(r) => &r.model,
+            RequestWitness::Repaired(r) => &r.request().model,
             RequestWitness::Nonstream(r) => r.model(),
         }
     }
@@ -249,21 +254,64 @@ impl DispatchContract {
         &self.body
     }
     pub fn is_streaming(&self) -> bool {
-        matches!(self.witness, RequestWitness::Streaming(_))
+        matches!(
+            self.witness,
+            RequestWitness::Streaming(_) | RequestWitness::Repaired(_)
+        )
     }
     pub(super) fn price_ceiling(&self) -> &Value {
         &self.body["provider"]["max_price"]
     }
+    #[cfg(test)]
     pub(super) fn into_stream_request(self) -> Result<ChatRequest, Refusal> {
         match self.witness {
             RequestWitness::Streaming(r) => Ok(r),
+            RequestWitness::Repaired(r) => Ok(r.request().clone()),
             RequestWitness::Nonstream(_) => Err(Refusal::InvalidQuote),
         }
+    }
+    pub(super) fn into_prepared_stream(self) -> Result<PreparedChatRequest, Refusal> {
+        match self.witness {
+            RequestWitness::Streaming(r) => r.prepared().map_err(|_| Refusal::InvalidQuote),
+            RequestWitness::Repaired(r) => Ok(r),
+            RequestWitness::Nonstream(_) => Err(Refusal::InvalidQuote),
+        }
+    }
+    /// Quote a distinct attempt that removes only optional routing hints.
+    /// Output, required schema and provider prices remain the original bounds.
+    pub fn without_optional_parameters(
+        &self,
+        db: &Connection,
+        scope: &str,
+    ) -> Result<Self, Refusal> {
+        let request = match &self.witness {
+            RequestWitness::Streaming(r) => r.prepared().map_err(|_| Refusal::InvalidQuote)?,
+            RequestWitness::Repaired(r) => r.clone(),
+            RequestWitness::Nonstream(_) => return Err(Refusal::InvalidQuote),
+        }
+        .without_optional_parameters()
+        .map_err(|_| Refusal::InvalidQuote)?;
+        let body = request.body().clone();
+        let catalog = CurrentCatalog::read(db, &request.request().model)?;
+        let input = squad_agents::context::estimate_request(request.request());
+        let mut repaired = Self::finish(
+            self.job_id.clone(),
+            scope.into(),
+            RequestWitness::Repaired(request),
+            body,
+            input,
+            catalog,
+            "RepairedSingleAttempt",
+        )?;
+        repaired.inheritance = self.inheritance.clone();
+        Ok(repaired)
     }
     pub(super) fn into_nonstream_request(self) -> Result<ProbeRequest, Refusal> {
         match self.witness {
             RequestWitness::Nonstream(r) => Ok(r),
-            RequestWitness::Streaming(_) => Err(Refusal::InvalidQuote),
+            RequestWitness::Streaming(_) | RequestWitness::Repaired(_) => {
+                Err(Refusal::InvalidQuote)
+            }
         }
     }
     #[cfg(test)]
@@ -281,6 +329,31 @@ impl DispatchContract {
                     request: request.clone(),
                 },
             ),
+            RequestWitness::Repaired(request) => {
+                let catalog = CurrentCatalog::read(db, &request.request().model)?;
+                let current = Self::build(
+                    db,
+                    DispatchSpec {
+                        job_id: self.job_id.clone(),
+                        scope: self.scope.clone(),
+                        request: request.request().clone(),
+                    },
+                )?;
+                let repaired = current
+                    .into_prepared_stream()?
+                    .without_optional_parameters()
+                    .map_err(|_| Refusal::InvalidQuote)?;
+                let input = squad_agents::context::estimate_request(repaired.request());
+                Self::finish(
+                    self.job_id.clone(),
+                    self.scope.clone(),
+                    RequestWitness::Repaired(repaired.clone()),
+                    repaired.body().clone(),
+                    input,
+                    catalog,
+                    "RepairedSingleAttempt",
+                )
+            }
             RequestWitness::Nonstream(request) => Self::build_nonstream(
                 db,
                 NonstreamSpec {

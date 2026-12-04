@@ -138,7 +138,7 @@ fn daily_metadata(error: &ErrorPayload) -> Option<serde_json::Value> {
         && !value
             .pointer("/error/message")
             .and_then(serde_json::Value::as_str)
-            .is_some_and(|s| s.contains("free-models-per-day"))
+            .is_some_and(is_daily_identifier)
     {
         return None;
     }

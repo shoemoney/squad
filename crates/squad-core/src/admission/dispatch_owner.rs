@@ -4,7 +4,8 @@ use super::*;
 use futures::Stream;
 use serde_json::Value;
 use squad_agents::openrouter::{
-    EventStream, OpenRouterClient, ProviderAdmission, StreamEvent, TransportError, Usage,
+    EventStream, HttpRejectionProof, OpenRouterClient, ProviderAdmission, StreamEvent,
+    TransportError, Usage,
 };
 use squad_protocol::ExecutionGrant;
 use squad_store::Store;
@@ -18,12 +19,18 @@ use tokio_util::sync::CancellationToken;
 /// while returning a lazy stream. Policy changes affect the next actual send.
 #[derive(Clone)]
 pub struct AdmissionOwner {
-    store: Store,
+    pub(super) store: Store,
     policy: Arc<Mutex<AdmissionPolicy>>,
     cleanup: Arc<Cleanup>,
 }
 enum CleanupJob {
     Scope(ScopeGuard),
+    Job {
+        store: Store,
+        run: String,
+        job: String,
+        fingerprint: String,
+    },
     Barrier(mpsc::SyncSender<()>),
 }
 struct Cleanup {
@@ -37,6 +44,23 @@ impl Cleanup {
                 match job {
                     CleanupJob::Scope(guard) => {
                         let _ = guard.finish(false);
+                    }
+                    CleanupJob::Job { store, run, job, fingerprint } => {
+                        if let Err(error) = store.call(move |db| {
+                            let tx = db.transaction_with_behavior(rusqlite::TransactionBehavior::Immediate)?;
+                            let current: Option<String> = tx.query_row("SELECT fingerprint FROM admission_jobs WHERE run_id=? AND job_id=?", params![run,job], |r| r.get(0)).optional()?;
+                            if current.as_deref() == Some(&fingerprint) {
+                                lifecycle::abandon_job_in(&tx, &run, &job).map_err(|_| squad_store::StoreError::Unavailable)?;
+                            }
+                            tx.commit()?;
+                            Ok(())
+                        }) {
+                            *store
+                                .errors()
+                                .lock()
+                                .unwrap_or_else(std::sync::PoisonError::into_inner) =
+                                Some(format!("Admission job cleanup failed: {error}"));
+                        }
                     }
                     CleanupJob::Barrier(done) => {
                         let _ = done.send(());
@@ -89,6 +113,29 @@ impl AdmissionOwner {
             .lock()
             .unwrap_or_else(std::sync::PoisonError::into_inner) = policy;
     }
+    pub(super) fn policy_snapshot(&self) -> AdmissionPolicy {
+        policy_copy(
+            &self
+                .policy
+                .lock()
+                .unwrap_or_else(std::sync::PoisonError::into_inner),
+        )
+    }
+    pub(super) fn release_job_later(&self, run: String, job: String, fingerprint: String) {
+        if self
+            .cleanup
+            .sender
+            .send(CleanupJob::Job {
+                store: self.store.clone(),
+                run,
+                job,
+                fingerprint,
+            })
+            .is_err()
+        {
+            *self.store.errors().lock().unwrap_or_else(std::sync::PoisonError::into_inner)=Some("Admission job cleanup is unavailable. Reopen for recovery, reconcile billing, or stop.".into());
+        }
+    }
     fn prepare(
         &self,
         mut permit: RunPermit,
@@ -131,7 +178,7 @@ impl AdmissionOwner {
             contract.model().to_owned(),
             contract.price_ceiling().clone(),
         )]);
-        let request = match contract.into_stream_request() {
+        let request = match contract.into_prepared_stream() {
             Ok(request) => request,
             Err(reason) => {
                 return Box::pin(futures::stream::once(async move {
@@ -147,7 +194,7 @@ impl AdmissionOwner {
             .clone()
             .with_price_limits(limits)
             .with_admission_gate(gate)
-            .stream(request, cancel);
+            .stream_prepared(request, cancel);
         Box::pin(ObservedStream {
             inner,
             guard,
@@ -188,6 +235,7 @@ impl AdmissionOwner {
                 Ok(value)
             }
             Err(error) => {
+                guard.observe_error(&error);
                 guard.finish(true).map_err(ProviderStartError::Transport)?;
                 Err(error.into())
             }
@@ -201,6 +249,8 @@ struct Observation {
     finished: bool,
     provider_id: Option<String>,
     usage: Option<Usage>,
+    http_proof: Option<HttpRejectionProof>,
+    last_error: Option<TransportError>,
 }
 struct SendGate {
     owner: AdmissionOwner,
@@ -237,6 +287,13 @@ impl ProviderAdmission for SendGate {
             return Err(refused(Refusal::InvalidQuote, None));
         }
         self.check()
+    }
+    fn observe_http_rejection(&self, proof: &HttpRejectionProof) -> Result<(), TransportError> {
+        self.status
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .http_proof = Some(proof.clone());
+        self.observe_response(proof.body())
     }
     fn observe_response(&self, body: &Value) -> Result<(), TransportError> {
         if let Some(id) = body.get("id").and_then(Value::as_str) {
@@ -327,6 +384,12 @@ impl ScopeGuard {
     fn observe_id(&self, id: &str) -> Result<(), TransportError> {
         persist_id(&self.store, &self.id, &self.status, id)
     }
+    fn observe_error(&self, error: &TransportError) {
+        self.status
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .last_error = Some(error.clone());
+    }
     fn observe_usage(&self, usage: &Usage) {
         let mut status = self
             .status
@@ -361,14 +424,39 @@ impl ScopeGuard {
         } else {
             None
         };
+        let last_error = status.last_error.clone();
+        let proof = status.http_proof.clone();
+        let observed_usage = status.usage.is_some();
         let result = self.store.call(move |db| {
-            Ok(if !sending {
-                lifecycle::abandon_prepared(db, &id).map(|_| ())
-            } else if let Some(receipt) = receipt {
-                lifecycle::settle(db, &id, &receipt).map(|_| ())
-            } else {
-                lifecycle::mark_unknown(db, &id, provider_id.as_deref())
-            })
+            let operation = || -> Result<(), Refusal> {
+                let tx = db
+                    .transaction_with_behavior(rusqlite::TransactionBehavior::Immediate)
+                    .map_err(|_| Refusal::InvalidDailyState)?;
+                if !sending {
+                    lifecycle::abandon_prepared_in(&tx, &id)?;
+                } else {
+                    if let Some(receipt) = receipt.as_ref() {
+                        lifecycle::settle_in(&tx, &id, receipt)?;
+                    }
+                    if let Some(error) = last_error {
+                        let rejection = lifecycle::record_http_rejection_in(
+                            &tx,
+                            &id,
+                            &error,
+                            observed_usage,
+                            proof.as_ref(),
+                        )?;
+                        if !rejection.retry_safe && receipt.is_none() {
+                            lifecycle::mark_unknown_in(&tx, &id, provider_id.as_deref())?;
+                        }
+                    } else if receipt.is_none() {
+                        lifecycle::mark_unknown_in(&tx, &id, provider_id.as_deref())?;
+                    }
+                }
+                tx.commit().map_err(|_| Refusal::InvalidDailyState)?;
+                Ok(())
+            };
+            Ok(operation())
         });
         status.finished = true;
         let outcome = match result {
@@ -455,7 +543,8 @@ impl Stream for ObservedStream {
                             }));
                         }
                     }
-                    StreamEvent::AttemptFailed { attempt, .. } => {
+                    StreamEvent::AttemptFailed { attempt, error } => {
+                        this.guard.observe_error(error);
                         if let Err(error) = this.guard.finish(true) {
                             this.ended = true;
                             return Poll::Ready(Some(StreamEvent::AttemptFailed {

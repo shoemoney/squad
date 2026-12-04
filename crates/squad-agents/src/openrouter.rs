@@ -1,7 +1,7 @@
 //! Credential-contained OpenRouter transport, independent of Work and ingress.
 //!
-//! Events are provisional and scoped to a provider-call attempt. An ordinary retry
-//! replaces previous provisional output. The caller owns durable admission,
+//! Every stream performs at most one physical POST. An owner may sequence a
+//! fresh invocation only after durable admission and acknowledgement. The caller owns
 //! accounting, final-result validation and acknowledgement. Use `SingleAttempt`
 //! for engine-owned work; only ordinary replies may use `OrdinaryReply`.
 
@@ -86,7 +86,8 @@ impl ReasoningReservation for ReasoningEffort {
     }
 }
 
-/// Retry authorization and deadline class; these are not environment settings.
+/// Deadline selection; every policy performs at most one physical POST.
+/// OrdinaryReply remains compatible with ordinary deadlines, never retry consent.
 #[derive(Clone, Copy, Debug)]
 pub enum ExecutionPolicy {
     OrdinaryReply,
@@ -172,6 +173,13 @@ pub struct ChatRequest {
     pub policy: ExecutionPolicy,
 }
 impl ChatRequest {
+    /// Seal the exact rendered request before quoting or optional-hint repair.
+    pub fn prepared(&self) -> Result<PreparedChatRequest, TransportError> {
+        Ok(PreparedChatRequest {
+            request: self.clone(),
+            body: self.body()?,
+        })
+    }
     /// Reserve reasoning first, then clamp visible output to the remaining limit.
     pub fn body(&self) -> Result<Value, TransportError> {
         if self.model.is_empty()
@@ -254,6 +262,88 @@ impl ChatRequest {
             body["provider"] = json!({"require_parameters": true});
         }
         Ok(body)
+    }
+}
+
+/// An exact, validated streaming body. Financial callers can inspect it, but
+/// cannot replace it with arbitrary JSON or silently change required fields.
+#[derive(Clone, Debug)]
+pub struct PreparedChatRequest {
+    request: ChatRequest,
+    body: Value,
+}
+impl PreparedChatRequest {
+    pub fn body(&self) -> &Value {
+        &self.body
+    }
+    pub fn request(&self) -> &ChatRequest {
+        &self.request
+    }
+    /// Remove only optional hints, retaining the already-sized output budget,
+    /// structured schema, messages and provider routing/price ceiling.
+    pub fn without_optional_parameters(&self) -> Result<Self, TransportError> {
+        if self.request.reasoning_explicit {
+            return Err(TransportError::UnsupportedReasoning);
+        }
+        let mut repaired = self.clone();
+        let fields = repaired
+            .body
+            .as_object_mut()
+            .ok_or(TransportError::InvalidConfiguration)?;
+        for field in [
+            "reasoning",
+            "temperature",
+            "top_p",
+            "top_k",
+            "frequency_penalty",
+            "presence_penalty",
+        ] {
+            fields.remove(field);
+        }
+        Ok(repaired)
+    }
+}
+
+#[cfg(test)]
+mod prepared_request_tests {
+    use super::*;
+    #[test]
+    fn removing_optional_reasoning_keeps_the_exact_budget_and_required_schema() {
+        let request = ChatRequest {
+            model: "fixture/model".into(),
+            messages: vec![ChatMessage {
+                role: "user".into(),
+                name: None,
+                content: "hello".into(),
+            }],
+            visible_ceiling: 16,
+            published_output_limit: 8192,
+            supports_reasoning: true,
+            supports_structured_output: true,
+            reasoning_effort: ReasoningEffort::Low,
+            reasoning_explicit: false,
+            response_format: Some(
+                json!({"type":"json_schema","json_schema":{"name":"answer","strict":true,"schema":{"type":"object"}}}),
+            ),
+            policy: ExecutionPolicy::SingleAttempt(DeadlineClass::Ordinary),
+        };
+        let original = request.prepared().unwrap();
+        let repaired = original.without_optional_parameters().unwrap();
+        assert_eq!(original.body()["max_tokens"], 1040);
+        let mut expected = original.body().clone();
+        expected.as_object_mut().unwrap().remove("reasoning");
+        assert_eq!(repaired.body(), &expected);
+        assert!(
+            original.body().get("reasoning").is_some(),
+            "repair cannot mutate the original accepted body"
+        );
+        assert_eq!(repaired.body()["provider"]["require_parameters"], true);
+        let mut explicit = request;
+        explicit.reasoning_explicit = true;
+        assert!(matches!(
+            explicit.prepared().unwrap().without_optional_parameters(),
+            Err(TransportError::UnsupportedReasoning)
+        ));
     }
 }
 
@@ -618,8 +708,24 @@ pub trait ModelRecovery: Send + Sync {
     ) -> Pin<Box<dyn std::future::Future<Output = ()> + Send + '_>>;
 }
 
-/// The writable authority owner runs this synchronously at the final POST
-/// boundary, after cooldowns. A refusal is known unsent and never retryable.
+/// Transport-created proof of an actual HTTP rejection. In-band JSON/SSE
+/// failures cannot manufacture this immutable HTTP provenance.
+#[derive(Debug, Clone)]
+pub struct HttpRejectionProof {
+    status: u16,
+    body: Value,
+}
+impl HttpRejectionProof {
+    pub fn status(&self) -> u16 {
+        self.status
+    }
+    pub fn body(&self) -> &Value {
+        &self.body
+    }
+}
+
+/// The writable authority owner runs this at the final POST boundary, after
+/// cooldowns. A refusal is known unsent and never retryable.
 pub trait ProviderAdmission: Send + Sync {
     fn before_send(&self, body: &Value) -> Result<(), TransportError>;
     /// Connection establishment failed conclusively before an HTTP request
@@ -631,6 +737,9 @@ pub trait ProviderAdmission: Send + Sync {
     /// contains a provider failure and cannot be returned as a successful probe.
     fn observe_response(&self, _body: &Value) -> Result<(), TransportError> {
         Ok(())
+    }
+    fn observe_http_rejection(&self, proof: &HttpRejectionProof) -> Result<(), TransportError> {
+        self.observe_response(proof.body())
     }
 }
 
@@ -761,7 +870,11 @@ impl OpenRouterClient {
         let mut value: Value = serde_json::from_str(&raw).unwrap_or(Value::Null);
         if cost_post && let Some(gate) = &self.admission_gate {
             self.redact_value(&mut value);
-            if let Err(error) = gate.observe_response(&value) {
+            let proof = HttpRejectionProof {
+                status,
+                body: self.redact_diagnostic(&value, 0),
+            };
+            if let Err(error) = gate.observe_http_rejection(&proof) {
                 return error;
             }
         }
@@ -770,7 +883,7 @@ impl OpenRouterClient {
             && (value
                 .pointer("/error/message")
                 .and_then(Value::as_str)
-                .is_some_and(|s| s.contains("free-models-per-day"))
+                .is_some_and(squad_protocol::free_quota::is_daily_identifier)
                 || value
                     .pointer("/error/metadata/limit_source")
                     .and_then(Value::as_str)
@@ -1104,30 +1217,45 @@ impl OpenRouterClient {
         cancel: CancellationToken,
         authorized_deadline: Option<Instant>,
     ) -> EventStream {
+        match request.prepared() {
+            Ok(prepared) => self.stream_prepared_until(prepared, cancel, authorized_deadline),
+            Err(error) => Box::pin(futures::stream::once(async move {
+                StreamEvent::AttemptFailed { attempt: 0, error }
+            })),
+        }
+    }
+
+    /// Send the sealed body, including an explicitly selected optional-hint
+    /// repair, without rebuilding output limits from changed capability flags.
+    pub fn stream_prepared(
+        &self,
+        request: PreparedChatRequest,
+        cancel: CancellationToken,
+    ) -> EventStream {
+        self.stream_prepared_until(request, cancel, None)
+    }
+    pub fn stream_prepared_until(
+        &self,
+        prepared: PreparedChatRequest,
+        cancel: CancellationToken,
+        authorized_deadline: Option<Instant>,
+    ) -> EventStream {
         let this = self.clone();
         Box::pin(async_stream::stream! {
-            let mut body = match request.body() {
-                Ok(body) => body,
-                Err(error) => { yield StreamEvent::AttemptFailed { attempt: 0, error }; return; }
-            };
+            let PreparedChatRequest { request, mut body } = prepared;
             if let Err(error) = this.apply_price_limits(&request.model, &mut body) {
                 yield StreamEvent::AttemptFailed { attempt: 0, error }; return;
             }
-            let (attempts, class) = match request.policy {
-                ExecutionPolicy::OrdinaryReply => (limits::REPLY_ATTEMPTS, DeadlineClass::Ordinary),
-                ExecutionPolicy::SingleAttempt(class) => (1, class),
+            let class = match request.policy {
+                ExecutionPolicy::OrdinaryReply => DeadlineClass::Ordinary,
+                ExecutionPolicy::SingleAttempt(class) => class,
             };
             let constant_deadline = Instant::now() + class.duration();
             let mut deadline = authorized_deadline.map_or(constant_deadline, |limit| limit.min(constant_deadline));
             let credit_waits = matches!(class, DeadlineClass::TournamentEntry { .. });
             let mut credited_wait_ms = 0_u64;
-            let mut attempt = 1_u8;
-            // A wire attempt is every POST. Ordinary failure retries retain
-            // their own original budget even when optional/paced retries occur.
-            let mut ordinary_attempt = 1_u8;
-            let mut rate_retries = 0;
-            let mut optional_parameters_removed = false;
-            loop {
+            let attempt = 1_u8;
+            let rate_retries = 0;
                 if cancel.is_cancelled() {
                     yield StreamEvent::AttemptFailed { attempt, error: TransportError::Cancelled }; return;
                 }
@@ -1220,27 +1348,6 @@ impl OpenRouterClient {
                 if !generation_started {
                     error.classify_price_filter(body.pointer("/provider/max_price").is_some());
                 }
-                if matches!(error.failure_kind(), Some(ProviderFailureKind::UnsupportedParameters | ProviderFailureKind::ParameterCombinationRejected))
-                    && !matches!(request.policy, ExecutionPolicy::SingleAttempt(_))
-                    && !generation_started && !optional_parameters_removed
-                {
-                    // Keep the role's schema, tools and output budget. Only remove
-                    // optional sampling/reasoning hints; never relax required routing.
-                    let mut changed = false;
-                    for field in ["temperature", "top_p", "top_k", "frequency_penalty", "presence_penalty"] {
-                        changed |= body.as_object_mut().is_some_and(|body| body.remove(field).is_some());
-                    }
-                    if !request.reasoning_explicit {
-                        changed |= body.as_object_mut().is_some_and(|body| body.remove("reasoning").is_some());
-                    }
-                    optional_parameters_removed = true;
-                    if changed {
-                        yield StreamEvent::AttemptFailed { attempt, error };
-                        let Some(next) = attempt.checked_add(1) else { return; };
-                        attempt = next;
-                        continue;
-                    }
-                }
                 if error.missing_model()
                     && let Some(recovery) = &this.model_recovery {
                     tokio::select! {
@@ -1258,40 +1365,12 @@ impl OpenRouterClient {
                     retry_after = Some(delay);
                 }
                 if let Some(delay) = retry_after { yield StreamEvent::RetryAfter { delay }; }
-                // Each executor-owned attempt needs fresh financial admission.
-                // Raw multi-attempt callers retain their bounded paced retries.
-                if paced && !matches!(request.policy, ExecutionPolicy::SingleAttempt(_))
-                    && !generation_started && rate_retries < 3 {
-                    rate_retries += 1;
-                    yield StreamEvent::AttemptFailed { attempt, error };
-                    let Some(next) = attempt.checked_add(1) else { return; };
-                    attempt = next;
-                    continue;
-                }
-                let error = if paced && !generation_started && rate_retries > 0 {
-                    let status = error.http_status().unwrap_or(429);
-                    TransportError::Failure { kind: error.failure_kind().unwrap_or(ProviderFailureKind::RateLimited), status: Some(status), message: format!("{}; rate-limit retries exhausted: {rate_retries}", error.provider_reason().unwrap_or("Rate limit exceeded")), raw: error.provider_raw().unwrap_or_default().to_owned() }
-                } else { error };
-                let retry = !paced && ordinary_attempt < attempts && error.retryable();
+                // A raw client cannot prove that an external store committed
+                // the failed attempt, quote and next hold. Yield its terminal
+                // rejection and stop; only the writable owner can issue a new
+                // invocation after durable acknowledgement.
                 yield StreamEvent::AttemptFailed { attempt, error };
-                if !retry { return; }
-                // Full jitter over the exponential window; first retry is [0, 1s].
-                let window_ms = (1_000_u64 << (ordinary_attempt - 1)).min(30_000);
-                let jitter = Duration::from_millis(rand::random_range(0..=window_ms));
-                let delay = retry_after.unwrap_or_default().max(jitter);
-                let wake = Instant::now().checked_add(delay);
-                let Some(wake) = wake.filter(|wake| *wake < deadline) else {
-                    yield StreamEvent::AttemptFailed { attempt, error: TransportError::Deadline }; return;
-                };
-                tokio::select! {
-                    biased;
-                    _ = cancel.cancelled() => { yield StreamEvent::AttemptFailed { attempt, error: TransportError::Cancelled }; return; },
-                    _ = sleep_until(wake) => {}
-                }
-                let Some(next) = attempt.checked_add(1) else { return; };
-                attempt = next;
-                ordinary_attempt += 1;
-            }
+                return;
         })
     }
 
@@ -1856,7 +1935,7 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn enormous_non_rate_limited_retry_after_returns_a_deadline_error() {
+    async fn enormous_retry_after_keeps_the_first_rejection_without_a_second_post() {
         use futures::StreamExt;
         use wiremock::{Mock, MockServer, ResponseTemplate, matchers::method};
         let server = MockServer::start().await;
@@ -1886,13 +1965,17 @@ mod tests {
             )
             .collect::<Vec<_>>()
             .await;
-        assert!(events.iter().any(|event| matches!(
+        assert!(events.iter().any(|event| matches!(event,
+            StreamEvent::AttemptFailed { error, .. } if error.http_status() == Some(503)
+        )));
+        assert!(!events.iter().any(|event| matches!(
             event,
             StreamEvent::AttemptFailed {
                 error: TransportError::Deadline,
                 ..
             }
         )));
+        server.verify().await;
     }
 
     #[test]

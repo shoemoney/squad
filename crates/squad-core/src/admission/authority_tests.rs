@@ -9,6 +9,305 @@ mod kill;
 #[path = "transport_failure_tests.rs"]
 mod transport_failures;
 
+#[test]
+fn third_revision_replacement_refuses_prepared_starts_until_explicit_abandonment() {
+    for whole_job in [true, false] {
+        let mut db = database(true);
+        let p = policy(100_000);
+        let mut run = RunBudget::open(&mut db, "replacement-run", Some(100_000)).unwrap();
+        drop(funded(&mut db, &mut run, "job", &["old", "next"], &p));
+        let request = AdmissionRequest::Invocation(call(&db, "job", "old"));
+        let AdmissionDecision::Run(prepared) =
+            decide_admission(&mut db, &mut run, request, &p, None)
+        else {
+            panic!("funded original invocation")
+        };
+        let old_id = prepared.start_id().unwrap().to_owned();
+        drop(prepared);
+        db.execute(
+            "UPDATE catalog SET pricing_json=?",
+            [json!({"prompt":"0.0000005","completion":"0"}).to_string()],
+        )
+        .unwrap();
+        let replacement = |db: &Connection| {
+            if whole_job {
+                AdmissionRequest::Job(job(db, "job", &["next"]))
+            } else {
+                AdmissionRequest::Invocation(call(db, "job", "next"))
+            }
+        };
+        // Explicitly accept the changed quote so this reaches replacement,
+        // rather than passing because an unrelated price review stopped it.
+        let request = replacement(&db);
+        let mut reviewed = policy(100_000);
+        reviewed.force_review = true;
+        let AdmissionDecision::NeedsApproval { review, .. } =
+            decide_admission(&mut db, &mut run, request, &reviewed, None)
+        else {
+            panic!("changed quote review")
+        };
+        let token = review.accept(&db).unwrap();
+        let approval_id = token.receipt_id().to_owned();
+        let before = replacement_money(&db);
+        let request = replacement(&db);
+        assert!(
+            matches!(
+                decide_admission(&mut db, &mut run, request, &p, Some(token)),
+                AdmissionDecision::Refuse(Refusal::PreparedStartOutstanding)
+            ),
+            "whole_job={whole_job}"
+        );
+        assert_eq!(replacement_money(&db), before);
+        assert!(
+            !db.query_row(
+                "SELECT consumed FROM admission_approvals WHERE approval_id=?",
+                [&approval_id],
+                |r| r.get::<_, bool>(0)
+            )
+            .unwrap()
+        );
+        assert!(super::super::abandon_prepared(&mut db, &old_id).unwrap());
+        let abandoned = replacement_money(&db);
+        assert!(!super::super::abandon_prepared(&mut db, &old_id).unwrap());
+        assert_eq!(replacement_money(&db), abandoned, "abandon restores once");
+        let request = replacement(&db);
+        let token = lookup_approval(&db, &approval_id).unwrap();
+        let AdmissionDecision::Run(replacement_permit) =
+            decide_admission(&mut db, &mut run, request, &p, Some(token))
+        else {
+            panic!("replacement must succeed after old prepared start is abandoned")
+        };
+        drop(replacement_permit);
+        super::super::restore_admission(&mut db).unwrap();
+        assert_eq!(replacement_money(&db), (0, 0, 0, 0));
+    }
+}
+
+fn replacement_money(db: &Connection) -> (i64, i64, i64, i64) {
+    db.query_row("SELECT COALESCE((SELECT SUM(spent_micros) FROM spend_daily),0),COALESCE((SELECT SUM(reserved_micros) FROM spend_daily),0),COALESCE((SELECT SUM(unknown_calls) FROM spend_daily),0),COALESCE((SELECT SUM(debited_micros) FROM admission_runs),0)", [], |r|Ok((r.get(0)?,r.get(1)?,r.get(2)?,r.get(3)?))).unwrap()
+}
+
+#[test]
+fn dropped_raw_permit_explicit_abandonment_releases_once() {
+    let mut db = database(true);
+    let p = policy(100_000);
+    let mut run = RunBudget::open(&mut db, "manual-run", Some(100_000)).unwrap();
+    drop(funded(&mut db, &mut run, "job", &["scope"], &p));
+    let request = AdmissionRequest::Invocation(call(&db, "job", "scope"));
+    let AdmissionDecision::Run(permit) = decide_admission(&mut db, &mut run, request, &p, None)
+    else {
+        panic!("funded invocation")
+    };
+    let id = permit.start_id().unwrap().to_owned();
+    let owner = owner(&db, &p);
+    let before = replacement_money(&db);
+    assert!(before.1 > 0);
+    drop(permit);
+    owner.flush_cleanup().unwrap();
+    assert_eq!(
+        replacement_money(&db),
+        before,
+        "raw permit has no owned cleanup Store"
+    );
+    assert!(super::super::abandon_prepared(&mut db, &id).unwrap());
+    owner.flush_cleanup().unwrap();
+    assert_eq!(replacement_money(&db), (0, 0, 0, 0));
+    assert!(!super::super::abandon_prepared(&mut db, &id).unwrap());
+    owner.flush_cleanup().unwrap();
+    assert_eq!(replacement_money(&db), (0, 0, 0, 0));
+}
+
+mod replacement_kills {
+    use super::*;
+
+    fn request(db: &Connection, whole: bool) -> AdmissionRequest {
+        if whole {
+            AdmissionRequest::Job(job(db, "job", &["next"]))
+        } else {
+            AdmissionRequest::Invocation(call(db, "job", "next"))
+        }
+    }
+
+    fn setup(path: &std::path::Path, whole: bool) {
+        let mut db = Connection::open(path).unwrap();
+        initialize(&mut db, true);
+        let mut run = RunBudget::open(&mut db, "replacement-kill", Some(100_000)).unwrap();
+        let p = policy(100_000);
+        drop(funded(&mut db, &mut run, "job", &["old", "next"], &p));
+        let old = AdmissionRequest::Invocation(call(&db, "job", "old"));
+        let AdmissionDecision::Run(old) = decide_admission(&mut db, &mut run, old, &p, None) else {
+            panic!("old invocation")
+        };
+        let id = old.start_id().unwrap().to_owned();
+        drop(old);
+        super::super::super::abandon_prepared(&mut db, &id).unwrap();
+        db.execute(
+            "UPDATE catalog SET pricing_json=?",
+            [json!({"prompt":"0.0000005","completion":"0"}).to_string()],
+        )
+        .unwrap();
+        let mut p = policy(100_000);
+        p.force_review = true;
+        let replacement = request(&db, whole);
+        let AdmissionDecision::NeedsApproval { review, .. } =
+            decide_admission(&mut db, &mut run, replacement, &p, None)
+        else {
+            panic!("replacement review")
+        };
+        review.accept(&db).unwrap();
+    }
+
+    fn snapshot(db: &Connection) -> String {
+        let mut output = Vec::new();
+        for table in [
+            "admission_runs",
+            "admission_jobs",
+            "admission_approvals",
+            "admission_starts",
+            "spend_daily",
+        ] {
+            let mut query = db
+                .prepare(&format!("SELECT * FROM {table} ORDER BY rowid"))
+                .unwrap();
+            let columns = query.column_count();
+            let rows = query
+                .query_map([], |row| {
+                    Ok((0..columns)
+                        .map(|index| format!("{:?}", row.get_ref(index).unwrap()))
+                        .collect::<Vec<_>>())
+                })
+                .unwrap()
+                .collect::<Result<Vec<_>, _>>()
+                .unwrap();
+            output.push((table, rows));
+        }
+        format!("{output:?}")
+    }
+
+    #[test]
+    fn replacement_writer_child() {
+        let Ok(path) = std::env::var("SQUAD_REPLACEMENT_KILL_DB") else {
+            return;
+        };
+        let whole = std::env::var("SQUAD_REPLACEMENT_WHOLE").unwrap() == "true";
+        let mut db = Connection::open(path).unwrap();
+        let mut run = RunBudget::open(&mut db, "replacement-kill", Some(100_000)).unwrap();
+        let approval: String = db
+            .query_row(
+                "SELECT approval_id FROM admission_approvals WHERE accepted=1 AND consumed=0",
+                [],
+                |r| r.get(0),
+            )
+            .unwrap();
+        let token = lookup_approval(&db, &approval).unwrap();
+        let replacement = request(&db, whole);
+        assert!(matches!(
+            decide_admission(
+                &mut db,
+                &mut run,
+                replacement,
+                &policy(100_000),
+                Some(token)
+            ),
+            AdmissionDecision::Run(_)
+        ));
+        panic!("replacement checkpoint was not reached")
+    }
+
+    #[test]
+    fn replacement_kills_preserve_atomic_money_after_old_start_abandonment() {
+        for (whole, stages) in [
+            (
+                false,
+                vec![
+                    "admission.invocation_release",
+                    "admission.invocation_reserve",
+                    "admission.invocation_debit",
+                    "admission.invocation_job",
+                    "admission.job_remaining",
+                    "admission.start",
+                    "admission.before_commit",
+                    "admission.after_commit",
+                ],
+            ),
+            (
+                true,
+                vec![
+                    "admission.funding_release",
+                    "admission.funding_delete",
+                    "admission.funding_reserve",
+                    "admission.funding_debit",
+                    "admission.funding_job",
+                    "admission.before_commit",
+                    "admission.after_commit",
+                ],
+            ),
+        ] {
+            for stage in stages {
+                let temp = tempfile::tempdir().unwrap();
+                let path = temp.path().join("replacement.sqlite");
+                setup(&path, whole);
+                let db = Connection::open(&path).unwrap();
+                let before = snapshot(&db);
+                drop(db);
+                let output = std::process::Command::new(std::env::current_exe().unwrap())
+                    .args([
+                        "admission::authority::tests::replacement_kills::replacement_writer_child",
+                        "--exact",
+                        "--nocapture",
+                    ])
+                    .env("SQUAD_REPLACEMENT_KILL_DB", &path)
+                    .env("SQUAD_REPLACEMENT_WHOLE", whole.to_string())
+                    .env("SQUAD_ADMISSION_KILL_AT", stage)
+                    .output()
+                    .unwrap();
+                assert_eq!(
+                    output.status.code(),
+                    Some(73),
+                    "whole={whole}/{stage}: {} {}",
+                    String::from_utf8_lossy(&output.stdout),
+                    String::from_utf8_lossy(&output.stderr)
+                );
+                let mut db = Connection::open(&path).unwrap();
+                if stage != "admission.after_commit" {
+                    assert_eq!(
+                        snapshot(&db),
+                        before,
+                        "partial replacement whole={whole}/{stage}"
+                    );
+                } else {
+                    let bound = call(&db, "job", "next").quote().upper_bound_micros() as i64;
+                    assert_eq!(replacement_money(&db), (0, bound, 0, bound));
+                    let (remaining, held): (i64, i64) = db
+                        .query_row(
+                            "SELECT remaining_micros,held_micros FROM admission_jobs",
+                            [],
+                            |r| Ok((r.get(0)?, r.get(1)?)),
+                        )
+                        .unwrap();
+                    assert_eq!(
+                        (remaining, held),
+                        if whole { (bound, bound) } else { (0, 0) }
+                    );
+                }
+                assert!(
+                    super::super::super::restore_admission(&mut db)
+                        .unwrap()
+                        .is_empty()
+                );
+                assert_eq!(replacement_money(&db), (0, 0, 0, 0));
+                let recovered = snapshot(&db);
+                assert!(
+                    super::super::super::restore_admission(&mut db)
+                        .unwrap()
+                        .is_empty()
+                );
+                assert_eq!(snapshot(&db), recovered, "second recovery is idempotent");
+            }
+        }
+    }
+}
+
 fn day() -> String {
     chrono::Local::now().format("%Y-%m-%d").to_string()
 }
@@ -411,11 +710,19 @@ fn accepting_changed_attempt_replaces_future_membership_and_preserves_consumed_b
         &["one", "two", "three"],
         &p,
     ));
-    let request = AdmissionRequest::Invocation(call(&db, "job", "one"));
+    let original = call(&db, "job", "one");
+    let request = AdmissionRequest::Invocation(original.clone());
+    let AdmissionDecision::Run(first) = decide_admission(&mut db, &mut run, request, &p, None)
+    else {
+        panic!("funded first invocation")
+    };
+    // This case preserves a consumed, possibly sent share. An unsent prepared
+    // share must instead be explicitly abandoned before replacement.
     assert!(matches!(
-        decide_admission(&mut db, &mut run, request, &p, None),
-        AdmissionDecision::Run(_)
+        send_gate(&mut db, first.start_id().unwrap(), &original, &p, None).unwrap(),
+        GateDecision::Allowed
     ));
+    drop(first);
     let changed = || {
         let mut c = call(&db, "job", "two").into_request();
         c.messages[0].content = "world".into();
@@ -975,9 +1282,19 @@ async fn native_paid_permit_sends_once_for_optional_routing_rate_and_inflight_re
         let after = squad_store::accounting::daily(&db, &day()).unwrap();
         assert_eq!(
             (after.reserved_micros, after.unknown_calls),
-            (before.reserved_micros, before.unknown_calls + 1),
-            "no-receipt rejection must retain its hold and record the unresolved sent call"
+            (0, before.unknown_calls),
+            "an authentic terminal rejection without billing evidence settles its own hold before any new admission"
         );
+        assert!(before.reserved_micros > 0);
+        assert_eq!(after.spent_micros, before.spent_micros);
+        let saved: (String, i64) = db
+            .query_row(
+                "SELECT state,outcome_status FROM admission_starts",
+                [],
+                |r| Ok((r.get(0)?, r.get(1)?)),
+            )
+            .unwrap();
+        assert_eq!(saved, ("settled".into(), i64::from(status)));
         let requests = server.received_requests().await.unwrap();
         let first: serde_json::Value = serde_json::from_slice(&requests[0].body).unwrap();
         assert!(

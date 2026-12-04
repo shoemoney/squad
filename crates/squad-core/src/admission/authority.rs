@@ -10,6 +10,8 @@ mod tests;
 pub use dispatch_owner::AdmissionOwner;
 #[path = "authority_nonstream.rs"]
 mod nonstream;
+#[path = "owned_job_stream.rs"]
+mod owned_job_stream;
 pub use nonstream::ProviderStartError;
 
 /// A whole-run ceiling. Reopening an identity never replenishes its allowance.
@@ -82,7 +84,7 @@ impl RunBudget {
 }
 
 /// A complete job, including every invocation the displayed amount funds.
-#[derive(Debug)]
+#[derive(Debug, Clone)]
 pub struct JobContract {
     calls: Vec<DispatchContract>,
     quote: Quote,
@@ -117,6 +119,37 @@ impl JobContract {
         )?;
         Ok(Self { calls, quote })
     }
+    /// Restore already-funded exact contracts without granting another approval
+    /// or debiting the whole-run ceiling again. Each invocation still requires
+    /// its own admission and final-send check.
+    pub fn funded(self, db: &Connection, run_id: &str) -> Result<FundedJob, Refusal> {
+        active(db)?;
+        let first = self.calls.first().ok_or(Refusal::InvalidQuote)?;
+        let (fingerprint, amount, members): (String, i64, String) = db.query_row(
+            "SELECT fingerprint,amount_micros,contracts_json FROM admission_jobs WHERE run_id=? AND job_id=?",
+            params![run_id, first.job_id()], |r| Ok((r.get(0)?,r.get(1)?,r.get(2)?)),
+        ).map_err(storage)?;
+        let expected: BTreeMap<_, _> = self
+            .calls
+            .iter()
+            .map(|c| (c.scope(), c.quote().fingerprint()))
+            .collect();
+        if fingerprint != self.quote.fingerprint
+            || amount != self.quote.upper_bound_micros as i64
+            || serde_json::from_str::<serde_json::Value>(&members)
+                .map_err(|_| Refusal::InvalidQuote)?
+                != serde_json::to_value(expected).map_err(|_| Refusal::InvalidQuote)?
+        {
+            return Err(Refusal::InvalidQuote);
+        }
+        let job_id = first.job_id().to_owned();
+        Ok(FundedJob {
+            run_id: run_id.into(),
+            job_id,
+            calls: self.calls,
+            fingerprint,
+        })
+    }
     /// Exact whole-job quote for display; callers cannot deserialize or construct it.
     pub fn quote(&self) -> &Quote {
         &self.quote
@@ -129,6 +162,16 @@ impl JobContract {
                 .collect::<Result<Vec<_>, _>>()?,
         )
     }
+}
+
+/// Move-only authenticated funding for a bounded sequence of physical starts.
+/// Restoring it cannot replay a consumed scope or authorize a changed quote.
+#[derive(Debug)]
+pub struct FundedJob {
+    run_id: String,
+    job_id: String,
+    calls: Vec<DispatchContract>,
+    fingerprint: String,
 }
 
 /// Initial funding and invocation transfer are deliberately different operations.
@@ -274,6 +317,14 @@ impl HoldRef {
 }
 /// A committed one-use capability. It cannot be constructed, cloned or restored
 /// from JSON. Only an invocation permit can start provider I/O.
+///
+/// A raw permit does not own a Store, so dropping it cannot release durable
+/// funding. Before discarding an unstarted invocation, copy `start_id()`, drop
+/// the permit, then call `abandon_prepared(&mut db, &id)` (or run that operation
+/// through `Store::call`). The operation is idempotent and refuses a sent call.
+/// Use `abandon_job` to release the job's other unused funding when ending it.
+/// Once handed to `AdmissionOwner::stream`, the stream owns drop cleanup;
+/// call `flush_cleanup()` outside any Store writer operation to await it.
 /// ```compile_fail
 /// use squad_core::admission::RunPermit;
 /// fn duplicate(permit: RunPermit) { let copy = permit.clone(); }
@@ -891,17 +942,21 @@ fn decide_on_day_in(
             if let Some(c) = dispatch.as_ref() {
                 let saved = existing.as_ref().ok_or(Refusal::InvalidQuote)?;
                 if changed {
+                    refuse_prepared_replacement(tx, &run.id, &job)?;
                     // The old unused authority is replaced, never its consumed
                     // portion. Every other old scope needs a new contract now.
                     squad_store::accounting::release_daily(tx, &saved.4, saved.7)
                         .map_err(|_| Refusal::InvalidDailyState)?;
+                    checkpoint("admission.invocation_release");
                     reserve(tx, day, bound)?;
+                    checkpoint("admission.invocation_reserve");
                     let delta = bound as i64 - saved.7;
                     tx.execute(
                         "UPDATE admission_runs SET debited_micros=debited_micros+? WHERE run_id=?",
                         params![delta, run.id],
                     )
                     .map_err(storage)?;
+                    checkpoint("admission.invocation_debit");
                     let members =
                         serde_json::to_string(&BTreeMap::from([(c.scope(), quote.fingerprint())]))
                             .map_err(|_| Refusal::InvalidQuote)?;
@@ -911,6 +966,7 @@ fn decide_on_day_in(
                         .and_then(|n| n.checked_add(bound as i64))
                         .ok_or(Refusal::AmountOverflow)?;
                     tx.execute("UPDATE admission_jobs SET fingerprint=?,amount_micros=?,remaining_micros=?,held_micros=?,contracts_json=?,day=?,choice=?,approved=1 WHERE run_id=? AND job_id=?",params![quote.fingerprint,amount,bound as i64,bound as i64,members,day,if bound==0{"free"}else{"paid"},run.id,job]).map_err(storage)?;
+                    checkpoint("admission.invocation_job");
                 } else if bound > saved.2 as u64 {
                     return Err(Refusal::AcceptedQuoteExhausted);
                 } else if saved.4 != day {
@@ -933,6 +989,7 @@ fn decide_on_day_in(
                 checkpoint("admission.start");
             } else {
                 if let Some(saved) = existing.as_ref() {
+                    refuse_prepared_replacement(tx, &run.id, &job)?;
                     squad_store::accounting::release_daily(tx, &saved.4, saved.7)
                         .map_err(|_| Refusal::InvalidDailyState)?;
                     checkpoint("admission.funding_release");
@@ -973,6 +1030,20 @@ fn decide_on_day_in(
                 binding: None,
             }))
         }
+    }
+}
+// Prepared starts can still restore their original amount to job remaining.
+// Replacing that row first would mix two contracts and can violate its CHECK.
+// Require the caller to abandon each definitely-unsent start before replacing.
+fn refuse_prepared_replacement(tx: &Transaction<'_>, run: &str, job: &str) -> Result<(), Refusal> {
+    let prepared: bool = tx.query_row(
+        "SELECT EXISTS(SELECT 1 FROM admission_starts WHERE run_id=? AND job_id=? AND state='prepared')",
+        params![run, job], |r| r.get(0),
+    ).map_err(storage)?;
+    if prepared {
+        Err(Refusal::PreparedStartOutstanding)
+    } else {
+        Ok(())
     }
 }
 fn reserve(db: &Connection, day: &str, amount: u64) -> Result<(), Refusal> {

@@ -23,7 +23,7 @@ impl TransportError {
         let reason = self.provider_reason()?;
         let named_daily = self.failure_kind() == Some(ProviderFailureKind::FreeQuotaExhausted)
             || self.http_status() == Some(429)
-                && reason.to_ascii_lowercase().contains("free-models-per-day");
+                && squad_protocol::free_quota::is_daily_identifier(reason);
         if !named_daily {
             return None;
         }

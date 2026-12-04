@@ -107,8 +107,8 @@ fn request() -> ChatRequest {
 }
 fn rate_request(label: &str) -> ChatRequest {
     let mut req = request();
-    // Raw pacing fixtures own multiple sends; tournament/engine fixtures
-    // explicitly restore SingleAttempt for each separately admitted invocation.
+    // Exercise the compatibility ordinary deadline too. Every raw invocation
+    // remains one POST; tournament fixtures select their specific deadline.
     req.policy = ExecutionPolicy::OrdinaryReply;
     req.model = format!("fixture/rate-{label}");
     req
@@ -226,40 +226,32 @@ async fn actual_http_fragmentation_and_broken_chunked_body() {
 }
 
 #[tokio::test]
-async fn ordinary_retry_replaces_partial_output_and_is_bounded() {
-    let fake = fake::FakeOpenRouter::start().await;
-    fake.completions(vec![
-        fake::disconnected(),
-        fake::streaming("replacement", "stop"),
-    ])
-    .await;
-    let mut req = request();
-    req.policy = ExecutionPolicy::OrdinaryReply;
-    let events = client(&fake)
-        .stream(req.clone(), CancellationToken::new())
-        .collect::<Vec<_>>()
+async fn ordinary_failures_preserve_partial_output_without_issuing_another_post() {
+    for first in [fake::disconnected(), ResponseTemplate::new(503)] {
+        let fake = fake::FakeOpenRouter::start().await;
+        fake.completions(vec![
+            first,
+            fake::streaming("unauthorized replacement", "stop"),
+        ])
         .await;
-    assert_eq!(visible(&events, 1), "partial");
-    assert_eq!(visible(&events, 2), "replacement");
-    assert!(complete(&events, 2));
-    assert_eq!(fake.captured_bodies().await.len(), 2);
-    assert_eq!(
-        fake.captured_bodies().await[0],
-        fake.captured_bodies().await[1]
-    );
-    let fake = fake::FakeOpenRouter::start().await;
-    fake.completions(vec![
-        ResponseTemplate::new(503),
-        ResponseTemplate::new(503),
-        fake::streaming("third", "stop"),
-    ])
-    .await;
-    let events = client(&fake)
-        .stream(req, CancellationToken::new())
-        .collect::<Vec<_>>()
-        .await;
-    assert!(!complete(&events, 2));
-    assert_eq!(fake.captured_bodies().await.len(), 2);
+        let mut req = request();
+        req.policy = ExecutionPolicy::OrdinaryReply;
+        let events = client(&fake)
+            .stream(req, CancellationToken::new())
+            .collect::<Vec<_>>()
+            .await;
+        assert!(
+            events
+                .iter()
+                .any(|e| matches!(e, StreamEvent::AttemptFailed { attempt: 1, .. }))
+        );
+        assert!(!events.iter().any(|e| matches!(
+            e,
+            StreamEvent::AttemptStarted { attempt: 2.. } | StreamEvent::Complete { .. }
+        )));
+        assert_eq!(visible(&events, 2), "");
+        assert_eq!(fake.captured_bodies().await.len(), 1);
+    }
 }
 
 #[tokio::test]
@@ -321,8 +313,22 @@ async fn spin_until(mut ready: impl FnMut() -> bool) {
     }
 }
 
+async fn collect_while_driving_loopback(
+    client: OpenRouterClient,
+    request: ChatRequest,
+) -> Vec<StreamEvent> {
+    let task = tokio::spawn(async move {
+        client
+            .stream(request, CancellationToken::new())
+            .collect::<Vec<_>>()
+            .await
+    });
+    spin_until(|| task.is_finished()).await;
+    task.await.unwrap()
+}
+
 #[tokio::test]
-async fn retry_after_seconds_and_date_are_honored_without_real_sleep() {
+async fn retry_after_seconds_and_date_gate_a_separate_invocation_without_real_sleep() {
     for (header, expected) in [
         ("12".to_owned(), Duration::from_secs(12)),
         ("0".to_owned(), Duration::from_secs(1)),
@@ -346,14 +352,16 @@ async fn retry_after_seconds_and_date_are_honored_without_real_sleep() {
         let (send, mut receive) = tokio::sync::mpsc::unbounded_channel();
         let date = httpdate::parse_http_date(&header).ok();
         let dispatched_at = std::time::SystemTime::now();
-        let task = tokio::spawn(async move {
-            let mut stream = client.stream(rate_request("header"), CancellationToken::new());
-            let mut events = Vec::new();
-            while let Some(event) = stream.next().await {
+        let first_client = client.clone();
+        let seed = tokio::spawn(async move {
+            let events = first_client
+                .stream(rate_request("header"), CancellationToken::new())
+                .collect::<Vec<_>>()
+                .await;
+            for event in &events {
                 if let StreamEvent::RetryAfter { delay } = event {
-                    send.send(delay).unwrap();
+                    send.send(*delay).unwrap();
                 }
-                events.push(event);
             }
             events
         });
@@ -384,6 +392,20 @@ async fn retry_after_seconds_and_date_are_honored_without_real_sleep() {
         } else {
             assert_eq!(delay, expected);
         }
+        spin_until(|| seed.is_finished()).await;
+        assert!(
+            seed.await
+                .unwrap()
+                .iter()
+                .any(|e| matches!(e, StreamEvent::AttemptFailed { attempt: 1, .. }))
+        );
+        let task = tokio::spawn(async move {
+            client
+                .stream(rate_request("header"), CancellationToken::new())
+                .collect::<Vec<_>>()
+                .await
+        });
+        tokio::task::yield_now().await;
         assert_eq!(fake.captured_bodies().await.len(), 1);
         tokio::time::advance(delay - Duration::from_millis(1)).await;
         for _ in 0..10 {
@@ -393,68 +415,56 @@ async fn retry_after_seconds_and_date_are_honored_without_real_sleep() {
         tokio::time::advance(Duration::from_millis(2)).await;
         spin_until(|| task.is_finished()).await;
         let events = task.await.unwrap();
-        assert!(complete(&events, 2));
+        assert!(complete(&events, 1));
         assert_eq!(fake.captured_bodies().await.len(), 2);
         tokio::time::resume();
     }
 }
 
 #[tokio::test]
-async fn headerless_rate_limits_grow_and_stop_after_three_retries() {
+async fn headerless_rate_limit_returns_one_rejection_and_seeds_shared_cooldown() {
     let fake = fake::FakeOpenRouter::start().await;
-    fake.completions(vec![ResponseTemplate::new(429); 5]).await;
+    fake.completions(vec![
+        ResponseTemplate::new(429),
+        fake::streaming("authorized separate call", "stop"),
+    ])
+    .await;
     let client = client(&fake);
     tokio::time::pause();
-    let (send, mut receive) = tokio::sync::mpsc::unbounded_channel();
-    let task = tokio::spawn(async move {
-        let mut stream = client.stream(rate_request("headerless"), CancellationToken::new());
-        let mut events = Vec::new();
-        while let Some(event) = stream.next().await {
-            if let StreamEvent::RetryAfter { delay } = event {
-                send.send(delay).unwrap();
-            }
-            events.push(event);
-        }
-        events
-    });
-    for base in [5.0, 15.0, 45.0] {
-        let mut actual = None;
-        spin_until(|| {
-            actual = receive.try_recv().ok();
-            actual.is_some()
-        })
-        .await;
-        let delay = actual.unwrap();
-        assert!((base * 0.9..=base * 1.1).contains(&delay.as_secs_f64()));
-        tokio::time::advance(delay + Duration::from_millis(1)).await;
-    }
-    spin_until(|| task.is_finished()).await;
-    let events = task.await.unwrap();
-    assert!(events.iter().any(
-        |event| matches!(event, StreamEvent::AttemptFailed { error, .. } if error.rate_limited())
-    ));
-    assert_eq!(fake.captured_bodies().await.len(), 4);
-    let attempts: Vec<_> = events
+    let events = collect_while_driving_loopback(client.clone(), rate_request("headerless")).await;
+    let delay = events
         .iter()
-        .filter_map(|event| match event {
-            StreamEvent::AttemptStarted { attempt } => Some(("started", *attempt)),
-            StreamEvent::AttemptFailed { attempt, .. } => Some(("failed", *attempt)),
-            _ => None,
+        .find_map(|e| {
+            if let StreamEvent::RetryAfter { delay } = e {
+                Some(*delay)
+            } else {
+                None
+            }
         })
-        .collect();
-    assert_eq!(
-        attempts,
-        [
-            ("started", 1),
-            ("failed", 1),
-            ("started", 2),
-            ("failed", 2),
-            ("started", 3),
-            ("failed", 3),
-            ("started", 4),
-            ("failed", 4),
-        ]
+        .unwrap();
+    assert!((4.5..=5.5).contains(&delay.as_secs_f64()));
+    assert!(
+        events.iter().any(
+            |e| matches!(e,StreamEvent::AttemptFailed {attempt:1,error} if error.rate_limited())
+        )
     );
+    assert_eq!(fake.captured_bodies().await.len(), 1);
+    let task = tokio::spawn(async move {
+        client
+            .stream(rate_request("headerless"), CancellationToken::new())
+            .collect::<Vec<_>>()
+            .await
+    });
+    tokio::task::yield_now().await;
+    tokio::time::advance(delay - Duration::from_millis(1)).await;
+    for _ in 0..10 {
+        tokio::task::yield_now().await;
+    }
+    assert_eq!(fake.captured_bodies().await.len(), 1);
+    tokio::time::advance(Duration::from_millis(2)).await;
+    spin_until(|| task.is_finished()).await;
+    assert!(complete(&task.await.unwrap(), 1));
+    assert_eq!(fake.captured_bodies().await.len(), 2);
     tokio::time::resume();
 }
 
@@ -479,7 +489,16 @@ async fn cancellation_before_dispatch_during_headers_stream_and_retry_wait() {
     fake.completions(vec![fake::rate_limited("30")]).await;
     let mut req = rate_request("cancel-existing");
     req.policy = ExecutionPolicy::OrdinaryReply;
-    assert_cancelled(client(&fake), req).await;
+    let paced_client = client(&fake);
+    let seed = paced_client
+        .stream(req.clone(), CancellationToken::new())
+        .collect::<Vec<_>>()
+        .await;
+    assert!(
+        seed.iter()
+            .any(|e| matches!(e, StreamEvent::AttemptFailed { error, .. } if error.rate_limited()))
+    );
+    assert_cancelled(paced_client, req).await;
     assert_eq!(fake.captured_bodies().await.len(), 1);
     let body = fake::event(json!({"choices": [{"delta": {"content": "partial"}}]}));
     let peer =
@@ -895,11 +914,11 @@ async fn typed_content_parts_extract_answer_in_order_without_private_thinking() 
 }
 
 #[tokio::test]
-async fn ordinary_empty_response_retries_with_both_attempts_usage_retained() {
+async fn ordinary_empty_response_retains_billing_usage_without_reposting() {
     let fake = fake::FakeOpenRouter::start().await;
     fake.completions(vec![
         fake::streaming("", "length"),
-        fake::streaming("recovered", "stop"),
+        fake::streaming("unauthorized recovered", "stop"),
     ])
     .await;
     let mut req = request();
@@ -908,13 +927,18 @@ async fn ordinary_empty_response_retries_with_both_attempts_usage_retained() {
         .stream(req, CancellationToken::new())
         .collect::<Vec<_>>()
         .await;
-    assert!(!complete(&events, 1));
-    assert!(complete(&events, 2));
-    assert_eq!(visible(&events, 2), "recovered");
-    for target in [1, 2] {
-        assert!(events.iter().any(|e| matches!(e, StreamEvent::Usage { attempt, usage } if *attempt == target && usage.cost == Some(0.000045))));
-    }
-    assert_eq!(fake.captured_bodies().await.len(), 2);
+    assert!(
+        !events
+            .iter()
+            .any(|e| matches!(e, StreamEvent::Complete { .. }))
+    );
+    assert!(
+        events.iter().any(
+            |e| matches!(e,StreamEvent::Usage {attempt:1,usage} if usage.cost==Some(0.000045))
+        )
+    );
+    assert!(events.iter().any(|e|matches!(e,StreamEvent::AttemptFailed {attempt:1,error} if matches!(error,TransportError::EmptyResponse(_)))));
+    assert_eq!(fake.captured_bodies().await.len(), 1);
 }
 
 #[tokio::test]
@@ -1030,14 +1054,19 @@ async fn independent_clients_share_only_the_same_models_cooldown() {
     let busy = d.await.unwrap().unwrap_err();
     assert_eq!(busy.http_status(), Some(429));
     assert!(busy.to_string().contains("busy (rate limited)"));
-    assert!(!a.is_finished() && !b.is_finished());
+    spin_until(|| a.is_finished()).await;
+    let seed = a.await.unwrap();
+    assert!(
+        seed.iter()
+            .any(|e| matches!(e, StreamEvent::AttemptFailed { attempt: 1, .. }))
+    );
+    assert!(!b.is_finished());
     assert_eq!(fake.captured_bodies().await.len(), 2);
     tokio::time::advance(Duration::from_millis(12_001)).await;
-    spin_until(|| a.is_finished() && b.is_finished()).await;
-    assert!(complete(&a.await.unwrap(), 2));
+    spin_until(|| b.is_finished()).await;
     assert!(complete(&b.await.unwrap(), 1));
-    assert_eq!(fake.captured_bodies().await.len(), 4);
-    assert_eq!(fake.server.received_requests().await.unwrap().len(), 4);
+    assert_eq!(fake.captured_bodies().await.len(), 3);
+    assert_eq!(fake.server.received_requests().await.unwrap().len(), 3);
     tokio::time::resume();
 }
 
@@ -1053,21 +1082,18 @@ async fn cancelling_a_rate_limit_wait_returns_without_advancing_time() {
     let cancel = CancellationToken::new();
     let task_cancel = cancel.clone();
     tokio::time::pause();
-    let (send, mut receive) = tokio::sync::mpsc::unbounded_channel();
+    let seed = collect_while_driving_loopback(client.clone(), rate_request("cancel-paused")).await;
+    assert!(
+        seed.iter()
+            .any(|e| matches!(e, StreamEvent::AttemptFailed { attempt: 1, .. }))
+    );
     let task = tokio::spawn(async move {
-        let mut req = rate_request("cancel-paused");
-        req.policy = ExecutionPolicy::OrdinaryReply;
-        let mut stream = client.stream(req, task_cancel);
-        let mut events = Vec::new();
-        while let Some(event) = stream.next().await {
-            if matches!(event, StreamEvent::RetryAfter { .. }) {
-                send.send(()).unwrap();
-            }
-            events.push(event);
-        }
-        events
+        client
+            .stream(rate_request("cancel-paused"), task_cancel)
+            .collect::<Vec<_>>()
+            .await
     });
-    spin_until(|| receive.try_recv().is_ok()).await;
+    tokio::task::yield_now().await;
     let started = tokio::time::Instant::now();
     cancel.cancel();
     spin_until(|| task.is_finished()).await;
@@ -1211,6 +1237,12 @@ async fn cooldown_past_authorized_deadline_fails_without_waiting_or_retrying() {
     .await;
     let client = client(&fake);
     tokio::time::pause();
+    let seed = collect_while_driving_loopback(client.clone(), rate_request("deadline")).await;
+    assert!(
+        seed.iter().any(
+            |e| matches!(e,StreamEvent::AttemptFailed {attempt:1,error} if error.rate_limited())
+        )
+    );
     let deadline = tokio::time::Instant::now() + Duration::from_secs(10);
     let task = tokio::spawn(async move {
         client

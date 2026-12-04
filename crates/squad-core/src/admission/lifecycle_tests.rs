@@ -171,6 +171,15 @@ fn lifecycle_kill_child() {
         "restore" => {
             restore_admission(&mut db).unwrap();
         }
+        "provider-id" | "provider-id-linked" => {
+            record_provider_id(&mut db, "start", "generation").unwrap();
+        }
+        "mark-unknown" | "mark-unknown-linked" => {
+            mark_unknown(&mut db, "start", Some("generation")).unwrap();
+        }
+        "unsent" | "unsent-linked" => {
+            abandon_proven_unsent(&mut db, "start").unwrap();
+        }
         _ => panic!("unknown child operation"),
     }
     panic!("kill checkpoint was not reached");
@@ -524,4 +533,402 @@ fn proven_unsent_linked_attempt_releases_one_standard_hold_without_unknown_leak(
             .unwrap(),
         0
     );
+}
+
+fn rate_rejection(raw: &str) -> squad_agents::openrouter::TransportError {
+    squad_agents::openrouter::TransportError::Failure {
+        kind: squad_agents::openrouter::ProviderFailureKind::RateLimited,
+        status: Some(429),
+        message: "fixture rate limited".into(),
+        raw: raw.into(),
+    }
+}
+#[tokio::test]
+async fn explicit_structured_http_rejection_settles_zero_and_retains_outcome_history() {
+    let proof = authentic_http_proof().await;
+    let (mut db, _) = linked_database();
+    db.execute("UPDATE admission_starts SET state='sending'", [])
+        .unwrap();
+    let rejected = rate_rejection(r#"{"error":{"code":429,"message":"Rate limited"}}"#);
+    assert!(
+        record_http_rejection(&mut db, "start", &rejected, false, Some(&proof))
+            .unwrap()
+            .retry_safe
+    );
+    assert_eq!(balances(&db), (0, 4, 0, 4, 4, 4));
+    let history:(i64,String,bool,String)=db.query_row("SELECT outcome_status,outcome_reason,outcome_at IS NOT NULL,state FROM admission_starts",[],|r|Ok((r.get(0)?,r.get(1)?,r.get(2)?,r.get(3)?))).unwrap();
+    assert_eq!(history, (429, "RateLimited".into(), true, "settled".into()));
+    assert_eq!(
+        db.query_row("SELECT outcome FROM attempts", [], |r| r
+            .get::<_, String>(0))
+            .unwrap(),
+        "failed"
+    );
+    record_http_rejection(&mut db, "start", &rejected, false, Some(&proof)).unwrap();
+    assert_eq!(balances(&db), (0, 4, 0, 4, 4, 4));
+}
+#[test]
+fn malformed_id_usage_and_server_rejections_keep_unknown_exposure() {
+    for raw in [
+        "Rate limited",
+        r#"{"error":{"message":"Rate limited"},"id":"generation"}"#,
+        r#"{"error":{"message":"Rate limited","metadata":{"usage":{}}}}"#,
+        r#"{"error":{"message":"Rate limited","cost":0}}"#,
+    ] {
+        let mut db = database("sending");
+        assert!(
+            !record_http_rejection(&mut db, "start", &rate_rejection(raw), false, None)
+                .unwrap()
+                .retry_safe
+        );
+        assert_eq!(balances(&db), (0, 10, 1, 10, 4, 4));
+    }
+    let mut db = database("sending");
+    let mut error = rate_rejection(r#"{"error":{"message":"unavailable"}}"#);
+    if let squad_agents::openrouter::TransportError::Failure { status, kind, .. } = &mut error {
+        *status = Some(503);
+        *kind = squad_agents::openrouter::ProviderFailureKind::Server;
+    }
+    assert!(
+        !record_http_rejection(&mut db, "start", &error, false, None)
+            .unwrap()
+            .retry_safe
+    );
+    assert_eq!(balances(&db), (0, 10, 1, 10, 4, 4));
+    let mut db = database("sending");
+    assert!(
+        !record_http_rejection(
+            &mut db,
+            "start",
+            &rate_rejection(r#"{"error":{"message":"Rate limited"}}"#),
+            true,
+            None,
+        )
+        .unwrap()
+        .retry_safe
+    );
+    assert_eq!(balances(&db), (0, 10, 1, 10, 4, 4));
+}
+#[tokio::test]
+async fn rejection_history_and_finances_rollback_together_and_never_replace_actual_cost() {
+    let proof = authentic_http_proof().await;
+    let mut db = database("sending");
+    let error = rate_rejection(r#"{"error":{"message":"Rate limited"}}"#);
+    {
+        let tx = db.transaction().unwrap();
+        record_http_rejection_in(&tx, "start", &error, false, Some(&proof)).unwrap();
+    }
+    assert_eq!(balances(&db), (0, 10, 1, 10, 4, 4));
+    assert_eq!(
+        db.query_row("SELECT outcome_status FROM admission_starts", [], |r| {
+            r.get::<_, Option<i64>>(0)
+        })
+        .unwrap(),
+        None
+    );
+    settle(&mut db, "start", &receipt(3, "actual")).unwrap();
+    assert!(
+        record_http_rejection(&mut db, "start", &error, false, Some(&proof))
+            .unwrap()
+            .retry_safe
+    );
+    assert_eq!(balances(&db), (3, 4, 0, 7, 4, 4));
+}
+
+async fn authentic_http_proof() -> squad_agents::openrouter::HttpRejectionProof {
+    use squad_agents::openrouter::*;
+    use std::sync::{Arc, Mutex};
+    struct Capture(Mutex<Option<HttpRejectionProof>>);
+    impl ProviderAdmission for Capture {
+        fn before_send(&self, _: &serde_json::Value) -> Result<(), TransportError> {
+            Ok(())
+        }
+        fn observe_http_rejection(&self, proof: &HttpRejectionProof) -> Result<(), TransportError> {
+            *self.0.lock().unwrap() = Some(proof.clone());
+            Ok(())
+        }
+    }
+    let server = wiremock::MockServer::start().await;
+    wiremock::Mock::given(wiremock::matchers::method("POST"))
+        .respond_with(
+            wiremock::ResponseTemplate::new(429)
+                .set_body_json(serde_json::json!({"error":{"code":429,"message":"Rate limited"}})),
+        )
+        .mount(&server)
+        .await;
+    let capture = Arc::new(Capture(Mutex::new(None)));
+    let client = OpenRouterClient::new(&format!("{}/api/v1", server.uri()), "fixture-key")
+        .unwrap()
+        .with_admission_gate(capture.clone());
+    let request = ChatRequest {
+        model: "vendor/model".into(),
+        messages: vec![ChatMessage {
+            role: "user".into(),
+            name: None,
+            content: "fixture".into(),
+        }],
+        visible_ceiling: 16,
+        published_output_limit: 4096,
+        supports_reasoning: false,
+        supports_structured_output: false,
+        reasoning_effort: squad_protocol::ReasoningEffort::Low,
+        reasoning_explicit: false,
+        response_format: None,
+        policy: ExecutionPolicy::SingleAttempt(DeadlineClass::DebateTurn),
+    };
+    use futures::StreamExt;
+    client
+        .stream(request, tokio_util::sync::CancellationToken::new())
+        .collect::<Vec<_>>()
+        .await;
+    capture
+        .0
+        .lock()
+        .unwrap()
+        .take()
+        .expect("actual HTTP response must create sealed proof")
+}
+
+#[test]
+fn third_revision_standalone_wrong_receipt_cannot_clear_another_calls_exposure() {
+    let mut db = database("unknown");
+    record_provider_id(&mut db, "start", "generation-B").unwrap();
+    let usage = squad_agents::openrouter::Usage {
+        prompt_tokens: Some(1),
+        completion_tokens: Some(1),
+        total_tokens: Some(2),
+        cost: Some(0.0),
+        completion_tokens_details: None,
+        prompt_tokens_details: None,
+    };
+    let wrong = ProviderReceipt::from_usage(Some("generation-A"), &usage)
+        .unwrap()
+        .unwrap();
+    assert_eq!(
+        settle(&mut db, "start", &wrong),
+        Err(Refusal::ReceiptMismatch)
+    );
+    assert_eq!(balances(&db), (0, 10, 1, 10, 4, 4));
+    assert_eq!(
+        unknown_recovery(&db).unwrap()[0]
+            .provider_request_id
+            .as_deref(),
+        Some("generation-B")
+    );
+    let unidentified = ProviderReceipt::from_usage(None, &usage).unwrap().unwrap();
+    assert!(settle(&mut db, "start", &unidentified).is_err());
+    let matching = ProviderReceipt::from_usage(Some("generation-B"), &usage)
+        .unwrap()
+        .unwrap();
+    settle(&mut db, "start", &matching).unwrap();
+    assert_eq!(balances(&db), (0, 4, 0, 4, 4, 4));
+}
+
+#[test]
+fn provider_identity_unknown_and_unsent_process_kills_preserve_atomic_exposure() {
+    for (operation, stages) in [
+        (
+            "provider-id",
+            vec![
+                "provider_id_start",
+                "provider_id_attempt",
+                "provider_id",
+                "before_commit",
+                "after_commit",
+            ],
+        ),
+        (
+            "provider-id-linked",
+            vec![
+                "provider_id_start",
+                "provider_id_attempt",
+                "provider_id",
+                "before_commit",
+                "after_commit",
+            ],
+        ),
+        (
+            "mark-unknown",
+            vec![
+                "provider_id_start",
+                "provider_id_attempt",
+                "provider_id",
+                "start",
+                "before_commit",
+                "after_commit",
+            ],
+        ),
+        (
+            "mark-unknown-linked",
+            vec![
+                "provider_id_start",
+                "provider_id_attempt",
+                "provider_id",
+                "start",
+                "before_commit",
+                "after_commit",
+            ],
+        ),
+        (
+            "unsent",
+            vec![
+                "unsent_link",
+                "daily",
+                "unsent_unknown",
+                "unsent_prepared",
+                "run",
+                "job",
+                "start",
+                "before_commit",
+                "after_commit",
+            ],
+        ),
+        (
+            "unsent-linked",
+            vec![
+                "unsent_reservation",
+                "unsent_attempt",
+                "unsent_work",
+                "unsent_link",
+                "daily",
+                "unsent_unknown",
+                "unsent_prepared",
+                "run",
+                "job",
+                "start",
+                "before_commit",
+                "after_commit",
+            ],
+        ),
+    ] {
+        for stage in stages {
+            let directory = tempfile::tempdir().unwrap();
+            let path = directory.path().join("killed.sqlite");
+            let linked = operation.ends_with("-linked");
+            let db = if linked {
+                let (db, _) = linked_database();
+                db.execute("UPDATE admission_starts SET state='sending'", [])
+                    .unwrap();
+                db
+            } else {
+                database("sending")
+            };
+            let before = lifecycle_snapshot(&db);
+            db.execute("VACUUM INTO ?", [path.to_str().unwrap()])
+                .unwrap();
+            drop(db);
+            let result = std::process::Command::new(std::env::current_exe().unwrap())
+                .args([
+                    "admission::lifecycle::tests::lifecycle_kill_child",
+                    "--exact",
+                    "--nocapture",
+                ])
+                .env("SQUAD_LIFECYCLE_KILL_DB", &path)
+                .env("SQUAD_LIFECYCLE_KILL_OP", operation)
+                .env("SQUAD_ADMISSION_KILL_AT", format!("lifecycle.{stage}"))
+                .output()
+                .unwrap();
+            assert_eq!(
+                result.status.code(),
+                Some(73),
+                "{operation}/{stage}: {} {}",
+                String::from_utf8_lossy(&result.stdout),
+                String::from_utf8_lossy(&result.stderr)
+            );
+            let mut reopened = Connection::open(&path).unwrap();
+            if stage != "after_commit" {
+                assert_eq!(
+                    lifecycle_snapshot(&reopened),
+                    before,
+                    "partial write {operation}/{stage}"
+                );
+            } else if operation.starts_with("unsent") {
+                assert_eq!(balances(&reopened), (0, 4, 0, 4, 10, 4));
+                assert_eq!(
+                    reopened
+                        .query_row("SELECT state FROM admission_starts", [], |r| r
+                            .get::<_, String>(0))
+                        .unwrap(),
+                    "abandoned"
+                );
+                assert_eq!(
+                    reopened
+                        .query_row("SELECT COUNT(*) FROM attempts", [], |r| r.get::<_, i64>(0))
+                        .unwrap(),
+                    0
+                );
+                assert_eq!(
+                    reopened
+                        .query_row("SELECT COUNT(*) FROM reservations", [], |r| r
+                            .get::<_, i64>(0))
+                        .unwrap(),
+                    0
+                );
+            } else {
+                assert_eq!(balances(&reopened), (0, 10, 1, 10, 4, 4));
+                assert_eq!(
+                    unknown_recovery(&reopened).unwrap()[0]
+                        .provider_request_id
+                        .as_deref(),
+                    Some("generation")
+                );
+                if linked {
+                    assert_eq!(
+                        reopened
+                            .query_row("SELECT provider_request_id FROM attempts", [], |r| r
+                                .get::<_, Option<String>>(0))
+                            .unwrap()
+                            .as_deref(),
+                        Some("generation")
+                    );
+                }
+                let state: String = reopened
+                    .query_row("SELECT state FROM admission_starts", [], |r| r.get(0))
+                    .unwrap();
+                assert_eq!(
+                    state,
+                    if operation.starts_with("mark-") {
+                        "unknown"
+                    } else {
+                        "sending"
+                    }
+                );
+            }
+            let recovery = restore_admission(&mut reopened).unwrap();
+            assert_eq!(
+                recovery.len(),
+                usize::from(!(stage == "after_commit" && operation.starts_with("unsent")))
+            );
+            assert_eq!(balances(&reopened).2, recovery.len() as i64);
+            // Restoration returns only choices and preserves any possibly sent
+            // amount; no provider client or reconstructible permit is involved.
+        }
+    }
+}
+fn lifecycle_snapshot(db: &Connection) -> String {
+    let mut tables = Vec::new();
+    for table in [
+        "admission_starts",
+        "admission_jobs",
+        "admission_runs",
+        "attempts",
+        "reservations",
+        "spend_daily",
+    ] {
+        let mut statement = db
+            .prepare(&format!("SELECT * FROM {table} ORDER BY rowid"))
+            .unwrap();
+        let columns = statement.column_count();
+        let rows = statement
+            .query_map([], |row| {
+                Ok((0..columns)
+                    .map(|column| format!("{:?}", row.get_ref(column).unwrap()))
+                    .collect::<Vec<_>>())
+            })
+            .unwrap()
+            .collect::<Result<Vec<_>, _>>()
+            .unwrap();
+        tables.push(rows);
+    }
+    format!("{tables:?}")
 }

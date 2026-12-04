@@ -212,6 +212,19 @@ pub fn settle_in(
     id: &str,
     receipt: &ProviderReceipt,
 ) -> Result<Settlement, Refusal> {
+    let saved_id: Option<String> = tx
+        .query_row(
+            "SELECT provider_request_id FROM admission_starts WHERE start_id=?",
+            [id],
+            |r| r.get(0),
+        )
+        .map_err(storage)?;
+    if saved_id
+        .as_deref()
+        .is_some_and(|known| receipt.provider_request_id.as_deref() != Some(known))
+    {
+        return Err(Refusal::ReceiptMismatch);
+    }
     if is_linked(tx, id)? {
         let before = start(tx, id)?;
         squad_store::accounting::settle_admission_receipt(
@@ -520,7 +533,9 @@ pub fn record_provider_id_in(
         params![provider_id, id],
     )
     .map_err(storage)?;
+    checkpoint("lifecycle.provider_id_start");
     tx.execute("UPDATE attempts SET provider_request_id=?1 WHERE (work_id,attempt)=(SELECT work_id,attempt FROM admission_starts WHERE start_id=?2)",params![provider_id,id]).map_err(storage)?;
+    checkpoint("lifecycle.provider_id_attempt");
     checkpoint("lifecycle.provider_id");
     Ok(())
 }
@@ -557,19 +572,164 @@ pub(super) fn abandon_proven_unsent_in(tx: &Transaction<'_>, id: &str) -> Result
             return Err(Refusal::InvalidDailyState);
         }
         tx.execute("DELETE FROM reservations WHERE (work_id,attempt)=(SELECT work_id,attempt FROM admission_starts WHERE start_id=?)",[id]).map_err(storage)?;
+        checkpoint("lifecycle.unsent_reservation");
         tx.execute("DELETE FROM attempts WHERE (work_id,attempt)=(SELECT work_id,attempt FROM admission_starts WHERE start_id=?)",[id]).map_err(storage)?;
+        checkpoint("lifecycle.unsent_attempt");
         tx.execute("UPDATE work SET provider_may_have_started=0 WHERE (work_id,attempt)=(SELECT work_id,attempt FROM admission_starts WHERE start_id=?)",[id]).map_err(storage)?;
+        checkpoint("lifecycle.unsent_work");
         tx.execute(
             "UPDATE admission_starts SET work_id=NULL,attempt=NULL WHERE start_id=?",
             [id],
         )
         .map_err(storage)?;
     }
+    checkpoint("lifecycle.unsent_link");
     daily_delta(tx, &s.day, 0, 0, -1)?;
+    checkpoint("lifecycle.unsent_unknown");
     tx.execute(
         "UPDATE admission_starts SET state='prepared',sent_at=NULL WHERE start_id=?",
         [id],
     )
     .map_err(storage)?;
+    checkpoint("lifecycle.unsent_prepared");
     abandon_prepared_in(tx, id)
+}
+
+/// A received HTTP outcome remains history even when its proven zero charge
+/// releases money. Retry still requires a new start and complete admission.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct RejectionSettlement {
+    pub retry_safe: bool,
+}
+#[allow(dead_code)] // Connection wrapper is available to the owning adapter; stream composes _in.
+pub(super) fn record_http_rejection(
+    db: &mut Connection,
+    id: &str,
+    error: &squad_agents::openrouter::TransportError,
+    observed_usage: bool,
+    proof: Option<&squad_agents::openrouter::HttpRejectionProof>,
+) -> Result<RejectionSettlement, Refusal> {
+    transaction(db, |tx| {
+        record_http_rejection_in(tx, id, error, observed_usage, proof)
+    })
+}
+pub(super) fn record_http_rejection_in(
+    tx: &Transaction<'_>,
+    id: &str,
+    error: &squad_agents::openrouter::TransportError,
+    observed_usage: bool,
+    proof: Option<&squad_agents::openrouter::HttpRejectionProof>,
+) -> Result<RejectionSettlement, Refusal> {
+    use squad_agents::openrouter::{ProviderFailureKind as Kind, TransportError};
+    let TransportError::Failure {
+        kind,
+        status: Some(status),
+        raw: _,
+        ..
+    } = error
+    else {
+        return Ok(RejectionSettlement { retry_safe: false });
+    };
+    if !(400..=599).contains(status) || !proof.is_some_and(|proof| proof.status() == *status) {
+        // An in-band/SSE error code is not an HTTP rejection receipt and must
+        // neither manufacture an HTTP outcome nor release financial exposure.
+        return Ok(RejectionSettlement { retry_safe: false });
+    }
+    let saved = start(tx, id)?;
+    if !matches!(saved.state.as_str(), "sending" | "unknown" | "settled") {
+        return Err(Refusal::InvalidQuote);
+    }
+    // Persist only a bounded static enum name. Arbitrary upstream prose, raw
+    // bodies, prompts and credentials never enter durable outcome history.
+    let reason = format!("{kind:?}");
+    tx.execute("UPDATE admission_starts SET outcome_status=?,outcome_reason=?,outcome_at=? WHERE start_id=?",params![status,reason,chrono::Utc::now().to_rfc3339(),id]).map_err(storage)?;
+    tx.execute("UPDATE attempts SET outcome='failed',ended_at=COALESCE(ended_at,?) WHERE (work_id,attempt)=(SELECT work_id,attempt FROM admission_starts WHERE start_id=?)",params![chrono::Utc::now().to_rfc3339(),id]).map_err(storage)?;
+    checkpoint("lifecycle.rejection_outcome");
+    if saved.state == "settled" {
+        return Ok(RejectionSettlement {
+            retry_safe: !saved.estimated && proof.is_some_and(|proof| proof.status() == *status),
+        });
+    }
+    let allowed = matches!(
+        (*status, *kind),
+        (
+            400,
+            Kind::BadRequest | Kind::UnsupportedParameters | Kind::ParameterCombinationRejected
+        ) | (
+            404,
+            Kind::ModelUnavailable
+                | Kind::NoProviderWithinPrice
+                | Kind::UnsupportedParameters
+                | Kind::ParameterCombinationRejected
+        ) | (429, Kind::RateLimited)
+            | (402, Kind::InFlightBudget)
+    );
+    let structured = proof
+        .filter(|proof| proof.status() == *status)
+        .map(|proof| proof.body());
+    let wellformed = structured.as_ref().is_some_and(|value| {
+        value.get("error").is_some_and(|error| {
+            error.is_object()
+                && error
+                    .get("message")
+                    .and_then(serde_json::Value::as_str)
+                    .is_some_and(|message| !message.is_empty())
+        })
+    });
+    let raw_evidence = structured.is_some_and(rejection_has_evidence);
+    let known:bool=tx.query_row("SELECT provider_request_id IS NOT NULL OR receipt_fingerprint IS NOT NULL FROM admission_starts WHERE start_id=?",[id],|r|r.get(0)).map_err(storage)?;
+    let native_evidence:bool=tx.query_row("SELECT EXISTS(SELECT 1 FROM attempts a JOIN admission_starts s ON s.work_id=a.work_id AND s.attempt=a.attempt WHERE s.start_id=? AND (a.provider_request_id IS NOT NULL OR a.usage_json IS NOT NULL OR a.reported_cost_micros IS NOT NULL))",[id],|r|r.get(0)).map_err(storage)?;
+    if !allowed || !wellformed || raw_evidence || observed_usage || known || native_evidence {
+        if saved.state == "sending" {
+            mark_unknown_in(tx, id, None)?;
+        }
+        return Ok(RejectionSettlement { retry_safe: false });
+    }
+    let zero = ProviderReceipt::from_evidence(None, 0.0, None, None)?;
+    settle_in(tx, id, &zero)?;
+    // Financial receipt synthesis uses Completed for late ordinary receipts;
+    // received HTTP rejections retain their own truthful failed outcome.
+    tx.execute("UPDATE attempts SET outcome='failed' WHERE (work_id,attempt)=(SELECT work_id,attempt FROM admission_starts WHERE start_id=?)",[id]).map_err(storage)?;
+    Ok(RejectionSettlement { retry_safe: true })
+}
+fn rejection_has_evidence(value: &serde_json::Value) -> bool {
+    fn scan(value: &serde_json::Value, depth: u8, raw_wrapper: bool) -> bool {
+        // Failing to inspect an opaque/deep wrapper is not proof of no charge.
+        if depth >= 32 {
+            return true;
+        }
+        match value {
+            serde_json::Value::Object(fields) => fields.iter().any(|(key, value)| {
+                let key = key.to_ascii_lowercase();
+                (matches!(
+                    key.as_str(),
+                    "id" | "generation_id"
+                        | "generationid"
+                        | "request_id"
+                        | "requestid"
+                        | "provider_request_id"
+                        | "providerrequestid"
+                        | "usage"
+                        | "cost"
+                        | "total_cost"
+                        | "cost_usd"
+                        | "authoritative_cost_usd"
+                ) && !value.is_null())
+                    || scan(value, depth + 1, key == "raw")
+            }),
+            serde_json::Value::Array(items) => {
+                items.iter().any(|item| scan(item, depth + 1, raw_wrapper))
+            }
+            serde_json::Value::String(text) => {
+                // Provider metadata often contains JSON encoded once or more
+                // inside `raw`; redaction intentionally keeps that wire shape.
+                match serde_json::from_str::<serde_json::Value>(text) {
+                    Ok(decoded) => scan(&decoded, depth + 1, raw_wrapper),
+                    Err(_) => raw_wrapper,
+                }
+            }
+            _ => false,
+        }
+    }
+    scan(value, 0, false)
 }

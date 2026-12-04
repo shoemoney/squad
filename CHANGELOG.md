@@ -8,10 +8,15 @@ All notable changes to Squad will be documented in this file, following
 
 Changes since v0.9.0-beta.1.
 
+- **Fixed:** A receipt for another generation cannot clear an unresolved call or restore spending room.
+- **Fixed:** Replacing a job first requires cancelling its unsent prepared calls, keeping their holds recoverable.
+- **Fixed:** Every provider POST has its own admission and durable attempt history; a saved rejection is settled before a quoted retry can send.
+- **Fixed:** Startup distinguishes both published daily free allowance identifiers from similarly named upstream limits on real HTTP errors.
+
 - **Fixed:** Pending paid calls can be safely abandoned or recovered after a crash; receipt settlement releases their holds once, including after session deletion.
 - **Fixed:** Lazy provider requests recheck the current day, limit, prices and session at the actual send; a late refusal releases unsent money and offers a fresh quote.
 - **Fixed:** Replacement work preserves immutable original price choices and quotes across approval and reopening.
-- **Fixed:** Inner transport retries retain the earlier rejection before sending under a new attempt number; startup rate-limit labels distinguish the exact public daily identifier from cousin names.
+- **Fixed:** Inner transport retries retain the earlier rejection before sending under a new attempt number; startup rate-limit labels distinguish both published daily identifiers from look-alike names.
 
 - **Fixed:** Executor-owned provider attempts send once; parameter repair and rate-limit retries require fresh financial admission instead of reusing a paid permit.
 

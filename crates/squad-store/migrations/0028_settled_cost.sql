@@ -78,6 +78,10 @@ CREATE TABLE admission_starts (
     settled_cost_micros INTEGER CHECK (settled_cost_micros >= 0),
     estimated INTEGER NOT NULL DEFAULT 0 CHECK (estimated IN (0,1)),
     receipt_fingerprint TEXT,
+    attempt_no INTEGER NOT NULL DEFAULT 1 CHECK (attempt_no >= 1),
+    outcome_status INTEGER CHECK (outcome_status BETWEEN 400 AND 599),
+    outcome_reason TEXT,
+    outcome_at TEXT,
     CHECK ((work_id IS NULL AND attempt IS NULL) OR (work_id IS NOT NULL AND attempt >= 1))
 ) STRICT;
 CREATE UNIQUE INDEX admission_live_scope ON admission_starts(run_id,job_id,scope)
