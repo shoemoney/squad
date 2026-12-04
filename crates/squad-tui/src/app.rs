@@ -1042,6 +1042,12 @@ impl App {
                                     format!("Approval needs Y: estimate {estimate_display} is above your {limit_display} confirmation limit.")
                                 } else { format!("Approval needs Y: above your {limit_display} confirmation limit.") }
                             }
+                        } else if estimate.reserved_usd > self.confirmation_limit_usd {
+                            let [ceiling, threshold] = squad_protocol::human_money::compare_usd(
+                                (estimate.reserved_usd, MoneyRounding::Up),
+                                (self.confirmation_limit_usd, MoneyRounding::Nearest),
+                            );
+                            format!("Approval needs Y: ceiling {ceiling} is above your {threshold} confirmation limit.")
                         } else {
                             "Reservation exceeds available session funds. Enter goes back; Y explicitly approves.".into()
                         });

@@ -419,7 +419,7 @@ fn every_stage_second_review_is_forward_only_with_correlated_prior_approval_at_s
                     })
                 };
                 // A prior review preserves the forward stage, but cannot grant
-                // allowance above the unchanged $2 confirmation limit. Keep both
+                // allowance when the $10.38 ceiling exceeds the confirmation limit. Keep both
                 // original Enter/Esc negatives and add explicit Y for that stage.
                 let keys = if prior_review {
                     vec![KeyCode::Enter, KeyCode::Esc, KeyCode::Char('y')]
@@ -431,9 +431,8 @@ fn every_stage_second_review_is_forward_only_with_correlated_prior_approval_at_s
                     let mut app =
                         App::new(TerminalCaps::resolve(|_| None, false, size.into()).unwrap());
                     app.guided.enabled = false;
-                    // Forward fixtures have an explicitly sufficient prior allowance.
-                    // Above/no allowance remains Back even with a recovery-origin flag.
-                    app.confirmation_limit_usd = if prior_review { 20.0 } else { 2.0 };
+                    // $5 allows the likely cost but not the ceiling.
+                    app.confirmation_limit_usd = if prior_review { 5.0 } else { 2.0 };
                     for limit in [0.0, 2.0] {
                         let mut guarded = App::new(
                             TerminalCaps::resolve(|_| None, false, (120, 36).into()).unwrap(),

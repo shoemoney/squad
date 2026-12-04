@@ -6,6 +6,8 @@ All notable changes to Squad will be documented in this file, following
 
 ## Unreleased
 
+- **Fixed:** Use the displayed quote ceiling for Enter approval in native and saved reviews. Above the confirmation threshold, Enter selects Back and the labelled approval key is required.
+
 - **Fixed:** Judge recovery selects and recommends the same eligible action. Guided text fields and session rename are recognized as editors, and a blocked carry-over Enter explains the current choice.
 
 - **Fixed:** Refresh the saved-result quote recommendation after its price arrives, keep one stable recovery recommendation while browsing, never recommend unavailable repairs, and consume unprinted transcript retry keys while the failure choices own input.

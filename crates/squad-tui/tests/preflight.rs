@@ -384,8 +384,9 @@ fn enter_policy_preserves_plan_and_rejects_pending_or_unfunded_reservations() {
 #[test]
 fn enter_policy_respects_exact_allowance_and_reservation_boundaries() {
     let mut view = debate(3, true, false, false, 10);
-    assert!(view.enter_runs(0.1234));
+    assert!(view.enter_runs(0.5));
     assert!(!view.enter_runs(0.123399));
+    assert!(!view.enter_runs(0.499999));
     for absent in [0.0, -1.0, f64::INFINITY, f64::NEG_INFINITY, f64::NAN] {
         assert!(!view.enter_runs(absent));
     }
@@ -393,12 +394,12 @@ fn enter_policy_respects_exact_allowance_and_reservation_boundaries() {
         unreachable!()
     };
     plan.estimate.remaining_usd = plan.estimate.reserved_usd;
-    assert!(view.enter_runs(0.1234));
+    assert!(view.enter_runs(0.5));
     let PendingPreflight::Debate(plan) = &mut view.plan else {
         unreachable!()
     };
     plan.estimate.remaining_usd -= 0.000001;
-    assert!(!view.enter_runs(0.1234));
+    assert!(!view.enter_runs(0.5));
 }
 #[test]
 fn enter_confirmation_contract_inside_above_and_without_limit() {
@@ -443,4 +444,80 @@ fn enter_confirmation_contract_inside_above_and_without_limit() {
             }
         }
     }
+}
+
+fn tune_ceiling_requires_explicit_approval(size: (u16, u16)) {
+    use crossterm::event::{Event, KeyCode, KeyEvent, KeyModifiers};
+    use ratatui::{Terminal, backend::TestBackend};
+    use squad_tui::{app::App, fx::TerminalCaps};
+    use std::time::Duration;
+
+    let mut view = contest(ContestKind::Tune, 3, 6, json!({}));
+    let PendingPreflight::Contest(plan) = &mut view.plan else {
+        unreachable!()
+    };
+    plan.estimate.estimated_usd = 4.68;
+    plan.estimate.reserved_usd = 10.38;
+    let plan_id = plan.plan_id;
+    for (limit, key, approve) in [
+        (5.0, KeyCode::Enter, false),
+        (5.0, KeyCode::Char('y'), true),
+        (10.38, KeyCode::Enter, true),
+    ] {
+        let mut app = App::new(TerminalCaps::resolve(|_| None, false, size.into()).unwrap());
+        app.guided.enabled = false;
+        app.guided.screen = None;
+        app.confirmation_limit_usd = limit;
+        app.acknowledge(RequestResult::PendingConfirmation {
+            request_id: EventId::new(),
+            preflight: view.plan.clone(),
+            cursor: Cursor::new(1).unwrap(),
+        });
+        let mut terminal = Terminal::new(TestBackend::new(size.0, size.1)).unwrap();
+        terminal
+            .draw(|frame| squad_tui::ui::render(&mut app, frame, Duration::ZERO))
+            .unwrap();
+        let text: String = terminal
+            .backend()
+            .buffer()
+            .content
+            .iter()
+            .map(|cell| cell.symbol())
+            .collect();
+        app.handle(
+            Event::Key(KeyEvent::new(key, KeyModifiers::NONE)),
+            Duration::ZERO,
+        );
+        if approve {
+            assert!(
+                matches!(app.pending, Some(Request::ContestConfirm { plan_id: id, .. }) if id == plan_id),
+                "{text}"
+            );
+        } else {
+            assert!(
+                matches!(app.pending, Some(Request::ContestCancel { plan_id: id, .. }) if id == plan_id),
+                "{text}"
+            );
+        }
+        if limit < 10.38 {
+            assert!(
+                text.contains("Back (recommended)")
+                    && text.contains("Y Run")
+                    && text.contains("$10.38"),
+                "{text}"
+            );
+        } else {
+            assert!(text.contains("Run (recommended)"), "{text}");
+        }
+    }
+}
+
+#[test]
+fn tune_ceiling_requires_explicit_approval_80x24() {
+    tune_ceiling_requires_explicit_approval((80, 24));
+}
+
+#[test]
+fn tune_ceiling_requires_explicit_approval_120x36() {
+    tune_ceiling_requires_explicit_approval((120, 36));
 }

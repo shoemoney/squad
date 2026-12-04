@@ -78,11 +78,11 @@ fn contract(size: (u16, u16), limit: f64, enter_runs: bool) {
 }
 #[test]
 fn guided_inside_limit_80x24() {
-    contract((80, 24), 3.0, true);
+    contract((80, 24), 4.0, true);
 }
 #[test]
 fn guided_inside_limit_120x36() {
-    contract((120, 36), 3.0, true);
+    contract((120, 36), 4.0, true);
 }
 #[test]
 fn guided_above_limit_80x24() {
@@ -162,7 +162,7 @@ fn covered_guided_review_leaves_escape_to_visible_session_picker() {
 fn hidden_guided_enter_cancels_even_after_selecting_a_different_price_class() {
     for size in [(60, 20), (80, 15), (40, 24), (80, 24), (120, 36)] {
         let mut a = app();
-        a.confirmation_limit_usd = 3.;
+        a.confirmation_limit_usd = 4.;
         a.acknowledge(RequestResult::PendingConfirmation {
             request_id: EventId::new(),
             preflight: paid_plan(),

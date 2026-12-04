@@ -172,13 +172,13 @@ fn repair_enter_decision(app: &App, option: &squad_protocol::RecoveryOption) -> 
                     .as_ref()
                     .is_some_and(|authority| quoted.authority.as_ref() == Some(authority))
         }) {
-            quote = if app.now_what.quoted_cost.as_ref().is_some_and(|cost| {
-                crate::paid_disclosure::within_limit(cost, app.confirmation_limit_usd)
-            }) {
-                QuoteState::MatchedInsideLimit
-            } else {
-                QuoteState::MatchedOutsideLimit
-            };
+            quote = app
+                .now_what
+                .quoted_cost
+                .as_ref()
+                .map_or(QuoteState::MatchedOutsideLimit, |cost| {
+                    QuoteState::matched(cost, app.confirmation_limit_usd)
+                });
         }
         (RepairMode::Saved(source.mode), called_models(app, source))
     } else if option.action == RecoveryAction::Submit && option.entry_tokens.is_some() {

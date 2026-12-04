@@ -184,7 +184,7 @@ fn native(size: (u16, u16)) -> (App, PlanId) {
     let mut app = App::new(TerminalCaps::resolve(|_| None, false, size.into()).unwrap());
     app.guided.screen = None;
     app.guided.enabled = false;
-    app.confirmation_limit_usd = 3.;
+    app.confirmation_limit_usd = 4.;
     let mut plan = guided_plan();
     let PendingPreflight::Contest(p) = &mut plan else {
         unreachable!()
@@ -202,7 +202,7 @@ fn guided(size: (u16, u16)) -> (App, PlanId) {
     let mut app = App::new(TerminalCaps::resolve(|_| None, false, size.into()).unwrap());
     app.guided.screen = None;
     app.guided.enabled = true;
-    app.confirmation_limit_usd = 3.;
+    app.confirmation_limit_usd = 4.;
     let plan = guided_plan();
     let PendingPreflight::Contest(p) = &plan else {
         unreachable!()

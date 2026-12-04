@@ -8,13 +8,13 @@ Squad uses your OpenRouter key. Paid generations spend its credit. Free roster s
 |:--|:--|
 | Expected cost | Forecast for the admitted work, not a guaranteed bill |
 | Upper bound / reserved cost | Conservative per-attempt allowance with bounded retries |
-| `SQUAD_DEBATE_CONFIRM_USD=2` | Default expected-cost threshold above which approval is required |
+| `SQUAD_DEBATE_CONFIRM_USD=2` | Default confirmation threshold. On a terminal quote review, Enter can approve only when the displayed ceiling fits this threshold |
 | `SQUAD_DAILY_MAX_USD=150` | Default session spending limit, resetting each local calendar day; shared only by work in that session's ledger |
 | Actual cost | Provider-reported usage settles the reservation; unknown receipts can retain a hold |
 
 The setting retains its existing environment-variable name for compatibility. Each session has its own SQLite spend ledger. There is no account-wide daily ceiling across sessions; creating another session starts a separate ledger. Some app screens still call this a “daily” budget; its scope is one session, with a reset each local calendar day.
 
-Confirmation checks the expected cost. It does not guarantee enough budget for every round and retry. A contest can start and later stop at the session limit. Each provider attempt must reserve its bounded cost before dispatch, including replacements. `send --yes` and MCP self-confirmation never bypass this limit.
+Core's initial confirmation check uses the expected cost. When the terminal displays a paid quote, Enter compares the quote ceiling to the confirmation threshold. Above that threshold, Back is recommended and Run requires the printed approval key. Approval does not guarantee enough budget for every round and retry. A contest can start and later stop at the session limit. Each provider attempt must reserve its bounded cost before dispatch, including replacements. `send --yes` and MCP self-confirmation never bypass this limit.
 
 A reservation is headroom, not an additional charge. Do not add it to actual spend. Estimates include supported catalog request/search fees as well as token prices; unknown or unsupported pricing can refuse with `COST_UNKNOWN`. Failed attempts may still cost money.
 

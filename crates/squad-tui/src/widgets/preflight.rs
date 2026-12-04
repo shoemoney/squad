@@ -113,6 +113,14 @@ impl PreflightView {
             } else {
                 format!("Y approval needed: above your {limit_display} confirmation limit.")
             }
+        } else if estimate.reserved_usd > limit {
+            let [ceiling, threshold] = squad_protocol::human_money::compare_usd(
+                (estimate.reserved_usd, MoneyRounding::Up),
+                (limit, MoneyRounding::Nearest),
+            );
+            format!(
+                "Y approval needed: ceiling {ceiling} is above your {threshold} confirmation limit."
+            )
         } else {
             "Review this exact plan; approval cannot bypass the session limit.".into()
         }

@@ -1,5 +1,6 @@
 //! Approval belongs to an exact quote rendered at the current terminal size.
 use crate::app::App;
+use crate::recovery::enter_policy::{EnterPolicy, QuoteState, cost_is_valid};
 use squad_protocol::{ContestId, Cursor, EnvelopePayload, EventId, PendingPreflight, PlanId};
 
 // View authority is scoped to an exact plan, including its owner and carrier.
@@ -197,17 +198,8 @@ pub(crate) fn render_too_small(area: ratatui::layout::Rect, buffer: &mut ratatui
       .wrap(Wrap{trim:false}).render(area,buffer);
 }
 
-pub(crate) fn cost_is_valid(cost: &squad_protocol::DebateEstimate) -> bool {
-    [cost.estimated_usd, cost.reserved_usd, cost.remaining_usd]
-        .into_iter()
-        .all(|n| n.is_finite() && n >= 0.)
-}
 pub(crate) fn within_limit(cost: &squad_protocol::DebateEstimate, limit: f64) -> bool {
-    limit.is_finite()
-        && limit > 0.
-        && cost_is_valid(cost)
-        && cost.estimated_usd <= limit
-        && cost.reserved_usd <= cost.remaining_usd
+    QuoteState::matched(cost, limit).enter_policy(false) == EnterPolicy::ApproveInsideLimit
 }
 impl App {
     pub(crate) fn followup_disclosure_id(&self) -> Option<ReviewId> {

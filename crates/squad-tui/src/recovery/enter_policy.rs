@@ -1,5 +1,5 @@
 //! Enter distinguishes a proven admission step from an approval or ordinary work.
-use squad_protocol::FollowupMode;
+use squad_protocol::{DebateEstimate, FollowupMode};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum PriceClass {
@@ -25,6 +25,41 @@ pub enum EnterPolicy {
     Navigate,
     ApproveInsideLimit,
     Back,
+}
+
+pub(crate) fn cost_is_valid(cost: &DebateEstimate) -> bool {
+    [cost.estimated_usd, cost.reserved_usd, cost.remaining_usd]
+        .into_iter()
+        .all(|amount| amount.is_finite() && amount >= 0.0)
+}
+
+impl QuoteState {
+    /// Classify the matched quote using the same ceiling shown in the review.
+    pub(crate) fn matched(cost: &DebateEstimate, limit: f64) -> Self {
+        if limit.is_finite()
+            && limit > 0.0
+            && cost_is_valid(cost)
+            && cost.estimated_usd <= limit
+            && cost.reserved_usd <= limit
+            && cost.reserved_usd <= cost.remaining_usd
+        {
+            Self::MatchedInsideLimit
+        } else {
+            Self::MatchedOutsideLimit
+        }
+    }
+
+    // A frozen review can only approve or go back. A proven repair may also
+    // navigate to a fresh review without approving the current quote.
+    pub(crate) fn enter_policy(self, allow_navigation: bool) -> EnterPolicy {
+        match self {
+            Self::MatchedInsideLimit => EnterPolicy::ApproveInsideLimit,
+            Self::Missing | Self::MatchedOutsideLimit | Self::Unmatched if allow_navigation => {
+                EnterPolicy::Navigate
+            }
+            _ => EnterPolicy::Back,
+        }
+    }
 }
 
 /// `called_models` contains the resolved executors, including required judges,
@@ -61,12 +96,7 @@ pub fn repair_enter_policy(
             }
         }
         RepairMode::Saved(BlowItUp | NegativeNancy | Forge | Prd | Grill | TournamentRematch) => {
-            match authority {
-                MatchedInsideLimit => ApproveInsideLimit,
-                Missing => Navigate,
-                MatchedOutsideLimit | Unmatched if blocked_action => Navigate,
-                MatchedOutsideLimit | Unmatched => Back,
-            }
+            authority.enter_policy(authority == Missing || blocked_action)
         }
         // Patch/Ask queue ordinary replies, DebateRematch collects unpriced
         // candidate answers, and RepeatOriginal can replay ordinary messages.

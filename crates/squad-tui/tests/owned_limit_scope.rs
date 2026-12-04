@@ -34,7 +34,7 @@ fn scope_contract(size: (u16, u16), guided: bool) {
     a.guided.enabled = guided;
     a.guided.screen = None;
     a.viewport_size = size.into();
-    a.confirmation_limit_usd = 3.;
+    a.confirmation_limit_usd = 4.;
     a.acknowledge(RequestResult::PendingConfirmation {
         request_id: EventId::new(),
         preflight: paid_plan(),

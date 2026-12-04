@@ -10,7 +10,7 @@ fn app() -> App {
     );
     app.guided.enabled = true;
     // These roster-preservation cases explicitly configure an allowance for this stage.
-    app.confirmation_limit_usd = 3.0;
+    app.confirmation_limit_usd = 4.0;
     app.viewport_size = ratatui::layout::Size::new(120, 36);
     app
 }
