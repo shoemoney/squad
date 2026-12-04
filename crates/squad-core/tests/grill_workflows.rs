@@ -409,6 +409,26 @@ impl SendTrace {
         // Serialize simultaneous accepts into one recorded order. The read
         // transaction keeps every table at the same committed snapshot.
         let mut records = self.records.lock().unwrap();
+        let saved = self.snapshot();
+        // wiremock exposes the exact template through Debug, but no body getter.
+        // Decode its byte array as well so the receipt contains readable SSE.
+        let template = format!("{response:?}");
+        let body = template
+            .split_once("body: Some(")
+            .and_then(|(_, tail)| tail.split_once("), delay:"))
+            .and_then(|(bytes, _)| serde_json::from_str::<Vec<u8>>(bytes).ok())
+            .map(|bytes| String::from_utf8(bytes).unwrap())
+            .expect("diagnostic receipt must contain the exact readable provider response body");
+        let ordinal = records.len() + 1;
+        records.push(serde_json::json!({
+            "send": ordinal,
+            "request": serde_json::from_slice::<serde_json::Value>(&request.body).unwrap(),
+            "providerAnswer": body,
+            "providerResponseTemplate": template,
+            "committedBeforeThisResponse": saved,
+        }));
+    }
+    fn snapshot(&self) -> serde_json::Value {
         let mut db = rusqlite::Connection::open_with_flags(
             &self.db_path,
             rusqlite::OpenFlags::SQLITE_OPEN_READ_ONLY,
@@ -474,24 +494,190 @@ impl SendTrace {
                 .unwrap();
             saved.insert(name.into(), values.into());
         }
-        // wiremock exposes the exact template through Debug, but no body getter.
-        // Decode its byte array as well so the receipt contains readable SSE.
-        let template = format!("{response:?}");
-        let body = template
-            .split_once("body: Some(")
-            .and_then(|(_, tail)| tail.split_once("), delay:"))
-            .and_then(|(bytes, _)| serde_json::from_str::<Vec<u8>>(bytes).ok())
-            .map(|bytes| String::from_utf8(bytes).unwrap())
-            .expect("diagnostic receipt must contain the exact readable provider response body");
-        let ordinal = records.len() + 1;
-        records.push(serde_json::json!({
-            "send": ordinal,
-            "request": serde_json::from_slice::<serde_json::Value>(&request.body).unwrap(),
-            "providerAnswer": body,
-            "providerResponseTemplate": template,
-            "committedBeforeThisResponse": saved,
-        }));
+        serde_json::Value::Object(saved)
     }
+
+    fn emit_terminal_and_check(&self, label: &str) {
+        let saved = self.snapshot();
+        eprintln!(
+            "TERMINAL_DATABASE_RECEIPT {label}\n{}",
+            serde_json::to_string_pretty(&saved).unwrap()
+        );
+        let records = self.records.lock().unwrap();
+        let attempts = saved["attempts"].as_array().unwrap();
+        let work = saved["work"].as_array().unwrap();
+        let mut traced = std::collections::BTreeSet::new();
+        let mut expected_spent = 0_i64;
+        let mut capacity_consumed = 0_i64;
+        let mut accepted_estimate = None;
+        let mut accepted_shares = None;
+        for send in records.iter() {
+            let before = &send["committedBeforeThisResponse"];
+            let model = &send["request"]["model"];
+            let candidates: Vec<_> = before["attempts"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .filter(|a| a["model"] == *model && a["ended_at"].is_null())
+                .collect();
+            assert_eq!(
+                candidates.len(),
+                1,
+                "each HTTP send has one identifiable durable start"
+            );
+            let start = candidates[0];
+            let key = (
+                start["work_id"].as_str().unwrap().to_owned(),
+                start["attempt"].as_u64().unwrap(),
+            );
+            assert!(
+                traced.insert(key.clone()),
+                "one HTTP send per physical attempt"
+            );
+            let final_attempt = attempts
+                .iter()
+                .find(|a| a["work_id"] == start["work_id"] && a["attempt"] == start["attempt"])
+                .unwrap();
+            let usage = send["providerAnswer"]
+                .as_str()
+                .unwrap()
+                .lines()
+                .filter_map(|line| line.strip_prefix("data: "))
+                .filter_map(|line| serde_json::from_str::<serde_json::Value>(line).ok())
+                .find_map(|value| value.get("usage").cloned())
+                .expect("scripted provider response includes exact usage");
+            let cost = (usage["cost"].as_f64().unwrap() * 1_000_000.0).round() as i64;
+            expected_spent += cost;
+            assert_eq!(final_attempt["outcome"], "completed");
+            assert_eq!(final_attempt["unresolved"], 0);
+            assert_eq!(final_attempt["reported_cost_micros"], cost);
+            assert_eq!(final_attempt["settled_cost_micros"], cost);
+            let retained_usage: serde_json::Value =
+                serde_json::from_str(final_attempt["usage_json"].as_str().unwrap()).unwrap();
+            assert_eq!(retained_usage["inputTokens"], usage["prompt_tokens"]);
+            assert_eq!(retained_usage["outputTokens"], usage["completion_tokens"]);
+            assert_eq!(
+                (retained_usage["costUsd"].as_f64().unwrap() * 1_000_000.0).round() as i64,
+                cost
+            );
+            let current = before["work"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .find(|w| w["work_id"] == start["work_id"])
+                .unwrap();
+            if !current["step_id"].is_null() {
+                // Parallel fanout can durably start several requests before
+                // the first HTTP acceptance. Count every durable contest start
+                // in this snapshot, rather than only earlier trace ordinals.
+                capacity_consumed = before["attempts"]
+                    .as_array()
+                    .unwrap()
+                    .iter()
+                    .filter(|a| !a["contest_id"].is_null())
+                    .map(|a| {
+                        let w = before["work"]
+                            .as_array()
+                            .unwrap()
+                            .iter()
+                            .find(|w| w["work_id"] == a["work_id"])
+                            .unwrap();
+                        let m: serde_json::Value =
+                            serde_json::from_str(w["scheduling_meta"].as_str().unwrap()).unwrap();
+                        m["attemptReservationMicros"].as_i64().unwrap()
+                    })
+                    .sum();
+                let plan: serde_json::Value =
+                    serde_json::from_str(before["contests"][0]["plan_json"].as_str().unwrap())
+                        .unwrap();
+                let estimate = &plan["estimate"];
+                let shares = &plan["settings"]["attemptShares"];
+                if let Some(original) = &accepted_estimate {
+                    assert_eq!(estimate, original, "accepted quote stays frozen");
+                } else {
+                    accepted_estimate = Some(estimate.clone());
+                }
+                if let Some(original) = &accepted_shares {
+                    assert_eq!(shares, original, "accepted attempt prices stay frozen");
+                } else {
+                    accepted_shares = Some(shares.clone());
+                }
+                let quote =
+                    (estimate["reservedUsd"].as_f64().unwrap() * 1_000_000.0).round() as i64;
+                let remainder: i64 = before["reservations"]
+                    .as_array()
+                    .unwrap()
+                    .iter()
+                    .filter(|r| !r["plan_id"].is_null() && r["work_id"].is_null())
+                    .map(|r| r["amount_micros"].as_i64().unwrap())
+                    .sum();
+                assert!(quote > 0 && capacity_consumed <= quote);
+                assert_eq!(
+                    remainder,
+                    quote - capacity_consumed,
+                    "every physical start consumes only frozen quoted capacity"
+                );
+            }
+        }
+        for attempt in attempts {
+            let key = (
+                attempt["work_id"].as_str().unwrap().to_owned(),
+                attempt["attempt"].as_u64().unwrap(),
+            );
+            if !traced.contains(&key) {
+                assert!(
+                    attempt["target"].as_str().unwrap().starts_with("ping:"),
+                    "unlisted attempt must be a native fixture ping"
+                );
+                assert_eq!(attempt["reported_cost_micros"], 0);
+                assert_eq!(attempt["settled_cost_micros"], 0);
+                assert_eq!(attempt["unresolved"], 0);
+            }
+        }
+        let quote = (accepted_estimate.unwrap()["reservedUsd"].as_f64().unwrap() * 1_000_000.0)
+            .round() as i64;
+        let final_plan: serde_json::Value =
+            serde_json::from_str(saved["contests"][0]["plan_json"].as_str().unwrap()).unwrap();
+        assert_eq!(
+            (final_plan["estimate"]["reservedUsd"].as_f64().unwrap() * 1_000_000.0).round() as i64,
+            quote
+        );
+        assert!(
+            saved["contests"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .all(|c| c["active"] == 0)
+        );
+        assert!(
+            saved["reservations"].as_array().unwrap().is_empty(),
+            "terminal releases unused capacity and settled physical holds"
+        );
+        for row in saved["spend_daily"].as_array().unwrap() {
+            assert_eq!(row["reserved_micros"], 0);
+            assert_eq!(row["unknown_calls"], 0);
+        }
+        let spent: i64 = saved["spend_daily"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|r| r["spent_micros"].as_i64().unwrap())
+            .sum();
+        assert_eq!(
+            spent, expected_spent,
+            "terminal cost equals exact scripted provider usage, including any zero-cost calls"
+        );
+        assert!(work.iter().all(|w| {
+            let metadata: serde_json::Value =
+                serde_json::from_str(w["scheduling_meta"].as_str().unwrap()).unwrap();
+            metadata["resultUnknown"] != true
+        }));
+        eprintln!(
+            "TERMINAL_MONEY_CHECK {label}: accepted={quote}, consumed_capacity={capacity_consumed}, unused_capacity_released={}, spent={spent}, reserved=0, unknown=0",
+            quote - capacity_consumed
+        );
+    }
+
     fn emit(&self, label: &str) {
         eprintln!(
             "HTTP_ACCEPTANCE_RECEIPT {label}\n{}",
@@ -538,6 +724,8 @@ async fn invalid_pass_is_retried_and_skipped_without_survival() {
     send(&f, &room, "@member0 $grill").await;
     f.wait(|| terminal(&f)).await;
     trace.emit("grill invalid_pass_is_retried_and_skipped_without_survival");
+    trace.emit_terminal_and_check("grill invalid_pass_is_retried_and_skipped_without_survival");
+    no_reservation(&f);
     assert_eq!(calls(&f, "grill.question"), 12);
     assert_bounded_replacements(&f, "grill.question", 4);
     assert_eq!(f.count("grill.pass"), 4);
@@ -557,6 +745,8 @@ async fn leader_exhaustion_preserves_last_plan() {
     send(&f, &room, "@member0 $grill").await;
     f.wait(|| terminal(&f)).await;
     trace.emit("grill leader_exhaustion_preserves_last_plan");
+    trace.emit_terminal_and_check("grill leader_exhaustion_preserves_last_plan");
+    no_reservation(&f);
     assert_eq!(status(&f), "FAILED");
     assert_eq!(calls(&f, "grill.answer"), 3);
     assert_bounded_replacements(&f, "grill.answer", 1);
