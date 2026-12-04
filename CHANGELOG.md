@@ -14,6 +14,8 @@ Changes since v0.9.0-beta.1.
 - **Fixed:** Align Blow it up ruling instructions with all three supplied schema statuses and distinguish unchallenged findings from whole-report judge fallback.
 
 ### Model catalog
+
+- **Fixed:** Disclose retired saved bindings before startup checks and require an explicit run-local choice for retired proof selections.
 - **Fixed:** Baseline hint-only metadata and acknowledged catalog retirements; reject stale refresh captures and keep historical missing hints from blocking proposals.
 
 - **Fixed:** Refresh release model metadata, hide five vanished IDs and the unserved free router, and audit prices, capabilities, expiry and provider availability in the daily catalog workflow.

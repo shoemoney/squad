@@ -1,0 +1,19 @@
+Waiting for CI/build slot before focused
+Preflight focused: CI idle; nice 15; 1 other Cargo/nextest processes
+26191 cargo
+focused finished: 0
+Preflight core-full: CI idle; nice 15; 1 other Cargo/nextest processes
+26191 cargo
+core-full finished: 0
+Preflight agents-doc: CI idle; nice 15; 0 other Cargo/nextest processes
+
+agents-doc finished: 0
+Preflight cli-doc: CI idle; nice 15; 0 other Cargo/nextest processes
+
+cli-doc finished: 0
+Preflight fmt: CI idle; nice 15; 0 other Cargo/nextest processes
+
+fmt finished: 0
+Preflight clippy: CI idle; nice 15; 0 other Cargo/nextest processes
+
+clippy finished: 0

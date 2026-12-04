@@ -69,10 +69,14 @@ pub fn choose(id: &str, inventory: &Catalog, interactive: bool) -> Result<String
                 .collect();
             for (index, model) in candidates.iter().enumerate() {
                 eprintln!(
-                    "{}. {} [{}; USD/token {}]",
+                    "{}. {} [{}; provider pricing {}]",
                     index + 1,
                     model.id,
-                    if model.is_free() { "FREE" } else { "PAID" },
+                    if model.is_free() {
+                        "FREE"
+                    } else {
+                        "PAID/unknown"
+                    },
                     model.pricing
                 );
             }
