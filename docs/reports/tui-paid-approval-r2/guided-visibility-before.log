@@ -1,0 +1,50 @@
+warning: variants `Preflight` and `Guided` are never constructed
+ --> crates/squad-tui/src/paid_disclosure.rs:7:5
+  |
+6 | pub(crate) enum ReviewId {
+  |                 -------- variants in this enum
+7 |     Preflight(PlanId),
+  |     ^^^^^^^^^
+8 |     Guided(PlanId),
+  |     ^^^^^^
+  |
+  = note: `ReviewId` has derived impls for the traits `Debug` and `Clone`, but these are intentionally ignored during dead code analysis
+  = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: `squad-tui` (lib) generated 1 warning
+   Compiling squad-tui v0.9.0-beta.1 (/home/shoemoney/.t3/worktrees/Squad/fix-v1.0.0-tui-blind-c--89483b85e05f2e5a/crates/squad-tui)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.19s
+     Running tests/guided_visibility.rs (/data/cache/targets/blind-c-paid-r2/debug/deps/guided_visibility-d51ccccfb4a7254d)
+
+running 3 tests
+test invisible_guided_quote_cannot_approve ... FAILED
+test guided_resize_invalidates_approval_before_redraw ... FAILED
+test overflowing_guided_prices_require_a_larger_window ... FAILED
+
+failures:
+
+---- invisible_guided_quote_cannot_approve stdout ----
+
+thread 'invisible_guided_quote_cannot_approve' (2142772) panicked at crates/squad-tui/tests/guided_visibility.rs:40:3:
+(60, 20): Some(ContestConfirm { request_id: EventId(01a24033-4332-75b8-ae87-744aabd2981f), contest_id: ContestId(01a24033-4331-7274-9fef-34d96d02fd89), plan_id: PlanId(01a24033-4331-7274-9fef-34da98b76ba5) })
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- guided_resize_invalidates_approval_before_redraw stdout ----
+
+thread 'guided_resize_invalidates_approval_before_redraw' (2142771) panicked at crates/squad-tui/tests/guided_visibility.rs:48:3:
+assertion failed: a.pending.is_none()
+
+---- overflowing_guided_prices_require_a_larger_window stdout ----
+
+thread 'overflowing_guided_prices_require_a_larger_window' (2142773) panicked at crates/squad-tui/tests/guided_visibility.rs:58:3:
+┌ Whole guided path · before paid work ────────────────────────────────────────┐│ Tournament: Likely $2.35; at most $3.52                                      ││ Remaining $4.00. Planned full-attempt bounds: $17.38.                        ││ The whole chain's worst case, $17.38, is above your $4.00 limit; running one ││ stage at a time.                                                             ││ Explicit paid approval required: Enter goes back; 3/t approves this plan.    ││   1/f Free models · $0; keep the brief                                       ││   2/c Choose cheaper paid models; keep the brief                             ││   3/t Keep chosen models · run stage by stage                                ││ > 4/q Cancel · keep the brief (recommended)                                  ││                                                                              ││ stage0 long mapped model long mapped model long mapped model long mapped     ││ model long mapped model long mapped model long mapped model long mapped      ││ model long mapped model long mapped model : first-pass bound $0.12; all      ││ attempts $0.23                                                               ││ stage1 long mapped model long mapped model long mapped model long mapped     ││ model long mapped model long mapped model long mapped model long mapped      ││ model long mapped model long mapped model : first-pass bound $0.12; all      ││ attempts $0.23                                                               ││ stage2 long mapped model long mapped model long mapped model long mapped     ││ model long mapped model long mapped model long mapped model long mapped      ││                                                                              ││ ↑/↓ Choose · Enter Use selected · Esc/q Cancel · F1 Help                     │└──────────────────────────────────────────────────────────────────────────────┘
+
+
+failures:
+    guided_resize_invalidates_approval_before_redraw
+    invisible_guided_quote_cannot_approve
+    overflowing_guided_prices_require_a_larger_window
+
+test result: FAILED. 0 passed; 3 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+error: test failed, to rerun pass `-p squad-tui --test guided_visibility`

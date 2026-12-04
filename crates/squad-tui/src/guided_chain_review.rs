@@ -18,7 +18,19 @@ pub struct Review {
     plan: PendingPreflight,
     pub forecast: Forecast,
     selected: usize,
+    enter_runs: bool,
     changing: Option<(EventId, Change)>,
+}
+impl Review {
+    pub(crate) fn disclosure_id(&self) -> crate::paid_disclosure::ReviewId {
+        crate::paid_disclosure::ReviewId::Guided(
+            crate::widgets::preflight::PreflightView {
+                plan: self.plan.clone(),
+                pending: false,
+            }
+            .plan_id(),
+        )
+    }
 }
 impl App {
     pub(crate) fn guided_chain_forecast_required(&self, request: &Request) -> bool {
@@ -52,7 +64,7 @@ impl App {
         // that exact plan, before it can intercept another saved-menu action.
         if self.guided_chain_review.as_ref().is_some_and(|review| {
             review.changing.is_none()
-                && !self.session.snapshot.preflights.iter().any(|pending| {
+                && !self.cost_review().is_some_and(|pending| {
                     matches!((&review.plan,pending),
                     (PendingPreflight::Contest(review),PendingPreflight::Contest(live))
                     if review.contest_id==live.contest_id && review.plan_id==live.plan_id)
@@ -63,7 +75,7 @@ impl App {
         if self.guided_chain_review.is_some() || self.awaiting_ack {
             return;
         }
-        let Some(plan) = self.session.snapshot.preflights.first().cloned() else {
+        let Some(plan) = self.cost_review().cloned() else {
             return;
         };
         if let PendingPreflight::Contest(tournament) = &plan
@@ -91,9 +103,15 @@ impl App {
             stages:vec![],reserved_usd:None,remaining_usd:tournament.estimate.remaining_usd,affordable:false,next_stage_affordable:false,
             method:"The remaining guided stages could not be priced. Keep the chosen models and review each stage when it is reached; changing models remains an explicit choice.".into(),
         });
+        let enter_runs = crate::widgets::preflight::PreflightView {
+            plan: plan.clone(),
+            pending: false,
+        }
+        .enter_runs(self.confirmation_limit_usd);
         self.guided_chain_review = Some(Review {
             plan: plan.clone(),
-            selected: 2,
+            selected: if enter_runs { 2 } else { 3 },
+            enter_runs,
             forecast,
             changing: None,
         });
@@ -121,7 +139,7 @@ impl App {
         }
     }
     pub(crate) fn guided_chain_event(&mut self, event: &Event) -> bool {
-        if self.help.is_some() || self.guided_chain_review.is_none() {
+        if self.paid_review_covered() || self.guided_chain_review.is_none() {
             return false;
         }
         let Event::Key(key) = event else {
@@ -137,6 +155,11 @@ impl App {
         if review.changing.is_some() {
             return true;
         }
+        review.enter_runs = crate::widgets::preflight::PreflightView {
+            plan: review.plan.clone(),
+            pending: false,
+        }
+        .enter_runs(self.confirmation_limit_usd);
         let action = match key.code {
             KeyCode::Up => {
                 review.selected = review.selected.saturating_sub(1);
@@ -146,7 +169,11 @@ impl App {
                 review.selected = (review.selected + 1).min(3);
                 None
             }
-            KeyCode::Enter => Some(review.selected),
+            KeyCode::Enter => Some(if review.enter_runs {
+                review.selected
+            } else {
+                3
+            }),
             KeyCode::Char('f') | KeyCode::Char('1') => Some(0),
             KeyCode::Char('c') | KeyCode::Char('2') => Some(1),
             KeyCode::Char('t') | KeyCode::Char('3') => Some(2),
@@ -169,7 +196,7 @@ impl App {
                     })
                     .collect::<String>();
                 help.notice = Some(format!(
-                    "{}{details}\n1/f Choose free models ($0); explicitly replace the chosen roster\n2/c Choose cheaper paid models\n3/t Keep chosen models (selected); approve this tournament, then quote each later stage\n4/q/Esc Cancel and keep the brief",
+                    "{}{details}\n1/f Choose free models ($0); explicitly replace the chosen roster\n2/c Choose cheaper paid models\n3/t Keep chosen models; explicitly approve this tournament, then quote each later stage\nAbove your confirmation limit or without one: Enter cancels; use 3/t to approve.\n4/q/Esc Cancel and keep the brief",
                     review.forecast.method
                 ));
                 self.help = Some(help);
@@ -177,7 +204,23 @@ impl App {
             }
             _ => None,
         };
-        if let Some(action) = action {
+        if let Some(mut action) = action {
+            if (action == 2 || key.code == KeyCode::Enter)
+                && !self.price_was_drawn(
+                    self.guided_chain_review
+                        .as_ref()
+                        .expect("review")
+                        .disclosure_id(),
+                )
+            {
+                if key.code == KeyCode::Enter {
+                    action = 3;
+                } else {
+                    self.notice=Some("Read the complete price before approving. Resize if prompted; Enter/Esc/q Back · F1 Help.".into());
+                    self.dirty = true;
+                    return true;
+                }
+            }
             let plan = self
                 .guided_chain_review
                 .as_ref()
@@ -218,35 +261,35 @@ impl App {
     }
 }
 pub fn rect(area: Rect) -> Rect {
-    let width = area.width.min(104);
-    let height = area.height.min(25);
-    Rect::new(
-        area.x + (area.width - width) / 2,
-        area.y + (area.height - height) / 2,
-        width,
-        height,
-    )
+    area
 }
-pub fn render(review: &Review, theme: &crate::theme::Theme, area: Rect, buffer: &mut Buffer) {
-    let body = crate::wizard::frame(
-        theme,
-        area,
-        buffer,
-        "Whole guided path · before paid work",
-        &[
-            ("↑/↓", "Choose"),
-            ("Enter", "Use selected"),
-            ("Esc/q", "Cancel"),
-            ("F1", "Help"),
-        ],
-    );
+pub fn render(
+    review: &Review,
+    theme: &crate::theme::Theme,
+    area: Rect,
+    buffer: &mut Buffer,
+) -> bool {
+    let footer = [
+        ("↑/↓", "Highlight"),
+        (
+            "Enter",
+            if review.enter_runs {
+                "Use selected"
+            } else {
+                "Back; 3/t approves"
+            },
+        ),
+        ("Esc/q", "Cancel"),
+        ("F1", "Help"),
+    ];
+    let body = crate::wizard::frame_body(theme, area, &footer);
     let mut lines = vec![Line::raw(match review.forecast.reserved_usd {
         Some(reserve) => format!(
-            "Remaining ${:.2}. Planned full-attempt bounds: ${reserve:.2}.",
+            "Session remaining ${:.6} · full path at most ${reserve:.6}.",
             review.forecast.remaining_usd
         ),
         None => format!(
-            "Remaining ${:.2}. This roster cannot quote the complete path.",
+            "Session remaining ${:.6}. This roster cannot quote the full path.",
             review.forecast.remaining_usd
         ),
     })];
@@ -254,16 +297,20 @@ pub fn render(review: &Review, theme: &crate::theme::Theme, area: Rect, buffer: 
         lines.insert(
             0,
             Line::raw(format!(
-                "Tournament: Likely ${:.2}; at most ${:.2}",
+                "Tournament: Likely ${:.6}; at most ${:.6}",
                 plan.estimate.estimated_usd, plan.estimate.reserved_usd
             )),
         );
     }
+    lines.push(Line::raw(format!(
+        "Session limit: {}",
+        crate::widgets::preflight::SESSION_LIMIT_SCOPE
+    )));
     if !review.forecast.affordable {
         lines.push(Line::styled(
             match review.forecast.reserved_usd {
                 Some(bound) => format!(
-                    "The whole chain's worst case, ${bound:.2}, is above your ${:.2} limit; running one stage at a time.",
+                    "Whole path worst case ${bound:.6} exceeds available session funds ${:.6}; quote stages separately.",
                     review.forecast.remaining_usd
                 ),
                 None => "Future stages could not be priced; keeping your models and quoting each stage. F1 shows the reason.".into(),
@@ -282,6 +329,11 @@ pub fn render(review: &Review, theme: &crate::theme::Theme, area: Rect, buffer: 
             theme.warning(),
         ));
     }
+    if !review.enter_runs {
+        lines.push(Line::raw(
+            "Explicit paid approval required: Enter goes back; 3/t approves this plan.",
+        ));
+    }
     let labels = [
         "1/f Free models · $0; keep the brief",
         "2/c Choose cheaper paid models; keep the brief",
@@ -295,8 +347,13 @@ pub fn render(review: &Review, theme: &crate::theme::Theme, area: Rect, buffer: 
     for (index, label) in labels.iter().enumerate() {
         lines.push(Line::styled(
             format!(
-                "{} {label}",
-                if review.selected == index { ">" } else { " " }
+                "{} {label}{}",
+                if review.selected == index { ">" } else { " " },
+                if index == if review.enter_runs { 2 } else { 3 } {
+                    " (recommended)"
+                } else {
+                    ""
+                }
             ),
             if review.selected == index {
                 theme.selected()
@@ -305,12 +362,11 @@ pub fn render(review: &Review, theme: &crate::theme::Theme, area: Rect, buffer: 
             },
         ));
     }
-    lines.push(Line::raw(""));
     for stage in &review.forecast.stages {
         lines.push(Line::raw(
             match (stage.first_pass_bound_usd, stage.reserved_usd) {
                 (Some(first), Some(all)) => format!(
-                    "{}: first-pass bound ${first:.2}; all attempts ${all:.2}",
+                    "{}: first-pass ${first:.6}; all attempts ${all:.6}",
                     stage.stage
                 ),
                 _ => format!(
@@ -328,7 +384,9 @@ pub fn render(review: &Review, theme: &crate::theme::Theme, area: Rect, buffer: 
     {
         lines.push(Line::raw("Future maximum inputs may need a summary or different model; actual source is checked before each stage. F1: details."));
     }
-    lines.push(Line::raw("Future source sizes are projected from output ceilings; each stage is checked again. These are bounds, not charges."));
+    lines.push(Line::raw(
+        "F1: assumptions and projections; each later stage is quoted again.",
+    ));
     if review.changing.is_some() {
         lines.insert(
             0,
@@ -338,7 +396,49 @@ pub fn render(review: &Review, theme: &crate::theme::Theme, area: Rect, buffer: 
             ),
         );
     }
-    Paragraph::new(lines)
-        .wrap(Wrap { trim: false })
-        .render(body, buffer);
+    use unicode_width::UnicodeWidthStr;
+    let longest = lines
+        .iter()
+        .map(ToString::to_string)
+        .flat_map(|line| {
+            line.split_whitespace()
+                .filter(|word| word.contains('$'))
+                .map(UnicodeWidthStr::width)
+                .collect::<Vec<_>>()
+        })
+        .max()
+        .unwrap_or(0);
+    let required_width = (longest as u16)
+        .saturating_add(area.width.saturating_sub(body.width))
+        .max(crate::layout::MIN_WIDTH);
+    let paragraph = Paragraph::new(lines).wrap(Wrap { trim: false });
+    let rows = paragraph.line_count(body.width.max(1));
+    if area.width < required_width
+        || area.height < crate::layout::MIN_HEIGHT
+        || rows > usize::from(body.height)
+    {
+        let height = (rows.min(usize::from(u16::MAX)) as u16)
+            .saturating_add(area.height.saturating_sub(body.height))
+            .saturating_add(1)
+            .max(crate::layout::MIN_HEIGHT);
+        let body = crate::wizard::frame(
+            theme,
+            area,
+            buffer,
+            "Paid quote needs more room",
+            &[("Enter/Esc/q", "Back (recommended)"), ("F1", "Help")],
+        );
+        Paragraph::new(format!("Window too small for this paid quote: needs {required_width}×{height}. Resize to read all prices; approval is disabled. Esc/q: Back · F1: Help."))
+            .wrap(Wrap{trim:false}).render(body,buffer);
+        return false;
+    }
+    let body = crate::wizard::frame(
+        theme,
+        area,
+        buffer,
+        "Whole guided path · before paid work",
+        &footer,
+    );
+    paragraph.render(body, buffer);
+    true
 }

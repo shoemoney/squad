@@ -203,7 +203,7 @@ async fn completes_in_timeline(kind: ContestKind, command: &str, summary: &str, 
                             .as_ref()
                             .is_some_and(squad_tui::session::contest_active)
                     });
-                if active && interactive.session.snapshot.preflights.is_empty() {
+                if active && interactive.cost_review().is_none() {
                     use crossterm::event::{Event, KeyCode, KeyEvent, KeyModifiers};
                     active_phases.insert(format!("{:?}", interactive.session.contests));
                     for code in [KeyCode::F(8), KeyCode::Esc] {

@@ -235,6 +235,12 @@ async fn save(app: &mut App, room: &RoomHandle, root: &std::path::Path) {
         std::fs::write(dir.join(name), text + "\n").unwrap();
     }
 }
+fn draw_review(app: &mut App) {
+    let mut terminal = ratatui::Terminal::new(ratatui::backend::TestBackend::new(120, 36)).unwrap();
+    terminal
+        .draw(|frame| squad_tui::ui::render(app, frame, Duration::ZERO))
+        .unwrap();
+}
 async fn accept_menu_request(app: &mut App, room: &RoomHandle, request: Request) {
     let quoted_approval = matches!(request, Request::FollowupApprove { .. });
     let mut result = room.submit(request).await;
@@ -264,8 +270,9 @@ async fn accept_menu_request(app: &mut App, room: &RoomHandle, request: Request)
                 plan.estimate.reserved_usd
             );
             app.acknowledge(result);
+            draw_review(app);
             app.handle(
-                Event::Key(KeyEvent::new(KeyCode::Enter, KeyModifiers::NONE)),
+                Event::Key(KeyEvent::new(KeyCode::Char('y'), KeyModifiers::NONE)),
                 Duration::ZERO,
             );
             let Some(Request::ContestConfirm {
@@ -274,7 +281,7 @@ async fn accept_menu_request(app: &mut App, room: &RoomHandle, request: Request)
                 request_id,
             }) = app.pending.take()
             else {
-                panic!("a correlated changed-bound review must preselect forward")
+                panic!("a drawn changed-bound review must accept explicit approval")
             };
             assert_eq!(actual, contest_id);
             assert_eq!(actual_plan, plan_id);
@@ -357,6 +364,7 @@ async fn checked_menu_quote(
         app.pending.is_none(),
         "receiving a quote never approves provider work"
     );
+    draw_review(app);
     Some((estimate, authority, source))
 }
 async fn resolve_cost_quote(app: &mut App, room: &RoomHandle) -> Option<FollowupQuoteAuthority> {
