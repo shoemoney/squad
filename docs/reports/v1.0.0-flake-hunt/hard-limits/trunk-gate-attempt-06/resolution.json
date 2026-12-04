@@ -1,0 +1,9 @@
+{
+  "source": "d0420486cf07ea2d495f8d12cb35024a39938375",
+  "passed": 4797,
+  "failed": 1,
+  "ignored": 17,
+  "failure": "squad-tui::e2e_inventory$every_interactive_source_change_requires_an_inventory_review",
+  "cause": "Source lock was not regenerated for the new session-wait helper in sessions.rs.",
+  "fix": "Reviewed one source-hash update; generated feature inventory content is unchanged. Check and all four negative inventory checks pass. No test assertion/deadline/ignore changed."
+}

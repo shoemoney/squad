@@ -1,0 +1,7 @@
+Waiting for already-running standard gate: d0420486cf07ea2d495f8d12cb35024a39938375
+Waiting for already-running standard gate: d0420486cf07ea2d495f8d12cb35024a39938375
+Traceback (most recent call last):
+  File "/home/shoemoney/squad-targets/flakes-tools/complete-validation.py", line 7, in <module>
+    assert (gate/'exit.txt').read_text().strip()=='0','Standard gate failed; stop without retries'
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: Standard gate failed; stop without retries
