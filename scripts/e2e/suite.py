@@ -630,7 +630,10 @@ def themes(room):
     text = files[0].read_text()
     assert 'dracula' in text
     out = room.invoke('theme', 'new', 'e2e-theme', code=2)
-    assert out.stderr
+    assert 'Review choices (recommended): squad theme list.' in out.stderr
+    assert 'Try a new name:' in out.stderr and 'Keep current theme:' in out.stderr
+    rows = room.invoke('theme', 'new', 'e2e-theme', '--json', code=2, json_output=True)
+    assert 'Review choices (recommended):' in json_error(rows, 'INVALID_COMMAND')['error']['message']
     assert files[0].read_text() == text, 'existing theme overwritten'
     room.invoke('theme', 'new', '../escape', code=2)
     room.invoke('theme', 'new', 'other', '--from', 'absent', code=2)
@@ -906,6 +909,7 @@ def environment(room):
         assert 'Configuration: FAIL' in out.stdout
     out = room.invoke('doctor', code=1, env={'SQUAD_PROMPTS_DIR': str(room.root / 'absent-prompts')})
     doctor_check(out.stdout, 'Prompt pack', 'FAIL -')
+    assert 'Embedded prompts (recommended):' in out.stdout and 'Repair override:' in out.stdout
     room.invoke('doctor', code=1, env={'SQUAD_JUDGE_FALLBACKS': 'unknown'})
     for flags in [('--ping',), ('--force-ping',), ('--no-ping',), ('--skip-ping',)]:
         room.invoke(*flags, 'send', '@member0 ping flags', '--json', json_output=True)

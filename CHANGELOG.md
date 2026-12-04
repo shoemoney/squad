@@ -10,6 +10,8 @@ Changes since v0.9.0-beta.1.
 
 ### CLI contracts
 
+- **Fixed:** Theme and prompt-pack errors offer labelled recovery choices with one recommendation; detailed choices are preserved without an unrelated generic fix.
+
 - **Fixed:** Keep damaged-session JSON output clean on stderr and include the session, store path, and labelled recovery choices in its `diagnostic` field.
 - **Fixed:** Refuse every existing session-deletion receipt, including pending receipts from interrupted attempts, and preserve it and session data. New receipts are reserved exclusively before scrubbing, including concurrent collisions.
 

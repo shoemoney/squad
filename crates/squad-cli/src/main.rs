@@ -254,7 +254,9 @@ fn run(mut cli: Cli) -> Result<u8, CliFailure> {
                     squad_tui::theme::data::starter(name, from, &dir).map_err(|message| {
                         CliFailure {
                             code: ErrorCode::INVALID_COMMAND,
-                            message,
+                            message: format!(
+                                "{message}\nReview choices (recommended): squad theme list.\nTry a new name: squad theme new <unused-name> --from dracula.\nKeep current theme: start squad without changing the theme files."
+                            ),
                         }
                     })?;
                 emit(
