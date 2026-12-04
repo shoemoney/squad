@@ -72,7 +72,7 @@ These are three action rows plus help on this branch. There is no automatic paid
 1. 🧱 In the room choose **Build a plan**, then **Tournament**, using arrows and `Enter`.
 2. ✍️ Type a small question, for example “Design a local checklist app for one person.” Submit it and review the participant selection.
 3. 💰 Read the checked summary, **likely** cost, **maximum** cost and remaining budget. In guided review, `Enter` accepts the highlighted run choice; `Esc` goes back. A limit refusal offers a smaller/cheaper choice or an explicitly selected limit change. Enter never approves spend above the limit.
-   Ordinary expert cost review uses a different default: Enter cancels; `y` approves. See [what Enter approves](pricing-and-limits.md#price-controls).
+   Cost review inside your limit accepts Enter; above the limit Enter returns to editing and `y` explicitly approves. See [what Enter approves](pricing-and-limits.md#price-controls).
 4. ⏳ Let the contest finish. The result menu saves the result and shows its filename. If saving fails, use the offered retry or choose a writable path with `/save <path>`; do not treat an error as a saved file.
 5. 📖 Choose the labelled read action to inspect the saved result. You already have your first saved output; continuing the chain is optional.
 
