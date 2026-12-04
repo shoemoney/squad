@@ -186,12 +186,20 @@ pub fn render_key_at_destination(
         area,
         buffer,
         "Squad setup · 1 of 3 · Your OpenRouter key",
-        &[
-            ("Alt+o", "Open key page"),
-            ("Enter", "Check key"),
-            ("Esc", "Quit setup options"),
-            ("F1", "Help"),
-        ],
+        if tone == Tone::Working {
+            &[
+                ("Esc", "Back to key entry"),
+                ("Ctrl+C", "Cancel check"),
+                ("F1", "Help"),
+            ]
+        } else {
+            &[
+                ("Alt+o", "Open key page"),
+                ("Enter", "Check key"),
+                ("Esc", "Quit setup options"),
+                ("F1", "Help"),
+            ]
+        },
     );
     let link = match theme.palette.role(Role::Link) {
         Color::Reset => Style::default().add_modifier(Modifier::UNDERLINED),
@@ -233,7 +241,11 @@ pub fn render_key_at_destination(
     if action_y < body.bottom() {
         Paragraph::new(format!(
             "{:<width$}",
-            "> [Enter] Check this key",
+            if tone == Tone::Working {
+                "> Wait (recommended)"
+            } else {
+                "> [Enter] Check this key (recommended)"
+            },
             width = body.width as usize
         ))
         .style(theme.selected())

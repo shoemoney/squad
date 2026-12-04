@@ -679,32 +679,12 @@ async fn run_inner(
     let mut free_only = prd_free_recovery;
     let mut validated = false;
     if existing.is_some() {
-        let theme = setup_theme(guard.capabilities().background);
-        terminal
-            .draw(|f| {
-                render_key_at(
-                    &theme,
-                    f.area(),
-                    f.buffer_mut(),
-                    0,
-                    "Checking saved key…",
-                    Tone::Working,
-                    key_destination.as_deref(),
-                )
-            })
-            .map_err(|_| "Cannot draw setup.")?;
-        guard.detect_background();
-        match validate_key(&base, &key).await {
-            Ok(free) => {
-                free_only = prd_free_recovery || free;
-                validated = true;
-            }
-            Err(message) => {
-                status = message;
-                tone = Tone::Problem;
-                key.clear();
-            }
-        }
+        // Reuse the interactive cancellable validation loop for saved keys too.
+        // In particular, never await provider validation while advertising input.
+        pending.push_front(Event::Key(crossterm::event::KeyEvent::new(
+            KeyCode::Enter,
+            KeyModifiers::NONE,
+        )));
     }
     let mut scan_session: Option<crate::sessions::Session> = None;
     let mut force_scan = false;
@@ -1806,7 +1786,7 @@ fn judge_recovery_menu(
     menu.hint = if choices.is_empty() {
         "Enter/r rescan (selected) · Esc/q back with saved trees"
     } else {
-        "↑/↓ j/k choose · Enter save judge and review PRD · r rescan · Esc/q back"
+        "↑/↓ choose · Enter selected action (model: save; paging: page) · Esc/q back"
     }
     .into();
     menu
@@ -4069,6 +4049,50 @@ mod patch_recovery_tests {
 
 #[cfg(test)]
 mod session_c_judge_tests {
+    #[test]
+    fn judge_paging_legend_describes_selected_action() {
+        let root = tempfile::tempdir().unwrap();
+        let (_, config) = room(root.path());
+        let results = (0..10)
+            .map(|i| ready(&format!("model{i}"), &format!("fixture/model{i}"), true))
+            .collect::<Vec<_>>();
+        let picker = Picker::new(
+            vec![],
+            squad_core::ping::PingReport {
+                models: vec![],
+                notice: None,
+            },
+            false,
+        );
+        let choices = results.iter().collect::<Vec<_>>();
+        for (width, height) in [(80, 24), (160, 50)] {
+            for page in [0, 1] {
+                let mut menu = judge_recovery_menu(&picker, &config, &choices, page);
+                menu.selected = menu
+                    .options
+                    .iter()
+                    .position(|o| matches!(o.action, JudgeSelection::Page(_)))
+                    .unwrap();
+                let area = ratatui::layout::Rect::new(0, 0, width, height);
+                let mut buffer = ratatui::buffer::Buffer::empty(area);
+                menu.render(area, &mut buffer, &setup_theme(None), false);
+                let screen = buffer
+                    .content
+                    .iter()
+                    .map(|c| c.symbol())
+                    .collect::<String>();
+                assert!(!screen.contains("Enter save judge"), "{screen}");
+                assert!(screen.contains("Enter selected action"), "{screen}");
+                assert!(matches!(
+                    menu.key(crossterm::event::KeyEvent::new(
+                        KeyCode::Enter,
+                        KeyModifiers::NONE
+                    )),
+                    squad_tui::widgets::menu::Choice::Selected(JudgeSelection::Page(_))
+                ));
+            }
+        }
+    }
     #[test]
     fn judge_recovery_decision_help_preserves_selected_judge_and_saved_tree_choices() {
         let root = tempfile::tempdir().unwrap();

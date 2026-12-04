@@ -8,6 +8,8 @@ All notable changes to Squad will be documented in this file, following
 
 Changes since v0.9.0-beta.1.
 
+- **Fixed:** Saved-key checks use cancellable input handling; checking, retry editing and judge paging show controls that match their actions.
+
 - **Fixed:** Decision menus, setup choices and draft exit keep a visible recommended action when the cursor moves.
 
 ### Compatibility and scripting

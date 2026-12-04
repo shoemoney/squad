@@ -2052,7 +2052,7 @@ impl App {
             self.now_what.menu = None;
             self.guided.screen = None;
             self.focus_input = true;
-            self.notice = Some("Edit the request below · Enter send · Esc choices · Ctrl+C quit. Saved work is kept.".into());
+            self.notice = Some("Edit the request below · Enter send · Esc dismiss notice · Ctrl+C quit. Saved work is kept.".into());
             self.dirty = true;
             return;
         }

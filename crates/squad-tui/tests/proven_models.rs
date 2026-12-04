@@ -434,30 +434,69 @@ fn expert_model_list_change_is_visible_even_when_every_model_is_ready() {
 
 #[test]
 fn picker_and_scan_decisions_name_one_recommendation() {
-    for (width, height) in [(80,24), (160,50)] {
+    for (width, height) in [(80, 24), (160, 50)] {
         for (paid, ready, expert, empty, failed) in [
-            (false,3,false,false,false), (false,3,true,false,false),
-            (true,3,false,false,false), (false,1,false,false,false),
-            (false,0,false,false,true), (false,0,false,true,false),
+            (false, 3, false, false, false),
+            (false, 3, true, false, false),
+            (true, 3, false, false, false),
+            (false, 1, false, false, false),
+            (false, 0, false, false, true),
+            (false, 0, false, true, false),
         ] {
             let mut picker = picker(paid, ready);
             picker.expert = expert;
-            if failed { for result in &mut picker.results { result.ok = false; } }
-            if empty { picker.candidates.clear(); picker.results.clear(); picker.checked.clear(); }
-            let area=Rect::new(0,0,width,height);
-            let mut buffer=Buffer::empty(area);
-            picker.render(area,&mut buffer);
-            let screen=text(&buffer);
-            assert_eq!(screen.matches("(recommended)").count(),1,"{screen}");
-            assert!(screen.contains("Back"),"{screen}");
+            if failed {
+                for result in &mut picker.results {
+                    result.ok = false;
+                }
+            }
+            if empty {
+                picker.candidates.clear();
+                picker.results.clear();
+                picker.checked.clear();
+            }
+            let area = Rect::new(0, 0, width, height);
+            let mut buffer = Buffer::empty(area);
+            picker.render(area, &mut buffer);
+            let screen = text(&buffer);
+            assert_eq!(screen.matches("(recommended)").count(), 1, "{screen}");
+            assert!(screen.contains("Back"), "{screen}");
         }
-        for paid in [false,true] {
-            let area=Rect::new(0,0,width,height);
-            let mut buffer=Buffer::empty(area);
-            squad_tui::wizard::render_scan_consent_with_default(&squad_tui::theme::Theme::new(squad_tui::fx::ColorTier::NoColor),area,&mut buffer,"At most $0.02",paid);
-            let screen=text(&buffer);
-            assert_eq!(screen.matches("(recommended)").count(),1,"{screen}");
+        for paid in [false, true] {
+            let area = Rect::new(0, 0, width, height);
+            let mut buffer = Buffer::empty(area);
+            squad_tui::wizard::render_scan_consent_with_default(
+                &squad_tui::theme::Theme::new(squad_tui::fx::ColorTier::NoColor),
+                area,
+                &mut buffer,
+                "At most $0.02",
+                paid,
+            );
+            let screen = text(&buffer);
+            assert_eq!(screen.matches("(recommended)").count(), 1, "{screen}");
             assert!(screen.contains("Back"));
         }
+    }
+}
+
+#[test]
+fn working_key_check_names_only_live_controls() {
+    for (width, height) in [(80, 24), (160, 50)] {
+        let area = Rect::new(0, 0, width, height);
+        let mut buffer = Buffer::empty(area);
+        squad_tui::wizard::render_key_at_destination(
+            &squad_tui::theme::Theme::new(squad_tui::fx::ColorTier::NoColor),
+            area,
+            &mut buffer,
+            12,
+            "Checking saved key…",
+            squad_tui::wizard::Tone::Working,
+            None,
+        );
+        let screen = text(&buffer);
+        assert!(screen.contains("Back to key entry"), "{screen}");
+        assert!(screen.contains("Wait (recommended)"), "{screen}");
+        assert!(!screen.contains("Enter Check key"));
+        assert!(!screen.contains("Quit setup options"));
     }
 }
