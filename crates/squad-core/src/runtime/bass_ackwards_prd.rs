@@ -208,6 +208,17 @@ pub fn save_file(router: &mut crate::router::Router, contest: ContestId) -> Resu
                         serde_json::to_value(&saved)?,
                     )?;
                     store::put(tx, contest, "saved", &saved)?;
+                    // The published report must describe the bytes actually written,
+                    // including final document metadata and authoritative provenance.
+                    crate::router::bass_ackwards_prd::artifact(
+                        tx,
+                        g,
+                        id,
+                        &s,
+                        "report",
+                        serde_json::to_value(&report)?,
+                    )?;
+                    store::put(tx, contest, "report", &report)?;
                     if store::optional::<bool>(tx, contest, "judge_failed")?.unwrap_or(false) {
                         "judge_failed"
                     } else if report.checks.covered {

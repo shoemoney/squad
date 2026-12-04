@@ -572,14 +572,34 @@ pub fn render(
         }
     }
 
-    if let Some(saved) = saved {
+    if let Some(saved) = &saved {
         let _ = writeln!(out, "PRD saved to {}\n", saved.path);
     }
     if let Some(r) = report {
         if r.save_error.is_some() {
             out.push_str("The original PRD file could not be written. The accepted document is included below.\n\n");
         }
-        out.push_str(&saved_report_text(&r));
+        use sha2::{Digest, Sha256};
+        let published = saved.as_ref().is_some_and(|saved| {
+            saved.bytes == r.markdown.len() as u64
+                && saved.sha256 == format!("{:x}", Sha256::digest(r.markdown.as_bytes()))
+        });
+        // A successful save publishes exact final bytes as a second report.
+        // Keep that receipt in the archive; format the retained accepted draft,
+        // rather than repeatedly nesting an already formatted saved document.
+        let draft = published
+            .then(|| {
+                records
+                    .iter()
+                    .rev()
+                    .filter(|(kind, _)| kind == "bass_ackwards_prd.report")
+                    .filter_map(|(_, body)| {
+                        serde_json::from_value::<BassAckwardsPrdReport>(body.clone()).ok()
+                    })
+                    .find(|draft| draft.markdown != r.markdown)
+            })
+            .flatten();
+        out.push_str(&saved_report_text(draft.as_ref().unwrap_or(&r)));
     }
     out.push_str("\n## Full contest record\n");
     for (kind, body) in records {

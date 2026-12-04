@@ -780,8 +780,30 @@ async fn ledger_d26_canonical_native_files_keep_managed_metadata_and_frozen_targ
         );
         assert!(
             readability::standalone_violations(&resaved).is_empty(),
-            "{resaved}"
+            "{:?}\n{resaved}",
+            readability::standalone_violations(&resaved)
         );
+        if kind == ContestKind::BassAckwardsPrd {
+            let db = rusqlite::Connection::open(driven._root.path().join("data/squad.db")).unwrap();
+            let raw: String = db.query_row("SELECT json_extract(payload,'$.body') FROM events WHERE kind='contest.artifact' AND json_extract(payload,'$.artifactKind')='bass_ackwards_prd.report' ORDER BY seq DESC LIMIT 1", [], |row| row.get(0)).unwrap();
+            let report: bass_ackwards_prd::BassAckwardsPrdReport =
+                serde_json::from_str(&raw).unwrap();
+            let accepted = report
+                .review_log
+                .iter()
+                .filter(|log| {
+                    log["entry"]["build"]
+                        .as_str()
+                        .is_some_and(|text| !text.is_empty())
+                })
+                .count();
+            assert!(accepted > 0);
+            assert_eq!(
+                resaved.matches("Build readback:").count(),
+                accepted,
+                "Each accepted valid/invalid readback appears once: {resaved}"
+            );
+        }
         let mut native = Vec::new();
         files(driven._root.path(), &mut native);
         assert!(!native.is_empty(), "No native files for {kind:?}");
