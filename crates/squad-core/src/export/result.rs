@@ -1399,7 +1399,7 @@ fn negative_nancy(doc: &Doc, _meta: &ResultMeta) -> Option<Parts> {
                 occurrences.push(rest);
             }
         }
-        let latest = occurrences.into_iter().max_by_key(|rest| {
+        let latest = occurrences.iter().copied().max_by_key(|rest| {
             let round = rest
                 .split_once("round ")
                 .and_then(|(_, tail)| tail.split(':').next())
@@ -1443,9 +1443,18 @@ fn negative_nancy(doc: &Doc, _meta: &ResultMeta) -> Option<Parts> {
         let stage = latest
             .map(|rest| rest.split_once(':').map_or(rest, |(label, _)| label).trim())
             .unwrap_or("stage not recorded");
-        let line = format!(
+        let mut line = format!(
             "- {caption}{who} Author proposes to address: {handling} Latest evidence: {stage}.\n"
         );
+        // Keep every accepted round, not only the latest description used in the
+        // risk summary. The native file no longer appends the live report.
+        for occurrence in occurrences {
+            let (stage, detail) = occurrence
+                .split_once(": ")
+                .unwrap_or((occurrence, "No additional evidence recorded."));
+            let _ = writeln!(line, "\nEvidence from {}:\n", stage.trim());
+            super::readable::verbatim(&mut line, detail);
+        }
         if fields[4].to_lowercase().contains("fixed")
             || fields[4].contains("author proposes to address")
         {
