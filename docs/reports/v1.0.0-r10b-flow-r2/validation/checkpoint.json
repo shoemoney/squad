@@ -50,6 +50,13 @@
     "pending_isolated": [
       "realistic_large_tournament_keeps_every_option_and_loads_only_selected_artifacts",
       "offline_each_menu_option_chains_saves_and_uses_fresh_provider_context"
-    ]
+    ],
+    "isolated_large_tournament": {
+      "status": "failed",
+      "seconds": 80.151,
+      "guard_seconds": 45,
+      "multiplier": 1,
+      "next": "release-trunk baseline comparison"
+    }
   }
 }

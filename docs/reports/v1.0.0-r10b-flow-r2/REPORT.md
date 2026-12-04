@@ -149,3 +149,7 @@ under suite load: `realistic_large_tournament_keeps_every_option_and_loads_only_
 and `offline_each_menu_option_chains_saves_and_uses_fresh_provider_context`.
 Each must be rerun alone before classifying these as product failures. No
 assertion, deadline or fixture material has changed.
+
+The large-tournament workflow also failed alone in 80.151 seconds at the same
+45-second follow-up guard. It remains unqualified pending baseline comparison;
+this is not being dismissed merely as a suite-load failure.
