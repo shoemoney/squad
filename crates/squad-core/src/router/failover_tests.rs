@@ -1008,7 +1008,7 @@ fn held_work_after_nonheld_preview_refusal(
             break;
         }
     }
-    assert!(tx.query_row("SELECT status='queued' AND runnable=0 AND json_extract(scheduling_meta,'$.quotaAutomaticHold')=1 AND json_extract(scheduling_meta,'$.quotaAutomaticReplacements')=? FROM work WHERE work_id=?", params![super::super::quota_limits::MAX_AUTOMATIC_REPLACEMENTS,current.work_id.to_string()], |r|r.get::<_,bool>(0))?);
+    assert!(tx.query_row("SELECT status='queued' AND runnable=0 AND json_extract(scheduling_meta,'$.quotaAutomaticHold')=1 AND json_extract(scheduling_meta,'$.quotaAutomaticReplacements')=? FROM work WHERE work_id=?", params![i64::try_from(super::super::quota_limits::MAX_AUTOMATIC_REPLACEMENTS).unwrap(),current.work_id.to_string()], |r|r.get::<_,bool>(0))?);
     let marker: i64 = tx.query_row("SELECT seq FROM events WHERE kind='system.notice' AND sender='system' AND json_extract(payload,'$.code')='FREE_QUOTA_AUTOMATIC_LIMIT' AND json_extract(payload,'$.workId')=? ORDER BY seq DESC LIMIT 1", [current.work_id.to_string()], |r|r.get(0))?;
     assert!(tx.query_row("SELECT EXISTS(SELECT 1 FROM events WHERE kind='error' AND json_extract(payload,'$.recovery.details.freeQuotaHold.workId')=? AND json_extract(payload,'$.recovery.details.freeQuotaHold.state')='held')", [current.work_id.to_string()], |r|r.get::<_,bool>(0))?);
 
@@ -1361,13 +1361,13 @@ async fn quota_chained_substitution(paid: bool) {
         let work = fallback.work;
         assert!(try_next(tx,group,id,&work,&failure)?);
         let next: String = tx.query_row("SELECT json_extract(scheduling_meta,'$.replacedBy') FROM work WHERE work_id=?",[work.work_id.to_string()],|r|r.get(0))?;
-        let work = squad_store::work::template(tx,next.parse().unwrap())?.unwrap().0;
+        let mut work = squad_store::work::template(tx,next.parse().unwrap())?.unwrap().0;
         let day = now.with_timezone(&chrono::Local).format("%Y-%m-%d").to_string();
         let pool = format!("plan:{plan_id}");
         squad_store::accounting::reserve(tx,&pool,None,&day,0,1_000_000)?;
         tx.execute("UPDATE reservations SET contest_id=?,plan_id=? WHERE reservation_id=?",params![contest.to_string(),plan_id.to_string(),pool])?;
         if paid {
-        let work = held_work_after_nonheld_preview_refusal(tx, group, &work)?;
+        work = held_work_after_nonheld_preview_refusal(tx, group, &work)?;
         super::super::free_quota::paid(tx,group,id,None,1_000_000)?;
         assert!(squad_store::free_quota::paid_binding(tx, Some(contest), "fixture/model:free")?.is_none());
         assert_eq!(squad_store::accounting::daily(tx,&day)?.reserved_micros,0);
