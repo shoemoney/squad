@@ -2,15 +2,15 @@
 
 ## Trunk and qualification
 
-- `release-1.0.0` is `ac4aadc60`, pushed after the exact workspace gate passed4,862 top-level tests/0failed/17ignored, fmt/strict Clippy and all four same-head scripts. [CI47316373209](https://github.com/shoemoney/squad/actions/runs/47316373209) is running. Previous d357 [CI47303927751](https://github.com/shoemoney/squad/actions/runs/47303927751) is green on all nine jobs, including the controlled macOS shard1 rerun after worker load was removed. Main remains under coordinator control.
+- `release-1.0.0` is `9b88fdf87`, pushed after the exact workspace gate passed4,869 top-level tests/0failed/17ignored, fmt/strict Clippy and all four same-head scripts. [CI47323729185](https://github.com/shoemoney/squad/actions/runs/47323729185) is running with one pre-test infrastructure failure: stale tmpfs after cancellation. The coordinator cleared it and owns one failed-job rerun; do not duplicate it. Previous ac [CI47316373209](https://github.com/shoemoney/squad/actions/runs/47316373209) was superseded/cancelled with7 jobs green, Linux1 active and Mac setup not started; it is not a green receipt. Last complete nine-job green is d357 [CI47303927751](https://github.com/shoemoney/squad/actions/runs/47303927751). Main remains under coordinator control and the stale Preflight fix is still required.
 - Exact4b standard gate passed4,853 top-level tests, zero failures,17 ignored (4,855 summaries including child helpers); fmt, strict Clippy and all four same-head scripts passed. Its [CI47301046148](https://github.com/shoemoney/squad/actions/runs/47301046148) failed only the Mac `/var` versus `/private/var` assertion; d357 corrects that test, with18-class checks on Linux and Mac.
 - Frozen4b diagnostics: CLI47 cases/385 runner PASS rows, with known D assertion gaps still open. Both quota cap-refusal journeys pass; both resume-navigation journeys reach native Complete and a saved report but retain a Preflight/Core auto-confirmed panel. [Report and frames](../reports/v1.0.0-quota-post-resume/report.md). This is assigned to the paid-confirmation owner; do not weaken the journey or relabel telemetry.
 - Primary `prep/batch-next-safe` was rebuilt from d357 after third-wave fix checks. Product inputs are **only** all-request price/reset `a5abb6a21` and catalog audit baseline `74af6cf65`. Independent reports0879 and compatibility/release copy are included. Gate21 on4e finished with three alias-fixture failures; the successor adds explicit priced alias entries without changing assertions or deadlines. All three focused checks and their workspace counterparts pass on frozen `ac4aadc60`; its complete workspace gate and four scripts passed. The core owner received the reserved turn; subsequent root Cargo runs retain the five-minute fairness gap.
 
 ## Next batch preparation
 
-- `prep/batch22-catalog-retirement` contains catalog head `eb99c3a3b` and latest independent read-through reports. It is separate from the running ac gate.
-- The catalog follow-up stops cached and newly probed aliases that resolve to retired concrete IDs before ping/runtime. Both regressions are committed. Initial e02 gate stopped at a fixture JSON-macro compile error; eb99 fixes construction without changing assertions. The corrected exact gate supplies their first runtime check. The known interactive chooser remains with the confirmations owner.
+- Published9b contains catalog head `eb99c3a3b` and latest independent read-through reports. It is qualified separately from the older ac tree.
+- The catalog follow-up stops cached and newly probed aliases that resolve to retired concrete IDs before ping/runtime. Both regressions are committed. Initial e02 gate stopped at a fixture JSON-macro compile error; eb99 fixes construction without changing assertions. The corrected9b exact gate passed4869/0/17, including retired_catalog5/0. The known interactive chooser remains with the confirmations owner.
 - Required batch order is **store recovery copy → Spend/schema28 → paid-stall → quota core**. Migration0028 also fixes the same-seat Tournament unique index; the core real-quota regression is deliberately red without28. None of these is currently merged. Installer evidence9e82 remains held for recovery-choice fixes.
 
 ## Next CLI contract preparation
@@ -62,6 +62,13 @@ intermediate batches before they all finish; do not wait on in-flight lanes or
 duplicate their product work. Merge only ready corrected heads, then gate the
 exact combined tree once. Source reports live under
 `docs/reports/v1.0.0-readthroughs/` (0879 third wave).
+
+## Current holds and validation limits
+
+- No new held lane enters the CLI candidate before its named independent checks return: help-truthc4 (eight sampled claims unresolved), verifierdd0 (acceptance and policy inventory gap), words467 (stale Preflight), F66bf, MCP156, error-messages217, free-PRD66d, store15d and Spenda66. Billing noticesc75 stays with its Spend base and six red TUI cases. Core paid/quota branches remain checkpoints under active repair.
+- Final docs a04fb758b merge only in the final batch. New billing-notice, retired-chooser, error-message and question-first-quote lanes remain with their owners.
+- The next CLI gate runs all workspace checks and then the fresh supplied-binary CLI suite against that exact built binary. It must not reuse87dc observations. The separately attested fixture may be reused; the runner never builds or substitutes the candidate.
+- Two Run13 Nancy live retry triggers remained unexercised; keep that limit explicit unless new receipts cover them.
 
 ## Final sequence and operating rules
 
