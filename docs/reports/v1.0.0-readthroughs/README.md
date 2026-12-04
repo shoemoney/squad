@@ -133,3 +133,5 @@ Fourth wave: `fix-check-spend-2.md` (second read of spend admission, 6411ce4b2),
 | fix-check-tournament-live-view.md | Tournament full live exchange view: change first | 5dc65b80c |
 | fix-check-one-admission-7.md | shared admission seventh pass: change first, 18 of 29 closed fully | 635fde2d5..c14edcea1 |
 | fix-check-free-quality-mitigations.md | free-model quality: prompts, Forecast warning, Tune label (Kimi read): one change-first row | 988f8568d |
+| fix-check-one-admission-8.md | shared admission eighth pass: change first, 19 of 29 closed fully | c14edcea1..6accbaaeb |
+| fix-check-tournament-live-view-2.md | Tournament live view, log file, default of four: change first | a739bdad5..998f8f1ce |
