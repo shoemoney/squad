@@ -37,7 +37,7 @@ fn settle_orphaned_probes(store: &Store) -> squad_store::Result<()> {
         for (id,attempt,day,amount) in rows {
             squad_store::accounting::settle_reserved_probe(&tx,&day,amount)?;
             tx.execute("DELETE FROM reservations WHERE work_id=? AND attempt=?",params![id,attempt])?;
-            tx.execute("UPDATE attempts SET ended_at=COALESCE(ended_at,?),outcome='cancelled',reported_cost_micros=?,unresolved=0 WHERE work_id=? AND attempt=?",params![chrono::Utc::now().to_rfc3339(),amount,id,attempt])?;
+            tx.execute("UPDATE attempts SET ended_at=COALESCE(ended_at,?),outcome='cancelled',reported_cost_micros=?2,settled_cost_micros=?2,unresolved=0 WHERE work_id=? AND attempt=?",params![chrono::Utc::now().to_rfc3339(),amount,id,attempt])?;
         }
         tx.commit()?;
         Ok(())
@@ -62,7 +62,7 @@ impl Drop for ResolutionPersistence {
                     let (day, amount): (String,i64) = tx.query_row("SELECT day,amount_micros FROM reservations WHERE work_id=? AND attempt=?", params![id,attempt], |r| Ok((r.get(0)?,r.get(1)?)))?;
                     squad_store::accounting::settle_reserved_probe(&tx,&day,amount)?;
                     tx.execute("DELETE FROM reservations WHERE work_id=? AND attempt=?",params![id,attempt])?;
-                    tx.execute("UPDATE attempts SET outcome='cancelled',ended_at=?,reported_cost_micros=?,unresolved=0 WHERE work_id=? AND attempt=?",params![chrono::Utc::now().to_rfc3339(),amount,id,attempt])?;
+                    tx.execute("UPDATE attempts SET outcome='cancelled',ended_at=?,reported_cost_micros=?2,settled_cost_micros=?2,unresolved=0 WHERE work_id=? AND attempt=?",params![chrono::Utc::now().to_rfc3339(),amount,id,attempt])?;
                 }
             }
             tx.commit()?;
@@ -239,7 +239,7 @@ impl ResolutionStore for ResolutionPersistence {
         let probe = probe.clone();
         self.store.call(move |db| {
             let tx=db.transaction()?;
-            let (day,old,unknown):(String,Option<i64>,bool)=tx.query_row("SELECT day,reported_cost_micros,unresolved FROM attempts WHERE work_id=? AND attempt=?",params![id.to_string(),attempt],|r|Ok((r.get(0)?,r.get(1)?,r.get(2)?)))?;
+            let (day,old,unknown):(String,Option<i64>,bool)=tx.query_row("SELECT day,COALESCE(settled_cost_micros,reported_cost_micros),unresolved FROM attempts WHERE work_id=? AND attempt=?",params![id.to_string(),attempt],|r|Ok((r.get(0)?,r.get(1)?,r.get(2)?)))?;
             let usage=probe.usage.as_ref().and_then(squad_agents::accounting::known_usage);
             let reserved: i64 = tx.query_row("SELECT amount_micros FROM reservations WHERE work_id=? AND attempt=?",params![id.to_string(),attempt],|r|r.get(0)).optional()?.unwrap_or(old.unwrap_or(0));
             // A billing receipt is authoritative even when token counters are absent.
@@ -253,7 +253,7 @@ impl ResolutionStore for ResolutionPersistence {
                 squad_store::accounting::release_daily(&tx,&day,reserve)?;
                 tx.execute("DELETE FROM reservations WHERE reservation_id=?",[reservation])?;
                 tx.execute("UPDATE spend_daily SET spent_micros=spent_micros+?,unknown_calls=unknown_calls-? WHERE day=?",params![cost-old.unwrap_or(0),u32::from(unknown),day])?;}
-            tx.execute("UPDATE attempts SET ended_at=?,outcome=?,provider_request_id=?,response_model=?,usage_json=?,reported_cost_micros=COALESCE(?,reported_cost_micros),unresolved=? WHERE work_id=? AND attempt=?",params![chrono::Utc::now().to_rfc3339(),if probe.error.is_some(){"failed"}else{"completed"},probe.generation_id,probe.response_model,usage.map(|u|serde_json::to_string(&u)).transpose()?,cost,cost.is_none(),id.to_string(),attempt])?;
+            tx.execute("UPDATE attempts SET ended_at=?,outcome=?,provider_request_id=?,response_model=?,usage_json=?,reported_cost_micros=COALESCE(?6,reported_cost_micros),settled_cost_micros=COALESCE(?6,settled_cost_micros),unresolved=? WHERE work_id=? AND attempt=?",params![chrono::Utc::now().to_rfc3339(),if probe.error.is_some(){"failed"}else{"completed"},probe.generation_id,probe.response_model,usage.map(|u|serde_json::to_string(&u)).transpose()?,cost,cost.is_none(),id.to_string(),attempt])?;
             tx.commit()?;Ok(())
         })
     }

@@ -55,7 +55,7 @@ pub(super) fn refresh_pool(db: &Connection, cap: &PlanCap, day: &str, max: i64) 
     let key = format!("plan:{}", cap.plan);
     let (old_day,mut remaining):(String,i64)=db.query_row("SELECT day,amount_micros FROM reservations WHERE reservation_id=? AND plan_id=? AND contest_id=? AND attempt IS NULL AND unresolved=0",params![key,cap.plan.to_string(),cap.contest.to_string()],|row|Ok((row.get(0)?,row.get(1)?)))?;
     let spent: i64 = db.query_row(
-        "SELECT COALESCE(SUM(reported_cost_micros),0) FROM attempts WHERE contest_id=?",
+        "SELECT COALESCE(SUM(settled_cost_micros),0) FROM attempts WHERE contest_id=?",
         [cap.contest.to_string()],
         |row| row.get(0),
     )?;
@@ -296,4 +296,91 @@ pub fn reserve_capped_plan(
         params![serde_json::to_string(&saved)?, contest.to_string()],
     )?;
     Ok(cap)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn finalized_estimate_remains_inside_immutable_stage_cap() {
+        let store = crate::Store::open(":memory:").unwrap();
+        store.call(move |db| {
+        let cap = PlanCap {
+            plan: PlanId::new(),
+            contest: ContestId::new(),
+            amount: 1_000_000,
+        };
+        let work = WorkId::new();
+        let day = "2026-12-04";
+        let now = chrono::Utc::now();
+        reserve(
+            db,
+            &format!("plan:{}", cap.plan),
+            None,
+            day,
+            500_000,
+            10_000_000,
+        )
+        .unwrap();
+        db.execute(
+            "UPDATE reservations SET plan_id=?,contest_id=?",
+            params![cap.plan.to_string(), cap.contest.to_string()],
+        )
+        .unwrap();
+        reserve(db, "lost", Some(work), day, 500_000, 10_000_000).unwrap();
+        db.execute("UPDATE reservations SET attempt=1,unresolved=1,contest_id=? WHERE reservation_id='lost'", [cap.contest.to_string()]).unwrap();
+        db.execute("INSERT INTO attempts(work_id,attempt,epoch,target,context_id,model,day,started_at,ended_at,outcome,unresolved,contest_id) VALUES (?,1,1,'alice','alice','test/model',?,?,?,'failed',1,?)",params![work.to_string(),day,now.to_rfc3339(),now.to_rfc3339(),cap.contest.to_string()]).unwrap();
+        update_daily(db, day, 0, 0, 1).unwrap();
+        assert_eq!(refresh_pool(db, &cap, day, 10_000_000).unwrap(), 500_000);
+        finalize_lost_ids(db, now + chrono::Duration::minutes(6)).unwrap();
+        assert_eq!(
+            refresh_pool(db, &cap, day, 10_000_000).unwrap(),
+            500_000,
+            "finalization cannot replenish a capped stage"
+        );
+        assert_eq!(
+            refresh_pool(db, &cap, "2026-12-05", 10_000_000).unwrap(),
+            500_000,
+            "a new daily allowance cannot replenish a capped stage"
+        );
+        assert_eq!(fallback_spent(db, work, 1_000_000).unwrap(), 500_000);
+        let record = UsageRecord {
+            provider_metadata: Default::default(),
+            work_id: work,
+            attempt: 1,
+            target: Target::Member(serde_json::from_value(serde_json::json!("alice")).unwrap()),
+            context_id: ContextId("alice".into()),
+            provider_request_id: Some("late".into()),
+            model: Text::new("test/model").unwrap(),
+            started_at: now,
+            ended_at: Some(now),
+            outcome: UsageOutcome::Failed,
+            usage: Some(Usage {
+                input_tokens: 1,
+                output_tokens: 1,
+                cost_usd: Some(0.125),
+            }),
+            estimated_cost_usd: None,
+            debate_id: None,
+            case_id: None,
+            contest_id: Some(cap.contest),
+            response_model: None,
+            day: day.into(),
+        };
+        reconcile(db, &record).unwrap();
+        reconcile(db, &record).unwrap();
+        assert_eq!(
+            refresh_pool(db, &cap, "2026-12-05", 10_000_000).unwrap(),
+            875_000,
+            "a receipt refunds only its375k difference"
+        );
+        assert_eq!(
+            refresh_pool(db, &cap, "2026-12-05", 10_000_000).unwrap(),
+            875_000
+        );
+        assert_eq!(fallback_spent(db, work, 1_000_000).unwrap(), 125_000);
+        Ok(())
+        }).unwrap();
+    }
 }

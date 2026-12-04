@@ -9,6 +9,9 @@ All notable changes to Squad will be documented in this file, following
 Changes since v0.9.0-beta.1.
 
 - **Fixed:** Terminal billing estimates, over-limit corrections and ignored quota resets survive reopening; daily figures roll over on render and late prior-day receipts cannot replace today’s balance.
+- **Fixed:** Finalized billing estimates remain inside plan caps and fallback allowances until real receipts correct them, using one integer settled-cost ledger.
+- **Changed:** Saved-data schema 28 preserves existing rows, backfills settled amounts, and fences older writers after a private recovery copy.
+- **Fixed:** Replaced tournament entrants release their seat while a second live reply remains forbidden; null or malformed legacy metadata stays conservatively live in the index.
 
 - **Fixed:** Quota resets use the original durable receipt across replay and backward clock changes; legacy implausible resets stay ignored and produce explicit retry/resume/cancel advice.
 
