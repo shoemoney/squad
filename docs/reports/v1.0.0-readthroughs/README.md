@@ -62,3 +62,7 @@ Fourth wave: `fix-check-spend-2.md` (second read of spend admission, 6411ce4b2),
 | fix-check-prd.md | free chain PRD stage recovery | 66dbe2a1d |
 | fix-check-question-first.md | whole-job quote before question-first Debate and Grill | ffa0be01a |
 | fix-check-words-2.md | no phantom pending price review, second read | e3aad6341 |
+| fix-check-spend-3.md | spend admission at its stable head, third read | 4dea8f7b1 |
+| fix-check-store.md | store robustness after its fixes | d33a38fc8 |
+| fix-check-docs.md | changelog, README and upgrade notes after the truth pass | a04fb758b |
+| fix-check-help-truth-2.md | in-app help and footers, second read | 47eaffe59 |
