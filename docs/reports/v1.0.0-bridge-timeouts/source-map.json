@@ -459,7 +459,15 @@
   {
     "test": "tune_recovers_at_every_boundary_without_repeating_an_execution",
     "group": "mode_recovery",
-    "deadline_s": 90
+    "deadline_s": 90,
+    "check": {
+      "file": "crates/squad-core/tests/mode_recovery.rs",
+      "line": 1223
+    },
+    "trunk": {
+      "file": "crates/squad-core/tests/mode_recovery.rs",
+      "line": 945
+    }
   },
   {
     "test": "preflight_confirmation_cancel_and_expiry_never_dispatch_early",
