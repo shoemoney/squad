@@ -10,6 +10,8 @@ Changes since v0.9.0-beta.1.
 
 ### MCP
 
+- **Fixed:** Remove your key from review focus text before sending it to models.
+
 - **Fixed:** Tool answers never include your key, including saved tournament briefs.
 
 ### Judging evidence

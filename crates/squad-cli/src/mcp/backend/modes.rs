@@ -33,6 +33,12 @@ fn progress_stage(tool: &str, state: &Value, rounds: u32) -> String {
     }
 }
 
+fn scrub_focus(args: &mut ModeArgs, key: &config::OpenRouterApiKey) {
+    if let Some(focus) = &mut args.focus {
+        *focus = key.redact(focus).replace("Bearer [REDACTED]", "[REDACTED]");
+    }
+}
+
 const MAX_FILE: u64 = 1024 * 1024;
 
 // JSON path fields must be lossless and must not ask json! to serialize an
@@ -349,7 +355,7 @@ impl Backend {
     pub async fn mode(
         &self,
         tool: &str,
-        args: ModeArgs,
+        mut args: ModeArgs,
         ctx: RequestContext<RoleServer>,
     ) -> Result<Value, BackendError> {
         let disconnected = || {
@@ -377,6 +383,7 @@ impl Backend {
         let config = self.config.as_ref().map_err(|_| {
             BackendError::new(ErrorCode::CONFIG_INVALID, "Configuration unavailable.")
         })?;
+        scrub_focus(&mut args, &config.openrouter_api_key);
         let text = material_with_policy(&args, &cwd, &self.allow_paths, Some(&config.data_dir))?;
         // Match provider diagnostics: remove the configured credential and bearer header.
         let text = config
@@ -1097,6 +1104,19 @@ mod tests {
         assert!(repair.contains(&MAX_FILE.to_string()));
     }
     use super::*;
+    #[test]
+    fn focus_is_scrubbed_before_building_review_requests() {
+        let root = tempfile::tempdir().unwrap();
+        let key = format!("sk-or-v1-{}", "b".repeat(64));
+        let config = SquadConfig::load_with_env(&config::LoadOptions {
+            env_file: None, data_dir: None, working_dir: root.path().into(), config_dir: None,
+            default_data_dir: root.path().join("data"),
+        }, &BTreeMap::from([("OPENROUTER_API_KEY".into(), key.clone())])).unwrap();
+        let mut input = args(json!({"subject":"plan", "focus":format!("Audit Bearer {key}")}));
+        scrub_focus(&mut input, &config.openrouter_api_key);
+        assert_eq!(input.focus.as_deref(), Some("Audit [REDACTED]"));
+    }
+
     fn args(value: Value) -> ModeArgs {
         serde_json::from_value(value).unwrap()
     }
