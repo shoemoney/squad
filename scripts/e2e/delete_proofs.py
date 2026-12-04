@@ -198,17 +198,33 @@ async def clean_confirmation_case(m):
             invariant(m,rows(directory/'squad.db')==before,'cancelled cleaned confirmation changed data')
 
 
+def receipt_observer(root, directory, platform=None):
+    platform = sys.platform if platform is None else platform
+    if platform == 'darwin':
+        library=directory/'receipt.dylib'
+        command=['clang','-dynamiclib','-Wall','-Werror',str(root/'scripts/e2e/delete_receipt_interpose.c'),'-o',str(library)]
+        variable='DYLD_INSERT_LIBRARIES'
+    elif platform == 'linux':
+        library=directory/'receipt.so'
+        command=['cc','-shared','-fPIC','-Wall','-Wextra','-Werror',str(root/'scripts/e2e/delete_receipt_preload_linux.c'),'-o',str(library),'-ldl']
+        variable='LD_PRELOAD'
+    else:
+        raise RuntimeError('receipt observer supports native macOS and Linux only')
+    return library, command, variable
+
+
 async def receipt_exclusive_case(m):
-    if sys.platform!='darwin':raise m.NeedsDevBuild('needs a process open/openat interposition adapter for receipt collision proof')
+    if sys.platform not in ('darwin','linux'):raise m.NeedsDevBuild('receipt process observer is unavailable on this platform')
     with tempfile.TemporaryDirectory(prefix='squad-delete-receipt-') as temporary:
-        home=Path(temporary);gate=home/'gate';gate.mkdir();library=home/'receipt.dylib'
-        subprocess.run(['clang','-dynamiclib','-Wall','-Werror',str(m.ROOT/'scripts/e2e/delete_receipt_interpose.c'),'-o',str(library)],check=True,stdout=subprocess.DEVNULL,stderr=subprocess.PIPE)
+        home=Path(temporary);gate=home/'gate';gate.mkdir()
+        library,command,variable=receipt_observer(m.ROOT,home)
+        subprocess.run(command,check=True,stdout=subprocess.DEVNULL,stderr=subprocess.PIPE)
         async with m.Provider() as provider:
             await lifecycle_control(m,home,provider)
             identifier,directory=await create(m,home,provider);before=rows(directory/'squad.db')
             m.PINS['binary'].verify()
             process=await asyncio.create_subprocess_exec(str(m.BINARY),'--env-file','/dev/null','--data-dir','room','sessions','delete',identifier,'--yes',cwd=home,
-                env=provider.env(home,DYLD_INSERT_LIBRARIES=str(library),SQUAD_E2E_DELETE_RECEIPT_BARRIER=str(gate)),stdout=asyncio.subprocess.PIPE,stderr=asyncio.subprocess.PIPE)
+                env=provider.env(home,**{variable:str(library),'SQUAD_E2E_DELETE_RECEIPT_BARRIER':str(gate)}),stdout=asyncio.subprocess.PIPE,stderr=asyncio.subprocess.PIPE)
             try:
                 for _ in range(2000):
                     if (gate/'entered').is_file() or process.returncode is not None:break
@@ -222,6 +238,7 @@ async def receipt_exclusive_case(m):
                 out,err=await asyncio.wait_for(process.communicate(),30)
                 m.DELETE_SAFETY_EVIDENCE.append({'feature':m.ACTIVE_FEATURE.get(),'openFlags':flags,
                     'exclusiveCreate':bool(flags & os.O_EXCL and flags & os.O_CREAT),
+                    'observerPlatform':sys.platform,'observerSha256':hashlib.sha256(library.read_bytes()).hexdigest(),
                     'dataUnchangedBeforeOpen':unchanged,'exitCode':process.returncode,
                     'existingReceiptPreserved':receipt.is_file() and receipt.read_text()=='DO_NOT_OVERWRITE_EXISTING_RECEIPT'})
                 invariant(m,flags & os.O_EXCL and flags & os.O_CREAT,'receipt syscall did not use exclusive creation')

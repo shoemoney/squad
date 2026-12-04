@@ -107,6 +107,7 @@ class Journey:
         path=self.out/'state.jsonl'
         if path.exists():path.rename(self.out/('state-'+str(time.monotonic_ns())+'.jsonl'))
         self.state = {}
+        self.offset = 0
         env = {'PATH': os.environ['PATH'], 'HOME': str(self.out/'home'),
                'XDG_CONFIG_HOME': str(self.out/'home/config'),
                'XDG_DATA_HOME': str(self.out/'home/data'), 'TERM': 'xterm-256color',
