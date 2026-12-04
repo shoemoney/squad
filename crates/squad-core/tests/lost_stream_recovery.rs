@@ -16,124 +16,217 @@ mod tournament_fixture;
 use tournament_fixture::*;
 
 #[tokio::test]
-async fn unit_review4_accepted_partial_stream_is_unknown_and_never_buys_a_retry_or_reopen_call() {
-    for with_usage_and_id in [false, true] {
-        let mut f = Fixture::new().await;
-        f.config.ping.enabled = false;
-        // Higher priority than the default completed-answer fixture. A clean EOF
-        // without [DONE]/finish is still an incomplete accepted HTTP response.
-        let mut value = serde_json::json!({"choices":[{"index":0,"delta":{"content":"A partial paid answer"},"finish_reason":null}]});
-        if with_usage_and_id {
-            value["id"] = serde_json::json!("generation-partial");
-            value["usage"] = serde_json::json!({"prompt_tokens":10,"completion_tokens":3});
-        }
-        Mock::given(method("POST"))
-            .and(path("/api/v1/chat/completions"))
-            .respond_with(
-                ResponseTemplate::new(200)
-                    .insert_header("content-type", "text/event-stream")
-                    .set_body_string(format!("data: {value}\n\n")),
-            )
-            .with_priority(1)
-            .mount(&f.fake.server)
-            .await;
-        let room = f.open(OpenMode::Interactive).await;
-        assert!(matches!(
-            room.submit(request(&f.config, "@member0 answer once"))
-                .await,
-            RequestResult::Accepted { .. }
-        ));
-        let end = tokio::time::Instant::now() + Duration::from_secs(5);
-        loop {
-            let terminal: bool = f
-                .db()
-                .query_row(
-                    "SELECT EXISTS(SELECT 1 FROM work WHERE target='member0' AND status='failed')",
-                    [],
-                    |r| r.get(0),
-                )
-                .unwrap();
-            if terminal {
-                break;
-            }
-            assert!(
-                tokio::time::Instant::now() < end,
-                "stream must reach an unknown terminal result"
-            );
-            tokio::time::sleep(Duration::from_millis(10)).await;
-        }
-        let db = f.db();
-        let (attempts, unknown, work_id): (i64, i64, String) = db
+async fn idless_partial_stream_keeps_unknown_hold_without_retry_or_reopen_send() {
+    let mut f = Fixture::new().await;
+    f.config.ping.enabled = false;
+    // Higher priority than the default completed-answer fixture. A clean EOF
+    // without [DONE]/finish is still an incomplete accepted HTTP response.
+    let value = serde_json::json!({"choices":[{"index":0,"delta":{"content":"A partial paid answer"},"finish_reason":null}]});
+    Mock::given(method("POST"))
+        .and(path("/api/v1/chat/completions"))
+        .respond_with(
+            ResponseTemplate::new(200)
+                .insert_header("content-type", "text/event-stream")
+                .set_body_string(format!("data: {value}\n\n")),
+        )
+        .with_priority(1)
+        .mount(&f.fake.server)
+        .await;
+    let room = f.open(OpenMode::Interactive).await;
+    assert!(matches!(
+        room.submit(request(&f.config, "@member0 answer once"))
+            .await,
+        RequestResult::Accepted { .. }
+    ));
+    let end = tokio::time::Instant::now() + Duration::from_secs(5);
+    loop {
+        let terminal: bool = f
+            .db()
             .query_row(
-                "SELECT (SELECT COUNT(*) FROM attempts),
-               (SELECT COALESCE(SUM(unknown_calls),0) FROM spend_daily),
-               (SELECT work_id FROM work WHERE target='member0')",
-                [],
-                |row| Ok((row.get(0)?, row.get(1)?, row.get(2)?)),
-            )
-            .unwrap();
-        assert_eq!(attempts, 1, "no automatic second provider ordinal");
-        assert_eq!(unknown, 1, "an incomplete answer is not known free");
-        assert!(
-            !unknown_exposure::unresolved_holds(&db, &work_id).is_empty(),
-            "possible billed cost stays held"
-        );
-        let raw: String = db
-            .query_row(
-                "SELECT error_json FROM work WHERE target='member0'",
+                "SELECT EXISTS(SELECT 1 FROM work WHERE target='member0' AND status='failed')",
                 [],
                 |r| r.get(0),
             )
             .unwrap();
-        let error: ErrorPayload = serde_json::from_str(&raw).unwrap();
+        if terminal {
+            break;
+        }
         assert!(
-            error
-                .recovery
-                .as_ref()
-                .is_some_and(|r| r.details["resultUnknown"] == true),
-            "{error:?}"
+            tokio::time::Instant::now() < end,
+            "stream must reach an unknown terminal result"
         );
-        assert_eq!(
-            error.code,
-            ErrorCode::PROVIDER_NETWORK_ERROR,
-            "an incomplete EOF retains its network cause separately from result uncertainty"
-        );
-        assert!(!error.retryable);
-        assert!(
-            error
-                .text
-                .as_str()
-                .contains("will not be submitted again automatically")
-        );
-        assert_eq!(f.count("message.final"), 0);
-        let calls = || f.fake.server.received_requests();
-        let first = calls()
+        tokio::time::sleep(Duration::from_millis(10)).await;
+    }
+    let db = f.db();
+    let (attempts, unknown, work_id): (i64, i64, String) = db
+        .query_row(
+            "SELECT (SELECT COUNT(*) FROM attempts),
+           (SELECT COALESCE(SUM(unknown_calls),0) FROM spend_daily),
+           (SELECT work_id FROM work WHERE target='member0')",
+            [],
+            |row| Ok((row.get(0)?, row.get(1)?, row.get(2)?)),
+        )
+        .unwrap();
+    assert_eq!(attempts, 1, "no automatic second provider ordinal");
+    assert_eq!(unknown, 1, "an incomplete answer is not known free");
+    assert!(
+        !unknown_exposure::unresolved_holds(&db, &work_id).is_empty(),
+        "possible billed cost stays held"
+    );
+    let raw: String = db
+        .query_row(
+            "SELECT error_json FROM work WHERE target='member0'",
+            [],
+            |r| r.get(0),
+        )
+        .unwrap();
+    let error: ErrorPayload = serde_json::from_str(&raw).unwrap();
+    assert!(
+        error
+            .recovery
+            .as_ref()
+            .is_some_and(|r| r.details["resultUnknown"] == true),
+        "{error:?}"
+    );
+    assert_eq!(
+        error.code,
+        ErrorCode::PROVIDER_NETWORK_ERROR,
+        "an incomplete EOF retains its network cause separately from result uncertainty"
+    );
+    assert!(!error.retryable);
+    assert!(
+        error
+            .text
+            .as_str()
+            .contains("will not be submitted again automatically")
+    );
+    assert_eq!(f.count("message.final"), 0);
+    let calls = || f.fake.server.received_requests();
+    let first = calls()
+        .await
+        .unwrap()
+        .iter()
+        .filter(|r| r.method.as_str() == "POST")
+        .count();
+    assert_eq!(first, 1, "one accepted incomplete HTTP request");
+    room.shutdown().await.unwrap();
+    let reopened = f.open(OpenMode::Interactive).await;
+    tokio::time::sleep(Duration::from_millis(100)).await;
+    reopened.shutdown().await.unwrap();
+    assert_eq!(
+        calls()
             .await
             .unwrap()
             .iter()
             .filter(|r| r.method.as_str() == "POST")
-            .count();
-        assert_eq!(first, 1, "one accepted incomplete HTTP request");
-        room.shutdown().await.unwrap();
-        let reopened = f.open(OpenMode::Interactive).await;
-        tokio::time::sleep(Duration::from_millis(100)).await;
-        reopened.shutdown().await.unwrap();
-        assert_eq!(
-            calls()
-                .await
-                .unwrap()
-                .iter()
-                .filter(|r| r.method.as_str() == "POST")
-                .count(),
-            1,
-            "reopen cannot resend the unknown request"
+            .count(),
+        1,
+        "reopen cannot resend the unknown request"
+    );
+    assert_eq!(
+        db.query_row("SELECT COUNT(*) FROM attempts", [], |r| r.get::<_, i64>(0))
+            .unwrap(),
+        1
+    );
+}
+
+#[tokio::test]
+async fn identified_partial_eof_holds_possible_cost_and_retries_under_a_fresh_grant() {
+    use std::sync::{
+        Arc, Mutex,
+        atomic::{AtomicUsize, Ordering},
+    };
+
+    let mut f = Fixture::new().await;
+    f.config.ping.enabled = false;
+    let calls = Arc::new(AtomicUsize::new(0));
+    let prior_send = Arc::new(Mutex::new(None));
+    let database = f.config.data_dir.join("squad.db");
+    let respond = {
+        let calls = calls.clone();
+        let prior_send = prior_send.clone();
+        move |_: &HttpRequest| match calls.fetch_add(1, Ordering::SeqCst) {
+            0 => raw_sse(event(serde_json::json!({
+                "id": "generation-partial",
+                "model": "fixture/member0",
+                "usage": {"prompt_tokens": 10, "completion_tokens": 3},
+                "choices": [{"index":0,"delta":{"content":"A partial paid answer"},"finish_reason":null}]
+            }))),
+            1 => {
+                let db = rusqlite::Connection::open(&database).unwrap();
+                let proof: (String, bool, String, i64, i64, bool) = db
+                    .query_row(
+                        "SELECT a.outcome, a.ended_at IS NOT NULL, first.state,
+                                first.amount_micros, d.reserved_micros,
+                                second.state='sending' AND second.start_id<>first.start_id
+                         FROM admission_starts first
+                         JOIN attempts a ON a.work_id=first.generation_work_id
+                             AND a.attempt=first.generation_attempt
+                         JOIN admission_starts second ON second.generation_work_id=a.work_id
+                             AND second.generation_attempt=2
+                         JOIN spend_daily d ON d.day=first.day
+                         WHERE first.generation_attempt=1
+                           AND first.provider_request_id='generation-partial'",
+                        [],
+                        |row| {
+                            Ok((
+                                row.get(0)?,
+                                row.get(1)?,
+                                row.get(2)?,
+                                row.get(3)?,
+                                row.get(4)?,
+                                row.get(5)?,
+                            ))
+                        },
+                    )
+                    .unwrap();
+                *prior_send.lock().unwrap() = Some(proof);
+                raw_sse(stream_body_chunked_with_identity(
+                    "The bounded retry completed",
+                    "stop",
+                    100,
+                    "generation-retry",
+                    "fixture/member0",
+                ))
+            }
+            _ => panic!("a third send exceeds the logical reply attempt bound"),
+        }
+    };
+    Mock::given(method("POST"))
+        .and(path("/api/v1/chat/completions"))
+        .respond_with(respond)
+        .with_priority(1)
+        .mount(&f.fake.server)
+        .await;
+    let room = f.open(OpenMode::Interactive).await;
+    assert!(matches!(
+        room.submit(request(&f.config, "@member0 answer once"))
+            .await,
+        RequestResult::Accepted { .. }
+    ));
+    let end = tokio::time::Instant::now() + Duration::from_secs(5);
+    while f.count("message.final") == 0 {
+        assert!(
+            tokio::time::Instant::now() < end,
+            "the bounded retry did not publish its answer"
         );
-        assert_eq!(
-            db.query_row("SELECT COUNT(*) FROM attempts", [], |r| r.get::<_, i64>(0))
-                .unwrap(),
-            1
-        );
+        tokio::time::sleep(Duration::from_millis(10)).await;
     }
+    let (outcome, ended, first_state, first_hold, daily_reserved, separate_second_start) =
+        prior_send
+            .lock()
+            .unwrap()
+            .take()
+            .expect("recorded ledger at the second POST");
+    assert_eq!(
+        (outcome.as_str(), ended, first_state.as_str()),
+        ("failed", true, "unknown")
+    );
+    assert!(first_hold > 0 && daily_reserved >= first_hold);
+    assert!(separate_second_start);
+    assert_eq!(calls.load(Ordering::SeqCst), 2);
+    assert_eq!(f.count("message.final"), 1);
+    room.shutdown().await.unwrap();
 }
 
 mod support;
