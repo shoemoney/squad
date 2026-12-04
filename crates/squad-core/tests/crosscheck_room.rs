@@ -1,5 +1,7 @@
 #[path = "../../squad-agents/tests/support/fake_openrouter.rs"]
 mod fake_openrouter;
+#[path = "support/ledger.rs"]
+mod ledger;
 use fake_openrouter::*;
 use squad_agents::openrouter::OpenRouterClient;
 use squad_core::room::RoomHandle;
@@ -77,32 +79,7 @@ impl Fixture {
             .unwrap()
     }
     fn assert_ledger(&self) {
-        let mut db = self.db();
-        let tx = db.transaction().unwrap();
-        let (spent,reserved,unknown):(i64,i64,i64)=tx.query_row("SELECT COALESCE(SUM(spent_micros),0),COALESCE(SUM(reserved_micros),0),COALESCE(SUM(unknown_calls),0) FROM spend_daily",[],|r|Ok((r.get(0)?,r.get(1)?,r.get(2)?))).unwrap();
-        let actual: i64 = tx
-            .query_row(
-                "SELECT COALESCE(SUM(reported_cost_micros),0) FROM attempts",
-                [],
-                |r| r.get(0),
-            )
-            .unwrap();
-        let held: i64 = tx
-            .query_row(
-                "SELECT COALESCE(SUM(amount_micros),0) FROM reservations",
-                [],
-                |r| r.get(0),
-            )
-            .unwrap();
-        let pending: i64 = tx
-            .query_row(
-                "SELECT COUNT(*) FROM attempts WHERE unresolved=1",
-                [],
-                |r| r.get(0),
-            )
-            .unwrap();
-        assert_eq!((spent, reserved, unknown), (actual, held, pending));
-        assert!(spent >= 0 && reserved >= 0);
+        ledger::assert_ledger(&self.db(), 0);
     }
     async fn wait(&self, check: impl Fn() -> bool) {
         squad_test_support::timeout(Duration::from_secs(15), "crosscheck_room.rs::wait", async {

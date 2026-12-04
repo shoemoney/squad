@@ -1,6 +1,8 @@
 //! Shared real-router tournament fixture; no provider traffic leaves loopback.
 #[path = "committed_progress.rs"]
 mod committed_progress;
+#[path = "ledger.rs"]
+mod ledger;
 use super::*;
 
 pub(super) struct Fixture {
@@ -72,48 +74,7 @@ impl Fixture {
         Self::assert_ledger_on(&self.db());
     }
     pub(super) fn assert_ledger_on(db: &rusqlite::Connection) {
-        // One statement observes the same snapshot for all six totals. Reusing
-        // this prepared read avoids schema/connection churn in parallel polling.
-        let (spent, reserved, unknown, actual, held, pending, rows): (i64, i64, i64, i64, i64, i64, String) = db
-            .prepare_cached(
-                "SELECT spent,reserved,unknown,actual,held,pending,
-                  json_object(
-                    'daily',(SELECT json_group_array(json_array(spent_micros,reserved_micros,unknown_calls)) FROM spend_daily),
-                    'reservations',(SELECT json_group_array(json_array(amount_micros,unresolved,attempt)) FROM reservations),
-                    'unresolvedAttempts',(SELECT json_group_array(json_array(a.attempt,CAST(ROUND(a.estimated_cost_usd*1000000) AS INTEGER),
-                      (SELECT SUM(r.amount_micros) FROM reservations r WHERE r.work_id=a.work_id AND r.attempt=a.attempt),
-                      (SELECT SUM(s.amount_micros) FROM admission_starts s WHERE s.generation_work_id=a.work_id AND s.generation_attempt=a.attempt AND s.state IN ('prepared','sending','unknown'))))
-                      FROM attempts a WHERE a.unresolved=1),
-                    'prepared',(SELECT json_group_array(amount_micros) FROM admission_starts WHERE state='prepared'),
-                    'sending',(SELECT json_group_array(amount_micros) FROM admission_starts WHERE state='sending'),
-                    'unknown',(SELECT json_group_array(amount_micros) FROM admission_starts WHERE state='unknown'))
-                  FROM
-                 (SELECT COALESCE(SUM(spent_micros),0) spent,
-                  COALESCE(SUM(reserved_micros),0) reserved,
-                  COALESCE(SUM(unknown_calls),0) unknown FROM spend_daily) CROSS JOIN
-                 (SELECT COALESCE(SUM(reported_cost_micros),0) actual,
-                  COUNT(*) FILTER (WHERE unresolved=1) pending FROM attempts) CROSS JOIN
-                 (SELECT COALESCE(SUM(amount_micros),0) held FROM reservations)",
-            )
-            .unwrap()
-            .query_row([], |r| {
-                Ok((
-                    r.get(0)?,
-                    r.get(1)?,
-                    r.get(2)?,
-                    r.get(3)?,
-                    r.get(4)?,
-                    r.get(5)?,
-                    r.get(6)?,
-                ))
-            })
-            .unwrap();
-        assert_eq!(
-            (spent, reserved, unknown),
-            (actual, held, pending),
-            "NATIVE_LEDGER_ROWS {rows}"
-        );
-        assert!(spent >= 0 && reserved >= 0);
+        ledger::assert_ledger(db, 0);
     }
     pub(super) async fn wait(&self, check: impl Fn() -> bool) {
         let db = self.db();
