@@ -450,6 +450,14 @@ async fn exhausted_revision_author_fails_over_and_preserves_completed_critiques(
         3,
         "two invalid author attempts, then one replacement"
     );
+    let failed_attempts: i64 = f.db().query_row(
+        "SELECT count(*) FROM events e JOIN work w ON w.work_id=json_extract(e.payload,'$.workId') WHERE e.kind='system.notice' AND w.kind='negative_nancy.revision' AND json_extract(e.payload,'$.code')='NANCY_REVISION_RETRY' AND json_extract(e.payload,'$.text') LIKE '%attempt 1 failed: its answer could not be used for this step; retrying attempt 2%'",
+        [], |r| r.get(0),
+    ).unwrap();
+    assert_eq!(
+        failed_attempts, 1,
+        "the retry must publish its real failure reason before resetting the timer"
+    );
     assert_eq!(revisions[0]["model"], "fixture/member0");
     assert_eq!(revisions[1]["model"], "fixture/member0");
     assert_eq!(revisions[2]["model"], "fixture/member1");

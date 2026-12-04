@@ -346,6 +346,16 @@ pub fn failed(
                     if !started || repair_used || repair.attempt!=attempt+1 {return Err(super::authorization::forbidden());}
                     squad_store::judge_repairs::save_mode(tx,&work,&repair)?;
                 } else if repair.is_some() {return Err(super::authorization::forbidden());}
+                if work.kind == WorkKind::NegativeNancyRevision {
+                    // A retry does not publish a terminal work event. Preserve
+                    // its cause explicitly before the provider timer restarts.
+                    let cause = if failure.code == ErrorCode::PROVIDER_TIMEOUT { "timed out".to_owned() } else { crate::contest_failure::reason(&failure) };
+                    group.push(tx, envelope(id, Actor::System, vec![Recipient::Me], EnvelopePayload::SystemNotice(SystemNotice {
+                        code: Text::new("NANCY_REVISION_RETRY").expect("notice code"),
+                        text: Text::diagnostic(format!("{} revision attempt {attempt} failed: {cause}; retrying attempt {}. /stop cancels.", work.target, attempt + 1)),
+                        work_id: Some(work_id), debate_id: work.debate_id, case_id: work.case_id, contest_id: work.contest_id,
+                    })))?;
+                }
                 tx.execute("UPDATE work SET status='queued',lease_fence=lease_fence+1,lease_owner=NULL,lease_until=NULL,execution_deadline=NULL WHERE work_id=?",[work_id.to_string()])?;
                 return Ok(group.accepted(id));
         }
