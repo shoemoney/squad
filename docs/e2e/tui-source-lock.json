@@ -63,7 +63,7 @@
   "crates/squad-tui/src/help/bindings.rs": "3b72e526044a832f5a8d70720a03a06cd8ba6437e91718b79a3de79764fdf5ac",
   "crates/squad-tui/src/help/content/debate_members.rs": "f24ef349cb9abc7993d59b3bd518034ea22e7417ed9647c73d24fc5b6a0ef371",
   "crates/squad-tui/src/help/content/errors.rs": "40559b05067f3ccee538d75fc9519f2011b45f654f507dcb9594efd72e238723",
-  "crates/squad-tui/src/help/content/guided.rs": "8663b26fabf0183a662458b9e2aa420ff43a9220a23368c84e0a89dce9b8d306",
+  "crates/squad-tui/src/help/content/guided.rs": "d4f47c9d49bbbbefd39a42c155df7ba861c7354f7861c40fad7882e17b177c64",
   "crates/squad-tui/src/help/content/modes.rs": "6a21f9934cfa663b20eaba9c278c547204892231f259b55365d12e83d3931de9",
   "crates/squad-tui/src/help/content/palette.rs": "9ca3715eb150b116f8c4e9a83467fdbe883c73ad80060e8debb2c0e9327eb956",
   "crates/squad-tui/src/help/content/panels.rs": "d993a9c4a7dd484c847706869d28f55b9c8492ae4bcfbdc4e8a79baf57dd97e6",

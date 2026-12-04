@@ -29,6 +29,17 @@ fn quoted_with_disclosure(
     estimated: f64,
     disclosure: Option<String>,
 ) -> (App, FollowupQuoteAuthority) {
+    quoted_contract(width, height, limit, estimated, disclosure, 1.25, 6.)
+}
+fn quoted_contract(
+    width: u16,
+    height: u16,
+    limit: f64,
+    estimated: f64,
+    disclosure: Option<String>,
+    ceiling: f64,
+    remaining: f64,
+) -> (App, FollowupQuoteAuthority) {
     let mut app = App::new(TerminalCaps::resolve(|_| None, false, (120, 36).into()).unwrap());
     app.guided.screen = None;
     app.confirmation_limit_usd = limit;
@@ -104,8 +115,8 @@ fn quoted_with_disclosure(
         approval: Some(authority.clone()),
         estimate: DebateEstimate {
             estimated_usd: estimated,
-            reserved_usd: 1.25,
-            remaining_usd: 6.,
+            reserved_usd: ceiling,
+            remaining_usd: remaining,
             model_calls: 9,
         },
     }));
@@ -362,4 +373,41 @@ fn capped_scope_80x24() {
 #[test]
 fn capped_scope_120x36() {
     capped_scope(120, 36);
+}
+
+#[test]
+fn ceiling_above_threshold_defaults_back_even_when_likely_cost_is_small() {
+    let mut failures = Vec::new();
+    for (width, height) in [(80, 24), (120, 36)] {
+        let (mut app, _) = quoted_contract(width, height, 2., 0.69, None, 6.19, 150.);
+        let visible = draw(&mut app, width, height);
+        for amount in ["$0.690000", "$6.190000", "$150.000000"] {
+            assert!(visible.contains(amount), "{visible}");
+        }
+        let selected = app.now_what.menu.as_ref().unwrap().selected;
+        if app.now_what.menu.as_ref().unwrap().options[selected].action != Action::Back {
+            failures.push(format!(
+                "{width}x{height}: selected Run for $6.19 ceiling above $2"
+            ));
+        }
+        if !visible
+            .lines()
+            .any(|line| line.contains("Back") && line.contains("(recommended)"))
+        {
+            failures.push(format!("{width}x{height}: Back is not recommended"));
+        }
+        key(&mut app, KeyCode::Enter);
+        if is_approval(&app) {
+            failures.push(format!(
+                "{width}x{height}: Enter approved $6.19 at $2 threshold"
+            ));
+        }
+        let (mut explicit, authority) = quoted_contract(width, height, 2., 0.69, None, 6.19, 150.);
+        let _ = draw(&mut explicit, width, height);
+        key(&mut explicit, KeyCode::Char('y'));
+        assert!(
+            matches!(explicit.pending,Some(Request::FollowupApprove{quote_request_id,..}) if quote_request_id==authority.quote_request_id)
+        );
+    }
+    assert!(failures.is_empty(), "{}", failures.join("\n"));
 }

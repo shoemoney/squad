@@ -194,7 +194,7 @@ The saved document leads with the result. Supporting evidence and Run details st
 |:--|:--|
 | **Expected cost** | A forecast based on the selected models and work; not a fixed price |
 | **Upper bound / reservation** | Conservative headroom including bounded attempts; not the expected bill |
-| **Confirmation** | Expected cost above **$2** requires approval by default; guided setup also shows a checked summary |
+| **Confirmation** | Work that can cost more than **$2** requires approval by default; guided setup also shows a checked summary |
 | **Session limit** | Default **$150** per session, resetting each local calendar day; each attempt must fit its reservation before dispatch. Separate sessions do not share this ceiling |
 | **Free roster** | Setup offers free models and a free judge; an OpenRouter key is still required. Availability, rate limits and context sizes vary |
 
