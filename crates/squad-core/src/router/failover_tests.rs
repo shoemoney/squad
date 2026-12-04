@@ -954,7 +954,7 @@ fn paid_review_fixture(
     error.provider_status = Some(429);
     error.work_id = Some(work.work_id);
     error.contest_id = Some(contest);
-    error.provider_message = Some(serde_json::json!({"error":{"message":"free-models-per-day-high-balance","metadata":{"quota_reset_ms":(group.accepted_at+chrono::Duration::hours(12)).timestamp_millis()}}}).to_string());
+    error.provider_message = Some(serde_json::json!({"error":{"message":"free-models-per-day-high-balance","metadata":{"quota_received_ms":group.accepted_at.timestamp_millis(),"quota_reset_ms":(group.accepted_at+chrono::Duration::hours(12)).timestamp_millis()}}}).to_string());
     tx.execute("UPDATE work SET error_json=?,scheduling_meta=json_set(scheduling_meta,'$.binding.model','fixture/model:free','$.planId',?) WHERE work_id=?",params![serde_json::to_string(&error)?,plan.to_string(),work.work_id.to_string()])?;
     for (model, pricing) in [
         (
