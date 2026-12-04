@@ -570,70 +570,84 @@ impl Harness {
                 continue;
             }
             for raw in ids {
-                let wid = raw.parse().unwrap();
-                let (w, _) = self
-                    .store
-                    .call(move |db| Ok(squad_store::work::template(db, wid)?.unwrap()))
-                    .unwrap();
-                let owner = match &w.target {
-                    Target::Member(n) => ExecutorKey::Member(n.clone()),
-                    Target::Judge => ExecutorKey::Case(w.case_id.unwrap()),
-                };
-                let result = self
-                    .router
-                    .lock()
-                    .unwrap()
-                    .process(
-                        Request::Internal(InternalRequest::Executor(ExecutorRequest::Claim {
-                            work_id: wid,
-                        })),
-                        Some(owner.clone()),
-                    )
-                    .unwrap()
-                    .result;
-                let RequestResult::Internal(InternalResult::Claimed(grant)) = result else {
-                    panic!("{result:?}")
-                };
-                let readers = Arc::new(squad_store::readers::ScopedReaders::new(
-                    self.store.clone(),
-                    owner.clone(),
-                    grant.epoch,
-                ));
-                let (_, mailbox) = tokio::sync::mpsc::channel(1);
-                let context = AgentContext {
-                    executor: owner.clone(),
-                    mailbox,
-                    history: readers.clone(),
-                    work: readers,
-                    submit: Arc::new(Submit {
-                        router: self.router.clone(),
-                        owner,
-                    }),
-                    render: Arc::new(NoRender),
-                    cancel: tokio_util::sync::CancellationToken::new(),
-                };
-                let grant = squad_agents::worker::start_attempt_sized(
-                    &context,
-                    &grant,
-                    grant.work.attempt,
-                    None,
-                )
-                .await
-                .unwrap();
-                let pack = squad_core::prompts::PromptPack::embedded().unwrap();
-                squad_core::runtime::bass_ackwards_prd::execute(
-                    &context,
-                    &grant,
-                    &self.client,
-                    &pack,
-                    &self.config,
-                    tokio_util::sync::CancellationToken::new(),
-                )
-                .await
-                .unwrap();
+                self.execute_work(raw.parse().unwrap()).await;
             }
         }
         panic!("script did not settle");
+    }
+    async fn execute_work(&self, wid: WorkId) {
+        let (w, _) = self
+            .store
+            .call(move |db| Ok(squad_store::work::template(db, wid)?.unwrap()))
+            .unwrap();
+        let owner = match &w.target {
+            Target::Member(n) => ExecutorKey::Member(n.clone()),
+            Target::Judge => ExecutorKey::Case(w.case_id.unwrap()),
+        };
+        let result = self
+            .router
+            .lock()
+            .unwrap()
+            .process(
+                Request::Internal(InternalRequest::Executor(ExecutorRequest::Claim {
+                    work_id: wid,
+                })),
+                Some(owner.clone()),
+            )
+            .unwrap()
+            .result;
+        let RequestResult::Internal(InternalResult::Claimed(grant)) = result else {
+            panic!("{result:?}")
+        };
+        let readers = Arc::new(squad_store::readers::ScopedReaders::new(
+            self.store.clone(),
+            owner.clone(),
+            grant.epoch,
+        ));
+        let (_, mailbox) = tokio::sync::mpsc::channel(1);
+        let context = AgentContext {
+            executor: owner.clone(),
+            mailbox,
+            history: readers.clone(),
+            work: readers,
+            submit: Arc::new(Submit {
+                router: self.router.clone(),
+                owner,
+            }),
+            render: Arc::new(NoRender),
+            cancel: tokio_util::sync::CancellationToken::new(),
+        };
+        let grant = squad_agents::worker::start_attempt_sized(
+            &context,
+            &grant,
+            grant.work.attempt,
+            None,
+        )
+        .await
+        .unwrap();
+        let pack = squad_core::prompts::PromptPack::embedded().unwrap();
+        squad_core::runtime::bass_ackwards_prd::execute(
+            &context,
+            &grant,
+            &self.client,
+            &pack,
+            &self.config,
+            tokio_util::sync::CancellationToken::new(),
+        )
+        .await
+        .unwrap();
+    }
+    fn advance_once(&self) {
+        let state=self.state();
+        let id=EventId::new();
+        self.store.commit(id,"fixture-step".into(),id.to_string(),move|tx,g|squad_core::router::bass_ackwards_prd::drive_move(tx,g,id,state)).unwrap();
+    }
+    fn assigned_work(&self) -> BTreeMap<String,WorkId> {
+        let step=self.state().step_id.unwrap();
+        self.store.call(move|db| {
+            let mut q=db.prepare("SELECT target,work_id FROM contest_assignments WHERE step_id=? ORDER BY rowid")?;
+            Ok(q.query_map([step.to_string()],|r|Ok((r.get::<_,String>(0)?,r.get::<_,String>(1)?.parse().unwrap())))?.collect::<rusqlite::Result<_>>()?)
+        }).unwrap()
     }
     fn state(&self) -> BassAckwardsPrdState {
         self.store
@@ -3121,3 +3135,74 @@ async fn unusable_retained_grouping_keeps_both_checkpoints_and_current_recovery_
         Ok(())
     }).unwrap();
 }
+
+fn saved_done_siblings(h:&Harness, ids:Vec<WorkId>) -> Vec<Value> {
+    h.store.call(move|db| {
+        ids.into_iter().map(|id| {
+            let (seq,attempt,raw):(i64,u32,String)=db.query_row("SELECT w.completed_event_seq,w.attempt,e.payload FROM work w JOIN events e ON e.seq=w.completed_event_seq WHERE w.work_id=? AND w.status='completed'",[id.to_string()],|r|Ok((r.get(0)?,r.get(1)?,r.get(2)?)))?;
+            Ok(json!({"workId":id,"completedSeq":seq,"attempt":attempt,"artifact":serde_json::from_str::<Value>(&raw)?}))
+        }).collect()
+    }).unwrap()
+}
+
+#[tokio::test]
+async fn historical_prd_checkpoint_does_not_blacklist_quota_only_bindings() {
+    let f=Fixture::new().await;
+    let h=Harness::new(&f);
+    h.send("@all $bass_ackwards_prd BOUNDED_FINALIZATION_FREE status page");
+    h.pump_until(Some(BassAckwardsPrdStatus::DefiningDone)).await;
+    h.advance_once();
+    let assigned=h.assigned_work();
+    let sibling_ids=vec![assigned["member4"],assigned["member5"]];
+    for wid in &sibling_ids {h.execute_work(*wid).await;}
+    let siblings=saved_done_siblings(&h,sibling_ids.clone());
+    let contest=h.state().contest_id;
+    let current=assigned.clone();
+    h.store.call(move|db| {
+        let reset=(chrono::Utc::now()+chrono::Duration::hours(1)).timestamp_millis();
+        for (nick,code,status,message,prior) in [
+            ("member0",ErrorCode::RATE_LIMITED,Some(429),Some(json!({"error":{"message":"free-models-per-day-high-balance","metadata":{"quota_reset_ms":reset}}}).to_string()),vec![]),
+            ("member1",ErrorCode::RATE_LIMITED,Some(429),Some(json!({"error":{"message":"Account quota exhausted","metadata":{"limit_source":"openrouter_free_tier_daily","quota_reset_ms":reset}}}).to_string()),vec!["fixture/previous-genuine-failure"]),
+            ("member2",ErrorCode::MODE_INVALID_OUTPUT,None,None,vec![]),
+            ("member3",ErrorCode::RATE_LIMITED,Some(429),Some(json!({"error":{"message":"Rate limit exceeded: requests-per-minute","metadata":{"headers":{"X-RateLimit-Reset":reset.to_string()}}}}).to_string()),vec![]),
+        ] {
+            let wid=current[nick];
+            let error:ErrorPayload=serde_json::from_value(json!({"code":code,"text":"Historical saved seat failure","retryable":false,"workId":wid,"contestId":contest,"providerStatus":status,"providerMessage":message}))?;
+            assert_eq!(squad_protocol::free_quota::reset(&error).is_some(),nick=="member0" || nick=="member1");
+            // Reproduce a saved legacy terminal snapshot, then use the real barrier.
+            // Writing stage_recovery directly would bypass the faulty classifier.
+            db.execute("UPDATE work SET status='failed',runnable=0,attempt=1,error_json=?,scheduling_meta=json_set(scheduling_meta,'$.failedModels',json(?)) WHERE work_id=?",rusqlite::params![serde_json::to_string(&error)?,serde_json::to_string(&prior)?,wid.to_string()])?;
+        }
+        Ok(())
+    }).unwrap();
+    h.advance_once();
+    assert_eq!(h.state().state,BassAckwardsPrdStatus::Failed);
+    h.store.call(move|db| {
+        let checkpoint:Value=squad_store::bass_ackwards_prd::get(db,contest,"stage_recovery")?;
+        let metadata:String=db.query_row("SELECT json_extract(payload,'$.body') FROM events WHERE kind='contest.artifact' AND json_extract(payload,'$.artifactKind')='bass_ackwards_prd.recovery' AND json_extract(payload,'$.contestId')=? ORDER BY seq DESC LIMIT 1",[contest.to_string()],|r|r.get(0))?;
+        let metadata:Value=serde_json::from_str(&metadata)?;
+        for (target,expected) in [
+            ("member0",json!([])),
+            ("member1",json!(["fixture/previous-genuine-failure"])),
+            ("member2",json!(["fixture/member2"])),
+            ("member3",json!(["fixture/member3"])),
+        ] {
+            let seat=checkpoint["seats"].as_array().unwrap().iter().find(|seat|seat["target"]==target).unwrap();
+            assert_eq!(seat["failed_models"],expected,"{target}: account quota must not exhaust a model or erase genuine prior history");
+            let ui=metadata["seats"].as_array().unwrap().iter().find(|seat|seat["target"]==target).unwrap();
+            assert_eq!(ui["failedModels"],expected,"the visible recovery choices use the same classification");
+        }
+        let accepted=checkpoint["accepted"].as_array().unwrap();
+        assert_eq!(accepted.len(),2);
+        for sibling in &siblings {
+            let accepted=accepted.iter().find(|value|value[0]["workId"]==sibling["workId"]).unwrap();
+            assert_eq!(accepted[1],sibling["artifact"]["body"],"accepted sibling bytes are retained");
+            assert_eq!(accepted[0]["target"],sibling["artifact"]["actor"],"accepted sibling author is retained");
+        }
+        Ok(())
+    }).unwrap();
+    assert_eq!(saved_done_siblings(&h,sibling_ids).len(),2);
+    assert_eq!(f.fake.captured_bodies().await.len(),2,"classifying historical refusals cannot run a model");
+    f.assert_ledger();
+}
+
