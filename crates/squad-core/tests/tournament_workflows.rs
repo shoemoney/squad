@@ -1226,7 +1226,7 @@ async fn legacy_v050_judge_tournament_reopens_with_identical_events_and_export()
     );
     room.shutdown().await.unwrap();
     // Restore the complete version-20 schema, including removing every later migration object.
-    f.db().execute_batch("DROP TRIGGER tournament_judge_round_slot; DROP TRIGGER tournament_judge_round_slot_update; DROP INDEX question_reply_trigger; DROP TABLE room_questions; DROP TABLE negative_nancy_ballots; DROP TABLE negative_nancy_runs; DROP INDEX tournament_jury_case_slot; DROP INDEX tournament_work_slot; CREATE UNIQUE INDEX tournament_work_slot ON work(contest_id,round,replay,target) WHERE kind='judge.tournament' OR (kind='reply' AND round IS NOT NULL AND debate_id IS NULL); PRAGMA user_version=20;").unwrap();
+    f.db().execute_batch("ALTER TABLE attempts DROP COLUMN settled_cost_micros; DROP TABLE session_lifecycle; DROP INDEX work_round_judge_idx; CREATE UNIQUE INDEX work_round_judge_idx ON work(debate_id,round) WHERE kind='judge.round'; DROP TRIGGER tournament_judge_round_slot; DROP TRIGGER tournament_judge_round_slot_update; DROP INDEX question_reply_trigger; DROP TABLE room_questions; DROP TABLE negative_nancy_ballots; DROP TABLE negative_nancy_runs; DROP INDEX tournament_jury_case_slot; DROP INDEX tournament_work_slot; CREATE UNIQUE INDEX tournament_work_slot ON work(contest_id,round,replay,target) WHERE kind='judge.tournament' OR (kind='reply' AND round IS NOT NULL AND debate_id IS NULL); PRAGMA user_version=20;").unwrap();
     let room = f.open(OpenMode::Interactive).await;
     assert_eq!(events(&f.db()), old_events);
     assert_eq!(
@@ -1492,7 +1492,7 @@ async fn check_real_router_reminder(case: ReminderCase) {
         .await,
         RequestResult::Accepted { .. }
     ));
-    f.wait(|| f.count("tournament.champion") == 1).await;
+    f.wait(|| f.terminal("FAILED")).await;
     assert!(
         started.elapsed() < Duration::from_millis(constants::WORK_LEASE_MS),
         "reminder stalled until lease recovery: {case:?}"
@@ -1520,7 +1520,7 @@ async fn check_real_router_reminder(case: ReminderCase) {
     assert_eq!(rows.len(), 2);
     for (work, attempt, status) in rows {
         assert_eq!(attempt, expected_calls);
-        assert_eq!(status, "completed");
+        assert_eq!(status, "failed");
         if matches!(case, ReminderCase::Refused) {
             let (deadline, ended): (String, String) = db.query_row("SELECT w.execution_deadline,a.ended_at FROM work w JOIN attempts a ON a.work_id=w.work_id AND a.attempt=1 WHERE w.work_id=?", [&work], |r| Ok((r.get(0)?, r.get(1)?))).unwrap();
             let deadline = chrono::DateTime::parse_from_rfc3339(&deadline).unwrap();
@@ -1533,7 +1533,7 @@ async fn check_real_router_reminder(case: ReminderCase) {
         let (calls, spent): (i64, i64) = db
             .query_row(
                 "SELECT COUNT(*),SUM(reported_cost_micros) FROM attempts WHERE work_id=?",
-                [work],
+                [&work],
                 |r| Ok((r.get(0)?, r.get(1)?)),
             )
             .unwrap();
@@ -1546,8 +1546,21 @@ async fn check_real_router_reminder(case: ReminderCase) {
         assert_eq!(
             spent,
             billed_calls * 45,
-            "both provider calls settle exactly once"
+            "each provider receipt is billed exactly once"
         );
+        let (unknown, held): (i64, i64) = db
+            .query_row(
+                "SELECT (SELECT COUNT(*) FROM attempts WHERE work_id=?1 AND unresolved=1 AND reported_cost_micros IS NULL AND settled_cost_micros IS NULL), (SELECT COALESCE(SUM(amount_micros),0) FROM reservations WHERE work_id=?1)",
+                [&work],
+                |r| Ok((r.get(0)?, r.get(1)?)),
+            )
+            .unwrap();
+        if matches!(case, ReminderCase::ProviderFailure) {
+            assert_eq!(unknown, 1, "the failed no-ID reminder remains unknown");
+            assert!(held > 0, "the unknown started call retains its charge hold");
+        } else {
+            assert_eq!((unknown, held), (0, 0));
+        }
     }
     assert_eq!(
         db.query_row(
@@ -1558,9 +1571,55 @@ async fn check_real_router_reminder(case: ReminderCase) {
         .unwrap(),
         0
     );
+    assert_eq!(f.count("tournament.champion"), 0);
+    assert_eq!(
+        f.count("tournament.ranking"),
+        1,
+        "no judge call for the failed final"
+    );
+    let mut entries = db
+        .prepare("SELECT payload FROM events WHERE kind='tournament.entry' AND json_extract(payload,'$.round')=2")
+        .unwrap();
+    let entries = entries
+        .query_map([], |r| r.get::<_, String>(0))
+        .unwrap()
+        .collect::<Result<Vec<_>, _>>()
+        .unwrap();
+    assert_eq!(entries.len(), 2);
+    for raw in entries {
+        let entry: TournamentEntry = serde_json::from_str(&raw).unwrap();
+        assert!(matches!(entry.outcome, DebateTurnOutcome::Forfeit { .. }));
+    }
+    let raw: String = db
+        .query_row(
+            "SELECT payload FROM events WHERE kind='error' ORDER BY seq DESC LIMIT 1",
+            [],
+            |r| r.get(0),
+        )
+        .unwrap();
+    let error: ErrorPayload = serde_json::from_str(&raw).unwrap();
+    let menu = error
+        .recovery
+        .expect("failed tournament offers recovery choices");
+    assert_eq!(menu.options.len(), 3);
+    assert!(
+        menu.options
+            .iter()
+            .any(|o| o.selected && o.label == "Stop" && o.action == RecoveryAction::Submit)
+    );
+    assert!(
+        menu.options
+            .iter()
+            .any(|o| o.label.starts_with("Retry failed seats") && o.draft.is_some())
+    );
+    assert!(
+        menu.options
+            .iter()
+            .any(|o| o.label.starts_with("Continue with existing answers") && o.draft.is_some())
+    );
     let transcript = room.export(ExportScope::Room, None).await.unwrap();
     assert_eq!(
-        transcript.matches("Did not answer: Noted.").count(),
+        transcript.matches("No accepted plan was saved.").count(),
         2,
         "{transcript}"
     );
@@ -1594,11 +1653,11 @@ async fn real_router_refreshes_the_deadline_after_a_slow_first_answer() {
     check_real_router_reminder(ReminderCase::SlowFirst).await;
 }
 #[tokio::test]
-async fn real_router_keeps_the_first_answer_when_reminder_admission_is_refused() {
+async fn real_router_forfeits_non_answer_when_reminder_admission_is_refused() {
     check_real_router_reminder(ReminderCase::Refused).await;
 }
 #[tokio::test]
-async fn real_router_keeps_the_first_answer_when_reminder_provider_fails() {
+async fn real_router_forfeits_non_answer_when_reminder_provider_fails() {
     check_real_router_reminder(ReminderCase::ProviderFailure).await;
 }
 

@@ -848,26 +848,3 @@ pub(crate) fn queued(tx: &Transaction<'_>, group: &mut CommitGroup, work: &Work)
         "SELECT attempt FROM work WHERE work_id=?",
         [work.work_id.to_string()],
         |r| r.get(0),
-    )?;
-    group.push(
-        tx,
-        super::envelope(
-            work.trigger_event_id,
-            Actor::System,
-            vec![Recipient::Me],
-            EnvelopePayload::WorkState(WorkStateEvent {
-                work_id: work.work_id,
-                trigger_event_id: work.trigger_event_id,
-                target: work.target.clone(),
-                context_id: work.context_id.clone(),
-                attempt,
-                status: WorkStatus::Queued,
-                error: None,
-                debate_id: work.debate_id,
-                case_id: work.case_id,
-                contest_id: work.contest_id,
-            }),
-        ),
-    )?;
-    Ok(())
-}

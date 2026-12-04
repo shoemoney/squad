@@ -1,0 +1,372 @@
+//! Real router/runtime regression. Every HTTP request stays on loopback.
+#[path = "../../squad-agents/tests/support/fake_openrouter.rs"]
+mod fake_openrouter;
+use fake_openrouter::*;
+use squad_agents::openrouter::OpenRouterClient;
+use squad_core::room::RoomHandle;
+use squad_protocol::*;
+use std::{
+    collections::BTreeMap,
+    sync::{
+        Arc, Mutex,
+        atomic::{AtomicUsize, Ordering},
+    },
+    time::Duration,
+};
+use tokio::{
+    io::{AsyncReadExt, AsyncWriteExt},
+    net::{TcpListener, TcpStream},
+    task::{JoinHandle, JoinSet},
+};
+use wiremock::{
+    Mock, Request as HttpRequest, Respond, ResponseTemplate,
+    matchers::{method, path},
+};
+#[allow(dead_code)]
+#[path = "support/tournament_fixture.rs"]
+mod tournament_fixture;
+use tournament_fixture::*;
+
+struct StreamingPanel {
+    url: String,
+    cancelled: Arc<AtomicUsize>,
+    started: Arc<AtomicUsize>,
+    release_peers: Arc<tokio::sync::Notify>,
+    task: JoinHandle<()>,
+}
+impl Drop for StreamingPanel {
+    fn drop(&mut self) {
+        self.task.abort();
+    }
+}
+async fn wire_chunk(socket: &mut TcpStream, text: &str) -> std::io::Result<()> {
+    socket
+        .write_all(format!("{:x}\r\n", text.len()).as_bytes())
+        .await?;
+    socket.write_all(text.as_bytes()).await?;
+    socket.write_all(b"\r\n").await
+}
+impl StreamingPanel {
+    async fn start(upstream: &str, scenario: &'static str) -> Self {
+        let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let url = format!("http://{}/api/v1/", listener.local_addr().unwrap());
+        let upstream = upstream
+            .strip_prefix("http://")
+            .unwrap()
+            .split('/')
+            .next()
+            .unwrap()
+            .to_owned();
+        let cancelled = Arc::new(AtomicUsize::new(0));
+        let started = Arc::new(AtomicUsize::new(0));
+        let release_peers = Arc::new(tokio::sync::Notify::new());
+        let release = release_peers.clone();
+        let failed = cancelled.clone();
+        let began = started.clone();
+        let barrier = Arc::new(tokio::sync::Barrier::new(3));
+        let calls = Arc::new(Mutex::new(BTreeMap::<String, usize>::new()));
+        let task = tokio::spawn(async move {
+            let mut tasks = JoinSet::new();
+            loop {
+                let Ok((mut socket, _)) = listener.accept().await else {
+                    break;
+                };
+                let upstream = upstream.clone();
+                let release = release.clone();
+                let failed = failed.clone();
+                let began = began.clone();
+                let barrier = barrier.clone();
+                let calls = calls.clone();
+                tasks.spawn(async move {
+                    let mut bytes=Vec::new();
+                    let boundary=loop {
+                        let mut buf=[0;4096];
+                        let Ok(n)=socket.read(&mut buf).await else {return};
+                        if n==0 {return;} bytes.extend_from_slice(&buf[..n]);
+                        if let Some(end)=bytes.windows(4).position(|w|w==b"\r\n\r\n") {
+                            let headers=String::from_utf8_lossy(&bytes[..end]).to_ascii_lowercase();
+                            let size=headers.lines().find_map(|s|s.strip_prefix("content-length:").and_then(|s|s.trim().parse::<usize>().ok())).unwrap_or(0);
+                            if bytes.len()>=end+4+size {break end;}
+                        }
+                    };
+                    let body=serde_json::from_slice::<serde_json::Value>(&bytes[boundary+4..]).unwrap_or_default();
+                    let model=body["model"].as_str().unwrap_or("").to_owned();
+                    let entrant=model.starts_with("fixture/member") && body["messages"][0]["role"]=="system";
+                    let first=if entrant {let mut counts=calls.lock().unwrap();let n=counts.entry(model.clone()).or_default();*n+=1;*n==1} else {false};
+                    if !first && !(entrant && model.ends_with('2')) {
+                        let Ok(mut remote)=TcpStream::connect(&upstream).await else {return};
+                        let mut head=bytes[..boundary].to_vec();
+                        head.extend_from_slice(b"\r\nConnection: close\r\n\r\n");head.extend_from_slice(&bytes[boundary+4..]);
+                        if remote.write_all(&head).await.is_ok() {let _=tokio::io::copy(&mut remote,&mut socket).await;}
+                        return;
+                    }
+                    if !first && scenario == "reminder-fallback" {
+                        let body = r#"{"error":{"code":400,"message":"Invalid request"}}"#;
+                        let head = format!("HTTP/1.1 400 Bad Request\r\nContent-Type: application/json\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{body}", body.len());
+                        let _ = socket.write_all(head.as_bytes()).await;
+                        return;
+                    }
+                    if socket.write_all(b"HTTP/1.1 200 OK\r\nContent-Type: text/event-stream\r\nTransfer-Encoding: chunked\r\nConnection: close\r\n\r\n").await.is_err() {return;}
+                    let metadata=event(serde_json::json!({"id":format!("gen-stall-{model}"),"model":model,"choices":[{"index":0,"delta":{"content":""},"finish_reason":null}]}));
+                    if wire_chunk(&mut socket,&metadata).await.is_err(){return;}
+                    if first {
+                        began.fetch_add(1,Ordering::SeqCst);
+                        barrier.wait().await;
+                    }
+                    if model.ends_with('2') {
+                        // Raw answer exactly fits; the truthful cutoff warning then
+                        // pushes the router's final entry over its encoded limit.
+                        let limit=u64::from(constants::TOURNAMENT_ENTRY_VISIBLE_TOKENS)*4;
+                        let (text, finish) = match scenario {
+                            "overbound" => ("x".repeat(limit as usize-2), "length"),
+                            "short-length" => ("A short partial plan.".into(), "length"),
+                            "empty" | "refusal" => (String::new(), "stop"),
+                            "filter" => ("I cannot provide this.".into(), "content_filter"),
+                            "refusal-with-content" => ("A complete supported bridge design.".into(), "stop"),
+                            "plain-refusal" => ("I’m sorry, but I cannot help with that request.".into(), "stop"),
+                            "reminder" | "reminder-fallback" => ("Noted".into(), "stop"),
+                            _ => panic!("unknown scenario"),
+                        };
+                        let mut payload=stream_body_chunked(&text,finish,1024);
+                        if scenario == "refusal" {
+                            payload = event(serde_json::json!({"choices":[{"index":0,"delta":{"refusal":"I cannot comply"},"finish_reason":"content_filter"}]}));
+                            payload.push_str(&event(serde_json::json!({"choices":[],"usage":usage()})));
+                            payload.push_str("data: [DONE]\r\n\r\n");
+                        }
+                        if scenario == "refusal-with-content" {
+                            payload = event(serde_json::json!({"choices":[{"index":0,"delta":{"content":text,"refusal":"I cannot comply"},"finish_reason":"stop"}]}));
+                            payload.push_str(&event(serde_json::json!({"choices":[],"usage":usage()})));
+                            payload.push_str("data: [DONE]\r\n\r\n");
+                        }
+                        let _=wire_chunk(&mut socket,&payload).await;
+                    } else {
+                        let begin=event(serde_json::json!({"choices":[{"index":0,"delta":{"content":format!("STREAMING_{model}: ")},"finish_reason":null}]}));
+                        if wire_chunk(&mut socket,&begin).await.is_err(){failed.fetch_add(1,Ordering::SeqCst);return;}
+                        let mut probe=[0;1];
+                        tokio::select! {
+                            _=release.notified()=>{},
+                            _=tokio::time::sleep(Duration::from_secs(8))=>{},
+                            _=socket.read(&mut probe)=>{failed.fetch_add(1,Ordering::SeqCst);return;}
+                        }
+                        if wire_chunk(&mut socket,&stream_body_chunked("A complete supported bridge design.","stop",1024)).await.is_err(){failed.fetch_add(1,Ordering::SeqCst);return;}
+                    }
+                    let _=socket.write_all(b"0\r\n\r\n").await;
+                });
+            }
+        });
+        Self {
+            url,
+            cancelled,
+            started,
+            release_peers,
+            task,
+        }
+    }
+}
+
+#[tokio::test]
+async fn paid_tournament_cutoff_forfeit_does_not_cancel_streaming_peers() {
+    assert_isolated_forfeit("overbound").await;
+}
+
+#[tokio::test]
+async fn paid_tournament_short_length_forfeit_retains_usage_and_streaming_peers() {
+    assert_isolated_forfeit("short-length").await;
+}
+#[tokio::test]
+async fn paid_tournament_empty_forfeit_retains_usage_and_streaming_peers() {
+    assert_isolated_forfeit("empty").await;
+}
+#[tokio::test]
+async fn paid_tournament_filter_forfeit_retains_usage_and_streaming_peers() {
+    assert_isolated_forfeit("filter").await;
+}
+#[tokio::test]
+async fn paid_tournament_provider_refusal_forfeit_retains_usage_and_streaming_peers() {
+    assert_isolated_forfeit("refusal").await;
+}
+#[tokio::test]
+async fn paid_tournament_refusal_flag_with_content_and_stop_forfeits() {
+    assert_isolated_forfeit("refusal-with-content").await;
+}
+#[tokio::test]
+async fn paid_tournament_plain_refusal_forfeit_retains_usage_and_streaming_peers() {
+    assert_isolated_forfeit("plain-refusal").await;
+}
+#[tokio::test]
+async fn paid_tournament_exhausted_reminder_forfeit_retains_usage_and_streaming_peers() {
+    assert_isolated_forfeit("reminder").await;
+}
+#[tokio::test]
+async fn paid_tournament_reminder_fallback_forfeit_retains_usage_and_streaming_peers() {
+    assert_isolated_forfeit("reminder-fallback").await;
+}
+
+async fn assert_isolated_forfeit(scenario: &'static str) {
+    let f = Fixture::new().await;
+    let panel = StreamingPanel::start(&f.fake.base_url(), scenario).await;
+    let room = RoomHandle::open_with_client(
+        f.config.clone(),
+        "main",
+        OpenMode::Interactive,
+        OpenRouterClient::new(&panel.url, "fake-key").unwrap(),
+    )
+    .await
+    .unwrap();
+    assert!(matches!(
+        room.submit(request(
+            &f.config,
+            "@member0 @member1 @member2 $tournament Design a bridge"
+        ))
+        .await,
+        RequestResult::Accepted { .. }
+    ));
+    let mut forfeited_with_streaming_peers = false;
+    let deadline = tokio::time::Instant::now() + Duration::from_secs(10);
+    while tokio::time::Instant::now() < deadline
+        && f.count("tournament.champion") == 0
+        && panel.cancelled.load(Ordering::SeqCst) == 0
+    {
+        forfeited_with_streaming_peers |= f.db().query_row(
+            "SELECT EXISTS(SELECT 1 FROM events WHERE kind='tournament.entry' AND json_extract(payload,'$.entrant')='member2' AND json_extract(payload,'$.outcome.status')='forfeit') AND (SELECT COUNT(*) FROM work WHERE target IN ('member0','member1') AND status='running')=2",
+            [], |r| r.get::<_, bool>(0),
+        ).unwrap();
+        if forfeited_with_streaming_peers {
+            panel.release_peers.notify_waiters();
+        }
+        tokio::time::sleep(Duration::from_millis(20)).await;
+    }
+    assert_eq!(
+        panel.started.load(Ordering::SeqCst),
+        3,
+        "all three providers must have started"
+    );
+    assert_eq!(
+        panel.cancelled.load(Ordering::SeqCst),
+        0,
+        "one length cutoff must not cancel either streaming peer"
+    );
+    assert_eq!(
+        f.count("tournament.champion"),
+        1,
+        "the remaining accepted answers must finish the tournament"
+    );
+    let db = f.db();
+    let forfeits:i64=db.query_row("SELECT COUNT(*) FROM events WHERE kind='tournament.entry' AND json_extract(payload,'$.entrant')='member2' AND json_extract(payload,'$.outcome.status')='forfeit'",[],|r|r.get(0)).unwrap();
+    assert_eq!(forfeits, 1, "router-generated forfeit must commit");
+    assert!(
+        forfeited_with_streaming_peers,
+        "{scenario}: forfeit must settle while both peers still run"
+    );
+    if scenario == "filter" {
+        let reason:String=db.query_row("SELECT json_extract(payload,'$.outcome.text') FROM events WHERE kind='tournament.entry' AND json_extract(payload,'$.entrant')='member2'",[],|r|r.get(0)).unwrap();
+        assert!(
+            reason.contains("the provider filtered the content"),
+            "{reason}"
+        );
+        assert!(!reason.contains("this model declined to answer"));
+    }
+    if matches!(scenario, "plain-refusal" | "refusal-with-content") {
+        let reason:String=db.query_row("SELECT json_extract(payload,'$.outcome.text') FROM events WHERE kind='tournament.entry' AND json_extract(payload,'$.entrant')='member2'",[],|r|r.get(0)).unwrap();
+        assert!(reason.contains("this model declined to answer"), "{reason}");
+        let original = if scenario == "plain-refusal" {
+            "I’m sorry, but I cannot help with that request."
+        } else {
+            "A complete supported bridge design."
+        };
+        assert!(
+            reason.contains(original),
+            "the original paid answer remains readable: {reason}"
+        );
+    }
+    if matches!(scenario, "reminder" | "reminder-fallback") {
+        let reason: String = db.query_row(
+            "SELECT json_extract(payload,'$.outcome.text') FROM events WHERE kind='tournament.entry' AND json_extract(payload,'$.entrant')='member2'",
+            [], |r| r.get(0),
+        ).unwrap();
+        assert!(
+            reason.contains("did not answer"),
+            "{scenario}: must commit the exhausted answer as a router forfeit: {reason}"
+        );
+    }
+    let projected: i64 = db.query_row(
+        "SELECT COUNT(*) FROM history WHERE projection_key='tournament.entry' AND origin_event_id IN (SELECT id FROM events WHERE kind='tournament.entry' AND json_extract(payload,'$.entrant')='member2')",
+        [], |r| r.get(0),
+    ).unwrap();
+    assert_eq!(
+        projected, 0,
+        "{scenario}: unusable answer must not enter history"
+    );
+    assert_eq!(
+        db.query_row(
+            "SELECT COUNT(*) FROM work WHERE status IN ('queued','running')",
+            [],
+            |r| r.get::<_, i64>(0)
+        )
+        .unwrap(),
+        0
+    );
+    let expected_unknown = i64::from(scenario == "reminder-fallback");
+    assert_eq!(
+        db.query_row(
+            "SELECT COALESCE(SUM(unknown_calls),0) FROM spend_daily",
+            [],
+            |r| r.get::<_, i64>(0)
+        )
+        .unwrap(),
+        expected_unknown
+    );
+    let reserved: i64 = db
+        .query_row(
+            "SELECT COALESCE(SUM(reserved_micros),0) FROM spend_daily",
+            [],
+            |r| r.get(0),
+        )
+        .unwrap();
+    if expected_unknown == 0 {
+        assert_eq!(reserved, 0);
+    } else {
+        assert!(
+            reserved > 0,
+            "unreceipted provider failure retains its conservative hold"
+        );
+    }
+    let (calls, cost): (i64, i64) = db.query_row(
+        "SELECT COUNT(*), COALESCE(SUM(reported_cost_micros),0) FROM attempts WHERE work_id IN (SELECT work_id FROM work WHERE target='member2')",
+        [], |r| Ok((r.get(0)?, r.get(1)?)),
+    ).unwrap();
+    let expected_calls = if matches!(
+        scenario,
+        "empty" | "refusal" | "reminder" | "reminder-fallback"
+    ) {
+        2
+    } else {
+        1
+    };
+    assert_eq!(
+        calls, expected_calls,
+        "{scenario}: bounded provider attempts"
+    );
+    let expected_cost = if scenario == "reminder-fallback" {
+        45
+    } else {
+        45 * expected_calls
+    };
+    assert_eq!(
+        cost, expected_cost,
+        "{scenario}: retain every original provider receipt"
+    );
+    f.assert_ledger();
+    if expected_unknown > 0 {
+        let finalized = squad_store::accounting::finalize_lost_ids(
+            &db,
+            chrono::Utc::now() + chrono::Duration::minutes(6),
+        )
+        .unwrap();
+        assert_eq!(finalized.len(), 1);
+        let (spent, settled, unknown, held): (i64,i64,i64,i64) = db.query_row("SELECT (SELECT SUM(spent_micros) FROM spend_daily),(SELECT SUM(settled_cost_micros) FROM attempts),(SELECT SUM(unknown_calls) FROM spend_daily),(SELECT SUM(reserved_micros) FROM spend_daily)",[],|r|Ok((r.get(0)?,r.get(1)?,r.get(2)?,r.get(3)?))).unwrap();
+        assert_eq!(spent, settled);
+        assert_eq!((unknown, held), (0, 0));
+    }
+    room.shutdown().await.unwrap();
+}

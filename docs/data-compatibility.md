@@ -113,3 +113,7 @@ intend to undo. Then:
 ## Limit day and accounting precision
 
 The daily allowance belongs to each session and uses the local calendar date at durable call admission; changing the clock or time zone can select a different day, while an already-used day keeps its existing ledger. Reservations round up and authoritative receipts round to the nearest microdollar once per call, so the stored total can differ from rounding the combined provider costs only once.
+
+## Tournament recovery actions
+
+The tagged 0.9.0-beta.1 build supports schema 26 and refuses stores written by this schema-27 trunk (and later schema-28 builds). Unreleased schema-27 builds can open recovery sessions but omit mapped round feedback; persisted recovery choices use saved-followup references that older cores reject before allocating work, rather than ordinary prompts. Use the updated build to resume these sessions.
