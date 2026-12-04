@@ -579,6 +579,7 @@ TUI and MCP/data evidence is owned by the linked sibling inventories.
 | `tui.key.Some(Debug).Escape.q` | — | — | tui | [tui owner evidence](features-tui.md) |
 | `tui.key.Some(FreeQuota).Cancel.q` | — | — | tui | [tui owner evidence](features-tui.md) |
 | `tui.key.Some(FreeQuota).Confirm.c` | — | — | tui | [tui owner evidence](features-tui.md) |
+| `tui.key.Some(FreeQuota).Escape.b` | — | — | tui | [tui owner evidence](features-tui.md) |
 | `tui.key.Some(FreeQuota).MenuChoice.p` | — | — | tui | [tui owner evidence](features-tui.md) |
 | `tui.key.Some(GuidedMenus).MenuChoice.w` | — | — | tui | [tui owner evidence](features-tui.md) |
 | `tui.key.Some(GuidedMenus).Setup.$` | — | — | tui | [tui owner evidence](features-tui.md) |
@@ -771,6 +772,7 @@ TUI and MCP/data evidence is owned by the linked sibling inventories.
 | `tui.palette.tui.key.Some(Debug).Escape.q` | — | — | tui | [tui owner evidence](features-tui.md) |
 | `tui.palette.tui.key.Some(FreeQuota).Cancel.q` | — | — | tui | [tui owner evidence](features-tui.md) |
 | `tui.palette.tui.key.Some(FreeQuota).Confirm.c` | — | — | tui | [tui owner evidence](features-tui.md) |
+| `tui.palette.tui.key.Some(FreeQuota).Escape.b` | — | — | tui | [tui owner evidence](features-tui.md) |
 | `tui.palette.tui.key.Some(FreeQuota).MenuChoice.p` | — | — | tui | [tui owner evidence](features-tui.md) |
 | `tui.palette.tui.key.Some(GuidedMenus).MenuChoice.w` | — | — | tui | [tui owner evidence](features-tui.md) |
 | `tui.palette.tui.key.Some(Participants).Escape.q` | — | — | tui | [tui owner evidence](features-tui.md) |

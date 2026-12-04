@@ -1372,3 +1372,46 @@ fn rendered_guided_footer_keys_use_the_live_owner() {
         "inert rendered guided footer keys: {inert:?}"
     );
 }
+
+#[test]
+fn chain_help_does_not_claim_expansion_without_new_visible_actions() {
+    use ratatui::{Terminal, backend::TestBackend};
+    for size in [(80, 24), (120, 36)] {
+        let mut a = component_fixture(
+            "chain-recovery",
+            KeyEvent::new(KeyCode::Null, KeyModifiers::NONE),
+        );
+        a.viewport_size = size.into();
+        let paint = |a: &mut App| {
+            let mut t = Terminal::new(TestBackend::new(size.0, size.1)).unwrap();
+            t.draw(|f| squad_tui::ui::render(a, f, Duration::ZERO))
+                .unwrap();
+            t.backend()
+                .buffer()
+                .content
+                .iter()
+                .map(|c| c.symbol())
+                .collect::<String>()
+        };
+        let _ = paint(&mut a);
+        press(&mut a, KeyCode::F(1), KeyModifiers::NONE);
+        assert!(!paint(&mut a).contains("Tab expands"));
+        assert!(
+            !a.help
+                .as_ref()
+                .unwrap()
+                .notice
+                .as_ref()
+                .unwrap()
+                .contains("Tab expands")
+        );
+        press(&mut a, KeyCode::Esc, KeyModifiers::NONE);
+        let before = paint(&mut a);
+        press(&mut a, KeyCode::Tab, KeyModifiers::NONE);
+        assert_eq!(
+            paint(&mut a),
+            before,
+            "three choices must not be described as expansion"
+        );
+    }
+}

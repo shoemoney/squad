@@ -190,8 +190,13 @@ impl App {
                 .collect::<Vec<_>>()
                 .join("\n");
             help.notice = Some(format!(
-                "{}\nTab expands or folds More actions. Offered keys work directly:\n{keys}",
-                help.notice.take().unwrap_or_default()
+                "{}\n{}Offered keys work directly:\n{keys}",
+                help.notice.take().unwrap_or_default(),
+                if recovery.options.len() > 4 {
+                    "Tab expands or folds More actions. "
+                } else {
+                    ""
+                }
             ));
         }
         if let Some(menu) = &self.now_what.menu {
@@ -203,8 +208,13 @@ impl App {
                 .collect::<Vec<_>>()
                 .join("\n");
             help.notice = Some(format!(
-                "{}\nTab expands or folds More actions. All offered keys work directly:\n{keys}",
-                help.notice.take().unwrap_or_default()
+                "{}\n{}All offered keys work directly:\n{keys}",
+                help.notice.take().unwrap_or_default(),
+                if menu.folded_primary.is_some() && menu.options.len() > 4 {
+                    "Tab expands or folds More actions. "
+                } else {
+                    ""
+                }
             ));
         }
         if let Some(dead_end) = crate::help::dead_end(self)

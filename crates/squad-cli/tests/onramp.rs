@@ -1411,7 +1411,7 @@ async fn every_onramp_state_keeps_warnings_and_controls_at_80_columns() {
             );
         }
         for estimate in [
-            "Scan: about $0.82 at most for 5 models; 2 could not be priced. Daily budget: $150.00.",
+            "Scan: about $0.82 at most for 5 models; 2 could not be priced. Session limit: $150.00.",
             "Scan price unavailable right now; daily budget limits it to $150.00.",
         ] {
             let mut buf = Buffer::empty(area);

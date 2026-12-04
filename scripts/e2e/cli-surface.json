@@ -1711,7 +1711,7 @@
   },
   {
     "area": "tui",
-    "feature": "None: Esc — Back one step; press twice to stop a contest",
+    "feature": "None: Esc — Dismiss overlays first; then Esc twice within 2s stops a contest; guided input: back",
     "id": "tui.key.None.Escape.Esc"
   },
   {
@@ -1771,7 +1771,7 @@
   },
   {
     "area": "tui",
-    "feature": "None: Ctrl+C — Cancel running work; otherwise quit",
+    "feature": "None: Ctrl+C — Cancel work or pending plan; otherwise quit (draft: confirm)",
     "id": "tui.key.None.Quit.Ctrl+C"
   },
   {
@@ -1791,7 +1791,7 @@
   },
   {
     "area": "tui",
-    "feature": "None: / — Filter topics",
+    "feature": "None: / — Help reader: filter topics; composer: start a slash command",
     "id": "tui.key.None.Filter./"
   },
   {
@@ -1881,7 +1881,7 @@
   },
   {
     "area": "tui",
-    "feature": "Some(Composer): Esc — Put your draft back after recalling history",
+    "feature": "Some(Composer): Esc — With suggestions closed: put your draft back after recalling history",
     "id": "tui.key.Some(Composer).Editor.Esc"
   },
   {
@@ -1971,7 +1971,7 @@
   },
   {
     "area": "tui",
-    "feature": "Some(Transcript): q — Quit from transcript",
+    "feature": "Some(Transcript): q — Quit from transcript (draft: confirm)",
     "id": "tui.key.Some(Transcript).Quit.q"
   },
   {
@@ -2043,6 +2043,11 @@
     "area": "tui",
     "feature": "Some(ResultReader): G — End of document",
     "id": "tui.key.Some(ResultReader).End.G"
+  },
+  {
+    "area": "tui",
+    "feature": "Some(FreeQuota): b — Back to room; account quota stays in force",
+    "id": "tui.key.Some(FreeQuota).Escape.b"
   },
   {
     "area": "tui",
