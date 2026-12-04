@@ -22,7 +22,7 @@ from artifact import Artifact, IdentityError, digest
 from manifest import capture as capture_manifest, recorded_mapping, validate as validate_manifest
 from collect import pinned_identity
 from observations import bus_log, completed_message, deferred_ack, doctor_check, json_error, quiet_send
-from suite import Room
+from suite import Room, completions
 
 
 class InventoryDecisions(unittest.TestCase):
@@ -42,12 +42,47 @@ class InstalledRunner(unittest.TestCase):
     def setUp(self):
         self.temp = tempfile.TemporaryDirectory(prefix='squad runner with spaces ')
         self.addCleanup(self.temp.cleanup)
-        # macOS hands out /var/... for a folder whose real path is /private/var/...; compare real paths.
         self.root = Path(self.temp.name).resolve()
         self.binary = self.root / 'installed squad'
         self.binary.write_text('#!/bin/sh\nprintf "squad 1.0.0 (commit ' + '0' * 40 + '; built seeded; target fixture)\\n"\n')
         self.binary.chmod(0o700)
         self.env = dict(PATH=os.defpath, HOME=str(self.root), TERM='dumb', SQUAD_BIN=str(self.binary))
+
+    def test_room_paths_use_real_directory_before_comparing_product_output(self):
+        alias = self.root / 'temporary alias'
+        target = self.root / 'real temporary directory'
+        target.mkdir()
+        alias.symlink_to(target, target_is_directory=True)
+        room = Room(str(self.binary), alias, {}, SimpleNamespace())
+        self.assertEqual(room.root, target.resolve())
+        self.assertEqual(room.data, target.resolve() / 'data')
+        self.assertEqual(room.home, target.resolve() / 'home')
+
+    def test_pinned_artifact_accepts_an_alias_for_the_same_executable(self):
+        alias = self.root / 'binary alias'
+        alias.symlink_to(self.binary)
+        identity = self.identity()
+        identity['executionBinary'] = str(alias)
+        artifact = Artifact(str(self.binary), supplied=identity)
+        artifact.verify()
+        self.assertEqual(artifact.identity['executionBinary'], str(alias))
+
+    def test_completions_require_only_advertised_optional_shells(self):
+        class ThreeShellRoom:
+            data = self.root / 'no session data'
+
+            def invoke(room, *args, code=0, **kwargs):
+                if args == ('completions', '--help'):
+                    return SimpleNamespace(stdout='[possible values: bash, zsh, fish]', stderr='')
+                if args[1] in ('powershell', 'elvish'):
+                    self.assertEqual(code, 2, 'unadvertised shell must be tested as a refusal')
+                    return SimpleNamespace(stdout='', stderr=f"invalid value {args[1]}; possible values: bash, zsh, fish; --help")
+                text = 'squad sessions rename delete with-files ' * 10
+                if kwargs.get('json_output'):
+                    return [dict(command='completions', text=text)]
+                return SimpleNamespace(stdout=text, stderr='')
+
+        completions(ThreeShellRoom())
 
     def owner(self, name, status, mutation=None):
         script = self.root / name

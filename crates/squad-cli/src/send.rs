@@ -165,7 +165,7 @@ async fn execute<R: RoomApi>(
                     .json
                     .then(|| crate::export::json_path(&path))
                     .transpose()?;
-                std::fs::write(&path, markdown).map_err(io_error)?;
+                crate::export::write_private(&path, markdown.as_bytes()).map_err(io_error)?;
                 if output.json {
                     let mut value = json!({"type":"export.ready","requestId":id,"scope":scope,"filename":filename,"path":json_path});
                     if let Some(id) = contest_id {
