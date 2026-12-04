@@ -1,3 +1,5 @@
+> Historical checkpoint report. The completed frozen-source cross-crate receipts and remaining integration dependencies are recorded in [the r9 report](../tui-paid-approval-r9/report.md). Earlier focused counts below are not the final gate.
+
 # Durable replacement and human price repairs
 
 ## 1. Durable replacement labels
@@ -27,8 +29,7 @@ failure4 and participants5 pass20 tests. Fmt passes. Logs:
 /tmp/paid-r8-lineage-green.log.
 
 Merged the integrator's18be8d6d0/be8d5e1a6 fixture adaptations, unchanged, in
-45b897cdc. Their runtime rerun and remaining formatter/golden/wording work are
-pending; this is a checkpoint, not a final head.
+45b897cdc. Their complete runtime rerun is part of the final cross-crate verification below.
 
 ## 2. Shared human money
 
@@ -55,14 +56,11 @@ normal prices.55157294d earlier widened native/guided figures.7f846b64a's F7
 refusal change widened only sub-cent values and did not cause ordinary prices.
 The new rule preserves small positive amounts without that over-broad policy.
 
-Protected stage_admission currently has four expected literal-helper failures:
-d_shaped_nancy_quote_continue_is_the_only_stage_approval,
-guided_paid_tournament_review_already_approves_its_exact_plan_once,
-every_stage_second_review_is_forward_only_with_correlated_prior_approval and
-every_followup_mode_distinguishes_authoritative_quote_approval_from_sample_prices.
-Its helper still demands six decimals, while the actual frames correctly show
-$4.68/$10.38/$18.84 and Nancy likely$0.69/at most$6.19/remaining$18.84.
-These protected tests are unchanged; integration owns reconciliation.
+The integrator reconciled complete human currency literals in b11ce3eeb and
+3288fdecc; both were merged unchanged. Local stage_admission now passes all7
+cases, and the focused Survey/tournament cases both pass. The independent
+integrator run passed stage7 + Survey16 + scopedTournament4 (27/0). No adapted
+test was copied or hand-edited on this branch.
 
 Per the user's final routing ruling, this item leaves the existing main policy
 comparison unchanged: within_limit currently compares the estimate, so Nancy's
@@ -74,7 +72,7 @@ The other three approval frame cases use ceilings below$2; budget is information
 Logs: /tmp/paid-r8-money-red.log, /tmp/paid-r8-money-unit.log,
 /tmp/paid-r8-money-frames-red.log, /tmp/paid-r8-money-frames-green.log,
 /tmp/paid-r8-stage-green.log and /tmp/paid-r8-store-unit-green.log.
-Goldens and remaining truth copy are not yet refreshed; this is not final.
+Owned goldens and the remaining truth copy are now repaired; see the checks below.
 
 ## Formatter edge correction found by the golden checks
 
@@ -101,7 +99,31 @@ the canonical Core producer; historical/provider text stays untouched.
 The canonical$0.00 intro initially consumed an extra row at80x15 and hid the
 recommended key action. The existing test stayed red until the sentence was
 shortened, preserving the complete key address, field, recommended action and
-footer. Source pricing and key behavior are unchanged. Stashed truth tests
-have been restored but are deliberately excluded from this checkpoint.
+footer. Source pricing and key behavior are unchanged. Restored truth tests are
+now included in the final verification.
 
-unverified
+## 4. Remaining wording truth
+
+New tests fail before production changes for parser false “reached”, held funds
+missing from leading “left”, sub-cent followup/PRD recovery, judge vocabulary,
+and the session scope/raw identifier in budget and F1. Store/Core/CLI now derive
+human available funds from spent plus active holds without ledger writes or
+admission changes. A failed accounting read reports unknown availability.
+Recovery prices use shared Up/Down rounding and selected options are marked
+recommended. Judge replacement uses “model check”, retains technical F1 evidence,
+and its footer describes the selected action. Session/budget labels name scope;
+a blocked step is not called reached unless actual spend reaches max. Fresh
+parser and recovery notices explain session-local, local-calendar-day scope.
+
+Red evidence: /tmp/paid-r8-{parser-truth,core-truth,tui-truth,cli-held}-red.log,
+/tmp/paid-r8-judge-vocabulary-red.log. The focused Core checks pass6/6, CLI held-funds4/4 and judge vocabulary2/2.
+All17 scoped frame/capture targets pass138/0 with snapshot updating OFF.
+The new App conversion cases fail first on lost integral microdollars, then
+show pending$0.26/max$0.51/spent$0.18/left$0.07 at both sizes without changing
+raw data. The scope snapshot review found only accounting rows changed.
+
+Two owned inline CLI expectations still required old zero display. Both fail
+first in the already-built unit binary; only $0.000000→$0.00 and
+$0 replies→$0.00 replies are updated. The one-microdollar, separate-ledger,
+price-class, selected-roster and saved-state assertions remain unchanged.
+Final full suites are in progress.
