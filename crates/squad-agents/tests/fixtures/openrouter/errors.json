@@ -748,7 +748,7 @@
   {
     "status": 429,
     "kind": "FreeQuotaExhausted",
-    "recovery": "ContactAdmin",
+    "recovery": "WaitForReset",
     "body": {
       "error": {
         "code": 429,
@@ -770,7 +770,7 @@
   {
     "status": 429,
     "kind": "FreeQuotaExhausted",
-    "recovery": "ContactAdmin",
+    "recovery": "WaitForReset",
     "body": {
       "error": {
         "code": 429,

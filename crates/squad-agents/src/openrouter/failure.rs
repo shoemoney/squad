@@ -9,6 +9,7 @@ pub enum RecoveryClass {
     AddCredits,
     EditRequest,
     ContactAdmin,
+    WaitForReset,
     Cancel,
 }
 
@@ -50,14 +51,6 @@ pub enum ProviderFailureKind {
 impl ProviderFailureKind {
     pub(super) fn classify(status: Option<u16>, error: &Value, message: &str) -> Self {
         let message = message.to_ascii_lowercase();
-        // Parameter routing is a capability mismatch, not catalog retirement.
-        if status == Some(404)
-            && (message.contains("requested parameters")
-                || message.contains("filter by parameters")
-                || message.contains("filtering by parameters"))
-        {
-            return Self::UnsupportedParameters;
-        }
         if status == Some(429)
             && (message.contains("free-models-per-day")
                 || error
@@ -126,6 +119,20 @@ impl ProviderFailureKind {
         if let Some(kind) = typed {
             return kind;
         }
+        // A routing rejection says nothing about whether the model exists.
+        // This recorded discriminator is more precise than the generic 404.
+        if status == Some(404)
+            && (error
+                .pointer("/metadata/failed_routing_step")
+                .and_then(Value::as_str)
+                == Some("Filter by Parameters")
+                || message.contains("no endpoints found that can handle the requested parameters")
+                || message.contains("no endpoints support the requested parameters")
+                || message.contains("filter by parameters")
+                || message.contains("filtering by parameters"))
+        {
+            return Self::UnsupportedParameters;
+        }
         // Legacy providers sometimes mask context rejection as 404 or 422.
         // Only use this prose fallback when no canonical type was supplied.
         if matches!(status, None | Some(400 | 404 | 413 | 422))
@@ -178,7 +185,7 @@ impl ProviderFailureKind {
     }
     pub fn recovery(self) -> RecoveryClass {
         match self {
-            Self::FreeQuotaExhausted => RecoveryClass::ContactAdmin,
+            Self::FreeQuotaExhausted => RecoveryClass::WaitForReset,
             Self::BadKey => RecoveryClass::FixKey,
             Self::NoCredits => RecoveryClass::AddCredits,
             Self::BudgetExceeded | Self::PermissionDenied => RecoveryClass::ContactAdmin,

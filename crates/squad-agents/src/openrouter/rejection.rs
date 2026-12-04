@@ -1,6 +1,41 @@
 //! Bounded provider diagnostics shared by HTTP and SSE error responses.
 use super::*;
+
+// Recorded daily rejections carry quota headers in metadata even when the
+// HTTP headers omit them. Retain only a validated public timestamp as control
+// data; never copy arbitrary provider header names/values into human advice.
+fn valid_reset(value: &str) -> Option<i64> {
+    value.parse::<i64>().ok().filter(|millis| {
+        *millis > 0 && chrono::DateTime::<chrono::Utc>::from_timestamp_millis(*millis).is_some()
+    })
+}
+fn daily_reset(error: &Value) -> Option<i64> {
+    error
+        .pointer("/metadata/headers")?
+        .as_object()?
+        .iter()
+        .filter(|(name, _)| name.eq_ignore_ascii_case("x-ratelimit-reset"))
+        .filter_map(|(_, value)| value.as_str().and_then(valid_reset))
+        .max()
+}
 impl TransportError {
+    /// Known public daily reset, including legacy HTTP-header receipt markers.
+    /// The account scheduler must authorize a fresh attempt after this instant;
+    /// this does not itself schedule or permit a paid fallback.
+    pub fn free_quota_reset_ms(&self) -> Option<i64> {
+        let reason = self.provider_reason()?;
+        let named_daily = self.failure_kind() == Some(ProviderFailureKind::FreeQuotaExhausted)
+            || self.http_status() == Some(429)
+                && reason.to_ascii_lowercase().contains("free-models-per-day");
+        if !named_daily {
+            return None;
+        }
+        reason
+            .split("[free-quota-reset-ms=")
+            .skip(1)
+            .filter_map(|part| valid_reset(part.split_once(']')?.0))
+            .max()
+    }
     pub fn request_rejected(&self) -> bool {
         if let Some(kind) = self.failure_kind() {
             return matches!(kind.recovery(), RecoveryClass::EditRequest)
@@ -193,8 +228,17 @@ impl OpenRouterClient {
             .or(outer);
         let redacted_reason =
             self.redact_diagnostic(&Value::String(reason.unwrap_or(raw).to_owned()), 0);
-        let message = self.sanitize_error(redacted_reason.as_str().unwrap_or_default(), false);
+        let mut message = self.sanitize_error(redacted_reason.as_str().unwrap_or_default(), false);
         let kind = ProviderFailureKind::classify(status, error, &message);
+        if kind == ProviderFailureKind::FreeQuotaExhausted
+            && let Some(reset) = daily_reset(error)
+            && let Some(at) = chrono::DateTime::<chrono::Utc>::from_timestamp_millis(reset)
+        {
+            message.push_str(&format!(
+                " Daily free quota resets at {} UTC [free-quota-reset-ms={reset}]",
+                at.format("%Y-%m-%d %H:%M:%S")
+            ));
+        }
         let mut diagnostic = if value.get("usage").is_some() || value.get("id").is_some() {
             // Retain a compact billing receipt even when a failed non-streaming
             // response has a very large raw provider diagnostic.
@@ -293,6 +337,148 @@ mod escaped_credential_tests {
 #[cfg(test)]
 mod tests {
     use super::*;
+    fn captured_daily_limit() -> Value {
+        // provider-daily-limit.json, 2026-12-03-242939d7. No Retry-After.
+        json!({"error":{"message":"Rate limit exceeded: free-models-per-day-high-balance. ",
+            "code":429,"metadata":{"headers":{"X-RateLimit-Limit":"1000",
+                "X-RateLimit-Remaining":"0","X-RateLimit-Reset":"1796342400000"},
+                "limit_source":"openrouter_free_tier_daily",
+                "remedy_hint":"Wait for the daily reset (see X-RateLimit-Reset), or purchase credits to raise your free-model daily limit.",
+                "provider_name":null}}})
+    }
+    #[test]
+    fn captured_daily_quota_is_terminal_and_retains_only_a_validated_body_reset() {
+        let client = OpenRouterClient::new("http://127.0.0.1:9/", "fixture-key").unwrap();
+        let body = captured_daily_limit();
+        for status in [Some(429), None] {
+            let error = client.provider_error(&body, status, &body.to_string());
+            assert_eq!(
+                error.failure_kind(),
+                Some(ProviderFailureKind::FreeQuotaExhausted)
+            );
+            assert_eq!(error.recovery_class(), RecoveryClass::WaitForReset);
+            assert!(!error.retryable());
+            assert!(
+                !error.rate_limited(),
+                "must not enter short model pacing retries"
+            );
+            assert!(!error.missing_model());
+            assert_eq!(error.free_quota_reset_ms(), Some(1_796_342_400_000));
+            assert!(error.to_string().contains("2026-12-04 00:00:00 UTC"));
+            assert!(error.to_string().contains("Stop free calls"));
+        }
+        for reset in [
+            "-1",
+            "0",
+            "soon",
+            "9223372036854775807",
+            "1796342400000\nprivate",
+        ] {
+            let mut body = body.clone();
+            body["error"]["metadata"]["headers"]["X-RateLimit-Reset"] = json!(reset);
+            let error = client.provider_error(&body, Some(429), &body.to_string());
+            assert_eq!(error.free_quota_reset_ms(), None);
+            assert_eq!(
+                error.failure_kind(),
+                Some(ProviderFailureKind::FreeQuotaExhausted)
+            );
+            assert!(!error.to_string().contains("Daily free quota resets at"));
+        }
+        // The recorded upstream pool rejection remains eligible for backoff.
+        let upstream = json!({"error":{"code":429,"message":"Provider returned error",
+            "metadata":{"raw":"baidu/ernie-5.5-flash-preview:free is temporarily rate-limited upstream.",
+                "provider_name":"Baidu","provider_error_code":"tpm_rate_limit_exceeded",
+                "limit_source":"upstream_provider_shared_pool"}}});
+        let error = client.provider_error(&upstream, Some(429), &upstream.to_string());
+        assert_eq!(error.failure_kind(), Some(ProviderFailureKind::RateLimited));
+        assert!(error.rate_limited() && error.retryable());
+        assert_eq!(error.free_quota_reset_ms(), None);
+    }
+    #[tokio::test]
+    async fn captured_daily_quota_never_replays_even_an_ordinary_reply() {
+        use wiremock::{Mock, MockServer, ResponseTemplate, matchers::method};
+        let server = MockServer::start().await;
+        Mock::given(method("POST"))
+            .respond_with(ResponseTemplate::new(429).set_body_json(captured_daily_limit()))
+            .expect(1)
+            .mount(&server)
+            .await;
+        let client =
+            OpenRouterClient::new(&format!("{}/api/v1/", server.uri()), "fixture-key").unwrap();
+        let request = ChatRequest {
+            model: "fixture/daily:free".into(),
+            messages: vec![],
+            visible_ceiling: 16,
+            published_output_limit: 1024,
+            supports_reasoning: false,
+            supports_structured_output: false,
+            reasoning_effort: ReasoningEffort::Low,
+            reasoning_explicit: false,
+            response_format: None,
+            policy: ExecutionPolicy::OrdinaryReply,
+        };
+        let events: Vec<_> = client
+            .stream(request, CancellationToken::new())
+            .collect()
+            .await;
+        assert_eq!(
+            events
+                .iter()
+                .filter(|e| matches!(e, StreamEvent::AttemptFailed { .. }))
+                .count(),
+            1
+        );
+        let error = events
+            .iter()
+            .find_map(|e| match e {
+                StreamEvent::AttemptFailed { error, .. } => Some(error),
+                _ => None,
+            })
+            .unwrap();
+        assert_eq!(
+            error.failure_kind(),
+            Some(ProviderFailureKind::FreeQuotaExhausted)
+        );
+        assert_eq!(error.free_quota_reset_ms(), Some(1_796_342_400_000));
+        assert!(!events.iter().any(|e| matches!(
+            e,
+            StreamEvent::RetryAfter { .. } | StreamEvent::Complete { .. }
+        )));
+        server.verify().await;
+    }
+    #[test]
+    fn captured_parameter_filter_404_is_not_a_missing_or_retired_model() {
+        // Free live run 2026-12-03-242939d7, requests 72 and 77 (Nano/Ultra).
+        // The response identifies the combination, not an individual field.
+        let body = json!({"error": {
+            "message": "No endpoints found that can handle the requested parameters. To learn more about provider routing, visit: https://openrouter.ai/docs/guides/routing/provider-selection",
+            "code": 404,
+            "metadata": {"routing_funnel": [{"step":"Initial Endpoints","endpoint_count":1}],
+                "failed_routing_step":"Filter by Parameters"}
+        }});
+        let client = OpenRouterClient::new("http://127.0.0.1:9/", "fixture-key").unwrap();
+        for status in [Some(404), None] {
+            let error = client.provider_error(&body, status, &body.to_string());
+            assert_eq!(
+                error.failure_kind(),
+                Some(ProviderFailureKind::UnsupportedParameters)
+            );
+            assert_eq!(error.recovery_class(), RecoveryClass::EditRequest);
+            assert!(error.request_rejected());
+            assert!(!error.missing_model());
+            assert!(!error.retryable());
+            assert!(!error.size_rejected());
+            assert!(!error.to_string().contains("retired"));
+            assert!(error.to_string().contains("endpoint capabilities"));
+        }
+        // A real missing model retains its existing alias-repair path.
+        let missing = json!({"error":{"code":404,"message":"Model not found"}});
+        assert!(
+            client
+                .provider_error(&missing, Some(404), &missing.to_string())
+                .missing_model()
+        );
+    }
     #[test]
     fn diagnostics_redact_after_control_filtering_and_json_decoding() {
         let key = "fixture-diagnostic-credential";
