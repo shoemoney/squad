@@ -69,9 +69,9 @@ pub fn apply(
             EnvelopePayload::MessageSuperseded(marker),
         ),
     )?;
-    // Reuse retry's durable inheritance: regeneration changes identity, not the
-    // original price choice, model, or accepted reservation bound.
-    tx.execute("UPDATE work SET scheduling_meta=json_set(scheduling_meta,'$.replacedBy',?) WHERE work_id=?",
+    // Supersession preserves completed work. The failed-work replacement key
+    // belongs to retry/failover; this distinct link carries the original quote.
+    tx.execute("UPDATE work SET scheduling_meta=json_set(scheduling_meta,'$.regeneratedBy',?) WHERE work_id=?",
         params![work.work_id.to_string(),predecessor.to_string()])?;
     squad_store::work::insert(tx, &work, &binding, None)?;
     tx.execute(

@@ -24,6 +24,20 @@ All notable changes to Squad will be documented in this file, following
 
 Changes since v0.9.0-beta.1.
 
+- **Fixed:** Native recovery preserves unsent attempts and valid approvals, counts late earlier receipts, and carries bounded cooldown credit and fallback pacing across sends.
+
+- **Fixed:** An above-quote provider receipt reduces capacity for every later send, including scopes funded or prepared earlier.
+
+- **Fixed:** A definite native failure can retry within its attempt and spending limits while its possible charge stays reserved for reconciliation.
+
+- **Fixed:** Complete HTTP 429 rejections can release their holds when the provider omits a message and supplies no billing evidence.
+
+- **Fixed:** Saved-data upgrade 28 can resume or replay existing schema objects without overwriting corrected charges.
+
+- **Fixed:** Regeneration supersedes a completed reply while retaining its original price choice and quote, without misclassifying it as failed-work replacement.
+
+- **Fixed:** Native rate-limit retries retain one logical reply attempt while each physical send has its own settled rejection and returned hold before the next admission.
+
 - **Fixed:** Queued requests apply the live limit when the writer admits their actual send.
 - **Fixed:** Incomplete provider errors cannot invent zero-cost receipts; valid top-level receipts remain usable despite opaque diagnostics.
 

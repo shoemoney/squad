@@ -25,6 +25,11 @@ pub struct AdmissionOwner {
 }
 enum CleanupJob {
     Scope(ScopeGuard),
+    Native {
+        store: Store,
+        grant: Box<ExecutionGrant>,
+        failed: bool,
+    },
     Job {
         store: Store,
         run: String,
@@ -42,6 +47,14 @@ impl Cleanup {
         std::thread::spawn(move || {
             while let Ok(job) = receiver.recv() {
                 match job {
+                    CleanupJob::Native {store,grant,failed}=> {
+                        if let Err(error)=store.call(move|db| {
+                            let tx=db.transaction_with_behavior(rusqlite::TransactionBehavior::Immediate)?;
+                            squad_store::accounting::abandon_generation(&tx,&grant,chrono::Utc::now())?;
+                            if failed {tx.execute("UPDATE attempts SET outcome='failed' WHERE work_id=? AND attempt=? AND unresolved=0 AND settled_cost_micros IS NULL",params![grant.work.work_id.to_string(),grant.work.attempt])?;}
+                            tx.commit()?;Ok(())
+                        }) {*store.errors().lock().unwrap_or_else(std::sync::PoisonError::into_inner)=Some(format!("Native generation cleanup failed: {error}"));}
+                    }
                     CleanupJob::Scope(guard) => {
                         let _ = guard.finish(false);
                     }
@@ -121,6 +134,23 @@ impl AdmissionOwner {
                 .unwrap_or_else(std::sync::PoisonError::into_inner),
         )
     }
+    pub(super) fn release_native_later(&self, grant: ExecutionGrant) {
+        self.release_native_outcome_later(grant, false);
+    }
+    pub(super) fn release_native_outcome_later(&self, grant: ExecutionGrant, failed: bool) {
+        if self
+            .cleanup
+            .sender
+            .send(CleanupJob::Native {
+                store: self.store.clone(),
+                grant: Box::new(grant),
+                failed,
+            })
+            .is_err()
+        {
+            *self.store.errors().lock().unwrap_or_else(std::sync::PoisonError::into_inner)=Some("Native generation cleanup is unavailable. [r] Reopen for recovery (recommended); [b] Reconcile billing; [Esc] Stop.".into());
+        }
+    }
     pub(super) fn release_job_later(&self, run: String, job: String, fingerprint: String) {
         if self
             .cleanup
@@ -140,6 +170,7 @@ impl AdmissionOwner {
         &self,
         mut permit: RunPermit,
     ) -> Result<(DispatchContract, Arc<SendGate>, ScopeGuard), Refusal> {
+        let native = permit.native.is_some();
         let contract = *permit.contract.take().ok_or(Refusal::InvalidQuote)?;
         let status = Arc::new(Mutex::new(Observation::default()));
         let gate = Arc::new(SendGate {
@@ -154,6 +185,7 @@ impl AdmissionOwner {
             id: permit.id,
             status,
             cleanup: Some(self.cleanup.clone()),
+            native,
         };
         Ok((contract, gate, guard))
     }
@@ -163,6 +195,35 @@ impl AdmissionOwner {
         client: &OpenRouterClient,
         cancel: CancellationToken,
     ) -> EventStream {
+        self.stream_owned(permit, client, cancel, None)
+    }
+    pub(super) fn stream_with_native_pacing(
+        &self,
+        permit: RunPermit,
+        client: &OpenRouterClient,
+        cancel: CancellationToken,
+        pacing: NativeStreamPacing,
+    ) -> EventStream {
+        self.stream_owned(permit, client, cancel, Some(pacing))
+    }
+    fn stream_owned(
+        &self,
+        permit: RunPermit,
+        client: &OpenRouterClient,
+        cancel: CancellationToken,
+        pacing: Option<NativeStreamPacing>,
+    ) -> EventStream {
+        let deadline = permit
+            .native
+            .as_ref()
+            .and_then(|grant| grant.deadline)
+            .map(|until| {
+                tokio::time::Instant::now()
+                    + until
+                        .signed_duration_since(chrono::Utc::now())
+                        .to_std()
+                        .unwrap_or_default()
+            });
         let (contract, gate, guard) = match self.prepare(permit) {
             Ok(parts) => parts,
             Err(reason) => {
@@ -190,11 +251,22 @@ impl AdmissionOwner {
                 }));
             }
         };
-        let inner = client
+        let client = client
             .clone()
             .with_price_limits(limits)
-            .with_admission_gate(gate)
-            .stream_prepared(request, cancel);
+            .with_admission_gate(gate);
+        let inner = if let Some(pacing) = pacing {
+            client.stream_prepared_with_pacing(
+                request,
+                cancel,
+                Some(pacing.deadline),
+                pacing.strict_deadline,
+                pacing.wait_credit_ms,
+                pacing.send_ordinal,
+            )
+        } else {
+            client.stream_prepared_until(request, cancel, deadline)
+        };
         Box::pin(ObservedStream {
             inner,
             guard,
@@ -243,6 +315,13 @@ impl AdmissionOwner {
     }
 }
 
+#[derive(Clone, Copy)]
+pub(super) struct NativeStreamPacing {
+    pub(super) deadline: tokio::time::Instant,
+    pub(super) strict_deadline: Option<tokio::time::Instant>,
+    pub(super) wait_credit_ms: u64,
+    pub(super) send_ordinal: u32,
+}
 #[derive(Default)]
 struct Observation {
     sending: bool,
@@ -352,6 +431,7 @@ struct ScopeGuard {
     id: String,
     status: Arc<Mutex<Observation>>,
     cleanup: Option<Arc<Cleanup>>,
+    native: bool,
 }
 fn persist_id(
     store: &Store,
@@ -434,14 +514,45 @@ impl ScopeGuard {
         let last_error = status.last_error.clone();
         let proof = status.http_proof.clone();
         let observed_usage = status.usage.is_some();
+        let definite_failure = terminal
+            && last_error.as_ref().is_some_and(|error| {
+                if let Some(proof) = &proof {
+                    return (400..600).contains(&proof.status()) && proof.body_received();
+                }
+                matches!(
+                    error,
+                    TransportError::Failure { .. } | TransportError::EmptyResponse(_)
+                ) || (provider_id.is_some()
+                    && matches!(
+                        error,
+                        TransportError::Network
+                            | TransportError::Disconnected
+                            | TransportError::MalformedEvent
+                            | TransportError::IdleTimeout
+                            | TransportError::FirstTokenTimeout { .. }
+                            | TransportError::Deadline
+                    ))
+            });
+        let native = self.native;
         let result = self.store.call(move |db| {
             let operation = || -> Result<(), Refusal> {
                 let tx = db
                     .transaction_with_behavior(rusqlite::TransactionBehavior::Immediate)
                     .map_err(|_| Refusal::InvalidDailyState)?;
+                let mut native_zero_429=false;
                 if !sending {
                     lifecycle::abandon_prepared_in(&tx, &id)?;
                 } else {
+                    if native && terminal && last_error.is_some() {
+                        use squad_store::accounting::NativeFailureOutcome;
+                        let outcome = if definite_failure {
+                            NativeFailureOutcome::Definite
+                        } else {
+                            NativeFailureOutcome::Unconfirmed
+                        };
+                        squad_store::accounting::record_native_failure(&tx, &id, outcome)
+                            .map_err(|_| Refusal::InvalidDailyState)?;
+                    }
                     if let Some(receipt) = receipt.as_ref() {
                         lifecycle::settle_in(&tx, &id, receipt)?;
                     }
@@ -453,12 +564,18 @@ impl ScopeGuard {
                             observed_usage,
                             proof.as_ref(),
                         )?;
+                        native_zero_429=rejection.retry_safe && error.http_status()==Some(429) && !observed_usage && provider_id.is_none() && receipt.is_none() && proof.as_ref().is_some_and(|p|p.is_complete() && p.status()==429);
                         if !rejection.retry_safe && receipt.is_none() {
                             lifecycle::mark_unknown_in(&tx, &id, provider_id.as_deref())?;
                         }
                     } else if receipt.is_none() {
                         lifecycle::mark_unknown_in(&tx, &id, provider_id.as_deref())?;
                     }
+                }
+                if native && sending {
+                    if native_zero_429 {tx.execute("UPDATE admission_starts SET generation_no_charge=1 WHERE start_id=? AND state='settled' AND settled_cost_micros=0 AND estimated=0",[&id]).map_err(|_|Refusal::InvalidDailyState)?;}
+                    checkpoint("native_send.no_charge");
+                    squad_store::accounting::finish_generation_send(&tx,&id,native_zero_429).map_err(|_|Refusal::InvalidDailyState)?;
                 }
                 tx.commit().map_err(|_| Refusal::InvalidDailyState)?;
                 Ok(())
@@ -505,6 +622,7 @@ impl Drop for ScopeGuard {
                 id: self.id.clone(),
                 status: self.status.clone(),
                 cleanup: None,
+                native: self.native,
             };
             if cleanup.sender.send(CleanupJob::Scope(guard)).is_err() {
                 *self.store.errors().lock().unwrap_or_else(std::sync::PoisonError::into_inner) = Some("Admission drop cleanup is unavailable. Reopen for recovery, reconcile billing, or stop.".into());
