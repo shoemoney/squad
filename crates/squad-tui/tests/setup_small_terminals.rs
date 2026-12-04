@@ -121,6 +121,11 @@ fn picker_at(width: u16, height: u16) {
             "no route to readable details: {visible}"
         );
     }
+    assert_eq!(
+        visible.matches("(recommended)").count(),
+        1,
+        "one pinned recommendation: {visible}"
+    );
     insta::assert_snapshot!(format!("picker_long_details_{width}x{height}"), visible);
 }
 fn key_at(width: u16, height: u16) {

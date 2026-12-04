@@ -207,15 +207,22 @@ impl App {
                 .map(|(i, option)| format!("{} [{}] {}", i + 1, option.key, option.label))
                 .collect::<Vec<_>>()
                 .join("\n");
-            help.notice = Some(format!(
-                "{}\n{}All offered keys work directly:\n{keys}",
-                help.notice.take().unwrap_or_default(),
-                if menu.folded_primary.is_some() && menu.options.len() > 4 {
-                    "Tab expands or folds More actions. "
-                } else {
-                    ""
-                }
-            ));
+            if self.now_what.reading {
+                help.notice = Some(format!(
+                    "{}\n{keys}",
+                    help.notice.take().unwrap_or_default()
+                ));
+            } else {
+                help.notice = Some(format!(
+                    "{}\n{}All offered keys work directly:\n{keys}",
+                    help.notice.take().unwrap_or_default(),
+                    if menu.folded_primary.is_some() && menu.options.len() > 4 {
+                        "Tab expands or folds More actions. "
+                    } else {
+                        ""
+                    }
+                ));
+            }
         }
         if let Some(dead_end) = crate::help::dead_end(self)
             && matches!(
@@ -1688,9 +1695,9 @@ impl App {
             && (self.notice.is_some() || self.session.last_error.is_some())
         {
             Notice
-        } else if self.session.snapshot.context.pending_pick.is_some() {
-            Stop
-        } else if self.reply_running() && !self.contest_running() {
+        } else if self.session.snapshot.context.pending_pick.is_some()
+            || (self.reply_running() && !self.contest_running())
+        {
             Stop
         } else if self.contest_running() {
             Arm

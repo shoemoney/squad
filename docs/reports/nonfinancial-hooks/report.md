@@ -33,3 +33,21 @@ Serial onramp/tool-server and final static checks follow.
 
 
 Serial complete-target reconciliation: CLI lib 152 passed / 1 ignored; e2e_inventory 4 passed; MCP 42 passed; mcp_shutdown 2 passed. Onramp's initial readiness `can_continue()` failure passes serially. The narrow rendering table contained five stale literal phrases from the merged scope/empty-picker copy; updated those exact phrases only, keeping the original full-line and action checks. The final isolated render case passes, and the complete 54-case target is rerun afterward. No provider implementation or deadline is altered.
+
+
+## Final integration evidence
+
+Onramp complete serial rerun: 54/54. MCP complete serial rerun: 42/42. Shutdown: 2/2. CLI lib: 152 pass / 1 ignored; parser inventory: 4/4. All these targets were run after the scope/empty-picker fixture copy was reconciled. The full CLI run itself remains non-green because of the 25 PTY journeys and four paused stage-admission tests listed above; serial affected-target reruns are reported separately rather than substituted for a green full run.
+
+Final full TUI run: 190 targets, raw summary sum 1,646 pass / 9 fail / 13 ignored (nested child summaries may be included). Failures were the two intentionally red admission cases, reader-menu help injection after the Tab-hint change, and six small-picker stale snapshots. The six picker goldens ultimately remain unchanged from before the overflow experiment: the stable recommendation is kept in the already-pinned summary when details overflow. `setup_small_terminals` now explicitly asserts exactly one `(recommended)` at every geometry; it was red without that summary label, and all 12 cases pass after restoration. `App::add_recovery_help` retains the reader's live menu inventory but omits the direct-key introduction while reading, so all six `blind_c` tests pass. Complete final seam targets: blind_c 6, help_truth_guard 21, nonfinancial_hooks 3, proven_models 12, setup_small_terminals 12. Paid dispatch 12 and prior owned audit 6 also passed. No test is ignored to mask a hook failure.
+
+The final merge-only picker seam also touches `Picker::render_themed_with_judge`: move its one recommendation to the pinned summary only on details overflow, and strip the now-duplicate optional detail-row suffix. Prices, selected models, financial guard and full-details route remain intact. `App::add_recovery_help` is the only additional App function beyond the originally listed hooks. The G4 footer reads the existing predicate; no input mutation is exposed.
+
+Final static checks and cleanup are recorded below. All provider interactions in suites used offline fixtures. No key/.env read, real provider call, server stop, system-setting change, force push, trunk/main push or tag.
+
+
+Final focused seam rerun passes 54/54: reader 6, help guards 21, nonfinancial hooks 3, proven picker 12, small-terminal picker 12. Final onramp passes 54/54; MCP 42/42, shutdown 2/2. The last App predicate cleanup simply combines the two Stop conditions required by Clippy. Full TUI and full CLI runs were both completed; residual paused admission and PTY integration failures remain disclosed above. These prevent a claim of full integration verification.
+
+`cargo fmt --all --check` and `cargo clippy --workspace --all-targets -- -D warnings` pass after the final edits. Generated checks remain TUI 823 rows / 49 gaps, help audit 779 sites / 722 contracts, CLI inventory 844 features. No new palette entries, no new help exceptions, no weakened deadlines. The task's internal build folder is deleted after checks; no build output is kept on external storage.
+
+unverified

@@ -1589,7 +1589,12 @@ async fn every_onramp_state_keeps_warnings_and_controls_at_80_columns() {
             picker.render(area, &mut buf);
             check(
                 &buf,
-                &["r Retry scan", "Esc Back to key / saved session", "q Back", "? Help"],
+                &[
+                    "r Retry scan",
+                    "Esc Back to key / saved session",
+                    "q Back",
+                    "? Help",
+                ],
             );
             check(
                 &buf,
