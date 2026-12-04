@@ -16,6 +16,10 @@ including when durable stop or shutdown is stalled; that immediate exit cannot
 confirm that cleanup completed.
 
 
+Budgeted `send --max-usd N` and `run plan` open with provider dispatch held and skip optional startup model checks. Concrete model IDs are required so alias identity probes cannot spend before review. Run `doctor --online` separately for metadata checks. A ceiling covers the complete worst case, including retries; ordinary replies use a conservative catalogue maximum-context bound. Unknown prices, unpriceable continuations, busy bounded sends, and incomplete full-source forecasts fail closed. `--yes-paid` explicitly permits headless paid admission above the confirmation threshold; it never overrides `--max-usd`. JSON never prompts. Terminals show the whole-chain bound before paid planning and require another decision for each later stage above the threshold.
+
+`run plan` saves a private atomic `cli-plan.json` beside the session database before dispatch. Rerun `squad -r run plan` with the same data directory to continue the next unfinished stage; a saved ceiling persists. Completed stages are read from committed session events. A completed job exports its PRD without new calls. `--start-over` requires a goal and creates a new session, keeping the old job. Changed prices, provider, roster, prompts or room settings require a new reviewed job. Interrupted calls retain conservative liability until their receipts are known. `cost.quote` reports a versioned bound (`worstCaseUsd`, `requiredUsd`, `maxUsd`); `plan.stage` names the stage and resume status.
+
 For offline examples use the loopback fixture recipe in [cli-offline-examples.md](cli-offline-examples.md). Interactive setup and screen commands require a terminal.
 
 ## `squad`
@@ -204,16 +208,19 @@ Draft, critique and revise a plan, then save a product requirements document
 Usage: squad run plan [OPTIONS] [GOAL]
 
 Arguments:
-  [GOAL]  Goal to plan, or - for stdin
+  [GOAL]  Goal to plan, or - for stdin; omit to resume the saved chain
 
 Options:
-      --file <FILE>            Read the goal from a UTF-8 file; - reads stdin (default: goal argument)
       --json                   Emit versioned JSON for programs; never prompt
-  -o, --output <OUTPUT>        Output file ending in -prd.md (default: saved result path)
+      --max-usd <MAX_USD>      Hard complete-chain ceiling in USD, retained when resuming
       --plain                  Avoid fullscreen and show headless alternatives (also SQUAD_PLAIN=1)
+      --yes-paid               Explicitly approve paid headless stages above the threshold; ceilings still apply
       --quiet                  Suppress human command output and progress (JSON results remain available)
+      --start-over             Start a new chain in a new session, retaining the previous job and its results
+      --file <FILE>            Read the goal from a UTF-8 file; - reads stdin (default: goal argument)
       --theme <THEME>          Colour theme (default: configured theme or automatic; see squad theme list)
       --expert                 Use compact decision menus (default: saved preference)
+  -o, --output <OUTPUT>        Output file ending in -prd.md (default: saved result path)
       --guided                 Show guided decision menus (default: saved preference)
       --no-ping                Skip startup reachability requests (default: configured ping policy) [alias: --skip-ping]
       --ping                   Check every model even if it passed recently (default: reuse recent checks) [alias: --force-ping]
@@ -506,30 +513,34 @@ Arguments:
 Options:
       --json
           Emit versioned JSON for programs; never prompt
+      --max-usd <MAX_USD>
+          Hard complete job ceiling in USD; conservative reply bounds; no startup model checks
+      --plain
+          Avoid fullscreen and show headless alternatives (also SQUAD_PLAIN=1)
+      --yes-paid
+          Explicitly approve paid headless work above the confirmation threshold; ceilings still apply
+      --quiet
+          Suppress human command output and progress (JSON results remain available)
       --tournament-entry-tokens <TOURNAMENT_ENTRY_TOKENS>
           Limit tokens per tournament entry (default: configured limit; range: 256..8192)
       --file <path>
           Read the message from a UTF-8 file; - reads stdin (default: message argument)
-      --plain
-          Avoid fullscreen and show headless alternatives (also SQUAD_PLAIN=1)
-      --quiet
-          Suppress human command output and progress (JSON results remain available)
-      --quote <seq>
-          Quote up to 12 saved messages by sequence number
       --theme <THEME>
           Colour theme (default: configured theme or automatic; see squad theme list)
-      --yes
-          Approve the proposed run without prompting
       --expert
           Use compact decision menus (default: saved preference)
-      --verbose
-          Include additional progress; internal event payloads require --json
+      --quote <seq>
+          Quote up to 12 saved messages by sequence number
       --guided
           Show guided decision menus (default: saved preference)
-      --no-wait
-          Save the message and exit before replies finish (default: wait for replies)
+      --yes
+          Approve the proposed run without prompting
       --no-ping
           Skip startup reachability requests (default: configured ping policy) [alias: --skip-ping]
+      --verbose
+          Include additional progress; internal event payloads require --json
+      --no-wait
+          Save the message and exit before replies finish (default: wait for replies)
       --ping
           Check every model even if it passed recently (default: reuse recent checks) [alias: --force-ping]
   -r, --resume [<session-id>]

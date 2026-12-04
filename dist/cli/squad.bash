@@ -2746,12 +2746,16 @@ _squad() {
             return 0
             ;;
         squad__subcmd__run__subcmd__plan)
-            opts="-o -r -h -V --file --output --json --plain --quiet --theme --expert --guided --skip-ping --no-ping --force-ping --ping --resume --env-file --data-dir --bus-log --bus-log-bodies --no-catalog-update --help --version"
+            opts="-o -r -h -V --max-usd --yes-paid --start-over --file --output --json --plain --quiet --theme --expert --guided --skip-ping --no-ping --force-ping --ping --resume --env-file --data-dir --bus-log --bus-log-bodies --no-catalog-update --help --version"
             if [[ ${cur} == -* || ${COMP_CWORD} -eq 3 ]] ; then
                 COMPREPLY=( $(compgen -W "${opts}" -- "${cur}") )
                 return 0
             fi
             case "${prev}" in
+                --max-usd)
+                    COMPREPLY=($(compgen -f "${cur}"))
+                    return 0
+                    ;;
                 --file)
                     COMPREPLY=($(compgen -f "${cur}"))
                     return 0
@@ -2796,12 +2800,16 @@ _squad() {
             return 0
             ;;
         squad__subcmd__send)
-            opts="-r -h -V --tournament-entry-tokens --file --quote --yes --verbose --no-wait --json --plain --quiet --theme --expert --guided --skip-ping --no-ping --force-ping --ping --resume --env-file --data-dir --bus-log --bus-log-bodies --no-catalog-update --help --version"
+            opts="-r -h -V --max-usd --yes-paid --tournament-entry-tokens --file --quote --yes --verbose --no-wait --json --plain --quiet --theme --expert --guided --skip-ping --no-ping --force-ping --ping --resume --env-file --data-dir --bus-log --bus-log-bodies --no-catalog-update --help --version"
             if [[ ${cur} == -* || ${COMP_CWORD} -eq 2 ]] ; then
                 COMPREPLY=( $(compgen -W "${opts}" -- "${cur}") )
                 return 0
             fi
             case "${prev}" in
+                --max-usd)
+                    COMPREPLY=($(compgen -f "${cur}"))
+                    return 0
+                    ;;
                 --tournament-entry-tokens)
                     COMPREPLY=($(compgen -f "${cur}"))
                     return 0

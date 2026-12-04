@@ -6,7 +6,11 @@ use std::{
     time::Duration,
 };
 
-pub(crate) async fn line(output: &mut Output<'_>, prompt: &str, limit:usize) -> io::Result<Option<String>> {
+pub(crate) async fn line(
+    output: &mut Output<'_>,
+    prompt: &str,
+    limit: usize,
+) -> io::Result<Option<String>> {
     if output.json || output.quiet || !io::stdin().is_terminal() {
         return Ok(None);
     }
@@ -54,6 +58,13 @@ pub(crate) async fn line(output: &mut Output<'_>, prompt: &str, limit:usize) -> 
     }
 }
 
-pub(crate) async fn read(output:&mut Output<'_>)->io::Result<Option<bool>> {
-    Ok(line(output,"Confirm plan? [y/N] ",16).await?.map(|s|matches!(s.trim().to_ascii_lowercase().as_str(),"y"|"yes")))
+pub(crate) async fn read(output: &mut Output<'_>) -> io::Result<Option<bool>> {
+    if output.json || output.quiet || !io::stdin().is_terminal() {
+        return Ok(None);
+    }
+    Ok(Some(
+        line(output, "Confirm plan? [y/N] ", 16)
+            .await?
+            .is_some_and(|s| matches!(s.trim().to_ascii_lowercase().as_str(), "y" | "yes")),
+    ))
 }

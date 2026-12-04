@@ -12,6 +12,7 @@ pub mod args;
 pub mod async_runtime;
 pub mod buslog;
 pub mod catalog;
+mod causal;
 mod confirmation;
 pub mod cost;
 pub mod deferred;

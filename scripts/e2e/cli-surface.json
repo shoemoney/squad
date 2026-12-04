@@ -196,6 +196,21 @@
   },
   {
     "area": "cli",
+    "feature": "squad run plan --max-usd",
+    "id": "cli.arg.squad.run.plan.max_usd"
+  },
+  {
+    "area": "cli",
+    "feature": "squad run plan --yes-paid",
+    "id": "cli.arg.squad.run.plan.yes_paid"
+  },
+  {
+    "area": "cli",
+    "feature": "squad run plan --start-over",
+    "id": "cli.arg.squad.run.plan.start_over"
+  },
+  {
+    "area": "cli",
     "feature": "squad run plan <goal>",
     "id": "cli.arg.squad.run.plan.goal"
   },
@@ -393,6 +408,16 @@
     "area": "cli",
     "feature": "squad send",
     "id": "cli.command.squad.send"
+  },
+  {
+    "area": "cli",
+    "feature": "squad send --max-usd",
+    "id": "cli.arg.squad.send.max_usd"
+  },
+  {
+    "area": "cli",
+    "feature": "squad send --yes-paid",
+    "id": "cli.arg.squad.send.yes_paid"
   },
   {
     "area": "cli",

@@ -235,8 +235,13 @@ async fn execute<R: RoomApi>(
             .map(|name| name.trim_start_matches('/').to_owned()),
         _ => None,
     };
-    let mut request = match Request::from_parsed_with_context(id, parsed, &meta, &context, args.yes || args.yes_paid)
-    {
+    let mut request = match Request::from_parsed_with_context(
+        id,
+        parsed,
+        &meta,
+        &context,
+        args.yes || args.yes_paid,
+    ) {
         Ok(request) => request,
         Err(error) => {
             output
@@ -254,10 +259,11 @@ async fn execute<R: RoomApi>(
     if let Request::UserMessage { input, .. } = &mut request {
         input.tournament_entry_tokens = args.tournament_entry_tokens;
     }
-    let mut result = match room.submit_admitted(request,args,output).await? {
-        crate::room_api::Admission::Submitted(result)=>result,
-        crate::room_api::Admission::Stopped(code)=>return Ok(code),
+    let mut result = match room.submit_admitted(request, args, output).await? {
+        crate::room_api::Admission::Submitted(result) => result,
+        crate::room_api::Admission::Stopped(code) => return Ok(code),
     };
+    let mut requested_reserve = None;
     let request_id = loop {
         match result {
             RequestResult::Rejected { request_id, error } => {
