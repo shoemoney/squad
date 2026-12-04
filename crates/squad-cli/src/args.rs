@@ -528,88 +528,139 @@ impl FromArgMatches for Export {
     }
 }
 
-/// Render argument failures without reflecting rejected values; help is separate.
-pub fn argument_error(error: &clap::Error, args: &[String]) -> String {
-    let public = crate::failure::PublicCause::local(argument_error_with_values(error, args, true));
-    crate::failure::render_public(squad_protocol::ErrorCode::INVALID_COMMAND, &public)
+/// Facts reconstructed from the argv parser, never from Clap's Display.
+#[derive(Clone, Debug)]
+pub struct ArgumentFailure {
+    kind: clap::error::ErrorKind,
+    path: Vec<String>,
+    rejected: Option<String>,
+    option: Option<String>,
+    suggestion: Option<String>,
+    budget: bool,
+    quotes: bool,
 }
-
-fn argument_error_with_values(
-    error: &clap::Error,
-    args: &[String],
-    include_values: bool,
-) -> String {
+impl ArgumentFailure {
+    pub fn report(&self) -> String {
+        use clap::error::ErrorKind::*;
+        let phrase = match self.kind {
+            UnknownArgument => "A command-line option is not recognized.",
+            InvalidSubcommand => "The requested command is not recognized.",
+            InvalidValue | ValueValidation => {
+                "A command-line value is not accepted for this option."
+            }
+            MissingRequiredArgument | MissingSubcommand | TooFewValues => {
+                "A required command-line value or option is missing."
+            }
+            ArgumentConflict => "These command-line options cannot be combined.",
+            _ => "The command could not be used with these arguments.",
+        };
+        let mut text = phrase.to_owned();
+        if let Some(option)=&self.option {text.push_str(&format!(" Option: {option}."));}
+        if let Some(value) = &self.rejected {
+            text.push_str(&format!(" Rejected argument: {value}."));
+        }
+        if self.budget {
+            text.push_str(" The spending ceiling must be a finite nonnegative amount in USD. Choose a reviewed ceiling (recommended): --max-usd 1. For free-only work use --max-usd 0.");
+        }
+        if self.quotes {
+            text.push_str(" --quote accepts at most 12 sequences.");
+        }
+        if let Some(value) = &self.suggestion {
+            text.push_str(&format!("\ndid you mean '{value}'?"));
+        }
+        text.push_str(&format!("\nFix: run {} --help.\n", self.path.join(" ")));
+        text
+    }
+}
+/// Rejected numeric/opaque values are never reflected: any can be a misplaced
+/// credential, including credentials with no recognizable prefix. Only command
+/// and enum tokens in the parser's non-secret vocabulary are reported.
+pub fn argument_error(error: &clap::Error, args: &[String]) -> String {
     use clap::error::{ContextKind, ContextValue};
     let mut root = Cli::command();
     root.build();
     let mut active = &root;
-    let mut path = vec!["squad"];
+    let mut path = vec!["squad".to_owned()];
     let mut values = args.iter().skip(1);
     while let Some(word) = values.next() {
         if normalization_value_arg(word) {
             values.next();
         } else if let Some(child) = active.get_subcommands().find(|c| c.get_name() == word) {
-            path.push(child.get_name());
+            path.push(child.get_name().to_owned());
             active = child;
         }
     }
-    // Parsing runs before credentials/configuration load. Script diagnostics must
-    // never echo arbitrary supplied values, which can themselves be credentials.
-    let mut text = if include_values {
-        error
-            .to_string()
-            .replace("a similar subcommand exists:", "did you mean this command?")
-            .replace("a similar argument exists:", "did you mean this flag?")
-            .replace("a similar value exists:", "did you mean this value?")
-            .replace(
-                "some similar subcommands exist:",
-                "did you mean one of these commands?",
-            )
-            .replace(
-                "some similar arguments exist:",
-                "did you mean one of these flags?",
-            )
-            .replace(
-                "some similar values exist:",
-                "did you mean one of these values?",
-            )
+    let context = error
+        .get(ContextKind::InvalidValue)
+        .or_else(|| error.get(ContextKind::InvalidSubcommand))
+        .or_else(|| error.get(ContextKind::InvalidArg));
+    // Context is used to find the original argv token; it is never printed.
+    let invalid = context.map(ToString::to_string);
+    let raw = invalid
+        .as_ref()
+        .and_then(|invalid| args.iter().skip(1).find(|arg| *arg == invalid));
+    let candidates = if let Some(ContextValue::Strings(values)) = error.get(ContextKind::ValidValue)
+    {
+        // Restrict to clap's declared value list, rather than an error message.
+        active
+            .get_arguments()
+            .flat_map(|arg| arg.get_possible_values())
+            .map(|v| v.get_name().to_owned())
+            .filter(|v| values.contains(v))
+            .collect::<Vec<_>>()
+    } else if error.get(ContextKind::InvalidSubcommand).is_some() {
+        active
+            .get_subcommands()
+            .filter(|c| !c.is_hide_set())
+            .map(|c| c.get_name().to_owned())
+            .collect()
     } else {
-        "error: invalid command arguments.\n".to_owned()
+        active
+            .get_arguments()
+            .filter(|a| !a.is_hide_set())
+            .filter_map(|a| a.get_long().map(|v| format!("--{v}")))
+            .collect()
     };
-    if !text.contains("did you mean") && !text.contains("similar") {
-        let invalid_command = error.get(ContextKind::InvalidSubcommand);
-        let invalid_flag = error.get(ContextKind::InvalidArg);
-        let invalid_value = error.get(ContextKind::InvalidValue);
-        let candidates =
-            if let Some(ContextValue::Strings(values)) = error.get(ContextKind::ValidValue) {
-                values.clone()
-            } else if invalid_command.is_some() {
-                active
-                    .get_subcommands()
-                    .filter(|c| !c.is_hide_set())
-                    .map(|c| c.get_name().to_owned())
-                    .collect::<Vec<_>>()
-            } else if error.kind() == clap::error::ErrorKind::UnknownArgument {
-                active
-                    .get_arguments()
-                    .filter(|a| !a.is_hide_set())
-                    .filter_map(|a| a.get_long().map(|name| format!("--{name}")))
-                    .collect()
-            } else {
-                Vec::new()
-            };
-        if let Some(invalid) = invalid_value.or(invalid_command).or(invalid_flag) {
-            let invalid = invalid.to_string();
-            if let Some(closest) = candidates
-                .iter()
-                .min_by_key(|candidate| edit_distance(&invalid, candidate))
-            {
-                text.push_str(&format!("\ndid you mean '{closest}'?\n"));
-            }
-        }
-    }
-    text.push_str(&format!("Fix: run {} --help.\n", path.join(" ")));
-    text
+    let suggestion = raw
+        .and_then(|raw| candidates.iter().min_by_key(|v| edit_distance(raw, v)))
+        .cloned();
+    // Only the command/enum token positions have a non-secret vocabulary.
+    // Numeric, path and other free-form values are opaque and stay withheld.
+    let command_token = error.get(ContextKind::InvalidSubcommand).is_some()
+        || error.kind() == clap::error::ErrorKind::UnknownArgument
+        || (path
+            .last()
+            .is_some_and(|p| matches!(p.as_str(), "completions" | "export"))
+            && error.kind() == clap::error::ErrorKind::InvalidValue);
+    let rejected = raw
+        .filter(|raw| {
+            command_token
+                && raw.len() <= 32
+                && !raw.starts_with("sk-")
+                && raw.chars().all(|c| c.is_ascii_lowercase() || c == '-')
+        })
+        .cloned();
+    let context_option=error.get(ContextKind::InvalidArg).map(ToString::to_string);
+    let option=active.get_arguments().filter_map(|arg|arg.get_long()).find(|name| {
+        let flag=format!("--{name}");
+        context_option.as_deref().is_some_and(|ctx|ctx.strip_prefix(&flag).is_some_and(|tail|tail.is_empty()||tail.starts_with([' ','=','<'])))
+    }).map(|name|format!("--{name}"));
+    let facts = ArgumentFailure {
+        kind: error.kind(),
+        path,
+        rejected,
+        option,
+        suggestion,
+        budget: args
+            .iter()
+            .any(|a| a == "--max-usd" || a.starts_with("--max-usd=")),
+        quotes: error.kind() == clap::error::ErrorKind::TooManyValues
+            && args.iter().any(|a| a == "--quote"),
+    };
+    crate::failure::render_public(
+        squad_protocol::ErrorCode::INVALID_COMMAND,
+        &crate::failure::PublicCause::arguments(facts),
+    )
 }
 
 fn edit_distance(left: &str, right: &str) -> usize {
@@ -658,12 +709,7 @@ impl Cli {
                 stdout: &mut std::io::stdout(),
                 stderr: &mut std::io::stderr(),
             }
-            .error(
-                None,
-                squad_protocol::ErrorCode::INVALID_COMMAND,
-                &text,
-                false,
-            );
+            .argument_error(&error);
         } else {
             eprint!("{text}");
         }
@@ -1074,6 +1120,7 @@ mod malformed_export_matches {
 pub enum SessionCommand {
     /// Resolve an interrupted deletion before reopening the session
     Recover {
+        /// Owned session UUID or unique prefix
         id: String,
         #[arg(long, value_parser=["restore","finish","later"])]
         action: String,

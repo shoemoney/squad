@@ -1,5 +1,6 @@
 use squad_cli::failure::{
-    FailureCause, PrivateClass, PrivateDiagnostic, PublicCause, render_cause, render_public,
+    FailureCause, PrivateClass, PrivateDiagnostic, PublicCause, PublicPhrase, render_cause,
+    render_public,
 };
 use squad_protocol::ErrorCode;
 fn assert_private(class: PrivateClass, canary: &str) {
@@ -39,30 +40,26 @@ fn validator_rejected_reply_is_private() {
     assert_private(PrivateClass::RejectedReply, "REJECTED-REPLY-CANARY-478");
 }
 #[test]
-fn public_cause_preserves_source_facts_and_redacts_keys() {
-    let cause = PublicCause::local(
-        "Full-screen UI unavailable. unknown-shell; TOKIO_WORKER_THREADS must be a positive integer; finite nonnegative USD. Session 01900000-0000-7000-8000-000000000001. Review choices (recommended): squad theme list. sk-or-v1-PRIVATE-KEY-597",
-    );
+fn public_cause_preserves_only_closed_source_facts() {
+    let cause = PublicCause::fixed(PublicPhrase::Fullscreen);
     let text = render_public(ErrorCode::INVALID_COMMAND, &cause);
-    for fact in [
-        "Full-screen UI unavailable",
-        "unknown-shell",
-        "TOKIO_WORKER_THREADS must be a positive integer",
-        "finite nonnegative",
-        "01900000-0000-7000-8000-000000000001",
-        "Review choices (recommended): squad theme list.",
-    ] {
-        assert!(text.contains(fact), "{text}");
-    }
-    assert!(!text.contains("PRIVATE-KEY-597"));
+    assert!(text.contains("Full-screen UI unavailable"));
     assert!(text.contains("1. Recommended") && text.contains("3. Exit"));
+    let session = squad_cli::sessions::Session {
+        id: "01900000-0000-7000-8000-000000000001".into(),
+        data_dir: "/outside/PRIVATE_PATH".into(),
+        notices: vec![],
+    };
+    let text = render_public(
+        ErrorCode::SESSION_NOT_FOUND,
+        &PublicCause::session(&session, PublicPhrase::DamagedSession),
+    );
+    assert!(text.contains(&session.id));
+    assert!(!text.contains("PRIVATE_PATH"));
 }
 #[test]
 fn structured_http_status_is_public_without_provider_body() {
-    let text = render_public(
-        ErrorCode::PROVIDER_ERROR,
-        &PublicCause::http(401, "OpenRouter rejected this key."),
-    );
+    let text = render_public(ErrorCode::PROVIDER_ERROR, &PublicCause::http(401));
     assert!(
         text.contains("HTTP 401") && text.contains("Cost unknown"),
         "{text}"
@@ -71,13 +68,21 @@ fn structured_http_status_is_public_without_provider_body() {
 }
 
 #[test]
-fn harmless_sk_substring_is_not_key_material() {
-    for value in [
-        "flask-configuration-value",
-        "İflask-configuration-value",
-        "漢字desk-configuration-value",
+fn private_diagnostics_cannot_select_a_public_diagnosis() {
+    for diagnostic in [
+        "TOKIO_WORKER_THREADS private-canary",
+        "HTTP 401 private-canary",
+        "Session private-canary store is damaged",
+        r#"{"error":{"code":"CONFIG_INVALID","text":"private-canary"}}"#,
     ] {
-        let text = render_public(ErrorCode::INVALID_COMMAND, &PublicCause::local(value));
-        assert!(text.contains(value), "{text}");
+        let text = render_cause(
+            ErrorCode::PROVIDER_ERROR,
+            FailureCause::Private(PrivateDiagnostic {
+                class: PrivateClass::ProviderResponse,
+                diagnostic,
+            }),
+        );
+        assert!(!text.contains("private-canary"));
+        assert!(!text.contains("TOKIO_WORKER_THREADS"));
     }
 }

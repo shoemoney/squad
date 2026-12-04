@@ -645,13 +645,16 @@ def configuration(room):
     local_config = room.home / '.env'
     local_config.write_text('SQUAD_ROUNDS=4\n')
     out = room.invoke('doctor', '--env', default_env=False, env={'SQUAD_ROUNDS': None})
-    assert f'Configuration: PASS - {local_config}' in out.stdout and 'rounds: 4;' in out.stdout
+    assert 'Configuration: PASS - selected defaults and process environment' in out.stdout and 'rounds: 4;' in out.stdout
+    assert str(local_config) not in out.stdout, 'derived environment path is private'
     local_config.write_text('SQUAD_ROUNDS=0\n')
     out = room.invoke('doctor', code=1, default_env=False, env={'SQUAD_ROUNDS': None})
-    assert f'Working-directory environment file: {local_config}' in out.stdout
+    assert 'Working-directory environment file: selected.' in out.stdout
+    assert str(local_config) not in out.stdout, 'derived environment path is private'
     local_config.unlink()
     out = room.invoke('doctor', '--env', default_env=False, env={'SQUAD_ROUNDS': None})
-    assert f'Configuration: PASS - {os_config / ".env"}' in out.stdout and 'rounds: 5;' in out.stdout
+    assert 'Configuration: PASS - selected defaults and process environment' in out.stdout and 'rounds: 5;' in out.stdout
+    assert str(os_config) not in out.stdout, 'derived environment path is private'
 
 
 

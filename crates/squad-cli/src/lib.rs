@@ -50,3 +50,5 @@ pub mod plan;
 pub mod writer_version;
 
 pub mod themes;
+
+pub mod configuration_failure;

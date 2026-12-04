@@ -6,6 +6,9 @@ All notable changes to Squad will be documented in this file, following
 
 ## Unreleased
 
+- Keep CLI failure causes typed at their source: preserve fixed repairs, owned session IDs and HTTP status while withholding rejected prompt text, provider diagnostics, credentials and derived storage paths.
+- Distinguish unavailable session locks from locks held by another room; keep existing retained ledgers unchanged.
+
 - Preserve explicitly public CLI validation causes, argument values, HTTP statuses, owned session IDs and recommended repairs while keeping credentials and private failure payloads withheld. Keep JSON session management quiet during upgrades; recovery notices remain stored.
 
 - Route legacy argument errors and partial startup-check reports through the shared CLI failure presentation, withholding rejected values and private diagnostics.

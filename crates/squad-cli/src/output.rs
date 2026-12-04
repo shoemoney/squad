@@ -201,14 +201,22 @@ impl Output<'_> {
                 &crate::failure::render_public(code, cause),
                 retryable,
             ),
-            None => self.error_in_session(id, code, diagnostic, retryable, session),
+            None => {
+                let _ = diagnostic;
+                self.presented_error(
+                    id,
+                    code,
+                    &crate::failure::render_with_session(code, "", session),
+                    retryable,
+                )
+            }
         }
     }
-    pub fn argument_error(&mut self, error: &clap::Error, diagnostic: &str) -> io::Result<()> {
+    pub fn argument_error(&mut self, error: &clap::Error) -> io::Result<()> {
         self.presented_error(
             None,
             ErrorCode::INVALID_COMMAND,
-            &crate::failure::argument_message(error, diagnostic),
+            &crate::failure::argument_message(error),
             false,
         )
     }

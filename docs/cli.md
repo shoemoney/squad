@@ -1522,7 +1522,7 @@ Resolve an interrupted deletion before reopening the session
 Usage: squad sessions recover [OPTIONS] --action <ACTION> <ID>
 
 Arguments:
-  <ID>  
+  <ID>  Owned session UUID or unique prefix
 
 Options:
       --action <ACTION>        [possible values: restore, finish, later]

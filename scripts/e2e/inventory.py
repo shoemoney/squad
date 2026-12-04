@@ -276,7 +276,7 @@ def derive():
     path = 'crates/squad-cli/src/doctor.rs'
     text = (ROOT / path).read_text().split('#[cfg(test)]')[0]
     labels = set(re.findall(r'"([A-Z][A-Za-z /-]+): (?:PASS|FAIL|\{)', text))
-    labels.update(['Configuration', 'Credential presence', 'Data directory', 'Diagnostics', 'Model resolution', 'Logging', 'Terminal capabilities', 'Online checks', 'OpenRouter reachability', 'OpenRouter key validity', 'Store integrity', 'Daily accounting', 'Model identity', 'Storage', 'CENSUS_PASSES', 'Prompt pack'])
+    labels.update(['Working-directory environment file', 'Configuration', 'Credential presence', 'Data directory', 'Diagnostics', 'Model resolution', 'Logging', 'Terminal capabilities', 'Online checks', 'OpenRouter reachability', 'OpenRouter key validity', 'Store integrity', 'Daily accounting', 'Model identity', 'Storage', 'CENSUS_PASSES', 'Prompt pack'])
     labels -= {'Fix', 'Most important next step', 'Data directory is not writable'}
     for label in sorted(labels):
         origin = 'crates/squad-cli/src/main.rs' if label == 'Online checks' else path

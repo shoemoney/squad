@@ -42,11 +42,14 @@ pub fn identities(data_dir: &Path) -> Result<String, String> {
         .map_err(|_| "Could not read model identities.".to_owned())?;
     let mut text = String::new();
     for row in rows {
-        let (work, attempt, requested, response) =
+        let (work, attempt, _requested, _response) =
             row.map_err(|_| "Could not read model identities.".to_owned())?;
+        let reference = uuid::Uuid::parse_str(&work)
+            .map(|id| id.to_string())
+            .unwrap_or_else(|_| "[invalid saved identity]".into());
         let _ = writeln!(
             text,
-            "Model identity: WARNING - work {work}, attempt {attempt}: selected {requested}; response {response}"
+            "Model identity: WARNING - work {reference}, attempt {attempt}: response differs from selected model; provider identity withheld."
         );
     }
     if text.is_empty() {

@@ -50,7 +50,7 @@ fn doctor_and_markdown_export_never_expose_private_attempt_results() {
         VALUES (?1,'reply','alpha','alpha',?2,?3,?1,?1,'failed',1,1,?4)",
         params![support::ID, seq, event, private]).unwrap();
     db.execute("INSERT INTO attempts(work_id,attempt,epoch,target,context_id,model,response_model,day,started_at,outcome,estimated_cost_usd,unresolved)
-        VALUES (?1,1,1,'alpha','alpha','fixture/selected','fixture/responded',date('now'),'2026-11-24T00:00:00Z','failed',0.5,1)", [support::ID]).unwrap();
+        VALUES (?1,1,1,'alpha','alpha','fixture/selected','MODEL_IDENTITY_PRIVATE_CANARY_824',date('now'),'2026-11-24T00:00:00Z','failed',0.5,1)", [support::ID]).unwrap();
     let seeded: String = db.query_row("SELECT json_extract(scheduling_meta,'$.privateAttemptResults.attempt1.rejectedOutput') FROM work WHERE work_id=?1", [support::ID], |row|row.get(0)).unwrap();
     assert_eq!(seeded, CANARY, "canary must really be in a work row");
     drop(db);
@@ -85,7 +85,14 @@ fn doctor_and_markdown_export_never_expose_private_attempt_results() {
                 stdout
             };
             assert!(rendered.contains("Store integrity: ok"), "{rendered}");
-            assert!(rendered.contains("fixture/responded"), "{rendered}");
+            assert!(
+                rendered.contains("response differs from selected model"),
+                "{rendered}"
+            );
+            assert!(
+                !rendered.contains("MODEL_IDENTITY_PRIVATE_CANARY_824"),
+                "{rendered}"
+            );
             assert!(rendered.contains("Daily accounting:"), "{rendered}");
         } else {
             assert!(
@@ -94,6 +101,19 @@ fn doctor_and_markdown_export_never_expose_private_attempt_results() {
             );
         }
     }
+    fn check_logs(path: &Path) {
+        if path.is_dir() {
+            for entry in std::fs::read_dir(path).unwrap() {
+                check_logs(&entry.unwrap().path());
+            }
+        } else if path.extension().is_some_and(|v| v == "jsonl" || v == "log") {
+            let text = std::fs::read_to_string(path).unwrap();
+            for private in [CANARY, FIELD, "MODEL_IDENTITY_PRIVATE_CANARY_824"] {
+                assert!(!text.contains(private), "log leaked at {}", path.display());
+            }
+        }
+    }
+    check_logs(root.path());
     let db = rusqlite::Connection::open(session.data_dir.join("squad.db")).unwrap();
     let retained: String = db
         .query_row(

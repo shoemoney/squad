@@ -8,7 +8,7 @@ use std::{
 
 #[derive(Debug)]
 pub enum CreationError {
-    Input(String),
+    Input(crate::failure::PublicPhrase),
     Storage {
         path: PathBuf,
         source: std::io::Error,
@@ -21,16 +21,39 @@ impl CreationError {
             Self::Storage { .. } => ErrorCode::DATA_DIR_NOT_WRITABLE,
         }
     }
+    pub fn public_cause(&self) -> crate::failure::PublicCause {
+        crate::failure::PublicCause::theme(ThemeFailure {
+            phrase: match self {
+                Self::Input(phrase) => *phrase,
+                Self::Storage { .. } => crate::failure::PublicPhrase::ThemeStorage,
+            },
+            explicit_destination: if matches!(self, Self::Storage { .. }) {
+                std::env::var_os("XDG_CONFIG_HOME").map(PathBuf::from)
+            } else {
+                None
+            },
+        })
+    }
     pub fn message(&self) -> String {
-        match self {
-            Self::Input(message) => format!(
-                "{message}\nReview choices (recommended): squad theme list.\nTry a new name: squad theme new <unused-name> --from dracula.\nKeep current theme: start squad without changing the theme files."
-            ),
-            Self::Storage { path, source } => format!(
-                "Could not create theme at {}: {source}\nChoose writable configuration (recommended): set XDG_CONFIG_HOME to a writable absolute directory and retry.\nRepair destination: check this path's ownership, permissions, and available space.\nKeep current theme: leave existing theme files unchanged.",
-                path.display()
-            ),
+        let mut text = self.public_cause().report();
+        if matches!(self, Self::Input(_)) {
+            text.push_str("\nReview choices (recommended): squad theme list.\nTry a new name: squad theme new <unused-name> --from dracula.\nKeep current theme: start squad without changing the theme files.");
         }
+        text
+    }
+}
+#[derive(Clone, Debug)]
+pub struct ThemeFailure {
+    phrase: crate::failure::PublicPhrase,
+    explicit_destination: Option<PathBuf>,
+}
+impl ThemeFailure {
+    pub fn report(&self) -> String {
+        let mut text = crate::failure::PublicCause::fixed(self.phrase).report();
+        if let Some(path) = &self.explicit_destination {
+            text.push_str(&format!("\nExplicit XDG_CONFIG_HOME: {}", path.display()));
+        }
+        text
     }
 }
 fn storage(path: &Path, source: std::io::Error) -> CreationError {
@@ -45,15 +68,15 @@ pub fn create(name: &str, from: &str, dir: &Path) -> Result<PathBuf, CreationErr
         || builtin(name).is_some()
     {
         return Err(CreationError::Input(
-            "Choose a new theme name with lowercase letters, digits, - or _.".into(),
+            crate::failure::PublicPhrase::ThemeName,
         ));
     }
     let data = builtin(from)
-        .ok_or_else(|| CreationError::Input("--from must name a built-in editor theme".into()))?;
+        .ok_or_else(|| CreationError::Input(crate::failure::PublicPhrase::ThemeSource))?;
     let hex = |color| {
         squad_tui::fx::palette::to_rgb(color)
             .map(|(r, g, b)| format!("#{r:02x}{g:02x}{b:02x}"))
-            .ok_or_else(|| CreationError::Input("Theme source has an unsupported colour.".into()))
+            .ok_or_else(|| CreationError::Input(crate::failure::PublicPhrase::ThemeColour))
     };
     let mut text = format!(
         "# Edit any role below; omitted roles inherit the original.\ninherits = {from:?}\nlight = {}\n",
@@ -77,10 +100,7 @@ pub fn create(name: &str, from: &str, dir: &Path) -> Result<PathBuf, CreationErr
         .open(&path)
         .map_err(|error| {
             if error.kind() == std::io::ErrorKind::AlreadyExists {
-                CreationError::Input(format!(
-                    "Theme already exists at {}; the existing file was kept.",
-                    path.display()
-                ))
+                CreationError::Input(crate::failure::PublicPhrase::ThemeExists)
             } else {
                 storage(&path, error)
             }

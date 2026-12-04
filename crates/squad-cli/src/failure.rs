@@ -1,23 +1,190 @@
-//! The CLI error boundary. Untrusted diagnostics are used only for classification.
-//! Never echo an error chain, provider body, credential, path, or request here.
+//! The CLI error boundary. Public causes carry closed source facts.
+//! Private diagnostics never become PublicCause. The legacy render adapter is
+//! retained for older core/TUI interfaces documented in the reconciliation report.
 use squad_protocol::ErrorCode;
 
-/// A locally authored cause, explicitly separated from untrusted diagnostics.
-/// Never deserialize this type or build it from a provider/validator payload.
+/// Closed local vocabulary. Adding a public cause requires a source review here;
+/// neither diagnostics nor Display/Debug implementations can create one.
+#[derive(Clone, Copy, Debug)]
+pub enum PublicPhrase {
+    Fullscreen,
+    Plain,
+    HeadlessJson,
+    StartOver,
+    PlanPing,
+    BudgetPing,
+    DeleteConfirmation,
+    NoSessions,
+    NoSuchSession,
+    ShortSelector,
+    AmbiguousSelector,
+    MissingSelector,
+    InvalidSessionName,
+    DamagedSession,
+    SessionBusy,
+    SessionPermission,
+    RetainedLedger,
+    ThemeName,
+    ThemeSource,
+    ThemeColour,
+    ThemeExists,
+    ThemeStorage,
+    DataStorage,
+    InvalidKey,
+}
+impl PublicPhrase {
+    pub fn text(self) -> &'static str {
+        use PublicPhrase::*;
+        match self {
+            Fullscreen => {
+                "Full-screen UI unavailable: no interactive TTY. Use headless commands (recommended): squad send, squad doctor, squad sessions, squad export. Open a terminal: run squad setup. Cancel: exit without starting work."
+            }
+            Plain => crate::onboarding::PLAIN_HELP,
+            HeadlessJson => {
+                "--json is for headless commands; MCP uses its own JSON-RPC protocol. Use a headless command (recommended): squad doctor --json. Open setup: omit --json and use a terminal. Cancel: exit."
+            }
+            StartOver => {
+                "Start over needs a goal and a new session. New job (recommended): squad run plan --start-over '<goal>'. Resume: squad -r run plan. Cancel: retain the saved job."
+            }
+            PlanPing => {
+                "Planning holds paid work for whole-chain review. Omit --ping (recommended). Check provider metadata separately: squad doctor --online. Cancel: retain the saved job."
+            }
+            BudgetPing => {
+                "--max-usd excludes optional startup model checks. Budgeted send (recommended): omit --ping. Check models separately: squad doctor --online. Cancel: retain saved work."
+            }
+            DeleteConfirmation => {
+                "Deletion needs confirmation. Use --yes (required with --json or without a terminal), or omit --json and confirm in a terminal."
+            }
+            NoSessions => crate::onboarding::NO_SESSIONS,
+            NoSuchSession => {
+                "No such session. Fix: run squad sessions to list owned sessions, or run a bare squad to start a new session."
+            }
+            ShortSelector => {
+                "Session prefixes need at least 8 characters. Fix: run squad sessions to list owned sessions, then use a longer prefix."
+            }
+            AmbiguousSelector => {
+                "Ambiguous session id: use a longer prefix. Fix: run squad sessions to list owned sessions."
+            }
+            MissingSelector => {
+                "No session id supplied. Run squad sessions list and choose a UUID or unique prefix of at least 8 characters."
+            }
+            InvalidSessionName => {
+                "Session name must contain 1 to 256 characters and no control characters."
+            }
+            DamagedSession => {
+                "Session store is damaged or missing. Fix: restore this store from backup (recommended), or run a bare squad to start a new session."
+            }
+            SessionBusy => {
+                "Session is open in another room. Close it before deleting. Keep the session (recommended): close its other Squad process, then retry. Cancel: leave this session unchanged."
+            }
+            SessionPermission => {
+                "The session lock could not be opened. Fix permissions (recommended): check directory ownership and permissions before retrying. Cancel: leave this session unchanged."
+            }
+            RetainedLedger => {
+                "Retained ledger already exists; it will not be replaced. Keep data (recommended): leave this session unchanged and inspect its retained billing ledger. Recover: restore from backup before retrying. Cancel: exit."
+            }
+            ThemeName => "Choose a new theme name with lowercase letters, digits, - or _.",
+            ThemeSource => "--from must name a built-in editor theme.",
+            ThemeColour => "Theme source has an unsupported colour.",
+            ThemeExists => "Theme already exists; the existing file was kept.",
+            DataStorage => {
+                "Data directory is not writable or its layout is unsafe. Fix permissions and layout (recommended), or select squad --data-dir <writable-directory>. Cancel: leave saved data unchanged."
+            }
+            ThemeStorage => {
+                "Could not create theme: the configuration destination is not writable. Choose writable configuration (recommended): set XDG_CONFIG_HOME to a writable absolute directory and retry. Repair destination: check ownership, permissions, and available space. Keep current theme: leave existing theme files unchanged."
+            }
+            InvalidKey => {
+                "OPENROUTER_API_KEY has an invalid format. Replace the key (recommended): squad setup. Check configuration: squad doctor --env. Cancel: leave settings unchanged."
+            }
+        }
+    }
+}
 #[derive(Clone, Debug)]
-pub struct PublicCause(String, Charge);
+enum PublicFact {
+    Phrase(PublicPhrase),
+    Http(u16),
+    Arguments(crate::args::ArgumentFailure),
+    Runtime(crate::async_runtime::InvalidWorkerOverride),
+    Session { id: uuid::Uuid, issue: PublicPhrase },
+    Configuration(crate::configuration_failure::ConfigurationFailure),
+    Theme(crate::themes::ThemeFailure),
+}
+#[derive(Clone, Debug)]
+/// Arbitrary diagnostics have no promotion constructor.
+/// ```compile_fail
+/// use squad_cli::failure::PublicCause;
+/// let _ = PublicCause::local(String::from("private diagnostic"));
+/// ```
+/// ```compile_fail
+/// use squad_cli::failure::PublicCause;
+/// let _ = PublicCause::http(401, "private provider body");
+/// ```
+pub struct PublicCause(PublicFact);
 impl PublicCause {
-    pub fn local(text: impl Into<String>) -> Self {
-        Self(redact_keys(&text.into()), Charge::NotStarted)
+    pub fn fixed(phrase: PublicPhrase) -> Self {
+        Self(PublicFact::Phrase(phrase))
     }
-    pub fn http(status: u16, cause: &str) -> Self {
-        Self(
-            redact_keys(&format!("HTTP {status}: {cause}")),
-            Charge::Unknown,
-        )
+    pub fn http(status: u16) -> Self {
+        Self(PublicFact::Http(status))
     }
-    pub fn report(&self) -> &str {
-        &self.0
+    pub fn arguments(facts: crate::args::ArgumentFailure) -> Self {
+        Self(PublicFact::Arguments(facts))
+    }
+    pub fn runtime(fact: crate::async_runtime::InvalidWorkerOverride) -> Self {
+        Self(PublicFact::Runtime(fact))
+    }
+    pub fn theme(fact: crate::themes::ThemeFailure) -> Self {
+        Self(PublicFact::Theme(fact))
+    }
+    pub fn configuration(fact: crate::configuration_failure::ConfigurationFailure) -> Self {
+        Self(PublicFact::Configuration(fact))
+    }
+    pub fn session(session: &crate::sessions::Session, issue: PublicPhrase) -> Self {
+        match uuid::Uuid::parse_str(&session.id) {
+            Ok(id) => Self(PublicFact::Session { id, issue }),
+            Err(_) => Self::fixed(issue),
+        }
+    }
+    pub fn report(&self) -> String {
+        match &self.0 {
+            PublicFact::Phrase(phrase) => {
+                let mut text = if matches!(phrase,PublicPhrase::Fullscreen) {
+                    format!("Full-screen UI unavailable: no interactive TTY. {}",crate::onboarding::TERMINAL_HELP)
+                } else {phrase.text().to_owned()};
+                if matches!(
+                    phrase,
+                    PublicPhrase::ThemeName
+                        | PublicPhrase::ThemeSource
+                        | PublicPhrase::ThemeColour
+                        | PublicPhrase::ThemeExists
+                ) {
+                    text.push_str("\nReview choices (recommended): squad theme list.\nTry a new name: squad theme new <unused-name> --from dracula.\nKeep current theme: start squad without changing the theme files.");
+                }
+                text
+            }
+            PublicFact::Http(status) => format!(
+                "HTTP {status}: {}",
+                match status {
+                    401 => KEY_REFUSED,
+                    403 => ACCESS_REFUSED,
+                    402 => "The OpenRouter account needs credits.",
+                    429 => "The provider is rate limiting this request.",
+                    _ => "OpenRouter could not complete this request.",
+                }
+            ),
+            PublicFact::Arguments(facts) => facts.report(),
+            PublicFact::Runtime(fact) => fact.report(),
+            PublicFact::Session { id, issue } => format!("Session {id}: {}", issue.text()),
+            PublicFact::Configuration(fact) => fact.report(),
+            PublicFact::Theme(fact) => fact.report(),
+        }
+    }
+    fn charge(&self) -> Charge {
+        if matches!(self.0, PublicFact::Http(_)) {
+            Charge::Unknown
+        } else {
+            Charge::NotStarted
+        }
     }
 }
 #[derive(Clone, Copy, Debug)]
@@ -37,38 +204,12 @@ pub enum FailureCause<'a> {
     Private(PrivateDiagnostic<'a>),
 }
 
-// Credential redaction is independent of whether a cause is public. Do not
-// classify ordinary words, validation sentences or user values as diagnostics.
-fn redact_keys(text: &str) -> String {
-    let mut bearer = false;
-    text.split_inclusive(char::is_whitespace)
-        .map(|word| {
-            let token = word.trim_end_matches(char::is_whitespace);
-            let whitespace = &word[token.len()..];
-            let lower = token.to_ascii_lowercase();
-            let secret = bearer
-                || token.char_indices().any(|(at, _)| {
-                    token
-                        .get(at..at + 3)
-                        .is_some_and(|prefix| prefix.eq_ignore_ascii_case("sk-"))
-                        && token.len() - at >= 12
-                        && (at == 0
-                            || !token[..at]
-                                .chars()
-                                .last()
-                                .is_some_and(char::is_alphanumeric))
-                });
-            bearer = lower.trim_matches(|c: char| !c.is_ascii_alphanumeric()) == "bearer";
-            format!("{}{whitespace}", if secret { "[REDACTED]" } else { token })
-        })
-        .collect()
-}
 pub fn render_cause(code: ErrorCode, cause: FailureCause<'_>) -> String {
     match cause {
         FailureCause::Public(cause) => format!(
             "{}\n1. Recommended — Follow the repair above, or inspect command help: squad --help\n2. Inspect saved data without starting work: squad doctor\n3. Exit; keep saved files and results.\n{}",
             cause.report(),
-            charge_text(cause.1)
+            charge_text(cause.charge())
         ),
         FailureCause::Private(private) => {
             // Deliberately never inspect or format the payload. The source owns
@@ -85,30 +226,6 @@ pub fn render_public(code: ErrorCode, cause: &PublicCause) -> String {
 pub const ACCESS_REFUSED: &str = "OpenRouter refused access. Check account permissions, guardrails and spending limits; this does not necessarily mean the key is invalid.";
 pub const KEY_REFUSED: &str = "Key rejected; OpenRouter refused this key.";
 pub const NO_MODELS: &str = "None of these models answered.";
-
-/// HTTP status is structured data; an upstream body must never choose the repair.
-pub fn cause(error: &squad_protocol::ErrorPayload) -> &str {
-    match error.provider_status {
-        Some(401) => KEY_REFUSED,
-        Some(403) => ACCESS_REFUSED,
-        _ if error.provider_status.is_some()
-            || matches!(
-                error.code,
-                ErrorCode::PROVIDER_ERROR
-                    | ErrorCode::PROVIDER_TIMEOUT
-                    | ErrorCode::PROVIDER_NETWORK_ERROR
-                    | ErrorCode::CONTEXT_TOO_LARGE
-            ) =>
-        {
-            squad_protocol::public_failure::cause(
-                error.code,
-                error.provider_status,
-                error.provider_message.as_deref().unwrap_or(""),
-            )
-        }
-        _ => error.text.as_str(),
-    }
-}
 
 /// Preserve actionable recovery types without reflecting drafts or diagnostics.
 pub fn recovery(decision: &squad_protocol::RecoveryDecision) -> squad_protocol::RecoveryDecision {
@@ -230,8 +347,9 @@ fn summary(code: ErrorCode) -> &'static str {
     }
 }
 
-/// Only fixed, locally authored strings cross this boundary. Details deliberately
-/// contain the stable error code rather than potentially reflected private input.
+/// Compatibility adapter for older string-only error interfaces. It emits fixed
+/// translations, but its text-based diagnosis is not source classification. New
+/// callers must use render_public or render_cause; private main errors pass no text.
 pub fn render(code: ErrorCode, diagnostic: &str) -> String {
     use ErrorCode::*;
     let facts = numeric_facts(code, diagnostic);
@@ -1156,43 +1274,9 @@ pub fn model_checks(report: &squad_core::ping::PingReport) -> String {
 }
 
 pub fn render_payload(error: &squad_protocol::ErrorPayload) -> String {
-    let (code, nested_status) =
-        squad_protocol::public_failure::unwrap_error(error.code, error.text.as_str());
-    let status = error.provider_status.or(nested_status);
-    if status.is_none()
-        && !matches!(
-            code,
-            ErrorCode::PROVIDER_ERROR
-                | ErrorCode::PROVIDER_TIMEOUT
-                | ErrorCode::PROVIDER_NETWORK_ERROR
-                | ErrorCode::CONTEXT_TOO_LARGE
-                | ErrorCode::MODE_INVALID_OUTPUT
-                | ErrorCode::JUDGE_INVALID_MODE_OUTPUT
-                | ErrorCode::JUDGE_INVALID_VERDICT
-                | ErrorCode::JUDGE_INVALID_RANKING
-        )
-    {
-        let mut text = render(code, error.text.as_str());
-        if let Some(work) = error.work_id {
-            text.push_str(&format!("\nReference: work {work}"));
-        }
-        return text;
-    }
-    let hint = error.provider_message.as_deref().unwrap_or("");
-    let cause = if !matches!(
-        code,
-        ErrorCode::CONTEXT_TOO_LARGE | ErrorCode::MESSAGE_TOO_LARGE
-    ) {
-        error
-            .text
-            .as_str()
-            .lines()
-            .next()
-            .and_then(squad_protocol::public_failure::recognized_cause)
-    } else {
-        None
-    }
-    .unwrap_or_else(|| squad_protocol::public_failure::cause(code, status, hint));
+    let code = error.code;
+    let status = error.provider_status;
+    let cause = squad_protocol::public_failure::cause(code, status, "");
     let (recommended, alternative) = match status {
         Some(401) => (
             "Correct the rejected key before any further call: squad setup",
@@ -1208,19 +1292,14 @@ pub fn render_payload(error: &squad_protocol::ErrorPayload) -> String {
         ),
     };
     let cause = match status {
-        Some(status) => PublicCause::http(status, cause).report().to_owned(),
+        Some(status) => PublicCause::http(status).report(),
         None => cause.to_owned(),
     };
     let mut text = format!(
         "{cause}\n1. Recommended — {recommended}\n2. {alternative}\n3. Exit; keep saved work."
     );
-    if hint == squad_protocol::public_failure::NOT_SENT {
-        text.push_str("\nNo request was sent; no provider charge is possible for this attempt.");
-    } else {
-        // A provider status can accompany any stable code. No receipt reached
-        // this boundary, so even a size/policy rejection cannot prove zero cost.
-        text.push_str(&format!("\n{}", charge_text(Charge::Unknown)));
-    }
+    // No typed receipt is supplied by this API; never infer charge from prose.
+    text.push_str(&format!("\n{}", charge_text(Charge::Unknown)));
     if let Some(work) = error.work_id {
         text.push_str(&format!("\nReference: work {work}"));
     }
@@ -1230,63 +1309,10 @@ pub fn render_payload(error: &squad_protocol::ErrorPayload) -> String {
     text
 }
 
-/// Diagnostic reports retain their successful checks. Each failed check is
-/// translated independently; interpolated paths and lower-layer Display are not
-/// copied into a shareable command.result record.
-pub fn public_diagnostic_report(cause: &PublicCause) -> String {
-    format!(
-        "{}\n1. Recommended — Follow the specific repair above, then rerun squad doctor.\n2. Inspect command help without starting work: squad doctor --help\n3. Exit; keep saved files.\n{}\n",
-        cause.report(),
-        charge_text(Charge::NotStarted)
-    )
-}
 pub fn write_public_failure(code: ErrorCode, cause: &PublicCause) {
     use std::io::Write;
     let _ = writeln!(std::io::stderr().lock(), "{}", render_public(code, cause));
 }
-pub fn diagnostic_report(report: &str) -> String {
-    let lines = report.lines().collect::<Vec<_>>();
-    let mut out = Vec::new();
-    let mut index = 0;
-    while index < lines.len() {
-        let line = lines[index];
-        if let Some((label, raw)) = line.split_once(": FAIL - ") {
-            let code = if label.contains("Credential presence") {
-                ErrorCode::CREDENTIALS_MISSING
-            } else if label.contains("Configuration") {
-                ErrorCode::CONFIG_INVALID
-            } else if label.contains("Data directory") || label.contains("Logging") {
-                ErrorCode::DATA_DIR_NOT_WRITABLE
-            } else {
-                ErrorCode::UNAVAILABLE
-            };
-            let rendered = if lines
-                .get(index + 1)
-                .is_some_and(|line| line.starts_with("1. Recommended"))
-            {
-                // An existing boundary-rendered block is already safe.
-                out.push(line.to_owned());
-                index += 1;
-                continue;
-            } else {
-                render(code, &format!("{label}: {raw}"))
-            };
-            out.push(format!("{label}: FAIL - {rendered}"));
-            index += 1;
-            if lines
-                .get(index)
-                .is_some_and(|line| line.starts_with("Fix:"))
-            {
-                index += 1;
-            }
-            continue;
-        }
-        out.push(line.to_owned());
-        index += 1;
-    }
-    squad_protocol::public_failure::redact_text(&(out.join("\n") + "\n"))
-}
-
 pub fn notice(text: &str) -> String {
     let lower = text.to_ascii_lowercase();
     if [
@@ -1345,8 +1371,8 @@ pub fn write_failure(code: ErrorCode, diagnostic: &str) {
 }
 
 /// Session identity comes from main's selected Session, not provider prose.
-pub fn render_with_session(code: ErrorCode, diagnostic: &str, session: Option<&str>) -> String {
-    let mut text = render(code, diagnostic);
+pub fn render_with_session(code: ErrorCode, _diagnostic: &str, session: Option<&str>) -> String {
+    let mut text = render(code, "");
     if let Some(id) = session.and_then(|id| uuid::Uuid::parse_str(id).ok()) {
         text.push_str(&format!("\nReference: selected session {id}"));
         if matches!(
@@ -1354,8 +1380,7 @@ pub fn render_with_session(code: ErrorCode, diagnostic: &str, session: Option<&s
             ErrorCode::PROVIDER_ERROR
                 | ErrorCode::PROVIDER_TIMEOUT
                 | ErrorCode::PROVIDER_NETWORK_ERROR
-        ) || diagnostic.contains("Room feed closed")
-        {
+        ) {
             text.push_str(&format!(
                 "\nRead this session without generating work: squad -r {id} export room"
             ));
@@ -1429,28 +1454,7 @@ pub fn arguments() -> Result<crate::args::Cli, u8> {
         }
         return Err(0);
     }
-    let diagnostic = if error.kind() == clap::error::ErrorKind::TooManyValues
-        && error
-            .to_string()
-            .contains("--quote accepts at most 12 sequences")
-    {
-        "--quote accepts at most 12 sequences"
-    } else {
-        use clap::error::ErrorKind;
-        match error.kind() {
-            ErrorKind::UnknownArgument => "A command-line option is not recognized.",
-            ErrorKind::InvalidSubcommand => "The requested command is not recognized.",
-            ErrorKind::InvalidValue | ErrorKind::ValueValidation => {
-                "A command-line value is not accepted for this option."
-            }
-            ErrorKind::MissingRequiredArgument
-            | ErrorKind::MissingSubcommand
-            | ErrorKind::TooFewValues => "A required command-line value or option is missing.",
-            ErrorKind::ArgumentConflict => "These command-line options cannot be combined.",
-            _ => "The command could not be used with these arguments.",
-        }
-    };
-    let _ = output.argument_error(&error, diagnostic);
+    let _ = output.argument_error(&error);
     Err(2)
 }
 
@@ -1492,15 +1496,11 @@ fn numeric_facts(code: ErrorCode, text: &str) -> Option<String> {
     }
 }
 
-pub fn argument_message(error: &clap::Error, diagnostic: &str) -> String {
+pub fn argument_message(error: &clap::Error) -> String {
     let args = std::env::args_os()
         .map(|arg| arg.to_string_lossy().into_owned())
         .collect::<Vec<_>>();
-    format!(
-        "{}\n{}",
-        PublicCause::local(diagnostic).report(),
-        crate::args::argument_error(error, &args)
-    )
+    crate::args::argument_error(error, &args)
 }
 
 #[cfg(test)]

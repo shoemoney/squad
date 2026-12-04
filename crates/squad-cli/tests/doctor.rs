@@ -36,14 +36,15 @@ fn absent_database_is_read_only_and_reports_no_ledger_yet() {
 }
 
 #[test]
-fn response_model_mismatches_keep_work_attempt_and_concrete_slugs() {
+fn response_model_mismatches_keep_work_attempt_and_withhold_provider_text() {
     let temp = tempfile::tempdir().unwrap();
     let db = database(temp.path(), vec![]);
     db.execute("INSERT INTO attempts(work_id,attempt,epoch,target,context_id,model,response_model,day,started_at,outcome,estimated_cost_usd,unresolved) VALUES (?1,1,1,'alpha','member:alpha','p/model-20261101','p/other-20261102','2026-11-24','2026-11-24T00:00:00Z','unknown',0.5,1)", [ID]).unwrap();
     let output = squad_cli::diagnostics::identities(temp.path()).unwrap();
     assert!(output.contains("attempt 1"));
     assert!(output.contains(ID));
-    assert!(output.contains("selected p/model-20261101; response p/other-20261102"));
+    assert!(output.contains("response differs from selected model; provider identity withheld"));
+    assert!(!output.contains("p/other-20261102"));
 }
 #[test]
 fn census_diagnostics_read_persisted_value_without_writing_or_replacing_seed() {

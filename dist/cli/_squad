@@ -1298,7 +1298,7 @@ _arguments "${_arguments_options[@]}" : \
 '--help[Print help]' \
 '-V[Print version]' \
 '--version[Print version]' \
-':id:_default' \
+':id -- Owned session UUID or unique prefix:_default' \
 && ret=0
 ;;
 (list)

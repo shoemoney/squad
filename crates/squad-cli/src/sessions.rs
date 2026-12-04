@@ -1,8 +1,44 @@
 //! Session selection happens before opening a room; runtime recovery is unchanged.
 use std::path::{Path, PathBuf};
 
+use crate::failure::{PublicCause, PublicPhrase};
 use rusqlite::{Connection, OptionalExtension};
-use squad_core::room::RoomError;
+#[derive(Debug, Clone)]
+pub struct RoomError {
+    pub code: ErrorCode,
+    pub message: String,
+    pub public_cause: Option<PublicCause>,
+}
+impl RoomError {
+    pub fn new(code: ErrorCode, message: impl Into<String>) -> Self {
+        Self {
+            code,
+            message: message.into(),
+            public_cause: None,
+        }
+    }
+    fn public(code: ErrorCode, cause: PublicCause) -> Self {
+        Self {
+            code,
+            message: cause.report(),
+            public_cause: Some(cause),
+        }
+    }
+    fn fixed(code: ErrorCode, phrase: PublicPhrase) -> Self {
+        Self::public(code, PublicCause::fixed(phrase))
+    }
+}
+impl std::fmt::Display for RoomError {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(&self.message)
+    }
+}
+impl std::error::Error for RoomError {}
+impl From<squad_core::room::RoomError> for RoomError {
+    fn from(error: squad_core::room::RoomError) -> Self {
+        Self::new(error.code, error.message)
+    }
+}
 use squad_protocol::ErrorCode;
 use squad_store::room_lock::RoomLock;
 
@@ -44,7 +80,13 @@ pub(crate) fn saved_paid_class(config: &squad_protocol::SquadConfig) -> Option<b
 
 /// The scan snapshot is provisional. Keep the active roster separately so
 /// cancelling a model scan cannot turn its candidates into the resumed room.
-pub(crate) fn remember_config(config: &squad_protocol::SquadConfig) -> Result<(), RoomError> {
+pub(crate) fn remember_config(
+    config: &squad_protocol::SquadConfig,
+) -> Result<(), squad_core::room::RoomError> {
+    remember_config_typed(config)
+        .map_err(|error| squad_core::room::RoomError::new(error.code, error.message))
+}
+fn remember_config_typed(config: &squad_protocol::SquadConfig) -> Result<(), RoomError> {
     use std::io::Write;
     let snapshot = saved_resolution(&config.data_dir)?;
     if snapshot.is_none() && !config.data_dir.join("session-roster.json").exists() {
@@ -207,14 +249,8 @@ pub(crate) fn saved_resolution(
     json.map(|json| serde_json::from_str(&json).map_err(|_| unavailable("Saved session model settings are unreadable. Choose another session or run squad to start a new one."))).transpose()
 }
 
-fn data_error(path: &Path, error: impl std::fmt::Display) -> RoomError {
-    RoomError::new(
-        ErrorCode::DATA_DIR_NOT_WRITABLE,
-        format!(
-            "Data directory is not writable: {}. Cause: {error}\nFix: use squad --data-dir <writable-directory>, or fix this path's owner and permissions.",
-            path.display()
-        ),
-    )
+fn data_error(_path: &Path, _error: impl std::fmt::Display) -> RoomError {
+    RoomError::fixed(ErrorCode::DATA_DIR_NOT_WRITABLE, PublicPhrase::DataStorage)
 }
 
 fn unavailable(error: impl std::fmt::Display) -> RoomError {
@@ -344,14 +380,10 @@ pub fn select_or_create(root: &Path, resume: Option<&str>) -> Result<Session, Ro
     }
 }
 
-fn damaged(session: &Session, cause: impl std::fmt::Display) -> RoomError {
-    RoomError::new(
+fn damaged(session: &Session, _cause: impl std::fmt::Display) -> RoomError {
+    RoomError::public(
         ErrorCode::SESSION_NOT_FOUND,
-        format!(
-            "Session {} store is damaged or missing: {}. Cause: {cause}\nFix: restore this store from backup, or run a bare squad to start a new session.",
-            session.id,
-            session.data_dir.join("squad.db").display()
-        ),
+        PublicCause::session(session, PublicPhrase::DamagedSession),
     )
 }
 
@@ -482,9 +514,9 @@ pub fn select(root: &Path, resume: Option<&str>, interactive: bool) -> Result<Se
         && !root.join("session-migration").exists()
         && !root.join("sessions.db").exists()
     {
-        return Err(RoomError::new(
+        return Err(RoomError::fixed(
             ErrorCode::SESSION_NOT_FOUND,
-            crate::onboarding::NO_SESSIONS,
+            PublicPhrase::NoSessions,
         ));
     }
     squad_core::room::check_data_dir(root)?;
@@ -626,40 +658,16 @@ pub fn select(root: &Path, resume: Option<&str>, interactive: bool) -> Result<Se
         let Some(id) = id else {
             // Preserve successful migration even when the requested ID is invalid.
             tx.commit().map_err(unavailable)?;
-            if sessions.is_empty() {
-                return Err(RoomError::new(
-                    ErrorCode::SESSION_NOT_FOUND,
-                    if prefix.is_empty() {
-                        crate::onboarding::NO_SESSIONS.to_owned()
-                    } else {
-                        format!(
-                            "No such session: {prefix}. {}",
-                            crate::onboarding::NO_SESSIONS
-                        )
-                    },
-                ));
-            }
-            let reason = if prefix.len() < 8 {
-                "Session prefixes need at least 8 characters."
+            let phrase = if sessions.is_empty() && prefix.is_empty() {
+                PublicPhrase::NoSessions
+            } else if prefix.len() < 8 {
+                PublicPhrase::ShortSelector
             } else if matches.len() > 1 {
-                "Ambiguous session id: use a longer prefix."
+                PublicPhrase::AmbiguousSelector
             } else {
-                "No such session."
+                PublicPhrase::NoSuchSession
             };
-            let mut message = format!(
-                "{reason}\nFix: run squad sessions to list them all, or use one of the newest:"
-            );
-            for (id, opened) in sessions.iter().take(5) {
-                let date = chrono::DateTime::from_timestamp_millis(*opened)
-                    .map(|d| d.to_rfc3339())
-                    .unwrap_or_default();
-                message.push_str(&format!(
-                    "\nsquad -r {id}  # {date}  {}",
-                    first_prompt(&root.join("sessions").join(id))
-                        .unwrap_or_else(|_| "(prompt unavailable)".into())
-                ));
-            }
-            return Err(RoomError::new(ErrorCode::SESSION_NOT_FOUND, message));
+            return Err(RoomError::fixed(ErrorCode::SESSION_NOT_FOUND, phrase));
         };
         Session {
             id: id.clone(),
@@ -1113,10 +1121,11 @@ fn list_impl(root: &Path, diagnostics: bool, progress: bool) -> Result<Vec<Summa
         }
         Err(error) if error.code == ErrorCode::SESSION_NOT_FOUND => {
             if progress && root.join("sessions.db").exists() {
-                crate::failure::write_public_failure(
-                    error.code,
-                    &crate::failure::PublicCause::local(error.message),
-                );
+                if let Some(cause) = &error.public_cause {
+                    crate::failure::write_public_failure(error.code, cause);
+                } else {
+                    crate::failure::write_failure(error.code, "");
+                }
             }
             if !root.join("sessions.db").exists() {
                 return Ok(Vec::new());
@@ -1151,15 +1160,14 @@ fn list_impl(root: &Path, diagnostics: bool, progress: bool) -> Result<Vec<Summa
             if damaged && diagnostics {
                 crate::failure::write_public_failure(
                     ErrorCode::UNAVAILABLE,
-                    &crate::failure::PublicCause::local(self::damaged(
+                    &PublicCause::session(
                         &Session {
                             id: id.clone(),
                             data_dir: dir.clone(),
                             notices: Vec::new(),
                         },
-                        "store could not be read",
-                    )
-                    .message),
+                        PublicPhrase::DamagedSession,
+                    ),
                 );
             }
             Summary {
@@ -1169,10 +1177,19 @@ fn list_impl(root: &Path, diagnostics: bool, progress: bool) -> Result<Vec<Summa
                     .unwrap_or_default(),
                 opened_millis: opened,
                 damaged,
-                diagnostic: deletion_recovery_notice(&dir, &id).or_else(|| damaged.then(|| format!(
-                    "Session {id} store is damaged or missing: {}. Cause: store could not be read.\nRestore (recommended): restore this store from backup.\nStart fresh: run a bare squad to start a new session.",
-                    dir.join("squad.db").display()
-                ))),
+                diagnostic: deletion_recovery_notice(&dir, &id).or_else(|| {
+                    damaged.then(|| {
+                        PublicCause::session(
+                            &Session {
+                                id: id.clone(),
+                                data_dir: dir.clone(),
+                                notices: Vec::new(),
+                            },
+                            PublicPhrase::DamagedSession,
+                        )
+                        .report()
+                    })
+                }),
                 store_path: dir.join("squad.db"),
                 messages: message_count(&dir),
                 first_prompt: first_prompt(&dir).unwrap_or_else(|_| "(prompt unavailable)".into()),
@@ -1288,9 +1305,9 @@ pub fn files_location(root: &Path, id: &str) -> String {
 /// never inherit the resume selector's intentional "newest session" shortcut.
 pub fn select_named(root: &Path, prefix: &str) -> Result<Session, RoomError> {
     if prefix.is_empty() {
-        return Err(RoomError::new(
+        return Err(RoomError::fixed(
             ErrorCode::SESSION_NOT_FOUND,
-            "No session id supplied. Run squad sessions list and choose a UUID or unique prefix of at least 8 characters.",
+            PublicPhrase::MissingSelector,
         ));
     }
     select(root, Some(prefix), false)
@@ -1312,9 +1329,9 @@ pub fn rename(root: &Path, prefix: &str, name: &str) -> Result<(), RoomError> {
         || name.chars().any(char::is_control)
         || name.trim().chars().count() > 256
     {
-        return Err(RoomError::new(
+        return Err(RoomError::fixed(
             ErrorCode::INVALID_COMMAND,
-            "Session name must contain 1 to 256 characters and no control characters.",
+            PublicPhrase::InvalidSessionName,
         ));
     }
     let session = select_named(root, prefix)?;
@@ -1324,9 +1341,9 @@ pub fn rename(root: &Path, prefix: &str, name: &str) -> Result<(), RoomError> {
     managed_session(&session.data_dir)?;
     validate_identity(&session)?;
     if is_deleted(&session.data_dir) || !session.data_dir.join("squad.db").exists() {
-        return Err(RoomError::new(
+        return Err(RoomError::fixed(
             ErrorCode::SESSION_NOT_FOUND,
-            "No such session.",
+            PublicPhrase::NoSuchSession,
         ));
     }
     prepare_writer(root)?;
@@ -1809,6 +1826,36 @@ impl From<RoomError> for SessionFailure {
         Self::Private(error)
     }
 }
+fn deletion_lock_failure(session: &Session, kind: std::io::ErrorKind) -> SessionFailure {
+    let phrase = if kind == std::io::ErrorKind::WouldBlock {
+        PublicPhrase::SessionBusy
+    } else {
+        PublicPhrase::SessionPermission
+    };
+    SessionFailure::Public {
+        error: unavailable("Session lock unavailable"),
+        cause: PublicCause::session(session, phrase),
+    }
+}
+#[cfg(test)]
+mod public_lock_tests {
+    #[test]
+    fn permission_failure_is_not_a_competing_room() {
+        let session = super::Session {
+            id: "01900000-0000-7000-8000-000000000001".into(),
+            data_dir: "/private".into(),
+            notices: vec![],
+        };
+        let super::SessionFailure::Public { cause, .. } =
+            super::deletion_lock_failure(&session, std::io::ErrorKind::PermissionDenied)
+        else {
+            panic!("expected typed failure")
+        };
+        let text = cause.report();
+        assert!(text.contains("permissions"));
+        assert!(!text.contains("open in another room"));
+    }
+}
 pub fn delete_presented(
     root: &Path,
     prefix: &str,
@@ -1819,10 +1866,7 @@ pub fn delete_presented(
     managed_directory(&root.join("sessions"), false)?;
     managed_session(&session.data_dir)?;
     let _room_lock = SessionLease::acquire(&session.data_dir.join("main.lock"))
-        .map_err(|_| {
-            let text = "Session is open in another room. Close it before deleting. Keep the session (recommended): close its other Squad process, then retry. Cancel: leave this session unchanged.";
-            SessionFailure::Public {error: unavailable(text),cause: crate::failure::PublicCause::local(text)}
-        })?;
+        .map_err(|error| deletion_lock_failure(&session, error.kind()))?;
     validate_identity(&session)?;
     let archive = root.join("deleted-sessions").join(&session.id);
     managed_directory(&root.join("deleted-sessions"), false)?;
@@ -1830,7 +1874,10 @@ pub fn delete_presented(
     let ledger = archive.join("ledger.db");
     managed_file(&ledger)?;
     if ledger.exists() {
-        return Err(unavailable("Retained ledger already exists; it will not be replaced.").into());
+        return Err(SessionFailure::Public {
+            error: unavailable("Retained ledger already exists"),
+            cause: PublicCause::session(&session, PublicPhrase::RetainedLedger),
+        });
     }
     // Preserve all preexisting receipts before any schema upgrade. The final
     // exclusive claim below still handles concurrent collisions.
