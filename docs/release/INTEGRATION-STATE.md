@@ -1,8 +1,20 @@
 # Integration state — 2026-12-04
 
-## Latest authoritative checkpoint — expanded batch 14 preparation
+## Latest authoritative checkpoint — corrected expanded batch 15
 
 **1.0 is not ready.** The published v0.9.0-beta.1 remains dated 2026-12-03 at frozen beta integration `a8dfd631`. No 1.0 version bump has been applied. This expanded candidate requires a fresh exact-source Linux gate and full script checks; macOS qualification remains red. This section supersedes all older running/pending descriptions below.
+
+Resumed after the provider usage interruption: batch14's original isolated Cargo
+process and shared lock remained active, so neither was cleared or duplicated.
+It completed the entire standard command; the parent driver was lost, so no
+process exit code is inferred as an observed receipt. Its terminal Cargo output
+reported exactly one failed target, ux_r4_cli, due to session-file path ordering.
+The existing assertion expected DATA_DIR_NOT_WRITABLE before model resolution.
+The correction keeps non-directory UUID obstructions visible during discovery,
+before checking retirement markers. Unsafe receipts remain fail-closed and the
+original test assertion is unchanged. Batch15 reruns the exact full gate and all
+scripts on this corrected tree. The macOS7b fix is included and its two formerly
+failing PTYs passed in the Linux run; final macOS CI remains required.
 
 Included inputs over qualified release trunk `c09afb3f1`:
 

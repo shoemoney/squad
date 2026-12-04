@@ -878,7 +878,7 @@ fn session_folders(root: &Path) -> Result<std::collections::BTreeSet<String>, Ro
                 }
                 managed_session(&entry.path())?;
             }
-            if !is_deleted(&entry.path()) {
+            if !kind.is_dir() || !is_deleted(&entry.path()) {
                 folders.insert(id);
             }
         }
