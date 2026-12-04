@@ -609,6 +609,61 @@ def force_without_probe(case):
 
 test('F8/force-skips-broken-probe',force_without_probe)
 
+def unverified_platform(case, os_name, arch, setup=False, musl=False):
+    script(case.bin/'uname','case "$1" in -s) echo '+os_name+';; -m) echo '+arch+';; esac\n')
+    script(case.bin/'sysctl','echo 0\n')
+    if musl:
+        script(case.bin/'ldd','echo musl libc\n')
+        if setup:script(case.bin/'apt-get','printf called > "$HOME/package-called"; exit 1\n')
+    if setup:
+        (case.bin/'dirname').symlink_to(shutil.which('dirname'))
+        case.result=subprocess.run([BASH,str(ROOT/'setup.sh'),'--no-build'],env=case.env,capture_output=True,text=True)
+    else:case.run()
+    output=case.result.stdout+(getattr(case.result,'stderr','') or '')
+    case.check(case.result.returncode!=0 and 'no verified' in output.lower(), 'unsupported route promised verification')
+    case.check('./setup.sh' not in output and 'recommended' in output, 'unsupported recovery is a dead end/unlabelled')
+    if arch=='aarch64' or musl:case.check('2.0' in output,'missing ARM64/musl plan')
+    case.no_downloads()
+
+
+for name,os_name,arch in [('intel','Darwin','x86_64'),('arm64','Linux','aarch64'),('git-bash','MINGW64_NT','x86_64')]:
+    test('F5/installer-'+name,lambda c,o=os_name,a=arch:unverified_platform(c,o,a))
+    test('F5/setup-'+name,lambda c,o=os_name,a=arch:unverified_platform(c,o,a,setup=True))
+test('F5/musl',lambda c:unverified_platform(c,'Linux','x86_64',musl=True))
+test('F5/setup-musl-with-package-manager',lambda c:unverified_platform(c,'Linux','x86_64',setup=True,musl=True))
+
+
+def labelled_recovery(case, kind):
+    if kind=='prerequisite':(case.bin/'tar').unlink()
+    elif kind=='checksum':case.checksum('0'*64+'  archive\n')
+    elif kind=='download':script(case.bin/'curl','exit 7\n')
+    elif kind=='profile':
+        case.env['SQUAD_MODIFY_PATH']='1'
+        (case.home/('.bash_profile' if MACOS else '.bashrc')).mkdir()
+    case.run(*(['--invalid'] if kind=='argument' else []))
+    output=case.result.stdout
+    case.check('A —' in output and 'B —' in output and output.count('(recommended)')==1,'missing short labelled recommended alternatives')
+
+
+for kind in ('prerequisite','checksum','download','profile','path','argument'):
+    test('F7/choices-'+kind,lambda c,k=kind:labelled_recovery(c,k))
+
+def quoted_bash_retry(case):
+    dash=shutil.which('dash')
+    if not dash:return
+    source=case.root/"installer 'quote' $literal.sh"; shutil.copy2(ROOT/'install.sh',source)
+    dest=case.root/"new 'quoted' destination"
+    result=subprocess.run([dash,str(source),'--dir',str(dest)],env=case.env,capture_output=True,text=True)
+    case.check(result.returncode!=0,'POSIX shell did not refuse')
+    line=next(line for line in result.stderr.splitlines() if line.startswith('A —'))
+    words=shlex.split(line.split(': ',1)[1])
+    case.check(words==['bash',str(source),'--dir',str(dest)],'Bash retry lost quoting or arguments')
+    result=subprocess.run(words,env=case.env,capture_output=True,text=True)
+    case.check(result.returncode==0 and (dest/'squad').exists(),'printed Bash retry did not work')
+
+
+test('F6/exact-quoted-retry',quoted_bash_retry)
+
 print("\nOffline installer contracts: %d passed, %d failed, %d skipped" % (PASS, FAIL, SKIP))
 sys.exit(1 if FAIL else 0)
 PY

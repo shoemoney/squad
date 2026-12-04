@@ -9,9 +9,25 @@
 # complete, including its arguments and closing brace, before main can run.
 
 if [ -z "${BASH_VERSION:-}" ]; then
+  posix_quote() {
+    printf "'"
+    while :; do
+      case "$1" in
+        *"'"*) printf '%s' "${1%%\'*}" "'\\''"; set -- "${1#*\'}" ;;
+        *) printf "%s'" "$1"; break ;;
+      esac
+    done
+  }
   printf '%s\n' 'Bash is required; nothing was changed.' >&2
-  printf 'A — Retry with Bash (recommended): bash "%s"\n' "$0" >&2
-  printf '%s\n' 'Repeat your original options after the filename.' 'B — Cancel: leave the existing installation unchanged.' >&2
+  printf '%s' 'A — Retry with Bash (recommended): ' >&2
+  if [ -f "$0" ]; then
+    printf 'bash ' >&2
+    posix_quote "$0" >&2
+  else
+    printf '%s' 'curl -fsSL https://raw.githubusercontent.com/shoemoney/squad/main/install.sh | bash -s --' >&2
+  fi
+  for squad_arg in "$@"; do printf ' ' >&2; posix_quote "$squad_arg" >&2; done
+  printf '\n%s\n' 'B — Cancel: leave the existing installation unchanged.' >&2
   exit 1
 fi
 
@@ -46,10 +62,61 @@ say() { printf '%s\n' "$*"; }
 # Here-documents without a dependency on cat (also used by --help).
 lines() { local line; while IFS= read -r line || [ -n "$line" ]; do say "$line"; done; }
 ok() { printf '%s%s%s\n' "$GREEN" "$*" "$RESET"; }
-warn() { printf '%s%s%s\n' "$YELLOW" "$*" "$RESET" >&2; }
+warn() {
+  printf '%s%s%s\n' "$YELLOW" "$*" "$RESET" >&2
+  case "$*" in
+    *"cannot update"*|*"could not append"*)
+      lines >&2 <<'EOF'
+A — Add the following PATH line manually (recommended).
+B — Fix profile permissions/space and retry with SQUAD_MODIFY_PATH=1.
+C — Keep the profile unchanged and run Squad by its full path.
+EOF
+      ;;
+  esac
+}
 die() {
   printf '%serror:%s %s\n' "$RED" "$RESET" "$*" >&2
+  case "$*" in *"(recommended)"*) ;; *) recovery_choices "$*" ;; esac
   exit 1
+}
+
+recovery_choices() {
+  case "$1" in
+    *"download failed"*|*"latest release"*) lines >&2 <<'EOF'
+A — Check the connection/proxy and retry (recommended).
+B — Select a published release with --version TAG.
+C — Cancel; keep any existing copy.
+EOF
+      ;;
+    *checksum*|*SHA-256*) lines >&2 <<'EOF'
+A — Download again from the trusted release source (recommended).
+B — Choose another published --version TAG; never bypass verification.
+C — Cancel; nothing installed.
+EOF
+      ;;
+    *"need "*|*"before installing"*) lines >&2 <<'EOF'
+A — Install or restore the named prerequisites, then retry (recommended).
+B — Cancel; nothing installed.
+EOF
+      ;;
+    *"unpack"*|*"archive did not contain"*) lines >&2 <<'EOF'
+A — Check free space and tar/xz support, then retry (recommended).
+B — Choose another published --version TAG.
+C — Cancel; keep any existing copy.
+EOF
+      ;;
+    *"--dir"*|*"directory"*|*"replace"*|*"permissions"*|*"write"*) lines >&2 <<'EOF'
+A — Choose a writable, executable --dir path (recommended).
+B — Inspect permissions and free space before retrying.
+C — Cancel; keep existing files.
+EOF
+      ;;
+    *) lines >&2 <<'EOF'
+A — Inspect the reported problem and --help before retrying (recommended).
+B — Cancel; keep existing files.
+EOF
+      ;;
+  esac
 }
 
 cleanup() {
@@ -85,8 +152,9 @@ Environment:
   NO_COLOR            Turn off colour.
 
 Supported: macOS on Apple silicon (arm64) and Linux x86_64 with glibc 2.35 or
-newer. Anywhere else, build from source:
-  https://github.com/shoemoney/squad#other-ways-to-install
+newer. Other platforms have no verified build. Linux ARM64 and musl builds
+are planned for 2.0. Advanced manual source compilation is unverified:
+  https://github.com/shoemoney/squad/blob/main/docs/install.md#from-source
 
 Piped, with arguments:
   curl -fsSL https://raw.githubusercontent.com/shoemoney/squad/main/install.sh | bash -s -- --version TAG
@@ -210,8 +278,12 @@ Prebuilt releases exist for:
   - macOS on Apple silicon (arm64)
   - Linux x86_64 with glibc $MIN_GLIBC or newer
 
-To run it anywhere else, build from source:
-  git clone https://github.com/$REPO && cd squad && ./setup.sh
+There is no verified build for this platform. Linux ARM64 and musl builds are
+planned for 2.0. Intel Mac and Windows/Git Bash are unverified.
+A — Use a supported machine/distribution (recommended).
+B — Advanced manual source compilation is unverified; check prerequisites:
+    https://github.com/$REPO/blob/main/docs/install.md#from-source
+C — Cancel; nothing installed.
 EOF
   exit 1
 }
@@ -230,8 +302,11 @@ check_linux_libc() {
 This looks like a musl system (for example Alpine). The Squad release is built
 for glibc and will not run here, so it was not installed.
 
-Use a glibc distribution (Debian, Ubuntu, Fedora) or build from source:
-  git clone https://github.com/$REPO && cd squad && ./setup.sh
+There is no verified musl build; Linux ARM64 and musl are planned for 2.0.
+A — Use a supported glibc distribution (recommended).
+B — Advanced manual source compilation is unverified; check prerequisites:
+    https://github.com/$REPO/blob/main/docs/install.md#from-source
+C — Cancel; nothing installed.
 EOF
     exit 1
   fi
@@ -252,8 +327,10 @@ EOF
 This system has glibc $ver, and the Squad release needs glibc $MIN_GLIBC or newer
 (Ubuntu 22.04, Debian 12, Fedora 36 or later). It was not installed.
 
-Upgrade the OS, or build from source:
-  git clone https://github.com/$REPO && cd squad && ./setup.sh
+A — Upgrade to a supported glibc distribution (recommended).
+B — Advanced manual source compilation on this OS is unverified; see:
+    https://github.com/$REPO/blob/main/docs/install.md#from-source
+C — Cancel; nothing installed.
 EOF
     exit 1
   fi
@@ -338,7 +415,10 @@ path_advice() {
   local dir="$1" shell_name rc line quoted
   printf -v quoted '%q' "$dir"
   if [ -z "${HOME:-}" ]; then
-    say "HOME is not set; no shell profile was changed. Run $quoted/squad directly, or set HOME and rerun with SQUAD_MODIFY_PATH=1."
+    say "HOME is not set; no shell profile was changed.
+A — Run $quoted/squad directly (recommended).
+B — Set HOME and rerun with SQUAD_MODIFY_PATH=1 to edit your profile.
+C — Keep the profile unchanged."
     return 0
   fi
   shell_name=${SHELL:-bash}; shell_name=${shell_name##*/}
@@ -381,11 +461,13 @@ path_advice() {
     say "Open a new terminal (or run: $line) to use squad."
   else
     say ""
-    say "${BOLD}$dir is not on your PATH.${RESET} Add this line to $rc, then open a new terminal:"
+    say "${BOLD}$dir is not on your PATH.${RESET}"
+    say "A — Add this line to $rc, then open a new terminal (recommended):"
     say ""
     say "  $line"
     say ""
-    say "Or run the installer again with SQUAD_MODIFY_PATH=1 and it will add it for you."
+    say "B — Repeat with SQUAD_MODIFY_PATH=1 to add it automatically."
+    say "C — Leave PATH unchanged and run $quoted/squad directly."
   fi
 }
 
@@ -517,6 +599,8 @@ C — Cancel; no files removed."
     say "[dry run] would remove $target ($out)"
     return 0
   fi
+  protect_package "$target" uninstall
+  [ -f "$target" ] && [ ! -L "$target" ] || die "destination changed; refusing removal. A — Inspect it (recommended). B — Cancel."
   rm -f "$target" || die "cannot remove $target. Check directory permissions, then retry --uninstall --dir $dir. No config or sessions were touched."
   ok "Removed $target ($out)."
   say "Your key, config and sessions were not touched:"
@@ -624,6 +708,7 @@ B — Retry with --dir a-compatible-directory.
 C — Cancel."
   new_version=$(version_token "$new_output") || die "staged binary did not report a valid Squad version: $new_output. Any existing copy was kept. A — Choose a compatible release (recommended). B — Cancel."
   replacement_guard "$installed_version" "$new_version"
+  protect_package "$dest" install
   mv -f "$STAGED" "$dest" || die "cannot replace $dest. Check directory permissions, then retry. Any existing copy was kept."
   STAGED=""
 
@@ -638,9 +723,14 @@ C — Cancel."
   if [ -n "$found" ] && [ "$found" != "$dest" ]; then
     warn "Note: another squad is on your PATH at $found ($("$found" --version 2>/dev/null || echo unknown version))."
     if on_path "$dir"; then
-      warn "It comes earlier than $dest, so typing 'squad' runs that one. Remove it, or put $dir first on PATH."
+      warn "It comes earlier than $dest, so typing 'squad' runs that one.
+A — Keep the other copy and manage it through its package manager (recommended).
+B — If Homebrew owns it, use brew upgrade squad or brew uninstall squad.
+C — Put this directory first on PATH or run this copy by its full path."
     else
-      warn "Typing 'squad' runs that one until $dir is on your PATH ahead of it."
+      warn "A — Keep the other copy and manage it through its package manager (recommended).
+B — If Homebrew owns it, use brew upgrade squad or brew uninstall squad.
+C — Put this directory first on PATH or run this copy by its full path."
     fi
   fi
 

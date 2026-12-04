@@ -1,0 +1,90 @@
+test_demo_missing_python_is_actionable (__main__.StockMachine.test_demo_missing_python_is_actionable) ... ok
+test_doctor_finds_cargo_home_without_hiding_missing_cargo (__main__.StockMachine.test_doctor_finds_cargo_home_without_hiding_missing_cargo) ... ok
+test_documented_recording_and_maintainer_help (__main__.StockMachine.test_documented_recording_and_maintainer_help) ... ok
+test_native_tar_checksum_install_upgrade_pipe_uninstall (__main__.StockMachine.test_native_tar_checksum_install_upgrade_pipe_uninstall) ... ok
+test_nextest_checks_cargo_after_adding_its_install_directory (__main__.StockMachine.test_nextest_checks_cargo_after_adding_its_install_directory) ... ok
+test_offline_room_bash32_full_launcher (__main__.StockMachine.test_offline_room_bash32_full_launcher) ... ok
+test_peer_recorder_missing_ffprobe_precedes_build_and_capture (__main__.StockMachine.test_peer_recorder_missing_ffprobe_precedes_build_and_capture) ... ok
+test_user_entry_points_help_and_prerequisite_diagnostics (__main__.StockMachine.test_user_entry_points_help_and_prerequisite_diagnostics) ... ok
+
+----------------------------------------------------------------------
+Ran 8 tests in 1.883s
+
+OK
+PASS  shellcheck  clean
+release under test: v0.8.0
+SKIP Linux container matrix: Docker unavailable on macOS; native mirror cases still run.
+PASS  host/install  squad 0.8.0
+PASS  host/upgrade-over-existing  reinstalled, squad 
+PASS  host/no-stray-files  only squad in dir
+PASS  host/dry-run  nothing created
+PASS  host/checksum-mismatch  refused, nothing installed
+PASS  host/non-writable-dir  refused cleanly
+PASS  host/home-unset  refused cleanly
+PASS  host/home-unset-with-dir  installed with --dir
+PASS  host/uninstall  binary removed, other file kept
+PASS  host/uninstall-twice  No squad found at /var/folders/1_/1m1_h1hx11l93by48kcgn_gc0000gn/T//squad-install-test.dUJ4p4/inst/squad. Nothing to remove.
+FAIL  detect/Linux aarch64  Squad has no prebuilt release for Linux on aarch64.
+
+Prebuilt releases exist for:
+  - macOS on Apple silicon (arm64)
+  - Linux x86_64 with glibc 2.35 or newer
+
+There is no verified build for this platform. Linux ARM64 and musl builds are
+planned for 2.0. Intel Mac and Windows/Git Bash are unverified.
+A — Use a supported machine/distribution (recommended).
+B — Advanced manual source compilation is unverified; check prerequisites:
+    https://github.com/shoemoney/squad/blob/main/docs/install.md#from-source
+C — Cancel; nothing installed.
+FAIL  detect/Linux armv7l  Squad has no prebuilt release for Linux on armv7l.
+
+Prebuilt releases exist for:
+  - macOS on Apple silicon (arm64)
+  - Linux x86_64 with glibc 2.35 or newer
+
+There is no verified build for this platform. Linux ARM64 and musl builds are
+planned for 2.0. Intel Mac and Windows/Git Bash are unverified.
+A — Use a supported machine/distribution (recommended).
+B — Advanced manual source compilation is unverified; check prerequisites:
+    https://github.com/shoemoney/squad/blob/main/docs/install.md#from-source
+C — Cancel; nothing installed.
+FAIL  detect/Darwin x86_64  Squad has no prebuilt release for Darwin on x86_64.
+
+Prebuilt releases exist for:
+  - macOS on Apple silicon (arm64)
+  - Linux x86_64 with glibc 2.35 or newer
+
+There is no verified build for this platform. Linux ARM64 and musl builds are
+planned for 2.0. Intel Mac and Windows/Git Bash are unverified.
+A — Use a supported machine/distribution (recommended).
+B — Advanced manual source compilation is unverified; check prerequisites:
+    https://github.com/shoemoney/squad/blob/main/docs/install.md#from-source
+C — Cancel; nothing installed.
+FAIL  detect/FreeBSD amd64  Squad has no prebuilt release for FreeBSD on amd64.
+
+Prebuilt releases exist for:
+  - macOS on Apple silicon (arm64)
+  - Linux x86_64 with glibc 2.35 or newer
+
+There is no verified build for this platform. Linux ARM64 and musl builds are
+planned for 2.0. Intel Mac and Windows/Git Bash are unverified.
+A — Use a supported machine/distribution (recommended).
+B — Advanced manual source compilation is unverified; check prerequisites:
+    https://github.com/shoemoney/squad/blob/main/docs/install.md#from-source
+C — Cancel; nothing installed.
+FAIL  detect/Linux riscv64  Squad has no prebuilt release for Linux on riscv64.
+
+Prebuilt releases exist for:
+  - macOS on Apple silicon (arm64)
+  - Linux x86_64 with glibc 2.35 or newer
+
+There is no verified build for this platform. Linux ARM64 and musl builds are
+planned for 2.0. Intel Mac and Windows/Git Bash are unverified.
+A — Use a supported machine/distribution (recommended).
+B — Advanced manual source compilation is unverified; check prerequisites:
+    https://github.com/shoemoney/squad/blob/main/docs/install.md#from-source
+C — Cancel; nothing installed.
+PASS  detect/rosetta  x86_64 shell on Apple silicon picks aarch64-apple-darwin
+PASS  detect/macos-arm64  aarch64-apple-darwin
+
+passed: 13  failed: 5  skipped: 7

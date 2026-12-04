@@ -135,6 +135,16 @@ Requires curl, tar, a checksum utility, and xz only when tar lacks built-in xz s
 )
 ```
 
+Linux ARM64 and musl archives are planned for **2.0**. There is no verified build
+or setup-helper route for Intel Mac, Linux ARM64, Windows/Git Bash, or musl here.
+
+- **A — Use a supported machine/distribution (recommended).** Use Apple Silicon
+  macOS or glibc Linux x64 for the verified release routes above.
+- **B — Try manual source compilation as an advanced, unverified experiment.**
+  Check native prerequisites below; success is not promised. `setup.sh` supports
+  only macOS arm64 and supported glibc Linux x64 with apt-get/dnf.
+- **C — Cancel.** Wait for a verified platform release.
+
 ## From source
 
 Requires Git, Rust **1.99.1** (the repository pins it in `rust-toolchain.toml`), a C compiler/linker and the native build tools. On macOS install Xcode Command Line Tools with `xcode-select --install` if absent. Rustup must already be installed; `rustup toolchain install 1.99.1 --profile minimal` installs the pinned compiler.
@@ -231,3 +241,14 @@ If the existing executable's version probe fails, uninstall leaves it alone:
   This skips the broken executable's probe and leaves config and sessions alone.
   An explicit directory is required; directories and symlinks are refused.
 - **C — Cancel.** Keep the existing file.
+
+## Recovery choices
+
+Installer refusals print a short labelled list with one recommended option:
+missing prerequisites name their packages; download failures offer a connection
+retry or an explicit published tag; checksum failures offer a fresh trusted
+download without a bypass; destination failures offer another `--dir` or repair.
+PATH advice offers a manual export, explicit profile-edit opt-in, or the full
+executable path. Package-owned copies are managed through `brew`, not by deleting
+links. A POSIX-shell invocation prints a shell-quoted Bash retry with the original
+arguments before doing any work.

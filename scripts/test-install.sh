@@ -89,8 +89,8 @@ echo "release under test: $TAG"
 # 2. Docker matrix: image x fetcher.
 prep() { # prep <image> <tool>
   case "$1" in
-    ubuntu* | debian*) echo "apt-get update -qq >/dev/null && apt-get install -y -qq $2 xz-utils ca-certificates >/dev/null" ;;
-    fedora*) if [ "$2" = wget ]; then echo "dnf install -y -q wget xz >/dev/null && rpm -e --nodeps curl"; else echo "dnf install -y -q xz >/dev/null"; fi ;;
+    ubuntu* | debian*) echo "apt-get update -qq >/dev/null && apt-get install -y -qq $2 xz-utils python3 ca-certificates >/dev/null" ;;
+    fedora*) if [ "$2" = wget ]; then echo "dnf install -y -q wget xz python3 >/dev/null && rpm -e --nodeps curl"; else echo "dnf install -y -q xz python3 >/dev/null"; fi ;;
     alpine*) echo "apk add -q bash $2 xz ca-certificates" ;;
   esac
 }
@@ -124,6 +124,17 @@ docker_case() { # docker_case <image> <tool> <expect: ok|refuse>
     echo '--- squad --version'; /home/tester/.local/bin/squad --version
     echo '--- squad doctor'; set +e; /home/tester/.local/bin/squad doctor; echo \"doctor_rc=\$?\"
   " >>"$log" 2>&1
+    rc=$?
+  fi
+  # Run the same offline regression contracts inside each supported image.
+  # Alpine keeps its real musl refusal above; it has no supported install route.
+  if [ "$rc" -eq 0 ] && [ "$expect" = ok ]; then
+    docker exec "$ACTIVE_CONTAINER" mkdir -p /input/scripts /input/docs >>"$log" 2>&1 &&
+      docker cp "$ROOT/install.sh" "$ACTIVE_CONTAINER:/input/install.sh" >>"$log" 2>&1 &&
+      docker cp "$ROOT/setup.sh" "$ACTIVE_CONTAINER:/input/setup.sh" >>"$log" 2>&1 &&
+      docker cp "$ROOT/docs/install.md" "$ACTIVE_CONTAINER:/input/docs/install.md" >>"$log" 2>&1 &&
+      docker cp "$ROOT/scripts/test-installer-unit.sh" "$ACTIVE_CONTAINER:/input/scripts/test-installer-unit.sh" >>"$log" 2>&1 &&
+      docker exec "$ACTIVE_CONTAINER" bash /input/scripts/test-installer-unit.sh >>"$log" 2>&1
     rc=$?
   fi
   docker rm -f "$ACTIVE_CONTAINER" >/dev/null 2>&1
@@ -242,7 +253,7 @@ for combo in "Linux aarch64" "Linux armv7l" "Darwin x86_64" "FreeBSD amd64" "Lin
   set +e
   out=$(PATH="$WORK/fake:$PATH" "$BASH" "$ROOT/install.sh" --dry-run 2>&1); rc=$?
   set -e
-  if [ $rc -ne 0 ] && grep -q 'no prebuilt release' <<< "$out" && grep -q 'setup.sh' <<< "$out"; then
+  if [ $rc -ne 0 ] && grep -q 'no prebuilt release' <<< "$out" && grep -qi 'no verified' <<< "$out" && ! grep -q './setup.sh' <<< "$out" && grep -q '(recommended)' <<< "$out"; then
     record "detect/$combo" 0 "unsupported, exit $rc"
   else
     record "detect/$combo" 1 "$out"
