@@ -285,6 +285,7 @@ pub fn paid(
         )?;
         tx.execute("UPDATE work SET scheduling_meta=json_remove(json_set(scheduling_meta,'$.attemptReservationMicros',?),'$.fallbackBudgetMicros') WHERE contest_id=? AND status='queued'", params![unit,contest])?;
         tx.execute("INSERT INTO contest_private_maps(contest_id,scope_key,map_json) VALUES (?,'quota.paid',?) ON CONFLICT(contest_id,scope_key) DO UPDATE SET map_json=excluded.map_json", params![contest,serde_json::to_string(&mapping)?])?;
+        tx.execute("UPDATE work SET runnable=CASE WHEN json_extract(scheduling_meta,'$.quotaAutomaticHold')=1 THEN 1 ELSE runnable END,scheduling_meta=json_remove(scheduling_meta,'$.quotaAutomaticHold','$.quotaAutomaticReplacements','$.quotaFirstPauseMs') WHERE contest_id=? AND status='queued'", [&contest])?;
 
         accepted.used = true;
         tx.execute(

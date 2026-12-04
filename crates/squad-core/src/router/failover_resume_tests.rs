@@ -10,7 +10,10 @@ pub(super) fn binding() -> ExecutorBinding {
     }
 }
 
-pub(super) fn source(tx: &rusqlite::Transaction<'_>, group: &mut CommitGroup) -> Result<(EventId, Cursor)> {
+pub(super) fn source(
+    tx: &rusqlite::Transaction<'_>,
+    group: &mut CommitGroup,
+) -> Result<(EventId, Cursor)> {
     let id = EventId::new();
     let mut event = super::super::envelope(
         id,

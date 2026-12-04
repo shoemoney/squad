@@ -104,7 +104,7 @@ impl ExecutorSubmit for ScopedSubmit {
                 return match self.store.call(move |db| {
                     let tx =
                         db.transaction_with_behavior(rusqlite::TransactionBehavior::Immediate)?;
-                    let grant = squad_store::leases::claim(
+                    let grant = crate::router::quota_limits::claim(
                         &tx,
                         work_id,
                         &owner,

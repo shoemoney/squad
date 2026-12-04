@@ -226,7 +226,7 @@ fn selected(db: &Connection, run: Option<EventId>) -> Result<Vec<serde_json::Val
     }
     let mut paused = BTreeMap::<String, std::collections::BTreeSet<String>>::new();
     let now = chrono::Utc::now();
-    if squad_store::free_quota::active(db, now)?.is_some() {
+    {
         let mut q = db.prepare(&(cte.clone()+"SELECT w.work_id,w.trigger_event_id,w.target FROM work w JOIN selected s ON s.run_id=w.trigger_event_id WHERE w.status='queued' AND json_type(w.scheduling_meta,'$.replacedBy') IS NULL AND NOT EXISTS (SELECT 1 FROM superseded m WHERE m.superseded_message_id=w.message_id)"))?;
         for row in q.query_map([&id], |r| {
             Ok((
@@ -239,7 +239,9 @@ fn selected(db: &Connection, run: Option<EventId>) -> Result<Vec<serde_json::Val
             let (_, binding) =
                 squad_store::work::template(db, work_id.parse().map_err(|_| invalid())?)?
                     .ok_or_else(invalid)?;
-            if squad_store::free_quota::blocked(db, binding.model.as_str(), now)? {
+            if super::quota_limits::paused(db, work_id.parse().map_err(|_| invalid())?, now)?
+                || squad_store::free_quota::blocked(db, binding.model.as_str(), now)?
+            {
                 paused.entry(run).or_default().insert(target);
             }
         }

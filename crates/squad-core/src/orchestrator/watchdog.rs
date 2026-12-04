@@ -85,7 +85,8 @@ pub(crate) fn suspend_quota_deadlines(
 }
 
 pub fn sweep(router: &mut Router, now: DateTime) -> Result<Vec<CommitOutcome>> {
-    let mut outcomes = suspend_quota_deadlines(router, now)?;
+    let mut outcomes = crate::router::quota_limits::maintain(router, now)?;
+    outcomes.extend(suspend_quota_deadlines(router, now)?);
     let cutoff = now
         .checked_sub_signed(chrono::Duration::seconds(SETTLEMENT_GRACE_SECONDS))
         .ok_or(StoreError::Domain(

@@ -128,7 +128,11 @@ impl Router {
             let mut q=db.prepare("SELECT contest_id FROM contests WHERE active=1 AND kind='debate' AND json_type(state_json,'$.debaters')='array'")?;
             Ok(q.query_map([],|r|r.get::<_,String>(0))?.collect::<rusqlite::Result<Vec<_>>>()?)
         })?;
-        let mut outcomes = super::watchdog::suspend_quota_deadlines(self, chrono::Utc::now())?;
+        let mut outcomes = crate::router::quota_limits::maintain(self, chrono::Utc::now())?;
+        outcomes.extend(super::watchdog::suspend_quota_deadlines(
+            self,
+            chrono::Utc::now(),
+        )?);
         outcomes.extend(self.drive_tournaments()?);
         outcomes.extend(self.drive_grills()?);
         outcomes.extend(self.drive_census()?);

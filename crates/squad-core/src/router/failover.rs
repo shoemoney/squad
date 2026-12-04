@@ -405,6 +405,7 @@ pub(crate) fn try_next(
                 "Saved work metadata is damaged; start a new run",
             ));
         }
+        super::quota_limits::copy_episode(&meta, &mut replacement_meta, quota, group.accepted_at);
         if let Some(bound) = meta.get("frozenInputBound") {
             replacement_meta["frozenInputBound"] = bound.clone();
         }
@@ -440,6 +441,9 @@ pub(crate) fn try_next(
             ],
         )?;
         super::contests::queued(tx, group, &replacement)?;
+        if quota {
+            super::quota_limits::park_if_expired(tx, group, id, &replacement)?;
+        }
         let failed_nick: Option<String> = tx
             .query_row(
                 "SELECT nick FROM models WHERE resolved_slug=? LIMIT 1",
