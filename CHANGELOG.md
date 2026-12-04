@@ -35,6 +35,28 @@ Changes since v0.9.0-beta.1.
 - **Changed:** `squad catalog prove` requires `--free`, `--cheap` or explicit model IDs. Invalid selections and negative or nonfinite `--max-usd` values exit with usage code 2.
 - **Changed:** With `--json`, help and version output use versioned JSON records; read their `text` field.
 - **Changed:** Identify Squad with application and repository headers on OpenRouter requests, including public catalog requests. Catalog requests send no key or prompt, and the hints host receives no app headers.
+- **Fixed:** Queued requests apply the live limit when the writer admits their actual send.
+- **Fixed:** Incomplete provider errors cannot invent zero-cost receipts; valid top-level receipts remain usable despite opaque diagnostics.
+
+- **Fixed:** Counting an unresolved charge at its reserved maximum keeps that cost counted and never authorizes an automatic retry.
+
+- **Fixed:** A receipt for another generation cannot clear an unresolved call or restore spending room.
+- **Fixed:** Replacing a job first requires cancelling its unsent prepared calls, keeping their holds recoverable.
+- **Fixed:** Every provider POST has its own admission and durable attempt history; a saved rejection is settled before a quoted retry can send.
+- **Fixed:** Startup distinguishes both published daily free allowance identifiers from similarly named upstream limits on real HTTP errors.
+
+- **Fixed:** Pending paid calls can be safely abandoned or recovered after a crash; receipt settlement releases their holds once, including after session deletion.
+- **Fixed:** Lazy provider requests recheck the current day, limit, prices and session at the actual send; a late refusal releases unsent money and offers a fresh quote.
+- **Fixed:** Replacement work preserves immutable original price choices and quotes across approval and reopening.
+- **Fixed:** Inner transport retries retain the earlier rejection before sending under a new attempt number; startup rate-limit labels distinguish both published daily identifiers from look-alike names.
+- **Fixed:** Retired billing evidence is created by the saved-data migration; deleting an older unopened store now requires an explicit upgrade first.
+
+- **Fixed:** Executor-owned provider attempts send once; parameter repair and rate-limit retries require fresh financial admission instead of reusing a paid permit.
+
+- **Fixed:** The shared admission boundary retains whole-run spending ceilings across stages and reopening, binds one-use approval to the current request and prices, and prevents copied permits from starting another call.
+
+- **Fixed:** Regenerating a reply preserves its original price-class choice and accepted quote, so a free reply cannot silently become paid after a catalog refresh.
+
 - **Fixed:** Probe estimates stay distinct from receipts, unavailable receipts cannot strand holds, and late billing notices and balances reach live clients in order.
 
 - **Fixed:** Receipt corrections explain lower and below-limit charges once; missing-counter corrections replace stale usage costs so replay cannot restore an old charge.
@@ -62,6 +84,28 @@ Changes since v0.9.0-beta.1.
 - **Fixed:** Debate first and repair calls draw their own approved quote shares, and new quotes include rendered member prompts and framed UTF-8 history; unchanged paid plans no longer fail an averaged-share or full-context check.
 
 - **Fixed:** Debate round pricing refusals retain their true code and fresh-quote choices; they cannot advance a round as an unscored result.
+
+- **Fixed:** Session deletion scrubs user tables whose names resemble SQLite's internal prefix.
+
+- **Fixed:** Saved-data upgrade notices remain pending across restarts until explicitly acknowledged, with missing recovery copies reported.
+
+- **Fixed:** Session deletion retains receipt replay and conflicting-cost evidence alongside existing billing totals and holds.
+- **Fixed:** Session deletion also retains whole-run billing ceilings and one-use approval/start facts for late charges.
+
+- **Fixed:** Existing exports are kept under numbered names unless replacement is explicitly chosen; terminal collisions offer keep both, replace and cancel.
+- **Fixed:** Interrupted deletions block room work and offer working restore, finish and later recovery commands.
+- **Fixed:** Committed deletions durably retain file-removal intent and resume ledger archiving and file cleanup on startup.
+- **Fixed:** Deletion disclosure counts orphan recovery scratch files and includes them in removal commands.
+- **Fixed:** Newer saved formats are checked without SQLite before writability probes, chmod, locks, WAL setup or legacy conversion.
+
+
+- **Fixed:** Refuse newer saved sessions before updating interactive selection metadata.
+- **Fixed:** Report completed upgrades with the recovery path and numbered rollback instructions.
+- **Fixed:** Session deletion counts retained recovery copies and shows how to remove them; copies are retained indefinitely until explicit removal.
+
+- **Fixed:** Preserve exact closed-beta database bytes in verified recovery copies, announce completed upgrades with their recovery path, and offer labelled retry/cancel choices when storage cannot upgrade.
+
+- **Fixed:** Keep a private, WAL-complete recovery copy before upgrading an existing session schema; a failed copy leaves the original session unchanged, and deletion explains when recovery copies are retained.
 
 - **Fixed:** Legacy quota receipts match native saved errors regardless of JSON key order, preserving the original daily-reset barrier across replay.
 
@@ -104,7 +148,6 @@ Changes since v0.9.0-beta.1.
 - **Fixed:** Interrupted calls without billing receipts stay unresolved and reserved; known-unsent calls release their hold only with explicit zero-cost evidence.
 
 - **Fixed:** Patch admission includes server-issued finding IDs and final retry instructions in its prompt bound before sending.
-- **Fixed:** Keep a private, WAL-complete recovery copy before upgrading an existing session schema; a failed copy leaves the original session unchanged.
 
 - **Fixed:** Sync the containing directory before acknowledging settings, roster, writer-version, menu-preference and recovery-manifest replacements.
 

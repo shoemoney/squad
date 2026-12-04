@@ -1,5 +1,10 @@
 #![cfg_attr(not(test), deny(clippy::expect_used, clippy::indexing_slicing))]
 //! Deterministic USD-to-millionth conversions, independent of provider token budgets.
+mod admission;
+pub use admission::{
+    admission_receipt_fingerprint, adopt_admission_start, finalize_admission_estimate,
+    settle_admission_receipt,
+};
 mod capped_budget;
 pub use capped_budget::{reserve_capped_plan, start_budgeted};
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -842,6 +847,7 @@ pub fn finalize_lost_ids(db: &Connection, now: DateTime) -> Result<Vec<(WorkId, 
             params![work, attempt],
         )?;
         db.execute("UPDATE attempts SET unresolved=0,estimated_cost_usd=?1,settled_cost_micros=?4 WHERE work_id=?2 AND attempt=?3",params![reserved as f64/1e6,work,attempt,reserved])?;
+        admission::sync_attempt(db, work_id, attempt)?;
         finalized.push((work_id, reserved));
     }
     Ok(finalized)
@@ -902,6 +908,8 @@ pub fn settled_cost_totals(
 
 /// Idempotent corrections apply only their difference. No work foreign key permits late billing after clear.
 pub fn reconcile(db: &Connection, record: &UsageRecord) -> Result<()> {
+    let normalized = admission::conservative_record(db, record)?;
+    let record = &normalized;
     if record.validate().is_err() {
         return Err(invalid("Invalid accounting attempt"));
     }
@@ -974,6 +982,7 @@ pub fn reconcile(db: &Connection, record: &UsageRecord) -> Result<()> {
         )?;
         db.execute("UPDATE attempts SET reported_cost_micros=?1,settled_cost_micros=?1,unresolved=0,usage_json=COALESCE(?4,usage_json) WHERE work_id=?2 AND attempt=?3",params![cost,record.work_id.to_string(),record.attempt,merged_usage.as_ref().map(encode).transpose()?])?;
     }
+    admission::sync_record(db, record)?;
     // Estimated rows remain discoverable for receipt lookup without reopening
     // their settled unknown count or deleting the conservative charge.
     if stale_pending {
@@ -1332,6 +1341,7 @@ pub fn approve_daily_limit(db: &Connection, day: &str, limit: i64) -> Result<()>
     if limit < 0 {
         return Err(invalid("Invalid daily amount"));
     }
+    // Connection-local TEMP state only; persistent tables belong to numbered migrations.
     db.execute_batch("CREATE TEMP TABLE IF NOT EXISTS approved_daily_limits(day TEXT PRIMARY KEY, limit_micros INTEGER NOT NULL CHECK(limit_micros>=0)) STRICT")?;
     db.execute(
         "INSERT INTO approved_daily_limits VALUES (?,?) ON CONFLICT(day) DO UPDATE SET limit_micros=excluded.limit_micros",

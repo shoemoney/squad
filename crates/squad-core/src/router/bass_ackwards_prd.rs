@@ -2115,15 +2115,15 @@ mod accounting_tests {
     #[test]
     fn prd_stage_cost_includes_conservative_settlements() {
         let db = Connection::open_in_memory().unwrap();
-        db.execute_batch("CREATE TABLE attempts(contest_id TEXT,reported_cost_micros INTEGER,settled_cost_micros INTEGER,unresolved INTEGER);").unwrap();
+        db.execute_batch("CREATE TABLE attempts(contest_id TEXT,reported_cost_micros INTEGER,settled_cost_micros INTEGER,unresolved INTEGER,estimated_cost_usd REAL,day TEXT);").unwrap();
         let contest = ContestId::new();
         db.execute(
-            "INSERT INTO attempts VALUES (?,NULL,500000,0)",
+            "INSERT INTO attempts(contest_id,reported_cost_micros,settled_cost_micros,unresolved) VALUES (?,NULL,500000,0)",
             [contest.to_string()],
         )
         .unwrap();
         db.execute(
-            "INSERT INTO attempts VALUES (?,125000,125000,0)",
+            "INSERT INTO attempts(contest_id,reported_cost_micros,settled_cost_micros,unresolved) VALUES (?,125000,125000,0)",
             [contest.to_string()],
         )
         .unwrap();

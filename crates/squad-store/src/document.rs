@@ -9,6 +9,60 @@ pub fn write_private(path: &Path, bytes: &[u8], replace: bool) -> io::Result<()>
     write_with(path, bytes, replace, |_| Ok(()))
 }
 
+/// Replacement is allowed only for an explicit caller choice.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum ExportChoice {
+    KeepBoth,
+    Replace,
+    Cancel,
+}
+pub const EXPORT_CHOICES: &str = "An export already exists.\n1. Keep both with a numbered name (recommended).\n2. Replace the existing file.\n3. Cancel and keep the existing file.";
+pub fn write_export(
+    path: &Path,
+    bytes: &[u8],
+    choice: ExportChoice,
+) -> io::Result<std::path::PathBuf> {
+    if choice == ExportChoice::Cancel {
+        return Err(io::Error::new(
+            io::ErrorKind::Interrupted,
+            "Export canceled; existing file kept.",
+        ));
+    }
+    if fs::symlink_metadata(path).is_ok_and(|m| !m.is_file() || m.file_type().is_symlink()) {
+        return Err(io::Error::new(
+            io::ErrorKind::InvalidInput,
+            "Export destination must be a regular file, not a symbolic link.",
+        ));
+    }
+    if choice == ExportChoice::Replace {
+        write_private(path, bytes, true)?;
+        return Ok(path.to_owned());
+    }
+    // No check-then-replace: every candidate is published without replacement.
+    for number in 0..10000 {
+        let candidate = if number == 0 {
+            path.to_owned()
+        } else {
+            let mut name = path.file_stem().unwrap_or_default().to_os_string();
+            name.push(format!(" ({number})"));
+            if let Some(extension) = path.extension() {
+                name.push(".");
+                name.push(extension);
+            }
+            path.with_file_name(name)
+        };
+        if fs::symlink_metadata(&candidate).is_ok() {
+            continue;
+        }
+        match write_private(&candidate, bytes, false) {
+            Ok(()) => return Ok(candidate),
+            Err(e) if e.kind() == io::ErrorKind::AlreadyExists => continue,
+            Err(e) => return Err(e),
+        }
+    }
+    Err(io::Error::new(io::ErrorKind::AlreadyExists, EXPORT_CHOICES))
+}
+
 /// Persist the namespace change before acknowledging publication (Linux/macOS).
 pub fn sync_parent(path: &Path) -> io::Result<()> {
     #[cfg(unix)]
@@ -310,5 +364,24 @@ mod replacement_tests {
                 if stop == "file_synced" { "old" } else { "new" }
             );
         }
+    }
+}
+
+#[cfg(test)]
+mod export_choice_tests {
+    #[test]
+    fn keep_both_replace_and_cancel_require_distinct_explicit_choices() {
+        use super::*;
+        let root = tempfile::tempdir().unwrap();
+        let path = root.path().join("report.md");
+        fs::write(&path, b"annotated original").unwrap();
+        let numbered = write_export(&path, b"new report", ExportChoice::KeepBoth).unwrap();
+        assert_eq!(numbered.file_name().unwrap(), "report (1).md");
+        assert_eq!(fs::read(&path).unwrap(), b"annotated original");
+        assert!(write_export(&path, b"canceled", ExportChoice::Cancel).is_err());
+        assert_eq!(fs::read(&path).unwrap(), b"annotated original");
+        write_export(&path, b"approved replacement", ExportChoice::Replace).unwrap();
+        assert_eq!(fs::read(&path).unwrap(), b"approved replacement");
+        assert_eq!(fs::read(numbered).unwrap(), b"new report");
     }
 }

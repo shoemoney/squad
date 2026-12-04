@@ -161,11 +161,21 @@ async fn execute<R: RoomApi>(
                     |id| format!("squad-{}-{id}.md", name.as_str().unwrap_or("contest")),
                 );
                 let path = std::env::current_dir().map_err(io_error)?.join(&filename);
+                let _validated_path = output
+                    .json
+                    .then(|| crate::export::json_path(&path))
+                    .transpose()?;
+                let path = crate::export::write_private_with_prompt(
+                    &path,
+                    markdown.as_bytes(),
+                    !output.json && !output.quiet,
+                )
+                .map_err(io_error)?;
+                let filename = path.file_name().unwrap_or_default().to_string_lossy();
                 let json_path = output
                     .json
                     .then(|| crate::export::json_path(&path))
                     .transpose()?;
-                crate::export::write_private(&path, markdown.as_bytes()).map_err(io_error)?;
                 if output.json {
                     let mut value = json!({"type":"export.ready","requestId":id,"scope":scope,"filename":filename,"path":json_path});
                     if let Some(id) = contest_id {

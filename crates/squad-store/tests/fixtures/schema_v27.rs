@@ -13,6 +13,13 @@ pub fn configure(connection: &Connection) -> rusqlite::Result<()> {
 }
 /// Apply the initial schema atomically, once. Foreign keys remain enabled.
 pub fn migrate(connection: &mut Connection) -> rusqlite::Result<()> {
+    migrate_to_version(connection, CURRENT_VERSION)
+}
+/// Build the actual v26 shape without applying the v27 lifecycle migration.
+pub fn migrate26(connection: &mut Connection) -> rusqlite::Result<()> {
+    migrate_to_version(connection, 26)
+}
+fn migrate_to_version(connection: &mut Connection, current_version: i64) -> rusqlite::Result<()> {
     configure(connection)?;
     connection.pragma_update(None, "foreign_keys", false)?;
     let result = (|| {
@@ -25,7 +32,7 @@ pub fn migrate(connection: &mut Connection) -> rusqlite::Result<()> {
         if version == 21 && !tx.query_row("SELECT EXISTS(SELECT 1 FROM sqlite_schema WHERE name='room_questions' AND type='table')",[],|r|r.get::<_,bool>(0))? {
             return Err(rusqlite::Error::InvalidParameterName("squad-development-schema".into()));
         }
-        if version > CURRENT_VERSION {
+        if version > current_version {
             return Err(rusqlite::Error::InvalidParameterName(
                 "squad-newer-schema".into(),
             ));
@@ -33,7 +40,7 @@ pub fn migrate(connection: &mut Connection) -> rusqlite::Result<()> {
         // Historical SQL rebuilds replace `work`, which also drops local
         // indexes and triggers. Keep their definitions in the same transaction;
         // migrations own any object they recreate under the same name.
-        let dependents = if version < CURRENT_VERSION {
+        let dependents = if version < current_version {
             let mut statement = tx.prepare("SELECT type,name,sql FROM sqlite_schema WHERE (tbl_name='work' AND type IN ('index','trigger') OR type='view' OR type='trigger' AND tbl_name IN (SELECT name FROM sqlite_schema WHERE type='view')) AND sql IS NOT NULL ORDER BY CASE WHEN type='view' THEN 0 ELSE 1 END,type,name")?;
             statement
                 .query_map([], |row| {
@@ -175,11 +182,11 @@ pub fn migrate(connection: &mut Connection) -> rusqlite::Result<()> {
         if invalid {
             return Err(rusqlite::Error::InvalidQuery);
         }
-        if version < 27 {
+        if version < 27 && current_version >= 27 {
             tx.execute_batch(include_str!("../../migrations/0027_session_lifecycle.sql"))?;
         }
-        if version != CURRENT_VERSION {
-            tx.pragma_update(None, "user_version", CURRENT_VERSION)?;
+        if version != current_version {
+            tx.pragma_update(None, "user_version", current_version)?;
         }
         tx.commit()
     })();
