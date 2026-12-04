@@ -120,6 +120,8 @@ fn exact_topic_title_beats_command_mentions() {
     assert_eq!(state.topics().first(), Some(&HelpContext::Sessions));
     state.filter = "session".into();
     assert_eq!(state.topics().first(), Some(&HelpContext::Sessions));
+    state.filter = "trace".into();
+    assert_eq!(state.topics().first(), Some(&HelpContext::Trace));
 }
 
 #[test]

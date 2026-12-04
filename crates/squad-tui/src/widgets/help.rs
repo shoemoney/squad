@@ -669,8 +669,11 @@ impl HelpState {
                 if t.title.eq_ignore_ascii_case(&query) {
                     return 0;
                 }
-                if t.id.eq_ignore_ascii_case(&query) || t.title.to_lowercase().starts_with(&query) {
+                if t.id.eq_ignore_ascii_case(&query) {
                     return 1;
+                }
+                if t.title.to_lowercase().starts_with(&query) {
+                    return 2;
                 }
                 let exact = |s: &str| s.eq_ignore_ascii_case(&query);
                 if bindings::BINDINGS
@@ -680,16 +683,16 @@ impl HelpState {
                     || (*c == HelpContext::Composer
                         && bindings::composer_rows().any(|b| exact(b.key)))
                 {
-                    return 2;
+                    return 3;
                 }
                 if t.commands.iter().any(|(command, _)| {
                     command
                         .split_whitespace()
                         .any(|token| exact(token) || exact(token.trim_start_matches(['/', '$'])))
                 }) {
-                    return 3;
+                    return 4;
                 }
-                4
+                5
             });
         }
         topics
