@@ -803,3 +803,93 @@ fn unit_review5_held_paid_approval_retires_both_markers_before_provider_start() 
         Ok(())
     });
 }
+
+#[test]
+fn unit_review7_legacy_paid_quote_refuses_unheld_contest_during_another_jobs_pause() {
+    fixture(|tx, group, j| {
+        active_daily_pause(tx, group, j.ordinary)?;
+        tx.execute("UPDATE work SET runnable=1,scheduling_meta=json_remove(scheduling_meta,'$.quotaAutomaticHold') WHERE contest_id=?",[j.contest.to_string()])?;
+        let saved = snapshot(tx, j.seat)?;
+        let reserved: i64 = tx.query_row(
+            "SELECT coalesce(sum(amount_micros),0) FROM reservations",
+            [],
+            |r| r.get(0),
+        )?;
+        let result = paid(tx, group, EventId::new(), None, 1_000_000);
+        assert!(
+            result.is_err(),
+            "the old constructor cannot quote an unheld contest merely because a different job paused the account"
+        );
+        assert_eq!(snapshot(tx, j.seat)?, saved);
+        assert_eq!(
+            tx.query_row(
+                "SELECT COUNT(*) FROM contest_private_maps WHERE scope_key LIKE 'quota.paid%'",
+                [],
+                |r| r.get::<_, i64>(0)
+            )?,
+            0
+        );
+        assert_eq!(
+            tx.query_row(
+                "SELECT coalesce(sum(amount_micros),0) FROM reservations",
+                [],
+                |r| r.get::<_, i64>(0)
+            )?,
+            reserved
+        );
+        assert_eq!(
+            tx.query_row("SELECT COUNT(*) FROM attempts", [], |r| r.get::<_, i64>(0))?,
+            0
+        );
+        Ok(())
+    });
+}
+
+#[test]
+fn unit_review7_legacy_paid_approval_refuses_a_quote_after_its_contest_is_unheld() {
+    fixture(|tx, group, j| {
+        active_daily_pause(tx, group, j.ordinary)?;
+        paid(tx, group, EventId::new(), None, 1_000_000)?;
+        let quote = latest_quote(tx)?;
+        tx.execute("UPDATE work SET runnable=1,scheduling_meta=json_remove(scheduling_meta,'$.quotaAutomaticHold') WHERE contest_id=?",[j.contest.to_string()])?;
+        let saved = snapshot(tx, j.seat)?;
+        let reserved: i64 = tx.query_row(
+            "SELECT coalesce(sum(amount_micros),0) FROM reservations",
+            [],
+            |r| r.get(0),
+        )?;
+        let result = paid(tx, group, EventId::new(), Some(quote), 1_000_000);
+        assert!(
+            result.is_err(),
+            "an old quote cannot convert a now-unheld contest while an unrelated allowance pause is still active"
+        );
+        assert_eq!(snapshot(tx, j.seat)?, saved);
+        assert_eq!(
+            tx.query_row(
+                "SELECT COUNT(*) FROM contest_private_maps WHERE scope_key='quota.paid'",
+                [],
+                |r| r.get::<_, i64>(0)
+            )?,
+            0
+        );
+        assert_eq!(
+            tx.query_row(
+                "SELECT coalesce(sum(amount_micros),0) FROM reservations",
+                [],
+                |r| r.get::<_, i64>(0)
+            )?,
+            reserved
+        );
+        let used: bool = tx.query_row(
+            "SELECT json_extract(map_json,'$.used') FROM contest_private_maps WHERE scope_key=?",
+            [format!("{QUOTE_PREFIX}{quote}")],
+            |r| r.get(0),
+        )?;
+        assert!(!used, "refusal does not consume the one-use quote");
+        assert_eq!(
+            tx.query_row("SELECT COUNT(*) FROM attempts", [], |r| r.get::<_, i64>(0))?,
+            0
+        );
+        Ok(())
+    });
+}

@@ -23,6 +23,7 @@ struct RejectFirstResult {
     inner: Arc<dyn ExecutorSubmit>,
     first: WorkId,
     error: ErrorPayload,
+    forwarded_failures: Arc<Mutex<Vec<ErrorPayload>>>,
 }
 impl ExecutorSubmit for RejectFirstResult {
     fn submit(&self, request: ExecutorRequest) -> SubmitFuture<'_> {
@@ -33,6 +34,13 @@ impl ExecutorSubmit for RejectFirstResult {
                     EventId::new(),
                     squad_store::StoreError::Refusal(Box::new(self.error.clone())),
                 );
+            }
+            if let ExecutorRequest::Failed { work_id, error, .. } = &request
+                && *work_id == self.first
+            {
+                // Capture the public typed cause at the worker-to-router seam,
+                // before core adds the separate result-unknown recovery menu.
+                self.forwarded_failures.lock().unwrap().push(error.clone());
             }
             self.inner.submit(request).await
         })
@@ -113,10 +121,15 @@ async fn domain_rejection_reaches_durable_work_state_and_next_job() {
     let error: ErrorPayload = serde_json::from_value(serde_json::json!({
         "code":"INTERNAL_ERROR", "text":"The result violates a domain invariant", "retryable":false,
         "workId":WorkId::new(), "contestId":ContestId::new(), "caseId":CaseId::new(),
-        "recovery":{"details":{}, "options":[
+        "providerMessage":"Original domain rejection diagnostic",
+        "recovery":{"details":{
+            "source":"original-recovery-canary",
+            "nested":{"version":2,"values":[null,true,17,"évidence",{"retain":"all original fields"}]},
+            "availableActions":{"edit":true,"models":["fixture/alternate"]}
+        }, "options":[
             {"key":"1","label":"Stop (recommended)","selected":true,"action":"cancel"},
-            {"key":"2","label":"Edit","selected":false,"action":"edit"},
-            {"key":"3","label":"Models","selected":false,"action":"models"}
+            {"key":"2","label":"Edit the original draft","selected":false,"action":"edit","draft":"@member0 preserve this exact draft — é","entryTokens":256},
+            {"key":"3","label":"Models","selected":false,"action":"models","draft":"original model-selection context"}
         ]}
     }))
     .unwrap();
@@ -130,10 +143,12 @@ async fn domain_rejection_reaches_durable_work_state_and_next_job() {
         Arc::new(NoRender),
         cancel.clone(),
     );
+    let forwarded_failures = Arc::new(Mutex::new(Vec::new()));
     context.submit = Arc::new(RejectFirstResult {
         inner: context.submit,
         first,
         error: error.clone(),
+        forwarded_failures: forwarded_failures.clone(),
     });
     let executor = Arc::new(SubmitResults {
         executions: Mutex::new(vec![]),
@@ -178,7 +193,49 @@ async fn domain_rejection_reaches_durable_work_state_and_next_job() {
             Ok(serde_json::from_str(&raw)?)
         })
         .unwrap();
+    let forwarded = forwarded_failures.lock().unwrap();
+    assert_eq!(
+        forwarded.len(),
+        1,
+        "one typed failure crosses the worker-to-router seam"
+    );
+    let forwarded = &forwarded[0];
+    assert_eq!(
+        serde_json::to_value(
+            forwarded
+                .recovery
+                .as_ref()
+                .expect("original recovery remains attached")
+        )
+        .unwrap(),
+        serde_json::to_value(error.recovery.as_ref().unwrap()).unwrap(),
+        "preserve every original recovery detail, option, draft and field before the unknown-result menu replaces the active choices"
+    );
+    let trigger = f
+        .store
+        .call(move |db| {
+            Ok(squad_store::work::template(db, first)?
+                .unwrap()
+                .0
+                .trigger_event_id)
+        })
+        .unwrap();
+    let mut expected_cause = error.clone();
+    expected_cause.work_id = Some(first);
+    expected_cause.related_event_id = Some(trigger);
+    expected_cause.contest_id = None;
+    expected_cause.case_id = None;
+    expected_cause.debate_id = None;
+    assert_eq!(
+        serde_json::to_value(forwarded).unwrap(),
+        serde_json::to_value(expected_cause).unwrap(),
+        "the complete original cause is retained; only the trusted grant supplies identities"
+    );
     assert_eq!(actual.code, error.code);
+    assert_eq!(
+        actual.provider_message, error.provider_message,
+        "the public final cause keeps the original diagnostic"
+    );
     assert!(
         actual.text.as_str().starts_with(error.text.as_str()),
         "retain the original domain cause: {actual:?}"
