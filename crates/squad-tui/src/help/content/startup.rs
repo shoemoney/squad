@@ -70,7 +70,7 @@ pub static WizardKey: HelpTopic = HelpTopic {
 pub static ModelPicker: HelpTopic = HelpTopic {
     id: "models",
     title: "Choose models",
-    summary: "/models chooses 1–12 members. Arrows or j and k move; Space ticks; f selects working free models. Enter saves; r retries; Esc or q goes back. Proven passed recorded ballot, attack, ruling and revision checks; ready passed your recent ballot check. FREE models cost nothing but can be slow or unreliable. PAID models spend your OpenRouter credits and need credits to be ticked. Paid scans need approval. The highlighted row shows the full OpenRouter ID and any failure.",
+    summary: "/models chooses 1–12 members. Arrows or j and k move; Space ticks; f selects working free models. Enter saves; r retries; Esc or q goes back. Ready passed a short ranking check and returned a usable vote for each entry. Proven passed the full recorded model check: ranking, finding problems, reviewing them and revising a plan. Passing a recorded plan contest alone does not complete the full model check. These checks cannot guarantee future answers or availability. F1 shows the highlighted model’s technical check evidence. FREE models cost nothing but can be slow or unreliable. PAID models spend your OpenRouter credits and need credits to be ticked. Paid scans need approval. The highlighted row shows the full OpenRouter ID and any failure.",
     keys: &[
         super::super::bindings::hint(super::super::bindings::Action::Quit),
         super::super::bindings::hint(super::super::bindings::Action::Help),

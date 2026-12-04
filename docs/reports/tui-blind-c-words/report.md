@@ -52,3 +52,18 @@ conservative; admission arithmetic is unchanged. Before failures:
 `refusal_preserves_subcent_required_remaining_and_limit` (store), plus
 `refusal_keeps_subcent_amounts_visible_80x24` and `_120x36` (actual TUI).
 All passed after the change. The core router already forwards the shared text.
+
+## F9: setup vocabulary
+
+Free and paid picker inline descriptions now say “Passed a short ranking check;
+returned a usable vote for each entry” and “Passed the recorded plan contest;
+the full model check has not finished”. The same translation handles cached
+technical reasons. F1 defines Ready and Proven, names their practical limits,
+and retains original status, reason, check version and time as technical evidence.
+Save is recommended; price/save/back keys remain visible. The regression
+`setup_vocabulary_is_plain_and_keeps_technical_evidence_at_both_sizes` failed
+before and passes after, with four 80x24/120x36 snapshots and rendered help checks.
+
+Reserved CLI handoff: `crates/squad-cli/src/wizard.rs:2614`, exact replacement:
+`format!("{notice}; Passed the recorded plan contest; the full model check has not finished")`.
+The TUI translates the old upstream notice until that owner joins the change.

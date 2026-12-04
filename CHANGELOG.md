@@ -6,6 +6,8 @@ All notable changes to Squad will be documented in this file, following
 
 ## Unreleased
 
+- **Changed:** Clarified setup model-check vocabulary and ready/proven limits in F1 help, while retaining original technical check evidence.
+
 - **Changed:** Label preflight Run/Back defaults as recommended and clarify that Enter preserves the chosen price class; the within-allowance default policy is ready for app dispatch integration.
 
 - **Fixed:** Prioritize Sessions and transcript search help over underlying guided tasks, and open current error details before saved follow-up material.

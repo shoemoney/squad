@@ -540,6 +540,19 @@ pub struct Picker {
     pub reply_prices: std::collections::BTreeMap<String, f64>,
     top: Cell<usize>,
 }
+/// Explain saved check results without exposing the check's wire format in setup.
+/// Keep the original reason in help so cached evidence remains inspectable.
+fn setup_check_summary(text: &str) -> String {
+    text.replace(
+        "Strict ballot JSON and labels passed",
+        "Passed a short ranking check; returned a usable vote for each entry",
+    )
+    .replace(
+        "full catalog proof incomplete (contest-chain evidence only)",
+        "Passed the recorded plan contest; the full model check has not finished",
+    )
+}
+
 fn help_explanation(result: &PingResult) -> String {
     let mut answer = result.explanation();
     if let Some(age) = result.cached_age_seconds {
@@ -549,9 +562,13 @@ fn help_explanation(result: &PingResult) -> String {
         && let Some(check) = &result.readiness
     {
         answer.push_str(&format!(
-            " · {}: {}",
+            " · {}: {}\nTechnical check evidence: {}: {} · check version {} · checked at {}",
             check.status.label(),
-            crate::markdown::sanitize(&check.reason)
+            setup_check_summary(&crate::markdown::sanitize(&check.reason)),
+            check.status.label(),
+            crate::markdown::sanitize(&check.reason),
+            crate::markdown::sanitize(&check.catalog_version),
+            check.checked_at,
         ));
     }
     if result.ok && !result.price_known {
@@ -569,6 +586,7 @@ impl Picker {
             self.ready_count(),
             self.count()
         )];
+        lines.push("Ready means a short ranking check passed. Proven means the full recorded model check passed. A recorded plan contest alone does not complete that check. These checks cannot guarantee future answers or availability. Technical check evidence appears below.".into());
         if self.paid_scanned() {
             let (earlier_evidence, dated_cached_proof) = self.cached_paid_preset_evidence();
             if !earlier_evidence.is_empty() {
@@ -1133,7 +1151,10 @@ impl Picker {
         if count >= 2
             && let Some(judge) = judge_notice
         {
-            bottom.push(Line::styled(judge.to_owned(), theme.quiet_chrome()));
+            bottom.push(Line::styled(
+                setup_check_summary(judge),
+                theme.quiet_chrome(),
+            ));
         }
         if count == 0
             && !self.results.iter().any(|r| self.tickable(r) && r.free)
@@ -1298,6 +1319,9 @@ impl Picker {
                 .count();
         let more_below = top + list_height < total;
         let mut summary = format!("{count} ticked. You can tick up to {MAX_MEMBERS}.");
+        if count > 0 {
+            summary.push_str(" Enter saves (recommended).");
+        }
         if more_below {
             summary.push_str(&format!(
                 " {} more models below ↓",
@@ -1470,7 +1494,7 @@ impl Picker {
                     "Not ready: {}. Expert mode can still select it.",
                     check.reason
                 ),
-                _ => check.reason.clone(),
+                _ => setup_check_summary(&check.reason),
             }
         } else {
             match r.failure() {
