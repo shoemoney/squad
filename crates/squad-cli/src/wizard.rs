@@ -2474,12 +2474,19 @@ async fn paid_scan_estimate(base: &str, key: &str, budget: f64) -> String {
                 String::new()
             };
             format!(
-                "Paid option only: about ${:.2} at most for {priced} models{missing}. Daily budget: ${budget:.2}.",
-                (estimate * 100.0).ceil() / 100.0
+                "Paid option only: about {} at most for {priced} models{missing}. Session limit: {}.",
+                squad_protocol::human_money::usd(
+                    estimate,
+                    squad_protocol::human_money::Rounding::Up
+                ),
+                squad_protocol::human_money::usd(budget, squad_protocol::human_money::Rounding::Up)
             )
         }
         None => {
-            format!("Scan price unavailable right now; daily budget limits it to ${budget:.2}.")
+            format!(
+                "Scan price unavailable right now; session limit bounds it to {}.",
+                squad_protocol::human_money::usd(budget, squad_protocol::human_money::Rounding::Up)
+            )
         }
     }
 }
@@ -3175,6 +3182,22 @@ mod alias_judge_recheck {
 mod scan_price_tests {
     use super::*;
     #[tokio::test]
+    async fn missing_scan_price_preserves_a_one_microdollar_limit() {
+        let server = wiremock::MockServer::start().await;
+        wiremock::Mock::given(wiremock::matchers::method("GET"))
+            .respond_with(wiremock::ResponseTemplate::new(503))
+            .mount(&server)
+            .await;
+        let shown =
+            paid_scan_estimate(&format!("{}/api/v1/", server.uri()), "synthetic", 0.000001).await;
+        assert_eq!(
+            shown,
+            "Scan price unavailable right now; session limit bounds it to $0.000001."
+        );
+        assert!(!shown.contains("$0.00."));
+    }
+
+    #[tokio::test]
     async fn stalled_price_catalog_can_quit_and_times_out_to_consent_fallback() {
         use tokio::io::AsyncReadExt;
         let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
@@ -3214,7 +3237,7 @@ mod scan_price_tests {
         .unwrap();
         assert_eq!(
             text,
-            "Scan price unavailable right now; daily budget limits it to $2.00."
+            "Scan price unavailable right now; session limit bounds it to $2.00."
         );
         server.abort();
     }

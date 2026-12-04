@@ -169,3 +169,96 @@ fn prd_recovery_precision_80x24() {
 fn prd_recovery_precision_120x36() {
     check_recovery(FollowupMode::Prd, 120, 36);
 }
+
+fn check_real_ledger_thousand_micro_boundary(width: u16, height: u16) {
+    // This boundary is an actual ledger admission refusal. Native NN/PRD
+    // attempt planners have their own bounded reservation/cap rules, covered
+    // above; do not manufacture an impossible odd NN attempt reservation.
+    let store = squad_store::Store::open(":memory:").unwrap();
+    let (rejection, ledger) = store
+        .call(|db| {
+            let day: String =
+                db.query_row("SELECT date('now','localtime')", [], |row| row.get(0))?;
+            let before = squad_store::accounting::daily(db, &day)?;
+            let failure = squad_store::accounting::admit(db, &day, 1001, 1000).unwrap_err();
+            let after = squad_store::accounting::daily(db, &day)?;
+            assert_eq!(before, after);
+            Ok((squad_core::router::rejected(EventId::new(), failure), after))
+        })
+        .unwrap();
+    assert!(
+        matches!(&rejection, RequestResult::Rejected { error, .. } if error.code == ErrorCode::DAILY_MAX_REACHED)
+    );
+    let mut app = App::new(TerminalCaps::resolve(|_| None, false, (width, height).into()).unwrap());
+    app.guided.screen = None;
+    app.session.snapshot.daily_spend = squad_tui::session::DailySpendView {
+        day: ledger.day,
+        spent_usd: ledger.spent_micros as f64 / 1e6,
+        reserved_usd: ledger.reserved_micros as f64 / 1e6,
+        limit_usd: 0.001,
+        unknown_calls: ledger.unknown_calls,
+    };
+    app.awaiting_ack = true;
+    app.acknowledge(rejection);
+    app.expire(std::time::Duration::ZERO);
+    let decision = squad_tui::recovery::decision(&app).expect("real refusal offers navigation");
+    assert_eq!(
+        decision
+            .options
+            .iter()
+            .filter(|option| option.selected)
+            .count(),
+        1
+    );
+    assert!(
+        decision
+            .options
+            .iter()
+            .any(|option| option.action == RecoveryAction::Cancel)
+    );
+    assert!(
+        decision
+            .options
+            .iter()
+            .all(|option| !option.key.is_empty() && !option.label.is_empty())
+    );
+    let expected_options = serde_json::to_value(&decision.options).unwrap();
+    let mut terminal = Terminal::new(TestBackend::new(width, height)).unwrap();
+    terminal
+        .draw(|frame| squad_tui::ui::render(&mut app, frame, std::time::Duration::ZERO))
+        .unwrap();
+    let visible = terminal
+        .backend()
+        .buffer()
+        .content
+        .chunks(usize::from(width))
+        .map(|row| row.iter().map(|cell| cell.symbol()).collect::<String>())
+        .collect::<Vec<_>>()
+        .join("\n");
+    let tokens = fixture::money_tokens(&visible);
+    assert!(
+        tokens.contains(&"$0.0011"),
+        "genuine 1001-microdollar request at {width}x{height}: {visible}"
+    );
+    assert!(
+        tokens.contains(&"$0.0010"),
+        "genuine 1000-microdollar balance at {width}x{height}: {visible}"
+    );
+    assert!(
+        visible.contains("Edit the draft and retry") && visible.contains("Esc"),
+        "{visible}"
+    );
+    assert_eq!(
+        serde_json::to_value(&squad_tui::recovery::decision(&app).unwrap().options).unwrap(),
+        expected_options
+    );
+    assert!(!app.awaiting_ack && app.pending.is_none());
+}
+#[test]
+fn real_ledger_thousand_micro_boundary_80x24() {
+    check_real_ledger_thousand_micro_boundary(80, 24);
+}
+#[test]
+fn real_ledger_thousand_micro_boundary_120x36() {
+    check_real_ledger_thousand_micro_boundary(120, 36);
+}

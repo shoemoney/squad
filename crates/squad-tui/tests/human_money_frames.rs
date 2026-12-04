@@ -21,7 +21,13 @@ struct PriceCase {
     remaining: f64,
     shown: [&'static str; 3],
 }
-const CASES: [PriceCase; 3] = [
+const CASES: [PriceCase; 4] = [
+    PriceCase {
+        estimated: 0.004999,
+        reserved: 0.004999,
+        remaining: 0.004999,
+        shown: ["$0.004999", "$0.004999", "$0.004999"],
+    },
     PriceCase {
         estimated: 0.34,
         reserved: 1.240001,
@@ -38,7 +44,7 @@ const CASES: [PriceCase; 3] = [
         estimated: 0.0034,
         reserved: 0.004999,
         remaining: 0.004999,
-        shown: ["$0.0034", "$0.0050", "$0.0049"],
+        shown: ["$0.0034", "$0.004999", "$0.004999"],
     },
 ];
 impl PriceCase {
@@ -109,13 +115,7 @@ fn assert_prices(screen: &str, expected: &[&str]) {
             "complete price {expected} missing from {actual:?}: {screen}"
         );
     }
-    for obsolete in [
-        "$0.340000",
-        "$1.240001",
-        "$2.329999",
-        "$0.001000",
-        "$0.004999",
-    ] {
+    for obsolete in ["$0.340000", "$0.001000"] {
         assert!(
             !actual.iter().any(|price| price == obsolete),
             "noncanonical human price {obsolete}: {screen}"
@@ -177,7 +177,12 @@ fn admission_frames(size: (u16, u16), guided: bool) {
             "undrawn quote must not gain authority"
         );
         let screen = draw(&mut app, size);
-        assert_prices(&screen, &case.shown);
+        let expected = if guided && case.estimated == 0.34 {
+            ["$0.34", "$1.25", "$2.329999"]
+        } else {
+            case.shown
+        };
+        assert_prices(&screen, &expected);
         if guided {
             assert!(
                 screen.contains("Planned full-attempt bounds: upper limits, not charges."),
@@ -185,7 +190,7 @@ fn admission_frames(size: (u16, u16), guided: bool) {
             );
             if case.estimated == 0.34 {
                 assert!(
-                    screen.contains("tournament: first-pass bound $0.35; all attempts $1.25"),
+                    screen.contains("tournament: first-pass bound $0.35; all attempts $1.240001"),
                     "both stage BOUNDS round up, unlike likely cost: {screen}"
                 );
             }
@@ -306,6 +311,24 @@ fn budget_frames(size: (u16, u16)) {
     for (view, expected) in [
         (
             budget::DailySpendView {
+                actual: Some(14_999),
+                pending: Some(1),
+                max: Some(14_999),
+                ..Default::default()
+            },
+            vec!["$0.015", "$0.000001", "$0.00"],
+        ),
+        (
+            budget::DailySpendView {
+                actual: Some(14_999),
+                pending: Some(14_999),
+                max: Some(30_000),
+                ..Default::default()
+            },
+            vec!["$0.014999", "$0.03", "$0.000002"],
+        ),
+        (
+            budget::DailySpendView {
                 actual: Some(340_000),
                 pending: Some(1_240_001),
                 max: Some(3_910_000),
@@ -320,7 +343,7 @@ fn budget_frames(size: (u16, u16)) {
                 max: Some(9_999),
                 ..Default::default()
             },
-            vec!["$0.000001", "$0.0050", "$0.01", "$0.0049"],
+            vec!["$0.000001", "$0.004999", "$0.009999"],
         ),
         (
             budget::DailySpendView {
@@ -378,4 +401,196 @@ fn budget_human_money_80x24() {
 #[test]
 fn budget_human_money_120x36() {
     budget_frames((120, 36));
+}
+
+fn five_stage_sum(size: (u16, u16)) {
+    let case = PriceCase {
+        estimated: 0.01,
+        reserved: 0.010001,
+        remaining: 1.,
+        shown: ["$0.01", "$0.02", "$1.00"],
+    };
+    let mut frozen = plan(case, true);
+    let PendingPreflight::Contest(ref mut p) = frozen else {
+        unreachable!()
+    };
+    let stages = ["tournament","attack","patch","nancy","prd"].map(|stage| serde_json::json!({"stage":stage,"firstPassBoundUsd":0.010001,"reservedUsd":0.010001,"unavailable":null}));
+    p.settings["guidedChain"]["stages"] = serde_json::json!(stages);
+    p.settings["guidedChain"]["reservedUsd"] = serde_json::json!(0.050005);
+    p.settings["guidedChain"]["remainingUsd"] = serde_json::json!(1.);
+    p.settings["guidedChain"]["affordable"] = serde_json::json!(true);
+    let mut app = app(size);
+    app.guided.enabled = true;
+    app.acknowledge(RequestResult::PendingConfirmation {
+        request_id: EventId::new(),
+        preflight: frozen.clone(),
+        cursor: Cursor::new(1).unwrap(),
+    });
+    let screen = draw(&mut app, size);
+    assert!(screen.contains("full path at most $0.050005"), "{screen}");
+    for stage in ["tournament", "attack", "patch", "nancy", "prd"] {
+        assert!(
+            screen
+                .lines()
+                .any(|line| line.contains(&format!("{stage}:"))
+                    && line.contains("first-pass bound $0.010001; all attempts $0.010001")),
+            "{screen}"
+        );
+    }
+    assert_eq!(app.cost_review(), Some(&frozen));
+    assert!(app.pending.is_none());
+}
+#[test]
+fn guided_stage_parts_add_up_80x24() {
+    five_stage_sum((80, 24));
+}
+#[test]
+fn guided_stage_parts_add_up_120x36() {
+    five_stage_sum((120, 36));
+}
+
+fn partial_stage_mapping(size: (u16, u16)) {
+    let case = PriceCase {
+        estimated: 0.34,
+        reserved: 1.,
+        remaining: 4.,
+        shown: ["$0.34", "$1.00", "$4.00"],
+    };
+    let mut frozen = plan(case, true);
+    let PendingPreflight::Contest(ref mut p) = frozen else {
+        unreachable!()
+    };
+    p.settings["guidedChain"]["stages"] = serde_json::json!([
+        {"stage":"tournament","firstPassBoundUsd":null,"reservedUsd":null,"unavailable":"No quote"},
+        {"stage":"attack","firstPassBoundUsd":1.,"reservedUsd":1.,"unavailable":null},
+        {"stage":"patch","firstPassBoundUsd":2.,"reservedUsd":2.,"unavailable":null}]);
+    p.settings["guidedChain"]["reservedUsd"] = serde_json::json!(3.);
+    let mut app = app(size);
+    app.guided.enabled = true;
+    app.acknowledge(RequestResult::PendingConfirmation {
+        request_id: EventId::new(),
+        preflight: frozen.clone(),
+        cursor: Cursor::new(1).unwrap(),
+    });
+    let screen = draw(&mut app, size);
+    assert!(screen.contains("tournament: cannot quote"), "{screen}");
+    assert!(
+        screen.contains("attack: first-pass bound $1.00; all attempts $1.00"),
+        "{screen}"
+    );
+    assert!(
+        screen.contains("patch: first-pass bound $2.00; all attempts $2.00"),
+        "{screen}"
+    );
+    assert_eq!(app.cost_review(), Some(&frozen));
+}
+#[test]
+fn unavailable_stage_keeps_price_identity_80x24() {
+    partial_stage_mapping((80, 24));
+}
+#[test]
+fn unavailable_stage_keeps_price_identity_120x36() {
+    partial_stage_mapping((120, 36));
+}
+
+fn threshold_relation(size: (u16, u16)) {
+    let case = PriceCase {
+        estimated: 0.010001,
+        reserved: 0.02,
+        remaining: 1.,
+        shown: ["$0.01", "$0.02", "$1.00"],
+    };
+    let mut app = app(size);
+    app.confirmation_limit_usd = 0.01;
+    let frozen = plan(case, false);
+    app.acknowledge(RequestResult::PendingConfirmation {
+        request_id: EventId::new(),
+        preflight: frozen.clone(),
+        cursor: Cursor::new(1).unwrap(),
+    });
+    let screen = draw(&mut app, size);
+    let unbordered: String = screen
+        .chars()
+        .map(|ch| {
+            if ('\u{2500}'..='\u{257f}').contains(&ch) {
+                ' '
+            } else {
+                ch
+            }
+        })
+        .collect();
+    let plain = unbordered.split_whitespace().collect::<Vec<_>>().join(" ");
+    assert!(
+        plain.contains("estimate $0.010001 is above your $0.01 confirmation limit"),
+        "{screen}"
+    );
+    assert_eq!(app.cost_review(), Some(&frozen));
+    key(&mut app, KeyCode::Enter);
+    assert!(
+        !matches!(app.pending, Some(Request::ContestConfirm { .. })),
+        "Enter must keep its existing safe policy"
+    );
+}
+#[test]
+fn exact_threshold_relation_80x24() {
+    threshold_relation((80, 24));
+}
+#[test]
+fn exact_threshold_relation_120x36() {
+    threshold_relation((120, 36));
+}
+
+fn unpriced_total_relation(size: (u16, u16)) {
+    let case = PriceCase {
+        estimated: 0.0034,
+        reserved: 0.004999,
+        remaining: 0.004999,
+        shown: ["$0.0034", "$0.004999", "$0.004999"],
+    };
+    let mut frozen = plan(case, true);
+    let PendingPreflight::Contest(ref mut p) = frozen else {
+        unreachable!()
+    };
+    p.settings["guidedChain"]["stages"] = serde_json::json!([
+        {"stage":"tournament","firstPassBoundUsd":null,"reservedUsd":null,"unavailable":"No quote"},
+        {"stage":"attack","firstPassBoundUsd":0.001,"reservedUsd":0.001,"unavailable":null},
+        {"stage":"patch","firstPassBoundUsd":0.003999,"reservedUsd":0.003999,"unavailable":null}]);
+    p.settings["guidedChain"]["reservedUsd"] = serde_json::json!(0.004999);
+    p.settings["guidedChain"]["remainingUsd"] = serde_json::json!(0.004999);
+    p.settings["guidedChain"]["affordable"] = serde_json::json!(false);
+    let mut app = app(size);
+    app.guided.enabled = true;
+    app.acknowledge(RequestResult::PendingConfirmation {
+        request_id: EventId::new(),
+        preflight: frozen.clone(),
+        cursor: Cursor::new(1).unwrap(),
+    });
+    let screen = draw(&mut app, size);
+    let unbordered: String = screen
+        .chars()
+        .map(|ch| {
+            if ('\u{2500}'..='\u{257f}').contains(&ch) {
+                ' '
+            } else {
+                ch
+            }
+        })
+        .collect();
+    let plain = unbordered.split_whitespace().collect::<Vec<_>>().join(" ");
+    for sentence in [
+        "Session remaining $0.004999 · full path at most $0.004999.",
+        "The full path is not ready for approval; quote stages separately.",
+    ] {
+        assert!(plain.contains(sentence), "{screen}");
+    }
+    assert_eq!(app.cost_review(), Some(&frozen));
+    assert!(app.pending.is_none());
+}
+#[test]
+fn unpriced_stage_repeats_the_exact_total_80x24() {
+    unpriced_total_relation((80, 24));
+}
+#[test]
+fn unpriced_stage_repeats_the_exact_total_120x36() {
+    unpriced_total_relation((120, 36));
 }

@@ -1806,9 +1806,15 @@ impl App {
             self.dirty = true;
             return false;
         }
+        let shifted_paid_approval = self.now_what.confirmation.is_some()
+            && self.now_what.quoted_cost.is_some()
+            && key.modifiers == crossterm::event::KeyModifiers::SHIFT
+            && matches!(key.code, KeyCode::Char('y' | 'Y'));
         if matches!(key.code, KeyCode::F(_))
             || !(key.modifiers.is_empty()
-                || (self.now_what.reading
+                || shifted_paid_approval
+                || (self.now_what.confirmation.is_none()
+                    && self.now_what.reading
                     && key.modifiers == crossterm::event::KeyModifiers::SHIFT))
         {
             return false;

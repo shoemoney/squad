@@ -12,7 +12,7 @@ expression: visible
 │ Explicit paid approval required: Enter goes back; 3/t approves this plan.    │
 │   1/f Free models · $0.00; keep the brief                                    │
 │   2/c Choose cheaper paid models; keep the brief                             │
-│   3/t Keep chosen models · run stage by stage                                │
+│   3/t Keep chosen models · Run stage by stage                                │
 │ > 4/q Cancel · keep the brief (recommended)                                  │
 │ Planned full-attempt bounds: upper limits, not charges.                      │
 │ tournament: first-pass bound $2.35; all attempts $3.53                       │
@@ -24,5 +24,5 @@ expression: visible
 │                                                                              │
 │                                                                              │
 │                                                                              │
-│ 1/2/3 Choose explicitly · Enter Back · Esc/q Cancel · F1 Help                │
+│ 1/2 Choose models · Enter Back · 3/t Run · Esc/q Cancel · F1 Help            │
 └──────────────────────────────────────────────────────────────────────────────┘

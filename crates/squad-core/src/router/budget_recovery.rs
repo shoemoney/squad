@@ -65,6 +65,10 @@ impl Router {
             estimate = price;
         }
         let fits = estimate.reserved_usd <= estimate.remaining_usd;
+        let [alternative_display, _] = human_money::compare_usd(
+            (estimate.reserved_usd, Rounding::Up),
+            (estimate.remaining_usd, Rounding::Down),
+        );
         let suggested = self
             .daily_max
             .saturating_add(
@@ -76,10 +80,14 @@ impl Router {
             .saturating_add(9_999)
             / 10_000
             * 10_000;
+        let [required_display, remaining_display] = human_money::compare_usd(
+            (quote.reserved_usd, Rounding::Up),
+            (quote.remaining_usd, Rounding::Down),
+        );
         failure.text = Text::new(format!(
             "This step may cost up to {}; {} is left of the {} session limit. {}",
-            human_money::usd(quote.reserved_usd, Rounding::Up),
-            human_money::usd(quote.remaining_usd, Rounding::Down),
+            required_display,
+            remaining_display,
             human_money::micros(self.daily_max, Rounding::Up),
             squad_store::accounting::SESSION_LIMIT_SCOPE
         ))
@@ -98,7 +106,7 @@ impl Router {
                                 .map(ToString::to_string)
                                 .collect::<Vec<_>>()
                                 .join(", "),
-                            human_money::usd(estimate.reserved_usd, Rounding::Up)
+                            alternative_display
                         )
                     } else {
                         "Choose cheaper models; no current subset fits (recommended)".into()

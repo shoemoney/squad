@@ -104,7 +104,7 @@ fn content(app: &App, reset: DateTime, quote: Option<&str>) -> String {
         "> Enter: wait and resume this saved session later (exit now) (recommended)\n[q] Quit; keep the saved session · Ctrl+C quits when idle"
     };
     let approval = if quote.is_some() {
-        "\n[c] Approve the exact displayed paid quote"
+        "\n[c] Run the exact displayed paid quote"
     } else {
         ""
     };

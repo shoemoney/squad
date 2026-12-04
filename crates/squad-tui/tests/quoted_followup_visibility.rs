@@ -371,3 +371,108 @@ fn capped_scope_80x24() {
 fn capped_scope_120x36() {
     capped_scope(120, 36);
 }
+
+fn modified_key(app: &mut App, code: KeyCode, modifiers: KeyModifiers) {
+    app.handle(Event::Key(KeyEvent::new(code, modifiers)), Duration::ZERO);
+}
+fn saved_quote_explicit_y_forms(width: u16, height: u16) {
+    for (code, modifiers) in [
+        (KeyCode::Char('y'), KeyModifiers::NONE),
+        (KeyCode::Char('Y'), KeyModifiers::NONE),
+        (KeyCode::Char('Y'), KeyModifiers::SHIFT),
+    ] {
+        let (mut app, authority) = quoted(width, height, 0.01, 0.5);
+        let screen = draw(&mut app, width, height);
+        assert!(
+            screen.contains("[Y] Run this step"),
+            "explicit row must name advertised capital Y: {screen}"
+        );
+        assert!(
+            screen.contains("Y Run"),
+            "footer must retain explicit approval: {screen}"
+        );
+        assert!(screen.contains("Enter Back"), "{screen}");
+        let menu = app.now_what.menu.as_ref().unwrap();
+        assert_eq!(
+            menu.selected, menu.exit,
+            "above-limit Enter must start on safe Back"
+        );
+        modified_key(&mut app, code, modifiers);
+        let approval = app
+            .pending
+            .take()
+            .expect("advertised explicit Y/y must approve after draw");
+        assert!(
+            matches!(&approval, Request::FollowupApprove { quote_request_id, fingerprint, .. }
+            if *quote_request_id == authority.quote_request_id && *fingerprint == authority.fingerprint),
+            "explicit key changed frozen authority: {approval:?}"
+        );
+        // The first request is now owned by the dispatcher; another physical
+        // key before acknowledgement must not create a second paid request.
+        modified_key(&mut app, code, modifiers);
+        assert!(
+            app.pending.is_none(),
+            "repeated approval dispatched a duplicate quote"
+        );
+    }
+}
+fn saved_quote_modified_y_rejected(width: u16, height: u16) {
+    for (code, modifiers) in [
+        (KeyCode::Char('y'), KeyModifiers::CONTROL),
+        (KeyCode::Char('y'), KeyModifiers::ALT),
+        (
+            KeyCode::Char('Y'),
+            KeyModifiers::CONTROL | KeyModifiers::SHIFT,
+        ),
+        (KeyCode::Char('Y'), KeyModifiers::ALT | KeyModifiers::SHIFT),
+        (KeyCode::Char('q'), KeyModifiers::SHIFT),
+        (KeyCode::Char('t'), KeyModifiers::SHIFT),
+        (KeyCode::Enter, KeyModifiers::SHIFT),
+    ] {
+        let (mut app, _) = quoted(width, height, 0.01, 0.5);
+        draw(&mut app, width, height);
+        modified_key(&mut app, code, modifiers);
+        assert!(
+            !is_approval(&app),
+            "{code:?}/{modifiers:?} unexpectedly approved: {:?}",
+            app.pending
+        );
+        assert!(
+            app.now_what.confirmation.is_some(),
+            "modified unrelated key changed the paid decision"
+        );
+    }
+    let (mut unseen, _) = quoted(width, height, 0.01, 0.5);
+    modified_key(&mut unseen, KeyCode::Char('Y'), KeyModifiers::SHIFT);
+    assert!(
+        !is_approval(&unseen),
+        "undrawn Shift+Y cannot authorize a price"
+    );
+    let (mut safe, _) = quoted(width, height, 0.01, 0.5);
+    draw(&mut safe, width, height);
+    key(&mut safe, KeyCode::Enter);
+    assert!(
+        !is_approval(&safe),
+        "Enter remains Back above the confirmation limit"
+    );
+    assert!(
+        safe.now_what.confirmation.is_none(),
+        "Enter must leave the quote decision"
+    );
+}
+#[test]
+fn saved_quote_explicit_y_forms_80x24() {
+    saved_quote_explicit_y_forms(80, 24);
+}
+#[test]
+fn saved_quote_explicit_y_forms_120x36() {
+    saved_quote_explicit_y_forms(120, 36);
+}
+#[test]
+fn saved_quote_modified_y_rejected_80x24() {
+    saved_quote_modified_y_rejected(80, 24);
+}
+#[test]
+fn saved_quote_modified_y_rejected_120x36() {
+    saved_quote_modified_y_rejected(120, 36);
+}
