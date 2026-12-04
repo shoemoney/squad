@@ -8,6 +8,8 @@ All notable changes to Squad will be documented in this file, following
 
 Changes since v0.9.0-beta.1.
 
+- **Fixed:** Visible answers retain an explicit provider refusal flag in their usage receipt, independently of content filtering and the finish reason.
+
 - **Fixed:** Room runtime errors retain a rejected submission’s original code and explanation.
 
 - **Fixed:** New-mode execution retains typed submission refusals for work-local reporting.

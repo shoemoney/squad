@@ -1175,6 +1175,7 @@ impl OpenRouterClient {
             let mut visible = false;
             let mut reasoning = false;
             let mut refusal = false;
+            let mut model_declined = false;
             let mut tool_call = false;
             let mut empty_kind = EmptyResponseKind::NoContent;
             let mut redactor = credentials::TextRedactor::new(self.credential());
@@ -1210,6 +1211,11 @@ impl OpenRouterClient {
                             };
                             Err(TransportError::EmptyResponse(kind))?;
                         }
+                        // Preserve a structured refusal independently of the finish reason:
+                        // filtering and a model declining require different user choices.
+                        if model_declined {
+                            yield StreamEvent::ResponseMetadata { fields: std::collections::BTreeMap::from([("modelDeclined".into(), Value::Bool(true))]) };
+                        }
                         yield StreamEvent::Complete { attempt };
                         return;
                     }
@@ -1243,7 +1249,8 @@ impl OpenRouterClient {
                             if let Some(delta) = delta {
                                 reasoning |= delta.get("reasoning").is_some_and(nonempty)
                                     || delta.get("reasoning_details").is_some_and(nonempty);
-                                refusal |= delta.get("refusal").is_some_and(nonempty);
+                                model_declined |= delta.get("refusal").is_some_and(nonempty);
+                                refusal |= model_declined;
                                 tool_call |= delta.get("tool_calls").is_some_and(nonempty)
                                     || delta.get("function_call").is_some_and(nonempty);
                                 if let Some(content) = delta.get("content") {
