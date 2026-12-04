@@ -1,0 +1,32 @@
+{
+  "baseline": {
+    "first_record_file_created_utc": "2026-12-04T13:28:18.032238+00:00",
+    "last_record_utc": "2026-12-04T13:34:22.644558+00:00",
+    "load_1m_min": 6.4619140625,
+    "load_1m_max": 13.751953125
+  },
+  "startup": {
+    "first_record_file_created_utc": "2026-12-04T13:35:00.005663+00:00",
+    "last_record_utc": "2026-12-04T13:36:40.263057+00:00",
+    "load_1m_min": 9.28662109375,
+    "load_1m_max": 17.4267578125
+  },
+  "cli-confirmation": {
+    "first_record_file_created_utc": "2026-12-04T13:38:22.701417+00:00",
+    "last_record_utc": "2026-12-04T13:38:27.440453+00:00",
+    "load_1m_min": 5.13623046875,
+    "load_1m_max": 5.2353515625
+  },
+  "fix-control": {
+    "first_record_file_created_utc": "2026-12-04T13:43:03.607814+00:00",
+    "last_record_utc": "2026-12-04T13:43:47.842166+00:00",
+    "load_1m_min": 3.84814453125,
+    "load_1m_max": 4.478515625
+  },
+  "after-fix": {
+    "first_record_file_created_utc": "2026-12-04T13:44:21.375463+00:00",
+    "last_record_utc": "2026-12-04T13:44:51.289202+00:00",
+    "load_1m_min": 6.9970703125,
+    "load_1m_max": 11.45263671875
+  }
+}

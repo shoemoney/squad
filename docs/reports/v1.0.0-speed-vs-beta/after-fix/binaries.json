@@ -1,0 +1,12 @@
+{
+  "beta": {
+    "path": "/Users/shoemoney/squad-build-internal/speed-beta/release/squad",
+    "bytes": 98056736,
+    "sha256": "8e5c4ab7950ec5a99051c50dabad654e2be7f00b6b3e29d22ea82e268cb2ab84"
+  },
+  "trunk": {
+    "path": "/Users/shoemoney/squad-build-internal/speed-trunk/release/squad",
+    "bytes": 100197504,
+    "sha256": "7a279471a0a711a3fbacec17496f7255814e388f511867afcd85a75be910072b"
+  }
+}

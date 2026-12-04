@@ -1,0 +1,34 @@
+warning: `package.homepage` is redundant with `package.repository`
+  --> crates/squad-cli/Cargo.toml:10:12
+   |
+ 7 | repository.workspace = true
+   | ----------
+...
+10 | homepage = "https://github.com/shoemoney/squad"
+   |            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+   |
+   = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `squad-cli` (manifest) generated 1 warning
+   Compiling squad-cli v0.9.0-beta.1 (/Users/shoemoney/.t3/worktrees/Squad/test-v1.0.0-speed-vs-be-62b7246c1f308df5/crates/squad-cli)
+    Finished `release` profile [optimized] target(s) in 18.16s
+     Running unittests src/lib.rs (/Users/shoemoney/squad-build-internal/speed-trunk/release/build/squad-cli/8bd04cfc0280e83f/out/squad_cli-8bd04cfc0280e83f)
+
+running 1 test
+test sessions::tests::listing_bounds_database_opens_per_session ... FAILED
+
+failures:
+
+---- sessions::tests::listing_bounds_database_opens_per_session stdout ----
+
+thread 'sessions::tests::listing_bounds_database_opens_per_session' (2697192) panicked at crates/squad-cli/src/sessions.rs:1629:9:
+listing eight sessions opened 57 databases; share the summary connection
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    sessions::tests::listing_bounds_database_opens_per_session
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 143 filtered out; finished in 0.78s
+
+error: test failed, to rerun pass `-p squad-cli --lib`

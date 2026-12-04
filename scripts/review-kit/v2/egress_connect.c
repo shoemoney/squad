@@ -3,6 +3,7 @@
 #include <errno.h>
 #include <fcntl.h>
 #include <pthread.h>
+#include <signal.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -17,6 +18,8 @@ __attribute__((constructor)) static void audit_init(void) {
     if (audit_fd < 0) _exit(125);
     const char *ready = "{\"kind\":\"collector-ready\"}\n";
     if (write(audit_fd, ready, strlen(ready)) < 0) _exit(125);
+    /* Optional owned-process profiling barrier, after exec and before main. */
+    if (getenv("KIT2_PROFILE_STOP")) raise(SIGSTOP);
 }
 static int audited_connect(int fd, const struct sockaddr *sa, socklen_t len) {
     char address[INET6_ADDRSTRLEN] = "unsupported";

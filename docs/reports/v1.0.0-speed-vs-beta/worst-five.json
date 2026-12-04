@@ -1,0 +1,37 @@
+[
+  {
+    "metric": "catalog_200_ms",
+    "label": "Session catalog, 200 sessions (ms)",
+    "beta": 626.2227290026203,
+    "trunk": 1847.33739600415,
+    "change": 194.996861411656
+  },
+  {
+    "metric": "first_frame_10000_ms",
+    "label": "Saved 10,000 lines: first drawn frame (ms)",
+    "beta": 58.84195800172165,
+    "trunk": 67.3733750008978,
+    "change": 14.498866606251482
+  },
+  {
+    "metric": "first_frame_1000_ms",
+    "label": "Saved 1,000 lines: first drawn frame (ms)",
+    "beta": 59.67239600067842,
+    "trunk": 62.33791649719933,
+    "change": 4.46692386290406
+  },
+  {
+    "metric": "store_empty_ms",
+    "label": "Store::open, new empty store (ms)",
+    "beta": 60.2127915,
+    "trunk": 62.7600415,
+    "change": 4.230413399784005
+  },
+  {
+    "metric": "binary_bytes",
+    "label": "squad executable size (MiB)",
+    "beta": 93.51419067382812,
+    "trunk": 95.55630493164062,
+    "change": 2.183747988511464
+  }
+]

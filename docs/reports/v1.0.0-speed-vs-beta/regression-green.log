@@ -1,0 +1,22 @@
+warning: `package.homepage` is redundant with `package.repository`
+  --> crates/squad-cli/Cargo.toml:10:12
+   |
+ 7 | repository.workspace = true
+   | ----------
+...
+10 | homepage = "https://github.com/shoemoney/squad"
+   |            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+   |
+   = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `squad-cli` (manifest) generated 1 warning
+   Compiling squad-cli v0.9.0-beta.1 (/Users/shoemoney/.t3/worktrees/Squad/test-v1.0.0-speed-vs-be-62b7246c1f308df5/crates/squad-cli)
+    Finished `release` profile [optimized] target(s) in 16.37s
+     Running unittests src/lib.rs (/Users/shoemoney/squad-build-internal/speed-trunk/release/build/squad-cli/8bd04cfc0280e83f/out/squad_cli-8bd04cfc0280e83f)
+
+running 1 test
+eight-session listing: 9 read-only opens (budget 26)
+test sessions::tests::listing_bounds_database_opens_per_session ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 143 filtered out; finished in 0.74s
+

@@ -1,0 +1,20 @@
+{
+  "checked_at_utc": "2026-12-04T13:48:33.367223+00:00",
+  "directories": [
+    {
+      "path": "/Users/shoemoney/squad-build-internal/speed-beta",
+      "exists_after": false
+    },
+    {
+      "path": "/Users/shoemoney/squad-build-internal/speed-trunk",
+      "exists_after": false
+    },
+    {
+      "path": "/Users/shoemoney/squad-build-internal/speed-python",
+      "exists_after": false
+    }
+  ],
+  "tag_worktree": "/Users/shoemoney/.t3/worktrees/Squad/speed-beta-detached",
+  "tag_worktree_exists_after": false,
+  "owned_processes_remaining": []
+}

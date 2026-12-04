@@ -1,0 +1,36 @@
+warning: `package.homepage` is redundant with `package.repository`
+  --> crates/squad-cli/Cargo.toml:10:12
+   |
+ 7 | repository.workspace = true
+   | ----------
+...
+10 | homepage = "https://github.com/shoemoney/squad"
+   |            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+   |
+   = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `squad-cli` (manifest) generated 1 warning
+   Compiling squad-cli v0.9.0-beta.1 (/Users/shoemoney/.t3/worktrees/Squad/test-v1.0.0-speed-vs-be-62b7246c1f308df5/crates/squad-cli)
+    Finished `release` profile [optimized] target(s) in 19.02s
+     Running unittests src/lib.rs (/Users/shoemoney/squad-build-internal/speed-trunk/release/build/squad-cli/8bd04cfc0280e83f/out/squad_cli-8bd04cfc0280e83f)
+
+running 16 tests
+test sessions::tests::invalid_copy_is_rejected ... ok
+test sessions::tests::session_lease_unlocks_while_an_inherited_descriptor_is_still_open ... ok
+test sessions::tests::resume_rejects_empty_saved_resolution_without_substituting_launch_roster ... ok
+test sessions::tests::missing_migration_source_is_never_created_empty ... ok
+test sessions::tests::startup_discard_receipt_finishes_index_cleanup_after_folder_removal ... ok
+test sessions::tests::migration_validates_and_syncs_before_publication ... ok
+test sessions::tests::migration_notice_explains_older_binary_behavior ... ok
+test sessions::tests::interrupted_rename_cleans_empty_sidecars_but_preserves_data ... ok
+test sessions::tests::interrupted_rename_reuses_migration_id ... ok
+test sessions::tests::review_live_startup_survives_discovery_before_room_lock ... ok
+test sessions::tests::hard_startup_exit_is_pruned_after_the_room_lock_is_released ... ok
+test sessions::tests::rebuild_keeps_bad_stores_and_missing_metadata_visible ... ok
+test sessions::tests::normal_select_reuses_index_and_folder_changes_rebuild ... ok
+test sessions::tests::exclusive_delete_receipt_conflict_preserves_rows_and_the_other_receipt ... ok
+test sessions::tests::picker_preserves_microdollars_and_separate_session_ledgers ... ok
+test sessions::tests::listing_bounds_database_opens_per_session ... ok
+
+test result: ok. 16 passed; 0 failed; 0 ignored; 0 measured; 128 filtered out; finished in 1.99s
+

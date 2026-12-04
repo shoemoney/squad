@@ -1,0 +1,18 @@
+{
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25) (Homebrew)\nbinary: rustc\ncommit-hash: 20ddd01716a87c0fcf06ae4752d85a4abc15bcdf\ncommit-date: 2026-11-25\nhost: aarch64-apple-darwin\nrelease: 1.100.1\nLLVM version: 23.1.7",
+  "host": "wick.shoemoney.ai",
+  "hardware": "Mac15,14\n103079215104\n28",
+  "beta": "6cfa5104e16fdc398dfa0933a2a0c598848d369a",
+  "trunk": "0dd4b95f5daa056b899ea27b00b6c35d39b1383c",
+  "platform": "macOS-27.2.1-arm64-arm-64bit-Mach-O",
+  "flags": {
+    "RUSTFLAGS": "",
+    "CARGO_ENCODED_RUSTFLAGS": "",
+    "CARGO_PROFILE_RELEASE_DEBUG": "",
+    "CARGO_PROFILE_RELEASE_LTO": ""
+  },
+  "fixed_source": "74ae6c56a6fce4b715beca3787121562515f71b5",
+  "fixed_version": "squad 0.9.0-beta.1 (commit 74ae6c56a6fce4b715beca3787121562515f71b5; built 2026-12-04T13:40:41Z; target aarch64-apple-darwin)",
+  "normal_guard_sha256": "93c7ca251bda01bc9209593ae6b6a24cec1ff662d15d34983fa1da02f985f860",
+  "profile_guard_sha256": "1a1c513388c9d4c8b0530a13a420d3068475b31d1323e15f6d46cd2addd4d3b4"
+}

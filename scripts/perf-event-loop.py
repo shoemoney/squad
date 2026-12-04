@@ -27,6 +27,14 @@ import urllib.parse
 
 import pyte
 
+# The paired release mode shares this probe's direct-PTY/frame conventions.
+# Keep the longer comparison driver separate from the original soak journey.
+if sys.argv[1:2] == ['--beta-pair']:
+    import runpy
+    sys.argv.pop(1)
+    runpy.run_path(str(pathlib.Path(__file__).with_name('perf-beta-pair.py')), run_name='__main__')
+    raise SystemExit(0)
+
 binary, fixture = map(lambda s: str(pathlib.Path(s).resolve()), sys.argv[1:3])
 idle_seconds = float(os.environ.get("PERF_IDLE_SECONDS", "60"))
 active_only = os.environ.get("PERF_STREAM_TYPING_ONLY") == "1"
