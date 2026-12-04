@@ -19,7 +19,7 @@ pub fn apply(
     if replaced {
         return Err(StoreError::Domain(
             ErrorCode::INVALID_STATE_TRANSITION,
-            "This work already has a saved replacement. Wait for the saved work, inspect its status, or leave and resume the session later",
+            "This work already has a saved replacement. Inspect the saved replacement, send a new request, or leave and resume the session later",
         ));
     }
     if record.status != WorkStatus::Failed

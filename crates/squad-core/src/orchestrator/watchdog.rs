@@ -168,27 +168,46 @@ mod quota_tests {
         let work_id = WorkId::new();
         let now = chrono::Utc::now();
         let reset = now + chrono::Duration::hours(12);
-        store.commit(id, "fixture".into(), "quota-reopen".into(), move |tx, group| {
-            let event = crate::router::envelope(id, Actor::System, vec![Recipient::Me], EnvelopePayload::SystemNotice(SystemNotice { code: Text::new("FIXTURE").unwrap(), text: Text::new("Committed input").unwrap(), work_id:None,debate_id:None,case_id:None,contest_id:None }));
-            let trigger = event.base.id;
-            let seq = group.push(tx, event)?;
-            let mut work = Work {work_id:WorkId::new(),message_id:MessageId::new(),in_reply_to_message_id:Some(MessageId::new()),kind:WorkKind::Reply,target:Target::Member("alice".parse().unwrap()),context_id:ContextId("alice".into()),trigger_event_id:trigger,history_through:HistoryPosition::new(1).unwrap(),attempt:1,debate_id:None,round:None,replay:None,case_id:None,prompt_ref:None,max_output_tokens:None,contest_id:None,step_id:None};
-            let binding = ExecutorBinding {model:Text::new("fixture/free").unwrap(),effort:ReasoningEffort::Low};
-            tx.execute("INSERT INTO history(pos,context_id,event_seq,origin_event_id,projection_key,role,content,meta) VALUES (1,'alice',?,?,'fixture','user','retained question','{}')",params![seq.get(),trigger.to_string()])?;
-            squad_store::work::insert(tx,&work,&binding,None)?;
-            let mut error = crate::router::error(ErrorCode::RATE_LIMITED,"Daily quota exhausted");
-            error.provider_status = Some(429);
-            error.provider_message = Some(serde_json::json!({"error":{"message":"free-models-per-day-high-balance","metadata":{"quota_reset_ms":reset.timestamp_millis()}}}).to_string());
-            tx.execute("UPDATE work SET status='failed',runnable=0,error_json=? WHERE work_id=?",params![serde_json::to_string(&error)?,work.work_id.to_string()])?;
-            tx.execute("UPDATE work SET scheduling_meta=json_set(scheduling_meta,'$.replacedBy',?) WHERE work_id=?",params![work_id.to_string(),work.work_id.to_string()])?;
-            work.work_id = work_id;
-            work.message_id = MessageId::new();
-            squad_store::work::insert(tx,&work,&binding,None)?;
-            tx.execute("UPDATE work SET execution_deadline=? WHERE work_id=?",params![(now+chrono::Duration::seconds(180)).to_rfc3339(),work_id.to_string()])?;
-            tx.execute("INSERT INTO catalog VALUES ('fixture/free',1000000,65536,'{\"prompt\":\"0\",\"completion\":\"0\"}','[]',?)",[now.to_rfc3339()])?;
-            suspend_quota_deadlines_in(tx, now)?;
-            Ok(group.accepted(id))
+        let grant = store.call(move |db| {
+            let mut claimed = None;
+            squad_store::commit::commit(db,id,"fixture","quota-reopen",|tx,group| {
+                let event = crate::router::envelope(id,Actor::System,vec![Recipient::Me],EnvelopePayload::SystemNotice(SystemNotice {code:Text::new("FIXTURE").unwrap(),text:Text::new("Committed input").unwrap(),work_id:None,debate_id:None,case_id:None,contest_id:None}));
+                let trigger = event.base.id;
+                let seq = group.push(tx,event)?;
+                let source = squad_store::events::at(tx,seq.get())?;
+                let mut work = Work {work_id:WorkId::new(),message_id:MessageId::new(),in_reply_to_message_id:Some(MessageId::new()),kind:WorkKind::Reply,target:Target::Member("alice".parse().unwrap()),context_id:ContextId("alice".into()),trigger_event_id:trigger,history_through:HistoryPosition::new(1).unwrap(),attempt:1,debate_id:None,round:None,replay:None,case_id:None,prompt_ref:None,max_output_tokens:None,contest_id:None,step_id:None};
+                let binding = ExecutorBinding {model:Text::new("fixture/free").unwrap(),effort:ReasoningEffort::Low};
+                for nick in ["alice","bob"] {
+                    squad_store::history::project(tx,&squad_store::history::attributed(&source,ContextId(nick.into()),"fixture",HistoryRole::User,None,"retained question".into())?)?;
+                }
+                tx.execute("INSERT INTO catalog VALUES ('fixture/free',1000000,65536,'{\"prompt\":\"0\",\"completion\":\"0\"}','[]',?)",[now.to_rfc3339()])?;
+                squad_store::work::insert(tx,&work,&binding,None)?;
+                claimed = Some(squad_store::leases::claim(tx,work.work_id,&ExecutorKey::Member("alice".parse().unwrap()),now,None)?.unwrap());
+                work.work_id = work_id;
+                work.message_id = MessageId::new();
+                work.target = Target::Member("bob".parse().unwrap());
+                work.context_id = ContextId("bob".into());
+                squad_store::work::insert(tx,&work,&binding,None)?;
+                tx.execute("UPDATE work SET execution_deadline=? WHERE work_id=?",params![(now+chrono::Duration::seconds(180)).to_rfc3339(),work_id.to_string()])?;
+                Ok(group.accepted(id))
+            })?;
+            Ok(claimed.unwrap())
         }).unwrap();
+        let mut failure = crate::router::error(ErrorCode::RATE_LIMITED, "Daily quota exhausted");
+        failure.work_id = Some(grant.work.work_id);
+        failure.provider_status = Some(429);
+        failure.provider_message = Some(serde_json::json!({"error":{"message":"free-models-per-day-high-balance","metadata":{"quota_reset_ms":reset.timestamp_millis()}}}).to_string());
+        crate::router::executor::failed(
+            &store,
+            grant.owner,
+            grant.work.work_id,
+            grant.work.attempt,
+            grant.fence,
+            grant.epoch,
+            failure,
+            None,
+        )
+        .unwrap();
         drop(store);
         let reopened = squad_store::Store::open(&path).unwrap();
         reopened
@@ -207,7 +226,7 @@ mod quota_tests {
                     squad_store::leases::claim(
                         db,
                         work_id,
-                        &ExecutorKey::Member("alice".parse().unwrap()),
+                        &ExecutorKey::Member("bob".parse().unwrap()),
                         now,
                         None
                     )?

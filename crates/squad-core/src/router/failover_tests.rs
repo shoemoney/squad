@@ -744,6 +744,10 @@ async fn quota_paid_switch_frozen_forge_history_builds_paid_request() {
         frozen["data"]["ruler"], "retained participant",
         "retained fallback material does not depend on failed model identities"
     );
+    assert_eq!(
+        frozen["contextLength"], 20000,
+        "retained participant capabilities follow its binding even without a paid mapping"
+    );
 }
 
 #[test]

@@ -131,19 +131,19 @@ pub(crate) fn history_reader(
     owner: ExecutorKey,
     epoch: u64,
 ) -> Arc<dyn HistoryReader> {
-    Arc::new(PaidHistory {
+    Arc::new(BoundHistory {
         inner: ScopedReaders::new(store.clone(), owner, epoch),
         store,
     })
 }
 
-/// Project approved paid capabilities over the retained invocation. The scoped
-/// reader still authorizes ownership, epoch and lease before any catalog lookup.
-struct PaidHistory {
+/// Project approved binding capabilities and retained fallback material over
+/// the invocation. Scoped ownership, epoch and lease checks still come first.
+struct BoundHistory {
     inner: ScopedReaders,
     store: Store,
 }
-impl HistoryReader for PaidHistory {
+impl HistoryReader for BoundHistory {
     fn for_work(&self, id: WorkId) -> ReaderFuture<'_, Vec<HistoryEntry>> {
         Box::pin(async move {
             let mut history = self.inner.for_work(id).await?;
@@ -166,7 +166,8 @@ impl HistoryReader for PaidHistory {
             if !frozen.is_object() {
                 return Err(ReaderError::NotRunnable);
             }
-            let mut changed = fallback.is_some();
+            let retained_fallback = fallback.is_some();
+            let mut changed = retained_fallback;
             if let Some(fallback) = fallback {
                 frozen["data"] =
                     serde_json::from_str(&fallback).map_err(|_| ReaderError::NotRunnable)?;
@@ -181,9 +182,8 @@ impl HistoryReader for PaidHistory {
                 use rusqlite::OptionalExtension;
                 let Some(contest) = contest else { return Ok(None); };
                 let mapping: Option<String> = db.query_row("SELECT map_json FROM contest_private_maps WHERE contest_id=? AND scope_key='quota.paid'",[contest.to_string()],|row|row.get(0)).optional()?;
-                let Some(mapping) = mapping else { return Ok(None); };
-                let mapping: std::collections::BTreeMap<String,String> = serde_json::from_str(&mapping)?;
-                let approved = match original {
+                let mapping: std::collections::BTreeMap<String,String> = mapping.map(|raw|serde_json::from_str(&raw)).transpose()?.unwrap_or_default();
+                let approved = retained_fallback || match original {
                     Some(original) => mapping.get(&original).is_some_and(|paid| paid == binding.model.as_str()),
                     None => mapping.values().any(|paid| paid == binding.model.as_str()),
                 };
