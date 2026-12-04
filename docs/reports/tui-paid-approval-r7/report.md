@@ -62,6 +62,15 @@ The follow-up replaced_member_retains_other_queued_work_count_120x36 fails
 first when replacement projection clears the seat queue. Preserving authoritative
 Presence queue depth fixes it; all18 replacement/failure/participant cases pass.
 
-Full CLI/onramp/tool-server validation is pending.
+Frozen3ba9 local gate completed: CLI791passed/5failed/2ignored; TUI1564/3/14
+(187integration targets plus library/docs); five adapted Core targets60/0/0;
+support1/0/0 (empty library plus multiplier). Onramp54, MCP41 and shutdown2
+pass. All82PTY cases were executed exactly once. Fmt and strict TUI Clippy pass.
+CLI reds are two dev2 dual-loader installer conditions, two later fixture waits
+now adapted by integration, and the valid ordinary-price display regression.
+TUI reds are two known dev2 workflow completion timeouts and the owned P1
+guided_visibility golden. The latter three product/golden issues proceed in r8;
+this receipt does not qualify the branch for main. The integrator reports both
+installer and workflow cases pass unscaled on dev3. See validation.json.
 
 unverified

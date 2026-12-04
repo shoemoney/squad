@@ -439,6 +439,23 @@ pub fn pick_marker(nick: &str, eligible: &[String]) -> &'static str {
     }
 }
 
+/// A queued future job does not replace the seat's last started reply. Once
+/// that job runs (or completes/fails), its own identity supersedes the old label.
+pub(crate) fn latest_started_member_work<'a>(
+    events: &'a [squad_protocol::CommittedEnvelope],
+    nick: &squad_protocol::MemberNick,
+) -> Option<&'a squad_protocol::WorkStateEvent> {
+    events.iter().rev().find_map(|event| match &event.content {
+        squad_protocol::EnvelopePayload::WorkState(work)
+            if work.target == squad_protocol::Target::Member(nick.clone())
+                && work.status != squad_protocol::WorkStatus::Queued =>
+        {
+            Some(work)
+        }
+        _ => None,
+    })
+}
+
 /// Project durable automatic replacements without changing session accounting
 /// or reducing historical failures. The notice and queued successor are emitted
 /// together by Core failover; Patch may change the physical target and context.
