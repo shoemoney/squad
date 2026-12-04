@@ -4649,3 +4649,74 @@ async fn blocked_free_setup_explicit_key_save_preserves_all_model_settings() {
     assert!(!String::from_utf8_lossy(&pty.raw()).contains("fixture-key"));
     assert_restored(&pty);
 }
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn saved_key_validation_escape_cancels_without_waiting_for_http_timeout() {
+    if pty_deadline::run_test(
+        "saved_key_validation_escape_cancels_without_waiting_for_http_timeout",
+    ) {
+        return;
+    }
+    use wiremock::{
+        Mock, ResponseTemplate,
+        matchers::{method, path},
+    };
+    let provider = FakeOpenRouter::start().await;
+    Mock::given(method("GET"))
+        .and(path("/api/v1/models"))
+        .respond_with(ResponseTemplate::new(200).set_body_json(fake_openrouter::catalog()))
+        .mount(&provider.server)
+        .await;
+    Mock::given(method("GET"))
+        .and(path("/api/v1/key"))
+        .respond_with(
+            ResponseTemplate::new(200)
+                .set_delay(Duration::from_secs(10))
+                .set_body_json(serde_json::json!({"data":{"is_free_tier":true}})),
+        )
+        .mount(&provider.server)
+        .await;
+    for (width, height) in [(80, 24), (160, 50)] {
+        let root = tempfile::tempdir().unwrap();
+        let mut pty = Pty::spawn_sized(
+            root.path(),
+            Some(&provider),
+            &[
+                ("SQUAD_PING", "off"),
+                ("SQUAD_CATALOG", "off"),
+                ("SQUAD_MEMBERS", "a,b"),
+                ("SQUAD_FX", "off"),
+            ],
+            width,
+            height,
+        );
+        pty.wait_for("existing room", |screen| {
+            screen.contains("What are you here to do?")
+        });
+        pty.send(b"\x1b");
+        pty.wait_for("normal composer", ready_screen);
+        pty.send(b"/models\r");
+        pty.wait_for("saved-key pending validation", |screen| {
+            screen.contains("Checking your key") && screen.contains("Back to key entry")
+        });
+        let started = std::time::Instant::now();
+        pty.send(b"\x1b");
+        pty.wait_for(
+            "cancelled saved-key check returns to masked entry",
+            |screen| screen.contains("Key check cancelled") && screen.contains("Check this key"),
+        );
+        assert!(
+            started.elapsed() < Duration::from_secs(2),
+            "Esc waited for the provider timeout"
+        );
+        pty.send(b"\x1b");
+        pty.wait_for("safe setup exit", |screen| {
+            screen.contains("Continue setup") && screen.contains("Quit setup")
+        });
+        pty.send(b"q");
+        pty.wait_for("room after cancelled setup", ready_screen);
+        pty.send(b"\x03");
+        assert_eq!(pty.wait_exit().exit_code(), 0);
+        assert_restored(&pty);
+    }
+}

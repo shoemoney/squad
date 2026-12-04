@@ -1740,11 +1740,19 @@ async fn run_enter_only_chaos_chain(paid_small_context: bool) {
             pty.wait_for("quoted next step or computed context recovery", |s| {
                 s.contains("Run this step")
                     || (paid_small_context
-                        && stage == "nancy"
                         && s.contains("Use an extractive summary")
                         && s.contains("selected"))
             });
             if pty.contents().contains("Run this step") {
+                pty.send(b"\r");
+            }
+            if paid_small_context
+                && stage != "nancy"
+                && pty.contents().contains("Use an extractive summary")
+            {
+                // Completed prompt admission can now require a checked repair
+                // before Nancy as well as before the final PRD.
+                capture(&pty, &format!("chaos-paid-context-recovery-after-{stage}"));
                 pty.send(b"\r");
             }
             if paid_small_context && stage == "nancy" {

@@ -579,11 +579,32 @@ fn a_debate_with_no_judge_outside_it_says_so_in_plain_words() {
     let failed: ContestState = serde_json::from_value(value).unwrap();
     let lines = squad_tui::widgets::contest_status::terminal_lines(&failed).unwrap();
     assert_eq!(lines[0], "Failed");
+    for (width, height) in [(80, 24), (160, 50)] {
+        use ratatui::{
+            buffer::Buffer,
+            layout::Rect,
+            widgets::{Paragraph, Widget, Wrap},
+        };
+        let area = Rect::new(0, 0, width, height);
+        let mut buffer = Buffer::empty(area);
+        Paragraph::new(lines.join("\n"))
+            .wrap(Wrap { trim: false })
+            .render(area, &mut buffer);
+        let screen = buffer
+            .content
+            .iter()
+            .map(|cell| cell.symbol())
+            .collect::<String>();
+        assert!(
+            !screen.contains("Enter: send"),
+            "retained card cannot claim input ownership: {screen}"
+        );
+    }
     // Keep the cause, then offer recovery that works with this small roster.
     assert!(squad_core::orchestrator::judge::NO_ELIGIBLE_JUDGE.starts_with(&lines[1]));
     assert_eq!(
         lines[2],
-        "Draft kept for editing.\n\n▶ Enter: send the edited draft as chat.\n\nModels: type /models, press Enter, then r to retry.\n\nCredits: open openrouter.ai/credits.\n\nEsc: dismiss · Ctrl+C: quit"
+        "Draft kept for editing.\n\n> New chat (recommended): type @all and your edited question.\n\nModels: /models opens setup and scan choices.\n\nCredits: open openrouter.ai/credits.\n\nExit: Ctrl+C quits."
     );
     assert!(
         !lines.join(" ").contains("MODEL UNAVAILABLE")

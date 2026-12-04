@@ -121,7 +121,7 @@
   "crates/squad-tui/src/widgets/case.rs": "79d92109fb6cb8056ff3148b1ca71ccf19d0267c26f2987608c21ff68af03f6d",
   "crates/squad-tui/src/widgets/census.rs": "800727eb96bd0d82ee6a6ee80d90eff2e0b65f444765a4362c7d03e35918661f",
   "crates/squad-tui/src/widgets/completion.rs": "f1be7dc26f41efb368419ab6a979b809d7f0f9ff87f4677d6e7ae0197d98a8b5",
-  "crates/squad-tui/src/widgets/contest_status.rs": "5fdba8a24b9a7705916006992715231401e7b85621aace36478974239e4811f5",
+  "crates/squad-tui/src/widgets/contest_status.rs": "dc94991cfa5781a9c11daac1c81c1d0bed41b7e14b2d9ed2a5d0c9a5806898bd",
   "crates/squad-tui/src/widgets/crosscheck.rs": "ba638a86dfd3d3905e2e6fa524a3471d6ccd8a91d2b851c2d510b0c27c037e40",
   "crates/squad-tui/src/widgets/debate.rs": "14a7ceb7c362e9cc8042811579ca1d1ff0bb1b6cd5f3551abb2d3817298dd4e8",
   "crates/squad-tui/src/widgets/debug.rs": "e5779313afa5167c93bfd8ef4df3ba898126b8dcca240aa75b73f2a134e08487",
