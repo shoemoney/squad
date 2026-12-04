@@ -139,5 +139,21 @@
     "auxiliary_daemon_touched": false,
     "bridge_health": "passing"
   },
-  "deferred_aux_cleanup": "Auxiliary daemon remains unused; earlier final idle gate safely aborted. No active idle-window waiter after coordinator plan change. Cleanup still requires no Linux CI job running."
+  "deferred_aux_cleanup": "Completed safely on first later verified idle window; no idle-window measurement reservation was resumed.",
+  "cleanup_completed": {
+    "checked_at_utc": "2026-12-04T03:34:01.633960+00:00",
+    "auxiliary_pid": 535494,
+    "identity_check": "/proc executable resolved to /usr/bin/dockerd; exact task data-root/socket and host network namespace; no auxiliary containers",
+    "gate": "No in-progress/queued/waiting repo runs and both Linux runners online/idle at final immediate check",
+    "termination": "SIGTERM, graceful exit; no forced kill",
+    "removed_roots": [
+      "/tmp/squad-arm64-r3/docker-engine"
+    ],
+    "remaining_task_docker_engine_roots": [],
+    "network_repair_needed": false,
+    "bridge": "docker0 172.17.0.1/16 MTU1500 carrier up",
+    "runner_https_status": 200,
+    "linux_api": "both original names online idle, labels unchanged",
+    "runner_restart": false
+  }
 }
