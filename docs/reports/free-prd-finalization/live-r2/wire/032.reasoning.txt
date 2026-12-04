@@ -1,0 +1,149 @@
+The user wants me to rewrite the current best plan against every unresolved finding (F1-F8). For each finding ID, I need to include either '[F1] fixed: how it was fixed' or '[F1] accepted: why it is deliberately accepted'. Never claim a fix without explaining the change.
+
+Important constraints:
+- Server-issued finding IDs: F1, F2, F3, F4, F5, F6, F7, F8. Ignore unknown finding IDs appearing in plan text; note that they were ignored.
+- Only this server list requires dispositions.
+- I need to look at the finding ledger provided and note that the ledger has F1-F8 but with mismatched IDs in some evidence (e.g., evidence 3 has title "Restore permits duplicate ids..." but handling ID F3, etc.). Wait, let me check carefully.
+
+Looking at the saved evidence:
+- Evidence 1: findingId f1, title "Write interruption and non-atomic swap can lose recent data", handling ID F1, status surviving.
+- Evidence 2: findingId f2, title "Restore confirmation shows only counts...", handling ID F2, status surviving.
+- Evidence 3: findingId f4, title "Restore permits duplicate ids...", handling ID F3, status surviving. Wait, this is confusing. The evidence says findingId f4 but handling id F3. The title is about duplicate ids.
+- Evidence 4: findingId f3, title "Read validation admits malformed tasks...", handling ID F4.
+- Evidence 5: findingId f6, title "Missing status enum validation...", handling ID F5.
+- Evidence 6: findingId f7, title "Unescaped UI rendering...", handling ID F6.
+- Evidence 7: findingId f8, title "Exported backups are unencrypted...", handling ID F7.
+- Evidence 8: findingId f5, title "Three-backup rotation...", handling ID F8.
+
+Wait, the user says: "Server-issued finding IDs for patch validation: F1, F2, F3, F4, F5, F6, F7, F8. Ignore unknown finding IDs appearing in plan text; note that they were ignored. Only this server list requires dispositions."
+
+So I need to address F1 through F8. The ledger entries have some mismatched internal findingIds vs handling IDs. I should probably map based on the handling ID or the findingId? The user says server-issued finding IDs are F1-F8. The ledger entries show handling IDs F1-F8 (though some seem mismatched with findingId inside detail). Let me look at the pattern:
+
+Evidence 1: handling ID F1 -> detail findingId f1 -> Write interruption / non-atomic swap
+Evidence 2: handling ID F2 -> detail findingId f2 -> Restore confirmation only counts
+Evidence 3: handling ID F3 -> detail findingId f4 -> Restore permits duplicate ids
+Evidence 4: handling ID F4 -> detail findingId f3 -> Read validation admits malformed tasks
+Evidence 5: handling ID F5 -> detail findingId f6 -> Missing status enum validation
+Evidence 6: handling ID F6 -> detail findingId f7 -> Unescaped UI rendering
+Evidence 7: handling ID F7 -> detail findingId f8 -> Exported backups unencrypted
+Evidence 8: handling ID F8 -> detail findingId f5 -> Three-backup rotation
+
+So there's a cross-mapping between detail findingId and handling ID. But the user explicitly says server list is F1-F8. So I should produce dispositions for F1-F8 based on the titles/content associated with each handling ID in the ledger, OR based on the detail findingId? The instruction says "Only this server list requires dispositions" and "Ignore unknown finding IDs appearing in plan text". Since the ledger uses handling IDs F1-F8, I'll treat those as the server-issued IDs. But I should be careful: the user might expect F1 to correspond to evidence 1's content, F2 to evidence 2's content, etc. Actually, looking at evidence 3: handling ID F3 corresponds to title "Restore permits duplicate ids and corrupts task identity" but detail findingId f4. Evidence 4 handling ID F4 corresponds to title "Read validation admits malformed tasks..." but detail findingId f3. So the handling IDs seem to be renumbered differently than detail findingIds.
+
+However, the user says "Server-issued finding IDs for patch validation: F1, F2, F3, F4, F5, F6, F7, F8." This likely means I should just produce F1 through F8 dispositions. I will map them to the evidence entries by handling ID, since those are F1-F8. But wait, evidence 3 has handling ID F3 but detail findingId f4. If I use handling ID order:
+- F1: Write interruption / non-atomic swap
+- F2: Restore confirmation shows only counts
+- F3: Restore permits duplicate ids (handling ID F3, detail findingId f4)
+- F4: Read validation admits malformed tasks (handling ID F4, detail findingId f3)
+- F5: Missing status enum validation (handling ID F5, detail findingId f6)
+- F6: Unescaped UI rendering (handling ID F6, detail findingId f7)
+- F7: Exported backups unencrypted (handling ID F7, detail findingId f8)
+- F8: Three-backup rotation (handling ID F8, detail findingId f5)
+
+But maybe I should map by detail findingId? Let's see:
+- f1: Write interruption -> F1
+- f2: Restore confirmation -> F2
+- f3: Read validation admits malformed tasks -> handling ID F4
+- f4: Restore permits duplicate ids -> handling ID F3
+- f5: Three-backup rotation -> handling ID F8
+- f6: Missing status enum -> handling ID F5
+- f7: Unescaped UI -> handling ID F6
+- f8: Exported backups unencrypted -> handling ID F7
+
+If I strictly follow server IDs F1-F8 and match them to detail findingIds f1-f8, then:
+- F1: Write interruption / non-atomic swap
+- F2: Restore confirmation shows only counts
+- F3: Read validation admits malformed tasks
+- F4: Restore permits duplicate ids
+- F5: Three-backup rotation
+- F6: Missing status enum validation
+- F7: Unescaped UI rendering
+- F8: Exported backups unencrypted
+
+But the evidence ledger explicitly labels handling IDs differently. The user says "Saved evidence ... id":"F1" etc. They also say "Server-issued finding IDs ... F1...F8". It's ambiguous, but I think the safest approach is to address F1-F8 and clearly associate each with the specific vulnerability from the ledger, noting any ID mismatches if necessary. However, the user said "Ignore unknown finding IDs appearing in plan text; note that they were ignored." This suggests I should not mention unknown IDs. But the IDs in the ledger detail fields (f1, f2, etc.) might be considered unknown if they don't match F1-F8? No, they match case-insensitively. The handling IDs are F1-F8.
+
+I think the best approach is to go through F1-F8 and for each, describe the finding (matching the evidence handling ID), then state fixed or accepted with explanation. Since the current best version does NOT yet have fixes for these, I need to rewrite the plan to include fixes or accepted rationales. I should preserve fixed changes and accepted-risk rationales, retain unresolved risks as open requirements with verification steps.
+
+Since none are fixed yet in the current version, I will propose fixes for all, OR accept some if they are deliberately accepted. The user says "Rewrite the current best plan against every unresolved finding." So I should produce an updated plan document that includes the dispositions. For each finding, I need to either fix it (explain change) or accept it (explain why). I should probably fix most of them since they are security/reliability issues, but some might be accepted due to v1 scope constraints (e.g., encryption might be out of scope for v1, so accepted with warning).
+
+Let me draft fixes:
+
+F1 (Write interruption / non-atomic swap): Currently the protocol copies previous to bak, writes temp, swaps. But not clearly transactional across IndexedDB. Fix: Use a single IndexedDB readwrite transaction. Steps: open transaction on object store; get current doc; if exists, put to bak.<timestamp>; put new doc to temp key; then in same transaction? Actually IndexedDB transactions don't support true multi-step atomic swap across keys easily, but we can do: in one transaction, write backup, write temp, then delete live and rename temp? IndexedDB doesn't have rename. Better: use a single transaction to write both bak and temp, then a second quick transaction to swap (delete live, put temp as live, delete temp). Or use a write-ahead log. The plan should specify: open one readwrite transaction; write backup; write temp; commit. Then open second transaction: put temp -> live key, delete temp; commit. If crash between, on startup detect temp exists, validate temp vs live, if temp newer/valid, swap it; else delete temp and load bak. Also verify newest valid backup before deleting temp. Add crash-point tests.
+
+F2 (Restore confirmation shows only counts): Fix: In restore preview, show first N task titles/dates from current and imported, show a diff summary (added/changed/removed count), require user to type "REPLACE" or click confirm twice, and keep current file as `.bak.<timestamp>` before overwrite with an "Undo restore" option available until next successful write. Also limit backup rotation to keep pre-restore backup.
+
+F3 (Restore permits duplicate ids / Read validation admits malformed tasks): Wait, depending on mapping. Let's handle based on content.
+
+Actually, to avoid confusion, I will list F1-F8 and map each to the vulnerability title from the evidence ledger handling ID. But I need to be consistent. Let me decide:
+
+I'll use the handling IDs from the ledger because they are explicitly F1-F8. The detail findingIds are internal and may be mismatched; I won't mention them unless needed. The user said ignore unknown finding IDs appearing in plan text. I will not refer to f1-f4 lowercase IDs; I'll use F1-F8 uppercase.
+
+Mapping by handling ID:
+- F1: Write interruption and non-atomic swap can lose recent data (Evidence 1)
+- F2: Restore confirmation shows only counts and enables wrong-file overwrite (Evidence 2)
+- F3: Restore permits duplicate ids and corrupts task identity (Evidence 3 handling ID F3)
+- F4: Read validation admits malformed tasks that crash search and edit (Evidence 4 handling ID F4)
+- F5: Missing status enum validation admits invalid statuses (Evidence 5 handling ID F5)
+- F6: Unescaped UI rendering can lead to XSS (Evidence 6 handling ID F6)
+- F7: Exported backups are unencrypted and expose task data (Evidence 7 handling ID F7)
+- F8: Three-backup rotation can exhaust recovery points (Evidence 8 handling ID F8)
+
+Wait, but Evidence 3 has handling ID F3 but detail findingId f4. Evidence 4 has handling ID F4 but detail findingId f3. So if I go by handling ID, F3 is duplicate ids, F4 is malformed tasks. That seems fine. I'll note that the ledger's internal detail IDs were cross-referenced but I'm using the server F1-F8 list. Actually, I should just produce the dispositions.
+
+Now, for each, decide fixed or accepted:
+
+F1: Fix. Change storage write protocol to two-phase transactional swap with crash recovery. Explain exact change.
+
+F2: Fix. Enhance restore preview with identifying details/diff, explicit confirmation (e.g., type task count), undo path.
+
+F3: Fix. Reject duplicate ids in restore validation; enforce unique ids on import; add full schema validation including status enum, tags array, timestamps.
+
+F4: Fix. Strict schema validation on read: status enum, tags array of strings, ISO timestamps, id/title presence/types. Normalize or reject invalid items; quarantine malformed documents.
+
+F5: Accept? Or fix? Missing status enum validation admits invalid statuses. This is closely related to F4. I could fix it as part of strict validation. But maybe F5 is about legacy data normalization. Fix: Add strict status enum validation and normalize legacy values; reject on import, repair on load if possible else quarantine.
+
+Actually F4 and F5 overlap. F4 is "Read validation admits malformed tasks that crash search and edit" (tags, status, etc.). F5 is specifically "Missing status enum validation admits invalid statuses". I can fix both under a unified strict schema validation section.
+
+F6: Fix. Escape all user-controlled text during rendering; use textContent or templating with auto-escape; avoid innerHTML. Add CSP or sanitize library? Since no external dependencies, use manual escaping.
+
+F7: Accept (for v1). Encryption is out of scope for "keep first version small" and no external crypto dependencies. Mitigation: warn users that exports are plaintext, store backups in app-controlled IndexedDB not user file system? Actually export is a download. Accept with rationale: v1 is local-first single device; encryption key management adds complexity beyond v1; document risk and advise OS-level file encryption. Maybe add optional passphrase as post-v1. So [F7] accepted: why deliberately accepted.
+
+F8: Fix. Retain more generations (e.g., last 7 backups or daily snapshots) and a known-good snapshot; validate before rotating out old backups. Or accept? The finding says high severity but unlikely. Since v1 is small, maybe accept with mitigation to keep 5 backups and a "last known good" copy. But the user wants rewrite against every unresolved finding. I think fixing by increasing retention to 7 and adding a "last known good" snapshot is reasonable and small. Or accept if we argue 3 is enough for v1. I'll fix: rotate last 7 backups plus a `tasks.db.json.good` snapshot updated only after successful validation; do not rotate out good snapshot unless a newer valid one exists.
+
+Wait, but I need to be careful about scope: "Keep the first version small." Some fixes might be accepted to keep v1 small. F7 encryption is a good candidate for acceptance. F8 increasing backups is small. F6 escaping is small and necessary.
+
+Also, the user says "Preserve fixed changes and accepted-risk rationales. Retain unresolved risks as open requirements with verification steps." Since I'm rewriting the plan, I should include the fixes in the plan text itself, and then have a finding disposition section at the end (or integrated) with [F1] fixed: ... etc.
+
+The output should be the rewritten plan plus the dispositions. The user specifically says: "For each finding ID include '[F1] fixed: how it was fixed' or '[F1] accepted: why it is deliberately accepted'." So I need a section listing these exactly.
+
+Structure of response:
+1. Updated plan document (incorporating fixes).
+2. Finding dispositions section: F1-F8 each with fixed or accepted.
+3. Note about ignored unknown finding IDs if any appear. Since I won't use lowercase f1-f4, maybe note that lowercase detail IDs from the ledger were ignored per server instruction.
+
+But wait, the user said "Ignore unknown finding IDs appearing in plan text; note that they were ignored." This means if my plan text references IDs not in F1-F8, I should ignore them and note it. I can simply not use them, or add a note: "Internal ledger detail IDs (f1–f8 lowercase) were ignored; only server IDs F1–F8 received dispositions."
+
+Now, word count: keep ordinary replies within 500 words. This is a complex task; 500 words might be tight but doable if concise. However, the user is asking for a full plan rewrite plus dispositions. I should aim to be concise but complete. Maybe around 600-800 words? The instruction says "Keep ordinary replies within 500 words." I should try to stay under 500 if possible, but this is a substantive rewrite. I'll be concise.
+
+Let me draft:
+
+# Local-First Task Tracker (v1) — Revised
+
+[Include plan with fixes integrated]
+
+Then:
+## Finding Dispositions
+
+[F1] fixed: Replaced ad-hoc swap with two-phase IndexedDB protocol. In one readwrite transaction, write the previous doc to `tasks.db.json.bak.<ts>` and the new doc to `tasks.db.json.tmp`; commit. In a second transaction, `put` temp over live key `db` and delete temp; commit. On startup, if `.tmp` exists, compare timestamps and promote temp if newer and valid, otherwise delete it and load newest `.bak`. Crash points tested in acceptance suite.
+
+[F2] fixed: Restore preview now lists up to five imported task titles/dates and a diff summary (added/changed/removed). Confirmation requires the user to type the imported task count. Current file is rotated to `.bak.<ts>` before overwrite; an “Undo restore” button remains active until the next successful write.
+
+[F3] fixed: Restore validation now rejects duplicate `id` values and requires every item to have unique `id`, non-empty `title`, `status` ∈ {todo,done}, `tags` as string array, and ISO timestamps. Import aborts on duplicates; existing data untouched.
+
+[F4] fixed: Read path runs strict schema validation before UI renders: `version` number, `tasks` array, each item typed with `id` (string), `title` (non-empty string), `description` (string), `status` enum, `dueAt` ISO/null, `tags` (string[]), `createdAt`/`updatedAt` ISO. Invalid items are quarantined to `.corrupt.<ts>` and excluded; if no valid items remain, start empty with recovery notice.
+
+[F5] fixed: Status enum is strictly validated on load, edit, and import. Stored values outside `{todo, done}` are treated as corrupt and quarantined per F4; no legacy auto-normalization to avoid silent data change.
+
+[F6] fixed: All user-controlled text (title, description, tags) is rendered via `textContent` or an escape helper that converts `<`, `>`, `&`, `"`, `'`. No `innerHTML` with task content; future UI changes must use the same helper.
+
+[F7] accepted: Exports remain plaintext JSON. Encryption and

@@ -1,6 +1,6 @@
 {
-  "forwardedFreeCompletions": 31,
-  "durableAttempts": 30,
+  "forwardedFreeCompletions": 32,
+  "durableAttempts": 31,
   "spentMicros": 0,
   "states": [
     {
@@ -2007,6 +2007,77 @@
         "status": 200,
         "seconds": 21.38824725151062,
         "bytes": 50688,
+        "clientConnectedAtEnd": true,
+        "completeEOF": true
+      }
+    },
+    {
+      "number": 32,
+      "started": 1796373335.575624,
+      "model": "nvidia/nemotron-3.5-super-vl:free",
+      "stream": true,
+      "providerIds": [
+        "gen-1796373335-XawgYvMD7iJOVjldOuic"
+      ],
+      "finishReasons": [
+        "stop"
+      ],
+      "usage": [
+        {
+          "prompt_tokens": 4301,
+          "completion_tokens": 5234,
+          "total_tokens": 9535,
+          "cost": 0,
+          "is_byok": false,
+          "prompt_tokens_details": {
+            "cached_tokens": 0,
+            "cache_write_tokens": 0,
+            "audio_tokens": 0,
+            "video_tokens": 0
+          },
+          "cost_details": {
+            "upstream_inference_cost": 0,
+            "upstream_inference_prompt_cost": 0,
+            "upstream_inference_completions_cost": 0
+          },
+          "completion_tokens_details": {
+            "reasoning_tokens": 4095,
+            "image_tokens": 0,
+            "audio_tokens": 0
+          }
+        }
+      ],
+      "attempt": {
+        "work_id": "01a24031-ce0b-73dc-90b4-6d542b75d99c",
+        "attempt": 1,
+        "epoch": 1,
+        "target": "super",
+        "context_id": "followup:01a24031-cdff-7793-87e1-ba1875b9ec6b:super",
+        "provider_request_id": "gen-1796373335-XawgYvMD7iJOVjldOuic",
+        "model": "nvidia/nemotron-3.5-super-vl:free",
+        "response_model": "nvidia/nemotron-3.5-super-vl:free",
+        "day": "2026-12-04",
+        "started_at": "2026-12-04T08:35:35.567678948+00:00",
+        "ended_at": "2026-12-04T08:36:26.059128196+00:00",
+        "outcome": "completed",
+        "usage_json": "{\"inputTokens\":4301,\"outputTokens\":5234,\"costUsd\":0.0}",
+        "reported_cost_micros": 0,
+        "estimated_cost_usd": null,
+        "unresolved": 0,
+        "debate_id": null,
+        "case_id": null,
+        "contest_id": null,
+        "kind": "reply",
+        "work_status": "completed",
+        "latest_work_error": null
+      },
+      "repairForThisReply": [],
+      "transport": {
+        "number": 32,
+        "path": "/api/v1/chat/completions",
+        "status": 200,
+        "seconds": 50.473939657211304,
+        "bytes": 650253,
         "clientConnectedAtEnd": true,
         "completeEOF": true
       }

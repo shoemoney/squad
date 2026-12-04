@@ -1,5 +1,5 @@
 {
-  "forwardedFreeCompletions": 31,
+  "forwardedFreeCompletions": 32,
   "cap": 130,
-  "lastModel": "baidu/ernie-5.5-flash-preview:free"
+  "lastModel": "nvidia/nemotron-3.5-super-vl:free"
 }
