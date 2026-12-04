@@ -617,14 +617,10 @@ impl Harness {
             render: Arc::new(NoRender),
             cancel: tokio_util::sync::CancellationToken::new(),
         };
-        let grant = squad_agents::worker::start_attempt_sized(
-            &context,
-            &grant,
-            grant.work.attempt,
-            None,
-        )
-        .await
-        .unwrap();
+        let grant =
+            squad_agents::worker::start_attempt_sized(&context, &grant, grant.work.attempt, None)
+                .await
+                .unwrap();
         let pack = squad_core::prompts::PromptPack::embedded().unwrap();
         squad_core::runtime::bass_ackwards_prd::execute(
             &context,
@@ -638,16 +634,30 @@ impl Harness {
         .unwrap();
     }
     fn advance_once(&self) {
-        let state=self.state();
-        let id=EventId::new();
-        self.store.commit(id,"fixture-step".into(),id.to_string(),move|tx,g|squad_core::router::bass_ackwards_prd::drive_move(tx,g,id,state)).unwrap();
+        let state = self.state();
+        let id = EventId::new();
+        self.store
+            .commit(id, "fixture-step".into(), id.to_string(), move |tx, g| {
+                squad_core::router::bass_ackwards_prd::drive_move(tx, g, id, state)
+            })
+            .unwrap();
     }
-    fn assigned_work(&self) -> BTreeMap<String,WorkId> {
-        let step=self.state().step_id.unwrap();
-        self.store.call(move|db| {
-            let mut q=db.prepare("SELECT target,work_id FROM contest_assignments WHERE step_id=? ORDER BY rowid")?;
-            Ok(q.query_map([step.to_string()],|r|Ok((r.get::<_,String>(0)?,r.get::<_,String>(1)?.parse().unwrap())))?.collect::<rusqlite::Result<_>>()?)
-        }).unwrap()
+    fn assigned_work(&self) -> BTreeMap<String, WorkId> {
+        let step = self.state().step_id.unwrap();
+        self.store
+            .call(move |db| {
+                let mut q = db.prepare(
+                    "SELECT target,work_id FROM contest_assignments WHERE step_id=? ORDER BY rowid",
+                )?;
+                Ok(q.query_map([step.to_string()], |r| {
+                    Ok((
+                        r.get::<_, String>(0)?,
+                        r.get::<_, String>(1)?.parse().unwrap(),
+                    ))
+                })?
+                .collect::<rusqlite::Result<_>>()?)
+            })
+            .unwrap()
     }
     fn state(&self) -> BassAckwardsPrdState {
         self.store
@@ -3136,7 +3146,7 @@ async fn unusable_retained_grouping_keeps_both_checkpoints_and_current_recovery_
     }).unwrap();
 }
 
-fn saved_done_siblings(h:&Harness, ids:Vec<WorkId>) -> Vec<Value> {
+fn saved_done_siblings(h: &Harness, ids: Vec<WorkId>) -> Vec<Value> {
     h.store.call(move|db| {
         ids.into_iter().map(|id| {
             let (seq,attempt,raw):(i64,u32,String)=db.query_row("SELECT w.completed_event_seq,w.attempt,e.payload FROM work w JOIN events e ON e.seq=w.completed_event_seq WHERE w.work_id=? AND w.status='completed'",[id.to_string()],|r|Ok((r.get(0)?,r.get(1)?,r.get(2)?)))?;
@@ -3147,17 +3157,20 @@ fn saved_done_siblings(h:&Harness, ids:Vec<WorkId>) -> Vec<Value> {
 
 #[tokio::test]
 async fn historical_prd_checkpoint_does_not_blacklist_quota_only_bindings() {
-    let f=Fixture::new().await;
-    let h=Harness::new(&f);
+    let f = Fixture::new().await;
+    let h = Harness::new(&f);
     h.send("@all $bass_ackwards_prd BOUNDED_FINALIZATION_FREE status page");
-    h.pump_until(Some(BassAckwardsPrdStatus::DefiningDone)).await;
+    h.pump_until(Some(BassAckwardsPrdStatus::DefiningDone))
+        .await;
     h.advance_once();
-    let assigned=h.assigned_work();
-    let sibling_ids=vec![assigned["member4"],assigned["member5"]];
-    for wid in &sibling_ids {h.execute_work(*wid).await;}
-    let siblings=saved_done_siblings(&h,sibling_ids.clone());
-    let contest=h.state().contest_id;
-    let current=assigned.clone();
+    let assigned = h.assigned_work();
+    let sibling_ids = vec![assigned["member4"], assigned["member5"]];
+    for wid in &sibling_ids {
+        h.execute_work(*wid).await;
+    }
+    let siblings = saved_done_siblings(&h, sibling_ids.clone());
+    let contest = h.state().contest_id;
+    let current = assigned.clone();
     h.store.call(move|db| {
         let reset=(chrono::Utc::now()+chrono::Duration::hours(1)).timestamp_millis();
         for (nick,code,status,message,prior) in [
@@ -3176,7 +3189,7 @@ async fn historical_prd_checkpoint_does_not_blacklist_quota_only_bindings() {
         Ok(())
     }).unwrap();
     h.advance_once();
-    assert_eq!(h.state().state,BassAckwardsPrdStatus::Failed);
+    assert_eq!(h.state().state, BassAckwardsPrdStatus::Failed);
     h.store.call(move|db| {
         let checkpoint:Value=squad_store::bass_ackwards_prd::get(db,contest,"stage_recovery")?;
         let metadata:String=db.query_row("SELECT json_extract(payload,'$.body') FROM events WHERE kind='contest.artifact' AND json_extract(payload,'$.artifactKind')='bass_ackwards_prd.recovery' AND json_extract(payload,'$.contestId')=? ORDER BY seq DESC LIMIT 1",[contest.to_string()],|r|r.get(0))?;
@@ -3201,8 +3214,260 @@ async fn historical_prd_checkpoint_does_not_blacklist_quota_only_bindings() {
         }
         Ok(())
     }).unwrap();
-    assert_eq!(saved_done_siblings(&h,sibling_ids).len(),2);
-    assert_eq!(f.fake.captured_bodies().await.len(),2,"classifying historical refusals cannot run a model");
+    assert_eq!(saved_done_siblings(&h, sibling_ids).len(), 2);
+    assert_eq!(
+        f.fake.captured_bodies().await.len(),
+        2,
+        "classifying historical refusals cannot run a model"
+    );
     f.assert_ledger();
 }
 
+#[derive(Clone)]
+struct MixedPrdQuotaAnswers {
+    saw_invalid: Arc<std::sync::atomic::AtomicBool>,
+    invalid_calls: Arc<std::sync::atomic::AtomicUsize>,
+    quota_sent: Arc<std::sync::atomic::AtomicBool>,
+    reset: Arc<Mutex<Option<chrono::DateTime<chrono::Utc>>>>,
+}
+impl Respond for MixedPrdQuotaAnswers {
+    fn respond(&self, request: &HttpRequest) -> ResponseTemplate {
+        use std::sync::atomic::Ordering;
+        let body: Value = serde_json::from_slice(&request.body).unwrap();
+        assert!(
+            body["response_format"]["json_schema"]["schema"]["properties"]
+                .get("items")
+                .is_some(),
+            "this rehearsal must stop before any later PRD generation"
+        );
+        let model = body["model"].as_str().unwrap();
+        if model == "fixture/member0" && !self.quota_sent.swap(true, Ordering::SeqCst) {
+            let reset = chrono::Utc::now() + chrono::Duration::seconds(5);
+            *self.reset.lock().unwrap() = Some(reset);
+            return ResponseTemplate::new(429).set_body_json(json!({"error":{"code":429,"message":"Rate limit exceeded: free-models-per-day-high-balance.","metadata":{"limit_source":"openrouter_free_tier_daily","headers":{"X-RateLimit-Remaining":"0","X-RateLimit-Reset":reset.timestamp_millis().to_string()}}}}));
+        }
+        let invalid =
+            model == "fixture/member1" && self.invalid_calls.fetch_add(1, Ordering::SeqCst) < 2;
+        if invalid {
+            self.saw_invalid.store(true, Ordering::SeqCst);
+        }
+        let answer = if invalid {
+            json!({})
+        } else {
+            json!({"items":[{"localId":"a","test":"Public page is reachable","verifiedBy":"HTTP request"},{"localId":"b","test":"Outage alerts reach operators","verifiedBy":"Simulated outage"},{"localId":"c","test":"History persists after restart","verifiedBy":"Restart test"}]})
+        };
+        // The one explicitly priced sibling is a synthetic positive-cost control.
+        // Every request stays on the loopback fake; the account spends nothing.
+        let cost = if model == "fixture/member2" {
+            0.000045
+        } else {
+            0.
+        };
+        let response = raw_sse(format!(
+            "{}{}data: [DONE]\r\n\r\n",
+            event(
+                json!({"id":GENERATION,"model":model,"choices":[{"index":0,"delta":{"content":answer.to_string()},"finish_reason":"stop"}]})
+            ),
+            event(
+                json!({"choices":[],"usage":{"prompt_tokens":11,"completion_tokens":17,"total_tokens":28,"cost":cost}})
+            )
+        ));
+        if invalid && self.invalid_calls.load(Ordering::SeqCst) == 1 {
+            response.set_delay(Duration::from_secs(1))
+        } else {
+            response
+        }
+    }
+}
+
+#[tokio::test]
+async fn mixed_prd_quota_resumes_same_seat_while_real_failure_alone_replaces_and_bills_once() {
+    use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
+    let answers = MixedPrdQuotaAnswers {
+        saw_invalid: Arc::new(AtomicBool::new(false)),
+        invalid_calls: Arc::new(AtomicUsize::new(0)),
+        quota_sent: Arc::new(AtomicBool::new(false)),
+        reset: Arc::default(),
+    };
+    let mut f = Fixture::with_answers(answers.clone()).await;
+    f.config.agents.truncate(4);
+    let h = Harness::new(&f);
+    h.store.call(|db| {
+        db.execute("UPDATE catalog SET pricing_json='{\"prompt\":\"0\",\"completion\":\"0\"}' WHERE slug!='fixture/member2'",[])?;
+        for i in 0..4 {db.execute("INSERT INTO models(nick,role,roster_order,requested_slug,resolved_slug,context_length,pricing_json,resolved_at) SELECT ?,'member',?,slug,slug,context_length,pricing_json,fetched_at FROM catalog WHERE slug=?",rusqlite::params![format!("member{i}"),i,format!("fixture/member{i}")])?;}
+        Ok(())
+    }).unwrap();
+    h.send("@all $bass_ackwards_prd current mixed quota regression status page");
+    h.pump_until(Some(BassAckwardsPrdStatus::DefiningDone))
+        .await;
+    h.advance_once();
+    let original = h.assigned_work();
+    let sibling_ids = vec![original["member2"], original["member3"]];
+    for wid in &sibling_ids {
+        h.execute_work(*wid).await;
+    }
+    let siblings = saved_done_siblings(&h, sibling_ids.clone());
+    // Start the genuine-invalid call before triggering quota. Its delayed answer
+    // settles while the account is paused, as a concurrent real room can do.
+    tokio::join!(h.execute_work(original["member1"]), async {
+        tokio::time::timeout(Duration::from_secs(10), async {
+            while !answers.saw_invalid.load(Ordering::SeqCst) {
+                tokio::time::sleep(Duration::from_millis(5)).await;
+            }
+        })
+        .await
+        .expect("the genuine failure must be in flight before quota");
+        h.execute_work(original["member0"]).await;
+    });
+    let paused = h.assigned_work();
+    assert_ne!(
+        paused["member0"], original["member0"],
+        "quota owns a resumable continuation"
+    );
+    assert_eq!(
+        paused["member1"], original["member1"],
+        "the concurrent genuine failure keeps its own one repair"
+    );
+    let paused_zero = paused["member0"];
+    let contest = h.state().contest_id;
+    h.store
+        .call(move |db| {
+            let (_, binding) = squad_store::work::template(db, paused_zero)?.unwrap();
+            assert_eq!(
+                binding.model.as_str(),
+                "fixture/member0",
+                "quota cannot consume or replace this model"
+            );
+            assert!(squad_store::free_quota::active(db, chrono::Utc::now())?.is_some());
+            let eligible = squad_store::leases::eligible_at(db, chrono::Utc::now())?;
+            assert!(
+                eligible.is_empty(),
+                "all queued free work waits for the account reset"
+            );
+            let raw: String = db.query_row(
+                "SELECT scheduling_meta FROM work WHERE work_id=?",
+                [paused_zero.to_string()],
+                |r| r.get(0),
+            )?;
+            assert_eq!(
+                serde_json::from_str::<Value>(&raw)?
+                    .get("failedModels")
+                    .cloned()
+                    .unwrap_or_else(|| json!([])),
+                json!([])
+            );
+            assert!(
+                squad_store::bass_ackwards_prd::optional::<Value>(db, contest, "stage_recovery")?
+                    .is_none(),
+                "current quota remains a pause, not a failed checkpoint"
+            );
+            Ok(())
+        })
+        .unwrap();
+    h.advance_once();
+    assert_eq!(h.state().state, BassAckwardsPrdStatus::DefiningDone);
+    assert_eq!(saved_done_siblings(&h, sibling_ids.clone()), siblings);
+    assert_eq!(
+        f.fake.captured_bodies().await.len(),
+        4,
+        "no hidden account-quota retries or sibling reruns"
+    );
+    let reset = answers.reset.lock().unwrap().unwrap();
+    let wait =
+        (reset - chrono::Utc::now()).to_std().unwrap_or_default() + Duration::from_millis(50);
+    tokio::time::sleep(wait).await;
+    h.execute_work(original["member1"]).await; // real invalid-output repair also fails
+    let resumed = h.assigned_work();
+    assert_eq!(
+        resumed["member0"], paused["member0"],
+        "quota continuation remains the same saved work"
+    );
+    assert_ne!(
+        resumed["member1"], original["member1"],
+        "only the genuinely failing logical seat changes model"
+    );
+    let replaced = resumed["member1"];
+    let replacement_model = h
+        .store
+        .call(move |db| {
+            let (work, binding) = squad_store::work::template(db, replaced)?.unwrap();
+            assert_eq!(work.target, Target::Member(nick("member1")));
+            assert!(
+                ["fixture/member0", "fixture/member3"].contains(&binding.model.as_str()),
+                "a free failure cannot silently pick the priced sibling"
+            );
+            let failed: String = db.query_row(
+                "SELECT json_extract(scheduling_meta,'$.failedModels') FROM work WHERE work_id=?",
+                [replaced.to_string()],
+                |r| r.get(0),
+            )?;
+            assert_eq!(
+                serde_json::from_str::<Value>(&failed)?,
+                json!(["fixture/member1"])
+            );
+            Ok(binding.model.to_string())
+        })
+        .unwrap();
+    h.execute_work(resumed["member0"]).await;
+    h.execute_work(resumed["member1"]).await;
+    h.advance_once();
+    assert_eq!(h.state().state, BassAckwardsPrdStatus::FreezingDone);
+    assert_eq!(
+        saved_done_siblings(&h, sibling_ids.clone()),
+        siblings,
+        "completed sibling identity, attempt and bytes survive pause and replacement"
+    );
+    let bodies = f.fake.captured_bodies().await;
+    assert_eq!(bodies.len(), 7);
+    for (model, count) in [
+        (
+            "fixture/member0",
+            2 + usize::from(replacement_model == "fixture/member0"),
+        ),
+        ("fixture/member1", 2),
+        ("fixture/member2", 1),
+        (
+            "fixture/member3",
+            1 + usize::from(replacement_model == "fixture/member3"),
+        ),
+    ] {
+        assert_eq!(
+            bodies.iter().filter(|body| body["model"] == model).count(),
+            count,
+            "{model}: no accidental rerun"
+        );
+    }
+    let billed = sibling_ids[0];
+    let (epoch,usage):(u64,UsageRecord)=h.store.call(move|db| {
+        let epoch:i64=db.query_row("SELECT epoch FROM work WHERE work_id=?",[billed.to_string()],|r|r.get(0))?;
+        let seq:i64=db.query_row("SELECT seq FROM events WHERE kind='usage.record' AND json_extract(payload,'$.workId')=? ORDER BY seq DESC LIMIT 1",[billed.to_string()],|r|r.get(0))?;
+        let EnvelopePayload::UsageRecord(record)=squad_store::events::at(db,seq)?.content else {unreachable!()};
+        Ok((u64::try_from(epoch).unwrap(),record))
+    }).unwrap();
+    for _ in 0..2 {
+        squad_core::router::executor::account(
+            &h.store,
+            ExecutorKey::Member(nick("member2")),
+            epoch,
+            usage.clone(),
+            200000000,
+        )
+        .unwrap();
+    }
+    h.send("/stop");
+    h.store.call(move|db| {
+        let (attempts,cost,unknown):(i64,i64,i64)=db.query_row("SELECT count(*),COALESCE(SUM(reported_cost_micros),0),COALESCE(SUM(unresolved),0) FROM attempts WHERE contest_id=?",[contest.to_string()],|r|Ok((r.get(0)?,r.get(1)?,r.get(2)?)))?;
+        assert_eq!((attempts,cost,unknown),(7,45,0),"one durable attempt per wire request; synthetic 45-microdollar receipt settles once");
+        let (spent,reserved,unresolved):(i64,i64,i64)=db.query_row("SELECT SUM(spent_micros),SUM(reserved_micros),SUM(unknown_calls) FROM spend_daily",[],|r|Ok((r.get(0)?,r.get(1)?,r.get(2)?)))?;
+        assert_eq!((spent,reserved,unresolved),(45,0,0),"replayed usage updates must not be charged twice");
+        let switches:i64=db.query_row("SELECT count(*) FROM events WHERE kind='system.notice' AND json_extract(payload,'$.code')='MODEL_FAILOVER'",[],|r|r.get(0))?;
+        assert_eq!(switches,1,"only the genuinely failing seat replaces its binding");
+        Ok(())
+    }).unwrap();
+    assert_eq!(
+        f.fake.captured_bodies().await.len(),
+        7,
+        "billing receipt replay cannot send another model request"
+    );
+    f.assert_ledger();
+}
