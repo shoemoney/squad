@@ -554,6 +554,38 @@ fn recovery_menu(recovery: &RecoveryDecision) -> crate::widgets::menu::Menu<usiz
     menu.hint = String::new();
     menu
 }
+/// Keep the recommendation independent of the movable selection. Core may
+/// provide a work-specific recommendation; otherwise keeping the draft costs
+/// nothing and does not replace models or resubmit work.
+fn plain_recommended(recovery: &RecoveryDecision) -> Option<usize> {
+    let enabled = |index: usize| {
+        recovery.details["disabled"]
+            .get(index.to_string())
+            .is_none()
+    };
+    recovery
+        .options
+        .iter()
+        .enumerate()
+        .find(|(i, option)| enabled(*i) && option.label.contains("(recommended)"))
+        .map(|(i, _)| i)
+        .or_else(|| {
+            [
+                RecoveryAction::Cancel,
+                RecoveryAction::Edit,
+                RecoveryAction::Models,
+            ]
+            .into_iter()
+            .find_map(|action| {
+                recovery
+                    .options
+                    .iter()
+                    .enumerate()
+                    .find(|(i, option)| enabled(*i) && option.action == action)
+                    .map(|(i, _)| i)
+            })
+        })
+}
 pub fn render(app: &App, frame: &mut Frame<'_>) {
     if app.help.is_some() || app.palette.is_some() {
         return;
@@ -589,12 +621,18 @@ pub fn render(app: &App, frame: &mut Frame<'_>) {
         recovery
             .options
             .iter()
-            .map(|o| {
+            .enumerate()
+            .map(|(index, o)| {
                 Line::from(format!(
-                    "{} {}. {}",
+                    "{} {}. {}{}",
                     if o.selected { ">" } else { " " },
                     o.key,
-                    o.label
+                    o.label.replace(" (recommended)", ""),
+                    if plain_recommended(recovery) == Some(index) {
+                        " (recommended)"
+                    } else {
+                        ""
+                    }
                 ))
             })
             .collect::<Vec<_>>(),

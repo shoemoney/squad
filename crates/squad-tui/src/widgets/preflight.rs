@@ -369,7 +369,7 @@ impl PreflightView {
         lines.push(self.visible_warning(warning));
         lines.push(
             if self.pending {
-                "Waiting for acknowledgement…"
+                "Waiting for acknowledgement · Wait (recommended) · Ctrl+C cancel"
             } else if !self.confirmation_required() {
                 "Core auto-confirmed"
             } else {

@@ -1,0 +1,28 @@
+---
+source: crates/squad-tui/tests/way_out_owned.rs
+expression: screen
+---
+┌ Review the paid follow-up quote ─────────────────────────────────────────────┐
+│ Likely $0.500000; at most $1.250000; session remaining $6.000000.            │
+│ For: Attack the plan                                                         │
+│ Using: Member0's final plan; word count: 4                                   │
+│ Likely $0.500000; at most $1.250000. Session remaining: $6.000000.           │
+│ Session limit: Applies to this session only; resets each local calendar day. │
+│ New sessions have separate ledgers.                                          │
+│ Approval needs Y: above your $0.1 confirmation limit.                        │
+│   [y] Run this step · Y approves · at most $1.250000                         │
+│ > [q] Back to the result · free (recommended)                                │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│ ↑/↓ Choose · Enter Back · y Approve · q/Esc back · F1 Help                   │
+│ Ctrl+C stops work or quits (draft asks)                                      │
+└──────────────────────────────────────────────────────────────────────────────┘

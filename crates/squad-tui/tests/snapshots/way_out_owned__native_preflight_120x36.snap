@@ -1,0 +1,40 @@
+---
+source: crates/squad-tui/tests/way_out_owned.rs
+expression: screen
+---
+ SQUAD / New room
+$0.00 ▱▱▱▱▱▱▱▱ $4.00 · pending $0.00 · remaining $4.00
+long_member_alice ·… ╭ Start here ──────────────────────────────────────────────────────────────╮
+ready                │ Ask everyone: @all <question>                                            │
+long_member_beatric… │ Ask one: @long_member_alice …                                            │
+ready                │ Run a contest: type $ to see 19 modes                                    │
+long_member_charlie… │ Ctrl+P commands · F1 help · Ctrl+C quit                                  │
+ready                ╰──────────────────────────────────────────────────────────────────────────╯
+
+
+          ┌ Preflight ───────────────────────────────────────────────────────────────────────────────────────┐
+          │ Cost           9 calls · estimate $2.349800 · reserve $3.524600 · session remaining $4.000000    │
+          │ Session limit  Applies to this session only; resets each local calendar day. New sessions have   │
+          │                separate ledgers.                                                                 │
+          │ Members        long_member_alice vs long_member_beatrice vs long_member_charlie                  │
+          │ Mode           grill                                                                             │
+          │ Search         Search fees: Sonar Pro Search per request; unbounded fees refused.                │
+          │ Breakdown      1 rounds × (2 grillers × 2 + 1) calls · leader long_member_alice                  │
+          │ Context        Plan from @long_member_alice:                                                     │
+          │                Keep the original marketplace design, its bounded queue and the retained          │
+          │                requirements while reviewing this paid stage.                                     │
+          │                                                                                                  │
+          │ Y approval needed: above your $0.1 confirmation limit.                                           │
+          │ ▶ [Enter: Back (recommended)] · Y Run · Esc/n/q Back                                             │
+          └──────────────────────────────────────────────────────────────────────────────────────────────────┘
+
+
+
+
+
+
+
+
+─ Input · To squad ─────────────────────────────────────────────────────────────────────────────────────────────────────
+> @all your question…
+Esc/n/q cancel · y approve · Ctrl+C cancel plan · F1 help

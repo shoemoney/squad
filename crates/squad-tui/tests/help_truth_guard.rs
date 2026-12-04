@@ -1058,7 +1058,7 @@ fn chain_wait_fixture() -> App {
     a
 }
 #[test]
-fn roster_acknowledgement_only_advertises_live_interrupt_and_wait() {
+fn roster_acknowledgement_advertises_wait_change_cancel_and_live_interrupt() {
     use ratatui::{Terminal, backend::TestBackend};
     let mut a = chain_wait_fixture();
     a.viewport_size = Size::new(80, 24);
@@ -1073,17 +1073,29 @@ fn roster_acknowledgement_only_advertises_live_interrupt_and_wait() {
         .iter()
         .map(|c| c.symbol())
         .collect();
-    assert!(text.contains("Keep waiting is recommended") && text.contains("Ctrl+C"));
     assert!(
-        !text.contains("Esc/q") && !text.contains("F1 Help") && !text.contains("3/t"),
+        text.contains("Wait (recommended)")
+            && text.contains("Ctrl+C")
+            && text.contains("Esc/q Cancel model change"),
         "{text}"
     );
-    for key in [KeyCode::Esc, KeyCode::F(1), KeyCode::Char('q')] {
+    assert!(!text.contains("F1 Help") && !text.contains("3/t"), "{text}");
+    for key in [KeyCode::Esc, KeyCode::Char('q')] {
         let mut a = chain_wait_fixture();
         let before = observe(&mut a);
+        let pending = a.pending.as_ref().map(squad_core::router::request_id);
         press(&mut a, key, KeyModifiers::NONE);
-        assert_eq!(observe(&mut a), before);
+        assert_ne!(observe(&mut a), before);
+        assert!(a.guided_chain_review.is_none() && !a.picker_requested);
+        assert_eq!(
+            a.pending.as_ref().map(squad_core::router::request_id),
+            pending
+        );
     }
+    let mut a = chain_wait_fixture();
+    let before = observe(&mut a);
+    press(&mut a, KeyCode::F(1), KeyModifiers::NONE);
+    assert_eq!(observe(&mut a), before);
     let mut a = chain_wait_fixture();
     let before = observe(&mut a);
     press(&mut a, KeyCode::Char('c'), KeyModifiers::CONTROL);

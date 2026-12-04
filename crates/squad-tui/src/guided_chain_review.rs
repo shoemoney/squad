@@ -18,6 +18,7 @@ pub struct Review {
     plan: PendingPreflight,
     pub forecast: Forecast,
     selected: usize,
+    recommended: usize,
     enter_runs: bool,
     changing: Option<(EventId, Change)>,
 }
@@ -111,6 +112,13 @@ impl App {
         self.guided_chain_review = Some(Review {
             plan: plan.clone(),
             selected: if enter_runs { 2 } else { 3 },
+            // A recommendation does not move selection or approve a new class.
+            // Preserve an explicit paid preset; otherwise free keeps the brief.
+            recommended: if self.guided_chain_price_class.is_some() {
+                if enter_runs { 2 } else { 3 }
+            } else {
+                0
+            },
             enter_runs,
             forecast,
             changing: None,
@@ -153,6 +161,13 @@ impl App {
         }
         let review = self.guided_chain_review.as_mut().expect("checked review");
         if review.changing.is_some() {
+            if matches!(key.code, KeyCode::Esc | KeyCode::Char('q')) {
+                // The paid preview cancellation already in flight still finishes.
+                // Removing this continuation prevents a late ack opening a picker.
+                self.guided_chain_review = None;
+                self.notice = Some("Model change cancelled; the brief is kept. Waiting for the paid preview cancellation to finish.".into());
+                self.dirty = true;
+            }
             return true;
         }
         review.enter_runs = crate::widgets::preflight::PreflightView {
@@ -275,9 +290,12 @@ pub fn render(
             area,
             buffer,
             "Whole guided path · before paid work",
-            &[("Ctrl+C", "Cancel pending work")],
+            &[
+                ("Esc/q", "Cancel model change"),
+                ("Ctrl+C", "Cancel pending work"),
+            ],
         );
-        Paragraph::new("Waiting for roster acknowledgement. Keep waiting is recommended. Ctrl+C cancels pending work; no choice is active yet.").wrap(Wrap { trim: false }).render(body, buffer);
+        Paragraph::new("Wait (recommended): cancelling the paid preview before changing models. Esc/q cancels the model change and keeps the brief; the preview cancellation still finishes. Ctrl+C cancels pending work.").wrap(Wrap { trim: false }).render(body, buffer);
         return false;
     }
     let footer = [
@@ -360,7 +378,7 @@ pub fn render(
             format!(
                 "{} {label}{}",
                 if review.selected == index { ">" } else { " " },
-                if index == if review.enter_runs { 2 } else { 3 } {
+                if index == review.recommended {
                     " (recommended)"
                 } else {
                     ""

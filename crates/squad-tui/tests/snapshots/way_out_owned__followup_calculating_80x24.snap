@@ -1,0 +1,28 @@
+---
+source: crates/squad-tui/tests/way_out_owned.rs
+expression: screen
+---
+For: Attack the plan
+Using: Member0's final plan; word count: 4
+Calculating likely and maximum cost…
+The daily spending limit still applies.
+
+> 1. [y] Calculating price · unavailable
+  2. [q] Back to my result · free
+
+    Unavailable: Wait for the price quote, or choose Back to keep your result.
+
+
+
+
+
+
+
+
+
+
+
+
+
+Calculating price · q/Esc back · F1 help
+Ctrl+C cancels work or plan; idle quit (draft asks)

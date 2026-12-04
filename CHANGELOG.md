@@ -6,6 +6,10 @@ All notable changes to Squad will be documented in this file, following
 
 ## Unreleased
 
+- **Fixed:** Identify stable recommendations in plain recovery and whole-path review independently of the cursor; respect an explicit paid preset and recommend free models otherwise. Pending price review names Wait as recommended.
+- **Fixed:** Let Esc/q abandon a whole-path model change while its paid-preview cancellation finishes, keep the brief and prevent a late acknowledgement from opening a model picker.
+- **Added:** Full price-decision snapshots at 80×24 and 120×36 for native approval, whole-path review, follow-up price calculation and above-limit follow-up approval.
+
 - **Fixed:** Use a saved quota failure's original receipt time when deciding whether its contest can resume, so finished legacy contests keep the read-only way back without offering paid continuation.
 
 - **Fixed:** Require a drawn quoted-recovery receipt before numbered or lettered approval shortcuts, as well as Enter; bind the frame to the selected repair and its quote authority.
