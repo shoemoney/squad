@@ -636,8 +636,9 @@ impl OpenRouterClient {
         let mut error = self.provider_error(&value, Some(status), &raw);
         if status == 429
             && let Some(reset) = free_quota_reset
-            && let TransportError::Failure { message, .. } = &mut error
-            && message.to_ascii_lowercase().contains("free-models-per-day")
+            && let TransportError::Failure { kind, message, .. } = &mut error
+            && (*kind == ProviderFailureKind::FreeQuotaExhausted
+                || message.to_ascii_lowercase().contains("free-models-per-day"))
         {
             message.push_str(&format!(" [free-quota-reset-ms={reset}]"));
         }
@@ -1638,6 +1639,38 @@ mod setup_quota_header_tests {
             .respond_with(ResponseTemplate::new(429)
                 .insert_header("x-ratelimit-reset", reset.to_string().as_str())
                 .set_body_json(serde_json::json!({"error":{"code":429,"message":"Rate limit exceeded: free-models-per-day."}})))
+            .expect(1).mount(&server).await;
+        let client =
+            OpenRouterClient::new(&format!("{}/api/v1/", server.uri()), "fixture-key").unwrap();
+        let error = client
+            .ping("fixture/free", 16, None, Duration::from_secs(2))
+            .await
+            .unwrap_err();
+        assert_eq!(error.http_status(), Some(429));
+        assert!(
+            error
+                .provider_reason()
+                .unwrap_or_default()
+                .contains(&format!("[free-quota-reset-ms={reset}]")),
+            "the actual reset must survive as bounded safe metadata, without copying response headers"
+        );
+    }
+    #[tokio::test]
+    async fn metadata_daily_quota_preserves_reset_without_the_named_provider_message() {
+        use wiremock::{
+            Mock, MockServer, ResponseTemplate,
+            matchers::{method, path},
+        };
+        let server = MockServer::start().await;
+        let reset = SystemTime::now()
+            .duration_since(SystemTime::UNIX_EPOCH)
+            .unwrap()
+            .as_millis()
+            + 3_600_000;
+        Mock::given(method("POST")).and(path("/api/v1/chat/completions"))
+            .respond_with(ResponseTemplate::new(429)
+                .insert_header("x-ratelimit-reset", reset.to_string().as_str())
+                .set_body_json(serde_json::json!({"error":{"code":429,"message":"Quota reached","metadata":{"limit_source":"openrouter_free_tier_daily"}}})))
             .expect(1).mount(&server).await;
         let client =
             OpenRouterClient::new(&format!("{}/api/v1/", server.uri()), "fixture-key").unwrap();
