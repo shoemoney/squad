@@ -220,3 +220,13 @@ Source12ef213067a275f4fac8eaea11e03184cbcea2e3 combines nonfinal words34d3ee24c 
 Source review of9499088a3 (message: share conservative readable human money formatting) confirms only the amount changed on doctor's rounds/grill/limit/judge line; the label remains `daily max USD:` even at34d3ee24c/latest21191b11b. The two protected configuration tests now require exact complete lines with `$150.00` and `$12.50`; no session-label change is invented. All existing roster, precedence, paths, error and key-redaction assertions stay.
 
 Doctor's `--json` is a `command.result` envelope containing report text, with no dedicated numeric limit field. Its environment inventory still uses the raw configured number via `daily_max_usd.to_string()`. Both tests now additionally invoke JSON doctor with the same configuration/overrides, require the exact raw effective-value fragments `150` and `12.5` in that inventory, and apply the same stdout/stderr/log secret-absence check. Numeric configuration and machine metadata are not reformatted by this test adaptation. Focused execution remains pending.
+
+## Doctor configuration focused receipt
+
+The complete configuration target passed2/2 on19eeafd413602c8855311de4751a9edb68b29ad9 (words21191b11b plus repair1b40eec76 and reviewed mapping refresh), released16:42:17.735009 UTC. Both human line literals and JSON report text's raw effective150/12.5 checks pass; original precedence, roster, paths and key-redaction guards remain. `doctor-focused.json` pins command/source/log hash. This is focused proof only, not a qualifying gate or permission to push the trunk. Re-run inventory generation against the final words union before qualification.
+
+## Raw catalog receipt lint and Census literal, cause9499088a3
+
+The literal adaptation881f1ddbc left `known` unused because human text no longer interpolates its six-decimal value. The original exact persisted tuple `(1, Some(123), 0)` (or unknown/None) is retained, and a second assertion now compares that raw persisted cost with `known` converted independently to microdollars. Human `$0.00012` must never replace raw123microdollars. No lint suppression or weakened accounting check.
+
+The noninteractive Census preflight now requires the full exact human line `census preflight: 28 model calls; estimate $0.85; reserved $2.67; remaining $150.00`, replacing the old rounded-down reserved-prefix expectation. This follows9499088a3's upward ceiling display. Exit2, confirmation-required guidance, no Accepted and zero provider calls remain unchanged; machine preflight and raw reservation assertions elsewhere are untouched. Focused/lint execution is pending the rehearsal helper turn.
