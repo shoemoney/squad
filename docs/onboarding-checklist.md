@@ -16,7 +16,7 @@
 | ☐ | 📦 Install and check version/help | Successful checksum, install path, version and help; use release-matching guidance if the installed screens differ |
 | ☐ | 📁 Start `squad setup` | Settings destination checked before network model lookup; if invalid, Enter/s session-only, p writable file, q/Esc exit |
 | ☐ | 🔑 Paste key, Enter | Validation without saving; F1 help, Esc Quit setup choices |
-| ☐ | 🆓 Choose scan | Fresh setup Enter/f free; a explicitly approves the displayed paid scan bound |
+| ☐ | 🆓 Choose scan | When consent is offered, Enter/f free; a approves the paid bound. Free-only keys can start free checks directly |
 | ☐ | 🎛️ Review members and judge | Free roster and free judge, or deliberately selected paid class: 1 Cheap, 2 Mid-price, 3 Premium |
 | ☐ | 💾 Finish setup with Enter | Explicit save of key/roster; session-only keeps the key in memory |
 | ☐ | 🧱 Choose Build a plan → Tournament | Arrows and Enter; type a small brief and review participants |
