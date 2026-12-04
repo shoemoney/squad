@@ -576,6 +576,7 @@ fn run(mut cli: Cli) -> Result<u8, CliFailure> {
         && !matches!(cli.command, Some(Command::Doctor { .. }))
         && let Ok(root) = &root
     {
+        squad_cli::sessions::preflight_format(root,cli.resume.as_deref(),cli.resume.is_none() && cli.command.is_none()).map_err(|error|CliFailure{code:error.code,message:error.message})?;
         squad_core::room::check_data_dir(root).map_err(|error| CliFailure {
             code: error.code,
             message: error.message,

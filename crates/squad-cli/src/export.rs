@@ -4,6 +4,7 @@ use rusqlite::{Connection, OpenFlags};
 use std::{io::Write, path::Path};
 
 pub fn open_readonly(data_dir: &Path) -> rusqlite::Result<Connection> {
+    squad_store::format_guard::check(&data_dir.join("squad.db"))?;
     let db = Connection::open_with_flags(
         data_dir.join("squad.db"),
         OpenFlags::SQLITE_OPEN_READ_ONLY | OpenFlags::SQLITE_OPEN_NO_MUTEX,

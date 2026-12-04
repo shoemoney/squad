@@ -686,3 +686,94 @@ fn documented_rollback_words_match_the_upgrade_notice() {
         include_str!("../../../docs/data-compatibility.md").contains(crate::schema::ROLLBACK_STEPS)
     );
 }
+
+#[test]
+fn future_writer_refusal_leaves_namespace_bytes_and_modes_untouched() {
+    use std::os::unix::fs::PermissionsExt;
+    let (root, path, db) = fixture(28);
+    drop(db);
+    let db = Connection::open(&path).unwrap();
+    db.pragma_update(None, "user_version", 29).unwrap();
+    drop(db);
+    std::fs::set_permissions(&path, std::fs::Permissions::from_mode(0o640)).unwrap();
+    fn snap(dir: &Path) -> Vec<(std::ffi::OsString, Vec<u8>, u32)> {
+        let mut result = std::fs::read_dir(dir)
+            .unwrap()
+            .map(|e| {
+                let e = e.unwrap();
+                (
+                    e.file_name(),
+                    std::fs::read(e.path()).unwrap(),
+                    e.metadata().unwrap().permissions().mode(),
+                )
+            })
+            .collect::<Vec<_>>();
+        result.sort_by(|a, b| a.0.cmp(&b.0));
+        result
+    }
+    let before = snap(root.path());
+    assert!(crate::Store::open(&path).is_err());
+    assert!(
+        snap(root.path()) == before,
+        "directory changed after refusal"
+    );
+    assert!(crate::Store::open_room(root.path()).is_err());
+    assert!(
+        snap(root.path()) == before,
+        "directory changed after refusal"
+    );
+}
+
+#[test]
+fn future_wal_with_missing_shm_refuses_without_creating_or_chmodding_files() {
+    use std::os::unix::fs::PermissionsExt;
+    let (root, path, db) = fixture(28);
+    db.pragma_update(None, "user_version", 29).unwrap();
+    std::fs::remove_file(root.path().join("squad.db-shm")).unwrap();
+    std::fs::write(root.path().join("main.lock"), b"existing lock contents").unwrap();
+    std::fs::set_permissions(&path, std::fs::Permissions::from_mode(0o640)).unwrap();
+    let snapshot = || {
+        let mut rows = std::fs::read_dir(root.path())
+            .unwrap()
+            .map(|e| {
+                let e = e.unwrap();
+                (
+                    e.file_name(),
+                    std::fs::read(e.path()).unwrap(),
+                    e.metadata().unwrap().permissions().mode(),
+                )
+            })
+            .collect::<Vec<_>>();
+        rows.sort_by(|a, b| a.0.cmp(&b.0));
+        rows
+    };
+    let before = snapshot();
+    assert!(crate::Store::open(&path).is_err());
+    assert!(snapshot() == before);
+    assert!(crate::Store::open_room(root.path()).is_err());
+    assert!(snapshot() == before);
+    drop(db);
+}
+
+#[test]
+fn future_refusal_offers_the_available_compatible_recovery_copy_and_steps() {
+    let (root, path, db) = fixture(28);
+    drop(db);
+    let copy = root
+        .path()
+        .join("squad.db.recovery-v28-before-v29-saved.db");
+    std::fs::copy(&path, &copy).unwrap();
+    let db = Connection::open(&path).unwrap();
+    db.pragma_update(None, "user_version", 29).unwrap();
+    drop(db);
+    let error = crate::Store::open(&path).err().unwrap().to_string();
+    let room_error = crate::Store::open_room(root.path())
+        .err()
+        .unwrap()
+        .to_string();
+    assert!(room_error.contains(copy.to_str().unwrap()));
+    assert!(error.contains(copy.to_str().unwrap()));
+    assert!(error.contains(crate::schema::ROLLBACK_STEPS));
+    assert!(error.contains("recommended"));
+    assert!(error.contains("Cancel"));
+}

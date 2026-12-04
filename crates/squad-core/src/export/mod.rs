@@ -1308,6 +1308,7 @@ impl StoreExportSource {
 }
 impl ExportSource for StoreExportSource {
     fn snapshot(&self) -> Result<ExportSnapshot, ExportError> {
+        squad_store::format_guard::check(&self.path).map_err(|_| ExportError::ReadFailed)?;
         let mut db = rusqlite::Connection::open_with_flags(
             &self.path,
             rusqlite::OpenFlags::SQLITE_OPEN_READ_ONLY,

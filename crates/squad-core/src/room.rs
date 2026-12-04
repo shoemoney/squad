@@ -78,11 +78,14 @@ pub fn check_writable(path: &Path) -> io::Result<()> {
 
 /// Check creation and writability before logging, locking or opening room state.
 pub fn check_data_dir(path: &Path) -> Result<(), RoomError> {
+    squad_store::format_guard::check(&path.join("squad.db"))
+        .map_err(|error| squad_store::StoreError::from(error).at_path(&path.join("squad.db")))
+        .map_err(|error| RoomError::new(ErrorCode::NOT_READY, error.to_string()))?;
     check_writable(path).map_err(|error| {
         RoomError::new(
             ErrorCode::DATA_DIR_NOT_WRITABLE,
             format!(
-                "Data directory is not writable: {}. Please grant write access to this directory for the intended user, or choose a writable directory with --data-dir. Cause: {error}",
+                "Data directory is not writable: {}. Please grant write access to this directory for the intended user, or choose a writable directory with --data-dir. Cause: {error}\nRetry (recommended): free space and make the directory writable.\nCancel: leave the session unchanged and choose another directory or exit.",
                 path.display()
             ),
         )

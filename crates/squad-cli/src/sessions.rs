@@ -369,6 +369,11 @@ fn access_failure(error: &rusqlite::Error) -> bool {
 }
 
 fn store_failure(session: &Session, error: rusqlite::Error) -> RoomError {
+    if matches!(&error,rusqlite::Error::InvalidParameterName(name) if name=="squad-newer-schema") {
+        return unavailable(
+            squad_store::StoreError::from(error).at_path(&session.data_dir.join("squad.db")),
+        );
+    }
     if access_failure(&error) {
         return unavailable(format!(
             "Cannot access session {} database or WAL sidecars: {error}. Check their permissions and allow SQLite to recover the WAL, then retry.",
@@ -450,10 +455,22 @@ fn preflight_resume_version(root: &Path, prefix: &str) -> Result<(), RoomError> 
     }
     Ok(())
 }
-pub fn select(root: &Path, resume: Option<&str>, interactive: bool) -> Result<Session, RoomError> {
-    if let Some(prefix) = resume.or((!interactive).then_some("")) {
-        preflight_resume_version(root, prefix)?;
+pub fn preflight_format(
+    root: &Path,
+    resume: Option<&str>,
+    allow_new: bool,
+) -> Result<(), RoomError> {
+    squad_store::format_guard::check(&root.join("squad.db")).map_err(|error| {
+        unavailable(squad_store::StoreError::from(error).at_path(&root.join("squad.db")))
+    })?;
+    match resume {
+        Some(prefix) if !prefix.is_empty() => preflight_resume_version(root, prefix),
+        _ if allow_new => Ok(()),
+        _ => squad_store::format_guard::check_directory_for_user(root).map_err(unavailable),
     }
+}
+pub fn select(root: &Path, resume: Option<&str>, interactive: bool) -> Result<Session, RoomError> {
+    preflight_format(root,resume,interactive && resume.is_none())?;
     if !interactive
         && !root.join("sessions").exists()
         && !root.join("squad.db").exists()
@@ -1764,6 +1781,77 @@ impl squad_tui::session_picker::SessionNavigation for Navigation {
 mod tests {
     use super::*;
 
+    #[test]
+    fn explicit_compatible_session_beside_a_future_store_never_touches_the_future_store() {
+        use std::os::unix::fs::PermissionsExt;
+        let root = tempfile::tempdir().unwrap();
+        let current = select(root.path(), None, true).unwrap();
+        let future = select(root.path(), None, true).unwrap();
+        let path = future.data_dir.join("squad.db");
+        let db = Connection::open(&path).unwrap();
+        db.pragma_update(
+            None,
+            "user_version",
+            squad_store::schema::CURRENT_VERSION + 1,
+        )
+        .unwrap();
+        drop(db);
+        std::fs::set_permissions(&path, std::fs::Permissions::from_mode(0o640)).unwrap();
+        let snapshot = || {
+            let mut rows = std::fs::read_dir(&future.data_dir)
+                .unwrap()
+                .map(|e| {
+                    let e = e.unwrap();
+                    (
+                        e.file_name(),
+                        std::fs::read(e.path()).unwrap(),
+                        e.metadata().unwrap().permissions().mode(),
+                    )
+                })
+                .collect::<Vec<_>>();
+            rows.sort_by(|a, b| a.0.cmp(&b.0));
+            rows
+        };
+        let before = snapshot();
+        select(root.path(), Some(&current.id), true).unwrap();
+        assert!(snapshot() == before);
+    }
+    #[test]
+    fn future_legacy_root_refuses_before_probes_locks_or_conversion() {
+        use std::os::unix::fs::PermissionsExt;
+        let root = tempfile::tempdir().unwrap();
+        let path = root.path().join("squad.db");
+        let db = Connection::open(&path).unwrap();
+        db.pragma_update(
+            None,
+            "user_version",
+            squad_store::schema::CURRENT_VERSION + 1,
+        )
+        .unwrap();
+        drop(db);
+        std::fs::set_permissions(&path, std::fs::Permissions::from_mode(0o640)).unwrap();
+        std::fs::write(root.path().join("main.lock"), b"original lock").unwrap();
+        let snapshot = || {
+            let mut rows = std::fs::read_dir(root.path())
+                .unwrap()
+                .map(|e| {
+                    let e = e.unwrap();
+                    (
+                        e.file_name(),
+                        std::fs::read(e.path()).unwrap(),
+                        e.metadata().unwrap().permissions().mode(),
+                    )
+                })
+                .collect::<Vec<_>>();
+            rows.sort_by(|a, b| a.0.cmp(&b.0));
+            rows
+        };
+        let before = snapshot();
+        assert!(squad_core::room::check_data_dir(root.path()).is_err());
+        assert!(snapshot() == before);
+        assert!(select(root.path(), Some(""), true).is_err());
+        assert!(snapshot() == before);
+    }
     #[test]
     fn retained_copy_notice_counts_and_names_only_this_sessions_copies() {
         let root = tempfile::tempdir().unwrap();

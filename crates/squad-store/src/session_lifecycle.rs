@@ -94,6 +94,7 @@ fn receipt_bytes(dir: &std::path::Path) -> Option<Vec<u8>> {
 /// current-version transactional decision allows recovery; arbitrary legacy
 /// markers, unsafe leaves and damaged stores keep their final-marker meaning.
 pub fn interrupted_deletion(dir: &std::path::Path) -> bool {
+    if crate::format_guard::check(&dir.join("squad.db")).is_err(){return false}
     let Some(bytes) = receipt_bytes(dir) else {
         return false;
     };
@@ -156,6 +157,7 @@ pub fn recover_deletion(
 
 /// Read the transactional decision independently of any receipt reservation.
 pub fn delete_committed(dir: &std::path::Path) -> rusqlite::Result<bool> {
+    crate::format_guard::check(&dir.join("squad.db"))?;
     let db = Connection::open_with_flags(
         dir.join("squad.db"),
         rusqlite::OpenFlags::SQLITE_OPEN_READ_ONLY,
@@ -175,6 +177,7 @@ pub fn delete_committed(dir: &std::path::Path) -> rusqlite::Result<bool> {
 /// Receipts cover interrupted cleanup; the retained ledger covers --with-files
 /// even when a stale selector recreates the removed directory.
 pub fn is_deleted(dir: &std::path::Path) -> bool {
+    if crate::format_guard::check(&dir.join("squad.db")).is_err(){return dir.join(".deleted").exists()}
     let receipt = match std::fs::symlink_metadata(dir.join(".deleted")) {
         Ok(_) => true,
         Err(error) => error.kind() != std::io::ErrorKind::NotFound,

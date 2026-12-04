@@ -55,6 +55,12 @@ fn migrate_with(
     catalog: &[(i64, &str)],
     checkpoint: &mut impl FnMut(&str, i64) -> rusqlite::Result<()>,
 ) -> rusqlite::Result<Option<UpgradeNotice>> {
+    let existing: i64 = connection.query_row("PRAGMA user_version", [], |row| row.get(0))?;
+    if existing > target {
+        return Err(rusqlite::Error::InvalidParameterName(
+            "squad-newer-schema".into(),
+        ));
+    }
     configure(connection)?;
     connection.pragma_update(None, "foreign_keys", false)?;
     let result = (|| {
