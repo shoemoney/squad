@@ -69,7 +69,7 @@ _arguments "${_arguments_options[@]}" : \
 '--help[Print help]' \
 '-V[Print version]' \
 '--version[Print version]' \
-':shell -- Shell to generate completions for:(bash zsh fish)' \
+':shell -- Shell whose completion script will be printed:(bash elvish fish powershell zsh)' \
 && ret=0
 ;;
 (man)
@@ -1660,7 +1660,7 @@ esac
 (( $+functions[_squad_commands] )) ||
 _squad_commands() {
     local commands; commands=(
-'completions:Print a shell completion script without loading configuration' \
+'completions:Generate a shell completion script without configuration or provider calls' \
 'man:Print the squad manual page in roff format' \
 'modes:List available modes without configuration or provider calls' \
 'run:Create a plan without opening the interactive screen' \
@@ -1980,7 +1980,7 @@ _squad__subcmd__export__subcmd__tune_commands() {
 (( $+functions[_squad__subcmd__help_commands] )) ||
 _squad__subcmd__help_commands() {
     local commands; commands=(
-'completions:Print a shell completion script without loading configuration' \
+'completions:Generate a shell completion script without configuration or provider calls' \
 'man:Print the squad manual page in roff format' \
 'modes:List available modes without configuration or provider calls' \
 'run:Create a plan without opening the interactive screen' \

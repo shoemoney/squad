@@ -1,3 +1,143 @@
+# Current qualification and required follow-ups — 2026-12-04
+
+Main and release trunk remain `8db7fb8bb`, with all nine CI jobs green.
+The combined gate on `7c16464e7` is still running. Three PTY failures are
+established: two scan expectations include retired Flint (nine instead of the
+eight eligible free physical IDs), and the paid 8K chaos fixture assigned its
+malformed attack only to a now-absent entrant. The prepared correction
+`acfaa65ab` preserves the exact scan-ID assertion, all attack/replacement/save
+assertions and the original 45-second chain deadline. It moves this scenario's
+malformed attack to participating Nano, leaving every other stage unchanged.
+It also restores the inventory's stable Keep choice after its label became
+“Keep (recommended)”; failing-before/passing-after evidence is retained.
+The successor must pass a fresh exact gate and four scripts before trunk push.
+Frozen successors are published on `wip/batch-next` without triggering CI.
+
+Read-through reports are at `review/v1.0.0-readthroughs` (`0df4438af`), under
+`docs/reports/v1.0.0-readthroughs/`. Their findings have assigned owners; this
+integrator does not duplicate those fixes:
+
+| Required input | Owner / scope | Final-candidate requirement |
+|---|---|---|
+| `fix/v1.0.0-price-ceiling-all-requests` | dev2; ping/alias ceilings and quota reset | Reconcile with the already merged probe ceiling repair; qualify all request paths. |
+| `fix/v1.0.0-quota-resume-core` | dev3; six core pause/resume defects | **Required:** frozen paid bindings, ruling pause, retained answer, Crosscheck queue, question state and Debate/Grill quotes. Uses the shared Cargo lock between gates. |
+| `fix/v1.0.0-tui-blind-c-r2` | wick; C2–C6 app/help/quote findings | **C2–C4 required:** visible discard, readable paid approval and read-only review acknowledgement. Preserve this branch's queued-work exit guard; also reconcile stale result/help ownership. |
+| `fix/v1.0.0-cli-contract-reconcile` | reek; quota JSON/exit-7 docs and false-positive rows | Prove the real CLI contracts; no native-test substitution for supplied-binary evidence. |
+| `fix/v1.0.0-catalog-refresh` follow-up | hueb; hidden IDs and daily audit | The first d7 refresh is merged; qualify the follow-up separately. |
+| `fix/v1.0.0-free-prd-finalization` | dev4; failed stranger free PRD finalization | Repair the eight rejected outputs and repeat the real acceptance on the final candidate. |
+
+These are required before the final candidate, even though the coordinator
+authorizes pushing a green intermediate successor before the owners finish.
+Saved-documents, r10b, flake-hunt, blind-review F6/wording, the Mac release
+verifier and final docs remain in the next batches. Final docs merge last.
+Interactive plain and Linux ARM64/musl remain outside 1.0. Never push main,
+force-push, tag, call real providers or inspect credential files from this run.
+
+## Previous qualification history
+
+# Combined batch 19 and ready batch 20 qualification
+
+Trunk and main are `8db7fb8bb`; CI 47285468960 completed with all nine jobs green.
+Batch 19 corrected gate on `9a07f79b9` finished with one stale palette snapshot
+(count 176 to 177). All four script checks passed. The snapshot diff was read;
+only that action count changed. That head is not published because the native
+quota pause retained queued work and the old interrupt guard would cancel it.
+
+The successor combines catalog refresh `d7fd59235`, blind-review fixes
+`50a9a00e5`, quota/setup journeys `6909d6a1d`, and committed-event regressions
+for Wait/Quit. The repair distinguishes queued quota work from dispatched calls,
+keeps paid approval cancel-first, treats quote review as read-only, and preserves
+the normal unsaved-draft confirmation. No assertion or deadline is weakened.
+Its exact full gate and scripts must pass before pushing; detached user units
+keep receipts alive across T3 service restarts. No live providers, main push or tag.
+
+In-flight blind-review follow-ups, CLI contract reconciliation, Mac release
+verifier, saved-documents, r10b and flake-hunt stay for the next batch. Do not
+hold this gate for them. Final docs merge last; plain interactive and Linux
+ARM64 remain outside 1.0. Coverage gaps remain explicit until supplied-binary
+journeys prove the actual candidate.
+
+## Previous checkpoint history
+
+# Corrected batch 19 preparation
+
+Frozen batch `97b1a2184` is published only on `wip/batch-19-frozen`. Its gate log
+stopped at 07:09:52 UTC; no owned process or final exit receipt remains after
+the turn interruption. It is not a completed gate. The observed failure was the
+strict raw CLI-surface guard: three new quota key rows had not been regenerated.
+The replacement is recovered from the exact runtime oracle output, with every
+old row byte-equivalent as JSON and only the three scoped bindings added. No
+assertion or deadline changed. Master inventory now derives 834 features; the
+785-row dedicated TUI inventory retains its 17 honest supplied-binary gaps.
+
+This corrected source also includes `fix/v1.0.0-probe-price-ceiling` at
+`d347452417`, based directly on frozen batch 19. Paid/free nonstreaming probes
+now require their catalog Model, apply the shared provider-price ceiling and
+retain any stricter funded quote. Its owner passed 107 focused agents tests,
+fmt and Clippy; squad-core/workspace tests were not run there. The correcting
+full gate is the first complete check of both ping callers. No Cargo ran in
+this repair worktree while preparing the successor.
+
+Trunk remains `8db7fb8bb`, CI 47285468960. Hold trunk pushes until that run ends
+and the corrected exact standard gate plus required scripts pass. Transfer this
+commit to the dedicated gate checkout only after confirming the old gate is
+not active. Fold any further observed failures into this corrected candidate
+before starting its qualifying run. No main push, tag or live provider call.
+
+## Previous checkpoint history
+
+# Integration checkpoint — batch 19 preparation
+
+Published trunk `c1d41a628` fixed the resumed compact-menu footer. Its exact local
+standard gate passed 4,797 reported tests, zero failures, 17 ignored; all four
+script checks passed. CI 47280979179 passed both Rust shards on both platforms
+(Linux 4,795 Nextest passes; macOS 4,792), ShellCheck, both containers and Linux
+setup. Hosted macOS setup was never assigned a runner, so it is not green.
+The coordinator explicitly accepted this checkpoint and requires the separate
+self-hosted macOS setup routing change in the next push. Main still waits for
+a run with every job green. Beta integration remains frozen; no tags or main pushes.
+
+Batch 19 locally combines live-modes-r2 `6b3c266a5`, OpenRouter-fit-r2 `fca2d4c47`,
+free-pass-defects `df0d4ada6`, the CI routing lane and the now-confirmed CLI
+inventory handoff `b4138bb06`. The source-bound native CLI handoff is 4,745/0/17
+plus 47/47 processes, 385 proven CLI rows, zero CLI gaps; its committed report
+alone was stale. Input receipts never replace the required exact combined gate.
+
+Integration repairs keep precise parameter-metadata recovery distinct from
+legacy routing prose, retain required schemas and funded ceilings, and classify
+the named account quota as wait-for-reset. Both property-test domains remain;
+the duplicate module was renamed. No old PTY function was removed: the moved
+session-picker test is byte-identical and appears once. Census snapshots were
+read and retain every previous evidence row while adding qualified counts.
+
+Quota pauses now use the single help controller and shared cancellation/discard
+guards; Esc never quits, paid approval keeps its exact quote, and keys come from
+the registry. Approval identity projection uses a linear history pass rather
+than a nested scan. Focused agents 233/0, core/CLI 42/0 and TUI 174/0 passed;
+the final quota projection plus dispatch checks add 6/0. These are focused
+results, not a completed combined workspace gate.
+
+Inventory currently has 785 rows and 17 honest gaps: the six new quota/setup
+surfaces plus eleven quota help/binding rows. The existing supplied-binary
+coverage lane owns their real journey proof; native tests are not substituted.
+Help audit has 774 sites and 716 contracts; the sole new identity is FreeQuota.
+D13 uses billed-ledger per-attempt rounding by owner decision. D14 Survey revote
+disclosure and the shared saved-document builder still belong to the writer lane.
+See `docs/reports/v1.0.0-batch19-reconciliation.md` for the row checklist.
+
+Owner audit: saved-documents and flake-hunt failed mid-gate at 04:02 UTC; recover
+surviving processes/receipts before restarting. R10b has no active owner located;
+parent reconciliation `003b990a1` retains its failed Census lifecycle case.
+The coordinator was asked to restart all three. TUI blind fixes and quota/setup
+coverage are alive. Original final docs `15cb6391b` has exact 4,739/0/15, but new
+docs-sync and catalog workers failed immediately on a usage limit; restart them.
+Planned finish: batch 20 remaining product/coverage; batch 21 final docs/sync,
+release-rehearsal misses, tool-driven 1.0.0 bump, exact gate and CI. Name and freeze
+that final candidate for paid-chain, stranger-first-run, clean-install and
+independent-review proofs. Interactive plain mode and ARM64 remain post-1.0.
+
+## Previous checkpoint history
+
 # Integration checkpoint — resumed compact-menu footer repair
 
 Trunk27ff exact localgate4796/0/17 passed, but CI47270982342 failed Linux shard2

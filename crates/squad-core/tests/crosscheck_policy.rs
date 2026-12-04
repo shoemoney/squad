@@ -502,3 +502,26 @@ fn saved_crosscheck_versions_reject_overflow() {
         Err(ErrorCode::INVALID_STATE_TRANSITION)
     );
 }
+
+#[test]
+fn malformed_live_priority_keys_get_actionable_repair_without_relaxing_coverage() {
+    let (setup, inventories, valid, routing) = fixture(4);
+    let sources = inventories
+        .iter()
+        .map(|(id, inventory)| (*id, inventory.lens, inventory.response.clone()))
+        .collect::<Vec<_>>();
+    let mut rejected = valid.clone();
+    rejected.priority_order[0] = "invented-combined-id".into();
+    let error = rejected.validate(&sources).unwrap_err();
+    assert!(error.message.contains("missing keys"));
+    assert!(error.message.contains("unexpected keys"));
+    assert!(error.message.contains("invented-combined-id"));
+    assert!(error.message.contains(&valid.priority_order[0]));
+    valid.validate(&sources).unwrap();
+    assert!(
+        !build_grid(&setup, valid, &inventories, &routing)
+            .unwrap()
+            .cells
+            .is_empty()
+    );
+}

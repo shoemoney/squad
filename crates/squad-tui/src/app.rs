@@ -120,6 +120,7 @@ pub struct App {
     pub pending_save: Option<crate::save::SaveJob>,
     export_inflight: bool,
     pub awaiting_ack: bool,
+    pub(crate) quota_quote_pending: bool,
     pub pending_updates: Vec<VariableUpdate>,
     pub notice: Option<String>,
     pub status_notices: Vec<String>,
@@ -156,6 +157,9 @@ pub struct App {
 }
 impl App {
     fn add_recovery_help(&self, help: &mut crate::widgets::help::HelpState) {
+        if help.opened_from() == crate::help::HelpContext::FreeQuota {
+            return;
+        }
         if let Some(recovery) = crate::recovery::decision(self) {
             let keys = recovery
                 .options
@@ -235,6 +239,9 @@ impl App {
         self.session.snapshot.preflights.first()
     }
     pub fn help_context(&self) -> crate::help::HelpContext {
+        if crate::free_quota::reset(self).is_some() {
+            return crate::help::HelpContext::FreeQuota;
+        }
         if self.guided_chain_review.is_some() {
             return crate::help::HelpContext::GuidedMenus;
         }
@@ -444,6 +451,7 @@ impl App {
             pending_save: None,
             export_inflight: false,
             awaiting_ack: false,
+            quota_quote_pending: false,
             pending_updates: vec![],
             notice: None,
             status_notices: Vec::new(),
@@ -536,6 +544,8 @@ impl App {
             self.track_prd_admission(&request);
             self.track_guided_initial_admission(&request);
             self.session.begin_request(&request);
+            self.quota_quote_pending =
+                matches!(&request, Request::FreeQuotaPaid { quote_id: None, .. });
             self.pending = Some(request);
             self.awaiting_ack = true;
             self.dirty = true;
@@ -725,6 +735,7 @@ impl App {
             self.observe_prd_refusal();
         }
         self.awaiting_ack = false;
+        self.quota_quote_pending = false;
         self.pending_updates.clear();
         let accepted = matches!(result, RequestResult::Accepted { .. });
         let cancelled_preflight = std::mem::take(&mut self.preflight_cancel_pending);
@@ -1899,6 +1910,10 @@ impl App {
             && self.viewport_size.height >= crate::layout::MIN_HEIGHT
     }
     pub fn handle(&mut self, event: Event, now: Duration) {
+        if crate::free_quota::reset(self).is_some() {
+            self.handle_review_inner(event, now);
+            return;
+        }
         self.ensure_guided_chain_review();
         if self.guided_chain_event(&event) {
             return;
@@ -1929,6 +1944,13 @@ impl App {
     pub fn interrupt(&mut self) {
         self.guided_chain_review = None;
         self.retire_prd_stage_admissions();
+        if crate::free_quota::reset(self).is_some() && !crate::free_quota::running(self) {
+            // Waiting out an account quota keeps queued native work resumable.
+            // A read-only quote is not paid approval or provider execution.
+            self.help = None;
+            self.request_quit();
+            return;
+        }
         if self.now_what.quote_pending && !self.contest_running() && !self.reply_running() {
             // A read-only price request is not provider work to stop.
             self.request_quit();
@@ -2034,13 +2056,38 @@ impl App {
             && let Event::Key(key) = &event
             && key.kind == KeyEventKind::Press
             && bindings::matches(key, Action::Help)
-            && (key.code == bindings::HELP_FUNCTION || !self.text_entry_focused())
+            && (key.code == bindings::HELP_FUNCTION
+                || crate::free_quota::reset(self).is_some()
+                || !self.text_entry_focused())
         {
             let mut help = crate::widgets::help::HelpState::from_app(self, self.help_context());
             self.add_recovery_help(&mut help);
             self.help = Some(help);
             self.dirty = true;
             return;
+        }
+        // Quota pauses use the same help reader and global interrupt/quit guard.
+        // Keep underlying menus and editors paused while the quota surface owns input.
+        if crate::free_quota::reset(self).is_some() {
+            if let Some(help) = &mut self.help {
+                match &event {
+                    Event::Key(key) if key.kind == KeyEventKind::Press => {
+                        if help.key(key) {
+                            self.help = None;
+                        }
+                    }
+                    Event::Resize(width, height) => {
+                        self.viewport_size = (*width, *height).into();
+                    }
+                    _ => {}
+                }
+                self.dirty = true;
+                return;
+            }
+            if crate::free_quota::handle(self, &event) {
+                self.dirty = true;
+                return;
+            }
         }
         if self.help.is_none() && self.palette.is_none() && self.readiness_event(&event) {
             return;

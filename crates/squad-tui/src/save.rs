@@ -336,7 +336,7 @@ fn run_meta(
     let mut listed = std::collections::BTreeSet::new();
     let mut rounds = None;
     let mut judge = None;
-    let mut cost = None::<f64>;
+    let cost = peer::cost(&session.snapshot.events, id);
     let mut date = None;
     for event in &session.snapshot.events {
         match &event.content {
@@ -375,18 +375,9 @@ fn run_meta(
             Actor::Judge => judge = Some(usage.model.to_string()),
             _ => {}
         }
-        if let Some(c) = usage
-            .usage
-            .as_ref()
-            .and_then(|u| u.cost_usd)
-            .or(usage.estimated_cost_usd)
-        {
-            *cost.get_or_insert(0.0) += c;
-        }
         date = Some(event.base.created_at.format("%Y-%m-%d").to_string());
     }
     if session.snapshot.events.iter().any(|e|matches!(&e.content,EnvelopePayload::TournamentSetup(s) if s.contest_id==id && s.jury==TournamentJury::Peers)) {
-        cost=peer::cost(&session.snapshot.events,id);
         judge = Some("Entrants (peer voting)".into());
     }
     let label = {

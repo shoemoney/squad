@@ -59,7 +59,7 @@
   "Use @all by itself or name individual recipients.",
   "Unknown recipient: @{nick}.",
   "@all exclusions must leave at least one recipient.",
-  "$debate requires exactly two distinct debaters. Use /models to add members; a judged debate also needs a separate judge.",
+  "$debate requires exactly two distinct debaters. Name exactly two existing members before $debate. Use /models to add a second member only if the room has fewer than two; a judged debate also needs a separate judge.",
   "Add at least one recipient: @nick or @all.",
   "Enter message text after the recipients.",
   "Enter message text after the recipients.",

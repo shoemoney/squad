@@ -325,3 +325,44 @@ pub static PatchRunning: HelpTopic = HelpTopic {
     ],
     see_also: &[HelpContext::Composer, HelpContext::BlowItUp],
 };
+
+#[allow(non_upper_case_globals)]
+pub static FreeQuota: HelpTopic = HelpTopic {
+    id: "free-quota",
+    title: "Account free quota exhausted",
+    summary: "The account free quota is exhausted until the displayed reset. Your saved session and any paid quote are kept while you read help. Close help before choosing an action.",
+    keys: &[
+        (
+            "Enter",
+            "When idle: exit now; wait and resume the saved session later",
+        ),
+        (
+            "p",
+            "Review paid switching; requests a quote without approval",
+        ),
+        (
+            "c",
+            "Approve only the exact displayed paid quote, when available",
+        ),
+        (
+            "Esc",
+            "Close help; on the quota screen stay without quitting",
+        ),
+        (
+            "q",
+            "Quit when idle; cancel active work first and keep the room open",
+        ),
+        (
+            "Ctrl+C",
+            "Quit when idle; cancel active work first and keep the room open",
+        ),
+        ("F1", "Open or close quota help"),
+    ],
+    commands: &[],
+    tips: &[
+        "If work is still active, Enter also cancels it first and keeps the room open. Unsaved text uses the normal discard confirmation.",
+        "Reviewing a quote does not spend money. Paid approval is checked against that exact quote and the spending cap.",
+        "Esc never quits, changes the saved session, or approves paid switching.",
+    ],
+    see_also: &[HelpContext::Confirm],
+};

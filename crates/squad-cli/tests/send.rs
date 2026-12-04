@@ -848,3 +848,70 @@ async fn human_usage_and_verbose_hide_records_while_json_retains_them() {
         }
     }
 }
+
+#[tokio::test]
+async fn account_quota_mid_mode_keeps_completed_output_and_exits_seven_once() {
+    for (json_output, quiet) in [(false, false), (true, false), (false, true), (true, true)] {
+        let room = FakeRoom::default();
+        room.progress.set(Progress::Running);
+        let raw = json!({"error":{"code":429,"message":"Rate limit exceeded: free-models-per-day-high-balance.","metadata":{"limit_source":"openrouter_free_tier_daily","headers":{"X-RateLimit-Remaining":"0","X-RateLimit-Reset":"4102444800000"}}}}).to_string();
+        room.emitted.borrow_mut().extend([
+            reply(2, "Accepted matrix is retained."),
+            event(3, "work.state", json!({"workId":ID,"triggerEventId":ID,"target":"alpha","contextId":"member:alpha","attempt":1,"status":"failed","error":{"code":"RATE_LIMITED","text":"Account quota exhausted","retryable":false,"providerStatus":429,"providerMessage":raw}})),
+        ]);
+        let (mut stdout, mut stderr) = (Vec::new(), Vec::new());
+        let options = args("@all hello", json_output, false);
+        let mut sink = std::io::sink();
+        let code = squad_cli::send::run(
+            &room,
+            &options,
+            &mut squad_cli::output::Output {
+                quiet,
+                json: json_output,
+                stdout: if quiet && !json_output {
+                    &mut sink
+                } else {
+                    &mut stdout
+                },
+                stderr: &mut stderr,
+            },
+            || None,
+        )
+        .await
+        .unwrap();
+        let output = String::from_utf8(stdout).unwrap();
+        let errors = String::from_utf8(stderr).unwrap();
+        assert_eq!(code, 7);
+        assert_eq!(room.shutdowns.get(), 1);
+        if json_output {
+            assert!(errors.is_empty(), "{errors}");
+            let records = lines(&output);
+            let error = records.last().unwrap();
+            assert_eq!(error["type"], "error");
+            assert_eq!(error["schemaVersion"], 1);
+            assert_eq!(error["error"]["code"], "RATE_LIMITED");
+            assert_eq!(error["error"]["retryable"], false);
+            assert_eq!(error["error"]["resumeCommand"], "squad -r");
+            assert_eq!(
+                chrono::DateTime::parse_from_rfc3339(
+                    error["error"]["quotaResetAt"].as_str().unwrap()
+                )
+                .unwrap()
+                .timestamp_millis(),
+                4102444800000
+            );
+            assert!(output.contains("Accepted matrix is retained."));
+        } else if quiet {
+            assert!(output.is_empty() && errors.is_empty(), "{output} {errors}");
+        } else {
+            assert!(output.contains("Accepted matrix is retained."));
+            assert_eq!(
+                errors
+                    .matches("Account daily free-request quota exhausted;")
+                    .count(),
+                1
+            );
+            assert!(errors.contains("Resets") && errors.contains("resume this session"));
+        }
+    }
+}

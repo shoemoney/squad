@@ -147,6 +147,20 @@ pub fn run(
             other_failed = !missing_key_only;
         }
     }
+    if let Ok(config) = config {
+        match squad_core::prompts::PromptPack::from_override_dir(
+            config.prompts.directory.as_deref(),
+        ) {
+            Ok(_) => text.push_str("Prompt pack: PASS\n"),
+            Err(error) => {
+                other_failed = true;
+                let _ = writeln!(
+                    text,
+                    "Prompt pack: FAIL - {error}\nFix: use embedded prompts or repair the override.\nEmbedded prompts (recommended): remove SQUAD_PROMPTS_DIR from your selected environment file and run unset SQUAD_PROMPTS_DIR.\nRepair override: set SQUAD_PROMPTS_DIR to a readable, valid prompt-pack directory."
+                );
+            }
+        }
+    }
     let _ = writeln!(
         text,
         "Credential presence: {}",

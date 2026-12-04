@@ -198,6 +198,7 @@ fn context(fake: Arc<Fakes>) -> AgentContext {
 }
 fn grant(work: Work) -> ExecutionGrant {
     ExecutionGrant {
+        price_ceiling: None,
         binding: ExecutorBinding {
             model: Text::new("vendor/concrete").unwrap(),
             effort: ReasoningEffort::High,
@@ -416,6 +417,7 @@ fn mode_grant(kind: &str, effort: ReasoningEffort) -> ExecutionGrant {
     }
     let work: Work = serde_json::from_value(work).unwrap();
     ExecutionGrant {
+        price_ceiling: None,
         owner: if judge {
             ExecutorKey::Case(case)
         } else {

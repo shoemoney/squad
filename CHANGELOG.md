@@ -7,6 +7,26 @@ All notable changes to Squad will be documented in this file, following
 ## [1.0.0] - 2026-12-04
 Changes since v0.9.0-beta.1.
 
+### CLI contracts
+
+- **Fixed:** Daily free-request quota pauses use documented exit 7, preserve JSON error/reset/resume information, and respect quiet text output.
+- **Fixed:** Theme storage failures return exit 4 with the destination and writable-configuration recovery; invalid names, sources, and name collisions retain exit 2.
+- **Fixed:** JSON commands suppress writer-version and default-roster upgrade prose on stderr.
+
+- **Fixed:** Theme and prompt-pack errors offer labelled recovery choices with one recommendation; detailed choices are preserved without an unrelated generic fix.
+
+- **Fixed:** Keep damaged-session JSON output clean on stderr and include the session, store path, and labelled recovery choices in its `diagnostic` field.
+- **Fixed:** Refuse every existing session-deletion receipt, including pending receipts from interrupted attempts, and preserve it and session data. New receipts are reserved exclusively before scrubbing, including concurrent collisions.
+
+### Judging evidence
+
+- **Fixed:** Keep substantive numbers and software versions intact when hiding tournament model identities, including resumed runs with older identity maps.
+- **Fixed:** Align Blow it up ruling instructions with all three supplied schema statuses and distinguish unchallenged findings from whole-report judge fallback.
+
+### Model catalog
+
+- **Fixed:** Refresh release model metadata, hide five vanished IDs and the unserved free router, and audit prices, capabilities, expiry and provider availability in the daily catalog workflow.
+
 ### PRD quality
 
 - **Fixed:** Bound PRD quality repair by the remaining attempt allowance and reject contrary scope promoted from a single source.
@@ -39,6 +59,16 @@ Changes since v0.9.0-beta.1.
 
 ### Money and limits
 
+- **Fixed:** Apply catalog price ceilings to paid and free model-proof requests before sending them, retaining any stricter approved bound.
+
+- **Fixed:** Preserve quota-paused sessions and paid quotes through contextual help and Esc, with the normal cancel-first and unsaved-draft guards. Wait, Quit and idle Ctrl+C preserve queued native work for resume; reviewing a quote does not count as paid approval.
+
+- **Fixed:** Persist each funded attempt's price ceiling across repeated starts and catalogue refreshes, and convert decimal token rates exactly into provider wire units.
+- **Fixed:** Count saved terminal costs once per attempt using reported charges and the ledger's micro-dollar rounding.
+- **Fixed:** Constrain contest provider routing to the admission catalogue token prices; retain the price ceiling on retries and refuse unpriced replacement models.
+- **Fixed:** Bind paid quota-continuation approval to a one-use quote for the exact saved contest, material, member mapping and amount; require fresh review after any change.
+- **Fixed:** Pause saved contests when the account-wide daily free quota is exhausted, show the local reset time and a quoted paid-continuation choice, and use headless exit 7 instead of cycling through free members.
+
 - **Fixed:** State capped follow-up cost once in three lines, preserving the Back default and spending guards.
 
 - **Fixed:** Keep provider-reported charges for failed replies and model checks even when token counts are missing.
@@ -69,6 +99,10 @@ Changes since v0.9.0-beta.1.
 
 ### Modes
 
+- **Fixed:** Keep confirmed, addition and unresolved Census counts and missing-review phases in the opening; verify free Census at zero and exhausted paid caps.
+- **Fixed:** Publish expired Crosscheck assignments as terminal work events, end legacy headless runs at native completion, and identify malformed priority keys in repair feedback.
+- **Fixed:** Require four checked working participants when recovering Negotiate or Probe admission; select a fourth ready model when available and explain when none exists.
+
 - **Fixed:** Retry failed Debug, Trace and Census runs from their committed task fields.
 - **Fixed:** Complete, edit or cancel PRD human review without leaving acknowledgement stuck.
 
@@ -95,12 +129,18 @@ Changes since v0.9.0-beta.1.
 
 ### Install and platforms
 
+- **Fixed:** Harden installer staging and recovery messages, support stock-machine Bash/PATH combinations, and diagnose demo prerequisites before starting work.
+
 - **Added:** Generate shell completions and a manual page, and inspect build identity and clearer doctor checks.
 - **Changed:** Use consistent output-file flags and command-specific suggestions for invalid choices.
 - **Fixed:** Install on stock macOS without a separate xz command when tar already supports it, with clearer prerequisite and staging failures.
 - **Fixed:** Run the installer without awk and keep your custom installation path in removal instructions.
 
 ### Reliability
+
+- **Fixed:** Lead reader help with reading controls, distinguish session edit/confirmation footers, clarify model details and help search, use compatible overlay borders, and preserve sub-cent amounts. Correct Debate speaker advice and explain session spending scope and the absence of a packaged no-key demo.
+
+- **Fixed:** Distinguish parameter-routing 404 responses from retired models; retry once without optional hints while preserving required schemas and explicit reasoning settings.
 
 - **Fixed:** Keep key references unique to their actual context, including panel-close and transcript-quit actions.
 

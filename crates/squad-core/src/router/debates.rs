@@ -233,7 +233,7 @@ pub fn transition(
             S::RoundRunning
         }
         T::RoundEntered if state.state == S::RoundRunning => {
-            let count:i64=tx.query_row("SELECT COUNT(*) FROM work WHERE debate_id=? AND round=? AND kind='debate.turn' AND history_through IS NOT NULL",params![contest.to_string(),state.round],|r|r.get(0))?;
+            let count:i64=tx.query_row("SELECT COUNT(*) FROM work WHERE debate_id=? AND round=? AND kind='debate.turn' AND history_through IS NOT NULL AND json_type(scheduling_meta,'$.replacedBy') IS NULL",params![contest.to_string(),state.round],|r|r.get(0))?;
             if count != 2 {
                 return Err(invalid());
             }

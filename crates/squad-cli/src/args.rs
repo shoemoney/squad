@@ -8,7 +8,7 @@ use squad_protocol::{ContestId, ExportScope};
     name = "squad",
     version = concat!(env!("CARGO_PKG_VERSION"), " (commit ", env!("SQUAD_BUILD_COMMIT"), "; built ", env!("SQUAD_BUILD_DATE"), "; target ", env!("SQUAD_BUILD_TARGET"), ")"),
     about = "Chat with a team of models, or manage saved sessions",
-    after_help = "Examples:\n  squad                     Start a new interactive session\n  squad -r                  Resume the newest session\n  squad -r <session-id>     Resume a selected session\n  squad sessions            List sessions and their ids\n  squad send '@all hello'   Send to the newest session\n  squad doctor              Check setup without opening a room\n\nExit codes: 0 success; 1 operation failed; 2 usage; 3 configuration/credentials; 4 storage/session; 5 unavailable/provider; 6 budget refusal; 130 interrupted",
+    after_help = "Examples:\n  squad                     Start a new interactive session\n  squad -r                  Resume the newest session\n  squad -r <session-id>     Resume a selected session\n  squad sessions            List sessions and their ids\n  squad send '@all hello'   Send to the newest session\n  squad doctor              Check setup without opening a room\n\nExit codes: 0 success; 1 operation failed; 2 usage; 3 configuration/credentials; 4 storage/session; 5 unavailable/provider; 6 budget refusal; 7 daily free quota paused (resume after reset); 130 interrupted",
     propagate_version = true
 )]
 pub struct Cli {
@@ -234,23 +234,16 @@ fn has_positional(args: impl Iterator<Item = std::ffi::OsString>) -> bool {
     false
 }
 
-#[derive(Debug, Clone, Copy, clap::ValueEnum)]
-pub enum CompletionShell {
-    Bash,
-    Zsh,
-    Fish,
-}
-
 #[derive(Debug, Subcommand)]
 pub enum Command {
-    /// Print a shell completion script without loading configuration
+    /// Generate a shell completion script without configuration or provider calls
     #[command(
-        after_help = "Examples:\n  squad completions bash > squad.bash\n  squad completions zsh > _squad\n  squad completions fish > squad.fish"
+        after_help = "Examples:\n  squad completions bash > squad.bash\n  squad completions zsh > _squad"
     )]
     Completions {
-        /// Shell to generate completions for
+        /// Shell whose completion script will be printed
         #[arg(value_enum)]
-        shell: CompletionShell,
+        shell: clap_complete::Shell,
     },
     /// Print the squad manual page in roff format
     #[command(after_help = "Examples:\n  squad man > squad.1")]

@@ -220,7 +220,7 @@ async fn execute(room: &RoomHandle, args: &Plan, output: &mut Output<'_>) -> Res
     let parsed = parse(&message, &meta, &context).map_err(|e| failure(e.code, &e.message))?;
     let request = Request::from_parsed_with_context(EventId::new(), parsed, &meta, &context, true)
         .map_err(|e| failure(e.code, &e.message))?;
-    if !output.quiet {
+    if !output.quiet && !output.json {
         writeln!(
             output.stderr,
             "Participants: {}",
@@ -232,6 +232,7 @@ async fn execute(room: &RoomHandle, args: &Plan, output: &mut Output<'_>) -> Res
                 .join(", ")
         )
         .map_err(io_error)?;
+
         writeln!(output.stderr, "Planning: tournament").map_err(io_error)?;
     }
     let state = wait(room, submit(room, request).await?).await?;
@@ -255,17 +256,17 @@ async fn execute(room: &RoomHandle, args: &Plan, output: &mut Output<'_>) -> Res
         })
         .map(|e| e.base.id)
         .ok_or_else(|| failure(ErrorCode::NOT_READY, "Champion has no plan"))?;
-    if !output.quiet {
+    if !output.quiet && !output.json {
         writeln!(output.stderr, "Planning: attack").map_err(io_error)?;
     }
     let state = follow(room, FollowupMode::BlowItUp, question, plan, vec![]).await?;
     let attack = latest(&state, "contest.artifact", Some("blow_it_up.report"))?;
-    if !output.quiet {
+    if !output.quiet && !output.json {
         writeln!(output.stderr, "Planning: patch").map_err(io_error)?;
     }
     let state = follow(room, FollowupMode::Patch, question, plan, vec![attack]).await?;
     let patch = latest(&state, "message.final", None)?;
-    if !output.quiet {
+    if !output.quiet && !output.json {
         writeln!(output.stderr, "Planning: negative Nancy").map_err(io_error)?;
     }
     let state = follow(
@@ -278,7 +279,7 @@ async fn execute(room: &RoomHandle, args: &Plan, output: &mut Output<'_>) -> Res
     .await?;
     let nancy = latest(&state, "negative_nancy.state", None)?;
     let report = latest(&state, "contest.artifact", Some("negative_nancy.report"))?;
-    if !output.quiet {
+    if !output.quiet && !output.json {
         writeln!(output.stderr, "Planning: PRD").map_err(io_error)?;
     }
     let state = follow(

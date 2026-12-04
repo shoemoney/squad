@@ -21,10 +21,12 @@ pub fn call_counts(k: u32) -> (u32, u32) {
 }
 /// Tokens are captured from the frozen startup configuration and resolved model
 /// bindings. Longer phrases win; Unicode word boundaries retain punctuation.
+/// Numeric/version-only aliases are not identities: old frozen maps may contain
+/// fragments such as `3` from model slugs, which must not alter entry evidence.
 pub fn redact(text: &str, tokens: &[String]) -> String {
     let mut tokens = tokens
         .iter()
-        .filter(|s| !s.trim().is_empty())
+        .filter(|s| s.chars().any(char::is_alphabetic))
         .cloned()
         .collect::<Vec<_>>();
     tokens.sort_by_key(|s| std::cmp::Reverse(s.len()));

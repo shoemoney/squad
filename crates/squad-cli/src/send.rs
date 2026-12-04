@@ -191,13 +191,13 @@ async fn execute<R: RoomApi>(
             _ => {}
         }
     }
-    let is_help = matches!(
-        &parsed,
-        ParsedInput::Slash {
-            action: SlashAction::Help,
-            ..
-        }
-    );
+    let local_command = match &parsed {
+        ParsedInput::Slash { raw, .. } => raw
+            .split_whitespace()
+            .next()
+            .map(|name| name.trim_start_matches('/').to_owned()),
+        _ => None,
+    };
     let mut request = match Request::from_parsed_with_context(id, parsed, &meta, &context, args.yes)
     {
         Ok(request) => request,
@@ -226,6 +226,12 @@ async fn execute<R: RoomApi>(
     let request_id = loop {
         match result {
             RequestResult::Rejected { request_id, error } => {
+                if let Some(reset) = squad_protocol::free_quota::reset(&error) {
+                    output
+                        .free_quota(request_id, &error, reset)
+                        .map_err(io_error)?;
+                    return Ok(7);
+                }
                 let message = if error.code == ErrorCode::DAILY_MAX_REACHED {
                     reservation_diagnostic(
                         &serde_json::to_value(room.state().await).unwrap_or_default(),
@@ -241,8 +247,10 @@ async fn execute<R: RoomApi>(
                 return Ok(crate::explain::exit_code(error.code));
             }
             RequestResult::Internal(InternalResult::Text { text }) => {
-                if output.json && is_help {
-                    output.record(json!({"type":"command.result","requestId":id,"result":{"command":"help","text":text}})).map_err(io_error)?;
+                if output.json
+                    && let Some(command) = &local_command
+                {
+                    output.record(json!({"type":"command.result","requestId":id,"result":{"command":command,"text":text}})).map_err(io_error)?;
                 } else if output.json {
                     return Err(RoomError {
                         code: ErrorCode::INVALID_ENVELOPE,
@@ -414,6 +422,14 @@ async fn execute<R: RoomApi>(
                     EnvelopePayload::WorkState(work) => work.error.as_ref(),
                     _ => None,
                 };
+                if let Some(reset) = event_error.and_then(squad_protocol::free_quota::reset) {
+                    if let Some(error) = event_error {
+                        output
+                            .free_quota(request_id, error, reset)
+                            .map_err(io_error)?;
+                    }
+                    return Ok(7);
+                }
                 if let Some(error) = event_error
                     && (failure.is_none()
                         || matches!(

@@ -46,6 +46,7 @@ TERM=xterm-16color scripts/offline-room.sh --scenario happy
 | Scenario | Behavior |
 | --- | --- |
 | happy | Valid deterministic mode contracts and synthetic accounting |
+| quota-reset | Publishes free aliases of the concrete fixture roster alongside priced counterparts. Decide scores succeed, then the explanation returns the recorded OpenRouter `free-models-per-day-high-balance` HTTP 429 (body metadata and rate-limit headers from `crates/squad-agents/tests/fixtures/openrouter/errors.json`). The first refusal freezes a reset 15 seconds ahead; requests after that reset succeed. `/fixture/quota` exposes only the reset and model/status traffic for assertions. The supplied-binary `slice-d:quota-lifecycle` journey quits, reviews a numeric paid quote without approving it, waits, and resumes the same work at 80×24 and 120×36. |
 | slow | Happy responses; only chat completions get an initial delay plus progressive SSE writes (catalog and accounting stay immediate); `--delay-ms` defaults to 1000 |
 | auth-401 | Completion HTTP 401 |
 | rate-429 | Completion HTTP 429 with Retry-After: 0 |

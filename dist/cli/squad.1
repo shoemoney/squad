@@ -62,7 +62,7 @@ Print version
 .SH SUBCOMMANDS
 .TP
 squad\-completions(1)
-Print a shell completion script without loading configuration
+Generate a shell completion script without configuration or provider calls
 .TP
 squad\-man(1)
 Print the squad manual page in roff format
@@ -111,6 +111,6 @@ Examples:
   squad send \*(Aq@all hello\*(Aq   Send to the newest session
   squad doctor              Check setup without opening a room
 
-Exit codes: 0 success; 1 operation failed; 2 usage; 3 configuration/credentials; 4 storage/session; 5 unavailable/provider; 6 budget refusal; 130 interrupted
+Exit codes: 0 success; 1 operation failed; 2 usage; 3 configuration/credentials; 4 storage/session; 5 unavailable/provider; 6 budget refusal; 7 daily free quota paused (resume after reset); 130 interrupted
 .SH VERSION
 v1.0.0

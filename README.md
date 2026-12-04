@@ -195,14 +195,14 @@ The saved document leads with the result. Supporting evidence and Run details st
 | **Expected cost** | A forecast based on the selected models and work; not a fixed price |
 | **Upper bound / reservation** | Conservative headroom including bounded attempts; not the expected bill |
 | **Confirmation** | Expected cost above **$2** requires approval by default; guided setup also shows a checked summary |
-| **Daily limit** | Default **$150**; each attempt must fit its reservation before dispatch |
+| **Session limit** | Default **$150** per session, resetting each local calendar day; each attempt must fit its reservation before dispatch. Separate sessions do not share this ceiling |
 | **Free roster** | Setup offers free models and a free judge; an OpenRouter key is still required. Availability, rate limits and context sizes vary |
 
 </details>
 
-Settings: `SQUAD_DEBATE_CONFIRM_USD` controls confirmation; `SQUAD_DAILY_MAX_USD` controls the daily limit. [Full settings and explanations](docs/pricing-and-limits.md).
+Settings: `SQUAD_DEBATE_CONFIRM_USD` controls confirmation; `SQUAD_DAILY_MAX_USD` controls the session limit. The setting keeps its existing name for compatibility. This is not an account-wide daily ceiling: starting a new session starts a separate ledger. [Full settings and explanations](docs/pricing-and-limits.md).
 
-Paid models spend your OpenRouter credit. When the likely cost fits but the full reservation does not, a stage can offer a hard remaining-budget ceiling; its warning explains that work may stop and the result may be partial. A run can start and later stop at the daily limit; approval does not guarantee completion. Unknown receipts can retain reserved funds until reconciled. [Pricing, free setup and limits](docs/pricing-and-limits.md) · [Historical measured costs](docs/costs.md).
+Paid models spend your OpenRouter credit. When the likely cost fits but the full reservation does not, a stage can offer a hard remaining-budget ceiling; its warning explains that work may stop and the result may be partial. A run can start and later stop at the session limit; approval does not guarantee completion. Unknown receipts can retain reserved funds until reconciled. [Pricing, free setup and limits](docs/pricing-and-limits.md) · [Historical measured costs](docs/costs.md).
 
 ## 🛟 Member fail-over
 
@@ -230,7 +230,7 @@ A peer ballot stays with its assigned voter, and Tune keeps its frozen executor.
 squad mcp
 ```
 
-Use the same roster and daily budget from a coding client over stdio or authenticated Streamable HTTP. Direct review tools cover tournament, Grill, Forge, Blow it up and Negative Nancy. Paid direct reviews require an explicit `max_usd`; legacy self-confirmation is a separate opt-in.
+Use the same roster and session budget from a coding client over stdio or authenticated Streamable HTTP. Direct review tools cover tournament, Grill, Forge, Blow it up and Negative Nancy. Paid direct reviews require an explicit `max_usd`; legacy self-confirmation is a separate opt-in.
 
 [Server, cost authorization and limitations](docs/mcp.md) · [Client configurations](docs/mcp-clients.md) · [Offline examples](docs/mcp-fixture-examples.md).
 
@@ -256,6 +256,8 @@ Concrete fallback IDs are listed in the [configuration example](.env.example). T
 The key is masked; setup then offers the free roster. **Synthetic offline fixture.** [Open full-size recording](docs/media/v0.9.0/setup.gif).
 
 [First-run walkthrough and keys](docs/getting-started.md). `squad doctor` checks setup offline; `squad -r` resumes the newest session. Use `squad -r <session-id>` or `squad --resume <session-id>` to select a known session. A bare `squad` starts a new session.
+
+There is no offline demo in the installed app yet. The recordings use developer fixtures from this repository. Interactive use needs an OpenRouter key, including for free models. Squad compares independent model answers, lets models review them, and saves the result. A first contest using only catalog-priced free models costs **$0**; provider availability and rate limits still apply.
 
 ## ⌨️ Command reference
 
@@ -334,6 +336,7 @@ flowchart TD
 | ✅ Done | Guided chain and saved PRD — [green offline journey](docs/install-proof/refresh-offline-journeys.json); [scoped integration checks](docs/reports/v0.9.0-beta.1/report.md) |
 | 🔨 In progress | 1.0.0 candidate acceptance — [Linux rehearsal](docs/reports/v1.0.0-release-rehearsal.md), [macOS rehearsal](docs/reports/v1.0.0-release-rehearsal-macos.md); review their measured scope and open gates |
 | ⬜ Planned | Publish 1.0.0 after acceptance on the final tag; broader platform and human accessibility verification |
+
 
 </details>
 

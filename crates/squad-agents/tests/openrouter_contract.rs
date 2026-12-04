@@ -107,7 +107,16 @@ async fn every_documented_error_is_typed_redacted_in_http_json_sse_and_logs() {
             .respond_with(response)
             .mount(&server)
             .await;
-        inspect(&client.fetch_catalog().await.unwrap_err(), case, true);
+        let error = client.fetch_catalog().await.unwrap_err();
+        inspect(&error, case, true);
+        if case.kind == "FreeQuotaExhausted" {
+            let raw: Value = serde_json::from_str(error.provider_raw().unwrap()).unwrap();
+            assert_eq!(
+                raw.pointer("/error/metadata/quota_reset_ms")
+                    .and_then(Value::as_i64),
+                Some(1796342400000)
+            );
+        }
         // HTTP 200 can contain either a top-level or a choice-local error.
         for choice_error in [false, true] {
             let mut body = if choice_error {
@@ -521,4 +530,68 @@ async fn streaming_json_without_error_redacts_metadata_before_rejecting_the_enve
             ..
         }
     )));
+}
+
+#[tokio::test]
+async fn parameter_routing_retry_is_bounded_and_preserves_required_schema() {
+    use std::sync::atomic::{AtomicUsize, Ordering};
+    let server = MockServer::start().await;
+    let calls = Arc::new(AtomicUsize::new(0));
+    let counter = calls.clone();
+    Mock::given(method("POST")).respond_with(move |_: &wiremock::Request| {
+        counter.fetch_add(1, Ordering::SeqCst);
+        ResponseTemplate::new(404).set_body_json(json!({"error":{"code":404,"message":"No endpoints found that can handle the requested parameters."}}))
+    }).mount(&server).await;
+    let client = OpenRouterClient::new(&format!("{}/", server.uri()), KEY).unwrap();
+    let mut req = request();
+    req.supports_reasoning = true;
+    req.published_output_limit = 16384;
+    req.supports_structured_output = true;
+    req.response_format = Some(
+        json!({"type":"json_schema","json_schema":{"name":"fixture","strict":true,"schema":{"type":"object"}}}),
+    );
+    let events: Vec<_> = client.stream(req, CancellationToken::new()).collect().await;
+    assert_eq!(calls.load(Ordering::SeqCst), 2);
+    let requests = server.received_requests().await.unwrap();
+    let first: Value = serde_json::from_slice(&requests[0].body).unwrap();
+    let second: Value = serde_json::from_slice(&requests[1].body).unwrap();
+    assert!(first.get("reasoning").is_some());
+    assert!(second.get("reasoning").is_none());
+    assert_eq!(first["response_format"], second["response_format"]);
+    assert_eq!(first["provider"], second["provider"]);
+    assert!(events.iter().any(|event| matches!(event,StreamEvent::AttemptFailed{error,..} if error.failure_kind()==Some(ProviderFailureKind::UnsupportedParameters))));
+}
+
+#[tokio::test]
+async fn explicit_role_parameters_are_preserved_when_no_safe_retry_exists() {
+    let server = MockServer::start().await;
+    Mock::given(method("POST")).respond_with(ResponseTemplate::new(404).set_body_json(json!({"error":{"code":404,"message":"No endpoints found that can handle the requested parameters."}}))).expect(1).mount(&server).await;
+    let client = OpenRouterClient::new(&format!("{}/", server.uri()), KEY).unwrap();
+    let mut req = request();
+    req.supports_reasoning = true;
+    req.reasoning_explicit = true;
+    req.published_output_limit = 16384;
+    let events: Vec<_> = client.stream(req, CancellationToken::new()).collect().await;
+    let failure = events
+        .iter()
+        .find_map(|event| match event {
+            StreamEvent::AttemptFailed { error, .. } => Some(error),
+            _ => None,
+        })
+        .unwrap();
+    assert_eq!(
+        failure.failure_kind(),
+        Some(ProviderFailureKind::UnsupportedParameters)
+    );
+    assert!(!failure.to_string().contains("missing or retired"));
+    assert_eq!(
+        failure.recovery_class(),
+        squad_agents::openrouter::RecoveryClass::SwitchModel
+    );
+    assert!(
+        serde_json::from_slice::<Value>(&server.received_requests().await.unwrap()[0].body)
+            .unwrap()
+            .get("reasoning")
+            .is_some()
+    );
 }

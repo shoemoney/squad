@@ -1,0 +1,18 @@
+running 1 test
+test parser::parser_tests::debate_repair_fits_one_two_and_three_selected_members ... FAILED
+
+failures:
+
+---- parser::parser_tests::debate_repair_fits_one_two_and_three_selected_members stdout ----
+
+thread 'parser::parser_tests::debate_repair_fits_one_two_and_three_selected_members' (320697) panicked at crates/squad-protocol/src/parser/parser_tests.rs:338:9:
+$debate requires exactly two distinct debaters. Use /models to add members; a judged debate also needs a separate judge.
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    parser::parser_tests::debate_repair_fits_one_two_and_three_selected_members
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 80 filtered out; finished in 0.00s
+
+error: test failed, to rerun pass `-p squad-protocol --lib`

@@ -1,0 +1,2062 @@
+[
+  {
+    "area": "cli",
+    "feature": "squad",
+    "id": "cli.command.squad"
+  },
+  {
+    "area": "cli",
+    "feature": "squad --json",
+    "id": "cli.arg.squad.json"
+  },
+  {
+    "area": "cli",
+    "feature": "squad --plain",
+    "id": "cli.arg.squad.plain"
+  },
+  {
+    "area": "cli",
+    "feature": "squad --quiet",
+    "id": "cli.arg.squad.quiet"
+  },
+  {
+    "area": "cli",
+    "feature": "squad --theme",
+    "id": "cli.arg.squad.theme"
+  },
+  {
+    "area": "cli",
+    "feature": "squad --expert",
+    "id": "cli.arg.squad.expert"
+  },
+  {
+    "area": "cli",
+    "feature": "squad --guided",
+    "id": "cli.arg.squad.guided"
+  },
+  {
+    "area": "cli",
+    "feature": "squad --no-ping",
+    "id": "cli.arg.squad.skip_ping"
+  },
+  {
+    "area": "cli",
+    "feature": "squad --skip-ping",
+    "id": "cli.alias.squad.skip-ping"
+  },
+  {
+    "area": "cli",
+    "feature": "squad --ping",
+    "id": "cli.arg.squad.force_ping"
+  },
+  {
+    "area": "cli",
+    "feature": "squad --force-ping",
+    "id": "cli.alias.squad.force-ping"
+  },
+  {
+    "area": "cli",
+    "feature": "squad --resume / -r",
+    "id": "cli.arg.squad.resume"
+  },
+  {
+    "area": "cli",
+    "feature": "squad --env-file",
+    "id": "cli.arg.squad.env_file"
+  },
+  {
+    "area": "cli",
+    "feature": "squad --data-dir",
+    "id": "cli.arg.squad.data_dir"
+  },
+  {
+    "area": "cli",
+    "feature": "squad --bus-log",
+    "id": "cli.arg.squad.bus_log"
+  },
+  {
+    "area": "cli",
+    "feature": "squad --bus-log-bodies",
+    "id": "cli.arg.squad.bus_log_bodies"
+  },
+  {
+    "area": "cli",
+    "feature": "squad --no-catalog-update",
+    "id": "cli.arg.squad.no_catalog_update"
+  },
+  {
+    "area": "cli",
+    "feature": "squad --mcp-http",
+    "id": "cli.arg.squad.mcp_http"
+  },
+  {
+    "area": "cli",
+    "feature": "squad --help / -h",
+    "id": "cli.arg.squad.help"
+  },
+  {
+    "area": "cli",
+    "feature": "squad --version / -V",
+    "id": "cli.arg.squad.version"
+  },
+  {
+    "area": "cli",
+    "feature": "squad completions",
+    "id": "cli.command.squad.completions"
+  },
+  {
+    "area": "cli",
+    "feature": "squad completions <shell>",
+    "id": "cli.arg.squad.completions.shell"
+  },
+  {
+    "area": "cli",
+    "feature": "squad completions <shell> bash",
+    "id": "cli.value.squad.completions.shell.bash"
+  },
+  {
+    "area": "cli",
+    "feature": "squad completions <shell> elvish",
+    "id": "cli.value.squad.completions.shell.elvish"
+  },
+  {
+    "area": "cli",
+    "feature": "squad completions <shell> fish",
+    "id": "cli.value.squad.completions.shell.fish"
+  },
+  {
+    "area": "cli",
+    "feature": "squad completions <shell> powershell",
+    "id": "cli.value.squad.completions.shell.powershell"
+  },
+  {
+    "area": "cli",
+    "feature": "squad completions <shell> zsh",
+    "id": "cli.value.squad.completions.shell.zsh"
+  },
+  {
+    "area": "cli",
+    "feature": "squad completions --help / -h",
+    "id": "cli.arg.squad.completions.help"
+  },
+  {
+    "area": "cli",
+    "feature": "squad completions --version / -V",
+    "id": "cli.arg.squad.completions.version"
+  },
+  {
+    "area": "cli",
+    "feature": "squad man",
+    "id": "cli.command.squad.man"
+  },
+  {
+    "area": "cli",
+    "feature": "squad man --help / -h",
+    "id": "cli.arg.squad.man.help"
+  },
+  {
+    "area": "cli",
+    "feature": "squad man --version / -V",
+    "id": "cli.arg.squad.man.version"
+  },
+  {
+    "area": "cli",
+    "feature": "squad modes",
+    "id": "cli.command.squad.modes"
+  },
+  {
+    "area": "cli",
+    "feature": "squad modes --help / -h",
+    "id": "cli.arg.squad.modes.help"
+  },
+  {
+    "area": "cli",
+    "feature": "squad modes --version / -V",
+    "id": "cli.arg.squad.modes.version"
+  },
+  {
+    "area": "cli",
+    "feature": "squad run",
+    "id": "cli.command.squad.run"
+  },
+  {
+    "area": "cli",
+    "feature": "squad run --help / -h",
+    "id": "cli.arg.squad.run.help"
+  },
+  {
+    "area": "cli",
+    "feature": "squad run --version / -V",
+    "id": "cli.arg.squad.run.version"
+  },
+  {
+    "area": "cli",
+    "feature": "squad run plan",
+    "id": "cli.command.squad.run.plan"
+  },
+  {
+    "area": "cli",
+    "feature": "squad run plan <goal>",
+    "id": "cli.arg.squad.run.plan.goal"
+  },
+  {
+    "area": "cli",
+    "feature": "squad run plan --file",
+    "id": "cli.arg.squad.run.plan.file"
+  },
+  {
+    "area": "cli",
+    "feature": "squad run plan --output / -o",
+    "id": "cli.arg.squad.run.plan.output"
+  },
+  {
+    "area": "cli",
+    "feature": "squad run plan --help / -h",
+    "id": "cli.arg.squad.run.plan.help"
+  },
+  {
+    "area": "cli",
+    "feature": "squad run plan --version / -V",
+    "id": "cli.arg.squad.run.plan.version"
+  },
+  {
+    "area": "cli",
+    "feature": "squad run help",
+    "id": "cli.command.squad.run.help"
+  },
+  {
+    "area": "cli",
+    "feature": "squad run help plan",
+    "id": "cli.command.squad.run.help.plan"
+  },
+  {
+    "area": "cli",
+    "feature": "squad run help help",
+    "id": "cli.command.squad.run.help.help"
+  },
+  {
+    "area": "cli",
+    "feature": "squad theme",
+    "id": "cli.command.squad.theme"
+  },
+  {
+    "area": "cli",
+    "feature": "squad theme --help / -h",
+    "id": "cli.arg.squad.theme.help"
+  },
+  {
+    "area": "cli",
+    "feature": "squad theme --version / -V",
+    "id": "cli.arg.squad.theme.version"
+  },
+  {
+    "area": "cli",
+    "feature": "squad theme list",
+    "id": "cli.command.squad.theme.list"
+  },
+  {
+    "area": "cli",
+    "feature": "squad theme list --help / -h",
+    "id": "cli.arg.squad.theme.list.help"
+  },
+  {
+    "area": "cli",
+    "feature": "squad theme list --version / -V",
+    "id": "cli.arg.squad.theme.list.version"
+  },
+  {
+    "area": "cli",
+    "feature": "squad theme new",
+    "id": "cli.command.squad.theme.new"
+  },
+  {
+    "area": "cli",
+    "feature": "squad theme new <name>",
+    "id": "cli.arg.squad.theme.new.name"
+  },
+  {
+    "area": "cli",
+    "feature": "squad theme new --from",
+    "id": "cli.arg.squad.theme.new.from"
+  },
+  {
+    "area": "cli",
+    "feature": "squad theme new --help / -h",
+    "id": "cli.arg.squad.theme.new.help"
+  },
+  {
+    "area": "cli",
+    "feature": "squad theme new --version / -V",
+    "id": "cli.arg.squad.theme.new.version"
+  },
+  {
+    "area": "cli",
+    "feature": "squad theme help",
+    "id": "cli.command.squad.theme.help"
+  },
+  {
+    "area": "cli",
+    "feature": "squad theme help list",
+    "id": "cli.command.squad.theme.help.list"
+  },
+  {
+    "area": "cli",
+    "feature": "squad theme help new",
+    "id": "cli.command.squad.theme.help.new"
+  },
+  {
+    "area": "cli",
+    "feature": "squad theme help help",
+    "id": "cli.command.squad.theme.help.help"
+  },
+  {
+    "area": "cli",
+    "feature": "squad setup",
+    "id": "cli.command.squad.setup"
+  },
+  {
+    "area": "cli",
+    "feature": "squad setup --help / -h",
+    "id": "cli.arg.squad.setup.help"
+  },
+  {
+    "area": "cli",
+    "feature": "squad setup --version / -V",
+    "id": "cli.arg.squad.setup.version"
+  },
+  {
+    "area": "mcp-data",
+    "feature": "squad mcp",
+    "id": "cli.command.squad.mcp"
+  },
+  {
+    "area": "mcp-data",
+    "feature": "squad mcp --allow-self-confirm",
+    "id": "cli.arg.squad.mcp.allow_self_confirm"
+  },
+  {
+    "area": "mcp-data",
+    "feature": "squad mcp --http",
+    "id": "cli.arg.squad.mcp.http"
+  },
+  {
+    "area": "mcp-data",
+    "feature": "squad mcp --mcp-http",
+    "id": "cli.alias.squad.mcp.mcp-http"
+  },
+  {
+    "area": "mcp-data",
+    "feature": "squad mcp --allow-remote",
+    "id": "cli.arg.squad.mcp.allow_remote"
+  },
+  {
+    "area": "mcp-data",
+    "feature": "squad mcp --allow-path",
+    "id": "cli.arg.squad.mcp.allow_path"
+  },
+  {
+    "area": "mcp-data",
+    "feature": "squad mcp --token-file",
+    "id": "cli.arg.squad.mcp.token_file"
+  },
+  {
+    "area": "mcp-data",
+    "feature": "squad mcp --public-url",
+    "id": "cli.arg.squad.mcp.public_url"
+  },
+  {
+    "area": "mcp-data",
+    "feature": "squad mcp --oauth-issuer",
+    "id": "cli.arg.squad.mcp.oauth_issuer"
+  },
+  {
+    "area": "mcp-data",
+    "feature": "squad mcp --oauth-audience",
+    "id": "cli.arg.squad.mcp.oauth_audience"
+  },
+  {
+    "area": "mcp-data",
+    "feature": "squad mcp --oauth-subject",
+    "id": "cli.arg.squad.mcp.oauth_subject"
+  },
+  {
+    "area": "mcp-data",
+    "feature": "squad mcp --help / -h",
+    "id": "cli.arg.squad.mcp.help"
+  },
+  {
+    "area": "mcp-data",
+    "feature": "squad mcp --version / -V",
+    "id": "cli.arg.squad.mcp.version"
+  },
+  {
+    "area": "cli",
+    "feature": "squad send",
+    "id": "cli.command.squad.send"
+  },
+  {
+    "area": "cli",
+    "feature": "squad send --tournament-entry-tokens",
+    "id": "cli.arg.squad.send.tournament_entry_tokens"
+  },
+  {
+    "area": "cli",
+    "feature": "squad send <message>",
+    "id": "cli.arg.squad.send.message"
+  },
+  {
+    "area": "cli",
+    "feature": "squad send --file",
+    "id": "cli.arg.squad.send.file"
+  },
+  {
+    "area": "cli",
+    "feature": "squad send --quote",
+    "id": "cli.arg.squad.send.quote"
+  },
+  {
+    "area": "cli",
+    "feature": "squad send --yes",
+    "id": "cli.arg.squad.send.yes"
+  },
+  {
+    "area": "cli",
+    "feature": "squad send --verbose",
+    "id": "cli.arg.squad.send.verbose"
+  },
+  {
+    "area": "cli",
+    "feature": "squad send --no-wait",
+    "id": "cli.arg.squad.send.no_wait"
+  },
+  {
+    "area": "cli",
+    "feature": "squad send --help / -h",
+    "id": "cli.arg.squad.send.help"
+  },
+  {
+    "area": "cli",
+    "feature": "squad send --version / -V",
+    "id": "cli.arg.squad.send.version"
+  },
+  {
+    "area": "cli",
+    "feature": "squad export",
+    "id": "cli.command.squad.export"
+  },
+  {
+    "area": "cli",
+    "feature": "squad export --output / -o",
+    "id": "cli.arg.squad.export.output"
+  },
+  {
+    "area": "cli",
+    "feature": "squad export --help / -h",
+    "id": "cli.arg.squad.export.help"
+  },
+  {
+    "area": "cli",
+    "feature": "squad export --version / -V",
+    "id": "cli.arg.squad.export.version"
+  },
+  {
+    "area": "cli",
+    "feature": "squad export room",
+    "id": "cli.command.squad.export.room"
+  },
+  {
+    "area": "cli",
+    "feature": "squad export room --help / -h",
+    "id": "cli.arg.squad.export.room.help"
+  },
+  {
+    "area": "cli",
+    "feature": "squad export room --version / -V",
+    "id": "cli.arg.squad.export.room.version"
+  },
+  {
+    "area": "cli",
+    "feature": "squad export debate",
+    "id": "cli.command.squad.export.debate"
+  },
+  {
+    "area": "cli",
+    "feature": "squad export debate <id>",
+    "id": "cli.arg.squad.export.debate.id"
+  },
+  {
+    "area": "cli",
+    "feature": "squad export debate --help / -h",
+    "id": "cli.arg.squad.export.debate.help"
+  },
+  {
+    "area": "cli",
+    "feature": "squad export debate --version / -V",
+    "id": "cli.arg.squad.export.debate.version"
+  },
+  {
+    "area": "cli",
+    "feature": "squad export grill",
+    "id": "cli.command.squad.export.grill"
+  },
+  {
+    "area": "cli",
+    "feature": "squad export grill <id>",
+    "id": "cli.arg.squad.export.grill.id"
+  },
+  {
+    "area": "cli",
+    "feature": "squad export grill --help / -h",
+    "id": "cli.arg.squad.export.grill.help"
+  },
+  {
+    "area": "cli",
+    "feature": "squad export grill --version / -V",
+    "id": "cli.arg.squad.export.grill.version"
+  },
+  {
+    "area": "cli",
+    "feature": "squad export tournament",
+    "id": "cli.command.squad.export.tournament"
+  },
+  {
+    "area": "cli",
+    "feature": "squad export tournament <id>",
+    "id": "cli.arg.squad.export.tournament.id"
+  },
+  {
+    "area": "cli",
+    "feature": "squad export tournament --help / -h",
+    "id": "cli.arg.squad.export.tournament.help"
+  },
+  {
+    "area": "cli",
+    "feature": "squad export tournament --version / -V",
+    "id": "cli.arg.squad.export.tournament.version"
+  },
+  {
+    "area": "cli",
+    "feature": "squad export census",
+    "id": "cli.command.squad.export.census"
+  },
+  {
+    "area": "cli",
+    "feature": "squad export census <id>",
+    "id": "cli.arg.squad.export.census.id"
+  },
+  {
+    "area": "cli",
+    "feature": "squad export census --help / -h",
+    "id": "cli.arg.squad.export.census.help"
+  },
+  {
+    "area": "cli",
+    "feature": "squad export census --version / -V",
+    "id": "cli.arg.squad.export.census.version"
+  },
+  {
+    "area": "cli",
+    "feature": "squad export crosscheck",
+    "id": "cli.command.squad.export.crosscheck"
+  },
+  {
+    "area": "cli",
+    "feature": "squad export crosscheck <id>",
+    "id": "cli.arg.squad.export.crosscheck.id"
+  },
+  {
+    "area": "cli",
+    "feature": "squad export crosscheck --help / -h",
+    "id": "cli.arg.squad.export.crosscheck.help"
+  },
+  {
+    "area": "cli",
+    "feature": "squad export crosscheck --version / -V",
+    "id": "cli.arg.squad.export.crosscheck.version"
+  },
+  {
+    "area": "cli",
+    "feature": "squad export survey",
+    "id": "cli.command.squad.export.survey"
+  },
+  {
+    "area": "cli",
+    "feature": "squad export survey <id>",
+    "id": "cli.arg.squad.export.survey.id"
+  },
+  {
+    "area": "cli",
+    "feature": "squad export survey --help / -h",
+    "id": "cli.arg.squad.export.survey.help"
+  },
+  {
+    "area": "cli",
+    "feature": "squad export survey --version / -V",
+    "id": "cli.arg.squad.export.survey.version"
+  },
+  {
+    "area": "cli",
+    "feature": "squad export probe",
+    "id": "cli.command.squad.export.probe"
+  },
+  {
+    "area": "cli",
+    "feature": "squad export probe <id>",
+    "id": "cli.arg.squad.export.probe.id"
+  },
+  {
+    "area": "cli",
+    "feature": "squad export probe --help / -h",
+    "id": "cli.arg.squad.export.probe.help"
+  },
+  {
+    "area": "cli",
+    "feature": "squad export probe --version / -V",
+    "id": "cli.arg.squad.export.probe.version"
+  },
+  {
+    "area": "cli",
+    "feature": "squad export forge",
+    "id": "cli.command.squad.export.forge"
+  },
+  {
+    "area": "cli",
+    "feature": "squad export forge <id>",
+    "id": "cli.arg.squad.export.forge.id"
+  },
+  {
+    "area": "cli",
+    "feature": "squad export forge --help / -h",
+    "id": "cli.arg.squad.export.forge.help"
+  },
+  {
+    "area": "cli",
+    "feature": "squad export forge --version / -V",
+    "id": "cli.arg.squad.export.forge.version"
+  },
+  {
+    "area": "cli",
+    "feature": "squad export tune",
+    "id": "cli.command.squad.export.tune"
+  },
+  {
+    "area": "cli",
+    "feature": "squad export tune <id>",
+    "id": "cli.arg.squad.export.tune.id"
+  },
+  {
+    "area": "cli",
+    "feature": "squad export tune --help / -h",
+    "id": "cli.arg.squad.export.tune.help"
+  },
+  {
+    "area": "cli",
+    "feature": "squad export tune --version / -V",
+    "id": "cli.arg.squad.export.tune.version"
+  },
+  {
+    "area": "cli",
+    "feature": "squad export bass_ackwards_prd",
+    "id": "cli.command.squad.export.bass_ackwards_prd"
+  },
+  {
+    "area": "cli",
+    "feature": "squad export bass_ackwards_prd <id>",
+    "id": "cli.arg.squad.export.bass_ackwards_prd.id"
+  },
+  {
+    "area": "cli",
+    "feature": "squad export bass_ackwards_prd --help / -h",
+    "id": "cli.arg.squad.export.bass_ackwards_prd.help"
+  },
+  {
+    "area": "cli",
+    "feature": "squad export bass_ackwards_prd --version / -V",
+    "id": "cli.arg.squad.export.bass_ackwards_prd.version"
+  },
+  {
+    "area": "cli",
+    "feature": "squad export forecast",
+    "id": "cli.command.squad.export.forecast"
+  },
+  {
+    "area": "cli",
+    "feature": "squad export forecast <id>",
+    "id": "cli.arg.squad.export.forecast.id"
+  },
+  {
+    "area": "cli",
+    "feature": "squad export forecast --help / -h",
+    "id": "cli.arg.squad.export.forecast.help"
+  },
+  {
+    "area": "cli",
+    "feature": "squad export forecast --version / -V",
+    "id": "cli.arg.squad.export.forecast.version"
+  },
+  {
+    "area": "cli",
+    "feature": "squad export decide",
+    "id": "cli.command.squad.export.decide"
+  },
+  {
+    "area": "cli",
+    "feature": "squad export decide <id>",
+    "id": "cli.arg.squad.export.decide.id"
+  },
+  {
+    "area": "cli",
+    "feature": "squad export decide --help / -h",
+    "id": "cli.arg.squad.export.decide.help"
+  },
+  {
+    "area": "cli",
+    "feature": "squad export decide --version / -V",
+    "id": "cli.arg.squad.export.decide.version"
+  },
+  {
+    "area": "cli",
+    "feature": "squad export negotiate",
+    "id": "cli.command.squad.export.negotiate"
+  },
+  {
+    "area": "cli",
+    "feature": "squad export negotiate <id>",
+    "id": "cli.arg.squad.export.negotiate.id"
+  },
+  {
+    "area": "cli",
+    "feature": "squad export negotiate --help / -h",
+    "id": "cli.arg.squad.export.negotiate.help"
+  },
+  {
+    "area": "cli",
+    "feature": "squad export negotiate --version / -V",
+    "id": "cli.arg.squad.export.negotiate.version"
+  },
+  {
+    "area": "cli",
+    "feature": "squad export blow_it_up",
+    "id": "cli.command.squad.export.blow_it_up"
+  },
+  {
+    "area": "cli",
+    "feature": "squad export blow_it_up <id>",
+    "id": "cli.arg.squad.export.blow_it_up.id"
+  },
+  {
+    "area": "cli",
+    "feature": "squad export blow_it_up --help / -h",
+    "id": "cli.arg.squad.export.blow_it_up.help"
+  },
+  {
+    "area": "cli",
+    "feature": "squad export blow_it_up --version / -V",
+    "id": "cli.arg.squad.export.blow_it_up.version"
+  },
+  {
+    "area": "cli",
+    "feature": "squad export negative_nancy",
+    "id": "cli.command.squad.export.negative_nancy"
+  },
+  {
+    "area": "cli",
+    "feature": "squad export negative_nancy <id>",
+    "id": "cli.arg.squad.export.negative_nancy.id"
+  },
+  {
+    "area": "cli",
+    "feature": "squad export negative_nancy --help / -h",
+    "id": "cli.arg.squad.export.negative_nancy.help"
+  },
+  {
+    "area": "cli",
+    "feature": "squad export negative_nancy --version / -V",
+    "id": "cli.arg.squad.export.negative_nancy.version"
+  },
+  {
+    "area": "cli",
+    "feature": "squad export readback",
+    "id": "cli.command.squad.export.readback"
+  },
+  {
+    "area": "cli",
+    "feature": "squad export readback <id>",
+    "id": "cli.arg.squad.export.readback.id"
+  },
+  {
+    "area": "cli",
+    "feature": "squad export readback --help / -h",
+    "id": "cli.arg.squad.export.readback.help"
+  },
+  {
+    "area": "cli",
+    "feature": "squad export readback --version / -V",
+    "id": "cli.arg.squad.export.readback.version"
+  },
+  {
+    "area": "cli",
+    "feature": "squad export debug",
+    "id": "cli.command.squad.export.debug"
+  },
+  {
+    "area": "cli",
+    "feature": "squad export debug <id>",
+    "id": "cli.arg.squad.export.debug.id"
+  },
+  {
+    "area": "cli",
+    "feature": "squad export debug --help / -h",
+    "id": "cli.arg.squad.export.debug.help"
+  },
+  {
+    "area": "cli",
+    "feature": "squad export debug --version / -V",
+    "id": "cli.arg.squad.export.debug.version"
+  },
+  {
+    "area": "cli",
+    "feature": "squad export trace",
+    "id": "cli.command.squad.export.trace"
+  },
+  {
+    "area": "cli",
+    "feature": "squad export trace <id>",
+    "id": "cli.arg.squad.export.trace.id"
+  },
+  {
+    "area": "cli",
+    "feature": "squad export trace --help / -h",
+    "id": "cli.arg.squad.export.trace.help"
+  },
+  {
+    "area": "cli",
+    "feature": "squad export trace --version / -V",
+    "id": "cli.arg.squad.export.trace.version"
+  },
+  {
+    "area": "cli",
+    "feature": "squad export rank",
+    "id": "cli.command.squad.export.rank"
+  },
+  {
+    "area": "cli",
+    "feature": "squad export rank <id>",
+    "id": "cli.arg.squad.export.rank.id"
+  },
+  {
+    "area": "cli",
+    "feature": "squad export rank --help / -h",
+    "id": "cli.arg.squad.export.rank.help"
+  },
+  {
+    "area": "cli",
+    "feature": "squad export rank --version / -V",
+    "id": "cli.arg.squad.export.rank.version"
+  },
+  {
+    "area": "cli",
+    "feature": "squad export help",
+    "id": "cli.command.squad.export.help"
+  },
+  {
+    "area": "cli",
+    "feature": "squad export help room",
+    "id": "cli.command.squad.export.help.room"
+  },
+  {
+    "area": "cli",
+    "feature": "squad export help debate",
+    "id": "cli.command.squad.export.help.debate"
+  },
+  {
+    "area": "cli",
+    "feature": "squad export help grill",
+    "id": "cli.command.squad.export.help.grill"
+  },
+  {
+    "area": "cli",
+    "feature": "squad export help tournament",
+    "id": "cli.command.squad.export.help.tournament"
+  },
+  {
+    "area": "cli",
+    "feature": "squad export help census",
+    "id": "cli.command.squad.export.help.census"
+  },
+  {
+    "area": "cli",
+    "feature": "squad export help crosscheck",
+    "id": "cli.command.squad.export.help.crosscheck"
+  },
+  {
+    "area": "cli",
+    "feature": "squad export help survey",
+    "id": "cli.command.squad.export.help.survey"
+  },
+  {
+    "area": "cli",
+    "feature": "squad export help probe",
+    "id": "cli.command.squad.export.help.probe"
+  },
+  {
+    "area": "cli",
+    "feature": "squad export help forge",
+    "id": "cli.command.squad.export.help.forge"
+  },
+  {
+    "area": "cli",
+    "feature": "squad export help tune",
+    "id": "cli.command.squad.export.help.tune"
+  },
+  {
+    "area": "cli",
+    "feature": "squad export help bass_ackwards_prd",
+    "id": "cli.command.squad.export.help.bass_ackwards_prd"
+  },
+  {
+    "area": "cli",
+    "feature": "squad export help forecast",
+    "id": "cli.command.squad.export.help.forecast"
+  },
+  {
+    "area": "cli",
+    "feature": "squad export help decide",
+    "id": "cli.command.squad.export.help.decide"
+  },
+  {
+    "area": "cli",
+    "feature": "squad export help negotiate",
+    "id": "cli.command.squad.export.help.negotiate"
+  },
+  {
+    "area": "cli",
+    "feature": "squad export help blow_it_up",
+    "id": "cli.command.squad.export.help.blow_it_up"
+  },
+  {
+    "area": "cli",
+    "feature": "squad export help negative_nancy",
+    "id": "cli.command.squad.export.help.negative_nancy"
+  },
+  {
+    "area": "cli",
+    "feature": "squad export help readback",
+    "id": "cli.command.squad.export.help.readback"
+  },
+  {
+    "area": "cli",
+    "feature": "squad export help debug",
+    "id": "cli.command.squad.export.help.debug"
+  },
+  {
+    "area": "cli",
+    "feature": "squad export help trace",
+    "id": "cli.command.squad.export.help.trace"
+  },
+  {
+    "area": "cli",
+    "feature": "squad export help rank",
+    "id": "cli.command.squad.export.help.rank"
+  },
+  {
+    "area": "cli",
+    "feature": "squad export help help",
+    "id": "cli.command.squad.export.help.help"
+  },
+  {
+    "area": "cli",
+    "feature": "squad catalog",
+    "id": "cli.command.squad.catalog"
+  },
+  {
+    "area": "cli",
+    "feature": "squad catalog --refresh",
+    "id": "cli.arg.squad.catalog.refresh"
+  },
+  {
+    "area": "cli",
+    "feature": "squad catalog --help / -h",
+    "id": "cli.arg.squad.catalog.help"
+  },
+  {
+    "area": "cli",
+    "feature": "squad catalog --version / -V",
+    "id": "cli.arg.squad.catalog.version"
+  },
+  {
+    "area": "cli",
+    "feature": "squad catalog prove",
+    "id": "cli.command.squad.catalog.prove"
+  },
+  {
+    "area": "cli",
+    "feature": "squad catalog prove --free",
+    "id": "cli.arg.squad.catalog.prove.free"
+  },
+  {
+    "area": "cli",
+    "feature": "squad catalog prove --cheap",
+    "id": "cli.arg.squad.catalog.prove.cheap"
+  },
+  {
+    "area": "cli",
+    "feature": "squad catalog prove <model_ids>",
+    "id": "cli.arg.squad.catalog.prove.model_ids"
+  },
+  {
+    "area": "cli",
+    "feature": "squad catalog prove --max-usd",
+    "id": "cli.arg.squad.catalog.prove.max_usd"
+  },
+  {
+    "area": "cli",
+    "feature": "squad catalog prove --help / -h",
+    "id": "cli.arg.squad.catalog.prove.help"
+  },
+  {
+    "area": "cli",
+    "feature": "squad catalog prove --version / -V",
+    "id": "cli.arg.squad.catalog.prove.version"
+  },
+  {
+    "area": "cli",
+    "feature": "squad catalog help",
+    "id": "cli.command.squad.catalog.help"
+  },
+  {
+    "area": "cli",
+    "feature": "squad catalog help prove",
+    "id": "cli.command.squad.catalog.help.prove"
+  },
+  {
+    "area": "cli",
+    "feature": "squad catalog help help",
+    "id": "cli.command.squad.catalog.help.help"
+  },
+  {
+    "area": "cli",
+    "feature": "squad models",
+    "id": "cli.command.squad.models"
+  },
+  {
+    "area": "cli",
+    "feature": "squad models --help / -h",
+    "id": "cli.arg.squad.models.help"
+  },
+  {
+    "area": "cli",
+    "feature": "squad models --version / -V",
+    "id": "cli.arg.squad.models.version"
+  },
+  {
+    "area": "cli",
+    "feature": "squad sessions",
+    "id": "cli.command.squad.sessions"
+  },
+  {
+    "area": "cli",
+    "feature": "squad sessions --help / -h",
+    "id": "cli.arg.squad.sessions.help"
+  },
+  {
+    "area": "cli",
+    "feature": "squad sessions --version / -V",
+    "id": "cli.arg.squad.sessions.version"
+  },
+  {
+    "area": "cli",
+    "feature": "squad sessions list",
+    "id": "cli.command.squad.sessions.list"
+  },
+  {
+    "area": "cli",
+    "feature": "squad sessions list --help / -h",
+    "id": "cli.arg.squad.sessions.list.help"
+  },
+  {
+    "area": "cli",
+    "feature": "squad sessions list --version / -V",
+    "id": "cli.arg.squad.sessions.list.version"
+  },
+  {
+    "area": "cli",
+    "feature": "squad sessions rename",
+    "id": "cli.command.squad.sessions.rename"
+  },
+  {
+    "area": "cli",
+    "feature": "squad sessions rename <id>",
+    "id": "cli.arg.squad.sessions.rename.id"
+  },
+  {
+    "area": "cli",
+    "feature": "squad sessions rename <name>",
+    "id": "cli.arg.squad.sessions.rename.name"
+  },
+  {
+    "area": "cli",
+    "feature": "squad sessions rename --help / -h",
+    "id": "cli.arg.squad.sessions.rename.help"
+  },
+  {
+    "area": "cli",
+    "feature": "squad sessions rename --version / -V",
+    "id": "cli.arg.squad.sessions.rename.version"
+  },
+  {
+    "area": "cli",
+    "feature": "squad sessions delete",
+    "id": "cli.command.squad.sessions.delete"
+  },
+  {
+    "area": "cli",
+    "feature": "squad sessions delete <id>",
+    "id": "cli.arg.squad.sessions.delete.id"
+  },
+  {
+    "area": "cli",
+    "feature": "squad sessions delete --yes",
+    "id": "cli.arg.squad.sessions.delete.yes"
+  },
+  {
+    "area": "cli",
+    "feature": "squad sessions delete --with-files",
+    "id": "cli.arg.squad.sessions.delete.with_files"
+  },
+  {
+    "area": "cli",
+    "feature": "squad sessions delete --help / -h",
+    "id": "cli.arg.squad.sessions.delete.help"
+  },
+  {
+    "area": "cli",
+    "feature": "squad sessions delete --version / -V",
+    "id": "cli.arg.squad.sessions.delete.version"
+  },
+  {
+    "area": "cli",
+    "feature": "squad sessions help",
+    "id": "cli.command.squad.sessions.help"
+  },
+  {
+    "area": "cli",
+    "feature": "squad sessions help list",
+    "id": "cli.command.squad.sessions.help.list"
+  },
+  {
+    "area": "cli",
+    "feature": "squad sessions help rename",
+    "id": "cli.command.squad.sessions.help.rename"
+  },
+  {
+    "area": "cli",
+    "feature": "squad sessions help delete",
+    "id": "cli.command.squad.sessions.help.delete"
+  },
+  {
+    "area": "cli",
+    "feature": "squad sessions help help",
+    "id": "cli.command.squad.sessions.help.help"
+  },
+  {
+    "area": "cli",
+    "feature": "squad doctor",
+    "id": "cli.command.squad.doctor"
+  },
+  {
+    "area": "cli",
+    "feature": "squad doctor --env",
+    "id": "cli.arg.squad.doctor.env"
+  },
+  {
+    "area": "cli",
+    "feature": "squad doctor --online",
+    "id": "cli.arg.squad.doctor.online"
+  },
+  {
+    "area": "cli",
+    "feature": "squad doctor --setup-status",
+    "id": "cli.arg.squad.doctor.setup_status"
+  },
+  {
+    "area": "cli",
+    "feature": "squad doctor --help / -h",
+    "id": "cli.arg.squad.doctor.help"
+  },
+  {
+    "area": "cli",
+    "feature": "squad doctor --version / -V",
+    "id": "cli.arg.squad.doctor.version"
+  },
+  {
+    "area": "cli",
+    "feature": "squad help",
+    "id": "cli.command.squad.help"
+  },
+  {
+    "area": "cli",
+    "feature": "squad help completions",
+    "id": "cli.command.squad.help.completions"
+  },
+  {
+    "area": "cli",
+    "feature": "squad help man",
+    "id": "cli.command.squad.help.man"
+  },
+  {
+    "area": "cli",
+    "feature": "squad help modes",
+    "id": "cli.command.squad.help.modes"
+  },
+  {
+    "area": "cli",
+    "feature": "squad help run",
+    "id": "cli.command.squad.help.run"
+  },
+  {
+    "area": "cli",
+    "feature": "squad help run plan",
+    "id": "cli.command.squad.help.run.plan"
+  },
+  {
+    "area": "cli",
+    "feature": "squad help theme",
+    "id": "cli.command.squad.help.theme"
+  },
+  {
+    "area": "cli",
+    "feature": "squad help theme list",
+    "id": "cli.command.squad.help.theme.list"
+  },
+  {
+    "area": "cli",
+    "feature": "squad help theme new",
+    "id": "cli.command.squad.help.theme.new"
+  },
+  {
+    "area": "cli",
+    "feature": "squad help setup",
+    "id": "cli.command.squad.help.setup"
+  },
+  {
+    "area": "mcp-data",
+    "feature": "squad help mcp",
+    "id": "cli.command.squad.help.mcp"
+  },
+  {
+    "area": "cli",
+    "feature": "squad help send",
+    "id": "cli.command.squad.help.send"
+  },
+  {
+    "area": "cli",
+    "feature": "squad help export",
+    "id": "cli.command.squad.help.export"
+  },
+  {
+    "area": "cli",
+    "feature": "squad help export room",
+    "id": "cli.command.squad.help.export.room"
+  },
+  {
+    "area": "cli",
+    "feature": "squad help export debate",
+    "id": "cli.command.squad.help.export.debate"
+  },
+  {
+    "area": "cli",
+    "feature": "squad help export grill",
+    "id": "cli.command.squad.help.export.grill"
+  },
+  {
+    "area": "cli",
+    "feature": "squad help export tournament",
+    "id": "cli.command.squad.help.export.tournament"
+  },
+  {
+    "area": "cli",
+    "feature": "squad help export census",
+    "id": "cli.command.squad.help.export.census"
+  },
+  {
+    "area": "cli",
+    "feature": "squad help export crosscheck",
+    "id": "cli.command.squad.help.export.crosscheck"
+  },
+  {
+    "area": "cli",
+    "feature": "squad help export survey",
+    "id": "cli.command.squad.help.export.survey"
+  },
+  {
+    "area": "cli",
+    "feature": "squad help export probe",
+    "id": "cli.command.squad.help.export.probe"
+  },
+  {
+    "area": "cli",
+    "feature": "squad help export forge",
+    "id": "cli.command.squad.help.export.forge"
+  },
+  {
+    "area": "cli",
+    "feature": "squad help export tune",
+    "id": "cli.command.squad.help.export.tune"
+  },
+  {
+    "area": "cli",
+    "feature": "squad help export bass_ackwards_prd",
+    "id": "cli.command.squad.help.export.bass_ackwards_prd"
+  },
+  {
+    "area": "cli",
+    "feature": "squad help export forecast",
+    "id": "cli.command.squad.help.export.forecast"
+  },
+  {
+    "area": "cli",
+    "feature": "squad help export decide",
+    "id": "cli.command.squad.help.export.decide"
+  },
+  {
+    "area": "cli",
+    "feature": "squad help export negotiate",
+    "id": "cli.command.squad.help.export.negotiate"
+  },
+  {
+    "area": "cli",
+    "feature": "squad help export blow_it_up",
+    "id": "cli.command.squad.help.export.blow_it_up"
+  },
+  {
+    "area": "cli",
+    "feature": "squad help export negative_nancy",
+    "id": "cli.command.squad.help.export.negative_nancy"
+  },
+  {
+    "area": "cli",
+    "feature": "squad help export readback",
+    "id": "cli.command.squad.help.export.readback"
+  },
+  {
+    "area": "cli",
+    "feature": "squad help export debug",
+    "id": "cli.command.squad.help.export.debug"
+  },
+  {
+    "area": "cli",
+    "feature": "squad help export trace",
+    "id": "cli.command.squad.help.export.trace"
+  },
+  {
+    "area": "cli",
+    "feature": "squad help export rank",
+    "id": "cli.command.squad.help.export.rank"
+  },
+  {
+    "area": "cli",
+    "feature": "squad help catalog",
+    "id": "cli.command.squad.help.catalog"
+  },
+  {
+    "area": "cli",
+    "feature": "squad help catalog prove",
+    "id": "cli.command.squad.help.catalog.prove"
+  },
+  {
+    "area": "cli",
+    "feature": "squad help models",
+    "id": "cli.command.squad.help.models"
+  },
+  {
+    "area": "cli",
+    "feature": "squad help sessions",
+    "id": "cli.command.squad.help.sessions"
+  },
+  {
+    "area": "cli",
+    "feature": "squad help sessions list",
+    "id": "cli.command.squad.help.sessions.list"
+  },
+  {
+    "area": "cli",
+    "feature": "squad help sessions rename",
+    "id": "cli.command.squad.help.sessions.rename"
+  },
+  {
+    "area": "cli",
+    "feature": "squad help sessions delete",
+    "id": "cli.command.squad.help.sessions.delete"
+  },
+  {
+    "area": "cli",
+    "feature": "squad help doctor",
+    "id": "cli.command.squad.help.doctor"
+  },
+  {
+    "area": "cli",
+    "feature": "squad help help",
+    "id": "cli.command.squad.help.help"
+  },
+  {
+    "area": "cli",
+    "feature": "$forge",
+    "id": "mode.forge"
+  },
+  {
+    "area": "cli",
+    "feature": "$tune",
+    "id": "mode.tune"
+  },
+  {
+    "area": "cli",
+    "feature": "$bass_ackwards_prd",
+    "id": "mode.bass_ackwards_prd"
+  },
+  {
+    "area": "cli",
+    "feature": "$forecast",
+    "id": "mode.forecast"
+  },
+  {
+    "area": "cli",
+    "feature": "$decide",
+    "id": "mode.decide"
+  },
+  {
+    "area": "cli",
+    "feature": "$negotiate",
+    "id": "mode.negotiate"
+  },
+  {
+    "area": "cli",
+    "feature": "$blow_it_up",
+    "id": "mode.blow_it_up"
+  },
+  {
+    "area": "cli",
+    "feature": "$negative_nancy",
+    "id": "mode.negative_nancy"
+  },
+  {
+    "area": "cli",
+    "feature": "$readback",
+    "id": "mode.readback"
+  },
+  {
+    "area": "cli",
+    "feature": "$debug",
+    "id": "mode.debug"
+  },
+  {
+    "area": "cli",
+    "feature": "$trace",
+    "id": "mode.trace"
+  },
+  {
+    "area": "cli",
+    "feature": "$rank",
+    "id": "mode.rank"
+  },
+  {
+    "area": "cli",
+    "feature": "$debate",
+    "id": "mode.debate"
+  },
+  {
+    "area": "cli",
+    "feature": "$tournament",
+    "id": "mode.tournament"
+  },
+  {
+    "area": "cli",
+    "feature": "$grill",
+    "id": "mode.grill"
+  },
+  {
+    "area": "cli",
+    "feature": "$census",
+    "id": "mode.census"
+  },
+  {
+    "area": "cli",
+    "feature": "$crosscheck",
+    "id": "mode.crosscheck"
+  },
+  {
+    "area": "cli",
+    "feature": "$survey",
+    "id": "mode.survey"
+  },
+  {
+    "area": "cli",
+    "feature": "$probe",
+    "id": "mode.probe"
+  },
+  {
+    "area": "cli",
+    "feature": "$review",
+    "id": "verb.reserved.review"
+  },
+  {
+    "area": "cli",
+    "feature": "$reveal",
+    "id": "verb.reserved.reveal"
+  },
+  {
+    "area": "cli",
+    "feature": "$vote",
+    "id": "verb.reserved.vote"
+  },
+  {
+    "area": "cli",
+    "feature": "$summarize",
+    "id": "verb.reserved.summarize"
+  },
+  {
+    "area": "cli",
+    "feature": "$why_it_fails",
+    "id": "verb.alias.why_it_fails"
+  },
+  {
+    "area": "tui",
+    "feature": "/set [NAME VALUE] (omit to list settings)",
+    "id": "tui.slash.set"
+  },
+  {
+    "area": "tui",
+    "feature": "/answer <literal text>",
+    "id": "tui.slash.answer"
+  },
+  {
+    "area": "tui",
+    "feature": "/stop [@nick]",
+    "id": "tui.slash.stop"
+  },
+  {
+    "area": "tui",
+    "feature": "/judge [debateId]",
+    "id": "tui.slash.judge"
+  },
+  {
+    "area": "tui",
+    "feature": "/regen [messageId]",
+    "id": "tui.slash.regen"
+  },
+  {
+    "area": "tui",
+    "feature": "/clear ",
+    "id": "tui.slash.clear"
+  },
+  {
+    "area": "tui",
+    "feature": "/who ",
+    "id": "tui.slash.who"
+  },
+  {
+    "area": "tui",
+    "feature": "/ping ",
+    "id": "tui.slash.ping"
+  },
+  {
+    "area": "tui",
+    "feature": "/models ",
+    "id": "tui.slash.models"
+  },
+  {
+    "area": "tui",
+    "feature": "/help ",
+    "id": "tui.slash.help"
+  },
+  {
+    "area": "tui",
+    "feature": "/export <scope> [contestId] (see scopes below)",
+    "id": "tui.slash.export"
+  },
+  {
+    "area": "tui",
+    "feature": "/save [path]",
+    "id": "tui.slash.save"
+  },
+  {
+    "area": "tui",
+    "feature": "/continue [\"<plan>\"]",
+    "id": "tui.slash.continue"
+  },
+  {
+    "area": "tui",
+    "feature": "/accept <cellId…> -- <reason>",
+    "id": "tui.slash.accept"
+  },
+  {
+    "area": "cli",
+    "feature": "ROUNDS",
+    "id": "setting.ROUNDS"
+  },
+  {
+    "area": "cli",
+    "feature": "GRILL_ROUNDS",
+    "id": "setting.GRILL_ROUNDS"
+  },
+  {
+    "area": "cli",
+    "feature": "CENSUS_PASSES",
+    "id": "setting.CENSUS_PASSES"
+  },
+  {
+    "area": "cli",
+    "feature": "NEGOTIATE_ROUNDS",
+    "id": "setting.NEGOTIATE_ROUNDS"
+  },
+  {
+    "area": "cli",
+    "feature": "READBACK_ROUNDS",
+    "id": "setting.READBACK_ROUNDS"
+  },
+  {
+    "area": "cli",
+    "feature": "DEBUG_ROUNDS",
+    "id": "setting.DEBUG_ROUNDS"
+  },
+  {
+    "area": "cli",
+    "feature": "TUNE_GENERATIONS",
+    "id": "setting.TUNE_GENERATIONS"
+  },
+  {
+    "area": "cli",
+    "feature": "PRD_HUMAN_REVIEW",
+    "id": "setting.PRD_HUMAN_REVIEW"
+  },
+  {
+    "area": "tui",
+    "feature": "Some(GuidedMenus): $ — Switch to the mode prompt",
+    "id": "tui.key.Some(GuidedMenus).Setup.$"
+  },
+  {
+    "area": "tui",
+    "feature": "Some(GuidedMenus): @ — Switch to the member prompt",
+    "id": "tui.key.Some(GuidedMenus).Setup.@"
+  },
+  {
+    "area": "tui",
+    "feature": "Some(WizardKey): Alt+o — Open key page",
+    "id": "tui.key.Some(WizardKey).Setup.Alt+o"
+  },
+  {
+    "area": "tui",
+    "feature": "Some(ModelPicker): e — Toggle expert model details",
+    "id": "tui.key.Some(ModelPicker).Setup.e"
+  },
+  {
+    "area": "tui",
+    "feature": "Some(ModelPicker): f — Select working free models",
+    "id": "tui.key.Some(ModelPicker).Setup.f"
+  },
+  {
+    "area": "tui",
+    "feature": "Some(ModelPicker): u — Use ready models",
+    "id": "tui.key.Some(ModelPicker).Setup.u"
+  },
+  {
+    "area": "tui",
+    "feature": "Some(ModelPicker): s — Include shaky models",
+    "id": "tui.key.Some(ModelPicker).Setup.s"
+  },
+  {
+    "area": "tui",
+    "feature": "Some(ModelPicker): j — Next model",
+    "id": "tui.key.Some(ModelPicker).Setup.j"
+  },
+  {
+    "area": "tui",
+    "feature": "Some(ModelPicker): k — Previous model",
+    "id": "tui.key.Some(ModelPicker).Setup.k"
+  },
+  {
+    "area": "tui",
+    "feature": "Some(GuidedMenus): 0 — Back",
+    "id": "tui.key.Some(GuidedMenus).Setup.0"
+  },
+  {
+    "area": "tui",
+    "feature": "None: Ctrl+G — Toggle expert / guided menus",
+    "id": "tui.key.None.Guidance.Ctrl+G"
+  },
+  {
+    "area": "tui",
+    "feature": "None: Ctrl+P — commands",
+    "id": "tui.key.None.Palette.Ctrl+P"
+  },
+  {
+    "area": "tui",
+    "feature": "None: Ctrl+L — Clear and repaint the screen",
+    "id": "tui.key.None.Redraw.Ctrl+L"
+  },
+  {
+    "area": "tui",
+    "feature": "None: Ctrl+Z — Suspend unavailable: notice explains Ctrl+C to quit",
+    "id": "tui.key.None.Suspend.Ctrl+Z"
+  },
+  {
+    "area": "tui",
+    "feature": "None: F1 — Help",
+    "id": "tui.key.None.Help.F1"
+  },
+  {
+    "area": "tui",
+    "feature": "None: ? — Help",
+    "id": "tui.key.None.Help.?"
+  },
+  {
+    "area": "tui",
+    "feature": "None: Esc — Back one step; press twice to stop a contest",
+    "id": "tui.key.None.Escape.Esc"
+  },
+  {
+    "area": "tui",
+    "feature": "None: F6 — Focus",
+    "id": "tui.key.None.Focus.F6"
+  },
+  {
+    "area": "tui",
+    "feature": "None: F8 — Models: identity and usage",
+    "id": "tui.key.None.Participants.F8"
+  },
+  {
+    "area": "tui",
+    "feature": "None: F7 — Details",
+    "id": "tui.key.None.Detail.F7"
+  },
+  {
+    "area": "tui",
+    "feature": "None: F5 — Grid",
+    "id": "tui.key.None.Grid.F5"
+  },
+  {
+    "area": "tui",
+    "feature": "None: F9 — Trace claim",
+    "id": "tui.key.None.Trace.F9"
+  },
+  {
+    "area": "tui",
+    "feature": "None: F12 — Diagnostics",
+    "id": "tui.key.None.Debug.F12"
+  },
+  {
+    "area": "tui",
+    "feature": "None: PgUp — Page up",
+    "id": "tui.key.None.PageUp.PgUp"
+  },
+  {
+    "area": "tui",
+    "feature": "None: PgDn — Page down",
+    "id": "tui.key.None.PageDown.PgDn"
+  },
+  {
+    "area": "tui",
+    "feature": "None: End — Return live",
+    "id": "tui.key.None.End.End"
+  },
+  {
+    "area": "tui",
+    "feature": "None: Ctrl+F — Search",
+    "id": "tui.key.None.Search.Ctrl+F"
+  },
+  {
+    "area": "tui",
+    "feature": "None: Ctrl+Y — Copy",
+    "id": "tui.key.None.Copy.Ctrl+Y"
+  },
+  {
+    "area": "tui",
+    "feature": "None: Ctrl+C — Cancel running work; otherwise quit",
+    "id": "tui.key.None.Quit.Ctrl+C"
+  },
+  {
+    "area": "tui",
+    "feature": "None: Up — Previous",
+    "id": "tui.key.None.Up.Up"
+  },
+  {
+    "area": "tui",
+    "feature": "None: Down — Next",
+    "id": "tui.key.None.Down.Down"
+  },
+  {
+    "area": "tui",
+    "feature": "None: Enter — Open / submit",
+    "id": "tui.key.None.Enter.Enter"
+  },
+  {
+    "area": "tui",
+    "feature": "None: / — Filter topics",
+    "id": "tui.key.None.Filter./"
+  },
+  {
+    "area": "tui",
+    "feature": "None: Ctrl+U — Clear to line start",
+    "id": "tui.key.None.ClearLine.Ctrl+U"
+  },
+  {
+    "area": "tui",
+    "feature": "None: Tab — Complete",
+    "id": "tui.key.None.Complete.Tab"
+  },
+  {
+    "area": "tui",
+    "feature": "None: Space — Select reply",
+    "id": "tui.key.None.Select.Space"
+  },
+  {
+    "area": "tui",
+    "feature": "None: t — Retry reply",
+    "id": "tui.key.None.Retry.t"
+  },
+  {
+    "area": "tui",
+    "feature": "None: r — Regenerate reply",
+    "id": "tui.key.None.Regenerate.r"
+  },
+  {
+    "area": "tui",
+    "feature": "None: x — Stop reply",
+    "id": "tui.key.None.Stop.x"
+  },
+  {
+    "area": "tui",
+    "feature": "None: y — Confirm plan",
+    "id": "tui.key.None.Confirm.y"
+  },
+  {
+    "area": "tui",
+    "feature": "None: n — Cancel plan",
+    "id": "tui.key.None.Cancel.n"
+  },
+  {
+    "area": "tui",
+    "feature": "None: Alt+Up — Recall previous submitted input",
+    "id": "tui.key.None.HistoryPrevious.Alt+Up"
+  },
+  {
+    "area": "tui",
+    "feature": "None: Alt+Down — Recall next submitted input",
+    "id": "tui.key.None.HistoryNext.Alt+Down"
+  },
+  {
+    "area": "tui",
+    "feature": "None: Shift+Enter — Previous search match; newline in the composer (Kitty)",
+    "id": "tui.key.None.SearchPrevious.Shift+Enter"
+  },
+  {
+    "area": "tui",
+    "feature": "None: Ctrl+W — Delete previous word",
+    "id": "tui.key.None.DeleteWord.Ctrl+W"
+  },
+  {
+    "area": "tui",
+    "feature": "None: Ctrl+K — Delete to end of line",
+    "id": "tui.key.None.KillLine.Ctrl+K"
+  },
+  {
+    "area": "tui",
+    "feature": "None: Ctrl+E — Go to end of line",
+    "id": "tui.key.None.LineEnd.Ctrl+E"
+  },
+  {
+    "area": "tui",
+    "feature": "Some(Composer): Ctrl+J — newline",
+    "id": "tui.key.Some(Composer).Editor.Ctrl+J"
+  },
+  {
+    "area": "tui",
+    "feature": "Some(Composer): Alt+Enter — newline",
+    "id": "tui.key.Some(Composer).Editor.Alt+Enter"
+  },
+  {
+    "area": "tui",
+    "feature": "Some(Composer): Up / Down — Recall previous / next submitted input on the first / last line",
+    "id": "tui.key.Some(Composer).Editor.Up / Down"
+  },
+  {
+    "area": "tui",
+    "feature": "Some(Composer): Esc — Put your draft back after recalling history",
+    "id": "tui.key.Some(Composer).Editor.Esc"
+  },
+  {
+    "area": "tui",
+    "feature": "Some(Composer): Ctrl+A — Select all input",
+    "id": "tui.key.Some(Composer).Editor.Ctrl+A"
+  },
+  {
+    "area": "tui",
+    "feature": "Some(Composer): Shift+Left — Extend selection left",
+    "id": "tui.key.Some(Composer).Editor.Shift+Left"
+  },
+  {
+    "area": "tui",
+    "feature": "Some(Composer): Shift+Right — Extend selection right",
+    "id": "tui.key.Some(Composer).Editor.Shift+Right"
+  },
+  {
+    "area": "tui",
+    "feature": "Some(Composer): Shift+Up — Extend selection up",
+    "id": "tui.key.Some(Composer).Editor.Shift+Up"
+  },
+  {
+    "area": "tui",
+    "feature": "Some(Composer): Shift+Down — Extend selection down",
+    "id": "tui.key.Some(Composer).Editor.Shift+Down"
+  },
+  {
+    "area": "tui",
+    "feature": "Some(Composer): Shift+Home — Select to line start",
+    "id": "tui.key.Some(Composer).Editor.Shift+Home"
+  },
+  {
+    "area": "tui",
+    "feature": "Some(Composer): Shift+End — Select to line end",
+    "id": "tui.key.Some(Composer).Editor.Shift+End"
+  },
+  {
+    "area": "tui",
+    "feature": "Some(Composer): Shift+Tab — Previous suggestion",
+    "id": "tui.key.Some(Composer).Editor.Shift+Tab"
+  },
+  {
+    "area": "tui",
+    "feature": "Some(Composer): Mouse wheel — Scroll transcript or roster under pointer",
+    "id": "tui.key.Some(Composer).Editor.Mouse wheel"
+  },
+  {
+    "area": "tui",
+    "feature": "Some(Composer): Left click — Focus composer or transcript; select clicked reply (SQUAD_MOUSE=off disables capture for native selection)",
+    "id": "tui.key.Some(Composer).Editor.Left click"
+  },
+  {
+    "area": "tui",
+    "feature": "Some(Composer): Ctrl+R — Insert last recipients and focus composer",
+    "id": "tui.key.Some(Composer).Editor.Ctrl+R"
+  },
+  {
+    "area": "tui",
+    "feature": "Some(Commands): g — Global keys in help",
+    "id": "tui.key.Some(Commands).Globals.g"
+  },
+  {
+    "area": "tui",
+    "feature": "Some(Participants): q — Close panel",
+    "id": "tui.key.Some(Participants).Escape.q"
+  },
+  {
+    "area": "tui",
+    "feature": "Some(Debug): q — Close panel",
+    "id": "tui.key.Some(Debug).Escape.q"
+  },
+  {
+    "area": "tui",
+    "feature": "Some(Settings): q — Close panel",
+    "id": "tui.key.Some(Settings).Escape.q"
+  },
+  {
+    "area": "tui",
+    "feature": "Some(Actions): q — Close panel",
+    "id": "tui.key.Some(Actions).Escape.q"
+  },
+  {
+    "area": "tui",
+    "feature": "Some(Confirm): q — Cancel plan",
+    "id": "tui.key.Some(Confirm).Cancel.q"
+  },
+  {
+    "area": "tui",
+    "feature": "Some(Transcript): q — Quit from transcript",
+    "id": "tui.key.Some(Transcript).Quit.q"
+  },
+  {
+    "area": "tui",
+    "feature": "Some(Commands): Tab — Toggle the topic index in help",
+    "id": "tui.key.Some(Commands).Editor.Tab"
+  },
+  {
+    "area": "tui",
+    "feature": "Some(Composer): Left — Move cursor left",
+    "id": "tui.key.Some(Composer).Editor.Left"
+  },
+  {
+    "area": "tui",
+    "feature": "Some(Composer): Right — Move cursor right",
+    "id": "tui.key.Some(Composer).Editor.Right"
+  },
+  {
+    "area": "tui",
+    "feature": "Some(Composer): Home — Go to line start",
+    "id": "tui.key.Some(Composer).Editor.Home"
+  },
+  {
+    "area": "tui",
+    "feature": "Some(Composer): Backspace — Delete previous character; edit the filter inside help",
+    "id": "tui.key.Some(Composer).Editor.Backspace"
+  },
+  {
+    "area": "tui",
+    "feature": "Some(Composer): Delete — Delete next character",
+    "id": "tui.key.Some(Composer).Editor.Delete"
+  },
+  {
+    "area": "tui",
+    "feature": "Some(ScanConsent): f — Scan free models",
+    "id": "tui.key.Some(ScanConsent).Select.f"
+  },
+  {
+    "area": "tui",
+    "feature": "Some(ScanConsent): a — Approve paid model checks",
+    "id": "tui.key.Some(ScanConsent).Confirm.a"
+  },
+  {
+    "area": "tui",
+    "feature": "Some(GuidedMenus): w — Write or revise the PRD in a result menu",
+    "id": "tui.key.Some(GuidedMenus).MenuChoice.w"
+  },
+  {
+    "area": "tui",
+    "feature": "Some(ResultReader): d — Toggle technical run details / return to result",
+    "id": "tui.key.Some(ResultReader).ResultDetails.d"
+  },
+  {
+    "area": "tui",
+    "feature": "Some(ResultReader): Home — Start of document",
+    "id": "tui.key.Some(ResultReader).Up.Home"
+  },
+  {
+    "area": "tui",
+    "feature": "Some(ResultReader): g — Start of document",
+    "id": "tui.key.Some(ResultReader).Up.g"
+  },
+  {
+    "area": "tui",
+    "feature": "Some(ResultReader): End — End of document",
+    "id": "tui.key.Some(ResultReader).End.End"
+  },
+  {
+    "area": "tui",
+    "feature": "Some(ResultReader): G — End of document",
+    "id": "tui.key.Some(ResultReader).End.G"
+  },
+  {
+    "area": "tui",
+    "feature": "Some(FreeQuota): p — Review paid switching; request a quote",
+    "id": "tui.key.Some(FreeQuota).MenuChoice.p"
+  },
+  {
+    "area": "tui",
+    "feature": "Some(FreeQuota): c — Approve the exact displayed paid quote when available",
+    "id": "tui.key.Some(FreeQuota).Confirm.c"
+  },
+  {
+    "area": "tui",
+    "feature": "Some(FreeQuota): q — Quit when idle; cancel active work first",
+    "id": "tui.key.Some(FreeQuota).Cancel.q"
+  }
+]

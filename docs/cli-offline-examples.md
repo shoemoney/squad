@@ -20,7 +20,7 @@ The script prints each exact command after checking its exit code. Run it withou
 `--scope` for the complete set; repeat `--scope NAME` to inspect selected exports.
 It runs examples for the root help and version, modes, sessions, models, catalog,
 catalog proof, doctor (including `--env`, `--online`, and `--setup-status`), themes,
-MCP initialization, send, every export format, planning, all three completions,
+MCP initialization, send, every export format, planning, the three packaged completions,
 and the manual. `setup` is checked for the documented noninteractive refusal
 (exit 2); interactive setup belongs to the wizard's terminal tests.
 
@@ -44,7 +44,9 @@ cargo test -p squad-cli --test cli_surface
 The test checks the committed help snapshots, reference, and all four generated
 release files. Bash and zsh syntax are checked on wick; fish syntax is checked
 when fish is installed (fish is absent on wick). Generation is tested for all
-three shells regardless of which shells are installed. `dist-workspace.toml`
+three packaged shells regardless of which shells are installed. The command itself
+also promises PowerShell and Elvish, as listed in the generated reference; the
+release CLI gate requires all five to be advertised and generated. `dist-workspace.toml`
 includes the generated files in both release archives; the Homebrew formula
 installs them into its completion and man directories. The generator uses the
 package version for the manual, so build timestamps and commits do not make the

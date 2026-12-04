@@ -454,13 +454,50 @@ impl CensusReport {
     }
     /// `Found {n}; estimated {lo} to {hi} still unfound.`, or `Nothing found yet.`
     pub fn headline(&self) -> String {
-        match (self.estimate_low, self.estimate_high) {
+        let mut headline = match (self.estimate_low, self.estimate_high) {
             (Some(lo), Some(hi)) if self.found() > 0 => format!(
                 "Found {}; estimated {lo:.1} to {hi:.1} still unfound.",
                 self.found()
             ),
             _ => CENSUS_NOTHING_FOUND.into(),
+        };
+        let confirmed = self
+            .gaps
+            .iter()
+            .filter(|gap| gap.disposition == CensusDisposition::Confirmed)
+            .count();
+        let unresolved = self
+            .gaps
+            .iter()
+            .filter(|gap| gap.disposition == CensusDisposition::Unresolved)
+            .count();
+        if unresolved > 0 || !self.missing.is_empty() || !self.additions.is_empty() {
+            headline.push_str(&format!(" Confirmed gaps: {confirmed}; rating additions: {}; unresolved gaps: {unresolved}.", self.additions.len()));
+            let mut members = std::collections::BTreeMap::<String, Vec<String>>::new();
+            for missing in &self.missing {
+                let phase = match missing.step.as_str() {
+                    "census.hunt" => "gap search".to_owned(),
+                    "census.rate" => "gap review".to_owned(),
+                    other => crate::human::humanize(other),
+                };
+                let phases = members.entry(missing.member.to_string()).or_default();
+                if !phases.contains(&phase) {
+                    phases.push(phase);
+                }
+            }
+            let mut groups = std::collections::BTreeMap::<Vec<String>, Vec<String>>::new();
+            for (member, phases) in members {
+                groups.entry(phases).or_default().push(format!("@{member}"));
+            }
+            for (phases, members) in groups {
+                headline.push_str(&format!(
+                    " {} did not contribute: {}.",
+                    members.join(", "),
+                    phases.join(", ")
+                ));
+            }
         }
+        headline
     }
     /// Quiet only when the upper bound is below 2, the pass found no new confirmed
     /// gap, every required participant finished, and no rating evidence is unresolved.

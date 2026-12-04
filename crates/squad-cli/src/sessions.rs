@@ -986,6 +986,8 @@ pub struct Summary {
     pub cost_micros: i64,
     pub damaged: bool,
     pub store_path: PathBuf,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub diagnostic: Option<String>,
 }
 
 /// Shortest prefix of at least 8 characters that no other id shares, so that
@@ -1002,19 +1004,27 @@ pub fn short_id(id: &str, all: &[String]) -> String {
 /// Newest first. Opens no room and creates no session, but applies the same
 /// migration and index repair as every other command.
 pub fn list(root: &Path) -> Result<Vec<Summary>, RoomError> {
-    list_impl(root, true)
+    list_impl(root, true, true)
 }
-fn list_impl(root: &Path, diagnostics: bool) -> Result<Vec<Summary>, RoomError> {
+/// JSON carries actionable damaged-store diagnostics in each row, never stderr.
+pub fn list_json(root: &Path) -> Result<Vec<Summary>, RoomError> {
+    list_impl(root, false, false)
+}
+/// Quiet callers receive the same data without human messages.
+pub fn list_silent(root: &Path) -> Result<Vec<Summary>, RoomError> {
+    list_impl(root, false, false)
+}
+fn list_impl(root: &Path, diagnostics: bool, progress: bool) -> Result<Vec<Summary>, RoomError> {
     match select(root, Some(""), false) {
         Ok(session) => {
             for notice in session.notices {
-                if diagnostics {
+                if progress {
                     eprintln!("{notice}");
                 }
             }
         }
         Err(error) if error.code == ErrorCode::SESSION_NOT_FOUND => {
-            if diagnostics && root.join("sessions.db").exists() {
+            if progress && root.join("sessions.db").exists() {
                 eprintln!("{}", error.message);
             }
             if !root.join("sessions.db").exists() {
@@ -1068,6 +1078,10 @@ fn list_impl(root: &Path, diagnostics: bool) -> Result<Vec<Summary>, RoomError> 
                     .unwrap_or_default(),
                 opened_millis: opened,
                 damaged,
+                diagnostic: damaged.then(|| format!(
+                    "Session {id} store is damaged or missing: {}. Cause: store could not be read.\nRestore (recommended): restore this store from backup.\nStart fresh: run a bare squad to start a new session.",
+                    dir.join("squad.db").display()
+                )),
                 store_path: dir.join("squad.db"),
                 messages: message_count(&dir),
                 first_prompt: first_prompt(&dir).unwrap_or_else(|_| "(prompt unavailable)".into()),
@@ -1192,7 +1206,7 @@ impl DeleteReceipt {
             options.mode(0o600).custom_flags(libc::O_NOFOLLOW);
         }
         let file = options.open(&path).map_err(|error| unavailable(format!(
-            "Could not reserve session deletion; session data was kept. Existing receipts are never replaced. Restore the session from backup or choose another session. Cause: {error}"
+            "Could not reserve session deletion; session data was kept. Existing receipts are never replaced. Cause: {error}\nKeep data (recommended): choose another session or leave this one unchanged.\nRecover: restore this session from backup before retrying deletion."
         )))?;
         let mut receipt = Self {
             path,
@@ -1247,44 +1261,6 @@ impl Drop for DeleteReceipt {
     }
 }
 
-// Caller holds the index and room leases and has checked the persisted identity.
-// Only our recognizable abandoned precommit reservation may be reclaimed.
-fn recover_pending_delete(session: &Session) -> Result<(), RoomError> {
-    use std::io::Read;
-    let path = session.data_dir.join(".deleted");
-    if !path.exists() || is_deleted(&session.data_dir) {
-        return Ok(());
-    }
-    let mut options = std::fs::OpenOptions::new();
-    options.read(true);
-    #[cfg(unix)]
-    {
-        use std::os::unix::fs::OpenOptionsExt;
-        options.custom_flags(libc::O_NOFOLLOW | libc::O_NONBLOCK);
-    }
-    let file = options.open(&path).map_err(unavailable)?;
-    let mut token = String::new();
-    (&file)
-        .take(128)
-        .read_to_string(&mut token)
-        .map_err(unavailable)?;
-    let recognized = token
-        .strip_prefix(PENDING_DELETE)
-        .and_then(|id| id.strip_suffix('\n'))
-        .is_some_and(|id| uuid::Uuid::parse_str(id).is_ok());
-    if recognized {
-        let reservation = DeleteReceipt {
-            path,
-            file,
-            token,
-            committed: false,
-        };
-        // Drop checks the inode again and never removes a replacement receipt.
-        drop(reservation);
-    }
-    Ok(())
-}
-
 /// Retain the ledger under a retired UUID; a disposable index rebuild cannot
 /// resurrect a tombstoned database. The room lease also excludes other processes.
 pub fn delete(root: &Path, prefix: &str, with_files: bool) -> Result<String, RoomError> {
@@ -1306,7 +1282,6 @@ pub fn delete(root: &Path, prefix: &str, with_files: bool) -> Result<String, Roo
         ));
     }
     prepare_writer(root)?;
-    recover_pending_delete(&session)?;
     let mut receipt = DeleteReceipt::claim(&session.data_dir)?;
     managed_directory(&root.join("deleted-sessions"), true)?;
     managed_directory(&archive, true)?;
@@ -1564,17 +1539,18 @@ pub struct Navigation {
 }
 impl squad_tui::session_picker::SessionNavigation for Navigation {
     fn list(&self) -> Result<Vec<squad_tui::session_picker::SessionEntry>, String> {
-        list_impl(&self.root, false)
+        list_impl(&self.root, false, false)
             .map(|rows| {
                 rows.into_iter()
                     .map(|row| squad_tui::session_picker::SessionEntry {
                         id: row.id,
                         label: format!(
-                            "{} · {} · {} · ${:.4}",
+                            "{} · {} · {} · ${}.{:06}",
                             row.name,
                             row.last_opened,
                             row.mode,
-                            row.cost_micros as f64 / 1_000_000.0
+                            row.cost_micros / 1_000_000,
+                            row.cost_micros % 1_000_000
                         ),
                         unavailable: row.damaged,
                     })
@@ -1635,6 +1611,56 @@ impl squad_tui::session_picker::SessionNavigation for Navigation {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn picker_preserves_microdollars_and_separate_session_ledgers() {
+        let root = tempfile::tempdir().unwrap();
+        let session = select(root.path(), None, true).unwrap();
+        let mut db = squad_store::open(session.data_dir.join("squad.db")).unwrap();
+        squad_store::schema::migrate(&mut db).unwrap();
+        db.execute_batch("INSERT INTO spend_daily(day,spent_micros,reserved_micros,unknown_calls) VALUES ('2026-12-04',1,0,0);").unwrap();
+        let fresh = select(root.path(), None, true).unwrap();
+        let mut fresh_db = squad_store::open(fresh.data_dir.join("squad.db")).unwrap();
+        squad_store::schema::migrate(&mut fresh_db).unwrap();
+        assert_eq!(
+            squad_store::accounting::daily(&db, "2026-12-04")
+                .unwrap()
+                .spent_micros,
+            1
+        );
+        assert_eq!(
+            squad_store::accounting::daily(&fresh_db, "2026-12-04")
+                .unwrap()
+                .spent_micros,
+            0
+        );
+        drop(fresh_db);
+        drop(db);
+        let config = squad_protocol::SquadConfig::load_with_env(
+            &squad_protocol::config::LoadOptions {
+                env_file: Some("/dev/null".into()),
+                data_dir: Some(root.path().into()),
+                working_dir: root.path().into(),
+                config_dir: None,
+                default_data_dir: root.path().into(),
+            },
+            &std::collections::BTreeMap::from([(
+                "OPENROUTER_API_KEY".into(),
+                "fixture-only".into(),
+            )]),
+        )
+        .unwrap();
+        let navigation = Navigation {
+            config,
+            root: root.path().into(),
+        };
+        let rows = squad_tui::session_picker::SessionNavigation::list(&navigation).unwrap();
+        assert_eq!(rows.len(), 2);
+        let spent = rows.iter().find(|row| row.id == session.id).unwrap();
+        assert!(spent.label.ends_with(" · $0.000001"), "{}", spent.label);
+        let empty = rows.iter().find(|row| row.id == fresh.id).unwrap();
+        assert!(empty.label.ends_with(" · $0.000000"), "{}", empty.label);
+    }
 
     #[test]
     fn exclusive_delete_receipt_conflict_preserves_rows_and_the_other_receipt() {

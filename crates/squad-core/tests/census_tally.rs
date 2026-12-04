@@ -266,3 +266,33 @@ fn quiet_boundaries() {
     grown.estimate_high = None;
     assert!(!grown.quiet());
 }
+
+#[test]
+fn opening_keeps_unresolved_count_and_missing_review_phase() {
+    let mut r = pass_report(&[1], &[]);
+    r.gaps[0].disposition = CensusDisposition::Unresolved;
+    r.missing.push(CensusMissing {
+        member: "bonsai".parse().unwrap(),
+        step: Text::new("census.rate").unwrap(),
+    });
+    let r = report(
+        r.contest_id,
+        r.pass,
+        r.plan_version,
+        r.gaps,
+        r.additions,
+        r.missing,
+        &[],
+    );
+    r.validate().unwrap();
+    let opening = r.headline();
+    assert_eq!(
+        opening,
+        "Nothing found yet. Confirmed gaps: 0; rating additions: 0; unresolved gaps: 1. @bonsai did not contribute: gap review."
+    );
+    let mut legacy = r.clone();
+    legacy.missing[0].step = Text::new("unique-needle").unwrap();
+    assert!(legacy.headline().contains("unique needle"));
+    assert!(!legacy.headline().contains("unique-needle"));
+    assert_eq!(legacy.missing[0].step.as_str(), "unique-needle");
+}

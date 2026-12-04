@@ -24,12 +24,16 @@ pub(crate) fn try_next(
     {
         return Ok(false);
     }
+    let quota_reset = squad_protocol::free_quota::reset(failure);
+    let quota = quota_reset.is_some();
+    let quota_announced = squad_store::free_quota::active(tx, group.accepted_at)?.is_some();
     // Tune compares prompt versions using one frozen executor. Substituting a
     // different model would change the experiment and misattribute its outputs.
-    if work.kind == WorkKind::TuneExecute {
+    if work.kind == WorkKind::TuneExecute && !quota {
         return Ok(false);
     }
-    if work.kind == WorkKind::JudgeTournament
+    if !quota
+        && work.kind == WorkKind::JudgeTournament
         && let Some(contest) = work.contest_id
     {
         // A peer ballot belongs to one entrant. Another entrant cannot vote in
@@ -58,7 +62,7 @@ pub(crate) fn try_next(
     } else {
         false
     };
-    if !patch
+    if !quota && !patch
         && !matches!(
             work.kind,
             WorkKind::Judge | WorkKind::JudgeRound | WorkKind::JudgeTournament
@@ -119,9 +123,23 @@ pub(crate) fn try_next(
         ranked.push((recently_failed(tx, &model, group.accepted_at)?, nick, model));
     }
     ranked.sort_by_key(|(recent, nick, _)| (*recent, ranks.get(nick).copied().unwrap_or(u32::MAX)));
+    let paid_map: Option<String> = if let Some(contest) = work.contest_id {
+        tx.query_row("SELECT map_json FROM contest_private_maps WHERE contest_id=? AND scope_key='quota.paid'", [contest.to_string()], |r| r.get(0)).optional()?
+    } else {
+        None
+    };
+    let paid_map: serde_json::Value = paid_map
+        .and_then(|raw| serde_json::from_str(&raw).ok())
+        .unwrap_or_default();
     let mut eligible = Vec::new();
     let mut budget_blocked = 0usize;
-    for (recent, nick, model) in ranked {
+    for (mut recent, nick, mut model) in ranked {
+        // A paid continuation uses its approved variants for replacement seats
+        // too; their free counterparts still share the exhausted account quota.
+        if !quota && let Some(paid) = paid_map.get(&model).and_then(|value| value.as_str()) {
+            model = paid.to_owned();
+            recent = recently_failed(tx, &model, group.accepted_at)?;
+        }
         if tried.contains(&model) {
             continue;
         }
@@ -188,6 +206,15 @@ pub(crate) fn try_next(
         };
         eligible.push((recent, nick, model, fallback_budget));
     }
+    if quota {
+        eligible = vec![(false, work.target.to_string(), binding.model.to_string(), 0)];
+    } else if quota_announced {
+        eligible.retain(|(_, _, model, _)| {
+            !squad_store::free_quota::blocked(tx, model, group.accepted_at).unwrap_or(true)
+        });
+    }
+    eligible
+        .sort_by_key(|(recent, nick, ..)| (*recent, ranks.get(nick).copied().unwrap_or(u32::MAX)));
     let fresh_available = eligible.iter().any(|(recent, ..)| !recent);
     for (recent, nick, model, fallback_budget) in eligible {
         if recent && fresh_available {
@@ -201,7 +228,7 @@ pub(crate) fn try_next(
         replacement.work_id = WorkId::new();
         replacement.message_id = MessageId::new();
         replacement.attempt = 1;
-        if patch {
+        if patch && !quota {
             let alternate: MemberNick = nick.parse().map_err(|_| StoreError::Unavailable)?;
             replacement.target = Target::Member(alternate.clone());
             replacement.context_id =
@@ -372,6 +399,11 @@ pub(crate) fn try_next(
             replacement_meta["frozenInputBound"] = bound.clone();
         }
         replacement_meta["failedModels"] = serde_json::json!(tried);
+        if quota {
+            replacement_meta
+                .as_object_mut()
+                .map(|m| m.remove("failedModels"));
+        }
         replacement_meta["fallbackBudgetMicros"] = serde_json::json!(fallback_budget);
         if let Some(data) = fallback_data {
             replacement_meta["fallbackData"] = data;
@@ -394,6 +426,27 @@ pub(crate) fn try_next(
                 |r| r.get(0),
             )
             .optional()?;
+        if let Some(reset) = quota_reset {
+            if !quota_announced {
+                group.push(
+                    tx,
+                    envelope(
+                        id,
+                        Actor::System,
+                        vec![Recipient::Me],
+                        EnvelopePayload::SystemNotice(SystemNotice {
+                            code: Text::new("FREE_QUOTA_EXHAUSTED").expect("code"),
+                            text: Text::diagnostic(squad_protocol::free_quota::line(reset)),
+                            work_id: Some(replacement.work_id),
+                            debate_id: work.debate_id,
+                            case_id: work.case_id,
+                            contest_id: work.contest_id,
+                        }),
+                    ),
+                )?;
+            }
+            return Ok(true);
+        }
         group.push(
             tx,
             envelope(
