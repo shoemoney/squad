@@ -180,6 +180,23 @@ fn terminal(config: &SquadConfig) -> bool {
         && scalar(config, "SELECT COUNT(*) FROM contests WHERE active=1") == 0
 }
 
+fn terminal_states(config: &SquadConfig) -> Vec<String> {
+    let database = db(config);
+    let mut query=database.prepare("SELECT kind,json_extract(state_json,'$.state'),COALESCE(json_extract(state_json,'$.terminalReason'),'') FROM contests ORDER BY rowid").unwrap();
+    query
+        .query_map([], |row| {
+            Ok(format!(
+                "{}|{}|{}",
+                row.get::<_, String>(0)?,
+                row.get::<_, String>(1)?,
+                row.get::<_, String>(2)?
+            ))
+        })
+        .unwrap()
+        .collect::<Result<Vec<_>, _>>()
+        .unwrap()
+}
+
 async fn open(rig: &Rig) -> RoomHandle {
     RoomHandle::open_with_client(
         rig.config.clone(),
@@ -262,8 +279,10 @@ struct Outcome {
     after: Snapshot,
     /// Completed attempts per work item at the end.
     completed_per_work: BTreeMap<String, i64>,
-    /// Only an explicit Stop may replace the control terminal/multiset contract.
+    /// Unknown starts retain a pre-existing Failed outcome or require explicit Stop.
     stopped_after_unknown: bool,
+    /// Some modes already failed locally before the person chooses Stop.
+    unknown_terminal_before_stop: Option<Vec<String>>,
 }
 
 async fn execute(
@@ -311,6 +330,7 @@ async fn execute(
     let mut answered = BTreeSet::new();
     let mut reopen_guard: Option<(usize, Rows, Rows)> = None;
     let mut stopped_after_unknown = false;
+    let mut unknown_terminal_before_stop = None;
     loop {
         deadline.check((
             label,
@@ -449,16 +469,62 @@ async fn execute(
                 "SELECT reservation_id,amount_micros,work_id,attempt FROM reservations WHERE work_id IN (SELECT work_id FROM work WHERE json_extract(scheduling_meta,'$.resultUnknown')=1)",
             );
             drop(saved_db);
+            let was_terminal = terminal(&rig.config);
+            let pending_before_stop = scalar(
+                &rig.config,
+                "SELECT COUNT(*) FROM work WHERE status IN ('queued','running')",
+            );
+            let before_stop = if was_terminal {
+                Some(terminal_states(&rig.config))
+            } else {
+                None
+            };
             let result = room
                 .submit(Request::Stop {
                     request_id: EventId::new(),
                     target: None,
                 })
                 .await;
-            assert!(
-                matches!(result, RequestResult::Accepted { .. }),
-                "{label}: explicit Stop refused: {result:?}"
-            );
+            if let Some(states) = before_stop {
+                let affected_states: Vec<String> = {
+                    let database = db(&rig.config);
+                    let mut query=database.prepare("SELECT DISTINCT json_extract(c.state_json,'$.state') FROM work w JOIN contests c USING(contest_id) WHERE json_extract(w.scheduling_meta,'$.resultUnknown')=1").unwrap();
+                    query
+                        .query_map([], |row| row.get::<_, String>(0))
+                        .unwrap()
+                        .collect::<Result<Vec<_>, _>>()
+                        .unwrap()
+                };
+                assert!(
+                    !affected_states.is_empty()
+                        && affected_states
+                            .iter()
+                            .all(|state| state.eq_ignore_ascii_case("failed")),
+                    "{label}: the unknown run must already be Failed, never successful: {affected_states:?}"
+                );
+                if pending_before_stop == 0 {
+                    assert!(
+                        matches!(&result,RequestResult::Internal(InternalResult::Text{text}) if text.starts_with("Nothing is running.")),
+                        "{label}: Stop of the already failed run must be an explicit no-op: {result:?}"
+                    );
+                } else {
+                    assert!(
+                        matches!(result, RequestResult::Accepted { .. }),
+                        "{label}: Stop must fence remaining pending work: {result:?}"
+                    );
+                }
+                assert_eq!(
+                    terminal_states(&rig.config),
+                    states,
+                    "{label}: Stop must retain the original Failed outcome and cause"
+                );
+                unknown_terminal_before_stop = Some(states);
+            } else {
+                assert!(
+                    matches!(result, RequestResult::Accepted { .. }),
+                    "{label}: explicit Stop refused: {result:?}"
+                );
+            }
             assert!(
                 terminal(&rig.config),
                 "{label}: explicit Stop did not terminate the saved run"
@@ -568,6 +634,7 @@ async fn execute(
         after: snapshot(&rig.config),
         completed_per_work,
         stopped_after_unknown,
+        unknown_terminal_before_stop,
     }
 }
 
@@ -634,7 +701,13 @@ async fn sweep(mode: &str, make: impl Fn() -> Local<Rig>, human_points: usize, m
             .before
             .as_ref()
             .unwrap_or_else(|| panic!("{label}: the crash point was never reached"));
-        if run.stopped_after_unknown {
+        if let Some(prior) = &run.unknown_terminal_before_stop {
+            assert!(run.stopped_after_unknown);
+            assert_eq!(
+                &run.terminal, prior,
+                "{label}: the original locally Failed outcome must survive explicit Stop"
+            );
+        } else if run.stopped_after_unknown {
             assert!(
                 run.terminal.iter().all(|state| state
                     .split('|')

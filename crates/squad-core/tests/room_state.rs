@@ -127,8 +127,8 @@ async fn contest_activity_counts_durable_starts_and_ledger_settlements_after_reo
         .unwrap();
     assert_eq!(daily.unknown_calls, u64::from(current_unknown));
     assert_eq!(
-        lifetime_unknown, 1,
-        "clear preserves the unresolved attempt across days"
+        lifetime_unknown, 2,
+        "clear preserves both unresolved attempts across days"
     );
     room.shutdown().await.unwrap();
 }

@@ -50,6 +50,26 @@ impl WorkExecutor for SubmitResults {
     ) -> ExecutionFuture<'a> {
         Box::pin(async move {
             self.executions.lock().unwrap().push(grant.work.work_id);
+            // Native executors durably account immediately before dispatch. A
+            // transient Result rejected by the router is not committed answer
+            // proof, but this pending Account proves the provider boundary was
+            // reached; it must not be cleaned up as a known-unsent local exit.
+            let pending = squad_agents::accounting::AttemptAccounting::new(
+                &grant,
+                chrono::Utc::now(),
+                chrono::Local::now().format("%Y-%m-%d").to_string(),
+            )
+            .record;
+            squad_agents::accounting::acknowledged(
+                context
+                    .submit
+                    .submit(ExecutorRequest::Account {
+                        fence: grant.fence,
+                        epoch: grant.epoch,
+                        record: pending,
+                    })
+                    .await,
+            )?;
             squad_agents::accounting::acknowledged(
                 context
                     .submit
@@ -82,6 +102,12 @@ impl WorkExecutor for SubmitResults {
 #[tokio::test]
 async fn domain_rejection_reaches_durable_work_state_and_next_job() {
     let f = Fixture::new(2, 20_000_000).await;
+    // Model a paid provider boundary explicitly. These are test-catalog rates,
+    // set before admission, not a change to product prices or accepted caps.
+    f.store.call(|db| {
+        db.execute(r#"UPDATE catalog SET pricing_json='{"prompt":"0.000001","completion":"0.000002"}'"#,[])?;
+        Ok(())
+    }).unwrap();
     let first = f.send("@member0 first").await[0];
     let second = f.send("@member0 second").await[0];
     let error: ErrorPayload = serde_json::from_value(serde_json::json!({

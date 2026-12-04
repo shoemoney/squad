@@ -519,7 +519,48 @@ async fn restart_mid_rebuild_keeps_the_lost_result_unknown_without_another_call(
         1,
         "no replacement plan was purchased automatically"
     );
-    assert_eq!(f.count("grill.complete"), 0);
+    assert_eq!(
+        f.count("grill.complete"),
+        1,
+        "one terminal partial record, not a new plan"
+    );
+    let complete: GrillComplete = serde_json::from_str(
+        &f.db()
+            .query_row(
+                "SELECT payload FROM events WHERE kind='grill.complete'",
+                [],
+                |r| r.get::<_, String>(0),
+            )
+            .unwrap(),
+    )
+    .unwrap();
+    let original: String = f
+        .db()
+        .query_row(
+            "SELECT id FROM events WHERE kind='grill.plan' AND json_extract(payload,'$.version')=1",
+            [],
+            |r| r.get(0),
+        )
+        .unwrap();
+    assert_eq!(complete.final_plan_version, 1);
+    assert_eq!(complete.final_plan_event_id.to_string(), original);
+    assert!(
+        complete.reason.is_some(),
+        "the terminal record must state why rebuilding failed"
+    );
+    let state_reason: Option<String> = f
+        .db()
+        .query_row(
+            "SELECT json_extract(state_json,'$.terminalReason') FROM contests WHERE kind='grill'",
+            [],
+            |row| row.get(0),
+        )
+        .unwrap();
+    assert_eq!(
+        complete.reason, state_reason,
+        "the partial record must carry the actual failed outcome"
+    );
+
     assert_eq!(calls(&f, "grill.rebuild"), 1);
     assert_eq!(
         f.fake.captured_bodies().await,
@@ -567,19 +608,31 @@ async fn restart_mid_rebuild_keeps_the_lost_result_unknown_without_another_call(
     f.assert_ledger();
     // If the driver already ended the failed run, Stop is an explicit no-op;
     // either path must leave no runnable peer and cannot forgive its charge.
+    let pending_before_stop: i64 = f
+        .db()
+        .query_row(
+            "SELECT COUNT(*) FROM work WHERE status IN ('queued','running')",
+            [],
+            |row| row.get(0),
+        )
+        .unwrap();
     let stopped = room
         .submit(Request::Stop {
             request_id: EventId::new(),
             target: None,
         })
         .await;
-    assert!(
-        matches!(
-            stopped,
-            RequestResult::Accepted { .. } | RequestResult::Internal(InternalResult::Text { .. })
-        ),
-        "{stopped:?}"
-    );
+    if pending_before_stop == 0 {
+        assert!(
+            matches!(&stopped,RequestResult::Internal(InternalResult::Text{text}) if text.starts_with("Nothing is running.")),
+            "{stopped:?}"
+        );
+    } else {
+        assert!(
+            matches!(stopped, RequestResult::Accepted { .. }),
+            "Stop must fence remaining work: {stopped:?}"
+        );
+    }
     assert_eq!(
         f.db()
             .query_row(
@@ -600,7 +653,7 @@ fn grill_saved_restart_evidence(db: &rusqlite::Connection) -> Vec<(String, Strin
     let mut rows = Vec::new();
     for sql in [
         "SELECT 'map:'||scope_key,map_json FROM contest_private_maps WHERE scope_key IN ('grill.setup','grill.settings','grill.provenance') ORDER BY scope_key",
-        "SELECT 'event:'||seq,payload FROM events WHERE kind LIKE 'grill.%' AND kind<>'grill.state' ORDER BY seq",
+        "SELECT 'event:'||seq,payload FROM events WHERE kind LIKE 'grill.%' AND kind NOT IN ('grill.state','grill.complete') ORDER BY seq",
     ] {
         rows.extend(
             db.prepare(sql)

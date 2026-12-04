@@ -431,7 +431,9 @@ async fn controlled_run_count(
                 && grant.work.attempt == 2)
                 || (matches!(s, Scenario::InterruptedJudge)
                     && grant.work.kind == WorkKind::NegotiatePlaybook
-                    && grant.work.attempt == 3);
+                    // The schema-invalid path has one repair: intercept its
+                    // actual second start, not an unreachable third call.
+                    && grant.work.attempt == 2);
             let grant = if interrupted_final || stop.as_ref() == Some(&grant.work.kind) {
                 squad_agents::worker::start_attempt(&context, &grant, grant.work.attempt)
                     .await
