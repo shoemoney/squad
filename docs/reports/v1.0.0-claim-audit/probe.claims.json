@@ -1,0 +1,62 @@
+{
+  "page": "docs/modes/probe.md",
+  "source_revision": "0dd4b95f5",
+  "claims": [
+    {
+      "claim": "Address at least four members. Describe the observation, what has been ruled out, and what you can inspect. These are parts of the brief, not separate command flags.",
+      "doc": "docs/modes/probe.md:15",
+      "source": "0dd4b95f5:crates/squad-protocol/src/parser/errors.rs:247; parser.rs:1049\u20131340",
+      "verdict": "true on trunk",
+      "note": "Parser recipient/segment shape; member minimum also owned by parser error definitions"
+    },
+    {
+      "claim": "scripts/offline-room.sh --scenario happy",
+      "doc": "docs/modes/probe.md:20",
+      "source": "0dd4b95f5:scripts/offline-room.sh:13",
+      "verdict": "true on trunk",
+      "note": "Launcher scenario option; synthetic provider, not live behavior qualification"
+    },
+    {
+      "claim": "@all $probe Intermittent noise, fan ruled out, inspect indicator only",
+      "doc": "docs/modes/probe.md:26",
+      "source": "0dd4b95f5:crates/squad-protocol/src/parser/parser.rs:965",
+      "verdict": "true on trunk",
+      "note": "Composer grammar surface; example material is synthetic"
+    },
+    {
+      "claim": "Empty-composer Enter takes the displayed default. Typing an answer is an explicit choice; silence supplies none.",
+      "doc": "docs/modes/probe.md:48",
+      "source": "0dd4b95f5:crates/squad-tui/src/app.rs:1825",
+      "verdict": "true on trunk",
+      "note": "Context-owned default; does not mean paid approval in ordinary expert review"
+    },
+    {
+      "claim": "| Cost confirmation, when required | Ordinary expert review: Enter/Esc/`n` cancels and `y` approves. Guided checked review can preselect Run; Enter approves that displayed plan. Neither action raises the daily cap. Read the [price controls](../pricing-and-limits.md#price-controls). | Cancel in ordinary review; the highlighted Run only in checked guided review. |",
+      "doc": "docs/modes/probe.md:52",
+      "source": "0dd4b95f5:crates/squad-tui/tests/preflight.rs:300",
+      "verdict": "true on trunk",
+      "note": "Owning source assertions, not fresh test run; checked guided confirmation separately in context_recovery"
+    },
+    {
+      "claim": "| Account free quota exhausted, when encountered | Wait and resume later, review a paid-switch quote, or quit while retaining the session. See the [shared quota controls](README.md#-quota-and-session-controls). | Wait and resume later; Enter exits with the session saved. |",
+      "doc": "docs/modes/probe.md:54",
+      "source": "0dd4b95f5:crates/squad-tui/src/free_quota.rs:98",
+      "verdict": "true on trunk",
+      "note": "Shared quota surface; existing page visibly qualifies release intent; not a blanket retry rule"
+    },
+    {
+      "claim": "`/stop` ends active work. Human review steps have no automatic timeout answer.",
+      "doc": "docs/modes/probe.md:56",
+      "source": "0dd4b95f5:crates/squad-protocol/src/parser/parser.rs:716",
+      "verdict": "true on trunk",
+      "note": "Stop control; human-step silence not substituted as an answer"
+    },
+    {
+      "claim": "Accepted events and work stay in the session database. In the terminal UI, `/save probe.md` writes a shareable Markdown result at that path relative to the current working directory. It includes the result, supporting evidence and run details; partial output is labelled. `/save` without a path chooses a numbered filename. `/export probe` exports the fuller transcript and evidence. The TUI asks for a destination, initially `squad-export.md`: Enter writes the file, Esc cancels. This is distinct from saving the concise result.",
+      "doc": "docs/modes/probe.md:62",
+      "source": "0dd4b95f5:crates/squad-tui/src/save.rs:588",
+      "verdict": "true on trunk",
+      "note": "Concise save path and numbering; export dialog default app.rs:667; saves relative to cwd"
+    }
+  ]
+}

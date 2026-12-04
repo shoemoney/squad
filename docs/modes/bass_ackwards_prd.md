@@ -58,7 +58,7 @@ Empty-composer Enter takes the displayed default. Typing an answer is an explici
 | LAST LOOK, when final review is enabled | `/answer <note>` adds a note; `/continue` accepts the review and proceeds. `/stop` ends the run. | Accept this review and continue. |
 | Account free quota exhausted, when encountered | Wait and resume later, review a paid-switch quote, or quit while retaining the session. See the [shared quota controls](README.md#-quota-and-session-controls). | Wait and resume later; Enter exits with the session saved. |
 
-Human notes have a tested combined limit of 500 words and ten notes. A note is an instruction; impossible application is retained as a conflict. No notes means no extra note-application request.
+Human notes have an enforced combined limit of 500 words and ten notes. A note is an instruction; impossible application is retained as a conflict. No notes means no extra note-application request.
 
 `/stop` ends active work. Human review steps have no automatic timeout answer.
 
