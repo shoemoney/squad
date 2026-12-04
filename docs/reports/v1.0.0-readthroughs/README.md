@@ -51,3 +51,4 @@ Fourth wave: `fix-check-spend-2.md` (second read of spend admission, 6411ce4b2),
 | ledger-day-boundary.md | spend ledger at day and clock edges | release-1.0.0 and spend-admission |
 | changelog-readme-truth.md | changelog and README against 613 commits | release-1.0.0 and docs/v1.0.0-final-sync |
 | keys-and-colour.md | key map, colour independence, Esc, paste | release-1.0.0 d3577a5e9 |
+| fix-check-paid-stall.md | the paid tournament that never ended | 33b0bed8e |
