@@ -1,31 +1,71 @@
-# 🥊 Mode reference
+# 🧭 Mode reference
 
-[Back to Squad](../../README.md) · Run `squad modes` without a key or network.
+Choose the result you need. `squad modes` lists the available mode commands without a key or network. Each linked guide includes an offline example, flow, human defaults, saved content, failure behavior and limits.
 
-| Mode | What you get |
-|:--|:--|
-| 🥊 Debate · `$debate` | Two members argue; an optional judge scores and rules. |
-| 🏆 Tournament · `$tournament` | Blind entries compete through elimination; peers or a judge rank them. |
-| 🧊 Grill · `$grill` | Cross-examine a lead plan, then rebuild it. |
-| 📋 Census · `$census` | Find omissions in a plan, with a pause for your revision. |
-| ✅ Crosscheck · `$crosscheck` | Check a plan against a goal and challenge the findings. |
-| 📊 Survey · `$survey` | Collect independent perspectives and group the answers. |
-| 🔬 Probe · `$probe` | Compare explanations and propose checks that distinguish them. |
-| 🔨 Forge · `$forge` | Draft alternatives, critique them and test a fusion. |
-| 🔮 Forecast · `$forecast` | Pool forecasts for a dated yes/no question and expose cruxes. |
-| ⚖️ Decide · `$decide` | Score options against a rubric and inspect sensitivity. |
-| 🤝 Negotiate · `$negotiate` | Rehearse hypothetical negotiations and save a playbook. |
-| 💣 Blow it up · `$blow_it_up` | Attack a plan, challenge the attacks and rank surviving findings. |
-| 💁 Negative Nancy · `$negative_nancy` | List reasons a plan fails, revise it, then attack again. |
-| 📖 Readback · `$readback` | Surface conflicting readings of a spec and ask you to resolve them. |
-| 🐛 Debug · `$debug` | Narrow a failure using tests you run and results you supply. |
-| 🔍 Trace · `$trace` | Audit claims against a source packet you supply. |
-| 🏅 Rank · `$rank` | Order supplied items through pair comparisons and audit cycles. |
-| 🎛️ Tune · `$tune` | Compare prompt revisions on a frozen suite with held-out cases. |
-| 🍑 Bass Ackwards PRD · `$bass_ackwards_prd` | Work backward from the finished result to a saved PRD. |
+| 🎭 Mode | ⌨️ Command | 🎁 What you get | 👥 Typical members | 🙋 Human pauses | 📚 Guide |
+| --- | --- | --- | --- | --- | --- |
+| 🥊 Debate | `$debate` | Argument, optional scores and verdict | Two debaters; broader collection for question-first | Pick two for question-first | [Open](debate.md) |
+| 🏆 Tournament | `$tournament` | Champion answer and placements | Three or more entrants | No mode-specific answer | [Open](tournament.md) |
+| 🧊 Grill | `$grill` | Rebuilt plan and Q&A | One leader and one or more grillers | Pick a leader for question-first | [Open](grill.md) |
+| 📋 Census | `$census` | Gap ledger and discovery estimates | Three or more members | Keep or replace plan between passes | [Open](census.md) |
+| ✅ Crosscheck | `$crosscheck` | Coverage grid, audit and residual risks | Three or more members | No mode-specific answer | [Open](crosscheck.md) |
+| 📊 Survey | `$survey` | Claim agreement and dissent map | One or more members | No mode-specific answer | [Open](survey.md) |
+| 🔬 Probe | `$probe` | Checks, predictions and decision tree | Four or more; odd member sits out | No mode-specific answer | [Open](probe.md) |
+| 🔨 Forge | `$forge` | Best original or fusion | Three or more members | No mode-specific answer | [Open](forge.md) |
+| 🔮 Forecast | `$forecast` | Pooled probability and cruxes | Three or more members | No mode-specific answer | [Open](forecast.md) |
+| ⚖️ Decide | `$decide` | Weighted matrix and sensitivity | Three or more members | No mode-specific answer | [Open](decide.md) |
+| 🤝 Negotiate | `$negotiate` | Hypothetical rehearsals and playbook | Four or more | No mode-specific answer | [Open](negotiate.md) |
+| 💣 Blow it up | `$blow_it_up` | Ranked surviving attacks | Three or more members | No mode-specific answer | [Open](blow_it_up.md) |
+| 💁 Negative Nancy | `$negative_nancy` | Failure reasons and revised plan | Three or more members | No mode-specific answer | [Open](negative_nancy.md) |
+| 📖 Readback | `$readback` | Clarified spec and unresolved readings | Three or more members | Choose readings or leave open | [Open](readback.md) |
+| 🐛 Debug | `$debug` | Differential and human-test evidence | Three or more members | Report a test outcome or unknown | [Open](debug.md) |
+| 🔍 Trace | `$trace` | Supported brief and claim ledger | Three or more members | No mode-specific answer | [Open](trace.md) |
+| 🏅 Rank | `$rank` | Fitted order, cycles and caveats | Three or more members | No mode-specific answer | [Open](rank.md) |
+| 🎛️ Tune | `$tune` | Selected prompt and evaluation evidence | Three or more proposers; separate executor optional | No mode-specific answer | [Open](tune.md) |
+| 🍑 Bass Ackwards PRD | `$bass_ackwards_prd` | Saved PRD and dependency checks | Three or more members | Optional final review | [Open](bass_ackwards_prd.md) |
 
-## 📚 Detailed guides
+## 🚦 Before a run
 
-[Forge](forge.md) · [Forecast](forecast.md) · [Decide](decide.md) · [Negotiate](negotiate.md) · [Blow it up](blow_it_up.md) · [Negative Nancy](negative_nancy.md) · [Readback](readback.md) · [Debug](debug.md) · [Trace](trace.md) · [Rank](rank.md) · [Tune](tune.md) · [Bass Ackwards PRD](bass_ackwards_prd.md)
+| 🎛️ Control | 🧭 Meaning |
+| --- | --- |
+| `@all` | Use the room roster; explicit `@members` select a subset. |
+| `--` | Separates mode-specific input sections; consult the guide before pasting. |
+| Cost confirmation | When offered, Enter or `y` confirms; Esc or `n` cancels. Confirm is preselected. Estimated spend and reserved money are different. |
+| `/stop` | End active work and keep accepted evidence. |
+| `/save` | In the terminal UI, save a shareable result; an explicit path chooses the destination, otherwise a numbered filename is used. |
+| `/export <mode>` | Export the fuller transcript and evidence. The TUI asks for a destination, initially `squad-export.md`; Enter writes, Esc cancels. An optional contest ID selects a retained run. |
 
-For modes without a separate page, use the in-room F1 help. Guided setup supplies the required fields and participant checks. Modes can pause for human answers: a paused run is not a completed result.
+Judging is automatic for most structured modes. Debate can be unjudged, Grill has no judge, and Tournament supports `@peers`. Adding `@judge` is not a general way to configure every mode. Failed stages have bounded retries and repairs; eligible replacements can be tried before exhaustion. Peer ballots stay bound to their voter, and Tune uses its frozen executor for the experiment.
+
+## 🧪 Try it without a paid provider
+
+From the repository root:
+
+```bash
+scripts/offline-room.sh --scenario happy
+```
+
+The [offline fixture](../offline-fixture.md) isolates HOME and data, clears inherited credentials, and supplies a loopback provider with synthetic answers and prices. Use each guide’s composer example, finish its human pauses, then start another mode. Arbitrary text can break quote-sensitive fixture contracts. The fixture demonstrates orchestration, not answer quality.
+
+## ⏳ Quota and session controls
+
+These are 1.0 release behaviors. An account-wide free-model daily quota is different from an ordinary temporary rate limit. It pauses affected free work instead of repeatedly trying other free seats against the same exhausted account quota. Accepted work remains saved.
+
+| ⏸️ Quota choice | ⌨️ Control | 👉 Default |
+| --- | --- | --- |
+| Wait and resume the saved session later | Enter | Preselected; exits while preserving the session. |
+| Review paid switching | `p` | Shows a quote; does not approve it. |
+| Approve the displayed paid quote | `c`, after a quote exists | Requires an explicit choice. |
+| Quit and keep the saved session | `q`, Esc or Ctrl+C | Exits. |
+
+A headless send reports the account-quota reset and exits with status 7. Reopen the saved session after the reset; accepted steps are retained. Paid switching is a separate explicit approval, not an automatic consequence of exhaustion. See [costs](../costs.md) for reservation and pricing details.
+
+Renaming a session does not rewrite its saved documents. Deleting a session retires its database from the active session list and retains its ledger; exports saved outside the session stay at their chosen paths. File removal is a separate delete option. See [session management](../session-management.md).
+
+## 🚧 Reading the result honestly
+
+- 🧾 A retained artifact can be partial, failed or unruled. Read its state and participation gaps.
+- 🗳️ Agreement, ranking and a judge’s verdict do not establish factual truth.
+- 🔬 Probe and Debug propose inspections; you perform them. Trace checks the supplied packet rather than browsing for evidence.
+- 💰 Request shape varies by mode, roster, rounds and input. Use the frozen preflight and [cost figures](../costs.md).
+- 🛣️ Future work belongs in the root [roadmap](../../ROADMAP.md).
