@@ -37,7 +37,11 @@ fn registered_help_keys(label: &str) -> bool {
 }
 #[test]
 fn help_key_groups_validate_every_advertised_key() {
-    for valid in ["Left / Right / Home / End", "Backspace / Delete", "Up / Down"] {
+    for valid in [
+        "Left / Right / Home / End",
+        "Backspace / Delete",
+        "Up / Down",
+    ] {
         assert!(registered_help_keys(valid), "{valid}");
     }
     for invalid in ["Left / unknown", "unknown / Right", "Left / ", " / Right"] {
