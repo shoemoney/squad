@@ -1407,7 +1407,7 @@ fn paint_quit_confirmation(
         );
         clear_overlay_rows(rect, area, frame.buffer_mut());
         theme.dim_outside(frame.buffer_mut(), area, rect);
-        Paragraph::new("Unsaved text will be lost.\n\n▶ [Enter / Esc / n] Keep editing\n  [y] Discard and quit · F1 / ? Help")
+        Paragraph::new("Unsaved text will be lost.\n\n▶ [Enter / Esc / n] Keep editing (recommended)\n  [y] Discard and quit · F1 / ? Help")
             .block(theme.overlay("Discard unsaved draft?"))
             .wrap(Wrap { trim: false })
             .render(rect, frame.buffer_mut());

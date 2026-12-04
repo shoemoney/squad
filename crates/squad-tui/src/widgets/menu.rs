@@ -4,7 +4,7 @@ use crossterm::event::{KeyCode, KeyEvent, KeyModifiers};
 use ratatui::{
     buffer::Buffer,
     layout::Rect,
-    text::{Line, Span, Text},
+    text::{Line, Span},
     widgets::{Clear, Paragraph, Widget, Wrap},
 };
 
@@ -22,6 +22,8 @@ pub struct Menu<A> {
     pub title: Vec<String>,
     pub options: Vec<OptionRow<A>>,
     pub selected: usize,
+    /// Stable decision recommendation. Read-only lists explicitly use None.
+    pub recommended: Option<usize>,
     pub exit: usize,
     pub hint: String,
     pub groups: Vec<(usize, String)>,
@@ -62,6 +64,7 @@ impl<A: Clone> Menu<A> {
             full_list: false,
             folded_primary: None,
             selected: 0,
+            recommended: Some(0),
             exit,
             hint: "↑/↓ j/k · number/letter · Enter choose · Esc leave".into(),
         }
@@ -99,10 +102,7 @@ impl<A: Clone> Menu<A> {
                 .get(&self.selected)
                 .map(|reason| format!("Unavailable: {reason}"))
                 .unwrap_or_else(|| o.description.clone());
-            crate::markdown::wrap_chrome_lines(
-                &Text::from(description).lines,
-                usize::from(width.saturating_sub(4).max(1)),
-            )
+            wrapped_description(&description, width.saturating_sub(4).max(1))
             .len()
         });
         (title
@@ -252,12 +252,13 @@ impl<A: Clone> Menu<A> {
         let available = width.saturating_sub(
             crate::text::display_width(&prefix) + crate::text::display_width(&icon),
         );
-        let price = compact_text(&price, available);
+        let recommendation = if self.recommended == Some(i) { " (recommended)" } else { "" };
+        let price = compact_text(&price, available.saturating_sub(recommendation.len()));
         let label = compact_text(
             &option.label,
-            available.saturating_sub(crate::text::display_width(&price)),
+            available.saturating_sub(crate::text::display_width(&price) + recommendation.len()),
         );
-        let tail = format!("{label}{price}");
+        let tail = format!("{label}{recommendation}{price}");
         let padding = width.saturating_sub(
             crate::text::display_width(&prefix)
                 + crate::text::display_width(&icon)
@@ -292,12 +293,7 @@ impl<A: Clone> Menu<A> {
                     .map(|o| o.description.clone())
                     .unwrap_or_default()
             });
-        // Prewrap with our cell policy: Paragraph's word wrapper can place a
-        // two-cell grapheme in the last remaining column of a pending word.
-        let description_lines = crate::markdown::wrap_chrome_lines(
-            &Text::from(description.as_str()).lines,
-            usize::from(area.width.saturating_sub(4).max(1)),
-        );
+        let description_lines = wrapped_description(&description, area.width.saturating_sub(4).max(1));
         let detail_estimate = if description.is_empty() {
             0
         } else {
@@ -431,6 +427,9 @@ impl<A: Clone> Menu<A> {
                     if i == self.selected { "> " } else { "  " },
                     o.label
                 );
+            }
+            if self.recommended == Some(i) {
+                label = format!("{} (recommended)", compact_text(&label, width.saturating_sub(14)));
             }
             if !self.icons.is_empty() {
                 lines.push(self.icon_row(i, o, width, theme));
@@ -567,6 +566,11 @@ impl<A: Clone> Menu<A> {
             )));
         }
         lines.push(Line::from(compact));
+        if let Some(i) = self.recommended
+            && let Some(option) = self.options.get(i)
+        {
+            lines.push(Line::from(format!("[{}] {} (recommended)", option.key, option.label)));
+        }
         if let Some(reason) = self
             .unavailable
             .get(&self.selected)
@@ -675,6 +679,10 @@ impl<A: Clone> Step<A> {
     }
 }
 
+fn wrapped_description(text: &str, width: u16) -> Vec<Line<'static>> {
+    crate::markdown::wrap_chrome_lines(&ratatui::text::Text::from(text).lines, usize::from(width))
+}
+
 pub(crate) fn compact_text(text: &str, width: usize) -> String {
     use unicode_segmentation::UnicodeSegmentation;
     if width == 0 {
@@ -738,6 +746,24 @@ fn wrapped_text(text: &str, width: usize) -> Vec<String> {
 #[cfg(test)]
 mod layout_tests {
     use super::*;
+    #[test]
+    fn recommendation_stays_visible_when_cursor_moves() {
+        for (width, height) in [(80, 24), (160, 50)] {
+            for expert in [false, true] {
+                let mut menu = Menu::new(vec!["Choose".into()], vec![
+                    OptionRow { key: 'a', label: "Continue".into(), compact_label: None, description: String::new(), price: None, action: 0 },
+                    OptionRow { key: 'q', label: "Leave".into(), compact_label: None, description: String::new(), price: None, action: 1 },
+                ], 1);
+                menu.key(KeyEvent::new(KeyCode::Down, KeyModifiers::NONE));
+                let area = Rect::new(0, 0, width, height);
+                let mut buffer = Buffer::empty(area);
+                menu.render(area, &mut buffer, &Theme::new(crate::fx::ColorTier::NoColor), expert);
+                let screen = buffer.content.iter().map(|c| c.symbol()).collect::<String>();
+                assert_eq!(screen.matches("(recommended)").count(), 1, "{screen}");
+                assert!(screen.contains("Continue (recommended)"));
+            }
+        }
+    }
     #[test]
     fn folded_actions_preserve_default_shortcuts_and_expand_in_place() {
         let mut menu = Menu::new(

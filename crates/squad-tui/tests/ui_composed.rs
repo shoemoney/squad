@@ -354,3 +354,15 @@ fn captured_c_superseded_refusal_replaces_a_previously_cached_failed_history_car
     );
     assert!(app.composed.terminal_exports > before.unwrap());
 }
+
+#[test]
+fn unsaved_quit_recommends_keep_editing() {
+    for (width,height) in [(80,24),(160,50)] {
+        let mut app=App::new(TerminalCaps::resolve(|_|None,false,(width,height).into()).unwrap());
+        app.quit_confirmation=true;
+        let output=screen(&mut app,width,height);
+        assert!(output.contains("Keep editing (recommended)"),"{output}");
+        assert!(output.contains("Discard and quit"));
+        assert!(output.contains("Esc"));
+    }
+}

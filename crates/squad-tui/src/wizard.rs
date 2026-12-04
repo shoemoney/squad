@@ -313,7 +313,7 @@ pub fn render_scan_consent_with_default(
                 if include_paid {
                     "  Free scan: $0.00 (f Check free models) (no charge)"
                 } else {
-                    "> Free scan: $0.00 (Enter/f Check free models) (no charge)"
+                    "> Enter/f Free scan: $0.00 (recommended)"
                 },
                 width = body.width as usize
             ),
@@ -334,7 +334,7 @@ pub fn render_scan_consent_with_default(
                 },
             ),
             ratatui::text::Span::raw(if include_paid {
-                "Include paid models for this saved room "
+                "Include paid models (recommended) "
             } else {
                 "Optional paid scan "
             }),
@@ -581,7 +581,7 @@ impl Picker {
             } else {
                 "working"
             };
-            lines.push(format!("Relative paid presets among {qualification} models: 1 Cheap selects the cheapest three, 2 Mid-price (default) the centered three, 3 Premium the highest-priced three. Presets overlap when the pool is small. Prices include fees for a 500+500-token reply. f Free; Space customises."));
+            lines.push(format!("Relative paid presets among {qualification} models: 1 Cheap selects the cheapest three, 2 Mid-price (recommended) the centered three, 3 Premium the highest-priced three. Presets overlap when the pool is small. Prices include fees for a 500+500-token reply. f Free; Space customises."));
         }
         if self.nothing_works() {
             let action = [
@@ -1045,17 +1045,17 @@ impl Picker {
                 Line::raw("Tournaments need three entrants. Chat works with one."),
                 Line::raw(""),
                 Line::raw(if self.low_ready_default() == 0 {
-                    "> Enter/u Use the ones that are ready (default)"
+                    "> Enter/u Use the ones that are ready (recommended)"
                 } else {
                     "  u       Use the ones that are ready (none available)"
                 }),
                 Line::raw(if self.low_ready_default() == 1 {
-                    "> Enter/s Include shaky ones (default); may fumble contests"
+                    "> Enter/s Include shaky ones (recommended); may fumble contests"
                 } else {
                     "  s       Include shaky ones; they may fumble contests"
                 }),
                 Line::raw(if self.low_ready_default() == 2 {
-                    "> Enter/a Add a key for paid models (default)"
+                    "> Enter/a Add a key for paid models (recommended)"
                 } else {
                     "  a       Add a key for paid models"
                 }),
@@ -1112,6 +1112,11 @@ impl Picker {
             judge_notice.is_some_and(|n| n.contains("PAID") && n.contains("not in the room")),
         );
         let mut bottom = detail;
+        bottom.push(Line::raw(if count > 0 {
+            "> Enter Save and open (recommended)"
+        } else {
+            "> r Retry scan (recommended)"
+        }));
         if self.paid_scanned() {
             bottom.push(Line::styled(
                 format!(
@@ -1590,7 +1595,7 @@ impl Picker {
             ],
         );
         let actions = [
-            "[r] Retry scan",
+            "[r] Retry scan (recommended)",
             "[k] Change key",
             "[f] Use free models ($0)",
             "[b] Back",

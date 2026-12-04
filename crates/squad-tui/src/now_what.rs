@@ -1773,6 +1773,7 @@ impl App {
                 })
                 .unwrap_or(menu.exit);
         }
+        menu.recommended = Some(menu.selected);
         menu.folded_primary = Some(menu.selected);
         menu.hint =
             "↓ Enter · Tab more · [q]/Esc · Ctrl+C quit · F1 · $/@ normal prompt; result kept"
