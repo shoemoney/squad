@@ -18,5 +18,6 @@ Re-record from repo root using `python3 docs/media/v1.0.0/capture.py NAME`, then
 
 | Recording | GIF bytes | MP4 bytes | Seconds | Alt text | Evidence |
 |---|---:|---:|---:|---|---|
+| [hero](hero.gif) · [MP4](hero.mp4) | 1,527,187 | 1,280,450 | 62.2 | Blind tournament question, anonymous entries, elimination, named champion and saved result. Synthetic offline fixture. | [Six stills](evidence/hero/contact.png), [checks](evidence/hero/measure.json), [tape](tapes/hero.tape) |
 | [setup](setup.gif) · [MP4](setup.mp4) | 932,247 | 675,864 | 18.4 | Fresh HOME, automatic setup, masked key, key check, roster and explicit save. Synthetic offline fixture. | [Six stills](evidence/setup/contact.png), [checks](evidence/setup/measure.json), [tape](tapes/setup.tape) |
 | [start-menu](start-menu.gif) · [MP4](start-menu.mp4) | 262,034 | 137,796 | 6.4 | Labelled start choices, selected Build a plan and guided mode choices. Synthetic offline fixture. | [Six stills](evidence/start-menu/contact.png), [checks](evidence/start-menu/measure.json), [tape](tapes/start-menu.tape) |

@@ -1,0 +1,20 @@
+{
+  "name": "hero",
+  "seconds": 62.16,
+  "width": 1312,
+  "height": 900,
+  "gif_bytes": 1527187,
+  "mp4_bytes": 1280450,
+  "credential_prefix_matches": {
+    "tape": 0,
+    "gif_frames_text": 0,
+    "mp4_metadata": 0,
+    "gif_bytes": 0
+  },
+  "sha256": {
+    ".gif": "a08bafa5bf332b50666e859e8dc56e09057efd69a4030d0faf5aa82051a00e44",
+    ".mp4": "5387bdcbb36e2b4187cc8f4667567108e09f9744f191c437fc7a04bc609129bf"
+  },
+  "full_size_frames": 6,
+  "visual_review": "passed"
+}
