@@ -182,7 +182,7 @@ Changes since v0.9.0-beta.1.
 - **Fixed:** Keep allowance-refused PRD models eligible even without provider reset metadata, preserving genuine failure history and the saved quota pause.
 
 - **Fixed:** Name PRD member and judge repair/replacement causes before the next attempt, retaining the exact failing check and actor.
-- **Fixed:** Show Negative Nancy's effective 180-second generation deadline separately from its model-cooldown allowance.
+- **Fixed:** Preserve Negative Nancy's existing saved deadlines and policy limits while showing model-cooldown waits.
 - **Fixed:** Name PRD and Negative Nancy cost-receipt waits with elapsed time and their 15-second lookup limit.
 - **Fixed:** Name earlier replies blocking PRD and Negative Nancy, preserve total wait age and show cancellation and details controls.
 

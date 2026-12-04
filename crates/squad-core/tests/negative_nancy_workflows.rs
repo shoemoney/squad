@@ -518,13 +518,15 @@ async fn one_reminder_goes_through_real_router_and_retains_labelled_reply() {
         notices, 6,
         "each admitted reminder names the actor, failure and next purpose"
     );
+    let reminder_budget =
+        squad_agents::agents::tournament::generation_timeout_ms(2048) as f64 / 1000.;
     let enlarged: i64 = f.db().query_row(
-        "SELECT count(*) FROM work w JOIN attempts a USING(work_id) WHERE w.kind='negative_nancy.attack' AND a.attempt=2 AND (julianday(w.execution_deadline)-julianday(a.started_at))*86400>181",
-        [], |row| row.get(0),
+        "SELECT count(*) FROM work w JOIN attempts a USING(work_id) WHERE w.kind='negative_nancy.attack' AND a.attempt=2 AND abs((julianday(w.execution_deadline)-julianday(a.started_at))*86400-?)>1",
+        [reminder_budget], |row| row.get(0),
     ).unwrap();
     assert_eq!(
         enlarged, 0,
-        "a critique reminder must not expand its 180-second generation cap"
+        "a critique reminder preserves the trunk token-derived generation allowance"
     );
     assert!(
         r.labelled_replies
@@ -821,7 +823,7 @@ async fn nancy_schema_repairs_publish_the_rejecting_check_before_retry() {
 }
 
 #[tokio::test]
-async fn nancy_generation_copy_and_grants_share_the_180_second_cap() {
+async fn nancy_preserves_existing_policy_copy_and_saved_grant_deadlines() {
     let (f, room, _) = run(1, Scenario::Happy).await;
     let db = f.db();
     let limits: i64 = db.query_row(
@@ -831,14 +833,28 @@ async fn nancy_generation_copy_and_grants_share_the_180_second_cap() {
     assert_eq!(limits, 7);
     let deadlines: i64 = db.query_row("SELECT count(*) FROM work WHERE kind LIKE 'negative_nancy.%' AND execution_deadline IS NOT NULL", [], |row| row.get(0)).unwrap();
     assert_eq!(deadlines, 7);
-    let bad_limits: i64 = db.query_row(
-        "SELECT count(*) FROM events e JOIN work w ON w.work_id=json_extract(e.payload,'$.workId') WHERE e.kind='system.notice' AND w.kind LIKE 'negative_nancy.%' AND json_extract(e.payload,'$.code')='PROVIDER_LIMITS' AND json_extract(e.payload,'$.text') NOT LIKE 'each model has up to 3 min%generation remains capped at 180 s.'",
-        [], |row| row.get(0),
-    ).unwrap();
-    assert_eq!(
-        bad_limits, 0,
-        "never advertise a 300/600-second generation budget over a 180-second grant"
-    );
+    let mut notices = db.prepare("SELECT w.kind,json_extract(e.payload,'$.text') FROM events e JOIN work w ON w.work_id=json_extract(e.payload,'$.workId') WHERE e.kind='system.notice' AND w.kind LIKE 'negative_nancy.%' AND json_extract(e.payload,'$.code')='PROVIDER_LIMITS'").unwrap();
+    for row in notices
+        .query_map([], |row| {
+            Ok((row.get::<_, String>(0)?, row.get::<_, String>(1)?))
+        })
+        .unwrap()
+    {
+        let (kind, text) = row.unwrap();
+        let tokens = if kind == "negative_nancy.attack" {
+            2048
+        } else {
+            8192
+        };
+        let expected = squad_agents::openrouter::DeadlineClass::TournamentEntry {
+            visible_tokens: tokens,
+        }
+        .footer(false);
+        assert_eq!(
+            text, expected,
+            "use the existing policy footer without inventing a generation cap"
+        );
+    }
     let oversized: i64 = db.query_row(
         "SELECT count(*) FROM work w JOIN attempts a USING(work_id) WHERE w.kind LIKE 'negative_nancy.%' AND (julianday(w.execution_deadline)-julianday(a.started_at))*86400>181",
         [], |row| row.get(0),

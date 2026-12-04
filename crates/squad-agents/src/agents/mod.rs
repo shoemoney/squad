@@ -124,41 +124,21 @@ pub fn identity(grant: &ExecutionGrant) -> GenerationIdentity {
     }
 }
 
-fn nancy_work(kind: &WorkKind) -> bool {
-    matches!(
-        kind,
-        WorkKind::NegativeNancyAttack | WorkKind::NegativeNancyRevision
-    )
-}
-
-fn effective_limits(kind: &WorkKind, class: DeadlineClass, reasoning: bool) -> String {
-    if nancy_work(kind) {
-        format!(
-            "{}\nModel cooldown can add up to {} s per attempt; generation remains capped at 180 s.",
-            DeadlineClass::DebateTurn.footer(reasoning),
-            constants::TOURNAMENT_WAIT_CREDIT_MS / 1000
-        )
-    } else {
-        class.footer(reasoning)
-    }
+fn effective_limits(_kind: &WorkKind, class: DeadlineClass, reasoning: bool) -> String {
+    class.footer(reasoning)
 }
 
 fn authorized_generation_deadline(
-    kind: &WorkKind,
+    _kind: &WorkKind,
     saved: Option<DateTime>,
     utc_now: DateTime,
     now: tokio::time::Instant,
 ) -> Option<tokio::time::Instant> {
-    let saved = saved.map(|deadline| {
+    // Preserve the executor's saved deadline exactly; this layer adds no cap.
+    saved.map(|deadline| {
         now.checked_add((deadline - utc_now).to_std().unwrap_or_default())
             .unwrap_or(now)
-    });
-    if nancy_work(kind) {
-        let cap = now + std::time::Duration::from_millis(constants::DEBATE_TURN_DEADLINE_MS);
-        Some(saved.map_or(cap, |deadline| deadline.min(cap)))
-    } else {
-        saved
-    }
+    })
 }
 /// Label only real receipt lookups, without changing accounting or cancellation.
 async fn reconcile_with_wait_notice(
@@ -627,18 +607,6 @@ pub(super) async fn stream_attempt_observed(
                 });
             }
             StreamEvent::AttemptFailed { error: failure, .. } => {
-                let failure = if nancy_work(&grant.work.kind) {
-                    match failure {
-                        TransportError::FirstTokenTimeout { seconds } => {
-                            TransportError::FirstTokenTimeout {
-                                seconds: seconds.min(constants::DEBATE_TURN_DEADLINE_MS / 1000),
-                            }
-                        }
-                        other => other,
-                    }
-                } else {
-                    failure
-                };
                 if failure.provider_raw().is_some() || failure.http_status().is_some() {
                     account.record.provider_metadata.insert("provider_error".into(), serde_json::json!({
                         "status": failure.http_status(), "message": failure.provider_reason(), "raw": failure.provider_raw(), "sizeRejected": failure.size_rejected(), "kind": format!("{:?}",failure.failure_kind()), "recovery": format!("{:?}",failure.recovery_class()),
@@ -1076,7 +1044,7 @@ mod nancy_deadline_tests {
     use super::*;
 
     #[test]
-    fn effective_nancy_limits_keep_member_cap_and_explicit_cooldown() {
+    fn nancy_preserves_saved_deadline_and_policy_limits_without_a_new_cap() {
         for kind in [
             WorkKind::NegativeNancyAttack,
             WorkKind::NegativeNancyRevision,
@@ -1085,20 +1053,17 @@ mod nancy_deadline_tests {
                 visible_tokens: 8192,
             };
             let text = effective_limits(&kind, class, true);
-            assert!(text.starts_with("each model has up to 3 min\n"), "{text}");
+            assert!(text.starts_with(&class.footer(true)), "{text}");
             assert!(text.contains("Model cooldown can add up to 180 s"));
-            assert!(text.contains("generation remains capped at 180 s"));
+            assert!(!text.contains("generation remains capped"));
             let now = tokio::time::Instant::now();
             let utc = chrono::Utc::now();
             let later = utc + chrono::Duration::seconds(600);
             assert_eq!(
                 authorized_generation_deadline(&kind, Some(later), utc, now),
-                Some(now + std::time::Duration::from_secs(180))
+                Some(now + std::time::Duration::from_secs(600))
             );
-            assert_eq!(
-                authorized_generation_deadline(&kind, None, utc, now),
-                Some(now + std::time::Duration::from_secs(180))
-            );
+            assert_eq!(authorized_generation_deadline(&kind, None, utc, now), None);
             let earlier = utc + chrono::Duration::seconds(60);
             assert_eq!(
                 authorized_generation_deadline(&kind, Some(earlier), utc, now),

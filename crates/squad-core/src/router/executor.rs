@@ -507,7 +507,7 @@ pub(crate) fn start_with_budget(
             && tx.query_row("SELECT EXISTS(SELECT 1 FROM work w JOIN attempts a ON a.work_id=w.work_id AND a.attempt=1 WHERE w.work_id=? AND ((w.kind IN ('reply','negative_nancy.attack') AND w.contest_id IS NOT NULL AND w.round IS NOT NULL) OR (w.kind='reply' AND w.context_id LIKE 'followup:%')) AND a.ended_at IS NOT NULL AND a.outcome='completed')", [work_id.to_string()], |r| r.get::<_, bool>(0))?;
         if reminder {
             let work = squad_store::work::template(tx, work_id)?.ok_or(StoreError::Unavailable)?.0;
-            let ms = if work.kind == WorkKind::NegativeNancyAttack { constants::DEBATE_TURN_DEADLINE_MS } else { squad_agents::agents::tournament::generation_timeout_ms(work.max_output_tokens.unwrap_or(constants::TOURNAMENT_ENTRY_VISIBLE_TOKENS)) };
+            let ms = squad_agents::agents::tournament::generation_timeout_ms(work.max_output_tokens.unwrap_or(constants::TOURNAMENT_ENTRY_VISIBLE_TOKENS));
             record.deadline = Some(group.accepted_at + chrono::Duration::milliseconds(ms as i64));
             tx.execute("UPDATE work SET execution_deadline=? WHERE work_id=?", params![record.deadline.map(|d| d.to_rfc3339()), work_id.to_string()])?;
         }
@@ -531,11 +531,9 @@ pub(crate) fn start_with_budget(
             work.attempt = attempt;
         }
         if matches!(work.kind,WorkKind::NegativeNancyAttack|WorkKind::NegativeNancyRevision) || work.kind==WorkKind::JudgeTournament || (work.kind==WorkKind::Reply && work.round.is_some()) {
-            let nancy = matches!(work.kind, WorkKind::NegativeNancyAttack | WorkKind::NegativeNancyRevision);
-            let ms=if nancy {constants::DEBATE_TURN_DEADLINE_MS} else if work.kind==WorkKind::JudgeTournament {constants::TOURNAMENT_JUDGE_DEADLINE_MS}else{squad_agents::agents::tournament::generation_timeout_ms(work.max_output_tokens.unwrap_or(constants::TOURNAMENT_ENTRY_VISIBLE_TOKENS))};
-            let limit=group.accepted_at+chrono::Duration::milliseconds(ms as i64);
-            let deadline=record.deadline.unwrap_or(limit);
-            tx.execute("UPDATE work SET execution_deadline=? WHERE work_id=?",params![deadline.to_rfc3339(),work_id.to_string()])?;record.deadline=Some(deadline);
+            let ms=if work.kind==WorkKind::JudgeTournament {constants::TOURNAMENT_JUDGE_DEADLINE_MS}else{squad_agents::agents::tournament::generation_timeout_ms(work.max_output_tokens.unwrap_or(constants::TOURNAMENT_ENTRY_VISIBLE_TOKENS))};
+            let deadline=record.deadline.unwrap_or(group.accepted_at+chrono::Duration::milliseconds(ms as i64));
+            tx.execute("UPDATE work SET execution_deadline=COALESCE(execution_deadline,?) WHERE work_id=?",params![deadline.to_rfc3339(),work_id.to_string()])?;record.deadline=Some(deadline);
         }
         let (_, binding) = squad_store::work::template(tx, work_id)?.ok_or(StoreError::Unavailable)?;
         let mut grant = ExecutionGrant { price_ceiling: None, binding, work, owner, fence, epoch: epoch as u64, lease_until: record.lease_until.ok_or(StoreError::Unavailable)?, deadline: record.deadline };
