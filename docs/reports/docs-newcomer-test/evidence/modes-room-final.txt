@@ -1,0 +1,36 @@
+╭ Start here · Ctrl+G: expert/guided ──────────────────────────────────────────────────────────────────────────────────╮
+│ You seem to know your way around. Switch to expert mode?                                                             │
+│ Menus become one-line shortcuts. Ctrl+G brings guidance back.                                                        │
+│                                                                                                                      │
+│   1. [y] Use expert shortcuts                                                                                        │
+│ > 2. [n] Keep guidance                                                                                               │
+│   3. [d] don't ask again                                                                                             │
+│                                                                                                                      │
+│     Keep labelled menus and suggested steps                                                                          │
+│ ↑/↓ Enter · Esc back · Ctrl+C quit · F1/? help · $/@ normal prompt                                                   │
+╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
+476 tok · $0.001        All requests are accepted without authentication. -- Stress this public checklist-sync plan     
+member4 · 4             for access abuse                                                                                
+ready                                                                                                                   
+476 tok · $0.001        Complete                                                                                        
+member5 · 5             The report is ready to review.                                                                  
+ready                   Save the result: /save                                                                          
+476 tok · $0.001        WHAT SURVIVED                                                                                   
+perplexity · sonar-…    Usable answers: 7/7 attackers (quorum 2); 7/7 rebuttals. Missing replies did not vote.          
+ready                   high / likely · Unauthenticated arbitrary requests · risk score 9 points                        
+476 tok · $0.001        Any outsider submits requests.                                                                  
+                        Blast radius: All stored data                                                                   
+                        Mitigation: Authenticate and authorize each request.                                            
+                        Rebuttal: survived. Residual: Credentials may still be abused.                                  
+                        Blind finders: 7                                                                                
+                        Killed appendix · 0 vectors (collapsed)                                                         
+                        /save · /export blow_it_up · F7 details                                                         
+                                                                                                                        
+blow_it_up · Complete · Surviving findings: 1                                                                           
+/save · /export blow_it_up · F7 details · Esc dismiss                                                                   
+Theme dracula saved · /theme changes it. · F7 details · Esc close                                                       
+─ Input · To squad ─────────────────────────────────────────────────────────────────────────────────────────────────────
+> @all your question…                                                                                                   
+                                                                                                                        
+Resume this session: squad -r 01a23e8c · start a new session: squad.                                                    
+                                                                                                                        

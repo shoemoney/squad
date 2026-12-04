@@ -1,0 +1,84 @@
+{
+  "utc": "Fri Dec  4 01:00:44 UTC 2026",
+  "os": "macOS-27.2.1-arm64-arm-64bit-Mach-O",
+  "arch": "arm64",
+  "commit": "d59a61a4d2489960b0c87156c93577a1b5e7811e",
+  "candidate_version": "squad 0.9.0-beta.1 (commit d59a61a4d2489960b0c87156c93577a1b5e7811e; built 2026-12-04T00:50:42Z; target aarch64-apple-darwin)",
+  "candidate_sha256": "a1d84afb8dc8e918ab4faec09923a66cbb3d206d41e4a12752661fe817c4c331",
+  "fixture_url": "OPENROUTER_BASE_URL=http://127.0.0.1:62875/api/v1/",
+  "temporary_root": "/var/folders/1_/1m1_h1hx11l93by48kcgn_gc0000gn/T/squad-docs-blzitct3",
+  "working_directory_files": {
+    "first": [
+      {
+        "name": "design-a-local-check-1.md",
+        "bytes": 3188,
+        "sha256": "77b7fd18c00dbfc4a3ae0821aed9bf885afccc571bc07dfbfe80f639a0e64144"
+      }
+    ],
+    "modes": [
+      {
+        "name": "blow-own.md",
+        "bytes": 1459,
+        "sha256": "aabfc5da305295399eac55fb35a1a0ab71e9747ff641a49d21fc6a2cdc6bcc8d"
+      },
+      {
+        "name": "ship-my-checklist-ap-1.md",
+        "bytes": 1887,
+        "sha256": "00ee60d7864d7031620552090336a8f7ff635360877f10d216efc277d05b48be"
+      },
+      {
+        "name": "decide.md",
+        "bytes": 1768,
+        "sha256": "ed80a8cceb9f6642d8bdac67fac827d9a4d8e98f43e52245c41676e4a25939af"
+      },
+      {
+        "name": "decide-own.md",
+        "bytes": 1859,
+        "sha256": "0de873cfe116a40c3c9afd9731de4c4bff31f20536e7223e1fa7f1bb4f408fd5"
+      },
+      {
+        "name": "blow_it_up.md",
+        "bytes": 1330,
+        "sha256": "aafbc9ae0c69cfe0dded788867c040d6972d9f290fcc6e495478773235fb2595"
+      },
+      {
+        "name": "all-requests-are-1.md",
+        "bytes": 1330,
+        "sha256": "aafbc9ae0c69cfe0dded788867c040d6972d9f290fcc6e495478773235fb2595"
+      },
+      {
+        "name": "census.md",
+        "bytes": 1653,
+        "sha256": "9f681f113904d3e212d094878c83b59e649fe15354e90ddd72a48a8e3c26cc0f"
+      },
+      {
+        "name": "choose-a-database-1.md",
+        "bytes": 1768,
+        "sha256": "ed80a8cceb9f6642d8bdac67fac827d9a4d8e98f43e52245c41676e4a25939af"
+      },
+      {
+        "name": "all-requests-are-2.md",
+        "bytes": 1459,
+        "sha256": "aabfc5da305295399eac55fb35a1a0ab71e9747ff641a49d21fc6a2cdc6bcc8d"
+      },
+      {
+        "name": "build-a-database-ser-1.md",
+        "bytes": 1653,
+        "sha256": "9f681f113904d3e212d094878c83b59e649fe15354e90ddd72a48a8e3c26cc0f"
+      },
+      {
+        "name": "census-own.md",
+        "bytes": 1887,
+        "sha256": "00ee60d7864d7031620552090336a8f7ff635360877f10d216efc277d05b48be"
+      },
+      {
+        "name": "choose-a-database-fo-1.md",
+        "bytes": 1859,
+        "sha256": "0de873cfe116a40c3c9afd9731de4c4bff31f20536e7223e1fa7f1bb4f408fd5"
+      }
+    ]
+  },
+  "theme_saved": {
+    "modes/home/Library/Application Support/squad/theme": "dracula\n"
+  }
+}

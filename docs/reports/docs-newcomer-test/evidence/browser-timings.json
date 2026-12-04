@@ -1,0 +1,26 @@
+{
+  "moneyRereadSeconds": 37.674,
+  "findRootSeconds": 8.664,
+  "findThemeSeconds": 14,
+  "findTotalSeconds": 43.59,
+  "imageChecks": [
+    {
+      "src": "https://github.com/shoemoney/squad/raw/docs/v1.0.0-final/docs/media/v1.0.0/hero.gif",
+      "complete": true,
+      "width": 1312,
+      "height": 900
+    },
+    {
+      "src": "https://github.com/shoemoney/squad/raw/docs/v1.0.0-final/docs/media/v1.0.0/setup.gif",
+      "complete": true,
+      "width": 1312,
+      "height": 900
+    },
+    {
+      "src": "https://github.com/shoemoney/squad/raw/docs/v1.0.0-final/docs/media/v1.0.0/chain.gif",
+      "complete": true,
+      "width": 1312,
+      "height": 1120
+    }
+  ]
+}

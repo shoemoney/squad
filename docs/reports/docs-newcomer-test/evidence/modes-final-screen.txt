@@ -1,0 +1,36 @@
+ SQUAD / Choose a database · Resumed: 1 message                                                                         
+$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.00 · remaining $199.99                                                              
+╭ Start here · Ctrl+G: expert/guided ──────────────────────────────────────────────────────────────────────────────────╮
+│ You seem to know your way around. Switch to expert mode?                                                             │
+│ Menus become one-line shortcuts. Ctrl+G brings guidance back.                                                        │
+│                                                                                                                      │
+│   1. [y] Use expert shortcuts                                                                                        │
+│ > 2. [n] Keep guidance                                                                                               │
+│   3. [d] don't ask again                                                                                             │
+│                                                                                                                      │
+│     Keep labelled menus and suggested steps                                                                          │
+│ ↑/↓ Enter · Esc back · Ctrl+C quit · F1/? help · $/@ normal prompt                                                   │
+╰───────────────────────────────────────────────────lative 1, singletons 0                                              
+476 tok · $0.001        Send singletons to $grill.                                                                      
+member4 · 4                                                                                                             
+ready                 me · complete                                                                                     
+476 tok · $0.001        All requests are accepted without authentication. -- Stress this public checklist-sync plan     
+member5 · 5             for access abuse                                                                                
+ready                                                                                                                   
+476 tok · $0.001        Complete                                                                                        
+╭ Themes ──────────────────────────────────────────────────────────────────────────────────────────────────────────────╮
+│ Live preview                                                                                                         │
+│ Dark                                                                                                                 │
+│   catppuccin-mocha                                                                                                   │
+│ > dark                                                                                                               │
+│   dracula                                                                                                            │
+│   everforest-dark                                                                                                    │
+│   github-dark                                                                                                        │
+│   gruvbox-dark                                                                                                       │
+│ ↑/↓ preview · Enter keep · Esc restore previous · F1 help · Ctrl+C exit                                              │
+╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
+blow_it_up · Complete · Surviving findings: 1                                                                           
+Saved Blow it up result (55 lines) → blow-own.md · in this session's folder                                             
+─ Input · To squad ─────────────────────────────────────────────────────────────────────────────────────────────────────
+> @all your question…                                                                                                   
+                                                                                                                        

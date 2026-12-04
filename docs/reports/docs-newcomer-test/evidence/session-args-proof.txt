@@ -1,0 +1,31 @@
+173-            normalized.remove(normalized.len() - 2);
+174-        }
+175-        let matches = Self::command().try_get_matches_from(normalized)?;
+176-        let mut cli = Self::from_arg_matches(&matches)?;
+177-        match &mut cli.command {
+178-            Some(Command::Send(args)) => args.json = cli.json,
+179:            Some(Command::Sessions { json }) => *json = cli.json,
+180-            Some(Command::Run {
+181-                command: RunCommand::Plan(args),
+182-            }) => args.json = cli.json,
+183-            _ => {}
+184-        }
+185-        if matches!(&cli.command, Some(Command::Send(args)) if args.message.is_empty() && args.file.is_none())
+186-        {
+187-            return Err(clap::Error::raw(
+--
+310-    )]
+311-    Models,
+312-    /// List your sessions, newest first, with the id to resume each one
+313-    #[command(
+314-        after_help = "Examples:\n  squad sessions\n  squad sessions --json\n  squad -r <short-id>"
+315-    )]
+316:    Sessions {
+317-        /// Print a versioned sessions envelope instead of the table
+318-        #[arg(skip)]
+319-        json: bool,
+320-    },
+321-    /// Check local setup and show a labelled result and fix for each problem
+322-    #[command(
+323-        after_help = "Examples:\n  squad doctor\n  squad doctor --env\n  squad doctor --online"
+324-    )]

@@ -1,0 +1,112 @@
+📦 Install Squad
+
+Back to Squad · First saved result · Install checks
+
+🧰 Before you start
+Platform	Download	Prerequisites
+🍎 macOS Apple silicon	arm64	Bash, system curl, CA certificates, system tar and shasum
+🐧 Linux x64	GNU/glibc 2.35+	Bash, curl or wget, CA certificates, tar, xz, coreutils and ldd
+🛠️ Intel Mac, Linux arm64, Windows, Alpine/musl	No prebuilt installer target	See source/development guidance and future work
+
+The installer needs standard file utilities and either sha256sum or shasum. macOS system tar handles xz without a separate xz command. Rosetta detection uses system sysctl. An OpenRouter key is needed for the app, including free models, but not for installation.
+
+On a minimal Linux installation, install prerequisites as an administrator. Omit sudo inside a root container:
+
+# Debian / Ubuntu
+sudo apt-get update
+sudo apt-get install -y ca-certificates curl tar xz-utils
+
+👀 You should see: packages installed, or reported as already installed. Stop and fix package-manager errors before continuing.
+
+# Fedora
+sudo dnf install -y ca-certificates curl tar xz
+
+👀 You should see: a successful package transaction. No Rust compiler is needed for the binary route.
+
+🚀 Choose your route
+
+The unpinned installer follows GitHub's latest stable release. Homebrew follows the merged stable formula. A prerelease needs an explicit tag from Releases; it is not selected automatically. These pages describe the code on the 1.0 development branch. Until 1.0 is published, the installed release can show older screens. Check its version and help first.
+
+⚡ Recommended installer
+curl -fsSL https://raw.githubusercontent.com/shoemoney/squad/main/install.sh | bash
+export PATH="$HOME/.local/bin:$PATH"
+squad --version
+squad --help
+
+👀 You should see: Checksum verified., an installed path ending in .local/bin/squad, a squad version and command help. If the directory is absent from PATH, the installer prints the line to add to your shell profile.
+
+The installer verifies SHA-256 and replaces the binary through a staged file. It does not use sudo. Persist its printed PATH instruction for future terminals. Rerunning installs the selected release over the existing binary.
+
+🔧 wget, explicit releases, alternate directory, dry run and removal
+
+With wget already installed (apt-get install wget or dnf install wget as administrator), use it instead of curl:
+
+wget -qO- https://raw.githubusercontent.com/shoemoney/squad/main/install.sh | bash
+
+👀 You should see: the same checksum and installation messages.
+
+Download a reusable copy of the installer:
+
+curl -fsSL https://raw.githubusercontent.com/shoemoney/squad/main/install.sh -o install.sh
+bash install.sh --help
+
+👀 You should see: installer flags, including --version, --dir, --dry-run and --uninstall.
+
+Set SQUAD_VERSION to an existing published tag from Releases before using this block:
+
+: "${SQUAD_VERSION:?Set SQUAD_VERSION to a published release tag}"
+bash install.sh --version "$SQUAD_VERSION" --dir "$HOME/bin"
+"$HOME/bin/squad" --version
+
+👀 You should see: the selected release installed in ~/bin, plus a PATH instruction when needed. The Linux verification used the published beta tag, not an unpublished 1.0 tag.
+
+bash install.sh --version "$SQUAD_VERSION" --dir "$HOME/bin" --dry-run
+
+👀 You should see: [dry run] platform, release, asset and destination lines. No release archive is downloaded or installed. Resolving an unpinned latest release can still use the network.
+
+bash install.sh --uninstall --dir "$HOME/bin"
+
+👀 You should see: Removed or No squad found. Use the original installation directory. Configuration, key and sessions are retained.
+
+🍺 Homebrew
+
+With Homebrew already installed on a supported platform:
+
+brew install shoemoney/tap/squad
+squad --version
+squad --help
+
+👀 You should see: installation of the stable formula, then version and help. Native Homebrew execution was not tested in this Linux documentation pass.
+
+For updates and the stable-only publishing process, see Homebrew.
+
+📥 Manual Linux x64 archive
+
+Run in an empty download directory with the Linux prerequisites above:
+
+(
+set -e
+archive=squad-cli-x86_64-unknown-linux-gnu.tar.xz
+curl -fSLO "https://github.com/shoemoney/squad/releases/latest/download/$archive"
+curl -fSLO "https://github.com/shoemoney/squad/releases/latest/download/$archive.sha256"
+sha256sum -c "$archive.sha256"
+tar -xJf "$archive"
+mkdir -p "$HOME/.local/bin"
+install -m 0755 squad-cli-x86_64-unknown-linux-gnu/squad "$HOME/.local/bin/squad"
+export PATH="$HOME/.local/bin:$PATH"
+squad --version
+squad --help
+)
+
+👀 You should see: the archive checksum marked OK, then version and help. Stop on any checksum error before extracting or installing. A checksum sidecar may also produce a comment-format warning; the checksum match is still required.
+
+For macOS use the recommended installer, which chooses the arm64 archive and parses the published sidecar. This avoids copying Linux checksum commands onto a stock Mac.
+
+🔑 Open setup
+squad setup
+
+👀 You should see: the interactive OpenRouter key screen, or destination-repair choices first if settings cannot be saved. Use a terminal at least 80×24. Follow First saved result.
+
+Before upgrading, close Squad and back up its full data directory. Keep that backup for rollback: database migrations go forward.
+
+Next: 🚀 follow setup · 🔧 fix an install error · ⏹️ stop here with only the binary installed.

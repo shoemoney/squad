@@ -1,0 +1,67 @@
+\nUTC 2026-12-04T00:53:45Z\nENV {"HOME": "/var/folders/1_/1m1_h1hx11l93by48kcgn_gc0000gn/T/squad-docs-blzitct3/find/home", "PATH": "/var/folders/1_/1m1_h1hx11l93by48kcgn_gc0000gn/T/squad-docs-blzitct3/find/home/.local/bin:/usr/bin:/bin:/usr/sbin:/sbin", "TERM": "xterm-256color"}\nCWD /var/folders/1_/1m1_h1hx11l93by48kcgn_gc0000gn/T/squad-docs-blzitct3/find/work\n$ squad sessions --help
+squad sessions rename example renamed
+squad theme --help\nList your sessions, newest first, with the id to resume each one
+
+Usage: squad sessions [OPTIONS]
+
+Options:
+      --json                   Emit versioned JSON for programs; never prompt
+      --plain                  Avoid fullscreen and show headless alternatives (also SQUAD_PLAIN=1)
+      --quiet                  Suppress human command output and progress (JSON results remain available)
+      --theme <THEME>          Colour theme (default: configured theme or automatic; see squad theme list)
+      --expert                 Use compact decision menus (default: saved preference)
+      --guided                 Show guided decision menus (default: saved preference)
+      --no-ping                Skip startup reachability requests (default: configured ping policy) [alias: --skip-ping]
+      --ping                   Check every model even if it passed recently (default: reuse recent checks) [alias: --force-ping]
+  -r, --resume [<session-id>]  Resume the newest session, or use -r <id> / --resume <id> for a UUID or unique prefix
+      --env-file <path>        Load this environment file (default: project .env, then user config)
+      --data-dir <path>        Use this data directory (default: SQUAD_DATA_DIR or platform data directory)
+      --bus-log <file>         Write message delivery diagnostics as JSON lines (default: no file)
+      --bus-log-bodies         Include human-visible message bodies in bus diagnostics; requires --bus-log
+      --no-catalog-update      Disable catalog network requests (also SQUAD_CATALOG=off in config or environment)
+  -h, --help                   Print help
+  -V, --version                Print version
+
+Examples:
+  squad sessions
+  squad sessions --json
+  squad -r <short-id>
+error: unexpected argument 'rename' found
+
+Usage: squad sessions [OPTIONS]
+
+For more information, try '--help'.
+
+did you mean '--resume'?
+Fix: run squad sessions --help.
+List themes or create a custom TOML theme
+
+Usage: squad theme [OPTIONS] <COMMAND>
+
+Commands:
+  list  Print built-in and custom theme names without opening a room
+  new   Create a TOML starter without replacing an existing file
+  help  Print this message or the help of the given subcommand(s)
+
+Options:
+      --json                   Emit versioned JSON for programs; never prompt
+      --plain                  Avoid fullscreen and show headless alternatives (also SQUAD_PLAIN=1)
+      --quiet                  Suppress human command output and progress (JSON results remain available)
+      --theme <THEME>          Colour theme (default: configured theme or automatic; see squad theme list)
+      --expert                 Use compact decision menus (default: saved preference)
+      --guided                 Show guided decision menus (default: saved preference)
+      --no-ping                Skip startup reachability requests (default: configured ping policy) [alias: --skip-ping]
+      --ping                   Check every model even if it passed recently (default: reuse recent checks) [alias: --force-ping]
+  -r, --resume [<session-id>]  Resume the newest session, or use -r <id> / --resume <id> for a UUID or unique prefix
+      --env-file <path>        Load this environment file (default: project .env, then user config)
+      --data-dir <path>        Use this data directory (default: SQUAD_DATA_DIR or platform data directory)
+      --bus-log <file>         Write message delivery diagnostics as JSON lines (default: no file)
+      --bus-log-bodies         Include human-visible message bodies in bus diagnostics; requires --bus-log
+      --no-catalog-update      Disable catalog network requests (also SQUAD_CATALOG=off in config or environment)
+  -h, --help                   Print help
+  -V, --version                Print version
+
+Examples:
+  squad theme list
+  squad theme new my-theme --from dracula
+\nEXIT 0 ELAPSED 0.766s\n

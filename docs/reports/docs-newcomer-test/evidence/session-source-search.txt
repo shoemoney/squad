@@ -1,0 +1,15 @@
+crates/squad-cli/src/args.rs:11:    after_help = "Examples:\n  squad                     Start a new interactive session\n  squad -r                  Resume the newest session\n  squad -r <session-id>     Resume a selected session\n  squad sessions            List sessions and their ids\n  squad send '@all hello'   Send to the newest session\n  squad doctor              Check setup without opening a room\n\nExit codes: 0 success; 1 operation failed; 2 usage; 3 configuration/credentials; 4 storage/session; 5 unavailable/provider; 6 budget refusal; 130 interrupted",
+crates/squad-cli/src/args.rs:894:                "/../../docs/session-migration-verification.md"
+crates/squad-tui/src/room_adapter.rs:558:                    "Could not switch sessions: {message}. Current room and draft kept. /sessions tries another; Esc closes."
+crates/squad-tui/src/app.rs:580:        if self.input.text().trim() == "/sessions" {
+crates/squad-tui/src/app.rs:2589:            || matches!(raw.trim(), "/sessions" | "/theme")
+crates/squad-cli/src/main.rs:297:    // Catalog discovery needs neither credentials nor a room/session allocation.
+crates/squad-tui/src/startup.rs:1214:        && !tidy.contains("/sessions/")
+crates/squad-tui/src/help/mod.rs:518:            lines.push("/sessions: List and switch sessions".into());
+crates/squad-tui/src/help/recovery.rs:105:            "The selected room or session does not exist. Open /sessions and choose an existing session, or start a new one."
+crates/squad-tui/src/help/content/room.rs:191:    summary: "List saved sessions with /sessions or Ctrl+P then Sessions. Up/Down selects; Enter switches. Finish or /stop active work and cancel pending plans first. Drafts stay with their session while this app is open. Esc / q close without switching.",
+crates/squad-tui/src/help/content/room.rs:193:    commands: &[("/sessions", "List and switch sessions")],
+crates/squad-tui/src/guided.rs:222:        // Interactive config points at <data>/sessions/<UUID>, while preferences
+crates/squad-tui/src/typeahead.rs:77:    ("/sessions", "List and switch sessions"),
+crates/squad-tui/src/typeahead.rs:85:    if token == "/sessions" {
+crates/squad-tui/src/palette.rs:281:            key: "/sessions",

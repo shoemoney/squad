@@ -1,0 +1,4 @@
+{
+  "utc": "2026-12-04T00:58:37.003Z",
+  "answer": "📚 Squad themes\n\nOpen /theme or Themes in the command palette. Up/Down previews immediately; Enter keeps the choice and saves it; Esc restores the complete previous palette. Your composer, pending plans and work stay intact. Ctrl+C exits the room.\n\n--theme <name> takes precedence over SQUAD_THEME, then the saved choice in <config-root>/theme. With no choice, auto uses the terminal's OSC 11 reply, then COLORFGBG, then dark. Setup never asks a theme question. NO_COLOR=1 overrides every choice with mono. squad theme list lists built-ins and local files without needing credentials or opening a room.\n\n📚 Credits\n\nPalette sources and licence declar"
+}

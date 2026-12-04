@@ -1,0 +1,36 @@
+ SQUAD / Choose a database                                                                                              
+$0.00 ▱▱▱▱▱▱▱▱ $5.00 · pending $0.00 · remaining $4.99                                                                  
+member0 · 0           CONTEST                                                                                           
+ready                   DECIDE                                                                                          
+member1 · 1             preflight · version 1                                                                           
+ready                                                                                                                   
+member2 · 2                                                                                                             
+ready                                                                                                                   
+member3 · 3                                                                                                             
+ready                                                                                                                   
+member4 · 4                                                                                                             
+ready                                                                                                                   
+member5 · 5                                                                                                             
+                     ┏ Preflight ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+                     ┃ Members    member0 vs member1 vs member2                                                        ┃
+                     ┃ Mode       decide                                                                               ┃
+                     ┃ Cost       12 calls · estimate $0.3004 · reserve $1.1065 · remaining $4.9996                    ┃
+                     ┃ Search     Search fees: Sonar Pro Search per request; unbounded fees refused.                   ┃
+                     ┃ Breakdown  3 participants · 12 model calls · 27 reserved attempts                               ┃
+                     ┃ ▶ [N Cancel] · [Y Confirm] · Enter/Esc cancel; Y approves                                       ┃
+                     ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
+                                                                                                                        
+                                                                                                                        
+                                                                                                                        
+                                                                                                                        
+                                                                                                                        
+                                                                                                                        
+                                                                                                                        
+                                                                                                                        
+                                                                                                                        
+                                                                                                                        
+                                                                                                                        
+                                      round colour, so the dark theme is in use. If text is hard to read, … · F7 details
+─ Input · To squad ─────────────────────────────────────────────────────────────────────────────────────────────────────
+> @all your question…                                                                                                   
+INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C quit · Ctrl+P commands                                              

@@ -1,0 +1,194 @@
+🧪 Worked MCP calls from the offline fixture
+
+These requests and result excerpts were rerun against this checkout's built server with the official Python SDK and the happy loopback fixture. All replies, prices and costs are synthetic. No real provider was contacted. Full envelopes include additional evidence, warnings and recovery options.
+
+🛠️ Run the client harness to reproduce them. The harness configures member0, member1, member2 and fixture/judge, a zero confirmation threshold and synthetic credentials. max_usd: 100 authorizes only these fixture examples; select a separately authorized ceiling for paid providers.
+
+IDs, timestamps, entry order and report locations below belong to a disposable run. Report roots are normalized to /workspace/squad-mcp-reports/. Read IDs and paths from your own response rather than reusing these values. The legacy calls prepare and decline pending estimates and incur no synthetic provider charge.
+
+Workflow	Input	Result to keep
+Direct review	Exactly one of subject or path, selected members and authorization	report_path and full plan/evidence
+Roster discovery	{}	Configured nicknames and price/accounting context
+Durable legacy run	Prompt, participants and optional request UUID	Returned runId for status, confirmation, cancellation and result
+🧰 squad_negative_nancy
+
+Request to tools/call:
+
+{
+  "name": "squad_negative_nancy",
+  "arguments": {
+    "subject": "Build a database service with authenticated requests, staged rollout and rollback.",
+    "members": [
+      "member0",
+      "member1",
+      "member2"
+    ],
+    "max_usd": 100,
+    "rounds": 1
+  }
+}
+📤 Fixture structuredContent excerpt
+🧰 squad_blow_it_up
+
+Request to tools/call:
+
+{
+  "name": "squad_blow_it_up",
+  "arguments": {
+    "subject": "Build a database service with authenticated requests, staged rollout and rollback.",
+    "members": [
+      "member0",
+      "member1",
+      "member2"
+    ],
+    "max_usd": 100
+  }
+}
+📤 Fixture structuredContent excerpt
+🧰 squad_tournament
+
+Request to tools/call:
+
+{
+  "name": "squad_tournament",
+  "arguments": {
+    "subject": "Build a database service with authenticated requests, staged rollout and rollback.",
+    "members": [
+      "member0",
+      "member1",
+      "member2"
+    ],
+    "max_usd": 100
+  }
+}
+📤 Fixture structuredContent excerpt
+🧰 squad_grill
+
+Request to tools/call:
+
+{
+  "name": "squad_grill",
+  "arguments": {
+    "subject": "Build a database service with authenticated requests, staged rollout and rollback.",
+    "members": [
+      "member0",
+      "member1",
+      "member2"
+    ],
+    "max_usd": 100,
+    "rounds": 1
+  }
+}
+📤 Fixture structuredContent excerpt
+🧰 squad_forge
+
+Request to tools/call:
+
+{
+  "name": "squad_forge",
+  "arguments": {
+    "subject": "Build a database service with authenticated requests, staged rollout and rollback.",
+    "members": [
+      "member0",
+      "member1",
+      "member2"
+    ],
+    "max_usd": 100
+  }
+}
+📤 Fixture structuredContent excerpt
+🧰 squad_roster
+
+Request to tools/call:
+
+{
+  "name": "squad_roster",
+  "arguments": {}
+}
+📤 Fixture structuredContent excerpt
+🧰 squad_contests_list
+
+Request to tools/call:
+
+{
+  "name": "squad_contests_list",
+  "arguments": {}
+}
+📤 Fixture structuredContent excerpt
+🧰 squad_ask
+
+Request to tools/call:
+
+{
+  "name": "squad_ask",
+  "arguments": {
+    "prompt": "Build a database service with authenticated requests, staged rollout and rollback.",
+    "participants": [
+      "member0",
+      "member1",
+      "member2"
+    ]
+  }
+}
+📤 Fixture structuredContent excerpt
+🧰 squad_tournament_start
+
+Request to tools/call:
+
+{
+  "name": "squad_tournament_start",
+  "arguments": {
+    "prompt": "Build a database service with authenticated requests, staged rollout and rollback.",
+    "participants": [
+      "member0",
+      "member1",
+      "member2"
+    ]
+  }
+}
+📤 Fixture structuredContent excerpt
+🧰 squad_contest_confirm
+
+Request to tools/call:
+
+{
+  "name": "squad_contest_confirm",
+  "arguments": {
+    "run_id": "01a23e63-d760-71a8-b915-b23fdb9b9a31",
+    "confirm": false
+  }
+}
+📤 Fixture structuredContent excerpt
+🧰 squad_contest_status
+
+Request to tools/call:
+
+{
+  "name": "squad_contest_status",
+  "arguments": {
+    "run_id": "01a23e63-d760-71a8-b915-b23fdb9b9a31"
+  }
+}
+📤 Fixture structuredContent excerpt
+🧰 squad_contest_cancel
+
+Request to tools/call:
+
+{
+  "name": "squad_contest_cancel",
+  "arguments": {
+    "run_id": "01a23e63-d760-71a8-b915-b23fdb9b9a31"
+  }
+}
+📤 Fixture structuredContent excerpt
+🧰 squad_contest_result
+
+Request to tools/call:
+
+{
+  "name": "squad_contest_result",
+  "arguments": {
+    "run_id": "01a23e63-d760-71a8-b915-b23fdb9b9a31"
+  }
+}
+📤 Fixture structuredContent excerpt

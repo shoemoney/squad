@@ -1,0 +1,6 @@
+{
+  "check": "report links, saved-result hashes, cleanup and change scope",
+  "passed": true,
+  "linked_evidence_files": 33,
+  "evidence_files": 86
+}

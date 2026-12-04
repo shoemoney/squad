@@ -1,0 +1,376 @@
+Source at d59a61a4d2489960b0c87156c93577a1b5e7811e
+
+crates/squad-tui/src/app.rs
+793:             RequestResult::PendingConfirmation {
+794:                 request_id,
+795:                 preflight,
+796:                 ..
+797:             } => {
+798:                 // A genuine second review stays forward only for the exact
+799:                 // followup already approved. Native/unrelated plans keep No.
+800:                 self.recovery_review =
+801:                     guided_initial_review || self.followup_review_matches(request_id, &preflight);
+802:                 self.observe_guided_chain_plan(&preflight);
+803:                 self.session.snapshot.preflights = vec![preflight];
+804:                 self.notice = Some(if guided_initial_review {
+805:                     "Review this guided request and its frozen limits · Enter/y confirms (selected) · Esc/n cancels".into()
+806:                 } else if self.recovery_review {
+807:                     "Review the changed frozen stage plan · Enter/y confirms (selected) · Esc/n cancels".into()
+808:                 } else {
+809:                     bindings::admission_hint()
+810:                 });
+811:                 // The direct request and its draft remain pending until admission.
+812:                 self.dirty = true;
+
+crates/squad-tui/src/app.rs
+2471:                     _ if (bindings::matches(key, Action::Confirm)
+2472:                         || bindings::matches(key, Action::Cancel)
+2473:                         || key.code == KeyCode::Enter)
+2474:                         && !self.session.snapshot.preflights.is_empty()
+2475:                         && !self.awaiting_ack =>
+2476:                     {
+2477:                         let confirm = bindings::matches(key, Action::Confirm)
+2478:                             || (key.code == KeyCode::Enter && self.recovery_review);
+2479:                         self.recovery_min_context = None;
+2480:                         self.recovery_review = false;
+2481:                         if !confirm {
+2482:                             self.preflight_cancel_pending = true;
+2483:                             self.preflight_restore_pending = !matches!(self.session.snapshot.preflights.first(), Some(PendingPreflight::Debate(plan)) if plan.judge_only);
+2484:                         }
+2485:                         self.queue(actions::preflight(
+2486:                             &self.session.snapshot.preflights[0],
+2487:                             confirm,
+2488:                         ));
+2489:                         return;
+2490:                     }
+
+crates/squad-cli/src/main.rs
+135:         let mut page = Vec::new();
+136:         clap_mangen::Man::new(Cli::command().version(env!("CARGO_PKG_VERSION")))
+137:             .render(&mut page)
+138:             .map_err(|_| "Cannot write manual page.")?;
+139:         let page = String::from_utf8(page).map_err(|_| "Cannot encode manual page.")?;
+140:         let page = format!(
+141:             "{}\n",
+142:             page.lines()
+143:                 .map(str::trim_end)
+144:                 .collect::<Vec<_>>()
+145:                 .join("\n")
+146:         );
+147:         emit(cli.json, cli.quiet, "man", &page)?;
+148:         return Ok(0);
+149:     }
+150:     // Refuse fullscreen before configuration, setup, session allocation or probes.
+151:     let presentation = squad_tui::accessibility::Presentation::detect();
+152:     if cli.mcp_http.is_none()
+153:         && matches!(cli.command, None | Some(Command::Setup))
+154:         && (cli.plain || !presentation.fullscreen)
+155:     {
+156:         let plain =
+157:             cli.plain || presentation.plain || std::env::var("TERM").as_deref() == Ok("dumb");
+158:         let message = if plain {
+159:             squad_cli::onboarding::PLAIN_HELP.to_owned()
+160:         } else {
+161:             format!(
+162:                 "Full-screen UI unavailable: no interactive TTY. {}",
+163:                 squad_cli::onboarding::TERMINAL_HELP
+164:             )
+165:         };
+166:         if plain && cli.command.is_none() {
+167:             if !cli.quiet {
+168:                 println!("{message}");
+169:             }
+170:             return Ok(0);
+171:         }
+172:         return Err(CliFailure {
+173:             code: ErrorCode::INVALID_COMMAND,
+174:             message,
+175:         });
+
+crates/squad-cli/src/main.rs
+392:         });
+393:     if matches!(cli.command, Some(Command::Setup))
+394:         || (cli.command.is_none()
+395:             && needs_setup
+396:             && std::io::stdin().is_terminal()
+397:             && std::io::stdout().is_terminal())
+398:     {
+399:         if !(std::io::stdin().is_terminal() && std::io::stdout().is_terminal()) {
+400:             return Err(CliFailure::config("Setup requires a terminal. Run `squad setup` in an interactive terminal to configure OPENROUTER_API_KEY.".into()));
+401:         }
+402:         // A credential-only file is not roster consent. Carry its accepted
+403:         // credential in memory while starting the fresh model-choice flow.
+404:         if first_model_setup
+405:             && let Ok(accepted) = &config
+
+crates/squad-protocol/src/constants.rs
+158: /// Maximum solution selections; valid only for debate.
+159: pub const MAX_DEBATE_SOLUTIONS: usize = 2;
+160: 
+161: /// Default single daily spending cap in USD.
+162: pub const DEFAULT_DAILY_MAX_USD: f64 = 150.0;
+163: 
+164: /// Default debate confirmation threshold in USD.
+165: pub const DEFAULT_DEBATE_CONFIRM_USD: f64 = 2.0;
+166: 
+167: /// Maximum storage capacity in bytes.
+
+crates/squad-protocol/src/config.rs
+786:         let daily_max_usd = take!(
+787:             money(
+788:                 &get("SQUAD_DAILY_MAX_USD", &DEFAULT_DAILY_MAX_USD.to_string()),
+789:                 true
+790:             )
+791:             .ok_or(ConfigError::DailyMax),
+792:             DEFAULT_DAILY_MAX_USD
+793:         );
+794:         let debate_confirm_usd = take!(
+795:             money(
+796:                 &get(
+797:                     "SQUAD_DEBATE_CONFIRM_USD",
+798:                     &DEFAULT_DEBATE_CONFIRM_USD.to_string()
+799:                 ),
+800:                 true
+801:             )
+802:             .ok_or(ConfigError::DebateConfirm),
+803:             DEFAULT_DEBATE_CONFIRM_USD
+804:         );
+805:         let words = |key: &str, default: u32| {
+
+crates/squad-store/src/accounting.rs
+133: pub fn admit(db: &Connection, day: &str, additional: i64, max: i64) -> Result<()> {
+134:     if additional < 0 || max < 0 {
+135:         return Err(invalid("Invalid daily amount"));
+136:     }
+137:     let max = effective_daily_max(db, day, max)?;
+138:     let spend = daily(db, day)?;
+139:     if additional == 0 {
+140:         let mut query = db.prepare("SELECT pricing_json FROM models")?;
+141:         let prices = query
+142:             .query_map([], |r| r.get::<_, String>(0))?
+143:             .collect::<rusqlite::Result<Vec<_>>>()?;
+144:         if !prices.is_empty()
+145:             && prices.iter().all(|raw| {
+146:                 serde_json::from_str::<serde_json::Value>(raw).is_ok_and(|p| {
+147:                     squad_protocol::pricing_is_free(&p)
+148:                         && ["request", "web_search"].iter().all(|key| {
+149:                             p.get(key).is_none_or(|v| {
+150:                                 v.as_f64().or_else(|| v.as_str()?.parse().ok()) == Some(0.0)
+151:                             })
+152:                         })
+153:                 })
+154:             })
+155:         {
+156:             return Ok(());
+157:         }
+158:     }
+159:     if spend.spent_micros >= max
+160:         || spend
+161:             .spent_micros
+162:             .checked_add(spend.reserved_micros)
+163:             .and_then(|v| v.checked_add(additional))
+164:             .is_none_or(|v| v > max)
+165:     {
+166:         return Err(StoreError::DomainOwned(
+167:             ErrorCode::DAILY_MAX_REACHED,
+168:             format!(
+169:                 "This step may cost up to ${:.2}; ${:.2} is left of today's ${:.2} limit. Choose fewer or cheaper members, raise today's limit, or go back.",
+170:                 (additional as f64 / 10_000.).ceil() / 100.,
+171:                 (max.saturating_sub(spend.spent_micros)
+172:                     .saturating_sub(spend.reserved_micros)
+173:                     .max(0) as f64
+174:                     / 10_000.)
+175:                     .floor()
+176:                     / 100.,
+177:                 max as f64 / 1e6,
+178:             ),
+179:         ));
+180:     }
+181:     Ok(())
+182: }
+
+crates/squad-store/src/accounting.rs
+1045: }
+1046: 
+1047: /// A user-selected limit applies only to its local day, including room resumes.
+1048: pub fn effective_daily_max(db: &Connection, day: &str, configured: i64) -> Result<i64> {
+1049:     let prefix = format!("DAILY_LIMIT_OVERRIDE:{day}:");
+1050:     let code: Option<String> = db.query_row("SELECT json_extract(payload,'$.code') FROM events WHERE kind='system.notice' AND json_extract(payload,'$.code') LIKE ? ORDER BY seq DESC LIMIT 1", [format!("{prefix}%")], |r|r.get(0)).optional()?;
+1051:     Ok(code
+1052:         .and_then(|code| code.strip_prefix(&prefix)?.parse::<i64>().ok())
+1053:         .filter(|n| *n >= 0)
+1054:         .unwrap_or(configured))
+1055: }
+1056: 
+1057: #[cfg(test)]
+1058: mod corrupt_balance_tests {
+1059:     use super::*;
+1060:     const DAY: &str = "2026-12-02";
+
+crates/squad-cli/src/wizard/unavailable.rs
+1: //! A scan with no usable models must still end in an explicit decision.
+2: use super::*;
+3: use squad_tui::widgets::menu::{Choice, Menu, OptionRow};
+4: #[derive(Clone, Copy)]
+5: pub(super) enum Decision {
+6:     Later,
+7:     Paid,
+8:     Quit,
+9: }
+10: pub(super) fn no_usable(picker: &Picker) -> bool {
+11:     !picker.results.iter().any(|result| {
+12:         result.ok
+13:             && result.price_known
+14:             && (!picker.free_only || result.free)
+15:             && result.contest_readiness() != squad_core::ping::readiness::Readiness::NotReady
+16:     })
+17: }
+18: pub(super) async fn choose(
+19:     picker: &Picker,
+20:     cause: Option<&quota::QuotaNotice>,
+21:     session_only: bool,
+22:     terminal: &mut Terminal<squad_tui::terminal::FrameBackend<squad_tui::terminal::TerminalOutput>>,
+23:     guard: &mut squad_tui::terminal::TerminalGuard,
+24:     pending: &mut std::collections::VecDeque<Event>,
+25: ) -> Result<Decision, String> {
+26:     let row = |key, label: &str, description: &str, action| OptionRow {
+27:         key,
+28:         label: label.into(),
+29:         description: description.into(),
+30:         compact_label: None,
+31:         price: None,
+32:         action,
+33:     };
+34:     let mut title=vec!["No usable models right now".into(),cause.map(|cause|cause.message()).unwrap_or_else(||"No models passed the approved availability and readiness checks. No model selections were saved.".into())];
+35:     if session_only {
+36:         title.push(
+37:             "Session-only: the validated key is in memory and will be forgotten on exit.".into(),
+38:         );
+39:     } else {
+40:         title.push(
+41:             "Your validated key is only in memory. Nothing is saved unless you choose to save."
+42:                 .into(),
+43:         );
+44:     }
+45:     let mut menu = Menu::new(
+46:         title,
+47:         vec![
+48:             row(
+49:                 's',
+50:                 if session_only {
+51:                     "Try later (key is not saved)"
+52:                 } else {
+53:                     "Save my key and try again later"
+54:                 },
+55:                 if session_only {
+56:                     "Exit setup without writing settings; supply the key again next time."
+57:                 } else {
+58:                     "Save only the key privately, leave model settings unchanged, and exit. Run squad again to retry."
+59:                 },
+60:                 Decision::Later,
+61:             ),
+62:             row(
+63:                 'p',
+64:                 "Choose paid models",
+65:                 "Open a fresh priced scan consent. No paid checks start until you approve that consent. Free-tier accounts may need credits or another key.",
+66:                 Decision::Paid,
+67:             ),
+68:             row(
+69:                 'q',
+70:                 "Quit without saving the key",
+71:                 "Exit without writing the key or changing model selections.",
+72:                 Decision::Quit,
+73:             ),
+74:         ],
+75:         2,
+76:     );
+77:     menu.selected = 0;
+78:     menu.hint="↑/↓ choose · Enter selected action · s save and try later · p paid consent · Esc/q quit · F1/? help".into();
+79:     let mut help = None;
+80:     loop {
+81:         let theme = setup_theme(guard.capabilities().background);
+82:         squad_tui::review_state::observe_setup(
+83:             "setup.unavailable",
+84:             help.as_ref(),
+85:             menu.selected,
+86:             0,
+87:             true,
+88:             &[],
+89:         );
+90:         terminal
+91:             .draw(|frame| {
+92:                 menu.render(frame.area(), frame.buffer_mut(), &theme, false);
+93:                 if let Some(help) = &help {
+94:                     squad_tui::widgets::help::render_themed(
+95:                         help,
+
+crates/squad-cli/src/wizard/quota.rs
+16: impl QuotaNotice {
+17:     pub fn reset_local(&self) -> Option<String> {
+18:         self.reset_in(&Local)
+19:     }
+20:     fn reset_in<T: TimeZone>(&self, zone: &T) -> Option<String>
+21:     where
+22:         T::Offset: std::fmt::Display,
+23:     {
+24:         self.reset_at.map(|at| {
+25:             at.with_timezone(zone)
+26:                 .format("%Y-%m-%d %H:%M:%S %:z")
+27:                 .to_string()
+28:         })
+29:     }
+30:     pub fn message(&self) -> String {
+31:         let mut message = if self.account_daily {
+32:             "OpenRouter reports that this account's daily free-model quota is exhausted.".to_owned()
+33:         } else {
+34:             format!(
+35:                 "{} of {} free models are rate limited right now.",
+36:                 self.limited_free, self.total_free
+37:             )
+38:         };
+39:         if self.all_free_blocked {
+40:             message.push_str(" No usable free models responded in this scan.");
+41:         }
+42:         if let Some(local) = self.reset_local() {
+43:             if self.provider_reset {
+44:                 let source = if self.multiple_provider_resets {
+45:                     "Latest provider reset"
+46:                 } else {
+47:                     "Provider reset"
+48:                 };
+49:                 message.push_str(&format!(" {source}: {local} local time."));
+50:             } else {
+51:                 message.push_str(&format!(
+52:                     " Daily free-model quota reset: {local} local time (00:00 UTC)."
+53:                 ));
+54:             }
+55:         } else {
+56:             message.push_str(" The provider did not supply a reset time.");
+57:         }
+58:         message
+59:     }
+60: }
+
+scripts/offline-room.sh
+96:     base=$(sed -n "s/^export OPENROUTER_BASE_URL='\(.*\)api\/v1\/'/\1/p" "$root/environment")
+97:     echo "Stream barrier: after a visible token, release with: curl -fsS ${base}fixture/release" >&2
+98: fi
+99: # Only fixture-owned exports enter the cleared child environment.
+100: exports=()
+101: while IFS= read -r line; do
+102:     exports+=("$line")
+103: done < <(sed -e 's/^export //' -e "s/'//g" "$root/environment")
+104: exports+=("SQUAD_DEBATE_CONFIRM_USD=$confirm_usd")
+105: mkdir -p "$root/home" "$root/data"
+106: resume=()
+107: if $persistent && compgen -G "$root/data/sessions/*/squad.db" > /dev/null; then resume=(-r); fi
+108: cd -- "$root/home"
+109: # Terminal presentation is the only caller environment that crosses the sanitised boundary.
+110: passthrough=()
+111: for name in NO_COLOR COLORTERM SQUAD_THEME; do
+112:     if [[ -n ${!name+set} ]]; then passthrough+=("$name=${!name}"); fi
+113: done
+114: env -i "PATH=$PATH" "HOME=$root/home" "TERM=${TERM:-xterm-256color}" ${passthrough[@]+"${passthrough[@]}"} "${exports[@]}" \
+115:     "$repo/target/debug/squad" --env-file /dev/null --data-dir "$root/data" ${resume[@]+"${resume[@]}"}
+
+Tracked session-management document: False

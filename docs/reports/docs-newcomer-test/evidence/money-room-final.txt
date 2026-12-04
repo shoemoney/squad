@@ -1,0 +1,36 @@
+member0 · 0           DECIDE                                                                                            
+ready                   Cancelled                                                                                       
+member1 · 1             The contest was cancelled before it finished.                                                   
+ready                   Run it again: Enter for Retry in the result menu · m: change models · q: back to room.          
+member2 · 2             /export decide · F7 details                                                                     
+ready                                                                                                                   
+member3 · 3                                                                                                             
+ready                                                                                                                   
+member4 · 4                                                                                                             
+ready                                                                                                                   
+member5 · 5                                                                                                             
+ready                                                                                                                   
+                           ┏ Discard unsaved draft? ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓                           
+                           ┃ Unsaved text will be lost.                                     ┃                           
+                           ┃                                                                ┃                           
+                           ┃ ▶ [Enter / Esc / n] Keep editing                               ┃                           
+                           ┃   [y] Discard and quit · F1 / ? Help                           ┃                           
+                           ┃                                                                ┃                           
+                           ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛                           
+                                                                                                                        
+                                                                                                                        
+                                                                                                                        
+                                                                                                                        
+                                                                                                                        
+                                                                                                                        
+                                                                                                                        
+                                                                                                                        
+                                                                                                                        
+                                                                                                                        
+decide · Cancelled · No final result produced                                                                           
+/export decide · F7 details · Esc dismiss                                                                               
+─ Input · To squad ─────────────────────────────────────────────────────────────────────────────────────────────────────
+> @member0 @member1 @member2 $decide Choose a database                                                                  
+DIALOG · Enter / Esc / n keep editing · y discard and quit · Ctrl+P commandsResume this session: squad -r 01a23e8f · sta
+rt a new session: squad.                                                                                                
+                                                                                                                        
