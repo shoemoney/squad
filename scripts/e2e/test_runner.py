@@ -68,22 +68,54 @@ class InstalledRunner(unittest.TestCase):
         artifact.verify()
         self.assertEqual(artifact.identity['executionBinary'], str(alias))
 
-    def test_completions_require_only_advertised_optional_shells(self):
-        class ThreeShellRoom:
-            data = self.root / 'no session data'
+    def completion_room(self, advertised=None, generated=None):
+        promised = ('bash', 'zsh', 'fish', 'powershell', 'elvish')
+        advertised = promised if advertised is None else advertised
+        generated = promised if generated is None else generated
+        test = self
+
+        class ShellRoom:
+            data = test.root / 'no session data'
 
             def invoke(room, *args, code=0, **kwargs):
                 if args == ('completions', '--help'):
-                    return SimpleNamespace(stdout='[possible values: bash, zsh, fish]', stderr='')
-                if args[1] in ('powershell', 'elvish'):
-                    self.assertEqual(code, 2, 'unadvertised shell must be tested as a refusal')
-                    return SimpleNamespace(stdout='', stderr=f"invalid value {args[1]}; possible values: bash, zsh, fish; --help")
+                    return SimpleNamespace(stdout='[possible values: '+', '.join(advertised)+']', stderr='')
+                if args[1] not in generated:
+                    test.assertEqual(code, 2, 'missing generation must fail an exit-0 expectation')
+                    return SimpleNamespace(stdout='', stderr=f"invalid value {args[1]}; possible values: {', '.join(advertised)}; --help")
+                test.assertEqual(code, 0)
                 text = 'squad sessions rename delete with-files ' * 10
                 if kwargs.get('json_output'):
                     return [dict(command='completions', text=text)]
                 return SimpleNamespace(stdout=text, stderr='')
 
-        completions(ThreeShellRoom())
+        return ShellRoom()
+
+    def test_completions_accept_all_five_documented_shells(self):
+        completions(self.completion_room())
+
+    def test_completions_reject_each_removed_shell(self):
+        promised = ('bash', 'zsh', 'fish', 'powershell', 'elvish')
+        for missing in promised:
+            remaining = tuple(shell for shell in promised if shell != missing)
+            with self.subTest(missing=missing), self.assertRaises(AssertionError):
+                completions(self.completion_room(advertised=remaining, generated=remaining))
+
+    def test_completions_reject_missing_advertisement_even_when_generation_works(self):
+        promised = ('bash', 'zsh', 'fish', 'powershell', 'elvish')
+        for missing in promised:
+            with self.subTest(missing=missing), self.assertRaises(AssertionError):
+                completions(self.completion_room(advertised=tuple(s for s in promised if s != missing)))
+
+    def test_completions_reject_missing_generation_even_when_advertised(self):
+        promised = ('bash', 'zsh', 'fish', 'powershell', 'elvish')
+        for missing in promised:
+            with self.subTest(missing=missing), self.assertRaises(AssertionError):
+                completions(self.completion_room(generated=tuple(s for s in promised if s != missing)))
+
+    def test_completions_require_reviewed_contract_for_an_extra_shell(self):
+        with self.assertRaises(AssertionError):
+            completions(self.completion_room(advertised=('bash','zsh','fish','powershell','elvish','new-shell')))
 
     def owner(self, name, status, mutation=None):
         script = self.root / name

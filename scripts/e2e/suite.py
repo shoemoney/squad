@@ -36,6 +36,9 @@ from artifact import Artifact, IdentityError, digest, load_identity
 from recording_proxy import FixtureEnvironment, RecordingProxy
 from observations import bus_log, completed_message, deferred_ack, doctor_check, json_error, quiet_send
 
+# Fixed release contract: docs/cli.md at frozen base 97b1a2184 advertises all five.
+# Adding a shell requires an explicit contract and its own inventory value row.
+COMPLETION_SHELLS = ('bash', 'zsh', 'fish', 'powershell', 'elvish')
 CASES = {}
 PROVIDER_FREE_CASES = {'discovery', 'completions', 'manual', 'version_identity', 'invalid_arguments', 'themes', 'doctor_faults'}
 
@@ -277,16 +280,9 @@ def completions(room):
     help_text = room.invoke('completions', '--help').stdout
     advertised = re.search(r'possible values: ([^\]]+)', help_text)
     assert advertised, help_text
-    supported = set(re.split(r'[,\s]+', advertised[1].strip()))
-    assert {'bash', 'zsh', 'fish'} <= supported, help_text
-    for shell in ('bash', 'zsh', 'fish', 'powershell', 'elvish'):
-        if shell not in supported:
-            # Keep an explicit row for optional shells: older artifacts promise
-            # only bash/zsh/fish, and must refuse unsupported input actionably.
-            out = room.invoke('completions', shell, code=2, env={'OPENROUTER_API_KEY': None})
-            assert not out.stdout and shell in out.stderr
-            assert 'possible values' in out.stderr and '--help' in out.stderr
-            continue
+    advertised_shells = set(re.split(r'[,\s]+', advertised[1].strip()))
+    assert advertised_shells == set(COMPLETION_SHELLS), ('promised completion shells changed', COMPLETION_SHELLS, advertised_shells)
+    for shell in COMPLETION_SHELLS:
         out = room.invoke('completions', shell, env={'OPENROUTER_API_KEY': None})
         assert 'squad' in out.stdout and len(out.stdout) > 100 and not out.stderr
         assert all(token in out.stdout for token in ('sessions','rename','delete','with-files')),shell

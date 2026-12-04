@@ -38,9 +38,6 @@ def derive():
     rows = json.loads((HERE / 'cli-surface.json').read_text())
     for row in rows:
         identity = row['id']
-        if identity in ('cli.value.squad.completions.shell.powershell',
-                        'cli.value.squad.completions.shell.elvish'):
-            row['feature'] += ' (generate when advertised; otherwise exit 2 with supported shells and help)'
         if identity.startswith('mode.'):
             path, token = 'crates/squad-protocol/src/contest.rs', '"' + identity[5:] + '"'
         elif identity.startswith('verb.'):

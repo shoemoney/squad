@@ -234,3 +234,13 @@ runs. The campaign checks CI activity before every Cargo invocation and uses
 `nice -n 15`; CI always takes priority. Mutation evidence includes the patch,
 source hashes, assertion failure and restored-source verification. These
 mutations must never be committed.
+
+
+The 1.0 completion gate pins Bash, Zsh, Fish, PowerShell and Elvish from the
+frozen release reference (`97b1a2184:docs/cli.md`, `squad completions`). Each must
+be advertised and generate a nonempty script with the session lifecycle commands,
+exit 0 and empty stderr. Candidate help cannot select a smaller required set.
+A future additional shell needs an explicit contract decision and its own
+inventory value row. Packaged Bash/Zsh/Fish assets are a separate distribution
+subset. Historical three-shell candidates fail this current-release gate; they
+are not given a candidate-selected compatibility exemption.
