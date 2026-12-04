@@ -13,6 +13,54 @@ ROOT = Path(__file__).resolve().parents[2]
 DOCUMENT = ROOT / "docs/e2e/features-mcp-data.md"
 
 
+# Historical summary IDs are public citations. Later source-contract rows have
+# distinct stable IDs and continue to depend on the original evidence cases.
+LATER_DUPLICATE_IDS = {
+    **{f"data-migration-{version:02}": f"data-migration-{version:02}-contract" for version in range(1, 20)},
+    **{name: name + "-contract" for name in (
+        "data-older-binary-newer-schema", "data-session-rename", "data-session-delete",
+        "data-session-delete-directory-refusal", "data-session-delete-database-refusal",
+        "data-session-delete-hardlink-refusal", "data-session-delete-receipt-exclusive",
+        "data-session-delete-confirmation-clean",
+    )},
+}
+
+
+def inventory_rows(text):
+    """Validate the entire table before any source/transport/proof filtering."""
+    rows, seen = [], {}
+    for line_number, line in enumerate(text.splitlines(), 1):
+        cells = line.split("|")
+        if len(cells) < 3 or not line.startswith("|"):
+            continue
+        identifier = cells[1].strip().strip("`")
+        if not re.match(r"^(?:mcp|data)-", identifier):
+            continue
+        if identifier in seen:
+            raise AssertionError(f"duplicate feature ID {identifier} at lines {seen[identifier]} and {line_number}")
+        seen[identifier] = line_number
+        rows.append((identifier, line_number, cells[-2].strip()))
+    return rows
+
+
+def render(text):
+    """Regenerate source rows while retaining reviewed proof text and citations."""
+    sources, lines = inventory(), []
+    for line in text.splitlines():
+        match = re.match(r"^\| `((?:mcp|data)-[^`]+)` \|", line)
+        if match:
+            identifier = LATER_DUPLICATE_IDS.get(match[1], match[1])
+            line = line.replace(f"`{match[1]}`", f"`{identifier}`", 1)
+            if identifier in sources:
+                file, number, _ = sources[identifier]
+                reviewed = line.split(" | ", 2)[-1]
+                line = f"| `{identifier}` | `{file}:{number}` | {reviewed}"
+        lines.append(line)
+    rendered = "\n".join(lines) + "\n"
+    inventory_rows(rendered)
+    return rendered
+
+
 def slug(text):
     return re.sub(r"[^a-z0-9]+", "-", text.lower()).strip("-")
 
@@ -44,7 +92,7 @@ def inventory():
     rows = {}
 
     def add(identifier, file, line, behavior):
-        rows[identifier] = (file, line, behavior)
+        rows[LATER_DUPLICATE_IDS.get(identifier, identifier)] = (file, line, behavior)
 
     def structs(file):
         text = (ROOT / file).read_text()
@@ -169,10 +217,9 @@ def inventory():
 
 def check():
     text = DOCUMENT.read_text()
-    documented = re.findall(r"^\| `((?:mcp|data)-[^`]+)` \|", text, re.M)
-    if len(set(documented)) != len(documented):
-        raise AssertionError("duplicate feature IDs in MCP/data inventory")
-    missing = set(inventory()) - set(documented)
+    documented = [identifier for identifier, _, _ in inventory_rows(text)]
+    required = set(inventory()) | set(LATER_DUPLICATE_IDS) | set(LATER_DUPLICATE_IDS.values())
+    missing = required - set(documented)
     if missing:
         raise AssertionError("MCP/data features have no inventory row: " + ", ".join(sorted(missing)))
     print(f"MCP/data inventory: {len(documented)} unique rows; all extracted features mapped")
@@ -182,6 +229,22 @@ def self_test():
     """Prove guard sensitivity by mutating an isolated miniature source tree."""
     global ROOT, DOCUMENT
     original_root, original_document = ROOT, DOCUMENT
+    with tempfile.TemporaryDirectory(prefix="squad-inventory-duplicates-") as temporary:
+        try:
+            DOCUMENT = Path(temporary) / "features.md"
+            for first, second in (("data-migration-01", "`data-migration-01`"),
+                                  ("data-session-rename", "data-session-rename"),
+                                  ("`mcp-output-code`", "`mcp-output-code`")):
+                DOCUMENT.write_text(f"| {first} | history |\n| {second} | source |\n")
+                try:
+                    check()
+                except AssertionError as error:
+                    if "duplicate feature ID" not in str(error):
+                        raise
+                else:
+                    raise AssertionError("duplicate inventory IDs escaped the gate")
+        finally:
+            DOCUMENT = original_document
     next_migration = 1 + max(int(path.name[:4]) for path in
                              (ROOT / "crates/squad-store/migrations").glob("[0-9][0-9][0-9][0-9]_*.sql"))
     mutations = [
@@ -220,7 +283,7 @@ def self_test():
                     raise AssertionError("staleness guard missed mutation in " + file)
     finally:
         ROOT, DOCUMENT = original_root, original_document
-    print("MCP/data inventory: tool, input, output, migration, format and budget mutations all rejected")
+    print("MCP/data inventory: duplicate IDs and tool, input, output, migration, format and budget mutations all rejected")
 
 
 def inventory_at(root):
@@ -238,6 +301,9 @@ if __name__ == "__main__":
         check()
     elif sys.argv[1:] == ["--self-test"]:
         self_test()
+    elif sys.argv[1:] == ["--write"]:
+        DOCUMENT.write_text(render(DOCUMENT.read_text()))
+        check()
     else:
         for identifier, (file, line, behavior) in inventory().items():
             print(f"| `{identifier}` | `{file}:{line}` | {behavior} | GAP |")

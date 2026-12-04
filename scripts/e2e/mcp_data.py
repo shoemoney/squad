@@ -32,7 +32,7 @@ import urllib.parse
 import uuid
 import unicodedata
 from datetime import date, datetime
-from inventory_mcp_data import report_contracts
+from inventory_mcp_data import LATER_DUPLICATE_IDS, inventory_rows, report_contracts
 import artifact_identity
 import case_resources
 
@@ -2549,6 +2549,9 @@ ALIASES = {
 
 
 
+# Source-contract rows reuse the original evidence IDs, which remain stable.
+ALIASES.update({contract: [original] for original, contract in LATER_DUPLICATE_IDS.items()})
+
 # Delivery rows require direct field observations on both transports. There is
 # deliberately no fallback to a companion suite, alias, or prose proof column.
 DELIVERY_CONTRACT_ROWS = {
@@ -2561,11 +2564,8 @@ DELIVERY_CONTRACT_ROWS = {
 
 def inventory_results():
     """Include uncovered feature rows in the machine-readable release result."""
-    for line in (ROOT / "docs/e2e/features-mcp-data.md").read_text().splitlines():
-        match = re.match(r"\| `((?:mcp|data)-[^`]+)` \|.*? \| ([^|]+) \|$", line)
-        if not match:
-            continue
-        identifier, proof = match.groups()
+    rows = inventory_rows((ROOT / "docs/e2e/features-mcp-data.md").read_text())
+    for identifier, _, proof in rows:
         if identifier in RESULTS:
             continue
         if proof.strip().startswith("NOT APPLICABLE"):
