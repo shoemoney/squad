@@ -1,0 +1,36 @@
+ SQUAD / New room
+          ┏ Help · Esc / q / ? / F1 close ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+          ┃ Census ledger report                                                                             ┃
+          ┃ What can I do here?                                                                              ┃
+          ┃ The ledger records findings and the plan review across passes. Scroll the transcript or search   ┃
+          ┃ for a finding.                                                                                   ┃
+          ┃ Local keys                                                                                       ┃
+          ┃ F1: Help                                                                                         ┃
+          ┃ PgDn: Page down                                                                                  ┃
+          ┃ /save: Save selected result                                                                      ┃
+          ┃ /export census: Export latest contest transcript and evidence for this mode                      ┃
+          ┃ If this went wrong                                                                               ┃
+          ┃ Ctrl+F searches loaded report text; End returns to live activity.                                ┃
+          ┃ Related topics                                                                                   ┃
+          ┃ /help reports: Reports                                                                           ┃
+          ┃ g: Global keys                                                                                   ┃
+          ┃                                                                                                  ┃
+          ┃                                                                                                  ┃
+          ┃                                                                                                  ┃
+          ┃                                                                                                  ┃
+          ┃                                                                                                  ┃
+          ┃                                                                                                  ┃
+          ┃                                                                                                  ┃
+          ┃                                                                                                  ┃
+          ┃                                                                                                  ┃
+          ┃                                                                                                  ┃
+          ┃                                                                                                  ┃
+          ┃                                                                                                  ┃
+          ┃                                                                                                  ┃
+          ┃                                                                                                  ┃
+          ┃                                                                                                  ┃
+          ┃                                                                                                  ┃
+          ┃ Topics: Census ledger report · / search · Tab index                                              ┃
+          ┃ 1-14 of 14 · end                                                                                 ┃
+          ┗ Backspace back · PgUp/PgDn scroll · Tab index · / search · g globals ━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
+

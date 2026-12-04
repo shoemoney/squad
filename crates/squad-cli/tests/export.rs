@@ -321,6 +321,7 @@ fn export_text_is_independent_of_width_banner_effects_and_colour_settings() {
         let mut command = std::process::Command::new(env!("CARGO_BIN_EXE_squad"));
         command
             .env_clear()
+            .envs(squad_test_support::isolated_process_environment())
             .env("SQUAD_PING", "off")
             .env("HOME", temp.path())
             .current_dir(temp.path())
@@ -375,6 +376,7 @@ fn export_succeeds_without_credentials_or_models_so_it_can_never_call_the_provid
     let _db = database(temp.path(), vec![reply(1, "Keep the answer.")]);
     let output = std::process::Command::new(env!("CARGO_BIN_EXE_squad"))
         .env_clear()
+        .envs(squad_test_support::isolated_process_environment())
         .env("SQUAD_PING", "off")
         .env("HOME", temp.path())
         .env("OPENROUTER_BASE_URL", "http://127.0.0.1:9/")

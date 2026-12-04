@@ -217,7 +217,8 @@ pub fn prepare(
     let pack = PromptPack::from_override_dir(a.config.and_then(|c| c.prompts.directory.as_deref()))
         .map_err(|_| invalid())?;
     let words = a.config.map_or(1200, |c| c.prompts.limits.plan_words);
-    let priced = super::bounds::price(tx, a.bindings, &steps(&pack, &setup, words)?)?;
+    let priced =
+        super::bounds::price_admission(tx, a.bindings, &steps(&pack, &setup, words)?, a.daily_max)?;
     let day = chrono::Local::now().format("%Y-%m-%d").to_string();
     squad_store::accounting::admit(tx, &day, priced.reserved_micros, a.daily_max)?;
     let spend = squad_store::accounting::daily(tx, &day)?;
@@ -230,6 +231,7 @@ pub fn prepare(
             pack.composition_source(name, true).map_err(|_| invalid())?;
         prompts.insert(name.into(),json!({"system":system,"user":user,"repairSystem":repair_system,"repairUser":repair_user,"hash":squad_store::commit::digest(&(system,user,repair_system,repair_user))?}));
     }
+    let mut cost_settings = priced.settings();
     let p = ContestPreflight {
         contest_id,
         kind: ContestKind::NegativeNancy,
@@ -247,9 +249,14 @@ pub fn prepare(
             model_calls: setup.calls(),
         },
         participants: participants.clone(),
-        confirmation_required: priced.estimated_usd > a.confirmation_threshold && !a.preconfirmed,
-        warning: None,
-        settings: json!({"attemptShares":priced.shares,"stepInputBounds":priced.input_bounds,"reservedAttempts":setup.attempts(),"memberCalls":setup.calls(),"judgeCalls":0,"bindings":a.bindings,"admissionMaxMicros":a.daily_max,"packVersion":pack.version(),"prompts":prompts,"planWords":words}),
+        confirmation_required: (priced.remaining_budget_cap_micros.is_some()
+            || priced.estimated_usd > a.confirmation_threshold)
+            && !a.preconfirmed,
+        warning: priced.cap_warning(),
+        settings: {
+            cost_settings.as_object_mut().ok_or_else(invalid)?.extend(json!({"attemptShares":priced.shares,"stepInputBounds":priced.input_bounds,"reservedAttempts":setup.attempts(),"memberCalls":setup.calls(),"judgeCalls":0,"bindings":a.bindings,"admissionMaxMicros":a.daily_max,"packVersion":pack.version(),"prompts":prompts,"planWords":words}).as_object().ok_or_else(invalid)?.clone());
+            cost_settings
+        },
     };
     let state = NegativeNancyState {
         contest_id,
@@ -353,16 +360,22 @@ fn reserve(tx: &Connection, p: &ContestPreflight) -> Result<()> {
     let key = format!("plan:{}", p.plan_id);
     let amount = squad_store::accounting::reservation_micros(p.estimate.reserved_usd)
         .map_err(|_| invalid())?;
-    squad_store::accounting::reserve(
-        tx,
-        &key,
-        None,
-        &day,
-        amount,
-        p.settings["admissionMaxMicros"]
-            .as_i64()
-            .ok_or_else(invalid)?,
-    )?;
+    let max = p.settings["admissionMaxMicros"]
+        .as_i64()
+        .ok_or_else(invalid)?;
+    if let Some(cap) = p.settings["remainingBudgetCapMicros"].as_i64() {
+        squad_store::accounting::reserve_capped_plan(
+            tx,
+            p.contest_id,
+            p.plan_id,
+            &day,
+            cap,
+            p.estimate.estimated_usd,
+            max,
+        )?;
+    } else {
+        squad_store::accounting::reserve(tx, &key, None, &day, amount, max)?;
+    }
     tx.execute(
         "UPDATE reservations SET contest_id=?,plan_id=? WHERE reservation_id=?",
         params![p.contest_id.to_string(), p.plan_id.to_string(), key],
@@ -947,7 +960,7 @@ fn publish(report: &NegativeNancyReport) -> std::io::Result<()> {
             options.mode(0o600);
         }
         let mut f = options.open(&temporary)?;
-        f.write_all(crate::export::negative_nancy::report_text(report, true).as_bytes())?;
+        f.write_all(crate::export::negative_nancy::saved_report_text(report).as_bytes())?;
         f.sync_all()?;
         drop(f);
         std::fs::rename(&temporary, path)?;

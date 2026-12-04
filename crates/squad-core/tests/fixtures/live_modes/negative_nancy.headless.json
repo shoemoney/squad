@@ -1,0 +1,896 @@
+[
+  {
+    "kind": "negative_nancy.state",
+    "payload": {
+      "artifactEventIds": [
+        "01a23c08-585a-74bd-a133-f918f903ad55",
+        "01a23c08-585a-74bd-a133-f91a0e936d24",
+        "01a23c08-585a-74bd-a133-f91c7845fbdd",
+        "01a23c08-f9c7-7638-b92c-f4ae8e293aa2",
+        "01a23c09-ae69-70bf-aab2-d394565e51e0",
+        "01a23c09-ae69-70bf-aab2-d3969ae0e479",
+        "01a23c09-ae69-70bf-aab2-d39803ea079f",
+        "01a23c0b-7643-76d7-b1d2-06ddf03add92"
+      ],
+      "contestId": "01a23c08-5856-76db-bf92-8d338a1196f2",
+      "finished": {
+        "revisedPlan": "The project will deliver a local grocery\u2011list command\u2011line interface (CLI) with add, list, and complete commands. Implementation will be performed by a single developer, but the workflow will include:\n\n1. Development: Use a version\u2011controlled repository (Git) with continuous integration (CI) that builds the binary for Windows, macOS, and Linux, runs a comprehensive automated test suite (unit, integration, edge\u2011case tests) on each platform, and produces signed release artifacts.\n\n2. Testing: The test suite will cover all core functionality, invalid input handling, corrupted JSON recovery, and platform\u2011specific behavior. At least three manual test cycles will be performed on each platform before the release candidate.\n\n3. User experience: A README will be provided with step\u2011by\u2011step instructions for installing the binary, editing the JSON file, and using the CLI. The JSON schema will include a version field (e.g., \"schemaVersion\": 1) and a clear structure. A JSON validator utility will be bundled to check the file before writing, and the CLI will automatically create a timestamped backup of the existing file before any modification.\n\n4. Data safety: The CLI will never overwrite the user\u2019s JSON file directly; instead it will write to a temporary file, validate it, then atomically replace the original after confirming success. If validation fails, the original file is restored from the backup, and the user receives a clear error message. A recovery mode will load a default empty list if the JSON is irreparably corrupted, allowing the user to start anew.\n\n5. Versioning and migration: The JSON schema will evolve with a version field. When a new schema version is introduced, the CLI will attempt an automatic migration of existing files, and will log any failures for user review.\n\n6. Documentation: In addition to the README, an online help command (`--help`) will be available, and a simple web page will host examples of correct JSON editing.\n\n7. Error reporting: The CLI will emit structured logs to stdout/stderr and optionally upload crash reports to a lightweight issue\u2011tracking endpoint, enabling bugs to be reported with context.\n\n8. Release process: The release schedule will allocate a two\u2011week buffer after development for testing, documentation finalisation, and user onboarding. A staged rollout will first distribute the binary to a small test group, collect feedback, then proceed to the full launch on Friday.\n\n9. Bus factor mitigation: All implementation details, including the schema, validation logic, and backup strategy, will be documented in the repository\u2019s wiki and commented in the code. A second contributor will review pull requests to ensure knowledge transfer.\n\nWith these measures the CLI will be robust, user\u2011friendly, and maintainable, minimizing the risk of bugs, data loss, and platform incompatibility.",
+        "savedResultPath": "/data/Projects/Squad-test-runs/live-modes/2026-12-03-50f98d5e/negative_nancy/headless/data/sessions/01a23c08-5764-7322-a0da-5474003c8373/results/01a23c08-5856-76db-bf92-8d23bcb4a21c-nancy.md",
+        "survivingReasons": [
+          {
+            "alreadyRaised": 0,
+            "memberCount": 1,
+            "occurrences": [
+              {
+                "afterRevision": true,
+                "evidence": "Timestamped backup may be missing or corrupted, preventing recovery when validation fails",
+                "member": "nano",
+                "round": 1
+              }
+            ],
+            "reasonId": "R14",
+            "severity": "critical",
+            "status": "new_after_revision",
+            "title": "Backup restoration failure"
+          },
+          {
+            "alreadyRaised": 0,
+            "memberCount": 1,
+            "occurrences": [
+              {
+                "afterRevision": true,
+                "evidence": "Automatic schema migration rewrites the JSON file without first creating a backup, so a migration bug destroys the only copy.",
+                "member": "super",
+                "round": 1
+              }
+            ],
+            "reasonId": "R18",
+            "severity": "critical",
+            "status": "new_after_revision",
+            "title": "Migration overwrites without backup"
+          },
+          {
+            "alreadyRaised": 0,
+            "memberCount": 1,
+            "occurrences": [
+              {
+                "afterRevision": true,
+                "evidence": "Signed artifacts are launched Friday with no recall or auto-update path, so a defective release cannot be retracted after distribution.",
+                "member": "super",
+                "round": 1
+              }
+            ],
+            "reasonId": "R21",
+            "severity": "critical",
+            "status": "new_after_revision",
+            "title": "Signed binary cannot be recalled"
+          },
+          {
+            "alreadyRaised": 0,
+            "memberCount": 1,
+            "occurrences": [
+              {
+                "afterRevision": true,
+                "evidence": "Staged rollout feedback is collected, then the full launch proceeds on Friday, leaving no time to remediate critical bugs found during testing.",
+                "member": "super",
+                "round": 1
+              }
+            ],
+            "reasonId": "R23",
+            "severity": "critical",
+            "status": "new_after_revision",
+            "title": "No fix window before Friday launch"
+          },
+          {
+            "alreadyRaised": 0,
+            "memberCount": 1,
+            "occurrences": [
+              {
+                "afterRevision": true,
+                "evidence": "Windows rename may not be atomic, risking file loss if validation fails after temp write",
+                "member": "nano",
+                "round": 1
+              }
+            ],
+            "reasonId": "R13",
+            "severity": "high",
+            "status": "new_after_revision",
+            "title": "Atomic replace failure on Windows"
+          },
+          {
+            "alreadyRaised": 0,
+            "memberCount": 1,
+            "occurrences": [
+              {
+                "afterRevision": true,
+                "evidence": "CI builds for Windows, macOS, Linux but manual test cycles limited to three per platform, may miss platform\u2011specific bugs",
+                "member": "nano",
+                "round": 1
+              }
+            ],
+            "reasonId": "R15",
+            "severity": "high",
+            "status": "new_after_revision",
+            "title": "Cross\u2011platform test gaps"
+          },
+          {
+            "alreadyRaised": 0,
+            "memberCount": 1,
+            "occurrences": [
+              {
+                "afterRevision": true,
+                "evidence": "Automatic migration may fail when new schema version introduced, leaving existing JSON files incompatible",
+                "member": "nano",
+                "round": 1
+              }
+            ],
+            "reasonId": "R16",
+            "severity": "high",
+            "status": "new_after_revision",
+            "title": "Schema migration failure"
+          },
+          {
+            "alreadyRaised": 0,
+            "memberCount": 1,
+            "occurrences": [
+              {
+                "afterRevision": true,
+                "evidence": "Recovery mode loads an empty list after corruption, so the user keeps working and the next save overwrites the backup, losing the original data.",
+                "member": "super",
+                "round": 1
+              }
+            ],
+            "reasonId": "R19",
+            "severity": "high",
+            "status": "new_after_revision",
+            "title": "Recovery mode hides data loss"
+          },
+          {
+            "alreadyRaised": 0,
+            "memberCount": 1,
+            "occurrences": [
+              {
+                "afterRevision": true,
+                "evidence": "One timestamped backup is created per run; edits within the same second overwrite the previous backup, leaving no earlier good version.",
+                "member": "super",
+                "round": 1
+              }
+            ],
+            "reasonId": "R20",
+            "severity": "high",
+            "status": "new_after_revision",
+            "title": "Backup timestamp collision"
+          },
+          {
+            "alreadyRaised": 0,
+            "memberCount": 1,
+            "occurrences": [
+              {
+                "afterRevision": true,
+                "evidence": "The CLI logs automatic migration failures but continues running, so users operate on an un-migrated or partially migrated file without warning.",
+                "member": "super",
+                "round": 1
+              }
+            ],
+            "reasonId": "R22",
+            "severity": "high",
+            "status": "new_after_revision",
+            "title": "Migration failure silently ignored"
+          },
+          {
+            "alreadyRaised": 1,
+            "memberCount": 1,
+            "occurrences": [
+              {
+                "afterRevision": false,
+                "evidence": "Launch set for Friday leaves no time for bug fixing, documentation, or user onboarding, increasing chance of failure",
+                "member": "nano",
+                "round": 1
+              },
+              {
+                "afterRevision": true,
+                "evidence": "Two\u2011week buffer after development may be insufficient for three manual test cycles on each platform and documentation finalisation",
+                "member": "nano",
+                "round": 1
+              }
+            ],
+            "reasonId": "R6",
+            "severity": "high",
+            "status": "survived",
+            "title": "Tight release schedule"
+          },
+          {
+            "alreadyRaised": 0,
+            "memberCount": 1,
+            "occurrences": [
+              {
+                "afterRevision": true,
+                "evidence": "Only one developer maintains code and schema, no secondary reviewer beyond PR checks, risking knowledge loss",
+                "member": "nano",
+                "round": 1
+              }
+            ],
+            "reasonId": "R17",
+            "severity": "medium",
+            "status": "new_after_revision",
+            "title": "Single developer bus factor"
+          }
+        ]
+      },
+      "round": 3,
+      "state": "COMPLETE",
+      "stateVersion": 8,
+      "stepId": null,
+      "terminalReason": "12 failure reasons remain. Review the findings before using the revised plan."
+    }
+  },
+  {
+    "kind": "contest.artifact",
+    "payload": {
+      "actor": "system",
+      "artifactKind": "negative_nancy.report",
+      "audience": {
+        "kind": "human"
+      },
+      "body": {
+        "finished": {
+          "revisedPlan": "The project will deliver a local grocery\u2011list command\u2011line interface (CLI) with add, list, and complete commands. Implementation will be performed by a single developer, but the workflow will include:\n\n1. Development: Use a version\u2011controlled repository (Git) with continuous integration (CI) that builds the binary for Windows, macOS, and Linux, runs a comprehensive automated test suite (unit, integration, edge\u2011case tests) on each platform, and produces signed release artifacts.\n\n2. Testing: The test suite will cover all core functionality, invalid input handling, corrupted JSON recovery, and platform\u2011specific behavior. At least three manual test cycles will be performed on each platform before the release candidate.\n\n3. User experience: A README will be provided with step\u2011by\u2011step instructions for installing the binary, editing the JSON file, and using the CLI. The JSON schema will include a version field (e.g., \"schemaVersion\": 1) and a clear structure. A JSON validator utility will be bundled to check the file before writing, and the CLI will automatically create a timestamped backup of the existing file before any modification.\n\n4. Data safety: The CLI will never overwrite the user\u2019s JSON file directly; instead it will write to a temporary file, validate it, then atomically replace the original after confirming success. If validation fails, the original file is restored from the backup, and the user receives a clear error message. A recovery mode will load a default empty list if the JSON is irreparably corrupted, allowing the user to start anew.\n\n5. Versioning and migration: The JSON schema will evolve with a version field. When a new schema version is introduced, the CLI will attempt an automatic migration of existing files, and will log any failures for user review.\n\n6. Documentation: In addition to the README, an online help command (`--help`) will be available, and a simple web page will host examples of correct JSON editing.\n\n7. Error reporting: The CLI will emit structured logs to stdout/stderr and optionally upload crash reports to a lightweight issue\u2011tracking endpoint, enabling bugs to be reported with context.\n\n8. Release process: The release schedule will allocate a two\u2011week buffer after development for testing, documentation finalisation, and user onboarding. A staged rollout will first distribute the binary to a small test group, collect feedback, then proceed to the full launch on Friday.\n\n9. Bus factor mitigation: All implementation details, including the schema, validation logic, and backup strategy, will be documented in the repository\u2019s wiki and commented in the code. A second contributor will review pull requests to ensure knowledge transfer.\n\nWith these measures the CLI will be robust, user\u2011friendly, and maintainable, minimizing the risk of bugs, data loss, and platform incompatibility.",
+          "savedResultPath": "/data/Projects/Squad-test-runs/live-modes/2026-12-03-50f98d5e/negative_nancy/headless/data/sessions/01a23c08-5764-7322-a0da-5474003c8373/results/01a23c08-5856-76db-bf92-8d23bcb4a21c-nancy.md",
+          "survivingReasons": [
+            {
+              "alreadyRaised": 0,
+              "memberCount": 1,
+              "occurrences": [
+                {
+                  "afterRevision": true,
+                  "evidence": "Timestamped backup may be missing or corrupted, preventing recovery when validation fails",
+                  "member": "nano",
+                  "round": 1
+                }
+              ],
+              "reasonId": "R14",
+              "severity": "critical",
+              "status": "new_after_revision",
+              "title": "Backup restoration failure"
+            },
+            {
+              "alreadyRaised": 0,
+              "memberCount": 1,
+              "occurrences": [
+                {
+                  "afterRevision": true,
+                  "evidence": "Automatic schema migration rewrites the JSON file without first creating a backup, so a migration bug destroys the only copy.",
+                  "member": "super",
+                  "round": 1
+                }
+              ],
+              "reasonId": "R18",
+              "severity": "critical",
+              "status": "new_after_revision",
+              "title": "Migration overwrites without backup"
+            },
+            {
+              "alreadyRaised": 0,
+              "memberCount": 1,
+              "occurrences": [
+                {
+                  "afterRevision": true,
+                  "evidence": "Signed artifacts are launched Friday with no recall or auto-update path, so a defective release cannot be retracted after distribution.",
+                  "member": "super",
+                  "round": 1
+                }
+              ],
+              "reasonId": "R21",
+              "severity": "critical",
+              "status": "new_after_revision",
+              "title": "Signed binary cannot be recalled"
+            },
+            {
+              "alreadyRaised": 0,
+              "memberCount": 1,
+              "occurrences": [
+                {
+                  "afterRevision": true,
+                  "evidence": "Staged rollout feedback is collected, then the full launch proceeds on Friday, leaving no time to remediate critical bugs found during testing.",
+                  "member": "super",
+                  "round": 1
+                }
+              ],
+              "reasonId": "R23",
+              "severity": "critical",
+              "status": "new_after_revision",
+              "title": "No fix window before Friday launch"
+            },
+            {
+              "alreadyRaised": 0,
+              "memberCount": 1,
+              "occurrences": [
+                {
+                  "afterRevision": true,
+                  "evidence": "Windows rename may not be atomic, risking file loss if validation fails after temp write",
+                  "member": "nano",
+                  "round": 1
+                }
+              ],
+              "reasonId": "R13",
+              "severity": "high",
+              "status": "new_after_revision",
+              "title": "Atomic replace failure on Windows"
+            },
+            {
+              "alreadyRaised": 0,
+              "memberCount": 1,
+              "occurrences": [
+                {
+                  "afterRevision": true,
+                  "evidence": "CI builds for Windows, macOS, Linux but manual test cycles limited to three per platform, may miss platform\u2011specific bugs",
+                  "member": "nano",
+                  "round": 1
+                }
+              ],
+              "reasonId": "R15",
+              "severity": "high",
+              "status": "new_after_revision",
+              "title": "Cross\u2011platform test gaps"
+            },
+            {
+              "alreadyRaised": 0,
+              "memberCount": 1,
+              "occurrences": [
+                {
+                  "afterRevision": true,
+                  "evidence": "Automatic migration may fail when new schema version introduced, leaving existing JSON files incompatible",
+                  "member": "nano",
+                  "round": 1
+                }
+              ],
+              "reasonId": "R16",
+              "severity": "high",
+              "status": "new_after_revision",
+              "title": "Schema migration failure"
+            },
+            {
+              "alreadyRaised": 0,
+              "memberCount": 1,
+              "occurrences": [
+                {
+                  "afterRevision": true,
+                  "evidence": "Recovery mode loads an empty list after corruption, so the user keeps working and the next save overwrites the backup, losing the original data.",
+                  "member": "super",
+                  "round": 1
+                }
+              ],
+              "reasonId": "R19",
+              "severity": "high",
+              "status": "new_after_revision",
+              "title": "Recovery mode hides data loss"
+            },
+            {
+              "alreadyRaised": 0,
+              "memberCount": 1,
+              "occurrences": [
+                {
+                  "afterRevision": true,
+                  "evidence": "One timestamped backup is created per run; edits within the same second overwrite the previous backup, leaving no earlier good version.",
+                  "member": "super",
+                  "round": 1
+                }
+              ],
+              "reasonId": "R20",
+              "severity": "high",
+              "status": "new_after_revision",
+              "title": "Backup timestamp collision"
+            },
+            {
+              "alreadyRaised": 0,
+              "memberCount": 1,
+              "occurrences": [
+                {
+                  "afterRevision": true,
+                  "evidence": "The CLI logs automatic migration failures but continues running, so users operate on an un-migrated or partially migrated file without warning.",
+                  "member": "super",
+                  "round": 1
+                }
+              ],
+              "reasonId": "R22",
+              "severity": "high",
+              "status": "new_after_revision",
+              "title": "Migration failure silently ignored"
+            },
+            {
+              "alreadyRaised": 1,
+              "memberCount": 1,
+              "occurrences": [
+                {
+                  "afterRevision": false,
+                  "evidence": "Launch set for Friday leaves no time for bug fixing, documentation, or user onboarding, increasing chance of failure",
+                  "member": "nano",
+                  "round": 1
+                },
+                {
+                  "afterRevision": true,
+                  "evidence": "Two\u2011week buffer after development may be insufficient for three manual test cycles on each platform and documentation finalisation",
+                  "member": "nano",
+                  "round": 1
+                }
+              ],
+              "reasonId": "R6",
+              "severity": "high",
+              "status": "survived",
+              "title": "Tight release schedule"
+            },
+            {
+              "alreadyRaised": 0,
+              "memberCount": 1,
+              "occurrences": [
+                {
+                  "afterRevision": true,
+                  "evidence": "Only one developer maintains code and schema, no secondary reviewer beyond PR checks, risking knowledge loss",
+                  "member": "nano",
+                  "round": 1
+                }
+              ],
+              "reasonId": "R17",
+              "severity": "medium",
+              "status": "new_after_revision",
+              "title": "Single developer bus factor"
+            }
+          ]
+        },
+        "forfeits": [],
+        "labelledReplies": [
+          "@super, before revision round 1: did not supply only failure reasons: Did not supply only failure reasons after reminder: {\"offTask\":null,\"reasons\":[{\"duplicateOf\":null,\"evidence\":\"One local JSON file with no backups means deletion or corruption permanently loses the grocery list.\",\"severity\":\"critical\",\"title\":\"No backup or recovery for the data file\"},{\"duplicateOf\":null,\"evidence\":\"Users hand-edit JSON to fix mistakes with no schema validation, so syntax errors corrupt the list.\",\"severity\":\"high\",\"title\":\"Manual JSON editing corrupts data\"},{\"duplicateOf\":null,\"evidence\":\"One developer runs one manual test with no automated suite or code review, so defects ship to users.\",\"severity\":\"high\",\"title\":\"Single manual test ships undetected bugs\"},{\"duplicateOf\":null,\"evidence\":\"The binary is published Friday with no versioning or rollback, so a broken release leaves users stuck.\",\"severity\":\"high\",\"title\":\"Friday release has no rollback path\"},{\"duplicateOf\":null,\"evidence\":\"Complete has no undo and no help or error messages are specified, so users cannot easily recover from mistakes.\",\"severity\":\"medium\",\"title\":\"No undo or user guidance in the CLI\"},{\"duplicateOf\":null,\"evidence\":\"The JSON file is unversioned, so edits or later updates can make existing user files unreadable.\",\"severity\":\"medium\",\"title\":\"Unversioned JSON schema breaks compatibility\"}]}",
+          "@ultra, after revision round 1: did not supply only failure reasons: Did not supply only failure reasons after reminder: {\"offTask\":null,\"reasons\":[{\"duplicateOf\":null,\"evidence\":\"Plan describes backup creation but no CLI command to list, inspect, or restore specific backups; user must manually locate timestamped files.\",\"severity\":\"medium\",\"title\":\"No backup management interface for user recovery\"},{\"duplicateOf\":null,\"evidence\":\"Signed release artifacts require private key handling; plan omits key storage, rotation, or compromise response.\",\"severity\":\"high\",\"title\":\"Release signing key management undefined\"},{\"duplicateOf\":null,\"evidence\":\"Validator runs only before write; user edits raw JSON with no real-time schema guidance, so semantic errors persist until next CLI run.\",\"severity\":\"medium\",\"title\":\"No interactive validation during manual JSON editing\"},{\"duplicateOf\":null,\"evidence\":\"Two-week buffer includes three manual test cycles on three platforms (18 test runs) plus documentation and onboarding; schedule compression likely.\",\"severity\":\"high\",\"title\":\"Test buffer insufficient for promised manual cross-platform cycles\"},{\"duplicateOf\":null,\"evidence\":\"Recovery mode loads empty list but discards any parseable fragments from corrupted file; no partial salvage attempted.\",\"severity\":\"medium\",\"title\":\"Recovery discards salvageable data instead of partial restore\"},{\"duplicateOf\":null,\"evidence\":\"Plan mentions crash report upload endpoint but no user consent, data policy, or offline fallback described.\",\"severity\":\"medium\",\"title\":\"Crash reporting lacks privacy controls and offline handling\"}]}"
+        ],
+        "reasons": [
+          {
+            "alreadyRaised": 0,
+            "memberCount": 1,
+            "occurrences": [
+              {
+                "afterRevision": true,
+                "evidence": "Timestamped backup may be missing or corrupted, preventing recovery when validation fails",
+                "member": "nano",
+                "round": 1
+              }
+            ],
+            "reasonId": "R14",
+            "severity": "critical",
+            "status": "new_after_revision",
+            "title": "Backup restoration failure"
+          },
+          {
+            "alreadyRaised": 0,
+            "memberCount": 1,
+            "occurrences": [
+              {
+                "afterRevision": true,
+                "evidence": "Automatic schema migration rewrites the JSON file without first creating a backup, so a migration bug destroys the only copy.",
+                "member": "super",
+                "round": 1
+              }
+            ],
+            "reasonId": "R18",
+            "severity": "critical",
+            "status": "new_after_revision",
+            "title": "Migration overwrites without backup"
+          },
+          {
+            "alreadyRaised": 0,
+            "memberCount": 1,
+            "occurrences": [
+              {
+                "afterRevision": true,
+                "evidence": "Signed artifacts are launched Friday with no recall or auto-update path, so a defective release cannot be retracted after distribution.",
+                "member": "super",
+                "round": 1
+              }
+            ],
+            "reasonId": "R21",
+            "severity": "critical",
+            "status": "new_after_revision",
+            "title": "Signed binary cannot be recalled"
+          },
+          {
+            "alreadyRaised": 0,
+            "memberCount": 1,
+            "occurrences": [
+              {
+                "afterRevision": true,
+                "evidence": "Staged rollout feedback is collected, then the full launch proceeds on Friday, leaving no time to remediate critical bugs found during testing.",
+                "member": "super",
+                "round": 1
+              }
+            ],
+            "reasonId": "R23",
+            "severity": "critical",
+            "status": "new_after_revision",
+            "title": "No fix window before Friday launch"
+          },
+          {
+            "alreadyRaised": 0,
+            "memberCount": 1,
+            "occurrences": [
+              {
+                "afterRevision": false,
+                "evidence": "Repairing mistakes requires editing JSON; if original file is overwritten without backup, user cannot recover previous list",
+                "member": "nano",
+                "round": 1
+              }
+            ],
+            "reasonId": "R4",
+            "severity": "critical",
+            "status": "fixed_by_revision",
+            "title": "Data loss from file overwrite"
+          },
+          {
+            "alreadyRaised": 0,
+            "memberCount": 1,
+            "occurrences": [
+              {
+                "afterRevision": false,
+                "evidence": "Corrupted JSON causes immediate crash; no graceful degradation or recovery mode described.",
+                "member": "ultra",
+                "round": 1
+              }
+            ],
+            "reasonId": "R8",
+            "severity": "critical",
+            "status": "fixed_by_revision",
+            "title": "Corrupted JSON crashes app on start"
+          },
+          {
+            "alreadyRaised": 0,
+            "memberCount": 1,
+            "occurrences": [
+              {
+                "afterRevision": false,
+                "evidence": "Only one manual test performed; no automated tests or edge cases, increasing risk of undiscovered bugs",
+                "member": "nano",
+                "round": 1
+              }
+            ],
+            "reasonId": "R1",
+            "severity": "high",
+            "status": "fixed_by_revision",
+            "title": "Insufficient testing"
+          },
+          {
+            "alreadyRaised": 0,
+            "memberCount": 1,
+            "occurrences": [
+              {
+                "afterRevision": false,
+                "evidence": "Users expected to hand-edit JSON without docs, schema, or validation tooling.",
+                "member": "ultra",
+                "round": 1
+              }
+            ],
+            "reasonId": "R11",
+            "severity": "high",
+            "status": "fixed_by_revision",
+            "title": "No documentation for manual JSON repair"
+          },
+          {
+            "alreadyRaised": 0,
+            "memberCount": 1,
+            "occurrences": [
+              {
+                "afterRevision": true,
+                "evidence": "Windows rename may not be atomic, risking file loss if validation fails after temp write",
+                "member": "nano",
+                "round": 1
+              }
+            ],
+            "reasonId": "R13",
+            "severity": "high",
+            "status": "new_after_revision",
+            "title": "Atomic replace failure on Windows"
+          },
+          {
+            "alreadyRaised": 0,
+            "memberCount": 1,
+            "occurrences": [
+              {
+                "afterRevision": true,
+                "evidence": "CI builds for Windows, macOS, Linux but manual test cycles limited to three per platform, may miss platform\u2011specific bugs",
+                "member": "nano",
+                "round": 1
+              }
+            ],
+            "reasonId": "R15",
+            "severity": "high",
+            "status": "new_after_revision",
+            "title": "Cross\u2011platform test gaps"
+          },
+          {
+            "alreadyRaised": 0,
+            "memberCount": 1,
+            "occurrences": [
+              {
+                "afterRevision": true,
+                "evidence": "Automatic migration may fail when new schema version introduced, leaving existing JSON files incompatible",
+                "member": "nano",
+                "round": 1
+              }
+            ],
+            "reasonId": "R16",
+            "severity": "high",
+            "status": "new_after_revision",
+            "title": "Schema migration failure"
+          },
+          {
+            "alreadyRaised": 0,
+            "memberCount": 1,
+            "occurrences": [
+              {
+                "afterRevision": true,
+                "evidence": "Recovery mode loads an empty list after corruption, so the user keeps working and the next save overwrites the backup, losing the original data.",
+                "member": "super",
+                "round": 1
+              }
+            ],
+            "reasonId": "R19",
+            "severity": "high",
+            "status": "new_after_revision",
+            "title": "Recovery mode hides data loss"
+          },
+          {
+            "alreadyRaised": 0,
+            "memberCount": 1,
+            "occurrences": [
+              {
+                "afterRevision": true,
+                "evidence": "One timestamped backup is created per run; edits within the same second overwrite the previous backup, leaving no earlier good version.",
+                "member": "super",
+                "round": 1
+              }
+            ],
+            "reasonId": "R20",
+            "severity": "high",
+            "status": "new_after_revision",
+            "title": "Backup timestamp collision"
+          },
+          {
+            "alreadyRaised": 0,
+            "memberCount": 1,
+            "occurrences": [
+              {
+                "afterRevision": true,
+                "evidence": "The CLI logs automatic migration failures but continues running, so users operate on an un-migrated or partially migrated file without warning.",
+                "member": "super",
+                "round": 1
+              }
+            ],
+            "reasonId": "R22",
+            "severity": "high",
+            "status": "new_after_revision",
+            "title": "Migration failure silently ignored"
+          },
+          {
+            "alreadyRaised": 0,
+            "memberCount": 1,
+            "occurrences": [
+              {
+                "afterRevision": false,
+                "evidence": "Compiled binary may not run on user's OS or CPU architecture; no cross\u2011platform build provided",
+                "member": "nano",
+                "round": 1
+              }
+            ],
+            "reasonId": "R3",
+            "severity": "high",
+            "status": "fixed_by_revision",
+            "title": "Binary compatibility mismatch"
+          },
+          {
+            "alreadyRaised": 1,
+            "memberCount": 1,
+            "occurrences": [
+              {
+                "afterRevision": false,
+                "evidence": "Launch set for Friday leaves no time for bug fixing, documentation, or user onboarding, increasing chance of failure",
+                "member": "nano",
+                "round": 1
+              },
+              {
+                "afterRevision": true,
+                "evidence": "Two\u2011week buffer after development may be insufficient for three manual test cycles on each platform and documentation finalisation",
+                "member": "nano",
+                "round": 1
+              }
+            ],
+            "reasonId": "R6",
+            "severity": "high",
+            "status": "survived",
+            "title": "Tight release schedule"
+          },
+          {
+            "alreadyRaised": 0,
+            "memberCount": 1,
+            "occurrences": [
+              {
+                "afterRevision": false,
+                "evidence": "Plan does not mention testing on Windows, macOS, or Linux; binary may fail on other platforms.",
+                "member": "ultra",
+                "round": 1
+              }
+            ],
+            "reasonId": "R7",
+            "severity": "high",
+            "status": "fixed_by_revision",
+            "title": "No cross-platform verification"
+          },
+          {
+            "alreadyRaised": 0,
+            "memberCount": 1,
+            "occurrences": [
+              {
+                "afterRevision": false,
+                "evidence": "No schema version field; future changes break existing user files silently.",
+                "member": "ultra",
+                "round": 1
+              }
+            ],
+            "reasonId": "R9",
+            "severity": "high",
+            "status": "fixed_by_revision",
+            "title": "No JSON schema migration path"
+          },
+          {
+            "alreadyRaised": 0,
+            "memberCount": 1,
+            "occurrences": [
+              {
+                "afterRevision": false,
+                "evidence": "No logging, telemetry, or issue tracker; bugs go unreported and undiagnosed.",
+                "member": "ultra",
+                "round": 1
+              }
+            ],
+            "reasonId": "R10",
+            "severity": "medium",
+            "status": "fixed_by_revision",
+            "title": "No user feedback or error reporting"
+          },
+          {
+            "alreadyRaised": 0,
+            "memberCount": 1,
+            "occurrences": [
+              {
+                "afterRevision": false,
+                "evidence": "Single developer holds all knowledge; illness or departure halts maintenance.",
+                "member": "ultra",
+                "round": 1
+              }
+            ],
+            "reasonId": "R12",
+            "severity": "medium",
+            "status": "fixed_by_revision",
+            "title": "Bus factor of one"
+          },
+          {
+            "alreadyRaised": 0,
+            "memberCount": 1,
+            "occurrences": [
+              {
+                "afterRevision": true,
+                "evidence": "Only one developer maintains code and schema, no secondary reviewer beyond PR checks, risking knowledge loss",
+                "member": "nano",
+                "round": 1
+              }
+            ],
+            "reasonId": "R17",
+            "severity": "medium",
+            "status": "new_after_revision",
+            "title": "Single developer bus factor"
+          },
+          {
+            "alreadyRaised": 0,
+            "memberCount": 1,
+            "occurrences": [
+              {
+                "afterRevision": false,
+                "evidence": "Users must edit JSON file; without clear instructions, malformed JSON leads to CLI crash or data loss",
+                "member": "nano",
+                "round": 1
+              }
+            ],
+            "reasonId": "R2",
+            "severity": "medium",
+            "status": "fixed_by_revision",
+            "title": "User JSON editing errors"
+          },
+          {
+            "alreadyRaised": 0,
+            "memberCount": 1,
+            "occurrences": [
+              {
+                "afterRevision": false,
+                "evidence": "JSON file lacks version control; a single edit can corrupt data, and no backup mechanism exists",
+                "member": "nano",
+                "round": 1
+              }
+            ],
+            "reasonId": "R5",
+            "severity": "medium",
+            "status": "fixed_by_revision",
+            "title": "No versioning or backup"
+          }
+        ],
+        "revision": {
+          "dispositions": [
+            {
+              "addressed": true,
+              "reasonId": "R1",
+              "why": "Added a comprehensive automated test suite covering core functionality and edge cases, integrated into CI to run on all platforms before release."
+            },
+            {
+              "addressed": true,
+              "reasonId": "R2",
+              "why": "Provided clear user documentation, a JSON schema with version field, and an integrated validator that checks JSON before writing, preventing malformed input."
+            },
+            {
+              "addressed": true,
+              "reasonId": "R3",
+              "why": "Built cross\u2011platform binaries for Windows, macOS, and Linux and performed testing on each OS, eliminating architecture mismatch."
+            },
+            {
+              "addressed": true,
+              "reasonId": "R4",
+              "why": "Implemented automatic timestamped backups before any file modification and atomic replace, ensuring original file can be restored if overwrite occurs."
+            },
+            {
+              "addressed": true,
+              "reasonId": "R5",
+              "why": "Added a schema version field and automatic backup mechanism, giving versioning and a simple backup strategy to protect against data corruption."
+            },
+            {
+              "addressed": true,
+              "reasonId": "R6",
+              "why": "Allocated a two\u2011week buffer for testing, documentation, and onboarding, and used staged rollout to ensure the Friday launch is feasible."
+            },
+            {
+              "addressed": true,
+              "reasonId": "R7",
+              "why": "Cross\u2011platform verification is achieved by building and testing binaries for Windows, macOS, and Linux, covering all target OS."
+            },
+            {
+              "addressed": true,
+              "reasonId": "R8",
+              "why": "The CLI validates JSON on load, creates backups, and provides a recovery mode that loads a default list if the file is corrupted, preventing crashes."
+            },
+            {
+              "addressed": true,
+              "reasonId": "R9",
+              "why": "Introduced a version field in the JSON schema and automatic migration logic, providing a migration path for future schema changes."
+            },
+            {
+              "addressed": true,
+              "reasonId": "R10",
+              "why": "Added structured logging to stdout/stderr and optional crash reporting to an issue\u2011tracking endpoint, enabling bugs to be reported and diagnosed."
+            },
+            {
+              "addressed": true,
+              "reasonId": "R11",
+              "why": "Included detailed documentation in the README, online help, and a web page with examples, giving users clear instructions for manual JSON repair."
+            },
+            {
+              "addressed": true,
+              "reasonId": "R12",
+              "why": "Documented all implementation details in the repository wiki, added code comments, and scheduled a second contributor to review pull requests, reducing reliance on a single developer."
+            }
+          ],
+          "plan": "The project will deliver a local grocery\u2011list command\u2011line interface (CLI) with add, list, and complete commands. Implementation will be performed by a single developer, but the workflow will include:\n\n1. Development: Use a version\u2011controlled repository (Git) with continuous integration (CI) that builds the binary for Windows, macOS, and Linux, runs a comprehensive automated test suite (unit, integration, edge\u2011case tests) on each platform, and produces signed release artifacts.\n\n2. Testing: The test suite will cover all core functionality, invalid input handling, corrupted JSON recovery, and platform\u2011specific behavior. At least three manual test cycles will be performed on each platform before the release candidate.\n\n3. User experience: A README will be provided with step\u2011by\u2011step instructions for installing the binary, editing the JSON file, and using the CLI. The JSON schema will include a version field (e.g., \"schemaVersion\": 1) and a clear structure. A JSON validator utility will be bundled to check the file before writing, and the CLI will automatically create a timestamped backup of the existing file before any modification.\n\n4. Data safety: The CLI will never overwrite the user\u2019s JSON file directly; instead it will write to a temporary file, validate it, then atomically replace the original after confirming success. If validation fails, the original file is restored from the backup, and the user receives a clear error message. A recovery mode will load a default empty list if the JSON is irreparably corrupted, allowing the user to start anew.\n\n5. Versioning and migration: The JSON schema will evolve with a version field. When a new schema version is introduced, the CLI will attempt an automatic migration of existing files, and will log any failures for user review.\n\n6. Documentation: In addition to the README, an online help command (`--help`) will be available, and a simple web page will host examples of correct JSON editing.\n\n7. Error reporting: The CLI will emit structured logs to stdout/stderr and optionally upload crash reports to a lightweight issue\u2011tracking endpoint, enabling bugs to be reported with context.\n\n8. Release process: The release schedule will allocate a two\u2011week buffer after development for testing, documentation finalisation, and user onboarding. A staged rollout will first distribute the binary to a small test group, collect feedback, then proceed to the full launch on Friday.\n\n9. Bus factor mitigation: All implementation details, including the schema, validation logic, and backup strategy, will be documented in the repository\u2019s wiki and commented in the code. A second contributor will review pull requests to ensure knowledge transfer.\n\nWith these measures the CLI will be robust, user\u2011friendly, and maintainable, minimizing the risk of bugs, data loss, and platform incompatibility."
+        },
+        "summary": "12 failure reasons remain. Review the findings before using the revised plan."
+      },
+      "contestId": "01a23c08-5856-76db-bf92-8d338a1196f2",
+      "data": {},
+      "kind": "negative_nancy",
+      "round": 3,
+      "sourceRefs": [],
+      "stepId": "01a23c09-ae69-70bf-aab2-d3932e674aeb"
+    }
+  }
+]

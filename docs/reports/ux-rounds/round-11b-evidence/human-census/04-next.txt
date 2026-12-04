@@ -1,0 +1,36 @@
+census · Complete
+CENSUS · pass 2 · plan version 1. Found 1 gap; estimated 0.0 to 0.0 gaps still unfound.
+Saved to build-a-database-ser-1.md
+Now what?
+[census] → Read the result
+
+> [v] ▤  Read the result · free
+  [b] 💣 Blow it up · unavailable
+  [n] !  Negative Nancy · unavailable
+  [q] →  Back to the room · free
+  More actions · Enter expands · Tab folds
+
+    Open the saved report
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+↓ Enter · Tab more · [q]/Esc · Ctrl+C quit · F1 · $/@ normal prompt; result kept

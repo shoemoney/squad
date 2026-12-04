@@ -1,0 +1,18 @@
+info: using target runner `/usr/bin/python3 /home/shoemoney/.t3/worktrees/Squad/test-v1.0.0-flake-hunt-63866e6baba8dcdc/scripts/flake-hunt/clock-runner.py` defined by environment variable `CARGO_TARGET_X86_64_UNKNOWN_LINUX_GNU_RUNNER`
+────────────
+ Nextest run ID c2f35dce-ecab-4375-8d48-08f99e76380b with nextest profile: ci
+    Starting 10 tests across 8 binaries (116 tests and 399 binaries skipped)
+        PASS [   1.128s] ( 1/10) squad-core::agents_worker dispatch_rechecks_outstanding_reservations_against_current_limit
+        PASS [   1.837s] ( 2/10) squad-core::pre_provider_release executor_error_before_the_provider_releases_the_hold_and_fails_the_work
+        PASS [   2.057s] ( 3/10) squad-core::room_state scores_trophies_and_unknown_daily_spend_do_not_change_on_observation
+        PASS [   2.447s] ( 4/10) squad-core::m6_operational missing_cost_unknown_count_and_current_reservations_survive_restart
+        PASS [   3.015s] ( 5/10) squad-core::contest_reservations run08_prices_admit_blow_it_up_under_six_dollars_or_explain_remaining_budget
+        PASS [   3.950s] ( 6/10) squad-core::m6_operational real_room_daily_max_exact_message_restart_and_raised_max
+        PASS [   4.282s] ( 7/10) squad-core::contest_reservations run09_nancy_prices_offer_a_computed_version_within_six_dollars
+        PASS [   4.908s] ( 8/10) squad-core::room_clear clear_fences_streaming_text_and_stale_results_but_keeps_daily_accounting
+        PASS [   5.431s] ( 9/10) squad-core::e2e_room daily_max_refuses_new_calls_and_new_contest_reservations
+        SLOW [> 60.000s] (─────) squad-cli::offline_fixture help_example_tournament
+        SLOW [>120.000s] (─────) squad-cli::offline_fixture help_example_tournament
+        PASS [ 169.619s] (10/10) squad-cli::offline_fixture help_example_tournament
+────────────
+     Summary [ 169.713s] 10 tests run: 10 passed (1 slow), 116 skipped

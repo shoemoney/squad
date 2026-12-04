@@ -17,6 +17,7 @@ mod crosscheck;
 mod debate;
 mod debugging;
 mod decide;
+mod demo_attack;
 mod forecast;
 mod forge;
 mod grill;
@@ -34,6 +35,14 @@ mod trace;
 mod tune;
 
 pub const SCENARIOS: &[&str] = &[
+    "wizard-free-rate-limit",
+    "wizard-free-account-quota",
+    "wizard-free-mixed-quota",
+    "demo-captured-a",
+    "demo-captured-a-exhausted-zero",
+    "demo-captured-a-exhausted-two",
+    "demo-captured-b",
+    "demo-captured-partial",
     "happy",
     "chaos-chain",
     "chaos-chain-paid",
@@ -68,6 +77,7 @@ pub const SCENARIOS: &[&str] = &[
     "wizard-free",
     "wizard-recording-compact",
     "wizard-paid",
+    "session-c-picker",
     "wizard-bad-key",
     "wizard-all-fail",
     "ping-free",
@@ -113,6 +123,7 @@ struct ResponseTemplate {
     body: String,
     delay: Duration,
     sse: bool,
+    headers: Vec<(String, String)>,
 }
 impl ResponseTemplate {
     fn new(status: u16) -> Self {
@@ -121,7 +132,12 @@ impl ResponseTemplate {
             body: String::new(),
             delay: Duration::ZERO,
             sse: false,
+            headers: vec![],
         }
+    }
+    fn insert_header(mut self, name: &str, value: &str) -> Self {
+        self.headers.push((name.to_owned(), value.to_owned()));
+        self
     }
     fn set_body_json(mut self, v: Value) -> Self {
         self.body = v.to_string();
@@ -180,6 +196,7 @@ struct Traffic(
     std::sync::atomic::AtomicUsize,
     std::sync::Mutex<Vec<Value>>,
     std::sync::Mutex<Vec<Value>>,
+    std::sync::atomic::AtomicUsize,
 );
 
 pub struct OfflineServer {
@@ -248,6 +265,11 @@ impl OfflineServer {
     }
     pub fn probe_requests(&self) -> Vec<Value> {
         self.traffic.5.lock().unwrap().clone()
+    }
+    /// All completed HTTP requests, including key and catalog endpoints.
+    /// This stores only a count, never request headers, URLs or credentials.
+    pub fn all_http_requests(&self) -> usize {
+        self.traffic.6.load(std::sync::atomic::Ordering::Relaxed)
     }
     pub fn ping_requests(&self) -> Vec<String> {
         self.traffic.1.lock().unwrap().clone()
@@ -612,6 +634,124 @@ fn answer(body: &[u8], contracts: &Contracts, scenario: &str) -> ResponseTemplat
         "survey" => "survey",
         _ => "",
     };
+    // Some compatible providers omit response_format. Match every planning
+    // stage against its real template, including singleton merge/final stages.
+    let mode = if mode.is_empty() {
+        [
+            (
+                include_str!("../../../../squad-core/prompts/census.final.md"),
+                "census",
+            ),
+            (
+                include_str!("../../../../squad-core/prompts/census.merge.md"),
+                "census",
+            ),
+            (
+                include_str!("../../../../squad-core/prompts/debug.hypothesize.md"),
+                "debugging",
+            ),
+            (
+                include_str!("../../../../squad-core/prompts/debug.merge.md"),
+                "debugging",
+            ),
+            (
+                include_str!("../../../../squad-core/prompts/debug.report.md"),
+                "debugging",
+            ),
+            (
+                include_str!("../../../../squad-core/prompts/debug.select.md"),
+                "debugging",
+            ),
+            (
+                include_str!("../../../../squad-core/prompts/debug.test.md"),
+                "debugging",
+            ),
+            (
+                include_str!("../../../../squad-core/prompts/decide.criteria.md"),
+                "decide",
+            ),
+            (
+                include_str!("../../../../squad-core/prompts/decide.explain.md"),
+                "decide",
+            ),
+            (
+                include_str!("../../../../squad-core/prompts/decide.freeze.md"),
+                "decide",
+            ),
+            (
+                include_str!("../../../../squad-core/prompts/decide.options.md"),
+                "decide",
+            ),
+            (
+                include_str!("../../../../squad-core/prompts/decide.score.md"),
+                "decide",
+            ),
+            (
+                include_str!("../../../../squad-core/prompts/decide.shortlist.md"),
+                "decide",
+            ),
+            (
+                include_str!("../../../../squad-core/prompts/forecast.cruxes.md"),
+                "forecast",
+            ),
+            (
+                include_str!("../../../../squad-core/prompts/forecast.estimate.md"),
+                "forecast",
+            ),
+            (
+                include_str!("../../../../squad-core/prompts/forecast.frame.md"),
+                "forecast",
+            ),
+            (
+                include_str!("../../../../squad-core/prompts/forecast.revise.md"),
+                "forecast",
+            ),
+            (
+                include_str!("../../../../squad-core/prompts/rank.compare.md"),
+                "rank",
+            ),
+            (
+                include_str!("../../../../squad-core/prompts/rank.explain.md"),
+                "rank",
+            ),
+            (
+                include_str!("../../../../squad-core/prompts/readback.diff.md"),
+                "readback",
+            ),
+            (
+                include_str!("../../../../squad-core/prompts/readback.interpret.md"),
+                "readback",
+            ),
+            (
+                include_str!("../../../../squad-core/prompts/readback.rewrite.md"),
+                "readback",
+            ),
+            (
+                include_str!("../../../../squad-core/prompts/trace.assemble.md"),
+                "trace",
+            ),
+            (
+                include_str!("../../../../squad-core/prompts/trace.extract.md"),
+                "trace",
+            ),
+            (
+                include_str!("../../../../squad-core/prompts/trace.merge.md"),
+                "trace",
+            ),
+            (
+                include_str!("../../../../squad-core/prompts/trace.verify.md"),
+                "trace",
+            ),
+        ]
+        .into_iter()
+        .find_map(|(template, mode)| {
+            let prefix = template.split("{{").next().unwrap_or_default().trim();
+            (prefix.len() >= 20 && prompt.starts_with(prefix)).then_some(mode)
+        })
+        .unwrap_or("")
+    } else {
+        mode
+    };
     let mode = if mode.is_empty() {
         [("Compare only the supplied pairs","rank"),
 ("Census ","census"),
@@ -660,6 +800,9 @@ fn answer(body: &[u8], contracts: &Contracts, scenario: &str) -> ResponseTemplat
             let reply = debate::Answers.respond(&req);
             let ordinary_answer =
                 reply.body.contains("SOURCE_") || reply.body.contains("CURRENT_TURN_");
+            if ordinary_answer && let Some(target) = demo_attack::target(scenario) {
+                return streaming(target, "stop");
+            }
             if scenario == "patch-five-failover" && ordinary_answer {
                 let model = v["model"].as_str().unwrap_or("");
                 if let Some(index) = model
@@ -794,6 +937,7 @@ async fn serve(
             }
         }
     }
+    traffic.6.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
     let headers = String::from_utf8_lossy(&received[..end]);
     let path = headers.split_whitespace().nth(1).unwrap_or("");
     let body = &received[end + 4..];
@@ -807,20 +951,41 @@ async fn serve(
         ResponseTemplate::new(200).set_body_json(
             json!({"reached":contracts.barrier_reached.load(std::sync::atomic::Ordering::SeqCst)}),
         )
+    } else if path == "/fixture/catalog-hints" && scenario.starts_with("demo-captured-") {
+        ResponseTemplate::new(200).set_body_json(json!({"schema_version":1,"models":{}}))
     } else if path.starts_with("/api/v1/models") {
         ResponseTemplate::new(if scenario == "catalog-down" { 503 } else { 200 }).set_body_json({
             let mut catalog = if scenario.starts_with("wizard-")
                 || scenario.starts_with("run12-paid-")
-                || matches!(scenario, "chain-paid-8192" | "run13-patch-cycle")
+                || matches!(scenario, "chain-paid-8192" | "run13-patch-cycle" | "session-c-picker")
             {
                 setup_catalog(members)
             } else {
                 catalog_for(members)
             };
+            if matches!(scenario, "demo-captured-a-exhausted-zero" | "demo-captured-a-exhausted-two") {
+                // These inventories intentionally expose only the failed three
+                // authors, zero/two fresh members, and their existing judge.
+                // A default provider seat must not silently add a fresh author.
+                catalog["data"].as_array_mut().unwrap().retain(|model| {
+                    model["id"].as_str().is_some_and(|id| {
+                        id.starts_with("fixture/member") || id == "fixture/judge"
+                    })
+                });
+            }
+            if scenario == "session-c-picker" {
+                // C's exact active binding is deliberately independent of shipped defaults.
+                catalog["data"].as_array_mut().unwrap().push(json!({"id":"x-ai/grok-4.3","name":"Session C Grok fixture","context_length":1000000,"top_provider":{"max_completion_tokens":65536},"supported_parameters":["reasoning","tools","response_format","structured_outputs"],"pricing":{"prompt":"0.000001","completion":"0.000002"}}));
+            }
             if matches!(
                 scenario,
                 "ping-free"
                     | "patch-five-failover"
+                    | "demo-captured-a"
+                    | "demo-captured-a-exhausted-zero"
+                    | "demo-captured-a-exhausted-two"
+                    | "demo-captured-b"
+                    | "demo-captured-partial"
                     | "chaos-chain"
                     | "nancy-all-format"
                     | "singleton-429"
@@ -839,6 +1004,11 @@ async fn serve(
                         scenario,
                         "ping-free"
                             | "patch-five-failover"
+                            | "demo-captured-a"
+                    | "demo-captured-a-exhausted-zero"
+                    | "demo-captured-a-exhausted-two"
+                            | "demo-captured-b"
+                            | "demo-captured-partial"
                             | "chaos-chain"
                             | "nancy-all-format"
                             | "singleton-429"
@@ -857,6 +1027,16 @@ async fn serve(
                     }
                 }
             }
+            if scenario.starts_with("demo-captured-") {
+                // Honest discovery of the six loopback member models. Setup still starts
+                // with the explicitly configured three; this adds no roster seats.
+                for model in catalog["data"].as_array_mut().unwrap() {
+                    if model["id"].as_str().is_some_and(|id|id.starts_with("fixture/member")) {
+                        let params=model["supported_parameters"].as_array_mut().unwrap();
+                        if !params.iter().any(|param|param=="tools") {params.push(json!("tools"));}
+                    }
+                }
+            }
             if scenario == "chain-paid-8192" {
                 for model in catalog["data"].as_array_mut().unwrap() {
                     if model["id"].as_str().is_some_and(|id| {
@@ -864,6 +1044,17 @@ async fn serve(
                     }) {
                         model["context_length"] = json!(8192);
                         model["pricing"] = json!({"prompt":"0.0000001","completion":"0.0000002"});
+                    }
+                    // Keep every available paid replacement small, including
+                    // newly shipped proven paid models. This scenario proves
+                    // the explicit free fallback when no paid context fits.
+                    let paid = ["prompt", "completion", "request"].iter().any(|field| {
+                        model["pricing"][field].as_str()
+                            .and_then(|value| value.parse::<f64>().ok())
+                            .is_some_and(|value| value > 0.0)
+                    });
+                    if paid {
+                        model["context_length"] = json!(8192);
                     }
                 }
             }
@@ -926,16 +1117,28 @@ async fn serve(
         {
             provider_error(401)
         } else {
-            ResponseTemplate::new(200).set_body_json(json!({"data":{"label":"Offline fixture","is_free_tier":!matches!(scenario, "wizard-paid" | "wizard-recording-compact" | "run12-paid-refusal" | "run12-paid-admission" | "chain-paid-8192" | "run13-patch-cycle"),"limit_remaining":if matches!(scenario, "wizard-paid" | "wizard-recording-compact" | "run12-paid-refusal" | "run12-paid-admission" | "chain-paid-8192" | "run13-patch-cycle") {100.0}else{0.0}}}))
+            ResponseTemplate::new(200).set_body_json(json!({"data":{"label":"Offline fixture","is_free_tier":!matches!(scenario, "wizard-paid" | "wizard-free-account-quota" | "session-c-picker" | "wizard-recording-compact" | "run12-paid-refusal" | "run12-paid-admission" | "chain-paid-8192" | "run13-patch-cycle"),"limit_remaining":if matches!(scenario, "wizard-paid" | "wizard-free-account-quota" | "session-c-picker" | "wizard-recording-compact" | "run12-paid-refusal" | "run12-paid-admission" | "chain-paid-8192" | "run13-patch-cycle") {100.0}else{0.0}}}))
         }
     } else if path.starts_with("/api/v1/generation") {
         if scenario == "accounting-timeout" {
             tokio::time::sleep(Duration::from_secs(3600)).await;
         }
-        ResponseTemplate::new(200).set_body_json(json!({"data":{"id":GENERATION,"total_cost":if scenario == "patch-five-failover" {0.0}else{0.000045},"tokens_prompt":11,"tokens_completion":17}}))
+        ResponseTemplate::new(200).set_body_json(json!({"data":{"id":GENERATION,"total_cost":if matches!(scenario,"patch-five-failover"|"demo-captured-a"|"demo-captured-a-exhausted-zero"|"demo-captured-a-exhausted-two"|"demo-captured-b"|"demo-captured-partial") {0.0}else{0.000045},"tokens_prompt":11,"tokens_completion":17}}))
     } else if path == "/api/v1/chat/completions" {
         let v: Value = serde_json::from_slice(body).unwrap_or(Value::Null);
         let model = v["model"].as_str().unwrap_or("").to_owned();
+        let quota_fixture = matches!(
+            scenario,
+            "wizard-free-rate-limit" | "wizard-free-account-quota" | "wizard-free-mixed-quota"
+        );
+        let quota_free = quota_fixture
+            && setup_catalog(members)["data"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .any(|row| row["id"] == model && squad_protocol::pricing_is_free(&row["pricing"]));
+        let mixed_success =
+            scenario == "wizard-free-mixed-quota" && model == "nvidia/nemotron-3.5-super-vl:free";
         if v["stream"] == false {
             if v["messages"][0]["content"]
                 .as_str()
@@ -982,6 +1185,11 @@ async fn serve(
                 scenario,
                 "ping-free"
                     | "patch-five-failover"
+                    | "demo-captured-a"
+                    | "demo-captured-a-exhausted-zero"
+                    | "demo-captured-a-exhausted-two"
+                    | "demo-captured-b"
+                    | "demo-captured-partial"
                     | "mcp-free"
                     | "recording-showcase"
                     | "recording-compact"
@@ -992,8 +1200,22 @@ async fn serve(
                 ping_usage["cost"] = json!(0.0);
             }
 
-            let response = if scenario == "wizard-all-fail"
-                || (target && scenario == "ping-member-failed")
+            let response = if quota_free && !mixed_success {
+                if scenario == "wizard-free-rate-limit" {
+                    ResponseTemplate::new(429).set_body_json(json!({"error":{
+                    "code":429,"message":"Provider is temporarily rate limited."}}))
+                } else {
+                    let reset = std::time::SystemTime::now()
+                        .duration_since(std::time::UNIX_EPOCH)
+                        .unwrap()
+                        .as_millis()
+                        .saturating_add(7_200_000);
+                    ResponseTemplate::new(429)
+                        .insert_header("x-ratelimit-reset", reset.to_string().as_str())
+                        .set_body_json(json!({"error":{"code":429,
+                        "message":"Rate limit exceeded: free-models-per-day."}}))
+                }
+            } else if scenario == "wizard-all-fail" || (target && scenario == "ping-member-failed")
             {
                 provider_error(404)
             } else if target && scenario == "ping-rate-limited" {
@@ -1007,7 +1229,12 @@ async fn serve(
             };
             tokio::time::sleep(response.delay).await;
             traffic.2.fetch_sub(1, std::sync::atomic::Ordering::Relaxed);
-            socket.write_all(format!("HTTP/1.1 {} Fixture\r\nContent-Type: application/json\r\nConnection: close\r\nContent-Length: {}\r\n\r\n{}",response.status,response.body.len(),response.body).as_bytes()).await?;
+            let public_headers = response
+                .headers
+                .iter()
+                .map(|(name, value)| format!("{name}: {value}\r\n"))
+                .collect::<String>();
+            socket.write_all(format!("HTTP/1.1 {} Fixture\r\nContent-Type: application/json\r\nConnection: close\r\n{public_headers}Content-Length: {}\r\n\r\n{}",response.status,response.body.len(),response.body).as_bytes()).await?;
             return Ok(());
         }
         traffic.4.lock().unwrap().push(v.clone());
@@ -1052,6 +1279,11 @@ async fn serve(
                     scenario,
                     "ping-free"
                         | "patch-five-failover"
+                        | "demo-captured-a"
+                        | "demo-captured-a-exhausted-zero"
+                        | "demo-captured-a-exhausted-two"
+                        | "demo-captured-b"
+                        | "demo-captured-partial"
                         | "mcp-free"
                         | "chaos-chain"
                         | "run12-free-recovery"
@@ -1107,12 +1339,20 @@ async fn serve(
     } else {
         "application/json"
     };
-    let extra = if reply.status == 429 {
-        "Retry-After: 0\r\n"
+    let mut extra = if reply.status == 429 {
+        "Retry-After: 0\r\n".to_owned()
     } else {
-        ""
+        String::new()
     };
-    if reply.status >= 400 {
+    for (name, value) in &reply.headers {
+        extra.push_str(&format!("{name}: {value}\r\n"));
+    }
+    if reply.status >= 400
+        && !matches!(
+            scenario,
+            "wizard-free-rate-limit" | "wizard-free-account-quota" | "wizard-free-mixed-quota"
+        )
+    {
         reply.body = json!({"error":{"code":reply.status,"message":"Synthetic fixture failure"}})
             .to_string();
     }

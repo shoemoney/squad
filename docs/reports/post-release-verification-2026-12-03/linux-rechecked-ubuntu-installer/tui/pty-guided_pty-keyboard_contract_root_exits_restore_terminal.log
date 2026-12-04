@@ -1,0 +1,6 @@
+
+running 1 test
+test guided_pty::keyboard_contract_root_exits_restore_terminal ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 57 filtered out; finished in 8.74s
+

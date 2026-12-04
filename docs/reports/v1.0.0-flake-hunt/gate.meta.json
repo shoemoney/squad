@@ -1,0 +1,24 @@
+{
+  "command": [
+    "env",
+    "-u",
+    "NO_COLOR",
+    "-u",
+    "COLORTERM",
+    "-u",
+    "SQUAD_THEME",
+    "-u",
+    "COLORFGBG",
+    "bash",
+    "-c",
+    "cargo fmt --all --check && cargo clippy --workspace --all-targets -- -D warnings && cargo test --workspace --no-fail-fast"
+  ],
+  "head": "cc8bb14580daf9a697b149edaca1c376e00544f0",
+  "tested_source": "59ebbab86bb0c785fce092d769c6d4a25bda960c",
+  "integration_revision": "a8dfd63161d32c83c863bd0e2d572dc7130d5efc",
+  "started_epoch": 1796323932.1564455,
+  "duration_s": 1656.2874166965485,
+  "exit_code": 0,
+  "cargo_target_dir": "/home/shoemoney/squad-targets/flakes",
+  "cargo_build_jobs": 8
+}

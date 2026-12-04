@@ -1,0 +1,185 @@
+info: using target runner `/usr/bin/python3 /home/shoemoney/.t3/worktrees/Squad/test-v1.0.0-flake-hunt-63866e6baba8dcdc/scripts/flake-hunt/clock-runner.py` defined by environment variable `CARGO_TARGET_X86_64_UNKNOWN_LINUX_GNU_RUNNER`
+────────────
+ Nextest run ID 1f101310-c024-469f-be31-bd7b8d128d2c with nextest profile: ci
+    Starting 107 tests across 407 binaries (3642 tests skipped)
+        PASS [   0.768s] (  1/107) squad-core::dispatch_reservations unexpected_search_charge_is_published_and_blocks_the_next_call_at_cap
+        PASS [   0.254s] (  2/107) squad-core::room_state daily_spend_is_projected_per_local_day_with_reservations_unknowns_and_effective_max
+        PASS [   1.026s] (  3/107) squad-core::dispatch_reservations reservation_is_sized_from_the_assembled_prompt_not_the_context_window
+        PASS [   1.079s] (  4/107) squad-core::dispatch_reservations calls_that_never_received_a_generation_id_release_their_share_at_once
+        PASS [   1.377s] (  5/107) squad-core::dispatch_reservations a_larger_prompt_reserves_more_and_is_capped_by_the_context_budget
+        PASS [   2.214s] (  6/107) squad-core::provider_rejections hidden_lower_provider_limit_reproduces_round_one_success_then_round_two_rejection
+        PASS [   4.295s] (  7/107) squad-core::survey_workflows failed_member_remains_missing_and_never_becomes_unsure_or_a_switch
+        PASS [   3.635s] (  8/107) squad-core::survey_workflows survey_preflight_survives_restart_and_confirmation_dispatches_once
+        PASS [   5.140s] (  9/107) squad-core::tournament_workflows peer_invalid_and_failed_ballots_are_recorded_and_quorum_survives
+        PASS [   0.915s] ( 10/107) squad-agents::isolation executors_cannot_import_storage_or_bus
+        PASS [   0.680s] ( 11/107) squad-core::room_state collecting_answers_and_awaiting_pick_survive_restart_without_expiring
+        PASS [   5.029s] ( 12/107) squad-core::tournament_workflows peer_jury_keeps_eliminated_voters_and_delivers_private_critiques
+        PASS [   8.681s] ( 13/107) squad-core::context_fit completed_tournament_history_does_not_inflate_a_new_contest_bound
+        PASS [   0.481s] ( 14/107) squad-core::pre_provider_release store_outage_inside_an_executor_still_stops_the_worker
+        PASS [   9.067s] ( 15/107) squad-cli::mcp modes_grill_preserves_native_ten_round_limit
+        PASS [  10.598s] ( 16/107) squad-core::tournament_workflows peer_tied_judge_unavailable_uses_roster_and_records_rule
+        PASS [   6.549s] ( 17/107) squad-core::tournament_workflows peer_below_quorum_is_labelled_as_judge_fallback
+        PASS [   2.938s] ( 18/107) squad-core::e2e_room room_full_debate
+        PASS [   0.396s] ( 19/107) squad-core::dispatch_reservations competing_dispatches_cannot_spend_the_same_daily_capacity
+        PASS [   7.346s] ( 20/107) squad-core::context_fit incident_roster_with_roomy_contexts_admits_without_a_recovery_decision
+        PASS [   3.913s] ( 21/107) squad-cli::mcp modes_free_default_needs_no_paid_authorization
+        PASS [  11.998s] ( 22/107) squad-cli::pty guided_pty::enter_only_guided_chain_saves_prd_reads_and_leaves
+        PASS [   0.579s] ( 23/107) squad-core::agents_accounting missing_plan_reservation_rejects_dispatch_without_leaving_running_work
+        PASS [   5.328s] ( 24/107) squad-core::isolation tune_executor_requests_are_exempt_and_byte_exact_while_blind_requests_are_scrubbed
+        PASS [   2.266s] ( 25/107) squad-core::room_state unscored_rounds_never_increment_wins_or_losses_only_the_verdict_does
+        PASS [   0.498s] ( 26/107) squad-core::dispatch_reservations unavailable_prices_refuse_dispatch_and_known_free_prices_are_allowed
+        PASS [   0.622s] ( 27/107) squad-core::agents_accounting atomic_pending_to_actual_and_corrections_are_idempotent_after_cancel_and_clear
+        PASS [   0.941s] ( 28/107) squad-core::room_state collection_spend_counts_as_daily_spend_but_not_in_the_execution_estimate
+        PASS [   0.406s] ( 29/107) squad-core::agents_accounting wrong_epoch_invalid_cost_and_missing_start_cannot_mutate_ledger
+        PASS [   0.670s] ( 30/107) squad-core::room_state repeated_verdict_observation_and_unscored_rounds_never_change_wins_or_losses
+        PASS [   0.504s] ( 31/107) squad-core::dispatch_reservations success_settles_once_and_releases_unused_retry
+        PASS [   0.497s] ( 32/107) squad-core::dispatch_reservations unfinished_calls_are_not_released_by_a_pending_snapshot
+        PASS [   0.874s] ( 33/107) squad-core::dispatch_reservations calls_with_a_generation_id_stay_reserved_until_the_cost_is_known
+        PASS [   3.626s] ( 34/107) squad-core::survey_workflows question_first_survey_runs_real_engine_and_private_fanouts
+        PASS [   0.615s] ( 35/107) squad-core::agents_accounting cancelled_receipt_reconciles_after_clear_without_restarting_provider_work
+        PASS [   1.766s] ( 36/107) squad-cli::sessions concurrent_launches_serialize_session_index
+        PASS [   6.412s] ( 37/107) squad-core::tune_workflows waiting_for_prior_member_work_survives_restart_and_can_stop
+        PASS [   1.887s] ( 38/107) squad-core::dispatch_reservations fixed_fees_reserve_each_attempt_and_missing_search_price_refuses_start
+        PASS [   3.061s] ( 39/107) squad-core::room_state four_new_modes_project_their_committed_state_without_recomputation
+        PASS [  10.668s] ( 40/107) squad-cli::mcp modes_other_fronts_use_existing_engines
+        PASS [   3.066s] ( 41/107) squad-core::room_clear clear_fences_streaming_text_and_stale_results_but_keeps_daily_accounting
+        PASS [   5.226s] ( 42/107) squad-core::tune_workflows named_executor_completes_without_proposing_or_mutating
+        PASS [   0.313s] ( 43/107) squad-core::room_state presence_keeps_shared_streaming_identity_and_uses_durable_queue_depth
+        PASS [   0.150s] ( 44/107) squad-tui::save stopped_contest_save_keeps_subject_and_labels_partial
+        PASS [  24.845s] ( 45/107) squad-core::mode_recovery trace_recovers_at_every_boundary
+        PASS [   0.687s] ( 46/107) squad-core::room_state queue_roster_models_variables_and_wire_names_are_authoritative
+        PASS [  14.565s] ( 47/107) squad-core::context_fit five_paid_models_get_computed_choices_and_each_run_choice_reprices_and_starts
+        PASS [  26.934s] ( 48/107) squad-cli::pty guided_pty::guided_and_expert_pty_chain_from_start_to_result_and_back
+        PASS [   7.077s] ( 49/107) squad-core::tune_workflows preflight_restart_preserves_setup_and_can_confirm_or_stop_without_calls
+        PASS [  11.538s] ( 50/107) squad-core::tune_workflows missing_case_is_dropped_consistently_without_discarding_the_pass
+        PASS [   0.046s] ( 51/107) squad-tui::save stopped_pick_saves_only_its_collected_answers_or_reports_none
+        PASS [   6.208s] ( 52/107) squad-core::tune_workflows report_commit_is_atomic_and_terminal_restart_makes_no_provider_call
+        PASS [   9.989s] ( 53/107) squad-core::context_fit largest_accepted_entries_cover_actual_later_round_requests_and_money_shares
+        PASS [   0.535s] ( 54/107) squad-core::dispatch_reservations rollover_moves_only_unused_capacity_and_preserves_unknown_started_share
+        PASS [   0.586s] ( 55/107) squad-core::room_state pending_pick_and_unexpired_preflight_survive_restart_without_mutation
+        PASS [   3.478s] ( 56/107) squad-core::agents_worker full_capacity_one_mailbox_never_blocks_bounded_ingress_or_loses_durable_work
+        PASS [   6.071s] ( 57/107) squad-core::tune_workflows one_shot_default_launcher_drives_tune_to_report
+        PASS [  36.930s] ( 58/107) squad-core::mode_recovery tune_recovers_at_every_boundary_without_repeating_an_execution
+        PASS [   8.457s] ( 59/107) squad-core::tournament_workflows tournament_restart_during_replay_keeps_execution_identity_and_frozen_prompts
+        PASS [  27.001s] ( 60/107) squad-core::mode_recovery decide_recovers_at_every_boundary
+        PASS [   0.977s] ( 61/107) squad-core::e2e_room alias_failure_degrades_one_member_and_persists_billed_probes_and_catalog_cache
+        PASS [   0.569s] ( 62/107) squad-core::room_state committed_contest_state_is_preserved_across_observation_and_restart
+        PASS [  14.217s] ( 63/107) squad-core::provider_rejections size_recovery_changes_only_feedback_once_and_keeps_the_ledger_exact
+        PASS [  32.086s] ( 64/107) squad-core::survey_workflows revote_wire_shapes_preserve_valid_whitespace_and_flag_invalid_cycles
+        PASS [   0.677s] ( 65/107) squad-core::agents_worker daily_limit_refuses_queued_calls_and_dispatched_calls_finish
+        PASS [   0.786s] ( 66/107) squad-core::m6_operational ordinary_missing_cost_must_retain_a_positive_priced_reservation
+        PASS [   6.422s] ( 67/107) squad-core::tournament_workflows judge_http_failure_carries_sanitized_provider_status_and_message
+        PASS [  41.536s] ( 68/107) squad-core::context_fit every_round_replay_with_maximum_entries_stays_within_bounds_and_shares
+        PASS [   0.653s] ( 69/107) squad-core::room_state active_debate_tournament_and_grill_project_without_touching_trophies
+        PASS [   5.463s] ( 70/107) squad-cli::mcp modes_stdio_nancy_progress_report_chain_and_refusals
+        PASS [   0.815s] ( 71/107) squad-core::agents_accounting local_day_rollover_shared_totals_and_raised_limit_use_the_configured_message
+        PASS [   1.840s] ( 72/107) squad-core::dispatch_reservations failure_stop_and_restart_release_only_unused_calls
+        PASS [   1.878s] ( 73/107) squad-cli::sessions unknown_id_returns_stable_code_and_recent_prompt
+        PASS [   7.020s] ( 74/107) squad-core::tournament_workflows ballots_receive_complete_long_entries_and_end_with_strict_json_instructions
+        PASS [   0.591s] ( 75/107) squad-core::dispatch_reservations cap_refuses_all_permitted_attempts_atomically_before_provider_start
+        PASS [   0.607s] ( 76/107) squad-core::dispatch_reservations ordinary_text_dispatch_ignores_optional_search_prices_and_reserves_request_fee
+        PASS [   0.054s] ( 77/107) squad-tui startup::tests::temp_under_home_retains_the_complete_saved_filename
+        PASS [   7.968s] ( 78/107) squad-core::tune_workflows complete_blind_tune_reuses_outputs_and_balances_ledger
+        PASS [  14.317s] ( 79/107) squad-core::tune_workflows invalid_notes_repair_once_and_skipped_member_keeps_quorum
+        PASS [  53.014s] ( 80/107) squad-core::tune_workflows restart_keeps_seed_suite_and_accepted_execution_pairs
+        PASS [   2.905s] ( 81/107) squad-core::m6_debate_recovery recovered_admitted_debate_accounts_scores_once_with_low_reasoning_ceiling
+        PASS [   1.278s] ( 82/107) squad-core::dispatch_reservations terminal_failure_releases_unused_reserve_and_publishes_balance
+        PASS [   0.763s] ( 83/107) squad-core::room_state scores_trophies_and_unknown_daily_spend_do_not_change_on_observation
+        PASS [  39.668s] ( 84/107) squad-core::tune_workflows early_ends_and_failures_are_explicit
+        PASS [   0.682s] ( 85/107) squad-core::room_state new_room_uses_independent_round_defaults_only_once
+        SLOW [> 60.000s] (───────) squad-core::mode_recovery negotiate_recovers_at_every_boundary
+        SLOW [> 60.000s] (───────) squad-tui::now_what_workflows realistic_large_tournament_keeps_every_option_and_loads_only_selected_artifacts
+        SLOW [> 60.000s] (───────) squad-cli::release doctor_reports_unknown_cost_calls_and_never_rounds_them_to_zero
+        PASS [  33.970s] ( 86/107) squad-cli::pty guided_pty::enter_only_chaos_chain_is_the_v090_release_bar
+        PASS [   0.969s] ( 87/107) squad-core::room_state contest_activity_counts_durable_starts_and_ledger_settlements_after_reopen
+        PASS [  21.466s] ( 88/107) squad-cli::mcp conformance_stdio_every_direct_tool_schema_validity_and_refusals
+        PASS [   1.446s] ( 89/107) squad-core::room_state chat_continues_while_a_pick_is_pending_and_cancel_retains_the_answers
+        PASS [   8.270s] ( 90/107) squad-cli::pty signals_during_stream_leave_work_resumable
+        PASS [  24.658s] ( 91/107) squad-cli::mcp conformance_http_every_direct_tool_schema_validity_and_refusals
+        PASS [   0.697s] ( 92/107) squad-core::agents_accounting canonical_plan_reservation_splits_per_attempt_and_unknown_calls_survive_plan_release
+        PASS [  10.428s] ( 93/107) squad-core::tournament_workflows tournament_judge_exhaustion_replays_once_and_preserves_failed_evidence
+        PASS [   0.599s] ( 94/107) squad-core::pre_provider_release executor_error_before_the_provider_releases_the_hold_and_fails_the_work
+        PASS [   1.557s] ( 95/107) squad-core::agents_integration actual_inflight_stream_finishes_after_other_call_reaches_daily_max
+        PASS [  40.097s] ( 96/107) squad-cli::pty guided_pty::enter_only_8192_paid_roster_repairs_from_first_tournament_and_saves_prd
+        PASS [  30.794s] ( 97/107) squad-cli::pty wizard_free_path_and_room_picker_work_at_both_sizes
+        PASS [  16.183s] ( 98/107) squad-core::mode_recovery rank_recovers_at_every_boundary
+        PASS [  25.897s] ( 99/107) squad-core::tune_workflows stop_at_each_paid_phase_fences_results_and_releases_unstarted_reservations
+        PASS [  70.060s] (100/107) squad-core::mode_recovery negotiate_recovers_at_every_boundary
+        FAIL [  33.291s] (101/107) squad-cli::pty canonical_pty_audit::canonical_flow_commands_quotes_recall_search_regeneration_export_stop_and_recovery
+  output ───
+
+    running 1 test
+
+    thread 'canonical_pty_audit::canonical_flow_commands_quotes_recall_search_regeneration_export_stop_and_recovery' (3211186) panicked at crates/squad-cli/tests/../../squad-agents/tests/support/pty_deadline.rs:39:5:
+    PTY test canonical_pty_audit::canonical_flow_commands_quotes_recall_search_regeneration_export_stop_and_recovery failed under its scaled progress deadline (multiplier=1, ExitStatus(unix_wait_status(25856))):
+
+
+    running 1 test
+
+    thread 'canonical_pty_audit::canonical_flow_commands_quotes_recall_search_regeneration_export_stop_and_recovery' (3211191) panicked at crates/squad-cli/tests/pty.rs:253:13:
+    timed out waiting for pty.rs completion after 30s (SQUAD_TEST_TIMEOUT_MULTIPLIER=1); state: completion still pending; composer focused after the follow-up; screen was:
+     SQUAD / AUDIT_CANONICAL_QUESTION                                                                   
+    $0.00 ▱▱▱▱▱▱▱▱ $150.00 · pending $0.00 · remaining $149.99                                          
+    a · 1                   The contest has finished.                                                   
+    ready                   AUDIT_CANONICAL_QUESTION @judge                                             
+    1 win, 0 losses         Round 1 · @a                                                                
+    28 tok · $0.000         AUDIT_ANSWER_2 independent proposal                                         
+    b · 1                   Round 1 · @b                                                                
+    ready                   AUDIT_ANSWER_3 independent proposal                                         
+    0 wins, 1 loss                                                                                      
+    28 tok · $0.000       ▾ Accepted verdict · @judge · Judge: judge                                    
+                          Follow-up to accepted verdict                                                 
+                          Debate · AUDIT_CANONICAL_QUESTION @judge                                      
+                          Ask a follow-up with @judge                                                   
+                          [Follow up] · quotes this verdict to @judge only                              
+                                                                                                        
+                          ╭────────────────────────────────────────────────────────────────────────────╮
+                          │VERDICT                                                                     │
+                          │Winner: @a                                                                  │
+                          │Weighted score                                                              │
+                          │a 8.00 : 7.00 b                                                             │
+                          │Round tally 8 : 7 · Judge: judge                                            │
+                          │Decision                                                                    │
+                          │AUDIT_VERDICT supported by the supplied turns.                              │
+                          │Takeaway · What to steal from the loser                                     │
+                          │• Keep the alternative                                                      │
+                          ╰────────────────────────────────────────────────────────────────────────────╯
+                                                                                                        
+    debate · Complete · Winner: @a                                                                      
+    Your terminal did not report its background colour, so the dark theme is in use. If text is hard to…
+    ─ Input · To squad ─────────────────────────────────────────────────────────────────────────────────
+    > @all your question…  ·  F1 help                                                                   
+    /save · /export debate · F7 details · Esc back · Ctrl+G mode · Ctrl+C quit                          
+    note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+    test canonical_pty_audit::canonical_flow_commands_quotes_recall_search_regeneration_export_stop_and_recovery ... FAILED
+
+    failures:
+
+    failures:
+        canonical_pty_audit::canonical_flow_commands_quotes_recall_search_regeneration_export_stop_and_recovery
+
+    test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 53 filtered out; finished in 33.20s
+
+
+    note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+    test canonical_pty_audit::canonical_flow_commands_quotes_recall_search_regeneration_export_stop_and_recovery ... FAILED
+
+    failures:
+
+    failures:
+        canonical_pty_audit::canonical_flow_commands_quotes_recall_search_regeneration_export_stop_and_recovery
+
+    test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 53 filtered out; finished in 33.26s
+
+
+        PASS [   8.182s] (102/107) squad-cli::mcp stdio_peer_jury_argument_estimate_and_vote_export
+        PASS [  29.404s] (103/107) squad-cli::pty guided_pty::resumed_paid_prd_budget_model_repair_summary_saves_without_recovery_loop
+        PASS [  35.883s] (104/107) squad-cli::pty guided_pty::enter_only_paid_small_context_chaos_chain_saves_prd
+        PASS [  43.531s] (105/107) squad-core::mode_recovery readback_recovers_at_every_boundary_and_human_step
+        PASS [ 114.155s] (106/107) squad-cli::release doctor_reports_unknown_cost_calls_and_never_rounds_them_to_zero
+        SLOW [>120.000s] (───────) squad-tui::now_what_workflows realistic_large_tournament_keeps_every_option_and_loads_only_selected_artifacts
+        PASS [ 155.484s] (107/107) squad-tui::now_what_workflows realistic_large_tournament_keeps_every_option_and_loads_only_selected_artifacts
+────────────
+     Summary [ 156.618s] 107 tests run: 106 passed (3 slow), 1 failed, 3642 skipped
+        FAIL [  33.291s] (101/107) squad-cli::pty canonical_pty_audit::canonical_flow_commands_quotes_recall_search_regeneration_export_stop_and_recovery
+error: test run failed

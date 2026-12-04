@@ -4,15 +4,15 @@ expression: output
 ---
  SQUAD / How should we build a reliable · Resumed: 10 messages
 $0.42 ▰▒▱▱▱▱▱▱ $2.00 · pending $0.16 · remaining $1.42
-claude · claude-opu…  claude · complete
+claude · 5.5          claude · complete
 ready                   Trust starts with a receipt. Give one writer ownership of the durable log. A token is a preview; a committed
-fable · claude-fabl…    answer is a promise.
+fable · 5.2             answer is a promise.
 ready                   commit(outcome).await?;
-openai · gpt-sol-la…    acknowledge(receipt);
+openai · 6.2-sol        acknowledge(receipt);
 ready                   Recovery should replay facts, never repeat side effects.
 gemini · 4-neon
 ready                 fable · complete
-grok · grok-latest      I picture a quiet control room: the coloured rails, one clear draft, and room to think. Let the models disagree
+grok · 4.7              I picture a quiet control room: the coloured rails, one clear draft, and room to think. Let the models disagree
 ready                   without making the person fight the interface. Motion should explain a change, then get out of the way.
 muse · muse-wonder
 ready                 openai · complete

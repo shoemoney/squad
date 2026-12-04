@@ -1,0 +1,27 @@
+────────────
+ Nextest run ID c3ef5e32-bf6e-4dc3-a2eb-b3b4334e57f3 with nextest profile: ci
+    Starting 1 test across 407 binaries (3749 tests skipped)
+        FAIL [   0.748s] (1/1) squad-cli::onramp duplicate_model_seats_share_one_fresh_check_and_accounting_charge
+  output ───
+
+    running 1 test
+
+    thread 'duplicate_model_seats_share_one_fresh_check_and_accounting_charge' (3307043) panicked at crates/squad-cli/tests/onramp.rs:112:5:
+    assertion `left == right` failed: one ping per resolved model, even during a forced scan
+      left: ["fixture/member0", "fixture/member0", "fixture/member0", "fixture/member0", "fixture/member0", "fixture/member0", "fixture/member0", "fixture/member0"]
+     right: ["fixture/member0"]
+    note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+    test duplicate_model_seats_share_one_fresh_check_and_accounting_charge ... FAILED
+
+    failures:
+
+    failures:
+        duplicate_model_seats_share_one_fresh_check_and_accounting_charge
+
+    test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 47 filtered out; finished in 0.74s
+
+
+────────────
+     Summary [   1.734s] 1 test run: 0 passed, 1 failed, 3749 skipped
+        FAIL [   0.748s] (1/1) squad-cli::onramp duplicate_model_seats_share_one_fresh_check_and_accounting_charge
+error: test run failed

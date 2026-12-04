@@ -247,7 +247,12 @@ pub struct RoomDraft {
     pub quotes: crate::quotes::Quotes,
     pub entry_tokens: Option<u32>,
     pub prd_free_scan: bool,
+    pub prd_judge_repair: Option<Vec<String>>,
+    pub accepted_explicit_prd_judge: bool,
+    pub paid_price_class: Option<crate::wizard::PaidPriceClass>,
+    /// Legacy field name retained for Patch compatibility; carries shared failed-member bindings.
     pub exhausted_patch_models: Vec<String>,
+    pub member_recovery_task: Option<String>,
     pub minimum_model_context: Option<u64>,
     pub recovery_review: bool,
     pub repair_brief: Option<String>,
@@ -265,23 +270,55 @@ impl RoomDraft {
             quotes: app.quotes.clone(),
             entry_tokens: app.recovery_entry_tokens,
             prd_free_scan: app.prd_free_scan_requested,
-            exhausted_patch_models: app
-                .now_what
-                .result
-                .as_ref()
-                .filter(|result| {
-                    app.recovery_review && result.action == Some(crate::now_what::Action::Patch)
-                })
-                .and_then(|result| {
-                    crate::followup_sources::source(
-                        result,
-                        crate::now_what::Action::Patch,
-                        &app.session.snapshot.context,
-                    )
-                    .ok()
-                })
-                .map(|source| app.failed_patch_bindings(&source).into_iter().collect())
-                .unwrap_or_default(),
+            prd_judge_repair: app.prd_judge_repair.clone(),
+            accepted_explicit_prd_judge: false,
+            paid_price_class: app.guided_chain_price_class,
+            exhausted_patch_models: if app.recovery_review
+                && app.now_what.result.as_ref().is_some_and(|result| {
+                    result.kind == ContestKind::BlowItUp
+                        && result.status == crate::session::LifecycleStatus::Failed
+                        && matches!(
+                            result.action,
+                            None | Some(
+                                crate::now_what::Action::BlowUp | crate::now_what::Action::Rematch
+                            )
+                        )
+                }) {
+                app.now_what
+                    .result
+                    .as_ref()
+                    .map(|result| app.failed_attack_bindings(result.id).into_iter().collect())
+                    .unwrap_or_default()
+            } else {
+                app.now_what
+                    .result
+                    .as_ref()
+                    .filter(|result| {
+                        app.recovery_review && result.action == Some(crate::now_what::Action::Patch)
+                    })
+                    .and_then(|result| {
+                        crate::followup_sources::source(
+                            result,
+                            crate::now_what::Action::Patch,
+                            &app.session.snapshot.context,
+                        )
+                        .ok()
+                    })
+                    .map(|source| app.failed_patch_bindings(&source).into_iter().collect())
+                    .unwrap_or_default()
+            },
+            member_recovery_task: (app.recovery_review
+                && app.now_what.result.as_ref().is_some_and(|result| {
+                    result.kind == ContestKind::BlowItUp
+                        && result.status == crate::session::LifecycleStatus::Failed
+                        && matches!(
+                            result.action,
+                            None | Some(
+                                crate::now_what::Action::BlowUp | crate::now_what::Action::Rematch
+                            )
+                        )
+                }))
+            .then(|| "attack".to_owned()),
             minimum_model_context: app.recovery_min_context,
             recovery_review: app.recovery_review,
             editing_repair: false,
@@ -330,6 +367,16 @@ impl RoomDraft {
         }
     }
     pub fn restore(self, app: &mut crate::app::App) {
+        if self.accepted_explicit_prd_judge {
+            // The old free-roster overlay chooses its own judge. An explicit
+            // accepted judge must survive into the next checked quote instead.
+            if let Some(source) = &mut app.now_what.prd_recovery.source {
+                source.prd_free_roster = false;
+            }
+            if let Err(error) = app.persist_plan_chains() {
+                app.now_what.chain_error = Some(error);
+            }
+        }
         app.input = self.input;
         app.quotes = self.quotes;
         app.recovery_entry_tokens = self.entry_tokens;
@@ -380,9 +427,14 @@ pub async fn run_started_navigable(
         caps.theme = crate::fx::ThemeMode::Mono;
     }
     let mut app = crate::app::App::new(caps.clone());
+    app.confirmation_limit_usd = config.budget.debate_confirm_usd;
     app.configure_readiness(&config);
     app.session_navigation = navigation.clone();
     app.terminal_replies = guard.take_replies();
+    app.session_name = navigation
+        .as_ref()
+        .zip(session_id.as_deref())
+        .and_then(|(n, id)| n.title(id));
     app.session_id = session_id;
     app.tips_enabled = config.tips;
     app.configure_guidance(&config.data_dir, config.guided_menus);
@@ -473,6 +525,7 @@ pub async fn run_started_navigable(
                 room = next_room;
                 app.quit = false;
                 let mut next = crate::app::App::new(caps.clone());
+                next.confirmation_limit_usd = config.budget.debate_confirm_usd;
                 next.configure_readiness(&config);
                 next.theme = app.theme.clone();
                 next.theme_manual = app.theme_manual;
@@ -480,6 +533,7 @@ pub async fn run_started_navigable(
                     next.input = input;
                     next.quotes = quotes;
                 }
+                next.session_name = navigation.title(&target);
                 next.session_id = Some(target);
                 next.session_navigation = Some(navigation.clone());
                 next.session_picker = None;

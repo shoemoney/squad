@@ -19,6 +19,29 @@ static HTML: LazyLock<Regex> = LazyLock::new(|| {
     Regex::new(r"(?s)<!--.*?-->|</?[A-Za-z][^>]*>").expect("constant HTML pattern")
 });
 
+static PROSE_LITERAL: LazyLock<Regex> = LazyLock::new(|| {
+    Regex::new(r"[^\s]+[/@\\_][^\s]*|[/@\\_][^\s]+").expect("constant prose literal pattern")
+});
+static LEGACY_PHASE: LazyLock<Regex> = LazyLock::new(|| {
+    Regex::new(r"(?m)^(#{2,6}) Phase M(\d+)\.(?:P|Comparison )(\d+)")
+        .expect("constant legacy phase pattern")
+});
+static LEGACY_TASK: LazyLock<Regex> = LazyLock::new(|| {
+    Regex::new(r"\bM(\d+)\.(?:P|Comparison )(\d+)(?:\.L(\d+))?\b")
+        .expect("constant legacy task pattern")
+});
+static LEGACY_MILESTONE: LazyLock<Regex> = LazyLock::new(|| {
+    Regex::new(r"(?m)^(#{2,6}) M(\d+) —").expect("constant legacy milestone pattern")
+});
+static PROVENANCE_HEADING: LazyLock<Regex> = LazyLock::new(|| {
+    Regex::new(r"(?m)^(#{1,6} [^\n]*?)(?: · (?:debate |work )?Reference \d+)([^\n]*)$")
+        .expect("constant provenance heading pattern")
+});
+static CONTEST_HEADING: LazyLock<Regex> = LazyLock::new(|| {
+    Regex::new(r"(?m)^(#{1,6} (?:Probe|Decide|Tournament|Grill|Census|RANK|TUNE)) Reference \d+")
+        .expect("constant contest heading pattern")
+});
+
 /// Resolve retained anonymous item headings in older committed exports too.
 pub(super) fn resolve_titles(markdown: &str) -> String {
     let mut named = markdown.to_owned();
@@ -334,24 +357,34 @@ fn restore_literals(input: &str, literals: &[String]) -> String {
     output.push_str(rest);
     output
 }
+fn mask_paths(input: &str, literals: &mut Vec<String>) -> String {
+    Regex::new(r"(?m)(^|[\s(])([^\s<>]*[/@\\][^\s<>]+)")
+        .expect("constant path and address pattern")
+        .replace_all(input, |caps: &regex::Captures<'_>| {
+            let literal = restore_literals(&caps[2], literals);
+            let mut encoded = caps[1].to_owned();
+            append_literal(&mut encoded, literals, &literal);
+            encoded
+        })
+        .into_owned()
+}
 pub(super) fn replace_public_reference(markdown: &str, id: &str, label: &str) -> String {
     let (display, mut literals) = mask_literals(markdown);
+    let display = mask_paths(&display, &mut literals);
     let mut protected_label = String::new();
     mask_marker_chars(label, &mut protected_label, &mut literals);
-    restore_literals(&display.replace(id, &protected_label), &literals)
+    restore_literals(&replace_word(&display, id, &protected_label), &literals)
 }
 /// Apply a typed prose projection without changing code, URLs, addresses, paths
 /// or underscore-bearing user identifiers. Evidence retains the original text.
 pub(super) fn map_prose(input: &str, project: impl FnOnce(&str) -> String) -> String {
     let (display, mut literals) = mask_literals(input);
-    let protected = Regex::new(r"[^\s]+[/@\\_][^\s]*|[/@\\_][^\s]+")
-        .expect("constant prose literal pattern")
-        .replace_all(&display, |caps: &regex::Captures<'_>| {
-            let mut encoded = String::new();
-            let literal = restore_literals(&caps[0], &literals);
-            append_literal(&mut encoded, &mut literals, &literal);
-            encoded
-        });
+    let protected = PROSE_LITERAL.replace_all(&display, |caps: &regex::Captures<'_>| {
+        let mut encoded = String::new();
+        let literal = restore_literals(&caps[0], &literals);
+        append_literal(&mut encoded, &mut literals, &literal);
+        encoded
+    });
     restore_literals(&project(&protected), &literals)
 }
 
@@ -396,34 +429,32 @@ pub(super) fn document(markdown: &str) -> String {
     }
     let (body, mut quoted) = literal_source(&body);
     quoted.extend(original_answers);
-    let (body, literals) = mask_literals(&body);
+    let (body, mut literals) = mask_literals(&body);
+    let body = mask_paths(&body, &mut literals);
+    let body = Regex::new(r"(?i)(?:<br\s*/?>|&lt;br\s*/?&gt;)")
+        .expect("constant break pattern")
+        .replace_all(&body, " · ");
     let body = HTML.replace_all(&body, |caps: &regex::Captures<'_>| {
         caps[0].replace('<', "&lt;").replace('>', "&gt;")
     });
     let mut references = BTreeMap::<String, String>::new();
     // Older PRDs used compact milestone/phase/task addresses. Expand them before
     // the generic comparison label rule sees the phase's P prefix.
-    let body = Regex::new(r"(?m)^(#{2,6}) Phase M(\d+)\.(?:P|Comparison )(\d+)")
-        .expect("constant legacy phase pattern")
-        .replace_all(&body, "$1 Phase $3 of milestone $2");
-    let body = Regex::new(r"\bM(\d+)\.(?:P|Comparison )(\d+)(?:\.L(\d+))?\b")
-        .expect("constant legacy task pattern")
-        .replace_all(&body, |caps: &regex::Captures<'_>| {
-            caps.get(3).map_or_else(
-                || format!("phase {} of milestone {}", &caps[2], &caps[1]),
-                |task| {
-                    format!(
-                        "Task {} in phase {} of milestone {}",
-                        task.as_str(),
-                        &caps[2],
-                        &caps[1]
-                    )
-                },
-            )
-        });
-    let body = Regex::new(r"(?m)^(#{2,6}) M(\d+) —")
-        .expect("constant legacy milestone pattern")
-        .replace_all(&body, "$1 Milestone $2 —");
+    let body = LEGACY_PHASE.replace_all(&body, "$1 Phase $3 of milestone $2");
+    let body = LEGACY_TASK.replace_all(&body, |caps: &regex::Captures<'_>| {
+        caps.get(3).map_or_else(
+            || format!("phase {} of milestone {}", &caps[2], &caps[1]),
+            |task| {
+                format!(
+                    "Task {} in phase {} of milestone {}",
+                    task.as_str(),
+                    &caps[2],
+                    &caps[1]
+                )
+            },
+        )
+    });
+    let body = LEGACY_MILESTONE.replace_all(&body, "$1 Milestone $2 —");
     let body = OPAQUE.replace_all(&body, |caps: &regex::Captures<'_>| {
         if caps[0].chars().all(|ch| ch.is_ascii_digit()) {
             return caps[0].to_owned();
@@ -436,34 +467,18 @@ pub(super) fn document(markdown: &str) -> String {
     });
     // Provenance references add nothing to an attributed heading. Retain their
     // identities in Run details, while keeping the person and round in the body.
-    let body = Regex::new(r"(?m)^(#{1,6} [^\n]*?)(?: · (?:debate |work )?Reference \d+)([^\n]*)$")
-        .expect("constant provenance heading pattern")
-        .replace_all(&body, "$1$2");
-    let body = Regex::new(
-        r"(?m)^(#{1,6} (?:Probe|Decide|Tournament|Grill|Census|RANK|TUNE)) Reference \d+",
-    )
-    .expect("constant contest heading pattern")
-    .replace_all(&body, "$1");
+    let body = PROVENANCE_HEADING.replace_all(&body, "$1$2");
+    let body = CONTEST_HEADING.replace_all(&body, "$1");
     let body = CODE.replace_all(&body, |caps: &regex::Captures<'_>| {
         caps[0].to_lowercase().replace('_', " ")
     });
-    let body = SHORT_ID.replace_all(&body, |caps: &regex::Captures<'_>| {
-        let kind = match &caps[1] {
-            "H" => "Hypothesis",
-            "C" => "Claim",
-            "O" => "Outcome",
-            "S" => "Source",
-            "I" => "Item",
-            "P" => "Comparison",
-            "R" => "Finding",
-            "G" => "Gap",
-            "D" => "Done item",
-            "o" => "Option",
-            "c" => "Criterion",
-            _ => "Item",
-        };
-        format!("{kind} {}", &caps[2])
-    });
+    // Compact references are named by the owning typed writer. A token's
+    // shape or presence in a Markdown heading does not establish its meaning.
+    // Program identifiers in generated advice remain copyable code rather than
+    // looking like leaked wire-field prose. Their bytes are never renamed.
+    let body = Regex::new(r"\b[a-z][a-z0-9]*(?:_[a-z0-9]+)+\b")
+        .expect("constant identifier pattern")
+        .replace_all(&body, "`$0`");
     let body = restore_literals(&body, &literals);
     let mut output = narrow_tables(&body);
     if !details.is_empty() || !references.is_empty() || !quoted.is_empty() {
@@ -957,5 +972,25 @@ mod review_regressions {
                 source
             );
         }
+    }
+}
+
+#[cfg(test)]
+mod unbound_short_reference_tests {
+    #[test]
+    fn ordinary_named_products_are_not_bound_entity_addresses() {
+        let source = "# Result\n\nSummary.\n\n## S3 · Object storage\nUse S3 and R2.\n\n## R2 · Radio hardware\nKeep R2 unchanged.\n";
+        let rendered = super::document(source);
+        assert!(rendered.contains("## S3 · Object storage"));
+        assert!(rendered.contains("Use S3 and R2."));
+        assert!(rendered.contains("## R2 · Radio hardware"));
+        assert_eq!(
+            super::replace_public_reference(
+                "H1 H10 `H1` /tmp/H1 [link](https://example.com/H1)",
+                "H1",
+                "Hypothesis 1"
+            ),
+            "Hypothesis 1 H10 `H1` /tmp/H1 [link](https://example.com/H1)"
+        );
     }
 }

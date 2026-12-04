@@ -1,0 +1,91 @@
+info: using target runner `/usr/bin/python3 /home/shoemoney/.t3/worktrees/Squad/test-v1.0.0-flake-hunt-63866e6baba8dcdc/scripts/flake-hunt/clock-runner.py` defined by environment variable `CARGO_TARGET_X86_64_UNKNOWN_LINUX_GNU_RUNNER`
+────────────
+ Nextest run ID 0a9724d3-a895-4246-b4be-f3138e996bc8 with nextest profile: ci
+    Starting 8 tests across 7 binaries (87 tests and 400 binaries skipped)
+        FAIL [   0.055s] (1/8) squad-tui::save stopped_pick_saves_only_its_collected_answers_or_reports_none
+  output ───
+
+    running 1 test
+
+    thread 'stopped_pick_saves_only_its_collected_answers_or_reports_none' (2488759) panicked at crates/squad-tui/tests/save.rs:640:13:
+    assertion failed: ack.starts_with("Saved partial Debate result (") &&
+        ack.contains("which-migration-is-s")
+    note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+    test stopped_pick_saves_only_its_collected_answers_or_reports_none ... FAILED
+
+    failures:
+
+    failures:
+        stopped_pick_saves_only_its_collected_answers_or_reports_none
+
+    test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 18 filtered out; finished in 0.02s
+
+
+        FAIL [   0.055s] (2/8) squad-tui::save stopped_contest_save_keeps_subject_and_labels_partial
+  output ───
+
+    running 1 test
+
+    thread 'stopped_contest_save_keeps_subject_and_labels_partial' (2488758) panicked at crates/squad-tui/tests/save.rs:587:5:
+    assertion failed: ack.starts_with("Saved partial Forge result (") &&
+        ack.contains("write-a-launch-plan-partial-1.md")
+    note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+    test stopped_contest_save_keeps_subject_and_labels_partial ... FAILED
+
+    failures:
+
+    failures:
+        stopped_contest_save_keeps_subject_and_labels_partial
+
+    test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 18 filtered out; finished in 0.03s
+
+
+        PASS [   1.045s] (3/8) squad-agents::isolation executors_cannot_import_storage_or_bus
+        FAIL [   1.055s] (4/8) squad-core::dispatch_reservations unexpected_search_charge_is_published_and_blocks_the_next_call_at_cap
+  output ───
+
+    running 1 test
+
+    thread 'unexpected_search_charge_is_published_and_blocks_the_next_call_at_cap' (2488760) panicked at crates/squad-core/tests/dispatch_reservations.rs:598:5:
+    assertion `left == right` failed
+      left: (0, 0, 0)
+     right: (0, 4000, 1)
+    note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+    test unexpected_search_charge_is_published_and_blocks_the_next_call_at_cap ... FAILED
+
+    failures:
+
+    failures:
+        unexpected_search_charge_is_published_and_blocks_the_next_call_at_cap
+
+    test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 14 filtered out; finished in 1.02s
+
+
+        PASS [   1.522s] (5/8) squad-core::agents_accounting local_day_rollover_shared_totals_and_raised_limit_use_the_configured_message
+        PASS [   7.915s] (6/8) squad-core::e2e_room room_full_debate
+        PASS [  15.784s] (7/8) squad-core::tune_workflows complete_blind_tune_reuses_outputs_and_balances_ledger
+        FAIL [  17.368s] (8/8) squad-core::tournament_workflows tournament_judge_exhaustion_replays_once_and_preserves_failed_evidence
+  output ───
+
+    running 1 test
+
+    thread 'tournament_judge_exhaustion_replays_once_and_preserves_failed_evidence' (2488766) panicked at crates/squad-core/tests/support/tournament_fixture.rs:130:13:
+    timed out waiting for tournament_workflows.rs::wait after 15s (SQUAD_TEST_TIMEOUT_MULTIPLIER=1); state: completion still pending; last observed work: [("reply", "completed", 1, None), ("reply", "completed", 1, None), ("reply", "completed", 1, None), ("judge.tournament", "failed", 3, Some("{\"code\":\"JUDGE_INVALID_VERDICT\",\"text\":\"Tournament ranking failed validation\",\"retryable\":false,\"workId\":\"01a23e59-cde7-71df-aa00-e305cd919c2b\",\"caseId\":\"01a23e59-cde6-71ba-8514-52c8db374352\",\"contestId\":\"01a23e59-c784-778f-8cfa-a36216524875\"}")), ("judge.tournament", "failed", 3, Some("{\"code\":\"JUDGE_INVALID_VERDICT\",\"text\":\"Tournament ranking failed validation\",\"retryable\":false,\"workId\":\"01a23e59-d19e-708a-a4f2-1f8025be0ceb\",\"caseId\":\"01a23e59-cde6-71ba-8514-52c8db374352\",\"contestId\":\"01a23e59-c784-778f-8cfa-a36216524875\"}")), ("judge.tournament", "failed", 3, Some("{\"code\":\"JUDGE_INVALID_VERDICT\",\"text\":\"Tournament ranking failed validation\",\"retryable\":false,\"workId\":\"01a23e59-d5e5-71e3-9f4f-26f6b55ceb5d\",\"caseId\":\"01a23e59-cde6-71ba-8514-52c8db374352\",\"contestId\":\"01a23e59-c784-778f-8cfa-a36216524875\"}")), ("judge.tournament", "failed", 3, Some("{\"code\":\"JUDGE_INVALID_VERDICT\",\"text\":\"Tournament ranking failed validation\",\"retryable\":false,\"workId\":\"01a23e59-dacb-7482-b777-77ac748954ee\",\"caseId\":\"01a23e59-cde6-71ba-8514-52c8db374352\",\"contestId\":\"01a23e59-c784-778f-8cfa-a36216524875\"}")), ("judge.tournament", "failed", 3, Some("{\"code\":\"JUDGE_INVALID_VERDICT\",\"text\":\"Tournament ranking failed validation\",\"retryable\":false,\"workId\":\"01a23e59-e02e-7013-8acd-5e4997442103\",\"caseId\":\"01a23e59-cde6-71ba-8514-52c8db374352\",\"contestId\":\"01a23e59-c784-778f-8cfa-a36216524875\"}")), ("judge.tournament", "failed", 3, Some("{\"code\":\"JUDGE_INVALID_VERDICT\",\"text\":\"Tournament ranking failed validation\",\"retryable\":false,\"workId\":\"01a23e59-e58c-777f-8425-71a3095f1f5d\",\"caseId\":\"01a23e59-cde6-71ba-8514-52c8db374352\",\"contestId\":\"01a23e59-c784-778f-8cfa-a36216524875\"}")), ("judge.tournament", "failed", 3, Some("{\"code\":\"JUDGE_INVALID_VERDICT\",\"text\":\"Tournament ranking failed validation\",\"retryable\":false,\"workId\":\"01a23e59-eabd-7364-832c-f5dcc8d8d962\",\"caseId\":\"01a23e59-cde6-71ba-8514-52c8db374352\",\"contestId\":\"01a23e59-c784-778f-8cfa-a36216524875\"}")), ("reply", "completed", 1, None), ("reply", "completed", 1, None), ("reply", "completed", 1, None), ("judge.tournament", "failed", 3, Some("{\"code\":\"JUDGE_INVALID_VERDICT\",\"text\":\"Tournament ranking failed validation\",\"retryable\":false,\"workId\":\"01a23e59-f411-71c9-b58c-8c12e8596c68\",\"caseId\":\"01a23e59-f410-7469-9543-5e7e86942a91\",\"contestId\":\"01a23e59-c784-778f-8cfa-a36216524875\"}")), ("judge.tournament", "failed", 3, Some("{\"code\":\"JUDGE_INVALID_VERDICT\",\"text\":\"Tournament ranking failed validation\",\"retryable\":false,\"workId\":\"01a23e59-f876-711d-9022-26880ab84475\",\"caseId\":\"01a23e59-f410-7469-9543-5e7e86942a91\",\"contestId\":\"01a23e59-c784-778f-8cfa-a36216524875\"}")), ("judge.tournament", "failed", 3, Some("{\"code\":\"JUDGE_INVALID_VERDICT\",\"text\":\"Tournament ranking failed validation\",\"retryable\":false,\"workId\":\"01a23e59-fb92-7108-bdfd-79d4b72e0a68\",\"caseId\":\"01a23e59-f410-7469-9543-5e7e86942a91\",\"contestId\":\"01a23e59-c784-778f-8cfa-a36216524875\"}")), ("judge.tournament", "running", 2, None)]
+    note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+    test tournament_judge_exhaustion_replays_once_and_preserves_failed_evidence ... FAILED
+
+    failures:
+
+    failures:
+        tournament_judge_exhaustion_replays_once_and_preserves_failed_evidence
+
+    test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 30 filtered out; finished in 17.33s
+
+
+────────────
+     Summary [  17.441s] 8 tests run: 4 passed, 4 failed, 87 skipped
+        FAIL [   0.055s] (1/8) squad-tui::save stopped_pick_saves_only_its_collected_answers_or_reports_none
+        FAIL [   0.055s] (2/8) squad-tui::save stopped_contest_save_keeps_subject_and_labels_partial
+        FAIL [   1.055s] (4/8) squad-core::dispatch_reservations unexpected_search_charge_is_published_and_blocks_the_next_call_at_cap
+        FAIL [  17.368s] (8/8) squad-core::tournament_workflows tournament_judge_exhaustion_replays_once_and_preserves_failed_evidence
+error: test run failed

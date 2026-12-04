@@ -1,0 +1,3 @@
+DRIVER rendered-screen · development state channel absent · 120x36 · Python loopback fixture
+PASS five checkpoint launchers · saved PRD · <worktree>/.audit/demo-prepared
+PASS prepared: <worktree>/.audit/demo-prepared

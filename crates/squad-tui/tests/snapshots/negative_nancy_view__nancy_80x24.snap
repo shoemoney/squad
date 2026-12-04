@@ -1,6 +1,5 @@
 ---
 source: crates/squad-tui/tests/negative_nancy_view.rs
-assertion_line: 13
 expression: screen
 ---
  SQUAD / New room
@@ -16,7 +15,7 @@ No members · /models to choose
      unbounded.
    REVISED PLAN
    Authenticate requests; stage release; monitor capacity.
-   What the revision fixed
+   What the author proposes to address
    • Finding 1 · rejected: Capacity evidence is not yet available.
    1 failure reason remains. Review capacity before release.
    Saved report: session folder

@@ -48,7 +48,7 @@ fn main() -> ExitCode {
     resource_limits::warn_if_low();
     let json = cli.json
         || matches!(&cli.command, Some(Command::Send(args)) if args.json)
-        || matches!(&cli.command, Some(Command::Sessions { json: true }))
+        || matches!(&cli.command, Some(Command::Sessions { json: true, .. }))
         || matches!(&cli.command, Some(Command::Run { command: cli::RunCommand::Plan(args) }) if args.json);
     let result = run(cli);
     squad_tui::startup::discard_handoff();
@@ -369,15 +369,27 @@ fn run(mut cli: Cli) -> Result<u8, CliFailure> {
         }
         errors
     });
-    let needs_setup = config.as_ref().err().is_some_and(|errors| {
-        errors.iter().any(|e| {
-            matches!(
-                e,
-                squad_protocol::config::ConfigError::MissingApiKey
-                    | squad_protocol::config::ConfigError::InvalidApiKey
-            )
-        })
-    });
+    // A process credential is not a saved model choice. Fresh interactive
+    // launches must scan and select a roster before resolving paid defaults.
+    let first_model_setup = cli.resume.is_none()
+        && config.as_ref().is_ok_and(|config| {
+            config.agents.iter().all(|agent| {
+                effective.source(&format!(
+                    "SQUAD_MODEL_{}",
+                    agent.nick.as_str().to_ascii_uppercase()
+                )) == squad_protocol::config::VariableSource::Default
+            })
+        });
+    let needs_setup = first_model_setup
+        || config.as_ref().err().is_some_and(|errors| {
+            errors.iter().any(|e| {
+                matches!(
+                    e,
+                    squad_protocol::config::ConfigError::MissingApiKey
+                        | squad_protocol::config::ConfigError::InvalidApiKey
+                )
+            })
+        });
     if matches!(cli.command, Some(Command::Setup))
         || (cli.command.is_none()
             && needs_setup
@@ -387,12 +399,26 @@ fn run(mut cli: Cli) -> Result<u8, CliFailure> {
         if !(std::io::stdin().is_terminal() && std::io::stdout().is_terminal()) {
             return Err(CliFailure::config("Setup requires a terminal. Run `squad setup` in an interactive terminal to configure OPENROUTER_API_KEY.".into()));
         }
+        // A credential-only file is not roster consent. Carry its accepted
+        // credential in memory while starting the fresh model-choice flow.
+        if first_model_setup
+            && let Ok(accepted) = &config
+            && let Ok(header) = accepted.openrouter_api_key.authorization_header()
+            && let Ok(value) = header.to_str()
+            && let Some(key) = value.strip_prefix("Bearer ")
+        {
+            environment.insert("OPENROUTER_API_KEY".into(), key.to_owned());
+        }
         let saved = squad_cli::async_runtime::build()
             .map_err(|_| "Cannot start setup runtime.")?
             .block_on(squad_cli::wizard::run(
                 &options,
                 &environment,
-                config.as_ref().ok(),
+                if first_model_setup {
+                    None
+                } else {
+                    config.as_ref().ok()
+                },
                 false,
             ))?;
         let Some(saved) = saved else {
@@ -455,8 +481,41 @@ fn run(mut cli: Cli) -> Result<u8, CliFailure> {
         eprintln!("{}", human_text(notice));
     }
 
-    if let Some(Command::Sessions { json }) = &cli.command {
+    if let Some(Command::Sessions { json, command }) = &cli.command {
         let root = root.map_err(|error| error.to_string())?;
+        use squad_cli::args::SessionCommand;
+        let outcome = match command {
+            Some(SessionCommand::Rename { id, name }) => {
+                squad_cli::sessions::rename(&root, id, name).map(|()| format!("Renamed session {id} to {}.", name.trim()))
+            }
+            Some(SessionCommand::Delete { id, yes, with_files }) => {
+                let session = squad_cli::sessions::select_named(&root, id).map_err(|e| CliFailure { code: e.code, message: e.message })?;
+                if !yes {
+                    if *json || !std::io::stdin().is_terminal() || !std::io::stderr().is_terminal() {
+                        return Err(CliFailure { code: ErrorCode::INVALID_COMMAND, message: "Deletion needs confirmation. Use --yes (required with --json or without a terminal), or omit --json and confirm in a terminal.".into() });
+                    }
+                    let rows = squad_cli::sessions::list(&root).map_err(|e| CliFailure { code: e.code, message: e.message })?;
+                    let name = rows.iter().find(|r| r.id == session.id).map(|r| r.name.as_str()).unwrap_or(id);
+                    eprintln!("{}", human_text(&format!("Delete session {name} ({})? {}\n{}\nType delete to confirm; Enter keeps it:", session.id, if *with_files { "Also remove session directory files." } else { "Keep saved files." }, squad_cli::sessions::files_location(&root, &session.id))));
+                    let mut answer = String::new();
+                    std::io::stdin().read_line(&mut answer).map_err(|e| e.to_string())?;
+                    if answer.trim() != "delete" { return Ok(0); }
+                }
+                squad_cli::sessions::delete(&root, id, *with_files)
+            }
+            _ => Ok(String::new()),
+        }.map_err(|e| CliFailure { code: e.code, message: e.message })?;
+        if !outcome.is_empty() {
+            if *json {
+                println!(
+                    "{}",
+                    serde_json::json!({"schemaVersion":1,"type":"session.updated","message":outcome})
+                );
+            } else {
+                emit(false, cli.quiet, "session.updated", &outcome)?;
+            }
+            return Ok(0);
+        }
         let sessions = squad_cli::sessions::list(&root).map_err(|error| CliFailure {
             code: error.code,
             message: error.message,
@@ -579,12 +638,25 @@ fn run(mut cli: Cli) -> Result<u8, CliFailure> {
     let mut upgrade_notice =
         if matches!(cli.command, None | Some(Command::Send(_) | Command::Mcp(_))) {
             if let Ok(config) = &config {
+                // An explicitly saved copy of the shipped roster needs the
+                // same fee disclosure as an implicit legacy default roster.
+                let configured_default_roster = config.agents.len()
+                    == squad_protocol::config::DEFAULT_MODELS.len()
+                    && squad_protocol::config::DEFAULT_MODELS
+                        .iter()
+                        .all(|(nick, model)| {
+                            config.agents.iter().any(|agent| {
+                                agent.nick.as_str().eq_ignore_ascii_case(nick)
+                                    && agent.model == *model
+                            })
+                        });
                 let default_roster = config
                     .agents
                     .iter()
                     .any(|a| a.nick.as_str() == "perplexity")
-                    && effective.source("SQUAD_MODEL_PERPLEXITY")
-                        == squad_protocol::config::VariableSource::Default;
+                    && (effective.source("SQUAD_MODEL_PERPLEXITY")
+                        == squad_protocol::config::VariableSource::Default
+                        || configured_default_roster);
                 squad_cli::onboarding::perplexity_upgrade_notice(
                     log_dir.as_deref().unwrap_or(&config.data_dir),
                     default_roster,

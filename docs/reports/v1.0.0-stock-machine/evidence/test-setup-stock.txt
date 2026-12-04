@@ -1,0 +1,76 @@
+PASS preflight/uname
+PASS preflight/mkdir
+PASS preflight/mktemp
+PASS preflight/rm
+PASS preflight/cp
+PASS preflight/mv
+PASS preflight/chmod
+PASS preflight/tar
+PASS preflight/xz
+PASS preflight/curl
+PASS preflight/sha256sum
+SKIP preflight/ldd: skipped on macOS: needs ldd
+PASS install/only-declared-tools
+PASS install/macos-system-tar-no-xz
+PASS install/refuse-directory-destination
+PASS download/failure-keeps-existing-copy
+PASS profile/unwritable-explains-installed-state
+PASS checksum/blank-and-comment-lines
+PASS checksum/first-field
+PASS checksum/digest-only-no-final-newline
+PASS checksum/uppercase
+PASS checksum/crlf
+PASS checksum/mismatch
+PASS checksum/63-digits
+PASS checksum/65-digits
+PASS checksum/non-hex
+PASS checksum/comments-only
+PASS checksum/empty
+PASS checksum/shasum-fallback
+PASS uninstall/runnable-quoted-custom-dir
+PASS uninstall/default-absent
+PASS uninstall/explicit-absent
+PASS profile/zsh-effective-home-advice
+PASS profile/zsh-effective-home-write
+PASS profile/zsh-traversal
+PASS profile/zsh-symlink
+PASS profile/home-unset-explicit-dir
+PASS help/no-cat
+PASS platform/unsupported
+SKIP platform/musl: skipped on macOS: needs ldd
+SKIP platform/old-glibc: skipped on macOS: needs ldd
+PASS platform/rosetta-needs-sysctl
+PASS latest/curl-no-text-tools
+PASS latest/wget-no-text-tools
+PASS latest/api-fallback-no-text-tools
+
+Offline installer contracts: 42 passed, 0 failed, 3 skipped
+setup.sh checks passed.
+test_demo_missing_python_is_actionable (__main__.StockMachine) ... ok
+test_documented_recording_and_maintainer_help (__main__.StockMachine) ... ok
+test_native_tar_checksum_install_upgrade_pipe_uninstall (__main__.StockMachine) ... ok
+test_offline_room_bash32_full_launcher (__main__.StockMachine) ... ok
+test_user_entry_points_help_and_prerequisite_diagnostics (__main__.StockMachine) ... ok
+
+----------------------------------------------------------------------
+Ran 5 tests in 1.010s
+
+OK
+test_daily_subtracts_reservations_and_preserves_unknowns (test_demo.DemoTests) ... ok
+test_damaged_or_absent_preparation_is_not_ready (test_demo.DemoTests) ... ok
+test_expensive_or_unknown_prices_prevent_completions (test_demo.DemoTests) ... ok
+test_launcher_uses_persistent_base_python_and_private_settings (test_demo.DemoTests) ... ok
+test_live_preparation_requires_a_separate_free_judge (test_demo.DemoTests) ... ok
+test_missing_models_and_key_make_no_requests (test_demo.DemoTests) ... ok
+test_offline_default_never_probes_and_never_prints_key (test_demo.DemoTests) ... ok
+test_resume_cleans_its_owned_provider_on_success_and_app_error (test_demo.DemoTests) ... ok
+test_resume_cleans_provider_on_startup_exit_and_timeout (test_demo.DemoTests) ... ok
+test_two_tiny_calls_only_and_no_key_in_output (test_demo.DemoTests) ... ok
+test_no_python_diagnosed_before_work (test_stock_machine.StockDemoTests) ... ok
+test_offline_preparation_missing_tmux_creates_nothing (test_stock_machine.StockDemoTests) ... ok
+test_stock_help (test_stock_machine.StockDemoTests) ... ok
+
+----------------------------------------------------------------------
+Ran 13 tests in 0.613s
+
+OK

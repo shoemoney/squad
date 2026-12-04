@@ -20,6 +20,15 @@ while (($#)); do
     esac
 done
 [[ $confirm_usd =~ ^[0-9]+([.][0-9]+)?$ ]] || { echo 'Expected a nonnegative confirmation threshold' >&2; exit 2; }
+# Validate optional developer tools before starting any owned provider.
+if ! $run && ! command -v cargo >/dev/null 2>&1; then
+    echo 'Missing cargo. Run ./setup.sh first, then rerun scripts/offline-room.sh; put ~/.cargo/bin on PATH.' >&2
+    exit 2
+fi
+if [[ -n $size ]] && ! command -v tmux >/dev/null 2>&1; then
+    echo 'Missing tmux for --tmux. Install tmux (macOS: brew install tmux; Debian/Ubuntu: apt-get install tmux), or omit --tmux.' >&2
+    exit 2
+fi
 cd -- "$repo"
 # CARGO_TARGET_DIR is deliberately ignored: use this worktree's artifacts.
 if ! $run; then
@@ -42,6 +51,9 @@ if [[ -n $size ]]; then
     echo "tmux -L $socket attach -t $session"
     exit
 fi
+for binary in "$repo/target/debug/squad" "$repo/target/debug/examples/mock_openrouter"; do
+    [[ -x $binary ]] || { echo "Missing $binary. Run scripts/offline-room.sh without --run to build it first." >&2; exit 2; }
+done
 persistent=false
 if [[ -n $state_dir ]]; then
     [[ ! -L $state_dir ]] || { echo 'State directory must not be a symlink' >&2; exit 2; }

@@ -2371,7 +2371,7 @@ expression: snapshots
     "result": {
       "Err": {
         "code": "PROBE_PARTICIPANTS_REQUIRED",
-        "message": "$probe needs at least four members; an odd selection leaves the last member out.",
+        "message": "$probe needs at least four participating members; the judge is separate. Choose at least four models in /models (TUI), then retry the saved brief. An odd selection leaves the last member out.",
         "span": {
           "end": 50,
           "start": 0

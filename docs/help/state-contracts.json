@@ -229,169 +229,169 @@
   },
   {
     "key": "mcp/backend/01f79811b38d46bc",
-    "state": "mcp/backend/130",
+    "state": "mcp/backend/144",
     "cause": "MCP self-confirmation is disabled. Restart with --allow-self-confirm only after operator authorization. A human can also confirm tournament previews in the TUI.",
     "sites": 1
   },
   {
     "key": "mcp/backend/0b4206a83855da32",
-    "state": "mcp/backend/247",
+    "state": "mcp/backend/261",
     "cause": "Could not read questions.",
     "sites": 1
   },
   {
     "key": "mcp/backend/1752ddecb48e317d",
-    "state": "mcp/backend/709",
+    "state": "mcp/backend/724",
     "cause": "Unexpected tournament receipt.",
     "sites": 1
   },
   {
     "key": "mcp/backend/1e5420adc3302e22",
-    "state": "mcp/backend/566",
+    "state": "mcp/backend/581",
     "cause": "jury must be judge or peers",
     "sites": 1
   },
   {
     "key": "mcp/backend/2146db04c7b4fdf9",
-    "state": "mcp/backend/606",
+    "state": "mcp/backend/621",
     "cause": "Selected {} participants; at least {} {} required. Edit the participant list and retry, or cancel.",
     "sites": 1
   },
   {
     "key": "mcp/backend/28f2c08fac0009e1",
-    "state": "mcp/backend/655",
+    "state": "mcp/backend/670",
     "cause": "Invalid tournament request.",
     "sites": 1
   },
   {
     "key": "mcp/backend/2c7bd78cf27be4bf",
-    "state": "mcp/backend/516",
+    "state": "mcp/backend/531",
     "cause": "Could not shut down the room.",
     "sites": 1
   },
   {
     "key": "mcp/backend/3424ef9ebd5682a4",
-    "state": "mcp/backend/598",
+    "state": "mcp/backend/613",
     "cause": "Participant nicknames must be distinct.",
     "sites": 1
   },
   {
     "key": "mcp/backend/38c54b7b5e5b5c19",
-    "state": "mcp/backend/649",
+    "state": "mcp/backend/664",
     "cause": "Invalid tournament brief.",
     "sites": 1
   },
   {
     "key": "mcp/backend/4c74a998a0876d60",
-    "state": "mcp/backend/285",
+    "state": "mcp/backend/299",
     "cause": "Invalid ordinary question.",
     "sites": 2
   },
   {
     "key": "mcp/backend/5515c75aeaffacbb",
-    "state": "mcp/backend/901",
+    "state": "mcp/backend/916",
     "cause": "Could not read question.",
     "sites": 1
   },
   {
     "key": "mcp/backend/5d27065d12680dad",
-    "state": "mcp/backend/150",
+    "state": "mcp/backend/164",
     "cause": "The MCP room has shut down.",
     "sites": 1
   },
   {
     "key": "mcp/backend/5fae651c844f30b5",
-    "state": "mcp/backend/551",
+    "state": "mcp/backend/566",
     "cause": "Could not create run ID.",
     "sites": 2
   },
   {
     "key": "mcp/backend/6acfc57fe68bcee2",
-    "state": "mcp/backend/592",
+    "state": "mcp/backend/607",
     "cause": "Invalid participant nickname.",
     "sites": 1
   },
   {
     "key": "mcp/backend/820b919267287553",
-    "state": "mcp/backend/511",
+    "state": "mcp/backend/533",
     "cause": "MCP shutdown timed out",
     "sites": 1
   },
   {
     "key": "mcp/backend/895e4015f11e0fa0",
-    "state": "mcp/backend/556",
+    "state": "mcp/backend/571",
     "cause": "run_id must be a Squad run ID.",
     "sites": 1
   },
   {
     "key": "mcp/backend/918ef43e62a1e546",
-    "state": "mcp/backend/756",
+    "state": "mcp/backend/771",
     "cause": "Could not read tournament activity.",
     "sites": 1
   },
   {
     "key": "mcp/backend/a63d6c652091e632",
-    "state": "mcp/backend/722",
+    "state": "mcp/backend/737",
     "cause": "Tournament cost estimate is unavailable.",
     "sites": 1
   },
   {
     "key": "mcp/backend/aa02a243a39886f4",
-    "state": "mcp/backend/489",
+    "state": "mcp/backend/503",
     "cause": "Could not export the tournament.",
     "sites": 1
   },
   {
     "key": "mcp/backend/aacd96afd4bbb0ca",
-    "state": "mcp/backend/697",
+    "state": "mcp/backend/712",
     "cause": "Could not read tournament history.",
     "sites": 1
   },
   {
     "key": "mcp/backend/ad9a16649382ae0c",
-    "state": "mcp/backend/533",
+    "state": "mcp/backend/548",
     "cause": "request_id must be a UUID.",
     "sites": 2
   },
   {
     "key": "mcp/backend/c643a10080ca79f3",
-    "state": "mcp/backend/451",
+    "state": "mcp/backend/465",
     "cause": "The question is still in progress.",
     "sites": 1
   },
   {
     "key": "mcp/backend/d52e559059a868bb",
-    "state": "mcp/backend/179",
+    "state": "mcp/backend/193",
     "cause": "{ALIAS_PIN_REQUIRED}: {} unpriced selector(s) in {}. Alias identity requires generation probes whose price cannot be bounded before resolution. Run squad catalog and pin these variables to explicit model IDs, then restart. 0 provider calls started.",
     "sites": 1
   },
   {
     "key": "mcp/backend/e29c842b54cd394b",
-    "state": "mcp/backend/276",
+    "state": "mcp/backend/290",
     "cause": "An ordinary question is required.",
     "sites": 1
   },
   {
     "key": "mcp/backend/e7bb9747cd756cff",
-    "state": "mcp/backend/462",
+    "state": "mcp/backend/476",
     "cause": "The tournament is still in progress.",
     "sites": 1
   },
   {
     "key": "mcp/backend/ee022848806e7e2b",
-    "state": "mcp/backend/580",
+    "state": "mcp/backend/595",
     "cause": "A brief is required.",
     "sites": 1
   },
   {
     "key": "mcp/backend/f07f321a4d46a25a",
-    "state": "mcp/backend/222",
+    "state": "mcp/backend/236",
     "cause": "Could not read the room roster.",
     "sites": 1
   },
   {
     "key": "mcp/backend/fbea316d8c3d33cb",
-    "state": "mcp/backend/274",
+    "state": "mcp/backend/288",
     "cause": "Invalid ordinary question or participant.",
     "sites": 1
   },
@@ -577,13 +577,13 @@
   },
   {
     "key": "mcp/modes/1616f31f132d65a7",
-    "state": "mcp/modes/374",
+    "state": "mcp/modes/403",
     "cause": "Invalid member nickname.",
     "sites": 1
   },
   {
     "key": "mcp/modes/1f6f7ec37567c097",
-    "state": "mcp/modes/147",
+    "state": "mcp/modes/142",
     "cause": "Binary content is not review material.",
     "sites": 1
   },
@@ -595,163 +595,163 @@
   },
   {
     "key": "mcp/modes/2d14735f09c48890",
-    "state": "mcp/modes/714",
+    "state": "mcp/modes/743",
     "cause": "Configuration unavailable.",
     "sites": 2
   },
   {
     "key": "mcp/modes/4709dd808a3a9b39",
-    "state": "mcp/modes/703",
+    "state": "mcp/modes/732",
     "cause": "Report directory resolves outside working directory.",
     "sites": 1
   },
   {
     "key": "mcp/modes/4d3964f5185af35a",
-    "state": "mcp/modes/128",
+    "state": "mcp/modes/123",
     "cause": "Expected a regular UTF-8 file of at most 1048576 bytes.",
     "sites": 1
   },
   {
     "key": "mcp/modes/4fd7bab0537a0dbf",
-    "state": "mcp/modes/700",
+    "state": "mcp/modes/729",
     "cause": "Cannot resolve report directory.",
     "sites": 1
   },
   {
     "key": "mcp/modes/5ae37a6fe617dd55",
-    "state": "mcp/modes/723",
+    "state": "mcp/modes/752",
     "cause": "Cannot save report; check directory permissions.",
     "sites": 1
   },
   {
     "key": "mcp/modes/682200d6068f758d",
-    "state": "mcp/modes/749",
+    "state": "mcp/modes/778",
     "cause": "Cannot encode redacted result.",
     "sites": 1
   },
   {
     "key": "mcp/modes/6850c9f970c6f3fb",
-    "state": "mcp/modes/694",
+    "state": "mcp/modes/723",
     "cause": "Cannot create squad-mcp-reports; check directory permissions and retry.",
     "sites": 1
   },
   {
     "key": "mcp/modes/75a962564329c4a6",
-    "state": "mcp/modes/160",
+    "state": "mcp/modes/155",
     "cause": "Supply exactly 1 nonempty subject or path, at most 1048576 bytes.",
     "sites": 1
   },
   {
     "key": "mcp/modes/776f33873e388fcb",
-    "state": "mcp/modes/660",
+    "state": "mcp/modes/689",
     "cause": "Could not export report.",
     "sites": 1
   },
   {
     "key": "mcp/modes/7861fdc9cdb26b3f",
-    "state": "mcp/modes/883",
+    "state": "mcp/modes/912",
     "cause": "Could not export report. Saved Forge report has invalid skipped entries.",
     "sites": 1
   },
   {
     "key": "mcp/modes/799e48e1a0b144e0",
-    "state": "mcp/modes/730",
+    "state": "mcp/modes/759",
     "cause": "Could not finish saving report.",
     "sites": 1
   },
   {
     "key": "mcp/modes/88016e5b4d76bf6c",
-    "state": "mcp/modes/122",
+    "state": "mcp/modes/117",
     "cause": "File cannot be read.",
     "sites": 1
   },
   {
     "key": "mcp/modes/8dc4b5c0f394f0f9",
-    "state": "mcp/modes/406",
+    "state": "mcp/modes/435",
     "cause": "{} eligible selected members; {min} distinct configured members required.",
     "sites": 1
   },
   {
     "key": "mcp/modes/a22fc065a894fce2",
-    "state": "mcp/modes/569",
+    "state": "mcp/modes/598",
     "cause": "Cancelled; unstarted reservations released. Already started provider calls may remain billable.",
     "sites": 1
   },
   {
     "key": "mcp/modes/a3b574ff85eaa9be",
-    "state": "mcp/modes/346",
+    "state": "mcp/modes/375",
     "cause": "max_usd must be finite and at least 0 USD.",
     "sites": 1
   },
   {
     "key": "mcp/modes/aacd96afd4bbb0ca",
-    "state": "mcp/modes/552",
+    "state": "mcp/modes/581",
     "cause": "Could not read tournament history.",
     "sites": 1
   },
   {
     "key": "mcp/modes/b35d3d936b8a07f7",
-    "state": "mcp/modes/528",
+    "state": "mcp/modes/557",
     "cause": "Cancelled before admission; 0 calls started.",
     "sites": 2
   },
   {
     "key": "mcp/modes/bb3accf58105098f",
-    "state": "mcp/modes/499",
+    "state": "mcp/modes/528",
     "cause": "Expected a preview before dispatch (0 USD authorized).",
     "sites": 1
   },
   {
     "key": "mcp/modes/c17e9d64f869e292",
-    "state": "mcp/modes/333",
+    "state": "mcp/modes/362",
     "cause": "Working directory is unavailable.",
     "sites": 1
   },
   {
     "key": "mcp/modes/c639328ec66bcb3b",
-    "state": "mcp/modes/153",
+    "state": "mcp/modes/148",
     "cause": "Expected 1 to 1048576 bytes of review material.",
     "sites": 1
   },
   {
     "key": "mcp/modes/cb51b53d9d69a395",
-    "state": "mcp/modes/389",
+    "state": "mcp/modes/418",
     "cause": "max_usd is absent (0 USD authorized); {} selected members have paid, unknown or unavailable pricing.",
     "sites": 1
   },
   {
     "key": "mcp/modes/d393dca69ef03524",
-    "state": "mcp/modes/355",
+    "state": "mcp/modes/384",
     "cause": "Nancy accepts 1 to 5 rounds; Grill accepts 1 to 10 (default 3); other modes determine their own steps.",
     "sites": 1
   },
   {
     "key": "mcp/modes/d743f86618acb04d",
-    "state": "mcp/modes/459",
+    "state": "mcp/modes/488",
     "cause": "Material exceeds the room input limit.",
     "sites": 1
   },
   {
     "key": "mcp/modes/de174649ff4a3aa8",
-    "state": "mcp/modes/138",
+    "state": "mcp/modes/133",
     "cause": "File must contain UTF-8 text.",
     "sites": 1
   },
   {
     "key": "mcp/modes/ea98368d108b670c",
-    "state": "mcp/modes/426",
+    "state": "mcp/modes/455",
     "cause": "max_usd is absent (0 USD authorized), but this mode's judge/fallback judge is paid or has unknown pricing.",
     "sites": 1
   },
   {
     "key": "mcp/modes/f581d53b82696611",
-    "state": "mcp/modes/918",
+    "state": "mcp/modes/947",
     "cause": "Could not export report. Saved contest warnings must be an array.",
     "sites": 1
   },
   {
     "key": "mcp/modes/f86c77aef74855cb",
-    "state": "mcp/modes/533",
+    "state": "mcp/modes/562",
     "cause": "Bounded cost {bound:.6} USD exceeds authorized max_usd {:.6} USD, or call was cancelled. 0 provider calls started.",
     "sites": 1
   },
@@ -864,8 +864,20 @@
     "sites": 1
   },
   {
+    "key": "menu-action/ChangeJudge",
+    "state": "menu-action/ChangeJudge",
+    "cause": "",
+    "sites": 1
+  },
+  {
     "key": "menu-action/CheckKey",
     "state": "menu-action/CheckKey",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "menu-action/EditPlan",
+    "state": "menu-action/EditPlan",
     "cause": "",
     "sites": 1
   },
@@ -2238,6 +2250,12 @@
     "sites": 1
   },
   {
+    "key": "ping-failure/PriceUnavailable",
+    "state": "ping-failure/PriceUnavailable",
+    "cause": "",
+    "sites": 1
+  },
+  {
     "key": "ping-failure/Rejected",
     "state": "ping-failure/Rejected",
     "cause": "",
@@ -2874,208 +2892,322 @@
     "sites": 1
   },
   {
+    "key": "setup/credential/07c6ae4842a9a7e5",
+    "state": "setup/credential/10/The validated key cannot be sa",
+    "cause": "The validated key cannot be saved safely. Choose session-only or use another key.",
+    "sites": 1
+  },
+  {
+    "key": "setup/credential/1d383af222dde027",
+    "state": "setup/credential/64/Cannot create a private key fi",
+    "cause": "Cannot create a private key file. Choose another file or session-only.",
+    "sites": 1
+  },
+  {
+    "key": "setup/credential/1f9ad0b95da82ec9",
+    "state": "setup/credential/68/Cannot save the validated key.",
+    "cause": "Cannot save the validated key. Choose another file or session-only.",
+    "sites": 1
+  },
+  {
+    "key": "setup/credential/212bdcebe0c378ec",
+    "state": "setup/credential/70/Cannot atomically save the val",
+    "cause": "Cannot atomically save the validated key. Choose another file or session-only.",
+    "sites": 1
+  },
+  {
+    "key": "setup/credential/352cf1be1096b3c6",
+    "state": "setup/credential/21/Cannot read the existing setti",
+    "cause": "Cannot read the existing settings to preserve them. Choose another file or session-only.",
+    "sites": 1
+  },
+  {
+    "key": "setup/setup_destination/1408a17c44019e07",
+    "state": "setup/setup_destination/180/The parent path is not a direc",
+    "cause": "The parent path is not a directory. Choose another file or continue session-only.",
+    "sites": 3
+  },
+  {
+    "key": "setup/setup_destination/4124e3defdafa604",
+    "state": "setup/setup_destination/123/The settings file is read-only",
+    "cause": "The settings file is read-only. Choose another file or continue session-only.",
+    "sites": 1
+  },
+  {
+    "key": "setup/setup_destination/4324eb96ae167bcd",
+    "state": "setup/setup_destination/116/This input file cannot store p",
+    "cause": "This input file cannot store private settings. Choose another file or continue session-only.",
+    "sites": 1
+  },
+  {
+    "key": "setup/setup_destination/45adf09cfab35da7",
+    "state": "setup/setup_destination/289/Cannot draw setup choices.",
+    "cause": "Cannot draw setup choices.",
+    "sites": 1
+  },
+  {
+    "key": "setup/setup_destination/668c1c0fa82f4509",
+    "state": "setup/setup_destination/292/Cannot read setup choices.",
+    "cause": "Cannot read setup choices.",
+    "sites": 1
+  },
+  {
+    "key": "setup/setup_destination/70298184652ab0ba",
+    "state": "setup/setup_destination/186/The settings directory is read",
+    "cause": "The settings directory is read-only. Choose another file or continue session-only.",
+    "sites": 3
+  },
+  {
+    "key": "setup/setup_destination/93d259eed8135521",
+    "state": "setup/setup_destination/120/Choose a regular settings file",
+    "cause": "Choose a regular settings file, or continue session-only.",
+    "sites": 1
+  },
+  {
+    "key": "setup/unavailable/b5b1e86d575f1c21",
+    "state": "setup/unavailable/105/Cannot read model availability",
+    "cause": "Cannot read model availability choices.",
+    "sites": 1
+  },
+  {
+    "key": "setup/unavailable/d412c331368bbef7",
+    "state": "setup/unavailable/102/Cannot draw model availability",
+    "cause": "Cannot draw model availability choices.",
+    "sites": 1
+  },
+  {
     "key": "setup/wizard/102718789218e5e3",
-    "state": "setup/wizard/1100/Cannot draw model picker.",
+    "state": "setup/wizard/1541/Cannot draw model picker.",
     "cause": "Cannot draw model picker.",
     "sites": 1
   },
   {
     "key": "setup/wizard/24f6aa99a4fe4e0d",
-    "state": "setup/wizard/48/Key rejected; create or paste ",
+    "state": "setup/wizard/55/Key rejected; create or paste ",
     "cause": "Key rejected; create or paste another key.",
     "sites": 1
   },
   {
+    "key": "setup/wizard/27b172c83e75a390",
+    "state": "setup/wizard/1686/Cannot draw judge recovery cho",
+    "cause": "Cannot draw judge recovery choices.",
+    "sites": 1
+  },
+  {
     "key": "setup/wizard/28a9fe5738a65fdc",
-    "state": "setup/wizard/173/Cannot create private configur",
+    "state": "setup/wizard/181/Cannot create private configur",
     "cause": "Cannot create private configuration.",
     "sites": 1
   },
   {
     "key": "setup/wizard/28b9a07a0bd854d2",
-    "state": "setup/wizard/177/Cannot replace configuration.",
+    "state": "setup/wizard/185/Cannot replace configuration.",
     "cause": "Cannot replace configuration.",
     "sites": 1
   },
   {
-    "key": "setup/wizard/2ca9522a04820dd3",
-    "state": "setup/wizard/1021/Cannot read price-check input.",
-    "cause": "Cannot read price-check input.",
-    "sites": 1
-  },
-  {
     "key": "setup/wizard/2d2741b634dd8fe9",
-    "state": "setup/wizard/756/Cannot draw setup.",
+    "state": "setup/wizard/1028/Cannot draw setup.",
     "cause": "Cannot draw setup.",
     "sites": 5
   },
   {
-    "key": "setup/wizard/2f8a22d85bc1667c",
-    "state": "setup/wizard/861/No free models available; retr",
-    "cause": "No free models available; retry catalog update.",
-    "sites": 1
-  },
-  {
     "key": "setup/wizard/31f561458352388a",
-    "state": "setup/wizard/40/HTTP client unavailable.",
+    "state": "setup/wizard/47/HTTP client unavailable.",
     "cause": "HTTP client unavailable.",
     "sites": 1
   },
   {
     "key": "setup/wizard/3ac1dd63fe7606bb",
-    "state": "setup/wizard/176/Cannot save configuration.",
+    "state": "setup/wizard/184/Cannot save configuration.",
     "cause": "Cannot save configuration.",
     "sites": 1
   },
   {
     "key": "setup/wizard/411efa22fb31dde1",
-    "state": "setup/wizard/42/Invalid provider URL.",
+    "state": "setup/wizard/49/Invalid provider URL.",
     "cause": "Invalid provider URL.",
     "sites": 3
   },
   {
     "key": "setup/wizard/45adf09cfab35da7",
-    "state": "setup/wizard/246/Cannot draw setup choices.",
+    "state": "setup/wizard/262/Cannot draw setup choices.",
     "cause": "Cannot draw setup choices.",
     "sites": 1
   },
   {
     "key": "setup/wizard/4bcff3e260eafabd",
-    "state": "setup/wizard/759/Cannot read setup input.",
+    "state": "setup/wizard/1031/Cannot read setup input.",
     "cause": "Cannot read setup input.",
-    "sites": 4
+    "sites": 3
+  },
+  {
+    "key": "setup/wizard/4e3bc880e7c354fe",
+    "state": "setup/wizard/1467/Cannot draw exhausted member r",
+    "cause": "Cannot draw exhausted member recovery.",
+    "sites": 1
   },
   {
     "key": "setup/wizard/507cc8ba9f623ca3",
-    "state": "setup/wizard/161/Cannot create configuration di",
+    "state": "setup/wizard/169/Cannot create configuration di",
     "cause": "Cannot create configuration directory.",
     "sites": 1
   },
   {
     "key": "setup/wizard/62057428df999333",
-    "state": "setup/wizard/48/Provider error; try again.",
+    "state": "setup/wizard/55/Provider error; try again.",
     "cause": "Provider error; try again.",
     "sites": 1
   },
   {
     "key": "setup/wizard/6270414030b1e531",
-    "state": "setup/wizard/24/Paste a key without whitespace",
+    "state": "setup/wizard/31/Paste a key without whitespace",
     "cause": "Paste a key without whitespace.",
     "sites": 1
   },
   {
+    "key": "setup/wizard/64777a1c7cd97767",
+    "state": "setup/wizard/1390/Cannot draw judge selection.",
+    "cause": "Cannot draw judge selection.",
+    "sites": 1
+  },
+  {
     "key": "setup/wizard/6555307454610583",
-    "state": "setup/wizard/1688/Existing settings need repair.",
+    "state": "setup/wizard/2685/Existing settings need repair.",
     "cause": "Existing settings need repair. Run squad setup --env-file with a new writable file path.",
     "sites": 1
   },
   {
     "key": "setup/wizard/668c1c0fa82f4509",
-    "state": "setup/wizard/249/Cannot read setup choices.",
+    "state": "setup/wizard/265/Cannot read setup choices.",
     "cause": "Cannot read setup choices.",
     "sites": 1
   },
   {
     "key": "setup/wizard/66f732d739a6098e",
-    "state": "setup/wizard/1103/Cannot read picker input.",
+    "state": "setup/wizard/1544/Cannot read picker input.",
     "cause": "Cannot read picker input.",
     "sites": 1
   },
   {
+    "key": "setup/wizard/75e8f5bc6c2bcc8f",
+    "state": "setup/wizard/1470/Cannot read exhausted recovery",
+    "cause": "Cannot read exhausted recovery input.",
+    "sites": 1
+  },
+  {
     "key": "setup/wizard/798e2d29ceb3a2da",
-    "state": "setup/wizard/1659/Cannot read existing settings;",
+    "state": "setup/wizard/2656/Cannot read existing settings;",
     "cause": "Cannot read existing settings; choose a new --env-file for setup.",
     "sites": 1
   },
   {
     "key": "setup/wizard/7d490bafb69a4ffa",
-    "state": "setup/wizard/830/Cannot draw catalog update.",
+    "state": "setup/wizard/932/Cannot draw catalog update.",
     "cause": "Cannot draw catalog update.",
     "sites": 1
   },
   {
     "key": "setup/wizard/89c24d0123c0d7a7",
-    "state": "setup/wizard/948/Cannot read scan input.",
+    "state": "setup/wizard/1186/Cannot read scan input.",
     "cause": "Cannot read scan input.",
     "sites": 1
   },
   {
     "key": "setup/wizard/92876a36efaa30b8",
-    "state": "setup/wizard/46/Could not reach OpenRouter; ch",
+    "state": "setup/wizard/53/Could not reach OpenRouter; ch",
     "cause": "Could not reach OpenRouter; check connectivity and retry.",
     "sites": 1
   },
   {
     "key": "setup/wizard/98ba1d4847aa226e",
-    "state": "setup/wizard/128/Cannot read configuration file",
+    "state": "setup/wizard/136/Cannot read configuration file",
     "cause": "Cannot read configuration file.",
     "sites": 1
   },
   {
     "key": "setup/wizard/9d2e55957307db16",
-    "state": "setup/wizard/871/Invalid candidate nick.",
+    "state": "setup/wizard/1105/Invalid candidate nick.",
     "cause": "Invalid candidate nick.",
     "sites": 1
   },
   {
     "key": "setup/wizard/9eb92872586628a1",
-    "state": "setup/wizard/159/Invalid configuration path.",
+    "state": "setup/wizard/167/Invalid configuration path.",
     "cause": "Invalid configuration path.",
     "sites": 1
   },
   {
     "key": "setup/wizard/a3728929538d5b2f",
-    "state": "setup/wizard/34/Invalid key format.",
+    "state": "setup/wizard/41/Invalid key format.",
     "cause": "Invalid key format.",
     "sites": 1
   },
   {
+    "key": "setup/wizard/b9c9168be788d893",
+    "state": "setup/wizard/1393/Cannot read judge selection.",
+    "cause": "Cannot read judge selection.",
+    "sites": 1
+  },
+  {
     "key": "setup/wizard/bdc9f43a66eb0ec1",
-    "state": "setup/wizard/433/Cannot start setup terminal.",
+    "state": "setup/wizard/622/Cannot start setup terminal.",
     "cause": "Cannot start setup terminal.",
     "sites": 1
   },
   {
     "key": "setup/wizard/d1c75e76e4c830b9",
-    "state": "setup/wizard/48/Rate limited; wait and try aga",
+    "state": "setup/wizard/55/Rate limited; wait and try aga",
     "cause": "Rate limited; wait and try again.",
     "sites": 1
   },
   {
     "key": "setup/wizard/d1f583c202b3d906",
-    "state": "setup/wizard/437/Cannot start setup screen.",
+    "state": "setup/wizard/626/Cannot start setup screen.",
     "cause": "Cannot start setup screen.",
     "sites": 1
   },
   {
+    "key": "setup/wizard/d99ac21ba8d4b306",
+    "state": "setup/wizard/1687/Cannot read judge recovery cho",
+    "cause": "Cannot read judge recovery choices.",
+    "sites": 1
+  },
+  {
+    "key": "setup/wizard/da4b947227f6fdd2",
+    "state": "setup/wizard/1372/Judge repair requires an activ",
+    "cause": "Judge repair requires an active room.",
+    "sites": 1
+  },
+  {
     "key": "setup/wizard/e66af207b24a6737",
-    "state": "setup/wizard/1686/Cannot prepare existing settin",
+    "state": "setup/wizard/2683/Cannot prepare existing settin",
     "cause": "Cannot prepare existing settings privately.",
     "sites": 1
   },
   {
     "key": "setup/wizard/f3297d1cfbd1d68f",
-    "state": "setup/wizard/123/Setup destination must be a re",
+    "state": "setup/wizard/131/Setup destination must be a re",
     "cause": "Setup destination must be a regular configuration file; choose --env-file with a writable file path.",
     "sites": 1
   },
   {
     "key": "setup/wizard/f621f36efdab5397",
-    "state": "setup/wizard/937/Cannot draw setup scan.",
+    "state": "setup/wizard/1175/Cannot draw setup scan.",
     "cause": "Cannot draw setup scan.",
     "sites": 1
   },
   {
     "key": "setup/wizard/f772a9173fdd4558",
-    "state": "setup/wizard/62/Invalid key response; retry.",
+    "state": "setup/wizard/69/Invalid key response; retry.",
     "cause": "Invalid key response; retry.",
     "sites": 2
   },
   {
     "key": "setup/wizard/ff6b4ac4daedbdab",
-    "state": "setup/wizard/841/Cannot read catalog input.",
+    "state": "setup/wizard/974/Cannot read catalog input.",
     "cause": "Cannot read catalog input.",
-    "sites": 1
+    "sites": 2
   },
   {
     "key": "surface/Actions",
@@ -3523,37 +3655,37 @@
   },
   {
     "key": "terminal-call/bass_ackwards_prd/daily_max_reached",
-    "state": "terminal-call/bass_ackwards_prd/460/daily_max_reached",
+    "state": "terminal-call/bass_ackwards_prd/710/daily_max_reached",
     "cause": "",
     "sites": 1
   },
   {
     "key": "terminal-call/bass_ackwards_prd/insufficient_done",
-    "state": "terminal-call/bass_ackwards_prd/1104/insufficient_done",
+    "state": "terminal-call/bass_ackwards_prd/1419/insufficient_done",
     "cause": "",
     "sites": 1
   },
   {
     "key": "terminal-call/bass_ackwards_prd/insufficient_trees",
-    "state": "terminal-call/bass_ackwards_prd/1157/insufficient_trees",
+    "state": "terminal-call/bass_ackwards_prd/1472/insufficient_trees",
     "cause": "",
     "sites": 1
   },
   {
     "key": "terminal-call/bass_ackwards_prd/judge_failed",
-    "state": "terminal-call/bass_ackwards_prd/1094/judge_failed",
+    "state": "terminal-call/bass_ackwards_prd/1409/judge_failed",
     "cause": "",
     "sites": 1
   },
   {
     "key": "terminal-call/bass_ackwards_prd/no_shared_done",
-    "state": "terminal-call/bass_ackwards_prd/1150/no_shared_done",
+    "state": "terminal-call/bass_ackwards_prd/1465/no_shared_done",
     "cause": "",
     "sites": 1
   },
   {
     "key": "terminal-call/bass_ackwards_prd/stopped",
-    "state": "terminal-call/bass_ackwards_prd/1397/stopped",
+    "state": "terminal-call/bass_ackwards_prd/1712/stopped",
     "cause": "",
     "sites": 1
   },
@@ -3577,31 +3709,31 @@
   },
   {
     "key": "terminal-call/forecast/complete",
-    "state": "terminal-call/forecast/571/complete",
+    "state": "terminal-call/forecast/582/complete",
     "cause": "",
     "sites": 1
   },
   {
     "key": "terminal-call/forecast/insufficient_forecasts",
-    "state": "terminal-call/forecast/675/insufficient_forecasts",
+    "state": "terminal-call/forecast/695/insufficient_forecasts",
     "cause": "",
     "sites": 1
   },
   {
     "key": "terminal-call/forecast/judge_failed",
-    "state": "terminal-call/forecast/633/judge_failed",
+    "state": "terminal-call/forecast/644/judge_failed",
     "cause": "",
     "sites": 1
   },
   {
     "key": "terminal-call/forecast/not_forecastable",
-    "state": "terminal-call/forecast/654/not_forecastable",
+    "state": "terminal-call/forecast/674/not_forecastable",
     "cause": "",
     "sites": 1
   },
   {
     "key": "terminal-call/forecast/stopped",
-    "state": "terminal-call/forecast/1064/stopped",
+    "state": "terminal-call/forecast/1097/stopped",
     "cause": "",
     "sites": 1
   },
@@ -3625,13 +3757,13 @@
   },
   {
     "key": "terminal-call/negotiate/insufficient_maps",
-    "state": "terminal-call/negotiate/655/insufficient_maps",
+    "state": "terminal-call/negotiate/658/insufficient_maps",
     "cause": "",
     "sites": 1
   },
   {
     "key": "terminal-call/negotiate/judge_failed",
-    "state": "terminal-call/negotiate/733/judge_failed",
+    "state": "terminal-call/negotiate/736/judge_failed",
     "cause": "",
     "sites": 2
   },
@@ -3757,49 +3889,49 @@
   },
   {
     "key": "terminal/bass_ackwards_prd/cancelled",
-    "state": "terminal/bass_ackwards_prd/512/cancelled",
+    "state": "terminal/bass_ackwards_prd/789/cancelled",
     "cause": "",
     "sites": 1
   },
   {
     "key": "terminal/bass_ackwards_prd/dynamic reason (inspect assignment)",
-    "state": "terminal/bass_ackwards_prd/381/dynamic reason (inspect assignment)",
+    "state": "terminal/bass_ackwards_prd/606/dynamic reason (inspect assignment)",
     "cause": "",
     "sites": 2
   },
   {
     "key": "terminal/bass_ackwards_prd/expired",
-    "state": "terminal/bass_ackwards_prd/512/expired",
+    "state": "terminal/bass_ackwards_prd/789/expired",
     "cause": "",
     "sites": 1
   },
   {
     "key": "terminal/blow_it_up/insufficient_attacks",
-    "state": "terminal/blow_it_up/927/insufficient_attacks",
+    "state": "terminal/blow_it_up/968/insufficient_attacks",
     "cause": "",
     "sites": 1
   },
   {
     "key": "terminal/blow_it_up/preflight_expired",
-    "state": "terminal/blow_it_up/373/preflight_expired",
+    "state": "terminal/blow_it_up/391/preflight_expired",
     "cause": "",
     "sites": 1
   },
   {
     "key": "terminal/blow_it_up/reported",
-    "state": "terminal/blow_it_up/1071/reported",
+    "state": "terminal/blow_it_up/1112/reported",
     "cause": "",
     "sites": 1
   },
   {
     "key": "terminal/blow_it_up/reported_unruled",
-    "state": "terminal/blow_it_up/1071/reported_unruled",
+    "state": "terminal/blow_it_up/1112/reported_unruled",
     "cause": "",
     "sites": 1
   },
   {
     "key": "terminal/blow_it_up/stopped",
-    "state": "terminal/blow_it_up/711/stopped",
+    "state": "terminal/blow_it_up/752/stopped",
     "cause": "",
     "sites": 2
   },
@@ -3991,43 +4123,43 @@
   },
   {
     "key": "terminal/negative_nancy/dynamic reason (inspect assignment)",
-    "state": "terminal/negative_nancy/693/dynamic reason (inspect assignment)",
+    "state": "terminal/negative_nancy/706/dynamic reason (inspect assignment)",
     "cause": "",
     "sites": 4
   },
   {
     "key": "terminal/negotiate/cancelled",
-    "state": "terminal/negotiate/367/cancelled",
+    "state": "terminal/negotiate/370/cancelled",
     "cause": "",
     "sites": 1
   },
   {
     "key": "terminal/negotiate/daily_max_reached",
-    "state": "terminal/negotiate/311/daily_max_reached",
+    "state": "terminal/negotiate/314/daily_max_reached",
     "cause": "",
     "sites": 1
   },
   {
     "key": "terminal/negotiate/dynamic reason (inspect assignment)",
-    "state": "terminal/negotiate/516/dynamic reason (inspect assignment)",
+    "state": "terminal/negotiate/519/dynamic reason (inspect assignment)",
     "cause": "",
     "sites": 1
   },
   {
     "key": "terminal/negotiate/expired",
-    "state": "terminal/negotiate/367/expired",
+    "state": "terminal/negotiate/370/expired",
     "cause": "",
     "sites": 1
   },
   {
     "key": "terminal/negotiate/rehearsed",
-    "state": "terminal/negotiate/559/rehearsed",
+    "state": "terminal/negotiate/562/rehearsed",
     "cause": "",
     "sites": 1
   },
   {
     "key": "terminal/negotiate/stopped",
-    "state": "terminal/negotiate/438/stopped",
+    "state": "terminal/negotiate/441/stopped",
     "cause": "",
     "sites": 1
   },
@@ -4111,7 +4243,7 @@
   },
   {
     "key": "terminal/tournaments/dynamic reason (inspect assignment)",
-    "state": "terminal/tournaments/850/dynamic reason (inspect assignment)",
+    "state": "terminal/tournaments/851/dynamic reason (inspect assignment)",
     "cause": "",
     "sites": 2
   },

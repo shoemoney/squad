@@ -169,8 +169,18 @@ async fn run_roster(command: &str, scenario: &str, malformed: bool, full_roster:
                         _ => None,
                     })
                     .expect("published accounting");
-                if budget.reserved_usd == state.daily_spend.reserved_usd
-                    && budget.spent_usd == state.daily_spend.spent_usd
+                // A midnight boundary may give these two observations distinct
+                // local days. Each must converge to its own durable balance.
+                let ledger = |day: &str| -> (f64, f64) {
+                    let (spent, held): (i64, i64) = db.query_row(
+                        "SELECT COALESCE(SUM(spent_micros),0),COALESCE(SUM(reserved_micros),0) FROM spend_daily WHERE day=?",
+                        [day], |r| Ok((r.get(0)?,r.get(1)?))
+                    ).unwrap();
+                    (spent as f64 / 1e6, held as f64 / 1e6)
+                };
+                if (budget.spent_usd, budget.reserved_usd) == ledger(&budget.day)
+                    && (state.daily_spend.spent_usd, state.daily_spend.reserved_usd)
+                        == ledger(&state.daily_spend.day)
                 {
                     break;
                 }
@@ -1058,5 +1068,89 @@ fn assert_human_line(command: &str, line: &str) {
             !camel || ["OpenRouter", "PgUp", "PgDn", "Chao1"].contains(&word),
             "internal camelCase key in {command}: {line}"
         );
+    }
+}
+
+#[tokio::test]
+async fn setup_quota_fixtures_preserve_plain_daily_and_mixed_availability_evidence() {
+    let super_free = "nvidia/nemotron-3.5-super-vl:free";
+    let other_free = "nvidia/nemotron-3-ultra-550b-a55b:free";
+    for scenario in [
+        "wizard-free-rate-limit",
+        "wizard-free-account-quota",
+        "wizard-free-mixed-quota",
+    ] {
+        let server = offline::OfflineServer::start(scenario, 0, 0).await.unwrap();
+        let http = reqwest::Client::new();
+        let key: serde_json::Value = http
+            .get(format!("{}key", server.base_url))
+            .send()
+            .await
+            .unwrap()
+            .json()
+            .await
+            .unwrap();
+        assert_eq!(
+            key["data"]["is_free_tier"],
+            scenario != "wizard-free-account-quota"
+        );
+        let catalog: serde_json::Value = http
+            .get(format!("{}models", server.base_url))
+            .send()
+            .await
+            .unwrap()
+            .json()
+            .await
+            .unwrap();
+        for model in [super_free, other_free] {
+            let row = catalog["data"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .find(|row| row["id"] == model)
+                .unwrap();
+            assert!(
+                pricing_is_free(&row["pricing"]),
+                "fixture free-role pricing must be real"
+            );
+            let response = http
+                .post(format!("{}chat/completions", server.base_url))
+                .json(
+                    &serde_json::json!({"model":model,"stream":false,"max_tokens":16,
+                    "messages":[{"role":"user","content":"Answer with one word: ping"}]}),
+                )
+                .send()
+                .await
+                .unwrap();
+            let should_answer = scenario == "wizard-free-mixed-quota" && model == super_free;
+            assert_eq!(
+                response.status().as_u16(),
+                if should_answer { 200 } else { 429 }
+            );
+            let reset = response
+                .headers()
+                .get("x-ratelimit-reset")
+                .map(|value| value.to_str().unwrap().parse::<i64>().unwrap());
+            let value: serde_json::Value = response.json().await.unwrap();
+            if should_answer {
+                assert!(value["choices"][0]["message"]["content"].is_string());
+            } else if scenario == "wizard-free-rate-limit" {
+                assert!(reset.is_none());
+                assert!(
+                    !value["error"]["message"]
+                        .as_str()
+                        .unwrap()
+                        .contains("free-models-per-day")
+                );
+            } else {
+                assert!(reset.is_some_and(|reset| reset > chrono::Utc::now().timestamp_millis()));
+                assert!(
+                    value["error"]["message"]
+                        .as_str()
+                        .unwrap()
+                        .contains("free-models-per-day")
+                );
+            }
+        }
     }
 }

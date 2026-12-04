@@ -1,0 +1,24 @@
+{
+  "count_as_complete": false,
+  "interrupted_suite": true,
+  "interrupted_tests": [
+    "squad-core::squad_core$router::followup_prd_route_tests::every_prd_route_applies_summary_and_preserves_today_and_originals",
+    "squad-cli::commands$quoted_references_do_not_consume_the_message",
+    "squad-core::squad_core$resolution::tests::durable_aliases_survive_reopen_without_renewing_ttl_and_expire_exactly",
+    "squad-cli::accessibility_scripting$fixture_main_chain_saves_a_prd",
+    "squad-core::contest_storage$a_start_parsed_before_another_claim_is_refused_by_the_router_for_every_new_kind",
+    "squad-store::readers$guessed_work_ids_are_unknown_to_every_reader",
+    "squad-core::census_workflows$revised_plan_preflight_idempotency_and_persisted_variable_precedence",
+    "squad-tui::now_what_workflows$rate_limited_champion_fails_over_and_guided_chain_saves_prd",
+    "squad-cli::attack_chain$singleton_survey",
+    "squad-core::provider_rejections$rejected_http_requests_are_not_requeued_unchanged_and_keep_provider_reason",
+    "squad-cli::attack_chain$singleton_forge",
+    "squad-core::tournament_workflows$real_router_keeps_the_first_answer_when_reminder_admission_is_refused",
+    "squad-tui::now_what_workflows$offline_each_menu_option_chains_saves_and_uses_fresh_provider_context",
+    "squad-tui::now_what_workflows$realistic_large_tournament_keeps_every_option_and_loads_only_selected_artifacts",
+    "squad-cli::offline_fixture$peer_showcase_runs_a_full_peer_voted_tournament_without_failed_work",
+    "squad-tui::text_surfaces$hostile_content_on_room_roster_menus_reader_palette_help_and_theme_picker"
+  ],
+  "reason": "Stopped the owned verification batch to fix the observed wizard readiness-cache race before five fresh complete runs.",
+  "real_failures": []
+}

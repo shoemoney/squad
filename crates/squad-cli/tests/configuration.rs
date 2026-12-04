@@ -9,6 +9,7 @@ const KEY: &str = "sk-test-not-a-real-key";
 fn invoke(root: &Path, args: &[&str], environment: &[(&str, &str)]) -> Output {
     Command::new(env!("CARGO_BIN_EXE_squad"))
         .env_clear()
+        .envs(squad_test_support::isolated_process_environment())
         .env("SQUAD_PING", "off")
         .env("HOME", root)
         .envs(environment.iter().copied())
@@ -53,17 +54,17 @@ fn doctor_loads_dotenv_defaults_without_exposing_key_and_rejects_bad_roster() {
     assert_eq!(
         roster,
         [
-            "  claude: ~anthropic/claude-opus-latest",
-            "  fable: ~anthropic/claude-fable-latest",
-            "  openai: ~openai/gpt-sol-latest",
+            "  claude: anthropic/claude-opus-5.5",
+            "  fable: anthropic/claude-fable-5.2",
+            "  openai: openai/gpt-6.2-sol",
             "  gemini: google/gemini-4-neon",
-            "  grok: ~x-ai/grok-latest",
+            "  grok: x-ai/grok-4.7",
             "  muse: meta/muse-wonder",
             "  perplexity: perplexity/sonar-pro-search",
         ]
     );
     assert!(text.contains(&format!("Configuration: PASS - {}", env_file.display())));
-    assert!(text.contains("rounds: 10; grill rounds: 2; daily max USD: 150; judge model: ~anthropic/claude-fable-latest"));
+    assert!(text.contains("rounds: 10; grill rounds: 2; daily max USD: 150; judge model: baidu/ernie-5.5-flash-preview:free"));
     assert!(text.contains("Credential presence: PASS - present"));
     for variable in [
         "SQUAD_PERSONA_<NICK>",
