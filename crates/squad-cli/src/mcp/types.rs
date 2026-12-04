@@ -155,3 +155,14 @@ mod property_tests {
         }
     }
 }
+
+/// Fetch an immutable snapshot returned by RESPONSE_TRUNCATED, without generation.
+#[derive(Clone, Debug, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct ReadResultArgs {
+    /// Opaque result_id returned by this server; never a filesystem path.
+    pub result_id: String,
+    /// UTF-8 byte offset from next_offset; default 0. Reads at most 4096 bytes.
+    #[serde(default)]
+    pub offset: u64,
+}

@@ -14,6 +14,7 @@ use tokio::sync::{Mutex, MutexGuard};
 use uuid::Uuid;
 
 pub struct Backend {
+    responses: super::responses::Responses,
     pub(super) mode_workers: tokio_util::task::TaskTracker,
     stopping: tokio_util::sync::CancellationToken,
     config: Result<SquadConfig, String>,
@@ -79,6 +80,7 @@ impl BackendError {
 impl Backend {
     pub fn new(config: Result<SquadConfig, String>, allow_self_confirm: bool) -> Self {
         Self {
+            responses: Default::default(),
             mode_workers: tokio_util::task::TaskTracker::new(),
             stopping: tokio_util::sync::CancellationToken::new(),
             config,
@@ -126,17 +128,22 @@ impl Backend {
             }
         }
         let Ok(config) = &self.config else {
-            return result;
+            return self.responses.bound(result);
         };
         let mut value = serde_json::to_value(&result).expect("tool result serializes");
         scrub(&mut value, &config.openrouter_api_key);
-        serde_json::from_value(value).unwrap_or_else(|_| {
+        let result = serde_json::from_value(value).unwrap_or_else(|_| {
             // A credential matching a protocol discriminator can make the
             // scrubbed result invalid. Never fall back to the secret-bearing copy.
             rmcp::model::CallToolResult::error(vec![rmcp::model::ContentBlock::text(
                 "Cannot encode redacted result. Run squad doctor and retry reading the retained result.",
             )])
-        })
+        });
+        self.responses.bound(result)
+    }
+
+    pub fn read_response(&self, args: super::types::ReadResultArgs) -> rmcp::model::CallToolResult {
+        self.redact_result(self.responses.read(&args.result_id, args.offset))
     }
 
     fn check_confirmation(&self, confirm: bool) -> Result<(), BackendError> {

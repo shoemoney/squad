@@ -21,7 +21,7 @@ use fake_openrouter::{FakeOpenRouter, MODEL};
 const PROTOCOL_VERSION: &str = "2025-11-25";
 const JUDGE: &str = "fixture/judge";
 const REPLY: &str = "Use Supabase with a reviewed migration and a rollback drill.";
-const TOOLS: [&str; 13] = [
+const TOOLS: [&str; 14] = [
     "squad_ask",
     "squad_blow_it_up",
     "squad_contest_cancel",
@@ -32,6 +32,7 @@ const TOOLS: [&str; 13] = [
     "squad_forge",
     "squad_grill",
     "squad_negative_nancy",
+    "squad_result_read",
     "squad_roster",
     "squad_tournament",
     "squad_tournament_start",
@@ -164,6 +165,12 @@ fn check_tools(list: &Value) {
     for tool in tools {
         jsonschema::validator_for(&tool["inputSchema"]).expect("valid input schema");
         jsonschema::validator_for(&tool["outputSchema"]).expect("valid output schema");
+        if tool["name"] == "squad_result_read" {
+            assert_eq!(tool["inputSchema"]["required"], json!(["result_id"]));
+            assert_eq!(tool["inputSchema"]["additionalProperties"], false);
+            assert_eq!(tool["inputSchema"]["properties"]["offset"]["default"], 0);
+            continue;
+        }
         let args = match tool["name"].as_str().unwrap() {
             "squad_ask" => "askargs",
             "squad_tournament_start" => "startargs",
@@ -3058,5 +3065,49 @@ async fn stdio_quota_barrier_exposes_reset_and_never_substitutes_paid_work() {
     let after = provider.server.received_requests().await.unwrap().iter().filter(|r| r.url.path().ends_with("/chat/completions")).count();
     assert_eq!(before, after);
     client.tool("squad_contest_cancel", run_args(&start)).await;
+    client.finish().await;
+}
+
+#[tokio::test]
+async fn stdio_large_history_is_bounded_and_readable_without_new_generation() {
+    let provider = FakeOpenRouter::start().await;
+    provider.catalog(json!({"data":([MODEL,JUDGE].map(|id| json!({
+        "id":id,"context_length":2000000,"top_provider":{"max_completion_tokens":100000},
+        "pricing":{"prompt":"0","completion":"0"}
+    })))})).await;
+    provider.generation(fake_openrouter::GENERATION, json!({"total_cost":0})).await;
+    let reply = "Review evidence 🔑 ".repeat(12000);
+    Mock::given(method("POST")).and(path("/api/v1/chat/completions"))
+        .respond_with(fake_openrouter::raw_sse(fake_openrouter::stream_body_chunked(&reply,"stop",4096))).mount(&provider.server).await;
+    let root = tempfile::tempdir().unwrap();
+    let mut client = StdioMcp::start(&mut configured_squad(root.path(), &provider)).await;
+    let start = client.tool("squad_ask", json!({"prompt":"Explain rollback","participants":["a"]})).await;
+    assert_eq!(start["status"], "running", "{start}");
+    let mut last_history = Value::Null;
+    let marker = tokio::time::timeout(Duration::from_secs(15), async {
+        loop {
+            let response = client.tool_response("squad_contests_list",json!({})).await;
+            assert!(serde_json::to_vec(&response).unwrap().len() <= 128*1024);
+            let value = &response["structuredContent"];
+            last_history = value.clone();
+            if value["truncated"] == true { break value.clone(); }
+            sleep(Duration::from_millis(20)).await;
+        }
+    }).await.unwrap_or_else(|_| panic!("History did not grow: {last_history}"));
+    let before = provider.server.received_requests().await.unwrap().iter().filter(|r| r.url.path().ends_with("/chat/completions")).count();
+    let mut args = marker["next_call"]["arguments"].clone();
+    let mut recovered = String::new();
+    loop {
+        let chunk = client.tool("squad_result_read", args).await;
+        recovered.push_str(chunk["data"].as_str().unwrap());
+        if chunk["done"] == true { break; }
+        args = chunk["next_call"]["arguments"].clone();
+    }
+    let original: Value = serde_json::from_str(&recovered).unwrap();
+    let run = &original["structuredContent"]["runs"][0];
+    assert_eq!(run["runId"], start["runId"]);
+    assert_eq!(run["replies"][0]["reply"], reply);
+    let after = provider.server.received_requests().await.unwrap().iter().filter(|r| r.url.path().ends_with("/chat/completions")).count();
+    assert_eq!(before,after);
     client.finish().await;
 }

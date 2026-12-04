@@ -229,7 +229,8 @@ WebSocket transport. See the [research and primary sources](plans/v0.8.0-mcp-res
 | `squad_contest_status` | `run_id` | Current status, phase, work, and usage. |
 | `squad_contest_result` | `run_id` | Each chosen member’s reply, status and error for an ordinary question; champion, winning plan, rankings, placements, and Markdown for a tournament. |
 | `squad_contest_cancel` | `run_id` | Cancels the specified run. Provider requests already started can still incur charges. |
-| `squad_contests_list` | `{}` | Run summaries in this room. |
+| `squad_contests_list` | `{}` | Retained question/tournament history; questions include reply bodies. Oversized history uses chunk retrieval. |
+| `squad_result_read` | `result_id` required string; `offset` optional integer, default 0 | Read up to 4096 UTF-8 bytes from an oversized answer snapshot; no generation. |
 
 1. Start with a brief and optionally a list of roster nicknames. Omit `participants` to use the full roster. Supply a client-generated UUID as `request_id` and reuse it with the same arguments, including `confirm`, if the start response is lost. Conflicting retries return `IDEMPOTENCY_CONFLICT`. Repeating the same confirmation decision is safe after reconnecting or restarting the server.
 2. If the response status is `pending_confirmation`, show expected `estimatedUsd`, `reservedUsd`, and separately labelled `worstCaseUsd` to the operator. With `--allow-self-confirm` enabled, send `squad_contest_confirm` with the returned `runId` as `run_id` and the operator's decision as `confirm`. Start with `confirm: true` only when the operator has already authorized the spend. Squad still applies the daily cap.
@@ -401,3 +402,29 @@ work for that review is cancelled before the error returns. Retry after reset wi
 fresh spending authorization; it starts a new review. No MCP tool authorizes paid
 quota continuation. Core requires an operator to review and approve a separate
 saved-contest quote; neither `max_usd` nor `--allow-self-confirm` bypasses that rule.
+
+### Bounded answers and chunk retrieval
+
+Every serialized tool result is limited to **128 KiB**, including both text and
+structured representations. Oversized results (including run history) return
+`code: "RESPONSE_TRUNCATED"`, `message`, `truncated: true`, an opaque `result_id`,
+`total_bytes`, `expires_in_seconds: 300`, `encoding: "utf-8-json"`, `recovery`, and
+`next_call`. An oversized error retains `isError: true`. The immutable complete
+answer is scrubbed before being retained in a private temporary file.
+
+Call `squad_result_read` with `{ "result_id": "<returned id>", "offset": 0 }`.
+`result_id` is required (string); `offset` is an optional nonnegative integer,
+default 0. Unknown fields are rejected. Each result returns at most 4096 UTF-8
+bytes in `data`, plus `result_id`, `offset`, `total_bytes`, `next_offset`, `done`,
+`encoding`, and `next_call` (null when done). Follow `next_offset`; concatenate
+`data` strings without separators, then parse the complete original JSON
+`CallToolResult` (including `structuredContent` and `isError`). Reading never
+starts generation or incurs provider charges. Invalid offsets return
+`INVALID_COMMAND`; storage failures return `UNAVAILABLE`.
+
+Snapshots expire five minutes after creation, may be evicted when more than 64
+are retained, and do not survive server restart. `RESULT_EXPIRED` means use a
+saved local answer/report, or re-read a durable legacy result by run ID; doing so
+can create a fresh snapshot. Save direct answers and all chunks promptly.
+A report larger than the 1 MiB input limit cannot be chained whole: fetch it,
+select or shorten the relevant material, then submit that material explicitly.

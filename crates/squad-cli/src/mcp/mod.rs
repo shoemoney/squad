@@ -2,6 +2,7 @@
 pub mod backend;
 pub mod http;
 mod tasks;
+mod responses;
 pub mod types;
 use rmcp::{
     model::*,
@@ -361,8 +362,13 @@ impl SquadMcp {
         self.result(self.backend.cancel(args).await).await
     }
 
+    #[tool(description = "Read at most 4096 UTF-8 bytes of a retained RESPONSE_TRUNCATED snapshot. Concatenate data in offset order and parse as the original JSON CallToolResult. Use next_offset until done. Snapshots expire after five minutes, capacity eviction or restart; save chunks now. Never starts generation or paid work.", annotations(read_only_hint = true, idempotent_hint = true))]
+    async fn squad_result_read(&self, Parameters(args): Parameters<types::ReadResultArgs>) -> CallToolResult {
+        self.backend.read_response(args)
+    }
+
     #[tool(
-        description = "List durable question and tournament run IDs and compact progress from the configured room, including runs recovered after a server restart.",
+        description = "List durable question and tournament history from the configured room, including question replies and runs recovered after a server restart. Oversized history returns RESPONSE_TRUNCATED and a squad_result_read continuation.",
         annotations(read_only_hint = true, idempotent_hint = true)
     )]
     async fn squad_contests_list(
