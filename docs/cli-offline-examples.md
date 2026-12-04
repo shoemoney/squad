@@ -20,7 +20,7 @@ The script prints each exact command after checking its exit code. Run it withou
 `--scope` for the complete set; repeat `--scope NAME` to inspect selected exports.
 It runs examples for the root help and version, modes, sessions, models, catalog,
 catalog proof, doctor (including `--env`, `--online`, and `--setup-status`), themes,
-MCP initialization, send, every export format, planning, all three completions,
+MCP initialization, send, every export format, planning, Bash/Zsh/Fish completions,
 and the manual. `setup` is checked for the documented noninteractive refusal
 (exit 2); interactive setup belongs to the wizard's terminal tests.
 
@@ -35,13 +35,13 @@ expected pause, not a completed diagnosis.
 
 ## 🔧 Maintaining the command reference
 
-Build the binary once, then compare each expandable help block in
-[the CLI reference](cli.md) with `squad ... --help`. The existing
-`scripts/generate-cli-reference.py --check` compares an unadorned generated page
-byte-for-byte and currently rejects the navigable reference layout. Running the
-generator without `--check` overwrites that navigation and also writes release
-assets outside this page. Update the generator and its freshness check together
-when maintaining the layout; do not silently discard the contents grid.
+Capture help from an existing release binary with
+`python3 scripts/generate-cli-reference.py --binary /path/to/squad`.
+The generator preserves the navigable layout, records the executable's own
+`--version` identity and writes completion/manual release assets. Add `--check`
+to compare the generated page and assets without overwriting them. For prose-only
+changes around an existing capture, use `--refresh-template`; this preserves its
+historical identity and does not run a binary. Add `--check` to check that prose.
 
 The committed CLI help snapshots separately cover every subcommand. Completion
 and manual generation use `squad completions bash`, `squad completions zsh`,

@@ -63,7 +63,7 @@ Local-first means room processing and durable conversation state remain on the l
 
 ### Participants and product rules
 
-The default members are `claude`, `fable`, `openai`, `gemini`, `grok`, and `muse`. The roster can include arbitrary OpenRouter slugs, including the same model under different nicks and personas. The canonical numbers table defines membership limits and nick restrictions.
+The default members are `claude`, `fable`, `openai`, `gemini`, `grok`, `muse` and `perplexity`. The roster can include arbitrary OpenRouter slugs, including the same model under different nicks and personas. The canonical numbers table defines membership limits and nick restrictions.
 
 Configuration comes from one `.env` file, with process environment variables taking precedence. **Foundations** owns `SquadConfig` in `crates/squad-protocol/src/config.rs`, environment variable validation, and file selection through `--env-file <path>`, `./.env`, then `<OS config dir>/squad/.env`. The shipped `.env.example` contains the seven default members.
 
@@ -87,9 +87,9 @@ Census hunters do not receive one another’s lists; raters receive an anonymise
 
 The router is the sole database writer. **Protocol, store and bus** owns envelopes, work records, ordering, visibility, durable delivery, replay primitives, `Request`, `RequestResult`, and the canonical `DebatePreflight` payload. **Agents and OpenRouter** owns ordinary execution, queueing, context assembly, retries, and model resolution. **Contests** owns the shared contest engine, admission, preflight estimates, round barriers, states, judging cases, verdicts, and recovery. **Prompt pack** owns prompt text and placeholders. **Room API and CLI** owns `RoomHandle`, command wiring, and export. **Foundations** owns configuration and setup.
 
-The Rust workspace separates these responsibilities into `crates/squad-protocol`, `crates/squad-store`, `crates/squad-agents`, `crates/squad-core`, `crates/squad-tui`, and `crates/squad-cli`. Executors, the OpenRouter client, and the model registry live in `squad-agents`, which depends on `squad-protocol` and reader/submit traits, never on `squad-store` or `rusqlite`. `squad-core` constructs the context-bound readers and contains the bus, router, orchestrator, prompt renderer, export, banner text and embedded fonts, and `RoomHandle`. Compile-fail isolation tests live in `squad-agents`. Default prompt templates live in `prompts/`. One shipped binary, `squad`, contains the complete product.
+The Rust workspace separates these responsibilities into `crates/squad-protocol`, `crates/squad-store`, `crates/squad-agents`, `crates/squad-core`, `crates/squad-tui`, and `crates/squad-cli`. Executors, the OpenRouter client, and the model registry live in `squad-agents`, which depends on `squad-protocol` and reader/submit traits, never on `squad-store` or `rusqlite`. `squad-core` constructs the context-bound readers and contains the bus, router, orchestrator, prompt renderer, export, banner text and embedded fonts, and `RoomHandle`. Compile-fail isolation tests live in `squad-agents`. Default prompt templates live in `crates/squad-core/prompts/`. One shipped binary, `squad`, contains the complete product.
 
-Squad has one persistent room, `main`. `/clear` wipes its conversation state, member contexts, contests, judging cases, and scoreboard through the authoritative router operation. It is not a local display reset. It does not reset daily spending.
+Each saved session contains its persistent room, `main`. `/clear` wipes its conversation state, member contexts, contests, judging cases, and scoreboard through the authoritative router operation. It is not a local display reset. It does not reset daily spending.
 
 `squad` opens the room and its Ratatui TUI, using crossterm and tokio. The room uses an exclusive advisory lock. A second process opening the same room exits with `Room main is already open in another squad process (pid N).` Read-only `squad export` remains available while the room is open.
 
@@ -101,7 +101,7 @@ The shared moves are `collect` for mutually invisible parallel answers, `pick` f
 
 Census, crosscheck, survey, and probe support preflight against the remaining daily amount, `/stop`, restart recovery, and Markdown export. A member whose step fails after retry is skipped and named in the report. Their judge calls use the judge system prompt, a mode-specific task prompt, strict JSON schemas, medium reasoning effort, and a visible output ceiling of 4,096 tokens.
 
-The daily max replaces the former room spending limit. `SQUAD_DAILY_MAX_USD` defaults to 150. The always-visible spend bar shows actual OpenRouter-reported costs for the local calendar day, pending reservations, and the max. The daily limit applies to one saved session and resets each local calendar day; a new session has its own ledger. It is not an account-wide or machine-wide cap. At the max, Squad stops sending new paid requests until the next local day or until the max is raised; in-flight calls finish. Contest preflight must fit within the remaining daily amount. `SQUAD_DEBATE_CONFIRM_USD` remains the confirmation threshold, with default 2.
+The daily max replaces the former room spending limit. `SQUAD_DAILY_MAX_USD` defaults to 150. The always-visible spend bar shows actual OpenRouter-reported costs for the local calendar day, pending reservations, and the max. The daily limit applies to one saved session and resets each local calendar day; a new session has its own ledger. It is not an account-wide or machine-wide cap. At the max, Squad stops sending new paid requests until the next local day or until the max is raised; in-flight calls finish. Contest admission must fit the remaining daily amount; a likely-affordable stage may disclose a remaining-budget cap and finish with a partial result. `SQUAD_DEBATE_CONFIRM_USD` remains the confirmation threshold, with default 2.
 
 Credentials are loaded from `.env` or the process environment. `setup.sh` creates `.env` with mode 0600 and never overwrites an existing file. `.env` is excluded from version control. The OpenRouter key is never logged, printed by `squad doctor`, or stored in the database. The owner’s local key vault is local setup only; the repository and `setup.sh` know nothing about any vault.
 
@@ -113,7 +113,7 @@ Canonical values are defined in [Protocol’s canonical numbers and configuratio
 
 For models whose catalog entry lists reasoning support, requests send `max_tokens = visible ceiling + reasoning budget` and an explicit `reasoning.max_tokens` equal to that budget. Models without reasoning support do not receive reasoning parameters; only an explicitly configured unsupported effort raises `MODEL_PARAMETER_UNSUPPORTED`. **Agents and OpenRouter** owns parameter validation and request construction.
 
-Timeouts, attempt counts, queue depth, visible output token ceilings, reasoning budgets, preflight expiry, lease timings, channel capacities, and message size limits are compile-time constants in `squad-protocol` in v1.
+Shared execution limits, including attempt counts, queue depth, output ceilings, preflight expiry, lease timings, channel capacities and message size limits, are declared in `squad-protocol`. Configuration separately exposes startup ping timeout and cache settings; not every timeout is fixed.
 
 ### User stories and acceptance criteria
 
@@ -139,7 +139,7 @@ Timeouts, attempt counts, queue depth, visible output token ceilings, reasoning 
 
 6. **Inspect configured identities.** As the builder, I can see which concrete model and persona each nick represents.
 
-   - **Acceptance:** Startup validation and concrete identity resolution are inspectable and logged. Model slugs come from the environment configuration. Roster and persona changes require restart. Every member’s system prompt names the configured roster and explains its visibility limits. Every completion uses the resolved concrete slug; response-model mismatches are recorded, warned, and inspectable through `squad doctor`.
+   - **Acceptance:** Startup validation and concrete identity resolution are inspectable and logged. Model slugs come from the environment configuration. Changes to roster and persona environment variables require restart. Every member’s system prompt names the configured roster and explains its visibility limits. Every completion uses the resolved concrete slug; response-model mismatches are recorded, warned, and inspectable through `squad doctor`.
 
 7. **Set debate length.** As the builder, I can choose a persistent round count.
 
@@ -211,7 +211,7 @@ Timeouts, attempt counts, queue depth, visible output token ceilings, reasoning 
 
 24. **Inspect daily spending.** As the builder, I can understand reported spending and remaining capacity.
 
-    - **Acceptance:** An always-visible bar such as `$3.42 ▰▰▰▱▱▱▱▱▱▱ $150.00` shows today’s actual spend and `SQUAD_DAILY_MAX_USD`, default 150, in the participants panel footer or status line when narrow. A lighter pending segment shows reserved estimates until actual costs arrive. Spend uses OpenRouter-reported per-call cost, including billed failures, cancellations, retries, and judging, committed with the completing event. Unresolved cost is recorded as `cost unknown`, subject to the current-trunk exception below; the bar gains a `~` prefix and `squad doctor` reports the count. The local calendar day determines today’s total for this session data folder. Bar colour changes at 75% and 90%. At the max, new paid generation requests receive `DAILY_MAX_REACHED`; with the default max the message is `Daily max of $150.00 reached. Raise SQUAD_DAILY_MAX_USD or wait until tomorrow.` In-flight calls finish. A contest whose preflight estimate exceeds the remaining daily amount is refused before execution with the same code. **Hardening** owns the cost guard.
+    - **Acceptance:** An always-visible bar such as `$3.42 ▰▰▰▱▱▱▱▱▱▱ $150.00` shows today’s actual spend and `SQUAD_DAILY_MAX_USD`, default 150, in the participants panel footer or status line when narrow. A lighter pending segment shows reserved estimates until actual costs arrive. Spend uses OpenRouter-reported per-call cost, including billed failures, cancellations, retries, and judging, committed with the completing event. Unresolved cost is recorded as `cost unknown`, subject to the current-trunk exception below; the bar gains a `~` prefix and `squad doctor` reports the count. The local calendar day determines today’s total for this session data folder. Bar colour changes at 75% and 90%. At the max, new paid generation requests receive `DAILY_MAX_REACHED`; with the default max the message is `Daily max of $150.00 reached. Raise SQUAD_DAILY_MAX_USD or wait until tomorrow.` In-flight calls finish. A contest that cannot fit is refused with the same code; a likely-affordable stage may instead disclose a hard remaining-budget cap and produce a partial result. **Hardening** owns the cost guard.
 
 > ⚠️ **Current-trunk exception:** an ended failed or cancelled attempt without a stored or supplied provider request ID can settle at zero and release its hold. The general unknown-retention description above applies to other unresolved receipts. **Coming with 1.0, pending `fix/v1.0.0-one-admission`:** retain that missing-ID uncertainty and possible cost as well. <!-- pending: fix/v1.0.0-one-admission -->
 
@@ -242,7 +242,7 @@ Timeouts, attempt counts, queue depth, visible output token ceilings, reasoning 
 
 31. **Experience debate effects.** As the builder, I want a debate to feel like an event and can turn effects down or off.
 
-    - **Acceptance:** `SQUAD_FX` supports `full` by default, `lite`, and `off`. Static rendering remains complete and correct with effects off. **TUI effects and motion** owns effects design, including banner animation.
+    - **Acceptance:** `SQUAD_FX` accepts `full`, `lite` and `off`. Automatic selection uses `lite` over SSH or without synchronized output, otherwise `full`; reduced motion forces effects off. Static rendering remains complete and correct with effects off. **TUI effects and motion** owns effects design, including banner animation.
 
 32. **Pick a debate from independent answers.** As the builder, I can start with `@all $debate <question>` and choose the two answers worth debating.
 
@@ -250,7 +250,7 @@ Timeouts, attempt counts, queue depth, visible output token ceilings, reasoning 
 
 33. **Choose a tournament champion.** As the builder, I can submit `@all $tournament <prompt>` or name at least three entrants.
 
-    - **Acceptance:** `@all -nick` works and judging is implied. Fewer than three entrants is refused with `$tournament needs at least three entrants.` Every surviving entrant answers in parallel under ordinary output limits. The judge receives shuffled anonymous labels each round and returns a strict ranking with integer scores from 1 to 10 and a one-line critique per entrant. The label map never enters the judge context, and the judge model is not swapped when Fable competes. Each entrant receives only its own answer and per-round rank, score, critique, and survival result; survivors improve their answers in the next round. Exactly one entrant is eliminated each round, producing one champion after k−1 rounds for k entrants. Exhausted entrant attempts become forfeits ranked last under the contest contract. Ranking validation, three judging attempts, and the one permitted round replay follow **Contests**. The human sees all entries and rankings. At completion, every entrant receives only the final nicks and placements, without others’ answers or critiques. The champion’s trophy count increments once, survives restart, and appears beside the debate record. Preflight shows the call count and estimate for k + (k−1) + ... + 2 answers and k−1 judging calls, including permitted attempt and replay allowances. Tournament banners and ranking reveals follow **TUI** and **TUI effects and motion**.
+    - **Acceptance:** `@all -nick` works and judging is implied. Fewer than three entrants is refused with `Tournament needs at least 3 entrants; {n} selected. Add @members or choose them in /models; Esc cancels and keeps your draft.` Every surviving entrant answers in parallel under ordinary output limits. The judge receives shuffled anonymous labels each round and returns a strict ranking with integer scores from 1 to 10 and a one-line critique per entrant. The label map never enters the judge context, and the judge model is not swapped when Fable competes. Each entrant receives only its own answer and per-round rank, score, critique, and survival result; survivors improve their answers in the next round. Exactly one entrant is eliminated each round, producing one champion after k−1 rounds for k entrants. Exhausted entrant attempts become forfeits ranked last under the contest contract. Ranking validation, three judging attempts, and the one permitted round replay follow **Contests**. The human sees all entries and rankings. At completion, every entrant receives only the final nicks and placements, without others’ answers or critiques. The champion’s trophy count increments once, survives restart, and appears beside the debate record. Preflight shows the call count and estimate for k + (k−1) + ... + 2 answers and k−1 judging calls, including permitted attempt and replay allowances. Tournament banners and ranking reveals follow **TUI** and **TUI effects and motion**.
 
 34. **Grill and rebuild a plan.** As the builder, I can select one member’s plan and have other members challenge it on a shared floor.
 
@@ -334,7 +334,7 @@ It skips answer collection and the pick, retains the free-text instruction, and 
 
 Launch `squad` with `SQUAD_DAILY_MAX_USD=20`. The spend bar remains visible while ordinary replies and contests run. Each in-flight call contributes a lighter reserved segment; its reported actual cost replaces that reservation when the completing event commits. Billed failed and cancelled calls remain included.
 
-If any call returns no cost, the bar shows `~` and `squad doctor` reports the unresolved count. At the daily max, new paid generation requests are refused with `DAILY_MAX_REACHED`; in-flight calls finish. A contest estimate that does not fit the remaining daily amount is refused before execution. The next local day or a raised max permits new requests. Restarting or clearing the room does not erase the day’s spending.
+For unresolved receipts, the bar shows `~` and `squad doctor` reports the count; the current-trunk missing-request-ID exception above still applies. At the daily max, new paid generation requests are refused with `DAILY_MAX_REACHED`; in-flight calls finish. A stage whose likely cost cannot fit is refused; a likely-affordable stage may offer a disclosed remaining-budget cap and retain a partial result. The next local day or a raised max permits new requests. Restarting or clearing the room does not erase the day’s spending.
 
 ### Tournament walkthrough
 
@@ -366,7 +366,7 @@ Squad collects six independent ordinary answers. Once collection finishes, it sh
 @grok
 ```
 
-Grok’s collected answer becomes the initial plan. Every other member that answered becomes a griller. Preflight then shows the captured `GRILL_ROUNDS`, call count, and estimate against the remaining daily amount. With all six answers and the default two rounds, the planned successful path contains `2 × (5 × 2 + 1)` calls, plus permitted retry allowances. The preceding ordinary answers are excluded from this estimate.
+Grok’s collected answer becomes the initial plan. Every other member that answered becomes a griller. Preflight then shows the captured `GRILL_ROUNDS`, call count, and estimate against the remaining daily amount. In a six-member example with all six answers and the default two rounds, the planned successful path contains `2 × (5 × 2 + 1)` calls, plus permitted retry allowances. The preceding ordinary answers are excluded from this estimate.
 
 After confirmation when required, the grill opens a shared floor for Grok and the five grillers. The first griller asks up to three questions or returns `PASS`. Grok answers the questions and states concrete plan changes before the next griller acts. Every participant receives the committed questions and answers; non-participants receive none of this material.
 

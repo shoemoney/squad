@@ -33,7 +33,7 @@
     {
       "claim": "Empty-composer Enter takes the displayed default. Typing an answer is an explicit choice; silence supplies none.",
       "doc": "docs/modes/readback.md:49",
-      "source": "0dd4b95f5:crates/squad-tui/src/app.rs:1825",
+      "source": "0dd4b95f5:crates/squad-tui/src/pause.rs:51",
       "verdict": "true on trunk",
       "note": "Context-owned default; does not mean paid approval in ordinary expert review"
     },

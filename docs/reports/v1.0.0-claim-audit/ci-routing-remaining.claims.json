@@ -1,0 +1,48 @@
+{
+  "source_revision": "0dd4b95f5",
+  "claims": [
+    {
+      "claim": "| Linux | `squad-ci-linux`, `squad-ci-linux-2` | `self-hosted`, `Linux`, `X64`, `squad-ci` |",
+      "doc": "docs/ci.md:11",
+      "document_revision": "93a71f277",
+      "queue_id": "c5c0d8c7a9cf3925",
+      "source": "0dd4b95f5:.github/workflows/ci.yml:50",
+      "verdict": "false-fixed",
+      "note": "Removed dated named-runner inventory with no committed API receipt; documented source-controlled routing variables instead."
+    },
+    {
+      "claim": "| ARM Mac | `squad-ci-macos`, `squad-ci-macos-2` | `self-hosted`, `macOS`, `ARM64`, `squad-ci` |",
+      "doc": "docs/ci.md:12",
+      "document_revision": "93a71f277",
+      "queue_id": "d961a8de980e1211",
+      "source": "0dd4b95f5:.github/workflows/ci.yml:50",
+      "verdict": "false-fixed",
+      "note": "Removed dated named-runner inventory with no committed API receipt; documented source-controlled routing variables instead."
+    },
+    {
+      "claim": "The first Mac also has `squad-mac-release`. Registration is operational state, so recheck it before changing capacity. A runner handles one job at a time; matching labels select a pool rather than a particular machine.",
+      "doc": "docs/ci.md:14",
+      "document_revision": "93a71f277",
+      "queue_id": "af3e8bbbf3621c2d",
+      "source": "0dd4b95f5:.github/workflows/ci.yml:234",
+      "verdict": "false-fixed",
+      "note": "Removed unsupported registration statement; current registration must be queried, not inferred from labels."
+    },
+    {
+      "claim": "The Rust job sets `SQUAD_TEST_TIMEOUT_MULTIPLIER=10` only for non-PR Linux runs with `CI_LINUX_RUNNER` configured; other Rust legs use `1`. This scales fixture completion budgets, not product provider deadlines. [Test support](../crates/squad-test-support/src/lib.rs) owns that behavior.",
+      "doc": "docs/ci.md:43",
+      "document_revision": "93a71f277",
+      "queue_id": "fdf6c0a14c71ab76",
+      "source": "0dd4b95f5:.github/workflows/ci.yml:53",
+      "verdict": "true on trunk"
+    },
+    {
+      "claim": "[Nextest configuration](../.config/nextest.toml) defaults to two CI test workers and no retries; workflow environment overrides select one in baseline mode, three on macOS, and a runner-dependent two to four on Linux. It uses a slow timeout with a 60-second period that terminates after 20 periods. The [dated wait audit](ci-wait-audit.md) retains the investigation that led to these settings.",
+      "doc": "docs/ci.md:45",
+      "document_revision": "93a71f277",
+      "queue_id": "2b40d75335779c7f",
+      "source": "0dd4b95f5:.config/nextest.toml:7; .github/workflows/ci.yml:74",
+      "verdict": "true on trunk"
+    }
+  ]
+}

@@ -1,0 +1,141 @@
+{
+  "source_revision": "0dd4b95f5",
+  "claims": [
+    {
+      "claim": "| \u2610 | \ud83d\udcc1 Start `squad setup` | Settings destination checked before network model lookup; if invalid, Enter/s session-only, p writable file, q/Esc exit |",
+      "doc": "docs/onboarding-checklist.md:23",
+      "document_revision": "93a71f277",
+      "queue_id": "f7e221f16ac6f7d0",
+      "source": "0dd4b95f5:crates/squad-cli/src/wizard/setup_destination.rs:207; crates/squad-cli/src/wizard/setup_destination.rs:268",
+      "verdict": "true on trunk"
+    },
+    {
+      "claim": "| \u2610 | \ud83d\udd11 Paste key, Enter | Validation without saving; F1 help, Esc Quit setup choices |",
+      "doc": "docs/onboarding-checklist.md:24",
+      "document_revision": "93a71f277",
+      "queue_id": "8329819071bb94c6",
+      "source": "0dd4b95f5:crates/squad-cli/src/wizard.rs:799",
+      "verdict": "true on trunk"
+    },
+    {
+      "claim": "| \u2610 | \ud83c\udd93 Choose scan | When consent is offered, Enter/f free; a approves the paid bound. Free-only keys can start free checks directly |",
+      "doc": "docs/onboarding-checklist.md:25",
+      "document_revision": "93a71f277",
+      "queue_id": "3fd5e937ff456f1a",
+      "source": "0dd4b95f5:crates/squad-cli/src/wizard.rs:1067",
+      "verdict": "true on trunk"
+    },
+    {
+      "claim": "| \u2610 | \ud83d\udcbe Finish setup with Enter | Explicit save of key/roster; session-only keeps the key in memory |",
+      "doc": "docs/onboarding-checklist.md:27",
+      "document_revision": "93a71f277",
+      "queue_id": "ebc4829fe9f9e6c0",
+      "source": "0dd4b95f5:crates/squad-cli/src/wizard.rs:1319",
+      "verdict": "true on trunk"
+    },
+    {
+      "claim": "| \u2610 | \ud83e\uddf1 Choose Build a plan \u2192 Tournament | Arrows and Enter; type a small brief and review participants |",
+      "doc": "docs/onboarding-checklist.md:28",
+      "document_revision": "93a71f277",
+      "queue_id": "e9bbc224a092b301",
+      "source": "0dd4b95f5:crates/squad-tui/src/guided.rs:862",
+      "verdict": "true on trunk"
+    },
+    {
+      "claim": "| \u2610 | \ud83d\udcb0 Review quote | Likely, maximum and remaining budget; Enter runs the selected affordable action, Esc goes back |",
+      "doc": "docs/onboarding-checklist.md:29",
+      "document_revision": "93a71f277",
+      "queue_id": "56825e1f29129bd8",
+      "source": "0dd4b95f5:crates/squad-tui/src/guided_chain_review.rs:257",
+      "verdict": "true on trunk"
+    },
+    {
+      "claim": "    F --> G[Run inside limit]",
+      "doc": "docs/onboarding-checklist.md:41",
+      "document_revision": "93a71f277",
+      "queue_id": "26bad10a30a841bc",
+      "source": "0dd4b95f5:crates/squad-store/src/accounting.rs:133",
+      "verdict": "true on trunk"
+    },
+    {
+      "claim": "| \ud83d\udcc1 Cannot save settings | Enter/s session-only, p choose file, q/Esc exit |",
+      "doc": "docs/onboarding-checklist.md:49",
+      "document_revision": "93a71f277",
+      "queue_id": "e3aa6c9ece72a77f",
+      "source": "0dd4b95f5:crates/squad-cli/src/wizard/setup_destination.rs:268",
+      "verdict": "true on trunk"
+    },
+    {
+      "claim": "| \ud83c\udd93 No usable free models | Enter/s save key and try later, p paid consent, q/Esc quit without saving; F1/? help |",
+      "doc": "docs/onboarding-checklist.md:50",
+      "document_revision": "93a71f277",
+      "queue_id": "9766f43e56843803",
+      "source": "0dd4b95f5:crates/squad-cli/src/wizard/unavailable.rs:78",
+      "verdict": "true on trunk"
+    },
+    {
+      "claim": "| \ud83d\udcb0 Work exceeds budget | Choose the offered cheaper/smaller version; deliberately select a limit change only if wanted; Esc returns |",
+      "doc": "docs/onboarding-checklist.md:51",
+      "document_revision": "93a71f277",
+      "queue_id": "c23412504d50caa6",
+      "source": "0dd4b95f5:crates/squad-core/src/router/bounds.rs:679; crates/squad-core/src/router/budget_recovery.rs:119",
+      "verdict": "true on trunk"
+    },
+    {
+      "claim": "Esc, quitting and Ctrl+C never save an uncommitted setup key. The **Save my key and try again later** row is a labelled save action, including when Enter selects it. Enter does not silently change price class or raise the spending limit.",
+      "doc": "docs/onboarding-checklist.md:55",
+      "document_revision": "93a71f277",
+      "queue_id": "cf431d09a2620777",
+      "source": "0dd4b95f5:crates/squad-cli/src/wizard.rs:1319",
+      "verdict": "true on trunk"
+    },
+    {
+      "claim": "another version, or use `--data-dir /path/to/separate-folder` for separate data.",
+      "doc": "docs/data-compatibility.md:8",
+      "document_revision": "93a71f277",
+      "queue_id": "74a4c9a812665340",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:61",
+      "verdict": "true on trunk"
+    },
+    {
+      "claim": "| `squad.db.pre-sessions` | Retained legacy database after session-layout migration |",
+      "doc": "docs/data-compatibility.md:40",
+      "document_revision": "93a71f277",
+      "queue_id": "4bf591feb94554fc",
+      "source": "0dd4b95f5:crates/squad-cli/src/sessions.rs:747",
+      "verdict": "true on trunk"
+    },
+    {
+      "claim": "| Default / conversation only | Kept under `sessions/<UUID>/` | Kept | Retained in retired ledger |",
+      "doc": "docs/data-compatibility.md:66",
+      "document_revision": "93a71f277",
+      "queue_id": "7aae37577872c7f6",
+      "source": "0dd4b95f5:crates/squad-cli/src/sessions.rs:1264",
+      "verdict": "true on trunk"
+    },
+    {
+      "claim": "| `--with-files` / conversation and session files | Session directory removed | Kept | Retained in retired ledger |",
+      "doc": "docs/data-compatibility.md:67",
+      "document_revision": "93a71f277",
+      "queue_id": "767c462916c2d827",
+      "source": "0dd4b95f5:crates/squad-cli/src/sessions.rs:1329",
+      "verdict": "true on trunk"
+    },
+    {
+      "claim": "The CLI requires `--yes` for JSON or nonterminal deletion. In the picker, **Keep**",
+      "doc": "docs/data-compatibility.md:69",
+      "document_revision": "93a71f277",
+      "queue_id": "cdea676f20c9ae46",
+      "source": "0dd4b95f5:crates/squad-cli/src/main.rs:508; crates/squad-tui/src/session_picker.rs:379",
+      "verdict": "true on trunk"
+    },
+    {
+      "claim": "is the default. An open room cannot be deleted; switch away or close its process.",
+      "doc": "docs/data-compatibility.md:70",
+      "document_revision": "93a71f277",
+      "queue_id": "80335fc4772c74ef",
+      "source": "0dd4b95f5:crates/squad-tui/src/session_picker.rs:264",
+      "verdict": "true on trunk"
+    }
+  ]
+}

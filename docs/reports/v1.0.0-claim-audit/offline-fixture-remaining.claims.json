@@ -1,0 +1,278 @@
+{
+  "source_revision": "0dd4b95f5",
+  "claims": [
+    {
+      "claim": "`/api/v1/models`, `/api/v1/key`, SSE `/api/v1/chat/completions`, and `/api/v1/generation`.",
+      "doc": "docs/offline-fixture.md:4",
+      "document_revision": "93a71f277",
+      "queue_id": "57b76e52b5c4694d",
+      "source": "0dd4b95f5:crates/squad-agents/tests/support/offline/mod.rs:1014; crates/squad-agents/tests/support/offline/mod.rs:1189; crates/squad-agents/tests/support/offline/mod.rs:1196",
+      "verdict": "true on trunk"
+    },
+    {
+      "claim": "integration tests; it is never linked into the release `squad` binary.",
+      "doc": "docs/offline-fixture.md:7",
+      "document_revision": "93a71f277",
+      "queue_id": "75c6e1bea55d85e6",
+      "source": "0dd4b95f5:crates/squad-cli/examples/mock_openrouter.rs:1",
+      "verdict": "true on trunk"
+    },
+    {
+      "claim": "Port 0 (the default) asks the OS for a free loopback port. On startup the server",
+      "doc": "docs/offline-fixture.md:14",
+      "document_revision": "93a71f277",
+      "queue_id": "161e6a2df66bcbb2",
+      "source": "0dd4b95f5:crates/squad-cli/examples/mock_openrouter.rs:9; crates/squad-agents/tests/support/offline/mod.rs:233",
+      "verdict": "true on trunk"
+    },
+    {
+      "claim": "Ctrl+C stops the server. Unknown scenarios fail before listening.",
+      "doc": "docs/offline-fixture.md:17",
+      "document_revision": "93a71f277",
+      "queue_id": "299996ecee0c464b",
+      "source": "0dd4b95f5:crates/squad-cli/examples/mock_openrouter.rs:37; crates/squad-agents/tests/support/offline/mod.rs:230",
+      "verdict": "true on trunk"
+    },
+    {
+      "claim": "This is a developer fixture: install the pinned Rust toolchain with `./setup.sh` and put `~/.cargo/bin` on PATH first. It supports macOS system Bash 3.2. `--tmux` additionally needs tmux (`brew install tmux` on macOS, `apt-get install tmux` on Debian/Ubuntu); omit that option to use your current terminal. The installed Squad binary itself needs neither Cargo nor tmux.",
+      "doc": "docs/offline-fixture.md:19",
+      "document_revision": "93a71f277",
+      "queue_id": "2ea0c09d2a652649",
+      "source": "0dd4b95f5:scripts/offline-room.sh:24; scripts/offline-room.sh:28; scripts/offline-room.sh:100",
+      "verdict": "true on trunk"
+    },
+    {
+      "claim": "and passes `--env-file /dev/null`. Quit the TUI to remove its files and stop its",
+      "doc": "docs/offline-fixture.md:30",
+      "document_revision": "93a71f277",
+      "queue_id": "0a15055cac872f7b",
+      "source": "0dd4b95f5:scripts/offline-room.sh:75; scripts/offline-room.sh:117",
+      "verdict": "true on trunk"
+    },
+    {
+      "claim": "folder first. Ctrl+C in terminal 1 stops the fixture. Port 0 avoids collisions.",
+      "doc": "docs/offline-fixture.md:62",
+      "document_revision": "93a71f277",
+      "queue_id": "95a7cc9b26a01d04",
+      "source": "0dd4b95f5:crates/squad-agents/tests/support/offline/mod.rs:233; crates/squad-cli/examples/mock_openrouter.rs:37",
+      "verdict": "true on trunk"
+    },
+    {
+      "claim": "drawn: `NO_COLOR`, `COLORTERM` and `SQUAD_THEME`. Each is passed through when it is set",
+      "doc": "docs/offline-fixture.md:67",
+      "document_revision": "93a71f277",
+      "queue_id": "771bed1255a2b9e6",
+      "source": "0dd4b95f5:scripts/offline-room.sh:114",
+      "verdict": "true on trunk"
+    },
+    {
+      "claim": "(an empty value included) and left out when it is not; `--tmux` hands them to the tmux",
+      "doc": "docs/offline-fixture.md:68",
+      "document_revision": "93a71f277",
+      "queue_id": "117d40ef0cc491ce",
+      "source": "0dd4b95f5:scripts/offline-room.sh:114; scripts/offline-room.sh:45",
+      "verdict": "true on trunk"
+    },
+    {
+      "claim": "| slow | Happy responses; only chat completions get an initial delay plus progressive SSE writes (catalog and accounting stay immediate); `--delay-ms` defaults to 1000 |",
+      "doc": "docs/offline-fixture.md:81",
+      "document_revision": "93a71f277",
+      "queue_id": "ebec734cf81bb037",
+      "source": "0dd4b95f5:crates/squad-cli/examples/mock_openrouter.rs:11; crates/squad-agents/tests/support/offline/mod.rs:1432",
+      "verdict": "true on trunk"
+    },
+    {
+      "claim": "| stream-barrier | An ordinary reply sends `FIRST_TOKEN`, then holds all remaining content, finish, usage and DONE until the loopback `/fixture/release` endpoint is called |",
+      "doc": "docs/offline-fixture.md:86",
+      "document_revision": "93a71f277",
+      "queue_id": "8adac277525e6cbe",
+      "source": "0dd4b95f5:crates/squad-agents/tests/support/offline/mod.rs:1003; crates/squad-agents/tests/support/offline/mod.rs:1371",
+      "verdict": "true on trunk"
+    },
+    {
+      "claim": "| fail-once-429 | Stateful. The first four completion requests for `member0` get HTTP 429 with Retry-After: 0; every later request, and every other member, succeeds. `--delay-ms` (default 1000) holds each successful reply back, so a retry can be caught in flight |",
+      "doc": "docs/offline-fixture.md:92",
+      "document_revision": "93a71f277",
+      "queue_id": "99f02ddb7d96dc67",
+      "source": "0dd4b95f5:crates/squad-agents/tests/support/offline/mod.rs:1323; crates/squad-agents/tests/support/offline/mod.rs:110; crates/squad-agents/tests/support/offline/mod.rs:1433",
+      "verdict": "true on trunk"
+    },
+    {
+      "claim": "| large-plans | Happy structured contracts, with exactly 5,000 words per ordinary member answer and tournament entry. Unique model/reply markers verify final-plan selection. Short filler keeps each entry within the existing tournament output ceiling while the saved report exceeds the human command-size limit. |",
+      "doc": "docs/offline-fixture.md:94",
+      "document_revision": "93a71f277",
+      "queue_id": "59113e3cc17ee258",
+      "source": "0dd4b95f5:crates/squad-agents/tests/support/offline/mod.rs:932",
+      "verdict": "true on trunk"
+    },
+    {
+      "claim": "| soak | Happy contracts, but an ordinary reply is a 2.9 KB Markdown answer with unique `SOAK-<n>-<p>` markers (heading, bold, list, quote, code fence). Pair it with `--members 12` |",
+      "doc": "docs/offline-fixture.md:95",
+      "document_revision": "93a71f277",
+      "queue_id": "954f84f8052674e1",
+      "source": "0dd4b95f5:crates/squad-agents/tests/support/offline/mod.rs:909",
+      "verdict": "false-fixed",
+      "note": "Removed stale 2.9 KB figure: current generator produces 1,681 UTF-8 bytes for reply 1/member0; markers make size vary."
+    },
+    {
+      "claim": "| peer-showcase | A scripted peer-voted tournament for recordings. Five members (`--members 5`, `fixture/member0` to `member4`) write distinct pitches, every voter scores every other entry with its own critique, and the scores are fixed: round 1 eliminates `member4`, round 2 `member3`, round 3 `member2`, and `member1` beats `member0` in the final with 9. Replies are delayed and staggered by `--delay-ms` (default 1000) so votes arrive one after another. Start it with `@all $tournament <brief> @peers`; `docs/demo/peer-tournament.tape` records it |",
+      "doc": "docs/offline-fixture.md:96",
+      "document_revision": "93a71f277",
+      "queue_id": "b0dd40d1fbfeebd7",
+      "source": "0dd4b95f5:crates/squad-agents/tests/support/offline/peer_showcase.rs:1",
+      "verdict": "true on trunk"
+    },
+    {
+      "claim": "launcher resets them. `--members N` accepts 1 to 12, default 6, and publishes",
+      "doc": "docs/offline-fixture.md:103",
+      "document_revision": "93a71f277",
+      "queue_id": "73d96e4d1e795477",
+      "source": "0dd4b95f5:crates/squad-cli/examples/mock_openrouter.rs:14; crates/squad-agents/tests/support/offline/mod.rs:227",
+      "verdict": "true on trunk"
+    },
+    {
+      "claim": "For Debug, wait for the human test and enter `/answer O1 resolver returned no",
+      "doc": "docs/offline-fixture.md:175",
+      "document_revision": "93a71f277",
+      "queue_id": "262146609e1222a9",
+      "source": "0dd4b95f5:crates/squad-protocol/src/parser/parser.rs:716",
+      "verdict": "true on trunk"
+    },
+    {
+      "claim": "`/answer 1: Retain for thirty days` or `/continue` to preserve unresolved issues.",
+      "doc": "docs/offline-fixture.md:177",
+      "document_revision": "93a71f277",
+      "queue_id": "7a878db7068fc546",
+      "source": "0dd4b95f5:crates/squad-protocol/src/parser/context.rs:174",
+      "verdict": "true on trunk"
+    },
+    {
+      "claim": "Census supports `/continue` after a completed pass. PRD supports `/answer <new",
+      "doc": "docs/offline-fixture.md:178",
+      "document_revision": "93a71f277",
+      "queue_id": "8324c695eea56678",
+      "source": "0dd4b95f5:crates/squad-protocol/src/parser/context.rs:221",
+      "verdict": "true on trunk"
+    },
+    {
+      "claim": "constraints>` and `/continue` at its intervention points. Question-first Debate",
+      "doc": "docs/offline-fixture.md:179",
+      "document_revision": "93a71f277",
+      "queue_id": "cd0b5ded0038a7b8",
+      "source": "0dd4b95f5:crates/squad-protocol/src/parser/context.rs:221",
+      "verdict": "true on trunk"
+    },
+    {
+      "claim": "human steps itself. `/stop` and Ctrl+C (quit) remain available.",
+      "doc": "docs/offline-fixture.md:182",
+      "document_revision": "93a71f277",
+      "queue_id": "ae01a18f82f68483",
+      "source": "0dd4b95f5:crates/squad-protocol/src/parser/parser.rs:716; scripts/offline-room.sh:84",
+      "verdict": "true on trunk"
+    },
+    {
+      "claim": "from the repository root. The internal `--run` skips build output during capture:",
+      "doc": "docs/offline-fixture.md:195",
+      "document_revision": "93a71f277",
+      "queue_id": "d548223053e4d4ec",
+      "source": "0dd4b95f5:scripts/offline-room.sh:16; scripts/offline-room.sh:54",
+      "verdict": "true on trunk"
+    },
+    {
+      "claim": "show streaming and timing. Effects default to off for stable comparisons.",
+      "doc": "docs/offline-fixture.md:213",
+      "document_revision": "93a71f277",
+      "queue_id": "d9d483756e12295b",
+      "source": "0dd4b95f5:crates/squad-agents/tests/support/offline/mod.rs:298",
+      "verdict": "true on trunk"
+    },
+    {
+      "claim": "checks `--list` argument parsing and the exact list printed by main.",
+      "doc": "docs/offline-fixture.md:222",
+      "document_revision": "93a71f277",
+      "queue_id": "059e05e533c60433",
+      "source": "0dd4b95f5:crates/squad-cli/examples/mock_openrouter.rs:45",
+      "verdict": "true on trunk"
+    },
+    {
+      "claim": "The default fixture seats seven members: `member0`\u2013`member5` and `perplexity`. Perplexity uses the concrete `perplexity/sonar-pro-search` fixture entry, with a $0.018 search fee and prompt-only JSON support. All charges remain synthetic.",
+      "doc": "docs/offline-fixture.md:246",
+      "document_revision": "93a71f277",
+      "queue_id": "a830658af7bf0faf",
+      "source": "0dd4b95f5:crates/squad-agents/tests/support/offline/mod.rs:292; crates/squad-agents/tests/support/offline/mod.rs:311",
+      "verdict": "true on trunk"
+    },
+    {
+      "claim": "inspection and manual confirmation. The default remains 100 synthetic dollars.",
+      "doc": "docs/offline-fixture.md:249",
+      "document_revision": "93a71f277",
+      "queue_id": "6958f9f33a8d3bc9",
+      "source": "0dd4b95f5:scripts/offline-room.sh:9",
+      "verdict": "true on trunk"
+    },
+    {
+      "claim": "This flag also works with `--tmux` and `--run`.",
+      "doc": "docs/offline-fixture.md:250",
+      "document_revision": "93a71f277",
+      "queue_id": "32f3f9efb66933dd",
+      "source": "0dd4b95f5:scripts/offline-room.sh:18; scripts/offline-room.sh:41",
+      "verdict": "true on trunk"
+    },
+    {
+      "claim": "The sibling `/fixture/barrier` endpoint returns a `reached` count after the first",
+      "doc": "docs/offline-fixture.md:263",
+      "document_revision": "93a71f277",
+      "queue_id": "aaf77158f628f4f7",
+      "source": "0dd4b95f5:crates/squad-agents/tests/support/offline/mod.rs:1008",
+      "verdict": "true on trunk"
+    },
+    {
+      "claim": "owned app process. Calling `/fixture/release` releases all held and future calls",
+      "doc": "docs/offline-fixture.md:266",
+      "document_revision": "93a71f277",
+      "queue_id": "39f3bba27f2b9722",
+      "source": "0dd4b95f5:crates/squad-agents/tests/support/offline/mod.rs:1003",
+      "verdict": "true on trunk"
+    },
+    {
+      "claim": "within the app's 30-second idle limit for a clean completion; exceeding it tests",
+      "doc": "docs/offline-fixture.md:268",
+      "document_revision": "93a71f277",
+      "queue_id": "ee521c7b66d1493e",
+      "source": "0dd4b95f5:crates/squad-protocol/src/constants.rs:1",
+      "verdict": "true on trunk"
+    },
+    {
+      "claim": "`--state-dir` accepts an empty owned directory or a directory previously marked",
+      "doc": "docs/offline-fixture.md:284",
+      "document_revision": "93a71f277",
+      "queue_id": "2278aa36820499a0",
+      "source": "0dd4b95f5:scripts/offline-room.sh:58",
+      "verdict": "true on trunk"
+    },
+    {
+      "claim": "default fixture seats. PRD no longer relies on the wire schema being present;",
+      "doc": "docs/offline-fixture.md:293",
+      "document_revision": "93a71f277",
+      "queue_id": "dae347ff2fadfc57",
+      "source": "0dd4b95f5:crates/squad-agents/tests/support/offline/mod.rs:901",
+      "verdict": "true on trunk"
+    },
+    {
+      "claim": "`doctor --online` can now validate `/api/v1/key`: happy returns synthetic key",
+      "doc": "docs/offline-fixture.md:298",
+      "document_revision": "93a71f277",
+      "queue_id": "9df25af4d2bf799b",
+      "source": "0dd4b95f5:crates/squad-agents/tests/support/offline/mod.rs:1189",
+      "verdict": "true on trunk"
+    },
+    {
+      "claim": "worktree's `target/`. Its `--run` option also expects binaries there. For a build",
+      "doc": "docs/offline-fixture.md:408",
+      "document_revision": "93a71f277",
+      "queue_id": "59a02983c116d47d",
+      "source": "0dd4b95f5:scripts/offline-room.sh:54",
+      "verdict": "true on trunk"
+    }
+  ]
+}

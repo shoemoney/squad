@@ -1,0 +1,38 @@
+{
+  "source_revision": "0dd4b95f5",
+  "claims": [
+    {
+      "claim": "clears inherited configuration and credentials, loads `/dev/null` explicitly,",
+      "doc": "docs/cli-offline-examples.md:5",
+      "document_revision": "93a71f277",
+      "queue_id": "7749c946e796c29f",
+      "source": "0dd4b95f5:scripts/test-cli-offline-examples.py:20",
+      "verdict": "true on trunk"
+    },
+    {
+      "claim": "`--scope` for the complete set; repeat `--scope NAME` to inspect selected exports.",
+      "doc": "docs/cli-offline-examples.md:20",
+      "document_revision": "93a71f277",
+      "queue_id": "5052e4fed33b18eb",
+      "source": "0dd4b95f5:scripts/test-cli-offline-examples.py:15",
+      "verdict": "true on trunk"
+    },
+    {
+      "claim": "catalog proof, doctor (including `--env`, `--online`, and `--setup-status`), themes,",
+      "doc": "docs/cli-offline-examples.md:22",
+      "document_revision": "93a71f277",
+      "queue_id": "5d3922b99cb4413a",
+      "source": "0dd4b95f5:scripts/test-cli-offline-examples.py:41",
+      "verdict": "true on trunk"
+    },
+    {
+      "claim": "generator without `--check` overwrites that navigation and also writes release",
+      "doc": "docs/cli-offline-examples.md:42",
+      "document_revision": "93a71f277",
+      "queue_id": "264acbe8c66b8622",
+      "source": "ed9f41d19:scripts/generate-cli-reference.py:25; ed9f41d19:scripts/generate-cli-reference.py:53",
+      "verdict": "false-fixed",
+      "note": "Maintainer checker behavior comes from the documentation branch generator. It now preserves navigation and captured identity; removed stale warning that --check rejects that layout."
+    }
+  ]
+}

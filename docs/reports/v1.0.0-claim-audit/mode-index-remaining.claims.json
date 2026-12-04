@@ -182,7 +182,7 @@
       "doc": "docs/modes/README.md:36",
       "document_revision": "93a71f277",
       "queue_id": "5f75835dc2d19088",
-      "source": "0dd4b95f5:crates/squad-tui/src/app.rs:1825",
+      "source": "0dd4b95f5:crates/squad-tui/src/app.rs:667",
       "verdict": "true on trunk"
     },
     {

@@ -1,17 +1,18 @@
 # 🛠️ Continuous integration
 
-The workflow files in [`.github/workflows`](../.github/workflows/) define the checks. Runner inventory checked on 2026-12-03 through the repository Actions API: four self-hosted runners, all online at that observation.
+The workflow files in [`.github/workflows`](../.github/workflows/) define the checks. Check the repository Actions API for current registered runner names and availability.
 
 ## 🖥️ Runner routing
 
-Pull requests use hosted runners. Other Rust runs use `CI_LINUX_RUNNER` / `CI_MACOS_RUNNER` when configured, falling back to hosted OS labels. Each OS normally has two test partitions; baseline dispatch uses one. The named inventory below is a dated observation, not a hardcoded routing promise.
+Pull requests use hosted runners. Other Rust runs use `CI_LINUX_RUNNER` / `CI_MACOS_RUNNER` when configured, falling back to hosted OS labels. Each OS normally has two test partitions; baseline dispatch uses one. The variables select a label pool; they do not pin a particular machine.
 
-| Pool | Registered names | Labels used for routing |
+| Rust pool | Routing variable | Hosted fallback |
 |---|---|---|
-| Linux | `squad-ci-linux`, `squad-ci-linux-2` | `self-hosted`, `Linux`, `X64`, `squad-ci` |
-| ARM Mac | `squad-ci-macos`, `squad-ci-macos-2` | `self-hosted`, `macOS`, `ARM64`, `squad-ci` |
+| Linux | `CI_LINUX_RUNNER` | `ubuntu-latest` |
+| macOS | `CI_MACOS_RUNNER` | `macos-latest` |
 
-The first Mac also has `squad-mac-release`. Registration is operational state, so recheck it before changing capacity. A runner handles one job at a time; matching labels select a pool rather than a particular machine.
+Recheck registration before changing capacity. The workflow's runner labels select
+a matching pool rather than a particular machine.
 
 In [`ci.yml`](../.github/workflows/ci.yml), `CI_LINUX_RUNNER` and `CI_MACOS_RUNNER` are JSON runner-label arrays. For Rust jobs, if a variable is empty, its leg falls back to GitHub-hosted `ubuntu-latest` or `macos-latest`. All pull-request events use hosted machines, including same-repository PRs. The displayed matrix names remain `rust (ubuntu-latest, 1/2)` / `2/2`, `rust (macos-latest, 1/2)` / `2/2`, `setup (ubuntu-latest)` and `setup (macos-latest)`.
 

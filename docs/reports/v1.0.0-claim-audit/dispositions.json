@@ -3676,7 +3676,7 @@
     {
       "id": "5f75835dc2d19088",
       "classification": "claim",
-      "source": "0dd4b95f5:crates/squad-tui/src/app.rs:1825",
+      "source": "0dd4b95f5:crates/squad-tui/src/app.rs:667",
       "verdict": "true on trunk"
     },
     {
@@ -3719,6 +3719,406 @@
       "classification": "claim",
       "source": "0dd4b95f5:crates/squad-core/src/orchestrator/trace.rs:26; crates/squad-core/src/orchestrator/trace.rs:96",
       "verdict": "true on trunk"
+    },
+    {
+      "id": "57b76e52b5c4694d",
+      "classification": "claim",
+      "source": "0dd4b95f5:crates/squad-agents/tests/support/offline/mod.rs:1014; crates/squad-agents/tests/support/offline/mod.rs:1189; crates/squad-agents/tests/support/offline/mod.rs:1196",
+      "verdict": "true on trunk"
+    },
+    {
+      "id": "75c6e1bea55d85e6",
+      "classification": "claim",
+      "source": "0dd4b95f5:crates/squad-cli/examples/mock_openrouter.rs:1",
+      "verdict": "true on trunk"
+    },
+    {
+      "id": "161e6a2df66bcbb2",
+      "classification": "claim",
+      "source": "0dd4b95f5:crates/squad-cli/examples/mock_openrouter.rs:9; crates/squad-agents/tests/support/offline/mod.rs:233",
+      "verdict": "true on trunk"
+    },
+    {
+      "id": "299996ecee0c464b",
+      "classification": "claim",
+      "source": "0dd4b95f5:crates/squad-cli/examples/mock_openrouter.rs:37; crates/squad-agents/tests/support/offline/mod.rs:230",
+      "verdict": "true on trunk"
+    },
+    {
+      "id": "2ea0c09d2a652649",
+      "classification": "claim",
+      "source": "0dd4b95f5:scripts/offline-room.sh:24; scripts/offline-room.sh:28; scripts/offline-room.sh:100",
+      "verdict": "true on trunk"
+    },
+    {
+      "id": "0a15055cac872f7b",
+      "classification": "claim",
+      "source": "0dd4b95f5:scripts/offline-room.sh:75; scripts/offline-room.sh:117",
+      "verdict": "true on trunk"
+    },
+    {
+      "id": "95a7cc9b26a01d04",
+      "classification": "claim",
+      "source": "0dd4b95f5:crates/squad-agents/tests/support/offline/mod.rs:233; crates/squad-cli/examples/mock_openrouter.rs:37",
+      "verdict": "true on trunk"
+    },
+    {
+      "id": "771bed1255a2b9e6",
+      "classification": "claim",
+      "source": "0dd4b95f5:scripts/offline-room.sh:114",
+      "verdict": "true on trunk"
+    },
+    {
+      "id": "117d40ef0cc491ce",
+      "classification": "claim",
+      "source": "0dd4b95f5:scripts/offline-room.sh:114; scripts/offline-room.sh:45",
+      "verdict": "true on trunk"
+    },
+    {
+      "id": "ebec734cf81bb037",
+      "classification": "claim",
+      "source": "0dd4b95f5:crates/squad-cli/examples/mock_openrouter.rs:11; crates/squad-agents/tests/support/offline/mod.rs:1432",
+      "verdict": "true on trunk"
+    },
+    {
+      "id": "8adac277525e6cbe",
+      "classification": "claim",
+      "source": "0dd4b95f5:crates/squad-agents/tests/support/offline/mod.rs:1003; crates/squad-agents/tests/support/offline/mod.rs:1371",
+      "verdict": "true on trunk"
+    },
+    {
+      "id": "99f02ddb7d96dc67",
+      "classification": "claim",
+      "source": "0dd4b95f5:crates/squad-agents/tests/support/offline/mod.rs:1323; crates/squad-agents/tests/support/offline/mod.rs:110; crates/squad-agents/tests/support/offline/mod.rs:1433",
+      "verdict": "true on trunk"
+    },
+    {
+      "id": "59113e3cc17ee258",
+      "classification": "claim",
+      "source": "0dd4b95f5:crates/squad-agents/tests/support/offline/mod.rs:932",
+      "verdict": "true on trunk"
+    },
+    {
+      "id": "954f84f8052674e1",
+      "classification": "claim",
+      "source": "0dd4b95f5:crates/squad-agents/tests/support/offline/mod.rs:909",
+      "verdict": "false-fixed"
+    },
+    {
+      "id": "b0dd40d1fbfeebd7",
+      "classification": "claim",
+      "source": "0dd4b95f5:crates/squad-agents/tests/support/offline/peer_showcase.rs:1",
+      "verdict": "true on trunk"
+    },
+    {
+      "id": "73d96e4d1e795477",
+      "classification": "claim",
+      "source": "0dd4b95f5:crates/squad-cli/examples/mock_openrouter.rs:14; crates/squad-agents/tests/support/offline/mod.rs:227",
+      "verdict": "true on trunk"
+    },
+    {
+      "id": "262146609e1222a9",
+      "classification": "claim",
+      "source": "0dd4b95f5:crates/squad-protocol/src/parser/parser.rs:716",
+      "verdict": "true on trunk"
+    },
+    {
+      "id": "7a878db7068fc546",
+      "classification": "claim",
+      "source": "0dd4b95f5:crates/squad-protocol/src/parser/context.rs:174",
+      "verdict": "true on trunk"
+    },
+    {
+      "id": "8324c695eea56678",
+      "classification": "claim",
+      "source": "0dd4b95f5:crates/squad-protocol/src/parser/context.rs:221",
+      "verdict": "true on trunk"
+    },
+    {
+      "id": "cd0b5ded0038a7b8",
+      "classification": "claim",
+      "source": "0dd4b95f5:crates/squad-protocol/src/parser/context.rs:221",
+      "verdict": "true on trunk"
+    },
+    {
+      "id": "ae01a18f82f68483",
+      "classification": "claim",
+      "source": "0dd4b95f5:crates/squad-protocol/src/parser/parser.rs:716; scripts/offline-room.sh:84",
+      "verdict": "true on trunk"
+    },
+    {
+      "id": "d548223053e4d4ec",
+      "classification": "claim",
+      "source": "0dd4b95f5:scripts/offline-room.sh:16; scripts/offline-room.sh:54",
+      "verdict": "true on trunk"
+    },
+    {
+      "id": "267b3d766bb2dbe2",
+      "classification": "not-a-claim",
+      "reason": "Illustrative VHS keystroke in an example tape; not an independent global binding claim."
+    },
+    {
+      "id": "ccedc2dee052532c",
+      "classification": "not-a-claim",
+      "reason": "Illustrative VHS keystroke in an example tape; not an independent global binding claim."
+    },
+    {
+      "id": "7860821211ab3ec0",
+      "classification": "not-a-claim",
+      "reason": "Illustrative VHS keystroke in an example tape; shutdown behavior checked separately against launcher traps."
+    },
+    {
+      "id": "efd8003180a3b14c",
+      "classification": "not-a-claim",
+      "reason": "Advice to run an example tape and adjust sleeps, not a claim of timing on every host."
+    },
+    {
+      "id": "d9d483756e12295b",
+      "classification": "claim",
+      "source": "0dd4b95f5:crates/squad-agents/tests/support/offline/mod.rs:298",
+      "verdict": "true on trunk"
+    },
+    {
+      "id": "059e05e533c60433",
+      "classification": "claim",
+      "source": "0dd4b95f5:crates/squad-cli/examples/mock_openrouter.rs:45",
+      "verdict": "true on trunk"
+    },
+    {
+      "id": "a830658af7bf0faf",
+      "classification": "claim",
+      "source": "0dd4b95f5:crates/squad-agents/tests/support/offline/mod.rs:292; crates/squad-agents/tests/support/offline/mod.rs:311",
+      "verdict": "true on trunk"
+    },
+    {
+      "id": "6958f9f33a8d3bc9",
+      "classification": "claim",
+      "source": "0dd4b95f5:scripts/offline-room.sh:9",
+      "verdict": "true on trunk"
+    },
+    {
+      "id": "32f3f9efb66933dd",
+      "classification": "claim",
+      "source": "0dd4b95f5:scripts/offline-room.sh:18; scripts/offline-room.sh:41",
+      "verdict": "true on trunk"
+    },
+    {
+      "id": "aaf77158f628f4f7",
+      "classification": "claim",
+      "source": "0dd4b95f5:crates/squad-agents/tests/support/offline/mod.rs:1008",
+      "verdict": "true on trunk"
+    },
+    {
+      "id": "39f3bba27f2b9722",
+      "classification": "claim",
+      "source": "0dd4b95f5:crates/squad-agents/tests/support/offline/mod.rs:1003",
+      "verdict": "true on trunk"
+    },
+    {
+      "id": "ee521c7b66d1493e",
+      "classification": "claim",
+      "source": "0dd4b95f5:crates/squad-protocol/src/constants.rs:1",
+      "verdict": "true on trunk"
+    },
+    {
+      "id": "2278aa36820499a0",
+      "classification": "claim",
+      "source": "0dd4b95f5:scripts/offline-room.sh:58",
+      "verdict": "true on trunk"
+    },
+    {
+      "id": "dae347ff2fadfc57",
+      "classification": "claim",
+      "source": "0dd4b95f5:crates/squad-agents/tests/support/offline/mod.rs:901",
+      "verdict": "true on trunk"
+    },
+    {
+      "id": "9df25af4d2bf799b",
+      "classification": "claim",
+      "source": "0dd4b95f5:crates/squad-agents/tests/support/offline/mod.rs:1189",
+      "verdict": "true on trunk"
+    },
+    {
+      "id": "7a7a8ab9f459b6cd",
+      "classification": "not-a-claim",
+      "reason": "Fixture scenario list entry; exact names are checked by the example list_cli_names_every_scenario test, not a product mode."
+    },
+    {
+      "id": "59a02983c116d47d",
+      "classification": "claim",
+      "source": "0dd4b95f5:scripts/offline-room.sh:54",
+      "verdict": "true on trunk"
+    },
+    {
+      "id": "7749c946e796c29f",
+      "classification": "claim",
+      "source": "0dd4b95f5:scripts/test-cli-offline-examples.py:20",
+      "verdict": "true on trunk"
+    },
+    {
+      "id": "5052e4fed33b18eb",
+      "classification": "claim",
+      "source": "0dd4b95f5:scripts/test-cli-offline-examples.py:15",
+      "verdict": "true on trunk"
+    },
+    {
+      "id": "5d3922b99cb4413a",
+      "classification": "claim",
+      "source": "0dd4b95f5:scripts/test-cli-offline-examples.py:41",
+      "verdict": "true on trunk"
+    },
+    {
+      "id": "264acbe8c66b8622",
+      "classification": "claim",
+      "source": "ed9f41d19:scripts/generate-cli-reference.py:25; ed9f41d19:scripts/generate-cli-reference.py:53",
+      "verdict": "false-fixed"
+    },
+    {
+      "id": "c5c0d8c7a9cf3925",
+      "classification": "claim",
+      "source": "0dd4b95f5:.github/workflows/ci.yml:50",
+      "verdict": "false-fixed"
+    },
+    {
+      "id": "d961a8de980e1211",
+      "classification": "claim",
+      "source": "0dd4b95f5:.github/workflows/ci.yml:50",
+      "verdict": "false-fixed"
+    },
+    {
+      "id": "af3e8bbbf3621c2d",
+      "classification": "claim",
+      "source": "0dd4b95f5:.github/workflows/ci.yml:234",
+      "verdict": "false-fixed"
+    },
+    {
+      "id": "fdf6c0a14c71ab76",
+      "classification": "claim",
+      "source": "0dd4b95f5:.github/workflows/ci.yml:53",
+      "verdict": "true on trunk"
+    },
+    {
+      "id": "2b40d75335779c7f",
+      "classification": "claim",
+      "source": "0dd4b95f5:.config/nextest.toml:7; .github/workflows/ci.yml:74",
+      "verdict": "true on trunk"
+    },
+    {
+      "id": "04abc55977ed22b5",
+      "classification": "not-a-claim",
+      "reason": "An unchecked review objective, not an assertion that a user has chosen a paid/free policy."
+    },
+    {
+      "id": "f7e221f16ac6f7d0",
+      "classification": "claim",
+      "source": "0dd4b95f5:crates/squad-cli/src/wizard/setup_destination.rs:207; crates/squad-cli/src/wizard/setup_destination.rs:268",
+      "verdict": "true on trunk"
+    },
+    {
+      "id": "8329819071bb94c6",
+      "classification": "claim",
+      "source": "0dd4b95f5:crates/squad-cli/src/wizard.rs:799",
+      "verdict": "true on trunk"
+    },
+    {
+      "id": "3fd5e937ff456f1a",
+      "classification": "claim",
+      "source": "0dd4b95f5:crates/squad-cli/src/wizard.rs:1067",
+      "verdict": "true on trunk"
+    },
+    {
+      "id": "ebc4829fe9f9e6c0",
+      "classification": "claim",
+      "source": "0dd4b95f5:crates/squad-cli/src/wizard.rs:1319",
+      "verdict": "true on trunk"
+    },
+    {
+      "id": "e9bbc224a092b301",
+      "classification": "claim",
+      "source": "0dd4b95f5:crates/squad-tui/src/guided.rs:862",
+      "verdict": "true on trunk"
+    },
+    {
+      "id": "56825e1f29129bd8",
+      "classification": "claim",
+      "source": "0dd4b95f5:crates/squad-tui/src/guided_chain_review.rs:257",
+      "verdict": "true on trunk"
+    },
+    {
+      "id": "26bad10a30a841bc",
+      "classification": "claim",
+      "source": "0dd4b95f5:crates/squad-store/src/accounting.rs:133",
+      "verdict": "true on trunk"
+    },
+    {
+      "id": "e3aa6c9ece72a77f",
+      "classification": "claim",
+      "source": "0dd4b95f5:crates/squad-cli/src/wizard/setup_destination.rs:268",
+      "verdict": "true on trunk"
+    },
+    {
+      "id": "9766f43e56843803",
+      "classification": "claim",
+      "source": "0dd4b95f5:crates/squad-cli/src/wizard/unavailable.rs:78",
+      "verdict": "true on trunk"
+    },
+    {
+      "id": "c23412504d50caa6",
+      "classification": "claim",
+      "source": "0dd4b95f5:crates/squad-core/src/router/bounds.rs:679; crates/squad-core/src/router/budget_recovery.rs:119",
+      "verdict": "true on trunk"
+    },
+    {
+      "id": "cf431d09a2620777",
+      "classification": "claim",
+      "source": "0dd4b95f5:crates/squad-cli/src/wizard.rs:1319",
+      "verdict": "true on trunk"
+    },
+    {
+      "id": "74a4c9a812665340",
+      "classification": "claim",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:61",
+      "verdict": "true on trunk"
+    },
+    {
+      "id": "4bf591feb94554fc",
+      "classification": "claim",
+      "source": "0dd4b95f5:crates/squad-cli/src/sessions.rs:747",
+      "verdict": "true on trunk"
+    },
+    {
+      "id": "7aae37577872c7f6",
+      "classification": "claim",
+      "source": "0dd4b95f5:crates/squad-cli/src/sessions.rs:1264",
+      "verdict": "true on trunk"
+    },
+    {
+      "id": "767c462916c2d827",
+      "classification": "claim",
+      "source": "0dd4b95f5:crates/squad-cli/src/sessions.rs:1329",
+      "verdict": "true on trunk"
+    },
+    {
+      "id": "cdea676f20c9ae46",
+      "classification": "claim",
+      "source": "0dd4b95f5:crates/squad-cli/src/main.rs:508; crates/squad-tui/src/session_picker.rs:379",
+      "verdict": "true on trunk"
+    },
+    {
+      "id": "80335fc4772c74ef",
+      "classification": "claim",
+      "source": "0dd4b95f5:crates/squad-tui/src/session_picker.rs:264",
+      "verdict": "true on trunk"
+    },
+    {
+      "id": "a5aba0ff043a60ba",
+      "classification": "not-a-claim",
+      "reason": "Unchecked release acceptance step: forbids secrets in artifacts; does not assert a release check passed."
+    },
+    {
+      "id": "8389f8832c875ea5",
+      "classification": "not-a-claim",
+      "reason": "Unchecked rehearsal step; no present-tense claim about a recording or app default."
     }
   ]
 }
