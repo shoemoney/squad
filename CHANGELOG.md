@@ -11,6 +11,7 @@ All notable changes to Squad will be documented in this file, following
 - Merge the interactive plain lane with the 1.0 release trunk while preserving piped headless commands.
 - Provide numbered, recommended defaults, private setup with model prices, participant and answer selection, addressed chat, bounded spoken documents, recoverable invalid answers, and fresh-input approvals.
 - **Fixed:** Keep Participants when returning from Material, return section selection to the reader, and reject invalid or ineligible model selections without changing the chosen price class.
+- **Fixed:** Preserve Free/Paid choices and paid bands across Back and rescan, repeat valid human outcomes after mistakes, and make rejected-key defaults and cancellation routes explicit.
 - Automate the independent 35-scenario review with offline binary journeys; see `docs/reports/plain-mode-r2.md` for measured coverage and limitations.
 
 ## 1.0 release trunk (unreleased on this branch)

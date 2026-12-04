@@ -14,7 +14,7 @@ use std::{
 pub const HELP: &str = "Plain mode uses numbered choices and one line of input at a time.
 Press Enter for the option marked default and recommended.
 Type a number or the option name, then Enter.
-Type back to return to the previous step.
+Type back to return, or follow the cancellation route stated for this question.
 Type quit to leave. Committed session work is kept.
 Setup credentials are saved only by a labelled save choice.
 Type ? or help at any prompt to read these commands.
@@ -165,7 +165,7 @@ impl Input {
             }
             if count > 65536 {
                 say(
-                    "Input exceeded 65536 bytes. Use file: at a text prompt or enter a shorter line.",
+                    "Input exceeded 65536 bytes. Use file: at a text prompt or enter a shorter line. Type help to hear the choices again, back to return, or quit to leave.",
                 )?;
                 continue;
             }
@@ -227,6 +227,13 @@ impl Input {
             self.help_context
                 .push_str(&default.chars().take(1000).collect::<String>());
         }
+        if secret {
+            say(if default.is_empty() {
+                "The recommended default is to leave setup without saving. Enter chooses that default."
+            } else {
+                "The recommended default is to reuse your previous hidden key. Enter chooses that default."
+            })?;
+        }
         if !secret {
             if default.is_empty() {
                 say("Enter uses the consequence stated for this question.")?;
@@ -235,9 +242,11 @@ impl Input {
                 preview_text(default, 1000)?;
             }
         }
-        say("Text prompt. Enter uses the displayed recommended default.
+        say(
+            "Text prompt. Enter uses the recommended default stated above.
 Type back to return or quit to leave.
-Prefix a literal answer with a backslash to enter command words literally.")?;
+Prefix a literal answer with a backslash to enter command words literally.",
+        )?;
         loop {
             let answer = self.line(label, default, secret).await?;
             if !secret
@@ -295,6 +304,14 @@ Prefix a literal answer with a backslash to enter command words literally.")?;
             .unwrap_or_else(|| (1..=options.len()).collect());
         let back = if stable { 98 } else { options.len() + 1 };
         let quit = if stable { 99 } else { options.len() + 2 };
+        let back_label = match title {
+            "Approve work" => "Back; cancel this quote and keep saved work",
+            "Human input" | "Census pause" | "Choose answers" => "Back; keep this work paused",
+            "Read document" => "Back; close this document",
+            "Choose a section" => "Back to the current document page",
+            "Start" => "Back; leave plain mode",
+            _ => "Back",
+        };
         let prefix = self.help_prefix.take().unwrap_or_default();
         self.help_context = format!("Help for {title}.\n{prefix}\n");
         for (index, option) in options.iter().enumerate() {
@@ -310,7 +327,7 @@ Prefix a literal answer with a backslash to enter command words literally.")?;
             ));
         }
         self.help_context
-            .push_str(&format!("{back}. Back\n{quit}. Quit"));
+            .push_str(&format!("{back}. {back_label}\n{quit}. Quit"));
         loop {
             say(
                 "Choose one of the following options. Enter chooses the option marked default and recommended.",
@@ -333,7 +350,7 @@ Prefix a literal answer with a backslash to enter command words literally.")?;
                     }
                 ))?;
             }
-            say(&format!("{back}. Back"))?;
+            say(&format!("{back}. {back_label}"))?;
             say(&format!("{quit}. Quit"))?;
             self.fresh = matches!(
                 title,
@@ -394,6 +411,24 @@ Prefix a literal answer with a backslash to enter command words literally.")?;
 }
 fn choices(labels: &[&str]) -> Vec<String> {
     labels.iter().map(|s| (*s).into()).collect()
+}
+
+struct SetupRoster {
+    free: bool,
+    models: Vec<String>,
+    price_class: Option<squad_tui::wizard::PaidPriceClass>,
+}
+fn remember_roster(picker: &crate::wizard::Picker, free: bool) -> SetupRoster {
+    SetupRoster {
+        free,
+        models: picker
+            .candidates
+            .iter()
+            .zip(&picker.checked)
+            .filter_map(|(candidate, checked)| checked.then_some(candidate.id.clone()))
+            .collect(),
+        price_class: picker.paid_price_class,
+    }
 }
 
 // Apply the same row gates as the terminal picker, then commit the selection
@@ -844,6 +879,9 @@ async fn setup_plain(
     }
     let mut key_default = String::new();
     let mut force_scan = false;
+    let mut price_default = 0;
+    let mut paid_class = squad_tui::wizard::PaidPriceClass::Mid;
+    let mut previous_roster: Option<SetupRoster> = None;
     'key: loop {
         let (key, free_only) = loop {
             let key = match input.text("Key:", &key_default, true).await? {
@@ -858,7 +896,10 @@ async fn setup_plain(
                 .unwrap_or("https://openrouter.ai/api/v1");
             match crate::wizard::validate_key(base, &key).await {
                 Ok(free_only) => break (key, free_only),
-                Err(message) => say(&message)?,
+                Err(message) => {
+                    key_default.clear();
+                    say(&message)?;
+                }
             }
         };
         'prices: loop {
@@ -866,7 +907,7 @@ async fn setup_plain(
                 .menu(
                     "Choose model prices",
                     &choices(&["Free models", "Paid models"]),
-                    0,
+                    price_default,
                 )
                 .await?
             {
@@ -874,6 +915,7 @@ async fn setup_plain(
                 Answer::Back => continue 'key,
                 Answer::Quit => return Ok(false),
             };
+            price_default = usize::from(!free);
             let base = environment
                 .get("OPENROUTER_BASE_URL")
                 .map(String::as_str)
@@ -992,6 +1034,7 @@ async fn setup_plain(
                 say("No models are available.\nSetup was not saved.")?;
                 return Ok(false);
             }
+            price_default = usize::from(!free);
             let mut picker = crate::wizard::Picker::new(candidates, report, free);
             picker.preferred_judge = catalog
                 .candidates
@@ -1001,7 +1044,44 @@ async fn setup_plain(
             picker.apply_proven(catalog.proven.clone());
             crate::wizard::annotate_picker_prices(&mut picker, &prices);
             if !free {
-                picker.apply_paid_price_class(squad_tui::wizard::PaidPriceClass::Mid);
+                picker.apply_paid_price_class(paid_class);
+            }
+            if let Some(saved) = previous_roster.take().filter(|saved| saved.free == free) {
+                if let Some(class) = saved.price_class {
+                    // Recompute the same band against fresh prices, rather than
+                    // relabelling a formerly cheap binding after a price change.
+                    picker.apply_paid_price_class(class);
+                    if remember_roster(&picker, free).models != saved.models {
+                        say(&format!(
+                            "The refreshed {} price class selects different models.\nReview the displayed models and prices before saving.",
+                            class.label()
+                        ))?;
+                    }
+                } else {
+                    let numbers = saved
+                        .models
+                        .iter()
+                        .map(|model| {
+                            picker
+                                .candidates
+                                .iter()
+                                .position(|candidate| &candidate.id == model)
+                                .map(|index| (index + 1).to_string())
+                        })
+                        .collect::<Option<Vec<_>>>();
+                    let restored = numbers
+                        .and_then(|numbers| select_roster(&mut picker, &numbers.join(" ")).ok());
+                    if restored.is_some() {
+                        picker.paid_price_class = saved.price_class;
+                    } else {
+                        picker.checked.fill(false);
+                        picker.paid_price_class = None;
+                        picker.paid_price_range = None;
+                        say(
+                            "Your previous models cannot be restored. No models are selected. Choose eligible numbers, back, or quit. Enter keeps this question open until you choose eligible models.",
+                        )?;
+                    }
+                }
             }
             let candidates = picker.candidates.clone();
             'roster: loop {
@@ -1015,6 +1095,9 @@ async fn setup_plain(
                 say(
                     "Roster.\nEnter uses the listed default.\nOr type model numbers separated by spaces.\nOther commands: free, cheap, mid, premium, expert, retry.",
                 )?;
+                if let Some(class) = picker.paid_price_class {
+                    say(&format!("Paid price class: {}.", class.label()))?;
+                }
                 for (i, c) in candidates.iter().enumerate() {
                     let result = &picker.results[i];
                     let price = if c.free {
@@ -1039,11 +1122,15 @@ async fn setup_plain(
                         .await?
                     {
                         Answer::Text(s) => s,
-                        Answer::Back => continue 'prices,
+                        Answer::Back => {
+                            previous_roster = Some(remember_roster(&picker, free));
+                            continue 'prices;
+                        }
                         Answer::Quit => return Ok(false),
                     };
                     match chosen.as_str() {
                         "retry" => {
+                            previous_roster = Some(remember_roster(&picker, free));
                             force_scan = true;
                             continue 'prices;
                         }
@@ -1052,6 +1139,11 @@ async fn setup_plain(
                             continue 'roster;
                         }
                         "free" => {
+                            if !free {
+                                price_default = 0;
+                                previous_roster = None;
+                                continue 'prices;
+                            }
                             picker.select_free();
                             continue 'roster;
                         }
@@ -1061,6 +1153,12 @@ async fn setup_plain(
                                 "premium" => squad_tui::wizard::PaidPriceClass::Premium,
                                 _ => squad_tui::wizard::PaidPriceClass::Mid,
                             };
+                            paid_class = class;
+                            if free {
+                                price_default = 1;
+                                previous_roster = None;
+                                continue 'prices;
+                            }
                             picker.apply_paid_price_class(class);
                             continue 'roster;
                         }
@@ -1884,6 +1982,21 @@ async fn human(
             Answer::Text(_) => loop {
                 input.help_prefix =
                     Some(format!("{}\n{}", pending.prompt, pending.items.join("\n")));
+                say(match &context.active_contest {
+                    Some(ContestState::Debugging(_)) => {
+                        "Report what you observed for one of these outcomes, or use the stated default."
+                    }
+                    Some(ContestState::Readback(_)) => {
+                        "Answer these open questions, or leave them unresolved with the stated default."
+                    }
+                    _ => {
+                        "Provide your review notes, or continue without notes with the stated default."
+                    }
+                })?;
+                preview_text(&narration(&pending.prompt), 2000)?;
+                for (index, item) in pending.items.iter().enumerate() {
+                    say(&format!("Item {}. {}", index + 1, narration(item)))?;
+                }
                 say(match &context.active_contest {
                     Some(ContestState::Debugging(_)) => "Enter reports an unknown test result.",
                     Some(ContestState::Readback(_)) => "Enter leaves these questions unresolved.",

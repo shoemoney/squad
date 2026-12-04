@@ -12,8 +12,22 @@ fn latest_installer_and_readme_explain_published_version_independently_of_candid
     )
     .unwrap();
     fs::set_permissions(&curl, fs::Permissions::from_mode(0o700)).unwrap();
+    // Keep the loader probe inside the fixture, as well as HOME and curl.
+    // Optional musl development packages on a glibc host must not determine
+    // whether this published-version message can be reached.
+    let loaders = root.path().join("lib");
+    fs::create_dir(&loaders).unwrap();
+    let source = include_str!("../../../install.sh");
+    assert_eq!(source.matches("/lib/ld-musl-*").count(), 1);
+    let prefix = loaders.to_string_lossy().replace('\'', "'\\''");
+    let installer = root.path().join("install.sh");
+    fs::write(
+        &installer,
+        source.replace("/lib/ld-musl-*", &format!("'{prefix}'/ld-musl-*")),
+    )
+    .unwrap();
     let output = Command::new("bash")
-        .arg(concat!(env!("CARGO_MANIFEST_DIR"), "/../../install.sh"))
+        .arg(&installer)
         .arg("--dry-run")
         .env_clear()
         .envs(squad_test_support::isolated_process_environment())

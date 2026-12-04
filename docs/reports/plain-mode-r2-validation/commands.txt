@@ -5,7 +5,7 @@ individual environment-specific cases set their own explicit overrides.
 
 cargo fmt --all --check
 cargo clippy --workspace --all-targets -- -D warnings
-cargo test -p squad-cli -p squad-agents -- --test-threads=4
+cargo test -p squad-cli -p squad-agents --no-fail-fast -- --test-threads=4
 cargo test -p squad-tui --test e2e_inventory
 python3 scripts/e2e/tui_inventory.py --check
 

@@ -103,6 +103,16 @@ selectable under the shared picker rules; they are not mislabelled unavailable.
 New artifact assertions use the fixture's consolidated attack finding, rather
 than mistaking the earlier raw vector text for the final saved result.
 
+Further failing-first checks found that Back/Retry reset the price choice to
+Free and discarded a paid band, generic Back wording obscured quote cancellation
+and pauses, invalid human answers omitted the valid outcomes on repetition, and
+invalid keys remained hidden Enter defaults. R2 now retains price choices and
+recomputes the same paid band against current prices; manual rosters restore by
+model identity only while eligible. Explicit class switches route through fresh
+scan consent. Defaults name hidden-key reuse or leaving without saving; rejected
+keys are cleared. Human corrections repeat the question and outcomes. Back labels
+state cancellation, pause and document destinations without promising to undo work.
+
 ## Verification ledger
 
 Pending. Commands clear NO_COLOR, COLORTERM, SQUAD_THEME and COLORFGBG except
@@ -117,6 +127,12 @@ with CARGO_BUILD_JOBS=4 and one owned target directory.
   failed with “Back left the reader” and a Next step menu.
 - Material Back: `material_back_returns_to_the_retained_task` failed waiting
   for Participants while the captured prompt was Task.
+- Back destinations and price-choice retention: the added `r2_*` assertions
+  failed three cases before the final prompt and setup-state repairs.
+- Human answer choices: `invalid_debug_answers_repeat_the_same_question` failed
+  when a rejected answer did not repeat the DNS outcomes.
+- Rejected key: `r2_invalid_key_has_a_safe_named_default_and_enter_leaves` failed
+  while Enter still reused the invalid hidden key.
 - Invalid roster token: `paid_roster_numbers_and_setup_back_steps_are_unambiguous`
   failed because `2 nonsense` reached Save.
 - Unavailable roster row: `r2_roster_rejects_failed_rows_even_when_another_model_works`
@@ -127,4 +143,12 @@ with CARGO_BUILD_JOBS=4 and one owned target directory.
 
 The inherited headless help still says plain mode has no interactive menus; this
 is the trunk's preserved pipe contract and is now stale when read out of context.
-Further findings will be recorded here only if observed.
+The native full crate gate also exposed the release installer's coinstalled-musl
+false positive: dev2's ldd reports glibc 2.43, but a musl development loader
+exists under `/lib`, so the unchanged installer rejects the host. This initially
+failed 37 installer-unit cases, one stock-machine case and one published-version-message case before their intended
+assertions. Production `install.sh` remains byte-for-byte equal to the release
+trunk. The three test fixtures now redirect only that loader glob to their own
+temporary library directory, leaving the detection logic intact. A new explicit
+filesystem-loader rejection case passes, and the seeded missing-tool stock test
+still fails as required. No existing assertion or timeout was removed.

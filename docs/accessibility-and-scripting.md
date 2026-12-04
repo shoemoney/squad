@@ -206,3 +206,12 @@ repeats the question without changing the current selection or price band.
 Enter preserves the displayed cheap, mid, premium or manually selected roster.
 Back from Material returns to Participants with its selected subset retained;
 Back from section selection returns to the current reader page.
+
+Back and Retry retain the selected Free/Paid choice. Paid presets retain their
+price band against refreshed prices; changed model selections are disclosed.
+Manual selections are restored only while all rows remain eligible. A class
+command that needs another scan returns to price choice and fresh check consent.
+Rejected keys have leaving setup as their Enter default. Valid previous hidden
+keys are reused only with an explicit description of that default. Human answer
+corrections repeat the current question and valid outcome choices. Back at a
+quote cancels that quote; Back at a human pause keeps the work paused.

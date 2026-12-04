@@ -8,6 +8,7 @@ import hashlib
 import io
 from pathlib import Path
 import platform
+import shlex
 import shutil
 import subprocess
 import sys
@@ -52,6 +53,12 @@ class StockMachine(unittest.TestCase):
         sidecar.write_text(hashlib.sha256(archive.read_bytes()).hexdigest() + "  " + archive.name + "\n")
         installer = self.root / "install.sh"
         source = (ROOT / "install.sh").read_text()
+        # The stock tools are real, but libc loader presence is a fixture fact.
+        # Isolate it from optional musl development packages on a glibc host.
+        loaders = self.root / "lib"
+        loaders.mkdir()
+        self.assertEqual(source.count("/lib/ld-musl-*"), 1)
+        source = source.replace("/lib/ld-musl-*", shlex.quote(str(loaders)) + "/ld-musl-*")
         if SEED:
             source = source.replace('main "$@"', 'squad_undeclared_tool --version\nmain "$@"')
         installer.write_text(source)

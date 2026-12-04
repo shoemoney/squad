@@ -54,6 +54,16 @@ class Case:
         self.home = root / "home"
         self.mirror = root / "mirror"
         self.dest = root / "install"
+        self.loaders = root / "lib"
+        self.loaders.mkdir()
+        # Keep the filesystem probe as isolated as uname, ldd and downloads.
+        # A glibc build host may also have a musl development loader installed.
+        # Redirect only the glob; the production rejection logic is unchanged.
+        source = (ROOT / "install.sh").read_text()
+        assert source.count("/lib/ld-musl-*") == 1, "review the installer loader probe"
+        self.installer = root / "install.sh"
+        self.installer.write_text(source.replace(
+            "/lib/ld-musl-*", shlex.quote(str(self.loaders)) + "/ld-musl-*"))
         for directory in (self.bin, self.home, self.mirror):
             directory.mkdir()
         for name, path in REAL.items():
@@ -133,7 +143,7 @@ fi
         (self.mirror / (ARCHIVE + ".sha256")).write_text(text)
 
     def run(self, *args, explicit=True):
-        argv = [BASH, str(ROOT / "install.sh")]
+        argv = [BASH, str(self.installer)]
         if explicit:
             argv += ["--dir", str(self.dest)]
         self.result = subprocess.run(argv + list(args), env=self.env, text=True,
@@ -348,7 +358,7 @@ def quoted_uninstall(case):
     case.check(words[words.index("--version") + 1] == VERSION, "uninstall omitted explicit version")
     # Execute the printed shell command. The curl stub serves this checkout's
     # installer, so a regression in quoting cannot be hidden by shlex alone.
-    shutil.copyfile(ROOT / "install.sh", case.mirror / "install.sh")
+    shutil.copyfile(case.installer, case.mirror / "install.sh")
     line = next(line.strip() for line in reversed(case.result.stdout.splitlines())
                 if "--uninstall" in line and "--dir" in line and "--version" in line)
     result = subprocess.run([BASH, "-c", line], env=case.env, text=True,
@@ -445,6 +455,13 @@ def platform(case, os_name, arch, libc=None):
 
 test("platform/unsupported", lambda case: platform(case, "FreeBSD", "x86_64"))
 libc_test("platform/musl", lambda case: platform(case, "Linux", "x86_64", "musl libc (x86_64)\nVersion 1.2.5"))
+def musl_loader(case):
+    (case.loaders / "ld-musl-fixture").write_text("")
+    platform(case, "Linux", "x86_64", "ldd (GNU libc) 2.39")
+    case.check("musl" in case.result.stdout.lower(), "filesystem loader was not rejected")
+
+
+libc_test("platform/musl-loader", musl_loader)
 libc_test("platform/old-glibc", lambda case: platform(case, "Linux", "x86_64", "ldd (GNU libc) 2.34"))
 test("platform/rosetta-needs-sysctl", lambda case: platform(case, "Darwin", "x86_64"))
 

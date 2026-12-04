@@ -1038,7 +1038,11 @@ async fn invalid_debug_answers_repeat_the_same_question() {
         p.until("Answer:");
         for answer in ["999".to_owned(), "banana".to_owned(), "Z".repeat(600)] {
             p.send(&format!("{answer}\n"));
-            p.until("Answer:");
+            let repeated = p.until("Answer:");
+            assert!(
+                repeated.contains("DNS fails") && repeated.contains("DNS works"),
+                "Outcome choices were not repeated: {repeated}"
+            );
         }
         p.send("banana\nO1 resolver returned no address\n");
         p.until("Answer:");
@@ -1609,6 +1613,11 @@ async fn r2_start_prompt_names_recommended_default_and_exit() {
             prompt.contains("Back") && prompt.contains("Quit"),
             "{prompt}"
         );
+        assert!(
+            prompt.contains("type quit, then run squad without --plain"),
+            "{prompt}"
+        );
+        assert!(prompt.contains("model-repair overlays"), "{prompt}");
         p.send("quit\n");
         p.finish(0);
     })
@@ -1939,6 +1948,7 @@ async fn r2_back_returns_one_step_and_human_defaults_name_the_consequence() {
                         default.contains(consequence) && default.contains("(recommended)"),
                         "{menu}"
                     );
+                    assert!(menu.contains("Back; keep this work paused"), "{menu}");
                     break;
                 }
                 assert!(!menu.contains("Saved file:"), "Missing human pause: {menu}");
@@ -2133,6 +2143,12 @@ fn reject_invalid_menu_lines(p: &mut Plain, title: &str) {
             repeated.contains("Choose a listed number or name."),
             "{repeated}"
         );
+        if title == "Approve work" {
+            assert!(
+                repeated.contains("Back; cancel this quote and keep saved work"),
+                "{repeated}"
+            );
+        }
     }
 }
 
@@ -2173,4 +2189,128 @@ async fn r2_invalid_menu_matrix_keeps_choices_defaults_and_exit() {
     })
     .await
     .unwrap();
+}
+
+fn displayed_roster_models(text: &str) -> Vec<String> {
+    let selected = text
+        .lines()
+        .find_map(|line| line.strip_prefix("Default models: "))
+        .unwrap()
+        .trim()
+        .trim_end_matches('.')
+        .split_whitespace()
+        .map(|id| id.parse::<usize>().unwrap())
+        .collect::<Vec<_>>();
+    text.lines()
+        .filter_map(|line| {
+            let (id, rest) = line.split_once(". ")?;
+            if !selected.contains(&id.parse::<usize>().ok()?) {
+                return None;
+            }
+            Some(
+                rest.split_once(". Model ")?
+                    .1
+                    .split(". ")
+                    .next()
+                    .unwrap()
+                    .to_owned(),
+            )
+        })
+        .collect()
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn r2_price_choice_and_roster_survive_back_and_rescan() {
+    let server = offline::OfflineServer::start("wizard-paid", 0, 0)
+        .await
+        .unwrap();
+    let base = server.base_url.clone();
+    tokio::task::spawn_blocking(move || {
+        let root = tempfile::tempdir().unwrap();
+        let mut p = Plain::start_setup(root.path(), &base, false, "200", true);
+        p.until("Key:");
+        p.send("fixture-key\n");
+        p.until("Choice:");
+        p.send("2\n");
+        p.until("Choice:");
+        p.send("\n");
+        p.until("Models (default shown):");
+        p.send("cheap\n");
+        let cheap = p.until("Models (default shown):");
+        let expected = displayed_roster_models(&cheap);
+        assert!(!expected.is_empty(), "{cheap}");
+        for command in ["back", "retry"] {
+            p.send(&format!("{command}\n"));
+            let prices = p.until("Choice:");
+            assert!(
+                prices.contains("Paid models (default) (recommended)"),
+                "{command} changed the price choice: {prices}"
+            );
+            p.send("\n");
+            p.until("Choice:");
+            p.send("\n");
+            let roster = p.until("Models (default shown):");
+            assert_eq!(
+                displayed_roster_models(&roster),
+                expected,
+                "{command}: {roster}"
+            );
+            assert!(roster.contains("Paid price class: Cheap."), "{roster}");
+        }
+        p.send("free\n");
+        let prices = p.until_question();
+        assert!(
+            prices.contains("Free models (default) (recommended)"),
+            "{prices}"
+        );
+        p.send("\n");
+        p.until("Choice:");
+        p.send("\n");
+        let free = p.until("Models (default shown):");
+        assert!(free.contains("Zero dollars per reply"), "{free}");
+        p.send("premium\n");
+        let prices = p.until_question();
+        assert!(
+            prices.contains("Paid models (default) (recommended)"),
+            "{prices}"
+        );
+        p.send("\n");
+        p.until("Choice:");
+        p.send("\n");
+        let premium = p.until("Models (default shown):");
+        assert!(premium.contains("Paid price class: Premium."), "{premium}");
+        p.send("quit\n");
+        p.finish(0);
+        assert!(!root.path().join("setup.env").exists());
+    })
+    .await
+    .unwrap();
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn r2_invalid_key_has_a_safe_named_default_and_enter_leaves() {
+    let server = offline::OfflineServer::start("wizard-bad-key", 0, 0)
+        .await
+        .unwrap();
+    let base = server.base_url.clone();
+    tokio::task::spawn_blocking(move || {
+        let root = tempfile::tempdir().unwrap();
+        let mut p = Plain::start_setup(root.path(), &base, false, "200", true);
+        p.until("Key:");
+        p.send("invalid-synthetic-key\n");
+        let retry = p.until("Key:");
+        assert!(
+            retry.contains("recommended default is to leave setup without saving"),
+            "{retry}"
+        );
+        assert!(!retry.contains("reuse your previous hidden key"), "{retry}");
+        p.send("\n");
+        p.finish(0);
+        assert!(!root.path().join("setup.env").exists());
+        assert!(!p.text().contains("invalid-synthetic-key"));
+    })
+    .await
+    .unwrap();
+    assert!(server.chat_bodies().is_empty());
+    assert!(server.ping_requests().is_empty());
 }
