@@ -160,7 +160,7 @@ impl AdmissionOwner {
                 // evidence: consult the actual durable owner Store.
                 let settled = owner.store.call(move |db| {
                     db.query_row(
-                        "SELECT state='settled' AND outcome_status IS NOT NULL FROM admission_starts WHERE start_id=?",
+                        "SELECT state='settled' AND estimated=0 AND outcome_status IS NOT NULL FROM admission_starts WHERE start_id=?",
                         [start_id], |r| r.get::<_, bool>(0),
                     ).map_err(Into::into)
                 });

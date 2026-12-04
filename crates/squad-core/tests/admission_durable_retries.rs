@@ -27,6 +27,99 @@ const RUN: &str = "durable-wire-run";
 const JOB: &str = "durable-wire-job";
 const CHILD_MODE: &str = "SQUAD_DURABLE_RETRY_CHILD";
 
+#[tokio::test]
+async fn counting_unknown_as_estimate_cannot_authorize_the_next_wire_attempt() {
+    use wiremock::{Mock, MockServer, ResponseTemplate, matchers::method};
+    let server = MockServer::start().await;
+    Mock::given(method("POST"))
+        .respond_with(
+            ResponseTemplate::new(429)
+                .insert_header("retry-after", "0")
+                .set_body_json(json!({"id":"rejected-but-potentially-billed",
+                "error":{"code":429,"message":"Rate limit exceeded"}})),
+        )
+        .mount(&server)
+        .await;
+    let temp = tempfile::tempdir().unwrap();
+    let path = temp.path().join("estimated-retry.sqlite");
+    let (store, mut db) = initialize(&path);
+    let (plan, bound) = plan(&db, false);
+    fund(&mut db, &plan);
+    let owner = AdmissionOwner::new(store, policy());
+    let client =
+        OpenRouterClient::new(&format!("{}/api/v1/", server.uri()), "fixture-key").unwrap();
+    let mut stream = owner
+        .stream_job(
+            plan.funded(&db, RUN).unwrap(),
+            &client,
+            CancellationToken::new(),
+        )
+        .unwrap();
+    loop {
+        let event = stream.next().await.expect("first terminal rejection");
+        if matches!(event, StreamEvent::AttemptFailed { attempt: 1, .. }) {
+            break;
+        }
+    }
+    let (id, state, estimated): (String, String, bool) = db
+        .query_row(
+            "SELECT start_id,state,estimated FROM admission_starts",
+            [],
+            |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)),
+        )
+        .unwrap();
+    assert_eq!(
+        state, "unknown",
+        "generation ID without cost preserves the first hold"
+    );
+    assert!(!estimated);
+    let settlement = finalize_unknown(
+        &mut db,
+        &id,
+        chrono::Utc::now().timestamp(),
+        EstimateDecision::CountReservedEstimate,
+    )
+    .unwrap();
+    assert!(settlement.estimated);
+    assert_eq!(settlement.counted_micros, bound);
+    let events = stream.collect::<Vec<_>>().await;
+    owner.flush_cleanup().unwrap();
+    assert_eq!(
+        server.received_requests().await.unwrap().len(),
+        1,
+        "a conservative estimate is not an actual provider receipt or permission to retry"
+    );
+    assert!(
+        !events
+            .iter()
+            .any(|event| matches!(event, StreamEvent::AttemptStarted { attempt: 2, .. }))
+    );
+    let saved: (String, bool, i64, String) = db.query_row(
+        "SELECT state,estimated,settled_cost_micros,provider_request_id FROM admission_starts WHERE start_id=?", [&id],
+        |r|Ok((r.get(0)?,r.get(1)?,r.get(2)?,r.get(3)?)),
+    ).unwrap();
+    assert_eq!(
+        saved,
+        (
+            "settled".into(),
+            true,
+            bound as i64,
+            "rejected-but-potentially-billed".into()
+        )
+    );
+    let daily =
+        squad_store::accounting::daily(&db, &chrono::Local::now().format("%Y-%m-%d").to_string())
+            .unwrap();
+    assert_eq!(
+        (
+            daily.spent_micros,
+            daily.reserved_micros,
+            daily.unknown_calls
+        ),
+        (bound as i64, 0, 0)
+    );
+}
+
 #[test]
 fn dropping_stale_unpolled_job_stream_preserves_replacement_funding() {
     let temp = tempfile::tempdir().unwrap();

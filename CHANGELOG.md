@@ -8,6 +8,8 @@ All notable changes to Squad will be documented in this file, following
 
 Changes since v0.9.0-beta.1.
 
+- **Fixed:** Counting an unresolved charge at its reserved maximum keeps that cost counted and never authorizes an automatic retry.
+
 - **Fixed:** A receipt for another generation cannot clear an unresolved call or restore spending room.
 - **Fixed:** Replacing a job first requires cancelling its unsent prepared calls, keeping their holds recoverable.
 - **Fixed:** Every provider POST has its own admission and durable attempt history; a saved rejection is settled before a quoted retry can send.
