@@ -6,6 +6,8 @@ All notable changes to Squad will be documented in this file, following
 
 ## Unreleased
 
+- **Fixed:** Keep replacement-key help private and make paid-review notices and cancellation fixtures agree with the configured Run/Back allowance.
+
 - **Fixed:** Wire failed-reply recovery to checked key replacement and a picker for the failed seat, preserve its price class and saved work, recommend only enabled actions, and keep retries behind ordinary spending admission. Key replacement applies only to the current run.
 - **Fixed:** Match paid preflight notices to the actual Enter default: Run within the confirmation limit, Back above it or without one.
 

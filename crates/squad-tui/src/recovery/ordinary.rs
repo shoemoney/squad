@@ -160,6 +160,7 @@ pub fn accounting(app: &App, work: WorkId) -> String {
             _ => None,
         });
     let attempt = state.map(|s| s.attempt);
+    let attempt_label = attempt.map_or_else(|| "unknown".into(), |n| n.to_string());
     let usage = app
         .session
         .snapshot
@@ -210,7 +211,7 @@ pub fn accounting(app: &App, work: WorkId) -> String {
         .values()
         .any(|c| c.work_id == Some(work) && !c.text.is_empty());
     format!(
-        "Work: {work}\ncharged: {charge}\nInput saved: {}\nPartial output saved: {}{}\nA retry is a new attempt and must pass the spending-limit check.",
+        "Work: {work} · attempt {attempt_label}\ncharged: {charge}\nInput saved: {}\nPartial output saved: {}{}\nA retry is a new attempt and must pass the spending-limit check.",
         if input { "yes" } else { "unknown" },
         if partial {
             "yes"

@@ -329,13 +329,14 @@ fn source_references_and_shared_script_progress_reach_the_ui() {
         plan.settings = serde_json::json!({"extractionRequired": true});
     }
     app.session.snapshot.preflights = vec![plan];
+    app.confirmation_limit_usd = 0.0; // Exercise the Back footer while checking source layout.
     let modal = draw(&mut app, 80, 24);
     assert!(
         modal.contains("Authoritative") && modal.contains("queue source"),
         "{modal}"
     );
     assert!(
-        modal.contains("▶ [Enter: Back to edit the request] · Y Confirm · Esc/n/q Back"),
+        modal.contains("▶ [Enter: Back (recommended)] · Y Run · Esc/n/q Back"),
         "{modal}"
     );
     app.input
@@ -343,7 +344,7 @@ fn source_references_and_shared_script_progress_reach_the_ui() {
         .unwrap();
     let expanded = draw(&mut app, 80, 24);
     assert!(
-        expanded.contains("▶ [Enter: Back to edit the request] · Y Confirm · Esc/n/q Back"),
+        expanded.contains("▶ [Enter: Back (recommended)] · Y Run · Esc/n/q Back"),
         "{expanded}"
     );
 }

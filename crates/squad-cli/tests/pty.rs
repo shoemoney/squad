@@ -4758,7 +4758,7 @@ async fn failed_reply_500_retry_model_picker_and_leave_are_real_host_choices_at_
     }
     use wiremock::ResponseTemplate;
     for (cols, rows) in [(80, 24), (120, 36)] {
-        for choice in [b'r', b'm', b'q'] {
+        for choice in *b"rmq" {
             let failure = ResponseTemplate::new(500).set_body_json(
                 serde_json::json!({"error":{"message":"retryable fixture failure"}}),
             );

@@ -55,6 +55,8 @@ fn cancelling_preview_restores_exact_composer_and_attachments_for_both_keys() {
         (KeyCode::Esc, true),
     ] {
         let mut a = app();
+        // Enter is Back in this explicit no-allowance cancellation fixture.
+        a.confirmation_limit_usd = 0.0;
         let draft = if debate {
             "@alpha @beta $debate Keep a bounded queue and daily backups"
         } else {
@@ -190,6 +192,8 @@ fn cancelled_guided_admission_restores_participant_editor_with_literal_material(
     use squad_tui::guided::{Door, Screen};
     for cancel in [KeyCode::Enter, KeyCode::Esc] {
         let mut a = app();
+        // Enter is Back in this explicit no-allowance cancellation fixture.
+        a.confirmation_limit_usd = 0.0;
         let material = "```\nOriginal plan with @literal targets\n```";
         a.guided.admission_origin = Some((
             Door::Break,

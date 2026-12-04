@@ -161,7 +161,7 @@ async fn canonical_flow_commands_quotes_recall_search_regeneration_export_stop_a
     });
     submit(&pty, &channel, "@a @b");
     pty.wait_for("cost preview", |screen| {
-        screen.contains("Confirm") || screen.contains("confirm")
+        screen.contains("Preflight") && screen.contains("Y Run")
     });
     pty.send(b"y");
     pty.wait_for("canonical verdict", |_| {

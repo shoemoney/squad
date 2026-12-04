@@ -3030,7 +3030,10 @@ fn shared_setup_and_room_reader_controls_do_what_their_footer_says() {
             state.key(&key(KeyCode::PageUp));
             assert_eq!(state.scroll, 0);
             state.key(&key(KeyCode::Char('/')));
-            if matches!(context, HelpContext::WizardKey | HelpContext::KeyCheck) {
+            if matches!(
+                context,
+                HelpContext::WizardKey | HelpContext::KeyCheck | HelpContext::ReplyKey
+            ) {
                 // Credential-entry help permits browsing but must never turn
                 // unbracketed pasted secrets into visible search text.
                 state.paste("tournament");
@@ -3282,7 +3285,11 @@ fn discard_confirmation_help_keeps_the_draft_and_safe_default() {
 
 #[test]
 fn credential_screen_help_never_echoes_typed_or_pasted_nonstandard_keys() {
-    for context in [HelpContext::WizardKey, HelpContext::KeyCheck] {
+    for context in [
+        HelpContext::WizardKey,
+        HelpContext::KeyCheck,
+        HelpContext::ReplyKey,
+    ] {
         let secret = "fixture-proxy-credential-without-standard-prefix";
         let mut state = HelpState::read_only(context);
         // Browse to another topic: credential protection follows the origin.

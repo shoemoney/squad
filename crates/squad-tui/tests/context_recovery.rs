@@ -641,7 +641,7 @@ fn repaired_roster_review_preselects_confirm_and_enter_submits_the_displayed_pla
         .map(|c| c.symbol())
         .collect();
     assert!(
-        text.contains("▶ [Enter/Y Confirm]") && text.contains("reserve $2.0000"),
+        text.contains("▶ [Enter/Y: Run (recommended)]") && text.contains("reserve $2.0000"),
         "{text}"
     );
     a.handle(
@@ -723,7 +723,7 @@ fn matching_checked_paid_prd_confirmation_preselects_approve_and_enter_confirms(
         .map(|cell| cell.symbol())
         .collect();
     assert!(
-        text.contains("[Enter/Y Confirm]") && text.contains("reserve $2.0000"),
+        text.contains("[Enter/Y: Run (recommended)]") && text.contains("reserve $2.0000"),
         "{text}"
     );
     a.handle(
@@ -745,6 +745,8 @@ fn unrelated_stale_and_native_direct_confirmations_keep_enter_to_cancel() {
         "native_direct",
     ] {
         let mut a = app();
+        // This cancellation fixture explicitly has no automatic run allowance.
+        a.confirmation_limit_usd = 0.0;
         a.session.dismiss_error();
         let request_id = EventId::new();
         let kind = if case == "different_contest" {
