@@ -856,6 +856,123 @@ mod tests {
         }
     }
 
+    #[cfg(unix)]
+    #[test]
+    fn deletion_releases_prepaid_jobs_once_across_process_death() {
+        use std::os::unix::process::ExitStatusExt;
+
+        const DATABASE: &str = "SQUAD_TEST_DELETE_PREPAID_DB";
+        const CHECKPOINT: &str = "SQUAD_TEST_DELETE_PREPAID_CHECKPOINT";
+        const DAY: &str = "2026-12-04";
+        if let Some(path) = std::env::var_os(DATABASE) {
+            let stop = std::env::var(CHECKPOINT).unwrap();
+            let mut db = Connection::open(path).unwrap();
+            super::delete_with(&mut db, |at| {
+                if at == stop {
+                    // Crash the real transaction without running any Rust destructors.
+                    let status = std::process::Command::new("/bin/kill")
+                        .args(["-KILL", &std::process::id().to_string()])
+                        .status()
+                        .unwrap();
+                    assert!(status.success());
+                    unreachable!("SIGKILL must terminate the child");
+                }
+                Ok(())
+            })
+            .unwrap();
+            panic!("deletion did not reach {stop}");
+        }
+
+        fn assert_holds(db: &Connection, reserved: i64, charged: i64, held: [i64; 2]) {
+            let spend = crate::accounting::daily(db, DAY).unwrap();
+            assert_eq!(spend.reserved_micros, reserved);
+            assert_eq!(spend.spent_micros, 42);
+            assert_eq!(spend.unknown_calls, 1);
+            let debited = db
+                .query_row("SELECT debited_micros FROM admission_runs", [], |r| {
+                    r.get::<_, i64>(0)
+                })
+                .unwrap();
+            assert_eq!(debited, charged);
+            let actual = db
+                .prepare("SELECT held_micros FROM admission_jobs ORDER BY job_id")
+                .unwrap()
+                .query_map([], |r| r.get::<_, i64>(0))
+                .unwrap()
+                .collect::<rusqlite::Result<Vec<_>>>()
+                .unwrap();
+            assert_eq!(actual, held);
+        }
+
+        for (stop, committed) in [("work", false), ("committed", true)] {
+            let root = tempfile::tempdir().unwrap();
+            let path = root.path().join("squad.db");
+            let mut db = Connection::open(&path).unwrap();
+            crate::schema::migrate(&mut db).unwrap();
+            // The 17 micros and one unknown call already existed before these
+            // two job holds. They must survive retirement.
+            db.execute_batch(
+                r#"
+                INSERT INTO spend_daily VALUES ('2026-12-04',42,317,1);
+                INSERT INTO admission_runs(run_id,ceiling_micros,debited_micros)
+                    VALUES ('retirement-test',1000,317);
+                INSERT INTO admission_jobs
+                    (run_id,job_id,fingerprint,contracts_json,original_fingerprint,
+                     original_amount_micros,original_choice,amount_micros,remaining_micros,
+                     held_micros,choice,day,approved)
+                    VALUES ('retirement-test','terminal','terminal-fingerprint','[]',
+                        'terminal-fingerprint',100,'paid',100,100,100,'paid','2026-12-04',1),
+                           ('retirement-test','unstarted','unstarted-fingerprint','[]',
+                        'unstarted-fingerprint',200,'paid',200,200,200,'paid','2026-12-04',1);
+                INSERT INTO admission_starts
+                    (start_id,run_id,job_id,scope,fingerprint,amount_micros,day,state,prepared_at)
+                    VALUES ('unknown-start','retirement-test','terminal','unknown-scope',
+                        'terminal-fingerprint',17,'2026-12-04','unknown','2026-12-04T00:00:00Z');
+            "#,
+            )
+            .unwrap();
+            db.pragma_update(None, "foreign_keys", false).unwrap();
+            db.execute_batch(r#"
+                INSERT INTO work(work_id,kind,target,context_id,trigger_event_seq,trigger_event_id,
+                    message_id,in_reply_to_message_id,status,epoch,attempt,scheduling_meta)
+                    VALUES ('01900000-0000-7000-8000-000000000001','reply','member','member',1,
+                        'trigger','message-1','parent','failed',1,1,
+                        '{"admissionOrigin":{"runId":"retirement-test","jobId":"terminal","fingerprint":"terminal-fingerprint","amountMicros":100,"priceClass":"Paid"}}'),
+                           ('01900000-0000-7000-8000-000000000002','reply','member','member',1,
+                        'trigger','message-2','parent','queued',1,1,
+                        '{"admissionOrigin":{"runId":"retirement-test","jobId":"unstarted","fingerprint":"unstarted-fingerprint","amountMicros":200,"priceClass":"Paid"}}');
+            "#).unwrap();
+            db.pragma_update(None, "foreign_keys", true).unwrap();
+            assert_holds(&db, 317, 317, [100, 200]);
+            drop(db);
+
+            let status = std::process::Command::new(std::env::current_exe().unwrap())
+                .args(["--exact", "session_lifecycle::tests::deletion_releases_prepaid_jobs_once_across_process_death"])
+                .env(DATABASE, &path)
+                .env(CHECKPOINT, stop)
+                .status()
+                .unwrap();
+            assert_eq!(status.signal(), Some(libc::SIGKILL), "{stop}: {status}");
+
+            let mut db = Connection::open(&path).unwrap();
+            if committed {
+                assert_holds(&db, 17, 17, [0, 0]);
+            } else {
+                assert_holds(&db, 317, 317, [100, 200]);
+            }
+            for _ in 0..2 {
+                super::delete(&mut db).unwrap();
+                assert_holds(&db, 17, 17, [0, 0]);
+                let unknown = db.query_row(
+                    "SELECT state,amount_micros FROM admission_starts WHERE start_id='unknown-start'",
+                    [],
+                    |r| Ok((r.get::<_, String>(0)?, r.get::<_, i64>(1)?)),
+                ).unwrap();
+                assert_eq!(unknown, ("unknown".to_owned(), 17));
+            }
+        }
+    }
+
     #[test]
     fn deletion_keeps_reconcilable_billing_evidence() {
         let mut db = Connection::open_in_memory().unwrap();
