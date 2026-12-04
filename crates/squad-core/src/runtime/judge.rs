@@ -29,7 +29,10 @@ impl squad_agents::worker::WorkExecutor for Executor {
         grant: &'a ExecutionGrant,
     ) -> std::pin::Pin<Box<dyn std::future::Future<Output = Option<u64>> + Send + 'a>> {
         Box::pin(async move {
-            if grant.work.kind != WorkKind::JudgeTournament {
+            if !matches!(
+                grant.work.kind,
+                WorkKind::Judge | WorkKind::JudgeRound | WorkKind::JudgeTournament
+            ) {
                 return None;
             }
             let mut grant = grant.clone();

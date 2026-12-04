@@ -339,3 +339,57 @@ fn missing_or_legacy_choice_cannot_authorize_a_free_to_paid_upgrade() {
             .unwrap();
     }
 }
+
+#[test]
+fn paid_debate_final_judge_uses_its_own_first_and_repair_quotes_without_growing_total() {
+    let store = Store::open(":memory:").unwrap();
+    let event = support::event(&store);
+    let mut final_judge = grant(event.base.id);
+    let mut round_judge = grant(event.base.id);
+    store.call(move |db| {
+        let tx = db.transaction()?;
+        tx.execute("INSERT INTO catalog VALUES ('test/price',1000000,65536,?,'[]',?)",params![json!({"prompt":"0.000001","completion":"0.000001"}).to_string(),chrono::Utc::now().to_rfc3339()])?;
+        for g in [&final_judge,&round_judge] { squad_store::work::insert(&tx,&g.work,&g.binding,None)?; }
+        let contest = ContestId::new(); let plan = PlanId::new(); let case = CaseId::new();
+        let approved = 23837;
+        let preflight = json!({"judgeOnly":true,"debateId":contest,"planId":plan,"expiresAt":chrono::Utc::now()+chrono::Duration::hours(1),"estimate":{"estimatedUsd":0.011612,"reservedUsd":0.023837,"remainingUsd":1.0,"modelCalls":2},"judgeModel":"test/price","confirmationRequired":false,"debaters":["alice","bob"],"rounds":1,"judgeRequested":true,"openingRoundRequired":false});
+        tx.execute("INSERT INTO contests(contest_id,kind,epoch,state_version,state_json,active,plan_json) VALUES (?,'debate',1,1,'{}',1,?)",params![contest.to_string(),preflight.to_string()])?;
+        tx.execute("INSERT INTO cases VALUES (?1,?2,1,?3,'test/price','{}',?4,NULL,'{}')",params![case.to_string(),format!("judge:{case}"),contest.to_string(),event.commit.seq.get()])?;
+        let engine = json!({"preflight":preflight,"members":[],"judge":{"nick":null,"input_usd_per_million":1.0,"output_usd_per_million":1.0},"calls":[
+            {"kind":"judge.round","round":1,"actor":"judge","input_tokens":1000,"visible_tokens":512,"reasoning_tokens":0,"attempts":2,"estimated_usd":0.001512},
+            {"kind":"judge","round":null,"actor":"judge","input_tokens":10000,"visible_tokens":100,"reasoning_tokens":0,"attempts":2,"estimated_usd":0.0101}]});
+        tx.execute("INSERT INTO contest_private_maps VALUES (?,'engine.plan',?)",params![contest.to_string(),engine.to_string()])?;
+        for (g,kind,round) in [(&mut final_judge,WorkKind::Judge,None),(&mut round_judge,WorkKind::JudgeRound,Some(1))] {
+            g.work.max_output_tokens=Some(if kind==WorkKind::JudgeRound {512}else{100});g.work.kind=kind.clone(); g.work.round=round; g.work.contest_id=Some(contest);g.work.debate_id=Some(contest);g.work.case_id=Some(case);g.work.target=Target::Judge;g.work.context_id=ContextId(format!("judge:{case}"));g.owner=ExecutorKey::Case(case);
+            let metadata=json!({"work":g.work,"binding":g.binding,"planId":plan,"attemptReservationMicros":approved/4,"selectedPriceClass":"paid"});
+            tx.execute("UPDATE work SET kind=?,max_output_tokens=?,target='judge',context_id=?,contest_id=?,debate_id=?,case_id=?,round=?,scheduling_meta=? WHERE work_id=?",params![serde_json::to_value(kind)?.as_str(),g.work.max_output_tokens,g.work.context_id.0,contest.to_string(),contest.to_string(),case.to_string(),round,metadata.to_string(),g.work.work_id.to_string()])?;
+        }
+        let pool=format!("plan:{plan}");a::reserve(&tx,&pool,None,"2026-12-04",approved,1000000)?;
+        tx.execute("UPDATE reservations SET plan_id=?,contest_id=? WHERE reservation_id=?",params![plan.to_string(),contest.to_string(),pool])?;
+        tx.execute("UPDATE contests SET plan_json=json_set(plan_json,'$.estimate.reservedUsd',0.023836)",[])?;
+        let refusal=a::start_priced(&tx,&final_judge,chrono::Utc::now(),"2026-12-04",Some(10000),1000000).expect_err("an old aggregate quote cannot authorize a larger sum of rounded attempt shares");
+        assert_eq!(refusal.domain_code(),Some(ErrorCode::COST_UNKNOWN));
+        assert!(refusal.to_string().contains("fresh quote"));
+        assert_eq!(tx.query_row("SELECT COUNT(*) FROM attempts",[],|r|r.get::<_,i64>(0))?,0);
+        assert_eq!(a::daily(&tx,"2026-12-04")?.reserved_micros,approved);
+        tx.execute("UPDATE contests SET plan_json=json_set(plan_json,'$.estimate.reservedUsd',0.023837)",[])?;
+        let oversize=a::start_priced(&tx,&final_judge,chrono::Utc::now(),"2026-12-04",Some(10001),1000000).expect_err("an actual rendered request above this invocation's own quote must not start");
+        assert_eq!(oversize.domain_code(),Some(ErrorCode::COST_UNKNOWN));
+        assert!(oversize.to_string().contains("fresh quote"));
+        assert_eq!(tx.query_row("SELECT COUNT(*) FROM attempts",[],|r|r.get::<_,i64>(0))?,0);
+        assert_eq!(a::daily(&tx,"2026-12-04")?.reserved_micros,approved);
+        let mut expected_remaining=approved;
+        for (mut g,input,amount) in [(final_judge.clone(),10000,10100),(final_judge.clone(),10100,10200),(round_judge.clone(),1000,1512),(round_judge.clone(),1512,2025)] {
+            if input==10100 || input==1512 { g.work.attempt=2; }
+            tx.execute("UPDATE work SET attempt=? WHERE work_id=?",params![g.work.attempt,g.work.work_id.to_string()])?;
+            a::start_priced(&tx,&g,chrono::Utc::now(),"2026-12-04",Some(input),1000000)?;
+            let held:i64=tx.query_row("SELECT amount_micros FROM reservations WHERE work_id=? AND attempt=?",params![g.work.work_id.to_string(),g.work.attempt],|r|r.get(0))?;
+            assert_eq!(held,amount);
+            expected_remaining-=amount;
+            assert_eq!(tx.query_row("SELECT amount_micros FROM reservations WHERE reservation_id=?",[&pool],|r|r.get::<_,i64>(0))?,expected_remaining);
+        }
+        assert_eq!(expected_remaining,0);
+        assert_eq!(a::daily(&tx,"2026-12-04")?.reserved_micros,approved);
+        tx.commit()?;Ok(())
+    }).unwrap();
+}

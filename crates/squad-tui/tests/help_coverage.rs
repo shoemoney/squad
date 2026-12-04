@@ -1774,7 +1774,9 @@ async fn every_starter_runs_to_completion_against_the_offline_fixture() {
                                 .unwrap();
                             assert!(
                                 matches!(status, "COMPLETE" | "COMPLETED"),
-                                "{command}: {raw}"
+                                "{command}: {raw}; work: {:?}; recent events: {:?}",
+                                db.prepare("SELECT kind,status,error_json FROM work ORDER BY rowid DESC LIMIT 16").unwrap().query_map([], |r| Ok((r.get::<_,String>(0)?,r.get::<_,String>(1)?,r.get::<_,Option<String>>(2)?))).unwrap().collect::<Result<Vec<_>,_>>().unwrap(),
+                                db.prepare("SELECT kind,substr(payload,1,4000) FROM events ORDER BY seq DESC LIMIT 12").unwrap().query_map([], |r| Ok((r.get::<_,String>(0)?,r.get::<_,String>(1)?))).unwrap().collect::<Result<Vec<_>,_>>().unwrap()
                             );
                             break;
                         }

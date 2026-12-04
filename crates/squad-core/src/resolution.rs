@@ -265,6 +265,9 @@ pub(crate) async fn reconcile_probes(
     store: &Store,
     client: &squad_agents::openrouter::OpenRouterClient,
 ) -> squad_store::Result<()> {
+    // A quick reopen can precede the orphan grace; the normal five-second
+    // recovery loop must revisit those rows even when no generation ID exists.
+    settle_orphaned_probes(store)?;
     let rows = store.call(|db| {
         let mut q = db.prepare("SELECT work_id,target,model,attempt,provider_request_id FROM attempts WHERE unresolved=1 AND provider_request_id IS NOT NULL AND context_id=('probe:' || target)")?;
         Ok(q.query_map([], |r| Ok((r.get::<_,String>(0)?,r.get::<_,String>(1)?,r.get::<_,String>(2)?,r.get::<_,u32>(3)?,r.get::<_,String>(4)?)))?.collect::<Result<Vec<_>,_>>()?)
