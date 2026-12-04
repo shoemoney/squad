@@ -31,6 +31,8 @@ import fcntl
 import termios
 
 ROOT = Path(__file__).resolve().parents[2]
+from suite_limits import SUITE_WALL_SECONDS, TUI_LAUNCH_SECONDS
+
 FACTORY = '/usr/bin:/bin:/usr/sbin:/sbin'
 SUITES = {
     'cli': ('test/v1.0.0-e2e-inventory-cli', 'run-all.sh', 'FEATURES.md'),
@@ -285,7 +287,7 @@ def merge_development(shipping, observed, selected, binary, sha256, commit, poli
             failed = [n + ': failed without a message' for n in proof.get('journeys', []) if journeys.get(n, {}).get('status') == 'FAIL']
             if failed:
                 proof['detail'] = '; '.join(failed)
-        if proof.get('status') in ('NEEDS_DEV_BUILD', 'NOT_APPLICABLE') or '24 minute suite launch budget exhausted' in str(proof.get('detail', '')) or ('examples/mock_openrouter' in str(proof.get('detail', '')) and 'No such file' in str(proof.get('detail', ''))):
+        if proof.get('status') in ('NEEDS_DEV_BUILD', 'NOT_APPLICABLE') or 'suite launch budget exhausted' in str(proof.get('detail', '')) or ('examples/mock_openrouter' in str(proof.get('detail', '')) and 'No such file' in str(proof.get('detail', ''))):
             proof['observed_status'] = proof.get('status')
             proof.update(status='NOT_RUN', reason='required development observation did not execute')
         binary_rows({identifier: proof}, 'development', binary, sha256, commit)
@@ -380,6 +382,7 @@ class Verification:
         self.data = dict(schema_version=1, tag=args.tag, method=args.method,
                          platform=platform.platform(), factory_path=FACTORY,
                          checks={}, suites={}, limitations=[], sandbox=str(self.work),
+                         suite_wall_seconds=SUITE_WALL_SECONDS, tui_launch_seconds=TUI_LAUNCH_SECONDS,
                          execution_uid=os.getuid(),
                          os_release=Path('/etc/os-release').read_text() if Path('/etc/os-release').is_file() else None,
                          controller_sha=sp.check_output(['git', 'rev-parse', 'HEAD'], cwd=ROOT, text=True).strip())
@@ -556,7 +559,7 @@ class Verification:
             command = ['/bin/bash', tree / 'scripts/e2e/run-mcp-data.sh']
         else:
             raise RuntimeError('no development execution adapter for ' + name)
-        rc = self.run(command, 'suite-' + name + '-development.log', devenv, cwd=tree, timeout=2100)
+        rc = self.run(command, 'suite-' + name + '-development.log', devenv, cwd=tree, timeout=SUITE_WALL_SECONDS[name])
         observed = json.loads(destination.read_text(), object_pairs_hook=unique_object) if destination.is_file() else {}
         check_candidate(observed, binary, self.devhash)
         if digest(binary) != self.devhash:
@@ -829,7 +832,7 @@ class Verification:
                     self.migration_fixture(suiteenv)
                 if digest(self.bin) != self.data['binary_sha256']:
                     raise RuntimeError('Installed binary changed before suite execution')
-                rc = self.run(cmd, 'suite-' + name + '.log', suiteenv, cwd=tree, timeout=2100)
+                rc = self.run(cmd, 'suite-' + name + '.log', suiteenv, cwd=tree, timeout=SUITE_WALL_SECONDS[name])
                 if digest(self.bin) != self.data['binary_sha256']:
                     raise RuntimeError('Installed binary changed during suite execution')
                 raw = json.loads(dest.read_text(), object_pairs_hook=unique_object) if dest.is_file() else {}

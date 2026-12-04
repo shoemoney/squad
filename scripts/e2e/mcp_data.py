@@ -2203,7 +2203,11 @@ async def writer_marker_case():
             before = marker.read_bytes()
             for args in (("sessions", "--json"), ("-r", "send", "@member0 Continue safely", "--json")):
                 code, out, err = await cli(home, provider, *args)
-                check(code == 0 and not err and isinstance(json.loads(out), dict), "JSON writer advisory polluted output or failed")
+                documents = ([json.loads(out)] if args[0] == "sessions" else
+                             [json.loads(line) for line in out.splitlines() if line.strip()])
+                check(code == 0 and not err and documents and all(isinstance(value, dict) for value in documents),
+                      "JSON writer advisory polluted output or failed")
+                check("written by Squad 9.0.0" not in out + err, "writer advisory belongs to human output only")
                 check(marker.read_bytes() == before, "downgrade overwrote highest writer version")
             code, out, err = await cli(home, provider, "sessions")
             check(code == 0 and "written by Squad 9.0.0" in out + err, "human writer advisory missing")

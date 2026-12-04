@@ -20,6 +20,8 @@ import time
 from types import SimpleNamespace
 
 ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT / "scripts/release"))
+from suite_limits import TUI_LAUNCH_SECONDS
 sys.path.insert(0, str(ROOT / "scripts/review-kit/v2"))
 from modes_a import Journey as KitJourney, MATERIAL as A_MATERIAL
 from modes_c import MATERIAL as C_MATERIAL
@@ -415,7 +417,8 @@ def main():
     subprocess.run([sys.executable, str(Path(__file__).with_name('tui_inventory.py')), '--check'], check=True)
     out = (args.output or Path('/tmp')/('squad-e2e-tui-'+time.strftime('%Y%m%d-%H%M%S'))).resolve()
     out.mkdir(parents=True, exist_ok=False)
-    manifest = dict(pty_harness=str(args.pty_harness) if args.pty_harness else None, pty_harness_sha256=hashlib.sha256(args.pty_harness.read_bytes()).hexdigest() if args.pty_harness else None, binary=str(binary), binary_sha256=hashlib.sha256(binary.read_bytes()).hexdigest(), provider_sha256=hashlib.sha256(provider.read_bytes()).hexdigest() if provider.is_file() else None, driver_sha256=hashlib.sha256(Path(__file__).read_bytes()).hexdigest(), inventory_sha256=hashlib.sha256((ROOT/'docs/e2e/features-tui.md').read_bytes()).hexdigest(), candidate_source=args.source_commit, workspace_revision=subprocess.check_output(['git','rev-parse','HEAD'],cwd=ROOT,text=True).strip(), fast=args.fast)
+    print(f"TUI full launch budget: {TUI_LAUNCH_SECONDS // 60} minutes; all assertions and per-journey deadlines remain required", flush=True)
+    manifest = dict(launch_budget_seconds=TUI_LAUNCH_SECONDS, pty_harness=str(args.pty_harness) if args.pty_harness else None, pty_harness_sha256=hashlib.sha256(args.pty_harness.read_bytes()).hexdigest() if args.pty_harness else None, binary=str(binary), binary_sha256=hashlib.sha256(binary.read_bytes()).hexdigest(), provider_sha256=hashlib.sha256(provider.read_bytes()).hexdigest() if provider.is_file() else None, driver_sha256=hashlib.sha256(Path(__file__).read_bytes()).hexdigest(), inventory_sha256=hashlib.sha256((ROOT/'docs/e2e/features-tui.md').read_bytes()).hexdigest(), candidate_source=args.source_commit, workspace_revision=subprocess.check_output(['git','rev-parse','HEAD'],cwd=ROOT,text=True).strip(), fast=args.fast)
     # The hook name is compiled only with review-state. Absence proves these
     # structured-state journeys need a different build; never guess their state.
     if not review_capable and not args.installed:
@@ -459,7 +462,7 @@ def main():
                 (out/'journeys.json').write_text(json.dumps(rows,indent=2))
             return
         try:
-            if begin-started > 24*60: raise TimeoutError('24 minute suite launch budget exhausted')
+            if begin-started > TUI_LAUNCH_SECONDS: raise TimeoutError(f'{TUI_LAUNCH_SECONDS // 60} minute suite launch budget exhausted')
             fn(); status='XPASS' if defect else 'PASS'; error=None
         except Exception as exc:
             status='XFAIL' if defect and isinstance(exc,AssertionError) else 'FAIL'; error=str(exc)
