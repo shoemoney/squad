@@ -78,8 +78,9 @@ gh run list --workflow ci.yml --commit "$(git rev-parse HEAD)" --limit 10
 ```
 
 Verify all CI jobs on that exact SHA are green; a plan does not prove tests.
-The changelog's beta section is dated 2026-12-02; update the date if publication
-moves. Review the extracted section, including its size and user-facing wording.
+The beta was published on 2026-12-03. Date future changelog sections for their
+actual publication day. Review the extracted section, including its size and
+user-facing wording.
 Do not include private reports or credentials in release notes.
 
 Before tagging, inspect the Actions queue and runner availability. CI no longer

@@ -938,8 +938,13 @@ These are the complete v1 slash forms accepted through the shared parser. Their 
 | Code | Meaning |
 |---|---|
 | `0` | Requested operation succeeded; a waiting send completed successfully, or a no-wait send obtained a successful submission result |
-| `1` | Configuration, startup, lock, provider, execution, confirmation, export, storage, or required diagnostic failure |
+| `1` | Operation failed or human intervention required |
 | `2` | Invalid command-line syntax or flag combination |
+| `3` | Configuration or credentials |
+| `4` | Storage or session failure |
+| `5` | Unavailable provider or runtime |
+| `6` | Budget refusal |
+| `7` | Daily free-request quota paused the operation; completed work is retained; JSON includes reset and resume information |
 | `130` | Interrupted with Ctrl+C after cleanup |
 
 A waiting send exits 1 if any addressed execution ends in terminal failure, even when other addressed replies succeed. Report the successful replies before exiting. Shared command errors retain their exact messages. A round recorded as unscored after exhausted `judge.round` attempts is not by itself a terminal execution failure.

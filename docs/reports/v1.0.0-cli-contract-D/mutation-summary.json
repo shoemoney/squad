@@ -1,0 +1,933 @@
+{
+  "distinct": 29,
+  "attempts": 33,
+  "killed": 29,
+  "sourceRestored": true,
+  "results": [
+    {
+      "id": "D4-quota-status",
+      "case": "quota_output",
+      "file": "crates/squad-cli/src/send.rs",
+      "old": "return Ok(7);",
+      "new": "return Ok(5);",
+      "mutantSha256": "447896a1f1aca230f12dba4ccc660871155ba811891a327627a37d545842e24e",
+      "returncode": 1,
+      "report": "D4-quota-status.json",
+      "runValid": true,
+      "identityError": null,
+      "killed": true,
+      "sourceHead": "9da7744f59b14e1240d0139b09a3e68619ee0bdf",
+      "sourceRestored": true,
+      "sourceSha256": {
+        "main": "bed499eb19813cdb79204027c23b35e7e370c2373ee3c9f410d4882a680e5280",
+        "send": "08603ee38d02c13c1de42adf5642369a46b3fc41fd63a6f600fcb591faac5ed9",
+        "catalog": "bf6bf10934125c7c536aba186e3f2f2e07ce2e787ed36042939ed22ada0a6146"
+      },
+      "failure": [
+        {
+          "status": "FAIL",
+          "name": "quota_output",
+          "error": "{'args': ['send', '@member0 quota test'], 'environment': [], 'exit': 5, 'binarySha256': '92c1bb84923b563cac5654cdbe8e105c8c32f3d3b5dcc0bece857f42ccfc2c45', 'stdout': '', 'stderr': 'Accepted.\\nAccount daily free-request quota exhausted; completed work is saved. Resets 2099-12-31 18:00:00 -06:00 (-06:",
+          "traceback": "Traceback (most recent call last):\n  File \"/Users/shoemoney/.t3/worktrees/Squad/fix-v1.0.0-cli-contract-79260939ff0eec6b/scripts/e2e/suite.py\", line 1145, in main\n    CASES[name](room)\n    ~~~~~~~~~~~^^^^^^\n  File \"/Users/shoemoney/.t3/worktrees/Squad/fix-v1.0.0-cli-contract-79260939ff0eec6b/scripts/e2e/semantic_cases.py\", line 41, in quota_output\n    out = child.invoke('send', '@member0 quota test', *flags, code=7)\n  File \"/Users/shoemoney/.t3/worktrees/Squad/fix-v1.0.0-cli-contract-79260939ff0eec6b/scripts/e2e/suite.py\", line 120, in invoke\n    assert result.returncode == code, self.commands[-1]"
+        }
+      ]
+    },
+    {
+      "id": "D5-quote",
+      "case": "send_resume_export",
+      "file": "crates/squad-cli/src/send.rs",
+      "old": "meta.quote.push(record.event_id);",
+      "new": "let _ = record.event_id;",
+      "mutantSha256": "923a9a6506b9a60ad83312156f025d010df8dfc015f9ac74d3fd73fbe56a0741",
+      "returncode": 1,
+      "report": "D5-quote.json",
+      "runValid": true,
+      "identityError": null,
+      "killed": true,
+      "sourceHead": "9da7744f59b14e1240d0139b09a3e68619ee0bdf",
+      "sourceRestored": true,
+      "sourceSha256": {
+        "main": "bed499eb19813cdb79204027c23b35e7e370c2373ee3c9f410d4882a680e5280",
+        "send": "08603ee38d02c13c1de42adf5642369a46b3fc41fd63a6f600fcb591faac5ed9",
+        "catalog": "bf6bf10934125c7c536aba186e3f2f2e07ce2e787ed36042939ed22ada0a6146"
+      },
+      "failure": [
+        {
+          "status": "FAIL",
+          "name": "send_resume_export",
+          "error": "'quote'",
+          "traceback": "Traceback (most recent call last):\n  File \"/Users/shoemoney/.t3/worktrees/Squad/fix-v1.0.0-cli-contract-79260939ff0eec6b/scripts/e2e/suite.py\", line 1145, in main\n    CASES[name](room)\n    ~~~~~~~~~~~^^^^^^\n  File \"/Users/shoemoney/.t3/worktrees/Squad/fix-v1.0.0-cli-contract-79260939ff0eec6b/scripts/e2e/suite.py\", line 708, in send_resume_export\n    assert payload['quote'] == [quoted_id] and payload['resolvedQuotes'][0]['eventId'] == quoted_id, payload\n           ~~~~~~~^^^^^^^^^\nKeyError: 'quote'"
+        }
+      ]
+    },
+    {
+      "id": "D5-verbose",
+      "case": "send_resume_export",
+      "file": "crates/squad-cli/src/send.rs",
+      "old": "args.verbose",
+      "new": "false",
+      "mutantSha256": "1c79dc66db6651c1f66ad8d85a690e80c5c12398da1ac02a77c890958f236860",
+      "returncode": 1,
+      "report": "D5-verbose.json",
+      "runValid": true,
+      "identityError": null,
+      "killed": true,
+      "sourceHead": "9da7744f59b14e1240d0139b09a3e68619ee0bdf",
+      "sourceRestored": true,
+      "sourceSha256": {
+        "main": "bed499eb19813cdb79204027c23b35e7e370c2373ee3c9f410d4882a680e5280",
+        "send": "08603ee38d02c13c1de42adf5642369a46b3fc41fd63a6f600fcb591faac5ed9",
+        "catalog": "bf6bf10934125c7c536aba186e3f2f2e07ce2e787ed36042939ed22ada0a6146"
+      },
+      "failure": [
+        {
+          "status": "FAIL",
+          "name": "send_resume_export",
+          "error": "('verbose must stream usage in commit order', [1, 2, 9, 10, 12, 11])",
+          "traceback": "Traceback (most recent call last):\n  File \"/Users/shoemoney/.t3/worktrees/Squad/fix-v1.0.0-cli-contract-79260939ff0eec6b/scripts/e2e/suite.py\", line 1145, in main\n    CASES[name](room)\n    ~~~~~~~~~~~^^^^^^\n  File \"/Users/shoemoney/.t3/worktrees/Squad/fix-v1.0.0-cli-contract-79260939ff0eec6b/scripts/e2e/suite.py\", line 684, in send_resume_export\n    assert sequence == sorted(sequence), ('verbose must stream usage in commit order', sequence)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nAssertionError: ('verbose must stream usage in commit order', [1, 2, 9, 10, 12, 11])"
+        }
+      ]
+    },
+    {
+      "id": "D5-tournament-tokens",
+      "case": "mode_tournament",
+      "file": "crates/squad-cli/src/send.rs",
+      "old": "input.tournament_entry_tokens = args.tournament_entry_tokens;",
+      "new": "input.tournament_entry_tokens = None;",
+      "mutantSha256": "26dfe14a4089de412f8785642e29b502fa642611194fba1b4b14d5fbbdb482cf",
+      "returncode": 1,
+      "report": "D5-tournament-tokens.json",
+      "runValid": true,
+      "identityError": null,
+      "killed": true,
+      "sourceHead": "9da7744f59b14e1240d0139b09a3e68619ee0bdf",
+      "sourceRestored": true,
+      "sourceSha256": {
+        "main": "bed499eb19813cdb79204027c23b35e7e370c2373ee3c9f410d4882a680e5280",
+        "send": "08603ee38d02c13c1de42adf5642369a46b3fc41fd63a6f600fcb591faac5ed9",
+        "catalog": "bf6bf10934125c7c536aba186e3f2f2e07ce2e787ed36042939ed22ada0a6146"
+      },
+      "failure": [
+        {
+          "status": "FAIL",
+          "name": "mode_tournament",
+          "error": "{'contestId': '01a24062-e30c-737c-98d9-b53d061366be', 'entrants': ['member0', 'member1', 'member2', 'member3', 'member4', 'member5', 'perplexity'], 'entryTokens': 8192, 'judgeModel': 'fixture/judge', 'prompt': 'Propose a service', 'promptMessageId': '01a24062-e30a-7609-8960-619c158b0720', 'totalRoun",
+          "traceback": "Traceback (most recent call last):\n  File \"/Users/shoemoney/.t3/worktrees/Squad/fix-v1.0.0-cli-contract-79260939ff0eec6b/scripts/e2e/suite.py\", line 1145, in main\n    CASES[name](room)\n    ~~~~~~~~~~~^^^^^^\n  File \"/Users/shoemoney/.t3/worktrees/Squad/fix-v1.0.0-cli-contract-79260939ff0eec6b/scripts/e2e/suite.py\", line 830, in <lambda>\n    case('mode_' + _mode)(lambda room, mode=_mode: mode_run(room, mode))\n                                                   ~~~~~~~~^^^^^^^^^^^^\n  File \"/Users/shoemoney/.t3/worktrees/Squad/fix-v1.0.0-cli-contract-79260939ff0eec6b/scripts/e2e/suite.py\", line 784, in mode_run"
+        }
+      ]
+    },
+    {
+      "id": "D6-skip-ping",
+      "case": "network_policy",
+      "file": "crates/squad-cli/src/main.rs",
+      "old": "cli.skip_ping",
+      "new": "false",
+      "mutantSha256": "2b6c955ba1be9cd5fdab33058772a5d4c5eed67bb4bcaffe98a69ec1e422271e",
+      "returncode": 1,
+      "report": "D6-skip-ping.json",
+      "runValid": true,
+      "identityError": null,
+      "killed": true,
+      "sourceHead": "9da7744f59b14e1240d0139b09a3e68619ee0bdf",
+      "sourceRestored": true,
+      "sourceSha256": {
+        "main": "bed499eb19813cdb79204027c23b35e7e370c2373ee3c9f410d4882a680e5280",
+        "send": "08603ee38d02c13c1de42adf5642369a46b3fc41fd63a6f600fcb591faac5ed9",
+        "catalog": "bf6bf10934125c7c536aba186e3f2f2e07ce2e787ed36042939ed22ada0a6146"
+      },
+      "failure": [
+        {
+          "status": "FAIL",
+          "name": "network_policy",
+          "error": "('--no-ping', [{'method': 'POST', 'path': '/api/v1/chat/completions', 'body': {'max_tokens': 2048, 'messages': [{'content': 'Answer with one word \"ping\".', 'role': 'user'}], 'model': 'fixture/member0', 'plugins': [{'enabled': False, 'id': 'web'}], 'reasoning': {'effort': 'low'}, 'stream': False}, 's",
+          "traceback": "Traceback (most recent call last):\n  File \"/Users/shoemoney/.t3/worktrees/Squad/fix-v1.0.0-cli-contract-79260939ff0eec6b/scripts/e2e/suite.py\", line 1145, in main\n    CASES[name](room)\n    ~~~~~~~~~~~^^^^^^\n  File \"/Users/shoemoney/.t3/worktrees/Squad/fix-v1.0.0-cli-contract-79260939ff0eec6b/scripts/e2e/semantic_cases.py\", line 78, in network_policy\n    assert not suppressed, (flag, suppressed)\n           ^^^^^^^^^^^^^^\nAssertionError: ('--no-ping', [{'method': 'POST', 'path': '/api/v1/chat/completions', 'body': {'max_tokens': 2048, 'messages': [{'content': 'Answer with one word \"ping\".', 'role': 'user'}], 'model': 'fixture/member0', 'plugins': [{'enabled': False, 'id': 'web'}], 'reasoning': {'effort': 'low'}, 'stream': False}, 'status': 200}, {'method': 'POST', '"
+        }
+      ]
+    },
+    {
+      "id": "D6-force-ping",
+      "case": "network_policy",
+      "file": "crates/squad-cli/src/main.rs",
+      "old": "cli.force_ping",
+      "new": "false",
+      "mutantSha256": "2b5507eb981948fa0c1780e59ac42da2c892a199aa757a6b28b0a967bfc8071f",
+      "returncode": 1,
+      "report": "D6-force-ping.json",
+      "runValid": true,
+      "identityError": null,
+      "killed": true,
+      "sourceHead": "9da7744f59b14e1240d0139b09a3e68619ee0bdf",
+      "sourceRestored": true,
+      "sourceSha256": {
+        "main": "bed499eb19813cdb79204027c23b35e7e370c2373ee3c9f410d4882a680e5280",
+        "send": "08603ee38d02c13c1de42adf5642369a46b3fc41fd63a6f600fcb591faac5ed9",
+        "catalog": "bf6bf10934125c7c536aba186e3f2f2e07ce2e787ed36042939ed22ada0a6146"
+      },
+      "failure": [
+        {
+          "status": "FAIL",
+          "name": "network_policy",
+          "error": "('--ping', [])",
+          "traceback": "Traceback (most recent call last):\n  File \"/Users/shoemoney/.t3/worktrees/Squad/fix-v1.0.0-cli-contract-79260939ff0eec6b/scripts/e2e/suite.py\", line 1145, in main\n    CASES[name](room)\n    ~~~~~~~~~~~^^^^^^\n  File \"/Users/shoemoney/.t3/worktrees/Squad/fix-v1.0.0-cli-contract-79260939ff0eec6b/scripts/e2e/semantic_cases.py\", line 83, in network_policy\n    assert {r['body']['model'] for r in forced}==expected and len(forced)==len(expected), (flag, forced)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nAssertionError: ('--ping', [])"
+        }
+      ]
+    },
+    {
+      "id": "D6-no-catalog-update",
+      "case": "network_policy",
+      "file": "crates/squad-cli/src/main.rs",
+      "old": "cli.no_catalog_update",
+      "new": "false",
+      "mutantSha256": "d057daba0a54f13a3fee642f8dd15022d8c203c5fe3b74d1ae89f597dad06205",
+      "returncode": 1,
+      "report": "D6-no-catalog-update.json",
+      "runValid": true,
+      "identityError": null,
+      "killed": true,
+      "sourceHead": "9da7744f59b14e1240d0139b09a3e68619ee0bdf",
+      "sourceRestored": true,
+      "sourceSha256": {
+        "main": "bed499eb19813cdb79204027c23b35e7e370c2373ee3c9f410d4882a680e5280",
+        "send": "08603ee38d02c13c1de42adf5642369a46b3fc41fd63a6f600fcb591faac5ed9",
+        "catalog": "bf6bf10934125c7c536aba186e3f2f2e07ce2e787ed36042939ed22ada0a6146"
+      },
+      "failure": [
+        {
+          "status": "FAIL",
+          "name": "network_policy",
+          "error": "catalog suppression failed while enabled",
+          "traceback": "Traceback (most recent call last):\n  File \"/Users/shoemoney/.t3/worktrees/Squad/fix-v1.0.0-cli-contract-79260939ff0eec6b/scripts/e2e/suite.py\", line 1145, in main\n    CASES[name](room)\n    ~~~~~~~~~~~^^^^^^\n  File \"/Users/shoemoney/.t3/worktrees/Squad/fix-v1.0.0-cli-contract-79260939ff0eec6b/scripts/e2e/semantic_cases.py\", line 110, in network_policy\n    assert not fetches('--no-catalog-update','catalog','--refresh'), 'catalog suppression failed while enabled'\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nAssertionError: catalog suppression failed while enabled"
+        }
+      ]
+    },
+    {
+      "id": "D6-refresh",
+      "case": "network_policy",
+      "file": "crates/squad-cli/src/main.rs",
+      "old": "catalog_options.refresh = *refresh;",
+      "new": "catalog_options.refresh = false;",
+      "mutantSha256": "d3267010b9b3b3cd11272cb4c96b895d0b9b3c163aa8b2da6be32215ee206632",
+      "returncode": 1,
+      "report": "D6-refresh.json",
+      "runValid": true,
+      "identityError": null,
+      "killed": true,
+      "sourceHead": "9da7744f59b14e1240d0139b09a3e68619ee0bdf",
+      "sourceRestored": true,
+      "sourceSha256": {
+        "main": "bed499eb19813cdb79204027c23b35e7e370c2373ee3c9f410d4882a680e5280",
+        "send": "08603ee38d02c13c1de42adf5642369a46b3fc41fd63a6f600fcb591faac5ed9",
+        "catalog": "bf6bf10934125c7c536aba186e3f2f2e07ce2e787ed36042939ed22ada0a6146"
+      },
+      "failure": [
+        {
+          "status": "FAIL",
+          "name": "network_policy",
+          "error": "[]",
+          "traceback": "Traceback (most recent call last):\n  File \"/Users/shoemoney/.t3/worktrees/Squad/fix-v1.0.0-cli-contract-79260939ff0eec6b/scripts/e2e/suite.py\", line 1145, in main\n    CASES[name](room)\n    ~~~~~~~~~~~^^^^^^\n  File \"/Users/shoemoney/.t3/worktrees/Squad/fix-v1.0.0-cli-contract-79260939ff0eec6b/scripts/e2e/semantic_cases.py\", line 109, in network_policy\n    assert {r['path'] for r in refreshed}=={'/api/v1/models','/api/v1/catalog.json'}, refreshed\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nAssertionError: []"
+        }
+      ]
+    },
+    {
+      "id": "D7-user_name",
+      "case": "environment_effects",
+      "file": "crates/squad-cli/src/main.rs",
+      "old": "    let mut options = squad_protocol::config::LoadOptions::from_environment(cwd, &environment);",
+      "new": "    environment.remove(\"SQUAD_USER_NAME\");\n    let mut options = squad_protocol::config::LoadOptions::from_environment(cwd, &environment);",
+      "mutantSha256": "0be275a41e47310e0072596cbb9082eab29f55e699d27ed097bdcaf280dd8e3f",
+      "returncode": 1,
+      "report": "D7-user_name.json",
+      "runValid": true,
+      "identityError": null,
+      "killed": true,
+      "sourceHead": "9da7744f59b14e1240d0139b09a3e68619ee0bdf",
+      "sourceRestored": true,
+      "sourceSha256": {
+        "main": "bed499eb19813cdb79204027c23b35e7e370c2373ee3c9f410d4882a680e5280",
+        "send": "08603ee38d02c13c1de42adf5642369a46b3fc41fd63a6f600fcb591faac5ed9",
+        "catalog": "bf6bf10934125c7c536aba186e3f2f2e07ce2e787ed36042939ed22ada0a6146"
+      },
+      "failure": [
+        {
+          "status": "FAIL",
+          "name": "environment_effects",
+          "error": "You are @member0, running model fixture/member0, in Squad. The complete configured room-member roster is [\"member0\",\"member1\",\"member2\",\"member3\",\"member4\",\"member5\",\"perplexity\"]. The human's name is \"the user\"; their routing identity is @me. The summoned evaluator is @judge, separate from every ro",
+          "traceback": "Traceback (most recent call last):\n  File \"/Users/shoemoney/.t3/worktrees/Squad/fix-v1.0.0-cli-contract-79260939ff0eec6b/scripts/e2e/suite.py\", line 1145, in main\n    CASES[name](room)\n    ~~~~~~~~~~~^^^^^^\n  File \"/Users/shoemoney/.t3/worktrees/Squad/fix-v1.0.0-cli-contract-79260939ff0eec6b/scripts/e2e/semantic_cases.py\", line 150, in environment_effects\n    assert 'D7-HUMAN-437' in content and 'D7-PERSONA-829' in content and '73 words' in content, content\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nAssertionError: You are @member0, running model fixture/member0, in Squad. The complete configured room-member roster is [\"member0\",\"member1\",\"member2\",\"member3\",\"member4\",\"member5\",\"perplexity\"]. The human's name is \"the user\"; their routing identity is @me. The summoned evaluator is @judge, separate from every room member. You see only the messag"
+        }
+      ]
+    },
+    {
+      "id": "D7-persona_member0",
+      "case": "environment_effects",
+      "file": "crates/squad-cli/src/main.rs",
+      "old": "    let mut options = squad_protocol::config::LoadOptions::from_environment(cwd, &environment);",
+      "new": "    environment.remove(\"SQUAD_PERSONA_MEMBER0\");\n    let mut options = squad_protocol::config::LoadOptions::from_environment(cwd, &environment);",
+      "mutantSha256": "1acf62570670aa302242abb1710e9a484fc200191b9a6eb49f9cec26978fa195",
+      "returncode": 1,
+      "report": "D7-persona_member0.json",
+      "runValid": true,
+      "identityError": null,
+      "killed": true,
+      "sourceHead": "9da7744f59b14e1240d0139b09a3e68619ee0bdf",
+      "sourceRestored": true,
+      "sourceSha256": {
+        "main": "bed499eb19813cdb79204027c23b35e7e370c2373ee3c9f410d4882a680e5280",
+        "send": "08603ee38d02c13c1de42adf5642369a46b3fc41fd63a6f600fcb591faac5ed9",
+        "catalog": "bf6bf10934125c7c536aba186e3f2f2e07ce2e787ed36042939ed22ada0a6146"
+      },
+      "failure": [
+        {
+          "status": "FAIL",
+          "name": "environment_effects",
+          "error": "You are @member0, running model fixture/member0, in Squad. The complete configured room-member roster is [\"member0\",\"member1\",\"member2\",\"member3\",\"member4\",\"member5\",\"perplexity\"]. The human's name is \"D7-HUMAN-437\"; their routing identity is @me. The summoned evaluator is @judge, separate from ever",
+          "traceback": "Traceback (most recent call last):\n  File \"/Users/shoemoney/.t3/worktrees/Squad/fix-v1.0.0-cli-contract-79260939ff0eec6b/scripts/e2e/suite.py\", line 1145, in main\n    CASES[name](room)\n    ~~~~~~~~~~~^^^^^^\n  File \"/Users/shoemoney/.t3/worktrees/Squad/fix-v1.0.0-cli-contract-79260939ff0eec6b/scripts/e2e/semantic_cases.py\", line 150, in environment_effects\n    assert 'D7-HUMAN-437' in content and 'D7-PERSONA-829' in content and '73 words' in content, content\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nAssertionError: You are @member0, running model fixture/member0, in Squad. The complete configured room-member roster is [\"member0\",\"member1\",\"member2\",\"member3\",\"member4\",\"member5\",\"perplexity\"]. The human's name is \"D7-HUMAN-437\"; their routing identity is @me. The summoned evaluator is @judge, separate from every room member. You see only the me"
+        }
+      ]
+    },
+    {
+      "id": "D7-reasoning_effort",
+      "case": "environment_effects",
+      "file": "crates/squad-cli/src/main.rs",
+      "old": "    let mut options = squad_protocol::config::LoadOptions::from_environment(cwd, &environment);",
+      "new": "    environment.remove(\"SQUAD_REASONING_EFFORT\");\n    let mut options = squad_protocol::config::LoadOptions::from_environment(cwd, &environment);",
+      "mutantSha256": "7d3d2fd24693982a8b88f94aadb837df7f2e2d3722087e94ec3ec33ac4427e01",
+      "returncode": 1,
+      "report": "D7-reasoning_effort.json",
+      "runValid": true,
+      "identityError": null,
+      "killed": true,
+      "sourceHead": "9da7744f59b14e1240d0139b09a3e68619ee0bdf",
+      "sourceRestored": true,
+      "sourceSha256": {
+        "main": "bed499eb19813cdb79204027c23b35e7e370c2373ee3c9f410d4882a680e5280",
+        "send": "08603ee38d02c13c1de42adf5642369a46b3fc41fd63a6f600fcb591faac5ed9",
+        "catalog": "bf6bf10934125c7c536aba186e3f2f2e07ce2e787ed36042939ed22ada0a6146"
+      },
+      "failure": [
+        {
+          "status": "FAIL",
+          "name": "environment_effects",
+          "error": "[{'method': 'POST', 'path': '/api/v1/chat/completions', 'body': {'max_tokens': 6144, 'messages': [{'content': 'You are @member1, running model fixture/member1, in Squad.\\n\\nThe complete configured room-member roster is [\"member0\",\"member1\",\"member2\",\"member3\",\"member4\",\"member5\",\"perplexity\"].\\nThe ",
+          "traceback": "Traceback (most recent call last):\n  File \"/Users/shoemoney/.t3/worktrees/Squad/fix-v1.0.0-cli-contract-79260939ff0eec6b/scripts/e2e/suite.py\", line 1145, in main\n    CASES[name](room)\n    ~~~~~~~~~~~^^^^^^\n  File \"/Users/shoemoney/.t3/worktrees/Squad/fix-v1.0.0-cli-contract-79260939ff0eec6b/scripts/e2e/semantic_cases.py\", line 154, in environment_effects\n    assert global_requests and all(r['body']['reasoning']['max_tokens']==1024 for r in global_requests), global_requests\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nAssertionError: [{'method': 'POST', 'path': '/api/v1/chat/completions', 'body': {'max_tokens': 6144, 'messages': [{'content': 'You are @member1, running model fixture/member1, in Squad.\\n\\nThe complete configured room-member roster is [\"member0\",\"member1\",\"member2\",\"member3\",\"member4\",\"member5\",\"perplexity\"].\\nThe human\\'s name is \"D7-HUMAN-437\"; t"
+        }
+      ]
+    },
+    {
+      "id": "D7-reasoning_effort_member0",
+      "case": "environment_effects",
+      "file": "crates/squad-cli/src/main.rs",
+      "old": "    let mut options = squad_protocol::config::LoadOptions::from_environment(cwd, &environment);",
+      "new": "    environment.remove(\"SQUAD_REASONING_EFFORT_MEMBER0\");\n    let mut options = squad_protocol::config::LoadOptions::from_environment(cwd, &environment);",
+      "mutantSha256": "ea5665b7196afdf3125115e041346cfd97bf763599af3054f2c3d3efa6ec89e2",
+      "returncode": 1,
+      "report": "D7-reasoning_effort_member0.json",
+      "runValid": true,
+      "identityError": null,
+      "killed": true,
+      "sourceHead": "9da7744f59b14e1240d0139b09a3e68619ee0bdf",
+      "sourceRestored": true,
+      "sourceSha256": {
+        "main": "bed499eb19813cdb79204027c23b35e7e370c2373ee3c9f410d4882a680e5280",
+        "send": "08603ee38d02c13c1de42adf5642369a46b3fc41fd63a6f600fcb591faac5ed9",
+        "catalog": "bf6bf10934125c7c536aba186e3f2f2e07ce2e787ed36042939ed22ada0a6146"
+      },
+      "failure": [
+        {
+          "status": "FAIL",
+          "name": "environment_effects",
+          "error": "[{'method': 'POST', 'path': '/api/v1/chat/completions', 'body': {'max_tokens': 3072, 'messages': [{'content': 'You are @member0, running model fixture/member0, in Squad.\\n\\nThe complete configured room-member roster is [\"member0\",\"member1\",\"member2\",\"member3\",\"member4\",\"member5\",\"perplexity\"].\\nThe ",
+          "traceback": "Traceback (most recent call last):\n  File \"/Users/shoemoney/.t3/worktrees/Squad/fix-v1.0.0-cli-contract-79260939ff0eec6b/scripts/e2e/suite.py\", line 1145, in main\n    CASES[name](room)\n    ~~~~~~~~~~~^^^^^^\n  File \"/Users/shoemoney/.t3/worktrees/Squad/fix-v1.0.0-cli-contract-79260939ff0eec6b/scripts/e2e/semantic_cases.py\", line 148, in environment_effects\n    assert member and member[-1]['body']['reasoning']['max_tokens']==8192, member\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nAssertionError: [{'method': 'POST', 'path': '/api/v1/chat/completions', 'body': {'max_tokens': 3072, 'messages': [{'content': 'You are @member0, running model fixture/member0, in Squad.\\n\\nThe complete configured room-member roster is [\"member0\",\"member1\",\"member2\",\"member3\",\"member4\",\"member5\",\"perplexity\"].\\nThe human\\'s name is \"D7-HUMAN-437\"; t"
+        }
+      ]
+    },
+    {
+      "id": "D7-judge_model",
+      "case": "environment_effects",
+      "file": "crates/squad-cli/src/main.rs",
+      "old": "    let mut options = squad_protocol::config::LoadOptions::from_environment(cwd, &environment);",
+      "new": "    environment.insert(\"SQUAD_JUDGE_MODEL\".into(), \"fixture/judge\".into());\n    let mut options = squad_protocol::config::LoadOptions::from_environment(cwd, &environment);",
+      "mutantSha256": "435edfc1348b0ee534aa7440b91b28fdb5ed2fbc7a2a9da974e7ccc293f06499",
+      "returncode": 1,
+      "report": "D7-judge_model.json",
+      "runValid": true,
+      "identityError": null,
+      "killed": true,
+      "sourceHead": "9da7744f59b14e1240d0139b09a3e68619ee0bdf",
+      "sourceRestored": true,
+      "sourceSha256": {
+        "main": "bed499eb19813cdb79204027c23b35e7e370c2373ee3c9f410d4882a680e5280",
+        "send": "08603ee38d02c13c1de42adf5642369a46b3fc41fd63a6f600fcb591faac5ed9",
+        "catalog": "bf6bf10934125c7c536aba186e3f2f2e07ce2e787ed36042939ed22ada0a6146"
+      },
+      "failure": [
+        {
+          "status": "FAIL",
+          "name": "environment_effects",
+          "error": "[]",
+          "traceback": "Traceback (most recent call last):\n  File \"/Users/shoemoney/.t3/worktrees/Squad/fix-v1.0.0-cli-contract-79260939ff0eec6b/scripts/e2e/suite.py\", line 1145, in main\n    CASES[name](room)\n    ~~~~~~~~~~~^^^^^^\n  File \"/Users/shoemoney/.t3/worktrees/Squad/fix-v1.0.0-cli-contract-79260939ff0eec6b/scripts/e2e/semantic_cases.py\", line 162, in environment_effects\n    assert judges and any(r['body']['reasoning']['max_tokens']==4096 for r in judges), judges\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nAssertionError: []"
+        }
+      ]
+    },
+    {
+      "id": "D7-judge_reasoning_effort",
+      "case": "environment_effects",
+      "file": "crates/squad-cli/src/main.rs",
+      "old": "    let mut options = squad_protocol::config::LoadOptions::from_environment(cwd, &environment);",
+      "new": "    environment.remove(\"SQUAD_JUDGE_REASONING_EFFORT\");\n    let mut options = squad_protocol::config::LoadOptions::from_environment(cwd, &environment);",
+      "mutantSha256": "2cbb85047a173dae5ddc6e06e5881742fceb138d6eaeaf193c0bbe28bb2067d0",
+      "returncode": 1,
+      "report": "D7-judge_reasoning_effort.json",
+      "runValid": true,
+      "identityError": null,
+      "killed": true,
+      "sourceHead": "9da7744f59b14e1240d0139b09a3e68619ee0bdf",
+      "sourceRestored": true,
+      "sourceSha256": {
+        "main": "bed499eb19813cdb79204027c23b35e7e370c2373ee3c9f410d4882a680e5280",
+        "send": "08603ee38d02c13c1de42adf5642369a46b3fc41fd63a6f600fcb591faac5ed9",
+        "catalog": "bf6bf10934125c7c536aba186e3f2f2e07ce2e787ed36042939ed22ada0a6146"
+      },
+      "failure": [
+        {
+          "status": "FAIL",
+          "name": "environment_effects",
+          "error": "[{'method': 'POST', 'path': '/api/v1/chat/completions', 'body': {'max_tokens': 1536, 'messages': [{'content': 'You are Squad\\'s summoned judge, running model fixture/member5.\\n\\nThe complete configured room-member roster is [\"member0\",\"member1\",\"member2\",\"member3\",\"member4\",\"member5\",\"perplexity\"].\\",
+          "traceback": "Traceback (most recent call last):\n  File \"/Users/shoemoney/.t3/worktrees/Squad/fix-v1.0.0-cli-contract-79260939ff0eec6b/scripts/e2e/suite.py\", line 1145, in main\n    CASES[name](room)\n    ~~~~~~~~~~~^^^^^^\n  File \"/Users/shoemoney/.t3/worktrees/Squad/fix-v1.0.0-cli-contract-79260939ff0eec6b/scripts/e2e/semantic_cases.py\", line 162, in environment_effects\n    assert judges and any(r['body']['reasoning']['max_tokens']==4096 for r in judges), judges\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nAssertionError: [{'method': 'POST', 'path': '/api/v1/chat/completions', 'body': {'max_tokens': 1536, 'messages': [{'content': 'You are Squad\\'s summoned judge, running model fixture/member5.\\n\\nThe complete configured room-member roster is [\"member0\",\"member1\",\"member2\",\"member3\",\"member4\",\"member5\",\"perplexity\"].\\nThe human\\'s name is \"D7-HUMAN-43"
+        }
+      ]
+    },
+    {
+      "id": "D7-room_words",
+      "case": "environment_effects",
+      "file": "crates/squad-cli/src/main.rs",
+      "old": "    let mut options = squad_protocol::config::LoadOptions::from_environment(cwd, &environment);",
+      "new": "    environment.remove(\"SQUAD_ROOM_WORDS\");\n    let mut options = squad_protocol::config::LoadOptions::from_environment(cwd, &environment);",
+      "mutantSha256": "b6c26a063e20e5f3a2128bfd90e10e2bec1b75e22527a4c690bdb05ef7a4da2a",
+      "returncode": 1,
+      "report": "D7-room_words.json",
+      "runValid": true,
+      "identityError": null,
+      "killed": true,
+      "sourceHead": "9da7744f59b14e1240d0139b09a3e68619ee0bdf",
+      "sourceRestored": true,
+      "sourceSha256": {
+        "main": "bed499eb19813cdb79204027c23b35e7e370c2373ee3c9f410d4882a680e5280",
+        "send": "08603ee38d02c13c1de42adf5642369a46b3fc41fd63a6f600fcb591faac5ed9",
+        "catalog": "bf6bf10934125c7c536aba186e3f2f2e07ce2e787ed36042939ed22ada0a6146"
+      },
+      "failure": [
+        {
+          "status": "FAIL",
+          "name": "environment_effects",
+          "error": "You are @member0, running model fixture/member0, in Squad. The complete configured room-member roster is [\"member0\",\"member1\",\"member2\",\"member3\",\"member4\",\"member5\",\"perplexity\"]. The human's name is \"D7-HUMAN-437\"; their routing identity is @me. The summoned evaluator is @judge, separate from ever",
+          "traceback": "Traceback (most recent call last):\n  File \"/Users/shoemoney/.t3/worktrees/Squad/fix-v1.0.0-cli-contract-79260939ff0eec6b/scripts/e2e/suite.py\", line 1145, in main\n    CASES[name](room)\n    ~~~~~~~~~~~^^^^^^\n  File \"/Users/shoemoney/.t3/worktrees/Squad/fix-v1.0.0-cli-contract-79260939ff0eec6b/scripts/e2e/semantic_cases.py\", line 150, in environment_effects\n    assert 'D7-HUMAN-437' in content and 'D7-PERSONA-829' in content and '73 words' in content, content\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nAssertionError: You are @member0, running model fixture/member0, in Squad. The complete configured room-member roster is [\"member0\",\"member1\",\"member2\",\"member3\",\"member4\",\"member5\",\"perplexity\"]. The human's name is \"D7-HUMAN-437\"; their routing identity is @me. The summoned evaluator is @judge, separate from every room member. You see only the me"
+        }
+      ]
+    },
+    {
+      "id": "D7-turn_words",
+      "case": "environment_effects",
+      "file": "crates/squad-cli/src/main.rs",
+      "old": "    let mut options = squad_protocol::config::LoadOptions::from_environment(cwd, &environment);",
+      "new": "    environment.remove(\"SQUAD_TURN_WORDS\");\n    let mut options = squad_protocol::config::LoadOptions::from_environment(cwd, &environment);",
+      "mutantSha256": "8a2afe17463405fe4a61f9716f3b4b298ce2f2f5d19086a8479aca6f8d643c2d",
+      "returncode": 1,
+      "report": "D7-turn_words.json",
+      "runValid": true,
+      "identityError": null,
+      "killed": true,
+      "sourceHead": "9da7744f59b14e1240d0139b09a3e68619ee0bdf",
+      "sourceRestored": true,
+      "sourceSha256": {
+        "main": "bed499eb19813cdb79204027c23b35e7e370c2373ee3c9f410d4882a680e5280",
+        "send": "08603ee38d02c13c1de42adf5642369a46b3fc41fd63a6f600fcb591faac5ed9",
+        "catalog": "bf6bf10934125c7c536aba186e3f2f2e07ce2e787ed36042939ed22ada0a6146"
+      },
+      "failure": [
+        {
+          "status": "FAIL",
+          "name": "environment_effects",
+          "error": "[{'method': 'POST', 'path': '/api/v1/chat/completions', 'body': {'max_tokens': 10240, 'messages': [{'content': 'You are @member0, running model fixture/member0, in Squad.\\n\\nThe complete configured room-member roster is [\"member0\",\"member1\",\"member2\",\"member3\",\"member4\",\"member5\",\"perplexity\"].\\nThe",
+          "traceback": "Traceback (most recent call last):\n  File \"/Users/shoemoney/.t3/worktrees/Squad/fix-v1.0.0-cli-contract-79260939ff0eec6b/scripts/e2e/suite.py\", line 1145, in main\n    CASES[name](room)\n    ~~~~~~~~~~~^^^^^^\n  File \"/Users/shoemoney/.t3/worktrees/Squad/fix-v1.0.0-cli-contract-79260939ff0eec6b/scripts/e2e/semantic_cases.py\", line 159, in environment_effects\n    assert any('71 words' in text(r) for r in debate), debate\n           ~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nAssertionError: [{'method': 'POST', 'path': '/api/v1/chat/completions', 'body': {'max_tokens': 10240, 'messages': [{'content': 'You are @member0, running model fixture/member0, in Squad.\\n\\nThe complete configured room-member roster is [\"member0\",\"member1\",\"member2\",\"member3\",\"member4\",\"member5\",\"perplexity\"].\\nThe human\\'s name is \"D7-HUMAN-437\"; "
+        }
+      ]
+    },
+    {
+      "id": "D7-final_turn_words",
+      "case": "environment_effects",
+      "file": "crates/squad-cli/src/main.rs",
+      "old": "    let mut options = squad_protocol::config::LoadOptions::from_environment(cwd, &environment);",
+      "new": "    environment.remove(\"SQUAD_FINAL_TURN_WORDS\");\n    let mut options = squad_protocol::config::LoadOptions::from_environment(cwd, &environment);",
+      "mutantSha256": "02e53992c38acad367e63bfdcfd905bf4ccdbe1a8e93716fa0631273f3a271bf",
+      "returncode": 1,
+      "report": "D7-final_turn_words.json",
+      "runValid": true,
+      "identityError": null,
+      "killed": true,
+      "sourceHead": "9da7744f59b14e1240d0139b09a3e68619ee0bdf",
+      "sourceRestored": true,
+      "sourceSha256": {
+        "main": "bed499eb19813cdb79204027c23b35e7e370c2373ee3c9f410d4882a680e5280",
+        "send": "08603ee38d02c13c1de42adf5642369a46b3fc41fd63a6f600fcb591faac5ed9",
+        "catalog": "bf6bf10934125c7c536aba186e3f2f2e07ce2e787ed36042939ed22ada0a6146"
+      },
+      "failure": [
+        {
+          "status": "FAIL",
+          "name": "environment_effects",
+          "error": "[{'method': 'POST', 'path': '/api/v1/chat/completions', 'body': {'max_tokens': 10240, 'messages': [{'content': 'You are @member0, running model fixture/member0, in Squad.\\n\\nThe complete configured room-member roster is [\"member0\",\"member1\",\"member2\",\"member3\",\"member4\",\"member5\",\"perplexity\"].\\nThe",
+          "traceback": "Traceback (most recent call last):\n  File \"/Users/shoemoney/.t3/worktrees/Squad/fix-v1.0.0-cli-contract-79260939ff0eec6b/scripts/e2e/suite.py\", line 1145, in main\n    CASES[name](room)\n    ~~~~~~~~~~~^^^^^^\n  File \"/Users/shoemoney/.t3/worktrees/Squad/fix-v1.0.0-cli-contract-79260939ff0eec6b/scripts/e2e/semantic_cases.py\", line 160, in environment_effects\n    assert any('79 words' in text(r) for r in debate), debate\n           ~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nAssertionError: [{'method': 'POST', 'path': '/api/v1/chat/completions', 'body': {'max_tokens': 10240, 'messages': [{'content': 'You are @member0, running model fixture/member0, in Squad.\\n\\nThe complete configured room-member roster is [\"member0\",\"member1\",\"member2\",\"member3\",\"member4\",\"member5\",\"perplexity\"].\\nThe human\\'s name is \"D7-HUMAN-437\"; "
+        }
+      ]
+    },
+    {
+      "id": "D7-plan_words",
+      "case": "environment_effects",
+      "file": "crates/squad-cli/src/main.rs",
+      "old": "    let mut options = squad_protocol::config::LoadOptions::from_environment(cwd, &environment);",
+      "new": "    environment.remove(\"SQUAD_PLAN_WORDS\");\n    let mut options = squad_protocol::config::LoadOptions::from_environment(cwd, &environment);",
+      "mutantSha256": "11c0a3913660bf8e55e16272f3fd8da30e15152199ac4f6de9fc1b41247063b7",
+      "returncode": 1,
+      "report": "D7-plan_words.json",
+      "runValid": true,
+      "identityError": null,
+      "killed": true,
+      "sourceHead": "9da7744f59b14e1240d0139b09a3e68619ee0bdf",
+      "sourceRestored": true,
+      "sourceSha256": {
+        "main": "bed499eb19813cdb79204027c23b35e7e370c2373ee3c9f410d4882a680e5280",
+        "send": "08603ee38d02c13c1de42adf5642369a46b3fc41fd63a6f600fcb591faac5ed9",
+        "catalog": "bf6bf10934125c7c536aba186e3f2f2e07ce2e787ed36042939ed22ada0a6146"
+      },
+      "failure": [
+        {
+          "status": "FAIL",
+          "name": "environment_effects",
+          "error": "[{'method': 'POST', 'path': '/api/v1/chat/completions', 'body': {'max_tokens': 3072, 'messages': [{'content': 'You are @member1, running model fixture/member1, in Squad.\\n\\nThe complete configured room-member roster is [\"member0\",\"member1\",\"member2\",\"member3\",\"member4\",\"member5\",\"perplexity\"].\\nThe ",
+          "traceback": "Traceback (most recent call last):\n  File \"/Users/shoemoney/.t3/worktrees/Squad/fix-v1.0.0-cli-contract-79260939ff0eec6b/scripts/e2e/suite.py\", line 1145, in main\n    CASES[name](room)\n    ~~~~~~~~~~~^^^^^^\n  File \"/Users/shoemoney/.t3/worktrees/Squad/fix-v1.0.0-cli-contract-79260939ff0eec6b/scripts/e2e/semantic_cases.py\", line 169, in environment_effects\n    assert any(f'{target} words' in text(r) for r in plans), plans\n           ~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nAssertionError: [{'method': 'POST', 'path': '/api/v1/chat/completions', 'body': {'max_tokens': 3072, 'messages': [{'content': 'You are @member1, running model fixture/member1, in Squad.\\n\\nThe complete configured room-member roster is [\"member0\",\"member1\",\"member2\",\"member3\",\"member4\",\"member5\",\"perplexity\"].\\nThe human\\'s name is \"D7-HUMAN-437\"; t"
+        }
+      ]
+    },
+    {
+      "id": "D7-judge_fallbacks",
+      "case": "judge_fallback",
+      "file": "crates/squad-cli/src/main.rs",
+      "old": "    let mut options = squad_protocol::config::LoadOptions::from_environment(cwd, &environment);",
+      "new": "    environment.insert(\"SQUAD_JUDGE_FALLBACKS\".into(), \"member2,member3\".into());\n    let mut options = squad_protocol::config::LoadOptions::from_environment(cwd, &environment);",
+      "mutantSha256": "e4796f6c56e3c30a05a298a503a719757c3b45c05f84e4e4f8370a18fa7e45be",
+      "returncode": 1,
+      "report": "D7-judge_fallbacks.json",
+      "runValid": true,
+      "identityError": null,
+      "killed": true,
+      "sourceHead": "9da7744f59b14e1240d0139b09a3e68619ee0bdf",
+      "sourceRestored": true,
+      "sourceSha256": {
+        "main": "bed499eb19813cdb79204027c23b35e7e370c2373ee3c9f410d4882a680e5280",
+        "send": "08603ee38d02c13c1de42adf5642369a46b3fc41fd63a6f600fcb591faac5ed9",
+        "catalog": "bf6bf10934125c7c536aba186e3f2f2e07ce2e787ed36042939ed22ada0a6146"
+      },
+      "failure": [
+        {
+          "status": "FAIL",
+          "name": "judge_fallback",
+          "error": "[{'method': 'POST', 'path': '/api/v1/chat/completions', 'body': {'max_tokens': 1536, 'messages': [{'content': 'You are Squad\\'s summoned judge, running model fixture/member2.\\n\\nThe complete configured room-member roster is [\"member0\",\"member1\",\"member2\",\"member3\",\"member4\",\"member5\",\"perplexity\"].\\",
+          "traceback": "Traceback (most recent call last):\n  File \"/Users/shoemoney/.t3/worktrees/Squad/fix-v1.0.0-cli-contract-79260939ff0eec6b/scripts/e2e/suite.py\", line 1145, in main\n    CASES[name](room)\n    ~~~~~~~~~~~^^^^^^\n  File \"/Users/shoemoney/.t3/worktrees/Squad/fix-v1.0.0-cli-contract-79260939ff0eec6b/scripts/e2e/semantic_cases.py\", line 179, in judge_fallback\n    assert judges and {r['body']['model'] for r in judges}=={'fixture/member3'}, judges\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nAssertionError: [{'method': 'POST', 'path': '/api/v1/chat/completions', 'body': {'max_tokens': 1536, 'messages': [{'content': 'You are Squad\\'s summoned judge, running model fixture/member2.\\n\\nThe complete configured room-member roster is [\"member0\",\"member1\",\"member2\",\"member3\",\"member4\",\"member5\",\"perplexity\"].\\nThe human\\'s name is \"the user\"; "
+        }
+      ]
+    },
+    {
+      "id": "D7-alias_cache_ttl_seconds",
+      "case": "environment_cache",
+      "file": "crates/squad-cli/src/main.rs",
+      "old": "    let mut options = squad_protocol::config::LoadOptions::from_environment(cwd, &environment);",
+      "new": "    environment.remove(\"SQUAD_ALIAS_CACHE_TTL_SECONDS\");\n    let mut options = squad_protocol::config::LoadOptions::from_environment(cwd, &environment);",
+      "mutantSha256": "e7dd9b0b7857cfc96bc0cfcc1d5c7328db98ad69b6ffef52430123375b36f21b",
+      "returncode": 1,
+      "report": "D7-alias_cache_ttl_seconds.json",
+      "runValid": true,
+      "identityError": null,
+      "killed": true,
+      "sourceHead": "9da7744f59b14e1240d0139b09a3e68619ee0bdf",
+      "sourceRestored": true,
+      "sourceSha256": {
+        "main": "bed499eb19813cdb79204027c23b35e7e370c2373ee3c9f410d4882a680e5280",
+        "send": "08603ee38d02c13c1de42adf5642369a46b3fc41fd63a6f600fcb591faac5ed9",
+        "catalog": "bf6bf10934125c7c536aba186e3f2f2e07ce2e787ed36042939ed22ada0a6146"
+      },
+      "failure": [
+        {
+          "status": "FAIL",
+          "name": "environment_cache",
+          "error": "zero alias TTL did not reach resolver",
+          "traceback": "Traceback (most recent call last):\n  File \"/Users/shoemoney/.t3/worktrees/Squad/fix-v1.0.0-cli-contract-79260939ff0eec6b/scripts/e2e/suite.py\", line 1145, in main\n    CASES[name](room)\n    ~~~~~~~~~~~^^^^^^\n  File \"/Users/shoemoney/.t3/worktrees/Squad/fix-v1.0.0-cli-contract-79260939ff0eec6b/scripts/e2e/semantic_cases.py\", line 123, in environment_cache\n    assert expired, 'zero alias TTL did not reach resolver'\n           ^^^^^^^\nAssertionError: zero alias TTL did not reach resolver"
+        }
+      ]
+    },
+    {
+      "id": "D7-log_level",
+      "case": "environment_log",
+      "file": "crates/squad-cli/src/main.rs",
+      "old": "    let mut options = squad_protocol::config::LoadOptions::from_environment(cwd, &environment);",
+      "new": "    environment.remove(\"SQUAD_LOG_LEVEL\");\n    let mut options = squad_protocol::config::LoadOptions::from_environment(cwd, &environment);",
+      "mutantSha256": "cbc4872e993d3e6989b481e14e30aa3bc64383f3216900b74efc1269376d5cf4",
+      "returncode": 1,
+      "report": "D7-log_level.json",
+      "runValid": true,
+      "identityError": null,
+      "killed": true,
+      "sourceHead": "9da7744f59b14e1240d0139b09a3e68619ee0bdf",
+      "sourceRestored": true,
+      "sourceSha256": {
+        "main": "bed499eb19813cdb79204027c23b35e7e370c2373ee3c9f410d4882a680e5280",
+        "send": "08603ee38d02c13c1de42adf5642369a46b3fc41fd63a6f600fcb591faac5ed9",
+        "catalog": "bf6bf10934125c7c536aba186e3f2f2e07ce2e787ed36042939ed22ada0a6146"
+      },
+      "failure": [
+        {
+          "status": "FAIL",
+          "name": "environment_log",
+          "error": "[{'fields': {'message': 'CLI initialized'}, 'level': 'INFO', 'name': 'event crates/squad-cli/src/main.rs:928', 'spans': [], 'target': 'squad', 'timestamp_ms': 1796376735081}, {'fields': {'eligible': 0, 'epoch': 1, 'interrupted': 0, 'message': 'Room recovery committed'}, 'level': 'INFO', 'name': 'eve",
+          "traceback": "Traceback (most recent call last):\n  File \"/Users/shoemoney/.t3/worktrees/Squad/fix-v1.0.0-cli-contract-79260939ff0eec6b/scripts/e2e/suite.py\", line 1145, in main\n    CASES[name](room)\n    ~~~~~~~~~~~^^^^^^\n  File \"/Users/shoemoney/.t3/worktrees/Squad/fix-v1.0.0-cli-contract-79260939ff0eec6b/scripts/e2e/semantic_cases.py\", line 133, in environment_log\n    assert any(r['level']=='DEBUG' and r['target'].startswith('squad_') for r in records), records\n           ~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nAssertionError: [{'fields': {'message': 'CLI initialized'}, 'level': 'INFO', 'name': 'event crates/squad-cli/src/main.rs:928', 'spans': [], 'target': 'squad', 'timestamp_ms': 1796376735081}, {'fields': {'eligible': 0, 'epoch': 1, 'interrupted': 0, 'message': 'Room recovery committed'}, 'level': 'INFO', 'name': 'event crates/squad-core/src/router/re"
+        }
+      ]
+    },
+    {
+      "id": "D7-ping_cache_ttl_seconds",
+      "case": "network_policy",
+      "file": "crates/squad-cli/src/main.rs",
+      "old": "    let mut options = squad_protocol::config::LoadOptions::from_environment(cwd, &environment);",
+      "new": "    environment.remove(\"SQUAD_PING_CACHE_TTL_SECONDS\");\n    let mut options = squad_protocol::config::LoadOptions::from_environment(cwd, &environment);",
+      "mutantSha256": "efcc6f8b6e1ec8be96f38d838c2c4e4c8036654f8e6c1789efee1cb48a03e89e",
+      "returncode": 1,
+      "report": "D7-ping_cache_ttl_seconds.json",
+      "runValid": true,
+      "identityError": null,
+      "killed": true,
+      "sourceHead": "9da7744f59b14e1240d0139b09a3e68619ee0bdf",
+      "sourceRestored": true,
+      "sourceSha256": {
+        "main": "bed499eb19813cdb79204027c23b35e7e370c2373ee3c9f410d4882a680e5280",
+        "send": "08603ee38d02c13c1de42adf5642369a46b3fc41fd63a6f600fcb591faac5ed9",
+        "catalog": "bf6bf10934125c7c536aba186e3f2f2e07ce2e787ed36042939ed22ada0a6146"
+      },
+      "failure": [
+        {
+          "status": "FAIL",
+          "name": "network_policy",
+          "error": "[]",
+          "traceback": "Traceback (most recent call last):\n  File \"/Users/shoemoney/.t3/worktrees/Squad/fix-v1.0.0-cli-contract-79260939ff0eec6b/scripts/e2e/suite.py\", line 1145, in main\n    CASES[name](room)\n    ~~~~~~~~~~~^^^^^^\n  File \"/Users/shoemoney/.t3/worktrees/Squad/fix-v1.0.0-cli-contract-79260939ff0eec6b/scripts/e2e/semantic_cases.py\", line 85, in network_policy\n    assert {r['body']['model'] for r in expired}==expected, expired\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nAssertionError: []"
+        }
+      ]
+    },
+    {
+      "id": "D7-ping_timeout_seconds",
+      "case": "network_policy",
+      "file": "crates/squad-cli/src/main.rs",
+      "old": "    let mut options = squad_protocol::config::LoadOptions::from_environment(cwd, &environment);",
+      "new": "    environment.remove(\"SQUAD_PING_TIMEOUT_SECONDS\");\n    let mut options = squad_protocol::config::LoadOptions::from_environment(cwd, &environment);",
+      "mutantSha256": "6e1548aa4c27fdf6b6a92128bab1d0e78efcb5dc1aed21005bed4654b4549d23",
+      "returncode": 1,
+      "report": "D7-ping_timeout_seconds.json",
+      "runValid": true,
+      "identityError": null,
+      "killed": true,
+      "sourceHead": "9da7744f59b14e1240d0139b09a3e68619ee0bdf",
+      "sourceRestored": true,
+      "sourceSha256": {
+        "main": "bed499eb19813cdb79204027c23b35e7e370c2373ee3c9f410d4882a680e5280",
+        "send": "08603ee38d02c13c1de42adf5642369a46b3fc41fd63a6f600fcb591faac5ed9",
+        "catalog": "bf6bf10934125c7c536aba186e3f2f2e07ce2e787ed36042939ed22ada0a6146"
+      },
+      "failure": [
+        {
+          "status": "FAIL",
+          "name": "network_policy",
+          "error": "[{'cursor': '1', 'eventIds': ['01a24066-0d4f-77d9-b7a7-4727a96e927c'], 'requestId': '01a24066-0d4f-77d9-b7a7-4727a96e927c', 'schemaVersion': 1, 'type': 'ack'}, {'cursor': '1', 'event': {'acceptedAt': '2026-12-04T09:32:39.633026Z', 'commitIndex': 0, 'commitSize': 1, 'correlationId': '01a24066-0d4f-77",
+          "traceback": "Traceback (most recent call last):\n  File \"/Users/shoemoney/.t3/worktrees/Squad/fix-v1.0.0-cli-contract-79260939ff0eec6b/scripts/e2e/suite.py\", line 1145, in main\n    CASES[name](room)\n    ~~~~~~~~~~~^^^^^^\n  File \"/Users/shoemoney/.t3/worktrees/Squad/fix-v1.0.0-cli-contract-79260939ff0eec6b/scripts/e2e/semantic_cases.py\", line 92, in network_policy\n    assert child_exit(short) != 0, failure\n           ^^^^^^^^^^^^^^^^^^^^^^\nAssertionError: [{'cursor': '1', 'eventIds': ['01a24066-0d4f-77d9-b7a7-4727a96e927c'], 'requestId': '01a24066-0d4f-77d9-b7a7-4727a96e927c', 'schemaVersion': 1, 'type': 'ack'}, {'cursor': '1', 'event': {'acceptedAt': '2026-12-04T09:32:39.633026Z', 'commitIndex': 0, 'commitSize': 1, 'correlationId': '01a24066-0d4f-77d9-b7a7-4727a96e927c', 'createdAt'"
+        }
+      ]
+    },
+    {
+      "id": "D8-cheap",
+      "case": "catalog_proof",
+      "file": "crates/squad-cli/src/catalog.rs",
+      "old": "if free || cheap {",
+      "new": "if free {",
+      "mutantSha256": "4aa5068c6d30336efb281ca6a45d5317137d5db2e1a08e29464429b7eb2c42a2",
+      "returncode": 1,
+      "report": "D8-cheap.json",
+      "runValid": true,
+      "identityError": null,
+      "killed": true,
+      "sourceHead": "9da7744f59b14e1240d0139b09a3e68619ee0bdf",
+      "sourceRestored": true,
+      "sourceSha256": {
+        "main": "bed499eb19813cdb79204027c23b35e7e370c2373ee3c9f410d4882a680e5280",
+        "send": "08603ee38d02c13c1de42adf5642369a46b3fc41fd63a6f600fcb591faac5ed9",
+        "catalog": "bf6bf10934125c7c536aba186e3f2f2e07ce2e787ed36042939ed22ada0a6146"
+      },
+      "failure": [
+        {
+          "status": "FAIL",
+          "name": "catalog_proof",
+          "error": "{'args': ['catalog', 'prove', '--cheap'], 'environment': [], 'exit': 0, 'binarySha256': '58ff0adf7be96607cf3ec361d81f37cc06c47e682a66784c63b4a1a737e9e8f0', 'stdout': 'Proof budget: at most $0.000000; no automatic repair calls.\\nMODEL  BALLOT  ATTACK  RULING  REVISE\\n\\nUsage: 0 calls; known cost $0.0",
+          "traceback": "Traceback (most recent call last):\n  File \"/Users/shoemoney/.t3/worktrees/Squad/fix-v1.0.0-cli-contract-79260939ff0eec6b/scripts/e2e/suite.py\", line 1145, in main\n    CASES[name](room)\n    ~~~~~~~~~~~^^^^^^\n  File \"/Users/shoemoney/.t3/worktrees/Squad/fix-v1.0.0-cli-contract-79260939ff0eec6b/scripts/e2e/suite.py\", line 900, in catalog_proof\n    out = room.invoke('catalog', 'prove', *args, code=code)\n  File \"/Users/shoemoney/.t3/worktrees/Squad/fix-v1.0.0-cli-contract-79260939ff0eec6b/scripts/e2e/suite.py\", line 120, in invoke\n    assert result.returncode == code, self.commands[-1]"
+        }
+      ]
+    },
+    {
+      "id": "D8-explicit-selectors",
+      "case": "catalog_proof",
+      "file": "crates/squad-cli/src/catalog.rs",
+      "old": "for id in ids {",
+      "new": "for id in &(if ids.is_empty() { Vec::new() } else { vec![\"fixture/member0\".to_owned()] }) {",
+      "mutantSha256": "d8548af13515fb506f69b4390e91d667a7b2bb987ee8c6900aff6d10a7c9829c",
+      "returncode": 1,
+      "report": "D8-explicit-selectors.json",
+      "runValid": true,
+      "identityError": null,
+      "killed": true,
+      "sourceHead": "9da7744f59b14e1240d0139b09a3e68619ee0bdf",
+      "sourceRestored": true,
+      "sourceSha256": {
+        "main": "bed499eb19813cdb79204027c23b35e7e370c2373ee3c9f410d4882a680e5280",
+        "send": "08603ee38d02c13c1de42adf5642369a46b3fc41fd63a6f600fcb591faac5ed9",
+        "catalog": "bf6bf10934125c7c536aba186e3f2f2e07ce2e787ed36042939ed22ada0a6146"
+      },
+      "failure": [
+        {
+          "status": "FAIL",
+          "name": "catalog_proof",
+          "error": "{'args': ['catalog', 'prove', 'absent/model', '--max-usd', '0.01'], 'environment': [], 'exit': 0, 'binarySha256': '7e72756782ebf9620ba8f48227513a5aa6732a118180d7553285194b5fc144ec', 'stdout': 'Proof budget: at most $0.010000; no automatic repair calls.\\nMODEL  BALLOT  ATTACK  RULING  REVISE\\nfixture",
+          "traceback": "Traceback (most recent call last):\n  File \"/Users/shoemoney/.t3/worktrees/Squad/fix-v1.0.0-cli-contract-79260939ff0eec6b/scripts/e2e/suite.py\", line 1145, in main\n    CASES[name](room)\n    ~~~~~~~~~~~^^^^^^\n  File \"/Users/shoemoney/.t3/worktrees/Squad/fix-v1.0.0-cli-contract-79260939ff0eec6b/scripts/e2e/suite.py\", line 900, in catalog_proof\n    out = room.invoke('catalog', 'prove', *args, code=code)\n  File \"/Users/shoemoney/.t3/worktrees/Squad/fix-v1.0.0-cli-contract-79260939ff0eec6b/scripts/e2e/suite.py\", line 120, in invoke\n    assert result.returncode == code, self.commands[-1]"
+        }
+      ]
+    },
+    {
+      "id": "D8-skip-paid",
+      "case": "catalog_proof",
+      "file": "crates/squad-cli/src/catalog.rs",
+      "old": "    for model in models {",
+      "new": "    remaining = 0.0;\n    for model in models {",
+      "mutantSha256": "1130d978c34888efa2f48a220627dd2ebc51e1ca6ca5a13d009b1afd97262cda",
+      "returncode": 1,
+      "report": "D8-skip-paid.json",
+      "runValid": true,
+      "identityError": null,
+      "killed": true,
+      "sourceHead": "9da7744f59b14e1240d0139b09a3e68619ee0bdf",
+      "sourceRestored": true,
+      "sourceSha256": {
+        "main": "bed499eb19813cdb79204027c23b35e7e370c2373ee3c9f410d4882a680e5280",
+        "send": "08603ee38d02c13c1de42adf5642369a46b3fc41fd63a6f600fcb591faac5ed9",
+        "catalog": "bf6bf10934125c7c536aba186e3f2f2e07ce2e787ed36042939ed22ada0a6146"
+      },
+      "failure": [
+        {
+          "status": "FAIL",
+          "name": "catalog_proof",
+          "error": "(['fixture/member0', 'fixture/member1', 'fixture/member2', 'fixture/member3', 'fixture/member4', 'fixture/member5', 'fixture/judge'], {}, 'Proof budget: at most $0.250000; no automatic repair calls.\\nMODEL  BALLOT  ATTACK  RULING  REVISE\\nfixture/judge  skipped (remaining budget insufficient)\\nfixtu",
+          "traceback": "Traceback (most recent call last):\n  File \"/Users/shoemoney/.t3/worktrees/Squad/fix-v1.0.0-cli-contract-79260939ff0eec6b/scripts/e2e/suite.py\", line 1145, in main\n    CASES[name](room)\n    ~~~~~~~~~~~^^^^^^\n  File \"/Users/shoemoney/.t3/worktrees/Squad/fix-v1.0.0-cli-contract-79260939ff0eec6b/scripts/e2e/suite.py\", line 913, in catalog_proof\n    semantic_cases.paid_proofs(room)\n    ~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^\n  File \"/Users/shoemoney/.t3/worktrees/Squad/fix-v1.0.0-cli-contract-79260939ff0eec6b/scripts/e2e/semantic_cases.py\", line 206, in paid_proofs"
+        }
+      ]
+    },
+    {
+      "id": "D8-ignore-budget",
+      "case": "catalog_proof",
+      "file": "crates/squad-cli/src/catalog.rs",
+      "old": "    for model in models {",
+      "new": "    remaining = 1.0;\n    for model in models {",
+      "mutantSha256": "28f4c60c8944ad891b143cdf7f40236e58124aafcd093a4103c65a3ccc7a16be",
+      "returncode": 1,
+      "report": "D8-ignore-budget.json",
+      "runValid": true,
+      "identityError": null,
+      "killed": true,
+      "sourceHead": "9da7744f59b14e1240d0139b09a3e68619ee0bdf",
+      "sourceRestored": true,
+      "sourceSha256": {
+        "main": "bed499eb19813cdb79204027c23b35e7e370c2373ee3c9f410d4882a680e5280",
+        "send": "08603ee38d02c13c1de42adf5642369a46b3fc41fd63a6f600fcb591faac5ed9",
+        "catalog": "bf6bf10934125c7c536aba186e3f2f2e07ce2e787ed36042939ed22ada0a6146"
+      },
+      "failure": [
+        {
+          "status": "FAIL",
+          "name": "catalog_proof",
+          "error": "(['fixture/judge'], {'fixture/judge': {'proven': {'attack': True, 'ballot': True, 'checked': '2026-12-04', 'revise': True, 'ruling': True, 'squad_version': '0.9.0-beta.1'}}, 'fixture/member0': {'proven': {'attack': True, 'ballot': True, 'checked': '2026-12-04', 'revise': True, 'ruling': True, 'squad",
+          "traceback": "Traceback (most recent call last):\n  File \"/Users/shoemoney/.t3/worktrees/Squad/fix-v1.0.0-cli-contract-79260939ff0eec6b/scripts/e2e/suite.py\", line 1145, in main\n    CASES[name](room)\n    ~~~~~~~~~~~^^^^^^\n  File \"/Users/shoemoney/.t3/worktrees/Squad/fix-v1.0.0-cli-contract-79260939ff0eec6b/scripts/e2e/suite.py\", line 913, in catalog_proof\n    semantic_cases.paid_proofs(room)\n    ~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^\n  File \"/Users/shoemoney/.t3/worktrees/Squad/fix-v1.0.0-cli-contract-79260939ff0eec6b/scripts/e2e/semantic_cases.py\", line 208, in paid_proofs"
+        }
+      ]
+    },
+    {
+      "id": "D7-ping",
+      "case": "network_policy",
+      "file": "crates/squad-cli/src/main.rs",
+      "old": "    let mut options = squad_protocol::config::LoadOptions::from_environment(cwd, &environment);",
+      "new": "    environment.insert(\"SQUAD_PING\".into(), \"off\".into());\n    let mut options = squad_protocol::config::LoadOptions::from_environment(cwd, &environment);",
+      "mutantSha256": "b469be5a13fa2f82afe3bfe8316240d72e92025b71186c4fc418e1753ed1aa40",
+      "returncode": 1,
+      "report": "D7-ping.json",
+      "runValid": true,
+      "identityError": null,
+      "killed": true,
+      "sourceHead": "79c92cbe816a2a39c3c44f4554f0e57ac8368e43",
+      "sourceRestored": true,
+      "sourceSha256": {
+        "main": "bed499eb19813cdb79204027c23b35e7e370c2373ee3c9f410d4882a680e5280",
+        "send": "08603ee38d02c13c1de42adf5642369a46b3fc41fd63a6f600fcb591faac5ed9",
+        "catalog": "bf6bf10934125c7c536aba186e3f2f2e07ce2e787ed36042939ed22ada0a6146"
+      },
+      "failure": [
+        {
+          "status": "FAIL",
+          "name": "network_policy",
+          "error": "enabled fresh startup sent no pings",
+          "traceback": "Traceback (most recent call last):\n  File \"/Users/shoemoney/.t3/worktrees/Squad/fix-v1.0.0-cli-contract-79260939ff0eec6b/scripts/e2e/suite.py\", line 1145, in main\n    CASES[name](room)\n    ~~~~~~~~~~~^^^^^^\n  File \"/Users/shoemoney/.t3/worktrees/Squad/fix-v1.0.0-cli-contract-79260939ff0eec6b/scripts/e2e/semantic_cases.py\", line 72, in network_policy\n    assert pings, 'enabled fresh startup sent no pings'\n           ^^^^^\nAssertionError: enabled fresh startup sent no pings"
+        }
+      ]
+    },
+    {
+      "id": "D7-catalog",
+      "case": "network_policy",
+      "file": "crates/squad-cli/src/main.rs",
+      "old": "    let mut options = squad_protocol::config::LoadOptions::from_environment(cwd, &environment);",
+      "new": "    environment.insert(\"SQUAD_CATALOG\".into(), \"off\".into());\n    let mut options = squad_protocol::config::LoadOptions::from_environment(cwd, &environment);",
+      "mutantSha256": "df2c71497930e0b6885a2be136581a59c973d4bf6840752cec2c727863b54f4f",
+      "returncode": 1,
+      "report": "D7-catalog.json",
+      "runValid": true,
+      "identityError": null,
+      "killed": true,
+      "sourceHead": "79c92cbe816a2a39c3c44f4554f0e57ac8368e43",
+      "sourceRestored": true,
+      "sourceSha256": {
+        "main": "bed499eb19813cdb79204027c23b35e7e370c2373ee3c9f410d4882a680e5280",
+        "send": "08603ee38d02c13c1de42adf5642369a46b3fc41fd63a6f600fcb591faac5ed9",
+        "catalog": "bf6bf10934125c7c536aba186e3f2f2e07ce2e787ed36042939ed22ada0a6146"
+      },
+      "failure": [
+        {
+          "status": "FAIL",
+          "name": "network_policy",
+          "error": "[]",
+          "traceback": "Traceback (most recent call last):\n  File \"/Users/shoemoney/.t3/worktrees/Squad/fix-v1.0.0-cli-contract-79260939ff0eec6b/scripts/e2e/suite.py\", line 1145, in main\n    CASES[name](room)\n    ~~~~~~~~~~~^^^^^^\n  File \"/Users/shoemoney/.t3/worktrees/Squad/fix-v1.0.0-cli-contract-79260939ff0eec6b/scripts/e2e/semantic_cases.py\", line 106, in network_policy\n    assert {r['path'] for r in first}=={'/api/v1/models','/api/v1/catalog.json'}, first\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nAssertionError: []"
+        }
+      ]
+    },
+    {
+      "id": "D8-cheap",
+      "case": "catalog_proof",
+      "file": "crates/squad-cli/src/catalog.rs",
+      "old": "if free || cheap {",
+      "new": "if free {",
+      "mutantSha256": "4aa5068c6d30336efb281ca6a45d5317137d5db2e1a08e29464429b7eb2c42a2",
+      "returncode": 1,
+      "report": "D8-cheap.json",
+      "runValid": true,
+      "identityError": null,
+      "killed": true,
+      "sourceHead": "79c92cbe816a2a39c3c44f4554f0e57ac8368e43",
+      "sourceRestored": true,
+      "sourceSha256": {
+        "main": "bed499eb19813cdb79204027c23b35e7e370c2373ee3c9f410d4882a680e5280",
+        "send": "08603ee38d02c13c1de42adf5642369a46b3fc41fd63a6f600fcb591faac5ed9",
+        "catalog": "bf6bf10934125c7c536aba186e3f2f2e07ce2e787ed36042939ed22ada0a6146"
+      },
+      "failure": [
+        {
+          "status": "FAIL",
+          "name": "catalog_proof",
+          "error": "(['fixture/member0', 'fixture/member1', 'fixture/member2', 'fixture/member3', 'fixture/member4', 'fixture/member5', 'fixture/judge'], {}, 'Proof budget: at most $0.250000; no automatic repair calls.\\nMODEL  BALLOT  ATTACK  RULING  REVISE\\n\\nUsage: 0 calls; known cost $0.000000; unknown-cost calls: 0",
+          "traceback": "Traceback (most recent call last):\n  File \"/Users/shoemoney/.t3/worktrees/Squad/fix-v1.0.0-cli-contract-79260939ff0eec6b/scripts/e2e/suite.py\", line 1145, in main\n    CASES[name](room)\n    ~~~~~~~~~~~^^^^^^\n  File \"/Users/shoemoney/.t3/worktrees/Squad/fix-v1.0.0-cli-contract-79260939ff0eec6b/scripts/e2e/suite.py\", line 894, in catalog_proof\n    semantic_cases.paid_proofs(room)\n    ~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^\n  File \"/Users/shoemoney/.t3/worktrees/Squad/fix-v1.0.0-cli-contract-79260939ff0eec6b/scripts/e2e/semantic_cases.py\", line 209, in paid_proofs"
+        }
+      ]
+    },
+    {
+      "id": "D8-explicit-selectors",
+      "case": "catalog_proof",
+      "file": "crates/squad-cli/src/catalog.rs",
+      "old": "for id in ids {",
+      "new": "for id in &(if ids.is_empty() { Vec::new() } else { vec![\"fixture/member0\".to_owned()] }) {",
+      "mutantSha256": "d8548af13515fb506f69b4390e91d667a7b2bb987ee8c6900aff6d10a7c9829c",
+      "returncode": 1,
+      "report": "D8-explicit-selectors.json",
+      "runValid": true,
+      "identityError": null,
+      "killed": true,
+      "sourceHead": "79c92cbe816a2a39c3c44f4554f0e57ac8368e43",
+      "sourceRestored": true,
+      "sourceSha256": {
+        "main": "bed499eb19813cdb79204027c23b35e7e370c2373ee3c9f410d4882a680e5280",
+        "send": "08603ee38d02c13c1de42adf5642369a46b3fc41fd63a6f600fcb591faac5ed9",
+        "catalog": "bf6bf10934125c7c536aba186e3f2f2e07ce2e787ed36042939ed22ada0a6146"
+      },
+      "failure": [
+        {
+          "status": "FAIL",
+          "name": "catalog_proof",
+          "error": "(['fixture/member2', 'fixture/member4'], {'fixture/member0': {'proven': {'attack': True, 'ballot': True, 'checked': '2026-12-04', 'revise': True, 'ruling': True, 'squad_version': '0.9.0-beta.1'}}}, 'Proof budget: at most $0.050000; no automatic repair calls.\\nMODEL  BALLOT  ATTACK  RULING  REVISE\\nf",
+          "traceback": "Traceback (most recent call last):\n  File \"/Users/shoemoney/.t3/worktrees/Squad/fix-v1.0.0-cli-contract-79260939ff0eec6b/scripts/e2e/suite.py\", line 1145, in main\n    CASES[name](room)\n    ~~~~~~~~~~~^^^^^^\n  File \"/Users/shoemoney/.t3/worktrees/Squad/fix-v1.0.0-cli-contract-79260939ff0eec6b/scripts/e2e/suite.py\", line 894, in catalog_proof\n    semantic_cases.paid_proofs(room)\n    ~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^\n  File \"/Users/shoemoney/.t3/worktrees/Squad/fix-v1.0.0-cli-contract-79260939ff0eec6b/scripts/e2e/semantic_cases.py\", line 210, in paid_proofs"
+        }
+      ]
+    },
+    {
+      "id": "D8-skip-paid",
+      "case": "catalog_proof",
+      "file": "crates/squad-cli/src/catalog.rs",
+      "old": "    for model in models {",
+      "new": "    remaining = 0.0;\n    for model in models {",
+      "mutantSha256": "1130d978c34888efa2f48a220627dd2ebc51e1ca6ca5a13d009b1afd97262cda",
+      "returncode": 1,
+      "report": "D8-skip-paid.json",
+      "runValid": true,
+      "identityError": null,
+      "killed": true,
+      "sourceHead": "79c92cbe816a2a39c3c44f4554f0e57ac8368e43",
+      "sourceRestored": true,
+      "sourceSha256": {
+        "main": "bed499eb19813cdb79204027c23b35e7e370c2373ee3c9f410d4882a680e5280",
+        "send": "08603ee38d02c13c1de42adf5642369a46b3fc41fd63a6f600fcb591faac5ed9",
+        "catalog": "bf6bf10934125c7c536aba186e3f2f2e07ce2e787ed36042939ed22ada0a6146"
+      },
+      "failure": [
+        {
+          "status": "FAIL",
+          "name": "catalog_proof",
+          "error": "(['fixture/member0', 'fixture/member1', 'fixture/member2', 'fixture/member3', 'fixture/member4', 'fixture/member5', 'fixture/judge'], {}, 'Proof budget: at most $0.250000; no automatic repair calls.\\nMODEL  BALLOT  ATTACK  RULING  REVISE\\nfixture/judge  skipped (remaining budget insufficient)\\nfixtu",
+          "traceback": "Traceback (most recent call last):\n  File \"/Users/shoemoney/.t3/worktrees/Squad/fix-v1.0.0-cli-contract-79260939ff0eec6b/scripts/e2e/suite.py\", line 1145, in main\n    CASES[name](room)\n    ~~~~~~~~~~~^^^^^^\n  File \"/Users/shoemoney/.t3/worktrees/Squad/fix-v1.0.0-cli-contract-79260939ff0eec6b/scripts/e2e/suite.py\", line 894, in catalog_proof\n    semantic_cases.paid_proofs(room)\n    ~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^\n  File \"/Users/shoemoney/.t3/worktrees/Squad/fix-v1.0.0-cli-contract-79260939ff0eec6b/scripts/e2e/semantic_cases.py\", line 209, in paid_proofs"
+        }
+      ]
+    },
+    {
+      "id": "D8-ignore-budget",
+      "case": "catalog_proof",
+      "file": "crates/squad-cli/src/catalog.rs",
+      "old": "    for model in models {",
+      "new": "    remaining = 1.0;\n    for model in models {",
+      "mutantSha256": "28f4c60c8944ad891b143cdf7f40236e58124aafcd093a4103c65a3ccc7a16be",
+      "returncode": 1,
+      "report": "D8-ignore-budget.json",
+      "runValid": true,
+      "identityError": null,
+      "killed": true,
+      "sourceHead": "79c92cbe816a2a39c3c44f4554f0e57ac8368e43",
+      "sourceRestored": true,
+      "sourceSha256": {
+        "main": "bed499eb19813cdb79204027c23b35e7e370c2373ee3c9f410d4882a680e5280",
+        "send": "08603ee38d02c13c1de42adf5642369a46b3fc41fd63a6f600fcb591faac5ed9",
+        "catalog": "bf6bf10934125c7c536aba186e3f2f2e07ce2e787ed36042939ed22ada0a6146"
+      },
+      "failure": [
+        {
+          "status": "FAIL",
+          "name": "catalog_proof",
+          "error": "(['fixture/judge'], {'fixture/judge': {'proven': {'attack': True, 'ballot': True, 'checked': '2026-12-04', 'revise': True, 'ruling': True, 'squad_version': '0.9.0-beta.1'}}, 'fixture/member0': {'proven': {'attack': True, 'ballot': True, 'checked': '2026-12-04', 'revise': True, 'ruling': True, 'squad",
+          "traceback": "Traceback (most recent call last):\n  File \"/Users/shoemoney/.t3/worktrees/Squad/fix-v1.0.0-cli-contract-79260939ff0eec6b/scripts/e2e/suite.py\", line 1145, in main\n    CASES[name](room)\n    ~~~~~~~~~~~^^^^^^\n  File \"/Users/shoemoney/.t3/worktrees/Squad/fix-v1.0.0-cli-contract-79260939ff0eec6b/scripts/e2e/suite.py\", line 894, in catalog_proof\n    semantic_cases.paid_proofs(room)\n    ~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^\n  File \"/Users/shoemoney/.t3/worktrees/Squad/fix-v1.0.0-cli-contract-79260939ff0eec6b/scripts/e2e/semantic_cases.py\", line 211, in paid_proofs"
+        }
+      ]
+    }
+  ],
+  "note": "Four paid-selector attempts were repeated after moving accepted-input assertions ahead of legacy rejection checks. Full final reports and manifests are in mutation-runs.json.gz."
+}

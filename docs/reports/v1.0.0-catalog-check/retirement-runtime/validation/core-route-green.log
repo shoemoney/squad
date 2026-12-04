@@ -1,0 +1,24 @@
+warning: `package.homepage` is redundant with `package.repository`
+  --> crates/squad-cli/Cargo.toml:10:12
+   |
+ 7 | repository.workspace = true
+   | ----------
+...
+10 | homepage = "https://github.com/shoemoney/squad"
+   |            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+   |
+   = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `squad-cli` (manifest) generated 1 warning
+   Compiling squad-agents v0.9.0-beta.1 (/Users/shoemoney/.t3/worktrees/Squad/fix-v1.0.0-catalog-refr-9b73843b2132bac1/crates/squad-agents)
+   Compiling squad-core v0.9.0-beta.1 (/Users/shoemoney/.t3/worktrees/Squad/fix-v1.0.0-catalog-refr-9b73843b2132bac1/crates/squad-core)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 14.42s
+     Running tests/retired_catalog.rs (/Users/shoemoney/squad-catalog-retirement-target/debug/build/squad-core/71effbd540f884d9/out/retired_catalog-71effbd540f884d9)
+
+running 3 tests
+test saved_setting_retirement_is_disclosed_before_checks ... ok
+test skipped_health_checks_cannot_bypass_retirement ... ok
+test resumed_selection_retirement_is_disclosed ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.64s
+

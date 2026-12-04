@@ -1,0 +1,1126 @@
+{
+  "anthropic/claude-fable-5.2": {
+    "conditions": [],
+    "metadata": {
+      "context_length": 1000000,
+      "expiration_date": null,
+      "pricing": {
+        "completion": "0.00004",
+        "input_cache_read": "0.0000002",
+        "input_cache_write": "0.00001",
+        "input_cache_write_1h": "0.000016",
+        "prompt": "0.000008",
+        "web_search": "0.01"
+      },
+      "supported_parameters": [
+        "include_reasoning",
+        "max_completion_tokens",
+        "max_tokens",
+        "reasoning",
+        "reasoning_effort",
+        "response_format",
+        "stop",
+        "structured_outputs",
+        "tool_choice",
+        "tools",
+        "verbosity"
+      ],
+      "top_provider": {
+        "context_length": 1000000,
+        "is_moderated": true,
+        "max_completion_tokens": 128000
+      }
+    }
+  },
+  "anthropic/claude-fable-latest": {
+    "conditions": [
+      "gone"
+    ],
+    "metadata": null
+  },
+  "anthropic/claude-haiku-5.5": {
+    "conditions": [],
+    "metadata": {
+      "context_length": 1000000,
+      "expiration_date": null,
+      "pricing": {
+        "completion": "0.0000005",
+        "input_cache_read": "0.00000001",
+        "input_cache_write": "0.000000125",
+        "input_cache_write_1h": "0.0000002",
+        "overrides": [
+          {
+            "completion": "0.0000025",
+            "input_cache_read": "0.00000005",
+            "input_cache_write": "0.000000625",
+            "input_cache_write_1h": "0.000001",
+            "min_prompt_tokens": 100000,
+            "prompt": "0.0000005"
+          }
+        ],
+        "prompt": "0.0000001",
+        "web_search": "0.01"
+      },
+      "supported_parameters": [
+        "include_reasoning",
+        "max_completion_tokens",
+        "max_tokens",
+        "reasoning",
+        "reasoning_effort",
+        "response_format",
+        "stop",
+        "structured_outputs",
+        "tool_choice",
+        "tools",
+        "verbosity"
+      ],
+      "top_provider": {
+        "context_length": 1000000,
+        "is_moderated": true,
+        "max_completion_tokens": 128000
+      }
+    }
+  },
+  "anthropic/claude-opus-5.5": {
+    "conditions": [],
+    "metadata": {
+      "context_length": 1000000,
+      "expiration_date": null,
+      "pricing": {
+        "completion": "0.00002",
+        "input_cache_read": "0.0000002",
+        "input_cache_write": "0.000005",
+        "input_cache_write_1h": "0.000008",
+        "prompt": "0.000004",
+        "web_search": "0.01"
+      },
+      "supported_parameters": [
+        "include_reasoning",
+        "max_completion_tokens",
+        "max_tokens",
+        "reasoning",
+        "reasoning_effort",
+        "response_format",
+        "stop",
+        "structured_outputs",
+        "tool_choice",
+        "tools",
+        "verbosity"
+      ],
+      "top_provider": {
+        "context_length": 1000000,
+        "is_moderated": true,
+        "max_completion_tokens": 128000
+      }
+    }
+  },
+  "anthropic/claude-opus-latest": {
+    "conditions": [
+      "gone"
+    ],
+    "metadata": null
+  },
+  "baidu/ernie-5.5-flash-preview:free": {
+    "conditions": [],
+    "metadata": {
+      "context_length": 1024000,
+      "expiration_date": null,
+      "pricing": {
+        "completion": "0",
+        "prompt": "0"
+      },
+      "supported_parameters": [
+        "include_reasoning",
+        "max_tokens",
+        "reasoning",
+        "reasoning_effort",
+        "response_format",
+        "structured_outputs",
+        "temperature",
+        "tool_choice",
+        "tools",
+        "top_p"
+      ],
+      "top_provider": {
+        "context_length": 1024000,
+        "is_moderated": false,
+        "max_completion_tokens": 921600
+      }
+    }
+  },
+  "deepseek/deepseek-v4.1-flash": {
+    "conditions": [],
+    "metadata": {
+      "context_length": 1048576,
+      "expiration_date": null,
+      "pricing": {
+        "completion": "0.00000048",
+        "input_cache_read": "0.000000018",
+        "prompt": "0.0000000505"
+      },
+      "supported_parameters": [
+        "frequency_penalty",
+        "include_reasoning",
+        "logit_bias",
+        "logprobs",
+        "max_tokens",
+        "min_p",
+        "parallel_tool_calls",
+        "presence_penalty",
+        "reasoning",
+        "reasoning_effort",
+        "repetition_penalty",
+        "response_format",
+        "seed",
+        "stop",
+        "structured_outputs",
+        "temperature",
+        "tool_choice",
+        "tools",
+        "top_a",
+        "top_k",
+        "top_logprobs",
+        "top_p"
+      ],
+      "top_provider": {
+        "context_length": 1048576,
+        "is_moderated": false,
+        "max_completion_tokens": 943718
+      }
+    }
+  },
+  "google/gemini-4-neon": {
+    "conditions": [],
+    "metadata": {
+      "context_length": 1048576,
+      "expiration_date": null,
+      "pricing": {
+        "audio": "0.000003",
+        "completion": "0.000015",
+        "image": "0.000003",
+        "input_audio_cache": "0.00000015",
+        "input_cache_read": "0.00000015",
+        "input_cache_write": "0.0000000833333333333333",
+        "internal_reasoning": "0.000015",
+        "prompt": "0.000003",
+        "web_search": "0.014"
+      },
+      "supported_parameters": [
+        "include_reasoning",
+        "max_tokens",
+        "reasoning",
+        "reasoning_effort",
+        "response_format",
+        "seed",
+        "stop",
+        "structured_outputs",
+        "temperature",
+        "tool_choice",
+        "tools",
+        "top_p"
+      ],
+      "top_provider": {
+        "context_length": 1048576,
+        "is_moderated": false,
+        "max_completion_tokens": 943718
+      }
+    }
+  },
+  "google/gemma-4-26b-a4b-it:free": {
+    "conditions": [],
+    "metadata": {
+      "context_length": 262144,
+      "expiration_date": null,
+      "pricing": {
+        "completion": "0",
+        "prompt": "0"
+      },
+      "supported_parameters": [
+        "include_reasoning",
+        "max_tokens",
+        "reasoning",
+        "response_format",
+        "seed",
+        "temperature",
+        "tool_choice",
+        "tools",
+        "top_p"
+      ],
+      "top_provider": {
+        "context_length": 262144,
+        "is_moderated": false,
+        "max_completion_tokens": 32768
+      }
+    }
+  },
+  "google/gemma-4-31b-it:free": {
+    "conditions": [],
+    "metadata": {
+      "context_length": 262144,
+      "expiration_date": null,
+      "pricing": {
+        "completion": "0",
+        "prompt": "0"
+      },
+      "supported_parameters": [
+        "include_reasoning",
+        "max_tokens",
+        "reasoning",
+        "response_format",
+        "seed",
+        "temperature",
+        "tool_choice",
+        "tools",
+        "top_p"
+      ],
+      "top_provider": {
+        "context_length": 262144,
+        "is_moderated": false,
+        "max_completion_tokens": 32768
+      }
+    }
+  },
+  "google/lyria-3-clip-preview": {
+    "conditions": [],
+    "metadata": {
+      "context_length": 1048576,
+      "expiration_date": null,
+      "pricing": {
+        "completion": "0",
+        "prompt": "0"
+      },
+      "supported_parameters": [
+        "max_tokens",
+        "response_format",
+        "seed",
+        "temperature",
+        "top_p"
+      ],
+      "top_provider": {
+        "context_length": 1048576,
+        "is_moderated": false,
+        "max_completion_tokens": 65536
+      }
+    }
+  },
+  "google/lyria-3-pro-preview": {
+    "conditions": [
+      "no operational provider endpoints"
+    ],
+    "metadata": {
+      "context_length": 1048576,
+      "expiration_date": null,
+      "pricing": {
+        "completion": "0",
+        "prompt": "0"
+      },
+      "supported_parameters": [
+        "max_tokens",
+        "response_format",
+        "seed",
+        "temperature",
+        "top_p"
+      ],
+      "top_provider": {
+        "context_length": 1048576,
+        "is_moderated": false,
+        "max_completion_tokens": 65536
+      }
+    }
+  },
+  "inclusionai/ling-3.0-flash": {
+    "conditions": [],
+    "metadata": {
+      "context_length": 262144,
+      "expiration_date": null,
+      "pricing": {
+        "completion": "0.000000063",
+        "input_cache_read": "0.0000000042",
+        "prompt": "0.000000021"
+      },
+      "supported_parameters": [
+        "frequency_penalty",
+        "include_reasoning",
+        "logit_bias",
+        "logprobs",
+        "max_tokens",
+        "min_p",
+        "presence_penalty",
+        "reasoning",
+        "repetition_penalty",
+        "response_format",
+        "seed",
+        "stop",
+        "structured_outputs",
+        "temperature",
+        "tool_choice",
+        "tools",
+        "top_k",
+        "top_logprobs",
+        "top_p"
+      ],
+      "top_provider": {
+        "context_length": 262144,
+        "is_moderated": false,
+        "max_completion_tokens": 32768
+      }
+    }
+  },
+  "liquid/lfm-3-1.7b:free": {
+    "conditions": [],
+    "metadata": {
+      "context_length": 262144,
+      "expiration_date": null,
+      "pricing": {
+        "completion": "0",
+        "prompt": "0"
+      },
+      "supported_parameters": [
+        "frequency_penalty",
+        "include_reasoning",
+        "logprobs",
+        "max_completion_tokens",
+        "max_tokens",
+        "min_p",
+        "presence_penalty",
+        "reasoning",
+        "repetition_penalty",
+        "response_format",
+        "seed",
+        "stop",
+        "structured_outputs",
+        "temperature",
+        "tool_choice",
+        "tools",
+        "top_k",
+        "top_logprobs",
+        "top_p"
+      ],
+      "top_provider": {
+        "context_length": 262144,
+        "is_moderated": false,
+        "max_completion_tokens": 8192
+      }
+    }
+  },
+  "meta-llama/llama-3.1-8b-instruct": {
+    "conditions": [],
+    "metadata": {
+      "context_length": 131072,
+      "expiration_date": null,
+      "pricing": {
+        "completion": "0.00000008",
+        "input_cache_read": "0.000000025",
+        "prompt": "0.00000005"
+      },
+      "supported_parameters": [
+        "frequency_penalty",
+        "logit_bias",
+        "logprobs",
+        "max_tokens",
+        "min_p",
+        "presence_penalty",
+        "repetition_penalty",
+        "response_format",
+        "seed",
+        "stop",
+        "structured_outputs",
+        "temperature",
+        "tool_choice",
+        "tools",
+        "top_k",
+        "top_logprobs",
+        "top_p"
+      ],
+      "top_provider": {
+        "context_length": 131072,
+        "is_moderated": false,
+        "max_completion_tokens": 117964
+      }
+    }
+  },
+  "meta/muse-wonder": {
+    "conditions": [],
+    "metadata": {
+      "context_length": 1048576,
+      "expiration_date": null,
+      "pricing": {
+        "completion": "0.00002",
+        "input_cache_read": "0.0000002",
+        "prompt": "0.000004"
+      },
+      "supported_parameters": [
+        "include_reasoning",
+        "max_tokens",
+        "reasoning",
+        "reasoning_effort",
+        "repetition_penalty",
+        "response_format",
+        "seed",
+        "structured_outputs",
+        "temperature",
+        "tool_choice",
+        "tools",
+        "top_k",
+        "top_p"
+      ],
+      "top_provider": {
+        "context_length": 1048576,
+        "is_moderated": false,
+        "max_completion_tokens": 943718
+      }
+    }
+  },
+  "mistralai/ministral-3b-2512": {
+    "conditions": [],
+    "metadata": {
+      "context_length": 131072,
+      "expiration_date": null,
+      "pricing": {
+        "completion": "0.0000001",
+        "input_cache_read": "0.00000001",
+        "prompt": "0.0000001"
+      },
+      "supported_parameters": [
+        "frequency_penalty",
+        "max_tokens",
+        "presence_penalty",
+        "response_format",
+        "seed",
+        "stop",
+        "structured_outputs",
+        "temperature",
+        "tool_choice",
+        "tools",
+        "top_p"
+      ],
+      "top_provider": {
+        "context_length": 131072,
+        "is_moderated": false,
+        "max_completion_tokens": 104857
+      }
+    }
+  },
+  "mistralai/ministral-8b-2512:batch": {
+    "conditions": [],
+    "metadata": {
+      "context_length": 262144,
+      "expiration_date": null,
+      "pricing": {
+        "completion": "0.000000075",
+        "input_cache_read": "0.0000000075",
+        "prompt": "0.000000075"
+      },
+      "supported_parameters": [
+        "frequency_penalty",
+        "max_tokens",
+        "presence_penalty",
+        "response_format",
+        "seed",
+        "stop",
+        "structured_outputs",
+        "temperature",
+        "tool_choice",
+        "tools",
+        "top_p"
+      ],
+      "top_provider": {
+        "context_length": 262144,
+        "is_moderated": false,
+        "max_completion_tokens": 209715
+      }
+    }
+  },
+  "mistralai/mistral-nemo": {
+    "conditions": [],
+    "metadata": {
+      "context_length": 131072,
+      "expiration_date": null,
+      "pricing": {
+        "completion": "0.00000003",
+        "prompt": "0.000000029"
+      },
+      "supported_parameters": [
+        "frequency_penalty",
+        "logit_bias",
+        "logprobs",
+        "max_tokens",
+        "min_p",
+        "presence_penalty",
+        "repetition_penalty",
+        "response_format",
+        "seed",
+        "stop",
+        "structured_outputs",
+        "temperature",
+        "tool_choice",
+        "tools",
+        "top_k",
+        "top_logprobs",
+        "top_p"
+      ],
+      "top_provider": {
+        "context_length": 131072,
+        "is_moderated": false,
+        "max_completion_tokens": 16384
+      }
+    }
+  },
+  "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free": {
+    "conditions": [],
+    "metadata": {
+      "context_length": 256000,
+      "expiration_date": null,
+      "pricing": {
+        "completion": "0",
+        "prompt": "0"
+      },
+      "supported_parameters": [
+        "include_reasoning",
+        "max_tokens",
+        "reasoning",
+        "seed",
+        "temperature",
+        "tool_choice",
+        "tools",
+        "top_p"
+      ],
+      "top_provider": {
+        "context_length": 256000,
+        "is_moderated": false,
+        "max_completion_tokens": 65536
+      }
+    }
+  },
+  "nvidia/nemotron-3-ultra-550b-a55b:free": {
+    "conditions": [],
+    "metadata": {
+      "context_length": 1000000,
+      "expiration_date": null,
+      "pricing": {
+        "completion": "0",
+        "prompt": "0"
+      },
+      "supported_parameters": [
+        "include_reasoning",
+        "max_tokens",
+        "reasoning",
+        "reasoning_effort",
+        "seed",
+        "temperature",
+        "tool_choice",
+        "tools",
+        "top_p"
+      ],
+      "top_provider": {
+        "context_length": 1000000,
+        "is_moderated": false,
+        "max_completion_tokens": 65536
+      }
+    }
+  },
+  "nvidia/nemotron-3.5-lightning:free": {
+    "conditions": [],
+    "metadata": {
+      "context_length": 1000000,
+      "expiration_date": null,
+      "pricing": {
+        "completion": "0",
+        "prompt": "0"
+      },
+      "supported_parameters": [
+        "include_reasoning",
+        "max_tokens",
+        "reasoning",
+        "seed",
+        "temperature",
+        "tool_choice",
+        "tools",
+        "top_p"
+      ],
+      "top_provider": {
+        "context_length": 1000000,
+        "is_moderated": false,
+        "max_completion_tokens": 65536
+      }
+    }
+  },
+  "nvidia/nemotron-3.5-super-vl:free": {
+    "conditions": [],
+    "metadata": {
+      "context_length": 1000000,
+      "expiration_date": null,
+      "pricing": {
+        "completion": "0",
+        "prompt": "0"
+      },
+      "supported_parameters": [
+        "include_reasoning",
+        "max_tokens",
+        "reasoning",
+        "response_format",
+        "seed",
+        "structured_outputs",
+        "temperature",
+        "tool_choice",
+        "tools",
+        "top_p"
+      ],
+      "top_provider": {
+        "context_length": 1000000,
+        "is_moderated": false,
+        "max_completion_tokens": 131072
+      }
+    }
+  },
+  "openai/gpt-6.1-sol": {
+    "conditions": [],
+    "metadata": {
+      "context_length": 1050000,
+      "expiration_date": null,
+      "pricing": {
+        "completion": "0.00001",
+        "input_cache_read": "0.0000001",
+        "input_cache_write": "0.0000025",
+        "overrides": [
+          {
+            "completion": "0.000015",
+            "input_cache_read": "0.0000002",
+            "input_cache_write": "0.000005",
+            "min_prompt_tokens": 272000,
+            "prompt": "0.000004"
+          }
+        ],
+        "prompt": "0.000002",
+        "web_search": "0.01"
+      },
+      "supported_parameters": [
+        "include_reasoning",
+        "max_completion_tokens",
+        "max_tokens",
+        "reasoning",
+        "reasoning_effort",
+        "response_format",
+        "seed",
+        "structured_outputs",
+        "tool_choice",
+        "tools",
+        "verbosity"
+      ],
+      "top_provider": {
+        "context_length": 1050000,
+        "is_moderated": true,
+        "max_completion_tokens": 128000
+      }
+    }
+  },
+  "openai/gpt-6.2-sol": {
+    "conditions": [],
+    "metadata": {
+      "context_length": 1050000,
+      "expiration_date": null,
+      "pricing": {
+        "completion": "0.00001",
+        "input_cache_read": "0.0000001",
+        "input_cache_write": "0.0000025",
+        "overrides": [
+          {
+            "completion": "0.000015",
+            "input_cache_read": "0.0000002",
+            "input_cache_write": "0.000005",
+            "min_prompt_tokens": 272000,
+            "prompt": "0.000004"
+          }
+        ],
+        "prompt": "0.000002",
+        "web_search": "0.01"
+      },
+      "supported_parameters": [
+        "include_reasoning",
+        "max_completion_tokens",
+        "max_tokens",
+        "reasoning",
+        "reasoning_effort",
+        "response_format",
+        "seed",
+        "structured_outputs",
+        "tool_choice",
+        "tools",
+        "verbosity"
+      ],
+      "top_provider": {
+        "context_length": 1050000,
+        "is_moderated": true,
+        "max_completion_tokens": 128000
+      }
+    }
+  },
+  "openai/gpt-oss-20b:batch": {
+    "conditions": [],
+    "metadata": {
+      "context_length": 131072,
+      "expiration_date": null,
+      "pricing": {
+        "completion": "0.000000112",
+        "prompt": "0.000000024"
+      },
+      "supported_parameters": [
+        "frequency_penalty",
+        "include_reasoning",
+        "logit_bias",
+        "max_tokens",
+        "min_p",
+        "presence_penalty",
+        "reasoning",
+        "reasoning_effort",
+        "repetition_penalty",
+        "response_format",
+        "seed",
+        "stop",
+        "structured_outputs",
+        "temperature",
+        "tool_choice",
+        "tools",
+        "top_k",
+        "top_p"
+      ],
+      "top_provider": {
+        "context_length": 131072,
+        "is_moderated": false,
+        "max_completion_tokens": 117964
+      }
+    }
+  },
+  "openai/gpt-sol-latest": {
+    "conditions": [
+      "gone"
+    ],
+    "metadata": null
+  },
+  "openrouter/free": {
+    "conditions": [
+      "no provider endpoints"
+    ],
+    "metadata": {
+      "context_length": 200000,
+      "expiration_date": null,
+      "pricing": {
+        "completion": "0",
+        "prompt": "0"
+      },
+      "supported_parameters": [
+        "frequency_penalty",
+        "include_reasoning",
+        "logprobs",
+        "max_completion_tokens",
+        "max_tokens",
+        "min_p",
+        "presence_penalty",
+        "reasoning",
+        "reasoning_effort",
+        "repetition_penalty",
+        "response_format",
+        "seed",
+        "stop",
+        "structured_outputs",
+        "temperature",
+        "tool_choice",
+        "tools",
+        "top_k",
+        "top_logprobs",
+        "top_p"
+      ],
+      "top_provider": {
+        "context_length": null,
+        "is_moderated": false,
+        "max_completion_tokens": null
+      }
+    }
+  },
+  "particle-ai/particle-1:free": {
+    "conditions": [],
+    "metadata": {
+      "context_length": 1048576,
+      "expiration_date": null,
+      "pricing": {
+        "completion": "0",
+        "prompt": "0"
+      },
+      "supported_parameters": [
+        "frequency_penalty",
+        "include_reasoning",
+        "logprobs",
+        "max_tokens",
+        "min_p",
+        "presence_penalty",
+        "reasoning",
+        "reasoning_effort",
+        "repetition_penalty",
+        "response_format",
+        "seed",
+        "stop",
+        "structured_outputs",
+        "temperature",
+        "tool_choice",
+        "tools",
+        "top_k",
+        "top_logprobs",
+        "top_p"
+      ],
+      "top_provider": {
+        "context_length": 1048576,
+        "is_moderated": false,
+        "max_completion_tokens": 943718
+      }
+    }
+  },
+  "perplexity/sonar-pro-search": {
+    "conditions": [],
+    "metadata": {
+      "context_length": 200000,
+      "expiration_date": null,
+      "pricing": {
+        "completion": "0.000015",
+        "prompt": "0.000003",
+        "web_search": "0.018"
+      },
+      "supported_parameters": [
+        "frequency_penalty",
+        "include_reasoning",
+        "max_tokens",
+        "presence_penalty",
+        "reasoning",
+        "structured_outputs",
+        "temperature",
+        "top_k",
+        "top_p",
+        "web_search_options"
+      ],
+      "top_provider": {
+        "context_length": 200000,
+        "is_moderated": false,
+        "max_completion_tokens": 8000
+      }
+    }
+  },
+  "recursive/flint-v1.0:free": {
+    "conditions": [
+      "gone"
+    ],
+    "metadata": null
+  },
+  "rekaai/reka-edge": {
+    "conditions": [],
+    "metadata": {
+      "context_length": 16384,
+      "expiration_date": null,
+      "pricing": {
+        "completion": "0.0000001",
+        "prompt": "0.0000001"
+      },
+      "supported_parameters": [
+        "frequency_penalty",
+        "logprobs",
+        "max_tokens",
+        "presence_penalty",
+        "seed",
+        "stop",
+        "structured_outputs",
+        "temperature",
+        "tool_choice",
+        "tools",
+        "top_k",
+        "top_logprobs",
+        "top_p"
+      ],
+      "top_provider": {
+        "context_length": 16384,
+        "is_moderated": false,
+        "max_completion_tokens": 14745
+      }
+    }
+  },
+  "scaledown/toolcall:free": {
+    "conditions": [
+      "no operational provider endpoints"
+    ],
+    "metadata": {
+      "context_length": 1000000,
+      "expiration_date": null,
+      "pricing": {
+        "completion": "0",
+        "prompt": "0"
+      },
+      "supported_parameters": [
+        "tool_choice",
+        "tools"
+      ],
+      "top_provider": {
+        "context_length": 1000000,
+        "is_moderated": false,
+        "max_completion_tokens": 900000
+      }
+    }
+  },
+  "upstage/solar-mini-4-5": {
+    "conditions": [],
+    "metadata": {
+      "context_length": 524288,
+      "expiration_date": null,
+      "pricing": {
+        "completion": "0.00000004",
+        "input_cache_read": "0.000000001",
+        "prompt": "0.00000001"
+      },
+      "supported_parameters": [
+        "frequency_penalty",
+        "include_reasoning",
+        "max_tokens",
+        "parallel_tool_calls",
+        "presence_penalty",
+        "reasoning",
+        "reasoning_effort",
+        "response_format",
+        "structured_outputs",
+        "temperature",
+        "tool_choice",
+        "tools",
+        "top_p"
+      ],
+      "top_provider": {
+        "context_length": 524288,
+        "is_moderated": false,
+        "max_completion_tokens": 131072
+      }
+    }
+  },
+  "x-ai/grok-4.3": {
+    "conditions": [],
+    "metadata": {
+      "context_length": 1000000,
+      "expiration_date": null,
+      "pricing": {
+        "completion": "0.0000025",
+        "input_cache_read": "0.0000002",
+        "overrides": [
+          {
+            "completion": "0.000005",
+            "input_cache_read": "0.0000004",
+            "min_prompt_tokens": 200000,
+            "prompt": "0.0000025"
+          }
+        ],
+        "prompt": "0.00000125",
+        "web_search": "0.005"
+      },
+      "supported_parameters": [
+        "include_reasoning",
+        "logprobs",
+        "max_tokens",
+        "reasoning",
+        "reasoning_effort",
+        "response_format",
+        "seed",
+        "structured_outputs",
+        "temperature",
+        "tool_choice",
+        "tools",
+        "top_logprobs",
+        "top_p"
+      ],
+      "top_provider": {
+        "context_length": 1000000,
+        "is_moderated": false,
+        "max_completion_tokens": 900000
+      }
+    }
+  },
+  "x-ai/grok-4.7": {
+    "conditions": [],
+    "metadata": {
+      "context_length": 500000,
+      "expiration_date": null,
+      "pricing": {
+        "completion": "0.000006",
+        "input_cache_read": "0.0000005",
+        "overrides": [
+          {
+            "completion": "0.000012",
+            "input_cache_read": "0.000001",
+            "min_prompt_tokens": 200000,
+            "prompt": "0.000004"
+          }
+        ],
+        "prompt": "0.000002",
+        "web_search": "0.005"
+      },
+      "supported_parameters": [
+        "include_reasoning",
+        "logprobs",
+        "max_tokens",
+        "reasoning",
+        "reasoning_effort",
+        "response_format",
+        "seed",
+        "stop",
+        "structured_outputs",
+        "temperature",
+        "tool_choice",
+        "tools",
+        "top_k",
+        "top_logprobs",
+        "top_p"
+      ],
+      "top_provider": {
+        "context_length": 500000,
+        "is_moderated": false,
+        "max_completion_tokens": 450000
+      }
+    }
+  },
+  "x-ai/grok-latest": {
+    "conditions": [
+      "gone"
+    ],
+    "metadata": null
+  },
+  "z-ai/glm-5.3-flash:batch": {
+    "conditions": [],
+    "metadata": {
+      "context_length": 1048576,
+      "expiration_date": null,
+      "pricing": {
+        "completion": "0.000000068",
+        "input_cache_read": "0.000000009",
+        "prompt": "0.000000023"
+      },
+      "supported_parameters": [
+        "frequency_penalty",
+        "include_reasoning",
+        "logit_bias",
+        "logprobs",
+        "max_tokens",
+        "min_p",
+        "presence_penalty",
+        "reasoning",
+        "reasoning_effort",
+        "repetition_penalty",
+        "response_format",
+        "seed",
+        "stop",
+        "structured_outputs",
+        "temperature",
+        "tool_choice",
+        "tools",
+        "top_k",
+        "top_logprobs",
+        "top_p"
+      ],
+      "top_provider": {
+        "context_length": 1048575,
+        "is_moderated": false,
+        "max_completion_tokens": 943717
+      }
+    }
+  }
+}

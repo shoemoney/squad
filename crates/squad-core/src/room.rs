@@ -452,6 +452,31 @@ impl RoomHandle {
                 max: daily_max,
                 refreshed: tokio::sync::Mutex::new(std::collections::BTreeSet::new()),
             }));
+        // This gate precedes resolution (including alias probes), cached health
+        // and --no-ping. Restored sessions pass through the same gate. Never
+        // read terminal input here: startup owns it while this future runs.
+        let retired = config
+            .agents
+            .iter()
+            .map(|member| member.model.as_str())
+            .chain(std::iter::once(config.judge.model.as_str()))
+            .find_map(|id| {
+                squad_agents::catalog::retirement::reason(id).map(|reason| (id, reason))
+            });
+        if let Some((id, reason)) = retired {
+            let inventory = client
+                .fetch_catalog()
+                .await
+                .ok()
+                .and_then(|value| resolver::normalize_catalog(value).ok());
+            let listed = inventory
+                .as_ref()
+                .is_some_and(|models| models.contains_key(id));
+            return Err(RoomError::new(
+                ErrorCode::MODEL_UNAVAILABLE,
+                squad_agents::catalog::retirement::message(id, &reason, listed),
+            ));
+        }
         let mut resolution = if let Some(snapshot) = prepared {
             persistence.save_resolution(&snapshot)?;
             snapshot
@@ -472,6 +497,27 @@ impl RoomHandle {
                 RoomError::new(code, e.to_string())
             })?
         };
+        // Alias cache entries and fresh probe responses can resolve to a
+        // retired concrete ID even when the configured alias itself is valid.
+        // Keep that identity visible and stop before any health/runtime call.
+        if let Some((model, reason)) = resolution
+            .members
+            .iter()
+            .chain(std::iter::once(&resolution.judge))
+            .filter_map(|seat| seat.model.as_ref())
+            .find_map(|model| {
+                squad_agents::catalog::retirement::reason(&model.id).map(|reason| (model, reason))
+            })
+        {
+            return Err(RoomError::new(
+                ErrorCode::MODEL_UNAVAILABLE,
+                squad_agents::catalog::retirement::message(
+                    &model.id,
+                    &reason,
+                    resolution.catalog.models.contains_key(&model.id),
+                ),
+            ));
+        }
         if let Some(seat) = resolution
             .members
             .iter()

@@ -1,0 +1,36 @@
+ SQUAD / Select service Options: Build Buy · FREE: member0, member1, member2                                            
+Free models: no charge                                                                                                  
+member0 · FREE          The contest has finished.                                                                       
+ready                   Save the result: /save                                                                          
+56 tok · $0.000         OPTIONS                                                                                         
+member1 · FREE          • Build —                                                                                       
+ready                   • Buy —                                                                                         
+56 tok · $0.000         RUBRIC                                                                                          
+member2 · FREE          • Cost: Higher scores are better (weight 60%; support 3)                                        
+ready                   • Reliability: Higher scores are better (weight 40%; support 3)                                 
+56 tok · $0.000         Winner: Build                                                                                   
+                        robust · margin 3.00 points · 3 members rank the leader first                                   
+                     ┌ Preflight ──────────────────────────────────────────────────────────────────────────────────────┐
+                     │ Members    member0 vs member1 vs member2                                                        │
+                     │ Mode       decide                                                                               │
+                     │ Cost       8 calls · Free (provider request limits apply)                                       │
+                     │ Search     Search fees: Sonar Pro Search per request; unbounded fees refused.                   │
+                     │ Breakdown  3 participants · 8 model calls · 18 reserved attempts                                │
+                     │ Core auto-confirmed                                                                             │
+                     └─────────────────────────────────────────────────────────────────────────────────────────────────┘
+                        Removed criterion │ Ranking                                                                     
+                        Cost              │ Build (8.00 points) > Buy (5.00 points)                                     
+                        Reliability       │ Build (8.00 points) > Buy (5.00 points)                                     
+                        Criterion │ Rival │ Overtakes when weight                                                       
+                        Flip conditions                                                                                 
+                        Dissents                                                                                        
+                        Evidence gaps                                                                                   
+                        • Validate cost estimates                                                                       
+                        /save · /export decide · F7 details                                                             
+                                                                                                                        
+decide · Complete · Winner: Build                                                                                       
+/save · /export decide · F7 details · Esc dismiss                                                                       
+Your terminal did not report its background colour, so the dark theme is in use. If text is ha… · F7 details · Esc close
+─ Input · To squad ─────────────────────────────────────────────────────────────────────────────────────────────────────
+> @all your question…                                                                                                   
+                                                                                                                        

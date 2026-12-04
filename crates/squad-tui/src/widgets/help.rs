@@ -573,14 +573,10 @@ impl HelpState {
             lines.push(row);
         }
         lines.push("Example above: replace the text with your own observation or decision.".into());
-        lines.push(match p.kind {
-            K::Readback => "/continue leaves unanswered entries OPEN and proceeds with the review.",
-            K::Debugging => "/continue records an unknown test result and advances the investigation.",
-            K::BassAckwardsPrd => "/continue advances this review; at final review it saves the PRD. /answer adds your constraints first.",
-            _ => "/continue resumes the pending step.",
-        }.into());
+        lines.push(crate::pause::continuation_explanation(p.kind).into());
         lines.push(format!(
-            "/stop stops this contest · {} exits the room",
+            "/stop or {} cancels this contest; after it settles, {} exits the room",
+            bindings::key(Action::Quit),
             bindings::key(Action::Quit)
         ));
         if p.prompt.contains('\n') {
