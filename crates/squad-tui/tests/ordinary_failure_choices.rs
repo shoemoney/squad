@@ -122,7 +122,16 @@ fn ordinary_failures_have_work_bound_choices_without_sending() {
             a.expire(Duration::ZERO);
             let d = squad_tui::recovery::decision(&a).expect("failure choices");
             assert_eq!(d.options.len(), 4);
-            assert!(d.options[if http == 401 { 1 } else { 0 }].selected);
+            if http == 401 {
+                assert!(d.options[1].selected);
+            } else {
+                assert!(
+                    d.options
+                        .iter()
+                        .any(|option| option.selected && option.action == RecoveryAction::Cancel),
+                    "an unquoted retry needs its printed key"
+                );
+            }
             assert!(
                 d.options
                     .iter()
@@ -295,7 +304,7 @@ fn selected_retry_still_requires_provider_start_admission() {
         a.session.error_payload.as_mut().unwrap().provider_status = Some(500);
         a.handle(
             crossterm::event::Event::Key(crossterm::event::KeyEvent::new(
-                crossterm::event::KeyCode::Enter,
+                crossterm::event::KeyCode::Char('r'),
                 crossterm::event::KeyModifiers::NONE,
             )),
             Duration::ZERO,
