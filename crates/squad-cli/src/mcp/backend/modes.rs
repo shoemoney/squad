@@ -361,18 +361,18 @@ impl Backend {
         let disconnected = || {
             ctx.ct.is_cancelled()
                 || self.stopping.is_cancelled()
-                || ctx.peer.is_transport_closed()
                 || (!ctx
                     .meta
                     .client_capabilities()
                     .is_some_and(|c| c.supports_tasks())
-                    && ctx
-                        .extensions
-                        .get::<axum::http::request::Parts>()
-                        .and_then(|parts| {
-                            parts.extensions.get::<crate::mcp::http::RequestLifetime>()
-                        })
-                        .is_some_and(|lifetime| lifetime.0.is_cancelled()))
+                    && (ctx.peer.is_transport_closed()
+                        || ctx
+                            .extensions
+                            .get::<axum::http::request::Parts>()
+                            .and_then(|parts| {
+                                parts.extensions.get::<crate::mcp::http::RequestLifetime>()
+                            })
+                            .is_some_and(|lifetime| lifetime.0.is_cancelled())))
         };
         let cwd = std::env::current_dir()
             .and_then(|p| p.canonicalize())
@@ -453,7 +453,9 @@ impl Backend {
         {
             return Err(BackendError::new(
                 ErrorCode::INVALID_COMMAND,
-                format!("This selection needs at least {min} distinct configured members, with no duplicates or unconfigured names."),
+                format!(
+                    "This selection needs at least {min} distinct configured members, with no duplicates or unconfigured names."
+                ),
             ));
         }
         // Judge-using modes must authorize the judge as well. Peers may fall back to the judge.
@@ -743,7 +745,8 @@ impl Backend {
             "squad_forge" => ExportScope::Forge,
             _ => ExportScope::Grill,
         };
-        let markdown = room.mcp_export_bounded(scope, Some(contest), MAX_HISTORY_BYTES)
+        let markdown = room
+            .mcp_export_bounded(scope, Some(contest), MAX_HISTORY_BYTES)
             .await
             .map_err(|e| BackendError::new(e.code, "Could not export report."))?;
         let mut output = mode_result(&final_state.events, contest, tool)?;
@@ -794,7 +797,7 @@ impl Backend {
             ));
         }
         let path = dir.join(format!("{contest}.md"));
-        let path_text = report_path_text(&path)?;
+        let path_text = report_path_text(path.strip_prefix(&cwd).unwrap_or(&path))?;
         let key = &self
             .config
             .as_ref()

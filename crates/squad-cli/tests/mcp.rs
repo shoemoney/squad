@@ -1557,11 +1557,15 @@ fn assert_review(root: &Path, result: &Value) {
     assert_eq!(result["findings"][0]["rank"], 1);
     assert!(result["findings"][0]["raised_by"].is_array());
     assert!(result["cost"]["calls"].as_u64().unwrap() > 0);
-    let path = Path::new(result["report_path"].as_str().unwrap());
-    assert!(path.starts_with(root.canonicalize().unwrap()));
+    let relative = Path::new(result["report_path"].as_str().unwrap());
+    assert!(
+        relative.is_relative(),
+        "report path should be relative to the server working folder: {relative:?}"
+    );
+    let path = root.join(relative);
     assert!(path.is_file());
     assert!(
-        !std::fs::read_to_string(path)
+        !std::fs::read_to_string(&path)
             .unwrap()
             .contains("fixture-key")
     );
@@ -1623,7 +1627,7 @@ async fn modes_stdio_nancy_progress_report_chain_and_refusals() {
     }
     let path = &response["structuredContent"]["report_path"];
     let private_root = root.path().join("room").to_string_lossy().into_owned();
-    let report = std::fs::read_to_string(path.as_str().unwrap()).unwrap();
+    let report = std::fs::read_to_string(root.path().join(path.as_str().unwrap())).unwrap();
     assert!(
         !report.contains(&private_root),
         "public report exposes private cache root"
@@ -1695,7 +1699,11 @@ async fn modes_other_fronts_use_existing_engines() {
         let schema = squad_cli::mcp::types::output_schema(true);
         jsonschema::validate(&json!(schema), result).unwrap();
         assert_eq!(result["status"], "COMPLETE", "{name}: {result}");
-        assert!(Path::new(result["report_path"].as_str().unwrap()).is_file());
+        assert!(
+            root.path()
+                .join(result["report_path"].as_str().unwrap())
+                .is_file()
+        );
         if name == "squad_tournament" {
             assert!(result["champion_answer"].is_string(), "{result}");
         }
@@ -2393,7 +2401,9 @@ async fn modes_failed_contest_labels_result_and_report_with_terminal_reason() {
         for finding in result["findings"].as_array().unwrap() {
             assert_eq!(finding["status"], finding_status);
         }
-        let markdown = std::fs::read_to_string(result["report_path"].as_str().unwrap()).unwrap();
+        let markdown =
+            std::fs::read_to_string(root.path().join(result["report_path"].as_str().unwrap()))
+                .unwrap();
         assert!(
             markdown.starts_with(&format!("# Contest {finding_status}:")),
             "{markdown}"
@@ -3216,6 +3226,177 @@ async fn stdio_large_history_is_bounded_and_readable_without_new_generation() {
 }
 
 #[tokio::test]
+async fn selection_eligibility_message_covers_invalid_and_duplicate_names() {
+    let root = tempfile::tempdir().unwrap();
+    let provider = offline::OfflineServer::start("happy", 0, 0).await.unwrap();
+    let mut session = StdioMcp::start(&mut offline_squad(root.path(), &provider)).await;
+    for members in [
+        json!(["member0"]),
+        json!(["member0", "member0", "member1"]),
+        json!(["member0", "member1", "unknown"]),
+    ] {
+        let result = session
+            .tool_response(
+                "squad_forge",
+                json!({"subject":"A fixture plan","members":members,"max_usd":100}),
+            )
+            .await;
+        let result = &result["structuredContent"];
+        assert_eq!(result["code"], "INVALID_COMMAND", "{result}");
+        assert_eq!(
+            result["message"],
+            "This selection needs at least 3 distinct configured members, with no duplicates or unconfigured names."
+        );
+    }
+    assert!(provider.chat_bodies().is_empty());
+    session.finish().await;
+}
+
+#[tokio::test]
+async fn history_construction_pages_before_projecting_large_stored_text() {
+    async fn call(
+        stdio: &mut Option<StdioMcp>,
+        web: &Option<ConformanceHttp>,
+        name: &str,
+        args: Value,
+    ) -> Value {
+        if let Some(client) = stdio {
+            client.tool_response(name, args).await["structuredContent"].clone()
+        } else {
+            web.as_ref().unwrap().tool_response(name, args).await["structuredContent"].clone()
+        }
+    }
+    for http in [false, true] {
+        let root = tempfile::tempdir().unwrap();
+        let provider = offline::OfflineServer::start("happy", 0, 0).await.unwrap();
+        let mut stdio = if http {
+            None
+        } else {
+            Some(StdioMcp::start(&mut offline_squad(root.path(), &provider)).await)
+        };
+        let mut web = if http {
+            Some(ConformanceHttp::start(root.path(), &provider, "100").await)
+        } else {
+            None
+        };
+        call(&mut stdio, &web, "squad_roster", json!({})).await;
+        let selected =
+            squad_cli::sessions::select(&root.path().join("room"), Some(""), false).unwrap();
+        let db = rusqlite::Connection::open(selected.data_dir.join("squad.db")).unwrap();
+        let seed_id = squad_protocol::EventId::new().to_string();
+        let recipients = serde_json::to_string(&vec![squad_protocol::Recipient::Me]).unwrap();
+        let sender = serde_json::to_value(squad_protocol::Actor::System).unwrap();
+        let now = chrono::Utc::now().to_rfc3339();
+        db.execute("INSERT INTO events (seq,id,room_id,epoch,version,kind,correlation_id,causation_id,sender,recipients,payload,created_at,accepted_at,commit_start_seq,commit_index,commit_size) VALUES (1,?1,'main',1,1,'system.notice',?1,NULL,?2,?3,?4,?5,?5,1,0,1)", rusqlite::params![seed_id,sender.as_str().unwrap(),recipients,json!({"code":"FIXTURE","text":"fixture"}).to_string(),now]).unwrap();
+        // Duplicate fixture events into valid singleton commit groups, then pad
+        // their encoded payloads. The SQL size guard must run before decoding.
+        let columns: Vec<String> = db
+            .prepare("PRAGMA table_info(events)")
+            .unwrap()
+            .query_map([], |r| r.get(1))
+            .unwrap()
+            .collect::<Result<_, _>>()
+            .unwrap();
+        let expressions: Vec<_> = columns
+            .iter()
+            .map(|column| match column.as_str() {
+                "seq" | "commit_start_seq" => "?1".to_owned(),
+                "id" => "?2".to_owned(),
+                "commit_index" => "0".to_owned(),
+                "commit_size" => "1".to_owned(),
+                _ => column.clone(),
+            })
+            .collect();
+        let insert = format!(
+            "INSERT INTO events ({}) SELECT {} FROM events ORDER BY seq LIMIT 1",
+            columns.join(","),
+            expressions.join(",")
+        );
+        let max: i64 = db
+            .query_row("SELECT MAX(seq) FROM events", [], |r| r.get(0))
+            .unwrap();
+        for seq in max + 1..=max + 80 {
+            db.execute(
+                &insert,
+                rusqlite::params![seq, squad_protocol::EventId::new().to_string()],
+            )
+            .unwrap();
+        }
+        db.execute("UPDATE room_meta SET next_event_seq=?", [max + 81])
+            .unwrap();
+        db.execute(
+            "UPDATE events SET payload=json_set(payload,'$.padding',?)",
+            ["z".repeat(100_000)],
+        )
+        .unwrap();
+        let expected: usize = db
+            .query_row("SELECT COUNT(*) FROM events", [], |r| r.get::<_, i64>(0))
+            .unwrap() as usize;
+        let marker = call(&mut stdio, &web, "squad_contests_list", json!({})).await;
+        assert_eq!(marker["code"], "HISTORY_PAGED", "{marker}");
+        assert_eq!(marker["next_call"]["arguments"]["history_seq"], 0);
+        let mut args = marker["next_call"]["arguments"].clone();
+        let mut count = 0;
+        let mut pages = 0;
+        loop {
+            let mut page = call(&mut stdio, &web, "squad_contests_list", args).await;
+            if page["code"] == "RESPONSE_TRUNCATED" {
+                let mut chunk_args = page["next_call"]["arguments"].clone();
+                let mut joined = String::new();
+                loop {
+                    let chunk = call(&mut stdio, &web, "squad_result_read", chunk_args).await;
+                    joined.push_str(chunk["data"].as_str().unwrap());
+                    if chunk["done"] == true {
+                        break;
+                    }
+                    chunk_args = chunk["next_call"]["arguments"].clone();
+                }
+                let full: Value = serde_json::from_str(&joined).unwrap();
+                page = full["structuredContent"].clone();
+            }
+            let events = page["events"]
+                .as_array()
+                .unwrap_or_else(|| panic!("{page}"));
+            assert!(events.len() <= 64);
+            count += events.len();
+            pages += 1;
+            if page["done"] == true {
+                break;
+            }
+            args = page["next_call"]["arguments"].clone();
+        }
+        assert_eq!(count, expected);
+        assert!(pages >= 2);
+        db.execute(
+            "UPDATE events SET payload=json_set(payload,'$.padding',?) WHERE seq=1",
+            ["z".repeat(5 * 1024 * 1024)],
+        )
+        .unwrap();
+        let refused = call(
+            &mut stdio,
+            &web,
+            "squad_contests_list",
+            json!({"history_seq":0}),
+        )
+        .await;
+        assert_eq!(refused["code"], "UNAVAILABLE", "{refused}");
+        assert!(
+            refused["message"]
+                .as_str()
+                .unwrap()
+                .contains("construction budget")
+        );
+        assert!(provider.chat_bodies().is_empty());
+        if let Some(client) = stdio {
+            client.finish().await;
+        }
+        if let Some(client) = &mut web {
+            client.child.kill().await.unwrap();
+        }
+    }
+}
+
+#[tokio::test]
 async fn http_snapshots_are_private_to_the_creating_session() {
     let provider = FakeOpenRouter::start().await;
     provider
@@ -3437,101 +3618,4 @@ async fn final_wire_sdk_errors_and_rpc_ids_are_scrubbed_and_bounded_on_both_tran
             .is_empty()
     );
     assert!(defects.is_empty(), "{}", defects.join(", "));
-}
-
-#[tokio::test]
-async fn selection_eligibility_message_covers_invalid_and_duplicate_names() {
-    let root = tempfile::tempdir().unwrap();
-    let provider = offline::OfflineServer::start("happy", 0, 0).await.unwrap();
-    let mut session = StdioMcp::start(&mut offline_squad(root.path(), &provider)).await;
-    for members in [
-        json!(["member0"]),
-        json!(["member0", "member0", "member1"]),
-        json!(["member0", "member1", "unknown"]),
-    ] {
-        let result = session
-            .tool_response(
-                "squad_forge",
-                json!({"subject":"A fixture plan","members":members,"max_usd":100}),
-            )
-            .await;
-        let result = &result["structuredContent"];
-        assert_eq!(result["code"], "INVALID_COMMAND", "{result}");
-        assert_eq!(
-            result["message"],
-            "This selection needs at least 3 distinct configured members, with no duplicates or unconfigured names."
-        );
-    }
-    assert!(provider.chat_bodies().is_empty());
-    session.finish().await;
-}
-
-#[tokio::test]
-async fn history_construction_pages_before_projecting_large_stored_text() {
-    async fn call(stdio: &mut Option<StdioMcp>, web: &Option<ConformanceHttp>, name: &str, args: Value) -> Value {
-        if let Some(client) = stdio { client.tool_response(name, args).await["structuredContent"].clone() } else { web.as_ref().unwrap().tool_response(name, args).await["structuredContent"].clone() }
-    }
-    for http in [false, true] {
-        let root = tempfile::tempdir().unwrap();
-        let provider = offline::OfflineServer::start("happy", 0, 0).await.unwrap();
-        let mut stdio = if http { None } else { Some(StdioMcp::start(&mut offline_squad(root.path(), &provider)).await) };
-        let mut web = if http { Some(ConformanceHttp::start(root.path(), &provider, "100").await) } else { None };
-        call(&mut stdio, &web, "squad_roster", json!({})).await;
-        let selected = squad_cli::sessions::select(&root.path().join("room"), Some(""), false).unwrap();
-        let db = rusqlite::Connection::open(selected.data_dir.join("squad.db")).unwrap();
-        let seed_id = squad_protocol::EventId::new().to_string();
-        let recipients = serde_json::to_string(&vec![squad_protocol::Recipient::Me]).unwrap();
-        let sender = serde_json::to_value(squad_protocol::Actor::System).unwrap();
-        let now = chrono::Utc::now().to_rfc3339();
-        db.execute("INSERT INTO events (seq,id,room_id,epoch,version,kind,correlation_id,causation_id,sender,recipients,payload,created_at,accepted_at,commit_start_seq,commit_index,commit_size) VALUES (1,?1,'main',1,1,'system.notice',?1,NULL,?2,?3,?4,?5,?5,1,0,1)", rusqlite::params![seed_id,sender.as_str().unwrap(),recipients,json!({"code":"FIXTURE","text":"fixture"}).to_string(),now]).unwrap();
-        // Duplicate fixture events into valid singleton commit groups, then pad
-        // their encoded payloads. The SQL size guard must run before decoding.
-        let columns: Vec<String> = db.prepare("PRAGMA table_info(events)").unwrap().query_map([], |r| r.get(1)).unwrap().collect::<Result<_,_>>().unwrap();
-        let expressions: Vec<_> = columns.iter().map(|column| match column.as_str() {
-            "seq" | "commit_start_seq" => "?1".to_owned(),
-            "id" => "?2".to_owned(), "commit_index" => "0".to_owned(), "commit_size" => "1".to_owned(),
-            _ => column.clone(),
-        }).collect();
-        let insert = format!("INSERT INTO events ({}) SELECT {} FROM events ORDER BY seq LIMIT 1", columns.join(","), expressions.join(","));
-        let max: i64 = db.query_row("SELECT MAX(seq) FROM events", [], |r| r.get(0)).unwrap();
-        for seq in max+1..=max+80 { db.execute(&insert, rusqlite::params![seq, squad_protocol::EventId::new().to_string()]).unwrap(); }
-        db.execute("UPDATE room_meta SET next_event_seq=?", [max+81]).unwrap();
-        db.execute("UPDATE events SET payload=json_set(payload,'$.padding',?)", ["z".repeat(100_000)]).unwrap();
-        let expected: usize = db.query_row("SELECT COUNT(*) FROM events", [], |r| r.get::<_,i64>(0)).unwrap() as usize;
-        let marker = call(&mut stdio, &web, "squad_contests_list", json!({})).await;
-        assert_eq!(marker["code"], "HISTORY_PAGED", "{marker}");
-        assert_eq!(marker["next_call"]["arguments"]["history_seq"], 0);
-        let mut args = marker["next_call"]["arguments"].clone();
-        let mut count = 0;
-        let mut pages = 0;
-        loop {
-            let mut page = call(&mut stdio, &web, "squad_contests_list", args).await;
-            if page["code"] == "RESPONSE_TRUNCATED" {
-                let mut chunk_args = page["next_call"]["arguments"].clone();
-                let mut joined = String::new();
-                loop {
-                    let chunk = call(&mut stdio, &web, "squad_result_read", chunk_args).await;
-                    joined.push_str(chunk["data"].as_str().unwrap());
-                    if chunk["done"] == true { break; }
-                    chunk_args = chunk["next_call"]["arguments"].clone();
-                }
-                let full: Value = serde_json::from_str(&joined).unwrap();
-                page = full["structuredContent"].clone();
-            }
-            let events = page["events"].as_array().unwrap_or_else(|| panic!("{page}"));
-            assert!(events.len() <= 64);
-            count += events.len(); pages += 1;
-            if page["done"] == true { break; }
-            args = page["next_call"]["arguments"].clone();
-        }
-        assert_eq!(count, expected);
-        assert!(pages >= 2);
-        db.execute("UPDATE events SET payload=json_set(payload,'$.padding',?) WHERE seq=1", ["z".repeat(5*1024*1024)]).unwrap();
-        let refused = call(&mut stdio, &web, "squad_contests_list", json!({"history_seq":0})).await;
-        assert_eq!(refused["code"], "UNAVAILABLE", "{refused}");
-        assert!(refused["message"].as_str().unwrap().contains("construction budget"));
-        assert!(provider.chat_bodies().is_empty());
-        if let Some(client) = stdio { client.finish().await; }
-        if let Some(client) = &mut web { client.child.kill().await.unwrap(); }
-    }
 }

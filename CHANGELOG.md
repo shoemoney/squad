@@ -10,6 +10,8 @@ Changes since v0.9.0-beta.1.
 
 ### MCP
 
+- **Fixed:** Hide key-shaped secrets, bearer tokens and home-directory names in tool answers, and return relative report paths.
+
 - **Fixed:** Read large histories in bounded pages and limit the total space used by retained answers.
 
 - **Fixed:** Explain that reviews need distinct configured members, without duplicate or unknown names.

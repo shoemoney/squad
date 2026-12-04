@@ -13,17 +13,32 @@ use std::{
 use tokio::sync::{Mutex, MutexGuard};
 use uuid::Uuid;
 
-fn scrub_output(value: &mut Value, key: &config::OpenRouterApiKey) {
+fn scrub_text(text: &str, key: Option<&config::OpenRouterApiKey>) -> String {
+    use std::sync::LazyLock;
+    // MCP shares the CLI's terminal sanitizer. Existing CLI redactors replace
+    // configured literals only, so shape masking belongs at this boundary.
+    static SECRETS: LazyLock<regex::Regex> = LazyLock::new(|| {
+        regex::Regex::new(
+        r"(?i)\b(?:sk-(?:or-v1-|ant-api\d+-|proj-)?[a-z0-9_-]{16,}|gh[pousr]_[a-z0-9]{20,}|ghs_[a-z0-9]{20,}|github_pat_[a-z0-9_]{20,}|AIza[a-z0-9_-]{20,}|Bearer[ \t]+[a-z0-9._~+/=-]+|eyJ[a-z0-9_-]+\.[a-z0-9_-]+\.[a-z0-9_-]+)"
+    ).expect("constant secret pattern")
+    });
+    static HOME: LazyLock<regex::Regex> = LazyLock::new(|| {
+        regex::Regex::new(r#"/(?:Users|home)/[^/\r\n"'<>]+/"#).expect("constant home pattern")
+    });
+    let text = squad_tui::markdown::sanitize(text);
+    let text = key.map(|k| k.redact(&text)).unwrap_or(text);
+    let text = SECRETS.replace_all(&text, "[REDACTED]");
+    HOME.replace_all(&text, "~/").into_owned()
+}
+fn scrub_output(value: &mut Value, key: Option<&config::OpenRouterApiKey>) {
     match value {
-        Value::String(s) => *s = key.redact(&squad_tui::markdown::sanitize(s)),
+        Value::String(s) => *s = scrub_text(s, key),
         Value::Array(a) => a.iter_mut().for_each(|v| scrub_output(v, key)),
         Value::Object(o) => {
-            // Provider material can put credentials in property names,
-            // including nested structuredContent, as well as values.
             let original = std::mem::take(o);
             for (name, mut value) in original {
                 scrub_output(&mut value, key);
-                o.insert(key.redact(&squad_tui::markdown::sanitize(&name)), value);
+                o.insert(scrub_text(&name, key), value);
             }
         }
         _ => {}
@@ -136,11 +151,13 @@ impl Backend {
         owner: &str,
         result: rmcp::model::CallToolResult,
     ) -> rmcp::model::CallToolResult {
-        let Ok(config) = &self.config else {
-            return self.responses.bound_owned(owner, result);
-        };
+        let key = self
+            .config
+            .as_ref()
+            .ok()
+            .map(|config| &config.openrouter_api_key);
         let mut value = serde_json::to_value(&result).expect("tool result serializes");
-        scrub_output(&mut value, &config.openrouter_api_key);
+        scrub_output(&mut value, key);
         // The SDK text mirror contains serialized JSON: decode before cleaning,
         // then rebuild it from the same scrubbed structured value.
         if let Some(structured) = value.get("structuredContent").cloned()
@@ -178,16 +195,16 @@ impl Backend {
     }
 
     pub(super) fn scrub_wire_value(&self, value: &mut Value) {
-        if let Ok(config) = &self.config {
-            scrub_output(value, &config.openrouter_api_key);
-        }
+        scrub_output(
+            value,
+            self.config.as_ref().ok().map(|c| &c.openrouter_api_key),
+        );
     }
     pub(super) fn scrub_wire_text(&self, text: &str) -> String {
-        let text = squad_tui::markdown::sanitize(text);
-        self.config
-            .as_ref()
-            .map(|c| c.openrouter_api_key.redact(&text))
-            .unwrap_or(text)
+        scrub_text(
+            text,
+            self.config.as_ref().ok().map(|c| &c.openrouter_api_key),
+        )
     }
 
     fn check_confirmation(&self, confirm: bool) -> Result<(), BackendError> {
@@ -1122,6 +1139,26 @@ mod command_tests {
         );
     }
 
+    #[test]
+    fn shape_masking_also_applies_without_config_and_to_both_mirrors() {
+        let backend = Backend::new(Err("fixture".into()), false);
+        let other_key = format!("sk-or-v1-{}", "b".repeat(64));
+        let bearer = format!("Bearer {}", "q".repeat(48));
+        let home = "/Users/synthetic/private/plan.md";
+        let original =
+            rmcp::model::CallToolResult::structured(json!({&other_key: [other_key, bearer, home]}));
+        let output = backend.redact_result(original);
+        let structured = output.structured_content.as_ref().unwrap();
+        let text: Value =
+            serde_json::from_str(output.content[0].as_text().unwrap().text.as_str()).unwrap();
+        assert_eq!(&text, structured);
+        let bytes = serde_json::to_string(&output).unwrap();
+        for secret in [other_key.as_str(), bearer.as_str(), home] {
+            assert!(!bytes.contains(secret), "output retained {secret}");
+        }
+        assert!(bytes.contains("[REDACTED]"));
+        assert!(bytes.contains("~/private/plan.md"));
+    }
     #[test]
     fn credentials_in_structured_result_property_names_are_redacted() {
         let key = "fixture-result-secret";

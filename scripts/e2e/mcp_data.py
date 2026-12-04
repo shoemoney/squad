@@ -396,7 +396,8 @@ def validate_output(value, home):
         if value.get(field) is not None:
             check(isinstance(value[field], str) and value[field], f"invalid result text {field}")
             if field == "report_path":
-                path = Path(value[field]).resolve()
+                check(not Path(value[field]).is_absolute(), "report locator must be relative to the server working folder")
+                path = (Path(home) / value[field]).resolve()
                 check(path.is_relative_to(Path(home).resolve()) and path.is_file(), "report locator escaped isolated storage")
             output_proof(field)
     for field in ("cost", "usage"):
@@ -1264,7 +1265,7 @@ async def protocol_case(transport, name):
                 check(result["cost"]["calls"] > 0, "missing call count")
                 check(result["cost"]["costUsd"] > 0, "synthetic paid call not counted")
                 check(result["cost"]["costUsd"] <= 100, "per-run ceiling exceeded")
-                report = Path(result["report_path"])
+                report = Path(home) / result["report_path"]
                 check(report.is_relative_to(home), "report escaped isolated home")
                 check(report.is_file() and report.read_text(), "report file missing")
                 check("fixture-key" not in report.read_text(), "credential leaked into report")
@@ -1990,7 +1991,7 @@ async def attack_recovery_case(transport):
                     check(report.get("participantJudge") in args["members"], "judge fallback did not identify participant judge")
                 else:
                     check(result["status"] == "PARTIAL" and report["unruled"] is True, "unruled report claimed a completed verdict")
-                    check("PROVISIONAL" in Path(result["report_path"]).read_text(), "partial saved report omitted its warning")
+                    check("PROVISIONAL" in (server.home / result["report_path"]).read_text(), "partial saved report omitted its warning")
             ledger(directory)
 
 

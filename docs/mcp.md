@@ -452,6 +452,8 @@ History construction is bounded before projection. Above 4 MiB of encoded durabl
 
 Snapshots are streamed to temporary files, with a 16 MiB individual and total retained byte budget and a 64-snapshot count limit. Oldest snapshots are evicted to make room; an answer exceeding the individual budget is refused with recovery guidance. HTTP frame buffers retain at most 128 KiB before returning a bounded error or suppressing an oversized notification.
 
+`report_path` and chaining suggestions use paths relative to the server working folder. Resolve them against that folder, and pass them back unchanged for chaining. Outbound strings and object names mask common provider-key shapes, bearer tokens and JWTs even without a valid provider configuration. Home-directory prefixes are abbreviated to `~/`; this does not make arbitrary prose a guaranteed secret detector.
+
 Task IDs and oversized-answer snapshot IDs are temporary delivery handles, not
 durable review IDs. Ordinary question/tournament run IDs remain fetchable with
 `squad_contest_result`. Direct tournament events also allow a legacy tournament
