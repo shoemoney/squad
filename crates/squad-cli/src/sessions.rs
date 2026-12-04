@@ -433,14 +433,15 @@ pub fn select(root: &Path, resume: Option<&str>, interactive: bool) -> Result<Se
     // Retry abandoned starts, including a discard interrupted between folder
     // removal and index removal. The receipt lives outside the removed folder.
     let mut abandoned = std::collections::BTreeSet::new();
-    for id in session_folders(root)? {
+    let initial_folders = session_folders(root)?;
+    for id in &initial_folders {
         if root
             .join("sessions")
             .join(&id)
             .join(".startup-pending")
             .is_file()
         {
-            abandoned.insert(id);
+            abandoned.insert(id.clone());
         }
     }
     for entry in std::fs::read_dir(root).map_err(|error| data_error(root, error))? {
@@ -454,6 +455,11 @@ pub fn select(root: &Path, resume: Option<&str>, interactive: bool) -> Result<Se
             abandoned.insert(id.to_owned());
         }
     }
+    // All managed catalog mutations serialize on the index lease held here.
+    // Cleanup and legacy migration are the only mutations between these scans.
+    let reuse_folders = abandoned.is_empty()
+        && !root.join("squad.db").exists()
+        && !root.join("session-migration").exists();
     for id in abandoned {
         let data_dir = root.join("sessions").join(&id);
         discard_failed_start_locked(
@@ -468,7 +474,11 @@ pub fn select(root: &Path, resume: Option<&str>, interactive: bool) -> Result<Se
     let mut notices = Vec::new();
     let mut index = open_index(root, &mut notices)?;
     migrate(root, &mut notices)?;
-    let folders = session_folders(root)?;
+    let folders = if reuse_folders {
+        initial_folders
+    } else {
+        session_folders(root)?
+    };
     let indexed = index
         .prepare("SELECT id FROM sessions")
         .map_err(unavailable)?
@@ -846,7 +856,13 @@ fn validate_copy(target: &Path) -> Result<(), RoomError> {
     SYNC_TRACE.with(|trace| trace.borrow_mut().push(PathBuf::from("integrity_check")));
     Ok(())
 }
+#[cfg(test)]
+thread_local! {
+    static FOLDER_SCANS: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
+}
 fn session_folders(root: &Path) -> Result<std::collections::BTreeSet<String>, RoomError> {
+    #[cfg(test)]
+    FOLDER_SCANS.with(|count| count.set(count.get() + 1));
     let parent = root.join("sessions");
     if !managed_directory(&parent, false)? {
         return Ok(Default::default());
@@ -1625,6 +1641,24 @@ mod tests {
     use super::*;
 
     #[test]
+    fn catalog_snapshot_observes_another_writers_metadata_change() {
+        let root = tempfile::tempdir().unwrap();
+        let session = select(root.path(), None, true).unwrap();
+        let store = squad_store::Store::open(session.data_dir.join("squad.db")).unwrap();
+        store.close();
+        assert_eq!(list_json(root.path()).unwrap()[0].name, "(no prompt)");
+        let writer = Connection::open(session.data_dir.join("squad.db")).unwrap();
+        writer
+            .execute(
+                "UPDATE session_lifecycle SET name='Other copy' WHERE singleton=1",
+                [],
+            )
+            .unwrap();
+        drop(writer);
+        assert_eq!(list_json(root.path()).unwrap()[0].name, "Other copy");
+    }
+
+    #[test]
     fn listing_bounds_database_opens_per_session() {
         let root = tempfile::tempdir().unwrap();
         for _ in 0..8 {
@@ -1634,8 +1668,10 @@ mod tests {
         }
         // Keep selection/index maintenance in the budget as well as row summaries.
         crate::export::READONLY_OPENS.with(|count| count.set(0));
+        FOLDER_SCANS.with(|count| count.set(0));
         let rows = list_json(root.path()).unwrap();
         assert_eq!(rows.len(), 8);
+        assert_eq!(FOLDER_SCANS.with(|count| count.get()), 1);
         assert!(rows.iter().all(|row| !row.damaged && row.messages == 0));
         let opens = crate::export::READONLY_OPENS.with(|count| count.get());
         println!("eight-session listing: {opens} read-only opens (budget 26)");
