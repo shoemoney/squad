@@ -132,3 +132,25 @@ INSTA_UPDATE and INSTA_FORCE_PASS. Dev/test debug information is disabled, with
 assertions, optimization and deadlines unchanged. No paid provider traffic or
 whole-workspace runtime suite is used. Boost remains off. Final cleanup follows
 completion of the full changed-crate suites and doctests.
+
+## Full-run receipt and pending isolated checks
+
+The full changed-crate command `cargo nextest run --offline --profile ci
+--test-threads 2 -p squad-core -p squad-tui` completed in **1494.404s**:
+**2,481 selected, 2,478 passed, three failed, 14 skipped**. All **1,124 core**
+tests passed. TUI has **1,354 passes / three failures** in that run.
+
+The immediate failure is the legacy TUI setup in
+`m4a_conversation_audit::question_first_chat_pick_preflight_debate_verdict_and_restart`:
+it expected direct acceptance but received the required initial whole-job quote.
+Its setup now checks the combined six calls and zero provider requests, accepts
+the quote and retains all original collection/pick/contest/verdict/restart assertions.
+That entire three-test binary will run alone; this is one additional test
+function touched, with no production-source change.
+
+The two large journeys failed at the existing 45-second follow-up guard:
+`now_what_workflows::offline_each_menu_option_chains_saves_and_uses_fresh_provider_context`
+and `now_what_workflows::realistic_large_tournament_keeps_every_option_and_loads_only_selected_artifacts`.
+Each will run serially with one test thread and unchanged deadlines before
+classification. Their full-run failures alone are not evidence of a product fault
+on this known slow machine. The final isolated results follow below.
