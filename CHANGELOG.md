@@ -45,3 +45,1309 @@ Changes since v0.9.0-beta.1.
 - **Fixed:** Failed paid tournament recovery requires a separate one-use approval above the configured forecast threshold, with Stop selected and fresh price and daily-cap checks before work starts.
 - **Fixed:** Tournament cutoffs, empty or filtered answers, and exhausted non-answer reminders forfeit only their seat while retaining actual provider usage.
 - **Fixed:** Unclaimed ordinary replies stop blocking tournaments after two minutes, pause their dispatch clock during free-account quota waits, and offer safe dismissal or editing the original question.
+- **Fixed:** Unrecoverable work receipts settle at their reserved estimate after five minutes, including known IDs and crashed leases; live requests remain protected and late receipts still correct the charge.
+
+- **Fixed:** Authoritative provider costs settle charges even when token counters are missing; absent counts remain unknown, and corrections still trigger limit warnings.
+
+- **Fixed:** Startup-probe holds missed by a quick reopen are revisited by periodic receipt recovery after their existing grace period.
+
+- **Documentation:** Clarify schema-28 recovery compatibility, replacement markers, session deletion and retained billing/recovery copies.
+
+- **Fixed:** Daily free-quota errors retain their canonical allowance type in billing diagnostics even when no reset time is supplied.
+
+- **Fixed:** Schema-28 backfill leaves non-finite or unsafe historical float estimates without settled authority, preserving the original ledger instead of saturating an integer.
+
+- **Fixed:** Debate first and repair calls draw their own approved quote shares, and new quotes include rendered member prompts and framed UTF-8 history; unchanged paid plans no longer fail an averaged-share or full-context check.
+
+- **Fixed:** Debate round pricing refusals retain their true code and fresh-quote choices; they cannot advance a round as an unscored result.
+
+- **Fixed:** Legacy quota receipts match native saved errors regardless of JSON key order, preserving the original daily-reset barrier across replay.
+
+- **Fixed:** Admission counts separately emitted response schemas as well as completed messages; previews reserve a bounded sanitized schema allowance and oversized requests stop before transport.
+
+- **Fixed:** Conservative billing estimates and corrections above the daily limit reach headless and MCP callers, including quiet output and tool errors.
+
+- **Fixed:** Fresh paid work and saved per-model debate quotes retain their actual selected price class without authorizing unknown paid upgrades.
+
+- **Fixed:** Price-filtered probe 404s explain that no provider fits the selected cap, retain that cap, and show working startup retry/back choices instead of declaring the model retired.
+
+- **Fixed:** Finalized billing estimates remain inside plan caps and fallback allowances until real receipts correct them, using one integer settled-cost ledger.
+- **Changed:** Saved-data schema 28 preserves existing rows, backfills settled amounts, and fences older writers after a private recovery copy.
+- **Fixed:** Replaced tournament entrants release their seat while a second live reply remains forbidden; SQL NULL or malformed scheduling metadata stays live in the index; a present replacedBy key, including JSON null, counts as replaced.
+
+- **Fixed:** Quota resets use the original durable receipt across replay and backward clock changes; legacy implausible resets stay ignored and produce explicit retry/resume/cancel advice.
+
+- **Fixed:** Missing or legacy price-class evidence permits only models that are free now; paid execution requires a recorded paid choice or a fresh explicit approval.
+
+- **Fixed:** Unsent transport failures release holds at zero; lost request IDs finalize after five minutes as visible conservative estimates, with live budget updates and automatic correction by late receipts.
+
+- **Fixed:** Completed Patch prompts and every repair/reminder retry must fit context and reserve their full appended messages; oversized input is refused instead of under-reserved.
+
+- **Fixed:** Native fixed plans admit their completed first and repair prompts before sending; unchanged or cheaper saved steps no longer fail an unrelated full-context price check.
+
+- **Fixed:** Later stages of older free plans retain their historical free choice across catalog refreshes instead of silently acquiring a paid class.
+
+- **Fixed:** Older queued work resumes without new price-class metadata; recoverable historical free choices remain protected and unknown choices use ordinary budget admission.
+
+- **Fixed:** Startup explains when an alias has no enforceable probe price and offers refresh, concrete-model selection and cancellation instead of reporting provider silence.
+
+- **Fixed:** Ignore daily quota reset times more than 25 hours after receipt, retain believable reset times, and show when a provider reset time was ignored.
+
+- **Fixed:** Queued and saved-plan work retain the selected free/paid class; a free-to-paid change stops for review unless an exact paid continuation was explicitly approved.
+
+- **Fixed:** Saved fixed-plan steps stop for a fresh quote when current call prices exceed their approved share, before starting a provider request.
+
+- **Fixed:** Reopening honors a lower configured daily cap; explicit increases remain active only for the current session and local day.
+
+- **Fixed:** Interrupted calls without billing receipts stay unresolved and reserved; known-unsent calls release their hold only with explicit zero-cost evidence.
+
+- **Fixed:** Patch admission includes server-issued finding IDs and final retry instructions in its prompt bound before sending.
+- **Fixed:** Keep a private, WAL-complete recovery copy before upgrading an existing session schema; a failed copy leaves the original session unchanged.
+
+- **Fixed:** Sync the containing directory before acknowledging settings, roster, writer-version, menu-preference and recovery-manifest replacements.
+
+- **Fixed:** Interrupted deletion receipts keep sessions discoverable and report labelled finish, restore (recommended), and decide-later recovery choices.
+
+- **Fixed:** Slash-command exports use the same private atomic writer as CLI exports, with mode 0600 and refusal of symbolic links.
+
+- **Fixed:** Session deletion retains billing attempt identities, provider receipts, model billing details and unresolved holds alongside totals, and explains what is kept.
+
+- **Fixed:** Publish private saved documents and exports atomically; interrupted writes preserve existing files, never expose a partial new document, and leave replaced scratch paths untouched.
+
+### CLI contracts
+
+- **Fixed:** Keep damaged-session JSON output clean on stderr and include the session, store path, and labelled recovery choices in its `diagnostic` field.
+- **Fixed:** Refuse every existing session-deletion receipt, including pending receipts from interrupted attempts, and preserve it and session data. New receipts are reserved exclusively before scrubbing, including concurrent collisions.
+
+### Judging evidence
+
+- **Fixed:** Pause tournament non-answer reminders on daily free quota refusals instead of settling the seat with a fallback answer; retain completed entries for resume.
+
+- **Fixed:** Keep Blow it up rulings resumable on quota exhaustion without inventing a participant judge or replacing retained fallback material.
+
+- **Fixed:** Keep question-first debates collecting while a quota-paused answer resumes, and include the resumed answer in the participant picker.
+- **Fixed:** Retain the correct preceding-round feedback across tournament recovery jumps without mixing contests.
+
+- **Fixed:** Bound queued tournament dispatch, preserve watchdog retry deadlines and suspend queued clocks atomically during free-quota pauses.
+- **Fixed:** Offer bounded retries, saved-answer continuation and a default Stop after tournament failure; preserve original answers and charges instead of rerunning successful seats.
+- **Fixed:** Record an over-limit tournament answer as a forfeited seat with its original charge, while the other entrants keep streaming.
+
+- **Fixed:** Keep substantive numbers and software versions intact when hiding tournament model identities, including resumed runs with older identity maps.
+- **Fixed:** Align Blow it up ruling instructions with all three supplied schema statuses and distinguish unchallenged findings from whole-report judge fallback.
+
+### Model catalog
+
+- **Fixed:** Compare catalog drift against acknowledged retirements and hint-only metadata, reject stale captures, and keep historical missing hints from blocking proposals.
+
+- **Fixed:** Refresh release model metadata, hide five vanished IDs and the unserved free router, and audit prices, capabilities, expiry and provider availability in the daily catalog workflow.
+
+### PRD quality
+
+- **Fixed:** Keep the same physical judge eligible when a retained PRD merge resumes after account allowance exhaustion.
+
+- **Fixed:** Bound PRD quality repair by the remaining attempt allowance and reject contrary scope promoted from a single source.
+- **Fixed:** Keep guided PRDs anchored to the complete original request and patched plan; repair missing named capabilities and declared producer dependencies, and disclose remaining coverage gaps.
+- **Fixed:** Reconcile PRD review remedies, risk state, questions and prose prerequisites with final tasks through bounded repair; preserve historical evidence and keep planned decisions open.
+- **Fixed:** Label PRD stage spend from reconciled attempt microdollars and disclose unresolved receipts.
+
+### First run and setup
+
+- **Fixed:** Show the exact key-save destination and visibly refuse early input while the room is still opening.
+
+- **Fixed:** Find spending help by searching for cost or budget, and see how to configure custom models.
+- **Fixed:** Check a shared member and judge model once during setup instead of paying for duplicate checks.
+- **Fixed:** Complete guided model setup on a first launch even when your key is already supplied by the environment.
+- **Fixed:** Approve paid model checks against the same model list that setup actually scans.
+- **Fixed:** Choose a usable settings destination or a session-only setup before any provider check.
+- **Added:** Save a validated key for later only by completing setup or choosing the explicit save action when quota blocks setup.
+- **Fixed:** See current model failures and dated proof in the picker instead of a stale cached success.
+- **Fixed:** Use the ready-model action without ending up with an empty selection.
+
+### Money and limits
+
+- **Fixed:** Preserve the admitted history snapshot when a reply is replaced, so messages arriving during a quota pause cannot alter its resumed input.
+- **Fixed:** Recheck automatic quota limits at provider start, renew held dispatch clocks and publish real resumed starts while keeping paid review available for a held contest after its reset.
+
+- **Fixed:** Stop automatic free-quota retries after three replacements or 25 hours, keeping the saved work resumable through explicit reopening or an approved paid quote.
+
+- **Fixed:** Save and pause daily allowance refusals with missing or unusable reset data, stating a conservative one-hour fallback and the available choices.
+
+- **Fixed:** Verify resumed Crosscheck watchdog deadlines on one forward timeline, including survival before expiry and terminal timeout after the final allowed attempt.
+
+- **Fixed:** Keep ordinary quota replacements runnable in their admitted one-shot invocation without waking unrelated queued replies.
+
+- **Fixed:** Exclude manually retried reply ancestors when reporting resumed question status and current work counts.
+
+- **Fixed:** Keep executor model capabilities aligned after ordinary failover, quota pauses, and approved paid continuation.
+- **Fixed:** Prevent manual retry from duplicating a saved replacement reply.
+- **Fixed:** Keep Patch authors eligible after an account quota pause.
+
+- **Fixed:** Report resumed questions from current assignments, with explicit quota-paused status and preserved attempt history.
+- **Fixed:** Clear historical participation warnings after a resumed stage succeeds while retaining failures from distinct stages.
+
+- **Fixed:** Keep unstarted Crosscheck work resumable through daily quota waits and reopening; start its execution deadline only when the resumed attempt runs.
+
+- **Fixed:** Offer paid continuation quotes for saved Debate and Grill runs using their full native attempt bounds.
+- **Fixed:** Carry held model prices through startup, ping and alias checks, reject unpriced aliases before sending, and retain validated free-quota resets in scheduler failure receipts.
+- **Fixed:** Anchor direct quota-failure admission to its original acceptance receipt, preserving the pause and replacement after the shared reset-parser upgrade.
+
+- **Fixed:** Apply catalog price ceilings to paid and free model-proof requests before sending them, retaining any stricter approved bound.
+
+- **Fixed:** Preserve quota-paused sessions and paid quotes through contextual help and Esc, with the normal cancel-first and unsaved-draft guards. Wait, Quit and idle Ctrl+C preserve queued native work for resume; reviewing a quote does not count as paid approval.
+
+- **Fixed:** Persist each funded attempt's price ceiling across repeated starts and catalogue refreshes, and convert decimal token rates exactly into provider wire units.
+- **Fixed:** Count saved terminal costs once per attempt using reported charges and the ledger's micro-dollar rounding.
+- **Fixed:** Constrain contest provider routing to the admission catalogue token prices; retain the price ceiling on retries and refuse unpriced replacement models.
+- **Fixed:** Bind paid quota-continuation approval to a one-use quote for the exact saved contest, material, member mapping and amount; require fresh review after any change.
+- **Fixed:** Pause saved contests when the account-wide daily free quota is exhausted, show the local reset time and a quoted paid-continuation choice, and use headless exit 7 instead of cycling through free members.
+
+- **Fixed:** State capped follow-up cost once in three lines, preserving the Back default and spending guards.
+
+- **Fixed:** Keep provider-reported charges for failed replies and model checks even when token counts are missing.
+- **Fixed:** Stop a supposedly free model proof if a response reports an unexpected or invalid charge.
+- **Fixed:** Run an explicitly free Census even when the paid spending cap is exhausted.
+- **Fixed:** See the outcome and reported cost of headless planning and model proofs.
+- **Added:** Review the paid guided chain before starting and see a likely price and maximum before each stage, including Patch.
+- **Fixed:** Keep your selected paid models when accepting stage-by-stage review above the projected whole-chain limit.
+- **Fixed:** Keep each stage within its approved remaining budget and output allowance, including reasoning and request fees.
+- **Fixed:** Price Patch from its actual rendered prompt and include only runnable eligible replacement authors in its maximum.
+- **Fixed:** Approve the exact quoted follow-up and receive a fresh review if its material or price changes.
+
+### The guided chain
+
+- **Fixed:** Try eligible untried Patch authors without cycling through authors that already failed on the retained material.
+- **Fixed:** Wait for a complete committed replacement before declaring Patch failed.
+- **Fixed:** Resume checked follow-up recovery with its admission and cancellation choices intact, clear completed PRD recovery prompts and keep current recovery ahead of older replacement notices.
+- **Fixed:** Accept source-backed attack quotations with harmless formatting differences while rejecting invented evidence and changing retry input.
+- **Fixed:** Keep completed PRD planning trees through judge repair and restart, with a disclosed local assembly if eligible merge judges are exhausted.
+- **Fixed:** Continue exact reviewed recovery after a model change and stop offering retries for superseded refusals.
+
+### Results and saved documents
+
+- **Fixed:** Read human command results without protocol records unless you request JSON or diagnostics.
+- **Fixed:** Keep exact export filenames, literal links, code fences and Survey prose in saved output.
+- **Fixed:** See result totals drawn from accepted evidence and Nancy findings labelled by their recorded stage.
+- **Fixed:** See missing Crosscheck remediation stated explicitly instead of a repeated risk presented as a proposed fix.
+
+### Modes
+
+- **Fixed:** Keep confirmed, addition and unresolved Census counts and missing-review phases in the opening; verify free Census at zero and exhausted paid caps.
+- **Fixed:** Publish expired Crosscheck assignments as terminal work events, end legacy headless runs at native completion, and identify malformed priority keys in repair feedback.
+- **Fixed:** Require four checked working participants when recovering Negotiate or Probe admission; select a fourth ready model when available and explain when none exists.
+
+- **Fixed:** Retry failed Debug, Trace and Census runs from their committed task fields.
+- **Fixed:** Complete, edit or cancel PRD human review without leaving acknowledgement stuck.
+
+- **Fixed:** Keep supplied Forecast rules, deadlines and as-of dates fixed across restart and preserve Grill constraints during rebuilds.
+- **Fixed:** Use structured separator input normally and get a roster-change choice when Probe or Negotiate needs another participant.
+- **Fixed:** Retain Tune proposals and the winning prompt in human output without candidate internals, with clearer damaged-history recovery.
+- **Fixed:** Treat cut-off negotiation output as incomplete instead of accepting it as a finished agreement.
+
+### Sessions
+
+- **Fixed:** Keep quit and stop controls visible alongside the compact start choices in resumed sessions.
+
+- **Fixed:** Refuse copied session identities before changing data and reserve deletion safely before clearing conversation records.
+
+- **Added:** Rename sessions and confirm deletion from the session picker or the sessions commands.
+- **Fixed:** Keep saved files by default, external exports and recorded daily spending when deleting a session, and refuse deletion of an open session.
+- **Fixed:** Prevent stale resumes from reopening deleted sessions and keep the ledger recoverable when cleanup is blocked.
+- **Fixed:** Restore the resumed room's saved models and serialize concurrent session selection safely.
+
+### The tool server
+
+- **Fixed:** Close the tool server's room even when graceful cancellation cleanup times out.
+- **Fixed:** Keep credentials out of helper process environments and validate the HTTP server's bearer token as visible ASCII.
+
+### Install and platforms
+
+- **Fixed:** Harden installer staging and recovery messages, support stock-machine Bash/PATH combinations, and diagnose demo prerequisites before starting work.
+
+- **Added:** Generate shell completions and a manual page, and inspect build identity and clearer doctor checks.
+- **Changed:** Use consistent output-file flags and command-specific suggestions for invalid choices.
+- **Fixed:** Install on stock macOS without a separate xz command when tar already supports it, with clearer prerequisite and staging failures.
+- **Fixed:** Run the installer without awk and keep your custom installation path in removal instructions.
+
+### Reliability
+
+- **Fixed:** Lead reader help with reading controls, distinguish session edit/confirmation footers, clarify model details and help search, use compatible overlay borders, and preserve sub-cent amounts. Correct Debate speaker advice and explain session spending scope and the absence of a packaged no-key demo.
+
+- **Fixed:** Distinguish parameter-routing 404 responses from retired models; retry once without optional hints while preserving required schemas and explicit reasoning settings.
+
+- **Fixed:** Keep key references unique to their actual context, including panel-close and transcript-quit actions.
+
+- **Fixed:** Respect provider cooldowns and structured-output support, and hide credentials echoed in failed-response metadata.
+- **Fixed:** Reject incomplete saved event groups and damaged saved rosters instead of resuming an inconsistent room.
+- **Fixed:** Keep Shift+End selection working and handle empty Markdown viewports safely.
+- **Changed:** Reuse transcript layouts and decode saved events in batches to reduce repeated work during resize and resume.
+- **Fixed:** Reach case cards, reports, streaming replies, copying and contextual help through their advertised controls.
+- **Fixed:** Keep prior results when a follow-up is cancelled and explain actual pause, stop and approval actions without losing overlay help.
+- **Fixed:** Distinguish selected rows across built-in themes and name the completed mode correctly in navigation.
+
+### Documentation
+
+- Refresh recorded walkthroughs, installation guidance and generated command references; recordings retain their original version labels.
+- Document a one-command installed-release verification procedure with explicit failure and evidence reporting.
+
+### Development checks
+
+- **Changed:** Partition CI across both runners per platform with exact inventory and disk-space checks.
+- **Fixed:** Reject stale terminal-journey evidence after assertion helpers, mappings or source inputs change.
+- **Fixed:** Compare help restoration against completed terminal frames, preserving all structural state checks.
+
+## [0.9.0-beta.1] - 2026-12-03
+
+- Complete the round-ten review pass: restore cancelled admission drafts, preserve prior Judge-only results, expose active-task help and participation caveats, and make tiny-screen quit choices and setup Expert state visible.
+- Keep technical reader provenance behind an explicit details toggle; resolve frozen Forecast references, label the Debate judge by role, and retain original legacy Crosscheck labels as evidence.
+- Show human replies, typed results and coalesced usage by default in headless output; reserve event/diagnostic objects and cursors for explicit JSON or verbose output.
+
+- Avoid early-exit pipe races in installer and CI shell checks; audit the installer with ShellCheck on both platforms.
+
+- Preserve complete saved prose, resolve comparison and task references from stored evidence, label PRD structure checks, and disclose incomplete excerpts and generic residuals without inventing missing content.
+
+- Show current replacement members beside logical roles, keep live recovery ahead of old toasts, and explain budget, unusable-output and complete context reasons without hiding controls.
+
+- Close refused PRD preflights durably and clear stale admission overlays on replay; bound Patch author retries by retained material and physical binding, preserving price class and first-prompt bounds.
+
+- Replace the unavailable Flint free-judge default with Ernie, retain Super/Ultra/Nano fallbacks, and distinguish observed contest completion from full catalog proof.
+
+- Render saved code and diffs without synthetic Markdown fence labels, retaining highlighting and exact code copying.
+
+- Preserve literal links, paths, addresses and cited case numbers while formatting internal writer labels.
+
+- Count each mode’s accepted output in saved and result-menu summaries, humanize coverage labels, use one-based case labels, and keep Tune diffs in valid fenced code blocks.
+- Keep help above discard and other modal choices; preserve their state while help owns input. Give live participant picks, Census plan pauses and human review steps explicit Enter defaults ahead of old saved-material details, accept guided fenced attack material, and shorten prose summaries at word boundaries.
+
+- Guard all 19 result writers with healthy and failed-member offline runs, keep saved Run details short, and round displayed scores with explicit units.
+
+- Make saved results title-first, name Probe possibilities and checks, replace opaque references with readable labels, move provenance to plain Markdown Run details, disclose failed replies, and convert wide tables to lists.
+- Clamp saved-document scrolling to the final page with position and end cues; add Home/End and g/G navigation, readable HTML sections, aligned responsive tables, hanging lists and a bounded prose measure.
+- Give Dark and Light explicit foreground/background pairs, audit semantic contrast across all 19 themes and retain textual selection under NO_COLOR.
+- Explain plain-mode limitations before setup with copyable 80-column headless examples and an offline `squad modes` command.
+
+- Reject malformed saved numeric limits, Tune setup bounds, unavailable forecast bindings and overflowing call-release counts; preserve Unicode boundaries in session identifiers.
+
+- Explain Tune failures without internal reason codes; preserve Trace audit fields, Readback recap-first transcripts, and title-first saved documents.
+- Use readable explanation/check labels in Probe and preserve selected meanings in the offline Readback fixture.
+- Clarify Debug, Trace, Probe, Crosscheck, Readback and Tune input/help; render report reasons as readable text and keep Readback titles before open-item recaps.
+
+### Documentation
+
+- Add the six-minute walkthrough, offline preparation/preflight scripts, persistent resume launchers and retained two-size capture evidence; use the reader’s explicit Run details control.
+
+- Record round-eight UX findings and offline capture evidence, including remaining review limits.
+- Record the Rank, Survey, Census, Blow it up, Negative Nancy, and Grill offline journey matrix at two terminal sizes, with per-member failures, cancellation, clean resume, and shared UI handoffs.
+- Verify v0.8.0 Linux Homebrew, archive and installer paths in clean containers; fix manual destination/PATH setup and document observed prerequisite errors.
+
+- Lead the README with eight reviewed v0.8.0 offline-fixture recordings, retaining their exact captions and round-seven evidence.
+
+### Fixed
+
+- Include the known session in automatically saved guided Run details.
+
+- Preserve native PRD goals, starting points and inline settings across refusal, checked retry and Edit; keep advertised free-roster recovery free through judge selection.
+- Preserve literal code, decimal values, inline identifiers and technical JSON in saved reports; bound public Probe labels and retain Markdown cell styles on narrow readers.
+
+- Route PRD rematches, resumed retries and model or budget repairs through the same checked summary and staged planner; retain canonical PRD material and choices across restarts.
+- Compare actual bounded PRD costs, offer free members with a free judge, and advance repeated refusals to another disclosed fallback instead of looping through model recovery.
+- Keep an excerpt of every requested Forge entry when recovering with summaries.
+
+- Repair refused small-context rosters with larger proven models, prefer the same price class, disclose a free fallback, preserve guided material across model selection, preselect confirmation on the repaired admission quote, and leave an editable brief when saved sources or replacement rosters are unavailable.
+
+- Treat printable setup-key characters as text, select useful empty-picker actions, route healthy work to stage help, and context-size saved follow-ups across stages.
+
+- Omit private Nancy cache locators from public MCP reports, bound refusal recovery payloads, and drain scoped contest cleanup before shutdown, including error exits.
+
+- Reject damaged replay positions and commit groups, overflowing ledger balances and mode counts, invalid saved mode artifacts, non-Unicode MCP report paths and out-of-range deadlines; validate dispatch without blocking watchdog recovery and retain room state after a poisoned worker lock.
+- Lead analytical results with Read and their own mode trail, preserve recovery instructions, show Census plan pauses explicitly, and keep empty Enter waiting during provider work.
+- Derive plain room titles from fenced material and use readable Rank explanations in terminal cards.
+- Preserve carriage-return paste sections and block credential-like help input with invisible separators.
+- Require nonzero panic receipts in the review kit, close resources after constructor failures, and unify setup telemetry without copying private text.
+- Admit small-context PRD follow-ups with an explicitly selected, context-sized extractive summary of the question, plan and findings, and bounded staged document generation. Check larger-context room replacements, select a forward recovery action, and explain unavailable alternatives.
+- Keep peer ballots attached to their assigned voter during model recovery, while allowing the separate quorum judge to fail over.
+- Automatically replace paid Nancy rewrite authors after invalid output while retaining completed critiques, and describe exhausted rewrites without claiming other members are still working.
+- Restore a resumed room's own roster and paid scan class, preserving working saved model selections during recovery and keeping fresh setup's confirmed roster separate from provisional scans.
+- Carry a guided shorter-tournament recovery choice through confirmation so Enter does not cancel it.
+- Exercise the Enter-only chaos chain with a priced, small-context roster through a saved complete PRD and reader exit.
+- Fold result and failure actions behind More actions, preview guided choices, disclose paid continuation on the selected row, and keep retry notices clear of replacement progress.
+- Validate MCP input/output contracts with official clients; retain structured refusals for strict SDKs, return concise summaries and public report locators, hide internal evidence IDs, opt into tasks per call, and stop direct contests on cancellation or transport loss before closing their room. Add an offline Rust matrix and opt-in Python/TypeScript/Inspector scripts with sourced client configuration examples.
+
+- Keep plain/quiet JSON behavior consistent, retain typed partial results in exit codes, and report plan destination errors as storage failures with the completed PRD retained.
+
+- Explain the standalone separator line in guided Negotiate input.
+
+- Preserve readable Census status sentences, keep estimator details behind expansion, and replace unsupported Nancy exit commands with idle Ctrl+C guidance.
+
+- Show option and criterion names in Decide reports and render Negotiate report sections as prose while retaining audit evidence. Preserve retained Decide report headings and fallback labels. Close stopped negotiation tables as unfinished with matching outcome counts.
+- Add state-aware offline journeys and readable fixture prose for the seven Modes A review modes.
+- Describe Survey rosters separately from accepted participation, keep degraded status in saved summaries, and avoid doubled punctuation in consensus quotes.
+
+- Keep Rank comparison identifiers and failure codes out of its compact report, use human finding numbers in Nancy revision dispositions, explain Blow it up export status, and keep Census estimator internals behind details with plain labels for recognized missing work while preserving other report text for literal search.
+- Save Grill’s final plan as a document when its empty evidence heading is omitted by the document parser, including runs where every questioner passes.
+- Enforce terminal colour/ASCII and reduced-motion preferences, add a linear renderer and plain startup guard, and expose fixture-tested headless planning, file/stdin input, versioned JSON and cancellation/exit contracts.
+
+- Preserve graphemes and visible ellipses in footer/path clipping, match Ratatui cell widths for contextual ligatures, bound narrow Markdown/editor rows, and sanitize direct styled wrapping and residual cells; add hostile-content and streaming-resize regression coverage.
+- Keep private key pastes out of setup help and reject credential-like help searches.
+- Prefer fresh fail-over models and disclose recently failed last resorts; report damaged Tune state without a panic.
+- Dismiss recovery with one Escape, provide safe empty-control fallbacks, and keep read-only price previews from sending Stop.
+- Bound finding deduplication on oversized prose and disclose rematches that switch to the current room roster.
+- Report the displayed help topic in the review channel and verify live help routes and return state through PTYs, including setup. Keep help available just below the terminal minimum and preserve overlay-specific introductions.
+- Redraw theme previews without competing with the input reader for cursor replies.
+- Preserve curated catalog entries and notes during automated additions; report vanished IDs separately, guard mass disappearance, and retain proposal branches with a compare link when Actions cannot create a PR.
+
+- Replace failed single-member steps across modes, including Nancy rewrites, and recover PRD trees before giving up on the first attempt.
+- Retry the durably admitted material with the current room roster. Check recovery alternatives against member, context and budget rules before selecting a default.
+- Preserve dimming for eliminated debugging rows when rendering saved reports.
+
+### Changed
+
+- Seed dated v0.8.0 model proofs from live provider checks; ship three proven free entrants and a separate proven judge, and keep free picker defaults and fallbacks within the proven set.
+
+- Ctrl+C cancels active work in place, retaining partial output and the recovery menu; idle quit confirms unsaved drafts only.
+- Esc backs out one step and never exits setup. The first setup screen offers explicit Quit setup choices with Continue setup selected.
+- q quits root menus, returns from submenus and readers, and stays literal in text fields. Guided menus retain their selected row when returning from a mode.
+- Guided-menu ? and F1 open help without abandoning navigation. Palette ? filters and F1 opens help; Tab expands compact action lists. Only the input owner shows composer focus.
+- Setup and guided navigation share the binding registry; keyboard journey and PTY checks enforce cancellation, focus return and terminal restoration.
+
+- Add specific draft-discard help and preserve its safe default and any underlying help reader.
+
+- Keep completed-result help focused on the current repair after model failover, without reviving earlier provider errors.
+
+- Open every guided mode input on its own syntax and prerequisites. Keep theme previews through help, separate status details from settings, and lead failed-result help with the actual repair.
+
+- Explain live result options, follow-up approval costs and failed model-readiness checks. Keep all setup controls visible without reducing the model list, and keep help from choosing pending work or changing a browsed topic when checks finish.
+
+- Keep help open when key validation, catalog loading or model checks finish. Show the exact selected claim, eligible participants and startup recovery choices.
+- Check the code-derived help inventory against reviewed contracts, attach cause-specific setup/MCP repairs, and give every unscoped refusal a visible safe default and exit.
+
+- Keep guided and result-menu selections across F1, and open setup help without changing the key, highlighted model or checked roster. Show the current refusal choices and preselected action in help.
+- Explain finding dispositions, verification, member presence, reply completion and failed review states from exhaustive protocol inventories. Retain dynamic terminal causes with repair and exit instructions.
+
+- Open guided help on the current step; add phase-specific guidance for all nineteen modes and repairs for every protocol refusal. Explain mode choices and historical costs without inventing unmeasured totals.
+- Put the context answer first in the help index, search repairs and cost notes, restore prior reader position with Backspace, and show related topics. Correct cancellation defaults and offline doctor guidance.
+- Exercise help starters through the offline provider fixture, check phase/refusal inventories and prices, audit end-menu defaults and exits, and record ten 80×24 help frames plus widget-owner follow-ups.
+
+- Print a finding title once when its description repeats it, consistently in saved risks and transcript findings while retaining attribution and resolution.
+- Fold the roster on narrow terminals, preserve useful reading width during theme previews, and remove repeated transcript rails and menu footers.
+- Wrap recovery copy and selected menu explanations, mark shortened cells with an ellipsis, and present recovery choices before result-dependent actions.
+- Use readable secondary text, consistent selection bars and visible setup defaults.
+
+## [0.8.0] - 2026-12-02
+
+Squad started as a room where models debate. In 0.8.0 it helps you finish a plan: make a complete plan, pick a winner, find every reason it will fail, fix those, and save the PRD. A start menu asks what you are here for. It has three choices: Build a plan, Break something, and Just chat. After every contest, a **Now what?** menu suggests the next step (Tournament, then Blow it up, Patch the holes, Negative Nancy, and Write the PRD), and you can write the PRD at any point. Back to the room and Ctrl+C exit stay visible. Expert mode (Ctrl+G) turns the guidance off, puts each decision on one line, and keeps every existing command working. Negative Nancy (also `$why_it_fails`) has every model list all the reasons the plan will fail, then the plan is revised and attacked again. Squad ships 19 colour themes, chosen with `/theme`. Five direct MCP review tools expose the same contests. Among those tools, only Negative Nancy and Grill accept a rounds setting, both defaulting to three.
+
+### Upgrade note
+
+- The first start of v0.8.0 upgrades the database schema from version 23 to 26 in one step, with no downgrade path. A v0.7.0 build cannot open an upgraded database. Copy your data directory before upgrading.
+
+### Added and changed
+
+- Keep live status lines clear of overlays, refresh rejected-key guidance on edits, and carry attack authors through patched-plan risks while omitting unknown attribution.
+
+- Render saved readers and expanded review reports with the shared Markdown layout, preserving cached wrapping and live theme styles.
+
+- Replace exhausted single-member format failures automatically; identify cut-off patches and request a shorter complete answer. Retry names the next member.
+- Price Nancy attacks per member and omit repeated evidence from attack prompts; offer a computed cheaper roster within the remaining daily limit. Defer catalog-only menu prices until material is quoted.
+- Recover PRD completion criteria without consensus, disclose criteria not agreed by the squad, and save finished documents with `-prd.md` while keeping partial filenames separate.
+- Advance the guided chain with Enter through saved PRD, reading and return; keep rejected critiques in details, name unchallenged vectors, and scope failure notices to their step with readable PRD retry guidance.
+
+- Hide internal cache roots in result locators, avoid repeated PRD overviews, distinguish free scan consent from paid estimates, and reflow live theme previews with concise result summaries and one scoped completion hint row. Name MCP attack, revision and ruling stages without inflating the requested round count.
+
+- Show committed tournament judging results, scope footer actors and clocks to current work, restore settled Patch recovery menus on resume, and keep retry hints executable. Retire waiting rows when debates, replays and votes end.
+- Preserve failed judge calls as billable history while allowing an explicit replacement to take the unique judging slot; current and completed judge slots remain unique.
+
+- Quote saved follow-ups with the admission planner's likely and maximum costs; price Blow it up members individually, offer a computed affordable roster, and allow an explicit limit increase for today.
+- Fail over single-member chain steps to session-ranked room models after provider failures, retain failure events, skip recent failures, and keep paid replacements within the original quote and daily limit.
+- Keep model recovery scans in the picker when a configured model disappeared, including rooms started without ping or catalog updates; canceling setup after a stale binding keeps room recovery open, while startup errors retain a non-zero exit status.
+
+- Ask once for a shorter complete tournament plan when an answer exceeds the encoded-byte allowance; record exhausted oversized answers as rejected entries instead of completed placeholder plans.
+
+- Keep result-menu rows to keys, labels and prices, with wrapped selected details; keep picker Help and Quit on one footer row. Theme previews, restore and keep clear the terminal diff buffer and recolour retained report rows in one draw.
+
+- Use human room titles, collapse saved follow-up material into readable evidence cards, and fit expert action strips on one row from 80 columns with `?` for the full list.
+
+- Open saved results with their title; keep PRD input ledgers out of the deliverable, summarize addressed and open risks near the end, and collapse provenance. Keep the populated room visible during theme preview, shorten result paths, and transfer setup directly into the room without a shell flash.
+
+- Carry typed patch validation metadata and server-issued finding IDs; reject quoted or ambiguous embedded JSON answers.
+- Disclose participant fallback judges, exclude their own findings from the ruling, preserve those as “Unruled, kept”, and price fallback reasoning at judge effort.
+- Share attempt limits between leases, executor retries and watchdog settlement, preserving admitted tournament and census retries.
+- Confine MCP file reviews to safe project roots, refuse credential and binary files, redact the provider key before prompting, and require fresh spending approval for suggested follow-ups. Label failed and partial reviews with their terminal reason. Isolate HTTP tasks by session and bound retained task results by count and age.
+- Check strict contest ballots after startup ping; cache ready, shaky and not-ready results for seven days and include paid checks in approved scan estimates.
+- Add versioned catalog proof metadata and `squad catalog prove --free|--cheap|<model ids>`, with paid budget guards and a JSON merge patch for review.
+- Prefer ready or proven models in setup, explain shaky models, fold not-ready models behind expert mode, and confirm risky contest rosters with swapping preselected. Show readiness in models and doctor.
+
+- Reduce transcript frame allocations by painting cached Markdown with borrowed spans, preparing headers once and sanitizing only clean streaming suffixes; preserve existing cells, wrapping and themes.
+- Keep quiet rooms free of redraws and terminal writes; batch input and resize events, wake visible timers at their own cadence, and buffer terminal output once per frame.
+
+- Recommend cause-specific recovery for missing judges, rejected keys and context refusals; mark unchanged Retry unavailable with its reason. Offer Save recovery only after a save fails, align letter keys above nine rows, and reserve accounting-only wait instructions for idle providers.
+- Repair unusable or malformed attack, rebuttal, ruling and patch answers once with explicit examples, then disclose forfeits and answer counts. Retry failed rulings with a fallback judge, retain unruled findings for Patch, and end attack steps with no work left in flight. Resume clocks exclude time spent offline.
+- Settle expired provider failures and abandoned work across contest steps; a watchdog releases stalled barriers instead of leaving the room waiting forever.
+
+- Show remaining findings and saved reports above every result menu, with a local report reader and the same actions in guided and expert forms. Follow the suggested plan trail, keep guidance preselected at the expert offer, and name the room/exit controls consistently.
+- Stop showing provider working clocks for completed contests, even while the final presence update is pending.
+- Consolidate voting counts with the current vote clock; make F7 status details scrollable. Explain provider authentication, timeout and connection failures in result summaries. Raise dark and mono quiet-text contrast without terminal DIM.
+
+- Label provider clocks per attempt, reset them on attempt changes and exclude terminal execution from activity while billing settles. Compact room notices into one exceptional row with F7 details. Paid admission defaults to Cancel (Enter/Esc); literal Y approves. Preserve separate recovery paragraphs.
+
+- Keep next steps ready after standalone Forge, Forecast, Decide, Rank, Readback and Negotiate runs: write the PRD from the saved result, or run the original task again with its inputs and models.
+- Keep all next-step options visible for large plans. Follow-ups load the champion’s final plan from storage; Forge loads all final entries. Confirmations name the source and word count. Unavailable actions explain why and offer model selection, a labelled summary or back.
+- Keep guided choices and the original material after an admission refusal. Cancel returns to the door; Edit returns to the material step, including after choosing different models.
+- Keep theme-picker help and exit discoverable: F1 restores the previous palette and opens command help; show Ctrl+C exit alongside preview, keep and restore.
+
+- Add familiar editor colour themes with credited upstream palettes: Dracula, Gruvbox dark/light, Nord, Catppuccin Mocha/Latte, Solarized dark/light, Tokyo Night, One Dark, Monokai, Rosé Pine, Everforest dark, Kanagawa and GitHub dark/light.
+- Add `/theme` and a command-palette picker with live preview, Enter to save and Esc to restore. `--theme`, `SQUAD_THEME` and the saved setting choose a palette; terminal background detection remains automatic on first run.
+- Add `squad theme list` and `squad theme new <name> --from <built-in>` plus semantic TOML theme files, inheritance and recoverable file/line diagnostics. Keep the original dark/light/mono rendering and map new themes safely to true colour, 256 or 16 colours.
+- Show a suggested path and aligned icon column in grouped result menus, using semantic heading, trail and icon colours.
+- Audit every editor theme's role pairs and member colours for contrast, and add `scripts/onramp-evidence.py --themes` with an 80×24 screenshot grid.
+- MCP requires explicit catalog model IDs: unresolved `~` selectors are refused before unquoted generation probes, with the exact settings and configuration/retry steps.
+
+- Expose Negative Nancy, Blow It Up, peer-voted tournaments, Grill and Forge as direct MCP review tools with bounded paid authorization, free-only defaults, confined file inputs, structured results and chainable saved reports.
+- Emit contest progress and honor request/task cancellation through core reservation cleanup; support the tasks extension available in the pinned rmcp 3.11.0.
+- Add `--mcp-http` with generated private bearer credentials and explicit non-loopback opt-in, retaining stdio and Streamable HTTP.
+- Write the PRD from any result, or keep improving the plan. Group next steps into Keep going and Finish; recommend Patch after findings and Nancy after a patch. Saved PRDs preselect their reader, with attacks, revision and return-to-room actions also available.
+- Resume PRD drafting without starting it again, and revise a PRD that was started on its own.
+- Remember each plan’s saved files, current version and finding dispositions across quit/resume. PRDs use the latest plan, fixed and surviving reasons, accepted risks and original question in fresh context; the confirmation names the inputs and price. New plans start separate chains.
+- Detect macOS terminal loss during startup as well as room use; support Darwin terminal-loss fixtures without TIOCNOTTY, use native wizard config paths, and preserve the user's saved-plan directory spelling.
+- Fix BSD shell portability in the offline launcher and soak script; release provider fixture reactors at fixture teardown and warn about small open-file limits with a shell fix.
+- Document the macOS gate runner and its bounded reusable build cache.
+
+- Keep long rooms lighter by retaining at most 512 Markdown layouts and combining adjacent text with the same style. Older messages rebuild when visited; history, search and source anchors remain available.
+- Use at most four asynchronous worker threads by default on many-core machines, reducing spare allocator memory while keeping all members concurrent. `TOKIO_WORKER_THREADS` remains an explicit override.
+- Add offline memory-growth and terminal-timing checks, with pauses recorded when builds or low available RAM interrupt measurement.
+
+- Show a preselected “Now what?” menu when any contest completes, fails, stops or is cancelled. Save results automatically, reuse prior saves, and offer applicable follow-ups with material-specific price previews and normal budget admission.
+- Chain attacks, champion revisions, Forge, PRD, rematches and champion chat using isolated contexts and suffixed result files. Negative Nancy is available in the Break door and after saved results.
+- Use the same numbered choices, letter keys, back controls and compact expert lines throughout guidance. Existing commands, help and the palette remain available.
+
+- Guided start menu: Build a plan, Break something, or Just chat, followed by mode descriptions, material input and participant selection through the existing admission path. Every step has a back control and a route to normal commands.
+- Persisted expert mode with Ctrl+G, a command-palette entry, `--expert` / `--guided` overrides, a compact startup line and a one-time offer after three completed contests.
+- Group `$` suggestions by purpose. Leaving a result returns to the start menu in guided mode or the prompt in expert mode; Ctrl+C exits.
+- Add `$why_it_fails` as a plain alias for `$negative_nancy`, and explain the mode
+  beside its nickname in listings. Result headings use plain words.
+- Add Negative Nancy: the room lists only reasons a plan will fail, rewrites it once,
+  then attacks it again. Choose one to five rounds per half (three by default).
+- Keep repeated reasons together with who raised them and when. Show which reasons
+  the rewrite addressed, which survived, and which appeared afterward. Save the
+  complete rewritten plan and report beside a saved input, or in the session results.
+- Show the cost estimate and reservation, retain off-task replies after one reminder,
+  explain missing replies, and resume unfinished reviews after quitting.
+- Patch Nancy’s revised plan against its surviving findings. Keep existing rooms and queued follow-ups when upgrading either v0.8 development database.
+
+### Fixed
+
+- Preserve eliminated differential row colours through formatted Markdown, including wrapped text, inline code and table cells.
+- Name exhausted rate-limit failures as HTTP 429 in live and restored result menus, with retry-after guidance.
+- Print a copyable setup command for the actual built binary, including custom Cargo target directories and paths containing spaces.
+- CI: the `rust` job now installs cargo-nextest 0.9.152 itself (prebuilt binary, `cargo install` fallback, skipped when already present), so a brand-new self-hosted runner or a hosted runner no longer fails with "no such command: nextest".
+
+## [0.7.0] - 2026-12-01
+
+Squad now starts you on a free path. With no key it walks you through getting one, checks every model before the room opens, and picks free models that actually answer. It also gains a live catalog of free models, a peer-voted tournament, an in-room session picker, ordinary questions over MCP, and a fix for the vanished-terminal problem that was the known issue in 0.6.0.
+
+### Upgrade notes
+
+Read these if you are coming from 0.6.0.
+
+- **A new schema, and no way back.** The first start of 0.7.0 upgrades an existing 0.6.0 database (schema version 20) in one step to version 23, keeping all of its sessions, replies and spend records. A 0.6.0 build cannot open an upgraded database, so copy your data directory first if you may go back. A database written by a development build at version 21 is refused with a message that says how to back it up and start a new directory.
+- **Model checks run before the room opens.** Squad sends one tiny request (a few tokens; more for reasoning models) to every member and the judge and shows each result with its latency. Free models cost nothing; paid ones are charged against your daily cap like any other call. Passing checks are remembered for 15 minutes, so a quick restart does not repeat them. To skip them for one run use `squad --no-ping`; to turn them off set `SQUAD_PING=off`; to force fresh checks use `squad --ping` or `SQUAD_PING=force`. `SQUAD_PING_CACHE_TTL_SECONDS` (default 900) and `SQUAD_PING_TIMEOUT_SECONDS` (default 15, 1 to 60) tune them. `squad doctor` stays offline and never sends model requests: use `/ping` in a room for an explicit check.
+- **A first-run wizard.** If no key is found, or the one found is malformed, `squad` opens a guided setup instead of printing an error. It takes a masked paste of your key, validates it, can open the OpenRouter key page (and prints a link to copy when it cannot), and then shows a model checklist. Free-tier keys start with working free models selected. Scanning paid models happens only when you ask for it. `squad setup` and `/models` bring the wizard and the picker back later. Setup saves the key and your choices together, privately and atomically, and leaves your other settings alone; quitting leaves your files untouched.
+- **A new network request at startup: the public free-model catalog.** Squad fetches OpenRouter's public model list (no key, no account data, no user data) to learn which free models exist, with a three-second limit and a one-day cache, then falls back to the last good copy and a copy built into the program. Turn it off with `SQUAD_CATALOG=off` in your environment or `.env`, or per run with `--no-catalog-update`; either one makes zero catalog requests. `squad catalog` lists the free models it knows about and `squad catalog --refresh` updates the cache by hand. Neither changes your roster or your budget.
+- **Cost confirmation compares the forecast, not the worst case.** Squad now compares the calibrated expected cost of a request, including MCP requests, with your confirmation threshold. Your approval is permission to start at that forecast, not a promise that the full worst case fits. A tournament can therefore start when its worst case is above what is left of the daily cap and stop at the cap before it finishes. Every provider call must still fit the daily cap, and unknown charges keep their reservations.
+- **Headless runs keep going with the members that work.** `squad send` and MCP now start with the available members when another member's check fails, and say which failed and why. A rate-limited check is reported but does not remove the model. Asking for a member that is unavailable, or for more entrants than are available, still fails.
+- **Free means free.** A model is labelled FREE only when every advertised price is zero, including any fee per request. A paid-looking model that is free in the catalog keeps its free hint, and models whose price could not be resolved say so instead of showing a misleading credits warning.
+- **If you came from 0.5.x, the 0.6.0 notes still apply:** the room has a seventh default member, `@perplexity`, and the note under 0.6.0 explains how to keep six.
+
+### Fixed in this release from 0.6.0
+
+- Restore the terminal before cleaning up interrupted startup storage, so a busy disk cannot leave the screen or keyboard stuck when the process exits.
+- Fix terminal-loss detection on macOS and make the offline launcher work with macOS's standard tools. Setup tests also work on runners without Ruby.
+- Make the startup recovery screen test use an explicit provider timeout response instead of racing healthy model checks against a one-second timer.
+- Keep self-hosted CI storage bounded by removing build artifacts after each native build job.
+- Provider request rejections (400, 404, 413 and 422) stop unchanged retries. Tournament failures show the provider's reason, keep its raw explanation with the attempt and in F7 details and saved reports, and use lower published provider limits. A size rejection can use one existing retry with shorter critiques when that reduces the input; the question and own plans stay intact.
+- Tournament context refusals name every affected model and step, show the required allowance and excess, and offer checked smaller-roster or shorter-plan choices before a fresh cost confirmation. Model selection and cancellation are explicit. CLI and MCP errors include the same choices.
+- New tournaments freeze available room history at submission and exclude previous tournaments from their new input bounds. Single-judge bounds cover every permitted replay, and repair bounds include the frozen repair template. Budget refusals distinguish money spent, money held by other work, and money still available.
+- Tournament bounds account for the entries each voter actually reads, only the latest feedback, actual model reasoning support, and reply reminders without a rejected-answer resend. Accepted plans and critiques have enforced size allowances so escaping and anonymization cannot outrun their reservations. Oversized plans are visibly labelled and remain fully charged. Pre-start budget, member-count, missing-model, missing-price and rate-limit errors have recovery choices; generic notices explain how to keep and edit the draft.
+- Contest waiting now shows elapsed time and the current allowance in words, with actual inactivity warnings and complete limits in F1/F7. Entrant failures explain the cause and continuation; raw provider details stay in F7 and saved reports. Exhausted tournament entrants are published immediately while other entries are still running, instead of waiting for the whole round.
+
+- Reasoning and provider keep-alives now keep answer streams alive. Contest calls can think until their own deadline, and ordinary reasoning models get longer to begin answering. Silent connections still time out. Retry notices and forfeits name the limit that fired, the waiting footer shows the active call's enforced limits, and recovery hints let a running contest continue.
+- Failed model checks name the affected members and let you retry, choose replacements in setup, continue with working members, or view the credits link. Setup explains one-model limits and paid-only choices, keeps one payment summary, and aligns status columns. Catalog notices use plain sentences, and debate verdicts name the judge instead of showing a model ID.
+
+- Tournament reminders now run after a completed non-answer with their own deadline and budget check. Both calls count toward spend; a refused or failed reminder keeps the original answer labelled “Did not answer”. Saved answers and champion cards preserve the accepted text and label, trailing newlines leave no stray quote, and rival feedback is clearly fenced as data. Tournament answer budgets now scale from five to ten minutes with output allowance. Actual rate-limit waits add up to three minutes per attempt while leases continue to renew, and timeout forfeits explain the reason in plain words.
+- Paid replies, debates and tournaments no longer refuse ordinary text models because the catalog lists an optional search price. Requests explicitly disable web search; native search models without a known fee bound name the model and suggest removing it with /models. Reservations include reasoning prices and long-prompt price tiers, and provider receipts still count all actual charges against the daily cap.
+- Model checks stop waiting when their own timeout cannot fit the provider's cooldown, report a busy model, and keep room waiting notices for replies. Replies fail promptly when the provider's wait cannot fit their deadline. Rate-limit retries wait at least one second, and the room keeps errors and other hints visible beside a compact waiting countdown.
+- Setup stays cancellable while fetching scan prices and offers a choice after three seconds if prices are unavailable. Estimates cover the models being scanned and identify missing prices. The picker refuses a thirteenth tick with an explanation.
+- Startup waits for resolved prices before showing FREE or PAID. Catalog updates name only the sources fetched and explain rejected notes. Free rooms still show genuinely unknown charges.
+
+- Startup reports the OpenRouter model list separately from Squad's notes on GitHub, uses plain saved or included fallback wording, and remembers a failed notes download for six hours.
+- Rooms containing only free models say “Free models: no charge”. Unresolved charges remain visible even in a free room. The FREE member list leaves out the separate judge.
+- Rate-limited replies and debate judges now wait and retry up to three times, respect the provider’s wait time (up to a minute), and share a cooldown for the same model. The room shows a countdown while waiting; cancellation still works immediately.
+- Setup warnings and key hints fit an 80-column terminal. Model scans keep names and price badges in the same columns as the picker, and model notes use plain words.
+- Paid checks show a price estimate and your daily budget. Paid answers start unticked, and setup prefers a free debate judge and names the judge's price tier.
+- Two-model rooms explain which modes work before saving. A refused debate offers a model picker, editing or cancellation, keeps the draft, and explains why another judge is needed.
+- Tournament entries that promise to answer later get one reminder when they shrink sharply from the previous answer. Tournament tasks allow up to 8,192 answer tokens, follow the requested depth, show their actual word bound, and label answers cut off by the output limit. Peer ballots end with a clear JSON example, keep full entries, and name missing voters in the result.
+
+- Tournament survivors receive the question and their feedback again every round. Bare acknowledgements get one reminder and are labelled if they still do not answer. The winner’s final answer appears in the room summary and saved report.
+
+- A failed paid model check may count a fraction of a cent against the day's budget. If the provider may have received the request but supplies no receipt, Squad counts the reserved estimate. Connection failures before sending cost zero. Interrupted scans recover old unfinished holds on the next start instead of leaving money reserved for the day.
+- Empty startup sessions can be removed during a forced exit while their owner is still alive. Error shutdowns also keep an emergency deadline after the terminal has been restored.
+- Models with unconfirmed prices start unticked, even when model checks are disabled and the catalog hints that they are free. Retry the scan to confirm their price.
+- Setup uses a working unticked model to judge debates when one is available, without adding it to the room. If no model outside the debate can judge, Squad explains that you need a third model and points to /models.
+- **The picker names the judge when it is not in your room.** With a small selection, setup picks a working model you did not tick as the judge and says so above the key hints: "ernie will judge debates; it is not in the room". If you tick the only models that answered, nobody is left to judge, and the debate card now says "A debate needs a judge that is not debating. Add a third model with /models." instead of a bare "MODEL UNAVAILABLE" and the advice to run it again, which could not help.
+- **A picker that cannot tick anything no longer offers Save.** If every model that answered has an unconfirmed price (for example when model checks are off), setup shows "No models to choose" with retry, back and quit, the same as when no model answers.
+
+- **The vanished-terminal problem (the 0.6.0 known issue) is fixed.** When a terminal closes, hangs up, or a terminating signal arrives, Squad now exits promptly, even in the middle of a stalled shutdown, restores the terminal, keeps unfinished replies recoverable and no longer burns a CPU core. Only a truly disconnected terminal takes that exit path: an ordinary error in the room now shows its message instead of quietly exiting as if the terminal had gone. A slow ordinary quit or model-picker switch still succeeds after its shutdown deadline, and a stalled quit restores the terminal, prints a resume hint and exits successfully.
+
+### Added
+
+- **Guided setup and model checks** as described above, with plain-language failures, per-model latency and recorded answers. After a failed check you can retry, explicitly continue without the failed members, or quit; a working judge and at least one member are always required.
+- **Free models.** A ready-to-copy `.env.example.free` (seven free members and a free judge, request-limit guidance and a zero-dollar paid budget), a start-up notice about free models, a persistent FREE mark on members and the judge, and free flags in `squad doctor` and MCP roster output. Free rosters can finish judged debates with every member: when the usual judge is also debating, another configured member judges instead.
+- **A live catalog of free models** (`squad catalog`, `squad catalog --refresh`, `SQUAD_CATALOG`, `--no-catalog-update`), merged with notes, display order, judge suggestions and hides kept in the repository. New free tool-capable models appear without a release; vanished and paid models are excluded. The catalog can never set prices, rebind model IDs or change rosters or budgets, and hostile input (unknown fields, future schemas, terminal escapes, oversized files) is rejected. The picker and the startup screen show whether the catalog is loading, disabled, updated, unchanged or on a fallback copy and why. `docs/model-catalog.md` describes it and the daily maintenance workflow that proposes new entries by pull request.
+- **Peer-voted tournaments.** `@peers` (and MCP `jury: "peers"`) lets the entrants themselves vote with blind ballots instead of a separate judge. Votes are durable, feedback to revising entrants is anonymised and redacted like the answers voters saw, a quorum fallback applies when voters drop out, and exports show every vote. On screen, each round shows one compact line of voting progress instead of a stack of judge cards: how many ballots have arrived out of all the original entrants, and which anonymous voter is still awaited (eliminated entrants still vote). Results group each entry with its score and its peers' critiques, say once per round who took part, state how each elimination was decided, and end in a plain verdict that names the winner, the runner-up and both scores and says the entrants voted. A recording is at `docs/media/tournament-peers.gif`, with full-size versions in `docs/media/full/`.
+- **`squad_ask` over MCP** asks one question of selected members or everyone, with no tournament and no judge. It returns every reply and failure, shares the confirmation, status, result, cancel and list tools, remembers pending approvals and retries across restarts, and cancels only that question's work. Normal billing and the daily cap apply before any provider call.
+- **An in-room session picker** (`/sessions`, or Ctrl+P then Sessions) with IDs, opening times, message counts and previews, paging and help. Each room keeps its own draft while Squad is open, active work must finish or be stopped first, and a failed switch keeps your current room alive.
+- **Provider-wait feedback:** elapsed queue and work time, first-token and idle limits, bounded retries of replies and contests, and the visible `/stop`.
+- **A Homebrew tap updater** that, after a stable release, opens a pull request on the tap from the published assets and checksums (with a dry run and retries; prereleases never replace the stable formula). `docs/homebrew.md` explains it.
+- **Evidence and test tooling:** `scripts/onramp-evidence.py` drives the real first-run screens at 80 by 24 and 140 by 42 in every theme and records panes, images and storage under `docs/reports/onramp-evidence/`; the offline fixture gained scenarios for failed, busy, slow, rate-limited and free pings, free and paid setup keys, a stream barrier and a peer-vote showcase; and regression tests submit all 18 help examples to the seven-member room.
+
+### Changed
+
+- **Model checks and billing.** Startup and model-check reservations now carry their attempt identity. A call that fails without a generation ID, or a scan you cancel, releases its hold immediately; an unknown receipt that has a generation ID keeps its budget protection and settles once when the receipt arrives. A zero-dollar paid cap no longer blocks a debate whose complete reservation costs zero, while plans that need paid credit are still refused. Free fixture replies and judge results report zero cost.
+- **Tournament cost previews** forecast a normal first pass across the real roster instead of charging every slot at the most expensive member's limit, calibrated from recent successful calls for the same model; the all-retry upper bound is a separate `worstCaseUsd`. Admission reserves the forecast plus one full bounded attempt and grows the reservation only after checking the daily cap. Daily-budget refusals over MCP now say the expected cost, the reservation, the limit and what to do next.
+- **Default selections** tick only successful free models, up to 12, even with a funded key. Paid models need explicit ticks. The picker always shows the selected count and 12-member limit, says when more rows are below, and shows the highlighted model’s full name.
+- **Setup behaves under real conditions:** a replacement key is used for model checks and room requests the moment it is accepted; first-run checks honour configured round counts while keeping choices saved in existing sessions; opening the key page never freezes setup even when the browser launcher keeps running; scan help opens and closes with the keys it advertises; recovery help fits at 80 columns.
+- **Start-up is lighter:** unchanged catalog files are left alone and initial room settings are saved together, avoiding extra disk syncs. Typing, paging and search edits are painted as soon as input arrives, and search text is prepared once per search.
+- **Store errors are explained:** full-disk, read-only, permission and other SQLite failures keep their cause, path and repair advice without exposing SQL, and the diagnostic reaches the room even when an error event cannot be saved. Rejected drafts stay editable and the store reopens after repair.
+- **Help and navigation:** the commands help lists every export scope, participant selection says "Waiting for you" and names how many to choose, accounting help points to `/help participants`, the palette groups Help's alternate keys, calls F12 Diagnostics and drops mouse-only entries, and Help, Models and Diagnostics share one Escape or q way out. `squad help --help` works with global options and no key. Installer help uses `TAG` placeholders so examples never name an old release.
+- **Catalog maintenance** removes vanished entries, keeps intentional hides for current models and refuses to publish over the client size limit.
+- **Question reads are cheaper:** MCP reads only the question you ask about, and question lists batch their reads through an index.
+- **Peer tournament reports and exports** use the same wording as the screen: scores to one decimal (more digits only when rounding would hide a difference), a note on why a five-voter round gives each entry four scores, and the verdict that names the winner and runner-up. `/save` and `/export tournament` group attributed critiques under the scored entry, keep blind labels and individual ballot scores for audit, leave out duplicate ballot tables once the round ranking is accepted, and say peer voting instead of inventing a judge. Single-judge tournaments look exactly as before.
+- **Test suite:** waits go through the shared deadline helper; the PTY test helper kills and reaps a leftover child and then fails the test, because Squad now has to exit on its own when its terminal goes away.
+
+- **The first-run screens now look like the rest of Squad.** The key screen, the model check, the picker, the "needs attention" screen and their help use the same framed surface, title, accent colour and key-hint line as the help overlay and the confirmation panel. Free and paid, ok and failed are told apart by words and symbols (`FREE`, `PAID`, `✓ ok`, `✗ not found`, `○ needs credits`) and also by colour, so the mono and 16-colour themes lose nothing. The first screens show "1 of 3", "2 of 3" and "3 of 3".
+- **A clearer picker.** Free models are listed first and paid models below, never mixed. Each row shows a tick, the name, FREE or PAID, a status and a short note; the full model name, its note and what to do about a failure show for the highlighted row. Paid rows say `PAID` and why they are unticked ("needs credits"), and the `?` and `FREE?` marks and their legend are gone. The count and limit are always shown, with "showing 1–13 of 16 ▼" when the list continues. Ticking paid models tells you that every message to them is charged to your OpenRouter credits.
+- **Plain words for the model list.** Startup names the model list from OpenRouter and Squad's notes from the Squad repo on GitHub separately. It says when the list is current but the notes are bundled, or when it must use a saved or shipped list and models may have changed. First runs never claim changes since a previous run.
+- **Each failed model gets its own true sentence and a next step** you can take from that screen, instead of "replace this model in your environment file" and a rate-limit hint on every failure. Busy models say they are busy and usually clear; missing models say OpenRouter no longer has them and point to the picker through `squad setup`.
+- **Readable nicknames** for catalog models that have no curated one (`nano`, `gemma_26b`) instead of `free8` and `free9`.
+- **Paid members are visible in a mixed room.** Paid members are tagged `PAID` and listed first in the sidebar, and the first guide panel names them and says each reply is charged to your OpenRouter credits.
+- **README:** the first-run section shows the redesigned screens, the install pin example names this release, the doctor screenshot shows `squad 0.7.0`, and the environment table lists every variable `squad doctor --env` does, including the per-contest seeds (`SQUAD_NEGOTIATE_ROUNDS`, `SQUAD_READBACK_ROUNDS`, `SQUAD_DEBUG_ROUNDS`, `SQUAD_TUNE_GENERATIONS`, `SQUAD_PRD_HUMAN_REVIEW`).
+- **Setup says where it saved your key.** After you confirm your models, the next screens say where the key and members were saved and that only you can read the file, once.
+
+### Fixed
+
+- First-run screens classify failed replies in plain language, explain credit blocks on free models, label the judge and model IDs, and show catalog prices with a typical-question estimate. Setup previews the private save location, uses consistent headers and bold mono titles, and leaves clear controls on every screen. Deliberate setup and recovery quits print how to return and exit successfully; interrupts retain their signal status. Room member rows hide unused counters and keep meaningful scores readable.
+
+- When no model answers during setup, the picker is replaced by a screen that says so and offers only retry, going back to change the key, and quit. Before, it still offered "All free" and "Save and open".
+- The debate participant picker no longer shows its heading twice, and the input title no longer cuts the list of names off mid-name; it says "Pick: choose two of 9" when the names do not fit.
+- Model names in the debate verdict card (the judge's name especially) move to the next line whole instead of being split at a hyphen.
+- The evidence harness now proves the mono theme draws no colour, and the mono captures are checked for it.
+- The first-run evidence harness covers rooms of exactly one and two ticked models, the judge line, and the refused debate, and its report counts ticked models by the picker's current `[x]` marks.
+- Startup locks release as soon as their owner exits, even when another subprocess briefly inherited a duplicate descriptor, and session leases release the same way.
+- Long recovery notices reserve enough wrapped rows at narrow terminal sizes, so the accounting explanation can be read in full.
+- The free-members header at the top of the room is summarised instead of being cut off mid-word when many free members are ticked (for example "ernie, super, … flint, +6 more"), and on a resumed session the session id no longer shows through its end.
+- In the light themes, the verdict card's labels ("Tie on score", "Decision", "Takeaway", "Round tally") are bold or a real grey instead of pale tan and faint, matching the contrast of the rest of the text. Dark and 16-colour light screens are unchanged.
+- Input polling stops after a stream error instead of spinning.
+- An interrupted start discards its empty new session.
+- Discovery keeps a live empty startup allocation while its catalog fetch is still running, using a lease separate from the room lock.
+- Migration 0023 restores one judge case per round for judge-mode tournaments while keeping separate peer cases, and the peer-feedback and free-label rules above close two gaps found in review.
+- Budget refusal messages own their text instead of leaking one allocation per distinct forecast.
+- Offline PRD, Tune, Readback, Census, Forecast and Trace fixtures handle the shipped Perplexity seat and unstructured member calls without hidden failures.
+- README installation guidance describes the latest published stable release, independent of the development checkout, and installer messages say which version they resolved.
+
+## [0.6.0] - 2026-11-30
+
+### Upgrade note
+
+- With no explicit model lines, the room now includes `@perplexity` in every `@all`. Its listed fee is $0.018 per request, including internal searches, plus $3/M input and $15/M output tokens. A one-time notice explains this change and how to keep the previous six-member roster: explicitly list those members and omit `SQUAD_MODEL_PERPLEXITY`. Explicit rosters keep their membership.
+
+### Added
+
+- Perplexity Sonar Pro Search as the seventh default room member (`@perplexity`, `SQUAD_MODEL_PERPLEXITY`); preserve streamed provider citations and show ordinary-reply sources.
+- `docs/terminal-support.md` (which terminals are verified and which are guesses), `docs/onboarding-checklist.md`, and demos re-recorded on the v0.5.0 offline fixture.
+- Performance measurement harness (`ux_r4_speed`, long-session and startup sampling) and the round-4 speed report.
+- Offline fixture: stateful `fail-once-429` and `fail-once-500` scenarios (the first reply fails on every provider attempt, the retry succeeds), a `soak` scenario with 2.9 KB Markdown replies, and `--members N` (up to 12) on `mock_openrouter` and `scripts/offline-room.sh`.
+- `ux_r4_recovery` integration tests: failed reply, one retry, exactly one replacement, stale source and replacement ineligible, rapid double retry sends one request, stop and resume keep the right state.
+- `scripts/ux-soak.sh`: repeatable optimized 12-member soak with paging, search, resize and resume, input-to-echo latency probes and per-process CPU/RSS sampling; v0.5.0 numbers in `docs/performance.md`.
+- One-line installer: `install.sh` (run with `curl` or `wget`) downloads the release binary for your platform, verifies its checksum and installs it. It takes `--version`, `--dir`, `--dry-run` and `--uninstall` (which leaves your key, config and sessions alone). `scripts/test-install.sh` checks it on a Docker matrix of Linux distributions.
+
+### Changed
+
+- Version outer CLI JSON records with `schemaVersion: 1`, preserving shared event payloads.
+- Align installer fixtures with runtime-only defaults and missing-key onboarding while retaining development-tool opt-in and genuine doctor-failure checks.
+- Saved results link to their exact contest export in the original room, omit empty decorative sections and blank Debug limits, and explain Debate opening turns, score totals and Tournament replay counts.
+- Reduce transcript wrapping allocations while preserving Unicode, tab, and style output; add long-session timing and streaming RSS evidence.
+- Default setup to runtime tools with optional development tools, offer OS configuration paths, and finish successful installs when only an API key is missing.
+- One panel frame for every surface (Start here, Model details, Diagnostics, Preflight, Export, the transient pane): rounded corners, the quiet border colour, the title set off from the corners, one column of padding. The Start here guide is as tall as its content instead of filling the transcript, with its labels quiet.
+- The confirm panel is the only place that asks for Y or N; the status line under it that repeated the question is gone.
+- The Preflight panel leads with the plan's headline in bold and answers on a line of its own in the accent; the verdict card keeps the winner's line as its one bold line, with section labels in the accent at normal weight and a quiet frame.
+- The pane that holds the keys is marked: while the transcript is focused a heavy bar runs down the gutter beside it, bold so it shows without colour.
+- The too-small screen leads with a bold verdict and a quiet way out.
+- Theme gains the remaining roles (`success`, `warning`, `error`, `border`, `selected`, `panel`), so screens draw from one set.
+- Headings inside a contest (Opening, Round 2, Final round, Verdict, and the Survey, Probe and Census headings) are one line of weighted text with a quiet rule to the edge, instead of block letters that took a third of the screen. The block letters stay on the startup screen only. The verdict card no longer repeats the winner's name in block letters; the winner's line carries it.
+- The command palette, help and every dialog (Preflight, Export, the transient pane) now own the screen: everything behind them is dimmed, and they get a heavy accent border and a highlighted title, so it is plain where the keys are. In light themes the backdrop is flattened to the quiet grey, because a light terminal has no faint.
+- Panel titles in the mono and 16-colour themes are bold text again; reverse video is kept for the one focused element (the composer's label and the selected row).
+- The Preflight dialog is an aligned table (Members, Mode, Cost, Search, Breakdown) that fits at 80 columns and breaks only between phrases, so a figure is never cut in half. It is as tall as its content and centred, with the room dimmed behind it.
+- When several members fail the same way, the transcript shows one card with a count and the other members' names ("Failed the same way: member1, member2 · F7 shows each"). F7 opens every card again, so each can still be retried.
+- The too-small screen is one centred sentence: the size needed, the size you have, and the way out. A one-row window still shows the spend.
+- In the 16-colour light theme, quiet text (labels, token counts, footers) is a real grey, so text, secondary text and headings are three distinct levels.
+- The tests wait through one shared helper (`squad-test-support`, a private development-only crate and the workspace's seventh package). `SQUAD_TEST_TIMEOUT_MULTIPLIER` scales every completion deadline; it defaults to 1 and the CI workflow sets 10 only on the shared Linux runner. No assertion, product timeout or performance limit changed. CI now builds and runs the tests once through nextest (one worker, no retries, a 20-minute outer limit per test) plus a separate doctest step; see `docs/ci.md` and `docs/ci-wait-audit.md`.
+- Forecast and Bass-Ackwards PRD build their redaction patterns once per transaction instead of once per string, so those workflows spend less CPU while committing.
+
+### Fixed
+
+- Keep missing-key source installs successful using a stable doctor status instead of parsing diagnostic prose; exercise the real doctor in installer CI and retain failures for broken data directories.
+
+- Refuse search fees without a documented bound. Sonar Pro Search's fee is per request, including its internal searches; estimates explain the fee rule.
+- Prune deleted sessions, keep obstructing paths visible, recover recency when an unreadable store heals, and move full store checks from selection to doctor. Explain database and WAL access failures accurately.
+- Refuse export symlinks and preserve existing file permissions; new exports remain private.
+- Trim surrounding spaces, tabs and carriage returns from credentials while still rejecting embedded whitespace and invalid header characters.
+- Wait for durable replies in recovery tests and verify signal interruption does not duplicate settlement.
+- Keep stream accounting bounded per reply: routing fields no longer create stored events on every chunk. Preserve citations and Sources, and avoid unchanged settlement writes.
+- Match F7 admission and hints to real expanded views, explain active debate cases and tied or unverifiable verdicts, retain tournament placements, and leave history navigation when a recalled draft is cleared.
+- Present unjudged Forge ballot fallbacks honestly, remove redundant Census estimate effects and static severity colours, and keep mode reports, human-answer progress and tournament fields accurate.
+- Keep slow-fixture delays on chat completions, wait for rendered settings acknowledgements in PTY audits, and allow finite CI headroom for six-member decision repairs.
+- Create TUI and CLI exports privately (0600), preserving or tightening existing destination permissions.
+- Give `@perplexity` its own palette colour so widgets and the roster agree, and keep the "End: back to live" footer from clipping its last command at 80 columns.
+- Include catalog request and search fees in estimates, reservations and confirmation thresholds, assuming one search per reply; reject unknown search pricing and use prompt-only structured-output repair for Perplexity.
+- Bare contest exports resolve the latest contest of the requested mode, including failed and resumed contests, before opening the destination editor; missing targets explain what is absent.
+- Palette search recognizes displayed keys and Ctrl aliases, ranks exact keys first, offers an empty-search hint and clears with Ctrl+U. Composer Enter explicitly shows unavailable.
+- Repeated palette edits retain one recovery checkpoint, preserve edited recalls and stashed drafts, and keep refusal reasons visible when saving text.
+- Retain accepted interim pools, ledgers, fitted rankings, diagnostic differentials, decision matrices, playbooks and saved specs after interruption, including when no final report exists. Preserve quoted numbers and nested evidence headings while simplifying report titles.
+- Derive pinned contest summaries from accepted typed results: Rank requires a fitted winner or tie, Trace counts supported ledger claims, and interrupted or unjudged runs never promote a topic or heading into an answer.
+- Keep older result-card exports attached to their owning contest, including cached cards as soon as a newer same-mode contest appears, and simplify report headings, duplicate Debug differentials, Forecast pools, Decide matrices and fitted Rank score precision.
+- Context help leads with confirmation, cost and export recovery steps, distinguishes contest targets from destination failures, and teaches latest-mode exports. Human pauses avoid repeated question and answer reference text.
+- Help search accepts displayed key aliases such as `Ctrl+L`, `C-l` and `ctrl l`, and matches complete slash commands and mode names. Report help names executable export targets.
+- Decide omits missing matrix sections and empty reason rows; loading mode views retain visible content.
+- Readback labels each nonempty rewrite with its round and omits empty rewrite sections.
+- Forge labels unordered ballots accurately and suppresses the fusion verdict claim until a judge verdict exists.
+- Probe deduplicates committed evidence by event ID, renders checks before branches and explains incomplete trees.
+- Forecast clamps and orders finite range endpoints, omits invalid bands and waits for pooled evidence before showing its heading.
+- Negotiate wraps multiline messages safely in both layouts, labels empty messages and omits empty preparation headings.
+- Blow It Up selects the latest report, strips its header by marker and colors severity with existing palette roles.
+- Survey places graphics after measured wrapped text, uses palette roles and caches banner configuration.
+- Crosscheck uses sampled counts and readable audit facts, conditional acceptance guidance and default body text.
+- PRD hides empty sections and nonexistent trees, marks unknown decisions and rejects stale state.
+- Tune counts completed executions within the active step and generation and labels reporting as reporting.
+- Grill distinguishes missing setup from zero counters, humanizes wire labels and retains later valid updates.
+- Debate reserves pending scoring for completed live rounds, shows missing values as dashes and bounds score graphics.
+- Census omits its uncomputed estimate row, counts source events and measures wrapped content.
+- Report damaged selected sessions in doctor and model-cache commands instead of treating them as a fresh installation.
+- Preserve send messages, export scopes and help commands when an optional resume ID is omitted.
+- Preserve startup probe attempts and budget records during failed-start rollback, including before room events are published.
+- Keep fresh model inspection read-only while checking writable storage before commands that select sessions.
+- Keep JSON confirmation noninteractive, report otherwise silent member failures, and format CLI argument failures as JSON records.
+- Keep sanitized MCP configuration and lock-owner details with structured fixes, and document automatic paid starts at the confirmation threshold and the daily budget cap.
+- Check storage before selecting sessions, retain damaged stores with paths and recovery steps, create first-use headless sessions, and roll back failed interactive starts without leaving empty sessions.
+- Preserve export error codes, distinguish usage/configuration/storage/unavailable exit categories, and provide key-refusal and MCP transport recovery instructions.
+- Reject placeholder and malformed credentials offline, identify working-directory environment files, normalize provider URL paths, and distinguish offline doctor success from key verification.
+- Copying a message (Ctrl+Y or the palette) now writes the OSC 52 request to the terminal. Before, the app built the request and showed "Copy requested" but nothing wrote it, so no copied text ever reached the host clipboard.
+- Light themes no longer use the terminal's faint attribute. kitty draws faint black on white at about 1.6:1, which made roster status, the composer placeholder and the footers nearly invisible; quiet text is now a real grey that meets text contrast, in true colour, 256 colours and ANSI-16.
+- On a dark terminal limited to 16 colours, plain blue text (xterm's blue is 2.2:1 on black) is drawn in bright blue.
+- The too-small screen drew its faint line without the light-theme pass, so it faded on white.
+- SIGTERM, SIGHUP, SIGQUIT and SIGINT now put the terminal back (alternate screen, bracketed paste, mouse tracking, cursor, raw mode) and exit with 128 plus the signal. Work in flight stays unfinished in the store, as after any hangup, and the next start recovers it. Before, the process died with the screen, mouse tracking and raw mode still on, including when the terminal window was closed. A signal during the startup screen restores the terminal too. A panic restoring the terminal is now covered by a PTY test.
+- Copy uses the machine's own clipboard tool when there is one: `pbcopy` on macOS, `wl-copy` under Wayland, then `xclip` or `xsel` under X11. The text is piped to it off the UI thread with a 1.5 s limit and "Copied N characters (tool)" is said only when it exits 0; a failure falls back to OSC 52 and says so. Over SSH (`SSH_TTY` or `SSH_CONNECTION`) only OSC 52 is used, since the clipboard that matters is on the other machine. Terminal.app ignores OSC 52, so Ctrl+Y never changed the clipboard there; xterm ignores it by default too.
+- A background-colour reply that arrives in two parts more than 250 ms apart no longer leaks its tail into the composer: after a held `ESC ] 11 ;` reply times out, hex digits, `/`, `:` and `rgb` are still discarded until its BEL or ST terminator, any other key, or 2 s. A user's own Alt+] followed by typing is still replayed intact and in order.
+- Clearing a recalled history entry ends the recall: the composer title stops saying `history 2/2 · Down newer · Esc restore draft`, and Down no longer swaps the fresh text for the stashed draft.
+- A terminal that never answers the background query on a light background got the dark palette with no explanation; after two seconds the room now says so once, with `SQUAD_THEME=light` as the way out.
+- Survey, Probe, Census and Crosscheck reports, and command output shown in the pane, are drawn as Markdown. The literal `###` and `**` are gone.
+- When a signal ends Squad while another path is already restoring the terminal, the process now waits for every restore command to be written before it exits, so the terminal is never left half restored.
+- The offline room launcher (`scripts/offline-room.sh`) runs on the stock bash 3.2 that macOS ships.
+
+### Known issues
+
+- **A terminal that disappears without telling Squad to quit can leave Squad running at full speed.** If the terminal goes away (window closed, SSH dropped) and Squad is not sent a hangup signal, for example because it was started without a controlling terminal, the process stays alive and keeps one CPU core at 100% until it is killed. When the hangup signal does arrive, which is the usual case for a closed window, Squad restores the terminal and exits with status 129. Workaround: quit with `Ctrl+C` before you close the terminal, and if a `squad` is left behind, stop it with `pkill squad`. This is fixed in the next version.
+
+## [0.5.0] - 2026-11-29
+
+### Added
+
+- Ctrl+P opens an inventory-backed command palette from any focus: fuzzy search, descriptions, safe run/insert labels, unavailable reasons and drafts preserved in history.
+- The composer grows with its draft: one editor row for a single line, up to a third of the screen (never fewer than three editor rows at 80x24), then it scrolls with the caret line visible, `▲`/`▼` edge marks and a `line 4/9` indicator in the title. The transcript gives up the rows and takes them back when the draft is sent or cleared.
+- Long lines wrap with a `↩` marker, and a grapheme too wide for the editor shows `…` instead of vanishing. Home, End and Ctrl+E now follow the visual row, like Up and Down.
+- While a recalled history entry is shown, the composer title reads `history 3/12 · Down newer · Esc restore draft`, and Esc puts the stashed draft back.
+- A pasted multi-line block shows `pasted 14 lines` in the composer title until the next edit.
+- `SQUAD_THEME=auto|dark|light|mono` (default `auto`). Auto asks the terminal for its background with OSC 11, then falls back to `COLORFGBG`, then to dark. The probe is asynchronous: the normal input reader filters its OSC reply, including late replies, and retains ordinary keystrokes. Silence never delays startup.
+- A light palette whose member colours, accent and status colours all reach 4.5:1 against white (3:1 for rules and glyphs), and a test that computes the WCAG contrast of every palette entry for both themes, in true colour and the 256-colour palette. Colours produced elsewhere (markdown, syntax highlighting, effects) are pulled onto the palette as the frame is finished.
+- `scripts/offline-room.sh` passes `NO_COLOR`, `COLORTERM` and `SQUAD_THEME` into the sanitised room (and into `--tmux` sessions); everything else stays cleared.
+
+### Changed
+
+- A selected line break is drawn as a reverse-video block, so a multi-line selection is visible with and without colour.
+- A paste over the size limit says `Paste refused`, names the limit and that nothing was inserted.
+- Colour depth: `COLORTERM=truecolor|24bit` selects true colour, a TERM with 16 or fewer colours (`xterm-16color`, `linux`, `vt100`, `screen`…) selects the ANSI-16 mapping, and any other TERM gets the 256-colour palette. RGB is never emitted below true colour.
+- `NO_COLOR` with an empty value no longer disables colour (only a non-empty value does, as documented). `SQUAD_THEME=mono` is the same as `NO_COLOR`; focus, severity and identity then rely on bold, reverse, dim and the nick text.
+- Calmer bottom of the screen: the input rule is dim and only its label carries the accent, the outcome bar has one bold row, and the notice hint no longer shouts. No layout or wording changed.
+- `/save` writes an answer-first artifact for all modes available in that release: a title (mode and topic), a one-paragraph result, the full deliverable, how it was produced (members, judge, rounds, cost, date, session) and an appendix with the evidence and IDs. JSON is rendered as tables and lists, nothing before the appendix carries a UUID, and a stopped or failed contest is labelled as a partial result at the top. A saved Survey is about 80 lines of result instead of a transcript.
+- Saved files are named from the contest's own topic in every mode (Debate, Crosscheck and PRD used to fall back to the mode name), and the acknowledgement says what was saved: `Saved Survey result (38 lines) → /abs/path`.
+- The first line of `/export` and of `/save` output says which one it is and how to get the other. `/export` is still the complete transcript and evidence.
+
+### Fixed
+
+- Filter background replies through the normal event reader across startup and composer handoff, preserving typed keys and applying late auto-theme answers without a raw stdin race or a competing keyboard-probe terminator.
+
+- Show provider failure retry guidance only once on each reply card.
+
+- Make empty/reversed result section spans safe, shorten UUIDs in saved titles, and omit the empty trailing debate verdict heading.
+
+- Disable palette insert/local commands while a plan or acknowledgement is pending, and recheck before touching the draft.
+
+- Restore a stashed draft before saving it to history when a palette command or help example replaces recalled input.
+
+- Never lose an edited recalled history entry when a palette command or help example replaces the composer: the edit and the stashed draft both go to history, and the notice says which were saved.
+
+- Every retryable failed reply shows `F6, then ↑/↓ to this reply, then t` exactly once, whatever the error class, and an ordinary reply is never told to rerun a contest.
+
+- The palette marks a key unavailable exactly where pressing it does nothing, using the same key translation and read-only gate as the input handler: composer editing keys outside the composer, history keys with nothing to recall, Tab in the export path without a suggested name, `/` outside help (it filters topics inside help), keys a read-only panel swallows, and mouse-only entries. Ctrl+U now clears the export path field.
+
+- A palette entry can never send paid work or submit the draft. "Previous search match; newline in the composer" is unavailable in the composer without the kitty keyboard protocol (use Ctrl+J), because there Shift+Enter is a plain Enter. Whatever key an entry replays, requests that cost money and draft submission are refused while it runs, and text a replayed key would delete (Ctrl+U, Ctrl+W, Backspace) is saved to history first.
+
+- The budget snapshot the router publishes names the local accounting day, like every other spend record, instead of the UTC date. Between local evening and UTC midnight it used to publish an extra rollover snapshot for a day nothing was spent on.
+
+- The OSC 11 reply filter keeps held keys in order around paste, mouse and resize events, drops an unterminated or timed-out reply instead of typing it into the composer, and the unused synchronous background probe is removed.
+
+- Remove contradictory and duplicate help bindings, keep working composer and redraw commands available, and label q as cancelling a pending plan.
+
+- Keep Ctrl+C active in the command palette, prevent hidden palettes below 80×24, and clear the full background behind the overlay.
+
+- Reconcile contest outcomes with terminal state after human answers, continuation and stopping; keep the pinned result through lifecycle commands, replay and resume.
+
+- Expose a lifecycle context accessor with “Latest result” and terminal save/export actions for contextual help consumers.
+
+- Give outcome summaries mode-specific labels, rounded numbers and word-aware Unicode cell clipping across the available terminal width.
+
+- Pin the real pending human prompt with an answer command derived from its current outcome label or unanswered Readback item.
+
+- Clear pending retry requests on session restoration/resync so stale acknowledgements cannot suppress retry eligibility.
+
+- Scope pinned-outcome dismissal to a state version, so queuing a human answer or stop cannot hide the later terminal outcome; flatten multiline pending prompts and use the full room width.
+
+- Quote transfers focus to the composer and teaches the next step; recipient recall also focuses its draft.
+
+- Models, Debug, Settings, Actions and confirmation panels consume their own keys and paste; q closes the visible panel.
+
+- Focused reply hints and Actions share retry/regenerate/stop eligibility; unavailable menu actions explain why, and failed cards teach the exact F6 route.
+
+- Ctrl+L clears and repaints; Ctrl+Z explains the portable suspend no-op. Click focuses the composer or selects a reply; SQUAD_MOUSE=off enables native selection. All controls are in the binding inventory.
+
+- Provider/rate-limit notices offer reply retry only when the error identifies eligible failed work.
+
+- Context help distinguishes healthy in-flight accounting from unsettled costs, labels completed results accurately, and refreshes the task block while open.
+
+- Help leads with the current answer and commands, collapses the topic index while reading, labels both Enter actions, and shows wrapped scroll position. Human step identifiers follow the response guidance.
+
+- Composer help and search teach last-recipient insertion, wheel scrolling, click focus, help search/global keys and the registered redraw/suspend behavior. Error help places the applicable fix before diagnostics.
+
+- Lifecycle help distinguishes running, human review, completed, open-item, failed, stopped, cancelled and unjudged results, with supported next actions and protection against stale human prompts.
+
+- Help search ranks exact topics, keys and commands before incidental text, includes a dedicated retry guide, and explains how to edit an empty search.
+
+- Current validation errors retain help priority, human-answer examples are concrete and parser-checked, and Enter in the reader always uses the visible example after leaving search. Provider recovery only offers retry for an eligible target.
+
+- Healthy provider work remains the help context while its committed state is Queued; completed calls with missing final costs still select accounting recovery during other work.
+
+- Help queries entered through `/help <text>` immediately own filter editing, so Backspace works on the advertised no-match instruction.
+
+- Help filters advertise only editing controls, and global-key browsing cannot insert a hidden mode example. Opening an indexed topic restores its topic view.
+
+- Human question text containing a step label stays in the answer block; only the generated trailing step metadata moves behind the reference.
+
+- On a light terminal the member labels, the gold input divider and the budget glyphs were nearly invisible.
+
+## [0.4.0] - 2026-11-29
+
+### Added
+
+- Readline keys in the composer and the export path editor: Ctrl+W deletes the previous word, Ctrl+K deletes to the end of the line (joining the next line at a line end) and Ctrl+E jumps to the end of the line. Ctrl+A still selects the whole draft. All three are in the key table.
+- `squad sessions [--json]` lists sessions newest first as `<short-id>  <last opened>  <N messages>  <first prompt…>`, so nobody has to trigger an error to find an ID.
+- `squad doctor` ends with its single most important next step, or "You're ready: run `squad`" when every check passes.
+- A pinned outcome bar keeps the latest contest's result and its `/save`, `/export` and F7 actions visible above notices, and the actions repeat at the report tail.
+- Failed reply work becomes a selectable card before any tokens arrive, and partial failures are kept. Focus a failed card with F6 and the arrows, then press `t` to retry it.
+- Recovery text follows the typed error: provider, credential, cap, contest output and accounting failures each say the cause and the next action, and a provider Retry-After is preserved with HTTP 429 recovery.
+- Help teaches newline, selection, history, suggestion and mouse controls, lists local keys first and discloses global keys with `g`. Enter on a mode example inserts an editable draft, and help search covers full topic text, commands, generated references and editor bindings.
+
+### Changed
+
+- Search says what it could not find (`No matches for "dns" · edit or Esc`) and its hint lists every navigation key from the key table: `Enter/Down Next · Up/Shift+Enter Prev · Esc Close`.
+- Every CLI failure now prints one sentence, a `Fix:` line and no raw debug text (`Some(..)`, `os error N`, `Http(503)`). A catalog outage explains the cause, that it is usually temporary, the exact retry command and `squad doctor --online`. A table test covers every error code.
+- Leaving the TUI prints one tidy line, `Resume this session: squad -r <short-id> · a bare squad starts a new one.`, and a failed launch no longer prints a resume line.
+- Reports lead with the answer across all modes available in that release. Terminal diagnostics collapse behind Details, stale Census stop guidance is gone, and Readback recaps its open items.
+- `/save` saves the latest stopped or failed contest itself, by ID, with partial labels and an acknowledgement that names its prompt. A stopped question-first contest saves from its collected answers and never falls back to an older result.
+- Context help follows visible settings and message actions before expanded details, composer help includes the current mode and phase, and F1 explains armed stops. Human-step help keeps the pending question, choices, outcome labels and valid answer syntax. Debug and participant help explain F12 counters and budget spent, pending reserves, remaining funds and unknown costs.
+- Cache prepared terminal reports by contest state version, report revision, width and Details state; expose an export preparation counter for regression checks.
+
+### Fixed
+
+- Accounting notices can be dismissed with Esc and yield to current request errors and other recovery guidance; held reserves are unaffected.
+- Handled local commands leave the composer empty and remain in history, including refused /save; the input recipient label always has a fallback.
+- Terminal reply failures publish the final released reserve; the store was correct and the pending-dollar header was stale. Unknown-cost attempts keep their holds.
+- Budget display refresh failures log a warning and preserve the request outcome and final receipt.
+- Esc dismisses the outcome bar after overlays and stop actions; /clear and new requests retire it too.
+- Outcome actions and recovery help share result availability: /save for available partial results, /export otherwise.
+- Terminal report caches invalidate on state version, palette/no-color, width and Details changes, with fresh presentation revisions.
+- Search consumes unhandled editing keys; search, help filters and export paths cannot edit the hidden composer.
+- Inserting a help example preserves an existing draft in recall history and explains how to recall it.
+- A failed judge card stays visible when its contest ends without a ruling.
+- Scoped contest recovery retires after a successful rerun, including modes that produce only artifacts. Dismissed recovery stays dismissed, failed reply selection records retire on recovery, unrelated file errors are preserved, and delayed tokens after a failure are ignored.
+- Accepted Debate case titles resolve from their owning contest in live and resumed history.
+- Published accounting refreshes after engine moves release unused reservations, so completed contests no longer leave stale pending spend in the live header.
+- Plain Up on an empty draft, or on the first line of a draft, recalls the previous input, and Down on the last line steps forward again, as the failed-run hints already promised. Alt+Up and Alt+Down still work, and multi-line drafts still move between lines first.
+- Input history survives `squad -r`: it is rebuilt from the session's own sent messages.
+- A bracketed paste now lands in the text field that has focus (help filter, export path, search query, then the composer) instead of always in the composer. Single-line fields take it literally with newlines turned into spaces, and the composer draft is left untouched.
+- 🛡️ Make explicit failed-reply retries durably single-use and replace the failed card while retrying; restrict recovery hints to supported actions. Preserve completed selection save labels and order recovery freshness by committed sequence.
+- Materialize selectable failed reply work before tokens arrive and retain partial failures for retry.
+- Explain typed provider, credential, cap, contest output and accounting failures; retire dismissed recovery.
+- Save the latest stopped or failed contest by ID with partial labels and an acknowledgement naming its prompt.
+- Keep failed judge cards visible when their contest ends without a ruling.
+- Preserve provider Retry-After timing in failed reply diagnostics and recognize HTTP 429 recovery.
+- Retire scoped contest recovery after a successful rerun, including modes that produce only artifacts.
+- Retire failed reply selection records on recovery, preserve unrelated file errors, and ignore delayed tokens after failure.
+- Save stopped question-first contests from their collected answers without falling back to older results.
+
+## [0.3.0] - 2026-11-29
+
+### Added
+
+- Context-sensitive TUI help with F1, `?` and `/help [topic]`, a searchable topic index, shared key hints and recovery guidance. Offline render and keyboard regressions guard help coverage and dead ends.
+- Persistent room guidance, generated Commands and Settings help, focus and search hints, and a wrapping notice area with permanent help and quit keys.
+- A development-only offline OpenRouter fixture provides named success, delay and failure
+  scenarios, plus an isolated TUI launcher and capture recipes in `docs/offline-fixture.md`.
+
+### Changed
+
+- **Breaking:** A bare `squad` now starts a new session. `squad -r` resumes the newest one and `squad -r <id>` a specific one. Your previous room becomes the first session.
+- Each launch creates a new session without deleting older transcripts. Use
+  `squad -r` / `--resume` for the last opened session, or `squad -r <session-id>`
+  with a UUID or unique prefix of at least 8 characters. Interactive recovery
+  still resumes eligible unfinished work without repeating accepted turns.
+- Sessions live in `<data-dir>/sessions/<session-id>/`. The legacy room migrates
+  through a validated, fsynced SQLite snapshot; its original files remain as a
+  backup. Empty legacy WAL sidecars left by an interrupted rename are cleaned up;
+  nonempty WALs are preserved. An older Squad binary starts a fresh, empty room
+  and cannot see migrated sessions.
+- The disposable session index rebuilds only when missing, corrupt, or its rows
+  differ from session folders. Recovery skips unreadable stores and stores with
+  no metadata, reporting each folder while retaining healthy sessions.
+- One-shot commands select the newest session (or `-r <id>`) without creating
+  sessions or waking unrelated work. `/clear` affects only the current session.
+- The TUI displays its session ID and prints a resume command on exit.
+- Unknown or ambiguous session IDs return `SESSION_NOT_FOUND` with up to five
+  recent sessions, last-opened dates, and first prompts.
+- `/set` lists every setting with current values, ranges, defaults and purpose;
+  updates show old and new values and when they apply. Help and doctor share
+  parser inventories, and command errors suggest valid commands and live nicks.
+
+### Fixed
+
+- Local save and export results retire only errors from their own request kind;
+  saving cannot hide a daily-cap refusal, and sending cannot hide a file failure.
+- Escape does nothing when idle or awaiting acknowledgement, and focused stop
+  reports when the previous request must be acknowledged first.
+- Parse and validation errors show input guidance instead of reply retry hints.
+- Ctrl+U clears the composer to the start of its current line and appears in help.
+
+- CLI setup errors now include a private, non-overwriting key-file recipe and doctor checks;
+  doctor failures include fixes, resume errors offer copyable commands, and locked rooms
+  and non-interactive launches explain recovery. CLI help includes command examples.
+- Participant pick examples use eligible room members and explain names-only selection.
+- `/save` names contest results from their own topic, shows the result and absolute path,
+  and explains missing folders or denied permissions while preserving the draft.
+- All contest modes now show a clear terminal outcome and a save or rerun hint,
+  retaining reports while retiring stale phases and internal judging cards on completion,
+  stop, failure and cancellation, including after resume.
+- Text fields accept question marks, including an empty composer; F1 opens help.
+  Escape hints match their actions, replies stop immediately, and contests retain
+  confirmation while idle Escape leaves the room alone.
+- Typed error banners persist until related recovery or dismissal; cap refusals
+  require a sufficient limit increase or a new day. Help commands and all key
+  bindings have executable coverage guards.
+- Export failures explain folder and permission problems without suggesting
+  unusable alternate names. Pick and pending setting cues return to the input
+  chrome; dead-end outcomes are cached by contest state version.
+- Esc dismisses panels before confirming a stop; recovered errors retire, unavailable F-keys explain their purpose, and failed exports preserve paths with numbered alternatives.
+
+## [0.2.2] - 2026-11-29
+
+### Added
+
+- `/save [path]` writes the headline result, not the evidence, of the newest finished contest
+  (or the focused or last member message) to Markdown in the working directory. Default names
+  are the first 20 characters of the prompt plus `-N.md`; existing files are never overwritten,
+  an explicit path that exists is refused with the next free name, and files are created with
+  mode 0600.
+- A working indicator ("Sending to N members…", "Waiting for the first response…") shows
+  until the first visible reply.
+
+### Changed
+
+- The composer clears as soon as a request is accepted for sending and keeps it in history
+  (recall with Up). A rejected request restores the text and shows the reason.
+- A request refused by the daily cap no longer claims its request id, so a retry after
+  raising the cap is not an idempotency conflict.
+
+### Fixed
+
+- `/save` now saves only the debate verdict, the grill's final plan (without the Q&A appendix)
+  and the decide answer (without the ballots). Complete multi-section deliverables, including
+  Debug reports and patches, are still preserved; regression coverage checks newest-contest
+  selection, live working indicators and retryable cap refusals.
+- Completed Tune and Blow It Up contests no longer leave the room stuck "awaiting ruling"
+  (issue #3), including judge cards that open before the contest's first state event.
+- Debate round 0 shows queued debaters, and the `/judge` controls appear for Stopped,
+  CompleteUnjudged and Failed debates.
+- A non-writable data directory fails fast with `DATA_DIR_NOT_WRITABLE` before the room lock
+  is taken. The error gives the path and a remedy.
+
+- Enter with the suggestion list open now submits a fully typed command. It accepts a
+  completion only after Tab or an arrow selection, or when the token under the cursor is a
+  prefix the selection would change.
+- A tournament over the daily cap is rejected at admission with the exact reason, hint and
+  estimate. It no longer leaves a FAILED contest card with no visible explanation.
+
+### Internal
+
+- Test coverage for census restore and duplicate replay, completed D71 mode results, and
+  large-report paging and search navigation. The unused `can_judge` debate flag was removed.
+
+## [0.2.1] - 2026-11-27
+
+### Fixed
+
+- Contest panels, transcripts and markdown exports no longer show Rust debug text such as
+  `Some(Member(Nick("claude")))` or raw enum names; states, verdicts and actors read as
+  plain labels and nicks. Regression tests render the new-mode widgets and exports and
+  reject those substrings.
+- The post-call provider cost lookup is bounded at 15 seconds. A lookup that never answered
+  could hold a finished judge call for up to five minutes (per attempt), which looked like a
+  judge that never returned. The cost now stays unknown and the step moves on.
+
+## [0.2.0] - 2026-11-27
+
+### Added
+
+- Eleven new contest modes: Forge, Forecast, Decide, Negotiate, Blow It Up,
+  Readback, Debug, Trace, Rank, Tune and Bass Ackwards PRD. Each has cost
+  previews, reports, offline export, crash recovery and private repairs; see
+  [docs/modes](docs/modes/).
+- Cross-mode regression suites: router fencing, blind-projection isolation over a
+  hostile roster for every mode (including the Negotiate table view), and
+  recovery at every boundary; plus store reader tests.
+- Public preflight regressions for script-derived call and reservation counts,
+  including Tune executors and optional PRD human review.
+- Live evidence on one release binary: eleven default six-member smoke runs, one
+  per mode ($10.13 total), and a final `$negotiate` and `$trace` pair, all `COMPLETE`
+  with zero reservations and zero unknown-cost calls left. See
+  [cost evidence](docs/costs.md) and the
+  [v0.2.0 live smoke](docs/live-smoke-2026-11-27-v0.2.0.md).
+
+### Performance
+
+- Composed rendering publishes only dirty transcript cards, reuses layout anchors
+  and releases completed syntax-fence state. On the macOS runner (Apple M3 Ultra,
+  10,000 history cards, twelve 40-delta/s streams) draw p95 fell from 10.8-11.6 ms
+  to 2.6 / 0.9 / 3.7 ms at 140x42 / 80x24 / 200x60, under the 6 ms target. See
+  [performance](docs/performance.md).
+
+### Fixed
+
+Accounting and cost safety
+
+- Delayed receipts for timed-out and cancelled attempts are reconciled (while a
+  room is open, after restart and clear, and in a bounded shutdown pass), so holds
+  no longer outlive their charges; unknown receipts keep their holds and known ones
+  update their original billing day once.
+- The receipt reconciler no longer ends the room: a bad row or transient store
+  error is logged and skipped, only cancellation stops it, and each unresolved
+  attempt backs off exponentially (10 s doubling to 5 min, 12 tries); the
+  conservative hold stays when it gives up.
+- Work that fails before its provider call (history or frozen-JSON read, decode,
+  render) fails and releases its hold at zero cost instead of leaking a reservation
+  and an unknown call against the daily cap. A store outage inside a new-mode
+  executor stops the worker like every other path.
+- Plan pricing refuses a catalog row without a price (`COST_UNKNOWN`) instead of
+  treating it as free.
+- `$tune` executor calls on reasoning models carry and reserve a separate reasoning
+  allowance, so hidden reasoning cannot consume the 1,024 visible tokens.
+- Inline `PRD_HUMAN_REVIEW=1` freezes the requested review and reserves its call;
+  startup identity-probe receipts keep their separate accounting owner.
+
+Blindness and isolation
+
+- Blind projections redact a short provider such as `x-ai` as a whole token and
+  write `[redacted]` in Forge and Negotiate (they left it readable and wrote `?`).
+- Trace freezes provider and family names, not only nicks, slugs and personas, so
+  `openai`, `claude` or `gpt` in a claim no longer reaches the blind judge.
+- Negotiate (D81): negotiator and counterpart prompts receive only a counterpart
+  turn's `message`, `response` and `counterOffer`; the hidden `violatedInterest`
+  stays with the judge's playbook input and the human report.
+- Blind judge prompts replace the identity header throughout the new modes.
+
+Mode correctness
+
+- Trace counts only verified supporting quotes toward claim status and independent
+  sources (counter-quotes stay in the ledger for contradictions), and the final
+  judge's ledger carries anonymous verdicts instead of member-nick keys.
+- Bass Ackwards PRD closes its human step through the versioned state save, and its
+  contribution labels (A, T, R, H) come from a persisted seeded permutation.
+- Offline Readback export of a contest without a terminal report says
+  `contest has no terminal report yet` instead of `contest not found`.
+- Shared new-mode judge dispatch and member validation repairs.
+
+Interface and tooling
+
+- Doctor warns when the data directory permits group/world access and prints a
+  quoted `chmod 700` fix, including macOS's shared config/data folder.
+- Negotiate tables use the actual viewport width for side-by-side layout, and
+  Debug eliminated rows keep their grey styling in the compositor.
+- Test fixtures observe stable completion state, startup probe concurrency is
+  checked through observed dispatch, and the doctor permission test holds on macOS
+  canonical `/private` temp paths.
+
+## [0.1.3] - 2026-11-26
+
+### Added
+
+- Milestone audit evidence and regression coverage across room API/CLI, TUI,
+  seven contest modes, foundations, agents, hardening and launch. Of 1,231
+  checklist tasks, 1,216 are checked as implemented/verified (191 newly checked)
+  and 15 remain open. The checked grill prompt row separately records the PRD's
+  unresolved 150-versus-200-word inconsistency.
+- A new README hero GIF showing typeahead, six-way streaming and a judged
+  debate, with its recording tape and editing recipe.
+- Default-roster survey and probe walkthrough GIFs, embedded FIGlet licence
+  access and licence tests, canonical terminal-flow coverage, and qualified
+  streaming/transcript memory evidence with retained failed attempts.
+
+### Fixed
+
+- macOS PTY tests keep draining terminal output through child exit and inspect
+  restored termios through the master. Every real PTY test now has a 60-second
+  overall deadline that kills its subprocess groups and reports diagnostics.
+- Empty OpenRouter answers now fail with distinct reasons, including reasoning
+  exhausting the output budget, while retaining billed failed attempts and
+  ordinary retry limits. Typed visible content is preserved without exposing
+  private reasoning.
+- Flaky macOS release tests now run private binary snapshots copied under a
+  lock, protecting them from concurrent Cargo executable publication.
+- Preserve admitted debate word limits on restart, freeze complete prompt
+  composition hashes, select final closing compositions, and persist canonical
+  plan/case prompt provenance, concrete models and override hashes.
+- Restore cancelled debate work correctly, accept retained round-score case
+  references for final/manual judging, and avoid repeating selected solutions
+  in captured debate-turn inputs.
+- Search, reveal, expand, copy and prepare draft-preserving quotes from TUI
+  reports; preserve report sources across authoritative restore and resize.
+- Show survey collection counts and nested grill plans/rounds correctly in
+  preflight, keep confirmation controls visible, and expand round-score reasons.
+- Preserve medium reasoning and the 4,096-token visible ceiling for structured
+  judges, and connect body-free contest/step/pass attempt diagnostics.
+
+### Changed
+
+- Add a manually dispatched macOS performance-gate workflow on the dedicated
+  hueb runner.
+
+## [0.1.2] - 2026-11-26
+
+### Added
+
+- Built-in MCP server: local stdio and authenticated Streamable HTTP for Claude,
+  Codex, ChatGPT and API clients. Tournament tools share the room's durable
+  receipts, roster and budget; remote OAuth uses an external authorization server.
+- MCP client setup and a Supabase product planning tournament example.
+- Composer typeahead for `@` members, `$` contest modes and `/` commands, Tab
+  starter menus, and a rotating idle TIP line controlled by `SQUAD_TIPS`.
+- An immediate startup checklist screen while the room resolves its roster.
+
+### Changed
+
+- Resolve startup aliases and identity probes in parallel. In the measured
+  12-seat fresh startup, first frame improved from 5.26 s to 0.008 s and room
+  readiness from 5.26 s to 2.23 s.
+
+### Security
+
+- MCP spend approval requires explicit server opt-in (`--allow-self-confirm`);
+  bearer tokens require at least 32 bytes. OAuth supports rate-limited early
+  signing-key rotation refreshes without blocking cached-key reads and allows
+  30 seconds of clock skew. Read-only tournament tools no longer submit expiry.
+
+## [0.1.1] - 2026-11-26
+
+### Changed
+
+- The default `SQUAD_DAILY_MAX_USD` is now `150` (was `20`). Worst-case up-front
+  reservations with the default Opus-class roster sit far above real spend (a
+  plain `@all` question reserves about $39.60 for about $0.17 actual; survey and
+  tournament reserve about $110), so at $20 nearly every mode was refused on its
+  first message. The reservation math is unchanged; only the default cap moved.
+
+### Fixed
+
+- Live `MODE_INVALID_OUTPUT` / `JUDGE_INVALID_VERDICT` failures on the default roster:
+  Anthropic models go out prompt-only (constrained decoding answered an empty placeholder) and
+  take `reasoning.effort`; Gemini reasoning is capped at low effort; one surrounding Markdown
+  fence is removed before validation; grill, census, crosscheck and probe prompts state
+  calibrated word budgets; the crosscheck ruling names only challenged cells; probe validation
+  errors name the offending node, leaf and check.
+
+Also in 0.1.1: test-coverage and keyboard-reachability release: six gap branches merged on top
+of 0.1.0, plus the fixes their tests exposed.
+
+### Added
+
+- Prompt pack: grill focus, already-asked list and shared floor plans; census,
+  survey and probe shared-move compositions; composition provenance hashes and
+  prompt refs; named constants for the new modes' medium judge effort and
+  4,096-token visible ceiling; expanded prompt-pack guide.
+- Step, pass and execution attribution on `UsageRecord` for the new modes.
+- `squad doctor` reports the effective value, source and default for
+  `SQUAD_BANNERS` and `SQUAD_FX`.
+- TUI: retry, regenerate and per-target stop through `RoomHandle`; source
+  selection for debate solutions and grill plans with previews; per-mode
+  preflight breakdowns and post-pick context; pick routing, judge validation
+  and contest progress cards.
+- TUI: Ctrl+F transcript search and OSC 52 clipboard copy (Ctrl+Y); anchored
+  PageUp/PageDown and wheel paging with a new-activity count; presentation
+  expansion for tournament rankings and grill plans; incomplete and superseded
+  replies rendered in the transcript.
+- TUI keys with the room focused: `r` regenerates the focused reply (or the
+  latest), `t` retries its failed or cancelled work item, `x` stops only its
+  member. Search and copy keys added to the README key table.
+- Tests: judge request capture and provenance for the new modes; router
+  revalidation and contest error-code mapping; contest engine scripts, one
+  active contest across seven modes, storage limits at maximum census passes,
+  12-member probe and 25 survey claims; privacy injection; 20 s work-lease
+  renewal; grill isolation and restart; room-level and CLI tests across modes
+  (requests, actions, judge, history, state, feed, clear, export, send,
+  output); PTY end-to-end with streamed round trip, terminal restore and SIGHUP
+  recovery; banner snapshots at 120/80/40 columns, completion popups and render
+  budget layouts.
+
+### Fixed
+
+- Explicit debate solution selections map reply events to their own debate.
+- Judge case follow-ups use their own invocation.
+- Replayed preflight receipts compare equal (`serde_json` `float_roundtrip`).
+- Terminal control bytes in model text are neutralised in export.
+- A started attempt cancelled before its provider call (stop or `/clear`)
+  releases its spend reservation instead of leaking it.
+- Contest plan reservations are sized from what each planned step can actually
+  receive (frozen templates, response schema, frozen inputs and accepted
+  artifacts bounded by their word limits and output ceilings) instead of assuming
+  prompts fill the model's context window. Every permitted attempt is still
+  reserved, each started attempt draws a frozen per-step share, and a census plan
+  that grows between passes needs a revised preflight. A six-member grill no
+  longer fails with `CONTEXT_TOO_LARGE` on 256k-context models.
+- Debate reservations use the same bounds: prior turns are bounded by their word
+  limit or four bytes per visible token (not one byte per token), selected
+  solutions and the opening round count toward the judge's input, and per-round
+  scores are included. The default-roster debate reserves $7.62 (was $5.58).
+- Structured-output schemas are sanitised per provider (`wire_schema`), map
+  schemas fall back to prompt-only JSON, survey, probe and census live-run
+  failures are fixed, and OpenAI and xAI models receive `reasoning.effort`.
+- One usage record is committed per attempt change, not per streamed chunk (a
+  single call used to commit about 1,300), and `squad send` waits on the room feed
+  instead of re-reading the whole history every 50 ms, so it exits promptly once
+  a contest ends.
+
+### Changed
+
+- Workspace version is 0.1.1.
+
+## [0.1.0] - 2026-11-25
+
+First public release: a single-binary terminal room for six models over
+OpenRouter with seven contest modes. Binaries for macOS arm64 and Linux x64
+are attached to the GitHub Release with SHA-256 checksums.
+
+### Added
+
+- Census estimate range: Chao (1987) log-normal plausible range around the Chao1 estimate, `Nothing found yet.` when empty, and a real `Census is quiet. Good place to stop.` condition (upper bound below 2, no new gap, full participation, no unresolved ratings).
+- Six-crate Rust workspace (protocol, store, agents, core, TUI, CLI), licensed
+  Apache-2.0, with a single `squad` binary.
+- CLI surface: `squad` (TUI), `send` (text and `--json` records, `--yes`
+  pre-confirmation, `--no-wait` commit-only acceptance with an accepted cursor,
+  `--quote`, `--verbose`), read-only `export` for `room` and every contest
+  scope, `models`, and `doctor` (`--env`, `--online`). Exit codes: 0 success,
+  1 failure or refused confirmation, 2 usage error, 130 interrupt.
+- Persistent room with crash recovery, same-room locking, restart persistence,
+  `/clear`, regeneration and offline markdown export that works while the room
+  is locked.
+- All seven contest modes run over the shared engine, built in D71 order:
+  debate, grill, census, crosscheck, tournament, survey and probe, each with
+  typed contracts, blind steps where specified, preflight estimates, durable
+  recovery, stop handling and a committed report:
+  - `$census` with persistent `CENSUS_PASSES` (seed `SQUAD_CENSUS_PASSES`,
+    default 2, range 1 to 5), discovery curve and singleton hints;
+  - `$crosscheck` with plan-blind inventory and human risk acceptance;
+  - `$survey` with blind claims, votes, revotes and five report bands;
+  - `$probe` with committed predictions, a decision tree and unresolved
+    explanations;
+  - blind `$tournament` judging and `$grill` with a shared floor and plan
+    versions; question-first picks for debate and grill.
+- Daily spending ledger with a priced reservation taken before every dispatch,
+  `SQUAD_DAILY_MAX_USD`, unknown-cost accounting that is never reported as zero,
+  and `DAILY_MAX_REACHED` rejections that report spent, cap and the required
+  reservation.
+- Durable model-alias probe cache so paid `~...-latest` alias probes are not
+  repeated across starts; offline commands never probe.
+- OpenRouter streaming SSE transport, retry and cancellation handling, valid
+  reasoning budgets, a fake provider for offline tests, and sanitized provider
+  status and message detail on executor failures.
+- TUI with streamed Markdown and highlighted code, contest banners built from
+  embedded FIGlet fonts, effects and motion with a frame-budget governor, and
+  terminal colour fallbacks.
+- `setup.sh` (pinned toolchain, reruns, private `.env`), CI gates, a prompt pack
+  of 46 embedded templates, cargo-dist configuration for macOS arm64 and Linux
+  x64 archives with SHA-256 checksums, and a Homebrew formula template.
+- Release test suite `crates/squad-cli/tests/release.rs`, which drives the
+  optimized `squad` binary against a loopback OpenRouter fixture.
+
+### Changed
+
+- SQLite upgraded to 3.51.3 through `rusqlite` 0.39 to prevent WAL lifecycle
+  deadlocks.
+- Surveys report a `DEGRADED` status for degraded cycles, with clearer revote
+  validation messages.
+- Usage lines are coalesced per call in CLI output; `--verbose` prints raw
+  accounting updates.
+
+### Fixed
+
+- `--bus-log` / `--bus-log-bodies` now write request, commit and wake-up JSON lines (bodies only with the explicit flag); `doctor --bus-log` no longer errors.
+- A refused noninteractive preflight is cancelled, so the `--yes` re-run is admitted instead of failing with `CONTEST_BUSY` / `DEBATE_BUSY`.
+- Ordinary dispatch reservations are sized from the prompt actually assembled
+  for the request (plus the output ceiling and reasoning budget) instead of the
+  model's whole context window, so an Opus-class reply no longer exceeds the
+  default cap with nothing spent. Retries re-price the attempts that
+  remain, and the attempt limits come from one shared table.
+- Calls that fail or are stopped before OpenRouter returns a generation id
+  release their reservation immediately instead of holding it until midnight;
+  only calls with an id and a failed cost lookup stay reserved as unknown.
+- A cached model alias whose target has left the fresh catalog is re-resolved
+  once instead of failing every call with `COST_UNKNOWN` for 24 hours.
+- Alias repair now triggers on any HTTP 404 from OpenRouter, including 404s
+  with a JSON error body.
+- `--bus-log` refuses symlinks and non-regular files (`O_NOFOLLOW`) rather than
+  truncating or changing the permissions of whatever they point to.
+- The storage ceiling guard fails closed when the database size cannot be read.
+- Removed raw run logs carrying local home paths from `docs/reports`.
+- Startup credential exposure through non-UTF-8 environment errors.
+- Doctor configuration reporting and setup script toolchain handling.
+- Terminal control sequences are stripped from CLI replies and exports.
+
+### Known issues (found by the release tests, not fixed here)
+
+- (fixed) `--bus-log` and `--bus-log-bodies` now write for `send`, and `doctor --bus-log` no longer errors.
+- (fixed) a noninteractive refusal ("Re-run with --yes") now cancels the pending preflight, so the re-run starts clean.
+- (fixed) the prompt pack now lives in `crates/squad-core/prompts/`, inside the
+  `squad-core` package, so a registry package of `squad-core` carries every
+  embedded prompt.
+
+### Planned after v1
+
+- `$lattice`, `$delphi`, `$assemble`, and a spending-controlled meta-mode that
+  loops `$grill` and `$census` until quiet (the human-directed `$grill`,
+  `$census`, patch, `$crosscheck`, `$census` pipeline is the v1 route).
+- Additional architecture targets, signing and notarisation, multi-room
+  operation, remote attachment, tools, and image and file uploads, as tracked in
+  the launch PRD.

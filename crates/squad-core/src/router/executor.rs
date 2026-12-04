@@ -330,3 +330,372 @@ pub fn failed(
         }
         failure = super::quota_pause::normalize(&failure, group.accepted_at);
         if squad_protocol::free_quota::reset_at(&failure, group.accepted_at.timestamp_millis()).is_some() {
+            failure.retryable = false;
+            failure.retry_action = None;
+            if super::failover::try_next(tx, group, id, &work, &failure)? { return Ok(group.accepted(id)); }
+            terminal(tx, group, id, &work, failure)?;
+            return Ok(group.accepted(id));
+        }
+        // Request rejections cannot succeed unchanged. An executor may admit
+        // a genuinely smaller input before reporting failure; never requeue it here.
+        if matches!(failure.provider_status, Some(400 | 404 | 413 | 422)) || failure.code == ErrorCode::CONTEXT_TOO_LARGE {
+            failure.retryable = false;
+            failure.retry_action = None;
+            if super::failover::try_next(tx, group, id, &work, &failure)? { return Ok(group.accepted(id)); }
+            terminal(tx, group, id, &work, failure)?;
+            super::tournaments::publish_forfeit(tx, group, id, &work)?;
+            super::picks::refresh(tx,group,id)?;
+            return Ok(group.accepted(id));
+        }
+        if (failure.provider_status == Some(429) || failure.code == ErrorCode::PROVIDER_TIMEOUT)
+            && super::failover::try_next(tx, group, id, &work, &failure)? {
+            return Ok(group.accepted(id));
+        }
+        let repair_used: bool=tx.query_row("SELECT EXISTS(SELECT 1 FROM judge_repairs WHERE work_id=?1 UNION ALL SELECT 1 FROM mode_repairs WHERE work_id=?1)",[work_id.to_string()],|r|r.get(0))?;
+        let failure_class=if matches!(failure.code,ErrorCode::JUDGE_INVALID_VERDICT|ErrorCode::JUDGE_INVALID_MODE_OUTPUT|ErrorCode::MODE_INVALID_OUTPUT) { crate::orchestrator::types::FailureClass::InvalidOutput } else if failure.code==ErrorCode::PROVIDER_TIMEOUT { crate::orchestrator::types::FailureClass::Timeout } else { crate::orchestrator::types::FailureClass::Transport };
+        // Judge transport/deadline failures are terminal; only invalid output
+        // receives a repair attempt. The shared policy still chooses the outcome.
+        let budget=if work.kind == WorkKind::BlowItUpRule {
+            let ordinal:u32=tx.query_row("SELECT ordinal FROM contest_steps WHERE step_id=?",[work.step_id.ok_or(StoreError::Unavailable)?.to_string()],|r|r.get(0))?;
+            if ordinal==4 {1}else{2}
+        } else if matches!(work.kind,WorkKind::Judge|WorkKind::JudgeRound|WorkKind::SurveyExtract|WorkKind::SurveyReport) && failure_class!=crate::orchestrator::types::FailureClass::InvalidOutput { attempt as u8 } else {crate::orchestrator::rounds::attempt_limit(&work.kind)};
+        let decision=if work.kind==WorkKind::JudgeTournament && attempt<u32::from(constants::attempt_limit(&work.kind)) { crate::orchestrator::types::AttemptDecision::Retry{work_id,next_attempt:attempt+1,repair:failure_class==crate::orchestrator::types::FailureClass::InvalidOutput} } else { crate::orchestrator::rounds::failure_policy(work_id,&work.kind,attempt,budget,repair_used,failure_class) };
+        if failure.code == ErrorCode::PROVIDER_TIMEOUT && failure.provider_message.is_some()
+            && matches!(decision, crate::orchestrator::types::AttemptDecision::Retry { repair: false, .. }) {
+            group.push(tx, envelope(id, Actor::System, vec![Recipient::Me], EnvelopePayload::SystemNotice(SystemNotice {
+                code: Text::new("PROVIDER_RETRY").expect("notice code"),
+                text: Text::new(format!("{}; retrying (attempt {}).", failure.text.as_str().trim_end_matches('.'), attempt + 1)).map_err(|_| StoreError::Unavailable)?,
+                work_id: Some(work_id), debate_id: work.debate_id, case_id: work.case_id, contest_id: work.contest_id,
+            })))?;
+        }
+        if work.kind.new_mode_kind().is_some()
+            && let crate::orchestrator::types::AttemptDecision::Retry {repair: needs_repair,..}=decision {
+                if needs_repair {
+                    let repair=repair.ok_or(StoreError::Domain(ErrorCode::INVALID_STATE_TRANSITION,"Invalid mode output requires repair diagnostics"))?;
+                    let started:bool=tx.query_row("SELECT EXISTS(SELECT 1 FROM attempts WHERE work_id=? AND attempt=? AND epoch=?)",params![work_id.to_string(),attempt,epoch as i64],|r|r.get(0))?;
+                    if !started || repair_used || repair.attempt!=attempt+1 {return Err(super::authorization::forbidden());}
+                    squad_store::judge_repairs::save_mode(tx,&work,&repair)?;
+                } else if repair.is_some() {return Err(super::authorization::forbidden());}
+                tx.execute("UPDATE work SET status='queued',lease_fence=lease_fence+1,lease_owner=NULL,lease_until=NULL,execution_deadline=NULL WHERE work_id=?",[work_id.to_string()])?;
+                return Ok(group.accepted(id));
+        }
+        if work.kind.census_composition().is_some() && attempt < u32::from(constants::attempt_limit(&work.kind)) && !(work.kind.census_judge() && repair_used && failure.code==ErrorCode::JUDGE_INVALID_MODE_OUTPUT) {
+            if let Some(repair)=repair {
+                if !work.kind.census_judge() || repair.attempt!=attempt+1 || failure.code!=ErrorCode::JUDGE_INVALID_MODE_OUTPUT {return Err(super::authorization::forbidden());}
+                tx.execute("UPDATE work SET attempt=? WHERE work_id=?",params![repair.attempt,work_id.to_string()])?;
+                squad_store::judge_repairs::save(tx,work_id,work.case_id.ok_or(StoreError::Unavailable)?,&repair)?;
+                tx.execute("UPDATE work SET attempt=? WHERE work_id=?",params![attempt,work_id.to_string()])?;
+            }
+            tx.execute("UPDATE work SET status='queued',lease_fence=lease_fence+1,lease_owner=NULL,lease_until=NULL WHERE work_id=?",[work_id.to_string()])?;
+            return Ok(group.accepted(id));
+        }
+        if let Some(mut repair) = repair {
+            if work.kind==WorkKind::JudgeTournament {
+                let raw:String=tx.query_row("SELECT map_json FROM contest_private_maps WHERE contest_id=? AND scope_key='tournament.identities'",[work.contest_id.ok_or(StoreError::Unavailable)?.to_string()],|r|r.get(0))?;
+                let value:serde_json::Value=serde_json::from_str(&raw)?;let tokens:Vec<String>=serde_json::from_value(value["tokens"].clone())?;
+                repair.rejected_output=crate::orchestrator::tournament::redact(&repair.rejected_output,&tokens);
+                if super::bounds::json_text(&repair.rejected_output) > u64::from(constants::FINAL_JUDGE_VISIBLE_TOKENS) * super::bounds::OUTPUT_BYTES_PER_TOKEN {
+                    repair.rejected_output = "Previous output exceeded the repair evidence allowance. Return a fresh complete ranking.".into();
+                }
+                if serde_json::to_string(&repair.validation_errors)?.len() > 1024 {
+                    repair.validation_errors = vec!["Ranking failed validation. Follow the supplied schema and include every label exactly once.".into()];
+                }
+            }
+
+            if !matches!(decision, crate::orchestrator::types::AttemptDecision::Retry { repair: true, .. }) { return Err(super::authorization::forbidden()); }
+            let limit = u32::from(constants::attempt_limit(&work.kind));
+            if !matches!(owner, ExecutorKey::Case(_)) || !matches!(work.kind, WorkKind::Judge | WorkKind::JudgeRound | WorkKind::JudgeTournament | WorkKind::CrosscheckGoal | WorkKind::CrosscheckNormalize | WorkKind::CrosscheckRule | WorkKind::SurveyExtract | WorkKind::SurveyReport | WorkKind::ProbeReport) || !matches!(failure.code,ErrorCode::JUDGE_INVALID_VERDICT|ErrorCode::JUDGE_INVALID_MODE_OUTPUT) || repair.attempt != attempt + 1 || attempt >= limit {
+                return Err(super::authorization::forbidden());
+            }
+            let started:bool=tx.query_row("SELECT EXISTS(SELECT 1 FROM attempts WHERE work_id=? AND attempt=? AND epoch=?)",params![work_id.to_string(),attempt,epoch as i64],|r|r.get(0))?;
+            if !started { return Err(StoreError::Domain(ErrorCode::INVALID_STATE_TRANSITION,"Repair requires a durable provider start")); }
+            // Consume the old attempt and authorize the repair atomically. Its
+            // rejected body lives exclusively in this private table.
+            tx.execute("UPDATE work SET status='queued',attempt=?,lease_fence=lease_fence+1,lease_owner=NULL,lease_until=NULL,execution_deadline=CASE WHEN kind LIKE 'probe.%' OR kind LIKE 'grill.%' THEN NULL ELSE execution_deadline END WHERE work_id=?", params![repair.attempt, work_id.to_string()])?;
+            squad_store::judge_repairs::save(tx, work_id, work.case_id.ok_or(StoreError::Unavailable)?, &repair)?;
+            // claim() increments attempt, so retain the consumed attempt count.
+            tx.execute("UPDATE work SET attempt=? WHERE work_id=?", params![attempt, work_id.to_string()])?;
+            return Ok(group.accepted(id));
+        }
+        if work.contest_id.is_some() && matches!(decision, crate::orchestrator::types::AttemptDecision::Retry { repair: false, .. }) {
+            tx.execute("UPDATE work SET status='queued',lease_fence=lease_fence+1,lease_owner=NULL,lease_until=NULL,execution_deadline=CASE WHEN kind LIKE 'probe.%' OR kind LIKE 'grill.%' THEN NULL ELSE execution_deadline END WHERE work_id=?",[work_id.to_string()])?;
+            return Ok(group.accepted(id));
+        }
+        if super::failover::try_next(tx, group, id, &work, &failure)? {
+            return Ok(group.accepted(id));
+        }
+        let stops_contest = failure.code == ErrorCode::DAILY_MAX_REACHED;
+        terminal(tx, group, id, &work, failure)?;
+        if !stops_contest {
+            super::tournaments::publish_forfeit(tx, group, id, &work)?;
+        }
+        super::picks::refresh(tx,group,id)?;
+        Ok(group.accepted(id))
+    })
+}
+
+pub fn start(
+    store: &Store,
+    owner: ExecutorKey,
+    work_id: WorkId,
+    attempt: u32,
+    fence: u64,
+    input_tokens: Option<u64>,
+    max: i64,
+) -> Result<CommitOutcome> {
+    start_with_budget(
+        store,
+        owner,
+        work_id,
+        attempt,
+        fence,
+        StartBudget {
+            input_tokens,
+            max,
+            day: None,
+        },
+    )
+}
+
+pub(crate) struct StartBudget {
+    pub input_tokens: Option<u64>,
+    pub max: i64,
+    pub day: Option<String>,
+}
+
+pub(crate) fn start_with_budget(
+    store: &Store,
+    owner: ExecutorKey,
+    work_id: WorkId,
+    attempt: u32,
+    fence: u64,
+    budget: StartBudget,
+) -> Result<CommitOutcome> {
+    let StartBudget {
+        input_tokens,
+        max,
+        day,
+    } = budget;
+    let id = EventId::new();
+    store.commit(id, serde_json::to_string(&owner)?, squad_store::commit::digest(&(work_id, attempt, fence))?, move |tx, group| {
+        let epoch: i64 = tx.query_row("SELECT epoch FROM room_meta", [], |r| r.get(0))?;
+        let mut record = squad_store::work::record(tx, work_id)?.ok_or(StoreError::Unavailable)?;
+        // A completed tournament answer needs time to request its one reminder
+        // and to commit the retained answer even if reminder admission is refused.
+        // Extend before checking the old execution deadline; lease, owner, epoch
+        // and fence checks still apply, and a failed check rolls this back.
+        let reminder = attempt == 2 && record.attempt == 1
+            && tx.query_row("SELECT EXISTS(SELECT 1 FROM work w JOIN attempts a ON a.work_id=w.work_id AND a.attempt=1 WHERE w.work_id=? AND ((w.kind IN ('reply','negative_nancy.attack') AND w.contest_id IS NOT NULL AND w.round IS NOT NULL) OR (w.kind='reply' AND w.context_id LIKE 'followup:%')) AND a.ended_at IS NOT NULL AND a.outcome='completed')", [work_id.to_string()], |r| r.get::<_, bool>(0))?;
+        if reminder {
+            let work = squad_store::work::template(tx, work_id)?.ok_or(StoreError::Unavailable)?.0;
+            let ms = squad_agents::agents::tournament::generation_timeout_ms(work.max_output_tokens.unwrap_or(constants::TOURNAMENT_ENTRY_VISIBLE_TOKENS));
+            record.deadline = Some(group.accepted_at + chrono::Duration::milliseconds(ms as i64));
+            tx.execute("UPDATE work SET execution_deadline=? WHERE work_id=?", params![record.deadline.map(|d| d.to_rfc3339()), work_id.to_string()])?;
+        }
+        let mut work = squad_store::work::check_fence(tx, work_id, &owner, record.attempt, fence, epoch as u64, group.accepted_at)?;
+        // Crosscheck may wait on a daily quota barrier for hours. Its execution
+        // allowance starts with the provider attempt, not queue allocation.
+        if work.kind.is_crosscheck() && record.deadline.is_none() {
+            let ms = if work.kind.is_crosscheck_judge() { 300_000 } else { 180_000 };
+            let deadline = crate::orchestrator::rounds::checked_deadline(group.accepted_at, ms)?;
+            tx.execute("UPDATE work SET execution_deadline=? WHERE work_id=?", params![deadline.to_rfc3339(), work_id.to_string()])?;
+            record.deadline = Some(deadline);
+        }
+        let original_attempt = work.attempt;
+        if attempt != work.attempt {
+            // Completed replies may advance only for the single tournament reminder.
+            let prior_ended: bool = tx.query_row("SELECT EXISTS(SELECT 1 FROM attempts WHERE work_id=? AND attempt=? AND ended_at IS NOT NULL AND outcome='failed')", params![work_id.to_string(), work.attempt], |r| r.get(0))?;
+            if !matches!(work.kind, WorkKind::Reply|WorkKind::NegativeNancyAttack) || attempt != work.attempt + 1 || attempt > u32::from(constants::REPLY_ATTEMPTS) || !(prior_ended || reminder) {
+                return Err(StoreError::Domain(ErrorCode::STALE_WORK_ATTEMPT, "Unauthorized attempt"));
+            }
+        }
+        if let Some(error) = super::quota_limits::hold_before_start(tx, group, id, &work, attempt)? { return Ok(RequestResult::Rejected { request_id: id, error }); }
+        if attempt != work.attempt {
+            tx.execute("UPDATE work SET attempt=? WHERE work_id=?", params![attempt, work_id.to_string()])?;
+            work.attempt = attempt;
+        }
+        if matches!(work.kind,WorkKind::NegativeNancyAttack|WorkKind::NegativeNancyRevision) || work.kind==WorkKind::JudgeTournament || (work.kind==WorkKind::Reply && work.round.is_some()) {
+            let ms=if work.kind==WorkKind::JudgeTournament {constants::TOURNAMENT_JUDGE_DEADLINE_MS}else{squad_agents::agents::tournament::generation_timeout_ms(work.max_output_tokens.unwrap_or(constants::TOURNAMENT_ENTRY_VISIBLE_TOKENS))};
+            let deadline=record.deadline.unwrap_or(group.accepted_at+chrono::Duration::milliseconds(ms as i64));
+            tx.execute("UPDATE work SET execution_deadline=COALESCE(execution_deadline,?) WHERE work_id=?",params![deadline.to_rfc3339(),work_id.to_string()])?;record.deadline=Some(deadline);
+        }
+        let (_, binding) = squad_store::work::template(tx, work_id)?.ok_or(StoreError::Unavailable)?;
+        let mut grant = ExecutionGrant { price_ceiling: None, binding, work, owner, fence, epoch: epoch as u64, lease_until: record.lease_until.ok_or(StoreError::Unavailable)?, deadline: record.deadline };
+        let day = day.unwrap_or_else(|| chrono::Local::now().format("%Y-%m-%d").to_string());
+        let already_started: bool = tx.query_row("SELECT EXISTS(SELECT 1 FROM attempts WHERE work_id=? AND attempt=?)", params![work_id.to_string(), attempt], |row| row.get(0))?;
+        let start = squad_store::accounting::start_budgeted(tx, &mut grant, group.accepted_at, &day, input_tokens, max)
+            .and_then(|()| freeze_attempt_price(tx, &mut grant, input_tokens, already_started));
+        match start {
+            Ok(()) => {
+                super::quota_limits::publish_resumed_start(tx, group, id, &grant.work, already_started)?;
+                Ok(RequestResult::Internal(InternalResult::Started(grant)))
+            },
+            Err(refusal) if refusal.domain_code().is_some() => {
+                let code = refusal.domain_code().expect("matched domain refusal");
+                let text = refusal.to_string();
+                let mut failure = error(code, text);
+                failure.work_id = Some(work_id);
+                if reminder {
+                    // Admission failed before a call. Keep the first completed answer runnable.
+                    tx.execute("UPDATE work SET attempt=? WHERE work_id=?", params![original_attempt, work_id.to_string()])?;
+                } else {
+                    terminal(tx, group, id, &grant.work, failure.clone())?;
+                }
+                Ok(RequestResult::Rejected { request_id: id, error: failure })
+            },
+            Err(e) => Err(e),
+        }
+    })
+}
+
+/// Publish the merged durable snapshot, so a result with omitted usage or an
+/// older pending snapshot cannot regress an already reconciled usage event.
+pub fn stored_usage(db: &rusqlite::Connection, mut record: UsageRecord) -> Result<UsageRecord> {
+    let (usage,provider,response,outcome,ended): (Option<String>,Option<String>,Option<String>,String,Option<String>)=db.query_row(
+        "SELECT usage_json,provider_request_id,response_model,outcome,ended_at FROM attempts WHERE work_id=? AND attempt=?",
+        params![record.work_id.to_string(),record.attempt],|r|Ok((r.get(0)?,r.get(1)?,r.get(2)?,r.get(3)?,r.get(4)?)),
+    )?;
+    record.usage = usage.map(|json| serde_json::from_str(&json)).transpose()?;
+    record.provider_request_id = provider;
+    record.response_model = response
+        .map(Text::new)
+        .transpose()
+        .map_err(|_| StoreError::Unavailable)?;
+    record.outcome = serde_json::from_value(serde_json::Value::String(outcome))?;
+    record.ended_at = ended
+        .map(|value| value.parse())
+        .transpose()
+        .map_err(|_| StoreError::Unavailable)?;
+    Ok(record)
+}
+
+/// Frozen candidate execution is deliberately separate from every prompt adapter.
+pub fn executor_call(
+    grant: &ExecutionGrant,
+    prompt: &str,
+    input: &str,
+    published_output_limit: u32,
+    supports_reasoning: bool,
+) -> std::result::Result<
+    squad_agents::openrouter::ChatRequest,
+    squad_agents::openrouter::TransportError,
+> {
+    squad_agents::agents::bare_executor_request(
+        grant,
+        prompt,
+        input,
+        published_output_limit,
+        supports_reasoning,
+    )
+}
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ExecutorCallFailure {
+    Retry { next_attempt: u32 },
+    Missing,
+}
+pub fn executor_call_failure(attempt: u32) -> ExecutorCallFailure {
+    if attempt == 1 {
+        ExecutorCallFailure::Retry { next_attempt: 2 }
+    } else {
+        ExecutorCallFailure::Missing
+    }
+}
+
+/// Persist actual cooldown time as a bounded, per-attempt deadline extension.
+#[allow(clippy::too_many_arguments)]
+pub fn credit_rate_limit_wait(
+    store: &Store,
+    owner: ExecutorKey,
+    work_id: WorkId,
+    attempt: u32,
+    fence: u64,
+    epoch: u64,
+    waited_ms: u64,
+) -> Result<CommitOutcome> {
+    let id = EventId::new();
+    let digest = squad_store::commit::digest(&(work_id, attempt, fence, epoch, waited_ms))?;
+    store.commit(id, serde_json::to_string(&owner)?, digest, move |tx, group| {
+        let work = squad_store::work::check_fence(tx, work_id, &owner, attempt, fence, epoch, group.accepted_at)?;
+        let started: bool = tx.query_row("SELECT EXISTS(SELECT 1 FROM attempts WHERE work_id=? AND attempt=? AND epoch=? AND ended_at IS NULL)", params![work_id.to_string(), attempt, epoch as i64], |r| r.get(0))?;
+        if !matches!(work.kind,WorkKind::Reply|WorkKind::NegativeNancyAttack|WorkKind::NegativeNancyRevision) || work.contest_id.is_none() || work.round.is_none() || !started {
+            return Err(super::authorization::forbidden());
+        }
+        let (deadline, prior): (String, u32) = tx.query_row(
+            "SELECT execution_deadline,CASE WHEN json_extract(scheduling_meta,'$.tournamentWaitAttempt')=? THEN COALESCE(json_extract(scheduling_meta,'$.tournamentWaitMs'),0) ELSE 0 END FROM work WHERE work_id=?",
+            params![attempt, work_id.to_string()], |r| Ok((r.get(0)?, r.get(1)?)))?;
+        let credited = (waited_ms.min(constants::TOURNAMENT_WAIT_CREDIT_MS) as u32).max(prior);
+        let deadline: DateTime = deadline.parse().map_err(|_| StoreError::Unavailable)?;
+        let deadline = crate::orchestrator::rounds::checked_deadline(deadline, u64::from(credited - prior))?;
+        tx.execute("UPDATE work SET execution_deadline=?,scheduling_meta=json_set(scheduling_meta,'$.tournamentWaitAttempt',?,'$.tournamentWaitMs',?) WHERE work_id=?", params![deadline.to_rfc3339(), attempt, credited, work_id.to_string()])?;
+        Ok(group.accepted(id))
+    })
+}
+
+/// A repeated start reuses the funded attempt's ceiling, never a later catalogue.
+fn freeze_attempt_price(
+    tx: &rusqlite::Transaction<'_>,
+    grant: &mut ExecutionGrant,
+    input: Option<u64>,
+    started: bool,
+) -> Result<()> {
+    #[derive(serde::Serialize, serde::Deserialize)]
+    struct Frozen {
+        model: String,
+        input: Option<u64>,
+        output: Option<u32>,
+        ceiling: serde_json::Value,
+    }
+    let unreviewed = || {
+        StoreError::Domain(
+            ErrorCode::COST_UNKNOWN,
+            "This saved attempt has no matching verified price ceiling. Review a fresh attempt before spending; your work is kept.",
+        )
+    };
+    let path = format!("$.attemptPriceCeilings.\"{}\"", grant.work.attempt);
+    if started {
+        let raw: Option<String> = tx.query_row(
+            "SELECT json_extract(scheduling_meta,?) FROM work WHERE work_id=?",
+            params![path, grant.work.work_id.to_string()],
+            |row| row.get(0),
+        )?;
+        let frozen: Frozen =
+            serde_json::from_str(&raw.ok_or_else(unreviewed)?).map_err(|_| unreviewed())?;
+        if frozen.model != grant.binding.model.as_str()
+            || frozen.input != input
+            || !["prompt", "completion"].iter().all(|key| {
+                frozen.ceiling[*key]
+                    .as_f64()
+                    .is_some_and(|n| n.is_finite() && n >= 0.0)
+            })
+            || frozen.ceiling["request"].as_f64() != Some(0.0)
+        {
+            return Err(unreviewed());
+        }
+        grant.work.max_output_tokens = frozen.output;
+        grant.price_ceiling = Some(frozen.ceiling);
+    } else {
+        let raw: String = tx.query_row(
+            "SELECT pricing_json FROM catalog WHERE slug=?",
+            [grant.binding.model.as_str()],
+            |row| row.get(0),
+        )?;
+        let pricing: serde_json::Value = serde_json::from_str(&raw)?;
+        let ceiling = provider_price_ceiling(&pricing).ok_or_else(unreviewed)?;
+        let frozen = Frozen {
+            model: grant.binding.model.to_string(),
+            input,
+            output: grant.work.max_output_tokens,
+            ceiling: ceiling.clone(),
+        };
+        tx.execute(
+            "UPDATE work SET scheduling_meta=json_set(scheduling_meta,?,json(?)) WHERE work_id=?",
+            params![
+                path,
+                serde_json::to_string(&frozen)?,
+                grant.work.work_id.to_string()
+            ],
+        )?;
+        grant.price_ceiling = Some(ceiling);
+    }
+    Ok(())
+}
