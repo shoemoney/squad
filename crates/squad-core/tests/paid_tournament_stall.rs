@@ -122,6 +122,7 @@ impl StreamingPanel {
                             "short-length" => ("A short partial plan.".into(), "length"),
                             "empty" | "refusal" => (String::new(), "stop"),
                             "filter" => ("I cannot provide this.".into(), "content_filter"),
+                            "plain-refusal" => ("I’m sorry, but I cannot help with that request.".into(), "stop"),
                             "reminder" | "reminder-fallback" => ("Noted".into(), "stop"),
                             _ => panic!("unknown scenario"),
                         };
@@ -177,6 +178,10 @@ async fn paid_tournament_filter_forfeit_retains_usage_and_streaming_peers() {
 #[tokio::test]
 async fn paid_tournament_provider_refusal_forfeit_retains_usage_and_streaming_peers() {
     assert_isolated_forfeit("refusal").await;
+}
+#[tokio::test]
+async fn paid_tournament_plain_refusal_forfeit_retains_usage_and_streaming_peers() {
+    assert_isolated_forfeit("plain-refusal").await;
 }
 #[tokio::test]
 async fn paid_tournament_exhausted_reminder_forfeit_retains_usage_and_streaming_peers() {

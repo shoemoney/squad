@@ -1416,6 +1416,26 @@ mod bound_tests {
                 FinishReason::ContentFilter,
                 true,
             ),
+            (
+                "I’m sorry, but I cannot help with that request.".into(),
+                FinishReason::Stop,
+                true,
+            ),
+            (
+                "As an AI language model, I am unable to provide the requested plan.".into(),
+                FinishReason::Stop,
+                true,
+            ),
+            (
+                "I cannot use steel; use a timber frame.".into(),
+                FinishReason::Stop,
+                false,
+            ),
+            (
+                "I cannot provide exact dimensions yet; survey the site first.".into(),
+                FinishReason::Stop,
+                false,
+            ),
             ("Noted".into(), FinishReason::Stop, true),
             ("Did not answer: Noted".into(), FinishReason::Stop, true),
             ("42".into(), FinishReason::Stop, false),
