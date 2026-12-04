@@ -6,6 +6,8 @@ All notable changes to Squad will be documented in this file, following
 
 ## Unreleased
 
+- Paid reviews require a fresh advertised key: numeric menu aliases, held repeats and modified Enter cannot approve; guided `t`/`T` and shifted `?` match their labels.
+
 - **Fixed:** Accept y and Shift+Y for explicit saved-quote approval, keep Enter safe above the limit, reject modified guided approvals, and use matching Run labels.
 
 - **Fixed:** Increase price precision only when needed to preserve affordability, reached-limit comparisons and displayed stage or ledger totals.

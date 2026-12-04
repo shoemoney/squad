@@ -146,14 +146,17 @@ impl App {
         let Event::Key(key) = event else {
             return true;
         };
-        if key.kind == KeyEventKind::Release {
+        if key.kind != KeyEventKind::Press {
             return true;
         }
         if key.modifiers.contains(KeyModifiers::CONTROL) && key.code == KeyCode::Char('c') {
             return false;
         }
-        // Explicit paid choices never inherit Ctrl/Alt or other modifiers.
-        if !key.modifiers.is_empty() {
+        // Only the named letter approval/help forms accept Shift. No other
+        // modified key carries a paid choice or confirmation intent.
+        let shifted_letter = key.modifiers == KeyModifiers::SHIFT
+            && matches!(key.code, KeyCode::Char('t' | 'T' | '?'));
+        if !key.modifiers.is_empty() && !shifted_letter {
             return true;
         }
         let review = self.guided_chain_review.as_mut().expect("checked review");
@@ -189,7 +192,7 @@ impl App {
             }),
             KeyCode::Char('f') | KeyCode::Char('1') => Some(0),
             KeyCode::Char('c') | KeyCode::Char('2') => Some(1),
-            KeyCode::Char('t') | KeyCode::Char('3') => Some(2),
+            KeyCode::Char('t' | 'T') | KeyCode::Char('3') => Some(2),
             KeyCode::Esc | KeyCode::Char('q') | KeyCode::Char('4') => Some(3),
             KeyCode::F(1) | KeyCode::Char('?') => {
                 let mut help = crate::widgets::help::HelpState::read_only(
@@ -209,7 +212,7 @@ impl App {
                     })
                     .collect::<String>();
                 help.notice = Some(format!(
-                    "{}{details}\n1/f Choose free models ($0.00); explicitly replace the chosen roster\n2/c Choose cheaper paid models\n3/t Keep chosen models; explicitly approve this tournament, then quote each later stage\nAbove your confirmation limit or without one: Enter cancels; use 3/t to approve.\n4/q/Esc Cancel and keep the brief",
+                    "{}{details}\n1/f Choose free models ($0.00); explicitly replace the chosen roster\n2/c Choose cheaper paid models\n3/t/T Keep chosen models; explicitly approve this tournament, then quote each later stage\nAbove your confirmation limit or without one: Enter cancels; use 3/t/T to approve.\n4/q/Esc Cancel and keep the brief",
                     review.forecast.method
                 ));
                 self.help = Some(help);
@@ -296,7 +299,7 @@ pub fn render(
                 "Back"
             },
         ),
-        ("3/t", "Run"),
+        ("3/t/T", "Run"),
         ("Esc/q", "Cancel"),
         ("F1", "Help"),
     ];
@@ -386,16 +389,16 @@ pub fn render(
     }
     if !review.enter_runs {
         lines.push(Line::raw(
-            "Explicit paid approval required: Enter goes back; 3/t approves this plan.",
+            "Explicit paid approval required: Enter goes back; 3/t/T approves this plan.",
         ));
     }
     let labels = [
         "1/f Free models · $0.00; keep the brief",
         "2/c Choose cheaper paid models; keep the brief",
         if review.forecast.affordable {
-            "3/t Run the paid tournament"
+            "3/t/T Run the paid tournament"
         } else {
-            "3/t Keep chosen models · Run stage by stage"
+            "3/t/T Keep chosen models · Run stage by stage"
         },
         "4/q Cancel · keep the brief",
     ];
