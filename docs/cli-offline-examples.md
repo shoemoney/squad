@@ -20,7 +20,7 @@ The script prints each exact command after checking its exit code. Run it withou
 `--scope` for the complete set; repeat `--scope NAME` to inspect selected exports.
 It runs examples for the root help and version, modes, sessions, models, catalog,
 catalog proof, doctor (including `--env`, `--online`, and `--setup-status`), themes,
-MCP initialization, send, every export format, planning, all three completions,
+MCP initialization, send, every export format, planning, the three packaged completions,
 and the manual. `setup` is checked for the documented noninteractive refusal
 (exit 2); interactive setup belongs to the wizard's terminal tests.
 

@@ -1,0 +1,176 @@
+{
+  "finding": "W1",
+  "confirmed": true,
+  "decision": "The current release promises five shells. Require all five to be advertised and generate successfully. No candidate-selected capability baseline is permitted. Packaged bash/zsh/fish assets do not narrow the subcommand contract.",
+  "shells": [
+    "bash",
+    "zsh",
+    "fish",
+    "powershell",
+    "elvish"
+  ],
+  "history": {
+    "releasedBetaTag": "v0.9.0-beta.1",
+    "releasedBetaHasCompletionCommand": false,
+    "earlierDevelopmentCommit": "521aa1893",
+    "earlierDevelopmentEnum": "pub enum CompletionShell {\n    Bash,\n    Zsh,\n    Fish,\n}",
+    "frozenCommit": "97b1a2184f59c3f4ae465ca673e078fb6024e694",
+    "frozenReference": "docs/cli.md:72",
+    "frozenHelp": "  <SHELL>  Shell whose completion script will be printed [possible values: bash, elvish, fish, powershell, zsh]",
+    "currentReferenceMatches": true
+  },
+  "merge": {
+    "trunk": "d3577a5e9",
+    "mergeCommit": "c4b0db162f3f6f0dab4d43d7895b36d4cf909cf8",
+    "resolution": "Retained Path(self.temp.name).resolve(), both existing path regressions and the upstream explanatory comment."
+  },
+  "fixCommit": "0c474c3c100742da9bc9111cbf707ee2be783004",
+  "rows": [
+    {
+      "id": "cli.arg.squad.completions.shell",
+      "side": "test restored; inherited product support",
+      "fix": "All five promised shells required in help and generation; no optional-shell refusal fallback",
+      "commit": "0c474c3c1",
+      "inheritedProductCommit": "a016fe2b8"
+    },
+    {
+      "id": "cli.command.squad.completions",
+      "side": "test restored; inherited product support",
+      "fix": "All five promised shells required in help and generation; no optional-shell refusal fallback",
+      "commit": "0c474c3c1",
+      "inheritedProductCommit": "a016fe2b8"
+    },
+    {
+      "id": "cli.completions",
+      "side": "test restored; inherited product support",
+      "fix": "All five promised shells required in help and generation; no optional-shell refusal fallback",
+      "commit": "0c474c3c1",
+      "inheritedProductCommit": "a016fe2b8"
+    },
+    {
+      "id": "cli.value.squad.completions.shell.bash",
+      "side": "test restored; inherited product support",
+      "fix": "All five promised shells required in help and generation; no optional-shell refusal fallback",
+      "commit": "0c474c3c1",
+      "inheritedProductCommit": "a016fe2b8"
+    },
+    {
+      "id": "cli.value.squad.completions.shell.elvish",
+      "side": "test restored; inherited product support",
+      "fix": "All five promised shells required in help and generation; no optional-shell refusal fallback",
+      "commit": "0c474c3c1",
+      "inheritedProductCommit": "a016fe2b8"
+    },
+    {
+      "id": "cli.value.squad.completions.shell.fish",
+      "side": "test restored; inherited product support",
+      "fix": "All five promised shells required in help and generation; no optional-shell refusal fallback",
+      "commit": "0c474c3c1",
+      "inheritedProductCommit": "a016fe2b8"
+    },
+    {
+      "id": "cli.value.squad.completions.shell.powershell",
+      "side": "test restored; inherited product support",
+      "fix": "All five promised shells required in help and generation; no optional-shell refusal fallback",
+      "commit": "0c474c3c1",
+      "inheritedProductCommit": "a016fe2b8"
+    },
+    {
+      "id": "cli.value.squad.completions.shell.zsh",
+      "side": "test restored; inherited product support",
+      "fix": "All five promised shells required in help and generation; no optional-shell refusal fallback",
+      "commit": "0c474c3c1",
+      "inheritedProductCommit": "a016fe2b8"
+    }
+  ],
+  "regressions": {
+    "runnerTestsPassed": 26,
+    "red": "runner-red.log.gz",
+    "redFailures": [
+      "PowerShell removal passed the old gate",
+      "Elvish removal passed the old gate",
+      "extra shell passed without a separate contract"
+    ],
+    "matrix": "Healthy five-shell control; each shell omitted from help, generation or both; extra unreviewed shell rejected"
+  },
+  "checks": {
+    "fullCliCrate": {
+      "passed": 793,
+      "failed": 0,
+      "ignored": 1,
+      "ignoredReason": "Explicit manual release performance measurement"
+    },
+    "fmt": 0,
+    "workspaceClippy": 0,
+    "guardedRecheck": {
+      "rustPassed": 25,
+      "pythonRunnerPassed": 26,
+      "temporaryGuardFirstAttempt": "Interrupted only the owned focused-test subtree after diagnosing concurrent pgrep probes as false CI matches. Replaced substring matching with actual executable-name checks; all focused targets then passed.",
+      "nestedCargoCommandKinds": [
+        "build",
+        "metadata",
+        "package"
+      ]
+    },
+    "releaseBuild": 0,
+    "cliSuite": {
+      "sourceCommit": "0c474c3c100742da9bc9111cbf707ee2be783004",
+      "binarySha256": "dab23325a1bd57fd843f54419713387283c0a2ea9121614e2e8a5d485a0197b7",
+      "binaryVersion": "squad 0.9.0-beta.1 (commit 0c474c3c100742da9bc9111cbf707ee2be783004; built 1796370000 UTC Unix seconds; target aarch64-apple-darwin)",
+      "cases": 54,
+      "counts": {
+        "PASS": 388,
+        "FAIL": 0,
+        "GAP": 0,
+        "NOT_RUN": 0,
+        "DELEGATED": 447,
+        "NOT_APPLICABLE": 2,
+        "NEEDS_DEV_BUILD": 0
+      },
+      "runValid": true,
+      "evidence": "cli-final.json.gz"
+    },
+    "receipt": {
+      "scope": "prerequisite and exclusive-receipt collision row only",
+      "passed": 2,
+      "failed": 0,
+      "xfailed": 0,
+      "safetyEvidence": [
+        {
+          "feature": "data-session-delete-receipt-exclusive",
+          "openFlags": 16780033,
+          "exclusiveCreate": true,
+          "dataUnchangedBeforeOpen": true,
+          "exitCode": 5,
+          "existingReceiptPreserved": true
+        }
+      ],
+      "evidence": "receipt-final.json.gz"
+    },
+    "cleanup": {
+      "target": "/Users/shoemoney/squad-build/cli-contract",
+      "removed": true,
+      "activeOwnedExecutablesBeforeRemoval": []
+    },
+    "providerUse": "Owned loopback fixtures only; shell-removal mutants need no provider fixture."
+  },
+  "mutationProof": {
+    "sourceCommit": "0c474c3c100742da9bc9111cbf707ee2be783004",
+    "killed": 5,
+    "sourceRestored": true,
+    "healthyRestoredCase": "PASS",
+    "summary": "mutation-summary.json",
+    "reports": "mutation-runs.json.gz",
+    "driver": "mutation-driver.py"
+  },
+  "cargoOverride": {
+    "variable": "SQUAD_TEST_CARGO",
+    "purpose": "Optional test-only Cargo executable override; all four nested Cargo producers in tests/release.rs use it. Ordinary CI keeps normal CARGO behavior.",
+    "sourceSha256": "d11d3612db826e450dd2820fe4de576d61dc55c53809bae68ffacb714757a35a",
+    "patch": "cargo-wrapper-support.patch",
+    "validation": "21 release tests and four inventory guards passed with the override; nested metadata/package/build calls appear in cargo-invocations.jsonl at nice 15 after CI checks."
+  },
+  "provenance": "The release binary uses product/test-gate commit 0c474c3c1. The tested optional Cargo override and README documentation were working-tree test-support changes during validation and are committed with this report. No production Rust differs from that commit after mutation restoration.",
+  "reviewCommit": "afb5f9623dc40d7e1d3bfa53a67bd247c6748e03",
+  "historicalReportCorrection": "480961bf5 weakened eight rows wrongly. The current five-shell contract is fixed independently of the candidate, and all eight row dispositions in the main reconciliation report are corrected. Historical evidence remains archived and is explicitly superseded."
+}

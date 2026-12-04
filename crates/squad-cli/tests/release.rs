@@ -39,6 +39,15 @@ impl CommandReady for Command {
     }
 }
 
+// Local runners can wrap every nested Cargo command to yield to an active CI job.
+// Cargo sets CARGO itself for test processes, so an explicit test-only override
+// is needed; ordinary CI runs keep their existing Cargo executable.
+fn cargo_program() -> std::ffi::OsString {
+    std::env::var_os("SQUAD_TEST_CARGO")
+        .or_else(|| std::env::var_os("CARGO"))
+        .unwrap_or_else(|| "cargo".into())
+}
+
 fn workspace() -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR"))
         .join("../..")
@@ -58,7 +67,7 @@ fn release_binary() -> PathBuf {
     BINARY.with(|binary| {
         binary
             .get_or_init(|| {
-                let cargo = std::env::var("CARGO").unwrap_or_else(|_| "cargo".into());
+                let cargo = cargo_program();
                 // Ask Cargo so config-file and relative target directories work too.
                 let metadata = Command::new(&cargo)
                     .args([
@@ -379,7 +388,7 @@ fn release_binary_reports_the_workspace_version_and_help_has_no_side_effects() {
 
 #[test]
 fn workspace_crates_carry_release_metadata_and_versioned_internal_dependencies() {
-    let output = Command::new(std::env::var("CARGO").unwrap_or_else(|_| "cargo".into()))
+    let output = Command::new(cargo_program())
         .args([
             "metadata",
             "--no-deps",
@@ -471,7 +480,7 @@ fn license_and_notice_records_are_complete() {
 
 #[test]
 fn every_crate_packages_without_secrets_and_the_cli_ships_its_sources() {
-    let cargo = std::env::var("CARGO").unwrap_or_else(|_| "cargo".into());
+    let cargo = cargo_program();
     for krate in [
         "squad-protocol",
         "squad-store",
@@ -524,7 +533,7 @@ fn every_crate_packages_without_secrets_and_the_cli_ships_its_sources() {
 /// `cargo install squad-cli` cannot compile.
 #[test]
 fn packaged_squad_core_contains_every_embedded_prompt() {
-    let output = Command::new(std::env::var("CARGO").unwrap_or_else(|_| "cargo".into()))
+    let output = Command::new(cargo_program())
         .args([
             "package",
             "-p",

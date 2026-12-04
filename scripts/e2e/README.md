@@ -244,3 +244,12 @@ A future additional shell needs an explicit contract decision and its own
 inventory value row. Packaged Bash/Zsh/Fish assets are a separate distribution
 subset. Historical three-shell candidates fail this current-release gate; they
 are not given a candidate-selected compatibility exemption.
+
+
+The CLI crate's release integration tests invoke Cargo internally. Local runners
+that must yield to a shared CI worker can set `SQUAD_TEST_CARGO` to a wrapper
+executable that checks CI activity, waits when necessary, then executes the real
+Cargo at low priority. The wrapper must keep stdout clean for `cargo metadata`.
+This test-only override covers every nested Cargo invocation in `tests/release.rs`;
+without it, those tests use Cargo's normal `CARGO` value. Cargo itself replaces
+`CARGO` in test processes, so configuring that variable alone is insufficient.
