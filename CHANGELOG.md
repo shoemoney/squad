@@ -8,6 +8,10 @@ All notable changes to Squad will be documented in this file, following
 
 Changes since v0.9.0-beta.1.
 
+- **Fixed:** Refuse newer saved sessions before updating interactive selection metadata.
+- **Fixed:** Report completed upgrades with the recovery path and numbered rollback instructions.
+- **Fixed:** Session deletion counts retained recovery copies and shows how to remove them; copies are retained indefinitely until explicit removal.
+
 - **Fixed:** Preserve exact closed-beta database bytes in verified recovery copies, announce completed upgrades with their recovery path, and offer labelled retry/cancel choices when storage cannot upgrade.
 
 - **Fixed:** Keep a private, WAL-complete recovery copy before upgrading an existing session schema; a failed copy leaves the original session unchanged, and deletion explains when recovery copies are retained.

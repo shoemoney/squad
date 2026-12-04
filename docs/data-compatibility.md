@@ -52,3 +52,15 @@ Schema 28 also narrows the tournament-seat unique index to rows without a
 `replacedBy` marker, so repeated same-seat replacements work while two live
 replies remain forbidden. Old rows are retained; the recovery copy covers this
 index change as well as the settled-cost column.
+
+## Recovery-copy lifetime and returning to an older build
+
+Recovery copies are kept indefinitely; there is no automatic pruning. Ordinary session deletion keeps them and reports their count, directory and an interactive removal command. Deleting with `--with-files` removes the whole session directory, including its recovery copies. These images contain earlier conversations and billing records; remove them only when you no longer need rollback or reconciliation.
+
+After an upgrade, Squad names the exact recovery path. Use that path in this walkthrough:
+
+1. Close every Squad process, including MCP servers.
+2. Keep the full upgraded data directory unchanged for later results and billing reconciliation; copy it to a separate data directory for rollback.
+3. In that separate copy, move this session's squad.db and any squad.db-wal, squad.db-shm and squad.db-journal files into a safety folder.
+4. Copy the recovery file named above to that session's squad.db, preserving mode 0600 and keeping the original recovery file. Never lower user_version.
+5. Reopen the separate data root with a compatible older build: squad --data-dir /absolute/path/to/rollback-data -r <session-id>. Version 26 copies support the beta; version 27 copies require a version-27-compatible build. Changes after the snapshot are absent from the restored session.

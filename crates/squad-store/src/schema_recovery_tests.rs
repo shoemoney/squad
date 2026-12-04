@@ -250,6 +250,12 @@ fn writer_uses_the_copy_hook_before_seeding_or_migrating() {
     );
     drop(db);
     let store = crate::Store::open(&path).unwrap();
+    assert!(
+        store
+            .upgrade_notice()
+            .unwrap()
+            .contains(crate::schema::ROLLBACK_STEPS)
+    );
     store.close();
     let saved = copies(root.path());
     assert_eq!(saved.len(), 1);
@@ -647,4 +653,34 @@ fn failure_in_either_actual_pending_step_rolls_back_the_entire_upgrade_run() {
             assert_copy(&saved[0], from, 1);
         }
     }
+}
+
+#[test]
+fn injected_disk_full_during_recovery_prevents_upgrade() {
+    let (_root, path, db) = fixture(26);
+    drop(db);
+    let original = std::fs::read(&path).unwrap();
+    let mut db = crate::open(&path).unwrap();
+    let error = migrate_with(&mut db, 28, NUMBERED_MIGRATIONS, &mut |stage, _| {
+        if stage == "copy_chunk" {
+            Err(rusqlite::Error::ToSqlConversionFailure(Box::new(
+                std::io::Error::from_raw_os_error(28),
+            )))
+        } else {
+            Ok(())
+        }
+    })
+    .unwrap_err();
+    assert!(
+        crate::StoreError::from(error)
+            .to_string()
+            .contains("Free space and retry (recommended)")
+    );
+    drop(db);
+    assert!(std::fs::read(path).unwrap() == original);
+}
+
+#[test]
+fn documented_rollback_words_match_the_upgrade_notice() {
+    assert!(include_str!("../../../docs/data-compatibility.md").contains(crate::schema::ROLLBACK_STEPS));
 }

@@ -2,7 +2,7 @@
 use rusqlite::{Connection, TransactionBehavior};
 pub const INITIAL: &str = include_str!("../migrations/0001_initial.sql");
 /// Newest schema version this build writes.
-const CURRENT_VERSION: i64 = 28;
+pub const CURRENT_VERSION: i64 = 28;
 include!(concat!(env!("OUT_DIR"), "/migrations.rs"));
 /// How long a statement waits for another connection's write lock.
 const BUSY_TIMEOUT: std::time::Duration = std::time::Duration::from_secs(5);
@@ -14,19 +14,32 @@ pub fn configure(connection: &Connection) -> rusqlite::Result<()> {
 }
 /// Apply the initial schema atomically, once. Foreign keys remain enabled.
 pub fn migrate(connection: &mut Connection) -> rusqlite::Result<()> {
-    if let Some(notice) = migrate_with(
+    if let Some(notice) = migrate_with_notice(connection)? {
+        show_upgrade_notice(&notice.text);
+    }
+    Ok(())
+}
+/// Completed upgrade disclosure for callers that present their own first screen.
+#[derive(Clone, Debug)]
+pub struct UpgradeNotice {
+    pub recovery_copy: std::path::PathBuf,
+    pub text: String,
+}
+pub fn migrate_with_notice(connection: &mut Connection) -> rusqlite::Result<Option<UpgradeNotice>> {
+    migrate_with(
         connection,
         CURRENT_VERSION,
         NUMBERED_MIGRATIONS,
         &mut |_, _| Ok(()),
-    )? {
-        // Diagnostic stderr keeps command/MCP stdout machine-readable. Emit
-        // only for the connection that actually committed this upgrade.
-        use std::io::Write;
-        let _ = writeln!(std::io::stderr().lock(), "{notice}");
-    }
-    Ok(())
+    )
 }
+pub fn show_upgrade_notice(notice: &str) {
+    use std::io::Write;
+    let _ = writeln!(std::io::stderr().lock(), "{notice}");
+}
+/// Keep these numbered instructions identical in the release documentation.
+pub const ROLLBACK_STEPS: &str = "1. Close every Squad process, including MCP servers.\n2. Keep the full upgraded data directory unchanged for later results and billing reconciliation; copy it to a separate data directory for rollback.\n3. In that separate copy, move this session's squad.db and any squad.db-wal, squad.db-shm and squad.db-journal files into a safety folder.\n4. Copy the recovery file named above to that session's squad.db, preserving mode 0600 and keeping the original recovery file. Never lower user_version.\n5. Reopen the separate data root with a compatible older build: squad --data-dir /absolute/path/to/rollback-data -r <session-id>. Version 26 copies support the beta; version 27 copies require a version-27-compatible build. Changes after the snapshot are absent from the restored session.";
+
 fn migration_sql<'a>(version: i64, catalog: &[(i64, &'a str)]) -> rusqlite::Result<&'a str> {
     catalog
         .iter()
@@ -41,7 +54,7 @@ fn migrate_with(
     target: i64,
     catalog: &[(i64, &str)],
     checkpoint: &mut impl FnMut(&str, i64) -> rusqlite::Result<()>,
-) -> rusqlite::Result<Option<String>> {
+) -> rusqlite::Result<Option<UpgradeNotice>> {
     configure(connection)?;
     connection.pragma_update(None, "foreign_keys", false)?;
     let result = (|| {
@@ -125,9 +138,9 @@ fn migrate_with(
         checkpoint("before_commit", target)?;
         tx.commit()?;
         checkpoint("committed", target)?;
-        Ok(recovery.map(|path| format!(
-            "Session upgraded from saved-data version {version} to {target}. Recovery copy: {:?}.", path.as_os_str()
-        )))
+        Ok(recovery.map(|path| UpgradeNotice { text: format!(
+            "Session upgraded from saved-data version {version} to {target}. Recovery copy: {:?}.\n{ROLLBACK_STEPS}", path.as_os_str()
+        ), recovery_copy: path }))
     })();
     connection.pragma_update(None, "foreign_keys", true)?;
     result
