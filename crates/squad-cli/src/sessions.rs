@@ -986,6 +986,8 @@ pub struct Summary {
     pub cost_micros: i64,
     pub damaged: bool,
     pub store_path: PathBuf,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub diagnostic: Option<String>,
 }
 
 /// Shortest prefix of at least 8 characters that no other id shares, so that
@@ -1004,9 +1006,9 @@ pub fn short_id(id: &str, all: &[String]) -> String {
 pub fn list(root: &Path) -> Result<Vec<Summary>, RoomError> {
     list_impl(root, true, true)
 }
-/// JSON omits progress but retains actionable damaged-store diagnostics.
+/// JSON carries actionable damaged-store diagnostics in each row, never stderr.
 pub fn list_json(root: &Path) -> Result<Vec<Summary>, RoomError> {
-    list_impl(root, true, false)
+    list_impl(root, false, false)
 }
 /// Quiet callers receive the same data without human messages.
 pub fn list_silent(root: &Path) -> Result<Vec<Summary>, RoomError> {
@@ -1076,6 +1078,10 @@ fn list_impl(root: &Path, diagnostics: bool, progress: bool) -> Result<Vec<Summa
                     .unwrap_or_default(),
                 opened_millis: opened,
                 damaged,
+                diagnostic: damaged.then(|| format!(
+                    "Session {id} store is damaged or missing: {}. Cause: store could not be read.\nRestore (recommended): restore this store from backup.\nStart fresh: run a bare squad to start a new session.",
+                    dir.join("squad.db").display()
+                )),
                 store_path: dir.join("squad.db"),
                 messages: message_count(&dir),
                 first_prompt: first_prompt(&dir).unwrap_or_else(|_| "(prompt unavailable)".into()),
@@ -1200,7 +1206,7 @@ impl DeleteReceipt {
             options.mode(0o600).custom_flags(libc::O_NOFOLLOW);
         }
         let file = options.open(&path).map_err(|error| unavailable(format!(
-            "Could not reserve session deletion; session data was kept. Existing receipts are never replaced. Restore the session from backup or choose another session. Cause: {error}"
+            "Could not reserve session deletion; session data was kept. Existing receipts are never replaced. Cause: {error}\nKeep data (recommended): choose another session or leave this one unchanged.\nRecover: restore this session from backup before retrying deletion."
         )))?;
         let mut receipt = Self {
             path,
@@ -1255,44 +1261,6 @@ impl Drop for DeleteReceipt {
     }
 }
 
-// Caller holds the index and room leases and has checked the persisted identity.
-// Only our recognizable abandoned precommit reservation may be reclaimed.
-fn recover_pending_delete(session: &Session) -> Result<(), RoomError> {
-    use std::io::Read;
-    let path = session.data_dir.join(".deleted");
-    if !path.exists() || is_deleted(&session.data_dir) {
-        return Ok(());
-    }
-    let mut options = std::fs::OpenOptions::new();
-    options.read(true);
-    #[cfg(unix)]
-    {
-        use std::os::unix::fs::OpenOptionsExt;
-        options.custom_flags(libc::O_NOFOLLOW | libc::O_NONBLOCK);
-    }
-    let file = options.open(&path).map_err(unavailable)?;
-    let mut token = String::new();
-    (&file)
-        .take(128)
-        .read_to_string(&mut token)
-        .map_err(unavailable)?;
-    let recognized = token
-        .strip_prefix(PENDING_DELETE)
-        .and_then(|id| id.strip_suffix('\n'))
-        .is_some_and(|id| uuid::Uuid::parse_str(id).is_ok());
-    if recognized {
-        let reservation = DeleteReceipt {
-            path,
-            file,
-            token,
-            committed: false,
-        };
-        // Drop checks the inode again and never removes a replacement receipt.
-        drop(reservation);
-    }
-    Ok(())
-}
-
 /// Retain the ledger under a retired UUID; a disposable index rebuild cannot
 /// resurrect a tombstoned database. The room lease also excludes other processes.
 pub fn delete(root: &Path, prefix: &str, with_files: bool) -> Result<String, RoomError> {
@@ -1314,7 +1282,6 @@ pub fn delete(root: &Path, prefix: &str, with_files: bool) -> Result<String, Roo
         ));
     }
     prepare_writer(root)?;
-    recover_pending_delete(&session)?;
     let mut receipt = DeleteReceipt::claim(&session.data_dir)?;
     managed_directory(&root.join("deleted-sessions"), true)?;
     managed_directory(&archive, true)?;

@@ -22,7 +22,7 @@ from artifact import Artifact, IdentityError, digest
 from manifest import capture as capture_manifest, recorded_mapping, validate as validate_manifest
 from collect import pinned_identity
 from observations import bus_log, completed_message, deferred_ack, doctor_check, json_error, quiet_send
-from suite import Room
+from suite import Room, completions
 
 
 class InventoryDecisions(unittest.TestCase):
@@ -48,6 +48,74 @@ class InstalledRunner(unittest.TestCase):
         self.binary.write_text('#!/bin/sh\nprintf "squad 1.0.0 (commit ' + '0' * 40 + '; built seeded; target fixture)\\n"\n')
         self.binary.chmod(0o700)
         self.env = dict(PATH=os.defpath, HOME=str(self.root), TERM='dumb', SQUAD_BIN=str(self.binary))
+
+    def test_room_paths_use_real_directory_before_comparing_product_output(self):
+        alias = self.root / 'temporary alias'
+        target = self.root / 'real temporary directory'
+        target.mkdir()
+        alias.symlink_to(target, target_is_directory=True)
+        room = Room(str(self.binary), alias, {}, SimpleNamespace())
+        self.assertEqual(room.root, target.resolve())
+        self.assertEqual(room.data, target.resolve() / 'data')
+        self.assertEqual(room.home, target.resolve() / 'home')
+
+    def test_pinned_artifact_accepts_an_alias_for_the_same_executable(self):
+        alias = self.root / 'binary alias'
+        alias.symlink_to(self.binary)
+        identity = self.identity()
+        identity['executionBinary'] = str(alias)
+        artifact = Artifact(str(self.binary), supplied=identity)
+        artifact.verify()
+        self.assertEqual(artifact.identity['executionBinary'], str(alias))
+
+    def completion_room(self, advertised=None, generated=None):
+        promised = ('bash', 'zsh', 'fish', 'powershell', 'elvish')
+        advertised = promised if advertised is None else advertised
+        generated = promised if generated is None else generated
+        test = self
+
+        class ShellRoom:
+            data = test.root / 'no session data'
+
+            def invoke(room, *args, code=0, **kwargs):
+                if args == ('completions', '--help'):
+                    return SimpleNamespace(stdout='[possible values: '+', '.join(advertised)+']', stderr='')
+                if args[1] not in generated:
+                    test.assertEqual(code, 2, 'missing generation must fail an exit-0 expectation')
+                    return SimpleNamespace(stdout='', stderr=f"invalid value {args[1]}; possible values: {', '.join(advertised)}; --help")
+                test.assertEqual(code, 0)
+                text = 'squad sessions rename delete with-files ' * 10
+                if kwargs.get('json_output'):
+                    return [dict(command='completions', text=text)]
+                return SimpleNamespace(stdout=text, stderr='')
+
+        return ShellRoom()
+
+    def test_completions_accept_all_five_documented_shells(self):
+        completions(self.completion_room())
+
+    def test_completions_reject_each_removed_shell(self):
+        promised = ('bash', 'zsh', 'fish', 'powershell', 'elvish')
+        for missing in promised:
+            remaining = tuple(shell for shell in promised if shell != missing)
+            with self.subTest(missing=missing), self.assertRaises(AssertionError):
+                completions(self.completion_room(advertised=remaining, generated=remaining))
+
+    def test_completions_reject_missing_advertisement_even_when_generation_works(self):
+        promised = ('bash', 'zsh', 'fish', 'powershell', 'elvish')
+        for missing in promised:
+            with self.subTest(missing=missing), self.assertRaises(AssertionError):
+                completions(self.completion_room(advertised=tuple(s for s in promised if s != missing)))
+
+    def test_completions_reject_missing_generation_even_when_advertised(self):
+        promised = ('bash', 'zsh', 'fish', 'powershell', 'elvish')
+        for missing in promised:
+            with self.subTest(missing=missing), self.assertRaises(AssertionError):
+                completions(self.completion_room(generated=tuple(s for s in promised if s != missing)))
+
+    def test_completions_require_reviewed_contract_for_an_extra_shell(self):
+        with self.assertRaises(AssertionError):
+            completions(self.completion_room(advertised=('bash','zsh','fish','powershell','elvish','new-shell')))
 
     def owner(self, name, status, mutation=None):
         script = self.root / name
