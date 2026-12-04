@@ -360,6 +360,12 @@ pub(crate) fn try_next(
             }
         }
         squad_store::work::insert(tx, &replacement, &replacement_binding, None)?;
+        // A pending question-first answer follows the retained logical reply.
+        // Move it only after the replacement exists, preserving the foreign key.
+        tx.execute(
+            "UPDATE contest_answers SET work_id=? WHERE work_id=? AND outcome='pending'",
+            params![replacement.work_id.to_string(), work.work_id.to_string()],
+        )?;
         tx.execute("INSERT INTO census_work_inputs(work_id,values_json) SELECT ?,values_json FROM census_work_inputs WHERE work_id=?",params![replacement.work_id.to_string(),work.work_id.to_string()])?;
         for table in ["forge_inputs", "forecast_work_inputs", "negotiate_inputs"] {
             tx.execute(&format!("INSERT INTO {table}(work_id,input_json) SELECT ?,input_json FROM {table} WHERE work_id=?"), params![replacement.work_id.to_string(), work.work_id.to_string()])?;
@@ -534,3 +540,7 @@ mod tests {
 #[cfg(test)]
 #[path = "failover_tests.rs"]
 mod coverage;
+
+#[cfg(test)]
+#[path = "failover_resume_tests.rs"]
+mod resume_coverage;
