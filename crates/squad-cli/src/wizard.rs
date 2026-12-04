@@ -1843,11 +1843,31 @@ fn judge_recovery_menu(
             "No fresh ready judge answered. Rescan is selected; Back keeps saved evidence.".into(),
         );
     }
-    let mut menu = Menu::new(title, rows, exit);
-    menu.hint = if choices.is_empty() {
-        "Enter/r rescan (selected) · Esc/q back with saved trees"
+    let selected = if choices.is_empty() {
+        rows.iter()
+            .position(|row| matches!(row.action, JudgeSelection::Rescan))
+            .unwrap_or(exit)
     } else {
-        "↑/↓ choose · Enter selected action (model: save; paging: page) · Esc/q back"
+        rows.iter()
+            .position(|row| match row.action {
+                JudgeSelection::Model(index) => choices[index].free == judge_is_free(current),
+                _ => false,
+            })
+            .unwrap_or(exit)
+    };
+    for (index, row) in rows.iter_mut().enumerate() {
+        row.label = row.label.replace(" (recommended)", "");
+        if index == selected {
+            row.label.push_str(" (recommended)");
+        }
+    }
+    let mut menu = Menu::new(title, rows, exit);
+    menu.selected = selected;
+    menu.recommended = Some(selected);
+    menu.hint = if choices.is_empty() {
+        "Enter use selected (r rescan) · Esc/q back with saved trees"
+    } else {
+        "↑/↓ choose · Enter use selected (model: save; paging: page) · Esc/q back"
     }
     .into();
     menu
@@ -4379,7 +4399,7 @@ mod session_c_judge_tests {
                     insta::assert_snapshot!(format!("judge_page{page}_80x24"), rows);
                 }
                 assert!(!screen.contains("Enter save judge"), "{screen}");
-                assert!(screen.contains("Enter selected action"), "{screen}");
+                assert!(screen.contains("Enter use selected"), "{screen}");
                 assert!(matches!(
                     menu.key(crossterm::event::KeyEvent::new(
                         KeyCode::Enter,
@@ -4442,14 +4462,19 @@ mod session_c_judge_tests {
                     &picker
                 ));
                 assert!(help.is_none());
-                assert_eq!(menu.selected, menu.exit);
+                let same_class = !empty && picker.results[0].free == judge_is_free(&config);
+                assert_eq!(
+                    menu.selected,
+                    if empty || same_class { 0 } else { menu.exit }
+                );
                 let chosen = menu.key(crossterm::event::KeyEvent::new(
                     KeyCode::Enter,
                     KeyModifiers::NONE,
                 ));
                 assert!(matches!(
                     chosen,
-                    squad_tui::widgets::menu::Choice::Selected(JudgeSelection::Back)
+                    squad_tui::widgets::menu::Choice::Selected(action)
+                    if matches!((empty, same_class, action), (true, _, JudgeSelection::Rescan) | (false, true, JudgeSelection::Model(0)) | (false, false, JudgeSelection::Back))
                 ));
             }
         }

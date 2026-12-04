@@ -7,14 +7,14 @@ Change the judge
 Current judge: anthropic/claude-haiku-5.5                                       
 All 5 room members and saved PRD trees are kept. Same price class first.        
                                                                                 
-  1. [a] fixture/model0 (FREE $0)                                               
-  2. [b] fixture/model1 (FREE $0)                                               
-  3. [c] fixture/model2 (FREE $0)                                               
-  4. [d] fixture/model3 (FREE $0)                                               
-  5. [e] fixture/model4 (FREE $0)                                               
-  6. [f] fixture/model5 (FREE $0)                                               
-  7. [g] fixture/model6 (FREE $0)                                               
-  8. [i] fixture/model7 (FREE $0)                                               
+  1. [a] fixture/model0 (FREE $0.00)                                            
+  2. [b] fixture/model1 (FREE $0.00)                                            
+  3. [c] fixture/model2 (FREE $0.00)                                            
+  4. [d] fixture/model3 (FREE $0.00)                                            
+  5. [e] fixture/model4 (FREE $0.00)                                            
+  6. [f] fixture/model5 (FREE $0.00)                                            
+  7. [g] fixture/model6 (FREE $0.00)                                            
+  8. [i] fixture/model7 (FREE $0.00)                                            
 > 9. [n] More judges                                                            
      [r] Rescan judges                                                          
      [q] Back to the failed PRD                                                 
@@ -25,4 +25,4 @@ All 5 room members and saved PRD trees are kept. Same price class first.
                                                                                 
                                                                                 
                                                                                 
-↑/↓ choose · Enter selected action (model: save; paging: page) · Esc/q back
+↑/↓ choose · Enter use selected (model: save; paging: page) · Esc/q back
