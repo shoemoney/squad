@@ -327,6 +327,16 @@ async fn review_configured_followup_policy(
         let policy = threshold.parse::<f64>().unwrap();
         if enter_runs {
             assert!(expected > 2.0 && expected < policy, "{quote}");
+            let maximum = regex::Regex::new(r"at most ([0-9]+\.[0-9]+) dollars")
+                .unwrap()
+                .captures(&quote)
+                .unwrap()[1]
+                .parse::<f64>()
+                .unwrap();
+            assert!(
+                maximum < policy,
+                "The default must fit the configured threshold even at the quoted maximum: {quote}"
+            );
         } else {
             assert!(expected > policy && expected < 2.0, "{quote}");
         }
@@ -376,5 +386,5 @@ async fn review_f2_lower_configured_threshold_keeps_enter_safe() {
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn review_f2_higher_configured_threshold_allows_enter_within_policy() {
-    review_configured_followup_policy("plain-followup-expensive", "20000", "100", true).await;
+    review_configured_followup_policy("plain-followup-expensive", "20000", "500", true).await;
 }
