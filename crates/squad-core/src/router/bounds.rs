@@ -1,13 +1,10 @@
-//! Structure-derived reservation bounds for contest plans.
+//! Structure-derived reservation planning for contest plans.
 //!
-//! A plan step's input is bounded by what the step can actually receive: the
-//! frozen prompt templates, the mode's response schema, the frozen user inputs and
-//! the accepted artifacts of earlier steps, each capped by its own output ceiling.
-//! Sizes are in the same unit as ordinary dispatch (`squad_agents::context`,
-//! UTF-8 bytes plus framing), never the model's context window. Each step prices
-//! one permitted attempt at its worst case (including a repair resend), and the
-//! plan reserves every permitted attempt of every step, so a started attempt can
-//! always draw its frozen share.
+//! Input estimates combine frozen templates, schemas, user inputs and allowances
+//! for later artifacts. Word/token ratios are planning estimates unless the
+//! artifact validator independently enforces a serialized-byte cap. They do not
+//! bound arbitrary future provider text. Monetary shares remain fixed: completed
+//! request admission must refuse a call that exceeds its approved allowance.
 use crate::prompts::PromptPack;
 use rusqlite::Connection;
 use squad_protocol::*;
@@ -48,15 +45,16 @@ pub(super) fn reservation_cost(share: i64, calls: u64, attempts: i64) -> Result<
         .ok_or_else(|| invalid("Saved reservation cost exceeds micro-dollar range"))
 }
 
-/// Accepted output bytes per output token when it is re-sent in a later prompt.
-/// The ordinary estimator counts one token per byte, so this is the byte bound.
+/// Planning bytes per visible token when an artifact is re-sent later.
+/// This ratio does not impose a byte limit on unconstrained provider text.
 pub const OUTPUT_BYTES_PER_TOKEN: u64 = 4;
 /// Labels, identifiers and JSON quoting around one embedded artifact.
 pub const ARTIFACT_FRAME: u64 = 256;
 /// Role/name framing the estimator adds to the system and user messages.
 const MESSAGE_FRAME: u64 = 160;
 
-/// One accepted artifact of `visible_tokens` ceiling, as embedded in a later prompt.
+/// Planning allowance for an artifact embedded in a later prompt.
+/// Validators must independently enforce any claimed serialized-byte limit.
 // A widened u32 times four plus 256 is at most 2^34 + 252.
 pub fn artifact(visible_tokens: u32) -> u64 {
     u64::from(visible_tokens) * OUTPUT_BYTES_PER_TOKEN + ARTIFACT_FRAME
@@ -69,10 +67,11 @@ pub fn json_text(text: &str) -> u64 {
 pub fn schema_bytes(schema: serde_json::Value) -> u64 {
     schema.to_string().len() as u64
 }
-/// Generous bytes per word (about 6 on average), separator and JSON quoting included.
+/// Word-size planning allowance, including separators and JSON quoting.
+/// A legal word can exceed this average; it is not a byte upper bound.
 pub const BYTES_PER_WORD: u64 = 8;
-/// An accepted artifact whose validator enforces a word limit: the lesser of the
-/// word-limit bytes and the output ceiling bytes.
+/// The lesser word/token planning allowance, plus artifact framing.
+/// Word counts alone cannot guarantee this many serialized bytes.
 // Both inputs are widened u32; the largest product plus frame fits u64.
 pub fn limited(visible_tokens: u32, words: u32) -> u64 {
     (u64::from(words) * BYTES_PER_WORD).min(u64::from(visible_tokens) * OUTPUT_BYTES_PER_TOKEN)
@@ -125,6 +124,8 @@ pub struct Step {
     /// Frozen template bytes (see [`template`]).
     pub template: u64,
     /// `mode_schema_json` bytes (response schema plus any per-claim enums).
+    /// Pricing separately adds schema_wire_bound for a possible provider copy,
+    /// conservatively even when that model omits response_format.
     pub schema: u64,
     /// Bounded `mode_data_json` bytes, including every embedded artifact.
     pub data: u64,
@@ -143,6 +144,8 @@ pub struct Priced {
     pub shares: BTreeMap<String, i64>,
     /// Frozen first-attempt input bound by work kind.
     pub input_bounds: BTreeMap<String, u64>,
+    /// Price class selected in the preview, retained through confirmation.
+    pub price_classes: BTreeMap<String, String>,
     pub calls: u32,
     pub uncapped_reserved_micros: Option<i64>,
     pub remaining_budget_cap_micros: Option<i64>,
@@ -154,8 +157,7 @@ impl Priced {
     }
     /// Plan settings the store and the dispatch checks read.
     pub fn settings(&self) -> serde_json::Value {
-        let mut settings =
-            serde_json::json!({"attemptShares":self.shares,"stepInputBounds":self.input_bounds});
+        let mut settings = serde_json::json!({"attemptShares":self.shares,"stepInputBounds":self.input_bounds,"selectedPriceClasses":self.price_classes});
         if let Some(worst) = self.uncapped_reserved_micros {
             settings["worstCaseUsd"] = (worst as f64 / 1e6).into();
         }
@@ -250,6 +252,15 @@ fn price_internal(
             ).map_err(|e| if e.domain_code() == Some(ErrorCode::COST_UNKNOWN) {
                 StoreError::DomainOwned(ErrorCode::COST_UNKNOWN, format!("Cannot price {target} ({}) for {:?}: {}. A worst-case reservation requires both input and output prices. Choose a model with published prices, or cancel.", binding.model, step.kind, e))
             } else { e })?;
+            out.price_classes.insert(
+                binding.model.to_string(),
+                if squad_protocol::pricing_is_free(&pricing) {
+                    "free"
+                } else {
+                    "paid"
+                }
+                .into(),
+            );
             // An executor call reserves the same reasoning allowance as its request
             // (visible tokens stay V1), and only when the model reasons.
             let reasoning = if reasoning_model {
@@ -265,6 +276,7 @@ fn price_internal(
                 .template
                 .saturating_add(MESSAGE_FRAME)
                 .saturating_add(step.schema)
+                .saturating_add(squad_agents::context::schema_wire_bound(step.schema))
                 .saturating_add(step.data);
             let visible = if output_limit.is_some() {
                 let limit = output_limit.unwrap_or(u32::MAX);
@@ -290,9 +302,11 @@ fn price_internal(
                     "member": target, "model": binding.model, "step": step.kind,
                     "contextTokens": length, "requiredUpperBound": required,
                     "overBy": required.saturating_sub(context_length),
-                    "estimator": "utf8-bytes-plus-16",
+                    "estimator": squad_agents::context::ESTIMATOR,
                     "templateBytes": step.template, "messageFrameBytes": MESSAGE_FRAME,
-                    "schemaBytes": step.schema, "dataBytes": step.data,
+                    "schemaBytes": step.schema,
+                    "wireSchemaBytes": squad_agents::context::schema_wire_bound(step.schema),
+                    "dataBytes": step.data,
                     "repairBytes": repair_input.saturating_sub(own_input),
                     "visibleOutputTokens": visible, "reasoningTokens": reasoning,
                     "safetyTokens": safety,
@@ -433,6 +447,36 @@ pub fn catalog_ceiling(models: &[Model], steps: &[Step]) -> Result<f64> {
 mod fee_tests {
     use super::*;
     #[test]
+    fn preview_funds_prompt_schema_and_separate_wire_copy() {
+        let db = Connection::open_in_memory().unwrap();
+        db.execute_batch("CREATE TABLE catalog (slug TEXT, context_length INTEGER, pricing_json TEXT, supported_params_json TEXT, max_output INTEGER); INSERT INTO catalog VALUES ('fixture/model',1000000,'{\"prompt\":\"0.000001\",\"completion\":\"0\"}','[]',65536);").unwrap();
+        let bindings = BTreeMap::from([(
+            "member".into(),
+            ExecutorBinding {
+                model: "fixture/model".parse().unwrap(),
+                effort: ReasoningEffort::Low,
+            },
+        )]);
+        let step = Step {
+            kind: WorkKind::Reply,
+            target: "member".into(),
+            alternatives: vec![],
+            template: 100,
+            schema: 830,
+            data: 100,
+            visible: 100,
+            calls: 1,
+            attempts: 1,
+            repair_extra: None,
+        };
+        let expected =
+            100 + MESSAGE_FRAME + 830 + squad_agents::context::schema_wire_bound(830) + 100;
+        let priced = price(&db, &bindings, &[step]).unwrap();
+        assert_eq!(priced.input_bounds["reply"], expected);
+        assert_eq!(priced.reserved_micros, expected as i64);
+    }
+
+    #[test]
     fn saved_reservation_cost_checks_signed_and_overflow_boundaries() {
         assert_eq!(reservation_cost(0, 1, 3).unwrap(), 0);
         assert_eq!(reservation_cost(1, 1, 1).unwrap(), 1);
@@ -555,6 +599,10 @@ mod fee_tests {
         }];
         let priced = price(&db, &bindings, &steps).unwrap();
         assert!((priced.estimated_usd - 0.06).abs() < 1e-12);
+        assert_eq!(
+            priced.settings()["selectedPriceClasses"]["perplexity/sonar-pro-search"],
+            "paid"
+        );
         assert_eq!(priced.reserved_micros, 120000);
         db.execute(
             "UPDATE catalog SET pricing_json=?",

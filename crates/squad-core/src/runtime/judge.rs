@@ -19,18 +19,25 @@ pub(super) struct Executor {
     pub crosscheck: Arc<Runner>,
 }
 impl squad_agents::worker::WorkExecutor for Executor {
+    fn admission_after_render(&self, grant: &ExecutionGrant) -> bool {
+        grant.work.kind.new_mode_kind().is_some()
+    }
+
     fn estimate_input<'a>(
         &'a self,
         context: &'a AgentContext,
         grant: &'a ExecutionGrant,
     ) -> std::pin::Pin<Box<dyn std::future::Future<Output = Option<u64>> + Send + 'a>> {
         Box::pin(async move {
-            if grant.work.kind != WorkKind::JudgeTournament {
+            if !matches!(
+                grant.work.kind,
+                WorkKind::Judge | WorkKind::JudgeRound | WorkKind::JudgeTournament
+            ) {
                 return None;
             }
             let mut grant = grant.clone();
             let (request, ..) = self.crosscheck.prepare(context, &mut grant).await.ok()?;
-            Some(squad_agents::context::estimate(&request.messages))
+            Some(squad_agents::context::estimate_request(&request))
         })
     }
     fn execute<'a>(
@@ -374,7 +381,7 @@ impl Runner {
             let reservation = request.body().map_err(|_| ReaderError::NotRunnable)?["max_tokens"]
                 .as_u64()
                 .ok_or(ReaderError::NotRunnable)?;
-            if squad_agents::context::estimate(&request.messages)
+            if squad_agents::context::estimate_request(&request)
                 > squad_agents::context::input_budget(u64::from(model.context_length), reservation)
             {
                 return Err(ReaderError::NotRunnable);
@@ -390,7 +397,7 @@ impl Runner {
             let reservation = request.body().map_err(|_| ReaderError::NotRunnable)?["max_tokens"]
                 .as_u64()
                 .ok_or(ReaderError::NotRunnable)?;
-            if squad_agents::context::estimate(&request.messages)
+            if squad_agents::context::estimate_request(&request)
                 > squad_agents::context::input_budget(u64::from(model.context_length), reservation)
             {
                 return Err(ReaderError::NotRunnable);
@@ -554,7 +561,7 @@ impl Runner {
         let reservation = request.body().map_err(|_| ReaderError::NotRunnable)?["max_tokens"]
             .as_u64()
             .ok_or(ReaderError::NotRunnable)?;
-        if squad_agents::context::estimate(&request.messages)
+        if squad_agents::context::estimate_request(&request)
             > squad_agents::context::input_budget(u64::from(model.context_length), reservation)
         {
             return Err(ReaderError::NotRunnable);

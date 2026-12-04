@@ -476,3 +476,196 @@ fn capped_plan_rollover_uses_only_the_new_days_available_headroom() {
         tx.commit()?;Ok(())
     }).unwrap();
 }
+
+#[test]
+fn ended_no_id_failures_keep_unknown_hold_until_an_authoritative_receipt() {
+    for outcome in [UsageOutcome::Failed, UsageOutcome::Cancelled] {
+        let store = Store::open(":memory:").unwrap();
+        let grant = grant();
+        store.call(move |db| {
+            let tx = db.transaction()?;
+            let day = "2026-12-04";
+            a::reserve(&tx, "ambiguous-call", Some(grant.work.work_id), day, 500_000, 1_000_000)?;
+            a::start(&tx, &grant, chrono::Utc::now(), day, 1_000_000)?;
+            let record = usage(&grant, day, None, outcome.clone());
+            a::reconcile(&tx, &record)?;
+            a::reconcile(&tx, &record)?;
+            let spend = a::daily(&tx, day)?;
+            assert_eq!((spend.spent_micros, spend.reserved_micros, spend.unknown_calls),
+                (0, 500_000, 1), "an absent generation ID is not a zero-cost receipt");
+            let attempt: (Option<i64>, bool, bool) = tx.query_row(
+                "SELECT reported_cost_micros,unresolved,ended_at IS NOT NULL FROM attempts WHERE work_id=? AND attempt=1",
+                [grant.work.work_id.to_string()], |row|Ok((row.get(0)?,row.get(1)?,row.get(2)?)))?;
+            assert_eq!(attempt, (None,true,true));
+            assert!(a::admit(&tx,day,500_001,1_000_000).is_err(),"unknown paid work cannot fund another request");
+            let receipt=usage(&grant,day,Some(0.125),outcome.clone());
+            a::reconcile(&tx,&receipt)?;
+            a::reconcile(&tx,&receipt)?;
+            let spend=a::daily(&tx,day)?;
+            assert_eq!((spend.spent_micros,spend.reserved_micros,spend.unknown_calls),(125_000,0,0));
+            // An authoritative zero remains a valid idempotent correction.
+            a::reconcile(&tx,&usage(&grant,day,Some(0.0),outcome))?;
+            let spend=a::daily(&tx,day)?;
+            assert_eq!((spend.spent_micros,spend.reserved_micros,spend.unknown_calls),(0,0,0));
+            tx.commit()?; Ok(())
+        }).unwrap();
+    }
+}
+
+#[test]
+fn lost_id_finalization_is_bounded_conservative_and_correctable() {
+    let store = Store::open(":memory:").unwrap();
+    let grant = grant();
+    store.call(move |db| {
+        let tx = db.transaction()?;
+        let day = "2026-12-04";
+        let now = chrono::Utc::now();
+        a::reserve(&tx,"lost-id",Some(grant.work.work_id),day,500_000,1_000_000)?;
+        a::start(&tx,&grant,now,day,1_000_000)?;
+        let record=usage(&grant,day,None,UsageOutcome::Failed);
+        a::reconcile(&tx,&record)?;
+        assert!(a::finalize_lost_ids(&tx, now)?.is_empty(),"allow delayed receipts five minutes");
+        let final_at=now+chrono::Duration::minutes(6);
+        assert_eq!(a::finalize_lost_ids(&tx,final_at)?,vec![(grant.work.work_id,500_000)]);
+        assert!(a::finalize_lost_ids(&tx,final_at)?.is_empty(),"finalization is idempotent");
+        let spend=a::daily(&tx,day)?;
+        assert_eq!((spend.spent_micros,spend.reserved_micros,spend.unknown_calls),(500_000,0,0));
+        let evidence:(Option<i64>,Option<f64>,Option<f64>)=tx.query_row(
+            "SELECT reported_cost_micros,estimated_cost_usd,json_extract(usage_json,'$.costUsd') FROM attempts WHERE work_id=?",
+            [grant.work.work_id.to_string()],|r|Ok((r.get(0)?,r.get(1)?,r.get(2)?)))?;
+        assert_eq!(evidence,(None,Some(0.5),None),"a conservative charge is not a provider receipt");
+        assert_eq!(a::budget(&tx,day,1_000_000)?.estimated_usd,0.5,"budget events disclose conservative spend estimates");
+        let mut late_id = usage(&grant,day,None,UsageOutcome::Failed);
+        late_id.provider_request_id=Some("late-generation".into());
+        late_id.ended_at=None; // A pending account snapshot must not erase the terminal state.
+        a::reconcile(&tx,&late_id)?;
+        a::reconcile(&tx,&late_id)?;
+        assert!(a::finalize_lost_ids(&tx,final_at)?.is_empty(),"a late ID cannot replace an existing estimate with zero");
+        let resumed:(bool,Option<String>,bool)=tx.query_row("SELECT unresolved,provider_request_id,ended_at IS NOT NULL FROM attempts WHERE work_id=?",[grant.work.work_id.to_string()],|r|Ok((r.get(0)?,r.get(1)?,r.get(2)?)))?;
+        assert_eq!(resumed,(false,Some("late-generation".into()),true),"late IDs are recoverable through estimated rows without reopening a settled hold");
+        let spend=a::daily(&tx,day)?;
+        assert_eq!((spend.spent_micros,spend.reserved_micros,spend.unknown_calls),(500_000,0,0));
+        a::reconcile(&tx,&usage(&grant,day,Some(0.125),UsageOutcome::Failed))?;
+        a::reconcile(&tx,&usage(&grant,day,Some(0.125),UsageOutcome::Failed))?;
+        let spend=a::daily(&tx,day)?;
+        assert_eq!((spend.spent_micros,spend.reserved_micros,spend.unknown_calls),(125_000,0,0));
+        assert_eq!(a::budget(&tx,day,1_000_000)?.estimated_usd,0.,"an actual receipt removes the estimate marker");
+        a::reconcile(&tx,&late_id)?;
+        assert_eq!(a::daily(&tx,day)?.unknown_calls,0,"a stale ID cannot reopen an authoritative receipt");
+        a::reconcile(&tx,&usage(&grant,day,Some(1.25),UsageOutcome::Failed))?;
+        a::reconcile(&tx,&usage(&grant,day,Some(1.25),UsageOutcome::Failed))?;
+        assert_eq!(a::daily(&tx,day)?.spent_micros,1_250_000,"higher corrections record reality, even beyond the daily limit");
+        assert!(a::admit(&tx,day,1,1_000_000).is_err());
+        tx.commit()?;Ok(())
+    }).unwrap();
+}
+
+#[test]
+fn conservative_settlement_retains_integer_microdollars_above_float_precision() {
+    let store = Store::open(":memory:").unwrap();
+    let grant = grant();
+    store
+        .call(move |db| {
+            let day = "2026-12-04";
+            let now = chrono::Utc::now();
+            let amount = 9_007_199_254_740_993_i64;
+            a::reserve(
+                db,
+                "large-lost-id",
+                Some(grant.work.work_id),
+                day,
+                amount,
+                amount,
+            )?;
+            a::start(db, &grant, now, day, amount)?;
+            a::reconcile(db, &usage(&grant, day, None, UsageOutcome::Failed))?;
+            assert_eq!(
+                a::finalize_lost_ids(db, now + chrono::Duration::minutes(6))?,
+                vec![(grant.work.work_id, amount)]
+            );
+            let settled: i64 = db.query_row(
+                "SELECT settled_cost_micros FROM attempts WHERE work_id=?",
+                [grant.work.work_id.to_string()],
+                |row| row.get(0),
+            )?;
+            assert_eq!(
+                settled, amount,
+                "the display float is never the accounting authority"
+            );
+            assert_eq!(a::daily(db, day)?.spent_micros, amount);
+            Ok(())
+        })
+        .unwrap();
+}
+
+#[test]
+fn completed_and_known_id_missing_receipts_finalize_and_partial_cost_settles() {
+    for known_id in [true, false] {
+        let store = Store::open(":memory:").unwrap();
+        let grant = grant();
+        store
+            .call(move |db| {
+                let day = "2026-12-04";
+                let now = chrono::Utc::now();
+                a::reserve(
+                    db,
+                    "missing",
+                    Some(grant.work.work_id),
+                    day,
+                    500_000,
+                    1_000_000,
+                )?;
+                a::start(db, &grant, now, day, 1_000_000)?;
+                let mut record = usage(&grant, day, None, UsageOutcome::Completed);
+                record.usage = None;
+                record.provider_request_id = known_id.then(|| "gen-missing".into());
+                a::reconcile(db, &record)?;
+                assert_eq!(
+                    a::finalize_lost_ids(db, now + chrono::Duration::minutes(6))?,
+                    vec![(grant.work.work_id, 500_000)]
+                );
+                assert!(a::finalize_lost_ids(db, now + chrono::Duration::minutes(7))?.is_empty());
+                record
+                    .provider_metadata
+                    .insert("authoritative_cost_usd".into(), serde_json::json!(0.125));
+                a::reconcile(db, &record)?;
+                a::reconcile(db, &record)?;
+                let spend = a::daily(db, day)?;
+                assert_eq!(
+                    (
+                        spend.spent_micros,
+                        spend.reserved_micros,
+                        spend.unknown_calls
+                    ),
+                    (125_000, 0, 0)
+                );
+                let reported: i64 =
+                    db.query_row("SELECT reported_cost_micros FROM attempts", [], |r| {
+                        r.get(0)
+                    })?;
+                assert_eq!(reported, 125_000);
+                Ok(())
+            })
+            .unwrap();
+    }
+}
+
+#[test]
+fn crashed_running_attempt_finalizes_only_after_its_live_lease_expires() {
+    let store = Store::open(":memory:").unwrap();
+    let event = support::event(&store);
+    let mut grant = grant();
+    grant.work.trigger_event_id = event.base.id;
+    store.call(move |db| {
+        let day="2026-12-04";
+        let now=chrono::Utc::now();
+        squad_store::work::insert(db,&grant.work,&grant.binding,None)?;
+        db.execute("UPDATE work SET status='running',attempt=1,history_through=1,lease_owner=?,lease_until=? WHERE work_id=?",rusqlite::params![serde_json::to_string(&grant.owner)?,(now+chrono::Duration::minutes(10)).to_rfc3339(),grant.work.work_id.to_string()])?;
+        a::reserve(db,"crash",Some(grant.work.work_id),day,500_000,1_000_000)?;
+        a::start(db,&grant,now,day,1_000_000)?;
+        assert!(a::finalize_lost_ids(db,now+chrono::Duration::minutes(6))?.is_empty(),"future lease protects genuinely running work");
+        assert_eq!(a::finalize_lost_ids(db,now+chrono::Duration::minutes(11))?,vec![(grant.work.work_id,500_000)],"stale running status cannot strand a hold after a crash");
+        assert_eq!(a::daily(db,day)?.spent_micros,500_000);
+        Ok(())
+    }).unwrap();
+}

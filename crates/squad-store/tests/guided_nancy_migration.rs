@@ -23,9 +23,9 @@ fn v23() -> Connection {
     }
     db
 }
-// Schema 26 intentionally updates judge-slot constraints; all other objects must survive unchanged.
+// Schemas 26 and 28 intentionally update judge/entrant slot constraints; all other objects survive unchanged.
 fn dependents(db: &Connection) -> Vec<(String, String, String)> {
-    db.prepare("SELECT type,name,sql FROM sqlite_schema WHERE tbl_name='work' AND type IN ('index','trigger') AND sql IS NOT NULL AND name NOT IN ('work_round_judge_idx','tournament_jury_case_slot','tournament_judge_round_slot','tournament_judge_round_slot_update','work_replacement_requires_failure','work_replacement_insert_guard','work_replaced_stays_terminal') ORDER BY name").unwrap()
+    db.prepare("SELECT type,name,sql FROM sqlite_schema WHERE tbl_name='work' AND type IN ('index','trigger') AND sql IS NOT NULL AND name NOT IN ('tournament_work_slot','work_round_judge_idx','tournament_jury_case_slot','tournament_judge_round_slot','tournament_judge_round_slot_update','work_replacement_requires_failure','work_replacement_insert_guard','work_replaced_stays_terminal') ORDER BY name").unwrap()
         .query_map([], |r| Ok((r.get(0)?,r.get(1)?,r.get(2)?))).unwrap().map(Result::unwrap).collect()
 }
 #[test]
