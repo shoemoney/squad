@@ -479,7 +479,10 @@ impl CensusReport {
                     "census.rate" => "gap review",
                     other => other,
                 };
-                headline.push_str(&format!(" Missing: @{} · {phase}.", missing.member));
+                headline.push_str(&format!(
+                    " Missing: @{} · {phase} (did not contribute to this phase).",
+                    missing.member
+                ));
             }
         }
         headline

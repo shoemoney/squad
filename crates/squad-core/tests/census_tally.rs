@@ -289,4 +289,5 @@ fn opening_keeps_unresolved_count_and_missing_review_phase() {
     assert!(opening.contains("Confirmed ledger gaps: 0"));
     assert!(opening.contains("unresolved ledger gaps: 1"));
     assert!(opening.contains("Missing: @bonsai · gap review"));
+    assert!(opening.contains("did not contribute to this phase"));
 }
