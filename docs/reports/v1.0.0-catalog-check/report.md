@@ -129,4 +129,4 @@ tag, force-push, API key or model-generation endpoint was used.
 
 ## Runtime retirement follow-up
 
-See [the runtime report](retirement-runtime/report.md) for the shared retirement gate, explicit proof choices, regression evidence and remaining interactive startup-menu integration. That menu remains blocked by the resolution-function/proof-command scope.
+See [the runtime report](retirement-runtime/report.md) for the shared retirement gate, explicit proof choices, regression evidence and remaining interactive startup-menu integration. The in-app chooser belongs to its separately assigned owner. See [the request-boundary follow-up](request-boundaries/report.md) for setup/health enforcement, frozen durable work admission, unpriced refresh refusal and current regression evidence.

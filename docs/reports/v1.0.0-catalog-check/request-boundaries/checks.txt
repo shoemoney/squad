@@ -1,0 +1,268 @@
+request-boundaries-red
+   Compiling squad-test-support v0.9.0-beta.1 (/Users/shoemoney/.t3/worktrees/Squad/fix-v1.0.0-catalog-refr-9b73843b2132bac1/crates/squad-test-support)
+   Compiling squad-agents v0.9.0-beta.1 (/Users/shoemoney/.t3/worktrees/Squad/fix-v1.0.0-catalog-refr-9b73843b2132bac1/crates/squad-agents)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 57.92s
+     Running tests/retired_request_boundaries.rs (/Users/shoemoney/squad-catalog-request-target/debug/build/squad-agents/66ba72e0390606a1/out/retired_request_boundaries-66ba72e0390606a1)
+
+running 1 test
+test retired_health_probe_and_stream_never_form_a_wire_body_or_send ... FAILED
+
+failures:
+
+---- retired_health_probe_and_stream_never_form_a_wire_body_or_send stdout ----
+
+thread 'retired_health_probe_and_stream_never_form_a_wire_body_or_send' (8776525) panicked at crates/squad-agents/tests/retired_request_boundaries.rs:21:5:
+a retired wire body was formed
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    retired_health_probe_and_stream_never_form_a_wire_body_or_send
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+error: test failed, to rerun pass `-p squad-agents --test retired_request_boundaries`
+
+setup-snapshot-red
+   Compiling insta v1.49.0
+   Compiling wiremock v0.6.5
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 40.91s
+     Running tests/retired_catalog.rs (/Users/shoemoney/squad-catalog-request-target/debug/build/squad-core/71effbd540f884d9/out/retired_catalog-71effbd540f884d9)
+
+running 1 test
+test setup_snapshot_cannot_ping_a_retired_saved_judge_or_member ... FAILED
+
+failures:
+
+---- setup_snapshot_cannot_ping_a_retired_saved_judge_or_member stdout ----
+
+thread 'setup_snapshot_cannot_ping_a_retired_saved_judge_or_member' (8784212) panicked at crates/squad-core/tests/retired_catalog.rs:18:9:
+a retired setup snapshot was admitted
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    setup_snapshot_cannot_ping_a_retired_saved_judge_or_member
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 5 filtered out; finished in 0.16s
+
+error: test failed, to rerun pass `-p squad-core --test retired_catalog`
+
+durable-binding-red
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.90s
+     Running tests/router_store.rs (/Users/shoemoney/squad-catalog-request-target/debug/build/squad-core/7e4bdf0528650d2f/out/router_store-7e4bdf0528650d2f)
+
+running 1 test
+test old_durable_binding_is_refused_even_when_current_roster_is_allowed ... FAILED
+
+failures:
+
+---- old_durable_binding_is_refused_even_when_current_roster_is_allowed stdout ----
+
+thread 'old_durable_binding_is_refused_even_when_current_roster_is_allowed' (8784745) panicked at crates/squad-core/tests/router_store.rs:58:5:
+assertion `left == right` failed: an executor request was authorized from the retired frozen binding
+  left: 1
+ right: 0
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    old_durable_binding_is_refused_even_when_current_roster_is_allowed
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 18 filtered out; finished in 0.13s
+
+error: test failed, to rerun pass `-p squad-core --test router_store`
+
+scan-plan-red
+   Compiling squad-test-support v0.9.0-beta.1 (/Users/shoemoney/.t3/worktrees/Squad/fix-v1.0.0-catalog-refr-9b73843b2132bac1/crates/squad-test-support)
+   Compiling clap_complete v4.6.12
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 1m 52s
+     Running unittests src/lib.rs (/Users/shoemoney/squad-catalog-request-target/debug/build/squad-cli/7aac69b5b863d0a6/out/squad_cli-7aac69b5b863d0a6)
+
+running 1 test
+test wizard::scan_plan::tests::retired_saved_member_and_judge_have_no_scan_request_target ... FAILED
+
+failures:
+
+---- wizard::scan_plan::tests::retired_saved_member_and_judge_have_no_scan_request_target stdout ----
+
+thread 'wizard::scan_plan::tests::retired_saved_member_and_judge_have_no_scan_request_target' (8802802) panicked at crates/squad-cli/src/wizard/scan_plan.rs:150:9:
+a member request target was formed
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    wizard::scan_plan::tests::retired_saved_member_and_judge_have_no_scan_request_target
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 141 filtered out; finished in 0.00s
+
+error: test failed, to rerun pass `-p squad-cli --lib`
+
+request-boundaries-green
+warning: `package.homepage` is redundant with `package.repository`
+  --> crates/squad-cli/Cargo.toml:10:12
+   |
+ 7 | repository.workspace = true
+   | ----------
+...
+10 | homepage = "https://github.com/shoemoney/squad"
+   |            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+   |
+   = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `squad-cli` (manifest) generated 1 warning
+   Compiling squad-agents v0.9.0-beta.1 (/Users/shoemoney/.t3/worktrees/Squad/fix-v1.0.0-catalog-refr-9b73843b2132bac1/crates/squad-agents)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 2.69s
+     Running tests/retired_request_boundaries.rs (/Users/shoemoney/squad-catalog-request-target/debug/build/squad-agents/66ba72e0390606a1/out/retired_request_boundaries-66ba72e0390606a1)
+
+running 3 tests
+test retired_health_probe_and_stream_never_form_a_wire_body_or_send ... ok
+test keep_cannot_authorize_a_model_missing_from_fresh_inventory ... ok
+test explicit_keep_is_verified_and_scoped_to_one_client ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+
+setup-snapshot-green
+   | ----------
+...
+10 | homepage = "https://github.com/shoemoney/squad"
+   |            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+   |
+   = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `squad-cli` (manifest) generated 1 warning
+   Compiling squad-agents v0.9.0-beta.1 (/Users/shoemoney/.t3/worktrees/Squad/fix-v1.0.0-catalog-refr-9b73843b2132bac1/crates/squad-agents)
+   Compiling squad-core v0.9.0-beta.1 (/Users/shoemoney/.t3/worktrees/Squad/fix-v1.0.0-catalog-refr-9b73843b2132bac1/crates/squad-core)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 19.13s
+     Running tests/retired_catalog.rs (/Users/shoemoney/squad-catalog-request-target/debug/build/squad-core/71effbd540f884d9/out/retired_catalog-71effbd540f884d9)
+
+running 6 tests
+test setup_snapshot_cannot_ping_a_retired_saved_judge_or_member ... ok
+test cached_alias_retirement_stops_before_health_or_runtime_calls ... ok
+test saved_setting_retirement_is_disclosed_before_checks ... ok
+test resumed_selection_retirement_is_disclosed ... ok
+test skipped_health_checks_cannot_bypass_retirement ... ok
+test newly_probed_alias_retirement_stops_before_health_or_runtime_calls ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.49s
+
+
+durable-binding-green
+running 19 tests
+test failed_sql_commit_has_no_receipt_feed_or_durable_acceptance ... ok
+test rollback_restores_events_variables_and_counters ... ok
+test held_delivery_preserves_source_order_identity_and_deduplicates ... ok
+test admission_fifo_does_not_depend_on_uuid_random_tails ... ok
+test old_durable_binding_is_refused_even_when_current_roster_is_allowed ... ok
+test bus_publishes_only_after_commit_and_wakeups_coalesce ... ok
+test commit_groups_and_receipts_precede_resolution ... ok
+test runtime_constructs_only_the_requested_executor_capabilities ... ok
+test teaching_settings_show_current_values_acknowledge_changes_and_share_help ... ok
+test ownership_and_frozen_contexts_use_real_store ... ok
+test result_work_history_and_actual_cost_commit_once ... ok
+test clear_fences_readers_and_preserves_monotonic_allocations ... ok
+test deliberate_quote_sharing_exposes_only_frozen_selected_content ... ok
+test repairs_are_case_bound_and_step_contexts_exclude_ordinary_history ... ok
+test recipient_admission_is_independent_and_judging_allocates_only_case_work ... ok
+test repeated_start_keeps_funded_price_and_hold_after_catalog_change ... ok
+test storage_ceiling_refuses_new_generation_but_keeps_cleanup_and_history ... ok
+test all_exclusions_are_frozen_for_every_supported_roster_size ... ok
+test ingress_saturation_cannot_lose_durable_work ... ok
+
+test result: ok. 19 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 7.99s
+
+
+scan-plan-green
+  --> crates/squad-cli/Cargo.toml:10:12
+   |
+ 7 | repository.workspace = true
+   | ----------
+...
+10 | homepage = "https://github.com/shoemoney/squad"
+   |            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+   |
+   = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `squad-cli` (manifest) generated 1 warning
+   Compiling squad-agents v0.9.0-beta.1 (/Users/shoemoney/.t3/worktrees/Squad/fix-v1.0.0-catalog-refr-9b73843b2132bac1/crates/squad-agents)
+   Compiling squad-core v0.9.0-beta.1 (/Users/shoemoney/.t3/worktrees/Squad/fix-v1.0.0-catalog-refr-9b73843b2132bac1/crates/squad-core)
+   Compiling squad-tui v0.9.0-beta.1 (/Users/shoemoney/.t3/worktrees/Squad/fix-v1.0.0-catalog-refr-9b73843b2132bac1/crates/squad-tui)
+   Compiling squad-cli v0.9.0-beta.1 (/Users/shoemoney/.t3/worktrees/Squad/fix-v1.0.0-catalog-refr-9b73843b2132bac1/crates/squad-cli)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 33.63s
+     Running unittests src/lib.rs (/Users/shoemoney/squad-catalog-request-target/debug/build/squad-cli/7aac69b5b863d0a6/out/squad_cli-7aac69b5b863d0a6)
+
+running 1 test
+test wizard::scan_plan::tests::retired_saved_member_and_judge_have_no_scan_request_target ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 141 filtered out; finished in 0.00s
+
+
+python-red
+F
+======================================================================
+FAIL: test_unpriced_paid_write_stops_before_any_output_and_audit_never_acknowledges_it (__main__.AuditTests.test_unpriced_paid_write_stops_before_any_output_and_audit_never_acknowledges_it)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/var/folders/l0/0t54f2kj3p3gv1710klgvhym0000gp/T/tmp1s58ik9v/test-catalog-audit.py", line 50, in test_unpriced_paid_write_stops_before_any_output_and_audit_never_acknowledges_it
+    with self.assertRaises(ValueError) as refusal:
+         ~~~~~~~~~~~~~~~~~^^^^^^^^^^^^
+AssertionError: ValueError not raised
+
+----------------------------------------------------------------------
+Ran 1 test in 0.005s
+
+FAILED (failures=1)
+
+
+python-audit
+........
+----------------------------------------------------------------------
+Ran 8 tests in 0.017s
+
+OK
+
+
+python-comparison
+.....Switched to a new branch 'automation/model-catalog'
+Switched to a new branch 'automation/model-catalog'
+Switched to a new branch 'automation/model-catalog-123-1'
+Switched to a new branch 'automation/model-catalog'
+......
+----------------------------------------------------------------------
+Ran 11 tests in 1.979s
+
+OK
+
+
+schema
+Installed 5 packages in 5ms
+catalog.json: schema valid
+crates/squad-agents/src/catalog/builtin-catalog.json: schema valid
+
+known-capture
+Committed followup capture: all 38 baselines acknowledged; no new drift.
+Historical capture was audited without --write; repository reports and data unchanged.
+
+shipped-price-red
+F
+======================================================================
+FAIL: test_unpriced_shipped_paid_entry_fails_even_with_valid_live_baseline (__main__.AuditTests.test_unpriced_shipped_paid_entry_fails_even_with_valid_live_baseline)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/shoemoney/.t3/worktrees/Squad/fix-v1.0.0-catalog-refr-9b73843b2132bac1/scripts/test-catalog-audit.py", line 82, in test_unpriced_shipped_paid_entry_fails_even_with_valid_live_baseline
+    self.assertTrue(any("UNPRICED_MODEL" in problem for problem in problems), problems)
+    ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: False is not true : []
+
+----------------------------------------------------------------------
+Ran 1 test in 0.004s
+
+FAILED (failures=1)
+
+final-python-audit
+.........
+----------------------------------------------------------------------
+Ran 9 tests in 0.025s
+
+OK

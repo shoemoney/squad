@@ -211,3 +211,19 @@ free router; none is a current built-in entrant or judge. The release snapshot
 now has 20 served IDs (9 free, 11 paid). See
 [the complete audit](reports/v1.0.0-catalog-check/report.md) for all 38 distinct
 IDs across hints and snapshot, live limits, supported parameters and prices.
+
+Refresh refuses every listed model with missing, malformed or nonfinite pricing
+before writing any output. The error names each model and offers **Skip that
+model (recommended)** or **Stop without writing**. In a noninteractive shell,
+`--skip-unpriced MODEL_ID` explicitly retains its last valid snapshot/baseline
+(or omits an entry with no valid prior price); the audit still fails until the
+provider supplies valid pricing. A matching or manually edited baseline cannot
+acknowledge an unpriced paid entry. Audits also reject unpriced shipped snapshot
+rows independently of live metadata; fresh valid provider prices can repair them
+through regeneration.
+
+Retirement checks also precede setup scan targets, every health/proof request,
+and durable attempt admission. Old work rechecks its frozen concrete model even
+when the current alias resolves elsewhere: it is refused without a provider body,
+attempt charge or silent replacement. Explicit proof Keep permissions reconfirm
+the exact ID in fresh provider metadata and apply only to that client for this run.

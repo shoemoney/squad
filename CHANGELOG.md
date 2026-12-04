@@ -15,6 +15,9 @@ Changes since v0.9.0-beta.1.
 
 ### Model catalog
 
+- **Fixed:** Refuse retired setup scan targets and frozen resumed work before request formation; scope explicit proof Keep decisions to a freshly verified client.
+- **Fixed:** Stop catalog refresh before writing unpriced paid entries; offer explicit skip/stop choices and keep missing-price audits failing regardless of baseline.
+
 - **Fixed:** Disclose retired saved bindings before startup checks and require an explicit run-local choice for retired proof selections. Cached and newly probed alias targets pass the same retirement check before health checks or execution.
 - **Fixed:** Baseline hint-only metadata and acknowledged catalog retirements; reject stale refresh captures and keep historical missing hints from blocking proposals.
 
