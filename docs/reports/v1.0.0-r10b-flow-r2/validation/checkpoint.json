@@ -118,8 +118,9 @@
   },
   "guided_pty": {
     "first_pass": "18/18 in full CLI gate; 17 journeys and one split-draw check",
-    "remaining_repetitions": 9,
-    "status": "queued behind full CLI and template follow-up; serial CI profile"
+    "remaining_repetitions": 8,
+    "status": "all completed stress iterations pass; continuing serially",
+    "completed_runs_per_journey": 2
   },
   "cli": {
     "selected": 782,
