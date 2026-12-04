@@ -23,6 +23,11 @@ fn build() -> Vec<DetailHelp> {
     group!(envelopes::FinishReason, [Transcript, Detail], {Stop => "The model finished its reply normally. Read it before quoting or asking a follow-up.",Length => "The reply reached its output limit and may be incomplete. Ask for a shorter answer or a focused continuation.",ContentFilter => "The provider filtered this reply. Rephrase the request or choose a suitable model; retrying unchanged may give the same result."});
     group!(envelopes::PresenceStatus, [Participants], {Idle => "This member is ready. Address it by name or choose it for a task.",Thinking => "This member is preparing a reply. Wait or stop the active work if it is no longer needed.",Streaming => "This member is sending its reply. Read incoming text or stop active work.",Error => "This participant reported a problem. Read its diagnostic before choosing another model or retrying a failed ordinary reply.",Offline => "This member is unavailable. Use /models or /ping to check it, or choose another member."});
     group!(envelopes::WorkStatus, [Transcript, Detail, Debug], {Queued => "This reply is queued. Wait for the result or stop it. Queued work can already be in provider execution.",Running => "This reply is in progress. Wait for the result or stop it.",Completed => "This reply completed. Read, quote or copy it. Final billing may settle later.",Failed => "This reply failed. Read its cause. Only an ordinary reply that still offers retry can be retried with t after focusing it.",Cancelled => "This work was cancelled. Recall or edit the original message to start again. A cancelled reply cannot use retry."});
+    group!(free_quota::FreeQuotaReleaseReason, [FreeQuota, Transcript, Detail], {
+        ProviderReset => "The provider's free allowance reset. Saved work is waiting to start again; no paid continuation was approved.",
+        ManualReopen => "You reopened saved work on free models. It is waiting to start; no paid continuation was approved.",
+        PaidApproval => "You approved paid continuation for this contest. Saved work is waiting to start within the approved quote and spending limits."
+    });
     group!(grill::GrillPassReason, [Grill, Reports, Detail], {Pass => "The reviewer supplied no further question for this pass. Read the revised plan before continuing.",Timeout => "This participant missed the response deadline. Remaining work may continue. Check the final outcome before starting again.",Error => "This participant reported a problem. Read its diagnostic before choosing another model or retrying a failed ordinary reply."});
     group!(negative_nancy::ReasonStatus, [NegativeNancy, Reports, Detail], {FixedByRevision => "The revision addressed this reason. Check the change before treating the risk as resolved.",Survived => "This concern survived review. Read its supporting evidence before patching or accepting the risk.",NewAfterRevision => "This reason first appeared after the rewrite. Review it together with the revised plan."});
     group!(trace::TraceClaimStatus, [Trace, TraceClaim, Reports, Detail], {Supported => "The source supports this claim. Read the quotation in its original context before relying on it.",Disputed => "Sources or reviewers disagree about this claim. Compare quotations and qualify your conclusion.",Unsupported => "The supplied source does not support this claim. Remove it or supply better source material.",Unverified => "This claim has not been verified. Keep it uncertain until a source check succeeds."});
@@ -40,6 +45,7 @@ pub fn contains(value: &serde_json::Value, wire: &str) -> bool {
                     | "finishReason"
                     | "forfeitReason"
                     | "reasonCode"
+                    | "releaseReason"
                     | "passReason"
                     | "reason"
             ) && value.as_str() == Some(wire))

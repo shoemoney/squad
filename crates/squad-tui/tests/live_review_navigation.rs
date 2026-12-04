@@ -421,7 +421,7 @@ async fn quota_controller_journey(size: (u16, u16)) {
     );
     key(&mut paused, KeyCode::Enter);
     assert!(
-        paused.quit && paused.pending.is_none(),
+        !paused.quit && paused.pending.is_none(),
         "recommended Wait preserves the saved task without paid approval"
     );
     assert_eq!(

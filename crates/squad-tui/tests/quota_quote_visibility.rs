@@ -9,7 +9,8 @@ use squad_tui::app::App;
 use std::time::Duration;
 
 fn quoted(width: u16, height: u16, long: bool) -> (App, EventId) {
-    let mut app = quota_fixture::app(4_102_444_800_000);
+    let mut app =
+        quota_fixture::app(squad_protocol::free_quota::now().timestamp_millis() + 3_600_000);
     app.viewport_size = (width, height).into();
     let id = quota_fixture::quote(&mut app);
     if long {

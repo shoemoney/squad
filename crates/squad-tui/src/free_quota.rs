@@ -14,6 +14,21 @@ pub enum HeldJob {
     Work(WorkId),
 }
 
+/// Decode additive facts without letting a future release reason hide the job.
+/// Keep the original raw reason for its neutral presentation fallback.
+pub(crate) fn hold_facts(
+    error: &ErrorPayload,
+) -> Option<squad_protocol::free_quota::FreeQuotaHoldFacts> {
+    let mut value = error
+        .recovery
+        .as_ref()?
+        .details
+        .get("freeQuotaHold")?
+        .clone();
+    value.as_object_mut()?.remove("releaseReason");
+    serde_json::from_value(value).ok()
+}
+
 type HeldKey = (WorkId, Cursor);
 type HeldData = (DateTime, Option<ContestId>);
 type HeldRow = (HeldKey, HeldData);
@@ -89,8 +104,8 @@ fn hold_state(
                 }
             }
             EnvelopePayload::Error(error) if event.base.sender == Actor::System => {
-                use squad_protocol::free_quota::{FreeQuotaHoldFacts, FreeQuotaHoldState};
-                if let Some(facts) = FreeQuotaHoldFacts::from_error(error)
+                use squad_protocol::free_quota::FreeQuotaHoldState;
+                if let Some(facts) = hold_facts(error)
                     && facts.marker_epoch == current_epoch(session)
                     && facts.marker_seq < event.commit.seq
                     && facts.state == FreeQuotaHoldState::Rearmed
@@ -147,8 +162,8 @@ pub(crate) fn current_epoch(session: &Session) -> u64 {
 }
 
 pub(crate) fn is_current_hold_error(session: &Session, error: &ErrorPayload) -> bool {
-    use squad_protocol::free_quota::{FreeQuotaHoldFacts, FreeQuotaHoldState};
-    FreeQuotaHoldFacts::from_error(error).is_some_and(|facts| {
+    use squad_protocol::free_quota::FreeQuotaHoldState;
+    hold_facts(error).is_some_and(|facts| {
         facts.state == FreeQuotaHoldState::Held
             && facts.marker_epoch == current_epoch(session)
             && hold_state(session)
@@ -163,7 +178,7 @@ pub(crate) fn resolves_hold_error(
     seq: Cursor,
     epoch: u64,
 ) -> bool {
-    squad_protocol::free_quota::FreeQuotaHoldFacts::from_error(error).is_some_and(|facts| {
+    hold_facts(error).is_some_and(|facts| {
         facts.work_id == work && facts.marker_epoch == epoch && facts.marker_seq < seq
     })
 }
@@ -380,11 +395,11 @@ impl ResetGuidance {
     }
 }
 fn reset_guidance(app: &App, row: HeldRow) -> ResetGuidance {
-    use squad_protocol::free_quota::{FreeQuotaHoldFacts, FreeQuotaResetKind};
+    use squad_protocol::free_quota::FreeQuotaResetKind;
     let fact = events(app)
         .filter(|e| e.base.sender == Actor::System)
         .filter_map(|e| match &e.content {
-            EnvelopePayload::Error(error) => FreeQuotaHoldFacts::from_error(error)
+            EnvelopePayload::Error(error) => hold_facts(error)
                 .filter(|f| {
                     f.work_id == row.0.0
                         && f.marker_seq == row.0.1
@@ -505,13 +520,13 @@ fn rows_for_work(app: &App, work: WorkId) -> Option<HeldRow> {
 }
 
 #[derive(Clone)]
-enum QuotaChoice {
+pub(crate) enum QuotaChoice {
     Stay,
     Leave,
     Review,
     Approve(EventId),
 }
-fn pause_menu(app: &App, reset: DateTime) -> crate::widgets::menu::Menu<QuotaChoice> {
+pub(crate) fn pause_menu(app: &App, reset: DateTime) -> crate::widgets::menu::Menu<QuotaChoice> {
     use crate::widgets::menu::{Menu, OptionRow};
     let row = |key, label: &str, description: &str, action| OptionRow {
         key,
@@ -735,9 +750,49 @@ fn complete_text_fits(text: &str, area: ratatui::layout::Rect) -> bool {
             .line_count(area.width.max(1))
             <= usize::from(area.height)
 }
-fn render_quote_too_small(app: &App, frame: &mut Frame<'_>) {
+// Preserve complete model identities: Menu normally compacts oversized words.
+fn wrap_quote_words(menu: &mut crate::widgets::menu::Menu<QuotaChoice>, width: u16) {
+    use unicode_width::UnicodeWidthChar;
+    for line in &mut menu.title {
+        let mut wrapped = String::new();
+        for word in line.split_whitespace() {
+            if !wrapped.is_empty() {
+                wrapped.push(' ');
+            }
+            let mut used = 0;
+            for ch in word.chars() {
+                let cells = ch.width().unwrap_or(0);
+                if !word.contains('$') && used + cells > usize::from(width.max(1)) {
+                    wrapped.push(' ');
+                    used = 0;
+                }
+                wrapped.push(ch);
+                used += cells;
+            }
+        }
+        *line = wrapped;
+    }
+}
+fn quote_width(app: &App, text: &str, width: u16) -> u16 {
+    use unicode_width::UnicodeWidthStr;
+    let size = ratatui::layout::Rect::new(0, 0, width.max(crate::layout::MIN_WIDTH), 24);
+    let inner = app
+        .theme
+        .panel_focused("Account free quota exhausted")
+        .inner(size);
+    let money = text
+        .split_whitespace()
+        .filter(|word| word.contains('$'))
+        .map(UnicodeWidthStr::width)
+        .max()
+        .unwrap_or(0);
+    usize::from(size.width)
+        .max(money + usize::from(size.width - inner.width))
+        .min(usize::from(u16::MAX)) as u16
+}
+fn render_quote_too_small(app: &App, frame: &mut Frame<'_>, needed: ratatui::layout::Size) {
     Clear.render(frame.area(), frame.buffer_mut());
-    Paragraph::new("Resize to read the complete paid quote. Paid approval is disabled.\nStay and wait for free allowance (recommended).\nEnter/Esc Stay · q/Ctrl+C quit/cancel · F1 Help")
+    Paragraph::new(format!("Window too small: needs {}×{}; has {}×{}.\nResize to read the complete paid quote. Paid approval is disabled.\nStay and wait for free allowance (recommended).\nEnter/Esc Stay · q/Ctrl+C quit/cancel · F1 Help",needed.width,needed.height,frame.area().width,frame.area().height))
       .block(app.theme.panel_focused("Paid quote paused")).wrap(Wrap{trim:false}).render(frame.area(),frame.buffer_mut());
 }
 
@@ -812,9 +867,7 @@ pub fn render(app: &mut App, frame: &mut Frame<'_>) -> bool {
                                 .session
                                 .error_payload
                                 .as_ref()
-                                .and_then(
-                                    squad_protocol::free_quota::FreeQuotaHoldFacts::from_error,
-                                )
+                                .and_then(hold_facts)
                                 .is_none()
                     })
                 })
@@ -857,7 +910,19 @@ pub fn render(app: &mut App, frame: &mut Frame<'_>) -> bool {
         let fits = complete_text_fits(&text, body);
         if !quote.is_empty() && !fits {
             app.paid_disclosure = None;
-            render_quote_too_small(app, frame);
+            let width = quote_width(app, &text, area.width);
+            let outer = ratatui::layout::Rect::new(0, 0, width, crate::layout::MIN_HEIGHT);
+            let inner = app
+                .theme
+                .panel_focused("Free work saved and held")
+                .inner(outer);
+            let rows = Paragraph::new(text)
+                .wrap(Wrap { trim: false })
+                .line_count(inner.width.max(1));
+            let height = (rows + usize::from(outer.height - inner.height))
+                .max(usize::from(crate::layout::MIN_HEIGHT))
+                .min(usize::from(u16::MAX)) as u16;
+            render_quote_too_small(app, frame, ratatui::layout::Size::new(width, height));
             return true;
         }
         Clear.render(frame.area(), frame.buffer_mut());
@@ -875,15 +940,25 @@ pub fn render(app: &mut App, frame: &mut Frame<'_>) -> bool {
     Clear.render(area, frame.buffer_mut());
     let block = app.theme.panel_focused("Account free quota exhausted");
     let inner = block.inner(area);
-    block.render(area, frame.buffer_mut());
-    let menu = pause_menu(app, reset);
+    block.clone().render(area, frame.buffer_mut());
+    let mut menu = pause_menu(app, reset);
+    wrap_quote_words(&mut menu, inner.width);
     let quote_id = latest_quote(app).map(|(id, _)| id);
     if quote_id.is_some()
         && (menu.content_height(inner.width) > inner.height
             || !menu.title.iter().all(|line| money_fits(line, inner.width)))
     {
         app.paid_disclosure = None;
-        render_quote_too_small(app, frame);
+        let width = quote_width(app, &menu.title.join("\n"), area.width);
+        let outer = ratatui::layout::Rect::new(0, 0, width, crate::layout::MIN_HEIGHT);
+        let inner = block.inner(outer);
+        let mut menu = pause_menu(app, reset);
+        wrap_quote_words(&mut menu, inner.width);
+        let height = menu
+            .content_height(inner.width)
+            .saturating_add(outer.height - inner.height)
+            .max(crate::layout::MIN_HEIGHT);
+        render_quote_too_small(app, frame, ratatui::layout::Size::new(width, height));
         return true;
     }
     menu.render(inner, frame.buffer_mut(), &app.theme, false);
@@ -946,25 +1021,22 @@ fn release_sentence(app: &App) -> &'static str {
     let reason = events(app)
         .filter(|event| event.base.sender == Actor::System)
         .filter_map(|event| match &event.content {
-            EnvelopePayload::Error(error) => {
-                squad_protocol::free_quota::FreeQuotaHoldFacts::from_error(error)
-                    .filter(|facts| {
-                        facts.marker_epoch == current_epoch(&app.session)
-                            && waiting.contains_key(&(facts.work_id, facts.marker_seq))
-                            && facts.state
-                                == squad_protocol::free_quota::FreeQuotaHoldState::Rearmed
-                    })
-                    .map(|_| {
-                        (
-                            event.commit.seq,
-                            error
-                                .recovery
-                                .as_ref()
-                                .and_then(|r| r.details.pointer("/freeQuotaHold/releaseReason"))
-                                .and_then(serde_json::Value::as_str),
-                        )
-                    })
-            }
+            EnvelopePayload::Error(error) => hold_facts(error)
+                .filter(|facts| {
+                    facts.marker_epoch == current_epoch(&app.session)
+                        && waiting.contains_key(&(facts.work_id, facts.marker_seq))
+                        && facts.state == squad_protocol::free_quota::FreeQuotaHoldState::Rearmed
+                })
+                .map(|_| {
+                    (
+                        event.commit.seq,
+                        error
+                            .recovery
+                            .as_ref()
+                            .and_then(|r| r.details.pointer("/freeQuotaHold/releaseReason"))
+                            .and_then(serde_json::Value::as_str),
+                    )
+                }),
             _ => None,
         })
         .max_by_key(|(seq, _)| *seq)

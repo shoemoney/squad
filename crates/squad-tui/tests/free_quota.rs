@@ -502,7 +502,7 @@ fn held_paid_approval_is_contest_scoped_and_ordered() {
 }
 
 #[tokio::test]
-async fn real_core_resumed_start_releases_view_only_after_ledger_commit() {
+async fn real_core_reopen_rearms_view_and_provider_start_follows_ledger_commit() {
     let store = squad_store::Store::open(":memory:").unwrap();
     store.call(|db| {
         db.execute("INSERT INTO catalog VALUES ('fixture/model:free',131072,65536,'{\"prompt\":\"0\",\"completion\":\"0\"}','[\"reasoning\"]','2026-12-04T00:00:00Z')",[])?;
@@ -625,7 +625,21 @@ async fn real_core_resumed_start_releases_view_only_after_ledger_commit() {
     for event in after_claim {
         deliver(&mut a, event);
     }
-    assert!(squad_tui::free_quota::held(&a).is_some());
+    assert!(
+        squad_tui::free_quota::held(&a).is_none(),
+        "interactive reopening emits durable rearm evidence"
+    );
+    assert!(squad_tui::free_quota::rearmed_waiting(&a));
+    for (w, h) in [(80, 24), (120, 40)] {
+        let screen = drawn(&mut a, w, h);
+        assert!(screen.contains("Reopened; saved work waiting"), "{screen}");
+        assert!(!screen.contains("Free work saved and held"), "{screen}");
+        let mut reopened = app(0);
+        reopened.session.restore(a.session.snapshot.clone());
+        assert!(drawn(&mut reopened, w, h).contains("Reopened; saved work waiting"));
+        reopened.interrupt();
+        assert!(reopened.quit && reopened.pending.is_none());
+    }
     let started = submit
         .submit(ExecutorRequest::StartAttempt {
             work_id: work,
@@ -656,6 +670,10 @@ async fn real_core_resumed_start_releases_view_only_after_ledger_commit() {
         deliver(&mut a, event);
     }
     assert!(squad_tui::free_quota::held(&a).is_none());
+    assert!(
+        !squad_tui::free_quota::rearmed_waiting(&a),
+        "Running retires waiting-to-start status"
+    );
     let mut replay = app(1);
     replay.session.restore(a.session.snapshot.clone());
     assert!(squad_tui::free_quota::held(&replay).is_none());

@@ -47,6 +47,8 @@ All notable changes to Squad will be documented in this file, following
 - **Fixed:** Keep Cancel highlighted in guided review above the confirmation limit or without one; the other choices require their labelled explicit keys.
 Changes since v0.9.0-beta.1.
 
+- **Fixed:** Held-work screens retain valid runtime facts when an optional release reason is unfamiliar; actual reopen events retire the hold while preserving queued work until its provider start. Paid quotes keep complete model identities and block approval until every term fits.
+
 - **Fixed:** Held allowance defaults to Stay without payment, tolerates optional or unfamiliar release reasons, and hides quotes once their own held work is released. Paid execution requires its printed plain key after the complete quote is drawn.
 
 - **Fixed:** Free-quota choices default to Stay, preserving the room and exact quote at no charge; the recommendation remains visible while browsing, with complete idle/active paid-quote frames at 80×24.

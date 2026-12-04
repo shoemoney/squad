@@ -1466,10 +1466,9 @@ impl Session {
                             && notice.contest_id.is_some()
                             && notice.contest_id == error.contest_id =>
                     {
-                        squad_protocol::free_quota::FreeQuotaHoldFacts::from_error(error)
-                            .is_some_and(|facts| {
-                                facts.marker_epoch == epoch && facts.marker_seq < commit.seq
-                            })
+                        crate::free_quota::hold_facts(error).is_some_and(|facts| {
+                            facts.marker_epoch == epoch && facts.marker_seq < commit.seq
+                        })
                     }
                     _ => false,
                 });
@@ -2822,7 +2821,7 @@ impl Session {
                 }
             }
             EnvelopePayload::Error(e) => {
-                let facts = squad_protocol::free_quota::FreeQuotaHoldFacts::from_error(e);
+                let facts = crate::free_quota::hold_facts(e);
                 if facts.as_ref().is_some_and(|facts| {
                     facts.state == squad_protocol::free_quota::FreeQuotaHoldState::Rearmed
                 }) && committed.is_some_and(|commit| {
@@ -2836,7 +2835,7 @@ impl Session {
                     && self
                         .error_payload
                         .as_ref()
-                        .and_then(squad_protocol::free_quota::FreeQuotaHoldFacts::from_error)
+                        .and_then(crate::free_quota::hold_facts)
                         .is_some_and(|old| {
                             facts.as_ref().is_some_and(|new| {
                                 old.work_id == new.work_id && old.marker_seq == new.marker_seq

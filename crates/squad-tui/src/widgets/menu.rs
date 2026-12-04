@@ -851,6 +851,7 @@ mod layout_tests {
             ("crates/squad-tui/src/theme/picker.rs".to_owned(), 1),
             ("crates/squad-tui/src/followup_recovery.rs".to_owned(), 1),
             ("crates/squad-tui/src/guided.rs".to_owned(), 1),
+            ("crates/squad-tui/src/free_quota.rs".to_owned(), 1),
             ("crates/squad-tui/src/recovery.rs".to_owned(), 1),
             ("crates/squad-tui/src/now_what.rs".to_owned(), 2),
             ("crates/squad-tui/src/plan_chain.rs".to_owned(), 1),
@@ -916,6 +917,10 @@ mod layout_tests {
             "New Menu caller needs a runtime fixture in the all_menu_callers contract"
         );
         let mut host = app();
+        check(&crate::free_quota::pause_menu(
+            &host,
+            squad_protocol::free_quota::now(),
+        ));
         for kind in [
             ContestKind::Tournament,
             ContestKind::Debate,
