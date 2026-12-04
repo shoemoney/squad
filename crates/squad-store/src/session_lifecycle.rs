@@ -154,12 +154,14 @@ pub fn rename(db: &Connection, name: &str) -> rusqlite::Result<()> {
     Ok(())
 }
 
-/// Scrub conversation rows atomically, retaining the daily ledger and tombstone.
+/// Scrub conversation rows atomically, retaining billing identities, holds,
+/// provider receipts, daily totals and the tombstone. These tables contain no
+/// prompt or response text; the conversation/work tables are still scrubbed.
 pub fn delete(db: &mut Connection) -> rusqlite::Result<()> {
     db.pragma_update(None, "foreign_keys", false)?;
     let result = (|| {
         let tx = db.transaction_with_behavior(rusqlite::TransactionBehavior::Immediate)?;
-        let tables = tx.prepare("SELECT name FROM sqlite_schema WHERE type='table' AND name NOT LIKE 'sqlite_%' AND name NOT IN ('session_lifecycle','spend_daily')")?
+        let tables = tx.prepare("SELECT name FROM sqlite_schema WHERE type='table' AND name NOT LIKE 'sqlite_%' AND name NOT IN ('session_lifecycle','spend_daily','attempts','reservations')")?
             .query_map([], |row| row.get::<_, String>(0))?.collect::<rusqlite::Result<Vec<_>>>()?;
         for table in tables {
             tx.execute(
@@ -274,6 +276,23 @@ mod tests {
             1
         );
     }
+    #[test]
+    fn deletion_keeps_reconcilable_billing_evidence() {
+        let mut db = Connection::open_in_memory().unwrap();
+        crate::schema::migrate(&mut db).unwrap();
+        db.execute_batch("INSERT INTO spend_daily VALUES ('2026-12-04',42,900,1);
+            INSERT INTO attempts(work_id,attempt,epoch,target,context_id,provider_request_id,model,day,started_at,outcome,unresolved,reported_cost_micros)
+            VALUES ('known',1,1,'member','member','receipt-known','test/model','2026-12-04','2026-12-04T00:00:00Z','completed',0,42),
+                   ('unknown',1,1,'member','member','receipt-pending','test/model','2026-12-04','2026-12-04T00:00:00Z','unknown',1,NULL);
+            INSERT INTO reservations(reservation_id,epoch,work_id,attempt,amount_usd,unresolved,day,amount_micros) VALUES ('hold',1,'unknown',1,0.0009,1,'2026-12-04',900);").unwrap();
+        super::delete(&mut db).unwrap();
+        assert_eq!(db.query_row("SELECT provider_request_id FROM attempts WHERE unresolved=1", [], |r| r.get::<_, String>(0)).unwrap(), "receipt-pending");
+        assert_eq!(db.query_row("SELECT amount_micros FROM reservations WHERE work_id='unknown'", [], |r| r.get::<_, i64>(0)).unwrap(), 900);
+        assert_eq!(db.query_row("SELECT reported_cost_micros FROM attempts WHERE work_id='known'", [], |r| r.get::<_, i64>(0)).unwrap(), 42);
+        assert_eq!(db.query_row("SELECT reserved_micros FROM spend_daily", [], |r| r.get::<_, i64>(0)).unwrap(), 900);
+        assert!(db.prepare("PRAGMA foreign_key_check").unwrap().query([]).unwrap().next().unwrap().is_none());
+    }
+
     #[test]
     fn failed_delete_rolls_back_rows_and_tombstone() {
         let mut db = Connection::open_in_memory().unwrap();

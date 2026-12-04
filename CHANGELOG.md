@@ -8,6 +8,8 @@ All notable changes to Squad will be documented in this file, following
 
 Changes since v0.9.0-beta.1.
 
+- **Fixed:** Session deletion retains billing attempt identities, provider receipts and unresolved holds alongside totals, and explains what is kept.
+
 - **Fixed:** Publish private saved documents and exports atomically; interrupted writes preserve existing files and never expose a partial new document.
 
 ### CLI contracts
