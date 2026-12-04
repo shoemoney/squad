@@ -545,6 +545,30 @@ async fn unavailable_result_rejection_still_stops_worker() {
     );
 }
 
+struct HistoryOutage;
+impl HistoryReader for HistoryOutage {
+    fn for_work(&self, _: WorkId) -> ReaderFuture<'_, Vec<HistoryEntry>> {
+        Box::pin(async {
+            Err(ReaderError::StoreUnavailable {
+                message: "history disk unavailable".into(),
+            })
+        })
+    }
+}
+#[tokio::test]
+async fn native_previous_entry_preserves_history_store_failure() {
+    let h = Harness::new(1);
+    let (mut ctx, _tx) = h.context();
+    ctx.history = Arc::new(HistoryOutage);
+    let grant = h.jobs.lock().unwrap()[0].grant.clone();
+    assert_eq!(
+        squad_agents::agents::tournament::previous_entry(&ctx, &grant).await,
+        Err(ReaderError::StoreUnavailable {
+            message: "history disk unavailable".into()
+        })
+    );
+}
+
 struct RejectThinking(RejectingSubmit);
 impl ExecutorSubmit for RejectThinking {
     fn submit(&self, request: ExecutorRequest) -> SubmitFuture<'_> {
