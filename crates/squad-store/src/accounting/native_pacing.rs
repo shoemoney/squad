@@ -20,13 +20,11 @@ pub fn native_pacing_state(db: &Connection, grant: &ExecutionGrant) -> Result<Na
                     CASE WHEN json_extract(scheduling_meta,'$.tournamentWaitAttempt')=?1
                          THEN COALESCE(json_extract(scheduling_meta,'$.tournamentWaitMs'),0)
                          ELSE 0 END,
-                    json_extract(scheduling_meta,?2)
-             FROM work WHERE work_id=?3 AND attempt=?1",
-            params![
-                grant.work.attempt,
-                retry_path(grant.work.attempt),
-                grant.work.work_id.to_string()
-            ],
+                    (SELECT MAX(pacing.value)
+                     FROM json_each(work.scheduling_meta,'$.nativeRetryNotBeforeMs') AS pacing
+                     WHERE CAST(pacing.key AS INTEGER)<=?1)
+             FROM work WHERE work_id=?2 AND attempt=?1",
+            params![grant.work.attempt, grant.work.work_id.to_string()],
             |row| Ok((row.get(0)?, row.get(1)?, row.get(2)?)),
         )?;
     if !(0..=constants::TOURNAMENT_WAIT_CREDIT_MS as i64).contains(&credited_ms)
@@ -47,22 +45,27 @@ pub fn native_pacing_state(db: &Connection, grant: &ExecutionGrant) -> Result<Na
     })
 }
 
-/// Store the actual cooldown selected for a sealed zero rejection. The caller
-/// includes this update in the transaction that records and settles the rejection.
+/// Store the selected cooldown in the terminal transaction for a sealed zero
+/// or a definite HTTP rejection. A later logical attempt inherits the wait.
 pub fn save_native_retry_not_before(
     tx: &rusqlite::Transaction<'_>,
     start_id: &str,
     not_before_ms: i64,
 ) -> Result<()> {
+    if not_before_ms < 0 {
+        return Err(invalid("Invalid native cooldown timestamp"));
+    }
     let (work, attempt): (String, u32) = tx.query_row(
         "SELECT generation_work_id,generation_attempt FROM admission_starts
-         WHERE start_id=? AND state='settled' AND generation_no_charge=1",
+         WHERE start_id=? AND generation_work_id IS NOT NULL
+           AND state IN ('settled','unknown') AND outcome_status BETWEEN 400 AND 599",
         [start_id],
         |r| Ok((r.get(0)?, r.get(1)?)),
     )?;
     // Deleted generations retain their billing rows but cannot be resumed.
     tx.execute(
-        "UPDATE work SET scheduling_meta=json_set(scheduling_meta,?1,?2)
+        "UPDATE work SET scheduling_meta=json_set(
+             scheduling_meta,?1,MAX(COALESCE(json_extract(scheduling_meta,?1),0),?2))
          WHERE work_id=?3 AND attempt=?4",
         params![retry_path(attempt), not_before_ms, work, attempt],
     )?;
