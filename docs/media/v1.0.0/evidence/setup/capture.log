@@ -1,0 +1,46 @@
+File: /tmp/tmpwci2sczr.tape
+Output .mp4 /home/shoemoney/.t3/worktrees/Squad/docs-v1.0.0-final-media-926bd9925af7a67f/docs/media/v1.0.0/setup.mp4
+Set Shell bash
+Set FontFamily DejaVu Sans Mono
+Set FontSize 26
+Set LetterSpacing 0
+Set Width 1312
+Set Height 900
+Set Padding 40
+Set Theme Catppuccin Mocha
+Set TypingSpeed 45ms
+Set Framerate 10
+Set WindowBar Colorful
+Env REC_BINARY=/data/cache/targets/squad-v100-media/release/squad
+Env CARGO_TARGET_DIR=/data/cache/targets/squad-v100-media
+Env REC_FIXTURE=/data/cache/targets/rc09/debug/examples/mock_openrouter
+Hide 
+Type REC_PACE=0.18 source docs/media/v1.0.0/fixture-shell.sh wizard-recording-compact wizard
+Enter 1
+Sleep 1s
+Type squad
+Enter 1
+Wait 30s Screen Your OpenRouter key
+Show 
+Screenshot /home/shoemoney/.t3/worktrees/Squad/docs-v1.0.0-final-media-926bd9925af7a67f/docs/media/v1.0.0/evidence/setup/steps/key-screen.png
+Sleep 2s
+Type 1ms fixture-key
+Sleep 500ms
+Screenshot /home/shoemoney/.t3/worktrees/Squad/docs-v1.0.0-final-media-926bd9925af7a67f/docs/media/v1.0.0/evidence/setup/steps/masked.png
+Sleep 3s
+Enter 1
+Wait 15s Screen 2 of 3
+Sleep 200ms
+Screenshot /home/shoemoney/.t3/worktrees/Squad/docs-v1.0.0-final-media-926bd9925af7a67f/docs/media/v1.0.0/evidence/setup/steps/free-scan.png
+Sleep 3s
+Type f
+Wait 20s Screen Choose models
+Sleep 200ms
+Screenshot /home/shoemoney/.t3/worktrees/Squad/docs-v1.0.0-final-media-926bd9925af7a67f/docs/media/v1.0.0/evidence/setup/steps/picker.png
+Sleep 3s
+Enter 1
+Sleep 3s
+Enter 1
+Sleep 3s
+Creating /home/shoemoney/.t3/worktrees/Squad/docs-v1.0.0-final-media-926bd9925af7a67f/docs/media/v1.0.0/setup.mp4...
+Host your GIF on vhs.charm.sh: vhs publish <file>.gif

@@ -1,0 +1,20 @@
+{
+  "name": "setup",
+  "seconds": 18.36,
+  "width": 1312,
+  "height": 900,
+  "gif_bytes": 932247,
+  "mp4_bytes": 675864,
+  "credential_prefix_matches": {
+    "tape": 0,
+    "gif_frames_text": 0,
+    "mp4_metadata": 0,
+    "gif_bytes": 0
+  },
+  "sha256": {
+    ".gif": "a25961c66103f50c459206e2507b07d9271b6f016e6047619277b527ba38491f",
+    ".mp4": "9a0865dbccc01170afec4bf531649c0fdfa02387753e0902e4d17916319eb34e"
+  },
+  "full_size_frames": 6,
+  "visual_review": "passed"
+}
