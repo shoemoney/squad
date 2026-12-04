@@ -236,7 +236,8 @@ fn run(mut cli: Cli) -> Result<u8, CliFailure> {
         if !args.goal.is_empty() || args.file.is_some() {
             args.goal =
                 squad_cli::material::read(&args.goal, args.file.as_deref()).map_err(|message| {
-                    CliFailure { session_reference: None,
+                    CliFailure {
+                        session_reference: None,
                         code: ErrorCode::INVALID_COMMAND,
                         message,
                     }
@@ -290,7 +291,8 @@ fn run(mut cli: Cli) -> Result<u8, CliFailure> {
             }
             cli::ThemeCommand::New { name, from } => {
                 let path =
-                    squad_cli::themes::create(name, from, &dir).map_err(|error| CliFailure { session_reference: None,
+                    squad_cli::themes::create(name, from, &dir).map_err(|error| CliFailure {
+                        session_reference: None,
                         code: error.code(),
                         message: error.message(),
                     })?;

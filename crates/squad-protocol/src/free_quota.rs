@@ -108,7 +108,9 @@ pub fn public_metadata(status: Option<u16>, raw: &str) -> Option<String> {
     }
     let value = serde_json::from_str::<serde_json::Value>(raw).ok()?;
     let meta = reset_metadata(&value)?;
-    let received = meta.get("quota_received_ms").and_then(reset_millis)
+    let received = meta
+        .get("quota_received_ms")
+        .and_then(reset_millis)
         .unwrap_or_else(|| chrono::Utc::now().timestamp_millis());
     let reset = metadata_reset_at(&meta, received);
     Some(serde_json::json!({"error":{"message":"Account daily free-request quota exhausted","metadata":{

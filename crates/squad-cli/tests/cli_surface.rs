@@ -204,7 +204,10 @@ fn distant_unknown_choices_still_have_a_suggestion_and_specific_help() {
         );
         assert!(text.to_lowercase().contains("did you mean"), "{text}");
         assert!(text.contains(help), "{text}");
-        assert!(text.contains("frobnicate"), "{text}");
+        assert!(
+            !text.contains("frobnicate"),
+            "rejected values must remain private: {text}"
+        );
     }
 }
 

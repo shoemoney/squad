@@ -117,10 +117,15 @@ async fn execute<R: RoomApi>(
         if output.json {
             output.record(json!({"type":"startup.model_checks","models":checks.models,"droppedMembers":dropped})).map_err(io_error)?;
         } else if !output.quiet {
-            writeln!(output.stderr, "{}", crate::failure::render(
-                ErrorCode::MODEL_UNAVAILABLE,
-                &serde_json::to_string(&checks).expect("startup report serializes"),
-            )).map_err(io_error)?;
+            writeln!(
+                output.stderr,
+                "{}",
+                crate::failure::render(
+                    ErrorCode::MODEL_UNAVAILABLE,
+                    &serde_json::to_string(&checks).expect("startup report serializes"),
+                )
+            )
+            .map_err(io_error)?;
         }
     }
     let state = room.state().await;

@@ -68,7 +68,9 @@ impl Default for FakeRoom {
     }
 }
 impl RoomApi for FakeRoom {
-    fn startup_checks(&self) -> Option<squad_core::ping::PingReport> { self.checks.clone() }
+    fn startup_checks(&self) -> Option<squad_core::ping::PingReport> {
+        self.checks.clone()
+    }
     type State = State;
     async fn submit(&self, request: Request) -> RequestResult {
         if self.stall_stop.get() && matches!(request, Request::Stop { .. }) {

@@ -1167,8 +1167,16 @@ async fn owner_handoff_partial_startup_choices_without_private_detail() {
         {"nick":"beta","model":"fixture/b","free":true,"priceKnown":true,"ok":false,"detail":"unclassified PRIVATE-STARTUP sk-or-v1-PRIVATE-KEY","response":null,"latencyMs":1,"cachedAgeSeconds":null}
     ]})).unwrap());
     let (_, _, error) = send(&room, &args("@alpha hello", false, false), None).await;
-    for marker in ["Some model checks failed", "1. Recommended", "2.", "3. Exit"] {
+    for marker in [
+        "Some model checks failed",
+        "1. Recommended",
+        "2.",
+        "3. Exit",
+    ] {
         assert!(error.contains(marker), "{error}");
     }
-    assert!(!error.contains("PRIVATE-STARTUP") && !error.contains("PRIVATE-KEY"), "{error}");
+    assert!(
+        !error.contains("PRIVATE-STARTUP") && !error.contains("PRIVATE-KEY"),
+        "{error}"
+    );
 }

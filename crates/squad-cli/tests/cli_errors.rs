@@ -306,9 +306,20 @@ fn session_prefixes_keep_unicode_boundaries_for_damaged_identifiers() {
 fn owner_handoff_argument_key_never_reflected() {
     use clap::Parser;
     let secret = "sk-or-v1-ARGUMENT-PRIVATE-1234567890";
-    let args = ["squad", "send", "hello", "--tournament-entry-tokens", secret];
+    let args = [
+        "squad",
+        "send",
+        "hello",
+        "--tournament-entry-tokens",
+        secret,
+    ];
     let error = squad_cli::args::Cli::try_parse_from(args).unwrap_err();
-    let text = squad_cli::args::argument_error(&error, &args.iter().map(|s|s.to_string()).collect::<Vec<_>>());
+    let text = squad_cli::args::argument_error(
+        &error,
+        &args.iter().map(|s| s.to_string()).collect::<Vec<_>>(),
+    );
     assert!(!text.contains(secret), "{text}");
-    for marker in ["Recommended", "2.", "3.", "--help"] {assert!(text.contains(marker), "{text}");}
+    for marker in ["Recommended", "2.", "3.", "--help"] {
+        assert!(text.contains(marker), "{text}");
+    }
 }

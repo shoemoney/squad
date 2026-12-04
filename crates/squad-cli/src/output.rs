@@ -164,7 +164,7 @@ impl Output<'_> {
             "Account daily free-request quota exhausted; completed work is saved. Resets {local}.\nWait (recommended): after reset, run squad -r to resume this session.\nReview paid members: run squad -r and review a paid quote before approving.\nLeave: quit; completed work remains saved."
         );
         if self.json {
-            self.record(json!({"type":"error","requestId":id,"error":{
+            self.record_presented(json!({"type":"error","requestId":id,"error":{
                 "code":error.code,"message":message,"retryable":false,
                 "quotaResetAt":reset,"resumeCommand":"squad -r"
             }}))

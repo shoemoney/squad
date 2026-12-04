@@ -37,7 +37,9 @@ pub fn run(
 }
 
 pub(crate) fn write_private(path: &Path, bytes: &[u8]) -> std::io::Result<()> {
-    let safe = std::str::from_utf8(bytes).map(squad_protocol::public_failure::shareable_report).ok();
+    let safe = std::str::from_utf8(bytes)
+        .map(squad_protocol::public_failure::shareable_report)
+        .ok();
     let bytes = safe.as_ref().map_or(bytes, |text| text.as_bytes());
     squad_store::document::write_private(path, bytes, true)
 }

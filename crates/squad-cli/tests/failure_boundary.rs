@@ -481,6 +481,7 @@ fn executable_argument_errors_withhold_keys_bearers_and_request_bodies() {
 #[test]
 fn damaged_session_rows_have_recovery_in_human_and_json_listings() {
     let summary = squad_cli::sessions::Summary {
+        diagnostic: None,
         id: support::ID.into(),
         short_id: "01900000".into(),
         last_opened: String::new(),
