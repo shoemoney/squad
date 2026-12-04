@@ -3945,6 +3945,30 @@ async fn legacy_paid_starts_refuse_hard_ceiling_before_generation() {
 }
 
 #[tokio::test]
+async fn ask_confirm_without_a_returned_quote_starts_no_generation() {
+    let root = tempfile::tempdir().unwrap();
+    let provider = tournament_provider().await;
+    let mut command = configured_squad(root.path(), &provider);
+    command.env("SQUAD_QUESTION_CONFIRM_USD", "0");
+    let mut session = StdioMcp::start(&mut command).await;
+    let args = json!({
+        "prompt": "Review this plan",
+        "confirm": true,
+        "max_usd": 100.0,
+        "request_id": "019a0000-0000-7000-8000-000000000024"
+    });
+    for _ in 0..2 {
+        let preview = session.tool("squad_ask", args.clone()).await;
+        assert_eq!(preview["status"], "pending_confirmation", "{preview}");
+        assert!(preview["quote"]["upperBoundMicros"].as_u64().is_some_and(|n| n > 0));
+        assert_eq!(preview["approvedQuote"], Value::Null);
+        assert_eq!(preview["charge"]["calls"], 0);
+        assert!(provider.captured_bodies().await.is_empty());
+    }
+    session.finish().await;
+}
+
+#[tokio::test]
 async fn legacy_self_confirmation_records_exact_quote_and_charge() {
     for name in ["squad_ask", "squad_tournament_start"] {
         let root = tempfile::tempdir().unwrap();
