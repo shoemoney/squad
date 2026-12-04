@@ -401,7 +401,30 @@ impl Drop for SessionLease {
 /// `None` creates only for an interactive launch. `Some("")` means newest.
 /// One-shot commands always select an existing session. Index writes serialize
 /// selection/migration; the runtime retains its own per-session room lock.
+fn check_session_version(session: &Session) -> Result<(), RoomError> {
+    let db = crate::export::open_readonly(&session.data_dir).map_err(|e| store_failure(session,e))?;
+    let version: i64 = db.query_row("PRAGMA user_version",[],|row|row.get(0)).map_err(|e|store_failure(session,e))?;
+    if version > squad_store::schema::CURRENT_VERSION {
+        return Err(store_failure(session,rusqlite::Error::InvalidParameterName("squad-newer-schema".into())));
+    }
+    Ok(())
+}
+fn preflight_resume_version(root: &Path, prefix: &str) -> Result<(), RoomError> {
+    let mut candidates = Vec::new();
+    for id in session_folders(root)? {
+        if !prefix.is_empty() && !id.starts_with(prefix) { continue; }
+        let data_dir=root.join("sessions").join(&id);
+        let opened=crate::export::open_readonly(&data_dir).and_then(|db|db.query_row("SELECT opened FROM session_meta LIMIT 1",[],|row|row.get::<_,i64>(0))).unwrap_or(0);
+        candidates.push((opened,id,data_dir));
+    }
+    candidates.sort();
+    if (prefix.is_empty() || candidates.len()==1) && let Some((_,id,data_dir))=candidates.pop() {
+        check_session_version(&Session{id,data_dir,notices:Vec::new()})?;
+    }
+    Ok(())
+}
 pub fn select(root: &Path, resume: Option<&str>, interactive: bool) -> Result<Session, RoomError> {
+    if let Some(prefix)=resume { preflight_resume_version(root,prefix)?; }
     if !interactive
         && !root.join("sessions").exists()
         && !root.join("squad.db").exists()
@@ -611,6 +634,7 @@ pub fn select(root: &Path, resume: Option<&str>, interactive: bool) -> Result<Se
     if !session.data_dir.join("squad.db").is_file() {
         return Err(damaged(&session, "database file not found"));
     }
+    check_session_version(&session)?;
     validate_identity(&session)?;
     std::fs::OpenOptions::new()
         .read(true)
@@ -713,6 +737,7 @@ fn marker(root: &Path, value: &str) -> Result<(), RoomError> {
     sync(root)
 }
 fn metadata(session: &Session, opened: i64) -> Result<(), RoomError> {
+    if session.data_dir.join("squad.db").is_file() { check_session_version(session)?; }
     // Allocation and legacy migration initialize metadata. Existing metadata
     // must agree before the writer open; never repair a conflicting identity.
     if session.data_dir.join("squad.db").exists() {
@@ -1663,6 +1688,19 @@ impl squad_tui::session_picker::SessionNavigation for Navigation {
 mod tests {
     use super::*;
 
+    #[test]
+    fn newer_session_interactive_refusal_preserves_database_and_index_bytes() {
+        let root=tempfile::tempdir().unwrap();
+        let session=select(root.path(),None,true).unwrap();
+        let db=Connection::open(session.data_dir.join("squad.db")).unwrap();
+        db.pragma_update(None,"user_version",squad_store::schema::CURRENT_VERSION+1).unwrap();drop(db);
+        let path=session.data_dir.join("squad.db");
+        let before=std::fs::read(&path).unwrap();
+        let index=std::fs::read(root.path().join("sessions.db")).unwrap();
+        assert!(select(root.path(),Some(&session.id),true).is_err());
+        assert_eq!(std::fs::read(path).unwrap(),before);
+        assert_eq!(std::fs::read(root.path().join("sessions.db")).unwrap(),index);
+    }
     #[test]
     fn picker_preserves_microdollars_and_separate_session_ledgers() {
         let root = tempfile::tempdir().unwrap();
