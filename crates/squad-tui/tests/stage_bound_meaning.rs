@@ -32,7 +32,7 @@ fn paid_plan() -> PendingPreflight {
 }
 
 fn stage_bound_meaning(size: (u16, u16)) {
-    for limit in [3., 0.1, 0.] {
+    for (limit, selected) in [(4., "> 3/t"), (3., "> 4/q"), (0.1, "> 4/q"), (0., "> 4/q")] {
         let mut a = app();
         a.viewport_size = size.into();
         a.confirmation_limit_usd = limit;
@@ -109,10 +109,7 @@ fn stage_bound_meaning(size: (u16, u16)) {
             screen.contains("Esc/q Cancel") && screen.contains("F1 Help"),
             "{screen}"
         );
-        assert!(
-            screen.contains(if limit == 3. { "> 3/t" } else { "> 4/q" }),
-            "{screen}"
-        );
+        assert!(screen.contains(selected), "{screen}");
         assert_eq!(screen.matches("(recommended)").count(), 1, "{screen}");
         // The complete quote was really drawn; explicit approval still targets
         // the same frozen plan, with no direct visibility-receipt injection.

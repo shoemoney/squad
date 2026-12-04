@@ -66,7 +66,7 @@ fn chain(size: (u16, u16), unquotable: bool) -> App {
 fn chain_choice(size: (u16, u16), unquotable: bool, paid: bool) -> App {
     let mut a = app(size);
     a.guided.enabled = true;
-    a.confirmation_limit_usd = if paid { 3.0 } else { 0.1 };
+    a.confirmation_limit_usd = if paid { 4.0 } else { 0.1 };
     a.guided_chain_price_class = paid.then_some(squad_tui::wizard::PaidPriceClass::Cheap);
     let mut plan = paid_plan();
     if let PendingPreflight::Contest(p) = &mut plan {
