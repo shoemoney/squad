@@ -149,5 +149,13 @@
     "before_adapter": "2cd0faa3e5c54910ee2abc50a5dd92927a0c53e3e6a373e557cde09291853291",
     "before_session_scope": "002196ffa82cb76b060d1c82e0b1ee49239800cb6fd232b7e5757940fe552345"
   },
-  "removed_target_logical_size": "36 GiB"
+  "removed_target_logical_size": "36 GiB",
+  "final_report_commit": "583edaa2fead894453d4384cef6efa2bb5950ad8",
+  "missing_checks": [
+    "Current-source cargo fmt --all --check",
+    "Current-source cargo clippy --workspace --all-targets -- -D warnings",
+    "Corrected dumb-terminal key decision PTY",
+    "Ten consecutive runs of all 67 current acceptance checks",
+    "Fresh full tests of squad-cli and squad-agents, split into commands under five minutes"
+  ]
 }
