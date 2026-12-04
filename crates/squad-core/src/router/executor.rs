@@ -707,6 +707,52 @@ pub fn failed(
     })
 }
 
+/// A regular room reply has no contest quote. Review its logical generation
+/// against the normal reply threshold before leaving a sendable preparation.
+fn prepare_room_generation(
+    tx: &rusqlite::Transaction<'_>,
+    grant: &mut ExecutionGrant,
+    now: DateTime,
+    day: &str,
+    input: Option<u64>,
+    max: i64,
+    already_started: bool,
+) -> Result<()> {
+    let ordinary = grant.work.kind == WorkKind::Reply
+        && grant.work.contest_id.is_none()
+        && grant.work.debate_id.is_none()
+        && grant.work.case_id.is_none()
+        && grant.work.round.is_none();
+    if !ordinary || already_started {
+        crate::admission::prepare_native_generation_in(tx, grant, now, day, input, max)?;
+        return Ok(());
+    }
+
+    let review_threshold =
+        squad_store::accounting::reported_micros(constants::DEFAULT_DEBATE_CONFIRM_USD)
+            .map_err(|_| StoreError::Unavailable)?;
+    tx.execute_batch("SAVEPOINT ordinary_logical_admission")?;
+    let result = crate::admission::prepare_native_generation_in(tx, grant, now, day, input, max)
+        .and_then(|hold| {
+            if hold.amount_micros() > review_threshold {
+                Err(StoreError::DomainOwned(
+                    ErrorCode::COST_UNKNOWN,
+                    format!(
+                        "This reply's quote of ${:.6} needs review before sending. No provider call was started.",
+                        hold.amount_micros() as f64 / 1_000_000.0
+                    ),
+                ))
+            } else {
+                Ok(())
+            }
+        });
+    if result.is_err() {
+        tx.execute_batch("ROLLBACK TO ordinary_logical_admission")?;
+    }
+    tx.execute_batch("RELEASE ordinary_logical_admission")?;
+    result
+}
+
 pub fn start(
     store: &Store,
     owner: ExecutorKey,
@@ -809,7 +855,7 @@ pub(crate) fn start_with_budget(
             |row| row.get(0),
         )?;
         let start = if owned_runtime {
-            crate::admission::prepare_native_generation_in(tx, &mut grant, group.accepted_at, &day, input_tokens, max).map(|_| ())
+            prepare_room_generation(tx, &mut grant, group.accepted_at, &day, input_tokens, max, already_started)
         } else {
             // Direct router callers have no installed native sender.
             squad_store::accounting::start_budgeted(tx, &mut grant, group.accepted_at, &day, input_tokens, max)
