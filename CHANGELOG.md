@@ -6,6 +6,8 @@ All notable changes to Squad will be documented in this file, following
 
 ## Unreleased
 
+- **Fixed:** Prevent paid confirmation until its complete price is displayed at the current window size. Resize, new quotes and covering dialogs require the price to be shown again; small windows offer safe Back choices.
+
 - **Fixed:** Respect the confirmation limit in guided paid review: above it or without one, Enter goes back and paid approval requires the explicit choice.
 
 - **Fixed:** Match paid preflight notices to the actual Enter default: Run within the confirmation limit, Back above it or without one.

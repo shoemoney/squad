@@ -51,14 +51,32 @@ fn paint_theme_picker(
 }
 
 pub fn render(app: &mut App, frame: &mut Frame<'_>, now: Duration) {
+    app.paid_disclosure = None;
     app.viewport_size = frame.area().as_size();
-    if crate::free_quota::render(app, frame) {
+    let quota_screen = crate::free_quota::render(app, frame);
+    if quota_screen {
         let area = frame.area();
         paint_quit_confirmation(app, area, frame, &app.theme);
         paint_help(app, area, frame, &app.theme);
         app.theme.palette.finish_buffer(frame.buffer_mut());
     } else {
         render_with_waits(app, frame, now, &squad_core::waiting_notices());
+    }
+    let covered = app.help.is_some()
+        || app.quit_confirmation
+        || (!quota_screen
+            && (app.transient.is_some()
+                || app.palette.is_some()
+                || app.theme_picker.is_some()
+                || app.session_picker.is_some()
+                || app.participant_details
+                || app.debug_open
+                || app.export_path.is_some()
+                || app.readiness_admission.pending.is_some()
+                || app.debate_repair.is_some()
+                || crate::recovery::decision(app).is_some()));
+    if covered {
+        app.paid_disclosure = None;
     }
     crate::markdown::sanitize_buffer(frame.buffer_mut());
 }
@@ -99,13 +117,17 @@ fn render_with_waits(app: &mut App, frame: &mut Frame<'_>, now: Duration, waits:
         } else {
             "Quit"
         };
-        crate::screens::terminal_too_small_with_controls(
-            area,
-            frame.buffer_mut(),
-            &app.session.snapshot.daily_spend.label(),
-            action,
-            app.quit_confirmation,
-        );
+        if app.cost_review().is_some() && !app.awaiting_ack {
+            crate::paid_disclosure::render_too_small(area, frame.buffer_mut());
+        } else {
+            crate::screens::terminal_too_small_with_controls(
+                area,
+                frame.buffer_mut(),
+                &app.session.snapshot.daily_spend.label(),
+                action,
+                app.quit_confirmation,
+            );
+        }
         if let Some(help) = &app.help {
             crate::widgets::help::render_themed(help, area, frame.buffer_mut(), &theme);
         }
@@ -148,11 +170,7 @@ fn render_with_waits(app: &mut App, frame: &mut Frame<'_>, now: Duration, waits:
         notice = None;
     }
     // The confirm panel names the keys that answer it; saying so again underneath is noise.
-    if !app.session.snapshot.preflights.is_empty()
-        && notice
-            .as_deref()
-            .is_some_and(|text| text.contains("Confirm") && text.contains("Cancel"))
-    {
+    if app.cost_review().is_some() || app.guided_chain_review.is_some() {
         notice = None;
     }
     if notice.is_none()
@@ -729,6 +747,10 @@ fn render_with_waits(app: &mut App, frame: &mut Frame<'_>, now: Duration, waits:
             },
         );
     }
+    // Financial disclosure must stay byte-for-byte readable through effect passes.
+    if app.cost_review().is_some() || app.guided_chain_review.is_some() {
+        protected.push(area);
+    }
     let mut context = app.fx_context(protected);
     app.fx.pre(&mut context);
     crate::ui_fx::attach(
@@ -1005,16 +1027,18 @@ fn render_with_waits(app: &mut App, frame: &mut Frame<'_>, now: Duration, waits:
     }
     // The rectangle of a modal dialog, if one is open: everything outside it is quieted below.
     let mut dialog: Option<Rect> = None;
-    if let Some(plan) = app.cost_review() {
+    if app.guided_chain_review.is_none()
+        && let Some(plan) = app.cost_review()
+    {
         let view = PreflightView {
             plan: plan.clone(),
             pending: app.awaiting_ack,
         };
         let source = preflight::source_preview(plan, &app.session);
-        let rect = preflight::dialog_rect(&view, &source, geometry.transcript, &theme);
+        let rect = preflight::dialog_rect(&view, &source, area, &theme);
         dialog = Some(rect);
         clear_overlay_rows(rect, area, frame.buffer_mut());
-        preflight::render_themed_with_limit(
+        let price_visible = preflight::render_themed_with_limit(
             &view,
             &source,
             rect,
@@ -1023,12 +1047,18 @@ fn render_with_waits(app: &mut App, frame: &mut Frame<'_>, now: Duration, waits:
             view.enter_runs(app.confirmation_limit_usd),
             app.confirmation_limit_usd,
         );
+        if price_visible && !view.pending {
+            app.mark_price_drawn(crate::paid_disclosure::ReviewId::Preflight(view.plan_id()));
+        }
     }
     if let Some(review) = &app.guided_chain_review {
         let rect = crate::guided_chain_review::rect(area);
         dialog = Some(rect);
         clear_overlay_rows(rect, area, frame.buffer_mut());
-        crate::guided_chain_review::render(review, &theme, rect, frame.buffer_mut());
+        let id = review.disclosure_id();
+        if crate::guided_chain_review::render(review, &theme, rect, frame.buffer_mut()) {
+            app.mark_price_drawn(id);
+        }
     }
     if let Some(text) = &app.transient {
         let ping = text.starts_with("Model ping check\n");

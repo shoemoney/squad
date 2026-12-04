@@ -85,8 +85,25 @@ fn hint_lines(theme: &Theme, pairs: &[(&str, &str)], width: usize) -> Vec<Line<'
     lines
 }
 
-/// The frame every first-run screen shares: the overlay surface with its title, the key
-/// hints along the bottom. Returns the body rectangle left inside.
+/// Body geometry shared by drawing and paid-disclosure measurement.
+pub(crate) fn frame_body(theme: &Theme, area: Rect, footer: &[(&str, &str)]) -> Rect {
+    let inner = if area.width >= 30 && area.height >= 10 {
+        theme.overlay("").inner(area)
+    } else {
+        area
+    };
+    let rows = (hint_lines(theme, footer, usize::from(inner.width)).len() as u16)
+        .min(inner.height.saturating_sub(1));
+    let gap = u16::from(inner.height > rows + 8);
+    Rect::new(
+        inner.x,
+        inner.y,
+        inner.width,
+        inner.height.saturating_sub(rows + gap),
+    )
+}
+
+/// Paint the shared frame and controls, returning the measured body rectangle.
 pub fn frame(
     theme: &Theme,
     area: Rect,
@@ -109,14 +126,7 @@ pub fn frame(
     for (i, line) in lines.into_iter().take(usize::from(rows)).enumerate() {
         Paragraph::new(line).render(Rect::new(inner.x, top + i as u16, inner.width, 1), buf);
     }
-    // One quiet row between the body and the keys when there is height to spare.
-    let gap = u16::from(inner.height > rows + 8);
-    Rect::new(
-        inner.x,
-        inner.y,
-        inner.width,
-        inner.height.saturating_sub(rows + gap),
-    )
+    frame_body(theme, area, footer)
 }
 
 pub fn free_badge(theme: &Theme, free: bool) -> Span<'static> {

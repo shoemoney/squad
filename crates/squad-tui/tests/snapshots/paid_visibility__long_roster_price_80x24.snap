@@ -1,0 +1,28 @@
+---
+source: crates/squad-tui/tests/paid_visibility.rs
+expression: visible
+---
+ SQUAD / New room
+┌ Preflight ───────────────────────────────────────────────────────────────────┐
+│ Cost       10 calls · estimate $0.123400 · reserve $0.500000 ·               │
+│            remaining $20.000000                                              │
+│ Members    m0000000000000000000000000000000 vs                               │
+│            m0000000000000000000000000000001 vs                               │
+│            m0000000000000000000000000000002 vs                               │
+│            m0000000000000000000000000000003 vs                               │
+│            m0000000000000000000000000000004 vs                               │
+│            m0000000000000000000000000000005 vs                               │
+│            m0000000000000000000000000000006 vs                               │
+│            m0000000000000000000000000000007 vs                               │
+│            m0000000000000000000000000000008 vs                               │
+│            m0000000000000000000000000000009 vs                               │
+│            m0000000000000000000000000000010 vs                               │
+│            m0000000000000000000000000000011                                  │
+│ Mode       census · 2 passes · 20 reserved attempts                          │
+│ Search     Search fees: Sonar Pro Search per request; unbounded fees         │
+│            refused.                                                          │
+│ Breakdown  2 passes × (12 members × 2 + 2) calls · 20 reserved attempts      │
+│                                                                              │
+│ ▶ [Enter/Y: Run (recommended)] · N Cancel · Esc Back                         │
+└──────────────────────────────────────────────────────────────────────────────┘
+PANEL · Ctrl+F search · F6 focus · ? help · Ctrl+C quit · Ctrl+P commands

@@ -21,6 +21,17 @@ pub struct Review {
     enter_runs: bool,
     changing: Option<(EventId, Change)>,
 }
+impl Review {
+    pub(crate) fn disclosure_id(&self) -> crate::paid_disclosure::ReviewId {
+        crate::paid_disclosure::ReviewId::Guided(
+            crate::widgets::preflight::PreflightView {
+                plan: self.plan.clone(),
+                pending: false,
+            }
+            .plan_id(),
+        )
+    }
+}
 impl App {
     pub(crate) fn guided_chain_forecast_required(&self, request: &Request) -> bool {
         self.guided.enabled
@@ -193,7 +204,23 @@ impl App {
             }
             _ => None,
         };
-        if let Some(action) = action {
+        if let Some(mut action) = action {
+            if action == 2
+                && !self.price_was_drawn(
+                    self.guided_chain_review
+                        .as_ref()
+                        .expect("review")
+                        .disclosure_id(),
+                )
+            {
+                if key.code == KeyCode::Enter {
+                    action = 3;
+                } else {
+                    self.notice=Some("Read the complete price before approving. Resize if prompted; Enter/Esc/q Back · F1 Help.".into());
+                    self.dirty = true;
+                    return true;
+                }
+            }
             let plan = self
                 .guided_chain_review
                 .as_ref()
@@ -234,35 +261,35 @@ impl App {
     }
 }
 pub fn rect(area: Rect) -> Rect {
-    let width = area.width.min(104);
-    let height = area.height.min(25);
-    Rect::new(
-        area.x + (area.width - width) / 2,
-        area.y + (area.height - height) / 2,
-        width,
-        height,
-    )
+    area
 }
-pub fn render(review: &Review, theme: &crate::theme::Theme, area: Rect, buffer: &mut Buffer) {
-    let body = crate::wizard::frame(
-        theme,
-        area,
-        buffer,
-        "Whole guided path · before paid work",
-        &[
-            ("↑/↓", "Choose"),
-            ("Enter", "Use selected"),
-            ("Esc/q", "Cancel"),
-            ("F1", "Help"),
-        ],
-    );
+pub fn render(
+    review: &Review,
+    theme: &crate::theme::Theme,
+    area: Rect,
+    buffer: &mut Buffer,
+) -> bool {
+    let footer = [
+        ("↑/↓", "Choose"),
+        (
+            "Enter",
+            if review.enter_runs {
+                "Use selected"
+            } else {
+                "Back; 3/t approves"
+            },
+        ),
+        ("Esc/q", "Cancel"),
+        ("F1", "Help"),
+    ];
+    let body = crate::wizard::frame_body(theme, area, &footer);
     let mut lines = vec![Line::raw(match review.forecast.reserved_usd {
         Some(reserve) => format!(
-            "Remaining ${:.2}. Planned full-attempt bounds: ${reserve:.2}.",
+            "Remaining ${:.6}. Planned full-attempt bounds: ${reserve:.6}.",
             review.forecast.remaining_usd
         ),
         None => format!(
-            "Remaining ${:.2}. This roster cannot quote the complete path.",
+            "Remaining ${:.6}. This roster cannot quote the complete path.",
             review.forecast.remaining_usd
         ),
     })];
@@ -270,7 +297,7 @@ pub fn render(review: &Review, theme: &crate::theme::Theme, area: Rect, buffer: 
         lines.insert(
             0,
             Line::raw(format!(
-                "Tournament: Likely ${:.2}; at most ${:.2}",
+                "Tournament: Likely ${:.6}; at most ${:.6}",
                 plan.estimate.estimated_usd, plan.estimate.reserved_usd
             )),
         );
@@ -279,7 +306,7 @@ pub fn render(review: &Review, theme: &crate::theme::Theme, area: Rect, buffer: 
         lines.push(Line::styled(
             match review.forecast.reserved_usd {
                 Some(bound) => format!(
-                    "The whole chain's worst case, ${bound:.2}, is above your ${:.2} limit; running one stage at a time.",
+                    "The whole chain's worst case, ${bound:.6}, is above your ${:.6} limit; running one stage at a time.",
                     review.forecast.remaining_usd
                 ),
                 None => "Future stages could not be priced; keeping your models and quoting each stage. F1 shows the reason.".into(),
@@ -336,7 +363,7 @@ pub fn render(review: &Review, theme: &crate::theme::Theme, area: Rect, buffer: 
         lines.push(Line::raw(
             match (stage.first_pass_bound_usd, stage.reserved_usd) {
                 (Some(first), Some(all)) => format!(
-                    "{}: first-pass bound ${first:.2}; all attempts ${all:.2}",
+                    "{}: first-pass ${first:.6}; all attempts ${all:.6}",
                     stage.stage
                 ),
                 _ => format!(
@@ -354,7 +381,9 @@ pub fn render(review: &Review, theme: &crate::theme::Theme, area: Rect, buffer: 
     {
         lines.push(Line::raw("Future maximum inputs may need a summary or different model; actual source is checked before each stage. F1: details."));
     }
-    lines.push(Line::raw("Future source sizes are projected from output ceilings; each stage is checked again. These are bounds, not charges."));
+    lines.push(Line::raw(
+        "F1: price assumptions and source projections. Each later stage is quoted again.",
+    ));
     if review.changing.is_some() {
         lines.insert(
             0,
@@ -364,7 +393,49 @@ pub fn render(review: &Review, theme: &crate::theme::Theme, area: Rect, buffer: 
             ),
         );
     }
-    Paragraph::new(lines)
-        .wrap(Wrap { trim: false })
-        .render(body, buffer);
+    use unicode_width::UnicodeWidthStr;
+    let longest = lines
+        .iter()
+        .map(ToString::to_string)
+        .flat_map(|line| {
+            line.split_whitespace()
+                .filter(|word| word.contains('$'))
+                .map(UnicodeWidthStr::width)
+                .collect::<Vec<_>>()
+        })
+        .max()
+        .unwrap_or(0);
+    let required_width = (longest as u16)
+        .saturating_add(area.width.saturating_sub(body.width))
+        .max(crate::layout::MIN_WIDTH);
+    let paragraph = Paragraph::new(lines).wrap(Wrap { trim: false });
+    let rows = paragraph.line_count(body.width.max(1));
+    if area.width < required_width
+        || area.height < crate::layout::MIN_HEIGHT
+        || rows > usize::from(body.height)
+    {
+        let height = (rows.min(usize::from(u16::MAX)) as u16)
+            .saturating_add(area.height.saturating_sub(body.height))
+            .saturating_add(1)
+            .max(crate::layout::MIN_HEIGHT);
+        let body = crate::wizard::frame(
+            theme,
+            area,
+            buffer,
+            "Paid quote needs more room",
+            &[("Enter/Esc/q", "Back (recommended)"), ("F1", "Help")],
+        );
+        Paragraph::new(format!("Window too small for this paid quote: needs {required_width}×{height}. Resize to read all prices; approval is disabled. Esc/q: Back · F1: Help."))
+            .wrap(Wrap{trim:false}).render(body,buffer);
+        return false;
+    }
+    let body = crate::wizard::frame(
+        theme,
+        area,
+        buffer,
+        "Whole guided path · before paid work",
+        &footer,
+    );
+    paragraph.render(body, buffer);
+    true
 }

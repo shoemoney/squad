@@ -416,6 +416,12 @@ fn enter_confirmation_contract_inside_above_and_without_limit() {
                     .snapshot
                     .preflights
                     .push(debate(3, true, false, false, 10).plan);
+                let mut terminal =
+                    ratatui::Terminal::new(ratatui::backend::TestBackend::new(size.0, size.1))
+                        .unwrap();
+                terminal
+                    .draw(|f| squad_tui::ui::render(&mut app, f, std::time::Duration::ZERO))
+                    .unwrap();
                 app.handle(
                     Event::Key(KeyEvent::new(code, KeyModifiers::NONE)),
                     std::time::Duration::ZERO,

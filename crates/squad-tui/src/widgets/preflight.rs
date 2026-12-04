@@ -3,7 +3,7 @@ use ratatui::{
     buffer::Buffer,
     layout::Rect,
     text::Line,
-    widgets::{Paragraph, Widget},
+    widgets::{Paragraph, Widget, Wrap},
 };
 use squad_protocol::*;
 #[derive(Debug, Clone)]
@@ -349,7 +349,7 @@ impl PreflightView {
                 )
             } else {
                 format!(
-                    "{} calls · estimate ${:.4} · reserve ${:.4} · remaining ${:.4}",
+                    "{} calls · estimate ${:.6} · reserve ${:.6} · remaining ${:.6}",
                     e.model_calls, e.estimated_usd, e.reserved_usd, e.remaining_usd
                 )
             },
@@ -514,7 +514,10 @@ fn table(
     let mut rows: Vec<Line<'static>> = Vec::new();
     let mut extra = 0;
     let all = body.lines().chain((!source.is_empty()).then_some(source));
-    for (index, line) in all.enumerate() {
+    let mut fields: Vec<_> = all.enumerate().collect();
+    // Price precedes optional roster/source detail, even with twelve long names.
+    fields.sort_by_key(|(index, _)| if *index == 2 { 0 } else { index + 1 });
+    for (index, line) in fields {
         if line.is_empty() {
             continue;
         }
@@ -547,6 +550,45 @@ fn table(
     (rows, controls.to_owned())
 }
 
+/// Minimum geometry for unbroken price tokens plus full reason/answer controls.
+fn price_space(view: &PreflightView, width: u16, limit: f64) -> (u16, u16) {
+    use unicode_width::UnicodeWidthStr;
+    let text = view.text();
+    let cost = text.lines().nth(2).unwrap_or_default();
+    let reason = view.approval_reason(limit);
+    let token = cost
+        .split_whitespace()
+        .chain(reason.split_whitespace())
+        .filter(|word| word.contains('$'))
+        .map(UnicodeWidthStr::width)
+        .max()
+        .unwrap_or(0);
+    let needed_width = (token + LABEL_WIDTH + 4).min(usize::from(u16::MAX)) as u16;
+    let value_width = usize::from(width.saturating_sub(2))
+        .saturating_sub(LABEL_WIDTH + 2)
+        .max(8);
+    let price_rows = wrap_phrases(cost, value_width).len();
+    let reason_rows = Paragraph::new(reason)
+        .wrap(Wrap { trim: false })
+        .line_count(width.saturating_sub(2).max(1));
+    (
+        needed_width.max(crate::layout::MIN_WIDTH),
+        (price_rows + reason_rows + 3).min(usize::from(u16::MAX)) as u16,
+    )
+}
+pub fn price_fits(view: &PreflightView, area: Rect, limit: f64) -> bool {
+    let (width, height) = price_space(view, area.width, limit);
+    let e = match &view.plan {
+        PendingPreflight::Debate(p) => &p.estimate,
+        PendingPreflight::Contest(p) => &p.estimate,
+    };
+    area.width >= width
+        && area.height >= height
+        && [e.estimated_usd, e.reserved_usd, e.remaining_usd]
+            .into_iter()
+            .all(|v| v.is_finite() && v >= 0.)
+}
+
 /// The dialog's rectangle inside `area`: as tall as its table needs, at most 100 columns,
 /// centred. The rest of the screen stays, quieted, behind it.
 pub fn dialog_rect(
@@ -555,10 +597,18 @@ pub fn dialog_rect(
     area: Rect,
     theme: &crate::theme::Theme,
 ) -> Rect {
-    let width = area.width.min(100);
+    let width = area.width.min(100).max(
+        price_space(
+            view,
+            area.width,
+            squad_protocol::constants::DEFAULT_DEBATE_CONFIRM_USD,
+        )
+        .0
+        .min(area.width),
+    );
     let (rows, _) = table(view, source, width.saturating_sub(2), theme);
     let footer_rows = if !view.pending && view.confirmation_required() {
-        4
+        5
     } else {
         3
     };
@@ -608,12 +658,18 @@ pub fn render_themed_with_limit(
     theme: &crate::theme::Theme,
     confirm_selected: bool,
     limit: f64,
-) {
+) -> bool {
     let block = theme.overlay("Preflight");
     let inner = block.inner(area);
     block.render(area, buffer);
     if inner.height == 0 {
-        return;
+        return false;
+    }
+    if !price_fits(view, area, limit) {
+        let (width, height) = price_space(view, area.width, limit);
+        Paragraph::new(format!("Price cannot be approved: window needs {width}×{}.\nResize to read it.\n▶ [Enter/Esc/n] Back (recommended) · F1 Help",height.max(crate::layout::MIN_HEIGHT)))
+            .wrap(Wrap{trim:false}).render(inner,buffer);
+        return false;
     }
     let (rows, mut controls) = table(view, source, inner.width, theme);
     if confirm_selected && !view.pending && view.confirmation_required() {
@@ -626,10 +682,20 @@ pub fn render_themed_with_limit(
     // when the table exceeds the remaining height.
     let reason = (!view.pending && view.confirmation_required() && !confirm_selected)
         .then(|| view.approval_reason(limit));
-    let footer_rows = 1 + u16::from(reason.is_some());
+    let reason_rows = reason.as_ref().map_or(0, |text| {
+        Paragraph::new(text.as_str())
+            .wrap(Wrap { trim: false })
+            .line_count(inner.width)
+    }) as u16;
+    let footer_rows = 1 + reason_rows;
     if let Some(reason) = reason {
-        Paragraph::new(reason).render(
-            Rect::new(inner.x, inner.bottom().saturating_sub(2), inner.width, 1),
+        Paragraph::new(reason).wrap(Wrap { trim: false }).render(
+            Rect::new(
+                inner.x,
+                inner.bottom().saturating_sub(footer_rows),
+                inner.width,
+                reason_rows,
+            ),
             buffer,
         );
     }
@@ -646,4 +712,5 @@ pub fn render_themed_with_limit(
         Rect::new(inner.x, inner.bottom() - 1, inner.width, 1),
         buffer,
     );
+    true
 }

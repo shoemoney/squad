@@ -50,6 +50,7 @@ impl EscapeAction {
 }
 pub struct App {
     pub confirmation_limit_usd: f64,
+    pub(crate) paid_disclosure: Option<crate::paid_disclosure::Receipt>,
     pub readiness_admission: crate::readiness_admission::Admission,
     pub now_what: crate::now_what::NowWhat,
 
@@ -485,6 +486,7 @@ impl App {
             clock,
             now_what: Default::default(),
             confirmation_limit_usd: squad_protocol::constants::DEFAULT_DEBATE_CONFIRM_USD,
+            paid_disclosure: None,
             readiness_admission: Default::default(),
             picker_requested: false,
             debate_repair: None,
@@ -836,6 +838,7 @@ impl App {
                     guided_initial_review || self.followup_review_matches(request_id, &preflight);
                 self.observe_guided_chain_plan(&preflight);
                 self.session.snapshot.preflights = vec![preflight];
+                self.paid_disclosure = None;
                 let view = crate::widgets::preflight::PreflightView {
                     plan: self.session.snapshot.preflights[0].clone(),
                     pending: false,
@@ -1948,6 +1951,11 @@ impl App {
             && self.viewport_size.height >= crate::layout::MIN_HEIGHT
     }
     pub fn handle(&mut self, event: Event, now: Duration) {
+        if let Event::Resize(width, height) = &event {
+            self.viewport_size = (*width, *height).into();
+            self.paid_disclosure = None;
+            self.dirty = true;
+        }
         if crate::free_quota::reset(self).is_some() {
             self.handle_review_inner(event, now);
             return;
@@ -2739,9 +2747,18 @@ impl App {
                             plan: self.session.snapshot.preflights[0].clone(),
                             pending: self.awaiting_ack,
                         };
-                        let confirm = bindings::matches(key, Action::Confirm)
+                        let wants_confirm = bindings::matches(key, Action::Confirm)
                             || (key.code == KeyCode::Enter
                                 && view.enter_runs(self.confirmation_limit_usd));
+                        let drawn = self.price_was_drawn(
+                            crate::paid_disclosure::ReviewId::Preflight(view.plan_id()),
+                        );
+                        if wants_confirm && !drawn && key.code != KeyCode::Enter {
+                            self.notice=Some("Read the complete price before approving. Resize if prompted; Enter/Esc/n Back · F1 Help.".into());
+                            self.dirty = true;
+                            return;
+                        }
+                        let confirm = wants_confirm && drawn;
                         self.recovery_min_context = None;
                         self.recovery_review = false;
                         if !confirm {

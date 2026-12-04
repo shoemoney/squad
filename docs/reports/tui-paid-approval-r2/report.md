@@ -25,3 +25,29 @@ preselects Cancel above the confirmation limit or with none set. Enter never
 approves above it, even after moving to the Run row. Explicit3/t still selects
 the exact paid plan. Inside the limit, Run stays recommended. Free/cheaper
 rosters remain deliberate alternatives and are never selected by this policy.
+
+## 3. Complete, currently drawn financial disclosure
+
+A shared receipt binds approval to the exact review/quote identity and the last
+actual frame size. New plans, resizes, redraws and covering modal layers retire
+that authority. A resize event retires it before modal dispatch, so resizing back
+is not sufficient: the full quote must be painted again. Effects cannot overwrite
+financial disclosure. Explicit approval without a visible price is ignored;
+Enter on a hidden price chooses safe Back, preserving the draft.
+
+Preflight uses the full terminal and puts estimate/reservation/remaining funds
+before optional roster/source detail. All quote money uses six decimals.
+Mandatory numbers, including unusual long confirmation-limit tokens, must fit
+without splitting. Otherwise no partial price is painted, only needed dimensions
+and labelled safe controls. Guided review measures the complete current/future
+bound disclosure and controls with the same body geometry it paints. Quota review
+similarly measures the entire quote, mapping, terms and controls; if they cannot
+fit, it names required dimensions, denies c, and preserves safe exits.
+
+Fail-first receipts cover the report sizes60x10,80x10,80x15,60x20,40x24,
+80x25 with12 maximum-length nicks/eight editor rows, and80x24/120x36.
+They additionally catch an old price covered by recovery and approval before a
+new quote or resized frame was drawn. Financial tests now draw before their
+positive approval assertions; a no-draw approval is deliberately no longer valid.
+The combined nine paid-contract targets pass74 cases. Buffer snapshots retain
+small-screen refusals, full long-roster prices, guided prices and quota sizing.

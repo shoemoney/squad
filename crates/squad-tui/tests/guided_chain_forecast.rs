@@ -7,8 +7,20 @@ fn app() -> App {
         TerminalCaps::resolve(|_| None, false, ratatui::layout::Size::new(120, 36)).unwrap(),
     );
     app.guided.enabled = true;
+    // These roster-preservation cases explicitly configure an allowance for this stage.
+    app.confirmation_limit_usd = 3.0;
     app.viewport_size = ratatui::layout::Size::new(120, 36);
     app
+}
+fn draw_current(app: &mut App) {
+    app.expire(Duration::ZERO);
+    let size = app.viewport_size;
+    let mut terminal =
+        ratatui::Terminal::new(ratatui::backend::TestBackend::new(size.width, size.height))
+            .unwrap();
+    terminal
+        .draw(|f| squad_tui::ui::render(app, f, Duration::ZERO))
+        .unwrap();
 }
 fn paid_plan() -> PendingPreflight {
     PendingPreflight::Contest(ContestPreflight {
@@ -37,6 +49,7 @@ fn captured_paid_tournament_cannot_spend_before_explicit_free_repair() {
         preflight: paid_plan(),
         cursor: Cursor::new(1).unwrap(),
     });
+    draw_current(&mut app);
     app.handle(
         Event::Key(KeyEvent::new(KeyCode::Char('f'), KeyModifiers::NONE)),
         Duration::ZERO,
@@ -118,6 +131,7 @@ fn completed_external_confirmation_retires_only_its_stale_chain_review() {
         cursor: Cursor::new(1).unwrap(),
     });
     assert!(app.guided_chain_review.is_some());
+    draw_current(&mut app);
     app.handle(
         Event::Key(KeyEvent::new(KeyCode::Char('n'), KeyModifiers::NONE)),
         Duration::ZERO,
@@ -135,6 +149,7 @@ fn completed_external_confirmation_retires_only_its_stale_chain_review() {
         cursor: None,
     });
     app.session.snapshot.preflights.clear();
+    draw_current(&mut app);
     app.handle(
         Event::Key(KeyEvent::new(KeyCode::Char('n'), KeyModifiers::NONE)),
         Duration::ZERO,
@@ -159,6 +174,7 @@ fn completed_external_confirmation_retires_only_its_stale_chain_review() {
         app.pending.is_none(),
         "a newer frozen plan never approves itself"
     );
+    draw_current(&mut app);
     app.handle(
         Event::Key(KeyEvent::new(KeyCode::Enter, KeyModifiers::NONE)),
         Duration::ZERO,
@@ -210,18 +226,19 @@ fn first_paid_tournament_confirmation_shows_current_numeric_likely_and_max_after
             let flat = screen.split_whitespace().collect::<Vec<_>>().join(" ");
             assert!(
                 flat.contains(&format!(
-                    "Tournament: Likely ${likely:.2}; at most ${maximum:.2}"
+                    "Tournament: Likely ${likely:.6}; at most ${maximum:.6}"
                 )),
                 "the first stage needs its current quote, independently of projected future-stage bounds; repaired={repaired}: {screen}"
             );
         }
+        draw_current(&mut app);
         app.handle(
-            Event::Key(KeyEvent::new(KeyCode::Enter, KeyModifiers::NONE)),
+            Event::Key(KeyEvent::new(KeyCode::Char('t'), KeyModifiers::NONE)),
             Duration::ZERO,
         );
         assert!(
             matches!(app.pending, Some(Request::ContestConfirm { .. })),
-            "the numeric quote still needs explicit Enter"
+            "the numeric quote still needs the explicit paid choice"
         );
     }
 }
@@ -317,7 +334,7 @@ fn cheap_mid_and_premium_keep_the_chosen_paid_roster_stage_by_stage_above_or_bel
                         .join(" ");
                     let paragraph = paragraph.split_whitespace().collect::<Vec<_>>().join(" ");
                     assert!(
-                        paragraph.contains("The whole chain's worst case, $17.38, is above your $4.00 limit; running one stage at a time."),
+                        paragraph.contains("The whole chain's worst case, $17.384600, is above your $4.000000 limit; running one stage at a time."),
                         "state the actual frozen bound versus available cap and the selected forward path: {screen}"
                     );
                 }
@@ -329,6 +346,7 @@ fn cheap_mid_and_premium_keep_the_chosen_paid_roster_stage_by_stage_above_or_bel
             assert_eq!(app.session.snapshot.context.roster, original_roster);
             assert_eq!(app.guided_chain_price_class, Some(class));
             assert!(!app.picker_requested && !app.prd_free_scan_requested);
+            draw_current(&mut app);
             app.handle(
                 Event::Key(KeyEvent::new(KeyCode::Enter, KeyModifiers::NONE)),
                 Duration::ZERO,

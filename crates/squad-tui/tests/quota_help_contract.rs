@@ -41,6 +41,7 @@ fn escape_keeps_quota_session_draft_and_exact_quote() {
         serde_json::to_value(&a.session.snapshot.events).unwrap(),
         events
     );
+    let _ = frame(&mut a);
     key(&mut a, KeyCode::Char('c'));
     assert!(
         matches!(a.pending, Some(Request::FreeQuotaPaid { quote_id: Some(quoted), .. }) if quoted == id)
@@ -318,6 +319,7 @@ fn quota_quote_is_read_only_while_real_running_work_and_paid_approval_cancel_fir
 
     let mut approving = paused_native_contest();
     let quoted = quote(&mut approving);
+    let _ = frame(&mut approving);
     key(&mut approving, KeyCode::Char('c'));
     let Some(Request::FreeQuotaPaid {
         request_id,
