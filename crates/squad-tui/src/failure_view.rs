@@ -34,6 +34,9 @@ fn clean(error: &ErrorPayload, reference: Option<EventId>) -> ErrorPayload {
             public.text = crate::save::public_write_error(cause)
                 .parse()
                 .expect("fixed public text");
+            if let Some(cause) = error.public_cause() {
+                public.text = public.text.with_public_cause(cause.clone());
+            }
         }
     }
     public.recovery = error.recovery.clone();

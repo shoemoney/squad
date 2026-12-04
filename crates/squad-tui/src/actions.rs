@@ -238,17 +238,35 @@ pub async fn export_file(room: &dyn crate::session::RoomPort, job: ExportJob) ->
             ))
         })
         .await
-        .map_err(|e| e.to_string())
-        .and_then(|result| result.map_err(|e| io_error_message(&e))),
-        Err(e) => Err(e.message),
+        .map_err(|_| {
+            (
+                "The export writer stopped unexpectedly.".to_owned(),
+                squad_protocol::PublicCause::source("The export writer stopped unexpectedly."),
+            )
+        })
+        .and_then(|result| {
+            result.map_err(|e| {
+                (
+                    io_error_message(&e),
+                    squad_protocol::PublicCause::LocalIo {
+                        operation: squad_protocol::IoOperation::WriteResult,
+                        kind: squad_protocol::IoFailure::from_io(&e),
+                    },
+                )
+            })
+        }),
+        Err(e) => Err((
+            e.message,
+            squad_protocol::PublicCause::Code { code: e.code },
+        )),
     };
     match result {
         Ok(text) => RequestResult::Internal(InternalResult::Text { text }),
-        Err(message) => RequestResult::Rejected {
+        Err((message, cause)) => RequestResult::Rejected {
             request_id: job.request_id,
             error: ErrorPayload {
                 code: ErrorCode::INVALID_COMMAND,
-                text: Text::new(message).expect("nonempty export error"),
+                text: Text::diagnostic(message).with_public_cause(cause),
                 retryable: false,
                 related_event_id: None,
                 work_id: None,

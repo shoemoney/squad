@@ -408,6 +408,10 @@ async fn missing_save_folder_explains_path_and_restores_draft() {
     assert!(error.text.as_str().contains("/save out.md"));
     assert!(error.text.as_str().contains("1. Recommended"));
     assert!(error.text.as_str().contains("Cost unknown:"));
+    assert!(matches!(
+        error.public_cause(),
+        Some(squad_protocol::PublicCause::LocalIo { .. })
+    ));
     app.acknowledge(result);
     assert_eq!(app.input.text(), draft);
 }

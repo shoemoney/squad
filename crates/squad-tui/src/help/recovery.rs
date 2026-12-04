@@ -341,8 +341,10 @@ pub fn provider_repair(error: &squad_protocol::ErrorPayload) -> String {
         }
         _ => repair(error.code),
     };
+    let cause = error.public_cause().map(|cause| cause.sentence());
     format!(
-        "{repair}\n{}",
+        "{}{repair}\n{}",
+        cause.map_or_else(String::new, |cause| format!("{cause}\n")),
         squad_protocol::public_failure::UNKNOWN_CHARGE
     )
 }
