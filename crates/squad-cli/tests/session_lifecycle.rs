@@ -881,3 +881,29 @@ fn interrupted_deletion_is_visible_with_labelled_recovery_in_every_listing() {
         assert!(squad_cli::sessions::render(&rows).contains("Restore session (recommended)"));
     }
 }
+
+#[test]
+fn deletion_discloses_retained_recovery_copies_before_and_after_confirmation() {
+    for with_files in [false, true] {
+        let root = tempfile::tempdir().unwrap();
+        let session = create(root.path());
+        let data = root.path().join("data");
+        let backup = session
+            .data_dir
+            .join("squad.db.recovery-v26-before-v27-fixture.db");
+        std::fs::write(&backup, b"earlier conversation").unwrap();
+        let preview = squad_cli::sessions::files_location(&data, &session.id);
+        assert!(preview.contains("Recovery copies"), "{preview}");
+        assert!(preview.contains("earlier conversations"), "{preview}");
+        let notice = squad_cli::sessions::delete(&data, &session.id, with_files).unwrap();
+        assert!(notice.contains("Recovery copies"), "{notice}");
+        assert!(
+            notice.contains("active conversation was deleted"),
+            "{notice}"
+        );
+        assert_eq!(backup.exists(), !with_files);
+        if !with_files {
+            assert_eq!(std::fs::read(&backup).unwrap(), b"earlier conversation");
+        }
+    }
+}

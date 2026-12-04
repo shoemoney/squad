@@ -1146,7 +1146,7 @@ fn session_cost(dir: &Path) -> i64 {
 }
 pub fn files_location(root: &Path, id: &str) -> String {
     format!(
-        "Session files: {}. Exports saved elsewhere remain at their chosen paths and are never removed.",
+        "Recovery copies can contain earlier conversations. Keeping session files keeps those copies. Session files: {}. Exports saved elsewhere are never removed.",
         root.join("sessions").join(id).display()
     )
 }
@@ -1375,7 +1375,7 @@ pub fn delete(root: &Path, prefix: &str, with_files: bool) -> Result<String, Roo
         std::fs::remove_dir_all(&session.data_dir).map_err(unavailable)?;
     }
     Ok(format!(
-        "Deleted session {}. {} Billing totals, attempt identities, provider receipts, model billing details and unresolved holds retained at {} for billing corrections; conversation text was removed.",
+        "Deleted session {}. {} Billing totals, attempt identities, provider receipts, model billing details and unresolved holds retained at {} for billing corrections; the active conversation was deleted.",
         session.id,
         files_location(root, &session.id),
         archive.join("ledger.db").display()
