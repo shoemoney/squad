@@ -24,6 +24,8 @@ pub(crate) fn try_next(
     {
         return Ok(false);
     }
+    let normalized = super::quota_pause::normalize(failure, group.accepted_at);
+    let failure = &normalized;
     let quota_reset = squad_protocol::free_quota::reset(failure);
     let quota = quota_reset.is_some();
     let quota_announced = squad_store::free_quota::active(tx, group.accepted_at)?.is_some();
@@ -334,7 +336,7 @@ pub(crate) fn try_next(
                 }
             }
         }
-        let fallback_data = if work.kind == WorkKind::BlowItUpRule {
+        let fallback_data = if work.kind == WorkKind::BlowItUpRule && !quota {
             let contest = work.contest_id.ok_or(StoreError::Unavailable)?;
             tx.execute("INSERT INTO contest_private_maps(contest_id,scope_key,map_json) VALUES (?,'blow_it_up.fallback',?) ON CONFLICT(contest_id,scope_key) DO UPDATE SET map_json=excluded.map_json",params![contest.to_string(),serde_json::json!({"member":nick,"binding":replacement_binding}).to_string()])?;
             Some(super::blow_it_up::stage_input(
@@ -342,6 +344,8 @@ pub(crate) fn try_next(
                 &super::blow_it_up::load_state(tx, contest)?,
                 &Target::Judge,
             )?)
+        } else if quota {
+            meta.get("fallbackData").cloned()
         } else {
             None
         };
@@ -368,6 +372,12 @@ pub(crate) fn try_next(
             }
         }
         squad_store::work::insert(tx, &replacement, &replacement_binding, None)?;
+        // A pending question-first answer follows the retained logical reply.
+        // Move it only after the replacement exists, preserving the foreign key.
+        tx.execute(
+            "UPDATE contest_answers SET work_id=? WHERE work_id=? AND outcome='pending'",
+            params![replacement.work_id.to_string(), work.work_id.to_string()],
+        )?;
         tx.execute("INSERT INTO census_work_inputs(work_id,values_json) SELECT ?,values_json FROM census_work_inputs WHERE work_id=?",params![replacement.work_id.to_string(),work.work_id.to_string()])?;
         for table in ["forge_inputs", "forecast_work_inputs", "negotiate_inputs"] {
             tx.execute(&format!("INSERT INTO {table}(work_id,input_json) SELECT ?,input_json FROM {table} WHERE work_id=?"), params![replacement.work_id.to_string(), work.work_id.to_string()])?;
@@ -403,23 +413,28 @@ pub(crate) fn try_next(
                 "Saved work metadata is damaged; start a new run",
             ));
         }
+        super::quota_limits::copy_episode(&meta, &mut replacement_meta, quota, group.accepted_at);
         if let Some(bound) = meta.get("frozenInputBound") {
             replacement_meta["frozenInputBound"] = bound.clone();
         }
-        replacement_meta["failedModels"] = serde_json::json!(tried);
-        if quota {
-            if work.kind.new_mode_kind() == Some(ContestKind::BassAckwardsPrd) {
-                // Waiting for the daily reset does not make earlier invalid
-                // PRD bindings fresh again. Do not count the paused binding as
-                // failed, but retain its already-consumed predecessor budget.
-                replacement_meta["failedModels"] = meta
-                    .get("failedModels")
-                    .cloned()
-                    .unwrap_or_else(|| serde_json::json!([]));
-            } else {
-                replacement_meta
-                    .as_object_mut()
-                    .map(|m| m.remove("failedModels"));
+        // The granted substitution is an execution capability, not evidence
+        // that the account-quota failure exhausted this physical model.
+        if !quota {
+            replacement_meta["substitutedModel"] = serde_json::json!(model);
+            replacement_meta["failedModels"] = serde_json::json!(tried);
+        } else {
+            if let Some(substituted) = meta.get("substitutedModel") {
+                replacement_meta["substitutedModel"] = substituted.clone();
+            } else if meta.get("failedModels").is_some() || meta.get("fallbackData").is_some() {
+                // Upgrade retained pre-marker fallbacks using their already
+                // admitted current binding, without changing that binding.
+                replacement_meta["substitutedModel"] = serde_json::json!(binding.model);
+            }
+            if let Some(failed) = meta.get("failedModels") {
+                replacement_meta["failedModels"] = failed.clone();
+            } else if work.kind.new_mode_kind() == Some(ContestKind::BassAckwardsPrd) {
+                replacement_meta["failedModels"] = serde_json::json!([]);
+
             }
         }
         replacement_meta["fallbackBudgetMicros"] = serde_json::json!(fallback_budget);
@@ -449,6 +464,9 @@ pub(crate) fn try_next(
             )?;
         }
         super::contests::queued(tx, group, &replacement)?;
+        if quota {
+            super::quota_limits::park_if_expired(tx, group, id, &replacement)?;
+        }
         let failed_nick: Option<String> = tx
             .query_row(
                 "SELECT nick FROM models WHERE resolved_slug=? LIMIT 1",
@@ -457,6 +475,7 @@ pub(crate) fn try_next(
             )
             .optional()?;
         if let Some(reset) = quota_reset {
+            crate::orchestrator::watchdog::suspend_quota_deadlines_in(tx, group.accepted_at)?;
             if !quota_announced {
                 group.push(
                     tx,
@@ -466,7 +485,11 @@ pub(crate) fn try_next(
                         vec![Recipient::Me],
                         EnvelopePayload::SystemNotice(SystemNotice {
                             code: Text::new("FREE_QUOTA_EXHAUSTED").expect("code"),
-                            text: Text::diagnostic(squad_protocol::free_quota::line(reset)),
+                            text: Text::diagnostic(if super::quota_pause::fallback(failure) {
+                                failure.text.to_string()
+                            } else {
+                                squad_protocol::free_quota::line(reset)
+                            }),
                             work_id: Some(replacement.work_id),
                             debate_id: work.debate_id,
                             case_id: work.case_id,
@@ -564,3 +587,11 @@ mod tests {
 #[cfg(test)]
 #[path = "failover_tests.rs"]
 mod coverage;
+
+#[cfg(test)]
+#[path = "failover_resume_tests.rs"]
+mod resume_coverage;
+
+#[cfg(test)]
+#[path = "quota_limits_tests.rs"]
+mod quota_limit_coverage;

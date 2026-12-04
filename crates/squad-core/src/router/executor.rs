@@ -47,7 +47,40 @@ pub fn account(
             )?;
             record.day = day;
             record.started_at = started.parse().map_err(|_| StoreError::Unavailable)?;
+            let spent_before = squad_store::accounting::daily(tx, &record.day)?.spent_micros;
             super::accounting::reconcile(tx, &owner, &record)?;
+            let spent_after = squad_store::accounting::daily(tx, &record.day)?.spent_micros;
+            let limit = squad_store::accounting::effective_daily_max(tx, &record.day, max)?;
+            if record
+                .usage
+                .as_ref()
+                .and_then(|usage| usage.cost_usd)
+                .is_some()
+                && spent_after > spent_before
+                && spent_after > limit
+            {
+                group.push(
+                    tx,
+                    envelope(
+                        id,
+                        Actor::System,
+                        vec![Recipient::Me],
+                        EnvelopePayload::SystemNotice(SystemNotice {
+                            code: Text::diagnostic(billing::CORRECTION_NOTICE_CODE),
+                            text: Text::diagnostic(billing::correction_notice_text(
+                                record.work_id,
+                                &record.day,
+                                spent_after,
+                                limit,
+                            )),
+                            work_id: Some(record.work_id),
+                            debate_id: record.debate_id,
+                            case_id: record.case_id,
+                            contest_id: record.contest_id,
+                        }),
+                    ),
+                )?;
+            }
             let record = stored_usage(tx, record)?;
             group.push(
                 tx,
@@ -298,6 +331,7 @@ pub fn failed(
         if failure.work_id != Some(work_id) || failure.case_id != work.case_id || failure.contest_id != work.contest_id || failure.debate_id != work.debate_id {
             return Err(super::authorization::forbidden());
         }
+        failure = super::quota_pause::normalize(&failure, group.accepted_at);
         if squad_protocol::free_quota::reset(&failure).is_some() {
             failure.retryable = false;
             failure.retry_action = None;
@@ -478,6 +512,14 @@ pub(crate) fn start_with_budget(
             tx.execute("UPDATE work SET execution_deadline=? WHERE work_id=?", params![record.deadline.map(|d| d.to_rfc3339()), work_id.to_string()])?;
         }
         let mut work = squad_store::work::check_fence(tx, work_id, &owner, record.attempt, fence, epoch as u64, group.accepted_at)?;
+        // Crosscheck may wait on a daily quota barrier for hours. Its execution
+        // allowance starts with the provider attempt, not queue allocation.
+        if work.kind.is_crosscheck() && record.deadline.is_none() {
+            let ms = if work.kind.is_crosscheck_judge() { 300_000 } else { 180_000 };
+            let deadline = crate::orchestrator::rounds::checked_deadline(group.accepted_at, ms)?;
+            tx.execute("UPDATE work SET execution_deadline=? WHERE work_id=?", params![deadline.to_rfc3339(), work_id.to_string()])?;
+            record.deadline = Some(deadline);
+        }
         let original_attempt = work.attempt;
         if attempt != work.attempt {
             // Completed replies may advance only for the single tournament reminder.

@@ -1721,7 +1721,7 @@
   },
   {
     "area": "tui",
-    "feature": "None: F8 — Models",
+    "feature": "None: F8 — Models: identity and usage",
     "id": "tui.key.None.Participants.F8"
   },
   {
@@ -2043,5 +2043,20 @@
     "area": "tui",
     "feature": "Some(ResultReader): G — End of document",
     "id": "tui.key.Some(ResultReader).End.G"
+  },
+  {
+    "area": "tui",
+    "feature": "Some(FreeQuota): p — Review paid switching; request a quote",
+    "id": "tui.key.Some(FreeQuota).MenuChoice.p"
+  },
+  {
+    "area": "tui",
+    "feature": "Some(FreeQuota): c — Approve the exact displayed paid quote when available",
+    "id": "tui.key.Some(FreeQuota).Confirm.c"
+  },
+  {
+    "area": "tui",
+    "feature": "Some(FreeQuota): q — Quit when idle; cancel active work first",
+    "id": "tui.key.Some(FreeQuota).Cancel.q"
   }
 ]

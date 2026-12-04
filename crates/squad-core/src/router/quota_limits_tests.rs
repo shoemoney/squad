@@ -1,0 +1,151 @@
+//! Committed failure/queue events with an injected, forward-only clock.
+use super::*;
+use serde_json::json;
+use squad_store::Store;
+
+fn fixture(store: &Store, now: DateTime) -> WorkId {
+    store.call(move |db| {
+        let id = EventId::new();
+        let mut result = None;
+        squad_store::commit::commit(db, id, "fixture", "quota limits", |tx, group| {
+            group.accepted_at = now;
+            let (trigger, seq) = super::resume_coverage::source(tx, group)?;
+            let event = squad_store::events::at(tx, seq.get())?;
+            squad_store::history::project(tx, &squad_store::history::attributed(&event, ContextId("alice".into()), "fixture", HistoryRole::User, None, "Frozen admitted material".into())?)?;
+            let work = Work { work_id: WorkId::new(), message_id: MessageId::new(), in_reply_to_message_id: Some(MessageId::new()),
+                kind: WorkKind::Reply, target: Target::Member("alice".parse().unwrap()), context_id: ContextId("alice".into()),
+                trigger_event_id: trigger, history_through: HistoryPosition::new(1).unwrap(), attempt: 1,
+                debate_id: None, round: None, replay: None, case_id: None, prompt_ref: None,
+                max_output_tokens: Some(128), contest_id: None, step_id: None };
+            tx.execute("INSERT INTO catalog VALUES ('fixture/model:free',1000000,65536,'{\"prompt\":\"0\",\"completion\":\"0\"}','[]',?)", [now.to_rfc3339()])?;
+            squad_store::work::insert(tx, &work, &super::resume_coverage::binding(), None)?;
+            super::super::contests::queued(tx, group, &work)?;
+            result = Some(work.work_id);
+            Ok(group.accepted(id))
+        })?;
+        Ok(result.unwrap())
+    }).unwrap()
+}
+
+fn reject(store: &Store, work_id: WorkId, now: DateTime, reset: DateTime) -> WorkId {
+    store.call(move |db| {
+        let id = EventId::new();
+        let mut next = None;
+        squad_store::commit::commit(db, id, "fixture", &id.to_string(), |tx, group| {
+            group.accepted_at = now;
+            let owner = ExecutorKey::Member("alice".parse().unwrap());
+            let mut grant = squad_store::leases::claim(tx, work_id, &owner, now, None)?.expect("eligible free work");
+            squad_store::accounting::start_budgeted(tx, &mut grant, now, "2026-12-04", Some(32), 1_000_000)?;
+            let mut failure = super::super::error(ErrorCode::RATE_LIMITED, "Daily free quota exhausted");
+            failure.work_id = Some(work_id);
+            failure.provider_status = Some(429);
+            failure.provider_message = Some(json!({"error":{"message":"free-models-per-day","metadata":{
+                "limit_source":"openrouter_free_tier_daily", "quota_received_ms":now.timestamp_millis(), "quota_reset_ms":reset.timestamp_millis()
+            }}}).to_string());
+            assert!(super::try_next(tx, group, id, &grant.work, &failure)?);
+            let raw: String = tx.query_row("SELECT json_extract(scheduling_meta,'$.replacedBy') FROM work WHERE work_id=?", [work_id.to_string()], |r| r.get(0))?;
+            next = Some(raw.parse().unwrap());
+            Ok(group.accepted(id))
+        })?;
+        Ok(next.unwrap())
+    }).unwrap()
+}
+
+#[test]
+fn quota_limits_stale_cycles_park_bounded_work_and_interactive_reopen_resumes() {
+    let directory = tempfile::tempdir().unwrap();
+    let path = directory.path().join("room.sqlite");
+    let store = Store::open(&path).unwrap();
+    let now = chrono::Utc::now();
+    let mut next = fixture(&store, now);
+    for cycle in 0..3 {
+        let at = now + chrono::Duration::hours(cycle * 2);
+        next = reject(&store, next, at, at - chrono::Duration::seconds(1));
+    }
+    store.call(move |db| {
+        assert_eq!(db.query_row("SELECT COUNT(*) FROM work", [], |r| r.get::<_, i64>(0))?, 4);
+        let row = squad_store::work::record(db, next)?.unwrap();
+        assert_eq!(row.status, WorkStatus::Queued, "bound preserves a resumable seat");
+        assert!(!row.runnable, "third replacement must stop automatic cycling");
+        assert!(squad_store::leases::eligible_at(db, now + chrono::Duration::hours(7))?.is_empty());
+        let notice: String = db.query_row("SELECT json_extract(payload,'$.text') FROM events WHERE kind='system.notice' AND json_extract(payload,'$.code')='FREE_QUOTA_AUTOMATIC_LIMIT'", [], |r| r.get(0))?;
+        assert!(notice.contains("3") && notice.contains("squad -r") && notice.contains("recommended"));
+        Ok(())
+    }).unwrap();
+    drop(store);
+    let store = Store::open(&path).unwrap();
+    let later = now + chrono::Duration::hours(7);
+    super::super::recovery::recover_on_open_mode(&store, OpenMode::OneShot, later).unwrap();
+    store
+        .call(move |db| {
+            assert!(!squad_store::work::record(db, next)?.unwrap().runnable);
+            Ok(())
+        })
+        .unwrap();
+    let report =
+        super::super::recovery::recover_on_open_mode(&store, OpenMode::Interactive, later).unwrap();
+    assert!(report.eligible.iter().any(|row| row.work_id == next));
+    store
+        .call(move |db| {
+            assert_eq!(
+                db.query_row("SELECT COUNT(*) FROM work", [], |r| r.get::<_, i64>(0))?,
+                4,
+                "reopening uses the saved work identity"
+            );
+            assert_eq!(
+                db.query_row("SELECT COUNT(*) FROM attempts", [], |r| r.get::<_, i64>(0))?,
+                3,
+                "resume preserves all started-call ordinals"
+            );
+            let (work, binding) = squad_store::work::template(db, next)?.unwrap();
+            assert_eq!(work.history_through.get(), 1);
+            let history = squad_store::history::read(db, &work.context_id, work.history_through)?;
+            assert_eq!(history.len(), 1);
+            assert_eq!(history[0].content, "Frozen admitted material");
+            assert_eq!(binding.model.as_str(), "fixture/model:free");
+            Ok(())
+        })
+        .unwrap();
+}
+
+#[test]
+fn quota_limits_maximum_wait_parks_without_forfeiting_or_replay_reset() {
+    let store = Store::open(":memory:").unwrap();
+    let now = chrono::Utc::now();
+    let first = fixture(&store, now);
+    let next = reject(&store, first, now, now + chrono::Duration::hours(24));
+    let mut router = super::super::Router::new(
+        store.clone(),
+        vec!["alice".parse().unwrap()],
+        BTreeMap::new(),
+        1_000_000,
+    )
+    .unwrap();
+    crate::orchestrator::watchdog::sweep(&mut router, now + chrono::Duration::hours(26)).unwrap();
+    store.call(move |db| {
+        let row = squad_store::work::record(db, next)?.unwrap();
+        assert_eq!(row.status, WorkStatus::Queued);
+        assert!(!row.runnable, "25h is the maximum automatic wait even after reset expires");
+        let notice: String = db.query_row("SELECT json_extract(payload,'$.text') FROM events WHERE kind='system.notice' AND json_extract(payload,'$.code')='FREE_QUOTA_AUTOMATIC_LIMIT'", [], |r| r.get(0))?;
+        assert!(notice.contains("25 hours") && notice.contains("squad -r"));
+        Ok(())
+    }).unwrap();
+}
+
+#[test]
+fn quota_limits_far_future_reset_never_becomes_valid_on_replay() {
+    let store = Store::open(":memory:").unwrap();
+    let now = chrono::Utc::now();
+    let first = fixture(&store, now);
+    let _next = reject(&store, first, now, now + chrono::Duration::days(7));
+    store
+        .call(move |db| {
+            // Replay six days later must still use the original receipt, not make
+            // the once-seven-day reset look like a plausible tomorrow reset.
+            assert!(
+                squad_store::free_quota::active(db, now + chrono::Duration::days(6))?.is_none()
+            );
+            Ok(())
+        })
+        .unwrap();
+}

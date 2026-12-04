@@ -8,12 +8,94 @@ All notable changes to Squad will be documented in this file, following
 
 Changes since v0.9.0-beta.1.
 
+### Compatibility and scripting
+
+- **Changed:** Opening a beta session upgrades its database from schema 26 to 27. Back up the complete data directory while Squad is closed; restore that backup to return to the beta.
+- **Changed:** When `SQUAD_JUDGE_MODEL` is unset, use `baidu/ernie-5.5-flash-preview:free` as judge. Explicit model settings are retained.
+- **Changed:** Pin the implicit Claude, Fable, OpenAI and Grok defaults to `anthropic/claude-opus-5.5`, `anthropic/claude-fable-5.2`, `openai/gpt-6.2-sol` and `x-ai/grok-4.7`.
+- **Changed:** Paid setup starts with Mid-price. Choose Cheap, Mid-price, Premium or individual models explicitly; presets require enough proven members.
+- **Added:** Record the newest Squad version that writes a data directory and warn older updated builds about newer data. This advisory record does not reverse schema upgrades.
+- **Added:** Use `SSL_CERT_FILE` with a PEM CA bundle to trust a private MCP OAuth issuer. Invalid, empty or unreadable bundles require correction before server startup.
+- **Changed:** `squad catalog prove` requires `--free`, `--cheap` or explicit model IDs. Invalid selections and negative or nonfinite `--max-usd` values exit with usage code 2.
+- **Changed:** With `--json`, help and version output use versioned JSON records; read their `text` field.
+- **Changed:** Identify Squad with application and repository headers on OpenRouter requests, including public catalog requests. Catalog requests send no key or prompt, and the hints host receives no app headers.
+- **Fixed:** Legacy quota receipts match native saved errors regardless of JSON key order, preserving the original daily-reset barrier across replay.
+
+- **Fixed:** Admission counts separately emitted response schemas as well as completed messages; previews reserve a bounded sanitized schema allowance and oversized requests stop before transport.
+
+- **Fixed:** Conservative billing estimates and corrections above the daily limit reach headless and MCP callers, including quiet output and tool errors.
+
+- **Fixed:** Fresh paid work and saved per-model debate quotes retain their actual selected price class without authorizing unknown paid upgrades.
+
+- **Fixed:** Price-filtered probe 404s explain that no provider fits the selected cap, retain that cap, and show working startup retry/back choices instead of declaring the model retired.
+
+- **Fixed:** Finalized billing estimates remain inside plan caps and fallback allowances until real receipts correct them, using one integer settled-cost ledger.
+- **Changed:** Saved-data schema 28 preserves existing rows, backfills settled amounts, and fences older writers after a private recovery copy.
+- **Fixed:** Replaced tournament entrants release their seat while a second live reply remains forbidden; null or malformed legacy metadata stays conservatively live in the index.
+
+- **Fixed:** Quota resets use the original durable receipt across replay and backward clock changes; legacy implausible resets stay ignored and produce explicit retry/resume/cancel advice.
+
+- **Fixed:** Missing or legacy price-class evidence permits only models that are free now; paid execution requires a recorded paid choice or a fresh explicit approval.
+
+- **Fixed:** Unsent transport failures release holds at zero; lost request IDs finalize after five minutes as visible conservative estimates, with live budget updates and automatic correction by late receipts.
+
+- **Fixed:** Completed Patch prompts and every repair/reminder retry must fit context and reserve their full appended messages; oversized input is refused instead of under-reserved.
+
+- **Fixed:** Native fixed plans admit their completed first and repair prompts before sending; unchanged or cheaper saved steps no longer fail an unrelated full-context price check.
+
+- **Fixed:** Later stages of older free plans retain their historical free choice across catalog refreshes instead of silently acquiring a paid class.
+
+- **Fixed:** Older queued work resumes without new price-class metadata; recoverable historical free choices remain protected and unknown choices use ordinary budget admission.
+
+- **Fixed:** Startup explains when an alias has no enforceable probe price and offers refresh, concrete-model selection and cancellation instead of reporting provider silence.
+
+- **Fixed:** Ignore daily quota reset times more than 25 hours after receipt, retain believable reset times, and show when a provider reset time was ignored.
+
+- **Fixed:** Queued and saved-plan work retain the selected free/paid class; a free-to-paid change stops for review unless an exact paid continuation was explicitly approved.
+
+- **Fixed:** Saved fixed-plan steps stop for a fresh quote when current call prices exceed their approved share, before starting a provider request.
+
+- **Fixed:** Reopening honors a lower configured daily cap; explicit increases remain active only for the current session and local day.
+
+- **Fixed:** Interrupted calls without billing receipts stay unresolved and reserved; known-unsent calls release their hold only with explicit zero-cost evidence.
+
+- **Fixed:** Patch admission includes server-issued finding IDs and final retry instructions in its prompt bound before sending.
+- **Fixed:** Keep a private, WAL-complete recovery copy before upgrading an existing session schema; a failed copy leaves the original session unchanged.
+
+- **Fixed:** Sync the containing directory before acknowledging settings, roster, writer-version, menu-preference and recovery-manifest replacements.
+
+- **Fixed:** Interrupted deletion receipts keep sessions discoverable and report labelled finish, restore (recommended), and decide-later recovery choices.
+
+- **Fixed:** Slash-command exports use the same private atomic writer as CLI exports, with mode 0600 and refusal of symbolic links.
+
+- **Fixed:** Session deletion retains billing attempt identities, provider receipts, model billing details and unresolved holds alongside totals, and explains what is kept.
+
+- **Fixed:** Publish private saved documents and exports atomically; interrupted writes preserve existing files, never expose a partial new document, and leave replaced scratch paths untouched.
+
+### CLI contracts
+
+- **Fixed:** Keep damaged-session JSON output clean on stderr and include the session, store path, and labelled recovery choices in its `diagnostic` field.
+- **Fixed:** Refuse every existing session-deletion receipt, including pending receipts from interrupted attempts, and preserve it and session data. New receipts are reserved exclusively before scrubbing, including concurrent collisions.
+
 ### Judging evidence
 
+- **Fixed:** Pause tournament non-answer reminders on daily free quota refusals instead of settling the seat with a fallback answer; retain completed entries for resume.
+
+- **Fixed:** Keep Blow it up rulings resumable on quota exhaustion without inventing a participant judge or replacing retained fallback material.
+
+- **Fixed:** Keep question-first debates collecting while a quota-paused answer resumes, and include the resumed answer in the participant picker.
 - **Fixed:** Keep substantive numbers and software versions intact when hiding tournament model identities, including resumed runs with older identity maps.
 - **Fixed:** Align Blow it up ruling instructions with all three supplied schema statuses and distinguish unchallenged findings from whole-report judge fallback.
 
+### Model catalog
+
+- **Fixed:** Compare catalog drift against acknowledged retirements and hint-only metadata, reject stale captures, and keep historical missing hints from blocking proposals.
+
+- **Fixed:** Refresh release model metadata, hide five vanished IDs and the unserved free router, and audit prices, capabilities, expiry and provider availability in the daily catalog workflow.
+
 ### PRD quality
+
+- **Fixed:** Keep the same physical judge eligible when a retained PRD merge resumes after account allowance exhaustion.
 
 - **Fixed:** Bound PRD quality repair by the remaining attempt allowance and reject contrary scope promoted from a single source.
 - **Fixed:** Keep guided PRDs anchored to the complete original request and patched plan; repair missing named capabilities and declared producer dependencies, and disclose remaining coverage gaps.
@@ -35,7 +117,31 @@ Changes since v0.9.0-beta.1.
 
 ### Money and limits
 
-- **Fixed:** Preserve quota-paused sessions and paid quotes through contextual help and Esc, with the normal cancel-first and unsaved-draft guards.
+- **Fixed:** Stop automatic free-quota retries after three replacements or 25 hours, keeping the saved work resumable through explicit reopening or an approved paid quote.
+
+- **Fixed:** Save and pause daily allowance refusals with missing or unusable reset data, stating a conservative one-hour fallback and the available choices.
+
+- **Fixed:** Verify resumed Crosscheck watchdog deadlines on one forward timeline, including survival before expiry and terminal timeout after the final allowed attempt.
+
+- **Fixed:** Keep ordinary quota replacements runnable in their admitted one-shot invocation without waking unrelated queued replies.
+
+- **Fixed:** Exclude manually retried reply ancestors when reporting resumed question status and current work counts.
+
+- **Fixed:** Keep executor model capabilities aligned after ordinary failover, quota pauses, and approved paid continuation.
+- **Fixed:** Prevent manual retry from duplicating a saved replacement reply.
+- **Fixed:** Keep Patch authors eligible after an account quota pause.
+
+- **Fixed:** Report resumed questions from current assignments, with explicit quota-paused status and preserved attempt history.
+- **Fixed:** Clear historical participation warnings after a resumed stage succeeds while retaining failures from distinct stages.
+
+- **Fixed:** Keep unstarted Crosscheck work resumable through daily quota waits and reopening; start its execution deadline only when the resumed attempt runs.
+
+- **Fixed:** Offer paid continuation quotes for saved Debate and Grill runs using their full native attempt bounds.
+- **Fixed:** Carry held model prices through startup, ping and alias checks, reject unpriced aliases before sending, and retain validated free-quota resets in scheduler failure receipts.
+
+- **Fixed:** Apply catalog price ceilings to paid and free model-proof requests before sending them, retaining any stricter approved bound.
+
+- **Fixed:** Preserve quota-paused sessions and paid quotes through contextual help and Esc, with the normal cancel-first and unsaved-draft guards. Wait, Quit and idle Ctrl+C preserve queued native work for resume; reviewing a quote does not count as paid approval.
 
 - **Fixed:** Persist each funded attempt's price ceiling across repeated starts and catalogue refreshes, and convert decimal token rates exactly into provider wire units.
 - **Fixed:** Count saved terminal costs once per attempt using reported charges and the ledger's micro-dollar rounding.
@@ -125,6 +231,8 @@ Changes since v0.9.0-beta.1.
 - **Fixed:** Run the installer without awk and keep your custom installation path in removal instructions.
 
 ### Reliability
+
+- **Fixed:** Lead reader help with reading controls, distinguish session edit/confirmation footers, clarify model details and help search, use compatible overlay borders, and preserve sub-cent amounts. Correct Debate speaker advice and explain session spending scope and the absence of a packaged no-key demo.
 
 - **Fixed:** Distinguish parameter-routing 404 responses from retired models; retry once without optional hints while preserving required schemas and explicit reasoning settings.
 

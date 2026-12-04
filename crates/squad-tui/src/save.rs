@@ -405,29 +405,20 @@ fn run_meta(
     }
 }
 
-pub(crate) fn create_new(path: &Path) -> std::io::Result<std::fs::File> {
-    let mut options = std::fs::OpenOptions::new();
-    options.write(true).create_new(true);
-    #[cfg(unix)]
-    {
-        use std::os::unix::fs::OpenOptionsExt;
-        options.mode(0o600);
-    }
-    options.open(path)
-}
-fn write_all(mut file: std::fs::File, markdown: &str) -> std::io::Result<()> {
-    use std::io::Write;
-    file.write_all(crate::markdown::sanitize(markdown).as_bytes())?;
-    file.flush()
+pub(crate) fn write_document(path: &Path, markdown: &str) -> std::io::Result<()> {
+    squad_store::document::write_private(
+        path,
+        crate::markdown::sanitize(markdown).as_bytes(),
+        false,
+    )
 }
 /// `<dir>/<slug>-N.md` with N one past the highest existing number; never overwrites.
 pub fn write_numbered(dir: &Path, slug: &str, markdown: &str) -> std::io::Result<PathBuf> {
     let mut n = next_number(dir, slug, "md");
     loop {
         let path = dir.join(format!("{slug}-{n}.md"));
-        match create_new(&path) {
-            Ok(file) => {
-                write_all(file, markdown)?;
+        match write_document(&path, markdown) {
+            Ok(()) => {
                 return Ok(path);
             }
             Err(e) if e.kind() == std::io::ErrorKind::AlreadyExists => n += 1,
@@ -438,11 +429,8 @@ pub fn write_numbered(dir: &Path, slug: &str, markdown: &str) -> std::io::Result
 /// An explicit destination is used as given; an existing file is refused with the
 /// next free numbered name as a suggestion.
 pub fn write_explicit(path: &Path, markdown: &str) -> std::io::Result<PathBuf> {
-    match create_new(path) {
-        Ok(file) => {
-            write_all(file, markdown)?;
-            Ok(path.to_path_buf())
-        }
+    match write_document(path, markdown) {
+        Ok(()) => Ok(path.to_path_buf()),
         Err(e) if e.kind() == std::io::ErrorKind::AlreadyExists => {
             let dir = path.parent().unwrap_or_else(|| Path::new("."));
             let stem = path

@@ -323,13 +323,13 @@ TUI and MCP/data evidence is owned by the linked sibling inventories.
 | `cli.precedence` | Flag &gt; process &gt; selected config &gt; default | [crates/squad-protocol/src/config.rs:548](../../crates/squad-protocol/src/config.rs#L548) | cli | `scripts/e2e/suite.py::configuration` |
 | `cli.resume` | Resume newest, UUID or unique prefix | [crates/squad-cli/src/sessions.rs:333](../../crates/squad-cli/src/sessions.rs#L333) | cli | `scripts/e2e/suite.py::send_resume_export` |
 | `cli.sessions.delete-confirmation` | Terminal delete confirmation, safe Enter default and explicit --yes for scripts/JSON | [crates/squad-cli/src/main.rs:510](../../crates/squad-cli/src/main.rs#L510) | cli | `scripts/e2e/suite.py::session_delete` |
-| `cli.sessions.delete-refusals` | Refuse missing/ambiguous selectors and sessions held by another room | [crates/squad-cli/src/sessions.rs:1298](../../crates/squad-cli/src/sessions.rs#L1298) | cli | `scripts/e2e/suite.py::session_delete` |
-| `cli.sessions.delete-retention` | Retain daily spend and external exports; remove session files only with --with-files | [crates/squad-cli/src/sessions.rs:1298](../../crates/squad-cli/src/sessions.rs#L1298) | cli | `scripts/e2e/suite.py::session_delete` |
-| `cli.sessions.rename-validation` | Rename saved sessions without rewriting conversation history; validate names and IDs | [crates/squad-cli/src/sessions.rs:1155](../../crates/squad-cli/src/sessions.rs#L1155) | cli | `scripts/e2e/suite.py::session_rename` |
+| `cli.sessions.delete-refusals` | Refuse missing/ambiguous selectors and sessions held by another room | [crates/squad-cli/src/sessions.rs:1266](../../crates/squad-cli/src/sessions.rs#L1266) | cli | `scripts/e2e/suite.py::session_delete` |
+| `cli.sessions.delete-retention` | Retain daily spend and external exports; remove session files only with --with-files | [crates/squad-cli/src/sessions.rs:1266](../../crates/squad-cli/src/sessions.rs#L1266) | cli | `scripts/e2e/suite.py::session_delete` |
+| `cli.sessions.rename-validation` | Rename saved sessions without rewriting conversation history; validate names and IDs | [crates/squad-cli/src/sessions.rs:1161](../../crates/squad-cli/src/sessions.rs#L1161) | cli | `scripts/e2e/suite.py::session_rename` |
 | `cli.value.squad.completions.shell.bash` | squad completions &lt;shell&gt; bash | [crates/squad-cli/src/args.rs:246](../../crates/squad-cli/src/args.rs#L246) | cli | `scripts/e2e/suite.py::completions` |
-| `cli.value.squad.completions.shell.elvish` | squad completions &lt;shell&gt; elvish | [crates/squad-cli/src/args.rs:246](../../crates/squad-cli/src/args.rs#L246) | cli | `scripts/e2e/suite.py::completions` |
+| `cli.value.squad.completions.shell.elvish` | squad completions &lt;shell&gt; elvish (generate when advertised; otherwise exit 2 with supported shells and help) | [crates/squad-cli/src/args.rs:246](../../crates/squad-cli/src/args.rs#L246) | cli | `scripts/e2e/suite.py::completions` |
 | `cli.value.squad.completions.shell.fish` | squad completions &lt;shell&gt; fish | [crates/squad-cli/src/args.rs:246](../../crates/squad-cli/src/args.rs#L246) | cli | `scripts/e2e/suite.py::completions` |
-| `cli.value.squad.completions.shell.powershell` | squad completions &lt;shell&gt; powershell | [crates/squad-cli/src/args.rs:246](../../crates/squad-cli/src/args.rs#L246) | cli | `scripts/e2e/suite.py::completions` |
+| `cli.value.squad.completions.shell.powershell` | squad completions &lt;shell&gt; powershell (generate when advertised; otherwise exit 2 with supported shells and help) | [crates/squad-cli/src/args.rs:246](../../crates/squad-cli/src/args.rs#L246) | cli | `scripts/e2e/suite.py::completions` |
 | `cli.value.squad.completions.shell.zsh` | squad completions &lt;shell&gt; zsh | [crates/squad-cli/src/args.rs:246](../../crates/squad-cli/src/args.rs#L246) | cli | `scripts/e2e/suite.py::completions` |
 | `env.APPDATA` | APPDATA | [crates/squad-protocol/src/config.rs:383](../../crates/squad-protocol/src/config.rs#L383) | cli | not applicable: Windows is not a supported platform; this variable selects Windows-only paths. |
 | `env.CLICOLOR` | CLICOLOR | [crates/squad-cli/src/doctor.rs:32](../../crates/squad-cli/src/doctor.rs#L32) | cli | `scripts/e2e/suite.py::colours` |
@@ -574,6 +574,9 @@ TUI and MCP/data evidence is owned by the linked sibling inventories.
 | `tui.key.Some(Composer).Editor.Up / Down` | — | — | tui | [tui owner evidence](features-tui.md) |
 | `tui.key.Some(Confirm).Cancel.q` | — | — | tui | [tui owner evidence](features-tui.md) |
 | `tui.key.Some(Debug).Escape.q` | — | — | tui | [tui owner evidence](features-tui.md) |
+| `tui.key.Some(FreeQuota).Cancel.q` | — | — | tui | [tui owner evidence](features-tui.md) |
+| `tui.key.Some(FreeQuota).Confirm.c` | — | — | tui | [tui owner evidence](features-tui.md) |
+| `tui.key.Some(FreeQuota).MenuChoice.p` | — | — | tui | [tui owner evidence](features-tui.md) |
 | `tui.key.Some(GuidedMenus).MenuChoice.w` | — | — | tui | [tui owner evidence](features-tui.md) |
 | `tui.key.Some(GuidedMenus).Setup.$` | — | — | tui | [tui owner evidence](features-tui.md) |
 | `tui.key.Some(GuidedMenus).Setup.0` | — | — | tui | [tui owner evidence](features-tui.md) |
@@ -758,6 +761,9 @@ TUI and MCP/data evidence is owned by the linked sibling inventories.
 | `tui.palette.tui.key.Some(Composer).Editor.Up / Down` | — | — | tui | [tui owner evidence](features-tui.md) |
 | `tui.palette.tui.key.Some(Confirm).Cancel.q` | — | — | tui | [tui owner evidence](features-tui.md) |
 | `tui.palette.tui.key.Some(Debug).Escape.q` | — | — | tui | [tui owner evidence](features-tui.md) |
+| `tui.palette.tui.key.Some(FreeQuota).Cancel.q` | — | — | tui | [tui owner evidence](features-tui.md) |
+| `tui.palette.tui.key.Some(FreeQuota).Confirm.c` | — | — | tui | [tui owner evidence](features-tui.md) |
+| `tui.palette.tui.key.Some(FreeQuota).MenuChoice.p` | — | — | tui | [tui owner evidence](features-tui.md) |
 | `tui.palette.tui.key.Some(GuidedMenus).MenuChoice.w` | — | — | tui | [tui owner evidence](features-tui.md) |
 | `tui.palette.tui.key.Some(Participants).Escape.q` | — | — | tui | [tui owner evidence](features-tui.md) |
 | `tui.palette.tui.key.Some(ResultReader).End.End` | — | — | tui | [tui owner evidence](features-tui.md) |

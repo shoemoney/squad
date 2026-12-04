@@ -141,3 +141,163 @@ fn every_work_kind_settles_when_abandoned_exhausted_or_expired() {
         }
     }
 }
+
+#[test]
+fn quota_wait_preserves_unstarted_crosscheck_and_resumes_with_fresh_deadline() {
+    use rusqlite::params;
+    let store = squad_store::Store::open(":memory:").unwrap();
+    let binding = ExecutorBinding {
+        model: Text::new("fixture/free").unwrap(),
+        effort: ReasoningEffort::Low,
+    };
+    let mut router = Router::new(
+        store.clone(),
+        vec!["bob".parse().unwrap()],
+        BTreeMap::from([("bob".into(), binding.clone())]),
+        1_000_000,
+    )
+    .unwrap();
+    // Begin in the past so pause, claim, provider start and sweeps move forward.
+    let now = chrono::Utc::now() - chrono::Duration::minutes(5);
+    let reset = now + chrono::Duration::hours(12);
+    let work_id = WorkId::new();
+    let id = EventId::new();
+    store.commit(id, "fixture".into(), "quota-crosscheck".into(), move |tx, group| {
+        let event = squad_core::router::envelope(id, Actor::System, vec![Recipient::Me], EnvelopePayload::SystemNotice(SystemNotice { code: Text::new("FIXTURE").unwrap(), text: Text::new("Committed Crosscheck input").unwrap(), work_id: None, debate_id: None, case_id: None, contest_id: None }));
+        let trigger = event.base.id;
+        let seq = group.push(tx, event)?;
+        let contest = ContestId::new();
+        let step = StepId::new();
+        let target = Target::Member("bob".parse().unwrap());
+        let context = ContextId(format!("contest:{contest}:{step}:bob"));
+        tx.execute("INSERT INTO contests(contest_id,kind,epoch,state_version,state_json,active) VALUES (?,'crosscheck',1,1,'{}',0)", [contest.to_string()])?;
+        tx.execute("INSERT INTO history(pos,context_id,event_seq,origin_event_id,projection_key,role,content,meta) VALUES (1,?,?,?,'fixture','user','retained plan','{}')", params![context.0,seq.get(),trigger.to_string()])?;
+        let work = Work { work_id, message_id: MessageId::new(), in_reply_to_message_id: None, kind: WorkKind::CrosscheckInventory, target: target.clone(), context_id: context.clone(), trigger_event_id: trigger, history_through: HistoryPosition::new(1).unwrap(), attempt: 1, debate_id: None, round: None, replay: None, case_id: None, prompt_ref: None, max_output_tokens: Some(2048), contest_id: Some(contest), step_id: Some(step) };
+        squad_store::contest_steps::insert(tx, &ContestStep { contest_id: contest, step_id: step, ordinal: 1, script_version: Text::new("fixture").unwrap(), move_name: ContestMove::Fanout, inputs: vec![], assignments: vec![ContestAssignment {target, context_id:context, payload_refs:vec![], work_id:Some(work_id)}] }, seq)?;
+        squad_store::work::insert(tx, &work, &binding, None)?;
+        tx.execute("UPDATE work SET execution_deadline=? WHERE work_id=?", params![(now+chrono::Duration::seconds(180)).to_rfc3339(),work_id.to_string()])?;
+        tx.execute("INSERT INTO catalog VALUES ('fixture/free',1000000,65536,'{\"prompt\":\"0\",\"completion\":\"0\"}','[]',?)",[now.to_rfc3339()])?;
+        // A committed failed sibling is the durable account-wide quota barrier.
+        let mut failure = squad_core::router::error(ErrorCode::RATE_LIMITED, "Daily quota exhausted");
+        failure.provider_status = Some(429);
+        failure.provider_message = Some(serde_json::json!({"error":{"message":"free-models-per-day-high-balance","metadata":{"quota_received_ms":now.timestamp_millis(),"quota_reset_ms":reset.timestamp_millis()}}}).to_string());
+        let failed = Work { work_id:WorkId::new(),message_id:MessageId::new(),kind:WorkKind::Reply,target:Target::Member("alice".parse().unwrap()),context_id:ContextId("alice".into()),in_reply_to_message_id:Some(MessageId::new()),contest_id:None,step_id:None,..work.clone() };
+        squad_store::work::insert(tx,&failed,&binding,None)?;
+        tx.execute("UPDATE work SET status='failed',runnable=0,error_json=? WHERE work_id=?",params![serde_json::to_string(&failure)?,failed.work_id.to_string()])?;
+        Ok(group.accepted(id))
+    }).unwrap();
+    watchdog::sweep(&mut router, now + chrono::Duration::seconds(181)).unwrap();
+    let record = store
+        .call(move |db| squad_store::work::record(db, work_id))
+        .unwrap()
+        .unwrap();
+    assert_eq!(
+        record.status,
+        WorkStatus::Queued,
+        "quota wait must not forfeit an unstarted sibling"
+    );
+    assert!(
+        record.deadline.is_none(),
+        "quota waiting time must not consume execution time"
+    );
+    assert!(record.runnable, "paused work must remain resumable");
+    let claim_at = chrono::Utc::now();
+    let grant = store
+        .call(move |db| {
+            assert!(
+                !squad_store::leases::eligible_at(db, now + chrono::Duration::seconds(182))?
+                    .iter()
+                    .any(|w| w.work_id == work_id)
+            );
+            // Model elapsed quota waiting by expiring the persisted barrier,
+            // rather than claiming in the future relative to executor::start.
+            let expired_reset = claim_at - chrono::Duration::seconds(1);
+            let mut failure = squad_core::router::error(ErrorCode::RATE_LIMITED, "Daily quota exhausted");
+            failure.provider_status = Some(429);
+            failure.provider_message = Some(serde_json::json!({"error":{"message":"free-models-per-day-high-balance","metadata":{"quota_received_ms":now.timestamp_millis(),"quota_reset_ms":expired_reset.timestamp_millis()}}}).to_string());
+            assert_eq!(db.execute("UPDATE work SET error_json=? WHERE status='failed' AND kind='reply'", [serde_json::to_string(&failure)?])?, 1);
+            assert!(squad_store::free_quota::active(db, claim_at)?.is_none());
+            // Resume the final admitted attempt, so deadline expiry is terminal
+            // rather than correctly scheduling an automatic retry.
+            db.execute("UPDATE work SET attempt=? WHERE work_id=?", params![constants::attempt_limit(&WorkKind::CrosscheckInventory) - 1, work_id.to_string()])?;
+            assert!(
+                squad_store::leases::eligible_at(db, claim_at)?
+                    .iter()
+                    .any(|w| w.work_id == work_id)
+            );
+            squad_store::leases::claim(
+                db,
+                work_id,
+                &ExecutorKey::Member("bob".parse().unwrap()),
+                claim_at,
+                None,
+            )
+        })
+        .unwrap()
+        .unwrap();
+    assert_eq!(
+        grant.work.attempt,
+        u32::from(constants::attempt_limit(&WorkKind::CrosscheckInventory))
+    );
+    let started_at = chrono::Utc::now();
+    let started = squad_core::router::executor::start(
+        &store,
+        grant.owner,
+        work_id,
+        grant.work.attempt,
+        grant.fence,
+        Some(10),
+        1_000_000,
+    )
+    .unwrap();
+    let RequestResult::Internal(InternalResult::Started(started)) = started.result else {
+        panic!("expected provider start")
+    };
+    assert!(
+        started_at >= claim_at,
+        "provider start must not precede the lease claim: start={started_at}, claim={claim_at}"
+    );
+    let deadline = started
+        .deadline
+        .expect("resumed Crosscheck execution deadline");
+    assert!(deadline >= claim_at + chrono::Duration::seconds(180));
+    assert!(deadline >= started_at + chrono::Duration::seconds(180));
+    assert!(deadline <= chrono::Utc::now() + chrono::Duration::seconds(180));
+    // Simulate lease renewals so only execution expiry can settle this call.
+    store
+        .call(move |db| {
+            db.execute(
+                "UPDATE work SET lease_until=? WHERE work_id=?",
+                params![
+                    (deadline + chrono::Duration::minutes(1)).to_rfc3339(),
+                    work_id.to_string()
+                ],
+            )?;
+            Ok(())
+        })
+        .unwrap();
+    assert!(
+        watchdog::sweep(&mut router, deadline - chrono::Duration::milliseconds(1))
+            .unwrap()
+            .is_empty()
+    );
+    let running = store
+        .call(move |db| squad_store::work::record(db, work_id))
+        .unwrap()
+        .unwrap();
+    assert_eq!(
+        running.status,
+        WorkStatus::Running,
+        "fresh allowance must not expire early"
+    );
+    assert_eq!(running.deadline, Some(deadline));
+    // Even a renewed lease cannot keep a provider running past its deadline.
+    watchdog::sweep(&mut router, deadline + chrono::Duration::milliseconds(1)).unwrap();
+    let expired = store
+        .call(move |db| squad_store::work::record(db, work_id))
+        .unwrap()
+        .unwrap();
+    assert_eq!(expired.status, WorkStatus::Failed);
+    assert_eq!(expired.error.unwrap().code, ErrorCode::PROVIDER_TIMEOUT);
+    assert!(!expired.runnable);
+}

@@ -43,6 +43,7 @@ pub fn recover_on_open_mode(
         for (id,kind) in modes {let kind:ContestKind=serde_json::from_value(serde_json::Value::String(kind))?;
             if matches!(kind,ContestKind::Tune|ContestKind::BassAckwardsPrd|ContestKind::Forge|ContestKind::Forecast|ContestKind::Decide|ContestKind::Negotiate|ContestKind::BlowItUp|ContestKind::NegativeNancy|ContestKind::Readback|ContestKind::Debugging|ContestKind::Trace|ContestKind::Rank) {super::new_mode_recover(kind,&tx,id.parse().map_err(|_|StoreError::Unavailable)?)?;}
         }
+        if mode == OpenMode::Interactive { super::quota_limits::reopen(&tx, now)?; }
         let epoch:i64=tx.query_row("SELECT epoch FROM room_meta",[],|r|r.get(0))?;
         let boundaries=squad_store::events::boundaries(&tx)?;
         let eligible=if mode==OpenMode::Interactive {squad_store::leases::eligible_at(&tx,now)?}else{Vec::new()};
@@ -214,8 +215,13 @@ impl<H: CaseExecutors> RuntimeHarness<H> {
             let scope = self.invocation_work.iter().copied().collect::<Vec<_>>();
             let result = self.router.store.call(move |db| {
                 let tx = db.transaction_with_behavior(rusqlite::TransactionBehavior::Immediate)?;
-                let grant =
-                    squad_store::leases::claim(&tx, id, &key, chrono::Utc::now(), Some(&scope))?;
+                let grant = crate::router::quota_limits::claim(
+                    &tx,
+                    id,
+                    &key,
+                    chrono::Utc::now(),
+                    Some(&scope),
+                )?;
                 tx.commit()?;
                 Ok(RequestResult::Internal(
                     grant.map_or(InternalResult::NoWork, InternalResult::Claimed),

@@ -11,6 +11,17 @@ pub fn apply(
         StoreError::Domain(ErrorCode::INVALID_REFERENCE, "Unknown work"),
     )?;
     let record = squad_store::work::record(tx, work_id)?.ok_or(StoreError::Unavailable)?;
+    let replaced: bool = tx.query_row(
+        "SELECT json_type(scheduling_meta,'$.replacedBy') IS NOT NULL FROM work WHERE work_id=?",
+        [work_id.to_string()],
+        |row| row.get(0),
+    )?;
+    if replaced {
+        return Err(StoreError::Domain(
+            ErrorCode::INVALID_STATE_TRANSITION,
+            "This work already has a saved replacement. Inspect the saved replacement, send a new request, or leave and resume the session later",
+        ));
+    }
     if record.status != WorkStatus::Failed
         || work.kind != WorkKind::Reply
         || work.contest_id.is_some()

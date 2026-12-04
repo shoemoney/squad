@@ -40,7 +40,8 @@ def compare(catalog, response, max_missing=3):
     added = [model_id for model_id in ids if model_id not in hints]
     # The endpoint controls availability, never ownership of curated opinions.
     present = {model.get("id") for model in response["data"]}
-    gone = [model_id for model_id in hints if model_id not in present]
+    gone = [model_id for model_id in hints
+            if model_id not in present and not hints[model_id].get("hidden", False)]
     if len(gone) > max_missing:
         raise ValueError(f"{len(gone)} curated IDs vanished upstream (limit {max_missing}); "
                          "refusing to write. Review the saved response and rerun locally "

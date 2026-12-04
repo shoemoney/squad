@@ -24,6 +24,8 @@ pub mod picks;
 mod prd_recovery;
 pub mod preflight;
 pub mod probe;
+pub(crate) mod quota_limits;
+pub(crate) mod quota_pause;
 pub mod recovery;
 pub mod references;
 pub mod regen;
@@ -55,7 +57,7 @@ pub struct Router {
     pub(crate) grill_active: bool,
     storage_capacity: u64,
     stage_quotes: stage_approval::Receipts,
-    accounting_day: Option<chrono::NaiveDate>,
+    pub(crate) accounting_day: Option<chrono::NaiveDate>,
 }
 pub fn envelope(
     correlation: EventId,
@@ -136,7 +138,7 @@ fn admission_recovery(code: ErrorCode) -> Option<RecoveryDecision> {
     if !models && !edit {
         return None;
     }
-    Some(RecoveryDecision {
+    let mut recovery = RecoveryDecision {
         options: vec![
             RecoveryOption {
                 entry_tokens: None,
@@ -165,7 +167,25 @@ fn admission_recovery(code: ErrorCode) -> Option<RecoveryDecision> {
             },
         ],
         details: serde_json::Value::Null,
-    })
+    };
+    if code == ErrorCode::COST_UNKNOWN {
+        for option in &mut recovery.options {
+            option.selected = false;
+        }
+        recovery.options[0].key = "2".into();
+        recovery.options.insert(
+            0,
+            RecoveryOption {
+                entry_tokens: None,
+                key: "1".into(),
+                label: "Review a fresh quote".into(),
+                selected: true,
+                action: RecoveryAction::Edit,
+                draft: None,
+            },
+        );
+    }
+    Some(recovery)
 }
 /// Text for a daily-cap refusal that names what was spent, the cap and the
 /// reservation the request would have needed (all in micro-dollars).
@@ -613,6 +633,7 @@ impl Router {
             let outcome = self.store.commit(id, "me".into(), squad_store::commit::digest(&request)?, move |tx, group| {
                 if limit <= current { return Err(StoreError::Domain(ErrorCode::INVALID_COMMAND,"Choose a higher daily limit, or go back")); }
                 let day = group.accepted_at.with_timezone(&chrono::Local).format("%Y-%m-%d").to_string();
+                squad_store::accounting::approve_daily_limit(tx, &day, limit)?;
                 group.push(tx, envelope(id, Actor::System, vec![Recipient::Me], EnvelopePayload::SystemNotice(SystemNotice { code: Text::new(format!("DAILY_LIMIT_OVERRIDE:{day}:{limit}")).map_err(|_|StoreError::Unavailable)?, text: Text::new(format!("Today's limit is now ${:.2}. Choose the step again to continue, or go back.", limit as f64 / 1e6)).map_err(|_|StoreError::Unavailable)?, work_id:None, debate_id:None, case_id:None, contest_id:None })))?;
                 group.push(tx, envelope(id, Actor::System, vec![Recipient::Me], EnvelopePayload::BudgetState(squad_store::accounting::budget(tx, &day, limit)?)))?;
                 Ok(group.accepted(id))
@@ -950,8 +971,13 @@ impl Router {
                 let result = self.store.call(move |db| {
                     let tx =
                         db.transaction_with_behavior(rusqlite::TransactionBehavior::Immediate)?;
-                    let grant =
-                        squad_store::leases::claim(&tx, work_id, &owner, chrono::Utc::now(), None)?;
+                    let grant = crate::router::quota_limits::claim(
+                        &tx,
+                        work_id,
+                        &owner,
+                        chrono::Utc::now(),
+                        None,
+                    )?;
                     tx.commit()?;
                     Ok(RequestResult::Internal(
                         grant.map_or(InternalResult::NoWork, InternalResult::Claimed),

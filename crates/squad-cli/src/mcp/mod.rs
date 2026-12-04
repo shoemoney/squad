@@ -114,7 +114,17 @@ impl SquadMcp {
                     schema["properties"]["rounds"] = json!({"type":"null","description":"Omit: this mode determines its own steps."});
                 }
             }
-            route.attr.output_schema = Some(Arc::new(types::output_schema(direct)));
+            let mut output_schema = types::output_schema(direct);
+            output_schema.insert("properties".into(), json!({
+                "billingNotices": {
+                    "type":"array", "description":"Persisted estimate and over-limit correction warnings from this session, including recovery choices; present on success and tool errors.",
+                    "items":{"type":"object","required":["code","text"],"properties":{
+                        "code":{"type":"string"},"text":{"type":"string"},
+                        "eventId":{"type":"string"},"acceptedAt":{"type":"string"}
+                    }}
+                }
+            }));
+            route.attr.output_schema = Some(Arc::new(output_schema));
         }
         Self {
             backend,
@@ -129,6 +139,17 @@ impl SquadMcp {
             tasks: Arc::default(),
             ..self.clone()
         }
+    }
+
+    async fn finish_result(&self, response: CallToolResult) -> CallToolResult {
+        let mut value = response.structured_content.unwrap_or_else(|| json!({}));
+        value["billingNotices"] = json!(self.backend.billing_notices().await);
+        let response = if response.is_error == Some(true) {
+            CallToolResult::structured_error(value)
+        } else {
+            CallToolResult::structured(value)
+        };
+        self.backend.redact_result(response)
     }
 
     async fn result(&self, value: Result<Value, BackendError>) -> CallToolResult {
@@ -148,7 +169,7 @@ impl SquadMcp {
             }
             error => error,
         };
-        result(value)
+        self.finish_result(result(value)).await
     }
     async fn run_mode(
         &self,
@@ -189,7 +210,7 @@ impl SquadMcp {
                 json!({"code":"INTERNAL_ERROR","message":"Contest worker stopped unexpectedly","fix":squad_tui::help::mcp::repair("Contest worker stopped unexpectedly"),"options":backend::modes::options(name,&recovery_args,None)}),
             ),
         };
-        self.backend.redact_result(response)
+        self.finish_result(response).await
     }
 
     #[tool(
@@ -388,14 +409,14 @@ impl ServerHandler for SquadMcp {
                 request.arguments.clone().unwrap_or_default(),
             ));
             if let Err(error) = decoded {
-                return Ok(CallToolResponse::Complete(self.backend.redact_result(CallToolResult::structured_error(json!({
+                return Ok(CallToolResponse::Complete(self.finish_result(CallToolResult::structured_error(json!({
                     "code":"INVALID_COMMAND", "message":format!("Invalid review arguments (0 calls started): {error}"), "fix":"Use the documented fields and types, with exactly one subject or path.",
                     "options":[
                         {"label":"Retry with literal plan text", "selected":true,"description":"Uses verified free models only; paid work costs up to a newly chosen ceiling and needs max_usd.","call":{"name":request.name,"arguments":{"subject":"Paste the plan to review here"}}},
                         {"label":"Inspect roster and prices","call":{"name":"squad_roster","arguments":{}}},
                         {"label":"Stop here","action":"Return to caller"}
                     ]
-                })))));
+                }))).await));
             }
         }
         if is_mode
@@ -436,7 +457,18 @@ impl ServerHandler for SquadMcp {
             return Ok(CallToolResponse::Task(CreateTaskResult::new(task)));
         }
         let tcc = rmcp::handler::server::tool::ToolCallContext::new(self, request, context);
-        self.tool_router.call(tcc).await
+        match self.tool_router.call(tcc).await {
+            Ok(response) => Ok(response),
+            Err(mut error) => {
+                let mut data = error.data.take().unwrap_or_else(|| json!({}));
+                if !data.is_object() {
+                    data = json!({"details":data});
+                }
+                data["billingNotices"] = json!(self.backend.billing_notices().await);
+                error.data = Some(data);
+                Err(error)
+            }
+        }
     }
 
     async fn get_task(

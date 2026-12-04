@@ -263,6 +263,53 @@ pub fn reserve(
     let epoch: i64 = db.query_row("SELECT epoch FROM room_meta", [], |r| r.get(0))?;
     db.execute("INSERT INTO reservations(reservation_id,epoch,work_id,amount_usd,day,amount_micros) VALUES (?1,?2,?3,?4,?5,?6)",params![id,epoch,work.map(|id|id.to_string()),amount as f64/1e6,day,amount])?;
     update_daily(db, day, 0, amount, 0)?;
+    freeze_plan_price_classes(db, id)?;
+    Ok(())
+}
+/// Keep the class chosen at plan admission for steps allocated after a resume.
+/// This uses existing private JSON metadata; it needs no schema migration.
+fn freeze_plan_price_classes(db: &Connection, reservation: &str) -> Result<()> {
+    let Some(plan) = reservation.strip_prefix("plan:") else {
+        return Ok(());
+    };
+    let mut query = db.prepare("SELECT contest_id,plan_json FROM contests WHERE plan_id=?1 OR json_extract(plan_json,'$.planId')=?1 OR json_extract(plan_json,'$.base.planId')=?1")?;
+    let contests = query
+        .query_map([plan], |row| {
+            Ok((row.get::<_, String>(0)?, row.get::<_, Option<String>>(1)?))
+        })?
+        .collect::<std::result::Result<Vec<_>, _>>()?;
+    if contests.is_empty() {
+        return Ok(());
+    }
+    let mut query = db.prepare("SELECT slug FROM catalog")?;
+    let models = query
+        .query_map([], |row| row.get::<_, String>(0))?
+        .collect::<std::result::Result<Vec<_>, _>>()?;
+    for (contest, plan_json) in contests {
+        let saved = plan_json.and_then(|raw| serde_json::from_str::<serde_json::Value>(&raw).ok());
+        let fallback = serde_json::to_value(
+            models
+                .iter()
+                .map(|model| {
+                    let class = saved
+                        .as_ref()
+                        .and_then(|plan| crate::work::quoted_price_class(plan, model))
+                        .unwrap_or_else(|| "legacy".into());
+                    (model, class)
+                })
+                .collect::<std::collections::BTreeMap<_, _>>(),
+        )?;
+        let quoted = saved
+            .as_ref()
+            .and_then(|plan| {
+                plan.pointer("/settings/selectedPriceClasses")
+                    .or_else(|| plan.pointer("/base/settings/selectedPriceClasses"))
+            })
+            .filter(|value| value.is_object())
+            .unwrap_or(&fallback);
+        db.execute("INSERT OR IGNORE INTO contest_private_maps(contest_id,scope_key,map_json) VALUES (?,?,?)",
+            params![contest,format!("admission.price-classes:{plan}"),serde_json::to_string(quoted)?])?;
+    }
     Ok(())
 }
 /// Move only reservations that have no started provider attempt. In-flight costs keep their day.
@@ -368,8 +415,24 @@ fn split_plan_reservation(
             update_daily(db, day, 0, extra, 0)?;
             remaining = amount;
         }
-    } else if amount > remaining {
-        return Err(invalid("Attempt exceeds remaining plan reservation"));
+    } else {
+        // A saved share is authorization for that amount, not for today's
+        // potentially dearer catalog. Check the same full call bound used to
+        // admit ordinary work before freezing the current wire price.
+        let current = dispatch_unit(db, grant, input_tokens)?;
+        if current > amount {
+            return Err(StoreError::DomainOwned(
+                ErrorCode::COST_UNKNOWN,
+                format!(
+                    "This saved step now needs ${:.6}, above its approved ${:.6} share. Review a fresh quote (recommended), choose cheaper models, or cancel; no provider call was started.",
+                    current as f64 / 1e6,
+                    amount as f64 / 1e6
+                ),
+            ));
+        }
+        if amount > remaining {
+            return Err(invalid("Attempt exceeds remaining plan reservation"));
+        }
     }
     ensure_day(db, day)?;
     db.execute(
@@ -413,13 +476,15 @@ pub fn start_priced(
             |r| r.get(0),
         )?;
         let meta: serde_json::Value = serde_json::from_str(&meta)?;
+        if !started {
+            enforce_selected_price_class(db, grant, &meta)?;
+        }
         let fallback_remaining = fallback_remaining(db, grant)?;
         let bounded_input = match input_tokens {
             Some(tokens) => Some(tokens),
-            None if fallback_remaining.is_some() && grant.work.attempt == 1 => {
-                frozen_input_bound(db, &grant.work)?
-            }
-            None => None,
+            // Native adapters render only after the initial start. Their saved
+            // structure bound describes that prompt; the full context does not.
+            None => frozen_input_bound(db, &grant.work)?,
         };
         if !started
             && meta.get("planId").is_none()
@@ -435,13 +500,94 @@ pub fn start_priced(
                 "This fallback would exceed the step's previewed maximum. Choose cheaper models, raise today's limit and retry the step, or go back.",
             ));
         }
-        start_inner(db, grant, now, day, max, input_tokens)
+        start_inner(db, grant, now, day, max, bounded_input)
     })();
     if result.is_err() {
         db.execute_batch("ROLLBACK TO priced_start")?;
     }
     db.execute_batch("RELEASE priced_start")?;
     result
+}
+
+fn enforce_selected_price_class(
+    db: &Connection,
+    grant: &ExecutionGrant,
+    meta: &serde_json::Value,
+) -> Result<()> {
+    let refuse = |message: &str| {
+        StoreError::DomainOwned(
+            ErrorCode::COST_UNKNOWN,
+            format!(
+                "{message} Review a fresh quote (recommended), choose a free model, or cancel; no provider call was started."
+            ),
+        )
+    };
+    // The map is published only after an exact quota-paid quote is confirmed.
+    // It is also positive choice evidence for legacy work lacking class metadata.
+    if let Some(contest) = grant.work.contest_id {
+        let approved: Option<String> = db.query_row(
+            "SELECT map_json FROM contest_private_maps WHERE contest_id=? AND scope_key='quota.paid'",
+            [contest.to_string()], |row|row.get(0)).optional()?;
+        if approved
+            .as_deref()
+            .map(serde_json::from_str::<serde_json::Value>)
+            .transpose()?
+            .as_ref()
+            .and_then(serde_json::Value::as_object)
+            .is_some_and(|map| {
+                map.values()
+                    .any(|model| model.as_str() == Some(grant.binding.model.as_str()))
+            })
+        {
+            return Ok(());
+        }
+    }
+    let historical = if meta
+        .get("selectedPriceClass")
+        .and_then(serde_json::Value::as_str)
+        .is_none_or(|class| matches!(class, "legacy" | "unknown"))
+    {
+        grant
+            .work
+            .contest_id
+            .map(|contest| {
+                crate::work::historical_plan_price_class(db, contest, grant.binding.model.as_str())
+            })
+            .transpose()?
+            .flatten()
+    } else {
+        None
+    };
+    let choice = meta
+        .get("selectedPriceClass")
+        .and_then(serde_json::Value::as_str)
+        .filter(|class| !matches!(*class, "legacy" | "unknown"))
+        .or(historical.as_deref());
+    match choice {
+        Some("paid") => Ok(()),
+        _ => {
+            let raw: Option<String> = db
+                .query_row(
+                    "SELECT pricing_json FROM catalog WHERE slug=?",
+                    [grant.binding.model.as_str()],
+                    |row| row.get(0),
+                )
+                .optional()?;
+            let free = raw
+                .as_deref()
+                .and_then(|raw| serde_json::from_str(raw).ok())
+                .as_ref()
+                .is_some_and(pricing_is_free);
+            if free {
+                return Ok(());
+            }
+            Err(refuse(if choice == Some("free") {
+                "This work was selected as free, but its model is no longer free."
+            } else {
+                "This model is paid and the saved work has no verified paid choice. A missing or legacy class permits only a model that is free now."
+            }))
+        }
+    }
 }
 
 /// Price one provider attempt of ordinary work: the prompt this request actually
@@ -498,7 +644,13 @@ fn dispatch_unit(
     let context = context as u64;
     // The adapter refuses any prompt above this budget, so it also bounds the estimate.
     let ceiling = context.saturating_sub(output.saturating_add(1024.max(context.div_ceil(20))));
-    let input = input_tokens.map_or(ceiling, |tokens| tokens.min(ceiling));
+    if input_tokens.is_some_and(|tokens| tokens > ceiling) {
+        return Err(StoreError::Domain(
+            ErrorCode::CONTEXT_TOO_LARGE,
+            "The completed prompt exceeds this model's context allowance. Shorten the input, choose a larger-context model, or cancel; no provider call was started.",
+        ));
+    }
+    let input = input_tokens.unwrap_or(ceiling);
     reservation_micros(prices.cost(input, output)).map_err(|_| unknown())
 }
 
@@ -630,12 +782,53 @@ fn start_inner(
     )?;
     Ok(())
 }
+/// Resolve unrecoverable request IDs conservatively after a bounded grace period.
+pub fn finalize_lost_ids(db: &Connection, now: DateTime) -> Result<Vec<(WorkId, i64)>> {
+    let cutoff = (now - chrono::Duration::minutes(5)).to_rfc3339();
+    let mut query = db.prepare(
+        "SELECT a.work_id,a.attempt,a.day,COALESCE(SUM(r.amount_micros),0)
+         FROM attempts a LEFT JOIN reservations r ON r.work_id=a.work_id AND r.attempt=a.attempt
+         WHERE a.unresolved=1 AND a.provider_request_id IS NULL
+           AND a.context_id <> ('probe:' || a.target)
+           AND julianday(COALESCE(a.ended_at,a.started_at)) <= julianday(?1)
+           AND NOT EXISTS (SELECT 1 FROM work w WHERE w.work_id=a.work_id
+               AND w.attempt=a.attempt AND w.epoch=a.epoch AND w.status='running')
+         GROUP BY a.work_id,a.attempt,a.day ORDER BY a.rowid",
+    )?;
+    let rows = query
+        .query_map([cutoff], |r| {
+            Ok((
+                r.get::<_, String>(0)?,
+                r.get::<_, u32>(1)?,
+                r.get::<_, String>(2)?,
+                r.get::<_, i64>(3)?,
+            ))
+        })?
+        .collect::<std::result::Result<Vec<_>, _>>()?;
+    let mut finalized = Vec::new();
+    for (work, attempt, day, reserved) in rows {
+        let work_id = work
+            .parse()
+            .map_err(|_| invalid("Invalid accounting work identity"))?;
+        // This is an explicit conservative estimate, never a provider receipt.
+        // Keep usage/reported_cost null so a later genuine receipt stays distinct.
+        update_daily(db, &day, reserved, 0, -1)?;
+        release_daily(db, &day, reserved)?;
+        db.execute(
+            "DELETE FROM reservations WHERE work_id=? AND attempt=?",
+            params![work, attempt],
+        )?;
+        db.execute("UPDATE attempts SET unresolved=0,estimated_cost_usd=?1,settled_cost_micros=?4 WHERE work_id=?2 AND attempt=?3",params![reserved as f64/1e6,work,attempt,reserved])?;
+        finalized.push((work_id, reserved));
+    }
+    Ok(finalized)
+}
 /// Idempotent corrections apply only their difference. No work foreign key permits late billing after clear.
 pub fn reconcile(db: &Connection, record: &UsageRecord) -> Result<()> {
     if record.validate().is_err() {
         return Err(invalid("Invalid accounting attempt"));
     }
-    let row:Option<(String,Option<i64>,bool,String,String,String)>=db.query_row("SELECT day,reported_cost_micros,unresolved,target,context_id,model FROM attempts WHERE work_id=? AND attempt=?",params![record.work_id.to_string(),record.attempt],|r|Ok((r.get(0)?,r.get(1)?,r.get(2)?,r.get(3)?,r.get(4)?,r.get(5)?))).optional()?;
+    let row:Option<(String,Option<i64>,bool,String,String,String)>=db.query_row("SELECT day,settled_cost_micros,unresolved,target,context_id,model FROM attempts WHERE work_id=? AND attempt=?",params![record.work_id.to_string(),record.attempt],|r|Ok((r.get(0)?,r.get(1)?,r.get(2)?,r.get(3)?,r.get(4)?,r.get(5)?))).optional()?;
     let Some((day, old, unknown, target, context, model)) = row else {
         return Err(invalid("Accounting has no provider start record"));
     };
@@ -660,10 +853,10 @@ pub fn reconcile(db: &Connection, record: &UsageRecord) -> Result<()> {
     {
         return Err(invalid("Accounting attribution mismatch"));
     }
-    let (old_usage, old_ended): (Option<String>, Option<String>) = db.query_row(
-        "SELECT usage_json,ended_at FROM attempts WHERE work_id=? AND attempt=?",
+    let (old_usage, old_ended, reported): (Option<String>, Option<String>, Option<i64>) = db.query_row(
+        "SELECT usage_json,ended_at,reported_cost_micros FROM attempts WHERE work_id=? AND attempt=?",
         params![record.work_id.to_string(), record.attempt],
-        |r| Ok((r.get(0)?, r.get(1)?)),
+        |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)),
     )?;
     let mut merged_usage = record.usage.clone();
     if let (Some(usage), Some(old_usage)) = (&mut merged_usage, old_usage) {
@@ -672,33 +865,16 @@ pub fn reconcile(db: &Connection, record: &UsageRecord) -> Result<()> {
             usage.cost_usd = prior.cost_usd;
         }
     }
-    let mut cost = record
+    let cost = record
         .usage
         .as_ref()
         .and_then(|usage| usage.cost_usd)
         .map(reported_micros)
         .transpose()
         .map_err(|_| invalid("Invalid reported cost"))?;
-    // A call that failed or was stopped before OpenRouter ever returned a
-    // generation id was never billed: settle it at zero and release its share
-    // now. With an id the cost lookup decides, and a failed lookup stays unknown.
-    if cost.is_none()
-        && old.is_none()
-        && matches!(
-            record.outcome,
-            UsageOutcome::Failed | UsageOutcome::Cancelled
-        )
-        && record.ended_at.is_some()
-    {
-        let stored_id: Option<String> = db.query_row(
-            "SELECT provider_request_id FROM attempts WHERE work_id=? AND attempt=?",
-            params![record.work_id.to_string(), record.attempt],
-            |r| r.get(0),
-        )?;
-        if record.provider_request_id.is_none() && stored_id.is_none() {
-            cost = Some(0);
-        }
-    }
+    // An accepted request can fail before a generation ID reaches the client.
+    // Missing metadata is not a billing receipt: retain its unresolved hold.
+    // Known-unsent calls submit an explicit zero cost from the caller.
     let outcome = serde_json::to_value(&record.outcome)?;
     let stale_pending = old_ended.is_some() && record.ended_at.is_none();
     if let Some(cost) = cost {
@@ -720,9 +896,26 @@ pub fn reconcile(db: &Connection, record: &UsageRecord) -> Result<()> {
             "DELETE FROM reservations WHERE work_id=? AND attempt=?",
             params![record.work_id.to_string(), record.attempt],
         )?;
-        db.execute("UPDATE attempts SET reported_cost_micros=?1,unresolved=0 WHERE work_id=?2 AND attempt=?3",params![cost,record.work_id.to_string(),record.attempt])?;
+        db.execute("UPDATE attempts SET reported_cost_micros=?1,settled_cost_micros=?1,unresolved=0 WHERE work_id=?2 AND attempt=?3",params![cost,record.work_id.to_string(),record.attempt])?;
+    }
+    // A late generation ID makes a conservatively settled attempt recoverable.
+    // Keep its charge until the lookup returns an actual receipt, and reopen
+    // only once. A stale snapshot cannot reopen a provider-settled attempt.
+    if cost.is_none()
+        && !unknown
+        && old.is_some()
+        && reported.is_none()
+        && record.provider_request_id.is_some()
+    {
+        update_daily(db, &day, 0, 0, 1)?;
+        db.execute(
+            "UPDATE attempts SET unresolved=1 WHERE work_id=? AND attempt=?",
+            params![record.work_id.to_string(), record.attempt],
+        )?;
     }
     if stale_pending {
+        db.execute("UPDATE attempts SET provider_request_id=COALESCE(?1,provider_request_id) WHERE work_id=?2 AND attempt=?3",
+            params![record.provider_request_id,record.work_id.to_string(),record.attempt])?;
         return Ok(());
     }
     db.execute("UPDATE attempts SET outcome=?1,ended_at=?2,usage_json=COALESCE(?3,usage_json),provider_request_id=COALESCE(?4,provider_request_id),response_model=COALESCE(?5,response_model) WHERE work_id=?6 AND attempt=?7",params![outcome.as_str(),record.ended_at.map(|v|v.to_rfc3339()),merged_usage.as_ref().map(encode).transpose()?,record.provider_request_id,record.response_model.as_ref().map(|model|model.as_str()),record.work_id.to_string(),record.attempt])?;
@@ -731,11 +924,15 @@ pub fn reconcile(db: &Connection, record: &UsageRecord) -> Result<()> {
 pub fn budget(db: &Connection, day: &str, max: i64) -> Result<BudgetStateEvent> {
     let max = effective_daily_max(db, day, max)?;
     let spend = daily(db, day)?;
+    let estimated: i64 = db.query_row(
+        "SELECT COALESCE(SUM(settled_cost_micros),0) FROM attempts WHERE day=? AND reported_cost_micros IS NULL AND settled_cost_micros IS NOT NULL",
+        [day], |row| row.get(0),
+    )?;
     Ok(BudgetStateEvent {
         spent_usd: spend.spent_micros as f64 / 1e6,
         reserved_usd: spend.reserved_micros as f64 / 1e6,
         limit_usd: max as f64 / 1e6,
-        estimated_usd: 0.,
+        estimated_usd: estimated as f64 / 1e6,
         unresolved_attempts: spend.unknown_calls,
         day: day.into(),
         unknown_calls: spend.unknown_calls,
@@ -1027,7 +1224,11 @@ fn frozen_input_bound(db: &Connection, work: &Work) -> Result<Option<u64>> {
 }
 
 fn fallback_spent(db: &Connection, work: WorkId, unknown: i64) -> Result<i64> {
-    Ok(db.query_row("SELECT COALESCE(SUM(COALESCE(reported_cost_micros,CAST(ROUND(estimated_cost_usd*1000000) AS INTEGER),?)),0) FROM attempts WHERE work_id=?", params![unknown,work.to_string()], |r|r.get(0))?)
+    Ok(db.query_row(
+        "SELECT COALESCE(SUM(COALESCE(settled_cost_micros,?)),0) FROM attempts WHERE work_id=?",
+        params![unknown, work.to_string()],
+        |r| r.get(0),
+    )?)
 }
 
 fn fallback_remaining(db: &Connection, grant: &ExecutionGrant) -> Result<Option<i64>> {
@@ -1045,14 +1246,47 @@ fn fallback_remaining(db: &Connection, grant: &ExecutionGrant) -> Result<Option<
         .transpose()
 }
 
-/// A user-selected limit applies only to its local day, including room resumes.
+/// A raise is live approval for this connection and local day, not permission
+/// to override a later configuration when the saved room is reopened.
+pub fn approve_daily_limit(db: &Connection, day: &str, limit: i64) -> Result<()> {
+    if limit < 0 {
+        return Err(invalid("Invalid daily amount"));
+    }
+    db.execute_batch("CREATE TEMP TABLE IF NOT EXISTS approved_daily_limits(day TEXT PRIMARY KEY, limit_micros INTEGER NOT NULL CHECK(limit_micros>=0)) STRICT")?;
+    db.execute(
+        "INSERT INTO approved_daily_limits VALUES (?,?) ON CONFLICT(day) DO UPDATE SET limit_micros=excluded.limit_micros",
+        params![day, limit],
+    )?;
+    Ok(())
+}
+
+/// Persisted overrides can lower the configured cap. Raising it requires an
+/// explicit approval in the current open room, which expires on DB reopen.
 pub fn effective_daily_max(db: &Connection, day: &str, configured: i64) -> Result<i64> {
+    let approved: bool = db.query_row(
+        "SELECT EXISTS(SELECT 1 FROM sqlite_temp_master WHERE type='table' AND name='approved_daily_limits')",
+        [],
+        |row| row.get(0),
+    )?;
+    if approved {
+        let limit: Option<i64> = db
+            .query_row(
+                "SELECT limit_micros FROM approved_daily_limits WHERE day=?",
+                [day],
+                |row| row.get(0),
+            )
+            .optional()?;
+        if let Some(limit) = limit {
+            return Ok(limit);
+        }
+    }
     let prefix = format!("DAILY_LIMIT_OVERRIDE:{day}:");
     let code: Option<String> = db.query_row("SELECT json_extract(payload,'$.code') FROM events WHERE kind='system.notice' AND json_extract(payload,'$.code') LIKE ? ORDER BY seq DESC LIMIT 1", [format!("{prefix}%")], |r|r.get(0)).optional()?;
     Ok(code
         .and_then(|code| code.strip_prefix(&prefix)?.parse::<i64>().ok())
         .filter(|n| *n >= 0)
-        .unwrap_or(configured))
+        .unwrap_or(configured)
+        .min(configured))
 }
 
 #[cfg(test)]

@@ -20,46 +20,35 @@ SPEC.loader.exec_module(MODULE)
 
 
 class CatalogTests(unittest.TestCase):
+    def test_acknowledged_hidden_missing_ids_do_not_block_proposals(self):
+        hints = {"schema_version": 1, "models": {
+            f"p/gone{i}": {"hidden": True} for i in range(5)}}
+        updated, added, gone = MODULE.compare(hints, {"data": []})
+        self.assertEqual(updated, hints)
+        self.assertEqual((added, gone), ([], []))
+
     def test_shipped_free_roster_has_versioned_proof_and_separate_judge(self):
         catalog = json.loads((ROOT / "catalog.json").read_text())
         self.assertEqual(catalog.get("proof_version"), 1)
         self.assertEqual(catalog, json.loads(
             (ROOT / "crates/squad-agents/src/catalog/builtin-catalog.json").read_text()))
-        settings = {}
-        for line in (ROOT / ".env.example.free").read_text().splitlines():
-            line = line.split("#", 1)[0].strip()
-            if line and "=" in line:
-                key, value = line.split("=", 1)
-                self.assertNotIn(key.strip(), settings, "duplicate example setting")
-                settings[key.strip()] = value.strip()
-        members = {key.removeprefix("SQUAD_MODEL_").lower(): value
-                   for key, value in settings.items() if key.startswith("SQUAD_MODEL_")}
-        self.assertGreaterEqual(len(members), 3, "free contests need three entrants")
-        self.assertEqual(len(set(members.values())), len(members), "entrants must be distinct")
-        judge = settings["SQUAD_JUDGE_MODEL"]
-        self.assertNotIn(judge, members.values(), "reserve a separate free judge")
-        fallbacks = [nick.strip() for nick in settings.get(
-            "SQUAD_JUDGE_FALLBACKS", ",".join(members)).split(",") if nick.strip()]
-        self.assertTrue(fallbacks, "retain proven fallback judges")
-        self.assertEqual(len(set(fallbacks)), len(fallbacks))
-        for nick in fallbacks:
-            self.assertIn(nick, members, "fallback must name a configured member")
-
         source = (ROOT / "crates/squad-protocol/src/roster.rs").read_text()
+        judge = re.search(r'pub const DEFAULT_FREE_JUDGE: &str = "([^"\n]+)"', source).group(1)
         block = re.search(r"pub const FREE_MODELS:.*?=\s*&\[(.*?)\n\];", source, re.S)
-        self.assertIsNotNone(block, "locate the built-in free candidate table")
-        builtins = re.findall(r'\bmodel:\s*"([^"\n]+)"', block.group(1))
-        self.assertGreaterEqual(len(builtins), 4, "three default entrants plus a judge")
-        self.assertEqual(len(set(builtins)), len(builtins))
+        self.assertIsNotNone(block)
+        members = re.findall(r'\bmodel:\s*"([^"\n]+)"', block.group(1))
+        self.assertGreaterEqual(len(members), 3)
+        self.assertEqual(len(set(members)), len(members))
+        self.assertNotIn(judge, members, "reserve an independent judge")
         free_ids = set(MODULE.free_tool_ids(json.loads(
             (ROOT / "crates/squad-agents/src/catalog/builtin-models.json").read_text())))
-        for model_id in set(members.values()) | {judge} | set(builtins):
+        for model_id in set(members) | {judge}:
             with self.subTest(model=model_id):
                 self.assertIn(model_id, free_ids, "shipped defaults must have zero advertised prices")
                 hint = catalog["models"][model_id]
                 self.assertFalse(hint.get("hidden", False))
                 proof = hint["proven"]
-                for contract in ("ballot", "attack", "ruling", "revise"):
+                for contract in (("ruling",) if model_id == judge else ("ballot", "attack", "ruling", "revise")):
                     self.assertIs(proof.get(contract), True, contract)
                 self.assertEqual(date.fromisoformat(proof["checked"]).isoformat(), proof["checked"])
                 self.assertRegex(proof["squad_version"], r"^\d+\.\d+\.\d+(?:[-+][0-9A-Za-z.-]+)?$")

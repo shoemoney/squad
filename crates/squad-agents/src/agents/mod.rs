@@ -182,18 +182,6 @@ pub async fn stream_attempt(
     cancel: CancellationToken,
     forward_deltas: bool,
 ) -> Result<StreamOutput, ExecutionError> {
-    let priced_client;
-    let client = if let Some(ceiling) = &grant.price_ceiling {
-        priced_client = client
-            .clone()
-            .with_price_limits(std::collections::BTreeMap::from([(
-                grant.binding.model.to_string(),
-                ceiling.clone(),
-            )]));
-        &priced_client
-    } else {
-        client
-    };
     request.policy = ExecutionPolicy::SingleAttempt(match grant.work.kind {
         WorkKind::TuneCases => DeadlineClass::DebateTurn,
         WorkKind::TuneFreeze => DeadlineClass::FinalJudge,
@@ -316,6 +304,33 @@ pub async fn stream_attempt(
     } else {
         grant.binding.effort
     };
+    // Native renderers know the immutable first/repair prompt only here.
+    // Admit that completed request before creating any provider accounting.
+    let rendered_grant;
+    let grant = if grant.work.kind.new_mode_kind().is_some() && grant.price_ceiling.is_none() {
+        rendered_grant = crate::worker::start_attempt_sized(
+            context,
+            grant,
+            grant.work.attempt,
+            Some(crate::context::estimate_request(&request)),
+        )
+        .await?;
+        &rendered_grant
+    } else {
+        grant
+    };
+    let priced_client;
+    let client = if let Some(ceiling) = &grant.price_ceiling {
+        priced_client = client
+            .clone()
+            .with_price_limits(std::collections::BTreeMap::from([(
+                grant.binding.model.to_string(),
+                ceiling.clone(),
+            )]));
+        &priced_client
+    } else {
+        client
+    };
     // The Started grant may carry a smaller output allowance funded from the
     // actual immutable prompt. Saved native material and profile defaults must
     // not restore a larger wire request after that accounting decision.
@@ -365,6 +380,8 @@ pub async fn stream_attempt(
     let mut finish = None;
     let mut chunk_index = 0_u64;
     let mut retry_after = None;
+    // Transport emits this marker only after validation and model cooldown.
+    let mut transport_started = false;
     let mut error = TransportError::Disconnected;
     loop {
         let event = tokio::select! {
@@ -408,7 +425,10 @@ pub async fn stream_attempt(
                 error = TransportError::InvalidConfiguration;
                 break;
             }
-            StreamEvent::AttemptStarted { .. } => retry_after = None,
+            StreamEvent::AttemptStarted { .. } => {
+                transport_started = true;
+                retry_after = None;
+            }
             StreamEvent::Metadata {
                 generation_id,
                 response_model,
@@ -564,6 +584,13 @@ pub async fn stream_attempt(
             _ => {}
         }
     }
+    if !transport_started {
+        account.record.usage = Some(squad_protocol::Usage {
+            input_tokens: 0,
+            output_tokens: 0,
+            cost_usd: Some(0.0),
+        });
+    }
     account.finish(
         if matches!(error, TransportError::Cancelled) {
             UsageOutcome::Cancelled
@@ -594,6 +621,13 @@ pub async fn abandon(context: &AgentContext, grant: &ExecutionGrant) {
         chrono::Utc::now(),
         chrono::Local::now().format("%Y-%m-%d").to_string(),
     );
+    // This path is entered only before the HTTP call. Make that positive
+    // evidence explicit; missing generation metadata elsewhere is ambiguous.
+    account.record.usage = Some(squad_protocol::Usage {
+        input_tokens: 0,
+        output_tokens: 0,
+        cost_usd: Some(0.0),
+    });
     account.finish(UsageOutcome::Cancelled, chrono::Utc::now());
     let _ = account.submit(context.submit.as_ref()).await;
 }

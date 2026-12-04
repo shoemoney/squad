@@ -1,5 +1,5 @@
 //! Private member workers and dynamically discovered case executors.
-mod accounting;
+pub(crate) mod accounting;
 pub mod contexts;
 mod crosscheck;
 mod judge;
@@ -142,6 +142,36 @@ fn wake_scope(
     }
     wakeup.notify_one();
 }
+// Extend a one-shot capability only when committed ownership links it to admitted work.
+fn admitted_queued_work(
+    db: &rusqlite::Connection,
+    ids: &[WorkId],
+    work: &WorkStateEvent,
+) -> squad_store::Result<bool> {
+    if let Some(contest) = work.contest_id {
+        return Ok(db.query_row("SELECT EXISTS(SELECT 1 FROM work WHERE contest_id=? AND work_id IN (SELECT value FROM json_each(?)))", rusqlite::params![contest.to_string(), serde_json::to_string(ids)?], |r| r.get(0))?);
+    }
+    // Ordinary retries keep the original trigger, but sharing a trigger is not
+    // authority to run. Follow only durable replacement edges back to a work ID
+    // explicitly admitted by this invocation. UNION also bounds corrupt cycles.
+    Ok(db.query_row(
+        "WITH RECURSIVE ancestry(work_id) AS (
+            SELECT work_id FROM work WHERE work_id=?1 AND contest_id IS NULL
+            UNION
+            SELECT w.work_id FROM work w JOIN ancestry a
+              ON json_extract(w.scheduling_meta,'$.replacedBy')=a.work_id
+              WHERE w.contest_id IS NULL
+            UNION
+            SELECT w.work_id FROM work w JOIN superseded s
+              ON s.superseded_message_id=w.message_id
+              JOIN ancestry a ON s.replacement_work_id=a.work_id
+              WHERE w.contest_id IS NULL
+        ) SELECT EXISTS(SELECT 1 FROM ancestry WHERE work_id IN (SELECT value FROM json_each(?2)))",
+        rusqlite::params![work.work_id.to_string(), serde_json::to_string(ids)?],
+        |r| r.get(0),
+    )?)
+}
+
 fn launch_mode(
     config: &SquadConfig,
     store: Store,
@@ -339,13 +369,12 @@ fn launch_mode(
                 event = feed.recv() => {
                     if mode == OpenMode::OneShot && let Ok(FeedItem::Committed(event)) = event
                         && let EnvelopePayload::WorkState(work) = event.content
-                        && work.status == WorkStatus::Queued && let Some(contest) = work.contest_id {
+                        && work.status == WorkStatus::Queued {
                         let ids=task_scope.ids.lock().unwrap_or_else(std::sync::PoisonError::into_inner).clone();
-                        let admitted=store.call(move |db| {
-                            Ok(db.query_row("SELECT EXISTS(SELECT 1 FROM work WHERE contest_id=? AND work_id IN (SELECT value FROM json_each(?)))",rusqlite::params![contest.to_string(),serde_json::to_string(&ids)?],|r|r.get::<_,bool>(0))?)
-                        }).map_err(|_|unavailable())?;
+                        let next = work.work_id;
+                        let admitted=store.call(move |db| admitted_queued_work(db, &ids, &work)).map_err(|_|unavailable())?;
                         if admitted {
-                            wake_scope(&task_scope,&task_wakeup,&bus,&roster,&[work.work_id]);
+                            wake_scope(&task_scope,&task_wakeup,&bus,&roster,&[next]);
                         }
                     }
                 },
@@ -465,3 +494,6 @@ pub(crate) fn test_render_member_system(
     };
     renderer.render(&prompt(pack, config, "room.system"), &Default::default())
 }
+
+#[cfg(test)]
+mod quota_scope_tests;

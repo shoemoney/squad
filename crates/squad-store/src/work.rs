@@ -1,10 +1,24 @@
 //! Durable queues and frozen executable boundaries.
 use crate::{
-    Result,
+    Result, StoreError,
     error::{decode, encode, invalid},
 };
 use rusqlite::{Connection, OptionalExtension, params};
 use squad_protocol::*;
+/// Invalid legacy metadata is live; valid JSON follows the core replacedBy rule.
+const NOT_REPLACED_SQL: &str = "(CASE WHEN json_valid(scheduling_meta) THEN json_type(scheduling_meta,'$.replacedBy') ELSE NULL END) IS NULL";
+/// The reader and schema-28 unique index use the same live tournament seat rule.
+pub fn live_tournament_slot(
+    db: &Connection,
+    contest: ContestId,
+    round: u32,
+    replay: u8,
+    target: &Target,
+) -> Result<bool> {
+    Ok(db.query_row(&format!("SELECT EXISTS(SELECT 1 FROM work WHERE contest_id=? AND round=? AND replay=? AND target=? AND kind='reply' AND debate_id IS NULL AND {NOT_REPLACED_SQL})"),
+        params![contest.to_string(),round,replay,target.to_string()],|row|row.get(0))?)
+}
+
 pub fn insert(
     db: &Connection,
     work: &Work,
@@ -17,6 +31,17 @@ pub fn insert(
         || (work.kind == WorkKind::Reply && work.round.is_some())
     {
         crate::tournaments::validate_execution(db, work)?;
+        if work.kind == WorkKind::Reply
+            && live_tournament_slot(
+                db,
+                work.contest_id.ok_or(StoreError::Unavailable)?,
+                work.round.ok_or(StoreError::Unavailable)?,
+                work.replay.ok_or(StoreError::Unavailable)?,
+                &work.target,
+            )?
+        {
+            return Err(invalid("Tournament seat already has a live reply"));
+        }
     }
     if let Some(step) = work.step_id {
         let assignment: String = db.query_row(
@@ -55,7 +80,7 @@ pub fn insert(
             {
                 return Err(invalid("Work target is not a debater"));
             }
-            let duplicate:bool=db.query_row("SELECT EXISTS(SELECT 1 FROM work WHERE debate_id=? AND round=? AND target=? AND kind='debate.turn' AND json_type(scheduling_meta,'$.replacedBy') IS NULL)",params![debate.to_string(),work.round,work.target.to_string()],|r|r.get(0))?;
+            let duplicate:bool=db.query_row("SELECT EXISTS(SELECT 1 FROM work WHERE debate_id=? AND round=? AND target=? AND kind='debate.turn' AND (CASE WHEN json_valid(scheduling_meta) THEN json_type(scheduling_meta,'$.replacedBy') ELSE NULL END) IS NULL)",params![debate.to_string(),work.round,work.target.to_string()],|r|r.get(0))?;
             if duplicate {
                 return Err(invalid("Debate slot already allocated"));
             }
@@ -191,10 +216,138 @@ pub fn insert(
             meta["attemptReservationMicros"] = serde_json::json!(share);
         }
     }
+    freeze_selected_price_class(db, work, binding, &mut meta)?;
     db.execute("INSERT INTO work(work_id,kind,target,context_id,trigger_event_seq,trigger_event_id,message_id,in_reply_to_message_id,status,history_through,epoch,runnable,held_by_contest_id,scheduling_meta,contest_id,debate_id,round,replay,case_id,prompt_ref,max_output_tokens,step_id) VALUES (?1,?2,?3,?4,?5,?6,?7,?8,'queued',?21,?9,?10,?11,?12,?13,?14,?15,?16,?17,?18,?19,?20)",params![work.work_id.to_string(),kind.as_str(),work.target.to_string(),work.context_id.0,seq,work.trigger_event_id.to_string(),work.message_id.to_string(),work.in_reply_to_message_id.map(|id|id.to_string()),epoch,held.is_none(),held.map(|id|id.to_string()),encode(&meta)?,work.contest_id.map(|id|id.to_string()),work.debate_id.map(|id|id.to_string()),work.round,work.replay,work.case_id.map(|id|id.to_string()),work.prompt_ref.as_ref().map(encode).transpose()?,work.max_output_tokens,work.step_id.map(|id|id.to_string()),if work.kind!=WorkKind::Reply || work.step_id.is_some() {Some(work.history_through.get())}else{None}])?;
     crate::prompt_provenance::record(db, work, binding)?;
     Ok(())
 }
+fn freeze_selected_price_class(
+    db: &Connection,
+    work: &Work,
+    binding: &ExecutorBinding,
+    meta: &mut serde_json::Value,
+) -> Result<()> {
+    // Failover records the predecessor before inserting the replacement. Carry
+    // its original choice without modifying the quota owner's failover code.
+    let previous: Option<String> = db.query_row("SELECT scheduling_meta FROM work WHERE (CASE WHEN json_valid(scheduling_meta) THEN json_extract(scheduling_meta,'$.replacedBy') ELSE NULL END)=? ORDER BY trigger_event_seq DESC LIMIT 1",
+        [work.work_id.to_string()], |row| row.get(0)).optional()?;
+    let previous = previous
+        .as_deref()
+        .map(serde_json::from_str::<serde_json::Value>)
+        .transpose()?;
+    let mut class = previous
+        .as_ref()
+        .and_then(|m| m.get("selectedPriceClass"))
+        .cloned();
+    if class.is_none()
+        && let (Some(contest), Some(plan)) = (
+            work.contest_id,
+            meta.get("planId").and_then(serde_json::Value::as_str),
+        )
+    {
+        let raw: Option<String> = db
+            .query_row(
+                "SELECT map_json FROM contest_private_maps WHERE contest_id=? AND scope_key=?",
+                params![
+                    contest.to_string(),
+                    format!("admission.price-classes:{plan}")
+                ],
+                |row| row.get(0),
+            )
+            .optional()?;
+        class = raw
+            .as_deref()
+            .map(serde_json::from_str::<serde_json::Value>)
+            .transpose()?
+            .and_then(|m| m.get(binding.model.as_str()).cloned());
+    }
+    if class.is_none()
+        && meta.get("planId").is_some()
+        && let Some(contest) = work.contest_id
+    {
+        // Older plans lack the admission map. Recover their own quoted facts,
+        // never turn today's catalogue price into historical paid consent.
+        class = historical_plan_price_class(db, contest, binding.model.as_str())?
+            .map(serde_json::Value::String)
+            .or_else(|| Some(serde_json::json!("legacy")));
+    }
+    if class.is_none() {
+        let raw: Option<String> = db
+            .query_row(
+                "SELECT pricing_json FROM catalog WHERE slug=?",
+                [binding.model.as_str()],
+                |row| row.get(0),
+            )
+            .optional()?;
+        class = raw
+            .as_deref()
+            .map(serde_json::from_str::<serde_json::Value>)
+            .transpose()?
+            .filter(|p| provider_price_ceiling(p).is_some())
+            .map(|p| serde_json::json!(if pricing_is_free(&p) { "free" } else { "paid" }));
+    }
+    meta["selectedPriceClass"] = class.unwrap_or_else(|| serde_json::json!("unknown"));
+    meta["selectedPriceModel"] = previous
+        .as_ref()
+        .and_then(|m| m.get("selectedPriceModel"))
+        .cloned()
+        .unwrap_or_else(|| serde_json::json!(binding.model));
+    Ok(())
+}
+/// Optional historical evidence for work saved before price-class metadata.
+/// A zero full plan quote establishes that every planned call was free. A
+/// positive/absent quote cannot establish the class of one particular member.
+pub(crate) fn historical_plan_price_class(
+    db: &Connection,
+    contest: ContestId,
+    model: &str,
+) -> Result<Option<String>> {
+    let raw: Option<String> = db
+        .query_row(
+            "SELECT plan_json FROM contests WHERE contest_id=?",
+            [contest.to_string()],
+            |row| row.get(0),
+        )
+        .optional()?
+        .flatten();
+    let Some(raw) = raw else {
+        return Ok(None);
+    };
+    let plan: serde_json::Value = decode(raw)?;
+    Ok(quoted_price_class(&plan, model))
+}
+
+pub(crate) fn quoted_price_class(plan: &serde_json::Value, model: &str) -> Option<String> {
+    let base = plan.get("base").unwrap_or(plan);
+    if let Some(class) = base
+        .pointer("/settings/selectedPriceClasses")
+        .and_then(|classes| classes.get(model))
+        .and_then(serde_json::Value::as_str)
+        .filter(|class| matches!(*class, "free" | "paid"))
+    {
+        return Some(class.into());
+    }
+    // Debate plans retain their original FrozenModel snapshots, with the
+    // serde field names of orchestrator::types::FrozenModel. A positive
+    // recorded rate proves paid; free requires every recorded rate to be zero.
+    if let Some(models) = base.get("resolvedModels") {
+        let members = models.get("members").and_then(serde_json::Value::as_array)
+            .into_iter().flatten();
+        for quoted in members.chain(models.get("judge")) {
+            if quoted.get("resolved_slug").and_then(serde_json::Value::as_str) != Some(model) { continue; }
+            let rates=["input_usd_per_million","output_usd_per_million","fixed_usd_per_call"]
+                .map(|field|quoted.get(field).and_then(serde_json::Value::as_f64));
+            if rates.iter().flatten().any(|rate| !rate.is_finite() || *rate < 0.0) { return None; }
+            if rates.iter().flatten().any(|rate| *rate > 0.0) { return Some("paid".into()); }
+            if rates.iter().all(|rate| *rate == Some(0.0)) { return Some("free".into()); }
+        }
+    }
+    let estimate = &base["estimate"];
+    (estimate["estimatedUsd"].as_f64() == Some(0.0)
+        && estimate["reservedUsd"].as_f64() == Some(0.0))
+    .then(|| "free".into())
+}
+
 pub fn owner(work: &Work) -> Result<ExecutorKey> {
     match &work.target {
         Target::Member(n) => Ok(ExecutorKey::Member(n.clone())),
@@ -319,4 +472,21 @@ pub fn finish(db: &Connection, id: WorkId, status: WorkStatus, event: Cursor) ->
     let status = serde_json::to_value(status)?;
     if db.execute("UPDATE work SET status=?1,runnable=0,lease_fence=lease_fence+1,completed_event_seq=?2,error_json=CASE WHEN ?1='completed' THEN NULL ELSE error_json END WHERE work_id=?3 AND status IN ('queued','running')",params![status.as_str(),event.get(),id.to_string()])?!=1 {return Err(invalid("Work already terminal"));}
     Ok(())
+}
+
+#[cfg(test)]
+mod quoted_class_tests {
+    use super::*;
+    #[test]
+    fn mixed_legacy_debate_quotes_keep_per_model_paid_and_free_evidence() {
+        let plan=serde_json::json!({"estimate":{"estimatedUsd":1.0,"reservedUsd":2.0},
+            "resolvedModels":{"members":[
+                {"resolved_slug":"old/free","input_usd_per_million":0.0,"output_usd_per_million":0.0,"fixed_usd_per_call":0.0},
+                {"resolved_slug":"old/paid","input_usd_per_million":1.0,"output_usd_per_million":2.0,"fixed_usd_per_call":0.0}],
+                "judge":{"resolved_slug":"old/judge","input_usd_per_million":0.0,"output_usd_per_million":0.0,"fixed_usd_per_call":0.01}}});
+        assert_eq!(quoted_price_class(&plan,"old/free"),Some("free".into()));
+        assert_eq!(quoted_price_class(&plan,"old/paid"),Some("paid".into()));
+        assert_eq!(quoted_price_class(&plan,"old/judge"),Some("paid".into()));
+        assert_eq!(quoted_price_class(&plan,"unquoted/model"),None);
+    }
 }

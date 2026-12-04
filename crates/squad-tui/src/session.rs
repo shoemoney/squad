@@ -50,12 +50,14 @@ impl DailySpendView {
             return "Free · paid requests disabled".into();
         }
         format!(
-            "Today {}${:.4} / ${:.2} · pending ${:.4} · remaining ${:.4}",
+            "Today {}{} / {} · pending {} · remaining {}",
             if self.unknown_calls > 0 { "~" } else { "" },
-            self.spent_usd,
-            self.limit_usd,
-            self.reserved_usd,
-            (self.limit_usd - self.spent_usd - self.reserved_usd).max(0.)
+            crate::widgets::budget::usd(self.spent_usd),
+            crate::widgets::budget::usd(self.limit_usd),
+            crate::widgets::budget::usd(self.reserved_usd),
+            crate::widgets::budget::usd(
+                (self.limit_usd - self.spent_usd - self.reserved_usd).max(0.)
+            )
         )
     }
 }
@@ -3683,6 +3685,13 @@ impl Session {
                 }))
     }
     pub fn execution_in_flight(&self) -> bool {
+        self.execution_active(true)
+    }
+    /// Provider calls already dispatched; a quota-blocked queue stays resumable.
+    pub(crate) fn provider_execution_in_flight(&self) -> bool {
+        self.execution_active(false)
+    }
+    fn execution_active(&self, include_queued: bool) -> bool {
         self.work_started
             .keys()
             .copied()
@@ -3692,7 +3701,14 @@ impl Session {
                     .iter()
                     .filter_map(|presence| presence.work_id),
             )
-            .any(|id| self.work_in_flight(id))
+            .any(|id| {
+                self.work_in_flight(id)
+                    && (include_queued
+                        || self
+                            .work_states
+                            .get(&id)
+                            .is_none_or(|(_, work)| work.status == WorkStatus::Running))
+            })
     }
     pub(crate) fn contest_work_errors(&self, id: ContestId) -> impl Iterator<Item = &ErrorPayload> {
         self.work_states
