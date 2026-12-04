@@ -118,6 +118,7 @@ Changes since v0.9.0-beta.1.
 ### Money and limits
 
 - **Fixed:** Preserve the admitted history snapshot when a reply is replaced, so messages arriving during a quota pause cannot alter its resumed input.
+- **Fixed:** Recheck automatic quota limits at provider start, renew held dispatch clocks and publish real resumed starts while keeping paid review available for a held contest after its reset.
 
 - **Fixed:** Stop automatic free-quota retries after three replacements or 25 hours, keeping the saved work resumable through explicit reopening or an approved paid quote.
 

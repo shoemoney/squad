@@ -254,6 +254,7 @@ fn quota_limits_crossing_horizon_after_claim_cannot_start_or_consume_an_ordinal(
                 )?,
                 0
             );
+            assert_eq!(db.query_row("SELECT COUNT(*) FROM events WHERE kind='work.state' AND json_extract(payload,'$.workId')=? AND json_extract(payload,'$.status')='queued'",[next.to_string()],|r|r.get::<_,i64>(0))?,2,"requeue is visible before its hold marker");
             Ok(())
         })
         .unwrap();

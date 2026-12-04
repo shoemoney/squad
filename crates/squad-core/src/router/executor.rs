@@ -512,6 +512,9 @@ pub(crate) fn start_with_budget(
             if !matches!(work.kind, WorkKind::Reply|WorkKind::NegativeNancyAttack) || attempt != work.attempt + 1 || attempt > u32::from(constants::REPLY_ATTEMPTS) || !(prior_ended || reminder) {
                 return Err(StoreError::Domain(ErrorCode::STALE_WORK_ATTEMPT, "Unauthorized attempt"));
             }
+        }
+        if let Some(error) = super::quota_limits::hold_before_start(tx, group, id, &work, attempt)? { return Ok(RequestResult::Rejected { request_id: id, error }); }
+        if attempt != work.attempt {
             tx.execute("UPDATE work SET attempt=? WHERE work_id=?", params![attempt, work_id.to_string()])?;
             work.attempt = attempt;
         }
@@ -527,7 +530,10 @@ pub(crate) fn start_with_budget(
         let start = squad_store::accounting::start_budgeted(tx, &mut grant, group.accepted_at, &day, input_tokens, max)
             .and_then(|()| freeze_attempt_price(tx, &mut grant, input_tokens, already_started));
         match start {
-            Ok(()) => Ok(RequestResult::Internal(InternalResult::Started(grant))),
+            Ok(()) => {
+                super::quota_limits::publish_resumed_start(tx, group, id, &grant.work, already_started)?;
+                Ok(RequestResult::Internal(InternalResult::Started(grant)))
+            },
             Err(refusal) if refusal.domain_code().is_some() => {
                 let code = refusal.domain_code().expect("matched domain refusal");
                 let text = refusal.to_string();

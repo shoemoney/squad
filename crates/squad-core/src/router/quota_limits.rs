@@ -101,7 +101,7 @@ pub(crate) fn park_if_expired(
     {
         return Ok(());
     }
-    tx.execute("UPDATE work SET runnable=0,execution_deadline=NULL,scheduling_meta=json_set(scheduling_meta,'$.quotaAutomaticHold',json('true')) WHERE work_id=? AND status='queued'", [work.work_id.to_string()])?;
+    tx.execute("UPDATE work SET runnable=0,execution_deadline=NULL,scheduling_meta=json_set(json_remove(scheduling_meta,'$.tournamentDispatchDeadline'),'$.quotaAutomaticHold',json('true')) WHERE work_id=? AND status='queued'", [work.work_id.to_string()])?;
     group.push(
         tx,
         super::envelope(
@@ -159,6 +159,82 @@ pub(crate) fn maintain(router: &mut super::Router, now: DateTime) -> Result<Vec<
 /// Only an explicit interactive open starts another free episode. No ordinals,
 /// material, work identities, reservation rows or attempt ledgers are reset.
 pub(crate) fn reopen(tx: &Transaction<'_>, now: DateTime) -> Result<()> {
-    tx.execute("UPDATE work SET runnable=1,scheduling_meta=json_remove(json_set(scheduling_meta,'$.quotaAutomaticReplacements',0,'$.quotaFirstPauseMs',?),'$.quotaAutomaticHold') WHERE epoch=(SELECT epoch FROM room_meta) AND status='queued' AND (json_extract(scheduling_meta,'$.quotaAutomaticHold')=1 OR json_extract(scheduling_meta,'$.quotaAutomaticReplacements')>=3 OR json_extract(scheduling_meta,'$.quotaFirstPauseMs')<=?)", params![now.timestamp_millis(), now.timestamp_millis().saturating_sub(squad_protocol::free_quota::DAILY_RESET_HORIZON_MS)])?;
+    tx.execute("UPDATE work SET runnable=1,scheduling_meta=json_remove(json_set(scheduling_meta,'$.quotaAutomaticReplacements',0,'$.quotaFirstPauseMs',?),'$.quotaAutomaticHold','$.tournamentDispatchDeadline') WHERE epoch=(SELECT epoch FROM room_meta) AND status='queued' AND (json_extract(scheduling_meta,'$.quotaAutomaticHold')=1 OR json_extract(scheduling_meta,'$.quotaAutomaticReplacements')>=3 OR json_extract(scheduling_meta,'$.quotaFirstPauseMs')<=?)", params![now.timestamp_millis(), now.timestamp_millis().saturating_sub(squad_protocol::free_quota::DAILY_RESET_HORIZON_MS)])?;
     Ok(())
+}
+
+/// The client can retire a durable hold only after the resumed provider start
+/// commits. Reopening alone does not claim that a provider call has begun.
+pub(crate) fn publish_resumed_start(
+    tx: &Transaction<'_>,
+    group: &mut CommitGroup,
+    id: EventId,
+    work: &Work,
+    already_started: bool,
+) -> Result<()> {
+    if already_started {
+        return Ok(());
+    }
+    let resumed: bool = tx.query_row("SELECT json_type(scheduling_meta,'$.quotaFirstPauseMs') IS NOT NULL AND EXISTS(SELECT 1 FROM events WHERE kind='system.notice' AND json_extract(payload,'$.code')='FREE_QUOTA_AUTOMATIC_LIMIT' AND json_extract(payload,'$.workId')=work.work_id) FROM work WHERE work_id=?", [work.work_id.to_string()], |r|r.get(0))?;
+    if !resumed {
+        return Ok(());
+    }
+    group.push(
+        tx,
+        super::envelope(
+            id,
+            Actor::System,
+            vec![Recipient::Me],
+            EnvelopePayload::WorkState(WorkStateEvent {
+                work_id: work.work_id,
+                trigger_event_id: work.trigger_event_id,
+                target: work.target.clone(),
+                context_id: work.context_id.clone(),
+                attempt: work.attempt,
+                status: WorkStatus::Running,
+                error: None,
+                debate_id: work.debate_id,
+                case_id: work.case_id,
+                contest_id: work.contest_id,
+            }),
+        ),
+    )?;
+    Ok(())
+}
+
+/// A valid lease may cross the automatic episode boundary while material is
+/// rendered. Recheck before a new durable provider start consumes its ordinal.
+pub(crate) fn hold_before_start(
+    tx: &Transaction<'_>,
+    group: &mut CommitGroup,
+    id: EventId,
+    work: &Work,
+    attempt: u32,
+) -> Result<Option<ErrorPayload>> {
+    let started: bool = tx.query_row(
+        "SELECT EXISTS(SELECT 1 FROM attempts WHERE work_id=? AND attempt=?)",
+        params![work.work_id.to_string(), attempt],
+        |r| r.get(0),
+    )?;
+    if started || !paused(tx, work.work_id, group.accepted_at)? {
+        return Ok(None);
+    }
+    // Reuse the store's established no-provider-start recovery rule. It fences
+    // this claim and returns only a provably unused ordinal to the queue.
+    tx.execute(
+        "UPDATE work SET lease_until=? WHERE work_id=? AND status='running'",
+        params![group.accepted_at.to_rfc3339(), work.work_id.to_string()],
+    )?;
+    let recovered = squad_store::leases::recover_work(tx, work.work_id, group.accepted_at)?;
+    if !recovered.contains(&work.work_id) {
+        return Err(StoreError::Unavailable);
+    }
+    super::contests::queued(tx, group, work)?;
+    park_if_expired(tx, group, id, work)?;
+    let mut failure = super::error(ErrorCode::STALE_WORK_ATTEMPT, NOTICE);
+    failure.work_id = Some(work.work_id);
+    failure.debate_id = work.debate_id;
+    failure.case_id = work.case_id;
+    failure.contest_id = work.contest_id;
+    Ok(Some(failure))
 }

@@ -127,9 +127,7 @@ pub fn paid(
     confirm: Option<EventId>,
     max: i64,
 ) -> Result<()> {
-    if squad_store::free_quota::active(tx, group.accepted_at)?.is_none() {
-        return Err(unavailable());
-    }
+    let account_paused = squad_store::free_quota::active(tx, group.accepted_at)?.is_some();
     let epoch: i64 = tx.query_row("SELECT epoch FROM room_meta", [], |r| r.get(0))?;
     let reviewed: Option<PaidQuote> = if let Some(quote_id) = confirm {
         let mut query =
@@ -158,7 +156,7 @@ pub fn paid(
     let contest = if let Some(quote) = &reviewed {
         quote.contest_id.to_string()
     } else {
-        tx.query_row("SELECT w.contest_id FROM work w JOIN contests c ON c.contest_id=w.contest_id WHERE w.status='queued' AND c.active=1 AND w.epoch=(SELECT epoch FROM room_meta) ORDER BY w.rowid DESC LIMIT 1", [], |r| r.get::<_, String>(0)).optional()?.ok_or_else(unavailable)?
+        tx.query_row("SELECT w.contest_id FROM work w JOIN contests c ON c.contest_id=w.contest_id WHERE w.status='queued' AND c.active=1 AND w.epoch=(SELECT epoch FROM room_meta) AND json_type(w.scheduling_meta,'$.replacedBy') IS NULL AND (? OR json_extract(w.scheduling_meta,'$.quotaAutomaticHold')=1) ORDER BY w.rowid DESC LIMIT 1", [account_paused], |r| r.get::<_, String>(0)).optional()?.ok_or_else(unavailable)?
     };
     let active: bool = tx.query_row(
         "SELECT EXISTS(SELECT 1 FROM contests WHERE contest_id=? AND active=1 AND epoch=?)",
@@ -168,6 +166,11 @@ pub fn paid(
     if !active {
         return Err(stale());
     }
+    let held: bool = tx.query_row("SELECT EXISTS(SELECT 1 FROM work WHERE contest_id=? AND status='queued' AND json_type(scheduling_meta,'$.replacedBy') IS NULL AND json_extract(scheduling_meta,'$.quotaAutomaticHold')=1)", [&contest], |r|r.get(0))?;
+    if !account_paused && !held {
+        return Err(unavailable());
+    }
+
     let mut query = tx.prepare("SELECT DISTINCT resolved_slug FROM models UNION SELECT DISTINCT json_extract(scheduling_meta,'$.binding.model') FROM work WHERE contest_id=?")?;
     let models = query
         .query_map([&contest], |r| r.get::<_, String>(0))?
@@ -285,7 +288,7 @@ pub fn paid(
         )?;
         tx.execute("UPDATE work SET scheduling_meta=json_remove(json_set(scheduling_meta,'$.attemptReservationMicros',?),'$.fallbackBudgetMicros') WHERE contest_id=? AND status='queued'", params![unit,contest])?;
         tx.execute("INSERT INTO contest_private_maps(contest_id,scope_key,map_json) VALUES (?,'quota.paid',?) ON CONFLICT(contest_id,scope_key) DO UPDATE SET map_json=excluded.map_json", params![contest,serde_json::to_string(&mapping)?])?;
-        tx.execute("UPDATE work SET runnable=CASE WHEN json_extract(scheduling_meta,'$.quotaAutomaticHold')=1 THEN 1 ELSE runnable END,scheduling_meta=json_remove(scheduling_meta,'$.quotaAutomaticHold','$.quotaAutomaticReplacements','$.quotaFirstPauseMs') WHERE contest_id=? AND status='queued'", [&contest])?;
+        tx.execute("UPDATE work SET runnable=CASE WHEN json_extract(scheduling_meta,'$.quotaAutomaticHold')=1 THEN 1 ELSE runnable END,scheduling_meta=json_remove(scheduling_meta,'$.quotaAutomaticHold','$.quotaAutomaticReplacements','$.quotaFirstPauseMs','$.tournamentDispatchDeadline') WHERE contest_id=? AND status='queued'", [&contest])?;
 
         accepted.used = true;
         tx.execute(

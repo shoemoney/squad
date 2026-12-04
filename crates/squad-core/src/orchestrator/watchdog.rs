@@ -12,7 +12,7 @@ fn quota_deadline_ids(db: &rusqlite::Connection, now: DateTime) -> Result<Vec<Wo
     if squad_store::free_quota::active(db, now)?.is_none() {
         return Ok(vec![]);
     }
-    let mut q = db.prepare("SELECT work_id FROM work WHERE status='queued' AND runnable=1 AND execution_deadline IS NOT NULL AND epoch=(SELECT epoch FROM room_meta)")?;
+    let mut q = db.prepare("SELECT work_id FROM work WHERE status='queued' AND runnable=1 AND (execution_deadline IS NOT NULL OR json_type(scheduling_meta,'$.tournamentDispatchDeadline') IS NOT NULL) AND epoch=(SELECT epoch FROM room_meta)")?;
     let rows = q
         .query_map([], |r| r.get::<_, String>(0))?
         .collect::<rusqlite::Result<Vec<_>>>()?;
@@ -36,7 +36,7 @@ fn quota_deadline_ids(db: &rusqlite::Connection, now: DateTime) -> Result<Vec<Wo
 pub(crate) fn suspend_quota_deadlines_in(db: &rusqlite::Connection, now: DateTime) -> Result<()> {
     for id in quota_deadline_ids(db, now)? {
         db.execute(
-            "UPDATE work SET execution_deadline=NULL WHERE work_id=? AND status='queued'",
+            "UPDATE work SET execution_deadline=NULL,scheduling_meta=json_remove(scheduling_meta,'$.tournamentDispatchDeadline') WHERE work_id=? AND status='queued'",
             [id.to_string()],
         )?;
     }
@@ -75,7 +75,7 @@ pub(crate) fn suspend_quota_deadlines(
         move |tx, group| {
             for work_id in ids {
                 tx.execute(
-                    "UPDATE work SET execution_deadline=NULL WHERE work_id=? AND status='queued'",
+                    "UPDATE work SET execution_deadline=NULL,scheduling_meta=json_remove(scheduling_meta,'$.tournamentDispatchDeadline') WHERE work_id=? AND status='queued'",
                     [work_id.to_string()],
                 )?;
             }
