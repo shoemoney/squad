@@ -1,10 +1,12 @@
+> 📚 Historical record (2026-12-02); describes the project as it was then. For current guidance see [the living documentation](../../performance.md).
+
 # Small sample of the review-kit v3 index
 
 **Native Terminal.app capture · 178/178 execution/assertion passes · 14m42s · 2026-12-02 UTC**
 
 This is a compact excerpt, not the full evidence. A passing key case records behavior; it does not certify keyboard policy. The empty setup-key q defect is described at the top of [the report](report.md).
 
-Full local index: [/tmp/squad-kit3-final-native/index.md](/tmp/squad-kit3-final-native/index.md). Regenerate it with the [README command](../v2/README.md).
+Full local index: /tmp/squad-kit3-final-native/index.md (unavailable original artifact: `/tmp/squad-kit3-final-native/index.md`). Regenerate it with the [README command](../v2/README.md).
 
 ## Recovery, setup and transcript
 
@@ -63,4 +65,4 @@ Both real sessions contain exactly 65,536 canonical body bytes and 1,024 unique 
 
 1,301 native journey PNGs have text/ANSI partners; 180 cast segments preserve raw PTY output. Terminal and pane geometry matched for all 178 cases. All 179 owned windows, including preflight, closed. No raster fallback was used.
 
-Example frames: [80×24, 597×409 pixels](/tmp/squad-kit3-final-native/80x24/no-judge/001-root.png), [120×36, 877×589 pixels](/tmp/squad-kit3-final-native/120x36/no-judge/001-root.png). Font: Menlo 12. These are window screenshots including Terminal chrome.
+Example frames: 80×24, 597×409 pixels (unavailable original artifact: `/tmp/squad-kit3-final-native/80x24/no-judge/001-root.png`), 120×36, 877×589 pixels (unavailable original artifact: `/tmp/squad-kit3-final-native/120x36/no-judge/001-root.png`). Font: Menlo 12. These are window screenshots including Terminal chrome.

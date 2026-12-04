@@ -1,3 +1,5 @@
+> 📚 Historical record (2026-11-25); describes the project as it was then. For current guidance see [the living documentation](modes/README.md).
+
 # Grill runtime implementation
 
 GRILL is enabled in normal command admission and runs through the real RoomHandle,

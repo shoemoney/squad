@@ -1,3 +1,5 @@
+> 📚 Historical record (2026-11-30); describes the project as it was then. For current guidance see [the living documentation](../../README.md).
+
 # Rejected 96e5ace integration: repair outcome
 
 The independent dev3 gate for `96e5ace22b562240d91ca88814fc1ca32b85b810` **failed**: 2,298 passed, 11 failed, 11 skipped. That historical result and the original failed soak remain failed. The later candidate `add8d693a76e816a36179da2dbea0f360cc238a4` passed a separate full offline gate on dev3; see [the todo-cycle report](rejected-gate-todo-cycle.md). This is acceptance of that exact candidate for the requested gate, not a release, main merge, new soak result, or production-throughput finding.

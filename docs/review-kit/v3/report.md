@@ -1,3 +1,5 @@
+> 📚 Historical record (2026-12-02); describes the project as it was then. For current guidance see [the living documentation](../../performance.md).
+
 # Review kit v3 validation
 
 ## App defects for fixers
@@ -8,13 +10,13 @@ q exits with status 0 rather than entering the letter. The footer lists o,
 Enter, Esc and F1, so this quit shortcut is also unlabelled. This violates the
 requested K6 rule that q remains a plain letter in text fields.
 
-Evidence: [80×24 before](/tmp/squad-kit3-final-native/80x24/key-setup-key-q/001-before-key.png),
-[after](/tmp/squad-kit3-final-native/80x24/key-setup-key-q/003-after-key.png),
-[state/exit receipt](/tmp/squad-kit3-final-native/80x24/key-setup-key-q/key-result.json).
+Evidence: 80×24 before (unavailable original artifact: `/tmp/squad-kit3-final-native/80x24/key-setup-key-q/001-before-key.png`),
+after (unavailable original artifact: `/tmp/squad-kit3-final-native/80x24/key-setup-key-q/003-after-key.png`),
+state/exit receipt (unavailable original artifact: `/tmp/squad-kit3-final-native/80x24/key-setup-key-q/key-result.json`).
 The same defect reproduced at 120×36:
-[before](/tmp/squad-kit3-final-native/120x36/key-setup-key-q/001-before-key.png),
-[after](/tmp/squad-kit3-final-native/120x36/key-setup-key-q/003-after-key.png),
-[state/exit receipt](/tmp/squad-kit3-final-native/120x36/key-setup-key-q/key-result.json).
+before (unavailable original artifact: `/tmp/squad-kit3-final-native/120x36/key-setup-key-q/001-before-key.png`),
+after (unavailable original artifact: `/tmp/squad-kit3-final-native/120x36/key-setup-key-q/003-after-key.png`),
+state/exit receipt (unavailable original artifact: `/tmp/squad-kit3-final-native/120x36/key-setup-key-q/key-result.json`).
 Both affected journeys are `80x24/key-setup-key-q` and `120x36/key-setup-key-q`.
 
 **Concrete change (S):** let q use ordinary character input in the credential
@@ -154,11 +156,11 @@ Python exit observation and its test). Binary SHA-256:
 `c7d7302ea489c42b02bf2bd301fe549c2def53be1f566401d8be0b785ecb7abf`.
 
 Full evidence is outside Git at
-[/tmp/squad-kit3-final-native/index.md](/tmp/squad-kit3-final-native/index.md),
-with [audit](/tmp/squad-kit3-final-native/audit.json),
-[manifest](/tmp/squad-kit3-final-native/manifest.json),
-[key matrix](/tmp/squad-kit3-final-native/key-matrix.json) and
-[window cleanup](/tmp/squad-kit3-final-native/window-cleanup.json).
+/tmp/squad-kit3-final-native/index.md (unavailable original artifact: `/tmp/squad-kit3-final-native/index.md`),
+with audit (unavailable original artifact: `/tmp/squad-kit3-final-native/audit.json`),
+manifest (unavailable original artifact: `/tmp/squad-kit3-final-native/manifest.json`),
+key matrix (unavailable original artifact: `/tmp/squad-kit3-final-native/key-matrix.json`) and
+window cleanup (unavailable original artifact: `/tmp/squad-kit3-final-native/window-cleanup.json`).
 The small [sample index](sample-index.md) is committed for orientation;
 regenerate evidence on another host using the README command. The preserved
 binary and sibling fixture remain under `/tmp/squad-kit3-candidate-9d2dcd5f/`.

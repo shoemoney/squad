@@ -1,3 +1,5 @@
+> 📚 Historical record (2026-12-03); describes the project as it was then. For current guidance see [the living documentation](../../demo/walkthrough.md).
+
 # Current release recordings
 
 Release build from `origin/integration/v0.9.0-rc1` at `baab6cb4a3a4d0e0e75b7f4aa120395dc05d9f43`. The binary reports `squad 0.9.0-beta.1`. [Build hashes](build.json), [workflow](recording-pipeline.md), [verification](verification.json), [cleanup](cleanup.json).

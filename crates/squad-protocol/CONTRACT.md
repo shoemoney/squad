@@ -1,61 +1,39 @@
-# M1 shared contract
+# 📜 Protocol contract
 
-Source of truth: `docs/prd/02-message-protocol-store-and-bus.md` and the debate declarations in section 08. All types are available from the `squad_protocol` root; modules also expose their owned declarations.
+[`src/lib.rs`](src/lib.rs) exposes the shared wire types and parser. The implementation and its boundary validators define the current contract; historical milestone descriptions are in the [specification](../../docs/prd/02-message-protocol-store-and-bus.md).
 
-| Module | Contract |
-| --- | --- |
-| `identities` | Distinct UUIDv7 EventId, MessageId, WorkId, ContestId, CaseId, PlanId and StepId; UUIDv4 CellId; DebateId aliases ContestId; Actor, Recipient, Target, ContextId and nonempty Text |
-| `config` | Nick remains the sole nick type; MemberNick aliases it |
-| `cursor` | Positive signed SQLite integers serialized as decimal strings; Cursor and HistoryPosition compare numerically |
-| `envelopes` | All 36 M1 payload kinds, producer and committed envelopes, quotes, standalone cases, operational/accounting payloads |
-| `debate` | State/status, setup, all 29 transitions, preflights/estimates, adjudication bundle, round scores and verdict value types |
-| `verdict` | Schema-first provider round/verdict validators, exact debater coverage, rubric arithmetic, winner/override checks and committed total checks |
-| `contest` | Seven ContestKind names, generic selection, setup/state/preflight, moves, steps, assignments, artifacts and reports; debate transition normalization |
-| `work` | Sole executable Work schema and M1 work kinds; executor context, frozen assignment and visible token ceiling validation |
-| `requests` | Request, RequestResult, FeedItem, executor/internal operations, OpenMode and frontend AST mapping |
-| `capabilities` | ExecutorKey, PromptRef, safe history/work records, grants, repairs, AgentContext, object-safe readers, renderer, submit and Bus traits |
-| `constants` | Canonical execution/configuration constants; `limits` is a compatibility module alias |
-| `validation` | Strict JSON Schema construction and schema-then-serde decoding |
+## 🧱 Boundaries and ownership
 
-Rust fields use snake_case; wire fields follow the PRD spelling. DebateTransition keeps snake_case discriminants and uses camelCase reference fields (`outcomeEventId`, `verdictEventId`, `scoreEventId`, `workId`). Request enum discriminants retain Rust variant names, with camelCase fields; explicitly tagged wire enums follow their PRD tags.
+```mermaid
+flowchart LR
+    Frontend[CLI or TUI input] --> Parser[Protocol parser]
+    Parser --> Request[Typed request]
+    Request --> Core[Core admission and router]
+    Core --> Store[Store transaction]
+    Core --> Grant[Executor grant]
+    Grant --> Agent[Agents and provider]
+    Agent --> Validate[Protocol output validation]
+    Validate --> Core
+```
 
-Use `ProducerEnvelope::from_value` / `CommittedEnvelope::from_value` at envelope boundaries. These perform schema validation before serde and structural/self-consistency semantic checks; they do not establish authority against stored debate state. `validation::decode<T>` caches one compiled validator per Rust type, dispatches tagged envelopes by kind, and does the structural two-pass check for other contracts; run the type's semantic validator afterward where applicable. Direct serde derives are available for trusted internal round trips and do not replace boundary validation. Errors expose only declared field paths (dynamic map keys are redacted) and schema keywords or a generic serde failure, never input values. `HistoryMetadata` denies unknown fields even through plain serde, and its `True` marker accepts only literal true. Flattened verdicts deliberately do not combine `flatten` with `deny_unknown_fields`.
+| Module | Responsibility |
+|---|---|
+| [`identities`](src/identities.rs), [`cursor`](src/cursor.rs) | Typed identities and ordered history positions |
+| [`envelopes`](src/envelopes.rs), [`validation`](src/validation.rs) | Producer/committed carriers and schema boundary checks |
+| [`requests`](src/requests.rs), [`parser`](src/parser/) | Human input, supplied context and typed request conversion |
+| [`capabilities`](src/capabilities.rs), [`work`](src/work.rs) | Executor capabilities, assignments and work records |
+| [`contest`](src/contest.rs) and mode modules | Typed mode state, transitions, artifacts and built-mode admission flags |
+| [`constants`](src/constants.rs), [`config`](src/config.rs) | Shared limits and configuration types |
+| [`followup`](src/followup.rs), [`evidence`](src/evidence.rs) | Follow-up provenance and retained evidence |
 
-Omitted Option fields use `skip_serializing_if`. Required nullable fields remain present with null: usage, costUsd, responseModel, terminalReason, DebateState.caseId, DebateRoundScore.scores and tallyOverrideReason. Each field declares `#[schemars(extend("x-required-nullable" = true))]`; schema generation promotes marked properties to required without relying on field names. Dynamic settings/data and nick-keyed maps retain their intended open, typed schemas while complete declared objects reject unknown fields.
+## ✅ Validation and authority
 
-`verdict::validate_judge_verdict` rejects model-produced weightedTotals and roundTally, then returns an application-assembled Verdict. `validate_committed_verdict` takes the canonical debaters and authoritative round tally; the router must supply these from stored state. `validate_round_response` accepts only model scores; `validate_round_score` validates the committed carrier against admitted debaters and total rounds. The router commit step must call `DebateVerdict::validate_against(state, authoritative_tally)` or `DebateRoundScore::validate_against(state)` with stored admitted state. These check debate/case identity, canonical debaters and applicable round limits. Ledger recomputation and result fencing belong to the transactional router. `system` may author only forfeit turns and unscored round-score events; successful turns use the speaker, and scored rounds use `judge`.
+- 🔎 Use `ProducerEnvelope::from_value` and `CommittedEnvelope::from_value` at envelope boundaries. Their schema and semantic checks are in [`envelopes.rs`](src/envelopes.rs).
+- 🧾 Direct serde round trips do not replace boundary validation or authorization against stored state.
+- 🔐 Executor ownership and assignment checks are defined in [`capabilities.rs`](src/capabilities.rs) and [`work.rs`](src/work.rs). Store readers and the router enforce the current execution boundary.
+- 🎛️ `ContestKind::is_built()` in [`contest.rs`](src/contest.rs) determines available modes. Grill is built; survey remains feature gated. Foundation-era claims that only debate is implemented are obsolete.
+- 🗄️ Migrations belong to [`squad-store`](../squad-store/migrations/), not this crate. Consult [data compatibility](../../docs/data-compatibility.md) for supported upgrades.
 
-`ExecutorKey::owns` verifies target/context syntax. `Work::validate_assignment` additionally checks the frozen assignment's target, context and work identity. Concrete store readers must still enforce ownership, current execution boundary, eligibility, case-bound repair access and the current room epoch; these traits expose no caller-selected history context. Agents receive AgentContext, never Bus or SQLite. `AgentContext.executor` identifies the bound executor. `ExecutionGrant.binding` freezes the resolved model slug and canonical protocol `ReasoningEffort`; both generation identities are exposed through `grant.work`. `Work` and `WorkRecord` carry router-allocated `messageId` and optional `inReplyToMessageId`; reply execution requires the latter. `ExecutorRequest::Result.output` carries only `EnvelopePayload`, leaving the envelope ID, recipients, correlation ID and timestamp to the router. The work table persists both message identities. Judge-round attempts, contest/debate/round dependencies and visible ceilings are checked before storage.
+## 🧪 Contributor checks
 
-Generic setup/state/preflight carriers reject kind debate, which must use its typed contract. Generic carriers retain structure for the six unbuilt mode names. `ContestKind::is_built()` returns true for debate and the default-enabled `mode-survey` feature. Survey uses typed state, setup, artifacts and cases; generic carriers alone do not authorize survey admission. A generic carrier is not admission authority for an unimplemented mode. M1 `ContestPicked` accepts only the built debate mode. `ContestSelectionStatus::Failed` represents insufficient answers; `Stopped` represents pick cancellation. `DebatePreflight.judgeOnly` explicitly selects the one-call judge estimate, requires judgeRequested, and otherwise the full plan call count is mandatory. No later-mode envelope/work payload variants or typed tables are compiled in M1.
-
-The existing parser keeps its API and shared VariableName, VariableUpdate and ExportScope types. `Request::from_parsed` maps every existing parser variant, preserves the successful AST for conversational requests and retains complete atomic SetVars vectors. Continue/Accept AST actions and authoritative snapshot mapping are implemented by `Request::from_parsed_with_context`. User-message identity conversion uses `MessageId::from_event`, without a string round trip. Every compiled message-identity field uses MessageId.
-
-The initial migration lives in `crates/squad-store/migrations/0001_initial.sql`; `schema::migrate` applies it transactionally once, under WAL/FULL/foreign_keys, using SQLite user_version 1. The 25 generic/core/debate tables include provenance, repairs and daily accounting, with no later-mode table groups. `squad_store::open` applies WAL/FULL/foreign_keys to every connection. `models::save_model` returns typed ModelError domain failures. `models::save_roster(tx, models)` atomically replaces member rows while retaining the judge, validates unique nicks and contiguous roster order, and removes stale members. A savepoint restores the old roster on write failure. Delete/reinsert is necessary because the member CHECK prohibits temporarily nulling roster_order. Configuration USD settings accept only ASCII digits with an optional dot and nonempty fraction, then apply finite/range checks. Accounting helpers convert reported amounts once and round reservations upward.
-
-Deferred integration: real executor-bound store readers; runtime context construction; concrete Bus/router; atomic commit-group and delayed-history behavior; real-reader repair/ownership isolation and agent compile-fail tests. Those require M1.P3/P4 runtime implementations. No parser source edits were necessary for this contract.
-
-Regression fixtures changed only for required contract changes: `tests/work.rs` adds messageId and reply inReplyToMessageId; `tests/common/mod.rs` adds judgeOnly to debate preflight and switches generic debate setup/state fixtures to grill; `tests/contests.rs` adds judgeOnly and camelCase transition references. No parser compile fixes were required. `tests/contract_regressions.rs::cached_delta_validation` measures 10,000 warmed delta decodes and enforces <100 microseconds per decode in release (run `cargo test -p squad-protocol --release cached_delta_validation -- --nocapture`).
-
-
-Census (M5.P7): `census.rs` owns strict hunt, merge, rating and final response schemas; typed setup/state/plan/hunt/ledger/rating/report/case-material payloads; lifecycle signals; required nullable estimate bounds; and app-owned Chao1 validation. `ContestState::Census` and `ContestTransition::Census` are compiled, and `ContestKind::is_built()` includes census. Four census Work kinds require isolated step contexts, frozen compositions and the member/judge attempt ceilings. Generic preflight carriers retain the frozen source/pass settings. Migration `0003_census.sql` rebuilds carrier CHECK constraints without changing released rows and adds pass/finder/run/input tables. Readers expose only their owned running step input and check its lease; prompt compositions are rendered from persisted admission snapshots. Bounds remain null while the range rule is unresolved; quiet guidance is disabled.
-## Crosscheck (M5.P8)
-
-`crosscheck` is built alongside debate. The typed contracts live in `crosscheck.rs`; provider response types reject unknown fields and cannot carry human acceptance or application stop status. Crosscheck member Work uses `crosscheck.inventory`, `crosscheck.cell` and `crosscheck.audit` (2 attempts, 2,048 visible tokens). Judge Work uses `crosscheck.goal`, `crosscheck.normalize` and `crosscheck.rule` (3 attempts including transport retries and at most one repair, 4,096 visible tokens). All require a contest and frozen step. Judge dispatch fixes medium reasoning independently of configured final-debate judging.
-
-Migration `0004_crosscheck.sql` preserves released event/work rows while extending CHECK constraints and adding cell and audit-sample tables. The shared driver runs the crosscheck script through the same transactional step, work and barrier hooks. Private routing, redaction tokens and authorized payloads persist outside prompt-readable histories. Member histories expose one anonymous Squad row per fresh step, and real scoped readers reject foreign or stale work. Public crosscheck artifacts reconstruct exports and TUI state without replaying model calls. `/accept` checks the COMPLETE state, current plan/grid references and optimistic state version; confirmations and `--yes` do not accept residual risks.
-## Survey (M5.P9)
-
-The default-enabled `mode-survey` feature registers survey envelopes, state, transitions, case material and four Work kinds. Disabling default features retains the M1 protocol surface. Survey ballots enforce exact assigned-claim coverage, three choices, confidence 1–5 and second-ballot change evidence. Model responses cannot supply authoritative tallies or band assignments. The router assigns opaque UUIDv4 claim identities once, computes selections and the final map, and seals each judge case against its accepted artifact.
-
-Migration `0005_survey.sql` extends the shared migration chain at user_version 5 by rebuilding only CHECK-constrained events/work tables, preserving records and indexes, then adding private sources, claims and immutable ballots. Foreign-key validation runs before commit and enforcement is restored even after a failed migration. Step-bound readers expose frozen per-work inputs, not survey provenance or the human report. Voter projections contain only the question, neutral claims, and (for re-votes) deduplicated anonymous reasons under the selection barrier origin. See section 02's sole visibility table.
-
-Survey uses the shared driver's allocation/barrier hooks, the normal worker, lease/result fencing, accounting and receipts. Report artifacts and state references survive restart; accepted ballots are never dispatched again. Human exports and TUI rendering use core-owned counts/classifications and preserve missing ballots separately from UNSURE. Survey never changes wins, losses or trophies.
-Grill implementation checkpoint: `grill` now exports typed setup/state/question/answer/pass/plan/complete shapes, settings and lifecycle discriminants. Envelopes register the seven durable grill kinds; Work registers question/answer/rebuild with fresh step contexts, two attempts and matching prompt identity. Migration 0006 adds grill storage and extends existing CHECK constraints. These declarations do not establish runtime admission authority: `ContestKind::is_built()` excludes grill while retaining the other implemented modes. Grill command admission, generated-result provenance, executable dispatch, authoritative transition fencing and full-room recovery integration remain unfinished; see `docs/grill-implementation-status.md`. Do not treat these foundation types or raw store helpers as a completed mode.
-## M5 probe extension
-
-Probe is now built alongside debate. `probe.rs` owns the brief, persisted equal role split and sit-out, state/preflight/transitions, strict explanation/check/prediction/report outputs, anonymous items, and case material. The sole `Work` gains `probe.explain`, `probe.check`, `probe.predict`, and `probe.report`; `ContestState::Probe`, `ContestTransition::Probe`, `CaseMaterial::Probe`, and typed probe envelope variants register these contracts. Common `contest.preflight` / `contest.preflight.result` carriers remain the confirmation interface.
-
-Probe prediction rows cover every frozen check exactly once. Report validation preserves the locked matrix, checks tree references/coverage/reachability/cycles, retains compatible, missing and uncertain evidence on each branch, requires unexpected results to reopen the brief, rejects nondistinguishing recommended checks and validates inseparable groups. Generated objects cannot introduce contributors, winners, tallies or risk acceptances. Human artifact envelopes retain generation and author metadata; executable views contain only the typed stage input and anonymous barrier projection.
-
-`0007_probe.sql` extends the shared migration chain without editing `0001_initial.sql`. It copies/replaces the constrained events/work tables, preserves released records and indexes, adds `probe_roles`, and checks foreign keys before committing user_version 7. Foreign-key enforcement is restored even on migration failure. Artifact identity/role eligibility, frozen check coverage, immutable accepted work and terminal fencing are checked by the router/store. The shared driver dispatches the probe script through the existing allocation/barrier hooks; tests in `probe_workflows.rs` use the real RoomHandle/router, temp SQLite and wiremock.
+[Protocol tests](tests/) cover the parser, schemas and mode validators. [Parser notes](src/parser/PARSER.md) describe the pure input boundary. Run focused checks on an available development machine; release gates are described in [CI](../../docs/ci.md). Future work belongs in [ROADMAP](../../ROADMAP.md).

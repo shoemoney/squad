@@ -1,203 +1,64 @@
-# Automatic CI on project machines
+# 🛠️ Continuous integration
 
-Pushes to `main`, `release-*`, `integration-*`, and version tags run
-`.github/workflows/ci.yml`. The same workflow also runs for pull
-requests and manual dispatch. Checks remain visible in GitHub and keep their
-existing names. There is no inbound webhook or public listener to configure:
-the Actions runner connects outbound to GitHub.
+The workflow files in [`.github/workflows`](../.github/workflows/) define the checks. Runner inventory checked on 2026-12-03 through the repository Actions API: four self-hosted runners, all online at that observation.
 
-## Routing
+## 🖥️ Runner routing
 
-Repository variables select the workers for pushes and manual runs:
+| Pool | Registered names | Labels used for routing |
+|---|---|---|
+| Linux | `squad-ci-linux`, `squad-ci-linux-2` | `self-hosted`, `Linux`, `X64`, `squad-ci` |
+| ARM Mac | `squad-ci-macos`, `squad-ci-macos-2` | `self-hosted`, `macOS`, `ARM64`, `squad-ci` |
 
-| Variable | Value |
+The first Mac also has `squad-mac-release`. Registration is operational state, so recheck it before changing capacity. A runner handles one job at a time; matching labels select a pool rather than a particular machine.
+
+In [`ci.yml`](../.github/workflows/ci.yml), `CI_LINUX_RUNNER` and `CI_MACOS_RUNNER` are JSON runner-label arrays. If a variable is empty, its leg falls back to GitHub-hosted `ubuntu-latest` or `macos-latest`. All pull-request events use hosted machines, including same-repository PRs. The displayed matrix names remain `rust (ubuntu-latest)`, `rust (macos-latest)`, `setup (ubuntu-latest)` and `setup (macos-latest)`.
+
+## 🧪 CI jobs and triggers
+
+CI runs on pull requests, manual dispatch, and pushes to `main`, `release-*`, `integration-*` and `integration/**`. Version tag pushes run Release instead. Newer runs cancel older runs for the same ref except on main and tags.
+
+```mermaid
+flowchart TD
+    Trigger[CI push, pull request or dispatch] --> Rust[Rust: Linux and macOS]
+    Trigger --> Shell[Shellcheck and demo script contracts]
+    Trigger --> Setup[Native setup: Linux and macOS]
+    Trigger --> Containers[Setup containers: Debian and Fedora]
+    Rust --> Format[Formatting]
+    Format --> Clippy[Clippy: all targets, warnings denied]
+    Clippy --> Nextest[Nextest workspace, CI profile]
+    Nextest --> Docs[Documentation tests]
+```
+
+| Job | Checks |
 |---|---|
-| `CI_LINUX_RUNNER` | `["self-hosted","Linux","X64","squad-ci"]` |
-| `CI_MACOS_RUNNER` | `["self-hosted","macOS","ARM64","squad-ci"]` |
+| `rust` | `setup.sh --yes --no-build`, isolated app state, format, Clippy, `ci-ensure-nextest.sh`, Nextest, doctests |
+| `shellcheck` | Shell scripts and `python3 -m unittest discover -s scripts/demo -p 'test_*.py' -v` |
+| `setup` | Installer fixtures, shellcheck, offline Homebrew updater tests, full setup with dummy key, doctor setup tests |
+| `setup-containers` | Full setup and doctor tests as a non-root installer user in Debian and Fedora |
 
-The Rust and installer jobs keep their `ubuntu-latest` / `macos-latest` matrix
-names. Those names describe the compatibility leg; the variables select its
-actual worker. Shellcheck and Debian/Fedora installer containers use Linux.
-Deleting either variable returns that platform to GitHub-hosted runners.
+The CI environment clears `OPENROUTER_API_KEY`. Installer checks use a dummy credential. `CARGO_BUILD_JOBS`, `RUST_TEST_THREADS` and `NEXTEST_TEST_THREADS` are set in the workflow. Self-hosted Rust and native setup jobs run `cargo clean --offline` even after failure.
 
-**All pull-request events use hosted runners**, including same-repository PRs.
-Set the repository's fork contributor approval policy to
-`all_external_contributors`. Review workflow changes before approving external
-runs: a PR can modify its own workflow, including runner labels. Do not enable
-`pull_request_target` to execute a contributor's checkout on these workers.
+## ⏱️ Completion guards
 
-## Linux worker
+The Rust job sets `SQUAD_TEST_TIMEOUT_MULTIPLIER=10` only for non-PR Linux runs with `CI_LINUX_RUNNER` configured; other Rust legs use `1`. This scales fixture completion budgets, not product provider deadlines. [Test support](../crates/squad-test-support/src/lib.rs) owns that behavior.
 
-One persistent runner, `squad-ci-linux`, serializes Linux jobs. It runs in a
-Docker container with four CPUs, 16 GiB RAM, no extra swap, and automatic restart.
-It starts a dedicated nested Docker daemon for the Debian/Fedora job containers.
-The runner container requires privileged mode for this daemon. It has **no host
-Docker socket, development home, credentials directory or published port**.
-A job-start hook restores workspace ownership after installer containers change
-it to their own user, before the next checkout.
-It uses dedicated named volumes for registration state, work, Cargo, Rustup,
-build outputs and its own Docker data. These are CI caches, not production data.
+[Nextest configuration](../.config/nextest.toml) uses one CI test worker, no retries, and a slow timeout with a 60-second period that terminates after 20 periods. The [dated wait audit](ci-wait-audit.md) retains the investigation that led to these settings.
 
-Build the runner image from `infra/ci/Dockerfile.linux`, using a reviewed pinned
-`myoung34/github-runner:ubuntu-noble` digest. The deployed base is:
+## 📦 Other workflows
 
-```text
-myoung34/github-runner@sha256:332eb773befd8ae3ec7cf1370e31a3bf9b1e0b91c3f4aa70939e7fa078c234c1
-```
+| Workflow | Trigger and behavior |
+|---|---|
+| [Release](../.github/workflows/release.yml) | Version-like tags; cargo-dist plans, builds local/global artifacts, hosts the release, announces, then calls the Homebrew workflow |
+| [Homebrew](../.github/workflows/update-homebrew-tap.yml) | Reusable workflow; stable releases only; tap-update failure is reported without failing the published release |
+| [Model catalog](../.github/workflows/model-catalog.yml) | Daily at `09:23 UTC` and manual dispatch; offline comparison test followed by public catalog fetch and proposed changes |
+| [macOS performance](../.github/workflows/mac-perf.yml) | Manual dispatch; explicit self-hosted ARM Mac labels; compiles before measurements and uploads evidence |
 
-On the selected Linux worker, with Docker installed and this repository checked
-out, feed a short-lived repository registration token to the installer on stdin:
+<details>
+<summary>🔧 Runner provisioning and maintenance</summary>
 
-```bash
-gh api -X POST repos/shoemoney/squad/actions/runners/registration-token --jq .token |
-  ./scripts/install-ci-linux.sh myoung34/github-runner@sha256:332eb773befd8ae3ec7cf1370e31a3bf9b1e0b91c3f4aa70939e7fa078c234c1
-```
+- 🐧 [`install-ci-linux.sh`](../scripts/install-ci-linux.sh) provisions the original named Linux runner from a pinned image digest, with an internal Docker daemon and dedicated volumes. It refuses to replace an existing container. It does not provision the entire registered pool.
+- 🍎 [`install-ci-macos.sh`](../scripts/install-ci-macos.sh) provisions the original dedicated Mac account and launch daemon from a checksum-verified runner archive. It refuses to replace an existing registration or service.
+- 🔐 Both accept short-lived registration tokens on stdin. Keep runner state and credentials private.
+- 🔎 Recheck the current pool with `gh api repos/shoemoney/squad/actions/runners --jq '.runners[] | {name,status,labels:[.labels[].name]}'`.
 
-The installer temporarily holds the registration token in a private env file,
-removes that file on exit, and removes configuration variables from the runner's
-job environment. It does not require or retain a personal access token. An
-existing container causes installation to stop rather than replacing a busy job.
-
-Status and logs, on that worker:
-
-```bash
-docker ps --filter name=squad-ci-linux
-docker logs --tail 100 squad-ci-linux
-docker exec -u runner squad-ci-linux docker info
-```
-
-Stop it with `docker stop squad-ci-linux`. Start it with
-`docker start squad-ci-linux`; saved registration is reused. Remove the GitHub
-runner registration separately when retiring it. Do not remove its cache volumes
-while it is running, and do not prune the host's shared Docker data.
-
-## ARM Mac worker
-
-One runner, `squad-ci-macos`, runs as hidden user `squad-ci`, with its own private
-home at `/Users/squad-ci`, no password login, and no administrator membership.
-It uses Homebrew's existing tools and the installed Xcode command-line tools.
-Install those prerequisites as the administrator before registering the worker;
-the CI account must not need administrator access to run `setup.sh --no-build`.
-Cargo/Rustup and build caches belong to the CI account. Cargo uses four workers.
-
-Download the official macOS ARM64 runner archive and its SHA256 from GitHub's
-`repos/shoemoney/squad/actions/runners/downloads` API. Supply the local archive
-path and published checksum to the installer, with a registration token on stdin:
-
-```bash
-gh api -X POST repos/shoemoney/squad/actions/runners/registration-token --jq .token |
-  sudo -n ./scripts/install-ci-macos.sh /path/to/official-runner.tar.gz SHA256
-```
-
-The installer verifies the checksum before extraction and registers the runner
-without putting the token in command arguments. It creates launch daemon
-`ai.shoemoney.squad-ci`, which starts at boot and restarts after an unexpected
-exit. The service runs at reduced scheduling priority. Installers refuse to
-replace an existing registration or service.
-
-Status and logs, on the Mac:
-
-```bash
-sudo launchctl print system/ai.shoemoney.squad-ci
-sudo tail -100 /Users/squad-ci/logs/runner.log
-sudo tail -100 /Users/squad-ci/logs/runner.err
-```
-
-Stop it with `sudo launchctl bootout system/ai.shoemoney.squad-ci`; start it with
-`sudo launchctl bootstrap system /Library/LaunchDaemons/ai.shoemoney.squad-ci.plist`.
-
-## What a new runner needs
-
-Nothing installed by hand. `setup.sh --yes --no-build` installs the pinned Rust
-toolchain only (it skips cargo-nextest and cargo-insta unless `--dev-tools` is
-given), and the `rust` job then runs `scripts/ci-ensure-nextest.sh`, which
-downloads the pinned cargo-nextest (0.9.152, override with `NEXTEST_VERSION`)
-into `$CARGO_HOME/bin`, or compiles it if the download fails. A runner that
-already has that version skips the install. Tests use the `insta` library, so
-cargo-insta is not needed in CI. The build and Cargo folders must be writable
-by the runner user (uid 1001 in our Linux image).
-
-## Checks and credentials
-
-All Rust checks use `rust-toolchain.toml` and the committed lockfile: formatting,
-Clippy with warnings denied, Nextest (which builds and runs unit/integration
-tests once), and separate documentation tests. Installer fixtures, shellcheck
-and full Debian/Fedora installs also run.
-`CARGO_BUILD_JOBS=4` reaches both native builds and installer subprocesses.
-`RUST_TEST_THREADS=1` and `NEXTEST_TEST_THREADS=1` serialize test fixtures.
-Each room fixture already starts multiple workers; concurrent fixtures can
-compete for CPU and SQLite time on the four-CPU Linux runner.
-Jobs on each runner execute sequentially; newer pushes cancel older non-main,
-non-tag runs of the same branch.
-
-CI uses loopback model fixtures and an empty API key. Container installer checks
-use a dummy key. No live OpenRouter key or real `.env` belongs on either worker.
-Registration tokens must never be printed, committed or passed on command lines.
-Keep runner credential files private; do not include them in support archives.
-
-## Completion deadlines under load
-
-Self-hosted Rust and native setup jobs run `cargo clean --offline` in an
-`always()` cleanup step. This prunes the configured persistent target directory
-after success or failure while retaining downloaded crates, toolchains and the
-shared compiler cache.
-
-Tests share `squad-test-support` (a development dependency only). Set
-`SQUAD_TEST_TIMEOUT_MULTIPLIER` to a positive integer to scale completion guards.
-It defaults to **1**; malformed, zero, negative, non-Unicode and overflowing values
-fail instead of silently disabling a deadline. Poll intervals, assertions,
-provider timeout contracts, fixture delays and performance limits are unchanged.
-Completed conditions return immediately; a larger budget adds no delay after
-work finishes. The release fixture also uses bounded kills as intentional crash
-stimuli; those caller budgets scale, so its negative cases can take longer in CI.
-`Deadline` bounds synchronous polling; `timeout` bounds asynchronous work;
-`wait_until` also reports the last observed condition state. Async timeout errors
-identify the waiting test/helper, budget, multiplier and pending-completion state;
-contest helpers retain their detailed work/contest dumps.
-
-Startup recovery PTYs use `ping-timeout-response`: the fixture returns HTTP 504
-for one member while every other model answers normally. They retain the normal
-product ping budget and assert all eight checks arrived and exactly seven passed.
-The old one-second override raced healthy loopback traffic against scheduler
-load, so it could replace the intended rejection with unrelated timeouts.
-`ping-timeout` still holds its response for cancellation and timeout tests; a
-paused-clock transport test separately checks the real one-second ping deadline
-after the fixture has received the request.
-
-Forced startup exit restores terminal modes before running storage cleanup.
-The `startup_cleanup` regression blocks that cleanup until process exit and
-requires the restore bytes, cooked input and conventional signal status. Storage
-locks must not consume the independent exit path's restoration window.
-
-The Rust job sets **10** only for non-PR Linux jobs routed via `CI_LINUX_RUNNER`.
-Hosted PR jobs and macOS keep **1**. A 15s guard becomes 150s; the largest 90s guard
-becomes 900s. This accommodates scheduler and SQLite delays on dev2 without
-changing product deadlines. It cannot make OOM or unlimited overload reliable.
-
-Both test-thread settings remain **1**, with no retries. Nextest's `ci` profile
-also fixes one worker, reports slow tests every 60s and terminates a test after
-20 periods (20 minutes). Previously only the default slow-test warning applied;
-there was no configured nextest terminating timeout causing these failures.
-The outer limit leaves room above the largest 900s guard and catches blocked
-native calls or a task that cannot yield to its asynchronous timeout.
-
-`cargo test --workspace` duplicated the unit/integration suite already run by
-nextest, and also ran doctests before the separate doctest step. CI now runs
-nextest once plus `cargo test --workspace --doc`. Nextest builds the binaries;
-the separate full build step was redundant too. Clippy still checks all targets.
-
-The unmerged `origin/todo/2026-11-28-ci-speed` branch proposed this same removal
-of duplicate gates. Its dependency/protocol optimization overrides and two-worker
-Linux pool with exclusive heavyweight fixtures were left out: those are speed
-experiments, while this change retains serial fixtures and debug behavior.
-
-See [the wait audit](ci-wait-audit.md) for individual guards, observation windows,
-and contention evidence. To reproduce the stalled-contest diagnostic, run:
-
-```bash
-SQUAD_TEST_TIMEOUT_MULTIPLIER=1 cargo test --offline -p squad-core --test tune_workflows stalled_contest_deadline_diagnostic -- --nocapture
-```
-
-This test supervises a deliberately failing child with a real OneShot tune contest
-that is never woken. It asserts the timeout text, multiplier and queued work state.
-The parent's success means the child's expected failure was verified.
+</details>

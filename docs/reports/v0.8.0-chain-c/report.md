@@ -65,9 +65,9 @@ Final code commit **`3d8c5d63`** passes formatting, workspace Clippy with warnin
 
 Local evidence:
 
-- [Full gate log](/tmp/chain-c-full-gate.log)
-- [Final-source Clippy and 70 focused checks](/tmp/chain-c-final-focused.log)
-- [Isolated onramp check](/tmp/chain-c-onramp-isolated.log)
+- Full gate log (not kept in the repository)
+- Final-source Clippy and 70 focused checks (not kept in the repository)
+- Isolated onramp check (not kept in the repository)
 
 Cleanup: the dedicated `/data/cache/targets/chain-c` directory was deleted after all builds and checks finished (145.0 GiB removed; absence confirmed). No real provider calls were made.
 

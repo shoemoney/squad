@@ -1,3 +1,5 @@
+> 📚 Historical record (2026-11-25); describes the project as it was then. For current guidance see [the living documentation](../README.md).
+
 # The bottleneck moved, and it moved to me
 
 *2026-11-25*

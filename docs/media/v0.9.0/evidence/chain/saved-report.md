@@ -1,3 +1,5 @@
+> 📚 Historical record (2026-12-03); describes the project as it was then. For current guidance see [the living documentation](../../../../demo/walkthrough.md).
+
 # Crash-safe Job Queue
 
 A PRD for “Crash-safe Job Queue” with 2 milestones and 3

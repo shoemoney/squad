@@ -1,3 +1,5 @@
+> 📚 Historical record (2026-11-25); describes the project as it was then. For current guidance see [the living documentation](getting-started.md).
+
 # Live smoke — 2026-11-25
 
 The first real OpenRouter smoke run found and fixed a request-construction bug. After the fix, all six default seats replied, a one-round debate reached a scored verdict, and a single-participant survey completed with explicitly cheaper session overrides.

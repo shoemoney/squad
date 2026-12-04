@@ -1,3 +1,5 @@
+> 📚 Historical record (2026-12-01); describes the project as it was then. For current guidance see [the living documentation](../performance.md).
+
 # Findings on the pinned candidate
 
 Observed on release source `672cb9a45abe1770c0e637f1328fff47fa797a8a`, Linux

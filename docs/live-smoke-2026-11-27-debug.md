@@ -1,3 +1,5 @@
+> 📚 Historical record (2026-11-27); describes the project as it was then. For current guidance see [the living documentation](getting-started.md).
+
 # Debug integration evidence — 2026-11-27
 
 ## Original worker ledger

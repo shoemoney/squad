@@ -1,3 +1,5 @@
+> 📚 Historical record (2026-12-02); describes the project as it was then. For current guidance see [the living documentation](../performance.md).
+
 # Offline review kit
 
 **Current wick runner:** [executable v3 journeys](v2/README.md) — one command,

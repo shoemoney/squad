@@ -1,3 +1,5 @@
+> 📚 Historical record (2026-12-02); describes the project as it was then. For current guidance see [the living documentation](../../walkthrough.md).
+
 # setup-120x36
 
 Offline fixture; synthetic replies and prices. Dark theme.

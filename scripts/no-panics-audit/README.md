@@ -1,9 +1,9 @@
-# Non-screen source audit candidates
+# 🧪 Non-screen source audit candidates
 
 From the repository root, run:
 
 ```sh
-CARGO_TARGET_DIR="$HOME/squad-targets/no-panics" CARGO_BUILD_JOBS=8 cargo run --offline --quiet --manifest-path scripts/no-panics-audit/Cargo.toml -- "$PWD" > /tmp/no-panics-source.json
+CARGO_TARGET_DIR="$HOME/squad-targets/no-panics" CARGO_BUILD_JOBS=4 cargo run --offline --quiet --manifest-path scripts/no-panics-audit/Cargo.toml -- "$PWD" > /tmp/no-panics-source.json
 ```
 
 Run this sequentially with other Cargo work. It is an isolated tooling workspace and adds no product dependency. The assigned target directory must be removed after the task's last build.

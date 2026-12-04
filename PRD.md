@@ -1,3 +1,5 @@
+> 📚 Historical record (2026-11-24); describes the project as it was then. For current guidance see [the living documentation](ROADMAP.md).
+
 # Squad — Product Requirements Document
 
 **Status:** draft v0.4 (fixes from two independent reviews applied; this version not yet re-verified) · **Date:** 2026-11-24 · **Repo:** https://github.com/shoemoney/squad · **Licence:** Apache-2.0

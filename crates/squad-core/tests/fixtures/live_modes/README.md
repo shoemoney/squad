@@ -1,4 +1,4 @@
-# Live-mode regression replies
+# 🧪 Live-mode regression replies
 
 Accepted public replies and report projections from the December 3, 2026 run at
 50f98d5eee32f1ca1011845906d881a807b91038. The source report is

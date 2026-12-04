@@ -1,3 +1,5 @@
+> 📚 Historical record (2026-11-25); describes the project as it was then. For current guidance see [the living documentation](../README.md).
+
 # Third design review fixes
 
 Branch: `tui-polish-r3`, based on `65eee88`.

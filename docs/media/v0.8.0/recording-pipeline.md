@@ -1,3 +1,5 @@
+> 📚 Historical record (2026-12-02); describes the project as it was then. For current guidance see [the living documentation](../../demo/walkthrough.md).
+
 # Candidate recording pipeline
 
 Run from any directory with a real v0.8.0 release binary:

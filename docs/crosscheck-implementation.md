@@ -1,3 +1,5 @@
+> 📚 Historical record (2026-11-25); describes the project as it was then. For current guidance see [the living documentation](modes/README.md).
+
 # Crosscheck implementation
 
 Branch: `mode-crosscheck`, based on the live-runtime merge `f2debf9`.

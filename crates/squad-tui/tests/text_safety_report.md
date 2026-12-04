@@ -1,3 +1,5 @@
+> 📚 Historical record (2026-12-02); describes the project as it was then. For current guidance see [the living documentation](../README.md).
+
 # Text safety verification
 
 Base: `origin/integration/v0.9.0-rc1` at `c82c3b4a`.

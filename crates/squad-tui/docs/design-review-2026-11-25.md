@@ -1,3 +1,5 @@
+> 📚 Historical record (2026-11-25); describes the project as it was then. For current guidance see [the living documentation](../README.md).
+
 # Demo design review repairs — 2026-11-25
 
 All seven review findings are implemented inside `crates/squad-tui`.

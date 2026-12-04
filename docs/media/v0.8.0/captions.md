@@ -1,3 +1,5 @@
+> 📚 Historical record (2026-12-02); describes the project as it was then. For current guidance see [the living documentation](../../demo/walkthrough.md).
+
 Each caption identifies its published recording. All clips use offline fixtures; no real credentials or paid calls.
 
 - **hero:** Real bylines connect Claude’s durable queue and Gemini’s memory queue to blind peer scores, an elimination, and the champion’s next actions. Each entry shows two telling bullets; final action rows share one text scale. Squad v0.8.0; offline fixture; recorded 2026-12-02. Round-seven finishing pass of the verified v0.8.0 binary; synthetic responses and votes, masked fixture keys, no paid calls or real credentials. Opaque raster excerpts, labelled cuts, no speed changes.
