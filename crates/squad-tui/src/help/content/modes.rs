@@ -18,7 +18,7 @@ pub static Debate: HelpTopic = HelpTopic {
         ("/stop", "Stop active work"),
         (
             "/save",
-            "Save latest finished/picked contest; otherwise focused message",
+            "Save latest finished or picked contest; otherwise focused message",
         ),
         (
             "/export debate",
@@ -51,7 +51,7 @@ pub static Grill: HelpTopic = HelpTopic {
         ("/stop", "Stop active work"),
         (
             "/save",
-            "Save latest finished/picked contest; otherwise focused message",
+            "Save latest finished or picked contest; otherwise focused message",
         ),
         (
             "/export grill",
@@ -85,7 +85,7 @@ pub static Tournament: HelpTopic = HelpTopic {
         ("/stop", "Stop active work"),
         (
             "/save",
-            "Save latest finished/picked contest; otherwise focused message",
+            "Save latest finished or picked contest; otherwise focused message",
         ),
         (
             "/export tournament",
@@ -119,7 +119,7 @@ pub static Census: HelpTopic = HelpTopic {
         ("/stop", "Stop active work"),
         (
             "/save",
-            "Save latest finished/picked contest; otherwise focused message",
+            "Save latest finished or picked contest; otherwise focused message",
         ),
         (
             "/export census",
@@ -152,7 +152,7 @@ pub static Crosscheck: HelpTopic = HelpTopic {
         ("/stop", "Stop active work"),
         (
             "/save",
-            "Save latest finished/picked contest; otherwise focused message",
+            "Save latest finished or picked contest; otherwise focused message",
         ),
         (
             "/export crosscheck",
@@ -186,7 +186,7 @@ pub static Survey: HelpTopic = HelpTopic {
         ("/stop", "Stop active work"),
         (
             "/save",
-            "Save latest finished/picked contest; otherwise focused message",
+            "Save latest finished or picked contest; otherwise focused message",
         ),
         (
             "/export survey",
@@ -219,7 +219,7 @@ pub static Probe: HelpTopic = HelpTopic {
         ("/stop", "Stop active work"),
         (
             "/save",
-            "Save latest finished/picked contest; otherwise focused message",
+            "Save latest finished or picked contest; otherwise focused message",
         ),
         (
             "/export probe",
@@ -253,7 +253,7 @@ pub static Forge: HelpTopic = HelpTopic {
         ("/stop", "Stop active work"),
         (
             "/save",
-            "Save latest finished/picked contest; otherwise focused message",
+            "Save latest finished or picked contest; otherwise focused message",
         ),
         (
             "/export forge",
@@ -286,7 +286,7 @@ pub static Forecast: HelpTopic = HelpTopic {
         ("/stop", "Stop active work"),
         (
             "/save",
-            "Save latest finished/picked contest; otherwise focused message",
+            "Save latest finished or picked contest; otherwise focused message",
         ),
         (
             "/export forecast",
@@ -319,7 +319,7 @@ pub static Decide: HelpTopic = HelpTopic {
         ("/stop", "Stop active work"),
         (
             "/save",
-            "Save latest finished/picked contest; otherwise focused message",
+            "Save latest finished or picked contest; otherwise focused message",
         ),
         (
             "/export decide",
@@ -352,7 +352,7 @@ pub static Negotiate: HelpTopic = HelpTopic {
         ("/stop", "Stop active work"),
         (
             "/save",
-            "Save latest finished/picked contest; otherwise focused message",
+            "Save latest finished or picked contest; otherwise focused message",
         ),
         (
             "/export negotiate",
@@ -385,7 +385,7 @@ pub static BlowItUp: HelpTopic = HelpTopic {
         ("/stop", "Stop active work"),
         (
             "/save",
-            "Save latest finished/picked contest; otherwise focused message",
+            "Save latest finished or picked contest; otherwise focused message",
         ),
         (
             "/export blow_it_up",
@@ -422,7 +422,7 @@ pub static NegativeNancy: HelpTopic = HelpTopic {
         ("/stop", "Stop active work"),
         (
             "/save",
-            "Save latest finished/picked contest; otherwise focused message",
+            "Save latest finished or picked contest; otherwise focused message",
         ),
         (
             "/export negative_nancy",
@@ -457,7 +457,7 @@ pub static Readback: HelpTopic = HelpTopic {
         ("/stop", "Stop active work"),
         (
             "/save",
-            "Save latest finished/picked contest; otherwise focused message",
+            "Save latest finished or picked contest; otherwise focused message",
         ),
         (
             "/export readback",
@@ -491,7 +491,7 @@ pub static Debugging: HelpTopic = HelpTopic {
         ("/stop", "Stop active work"),
         (
             "/save",
-            "Save latest finished/picked contest; otherwise focused message",
+            "Save latest finished or picked contest; otherwise focused message",
         ),
         (
             "/export debug",
@@ -525,7 +525,7 @@ pub static Trace: HelpTopic = HelpTopic {
         ("/stop", "Stop active work"),
         (
             "/save",
-            "Save latest finished/picked contest; otherwise focused message",
+            "Save latest finished or picked contest; otherwise focused message",
         ),
         (
             "/export trace",
@@ -559,7 +559,7 @@ pub static Rank: HelpTopic = HelpTopic {
         ("/stop", "Stop active work"),
         (
             "/save",
-            "Save latest finished/picked contest; otherwise focused message",
+            "Save latest finished or picked contest; otherwise focused message",
         ),
         (
             "/export rank",
@@ -592,7 +592,7 @@ pub static Tune: HelpTopic = HelpTopic {
         ("/stop", "Stop active work"),
         (
             "/save",
-            "Save latest finished/picked contest; otherwise focused message",
+            "Save latest finished or picked contest; otherwise focused message",
         ),
         (
             "/export tune",
@@ -626,7 +626,7 @@ pub static BassAckwardsPrd: HelpTopic = HelpTopic {
         ("/stop", "Stop active work"),
         (
             "/save",
-            "Save latest finished/picked contest; otherwise focused message",
+            "Save latest finished or picked contest; otherwise focused message",
         ),
         (
             "/export bass_ackwards_prd",

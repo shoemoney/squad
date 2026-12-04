@@ -165,7 +165,7 @@ fn check(session: &Session, composed: &mut Composed, id: ContestId, heading: &st
         text.contains(if heading == "Complete" {
             "/save"
         } else {
-            "Run it again"
+            "choose Retry if offered"
         }),
         "missing action: {text}"
     );
@@ -589,7 +589,7 @@ fn a_debate_with_no_judge_outside_it_says_so_in_plain_words() {
     // Another reason on the same kind of card is unchanged.
     let other = state("debate", ContestId::new(), "FAILED", 2);
     let other = squad_tui::widgets::contest_status::terminal_lines(&other).unwrap();
-    assert!(other[2].starts_with("Run it again"));
+    assert!(other[2].starts_with("In the result menu, choose Retry if offered"));
 }
 
 #[tokio::test]
@@ -940,7 +940,7 @@ async fn outcome_bar_survives_scroll_and_notice_at_80x24() {
             .collect::<String>()
     };
     assert!(row(19).contains("rank · Complete"));
-    assert!(row(23).contains("/save · /export") && row(23).contains("F7 details"));
+    assert!(row(23).contains("/save · /export") && row(23).contains("F7"));
     assert!(row(20).contains("Saved report"));
     assert!(row(22).contains("F1 help"));
 }

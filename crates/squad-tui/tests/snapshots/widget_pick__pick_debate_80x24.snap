@@ -3,7 +3,7 @@ source: crates/squad-tui/tests/widget_pick.rs
 expression: t
 ---
 CHOOSE YOUR DEBATE BROS
-> [Enter] Use @grok @gemini · or type names · Esc to cancel
+> [Enter] Use @grok @gemini · or type names · /stop cancels
 Adding text sends an ordinary message; quotes are not picks.
 How should we ship safely?
 pick pending · restored

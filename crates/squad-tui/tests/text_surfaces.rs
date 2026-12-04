@@ -173,16 +173,6 @@ fn exercise_room_surfaces(input: String, w: u16, h: u16) {
     let chrome = frame(&mut clean, w, h, "clean chrome");
     let rendered = frame(&mut a, w, h, "room/status/footer/roster");
     if w >= 80 && h >= 24 {
-        let y = h - 1;
-        for x in 0..w {
-            assert_eq!(
-                rendered[(x, y)],
-                chrome[(x, y)],
-                "content overwrote chrome at {x},{y}"
-            );
-        }
-    }
-    if w >= 80 && h >= 24 {
         let divider = (0..h)
             .rev()
             .find(|&y| {
@@ -211,6 +201,16 @@ fn exercise_room_surfaces(input: String, w: u16, h: u16) {
                 .unwrap();
         }
         let trusted = frame(&mut clean, w, h, "trusted composer caption");
+        // Draft presence legitimately changes the quit hint. Compare the entire
+        // footer against the same trusted draft, retaining every chrome cell check.
+        let y = h - 1;
+        for x in 0..w {
+            assert_eq!(
+                rendered[(x, y)],
+                trusted[(x, y)],
+                "content overwrote footer at {x},{y}"
+            );
+        }
         let trusted_y = (0..h)
             .rev()
             .find(|&y| {

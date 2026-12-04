@@ -118,7 +118,7 @@ pub static Case: HelpTopic = HelpTopic {
     commands: &[
         (
             "/save",
-            "Save latest finished/picked contest; otherwise focused message",
+            "Save latest finished or picked contest; otherwise focused message",
         ),
         ("/export room", "Export transcript and evidence"),
     ],
@@ -141,7 +141,7 @@ pub static CensusReport: HelpTopic = HelpTopic {
     commands: &[
         (
             "/save",
-            "Save latest finished/picked contest; otherwise focused message",
+            "Save latest finished or picked contest; otherwise focused message",
         ),
         (
             "/export census",
@@ -167,7 +167,7 @@ pub static CrosscheckReport: HelpTopic = HelpTopic {
     commands: &[
         (
             "/save",
-            "Save latest finished/picked contest; otherwise focused message",
+            "Save latest finished or picked contest; otherwise focused message",
         ),
         (
             "/export crosscheck",
@@ -193,7 +193,7 @@ pub static SurveyReport: HelpTopic = HelpTopic {
     commands: &[
         (
             "/save",
-            "Save latest finished/picked contest; otherwise focused message",
+            "Save latest finished or picked contest; otherwise focused message",
         ),
         (
             "/export survey",
@@ -219,7 +219,7 @@ pub static ProbeReport: HelpTopic = HelpTopic {
     commands: &[
         (
             "/save",
-            "Save latest finished/picked contest; otherwise focused message",
+            "Save latest finished or picked contest; otherwise focused message",
         ),
         (
             "/export probe",

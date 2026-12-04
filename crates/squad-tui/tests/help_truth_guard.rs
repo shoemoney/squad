@@ -63,12 +63,13 @@ fn every_topic_has_resolvable_keys_and_a_working_non_destructive_return() {
             a.input
                 .apply(EditorAction::Insert("retained draft".into()))
                 .unwrap();
+            a.transient = Some("Read-only origin".into());
             a.help = Some(HelpState::read_only(context));
             // Money/destruction letters in a help page never execute origin actions.
             for code in [
-                KeyCode::Char(y),
-                KeyCode::Char(c),
-                KeyCode::Char(p),
+                KeyCode::Char('y'),
+                KeyCode::Char('c'),
+                KeyCode::Char('p'),
                 KeyCode::Delete,
                 KeyCode::Enter,
             ] {
@@ -85,6 +86,65 @@ fn every_topic_has_resolvable_keys_and_a_working_non_destructive_return() {
             press(&mut a, close, KeyModifiers::NONE);
             assert!(a.help.is_none(), "{context:?}: {close:?} did not return");
             assert!(!a.quit && a.pending.is_none());
+        }
+    }
+}
+
+/// Capabilities audited against the base dispatch. Unlike the canonical key
+/// registry, this table rejects a valid key advertised on the wrong screen.
+#[test]
+fn risky_topic_key_rows_require_an_audited_origin_handler() {
+    use HelpContext::*;
+    for &context in HelpContext::ALL {
+        for &(key, _) in help::topic(context).keys {
+            let allowed = match key {
+                "y" => matches!(context, Confirm | QuitConfirm | FollowupConfirm),
+                "n" => matches!(context, Confirm | QuitConfirm),
+                "c" | "p" => context == FreeQuota,
+                "t" => matches!(context, Transcript | Retry),
+                "r" | "x" => context == Transcript,
+                "q" => matches!(
+                    context,
+                    GuidedMenus
+                        | FollowupConfirm
+                        | ThemePicker
+                        | FreeQuota
+                        | ScanConsent
+                        | CreditsLink
+                ),
+                "Delete" => false, // session rename/delete are prose-qualified, not universal key rows
+                "Enter" => matches!(
+                    context,
+                    Composer
+                        | Palette
+                        | Search
+                        | Typeahead
+                        | QuitConfirm
+                        | ExportPath
+                        | GuidedMenus
+                        | GuidedStart
+                        | GuidedBuild
+                        | GuidedBreak
+                        | GuidedMaterial
+                        | GuidedParticipants
+                        | GuidedOffer
+                        | ResultMenu
+                        | FollowupConfirm
+                        | ThemePicker
+                        | CreditsLink
+                        | ReadinessGate
+                        | Actions
+                        | PatchRunning
+                        | FreeQuota
+                ),
+                // Esc and Ctrl+C are global, state-dependent handlers. Real
+                // cancellation/exit/default cases are exercised below.
+                _ => true,
+            };
+            assert!(
+                allowed,
+                "{context:?} advertises {key} without an audited dispatch handler"
+            );
         }
     }
 }
@@ -131,15 +191,16 @@ fn modal_footer_never_advertises_search_focus_or_live_keys_consumed_by_dispatch(
         "discard",
         "help",
     ] {
-        let mut a = surface(name);
+        let a = surface(name);
         let footer = squad_tui::ui::room_key_help(&a);
         for (label, code, modifiers) in [
-            ("Ctrl+F", KeyCode::Char(f), KeyModifiers::CONTROL),
+            ("Ctrl+F", KeyCode::Char('f'), KeyModifiers::CONTROL),
             ("F6", KeyCode::F(6), KeyModifiers::NONE),
         ] {
             if name == "search" && label == "Ctrl+F" {
                 continue;
             }
+            let mut a = surface(name);
             let focus = a.focus_input;
             let searching = a.search_open;
             press(&mut a, code, modifiers);
@@ -171,27 +232,27 @@ fn plan_help_and_footer_follow_actual_approval_cancel_and_interrupt_dispatch() {
     assert!(
         help::topic(HelpContext::Confirm)
             .summary
-            .contains("recovery review it approves")
+            .contains("Recovery review: Enter approves")
     );
     for recovery in [false, true] {
         for code in [
             KeyCode::Enter,
-            KeyCode::Char(y),
-            KeyCode::Char(n),
-            KeyCode::Char(q),
-            KeyCode::Char(c),
+            KeyCode::Char('y'),
+            KeyCode::Char('n'),
+            KeyCode::Char('q'),
+            KeyCode::Char('c'),
         ] {
             let mut a = surface("plan");
             a.recovery_review = recovery;
             let footer = squad_tui::ui::room_key_help(&a);
             assert!(footer.contains("Ctrl+C cancel plan") && !footer.contains("Ctrl+C quit"));
-            let modifiers = if code == KeyCode::Char(c) {
+            let modifiers = if code == KeyCode::Char('c') {
                 KeyModifiers::CONTROL
             } else {
                 KeyModifiers::NONE
             };
             press(&mut a, code, modifiers);
-            let approves = code == KeyCode::Char(y) || (code == KeyCode::Enter && recovery);
+            let approves = code == KeyCode::Char('y') || (code == KeyCode::Enter && recovery);
             assert_eq!(
                 matches!(a.pending, Some(Request::ContestConfirm { .. })),
                 approves,
@@ -211,8 +272,8 @@ fn discard_and_idle_quit_footer_agree_with_dispatch() {
     for code in [
         KeyCode::Enter,
         KeyCode::Esc,
-        KeyCode::Char(n),
-        KeyCode::Char(y),
+        KeyCode::Char('n'),
+        KeyCode::Char('y'),
     ] {
         let mut a = surface("discard");
         let footer = squad_tui::ui::room_key_help(&a);
@@ -221,7 +282,7 @@ fn discard_and_idle_quit_footer_agree_with_dispatch() {
                 && footer.contains("y discard and quit")
         );
         press(&mut a, code, KeyModifiers::NONE);
-        assert_eq!(a.quit, code == KeyCode::Char(y));
+        assert_eq!(a.quit, code == KeyCode::Char('y'));
         if !a.quit {
             assert_eq!(a.input.text(), "keep");
         }
@@ -231,9 +292,95 @@ fn discard_and_idle_quit_footer_agree_with_dispatch() {
         if draft {
             a.input.apply(EditorAction::Insert("keep".into())).unwrap();
         }
-        assert!(squad_tui::ui::room_key_help(&a).contains("draft: confirm"));
-        press(&mut a, KeyCode::Char(c), KeyModifiers::CONTROL);
+        assert_eq!(
+            squad_tui::ui::room_key_help(&a).contains("confirm quit"),
+            draft
+        );
+        press(&mut a, KeyCode::Char('c'), KeyModifiers::CONTROL);
         assert_eq!(a.quit, !draft);
         assert_eq!(a.quit_confirmation, draft);
+    }
+}
+
+#[test]
+fn waiting_plan_footer_omits_approval_while_dispatch_ignores_it() {
+    let mut a = surface("plan");
+    a.awaiting_ack = true;
+    let footer = squad_tui::ui::room_key_help(&a);
+    assert!(footer.contains("Waiting for acknowledgement"));
+    assert!(!footer.contains("y approve"));
+    press(&mut a, KeyCode::Char('y'), KeyModifiers::NONE);
+    assert!(a.pending.is_none() && !a.quit);
+}
+
+#[test]
+fn global_exit_claims_follow_dispatch_on_every_shared_room_owner() {
+    for name in [
+        "composer",
+        "transcript",
+        "participants",
+        "diagnostics",
+        "actions",
+        "settings",
+        "status",
+        "search",
+        "export",
+        "sessions",
+        "help",
+    ] {
+        for draft in [false, true] {
+            let mut a = surface(name);
+            if draft {
+                a.input
+                    .apply(EditorAction::Insert("retained".into()))
+                    .unwrap();
+            }
+            let confirmation = draft || name == "export";
+            assert_eq!(
+                squad_tui::ui::interrupt_hint(&a).contains("confirm quit"),
+                confirmation,
+                "{name}"
+            );
+            press(&mut a, KeyCode::Char('c'), KeyModifiers::CONTROL);
+            assert_eq!(a.quit_confirmation, confirmation, "{name} draft={draft}");
+            assert_eq!(a.quit, !confirmation, "{name} draft={draft}");
+            assert!(a.pending.is_none());
+        }
+    }
+}
+
+#[test]
+fn running_work_interrupt_claims_stop_before_exit_on_every_shared_room_owner() {
+    for name in [
+        "composer",
+        "transcript",
+        "participants",
+        "diagnostics",
+        "actions",
+        "settings",
+        "status",
+        "search",
+        "export",
+        "sessions",
+        "help",
+    ] {
+        let mut a = surface(name);
+        a.input
+            .apply(EditorAction::Insert("retained".into()))
+            .unwrap();
+        a.session.snapshot.participants.push(Presence {
+            nick: "alpha".parse().unwrap(),
+            status: PresenceStatus::Thinking,
+            work_id: Some(WorkId::new()),
+            queue_depth: 0,
+            error_code: None,
+            observed_at: "2026-12-04T00:00:00Z".parse().unwrap(),
+        });
+        assert!(a.session.execution_in_flight(), "{name}: running fixture");
+        assert_eq!(squad_tui::ui::interrupt_hint(&a), "Ctrl+C stop");
+        press(&mut a, KeyCode::Char('c'), KeyModifiers::CONTROL);
+        assert!(matches!(a.pending, Some(Request::Stop { .. })), "{name}");
+        assert!(!a.quit && !a.quit_confirmation, "{name}");
+        assert_eq!(a.input.text(), "retained");
     }
 }

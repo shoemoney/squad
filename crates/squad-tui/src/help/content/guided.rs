@@ -148,7 +148,7 @@ pub static ResultMenu: HelpTopic = HelpTopic {
 pub static FollowupConfirm: HelpTopic = HelpTopic {
     id: "followup-approval",
     title: "Approve the follow-up",
-    summary: "Decide whether to run this follow-up. Once the price is ready, Enter runs only with Run highlighted and within the confirmation limit. Above that limit, Enter returns to the result even with Run highlighted; y explicitly approves a ready quote. Review the highlighted option; explicit y approves the step and may start paid work. The daily spending limit still applies. q or Esc returns to your result. Arrows change the choice. The selection stays in place while help is open. Ctrl+C cancels work/plan first; otherwise quits (draft: confirm).",
+    summary: "Decide whether to run this follow-up. Once the price is ready, Enter runs only with Run highlighted and within the confirmation limit. Above that limit, Enter returns to the result even with Run highlighted; y explicitly approves a ready quote. Review the highlighted option; explicit y approves the step and may start paid work. The daily spending limit still applies. q or Esc returns to your result. Arrows change the choice. The selection stays in place while help is open. Ctrl+C cancels work or plan first; otherwise quits (draft: confirm).",
     keys: &[
         ("Up", "Previous choice"),
         ("Down", "Next choice"),
@@ -162,7 +162,7 @@ pub static FollowupConfirm: HelpTopic = HelpTopic {
         ("F1", "Help"),
         (
             "Ctrl+C",
-            "Cancel work/plan; otherwise quit (draft: confirm)",
+            "Cancel work or plan; otherwise quit (draft: confirm)",
         ),
     ],
     commands: &[],

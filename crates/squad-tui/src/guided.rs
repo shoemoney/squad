@@ -672,6 +672,17 @@ pub fn render(app: &App, area: Rect, buf: &mut Buffer) {
         return;
     };
     if let Some(mut menu) = decision_menu(screen) {
+        let interrupt = crate::ui::interrupt_hint(app);
+        menu.hint = match screen {
+            Screen::Start => format!(
+                "Enter · Esc chat · F1/? help · $/@ normal prompt · {}",
+                interrupt.replace("Ctrl+C", "q/Ctrl+C")
+            ),
+            Screen::Modes(_) => {
+                format!("Enter · Esc/0/[q] Back · F1/? help · $/@ normal prompt · {interrupt}")
+            }
+            _ => format!("Enter · Esc back · F1/? help · $/@ normal prompt · {interrupt}"),
+        };
         menu.selected = app.guided.selected;
         if *screen == Screen::Start && app.compact_start_menu() {
             let line = Rect::new(area.x, area.y, area.width, 1);
@@ -744,9 +755,10 @@ pub fn render(app: &App, area: Rect, buf: &mut Buffer) {
         Screen::Input(_, m) => {
             lines.push(format!("{} · {price}", mode_label(m)));
             lines.push(input_hint(m).into());
-            lines.push(
-                "Type below · Ctrl+J newline · > Enter next · Esc back · Ctrl+C quit (work: stop; draft: confirm)".into(),
-            );
+            lines.push(format!(
+                "Type · Ctrl+J newline · Enter next · Esc back · {}",
+                crate::ui::interrupt_hint(app)
+            ));
         }
         Screen::Participants(_, m, _) => {
             lines.push(format!("Who takes part in {}? · {price}", mode_label(m)));
@@ -776,7 +788,10 @@ pub fn render(app: &App, area: Rect, buf: &mut Buffer) {
                     .collect::<Vec<_>>()
                     .join(" · ")
             ));
-            lines.push("Enter starts via normal cost approval · Esc back · Ctrl+C quit (work: stop; draft: confirm)".into());
+            lines.push(format!(
+                "Enter cost review · Esc back · {}",
+                crate::ui::interrupt_hint(app)
+            ));
         }
         _ => unreachable!("decision menus rendered above"),
     }

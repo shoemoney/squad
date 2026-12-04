@@ -539,7 +539,7 @@ fn every_builtin_renders_readable_start_and_picker_at_80_by_24() {
                         .map(|c| c.symbol())
                         .collect::<String>();
                     assert!(
-                        text.contains("Enter keep") && text.contains("Esc restore previous"),
+                        text.contains("Enter keep") && text.contains("Esc/q restore previous"),
                         "{text}"
                     );
                 }

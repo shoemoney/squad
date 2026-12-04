@@ -562,7 +562,7 @@ fn model_picker_footer_is_one_row_with_help_and_back_at_every_supported_width() 
         let help = rows.iter().position(|row| row.contains("? Help")).unwrap();
         assert!(rows[help].contains("q Back"));
         assert!(rows[help].contains("Esc Back"));
-        assert!(rows[help].contains("Enter Save and open"));
+        assert!(rows[help].contains("Enter Save if valid"));
         assert_eq!(rows.iter().filter(|r| r.contains("Space Tick")).count(), 1);
         assert!(rows[help].contains("Space Tick"));
         assert!(!rows[help - 1].contains("↑/↓ Move"));

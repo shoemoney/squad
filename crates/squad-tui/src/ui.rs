@@ -887,7 +887,7 @@ fn render_with_waits(app: &mut App, frame: &mut Frame<'_>, now: Duration, waits:
     {
         String::new()
     } else if complete_room && room_navigation_available(app) {
-        completion_hints(
+        completion_hints_with_interrupt(
             app.session
                 .latest_lifecycle()
                 .expect("complete lifecycle")
@@ -895,6 +895,7 @@ fn render_with_waits(app: &mut App, frame: &mut Frame<'_>, now: Duration, waits:
                 .as_str(),
             usize::from(geometry.help.width),
             app.session.transcript.follow,
+            interrupt_hint(app),
         )
     } else {
         footer
@@ -1806,13 +1807,21 @@ mod waiting_tests {
 
 /// One completion hint row, retaining the export scope even in an 80-column room.
 pub fn completion_hints(scope: &str, width: usize, follow: bool) -> String {
+    completion_hints_with_interrupt(scope, width, follow, "Ctrl+C stop/quit")
+}
+fn completion_hints_with_interrupt(
+    scope: &str,
+    width: usize,
+    follow: bool,
+    interrupt: &str,
+) -> String {
     let mut parts = vec![
         "/save".to_owned(),
         format!("/export {scope}"),
         "F7 details".to_owned(),
         "Esc dismiss".to_owned(),
         "Ctrl+G mode".to_owned(),
-        "Ctrl+C quit (work: stop; draft: confirm)".to_owned(),
+        interrupt.to_owned(),
     ];
     if !follow {
         parts.insert(0, "End: back to live".to_owned());
@@ -1824,6 +1833,16 @@ pub fn completion_hints(scope: &str, width: usize, follow: bool) -> String {
     }
     if unicode_width::UnicodeWidthStr::width(row.as_str()) > width {
         row = row.replace("Esc dismiss", "Esc");
+    }
+    for optional in ["Ctrl+G mode", "Esc dismiss", "F7 details"] {
+        if unicode_width::UnicodeWidthStr::width(row.as_str()) <= width {
+            break;
+        }
+        parts.retain(|part| part != optional);
+        row = parts
+            .join(" · ")
+            .replace("F7 details", "F7")
+            .replace("Esc dismiss", "Esc");
     }
     row
 }
@@ -1843,14 +1862,7 @@ pub fn room_key_help(app: &App) -> String {
     if app.help.is_some() {
         return "HELP · Esc / F1 close help".into();
     }
-    let interrupt = if !app.session.snapshot.preflights.is_empty() && !app.awaiting_ack {
-        "Ctrl+C cancel plan"
-    } else if app.session.active_contest() || app.session.execution_in_flight() || app.awaiting_ack
-    {
-        "Ctrl+C stop"
-    } else {
-        "Ctrl+C quit (draft: confirm)"
-    };
+    let interrupt = interrupt_hint(app);
     let controls = if app.search_open {
         "SEARCH · Enter / Down next · Up previous · Esc close · F1 help".to_owned()
     } else if app.export_path.is_some() {
@@ -1863,6 +1875,15 @@ pub fn room_key_help(app: &App) -> String {
         "PLAN · Waiting for acknowledgement · F1 help".to_owned()
     } else if !app.session.snapshot.preflights.is_empty() {
         "PLAN · y approve · n / q cancel · Esc back · F1 help".to_owned()
+    } else if matches!(
+        app.guided.screen,
+        Some(
+            crate::guided::Screen::Start
+                | crate::guided::Screen::Modes(_)
+                | crate::guided::Screen::Offer
+        )
+    ) {
+        "MENU · Enter choose · Esc back · F1 help".to_owned()
     } else if app.read_only_surface() {
         "PANEL · Esc back · F1 help".to_owned()
     } else {
@@ -1880,4 +1901,29 @@ fn room_navigation_available(app: &App) -> bool {
         && !app.quit_confirmation
         && app.palette.is_none()
         && app.guided_chain_review.is_none()
+        && !matches!(
+            app.guided.screen,
+            Some(
+                crate::guided::Screen::Start
+                    | crate::guided::Screen::Modes(_)
+                    | crate::guided::Screen::Offer
+            )
+        )
+}
+
+/// Describe the current global interrupt outcome without clipping other keys.
+pub fn interrupt_hint(app: &App) -> &'static str {
+    if !app.session.snapshot.preflights.is_empty() && !app.awaiting_ack {
+        "Ctrl+C cancel plan"
+    } else if app.session.active_contest() || app.session.execution_in_flight() || app.awaiting_ack
+    {
+        "Ctrl+C stop"
+    } else if !app.input.text().is_empty()
+        || app.export_path.is_some()
+        || matches!(&app.guided.screen, Some(crate::guided::Screen::Participants(_, _, material)) if !material.is_empty())
+    {
+        "Ctrl+C confirm quit"
+    } else {
+        "Ctrl+C quit"
+    }
 }

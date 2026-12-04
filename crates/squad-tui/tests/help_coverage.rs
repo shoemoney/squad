@@ -1251,12 +1251,12 @@ fn help_coverage_search_ranks_exact_keys_and_commands() {
         ("retry", HelpContext::Retry),
         ("Ctrl+J", HelpContext::Composer),
         ("RETRY", HelpContext::Retry),
-        ("cost", HelpContext::Participants),
+        ("Model details", HelpContext::Participants),
     ] {
         h.filter = query.into();
         assert_eq!(h.topics().first(), Some(&expected), "{query}");
     }
-    h.filter = "budget".into();
+    h.filter = "daily spending limit".into();
     assert!(h.topics().contains(&HelpContext::Participants));
     h.filter = "/answer".into();
     let best = help::topic(h.topics()[0]);
@@ -1466,7 +1466,7 @@ fn sessions_reference_teaches_open_switch_and_back() {
         "/sessions",
         "Ctrl+P",
         "Enter switches",
-        "Esc / q close",
+        "Esc or q closes",
         "/stop",
     ] {
         assert!(topic.summary.contains(phrase), "{phrase}");
@@ -1924,7 +1924,7 @@ fn representative_help_frames_answer_before_the_fold() {
         }
         if context == HelpContext::Participants {
             assert!(prose.contains("FREE models cost $0"));
-            assert!(prose.contains("The daily budget is per session"));
+            assert!(prose.contains("The daily spending limit is per session"));
         }
         if let Some(directory) = std::env::var_os("SQUAD_HELP_CAPTURE_DIR") {
             let directory = std::path::PathBuf::from(directory);

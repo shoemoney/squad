@@ -55,7 +55,7 @@ pub static Search: HelpTopic = HelpTopic {
 pub static Typeahead: HelpTopic = HelpTopic {
     id: "typeahead",
     title: "Suggestions",
-    summary: "Type @, $ or / to find recipients, modes or commands. Tab opens the starter menu; Enter accepts only when the suggestion is eligible for Enter completion; otherwise it submits the input. First Tab opens/selects; the next Tab accepts.",
+    summary: "Type @, $ or / to find recipients, modes or commands. Tab opens the starter menu; Enter accepts only when the suggestion is eligible for Enter completion; otherwise it submits the input. First Tab opens and selects; the next Tab accepts.",
     keys: &[
         super::super::bindings::hint(super::super::bindings::Action::Complete),
         super::super::bindings::hint(super::super::bindings::Action::Up),
@@ -74,14 +74,20 @@ pub static Typeahead: HelpTopic = HelpTopic {
 pub static Confirm: HelpTopic = HelpTopic {
     id: "confirm",
     title: "Plan confirmation",
-    summary: "Review members, work, estimated cost and the upper bound before approval. In this version, Enter on an ordinary plan goes back to edit; on a recovery review it approves the displayed plan, even above the confirmation limit. With a plan present and no acknowledgement pending, y approves; n or q cancels. Esc keeps your draft. Approval never overrides the daily spending limit. Read the displayed choices before pressing Enter.",
+    summary: "Review members, work, estimated cost and upper bound. Ordinary plan: Enter goes back to edit. Recovery review: Enter approves even above the confirmation limit in this version. Press y to approve a ready plan; n or q to cancel. Esc keeps the draft.",
     keys: &[
         super::super::bindings::hint(super::super::bindings::Action::Confirm),
         super::super::bindings::hint(super::super::bindings::Action::Cancel),
-        super::super::bindings::hint(super::super::bindings::Action::Escape),
+        (
+            super::super::bindings::hint(super::super::bindings::Action::Escape).0,
+            "Keep draft; cancel plan",
+        ),
     ],
     commands: &[("/help", "Open contextual help")],
-    tips: &["Esc or F1 closes help and returns to the same screen."],
+    tips: &[
+        "Approval cannot override the daily spending limit. While awaiting acknowledgement, approval is paused.",
+        "Esc or F1 closes help and returns to the same screen.",
+    ],
     see_also: &[HelpContext::Composer],
 };
 #[allow(non_upper_case_globals)]
@@ -220,7 +226,7 @@ pub static GuidedMenus: HelpTopic = HelpTopic {
         ("q", "Root: quit (draft: confirm); submenu: back"),
         (
             "Ctrl+C",
-            "Cancel work/plan; otherwise quit (draft: confirm)",
+            "Cancel work or plan; otherwise quit (draft: confirm)",
         ),
     ],
     commands: &[
@@ -240,7 +246,7 @@ pub static GuidedMenus: HelpTopic = HelpTopic {
 pub static AdmissionWaiting: HelpTopic = HelpTopic {
     id: "admission-wait",
     title: "Waiting for acknowledgement",
-    summary: "Your request was sent and Squad is waiting for the room to acknowledge it. Keep waiting is the default. Submission is paused so the request cannot be sent twice. In the ordinary composer you can still edit your next draft; a pending plan dialog blocks editing. Ctrl+C cancels an ordinary pending request and keeps this room open. An idle price-quote request instead follows the normal quit/discard path.",
+    summary: "Your request was sent and Squad is waiting for the room to acknowledge it. Keep waiting is the default. Submission is paused so the request cannot be sent twice. In the ordinary composer you can still edit your next draft; a pending plan dialog blocks editing. Ctrl+C cancels an ordinary pending request and keeps this room open. An idle price-quote request instead follows the normal quit and discard-confirmation path.",
     keys: &[
         super::super::bindings::hint(super::super::bindings::Action::Help),
         (
@@ -275,7 +281,7 @@ pub static ResultReader: HelpTopic = HelpTopic {
         ("F1", "Help"),
         (
             "Ctrl+C",
-            "Cancel work/plan; otherwise quit (draft: confirm)",
+            "Cancel work or plan; otherwise quit (draft: confirm)",
         ),
     ],
     commands: &[],
@@ -301,7 +307,7 @@ pub static ThemePicker: HelpTopic = HelpTopic {
         ("F1", "Help"),
         (
             "Ctrl+C",
-            "Cancel work/plan; otherwise quit (draft: confirm)",
+            "Cancel work or plan; otherwise quit (draft: confirm)",
         ),
     ],
     commands: &[("/theme", "Open theme selection")],

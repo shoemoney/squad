@@ -61,11 +61,11 @@ pub static RoomLocked: HelpTopic = HelpTopic {
 pub static WizardKey: HelpTopic = HelpTopic {
     id: "setup-key",
     title: "OpenRouter key",
-    summary: "One OpenRouter key runs free and paid models. Creating a key is free. In key entry, paste your key privately; Enter validates and Alt+o opens the key page. All unmodified printable characters enter text. Esc opens Quit setup choices with Keep editing recommended. In destination choices, use the labelled options; Esc or q exits setup directly. F1 opens help; ? is typed literally.",
+    summary: "One OpenRouter key runs free and paid models. Creating a key is free. In key entry, paste your key privately; Enter validates and Alt+o opens the key page. All unmodified printable characters enter text. Esc opens Quit setup choices with Continue setup recommended. In destination choices, use the labelled options; Esc or q exits setup directly. F1 opens help; ? is typed literally.",
     keys: &[
         (
-            "Ctrl+C",
-            "Open Quit setup choices (Keep editing recommended)",
+            super::super::bindings::hint(super::super::bindings::Action::Quit).0,
+            "Open Quit setup choices (Continue setup recommended)",
         ),
         super::super::bindings::hint(super::super::bindings::Action::Help),
     ],
@@ -80,11 +80,11 @@ pub static WizardKey: HelpTopic = HelpTopic {
 pub static ModelPicker: HelpTopic = HelpTopic {
     id: "models",
     title: "Choose models",
-    summary: "In the member list, /models chooses 1–12 members: arrows or j and k move, Space ticks, f selects working free models, Enter saves and r retries. Esc or q goes back. On low-ready, judge, exhausted-model and no-usable-model choices, use only the labelled options above: Enter chooses the highlighted option (low-ready uses the displayed default), not Save. Judge letters choose one judge; f can be a judge letter. Space never ticks members in those menus. Low-ready choices use their labelled letters, not arrows. Proven passed recorded ballot, attack, ruling and revision checks; ready passed your recent ballot check. FREE models cost nothing but can be slow or unreliable. PAID models spend your OpenRouter credits and need credits to be ticked. Paid scans need approval. The highlighted row shows the full OpenRouter ID and any failure.",
+    summary: "In the member list, /models chooses 1–12 members. Proven passed recorded ballot, attack, ruling and revision checks; ready passed your recent ballot check. Arrows or j and k move; Space ticks; f selects working free models; Enter saves a valid roster; r retries; Esc or q goes back. FREE costs $0; PAID uses OpenRouter credits and paid scans need approval. In low-ready, judge, exhausted or no-usable menus, only the labelled options apply; Enter chooses the highlighted option or displayed default.",
     keys: &[
         (
-            "Ctrl+C",
-            "Open Quit setup choices (Keep editing recommended)",
+            super::super::bindings::hint(super::super::bindings::Action::Quit).0,
+            "Open Quit setup choices (Continue setup recommended)",
         ),
         super::super::bindings::hint(super::super::bindings::Action::Help),
     ],
@@ -93,6 +93,7 @@ pub static ModelPicker: HelpTopic = HelpTopic {
         ("/ping", "Check model reachability"),
     ],
     tips: &[
+        "Judge letters choose one judge; f can be a judge letter. Space does not tick members in judge, exhausted, low-ready or no-usable choices. Low-ready uses labelled letters rather than arrows; Enter uses its displayed default. Exhausted or no-usable menus choose the highlighted action rather than saving a roster. The member list highlighted row shows its full OpenRouter ID and failure.",
         "A rate limit means busy, not broken. Wait and retry.",
         "If no model answers, r tries again and Esc goes back to change the key.",
         "For an OpenRouter ID not listed here, set SQUAD_MODEL_<NICK>=<OpenRouter model ID> in your selected settings file and restart. An explicit roster contains only the members you list.",
@@ -145,7 +146,10 @@ pub static ModelScan: HelpTopic = HelpTopic {
     summary: "Squad is checking which models can answer and follow the contest format. Keep waiting is the default. Results lead to model selection or the room. Ctrl+C stops the check. Help never approves paid checks or starts another scan.",
     keys: &[
         super::super::bindings::hint(super::super::bindings::Action::Help),
-        ("Ctrl+C", "Setup: cancel to key entry; opening room: quit"),
+        (
+            super::super::bindings::hint(super::super::bindings::Action::Quit).0,
+            "Setup: cancel to key entry; opening room: quit",
+        ),
     ],
     commands: &[],
     tips: &[
@@ -162,8 +166,8 @@ pub static KeyCheck: HelpTopic = HelpTopic {
     keys: &[
         super::super::bindings::hint(super::super::bindings::Action::Help),
         (
-            "Ctrl+C",
-            "Cancel this check/lookup; return to prior setup step",
+            super::super::bindings::hint(super::super::bindings::Action::Quit).0,
+            "Cancel this check or lookup; return to prior setup step",
         ),
     ],
     commands: &[],
@@ -182,8 +186,8 @@ pub static CatalogWait: HelpTopic = HelpTopic {
     keys: &[
         super::super::bindings::hint(super::super::bindings::Action::Help),
         (
-            "Ctrl+C",
-            "Cancel this check/lookup; return to prior setup step",
+            super::super::bindings::hint(super::super::bindings::Action::Quit).0,
+            "Cancel this check or lookup; return to prior setup step",
         ),
     ],
     commands: &[],
@@ -227,7 +231,7 @@ pub static ReadinessGate: HelpTopic = HelpTopic {
         ("F1", "Help"),
         (
             "Ctrl+C",
-            "Cancel work/plan; otherwise quit (draft: confirm)",
+            "Cancel work or plan; otherwise quit (draft: confirm)",
         ),
     ],
     commands: &[],

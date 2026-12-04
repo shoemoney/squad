@@ -554,14 +554,14 @@ fn nothing_answered_says_so_and_offers_only_what_can_help_in_every_theme() {
             for needle in [
                 "No models answered",
                 "Retry scan",
-                "Esc Back to change key",
+                "Esc Back to key / saved session",
                 "q Back",
                 "not found",
             ] {
                 assert!(text.contains(needle), "{needle}: {text}");
             }
             // The normal picker's promises are gone: nothing can be saved or all-ticked.
-            assert!(!text.contains("Save and open") && !text.contains("All free"));
+            assert!(!text.contains("Save if valid") && !text.contains("All free"));
             assert!(!text.contains("Selected 0"));
             for word in INTERNAL {
                 assert!(!text.contains(word), "{word}: {text}");
@@ -609,7 +609,7 @@ fn first_run_screens_stay_readable_and_honest_in_mono_and_at_both_sizes() {
                 "✗ not found",
                 "○ needs credits",
                 "1 ticked. You can tick up to 12.",
-                "Save and open",
+                "Save if valid",
             ] {
                 assert!(
                     text.contains(needle),
@@ -791,7 +791,7 @@ fn theme_picker_shows_keep_restore_and_exit_without_work() {
         .iter()
         .map(|c| c.symbol())
         .collect();
-    for label in ["Enter keep", "Esc restore previous", "Ctrl+C exit"] {
+    for label in ["Enter keep", "Esc/q restore previous", "Ctrl+C cancels"] {
         assert!(text.contains(label), "missing {label}: {text}");
     }
     a.handle(

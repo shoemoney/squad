@@ -336,16 +336,10 @@ fn over_limit_review_explains_y_and_keeps_enter_as_editing() {
         "Y approval needed: above your $0.000001 limit."
     );
     assert!(view.text().contains("Enter: Back to edit the request"));
-    for context in [
-        squad_tui::help::HelpContext::Confirm,
-        squad_tui::help::HelpContext::FollowupConfirm,
-    ] {
-        assert_eq!(
-            squad_tui::help::topic(context)
-                .summary
-                .matches("Enter runs work inside your limit and never approves work above it")
-                .count(),
-            1
-        );
-    }
+    let ordinary = squad_tui::help::topic(squad_tui::help::HelpContext::Confirm).summary;
+    assert!(ordinary.contains("Ordinary plan: Enter goes back to edit"));
+    assert!(ordinary.contains("Recovery review: Enter approves"));
+    let followup = squad_tui::help::topic(squad_tui::help::HelpContext::FollowupConfirm).summary;
+    assert!(followup.contains("within the confirmation limit"));
+    assert!(followup.contains("Enter returns to the result even with Run highlighted"));
 }

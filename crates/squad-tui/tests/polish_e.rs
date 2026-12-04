@@ -86,7 +86,7 @@ fn theme_preview_retains_populated_room_and_restores_on_escape() {
             "{visible}"
         );
         assert!(
-            visible.contains("Themes") && visible.contains("Esc restore previous"),
+            visible.contains("Themes") && visible.contains("Esc/q restore previous"),
             "{visible}"
         );
         assert!(

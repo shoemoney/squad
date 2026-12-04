@@ -84,7 +84,7 @@ fn exact_feedback_and_pending_survive_rejection() {
     );
     assert_eq!(
         v.placeholder().as_deref(),
-        Some("> [Enter] Use @grok @gemini · or type names · Esc to cancel")
+        Some("> [Enter] Use @grok @gemini · or type names · /stop cancels")
     );
     let (t, r, _) = screen(&v, 80, 24);
     assert!(t.contains("pick pending · restored"));

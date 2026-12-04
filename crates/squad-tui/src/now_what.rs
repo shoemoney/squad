@@ -1775,7 +1775,7 @@ impl App {
         }
         menu.folded_primary = Some(menu.selected);
         menu.hint =
-            "↓ Enter · Tab more · [q]/Esc · Ctrl+C quit (work: stop; draft: confirm) · F1 · $/@ normal prompt; result kept"
+            "↓ Enter · Tab more · [q]/Esc · F1 · $/@ normal prompt; result kept\nCtrl+C cancels work or plan; otherwise quits (draft: confirm)"
                 .into();
         self.guided.screen = None;
         self.now_what.menu = Some(menu);
@@ -2418,7 +2418,7 @@ impl App {
                 menu.options[0].label = if free {
                     "Run this step"
                 } else {
-                    "Run this step · Enter starts paid work"
+                    "Run this step · paid"
                 }
                 .into();
                 menu.options[0].compact_label = Some(menu.options[0].label.clone());
@@ -2426,7 +2426,7 @@ impl App {
                     .push(format!("Remaining today: ${:.2}.", remaining.max(0.0)));
             }
             self.now_what.menu.as_mut().unwrap().hint =
-                "Enter choose · y run · q/Esc result · F1 help · Ctrl+C quit (work: stop; draft: confirm)".into();
+                "Enter: within limit, selected choice; above limit, back · y run ready quote\nq/Esc result · F1 help · Ctrl+C cancels work or plan; idle quit (draft asks)".into();
             self.now_what.menu.as_mut().unwrap().options[0].compact_label =
                 Some("Run this step".into());
             if self.now_what.quote_pending {
@@ -2438,7 +2438,7 @@ impl App {
                     "Wait for the price quote, or choose Back to keep your result.".into(),
                 );
                 menu.hint =
-                    "Calculating price · q/Esc: back to the result · Ctrl+C: cancel work / quit if idle".into();
+                    "Calculating price · q/Esc back · F1 help\nCtrl+C cancels work or plan; idle quit (draft asks)".into();
             }
             self.dirty = true;
             return;

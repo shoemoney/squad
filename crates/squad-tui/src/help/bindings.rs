@@ -610,7 +610,7 @@ pub const RECOVERY_KEYS: &[(&str, &str)] = &[
     ("F1", "Help"),
     (
         "Ctrl+C",
-        "Cancel work/plan; otherwise quit (draft: confirm)",
+        "Cancel work or plan; otherwise quit (draft: confirm)",
     ),
 ];
 pub fn parse(key: &str) -> Option<&'static Binding> {

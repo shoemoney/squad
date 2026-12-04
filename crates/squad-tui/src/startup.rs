@@ -108,6 +108,8 @@ pub struct StartupScreen {
     saved: Option<String>,
     /// Drawn as step 2 of the first-run setup rather than as a room opening.
     setup: bool,
+    // Discovery has no help reader; the subsequent model-check loop does.
+    help_available: bool,
     theme: Theme,
     judge_model: String,
 }
@@ -142,6 +144,7 @@ impl StartupScreen {
             catalog_status: None,
             saved: peek_saved_line(),
             setup: false,
+            help_available: true,
             judge_model: config.judge.model.clone(),
             theme: crate::wizard::setup_theme(None),
             seats: config
@@ -209,6 +212,8 @@ impl StartupScreen {
         let theme = &self.theme;
         let footer: &[(&str, &str)] = if self.setup {
             &[("Esc", "Back"), ("?", "Help")]
+        } else if self.help_available {
+            &[("Ctrl+C", "Quit"), ("F1", "Help")]
         } else {
             &[("Ctrl+C", "Quit")]
         };
@@ -487,6 +492,7 @@ impl StartupSession {
         };
         let mut screen = StartupScreen::new(config);
         screen.notice = notice;
+        screen.help_available = false;
         let started = Instant::now();
         terminal
             .draw(|frame| screen.render(frame.area(), frame.buffer_mut(), started.elapsed()))?;
@@ -526,6 +532,7 @@ pub async fn wait<T>(
         mut screen,
         started,
     } = session;
+    screen.help_available = true;
     tokio::pin!(opening);
     let mut tick = tokio::time::interval(Duration::from_millis(30));
     let mut signals = crate::event_loop::ExitSignals::install();
@@ -662,6 +669,7 @@ mod tests {
             catalog_status: None,
             saved: None,
             setup: false,
+            help_available: true,
             judge_model: String::new(),
             theme: crate::wizard::setup_theme(None),
             seats: vec![
@@ -715,6 +723,7 @@ mod tests {
                 "Key and members saved to ~/.config/squad/.env. Only you can read it.".into(),
             ),
             setup: true,
+            help_available: true,
             judge_model: String::new(),
             theme: crate::wizard::setup_theme(None),
             seats: ["ernie", "super", "judge"]

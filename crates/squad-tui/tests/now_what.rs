@@ -944,7 +944,7 @@ fn leaving_a_result_waits_for_presence_then_returns_with_the_draft_intact() {
     app.handle(key(KeyCode::Esc), std::time::Duration::ZERO);
     assert!(app.now_what.return_to_start);
     assert!(app.guided.screen.is_none());
-    assert!(app.notice.as_ref().unwrap().contains("Ctrl+C exit"));
+    assert!(app.notice.as_ref().unwrap().contains("Ctrl+C quit"));
     app.session.snapshot.participants[0].queue_depth = 0;
     app.track_completed_contests();
     assert!(!app.now_what.return_to_start);
@@ -1498,7 +1498,11 @@ fn every_result_kind_has_identical_visible_actions_in_both_forms_at_both_sizes()
                         visible, expected,
                         "{kind:?} {status:?} {width} expert={expert}\n{text}"
                     );
-                    assert_eq!(text.matches("Ctrl+C quit").count(), 1, "{text}");
+                    assert_eq!(
+                        text.matches("Ctrl+C cancels work or plan").count(),
+                        1,
+                        "{text}"
+                    );
                     assert!(
                         !text.contains("Working") && !text.contains("/export"),
                         "{text}"
@@ -1767,7 +1771,10 @@ fn deterministic_failures_select_repair_and_disable_unchanged_retry() {
                     && detail.to_lowercase().contains(cause),
                 "expert={expert}: {detail}"
             );
-            assert!(text.contains("Ctrl+C quit"), "expert={expert}: {text}");
+            assert!(
+                text.contains("Ctrl+C cancels work or plan"),
+                "expert={expert}: {text}"
+            );
         }
         assert!(menu.options.iter().all(|o| o.action != Action::Save));
         assert_eq!(menu.options[menu.exit].action, Action::Leave);

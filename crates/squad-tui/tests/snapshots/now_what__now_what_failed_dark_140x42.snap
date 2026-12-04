@@ -42,5 +42,5 @@ Suggested path: Recover → Review result → Write the PRD
                                                                                                                                             
                                                                                                                                             
                                                                                                                                             
-                                                                                                                                            
-↓ Enter · Tab more · [q]/Esc · Ctrl+C quit · F1 · $/@ normal prompt; result kept
+↓ Enter · Tab more · [q]/Esc · F1 · $/@ normal prompt; result kept                                                                          
+Ctrl+C cancels work or plan; otherwise quits (draft: confirm)

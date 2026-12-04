@@ -274,7 +274,15 @@ fn f1_plan_confirmation_explains_authorization_before_reference() {
     assert_eq!(h.context, HelpContext::Confirm);
     let text = frame(h);
     assert!(text.find("Press y").unwrap() < text.find("/help:").unwrap());
-    assert!(text.contains("estimated cost") && text.contains("q) to cancel"));
+    let prose = text
+        .replace('│', " ")
+        .split_whitespace()
+        .collect::<Vec<_>>()
+        .join(" ");
+    assert!(
+        prose.contains("estimated cost") && prose.contains("n or q to cancel"),
+        "{text}"
+    );
     assert_eq!(
         a.session.snapshot.preflights.len(),
         1,
