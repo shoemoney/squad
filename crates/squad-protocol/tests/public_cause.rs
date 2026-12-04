@@ -105,3 +105,38 @@ fn public_argument_values_are_masked_in_saved_typed_fields_too() {
         assert!(!text.contains("PRIVATE_REQUEST_BODY"));
     }
 }
+
+#[test]
+fn shareable_report_requires_an_owned_work_and_attempt_to_keep_a_specific_cause() {
+    use std::collections::BTreeMap;
+    let work = WorkId::new().to_string();
+    let mut causes = BTreeMap::new();
+    let mut report = String::new();
+    for (attempt, seconds) in [(1, 90), (2, 180)] {
+        causes.insert(
+            (work.clone(), attempt),
+            PublicCause::Timeout {
+                phase: TimeoutPhase::FirstOutput,
+                seconds,
+            },
+        );
+        report.push_str(&format!("## Call failure details · alpha · attempt {attempt}\n\nPRIVATE_PROVIDER_BODY\nReference: {work}\ndetails: PROVIDER_TIMEOUT\n\n"));
+    }
+    let public = public_failure::shareable_report_with_causes(&report, &causes);
+    assert!(public.contains("90 seconds"));
+    assert!(public.contains("180 seconds"));
+    assert!(!public.contains("PRIVATE_PROVIDER_BODY"));
+    assert_eq!(public.matches("Cost unknown:").count(), 2);
+    let legacy = public_failure::shareable_report(&report);
+    assert!(!legacy.contains("PRIVATE_PROVIDER_BODY"));
+    assert!(!legacy.contains("90 seconds"));
+    let mut unmatched = BTreeMap::new();
+    unmatched.insert(
+        (work, 3),
+        PublicCause::source("This belongs to another attempt."),
+    );
+    assert!(
+        !public_failure::shareable_report_with_causes(&report, &unmatched)
+            .contains("another attempt")
+    );
+}

@@ -781,6 +781,16 @@ mod tests {
 /// Older saved Markdown may predate structured failure records. Reserved
 /// diagnostic sections are replaced, not parsed as provider-authored Markdown.
 pub fn shareable_report(text: &str) -> String {
+    shareable_report_with_causes(text, &std::collections::BTreeMap::new())
+}
+
+/// The typed causes come from retained error records, never from Markdown.
+/// Legacy documents still receive conservative cleaning. A matching work and
+/// attempt lets freshly generated reports preserve all source-owned facts.
+pub fn shareable_report_with_causes(
+    text: &str,
+    causes: &std::collections::BTreeMap<(String, u32), crate::PublicCause>,
+) -> String {
     let lines = text.lines().collect::<Vec<_>>();
     let mut out = String::new();
     let mut index = 0;
@@ -827,16 +837,21 @@ pub fn shareable_report(text: &str) -> String {
                 .lines()
                 .find(|line| !line.trim().is_empty())
                 .unwrap_or("");
-            let safe_cause = if matches!(
+            let mut safe_cause = if matches!(
                 code,
                 ErrorCode::CONTEXT_TOO_LARGE | ErrorCode::MESSAGE_TOO_LARGE
             ) {
                 cause(code, None, "")
             } else {
                 recognized_cause(first).unwrap_or_else(|| cause(code, None, ""))
-            };
+            }
+            .to_owned();
             let joined = format!("{line} {body}");
-            let reference = joined
+            let reference_text = body
+                .lines()
+                .find_map(|line| line.strip_prefix("Reference: "))
+                .unwrap_or(&joined);
+            let reference = reference_text
                 .split_whitespace()
                 .find(|word| {
                     uuid::Uuid::parse_str(
@@ -845,6 +860,14 @@ pub fn shareable_report(text: &str) -> String {
                     .is_ok()
                 })
                 .unwrap_or("saved failure section");
+            let attempt = line
+                .rsplit_once(" · attempt ")
+                .and_then(|(_, number)| number.parse::<u32>().ok())
+                .unwrap_or(1);
+            let key = reference.trim_matches(|ch: char| !ch.is_ascii_hexdigit() && ch != '-');
+            if let Some(cause) = causes.get(&(key.to_owned(), attempt)) {
+                safe_cause = cause.sentence();
+            }
             let heading = if line.contains("Call failure details ·") {
                 line.to_owned()
             } else {

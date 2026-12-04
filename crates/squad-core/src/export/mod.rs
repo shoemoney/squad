@@ -161,7 +161,12 @@ pub fn export(
             readable::verbatim(&mut output, source);
         }
     }
-    Ok(squad_protocol::public_failure::shareable_report(&output))
+    Ok(
+        squad_protocol::public_failure::shareable_report_with_causes(
+            &output,
+            &failure_causes(&snapshot),
+        ),
+    )
 }
 /// Read-only adapter entry point; no model, runtime, credential, or terminal access.
 /// The store integration constructs the source from its data directory and room.
@@ -196,6 +201,22 @@ fn scope_kind(scope: &ExportScope) -> Option<ContestKind> {
 
         _ => return None,
     })
+}
+
+fn failure_causes(
+    snapshot: &ExportSnapshot,
+) -> BTreeMap<(String, u32), squad_protocol::PublicCause> {
+    snapshot
+        .events
+        .iter()
+        .filter_map(|event| {
+            let EnvelopePayload::WorkState(work) = &event.content else {
+                return None;
+            };
+            let cause = work.error.as_ref()?.public_cause()?.clone();
+            Some(((work.work_id.to_string(), work.attempt), cause))
+        })
+        .collect()
 }
 
 fn check_scope(scope: &ExportScope, id: Option<ContestId>) -> Result<(), ExportError> {
@@ -321,13 +342,17 @@ pub fn render(
         {
             block(
                 &mut rendered,
-                &format!("Call failure details · {}", state.target),
                 &format!(
-                    "Code: {:?}; status: {}",
+                    "Call failure details · {} · attempt {}",
+                    state.target, state.attempt
+                ),
+                &format!(
+                    "Code: {:?}; status: {}\nReference: {}",
                     error.code,
                     error
                         .provider_status
-                        .map_or_else(|| "unavailable".into(), |code| code.to_string())
+                        .map_or_else(|| "unavailable".into(), |code| code.to_string()),
+                    state.work_id,
                 ),
             );
         }
@@ -370,7 +395,12 @@ pub fn render(
             );
         }
     }
-    Ok(squad_protocol::public_failure::shareable_report(&rendered))
+    Ok(
+        squad_protocol::public_failure::shareable_report_with_causes(
+            &rendered,
+            &failure_causes(&public),
+        ),
+    )
 }
 fn render_public(
     snapshot: &ExportSnapshot,

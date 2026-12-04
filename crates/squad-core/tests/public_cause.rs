@@ -73,3 +73,40 @@ fn schema_version_causes_survive_without_printing_the_sql_sentinel() {
         assert!(!cause.contains(sentinel));
     }
 }
+
+#[test]
+fn typed_timeout_specifics_survive_both_export_cleaning_passes() {
+    use squad_core::export::{ExportSnapshot, ExportSource};
+    let work = WorkId::new();
+    let contest = ContestId::new();
+    let event: CommittedEnvelope = serde_json::from_value(serde_json::json!({
+        "version":1,"id":EventId::new(),"roomId":"main","correlationId":EventId::new(),
+        "sender":"system","recipients":["me"],"createdAt":"2026-11-24T00:00:00Z",
+        "seq":"1","acceptedAt":"2026-11-24T00:00:00Z","commitIndex":0,"commitSize":1,
+        "kind":"work.state", "payload":{
+            "workId":work,"triggerEventId":EventId::new(),"target":"alpha","contextId":"alpha",
+            "attempt":1,"status":"failed","contestId":contest,
+            "error":{"code":"PROVIDER_TIMEOUT","text":"PRIVATE_PROVIDER_BODY","retryable":false,
+                "publicCause":{"class":"timeout","phase":"firstOutput","seconds":90}}
+        }
+    }))
+    .unwrap();
+    let snapshot = ExportSnapshot {
+        events: vec![event],
+        ..Default::default()
+    };
+    struct Source(ExportSnapshot);
+    impl ExportSource for Source {
+        fn snapshot(&self) -> Result<ExportSnapshot, squad_core::export::ExportError> {
+            Ok(self.0.clone())
+        }
+    }
+    for text in [
+        squad_core::export::render(&snapshot, ExportScope::Room, None).unwrap(),
+        squad_core::export::export(&Source(snapshot), ExportScope::Room, None).unwrap(),
+    ] {
+        assert!(text.contains("90 seconds"), "{text}");
+        assert!(text.contains(public_failure::UNKNOWN_CHARGE), "{text}");
+        assert!(!text.contains("PRIVATE_PROVIDER_BODY"));
+    }
+}
