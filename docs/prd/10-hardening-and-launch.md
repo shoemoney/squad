@@ -257,7 +257,7 @@ Model output cannot execute commands, change variables, route messages, summon p
 | Crash during a new-mode step or barrier | Restore the committed script state, plan version, assignments, anonymous mappings, audit samples, votes, and predictions. Preserve attempt counts and uncertain charges. Re-wake only unfinished work under the existing lifecycle rules; do not resample or redeliver committed artifacts. |
 | User stops a new mode | Cancel its outstanding work, reject late results, preserve committed artifacts and accounting, reach `STOPPED`, and release holds and the active-contest slot under the owning script. Do not synthesize a successful stop indication or completion report. |
 
-Deduplicate internal delivery and committed effects using **Protocol, store and bus**. Provider calls do not have exactly-once execution.
+Deduplicate internal delivery and committed effects using **Protocol, store and bus**. A request that started and has no saved result is never sent again automatically; it is marked unknown, its possible cost stays counted against the limit, and the person chooses what to do.
 
 ### Risk register
 

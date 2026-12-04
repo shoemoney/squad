@@ -51,7 +51,11 @@ SQLite sidecars when present; copying only the rebuildable index is insufficient
 
 Before opening beta data with a current build, close Squad and copy the entire data root to a separate backup folder you choose. There is no automatic full-directory backup for the schema-27 upgrade. To return to v0.9.0-beta.1, close the newer build and restore that complete copy; the beta cannot open a schema-27 database. See the [beta upgrade and rollback steps](release/notes-v1.0.0.md#-upgrade-from-v090-beta1).
 
-Current builds migrate session stores to SQLite schema **27**, adding session lifecycle metadata. Schema-26 executables cannot open a schema-27 store. Rename changes the display name and preserves history. Deletion removes
+Current builds migrate session stores to SQLite schema **27**, adding session lifecycle metadata.
+
+Planned for the unreleased money batch, schema **28** adds settled costs, receipt evidence and admission records: billing facts only, with no prompts or keys in those records. <!-- pending: schema-28 --> A recovery copy of the session database is made before the upgrade; follow the [upgrade and rollback walkthrough](release/notes-v1.0.0.md#-upgrade-from-v090-beta1). <!-- pending: schema-28 -->
+
+Schema-26 executables cannot open a schema-27 store. Rename changes the display name and preserves history. Deletion removes
 the session from discovery and retains its database as
 `deleted-sessions/<UUID>/ledger.db` for spend history. The retained database is
 private storage, not a promise to erase all conversation bytes. Deleting a session

@@ -22,6 +22,10 @@ The terminal app and `squad send` have a daily limit and confirmation threshold,
 | 🧾 **Actual** | Provider-reported cost used to settle the ledger |
 | ⏳ **Pending / unknown** | Unsettled work; missing cost is not counted as zero |
 
+### 💵 How amounts are displayed
+
+Pending the words branch (`fix/v1.0.0-tui-blind-c-words`): whole-cent amounts show two decimal places. <!-- pending: fix/v1.0.0-tui-blind-c-words --> A displayed ceiling rounds up and the amount left rounds down, so rounding never promises more room or less cost than is true. <!-- pending: fix/v1.0.0-tui-blind-c-words --> Amounts below one cent show their first two significant digits and never appear as `$0.00`. <!-- pending: fix/v1.0.0-tui-blind-c-words --> Machine output keeps exact micro-dollars. <!-- pending: fix/v1.0.0-tui-blind-c-words -->
+
 Guided work shows likely and maximum cost before starting. The setup scan is different: its consent shows the **at most** bound, paid model/role scope and daily limit; it does not currently show a separate likely figure. Free checks show no charge. Reading catalog/key metadata is not a model generation; `/ping` and paid setup checks can generate billed replies.
 
 ```mermaid

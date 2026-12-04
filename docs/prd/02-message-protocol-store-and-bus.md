@@ -1602,13 +1602,13 @@ An executable `Work.attempt` is positive. A queued storage record may have attem
 
 `attempt` counts provider calls, not wake-ups, lease renewals or delivery claims. A lease has a separate increasing fence and owner identity. Internal submission authority includes that fence and the room epoch; these are not human-supplied routing fields.
 
-A recovered delivery may reuse an unstarted attempt. Once a provider call may have started, recovery consumes that attempt and follows the owning retry policy. Each attempt makes one provider call. The orchestrator issues the next debate attempt. Judge attempts, including repair calls, use the judge policy.
+A recovered delivery may reuse an unstarted attempt. Once a provider call may have started without a saved result, recovery does not resend it automatically; the person chooses the next action. Each attempt makes one provider call. The orchestrator issues the next debate attempt. Judge attempts, including repair calls, use the judge policy.
 
 A result is accepted only when its work, target, context, attempt, lease fence, room epoch and applicable contest or case state are current. Completing work, committing its result and capturing its reported actual cost are atomic.
 
 For new mode work, acceptance also verifies the step and assignment identities, current script state and exact artifact-item coverage. A result cannot write another member’s ballot, review an unassigned cell, change a frozen prediction or advance an unrelated step.
 
-Duplicate provider execution remains possible after an uncertain crash. The protocol guarantees one committed effect, not exactly-once provider billing.
+A request that started and has no saved result is never sent again automatically; it is marked unknown, its possible cost stays counted against the limit, and the person chooses what to do.
 
 ### Request, result and feed interfaces
 
