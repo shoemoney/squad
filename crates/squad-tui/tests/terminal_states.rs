@@ -1908,3 +1908,32 @@ fn census_plan_pause_is_human_waiting_with_exact_replacement_guidance() {
         LifecycleStatus::Complete
     );
 }
+
+#[test]
+fn retained_failure_cards_name_controls_without_claiming_menu_focus() {
+    use ratatui::{
+        buffer::Buffer,
+        layout::Rect,
+        widgets::{Paragraph, Widget, Wrap},
+    };
+    for (width, height) in [(80, 24), (160, 50)] {
+        for status in ["FAILED", "STOPPED", "CANCELLED"] {
+            let state = state("debate", ContestId::new(), status, 1);
+            let lines = squad_tui::widgets::contest_status::terminal_lines(&state).unwrap();
+            let area = Rect::new(0, 0, width, height);
+            let mut buffer = Buffer::empty(area);
+            Paragraph::new(lines.join("\n"))
+                .wrap(Wrap { trim: false })
+                .render(area, &mut buffer);
+            let screen = buffer
+                .content
+                .iter()
+                .map(|c| c.symbol())
+                .collect::<String>();
+            assert!(!screen.contains("m: change models"), "{screen}");
+            assert!(!screen.contains("Enter for Retry"), "{screen}");
+            assert!(screen.contains("/models"), "{screen}");
+            assert!(screen.contains("Ctrl+C"), "{screen}");
+        }
+    }
+}

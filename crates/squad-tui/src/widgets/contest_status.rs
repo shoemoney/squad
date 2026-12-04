@@ -200,17 +200,17 @@ pub fn terminal_lines(state: &ContestState) -> Option<Vec<String>> {
         RunOutcome::Stopped => (
             "Stopped",
             "The contest ended before all work finished.",
-            "Run it again: Enter for Retry in the result menu · m: change models · q: back to room.",
+            "> New request (recommended): type $ and choose a mode. Models: /models. Exit: Ctrl+C.",
         ),
         RunOutcome::Failed => (
             "Failed",
             "The contest could not produce a complete result.",
-            "Run it again: Enter for Retry in the result menu · m: change models · q: back to room.",
+            "> New request (recommended): type $ and choose a mode. Models: /models. Exit: Ctrl+C.",
         ),
         RunOutcome::Cancelled => (
             "Cancelled",
             "The contest was cancelled before it finished.",
-            "Run it again: Enter for Retry in the result menu · m: change models · q: back to room.",
+            "> New request (recommended): type $ and choose a mode. Models: /models. Exit: Ctrl+C.",
         ),
     };
     // All state variants share this public field; selection states have no reason.
