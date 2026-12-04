@@ -234,18 +234,19 @@ impl StartupScreen {
                     Span::raw(saved.clone()),
                 ])
             })
-            .chain(self.catalog_status.iter().map(|status| {
+            .chain(self.catalog_status.iter().flat_map(|status| {
                 let trouble = status.starts_with("Could not")
                     || status.starts_with("The downloaded")
-                    || status.starts_with("Model list updates are turned off");
-                Line::styled(
-                    status.clone(),
-                    if trouble {
-                        theme.warning()
-                    } else {
-                        theme.quiet_chrome()
-                    },
-                )
+                    || status.starts_with("Model list is too large");
+                let style = if trouble {
+                    theme.warning()
+                } else {
+                    theme.quiet_chrome()
+                };
+                status
+                    .lines()
+                    .map(|line| Line::styled(line.to_owned(), style))
+                    .collect::<Vec<_>>()
             }))
             .collect();
         let status_height: usize = status_lines
@@ -829,7 +830,7 @@ pub fn render_ping_failure_themed(
         buffer,
         "Model check needs attention",
         &[
-            ("Enter/r", "Retry check"),
+            ("Enter/r", "New check; paid approval required"),
             ("m", "Choose different models"),
             ("q", "Quit"),
             ("?", "Help"),
@@ -937,7 +938,13 @@ pub fn render_ping_failure_themed(
         lines.push(Line::styled(summary, theme.quiet_chrome()));
     }
     lines.push(Line::raw(""));
-    lines.push(Line::styled("> Enter/r  Retry the check", theme.chrome()));
+    lines.push(Line::styled(
+        "q/Esc: Recommended — leave; inspect settings before another call",
+        theme.chrome(),
+    ));
+    lines.push(Line::raw(
+        "Enter/r: New check; paid checks require approval",
+    ));
     lines.push(Line::raw("  m        Choose different models"));
     if can_continue {
         lines.push(Line::raw("  c        Continue without the failed ones"));
@@ -945,7 +952,7 @@ pub fn render_ping_failure_themed(
     if credits {
         lines.push(Line::raw("  a        Add credits (show link)"));
     }
-    lines.push(Line::raw("  q        Quit"));
+    lines.push(Line::raw("  q/Esc    Quit; keep settings"));
     Paragraph::new(lines)
         .wrap(Wrap { trim: false })
         .render(body, buffer);
@@ -1005,7 +1012,7 @@ pub fn recovery_help(report: &squad_core::ping::PingReport) -> crate::widgets::h
             report.models.iter().filter(|m| m.ok).count(),
             report.models.iter().filter(|m| !m.ok).count()
         ),
-        "> Enter/r: Retry the check (preselected). m: Choose different models. q/Esc: Quit.".into(),
+        "q/Esc: Recommended — keep settings and leave; inspect models with squad catalog before another check. m: change models. Enter/r: request a new check; paid checks need approval.".into(),
     ];
     if report.can_continue() {
         lines.push("c: Continue without failed members for this session only.".into());
@@ -1259,4 +1266,30 @@ fn path_line_with_temp(
         return shorten_middle(&name, width);
     }
     shorten_middle(&label.replace(['\n', '\r'], " "), width)
+}
+
+#[cfg(test)]
+mod public_recovery_tests {
+    #[test]
+    fn visible_startup_recovery_recommends_no_new_call() {
+        let report = squad_core::ping::PingReport {
+            models: vec![],
+            notice: None,
+        };
+        let mut buffer = ratatui::buffer::Buffer::empty(ratatui::layout::Rect::new(0, 0, 140, 45));
+        super::render_ping_failure(&report, buffer.area, &mut buffer);
+        let text = buffer
+            .content
+            .iter()
+            .map(|cell| cell.symbol())
+            .collect::<String>();
+        assert!(text.contains("q/Esc: Recommended"), "{text}");
+        assert!(text.contains("paid checks require approval"));
+        assert!(
+            super::recovery_help(&report)
+                .notice
+                .unwrap()
+                .contains("q/Esc: Recommended")
+        );
+    }
 }

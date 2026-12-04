@@ -464,23 +464,19 @@ pub fn write_explicit(path: &Path, markdown: &str) -> std::io::Result<PathBuf> {
         Err(e) => Err(e),
     }
 }
-fn write_error(path: &Path, error: &std::io::Error) -> String {
-    let parent = path.parent().unwrap_or_else(|| Path::new("/"));
-    match error.kind() {
-        std::io::ErrorKind::NotFound if !parent.exists() => format!(
-            "Folder {} does not exist. Try: /save out.md",
-            crate::startup::path_line(parent, 40)
-        ),
-        std::io::ErrorKind::PermissionDenied => format!(
-            "Permission denied saving {}. Try: /save out.md in a writable folder.",
-            crate::startup::path_line(path, 48)
-        ),
-        _ => format!(
-            "Could not save {}: {error}",
-            crate::startup::path_line(path, 48)
-        ),
-    }
+fn write_error(_path: &Path, error: &std::io::Error) -> String {
+    let cause = match error.kind() {
+        std::io::ErrorKind::NotFound => "The save destination's folder does not exist.",
+        std::io::ErrorKind::PermissionDenied => "File permissions prevented saving the result.",
+        std::io::ErrorKind::AlreadyExists => "A file already exists at the save destination.",
+        _ if error.raw_os_error() == Some(28) => "The save destination has no free space.",
+        _ => "The result could not be written to the save destination.",
+    };
+    format!(
+        "{cause} Saved evidence is kept.\n1. Recommended: choose a writable folder and save without generating more work: /save out.md\n2. Keep the result and repair the destination before saving again.\nEsc: leave this notice; keep the result."
+    )
 }
+
 fn reject(request_id: EventId, message: String) -> RequestResult {
     RequestResult::Rejected {
         request_id,
@@ -680,5 +676,29 @@ pub async fn save_once(room: &dyn RoomPort, job: SaveJob) -> Result<SavedResult,
     match existing {
         Some(saved) if prepare_artifact(room, &job).await?.0 == saved.markdown => Ok(saved),
         _ => save_artifact(room, job).await,
+    }
+}
+
+#[cfg(test)]
+mod public_save_failure_tests {
+    #[test]
+    fn save_errors_keep_the_cause_without_os_messages_or_credentials() {
+        let path = std::path::Path::new("sk-or-v1-private/Bearer-secret.md");
+        for (kind, expected) in [
+            (std::io::ErrorKind::PermissionDenied, "permissions"),
+            (std::io::ErrorKind::NotFound, "does not exist"),
+            (std::io::ErrorKind::Other, "could not be written"),
+        ] {
+            let text = super::write_error(
+                path,
+                &std::io::Error::new(kind, "Bearer secret {\"messages\":[\"private\"]}"),
+            );
+            assert!(text.contains(expected));
+            assert!(text.contains("Recommended"));
+            assert!(text.contains("Esc"));
+            assert!(!text.contains("Bearer secret"));
+            assert!(!text.contains("sk-or-v1-private"));
+            assert!(!text.contains("messages"));
+        }
     }
 }

@@ -165,10 +165,10 @@ pub fn repair(code: ErrorCode) -> &'static str {
             "The reply was cancelled. Up recalls your previous message so you can send it again."
         }
         COST_UNKNOWN => {
-            "The final cost or a model price is unavailable. Read accounting details; wait for receipts, or choose models with published prices before starting new work."
+            "Recommended: inspect F7 accounting before approving work. Calls without final receipts are unknown-cost calls; missing prices prevent a future quote. Review provider usage for receipts, or the catalog for prices. Esc: keep work and close this notice."
         }
         DAILY_MAX_REACHED => {
-            "The selected configuration exceeds the remaining funds. Choose a fitting option below, reduce the request, or wait for the next daily reset. Approval cannot bypass the daily limit."
+            "The selected configuration exceeds the remaining funds. Recommended: review the amounts above and reduce the request without submitting it. Alternative: wait for the daily reset. Esc: keep the draft. Approval cannot bypass the daily limit."
         }
         STORAGE_LIMIT | DATA_DIR_NOT_WRITABLE => {
             "Storage could not accept the change. Keep your draft, free space or repair directory permissions, then retry. Reopen the session if work was interrupted."
@@ -362,5 +362,28 @@ mod provider_cause_tests {
             serde_json::json!({"code":"PROVIDER_ERROR","text":"refused","retryable":false}),
         )
         .unwrap()
+    }
+}
+
+#[cfg(test)]
+mod public_cost_repair_tests {
+    #[test]
+    fn money_repairs_inspect_without_submitting_and_offer_escape() {
+        for code in [
+            squad_protocol::ErrorCode::COST_UNKNOWN,
+            squad_protocol::ErrorCode::DAILY_MAX_REACHED,
+        ] {
+            let text = super::repair(code);
+            assert!(text.contains("Recommended:"));
+            assert!(text.contains("Esc:"));
+        }
+        assert!(
+            super::repair(squad_protocol::ErrorCode::COST_UNKNOWN)
+                .contains("missing prices prevent a future quote")
+        );
+        assert!(
+            super::repair(squad_protocol::ErrorCode::DAILY_MAX_REACHED)
+                .contains("without submitting")
+        );
     }
 }

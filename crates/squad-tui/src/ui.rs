@@ -239,7 +239,7 @@ fn render_with_waits(app: &mut App, frame: &mut Frame<'_>, now: Duration, waits:
             suffix.push_str(&format!(" · {escape}"));
         }
         let summary = if text.contains("Cost unknown: pending is a held reserve") {
-            "Cost unknown · Esc dismiss · F7: reserves and pending calls".to_owned()
+            cost_notice(app.session.snapshot.daily_spend.unknown_calls)
         } else if let Some(storage) = text.strip_prefix("Storage operation failed: ") {
             storage
                 .split(" [store:")
@@ -1640,6 +1640,32 @@ fn mixed_header(paid: &[String], free: usize, width: usize) -> String {
         return counts;
     }
     format!(" SQUAD · {} paid", paid.len())
+}
+
+fn cost_notice(unknown_calls: u32) -> String {
+    if unknown_calls > 0 {
+        format!(
+            "Cost unknown: {unknown_calls} calls have no final receipt. F7 Recommended: inspect usage before another call · Esc dismiss"
+        )
+    } else {
+        "No unresolved receipts are recorded. F7 Recommended: inspect model prices and held reserves · Esc dismiss".to_owned()
+    }
+}
+
+#[cfg(test)]
+mod public_cost_tests {
+    #[test]
+    fn missing_prices_do_not_imply_missing_receipts() {
+        let no_receipts = super::cost_notice(2);
+        assert!(no_receipts.contains("2 calls have no final receipt"));
+        let price_or_reserve = super::cost_notice(0);
+        assert!(!price_or_reserve.contains("Cost unknown"));
+        assert!(price_or_reserve.contains("model prices and held reserves"));
+        for notice in [no_receipts, price_or_reserve] {
+            assert!(notice.contains("F7 Recommended"));
+            assert!(notice.contains("Esc dismiss"));
+        }
+    }
 }
 
 #[cfg(test)]

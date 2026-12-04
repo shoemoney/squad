@@ -1571,7 +1571,7 @@ impl Picker {
             "[r] Retry scan",
             "[k] Change key",
             "[f] Use free models ($0)",
-            "[b] Back",
+            "[b] Recommended: go back without another check",
         ];
         for (i, label) in actions.iter().enumerate().take(usize::from(body.height)) {
             Paragraph::new(format!(
@@ -1615,7 +1615,7 @@ impl Picker {
                 ]),
                 Line::raw(""),
                 Line::raw(self.message.clone()),
-                Line::raw("Press r to fetch the list again. If it keeps happening, press Esc to check your key."),
+                Line::raw("Esc: Recommended — leave and inspect the catalog without model calls: squad catalog. Alternative: repair the connection before requesting a new list with r. q: keep settings and leave."),
             ])
             .wrap(Wrap { trim: false })
             .render(body, buffer);
@@ -1706,17 +1706,21 @@ impl Picker {
         }
         lines.push(Line::raw(""));
         let cause = if unpriced > 0 {
-            "Press r to check again so each price is confirmed. If it keeps happening, press Esc to check your key."
+            "Current model prices could not be confirmed. Inspect the catalog before requesting another check."
         } else if kinds.contains(&FailureKind::NoAccess) {
             "OpenRouter would not let this key use them. Press Esc to paste a different key, or check yours at openrouter.ai/keys."
         } else if kinds.iter().all(|k| k.temporary()) {
             "OpenRouter looks busy. Wait a minute, then press r to try again."
         } else if kinds.contains(&FailureKind::NotFound) {
-            "The model list may be out of date, or OpenRouter is having trouble. Press r to try again in a minute; if it keeps happening, press Esc to check your key."
+            "A selected model is missing or retired. Inspect the current catalog and edit the selection before another check."
         } else {
             "Press r to try again. If it keeps happening, press Esc to check your key."
         };
         lines.push(Line::raw(cause));
+        lines.push(Line::raw(
+            "Esc: Recommended — review leave/setup choices without starting another check.",
+        ));
+        lines.push(Line::raw("Alternative — r: request a new scan; paid checks need separate approval. q: leave this selection; keep saved work."));
         Paragraph::new(lines)
             .wrap(Wrap { trim: false })
             .render(body, buffer);
@@ -1772,10 +1776,31 @@ fn readiness_order(r: &PingResult) -> u8 {
     }
 }
 
-const RATE_LIMIT_RECOVERY: &str = "The provider is rate limiting this model; the reset time is unknown. r: Recommended — check again later. Space: change the selection to use another model. Esc: go back.";
+const RATE_LIMIT_RECOVERY: &str = "The provider is rate limiting this model; the reset time is unknown. Esc: Recommended — review settings without another call. Space: change selection. r: request a later check; paid checks need approval.";
 
 #[cfg(test)]
 mod rate_limit_copy_tests {
+    #[test]
+    fn no_models_screen_recommends_leaving_without_a_check() {
+        let picker = super::Picker::new(
+            vec![],
+            squad_core::ping::PingReport {
+                models: vec![],
+                notice: None,
+            },
+            true,
+        );
+        let mut buffer = ratatui::buffer::Buffer::empty(ratatui::layout::Rect::new(0, 0, 140, 40));
+        picker.render_none(&super::plain_theme(), buffer.area, &mut buffer);
+        let text = buffer
+            .content
+            .iter()
+            .map(|cell| cell.symbol())
+            .collect::<String>();
+        assert!(text.contains("There are no models"));
+        assert!(text.contains("Recommended"));
+        assert!(text.contains("squad catalog"));
+    }
     #[test]
     fn rate_limit_reset_is_not_promised() {
         let candidate = squad_protocol::roster::PickerCandidate {

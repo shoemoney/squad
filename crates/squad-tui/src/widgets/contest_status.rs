@@ -200,17 +200,17 @@ pub fn terminal_lines(state: &ContestState) -> Option<Vec<String>> {
         RunOutcome::Stopped => (
             "Stopped",
             "The contest ended before all work finished.",
-            "Run it again: Enter for Retry in the result menu · m: change models · q: back to room.",
+            "Recommended: review retained evidence before another call. m: change models; new calls may cost money. q: keep work and return to room.",
         ),
         RunOutcome::Failed => (
             "Failed",
             "The contest could not produce a complete result.",
-            "Run it again: Enter for Retry in the result menu · m: change models · q: back to room.",
+            "Recommended: review retained evidence before another call. m: change models; new calls may cost money. q: keep work and return to room.",
         ),
         RunOutcome::Cancelled => (
             "Cancelled",
             "The contest was cancelled before it finished.",
-            "Run it again: Enter for Retry in the result menu · m: change models · q: back to room.",
+            "Recommended: review retained evidence before another call. m: change models; new calls may cost money. q: keep work and return to room.",
         ),
     };
     // All state variants share this public field; selection states have no reason.
@@ -221,7 +221,7 @@ pub fn terminal_lines(state: &ContestState) -> Option<Vec<String>> {
         // The core refuses a debate with this reason only when no model outside it can judge.
         _ if no_judge => "A debate needs a judge that is not debating.".into(),
         "JUDGE_INVALID_VERDICT" | "JUDGE_INVALID_MODE_OUTPUT" => {
-            "The judge could not return a usable decision.".into()
+            "The judge could not return a usable decision. Recommended: review retained answers; changing judges starts new potentially billable calls.".into()
         }
         "PROVIDER_ERROR" => "The model provider could not finish the request.".into(),
         "PROVIDER_TIMEOUT" => "The model timed out.".into(),
@@ -233,13 +233,9 @@ pub fn terminal_lines(state: &ContestState) -> Option<Vec<String>> {
         "reported" => "The report is ready to review.".into(),
         "fusion_won" | "fusion won" => "The combined plan was selected.".into(),
         "" | "stopped" | "cancelled" | "completed" | "complete" => fallback.into(),
-        other
-            if (other.contains('_') && !other.chars().any(char::is_whitespace))
-                || other == "tree cycle or depth exceeds four" =>
-        {
-            squad_protocol::human::humanize(other)
-        }
-        other => other.into(),
+        other => serde_json::from_value::<squad_protocol::ErrorCode>(serde_json::Value::String(other.into())).ok()
+            .map(|code| squad_protocol::public_failure::cause(code, None, "").to_owned())
+            .unwrap_or_else(|| "The run ended without a recognized public explanation; retained evidence is kept.".into()),
     };
     let heading = if matches!(state, ContestState::Debate(s) if s.state == DebateStatus::CompleteUnjudged)
     {
@@ -251,7 +247,7 @@ pub fn terminal_lines(state: &ContestState) -> Option<Vec<String>> {
         format!("Save the result: {}", command("/save"))
     } else if no_judge {
         format!(
-            "Draft kept for editing.\n\n▶ Enter: send the edited draft as chat.\n\nModels: type {}, press Enter, then r to retry.\n\nCredits: open openrouter.ai/credits.\n\nEsc: dismiss · Ctrl+C: quit",
+            "Draft kept for editing.\n\nRecommended: review retained evidence before another call.\n\n▶ Enter: send the edited draft as chat; new calls may cost money.\n\nModels: type {}, press Enter, then r to retry.\n\nCredits: open openrouter.ai/credits.\n\nEsc: dismiss · Ctrl+C: quit",
             command("/models")
         )
     } else {
