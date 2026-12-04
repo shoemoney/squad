@@ -44,6 +44,7 @@ fn list_cli_names_every_scenario() {
     assert_eq!(names.len(), offline::SCENARIOS.len());
     assert_eq!(unique.len(), names.len());
     for required in [
+        "quota-reset",
         "chaos-chain",
         "wizard-free",
         "wizard-paid",

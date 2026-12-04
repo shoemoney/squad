@@ -249,22 +249,21 @@ def inventory():
     for identifier,test in [('stopped','failure:cancel'),('failed','kit:malformed'),('contestfailure','kit:malformed'),('credentials','kit:credential-repair'),('scanconsent','kit:paid-scan'),('wizardkey','kit:setup-bad-key'),('modelpicker','kit:setup-all-fail')]:
         rows['tui-recovery-'+identifier]['test']=test
     path='crates/squad-cli/src/wizard.rs'; text=source(path)
-    setup_tests={'setup.key':'kit:setup-good-key','setup.consent':'kit:paid-scan','setup.picker':'kit:paid-scan','setup.quit':'pty:keyboard_contract_setup_root_routes_and_terminal_restoration'}
+    setup_tests={'setup.key':'kit:setup-good-key','setup.consent':'kit:paid-scan','setup.picker':'kit:paid-scan','setup.quit':'pty:keyboard_contract_setup_root_routes_and_terminal_restoration','setup.destination':'slice-d:setup-destination','setup.unavailable':'slice-d:setup-unavailable'}
     setup_paths=[ROOT/path]+sorted((ROOT/'crates/squad-cli/src/wizard').rglob('*.rs'))
     for setup_path in setup_paths:
         path=str(setup_path.relative_to(ROOT)); text=source(path)
         for match in re.finditer(r'"(setup\.[a-z_]+)"',text):
             add('state-'+slug(match[1]),'Setup structural step '+match[1],path,match.start(),setup_tests.get(match[1],'GAP'))
-    # These native fixtures run in Cargo; supplied-binary PTY journeys remain
-    # explicit gaps until the release runner gains quota scenarios.
+    # These rows assert the candidate executable against the recorded quota refusal.
     path='crates/squad-tui/src/free_quota.rs'
     for identifier,description in [
-        ('quota-pause','Daily free quota: local reset and preselected wait; native free_quota.rs fixture'),
-        ('quota-paid-quote','Paid continuation quote and spending refusal; native free_quota.rs fixture'),
-        ('quota-wait-resume','Keep accepted work and resume after reset; native decide_workflows.rs fixture'),
-        ('quota-quit','Quit a quota-paused session while keeping saved work; native free_quota.rs fixture'),
+        ('quota-pause','Daily free quota: local reset and preselected wait'),
+        ('quota-paid-quote','Paid continuation quote and spending refusal'),
+        ('quota-wait-resume','Keep accepted work and resume after reset'),
+        ('quota-quit','Quit a quota-paused session while keeping saved work'),
     ]:
-        add(identifier,description,path,source(path).index('pub fn render'),'GAP')
+        add(identifier,description,path,source(path).index('pub fn render'),'slice-d:quota' if identifier == 'quota-paid-quote' else 'slice-d:quota-lifecycle')
     from tui_slices import apply_mappings
     apply_mappings(rows, ROOT/'scripts/e2e/mappings')
     return sorted(rows.values(),key=lambda r:r['id'])

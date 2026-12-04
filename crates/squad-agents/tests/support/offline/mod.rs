@@ -35,6 +35,7 @@ mod trace;
 mod tune;
 
 pub const SCENARIOS: &[&str] = &[
+    "quota-reset",
     "wizard-free-rate-limit",
     "wizard-free-account-quota",
     "wizard-free-mixed-quota",
@@ -174,6 +175,7 @@ fn provider_error(status: u16) -> ResponseTemplate {
 
 #[derive(Default)]
 struct Contracts {
+    quota_reset_ms: std::sync::atomic::AtomicI64,
     grill: grill::Answers,
     forge: forge::Answers,
     probe: probe::Answers,
@@ -942,7 +944,12 @@ async fn serve(
     let path = headers.split_whitespace().nth(1).unwrap_or("");
     let body = &received[end + 4..];
     let mut claimed = None;
-    let mut reply = if path == "/fixture/release" {
+    let mut reply = if path == "/fixture/quota" && scenario == "quota-reset" {
+        ResponseTemplate::new(200).set_body_json(json!({
+            "reset_ms": contracts.quota_reset_ms.load(std::sync::atomic::Ordering::SeqCst),
+            "requests": traffic.0.lock().unwrap().clone(),
+        }))
+    } else if path == "/fixture/release" {
         contracts
             .barrier_released
             .store(true, std::sync::atomic::Ordering::SeqCst);
@@ -963,6 +970,15 @@ async fn serve(
             } else {
                 catalog_for(members)
             };
+            if scenario == "quota-reset" {
+                let free = catalog["data"].as_array().unwrap().iter().map(|row| {
+                    let mut row = row.clone();
+                    row["id"] = json!(format!("{}:free", row["id"].as_str().unwrap()));
+                    row["pricing"] = json!({"prompt":"0","completion":"0"});
+                    row
+                }).collect::<Vec<_>>();
+                catalog["data"].as_array_mut().unwrap().extend(free);
+            }
             if matches!(scenario, "demo-captured-a-exhausted-zero" | "demo-captured-a-exhausted-two") {
                 // These inventories intentionally expose only the failed three
                 // authors, zero/two fresh members, and their existing judge.
@@ -1248,6 +1264,42 @@ async fn serve(
         claimed = slot;
         let rejected = model == "fixture/member0" && nth < fail_once_requests(scenario);
         match scenario {
+            "quota-reset"
+                if v["messages"].as_array().is_some_and(|messages| {
+                    messages.iter().any(|m| {
+                        m["content"]
+                            .as_str()
+                            .is_some_and(|s| s.starts_with("Explain only"))
+                    })
+                }) =>
+            {
+                let now = i64::try_from(
+                    std::time::SystemTime::now()
+                        .duration_since(std::time::UNIX_EPOCH)
+                        .unwrap()
+                        .as_millis(),
+                )
+                .unwrap();
+                let reset = match contracts.quota_reset_ms.compare_exchange(
+                    0,
+                    now + 15_000,
+                    std::sync::atomic::Ordering::SeqCst,
+                    std::sync::atomic::Ordering::SeqCst,
+                ) {
+                    Ok(_) => now + 15_000,
+                    Err(reset) => reset,
+                };
+                if now < reset && model.ends_with(":free") {
+                    // Recorded OpenRouter refusal: errors.json / FreeQuotaExhausted.
+                    // Only the timestamp moves, so a real reset can elapse offline.
+                    ResponseTemplate::new(429)
+                        .insert_header("X-RateLimit-Remaining", "0")
+                        .insert_header("X-RateLimit-Reset", &reset.to_string())
+                        .set_body_json(json!({"error":{"code":429,"message":"Rate limit exceeded: free-models-per-day-high-balance.","metadata":{"limit_source":"openrouter_free_tier_daily","headers":{"X-RateLimit-Remaining":"0","X-RateLimit-Reset":reset.to_string()}}}}))
+                } else {
+                    answer(body, contracts, scenario)
+                }
+            }
             "fail-once-429" if rejected => provider_error(429),
             "fail-once-500" if rejected => provider_error(500),
             "soak" => soak_answer(body, contracts, nth),
@@ -1350,7 +1402,10 @@ async fn serve(
     if reply.status >= 400
         && !matches!(
             scenario,
-            "wizard-free-rate-limit" | "wizard-free-account-quota" | "wizard-free-mixed-quota"
+            "wizard-free-rate-limit"
+                | "wizard-free-account-quota"
+                | "wizard-free-mixed-quota"
+                | "quota-reset"
         )
     {
         reply.body = json!({"error":{"code":reply.status,"message":"Synthetic fixture failure"}})

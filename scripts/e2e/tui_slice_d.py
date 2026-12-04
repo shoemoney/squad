@@ -574,6 +574,11 @@ def named_failure(fn, marker):
 
 
 def register(add):
+    from tui_quota_setup import quota_lifecycle, destination, unavailable
+    add('quota-lifecycle',quota_lifecycle,scenario='quota-reset')
+    add('quota-cap-refusal',lambda r:quota_lifecycle(r,cap_refusal=True),scenario='quota-reset')
+    add('setup-destination',destination,scenario='wizard-free',setup=True)
+    add('setup-unavailable',unavailable,scenario='wizard-free-account-quota',setup=True)
     add('stop-confirmation',stop_confirmation,scenario='stream-barrier')
     add('composer-mouse',composer_mouse,fast=True)
     add('overlay-quits',overlay_quits,fast=True)
