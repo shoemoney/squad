@@ -1,0 +1,20 @@
+{
+  "name": "help",
+  "seconds": 8.96,
+  "width": 1312,
+  "height": 1120,
+  "gif_bytes": 442897,
+  "mp4_bytes": 251189,
+  "credential_prefix_matches": {
+    "tape": 0,
+    "gif_frames_text": 0,
+    "mp4_metadata": 0,
+    "gif_bytes": 0
+  },
+  "sha256": {
+    ".gif": "5f7b08b2e435f7498f685ddbe7048df332e2939335939e0b5c7cac6e7fbd4d39",
+    ".mp4": "d778e112031076be2d356541b09061c2b604784ff7ebe2946d754963ea568a24"
+  },
+  "full_size_frames": 6,
+  "visual_review": "passed"
+}
