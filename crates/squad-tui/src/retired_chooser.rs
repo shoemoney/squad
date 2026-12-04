@@ -3,6 +3,10 @@
 //! The host supplies metadata-only alias resolution and atomic roster persistence.
 //! A room must remain closed until `review` returns `Ready`. Confirmed choices are
 //! saved individually; leaving midway keeps those choices, as stated on screen.
+mod terminal;
+pub(crate) use terminal::review_startup;
+pub use terminal::{PreparedRetirement, open_session, review};
+
 use crate::session::RoomFuture;
 use crossterm::event::{KeyCode, KeyEvent, KeyEventKind, KeyModifiers};
 use ratatui::{

@@ -38,6 +38,21 @@ pub trait SessionNavigation: Send + Sync {
     fn files_location(&self, _id: &str) -> String {
         "Saved files remain at their chosen paths.".into()
     }
+    /// Restore the destination roster and resolve aliases using metadata only.
+    /// Returning Some requires `open_reviewed` to open exactly the reviewed config.
+    fn retirement_review<'a>(
+        &'a self,
+        _id: &'a str,
+    ) -> RoomFuture<'a, Result<Option<crate::retired_chooser::PreparedRetirement>, String>> {
+        Box::pin(async { Ok(None) })
+    }
+    fn open_reviewed<'a>(
+        &'a self,
+        _id: &'a str,
+        _config: squad_protocol::SquadConfig,
+    ) -> RoomFuture<'a, OpenSession> {
+        Box::pin(async { Err("Opening a reviewed retirement roster is unavailable.".into()) })
+    }
     fn open(&self, id: &str) -> RoomFuture<'_, OpenSession>;
 }
 #[derive(Default)]

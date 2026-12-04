@@ -517,7 +517,14 @@ pub async fn run_started_navigable(
             break Ok(app.session_id.clone());
         };
         let current = app.session_id.clone().unwrap_or_default();
-        match navigation.open(&target).await {
+        match crate::retired_chooser::open_session(
+            navigation.as_ref(),
+            &target,
+            &mut terminal,
+            &mut input,
+        )
+        .await
+        {
             Ok((next_config, next_room)) => {
                 config = next_config;
                 let shutdown_error = room.shutdown().await.err();
