@@ -548,6 +548,100 @@ async fn crosscheck_judge_repairs_once_and_exhaustion_fails() {
     }
 }
 #[tokio::test]
+async fn crosscheck_six_distinct_models_exhaust_admitted_normalization_fallbacks() {
+    use std::collections::BTreeSet;
+    use wiremock::matchers::body_string_contains;
+    let f = Fixture::new().await;
+    // Keep all six physical participant models beside the collapsed two-model
+    // control above; each eligible fallback must retain its admitted bound.
+    let members = f
+        .config
+        .agents
+        .iter()
+        .map(|member| member.model.clone())
+        .collect::<BTreeSet<_>>();
+    assert_eq!(
+        members.len(),
+        6,
+        "exhaustion control must retain six distinct physical participant models"
+    );
+    Mock::given(method("POST"))
+        .and(path("/api/v1/chat/completions"))
+        .and(body_string_contains("normalize independent inventories"))
+        .respond_with(structured_judge(serde_json::json!({"bad": true})))
+        .mount(&f.fake.server)
+        .await;
+    let room = f.open(OpenMode::Interactive).await;
+    let admitted = room
+        .submit(request(
+            &f.config,
+            "@all $crosscheck Maintain service.\n--\nKeep service available.",
+        ))
+        .await;
+    assert!(
+        matches!(admitted, RequestResult::Accepted { .. }),
+        "{admitted:?}"
+    );
+    f.wait(|| {
+        f.db()
+            .query_row("SELECT active=0 FROM contests", [], |r| r.get::<_, bool>(0))
+            .unwrap_or(false)
+    })
+    .await;
+    assert_eq!(f.count("crosscheck.report"), 0);
+    let db = f.db();
+    let status: String = db
+        .query_row(
+            "SELECT json_extract(state_json,'$.status') FROM contests",
+            [],
+            |r| r.get(0),
+        )
+        .unwrap();
+    assert_eq!(status, "FAILED");
+    let repairs: i64 = db
+        .query_row("SELECT COUNT(*) FROM judge_repairs", [], |r| r.get(0))
+        .unwrap();
+    assert_eq!(
+        repairs, 7,
+        "primary judge and all six distinct admitted member models get their bounded repair"
+    );
+    let replacements: i64 = db.query_row("SELECT COUNT(*) FROM work WHERE kind='crosscheck.normalize' AND json_type(scheduling_meta,'$.replacedBy') IS NOT NULL", [], |r| r.get(0)).unwrap();
+    assert_eq!(replacements, 6);
+    let mut query = db.prepare("SELECT a.model,COUNT(*) FROM attempts a JOIN work w USING(work_id) WHERE w.kind='crosscheck.normalize' GROUP BY a.model ORDER BY a.model").unwrap();
+    let attempts = query
+        .query_map([], |r| Ok((r.get::<_, String>(0)?, r.get::<_, i64>(1)?)))
+        .unwrap()
+        .collect::<Result<Vec<_>, _>>()
+        .unwrap();
+    let expected = members
+        .into_iter()
+        .chain(std::iter::once(f.config.judge.model.clone()))
+        .collect::<BTreeSet<_>>();
+    assert_eq!(
+        attempts
+            .iter()
+            .map(|(model, _)| model.clone())
+            .collect::<BTreeSet<_>>(),
+        expected
+    );
+    assert!(
+        attempts.iter().all(|(_, count)| *count == 2),
+        "each physical model gets exactly its two admitted attempts: {attempts:?}"
+    );
+    assert_eq!(
+        db.query_row(
+            "SELECT COUNT(*) FROM work WHERE kind='crosscheck.normalize' AND attempt>2",
+            [],
+            |r| r.get::<_, i64>(0)
+        )
+        .unwrap(),
+        0
+    );
+    f.assert_ledger();
+    room.shutdown().await.unwrap();
+}
+
+#[tokio::test]
 async fn crosscheck_stop_fences_late_judge_and_clear_removes_mode_records() {
     use wiremock::matchers::body_string_contains;
     let f = Fixture::new().await;
