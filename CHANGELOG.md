@@ -10,6 +10,8 @@ Changes since v0.9.0-beta.1.
 
 ### MCP
 
+- **Fixed:** Explain the available approval path for ordinary questions and match the documented tool fields, result shapes and errors to the server.
+
 - **Fixed:** Explain when direct review answers expire and how callers can save them or recover a server report without accidentally starting another review.
 
 - **Fixed:** Bound tool answers and run history, with a clear marker and a read-only way to fetch the complete answer in chunks.

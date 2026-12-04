@@ -1,18 +1,32 @@
 //! Bounded wire results with read-only continuation of an immutable scrubbed snapshot.
 use rmcp::model::CallToolResult;
 use serde_json::{Value, json};
-use std::{collections::BTreeMap, fs::File, io::{Read, Seek, SeekFrom, Write}, sync::Mutex, time::{Duration, Instant}};
+use std::{
+    collections::BTreeMap,
+    fs::File,
+    io::{Read, Seek, SeekFrom, Write},
+    sync::Mutex,
+    time::{Duration, Instant},
+};
 
 pub(super) const MAX_RESPONSE_BYTES: usize = 128 * 1024;
 const CHUNK_BYTES: usize = 4096;
 const RETENTION: Duration = Duration::from_secs(300);
 const MAX_SNAPSHOTS: usize = 64;
 
-struct Snapshot { file: File, bytes: u64, created: Instant }
+struct Snapshot {
+    file: File,
+    bytes: u64,
+    created: Instant,
+}
 #[derive(Default)]
-pub(super) struct Responses { entries: Mutex<BTreeMap<String, Snapshot>> }
+pub(super) struct Responses {
+    entries: Mutex<BTreeMap<String, Snapshot>>,
+}
 fn error(code: &str, message: &str) -> CallToolResult {
-    CallToolResult::structured_error(json!({"code":code,"message":message,"fix":"Read a retained result_id and byte offset returned by this server. Save all chunks before expiry or restart; reading never starts generation."}))
+    CallToolResult::structured_error(
+        json!({"code":code,"message":message,"fix":"Read a retained result_id and byte offset returned by this server. Save all chunks before expiry or restart; reading never starts generation."}),
+    )
 }
 fn next_call(id: &str, offset: u64) -> Value {
     json!({"name":"squad_result_read","arguments":{"result_id":id,"offset":offset}})
@@ -23,50 +37,98 @@ impl Responses {
     }
     pub fn bound(&self, result: CallToolResult) -> CallToolResult {
         let bytes = serde_json::to_vec(&result).expect("tool result serializes");
-        if bytes.len() <= MAX_RESPONSE_BYTES { return result; }
+        if bytes.len() <= MAX_RESPONSE_BYTES {
+            return result;
+        }
         let mut file = match tempfile::tempfile() {
             Ok(file) => file,
-            Err(_) => return error("UNAVAILABLE", "Cannot retain oversized answer; no oversized payload was sent."),
+            Err(_) => {
+                return error(
+                    "UNAVAILABLE",
+                    "Cannot retain oversized answer; no oversized payload was sent.",
+                );
+            }
         };
         if file.write_all(&bytes).is_err() {
-            return error("UNAVAILABLE", "Cannot retain oversized answer; no oversized payload was sent.");
+            return error(
+                "UNAVAILABLE",
+                "Cannot retain oversized answer; no oversized payload was sent.",
+            );
         }
         let id = uuid::Uuid::new_v4().to_string();
         let total = bytes.len() as u64;
-        let mut entries = self.entries.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
+        let mut entries = self
+            .entries
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
         Self::sweep(&mut entries);
         while entries.len() >= MAX_SNAPSHOTS {
-            let oldest = entries.iter().min_by_key(|(_, v)| v.created).map(|(k, _)| k.clone());
-            if let Some(oldest) = oldest { entries.remove(&oldest); }
+            let oldest = entries
+                .iter()
+                .min_by_key(|(_, v)| v.created)
+                .map(|(k, _)| k.clone());
+            if let Some(oldest) = oldest {
+                entries.remove(&oldest);
+            }
         }
-        entries.insert(id.clone(), Snapshot { file, bytes: total, created: Instant::now() });
+        entries.insert(
+            id.clone(),
+            Snapshot {
+                file,
+                bytes: total,
+                created: Instant::now(),
+            },
+        );
         let value = json!({"code":"RESPONSE_TRUNCATED","message":"Answer exceeds the 128 KiB wire limit; fetch the complete original tool result with next_call.",
             "truncated":true,"result_id":id,"total_bytes":total,"expires_in_seconds":300,
             "next_call":next_call(&id, 0),"encoding":"utf-8-json",
             "recovery":"Save every chunk now. Snapshots expire after five minutes, on capacity eviction, or server restart. Reading chunks never starts paid work."});
-        if result.is_error == Some(true) { CallToolResult::structured_error(value) } else { CallToolResult::structured(value) }
+        if result.is_error == Some(true) {
+            CallToolResult::structured_error(value)
+        } else {
+            CallToolResult::structured(value)
+        }
     }
     pub fn read(&self, id: &str, offset: u64) -> CallToolResult {
-        let mut entries = self.entries.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
+        let mut entries = self
+            .entries
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
         Self::sweep(&mut entries);
         let Some(entry) = entries.get_mut(id) else {
-            return error("RESULT_EXPIRED", "Unknown or expired result snapshot. For legacy runs, fetch squad_contest_result again with the saved run_id. Direct results require a previously saved answer or server report file; repeating a review starts new work.");
+            return error(
+                "RESULT_EXPIRED",
+                "Unknown or expired result snapshot. For legacy runs, fetch squad_contest_result again with the saved run_id. Direct results require a previously saved answer or server report file; repeating a review starts new work.",
+            );
         };
-        if offset > entry.bytes { return error("INVALID_COMMAND", "offset exceeds total_bytes."); }
-        if entry.file.seek(SeekFrom::Start(offset)).is_err() { return error("UNAVAILABLE", "Cannot read retained answer."); }
+        if offset > entry.bytes {
+            return error("INVALID_COMMAND", "offset exceeds total_bytes.");
+        }
+        if entry.file.seek(SeekFrom::Start(offset)).is_err() {
+            return error("UNAVAILABLE", "Cannot read retained answer.");
+        }
         let mut bytes = vec![0; CHUNK_BYTES.min((entry.bytes - offset) as usize)];
-        if entry.file.read_exact(&mut bytes).is_err() { return error("UNAVAILABLE", "Cannot read retained answer."); }
+        if entry.file.read_exact(&mut bytes).is_err() {
+            return error("UNAVAILABLE", "Cannot read retained answer.");
+        }
         let valid = match std::str::from_utf8(&bytes) {
             Ok(_) => bytes.len(),
             Err(e) if e.error_len().is_none() => e.valid_up_to(),
-            Err(_) => return error("INVALID_COMMAND", "offset must be a UTF-8 boundary returned by next_offset."),
+            Err(_) => {
+                return error(
+                    "INVALID_COMMAND",
+                    "offset must be a UTF-8 boundary returned by next_offset.",
+                );
+            }
         };
         bytes.truncate(valid);
         let data = String::from_utf8(bytes).expect("validated UTF-8");
         let next = offset + valid as u64;
-        CallToolResult::structured(json!({"result_id":id,"offset":offset,"data":data,"total_bytes":entry.bytes,
+        CallToolResult::structured(
+            json!({"result_id":id,"offset":offset,"data":data,"total_bytes":entry.bytes,
             "next_offset":next,"done":next == entry.bytes,"encoding":"utf-8-json",
-            "next_call":if next < entry.bytes { next_call(id, next) } else { Value::Null }}))
+            "next_call":if next < entry.bytes { next_call(id, next) } else { Value::Null }}),
+        )
     }
 }
 
@@ -76,7 +138,9 @@ mod tests {
     #[test]
     fn oversized_aggregate_answers_have_a_bounded_continuation() {
         let cache = Responses::default();
-        let original = CallToolResult::structured(json!({"runs": (0..100).map(|i| json!({"runId":i,"replies":["🔑\n\t".repeat(1500)]})).collect::<Vec<_>>()}));
+        let original = CallToolResult::structured(
+            json!({"runs": (0..100).map(|i| json!({"runId":i,"replies":["🔑\n\t".repeat(1500)]})).collect::<Vec<_>>()}),
+        );
         let expected = serde_json::to_vec(&original).unwrap();
         let bounded = cache.bound(original);
         assert!(serde_json::to_vec(&bounded).unwrap().len() <= MAX_RESPONSE_BYTES);
@@ -92,19 +156,32 @@ mod tests {
             let chunk = response.structured_content.unwrap();
             recovered.extend_from_slice(chunk["data"].as_str().unwrap().as_bytes());
             offset = chunk["next_offset"].as_u64().unwrap();
-            if chunk["done"] == true { break; }
+            if chunk["done"] == true {
+                break;
+            }
         }
         assert_eq!(recovered, expected);
         assert_eq!(cache.read(id, offset + 1).is_error, Some(true));
-        assert_eq!(cache.read("../../private", 0).structured_content.unwrap()["code"], "RESULT_EXPIRED");
+        assert_eq!(
+            cache.read("../../private", 0).structured_content.unwrap()["code"],
+            "RESULT_EXPIRED"
+        );
         assert_eq!(Responses::default().read(id, 0).is_error, Some(true));
     }
     #[test]
-    fn snapshots_expire_and_capacity_evicts_without_running_work() {
+    fn snapshots_expire_without_running_work() {
         let cache = Responses::default();
-        let value = cache.bound(CallToolResult::structured(json!({"text":"x".repeat(MAX_RESPONSE_BYTES)})));
-        let id = value.structured_content.unwrap()["result_id"].as_str().unwrap().to_owned();
+        let value = cache.bound(CallToolResult::structured(
+            json!({"text":"x".repeat(MAX_RESPONSE_BYTES)}),
+        ));
+        let id = value.structured_content.unwrap()["result_id"]
+            .as_str()
+            .unwrap()
+            .to_owned();
         cache.entries.lock().unwrap().get_mut(&id).unwrap().created = Instant::now() - RETENTION;
-        assert_eq!(cache.read(&id, 0).structured_content.unwrap()["code"], "RESULT_EXPIRED");
+        assert_eq!(
+            cache.read(&id, 0).structured_content.unwrap()["code"],
+            "RESULT_EXPIRED"
+        );
     }
 }

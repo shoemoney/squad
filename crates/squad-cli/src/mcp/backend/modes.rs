@@ -476,10 +476,25 @@ impl Backend {
                 "max_usd is absent (0 USD authorized), but this mode's judge/fallback judge is paid or has unknown pricing.",
             ));
         }
-        let uses_free = members.iter().any(is_free) || state.room.models.iter().any(|m| m.nick == Actor::Judge && m.free());
-        if uses_free && let Some(reset) = room.free_quota_reset().await.map_err(|e| BackendError::new(e.code, "Could not read free quota reset."))? {
+        let uses_free = members.iter().any(is_free)
+            || (matches!(
+                tool,
+                "squad_tournament" | "squad_blow_it_up" | "squad_forge"
+            ) && state
+                .room
+                .models
+                .iter()
+                .any(|m| m.nick == Actor::Judge && m.free()));
+        if uses_free
+            && let Some(reset) = room
+                .free_quota_reset(None)
+                .await
+                .map_err(|e| BackendError::new(e.code, "Could not read free quota reset."))?
+        {
             let mut answer = quota_response(reset);
-            answer["fix"] = json!("Wait until reset_at, then retry this review. No calls started; MCP does not authorize paid continuation.");
+            answer["fix"] = json!(
+                "Wait until reset_at, then retry this review. No calls started; MCP does not authorize paid continuation."
+            );
             return Ok(answer);
         }
         let ctx_parse = RoomHandle::parse_context(&state);
@@ -698,13 +713,26 @@ impl Backend {
             if terminal {
                 break snapshot;
             }
-            if uses_free && let Some(reset) = room.free_quota_reset().await.map_err(|e| BackendError::new(e.code, "Could not read free quota reset."))? {
+            if uses_free
+                && let Some(reset) = room
+                    .free_quota_reset(Some(run_id(&contest.to_string())?))
+                    .await
+                    .map_err(|e| BackendError::new(e.code, "Could not read free quota reset."))?
+            {
                 // Stop only this review's unstarted work before returning a terminal tool error.
-                mode_submission(room.submit(Request::ContestStop { request_id: EventId::new(), contest_id: contest }).await)?;
+                mode_submission(
+                    room.submit(Request::ContestStop {
+                        request_id: EventId::new(),
+                        contest_id: contest,
+                    })
+                    .await,
+                )?;
                 cleanup.armed = false;
                 let mut answer = quota_response(reset);
                 answer["runId"] = json!(contest);
-                answer["fix"] = json!("Completed work is saved; unstarted work was cancelled. Wait until reset_at, then submit a fresh review with fresh spending authorization. MCP does not approve paid continuation.");
+                answer["fix"] = json!(
+                    "Completed work is saved; unstarted work was cancelled. Wait until reset_at, then submit a fresh review with fresh spending authorization. MCP does not approve paid continuation."
+                );
                 return Ok(answer);
             }
             tokio::select! { biased; ()=ctx.ct.cancelled()=>{}, ()=tokio::time::sleep(std::time::Duration::from_millis(50))=>{} }
@@ -1123,10 +1151,17 @@ mod tests {
     fn focus_is_scrubbed_before_building_review_requests() {
         let root = tempfile::tempdir().unwrap();
         let key = format!("sk-or-v1-{}", "b".repeat(64));
-        let config = SquadConfig::load_with_env(&config::LoadOptions {
-            env_file: None, data_dir: None, working_dir: root.path().into(), config_dir: None,
-            default_data_dir: root.path().join("data"),
-        }, &BTreeMap::from([("OPENROUTER_API_KEY".into(), key.clone())])).unwrap();
+        let config = SquadConfig::load_with_env(
+            &config::LoadOptions {
+                env_file: None,
+                data_dir: None,
+                working_dir: root.path().into(),
+                config_dir: None,
+                default_data_dir: root.path().join("data"),
+            },
+            &BTreeMap::from([("OPENROUTER_API_KEY".into(), key.clone())]),
+        )
+        .unwrap();
         let mut input = args(json!({"subject":"plan", "focus":format!("Audit Bearer {key}")}));
         scrub_focus(&mut input, &config.openrouter_api_key);
         assert_eq!(input.focus.as_deref(), Some("Audit [REDACTED]"));

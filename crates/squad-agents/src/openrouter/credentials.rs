@@ -115,13 +115,19 @@ impl TerminalCleaner {
         let mut output = String::new();
         for c in text.chars() {
             match self.state {
-                1 => self.state = match c {
-                    '[' => 2,
-                    ']' | 'P' | 'X' | '^' | '_' => 3,
-                    ' '..='/' => 4,
-                    _ => 0,
-                },
-                2 | 4 => { if ('@'..='~').contains(&c) { self.state = 0; } },
+                1 => {
+                    self.state = match c {
+                        '[' => 2,
+                        ']' | 'P' | 'X' | '^' | '_' => 3,
+                        ' '..='/' => 4,
+                        _ => 0,
+                    }
+                }
+                2 | 4 => {
+                    if ('@'..='~').contains(&c) {
+                        self.state = 0;
+                    }
+                }
                 3 => {
                     if matches!(c, '\u{9c}' | '\u{7}') || (self.escaped && c == '\\') {
                         self.state = 0;
@@ -132,12 +138,23 @@ impl TerminalCleaner {
                     '\u{1b}' => self.state = 1,
                     '\u{90}' | '\u{98}' | '\u{9d}' | '\u{9e}' | '\u{9f}' => self.state = 3,
                     '\u{9b}' => self.state = 2,
-                    '\r' => { output.push('\n'); self.cr = true; },
+                    '\r' => {
+                        output.push('\n');
+                        self.cr = true;
+                    }
                     '\n' if self.cr => self.cr = false,
-                    '\n' | '\t' => { output.push(c); self.cr = false; },
-                    c if c.is_control() || matches!(c, '\u{061c}' | '\u{200e}' | '\u{200f}' | '\u{202a}'..='\u{202e}' | '\u{2066}'..='\u{2069}') => {},
-                    c => { output.push(c); self.cr = false; },
-                }
+                    '\n' | '\t' => {
+                        output.push(c);
+                        self.cr = false;
+                    }
+                    c if c.is_control()
+                        || matches!(c, '\u{061c}' | '\u{200e}' | '\u{200f}' | '\u{202a}'..='\u{202e}' | '\u{2066}'..='\u{2069}') =>
+                        {}
+                    c => {
+                        output.push(c);
+                        self.cr = false;
+                    }
+                },
             }
         }
         output
@@ -156,10 +173,15 @@ fn scrub_success(text: &str, key: &str) -> String {
         let mut escaped = false;
         let mut end = None;
         for (offset, c) in rest.char_indices().skip(1) {
-            if c == '"' && !escaped { end = Some(offset + 1); break; }
+            if c == '"' && !escaped {
+                end = Some(offset + 1);
+                break;
+            }
             escaped = c == '\\' && !escaped;
         }
-        let Some(end) = end else { break; };
+        let Some(end) = end else {
+            break;
+        };
         let token = &rest[..end];
         if let Ok(decoded) = serde_json::from_str::<String>(token) {
             let scrubbed = redact(&TerminalCleaner::default().push(&decoded), key);
@@ -180,11 +202,17 @@ fn scrub_success(text: &str, key: &str) -> String {
 #[cfg(test)]
 mod decoded_tests {
     use super::*;
-    fn key() -> String { format!("sk-or-v1-{}", "c".repeat(64)) }
+    fn key() -> String {
+        format!("sk-or-v1-{}", "c".repeat(64))
+    }
     #[test]
     fn successful_json_is_scrubbed_after_decoding() {
         let key = key();
-        let encoded = format!(r#"{{"reason":"\u0073{}","nested":{{"{}":"safe"}}}}"#, &key[1..], key.replace('s', "\\u0073"));
+        let encoded = format!(
+            r#"{{"reason":"\u0073{}","nested":{{"{}":"safe"}}}}"#,
+            &key[1..],
+            key.replace('s', "\\u0073")
+        );
         let value: Value = serde_json::from_str(&scrub_success(&encoded, &key)).unwrap();
         assert!(!value.to_string().contains(&key));
         assert_eq!(value["reason"], "[REDACTED]");

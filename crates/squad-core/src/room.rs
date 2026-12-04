@@ -782,10 +782,29 @@ impl RoomHandle {
             .map(|r| r.store.clone())
             .ok_or_else(|| RoomError::new(ErrorCode::NOT_READY, "Room is shut down"))
     }
-    /// Persisted daily free-request barrier; this never dispatches work.
-    pub async fn free_quota_reset(&self) -> Result<Option<DateTime>, RoomError> {
+    /// Persisted daily free-request barrier, optionally scoped to queued work
+    /// for a question run or contest. This never dispatches or approves work.
+    pub async fn free_quota_reset(
+        &self,
+        run: Option<EventId>,
+    ) -> Result<Option<DateTime>, RoomError> {
         let _guard = self.gate.read().await;
-        Ok(self.store()?.call(|db| squad_store::free_quota::active(db, chrono::Utc::now()))?)
+        Ok(self.store()?.call(move |db| {
+            let now = chrono::Utc::now();
+            let Some(reset) = squad_store::free_quota::active(db, now)? else { return Ok(None); };
+            let Some(run) = run else { return Ok(Some(reset)); };
+            let mut query = db.prepare("SELECT work_id FROM work WHERE status='queued' AND epoch=(SELECT epoch FROM room_meta) AND (trigger_event_id=?1 OR contest_id=?1)")?;
+            let ids = query.query_map([run.to_string()], |r| r.get::<_, String>(0))?.collect::<rusqlite::Result<Vec<_>>>()?;
+            for id in ids {
+                let id = id.parse().map_err(|_| squad_store::StoreError::Domain(ErrorCode::INTERNAL_ERROR, "Invalid stored work identity"))?;
+                if let Some((work, binding)) = squad_store::work::template(db, id)?
+                    && squad_store::free_quota::paid_binding(db, work.contest_id, binding.model.as_str())?.is_none()
+                    && squad_store::free_quota::blocked(db, binding.model.as_str(), now)? {
+                    return Ok(Some(reset));
+                }
+            }
+            Ok(None)
+        })?)
     }
     pub async fn page_events(
         &self,

@@ -4,7 +4,7 @@ Start with the [pasteable Claude Code, Codex CLI, Cursor and generic client conf
 
 `squad mcp` gives a coding agent direct contest review tools, ordinary questions and a durable tournament workflow in one persistent Squad room. The server uses the room's existing roster, judge, OpenRouter credentials, and daily budget. Clients can initialize and discover tools before the room opens or makes provider requests.
 
-For the legacy ask/start workflow, MCP clients cannot approve pending estimates by default: `confirm: true` on start or confirmation returns a fixed error. A human must confirm pending estimates in the TUI (stop the MCP server first to release the room lock), or restart `squad mcp` with `--allow-self-confirm`. This flag lets the calling model approve its own paid runs without human intervention; enable it only if that risk is acceptable. Paid work with an estimated cost at or below `SQUAD_DEBATE_CONFIRM_USD` (default **$2**) starts automatically, without a confirmation prompt. Larger estimates require approval; declines remain available. `SQUAD_DAILY_MAX_USD` (default **$150 per day**) always applies, including with `--allow-self-confirm` and `send --yes`. The legacy start/ask interfaces have no per-run hard cap; the five review tools below require an explicit cap for paid work. Every start result includes `estimatedUsd` and `reservedUsd`, including automatic starts. The estimate is a forecast; the reservation is a conservative allowance for admission, not a separately configurable run limit.
+For the legacy ask/start workflow, MCP clients cannot approve pending estimates by default: `confirm: true` on start or confirmation returns a fixed error. Question previews require MCP approval: the operator must authorize restarting `squad mcp` with `--allow-self-confirm`, then the caller can use `squad_contest_confirm`. The terminal app has no ordinary-question approval control. A human can approve tournament previews in the TUI after stopping MCP to release the room lock, or authorize MCP self-confirmation for them. This flag lets the calling model approve its own paid runs without human intervention; enable it only if that risk is acceptable. Paid work with an estimated cost at or below `SQUAD_DEBATE_CONFIRM_USD` (default **$2**) starts automatically, without a confirmation prompt. Larger estimates require approval; declines remain available. `SQUAD_DAILY_MAX_USD` (default **$150 per day**) always applies, including with `--allow-self-confirm` and `send --yes`. The legacy start/ask interfaces have no per-run hard cap; the five review tools below require an explicit cap for paid work. Every start result includes `estimatedUsd` and `reservedUsd`, including automatic starts. The estimate is a forecast; the reservation is a conservative allowance for admission, not a separately configurable run limit.
 
 ## Local clients over stdio
 
@@ -142,7 +142,7 @@ is included in `report` where applicable. Reports save under `squad-mcp-reports`
 server working directory; pass `report_path` as the next tool's `path`.
 Terminal and refusal results contain a labelled `options` list with a selected first
 option, concrete next calls and an exit action. A refusal sets `isError` with structured
-`code`, `message`, `fix` and `options`. No provider credential is returned.
+`code`, `message`, `fix` and `options` (quota errors use wait/cancel actions). No provider credential is returned.
 
 File inputs normally stay under the server's working directory. If the client starts
 Squad in `/`, your home directory, or Squad's data directory, that directory grants no
@@ -224,7 +224,7 @@ WebSocket transport. See the [research and primary sources](plans/v0.8.0-mcp-res
 | --- | --- | --- |
 | `squad_roster` | `{}` | Configured roster to use when selecting entrants. |
 | `squad_ask` | `prompt`, optional `participants`, `request_id`, and `confirm` | Ask chosen members (at least one), or all members. No judging or elimination. Returns a durable `runId`. |
-| `squad_tournament_start` | `prompt`, optional `participants`, `request_id`, and `confirm` | Starts or prepares a tournament. Returns `runId`, `contestId`, status and cost estimates. |
+| `squad_tournament_start` | Required `prompt`; optional `participants`, `request_id`, `confirm`, `jury`, and `entry_tokens` | Starts or prepares a tournament. Returns `runId`, `contestId`, status and cost estimates. |
 | `squad_contest_confirm` | `run_id`, `confirm` | Approves (`true`, requires `--allow-self-confirm`) or declines (`false`) a pending estimate. |
 | `squad_contest_status` | `run_id` | Current status, phase, work, and usage. |
 | `squad_contest_result` | `run_id` | Each chosen member’s reply, status and error for an ordinary question; champion, winning plan, rankings, placements, and Markdown for a tournament. |
@@ -286,8 +286,13 @@ The shared ask/start fields are shown below. `squad_tournament_start` additional
 Shared confirmation accepts `{run_id: string, confirm: boolean}`; status,
 result and cancellation accept `{run_id: string}`; list and roster accept `{}`.
 All object schemas reject unknown fields. Omitted optional fields are accepted.
-Malformed UUIDs, unknown members, conflicts, unavailable pricing, and budget
-refusals use the existing structured `{code, message, fix}` error shape.
+Argument decoding errors (wrong types, missing required fields, unknown fields)
+and unknown tool names on legacy tools use SDK JSON-RPC errors. Backend/runtime
+errors use structured tool errors with `isError: true`, `code`, `message`, `fix`,
+and usually `recovery`. Direct review argument/runtime errors include `options`.
+Quota refusals instead expose the wait/cancel `options` described below. There
+are no MCP resources, resource templates, or prompts; `tasks/get`, `tasks/update`,
+and `tasks/cancel` are protocol methods rather than tools.
 
 ## Cost forecasts and hard reservations
 
@@ -447,3 +452,47 @@ projection using the contest UUID from its report filename; this does not restor
 the original direct envelope. Other direct modes have no such MCP projection.
 Retrying a direct review generates new work and may incur new charges; it is not
 a read operation and requires fresh spending authorization.
+
+### Wire contract details
+
+There are 14 registered tools. The five direct reviews accept exactly one of
+`subject` or `path` (nullable strings), optional nullable `focus` (string),
+`members` (string array; runtime alias `entrants`), `max_usd` (nonnegative number),
+and `rounds` (integer). Nancy defaults to 3 rounds and accepts 1–5; Grill defaults
+to 3 and accepts 1–10. Those defaults apply at runtime, not as schema defaults.
+Other direct modes accept only null/omitted `rounds`. All require at least three
+distinct configured members except Grill, which requires two.
+
+For ask/start, only `prompt` (string) is required. `participants` is a nullable
+string array (omitted: roster), `request_id` a nullable UUID string, and `confirm`
+a boolean with advertised default false. Tournament start additionally accepts
+nullable `jury` (string, runtime default `judge`, or `peers`) and `entry_tokens`
+(integer). Its advertised integer minimum is 0 with no maximum; runtime accepts
+256–8192. Confirmation requires both `run_id` (UUID string) and `confirm`
+(boolean, no default). Status/result/cancel require only `run_id`. Roster/history
+accept empty objects. Unknown fields are rejected on every tool.
+
+Roster returns `room`, `participants`, `freeModelsNotice`, `models`, `dailySpend`,
+and `trophies`. Legacy successful answers also include `droppedMembers` and
+`modelChecks`. Question answers include `runId`, `kind: "question"`, `status`,
+`participants`, estimates/reservations, `expiresAt`, `reservationPolicy`, `work`,
+`usage`, `replies`, and `errors`. Full replies appear on start, confirm, status,
+cancel, result and history. Question `usage` has `calls`, `costUsd`, `unknownCalls`;
+tournament/direct usage also has `inputTokens` and `outputTokens`. `work` has
+`queued`, `running`, `completed`, `failed`, and `cancelled`. Tournament summaries
+also include `contestId`, `phase`, `round`, `replay`; peer summaries add `jury`,
+`votingCalls`, `modelCalls`. Their `errors` are code strings. Tournament results
+add nullable `champion`, `winnerPlan`, `placements`, `rankings`, full `markdown`,
+and optional `juryRule`. In-progress result reads return `NOT_READY`.
+
+Legacy statuses are `pending_confirmation`, `running`, `complete`, `failed`,
+`expired`, `cancelled`, plus the quota-blocked delivery state described above.
+Direct statuses are `COMPLETE`, `PARTIAL`, `FAILED`, `STOPPED`; their extensible
+success envelope includes `summary`, `findings`, `placements`, `revised_plan`,
+`champion_answer`, `warnings`, `terminal_reason`, `cost`, `max_usd`,
+`worst_case_usd`, `options`, `report_path`, and `result_recovery`, plus each mode's
+native evidence. `max_usd` is 0 when omitted. `DAILY_MAX_REACHED` can mean either
+the direct call ceiling or daily admission cap; `COST_UNKNOWN` refuses unpriceable
+work even with a ceiling. `CONFIG_INVALID` covers missing keys or unresolved
+aliases; `INVALID_COMMAND` covers disabled self-confirmation. Large answers use
+the truncation envelope instead of their usual success/error shape.

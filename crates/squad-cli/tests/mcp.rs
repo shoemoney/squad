@@ -3034,10 +3034,12 @@ fn e2e_artifact_identity() {
 #[tokio::test]
 async fn stdio_quota_barrier_exposes_reset_and_never_substitutes_paid_work() {
     let provider = FakeOpenRouter::start().await;
-    provider.catalog(json!({"data":([MODEL,JUDGE].map(|id| json!({
-        "id":id,"context_length":2000000,"top_provider":{"max_completion_tokens":100000},
-        "pricing":{"prompt":"0","completion":"0"}
-    })))})).await;
+    provider
+        .catalog(json!({"data":([MODEL,JUDGE].map(|id| json!({
+            "id":id,"context_length":2000000,"top_provider":{"max_completion_tokens":100000},
+            "pricing":{"prompt":"0","completion":"0"}
+        })))}))
+        .await;
     let reset = (chrono::Utc::now() + chrono::Duration::hours(2)).timestamp_millis();
     Mock::given(method("POST")).and(path("/api/v1/chat/completions"))
         .respond_with(ResponseTemplate::new(429).set_body_json(json!({"error":{
@@ -3047,22 +3049,55 @@ async fn stdio_quota_barrier_exposes_reset_and_never_substitutes_paid_work() {
     let root = tempfile::tempdir().unwrap();
     let mut command = configured_squad(root.path(), &provider);
     let mut client = StdioMcp::start(&mut command).await;
-    let start = client.tool("squad_ask", json!({"prompt":"Explain rollback", "participants":["a"]})).await;
+    let start = client
+        .tool(
+            "squad_ask",
+            json!({"prompt":"Explain rollback", "participants":["a"]}),
+        )
+        .await;
     let blocked = tokio::time::timeout(Duration::from_secs(15), async {
         loop {
             let status = client.tool("squad_contest_status", run_args(&start)).await;
-            if status["status"] == "blocked_by_free_quota" { break status; }
+            if status["status"] == "blocked_by_free_quota" {
+                break status;
+            }
             sleep(Duration::from_millis(20)).await;
         }
-    }).await.unwrap();
+    })
+    .await
+    .unwrap();
     assert_eq!(blocked["freeQuota"]["code"], "FREE_QUOTA_EXHAUSTED");
     assert_eq!(blocked["freeQuota"]["paid_continuation"], false);
-    assert_eq!(chrono::DateTime::parse_from_rfc3339(blocked["freeQuota"]["reset_at"].as_str().unwrap()).unwrap().timestamp_millis(), reset);
-    let refusal = client.tool_error("squad_grill", json!({"subject":"plan", "members":["a","b"]})).await;
+    assert_eq!(
+        chrono::DateTime::parse_from_rfc3339(blocked["freeQuota"]["reset_at"].as_str().unwrap())
+            .unwrap()
+            .timestamp_millis(),
+        reset
+    );
+    let refusal = client
+        .tool_error(
+            "squad_grill",
+            json!({"subject":"plan", "members":["a","b"]}),
+        )
+        .await;
     assert_eq!(refusal["code"], "FREE_QUOTA_EXHAUSTED");
-    let before = provider.server.received_requests().await.unwrap().iter().filter(|r| r.url.path().ends_with("/chat/completions")).count();
+    let before = provider
+        .server
+        .received_requests()
+        .await
+        .unwrap()
+        .iter()
+        .filter(|r| r.url.path().ends_with("/chat/completions"))
+        .count();
     sleep(Duration::from_millis(100)).await;
-    let after = provider.server.received_requests().await.unwrap().iter().filter(|r| r.url.path().ends_with("/chat/completions")).count();
+    let after = provider
+        .server
+        .received_requests()
+        .await
+        .unwrap()
+        .iter()
+        .filter(|r| r.url.path().ends_with("/chat/completions"))
+        .count();
     assert_eq!(before, after);
     client.tool("squad_contest_cancel", run_args(&start)).await;
     client.finish().await;
@@ -3071,43 +3106,77 @@ async fn stdio_quota_barrier_exposes_reset_and_never_substitutes_paid_work() {
 #[tokio::test]
 async fn stdio_large_history_is_bounded_and_readable_without_new_generation() {
     let provider = FakeOpenRouter::start().await;
-    provider.catalog(json!({"data":([MODEL,JUDGE].map(|id| json!({
-        "id":id,"context_length":2000000,"top_provider":{"max_completion_tokens":100000},
-        "pricing":{"prompt":"0","completion":"0"}
-    })))})).await;
-    provider.generation(fake_openrouter::GENERATION, json!({"total_cost":0})).await;
+    provider
+        .catalog(json!({"data":([MODEL,JUDGE].map(|id| json!({
+            "id":id,"context_length":2000000,"top_provider":{"max_completion_tokens":100000},
+            "pricing":{"prompt":"0","completion":"0"}
+        })))}))
+        .await;
+    provider
+        .generation(fake_openrouter::GENERATION, json!({"total_cost":0}))
+        .await;
     let reply = "Review evidence 🔑 ".repeat(12000);
-    Mock::given(method("POST")).and(path("/api/v1/chat/completions"))
-        .respond_with(fake_openrouter::raw_sse(fake_openrouter::stream_body_chunked(&reply,"stop",4096))).mount(&provider.server).await;
+    Mock::given(method("POST"))
+        .and(path("/api/v1/chat/completions"))
+        .respond_with(fake_openrouter::raw_sse(
+            fake_openrouter::stream_body_chunked(&reply, "stop", 4096),
+        ))
+        .mount(&provider.server)
+        .await;
     let root = tempfile::tempdir().unwrap();
     let mut client = StdioMcp::start(&mut configured_squad(root.path(), &provider)).await;
-    let start = client.tool("squad_ask", json!({"prompt":"Explain rollback","participants":["a"]})).await;
+    let start = client
+        .tool(
+            "squad_ask",
+            json!({"prompt":"Explain rollback","participants":["a"]}),
+        )
+        .await;
     assert_eq!(start["status"], "running", "{start}");
     let mut last_history = Value::Null;
     let marker = tokio::time::timeout(Duration::from_secs(15), async {
         loop {
-            let response = client.tool_response("squad_contests_list",json!({})).await;
-            assert!(serde_json::to_vec(&response).unwrap().len() <= 128*1024);
+            let response = client.tool_response("squad_contests_list", json!({})).await;
+            assert!(serde_json::to_vec(&response).unwrap().len() <= 128 * 1024);
             let value = &response["structuredContent"];
             last_history = value.clone();
-            if value["truncated"] == true { break value.clone(); }
+            if value["truncated"] == true {
+                break value.clone();
+            }
             sleep(Duration::from_millis(20)).await;
         }
-    }).await.unwrap_or_else(|_| panic!("History did not grow: {last_history}"));
-    let before = provider.server.received_requests().await.unwrap().iter().filter(|r| r.url.path().ends_with("/chat/completions")).count();
+    })
+    .await
+    .unwrap_or_else(|_| panic!("History did not grow: {last_history}"));
+    let before = provider
+        .server
+        .received_requests()
+        .await
+        .unwrap()
+        .iter()
+        .filter(|r| r.url.path().ends_with("/chat/completions"))
+        .count();
     let mut args = marker["next_call"]["arguments"].clone();
     let mut recovered = String::new();
     loop {
         let chunk = client.tool("squad_result_read", args).await;
         recovered.push_str(chunk["data"].as_str().unwrap());
-        if chunk["done"] == true { break; }
+        if chunk["done"] == true {
+            break;
+        }
         args = chunk["next_call"]["arguments"].clone();
     }
     let original: Value = serde_json::from_str(&recovered).unwrap();
     let run = &original["structuredContent"]["runs"][0];
     assert_eq!(run["runId"], start["runId"]);
     assert_eq!(run["replies"][0]["reply"], reply);
-    let after = provider.server.received_requests().await.unwrap().iter().filter(|r| r.url.path().ends_with("/chat/completions")).count();
-    assert_eq!(before,after);
+    let after = provider
+        .server
+        .received_requests()
+        .await
+        .unwrap()
+        .iter()
+        .filter(|r| r.url.path().ends_with("/chat/completions"))
+        .count();
+    assert_eq!(before, after);
     client.finish().await;
 }

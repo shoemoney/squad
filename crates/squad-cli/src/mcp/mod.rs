@@ -1,8 +1,8 @@
 //! Built-in MCP adapter. The core room owns execution, persistence and billing.
 pub mod backend;
 pub mod http;
-mod tasks;
 mod responses;
+mod tasks;
 pub mod types;
 use rmcp::{
     model::*,
@@ -145,9 +145,8 @@ impl SquadMcp {
                     );
                     value["modelChecks"] = json!(checks);
                 }
-                match self.backend.quota_reset().await {
-                    Ok(reset) => backend::annotate_quota(&mut value, reset),
-                    Err(error) => return self.backend.redact_result(result(Err(error))),
+                if let Err(error) = self.backend.annotate_quotas(&mut value).await {
+                    return self.backend.redact_result(result(Err(error)));
                 }
                 Ok(value)
             }
@@ -169,11 +168,13 @@ impl SquadMcp {
             .spawn(async move { backend.mode(name, args, ctx).await })
             .await
         {
-            Ok(Ok(value)) if value["code"] == "FREE_QUOTA_EXHAUSTED" => CallToolResult::structured_error(value),
+            Ok(Ok(value)) if value["code"] == "FREE_QUOTA_EXHAUSTED" => {
+                CallToolResult::structured_error(value)
+            }
             Ok(Ok(mut value)) => {
                 direct_recovery_notice(&mut value);
                 CallToolResult::structured(value)
-            },
+            }
             Ok(Err(error)) => {
                 let fix = if error.message.starts_with(backend::ALIAS_PIN_REQUIRED) {
                     None
@@ -365,8 +366,14 @@ impl SquadMcp {
         self.result(self.backend.cancel(args).await).await
     }
 
-    #[tool(description = "Read at most 4096 UTF-8 bytes of a retained RESPONSE_TRUNCATED snapshot. Concatenate data in offset order and parse as the original JSON CallToolResult. Use next_offset until done. Snapshots expire after five minutes, capacity eviction or restart; save chunks now. Never starts generation or paid work.", annotations(read_only_hint = true, idempotent_hint = true))]
-    async fn squad_result_read(&self, Parameters(args): Parameters<types::ReadResultArgs>) -> CallToolResult {
+    #[tool(
+        description = "Read at most 4096 UTF-8 bytes of a retained RESPONSE_TRUNCATED snapshot. Concatenate data in offset order and parse as the original JSON CallToolResult. Use next_offset until done. Snapshots expire after five minutes, capacity eviction or restart; save chunks now. Never starts generation or paid work.",
+        annotations(read_only_hint = true, idempotent_hint = true)
+    )]
+    async fn squad_result_read(
+        &self,
+        Parameters(args): Parameters<types::ReadResultArgs>,
+    ) -> CallToolResult {
         self.backend.read_response(args)
     }
 
@@ -668,14 +675,26 @@ mod boundary_tests {
         let key = format!("sk-or-v1-{}", "a".repeat(64));
         let config = SquadConfig::load_with_env(
             &squad_protocol::config::LoadOptions {
-                env_file: None, data_dir: None, working_dir: root.path().into(),
-                config_dir: None, default_data_dir: root.path().join("data"),
+                env_file: None,
+                data_dir: None,
+                working_dir: root.path().into(),
+                config_dir: None,
+                default_data_dir: root.path().join("data"),
             },
             &std::collections::BTreeMap::from([("OPENROUTER_API_KEY".into(), key.clone())]),
-        ).unwrap();
+        )
+        .unwrap();
         let server = SquadMcp::new(Arc::new(Backend::new(Ok(config), false)));
-        for value in [Ok(json!({"markdown": format!("Original brief: {key}"), "rankings": [{"reason": key}]})),
-            Err(BackendError {code: squad_protocol::ErrorCode::NOT_READY, message: key.clone(), recovery: None})] {
+        for value in [
+            Ok(
+                json!({"markdown": format!("Original brief: {key}"), "rankings": [{"reason": key}]}),
+            ),
+            Err(BackendError {
+                code: squad_protocol::ErrorCode::NOT_READY,
+                message: key.clone(),
+                recovery: None,
+            }),
+        ] {
             let wire = serde_json::to_string(&server.result(value).await).unwrap();
             assert!(!wire.contains(&key), "stored credential reached MCP");
             assert!(wire.contains("[REDACTED]"));
@@ -692,8 +711,16 @@ mod recovery_limit_tests {
         direct_recovery_notice(&mut answer);
         assert_eq!(answer["result_recovery"]["durable_mcp"], false);
         assert_eq!(answer["result_recovery"]["task_retention_seconds"], 300);
-        assert!(answer["result_recovery"]["instructions"].as_str().unwrap().contains("Save"));
-        assert_eq!(answer["result_recovery"]["report_path"], "/tmp/synthetic-report.md");
+        assert!(
+            answer["result_recovery"]["instructions"]
+                .as_str()
+                .unwrap()
+                .contains("Save")
+        );
+        assert_eq!(
+            answer["result_recovery"]["report_path"],
+            "/tmp/synthetic-report.md"
+        );
     }
 }
 fn direct_recovery_notice(answer: &mut Value) {
@@ -701,4 +728,16 @@ fn direct_recovery_notice(answer: &mut Value) {
         "durable_mcp":false,"task_retention_seconds":300,"report_path":answer["report_path"],
         "instructions":"Save this complete answer and report_path now. Full direct results cannot be fetched through MCP after task expiry, eviction or server restart. A server operator with filesystem access can read the saved report under squad-mcp-reports; MCP-only clients need their own saved copy. Repeating a review starts new potentially paid work and needs fresh authorization."
     });
+}
+
+#[cfg(test)]
+mod approval_docs_tests {
+    #[test]
+    fn question_approval_docs_name_the_programmatic_path() {
+        let docs = include_str!("../../../../docs/mcp.md");
+        let intro = docs.split("## Local clients over stdio").next().unwrap();
+        assert!(intro.contains("Question previews require MCP approval"));
+        assert!(!intro.contains("A human must confirm pending estimates in the TUI"));
+        assert!(intro.contains("--allow-self-confirm"));
+    }
 }

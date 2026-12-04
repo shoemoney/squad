@@ -150,7 +150,7 @@ impl Backend {
         if confirm && !self.allow_self_confirm {
             return Err(BackendError::new(
                 ErrorCode::INVALID_COMMAND,
-                "MCP self-confirmation is disabled. Restart with --allow-self-confirm only after operator authorization. A human can also confirm tournament previews in the TUI.",
+                "MCP self-confirmation is disabled. Restart with --allow-self-confirm only after operator authorization. Only tournament previews can also be confirmed in the TUI; ordinary-question previews require MCP approval.",
             ));
         }
         Ok(())
@@ -229,12 +229,39 @@ impl Backend {
         Ok(slot)
     }
 
-    pub async fn quota_reset(&self) -> Result<Option<DateTime>, BackendError> {
+    async fn quota_reset(&self, id: EventId) -> Result<Option<DateTime>, BackendError> {
         let slot = self.room.lock().await;
         match &*slot {
-            RoomSlot::Open(room) => room.free_quota_reset().await.map_err(|e| BackendError::new(e.code, "Could not read free quota reset.")),
+            RoomSlot::Open(room) => room
+                .free_quota_reset(Some(id))
+                .await
+                .map_err(|e| BackendError::new(e.code, "Could not read free quota reset.")),
             _ => Ok(None),
         }
+    }
+
+    pub async fn annotate_quotas(&self, value: &mut Value) -> Result<(), BackendError> {
+        if let Some(runs) = value.get_mut("runs").and_then(Value::as_array_mut) {
+            for run in runs {
+                self.annotate_run_quota(run).await?;
+            }
+        } else {
+            self.annotate_run_quota(value).await?;
+        }
+        Ok(())
+    }
+    async fn annotate_run_quota(&self, value: &mut Value) -> Result<(), BackendError> {
+        if value["status"] != "running" || value["work"]["queued"].as_u64().unwrap_or(0) == 0 {
+            return Ok(());
+        }
+        let id = value
+            .get("contestId")
+            .filter(|v| !v.is_null())
+            .unwrap_or(&value["runId"]);
+        if let Some(id) = id.as_str().and_then(|s| s.parse().ok()) {
+            annotate_quota(value, self.quota_reset(id).await?);
+        }
+        Ok(())
     }
 
     pub async fn startup_checks(&self) -> Option<squad_core::ping::PingReport> {
@@ -1032,16 +1059,21 @@ mod command_tests {
 }
 
 pub(super) fn annotate_quota(value: &mut Value, reset: Option<DateTime>) {
-    let Some(reset) = reset else { return; };
+    let Some(reset) = reset else {
+        return;
+    };
     if let Some(runs) = value.get_mut("runs").and_then(Value::as_array_mut) {
-        for run in runs { annotate_quota(run, Some(reset)); }
+        for run in runs {
+            annotate_quota(run, Some(reset));
+        }
     }
     if value["status"] == "running" && value["work"]["queued"].as_u64().unwrap_or(0) > 0 {
         if value["work"]["running"].as_u64().unwrap_or(0) == 0 {
             value["status"] = json!("blocked_by_free_quota");
         }
         let mut quota = quota_response(reset);
-        quota["next_call"] = json!({"name":"squad_contest_status", "arguments":{"run_id":value["runId"]}});
+        quota["next_call"] =
+            json!({"name":"squad_contest_status", "arguments":{"run_id":value["runId"]}});
         value["freeQuota"] = quota;
     }
 }
@@ -1069,7 +1101,10 @@ mod quota_tests {
         assert_eq!(blocked["freeQuota"]["code"], "FREE_QUOTA_EXHAUSTED");
         assert_eq!(blocked["freeQuota"]["reset_at"], json!(reset));
         assert_eq!(blocked["freeQuota"]["paid_continuation"], false);
-        assert_eq!(blocked["freeQuota"]["next_call"]["name"], "squad_contest_status");
+        assert_eq!(
+            blocked["freeQuota"]["next_call"]["name"],
+            "squad_contest_status"
+        );
         assert_eq!(value["runs"][1]["status"], "complete");
         assert!(value["runs"][1].get("freeQuota").is_none());
     }
