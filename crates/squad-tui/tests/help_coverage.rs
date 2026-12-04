@@ -28,6 +28,22 @@ fn text(t: &Terminal<TestBackend>) -> String {
         .map(|c| c.symbol())
         .collect()
 }
+fn registered_help_keys(label: &str) -> bool {
+    help::bindings::parse(label).is_some()
+        || (label.contains(" / ")
+            && label
+                .split(" / ")
+                .all(|key| !key.is_empty() && help::bindings::parse(key).is_some()))
+}
+#[test]
+fn help_key_groups_validate_every_advertised_key() {
+    for valid in ["Left / Right / Home / End", "Backspace / Delete", "Up / Down"] {
+        assert!(registered_help_keys(valid), "{valid}");
+    }
+    for invalid in ["Left / unknown", "unknown / Right", "Left / ", " / Right"] {
+        assert!(!registered_help_keys(invalid), "{invalid}");
+    }
+}
 #[test]
 fn help_coverage_every_context_renders_and_keys_resolve() {
     for &ctx in HelpContext::ALL {
@@ -42,7 +58,7 @@ fn help_coverage_every_context_renders_and_keys_resolve() {
             "{ctx:?}"
         );
         for (key, _) in topic.keys {
-            assert!(help::bindings::parse(key).is_some(), "{ctx:?}: {key}");
+            assert!(registered_help_keys(key), "{ctx:?}: {key}");
         }
         for (w, h) in [(80, 24), (120, 40)] {
             let mut terminal = Terminal::new(TestBackend::new(w, h)).unwrap();

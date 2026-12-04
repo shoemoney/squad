@@ -56,7 +56,18 @@ checkout. It does not invalidate the earlier clean-checkout comparisons.
 
 ## Gate repairs
 
-Strict help discovery/contracts/key-fixture, intended palette golden and TUI
-inventory regeneration are pending their individual green/push checkpoints.
+Help repair: the three failures are branch-caused by its inline session_edits
+module (SessionRename/Delete), not the paid footer text. audit.py now discovers
+inline modules as well as files. Only the two reviewed surface contracts were
+added (716→718); the generated audit adds those two rows and totals only.
+The test fixture accepts a grouped key label only when every component parses;
+negative cases reject unknown/empty components. The canonical single-binding
+parser and help text stay unchanged. All93 help tests pass, including the
+synthetic unreviewed-state rejection and new grouped-key negatives.
+Evidence: /tmp/paid-r5-trunk-comparison.log, /tmp/paid-r5-branch-before.log,
+/tmp/paid-r5-help-green.log. No help-owner text handoff is needed.
+
+Intended palette golden and TUI inventory regeneration are pending their
+individual green/push checkpoints.
 
 unverified

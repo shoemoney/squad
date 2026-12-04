@@ -6,7 +6,7 @@ F1 before describes the integration base. F1 after describes this branch. A topi
 
 This inventory includes dynamic terminal-reason assignment sites explicitly: their possible values are not closed enums. It does not claim those values are exhaustively enumerable. MCP rows are static error construction sites; propagated runtime messages are represented by protocol refusal rows.
 
-Total source states/sites: 774. surface: 91; phase: 204; selection: 4; refusal: 70; recovery: 24; detail: 38; ping-failure: 14; readiness: 4; menu-action: 19; setup: 67; terminal: 86; terminal-call: 43; mcp: 110.
+Total source states/sites: 776. surface: 93; phase: 204; selection: 4; refusal: 70; recovery: 24; detail: 38; ping-failure: 14; readiness: 4; menu-action: 19; setup: 67; terminal: 86; terminal-call: 43; mcp: 110.
 
 | State | How reached / source | F1 before | F1 after | Footer names working keys? | Visible way out? |
 |---|---|---|---|---|---|
@@ -46,6 +46,8 @@ Total source states/sites: 774. surface: 91; phase: 204; selection: 4; refusal: 
 | surface/Settings | F1 routing or /help settings; help/content/room.rs | settings | settings | Context controls listed in topic; F1/? where interactive; fatal startup exits print repair | Esc closes help and restores originating state; Ctrl+C exits |
 | surface/StatusDetails | F1 routing or /help status-details; help/content/room.rs | status-details | status-details | Context controls listed in topic; F1/? where interactive; fatal startup exits print repair | Esc closes help and restores originating state; Ctrl+C exits |
 | surface/Sessions | F1 routing or /help sessions; help/content/room.rs | sessions | sessions | Context controls listed in topic; F1/? where interactive; fatal startup exits print repair | Esc closes help and restores originating state; Ctrl+C exits |
+| surface/SessionRename | F1 routing or /help session-rename; help/mod.rs: content::session_edits | session-rename | session-rename | Context controls listed in topic; F1/? where interactive; fatal startup exits print repair | Esc closes help and restores originating state; Ctrl+C exits |
+| surface/SessionDelete | F1 routing or /help session-delete; help/mod.rs: content::session_edits | session-delete | session-delete | Context controls listed in topic; F1/? where interactive; fatal startup exits print repair | Esc closes help and restores originating state; Ctrl+C exits |
 | surface/Transcript | F1 routing or /help transcript; help/content/room.rs | transcript | transcript | Context controls listed in topic; F1/? where interactive; fatal startup exits print repair | Esc closes help and restores originating state; Ctrl+C exits |
 | surface/Search | F1 routing or /help search; help/content/room.rs | search | search | Context controls listed in topic; F1/? where interactive; fatal startup exits print repair | Esc closes help and restores originating state; Ctrl+C exits |
 | surface/Typeahead | F1 routing or /help typeahead; help/content/room.rs | typeahead | typeahead | Context controls listed in topic; F1/? where interactive; fatal startup exits print repair | Esc closes help and restores originating state; Ctrl+C exits |
