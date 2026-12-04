@@ -1402,9 +1402,13 @@ async fn revote_wire_shapes_preserve_valid_whitespace_and_flag_invalid_cycles() 
                 .collect::<Vec<_>>();
             assert!(!errors.is_empty());
             assert!(
-                errors
-                    .iter()
-                    .all(|e| e.text.as_str().contains(expected_rule)),
+                errors.iter().all(|e| matches!(
+                    e.public_cause(),
+                    Some(PublicCause::InvalidOutput {
+                        format: OutputFormat::Survey,
+                        cut_off: false
+                    })
+                ) && !e.text.as_str().contains(expected_rule)),
                 "{shape:?}: {errors:?}"
             );
         }
