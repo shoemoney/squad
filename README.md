@@ -329,6 +329,8 @@ The saved document leads with the answer. Supporting evidence and Run details st
 
 <sub>🎞️ 1.0 candidate, synthetic offline fixture. `squad theme` lists or creates themes. [Open the GIF file](docs/media/v1.0.0/themes.gif)</sub>
 
+**Controls:** open `/theme`, use Up and Down to preview, Enter to keep and save, Esc to restore your previous theme. [All themes, credits and custom themes](THEMES.md)
+
 </details>
 
 ## 💸 Pricing and limits
@@ -545,9 +547,9 @@ Homebrew installs the published stable formula; the tap has no beta formula. No 
 
 ```mermaid
 flowchart TD
-    A[✅ Shipped] --> B[🔨 Now: 1.0.0]
-    B --> C[⬜ Next]
-    C --> D[⬜ Later]
+    A[✅ Shipped<br/>chain, fail-over] --> B[🔨 Now<br/>1.0.0 qualification]
+    B --> C[⬜ Next<br/>ARM64, plain mode]
+    C --> D[⬜ Later<br/>seats, media, web]
     D ~~~ Z1[" "] ~~~ Z2[" "]
     style Z1 fill:none,stroke:none
     style Z2 fill:none,stroke:none
