@@ -1,0 +1,237 @@
+{
+  "manifest": {
+    "pty_harness": "/tmp/squad-tui-final-release-candidate-r2/pty-kit",
+    "pty_harness_sha256": "3695303e7bd5f7353575e36e2e74754c08fc2e5d54cf702ac2f27a569e6f54a0",
+    "binary": "/private/tmp/squad-tui-final-release-candidate-r2/squad",
+    "binary_sha256": "ac3ebad02f15b8fed068d8a4ea71bf532c8d97780c785c9dc3065789c1224c8c",
+    "provider_sha256": "fbbbfc5050ce2b1343c90e97c730ee2cddc1dc7b46b7f252667e854b2c5dcc5a",
+    "driver_sha256": "61e3e17d7488c582794b08847206745606796a06701a9c3cb9a6c9ea08610e99",
+    "inventory_sha256": "83b39cb2d20a3a456417275d0e2b372c5cf0787693b1ec27020026dea8890165",
+    "candidate_source": "625400a2fd2438285f990592b08754896d934ba2",
+    "workspace_revision": "625400a2fd2438285f990592b08754896d934ba2",
+    "fast": false,
+    "installed": false,
+    "review_state_compiled": true,
+    "host": {
+      "system": "Darwin",
+      "machine": "arm64"
+    },
+    "candidate_path_source": "argument",
+    "review_capability_detection": "compiled SQUAD_REVIEW_STATE literal",
+    "candidate_version": "squad 0.9.0-beta.1 (commit 625400a2fd2438285f990592b08754896d934ba2; built 2026-12-04T02:24:40Z; target aarch64-apple-darwin)",
+    "suite_files_sha256": {
+      "scripts/e2e/SLICE-CONTRACT.md": "b9d79acefe86ef65c9b754c3878f122841253118c778eb341610fd54f2d4ecd9",
+      "scripts/e2e/mappings/slice_d.json": "208bbbdb04cb215201667d327d1d3cdbe855d29176d3237d11d1c537f557f120",
+      "scripts/e2e/run-tui.sh": "7d26641e9cd0326272b74cf1604f4ea46c739d906ecdbff63c6bb46635a77d9c",
+      "scripts/e2e/tui.py": "61e3e17d7488c582794b08847206745606796a06701a9c3cb9a6c9ea08610e99",
+      "scripts/e2e/tui_collect.py": "cb035455cb4d8a334892513865782b9847f5603a75360c8326010d6e61616418",
+      "scripts/e2e/tui_inventory.py": "0a8d8ed20583c61e8c13af3beb45fffd4ab77b12c84518a2ea50e1175c721bd6",
+      "scripts/e2e/tui_slice_a.json": "62d79755f52f2831818d150c4293680742e0d49c28f7d257b37f73357416d895",
+      "scripts/e2e/tui_slice_a.py": "b0c8784ffbc59ed7321bdcbff567459392373ea7bb04d992ebde07896cbeb648",
+      "scripts/e2e/tui_slice_b.json": "0f36653dd09a1b5858c78ddc74f61ce545e7aad5efc757378e735071d2a45d01",
+      "scripts/e2e/tui_slice_b.py": "8a1f33ba4fdf848c86f81a284e23657bdc1adbc4f5504adddffa9542cee5604b",
+      "scripts/e2e/tui_slice_c.json": "1fb3bcd53a9b899bfae8683e6679bdbcde95a3ce9ee7e2b86ffbf67537741a62",
+      "scripts/e2e/tui_slice_c.py": "8a3f7cc7a5be93038fd28c3c6715c24b2aefaa955a9960fce0c8e37a6db5acd4",
+      "scripts/e2e/tui_slice_d.py": "e3a73e2f0573fbe83fc158ab1cdd13a54410bf540af67b27e064541895ead26e",
+      "scripts/e2e/tui_slices.py": "45099538327d73628d224a1dc3740090cc2062ee418ce0d324422d1973feea9a",
+      "scripts/review-kit/check-output.py": "dfe16899a8f2701aabc4333f4a544fbff16b88c864148183594e37530f675f08",
+      "scripts/review-kit/contrast.py": "3be7e093e768d144e8ec838c5aef6585710b4eb44696b3e776e4bdc7b80e6c9a",
+      "scripts/review-kit/diff-dir.sh": "d176186f000813465c21155f15443171addd1979ea80495df1d7e1d50de7258e",
+      "scripts/review-kit/diff.py": "fa2b1263b076e4bae1850f3da9442ae70e82ba839ab9e399f1abcb498aee4112",
+      "scripts/review-kit/diff.sh": "8a9480cb77f65f02b23422f1637c1cc173e9b076d8e425a7ad1dc963b5690314",
+      "scripts/review-kit/drive.py": "e38f3b8952c4e3fc159545bc6afef71bf2ef6c0b979113f675fbc618cf6fb3e8",
+      "scripts/review-kit/drive.sh": "3733c9c9031e66c594bd6e2eba6448e3cc3963f4895ac9d86072fb2ea1dcd91c",
+      "scripts/review-kit/modes_b.py": "5ad9acf4c7b927e83662beb1112b6842e897787729759511d169d1557bed076d",
+      "scripts/review-kit/modes_b_provider.py": "cfe09c27f80c9604ef31ef68bbd6b5bb81f1ec265549841c75f242777b998066",
+      "scripts/review-kit/modes_b_resume.py": "e2d1b5d2de963cf0d8e06b2412fa14ae323a7339946cc62f8624ca8904a2ae97",
+      "scripts/review-kit/pin.json": "e1ad000edd46aeaca6145605e6a311b847a626ec25c0a7cc8873e7b02cdcc511",
+      "scripts/review-kit/provider.py": "3bbddf80f27bc355299b5ce3ef9f588fed44174db093c5307a10c4ebcb76fd2d",
+      "scripts/review-kit/r9-theme-plain.py": "6c8d1495813d2975985d120645be9e970e93d8f435b9576a9ddf307e6f59fc48",
+      "scripts/review-kit/r9_reader.py": "1f52373705383e9c2a74b5c2db6b2ea935b5e4518c42c3d33d669b37f07c5552",
+      "scripts/review-kit/record.py": "3f8549d3f5a692dc7f3aaaefc24b18209698818d0f475b6c35a1e62ffa4b45cf",
+      "scripts/review-kit/test_modes_a.py": "169a78aef63513b3763440a698f9831d99eb24b74fd9b6b7e9d40cb83a0b182c",
+      "scripts/review-kit/test_modes_b.py": "51d81317594211b90b3c3ec5bed6d9d3626ffc77427f2d9932e46f13b738bd1a",
+      "scripts/review-kit/v2/core.py": "994b928e0c16aadab71ebb47c7b51e1e32c2d2d133d91299815372fca693ba1f",
+      "scripts/review-kit/v2/drive.py": "40bd25c9d3fa6bb20dd31a22b3ab2190a3459e8081c5d701412c1c2ba4133f8d",
+      "scripts/review-kit/v2/egress.py": "96fed194190a756f718abe9caf8935afad6636eb8ce6bf5430f1f3a835d473fb",
+      "scripts/review-kit/v2/harness.py": "23bd1db0ba80a8de7c835eebe461f82a32788136b0ea99e5ccb0e6a877e8e7df",
+      "scripts/review-kit/v2/journeys.py": "680cbf887d1aad128db4a92437046b5220cc58803c8e160d96f7e8c39e9c7392",
+      "scripts/review-kit/v2/mac_capture.py": "aa016f3d742df062f99acb9084b24e8e6bc7445025fcd8a9f4010990f42cb448",
+      "scripts/review-kit/v2/modes_a.py": "55bf12f5ef429d8a94bdde907b37e78fecbefe3f3d9ebc31a7cb3e492ff8a717",
+      "scripts/review-kit/v2/modes_c.py": "914b943c3957cf450745ca6a95ee96b0eba3dd29eea657a8f37ee51b61a22556",
+      "scripts/review-kit/v2/pack_modes_a.py": "1833bb0b0b54a4f93fe352f33d6586db79af3383add122baf4870e747658b911",
+      "scripts/review-kit/v2/pack_modes_c.py": "3729588b8ad0b453693dc4db60fa6e092129022684e60e55d0df349544eacb93",
+      "scripts/review-kit/v2/run-all.sh": "30155180234cb710ffde452b6650f2d541d250271bf8a44f65378d2b76adc758",
+      "scripts/review-kit/v2/scenarios.json": "0080272c18c927bd659ef9433abfd26dd6ce87f70dad1bd1258eb3533b12f139",
+      "scripts/review-kit/v2/test_modes_c.py": "d76921e26a1157e7d1c700d4e065338fac2ee89d55d66b36a35235ff36119646",
+      "scripts/review-kit/v2/test_tools.py": "35b03bb0e7f7e61ad5fefa77838fd7488dde8fc2b5aa6549d07bbf8d7c547887",
+      "scripts/review-kit/v2/transcript.py": "13b84f655f82c4c0a00d51b01ea46be5e200baeac03f90cd06415f96d65013d1"
+    }
+  },
+  "features": [
+    {
+      "feature_id": "tui-binding-global-f5-grid",
+      "status": "PASS",
+      "sizes": [
+        [
+          80,
+          24
+        ],
+        [
+          120,
+          36
+        ]
+      ],
+      "journeys": [
+        "slice-c:grid-collapse-(80, 24)",
+        "slice-c:grid-collapse-(120, 36)"
+      ]
+    },
+    {
+      "feature_id": "tui-binding-global-x-stop",
+      "status": "PASS",
+      "sizes": [
+        [
+          80,
+          24
+        ],
+        [
+          120,
+          36
+        ]
+      ],
+      "journeys": [
+        "slice-c:stop-reply-(80, 24)",
+        "slice-c:stop-reply-enter-(80, 24)",
+        "slice-c:stop-reply-(120, 36)",
+        "slice-c:stop-reply-enter-(120, 36)"
+      ]
+    },
+    {
+      "feature_id": "tui-help-case",
+      "status": "PASS",
+      "sizes": [
+        [
+          80,
+          24
+        ],
+        [
+          120,
+          36
+        ]
+      ],
+      "journeys": [
+        "slice-c:case-card-(80, 24)",
+        "slice-c:case-card-(120, 36)"
+      ]
+    },
+    {
+      "feature_id": "tui-help-patch-running",
+      "status": "PASS",
+      "sizes": [
+        [
+          80,
+          24
+        ],
+        [
+          120,
+          36
+        ]
+      ],
+      "journeys": [
+        "slice-c:patch-running-(80, 24)",
+        "slice-c:patch-running-(120, 36)"
+      ]
+    },
+    {
+      "feature_id": "tui-help-reports",
+      "status": "PASS",
+      "sizes": [
+        [
+          80,
+          24
+        ],
+        [
+          120,
+          36
+        ]
+      ],
+      "journeys": [
+        "slice-c:report-tournament-(80, 24)",
+        "slice-c:report-tournament-(120, 36)"
+      ]
+    },
+    {
+      "feature_id": "tui-hint-case-help",
+      "status": "PASS",
+      "sizes": [
+        [
+          80,
+          24
+        ],
+        [
+          120,
+          36
+        ]
+      ],
+      "journeys": [
+        "slice-a:report-debate-(80, 24)",
+        "slice-a:report-debate-(120, 36)"
+      ]
+    },
+    {
+      "feature_id": "tui-hint-case-pagedown",
+      "status": "PASS",
+      "sizes": [
+        [
+          80,
+          24
+        ],
+        [
+          120,
+          36
+        ]
+      ],
+      "journeys": [
+        "slice-a:report-debate-(80, 24)",
+        "slice-a:report-debate-(120, 36)"
+      ]
+    },
+    {
+      "feature_id": "tui-hint-grid-grid",
+      "status": "PASS",
+      "sizes": [
+        [
+          80,
+          24
+        ],
+        [
+          120,
+          36
+        ]
+      ],
+      "journeys": [
+        "slice-a:grid-(80, 24)",
+        "slice-a:grid-(120, 36)"
+      ]
+    },
+    {
+      "feature_id": "tui-hint-transcript-stop",
+      "status": "PASS",
+      "sizes": [
+        [
+          80,
+          24
+        ],
+        [
+          120,
+          36
+        ]
+      ],
+      "journeys": [
+        "slice-b:stop-(80, 24)",
+        "slice-b:stop-(120, 36)"
+      ]
+    }
+  ]
+}

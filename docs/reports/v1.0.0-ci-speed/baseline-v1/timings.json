@@ -1,0 +1,611 @@
+{
+  "run_id": 47164382717,
+  "run_attempt": 1,
+  "url": "https://github.com/shoemoney/squad/actions/runs/47164382717",
+  "head_sha": "3d8b4ab8b98ab48f4da1af97d73ec608bf083a9a",
+  "branch": "release-1.0.0",
+  "status": "completed",
+  "conclusion": "success",
+  "created_at": "2026-12-03T17:36:48Z",
+  "completed_at": "2026-12-03T20:12:43Z",
+  "updated_at": "2026-12-03T20:12:44Z",
+  "wall_seconds": 9355.0,
+  "completion_source": "latest job completed_at",
+  "jobs": [
+    {
+      "id": 144460300571,
+      "name": "setup (macos-latest)",
+      "status": "completed",
+      "conclusion": "success",
+      "runner": "squad-ci-macos",
+      "started_at": "2026-12-03T17:36:51Z",
+      "completed_at": "2026-12-03T17:41:17Z",
+      "seconds": 266.0,
+      "steps": [
+        {
+          "name": "Set up job",
+          "conclusion": "success",
+          "started_at": "2026-12-03T17:36:51Z",
+          "completed_at": "2026-12-03T17:36:53Z",
+          "seconds": 2.0
+        },
+        {
+          "name": "Run actions/checkout@v4",
+          "conclusion": "success",
+          "started_at": "2026-12-03T17:36:53Z",
+          "completed_at": "2026-12-03T17:36:56Z",
+          "seconds": 3.0
+        },
+        {
+          "name": "Test installer without host changes",
+          "conclusion": "success",
+          "started_at": "2026-12-03T17:36:56Z",
+          "completed_at": "2026-12-03T17:36:58Z",
+          "seconds": 2.0
+        },
+        {
+          "name": "Check installer shell on both platforms",
+          "conclusion": "success",
+          "started_at": "2026-12-03T17:36:58Z",
+          "completed_at": "2026-12-03T17:36:59Z",
+          "seconds": 1.0
+        },
+        {
+          "name": "Test Homebrew updater without network access",
+          "conclusion": "success",
+          "started_at": "2026-12-03T17:36:59Z",
+          "completed_at": "2026-12-03T17:37:01Z",
+          "seconds": 2.0
+        },
+        {
+          "name": "Run full setup with fixture credential",
+          "conclusion": "success",
+          "started_at": "2026-12-03T17:37:01Z",
+          "completed_at": "2026-12-03T17:41:09Z",
+          "seconds": 248.0
+        },
+        {
+          "name": "Missing key completes setup; broken data directory fails",
+          "conclusion": "success",
+          "started_at": "2026-12-03T17:41:09Z",
+          "completed_at": "2026-12-03T17:41:14Z",
+          "seconds": 5.0
+        },
+        {
+          "name": "Prune self-hosted build artifacts",
+          "conclusion": "success",
+          "started_at": "2026-12-03T17:41:14Z",
+          "completed_at": "2026-12-03T17:41:14Z",
+          "seconds": 0.0
+        },
+        {
+          "name": "Post Run actions/checkout@v4",
+          "conclusion": "success",
+          "started_at": "2026-12-03T17:41:14Z",
+          "completed_at": "2026-12-03T17:41:14Z",
+          "seconds": 0.0
+        },
+        {
+          "name": "Complete job",
+          "conclusion": "success",
+          "started_at": "2026-12-03T17:41:14Z",
+          "completed_at": "2026-12-03T17:41:14Z",
+          "seconds": 0.0
+        }
+      ]
+    },
+    {
+      "id": 144460301066,
+      "name": "shellcheck",
+      "status": "completed",
+      "conclusion": "success",
+      "runner": "squad-ci-linux",
+      "started_at": "2026-12-03T17:41:03Z",
+      "completed_at": "2026-12-03T17:41:12Z",
+      "seconds": 9.0,
+      "steps": [
+        {
+          "name": "Set up job",
+          "conclusion": "success",
+          "started_at": "2026-12-03T17:41:04Z",
+          "completed_at": "2026-12-03T17:41:05Z",
+          "seconds": 1.0
+        },
+        {
+          "name": "Set up runner",
+          "conclusion": "success",
+          "started_at": "2026-12-03T17:41:05Z",
+          "completed_at": "2026-12-03T17:41:05Z",
+          "seconds": 0.0
+        },
+        {
+          "name": "Run actions/checkout@v4",
+          "conclusion": "success",
+          "started_at": "2026-12-03T17:41:05Z",
+          "completed_at": "2026-12-03T17:41:08Z",
+          "seconds": 3.0
+        },
+        {
+          "name": "Check shell scripts",
+          "conclusion": "success",
+          "started_at": "2026-12-03T17:41:08Z",
+          "completed_at": "2026-12-03T17:41:09Z",
+          "seconds": 1.0
+        },
+        {
+          "name": "Check offline demo script contracts",
+          "conclusion": "success",
+          "started_at": "2026-12-03T17:41:09Z",
+          "completed_at": "2026-12-03T17:41:10Z",
+          "seconds": 1.0
+        },
+        {
+          "name": "Post Run actions/checkout@v4",
+          "conclusion": "success",
+          "started_at": "2026-12-03T17:41:10Z",
+          "completed_at": "2026-12-03T17:41:10Z",
+          "seconds": 0.0
+        },
+        {
+          "name": "Complete job",
+          "conclusion": "success",
+          "started_at": "2026-12-03T17:41:10Z",
+          "completed_at": "2026-12-03T17:41:10Z",
+          "seconds": 0.0
+        }
+      ]
+    },
+    {
+      "id": 144460301244,
+      "name": "setup-containers (debian:stable-slim)",
+      "status": "completed",
+      "conclusion": "success",
+      "runner": "squad-ci-linux-2",
+      "started_at": "2026-12-03T17:36:51Z",
+      "completed_at": "2026-12-03T17:44:00Z",
+      "seconds": 429.0,
+      "steps": [
+        {
+          "name": "Set up job",
+          "conclusion": "success",
+          "started_at": "2026-12-03T17:36:52Z",
+          "completed_at": "2026-12-03T17:36:58Z",
+          "seconds": 6.0
+        },
+        {
+          "name": "Set up runner",
+          "conclusion": "success",
+          "started_at": "2026-12-03T17:36:58Z",
+          "completed_at": "2026-12-03T17:36:59Z",
+          "seconds": 1.0
+        },
+        {
+          "name": "Initialize containers",
+          "conclusion": "success",
+          "started_at": "2026-12-03T17:36:59Z",
+          "completed_at": "2026-12-03T17:37:05Z",
+          "seconds": 6.0
+        },
+        {
+          "name": "Prepare non-root installer user",
+          "conclusion": "success",
+          "started_at": "2026-12-03T17:37:05Z",
+          "completed_at": "2026-12-03T17:37:18Z",
+          "seconds": 13.0
+        },
+        {
+          "name": "Run actions/checkout@v4",
+          "conclusion": "success",
+          "started_at": "2026-12-03T17:37:18Z",
+          "completed_at": "2026-12-03T17:37:30Z",
+          "seconds": 12.0
+        },
+        {
+          "name": "Full setup with dummy credential",
+          "conclusion": "success",
+          "started_at": "2026-12-03T17:37:30Z",
+          "completed_at": "2026-12-03T17:43:41Z",
+          "seconds": 371.0
+        },
+        {
+          "name": "Missing key completes setup; broken data directory fails",
+          "conclusion": "success",
+          "started_at": "2026-12-03T17:43:41Z",
+          "completed_at": "2026-12-03T17:43:56Z",
+          "seconds": 15.0
+        },
+        {
+          "name": "Post Run actions/checkout@v4",
+          "conclusion": "success",
+          "started_at": "2026-12-03T17:43:56Z",
+          "completed_at": "2026-12-03T17:43:56Z",
+          "seconds": 0.0
+        },
+        {
+          "name": "Stop containers",
+          "conclusion": "success",
+          "started_at": "2026-12-03T17:43:56Z",
+          "completed_at": "2026-12-03T17:43:57Z",
+          "seconds": 1.0
+        },
+        {
+          "name": "Complete job",
+          "conclusion": "success",
+          "started_at": "2026-12-03T17:43:57Z",
+          "completed_at": "2026-12-03T17:43:57Z",
+          "seconds": 0.0
+        }
+      ]
+    },
+    {
+      "id": 144460301288,
+      "name": "setup (ubuntu-latest)",
+      "status": "completed",
+      "conclusion": "success",
+      "runner": "squad-ci-linux",
+      "started_at": "2026-12-03T17:41:14Z",
+      "completed_at": "2026-12-03T17:44:53Z",
+      "seconds": 219.0,
+      "steps": [
+        {
+          "name": "Set up job",
+          "conclusion": "success",
+          "started_at": "2026-12-03T17:41:15Z",
+          "completed_at": "2026-12-03T17:41:16Z",
+          "seconds": 1.0
+        },
+        {
+          "name": "Set up runner",
+          "conclusion": "success",
+          "started_at": "2026-12-03T17:41:16Z",
+          "completed_at": "2026-12-03T17:41:16Z",
+          "seconds": 0.0
+        },
+        {
+          "name": "Run actions/checkout@v4",
+          "conclusion": "success",
+          "started_at": "2026-12-03T17:41:16Z",
+          "completed_at": "2026-12-03T17:41:18Z",
+          "seconds": 2.0
+        },
+        {
+          "name": "Test installer without host changes",
+          "conclusion": "success",
+          "started_at": "2026-12-03T17:41:18Z",
+          "completed_at": "2026-12-03T17:41:18Z",
+          "seconds": 0.0
+        },
+        {
+          "name": "Check installer shell on both platforms",
+          "conclusion": "success",
+          "started_at": "2026-12-03T17:41:18Z",
+          "completed_at": "2026-12-03T17:41:19Z",
+          "seconds": 1.0
+        },
+        {
+          "name": "Test Homebrew updater without network access",
+          "conclusion": "success",
+          "started_at": "2026-12-03T17:41:19Z",
+          "completed_at": "2026-12-03T17:41:19Z",
+          "seconds": 0.0
+        },
+        {
+          "name": "Run full setup with fixture credential",
+          "conclusion": "success",
+          "started_at": "2026-12-03T17:41:19Z",
+          "completed_at": "2026-12-03T17:44:49Z",
+          "seconds": 210.0
+        },
+        {
+          "name": "Missing key completes setup; broken data directory fails",
+          "conclusion": "success",
+          "started_at": "2026-12-03T17:44:49Z",
+          "completed_at": "2026-12-03T17:44:50Z",
+          "seconds": 1.0
+        },
+        {
+          "name": "Prune self-hosted build artifacts",
+          "conclusion": "success",
+          "started_at": "2026-12-03T17:44:50Z",
+          "completed_at": "2026-12-03T17:44:50Z",
+          "seconds": 0.0
+        },
+        {
+          "name": "Post Run actions/checkout@v4",
+          "conclusion": "success",
+          "started_at": "2026-12-03T17:44:50Z",
+          "completed_at": "2026-12-03T17:44:51Z",
+          "seconds": 1.0
+        },
+        {
+          "name": "Complete job",
+          "conclusion": "success",
+          "started_at": "2026-12-03T17:44:51Z",
+          "completed_at": "2026-12-03T17:44:51Z",
+          "seconds": 0.0
+        }
+      ]
+    },
+    {
+      "id": 144460301322,
+      "name": "rust (macos-latest)",
+      "status": "completed",
+      "conclusion": "success",
+      "runner": "squad-ci-macos-2",
+      "started_at": "2026-12-03T17:36:51Z",
+      "completed_at": "2026-12-03T18:43:16Z",
+      "seconds": 3985.0,
+      "steps": [
+        {
+          "name": "Set up job",
+          "conclusion": "success",
+          "started_at": "2026-12-03T17:36:51Z",
+          "completed_at": "2026-12-03T17:36:53Z",
+          "seconds": 2.0
+        },
+        {
+          "name": "Run actions/checkout@v4",
+          "conclusion": "success",
+          "started_at": "2026-12-03T17:36:53Z",
+          "completed_at": "2026-12-03T17:37:02Z",
+          "seconds": 9.0
+        },
+        {
+          "name": "Install pinned toolchain and development tools",
+          "conclusion": "success",
+          "started_at": "2026-12-03T17:37:02Z",
+          "completed_at": "2026-12-03T17:37:03Z",
+          "seconds": 1.0
+        },
+        {
+          "name": "Isolate application state",
+          "conclusion": "success",
+          "started_at": "2026-12-03T17:37:03Z",
+          "completed_at": "2026-12-03T17:37:03Z",
+          "seconds": 0.0
+        },
+        {
+          "name": "Check formatting",
+          "conclusion": "success",
+          "started_at": "2026-12-03T17:37:03Z",
+          "completed_at": "2026-12-03T17:37:07Z",
+          "seconds": 4.0
+        },
+        {
+          "name": "Clippy",
+          "conclusion": "success",
+          "started_at": "2026-12-03T17:37:07Z",
+          "completed_at": "2026-12-03T17:38:22Z",
+          "seconds": 75.0
+        },
+        {
+          "name": "Ensure cargo-nextest",
+          "conclusion": "success",
+          "started_at": "2026-12-03T17:38:22Z",
+          "completed_at": "2026-12-03T17:38:22Z",
+          "seconds": 0.0
+        },
+        {
+          "name": "Nextest",
+          "conclusion": "success",
+          "started_at": "2026-12-03T17:38:22Z",
+          "completed_at": "2026-12-03T18:43:07Z",
+          "seconds": 3885.0
+        },
+        {
+          "name": "Documentation tests",
+          "conclusion": "success",
+          "started_at": "2026-12-03T18:43:07Z",
+          "completed_at": "2026-12-03T18:43:13Z",
+          "seconds": 6.0
+        },
+        {
+          "name": "Prune self-hosted build artifacts",
+          "conclusion": "success",
+          "started_at": "2026-12-03T18:43:13Z",
+          "completed_at": "2026-12-03T18:43:13Z",
+          "seconds": 0.0
+        },
+        {
+          "name": "Post Run actions/checkout@v4",
+          "conclusion": "success",
+          "started_at": "2026-12-03T18:43:13Z",
+          "completed_at": "2026-12-03T18:43:14Z",
+          "seconds": 1.0
+        },
+        {
+          "name": "Complete job",
+          "conclusion": "success",
+          "started_at": "2026-12-03T18:43:14Z",
+          "completed_at": "2026-12-03T18:43:14Z",
+          "seconds": 0.0
+        }
+      ]
+    },
+    {
+      "id": 144460301333,
+      "name": "setup-containers (fedora:latest)",
+      "status": "completed",
+      "conclusion": "success",
+      "runner": "squad-ci-linux",
+      "started_at": "2026-12-03T17:36:51Z",
+      "completed_at": "2026-12-03T17:41:02Z",
+      "seconds": 251.0,
+      "steps": [
+        {
+          "name": "Set up job",
+          "conclusion": "success",
+          "started_at": "2026-12-03T17:36:51Z",
+          "completed_at": "2026-12-03T17:36:52Z",
+          "seconds": 1.0
+        },
+        {
+          "name": "Set up runner",
+          "conclusion": "success",
+          "started_at": "2026-12-03T17:36:53Z",
+          "completed_at": "2026-12-03T17:36:53Z",
+          "seconds": 0.0
+        },
+        {
+          "name": "Initialize containers",
+          "conclusion": "success",
+          "started_at": "2026-12-03T17:36:53Z",
+          "completed_at": "2026-12-03T17:36:55Z",
+          "seconds": 2.0
+        },
+        {
+          "name": "Prepare non-root installer user",
+          "conclusion": "success",
+          "started_at": "2026-12-03T17:36:55Z",
+          "completed_at": "2026-12-03T17:37:05Z",
+          "seconds": 10.0
+        },
+        {
+          "name": "Run actions/checkout@v4",
+          "conclusion": "success",
+          "started_at": "2026-12-03T17:37:05Z",
+          "completed_at": "2026-12-03T17:37:14Z",
+          "seconds": 9.0
+        },
+        {
+          "name": "Full setup with dummy credential",
+          "conclusion": "success",
+          "started_at": "2026-12-03T17:37:14Z",
+          "completed_at": "2026-12-03T17:40:56Z",
+          "seconds": 222.0
+        },
+        {
+          "name": "Missing key completes setup; broken data directory fails",
+          "conclusion": "success",
+          "started_at": "2026-12-03T17:40:56Z",
+          "completed_at": "2026-12-03T17:40:57Z",
+          "seconds": 1.0
+        },
+        {
+          "name": "Post Run actions/checkout@v4",
+          "conclusion": "success",
+          "started_at": "2026-12-03T17:40:57Z",
+          "completed_at": "2026-12-03T17:40:58Z",
+          "seconds": 1.0
+        },
+        {
+          "name": "Stop containers",
+          "conclusion": "success",
+          "started_at": "2026-12-03T17:40:58Z",
+          "completed_at": "2026-12-03T17:40:59Z",
+          "seconds": 1.0
+        },
+        {
+          "name": "Complete job",
+          "conclusion": "success",
+          "started_at": "2026-12-03T17:40:59Z",
+          "completed_at": "2026-12-03T17:40:59Z",
+          "seconds": 0.0
+        }
+      ]
+    },
+    {
+      "id": 144460301365,
+      "name": "rust (ubuntu-latest)",
+      "status": "completed",
+      "conclusion": "success",
+      "runner": "squad-ci-linux-2",
+      "started_at": "2026-12-03T17:44:02Z",
+      "completed_at": "2026-12-03T20:12:43Z",
+      "seconds": 8921.0,
+      "steps": [
+        {
+          "name": "Set up job",
+          "conclusion": "success",
+          "started_at": "2026-12-03T17:44:02Z",
+          "completed_at": "2026-12-03T17:44:08Z",
+          "seconds": 6.0
+        },
+        {
+          "name": "Set up runner",
+          "conclusion": "success",
+          "started_at": "2026-12-03T17:44:08Z",
+          "completed_at": "2026-12-03T17:44:09Z",
+          "seconds": 1.0
+        },
+        {
+          "name": "Run actions/checkout@v4",
+          "conclusion": "success",
+          "started_at": "2026-12-03T17:44:09Z",
+          "completed_at": "2026-12-03T17:44:16Z",
+          "seconds": 7.0
+        },
+        {
+          "name": "Install pinned toolchain and development tools",
+          "conclusion": "success",
+          "started_at": "2026-12-03T17:44:16Z",
+          "completed_at": "2026-12-03T17:44:16Z",
+          "seconds": 0.0
+        },
+        {
+          "name": "Isolate application state",
+          "conclusion": "success",
+          "started_at": "2026-12-03T17:44:16Z",
+          "completed_at": "2026-12-03T17:44:16Z",
+          "seconds": 0.0
+        },
+        {
+          "name": "Check formatting",
+          "conclusion": "success",
+          "started_at": "2026-12-03T17:44:16Z",
+          "completed_at": "2026-12-03T17:44:23Z",
+          "seconds": 7.0
+        },
+        {
+          "name": "Clippy",
+          "conclusion": "success",
+          "started_at": "2026-12-03T17:44:23Z",
+          "completed_at": "2026-12-03T17:46:04Z",
+          "seconds": 101.0
+        },
+        {
+          "name": "Ensure cargo-nextest",
+          "conclusion": "success",
+          "started_at": "2026-12-03T17:46:04Z",
+          "completed_at": "2026-12-03T17:46:04Z",
+          "seconds": 0.0
+        },
+        {
+          "name": "Nextest",
+          "conclusion": "success",
+          "started_at": "2026-12-03T17:46:04Z",
+          "completed_at": "2026-12-03T20:12:29Z",
+          "seconds": 8785.0
+        },
+        {
+          "name": "Documentation tests",
+          "conclusion": "success",
+          "started_at": "2026-12-03T20:12:29Z",
+          "completed_at": "2026-12-03T20:12:36Z",
+          "seconds": 7.0
+        },
+        {
+          "name": "Prune self-hosted build artifacts",
+          "conclusion": "success",
+          "started_at": "2026-12-03T20:12:36Z",
+          "completed_at": "2026-12-03T20:12:37Z",
+          "seconds": 1.0
+        },
+        {
+          "name": "Post Run actions/checkout@v4",
+          "conclusion": "success",
+          "started_at": "2026-12-03T20:12:37Z",
+          "completed_at": "2026-12-03T20:12:40Z",
+          "seconds": 3.0
+        },
+        {
+          "name": "Complete job",
+          "conclusion": "success",
+          "started_at": "2026-12-03T20:12:40Z",
+          "completed_at": "2026-12-03T20:12:40Z",
+          "seconds": 0.0
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,111 @@
+{
+  "exact_gate": {
+    "source": "39e923cf2413f2e461ff7d0994402e1e896447d2",
+    "command": [
+      "env",
+      "-u",
+      "NO_COLOR",
+      "-u",
+      "COLORTERM",
+      "-u",
+      "SQUAD_THEME",
+      "-u",
+      "COLORFGBG",
+      "bash",
+      "-c",
+      "cargo fmt --all --check && cargo clippy --workspace --all-targets -- -D warnings && cargo test --workspace --no-fail-fast"
+    ],
+    "started_utc": "2026-12-04T00:25:11.612335+00:00",
+    "driver_pid": 1522870,
+    "build_jobs": "8",
+    "test_runner_threads": "8",
+    "timeout_multiplier": null,
+    "child_pid": 1522880,
+    "exit_code": 0,
+    "finished_utc": "2026-12-04T00:50:23.714784+00:00",
+    "completed_harness_summaries": 442,
+    "reported_passed": 4742,
+    "reported_failed": 0,
+    "reported_ignored": 17,
+    "count_scope": "reported harness totals; may include nested harness output"
+  },
+  "script_checks": [
+    {
+      "source": "39e923cf2413f2e461ff7d0994402e1e896447d2",
+      "command": [
+        "bash",
+        "scripts/test-setup.sh"
+      ],
+      "started_utc": "2026-12-04T00:50:43.428433+00:00",
+      "exit_code": 0,
+      "finished_utc": "2026-12-04T00:50:47.107939+00:00"
+    },
+    {
+      "source": "39e923cf2413f2e461ff7d0994402e1e896447d2",
+      "command": [
+        "bash",
+        "scripts/test-setup-doctor.sh"
+      ],
+      "started_utc": "2026-12-04T00:50:47.108148+00:00",
+      "exit_code": 0,
+      "finished_utc": "2026-12-04T00:51:47.378105+00:00"
+    },
+    {
+      "source": "39e923cf2413f2e461ff7d0994402e1e896447d2",
+      "command": [
+        "bash",
+        "scripts/test-update-homebrew-tap.sh"
+      ],
+      "started_utc": "2026-12-04T00:51:47.378426+00:00",
+      "exit_code": 0,
+      "finished_utc": "2026-12-04T00:51:48.002581+00:00"
+    },
+    {
+      "source": "39e923cf2413f2e461ff7d0994402e1e896447d2",
+      "command": [
+        "/data/cache/targets/rc09/tools/shellcheck-v0.12.0/shellcheck",
+        "install.sh",
+        "setup.sh",
+        "scripts/ci-ensure-nextest.sh",
+        "scripts/install-ci-linux.sh",
+        "scripts/install-ci-macos.sh",
+        "scripts/offline-room.sh",
+        "scripts/perf-active-stream-pair.sh",
+        "scripts/property-tests-long.sh",
+        "scripts/propose-model-catalog.sh",
+        "scripts/test-install.sh",
+        "scripts/test-installer-unit.sh",
+        "scripts/test-setup-doctor.sh",
+        "scripts/test-setup.sh",
+        "scripts/test-update-homebrew-tap.sh",
+        "scripts/update-homebrew-tap.sh",
+        "scripts/ux-render-profile.sh",
+        "scripts/ux-soak.sh",
+        "scripts/ux-speed.sh",
+        "scripts/demo/preflight.sh",
+        "scripts/demo/prepare-session.sh"
+      ],
+      "started_utc": "2026-12-04T00:51:48.005835+00:00",
+      "exit_code": 0,
+      "finished_utc": "2026-12-04T00:51:48.747230+00:00"
+    }
+  ],
+  "pushed_source": "39e923cf2413f2e461ff7d0994402e1e896447d2",
+  "push_policy": "Coordinator explicitly permits intermediate gated pushes superseding running CI. Final release candidate and named checkpoints require completed green CI; any completed red must be read and addressed immediately.",
+  "first_run_live": {
+    "source": "5a142ea132ef8b8f0106d3bab159529102ca98fe",
+    "report_commit": "5ec820da36a5bb1ca5c1fca2f1c20b5c1bb245df",
+    "local_docs_only_cherry_pick": "5fc40529c",
+    "accepted": [
+      "paid Mid complete chain to saved PRD",
+      "free bare first launch",
+      "free Enter-only full chain to saved PRD",
+      "typed key owner-only persistence and restart reuse"
+    ],
+    "limits": [
+      "These live observations do not establish all19 modes or final-head live acceptance.",
+      "PRD prose/dependency limitations remain assigned to quality and saved-documents owners."
+    ]
+  },
+  "ci_status": "No completed actual-head CI receipt; earlier fbb workflow was running at this push."
+}

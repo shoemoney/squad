@@ -527,8 +527,30 @@ pub fn resolve(
         });
     }
     if source.mode == FollowupMode::RepeatOriginal {
+        if let Some(EnvelopePayload::CensusSetup(setup)) = payloads.get(&source.question) {
+            let mut parsed = parse(
+                &format!("{selectors} $census saved-plan"),
+                &Default::default(),
+                &ctx,
+            )
+            .map_err(|e| StoreError::DomainOwned(e.code, e.message))?;
+            if let ParsedInput::Census { plan, passes, .. } = &mut parsed {
+                *plan = parser::PlanSource::Pasted {
+                    text: setup.plan.text.to_string(),
+                };
+                *passes = setup.passes;
+            }
+            return Ok(Resolved {
+                patch_validation,
+                input,
+                parsed: Some(parsed),
+                grill: None,
+            });
+        }
         if let Some(setup) = payloads.get(&source.question).and_then(stored_script_setup) {
-            let stub = if setup.kind == ContestKind::Rank {
+            let stub = if setup.kind == ContestKind::Trace {
+                "saved-question\n--\nsaved-source"
+            } else if setup.kind == ContestKind::Rank {
                 "saved-goal\n--\none\ntwo\nthree"
             } else {
                 "saved-goal"
@@ -614,6 +636,25 @@ pub fn resolve(
                 } => {
                     *end_result = required("endResult")?;
                     *today = optional("today");
+                }
+                ParsedInput::Debugging {
+                    brief,
+                    limits,
+                    rounds: count,
+                    ..
+                } => {
+                    *brief = required("brief")?;
+                    *limits = optional("limits");
+                    *count = rounds()?;
+                }
+                ParsedInput::Trace {
+                    question, sources, ..
+                } => {
+                    *question = required("question")?;
+                    *sources = list("sources", "text")?
+                        .into_iter()
+                        .map(|text| parser::TraceSource::Pasted { text })
+                        .collect();
                 }
                 ParsedInput::Forge {
                     brief, constraints, ..

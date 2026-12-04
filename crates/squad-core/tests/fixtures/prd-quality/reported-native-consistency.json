@@ -1,0 +1,29 @@
+{
+  "description": "Synthetic own-word cases modelled on the round-five-b report at 225c05835; not a copy of the unavailable saved PRD.",
+  "fixedRemedies": [
+    "Fixed: consistent reads use IndexedDB readonly transactions, BroadcastChannel notifications and memory-mode mirrors.",
+    "Fixed: parse the entire backup file in a Web Worker before committing it."
+  ],
+  "finalTask": "Implement a native single-owner SQLite service with bounded native streaming import and disk-backed staging.",
+  "replacement": "Earlier IndexedDB, BroadcastChannel and memory-mode mirrors are superseded by single-owner SQLite transactions. Whole-file Web Worker parsing is replaced by bounded native streaming with disk-backed staging.",
+  "registerTask": "Creates: unresolved-requirement register. The register must be approved before affected work begins.",
+  "implementationTask": "Implement the offline task UI after platform selection.",
+  "plannedQuestions": [
+    {
+      "question": "Which operating system?",
+      "task": "Choose the operating system and record the supported packaging target."
+    },
+    {
+      "question": "What recovery history disk budget?",
+      "task": "Determine the recovery history disk budget through a measured capacity experiment."
+    },
+    {
+      "question": "Which verification owner?",
+      "task": "Select the verification owner before release."
+    },
+    {
+      "question": "Backup restore under quota failure?",
+      "task": "Verify backup restore under quota failure."
+    }
+  ]
+}

@@ -8,7 +8,7 @@ After the default stable install, run `squad --version`, then `squad setup`, the
 
 The guided start offers **Build a plan**, **Break something**, and **Just chat**. Choose Build a plan, select Tournament, enter your question and choose participants. Read the checked summary before starting. Cost confirmation uses the displayed approval key; Enter can cancel a cost confirmation.
 
-![Current beta offline setup: masked fixture key and free model roster; synthetic fixture](media/v0.9.0/setup.gif)
+![Recorded beta offline setup: masked fixture key and free model roster; synthetic fixture](media/v0.9.0/setup.gif)
 
 This recording demonstrates the beta setup flow. No live provider quality or current price is implied.
 

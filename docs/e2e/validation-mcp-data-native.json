@@ -1,0 +1,18 @@
+{
+  "kind": "external exact-head standard gate receipt locator",
+  "receiptTemplate": "/tmp/squad-mcp-data-gate-<full-qualified-HEAD>.json",
+  "logTemplate": "/tmp/squad-mcp-data-gate-<full-qualified-HEAD>.log",
+  "reason": "The receipt is written after execution without changing the tested commit. The final report provides the exact SHA, exit and counts.",
+  "command": "env -u NO_COLOR -u COLORTERM -u SQUAD_THEME -u COLORFGBG bash -c 'cargo fmt --all --check && cargo clippy --workspace --all-targets -- -D warnings && cargo test --workspace --no-fail-fast'",
+  "environment": {
+    "CARGO_TARGET_DIR": "/Users/shoemoney/squad-targets/e2e-data",
+    "CARGO_BUILD_JOBS": "6",
+    "RUST_TEST_THREADS": "2"
+  },
+  "noPassClaimBeforeExecution": true,
+  "historicalCompleteAttempt": "validation-mcp-data-native-before-ca-audit.json",
+  "historicalIncompleteAttempts": [
+    "validation-mcp-data-native-superseded.json",
+    "validation-mcp-data-native-before-context.json"
+  ]
+}

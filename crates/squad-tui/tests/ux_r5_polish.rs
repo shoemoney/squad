@@ -211,9 +211,9 @@ fn preflight_is_an_aligned_table_that_never_cuts_a_figure_in_half() {
     let theme = Theme::new(ColorTier::NoColor);
     let area = Rect::new(0, 0, 62, 20);
     let rect = dialog_rect(&view, "", area, &theme);
-    assert!(
-        rect.height < 12,
-        "as tall as its content, not the whole pane: {rect:?}"
+    assert_eq!(
+        rect.height, 12,
+        "plan rows, approval reason, controls and borders fit exactly: {rect:?}"
     );
     let mut buf = Buffer::empty(area);
     render_themed(&view, "", rect, &mut buf, &theme);
@@ -247,5 +247,6 @@ fn preflight_is_an_aligned_table_that_never_cuts_a_figure_in_half() {
         );
         assert!(row.len() > value_column);
     }
-    assert!(text.contains("▶ [N Cancel] · [Y Confirm] · Enter/Esc cancel; Y approves"));
+    assert!(text.contains("Y approval needed: above your $2 limit."));
+    assert!(text.contains("▶ [Enter: Back to edit the request] · Y Run · Esc/n/q Back"));
 }

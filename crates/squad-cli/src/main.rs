@@ -530,6 +530,10 @@ fn run(mut cli: Cli) -> Result<u8, CliFailure> {
             _ => Ok(String::new()),
         }.map_err(|e| CliFailure { code: e.code, message: e.message })?;
         if !outcome.is_empty() {
+            // Lifecycle commands also write data. The advisory read above has
+            // already displayed any downgrade notice; retain the highest writer.
+            squad_cli::writer_version::observe(&root, env!("CARGO_PKG_VERSION"), true)
+                .map_err(|_| "Could not record data directory writer version.")?;
             if *json {
                 println!(
                     "{}",

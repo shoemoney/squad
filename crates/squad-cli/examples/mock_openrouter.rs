@@ -18,6 +18,13 @@ struct Args {
 }
 #[tokio::main]
 async fn main() -> Result<(), Box<dyn std::error::Error>> {
+    if std::env::args().any(|arg| arg == "--e2e-identity") {
+        println!(
+            "{}",
+            serde_json::json!({"role":"fixture", "version":env!("CARGO_PKG_VERSION"), "sourceCommit":env!("SQUAD_BUILD_COMMIT")})
+        );
+        return Ok(());
+    }
     let args = Args::parse();
     if args.list {
         println!("{}", scenario_list());

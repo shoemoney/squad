@@ -76,6 +76,8 @@ expect_failure() {
   if update "$@" > "$fixture/out" 2> "$fixture/error"; then
     echo "Expected failure: $*" >&2
     exit 1
+  else
+    failure_status=$?
   fi
 }
 update v0.5.0 --dry-run > "$fixture/formula.rb"
@@ -110,8 +112,18 @@ expect_failure 'v0.5.0/../../bad' --dry-run
 expect_failure v0.5.0 --unknown
 # Missing token and an older release must not reach a tap clone or PR operation.
 : > "$fixture/gh.log"
-(export GH_TOKEN=''; expect_failure v0.5.0)
-grep -q 'Set GH_TOKEN' "$fixture/error"
+(
+  export GH_TOKEN=''
+  expect_failure v0.5.0
+  [[ $failure_status == 1 ]]
+  grep -q 'Set GH_TOKEN to a token' "$fixture/error"
+)
+(
+  unset GH_TOKEN
+  expect_failure v0.5.0
+  [[ $failure_status == 1 ]]
+  grep -q 'Set GH_TOKEN to a token' "$fixture/error"
+)
 (export MOCK_LATEST=v0.6.0; update v0.5.0)
 if grep -Eq 'repo clone|pr ' "$fixture/gh.log"; then exit 1; fi
 # Exercise real branch/commit/push behavior against a disposable local tap.

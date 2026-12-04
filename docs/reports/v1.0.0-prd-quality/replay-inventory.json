@@ -1,0 +1,27 @@
+{
+  "request": "captured local-first task tracker",
+  "synthetic": true,
+  "title": "Local-First Task Tracker v1",
+  "sections": [
+    "Overview",
+    "Requirements",
+    "Definition of done",
+    "Dependency order",
+    "Milestones",
+    "Open questions",
+    "Risks addressed",
+    "Risks still open",
+    "Appendix"
+  ],
+  "milestones": [
+    "Offline task workflow",
+    "Portable backups and recovery"
+  ],
+  "tasks": 8,
+  "checks": {
+    "mapped": true,
+    "covered": true,
+    "dependencies": true,
+    "acyclic": true
+  }
+}

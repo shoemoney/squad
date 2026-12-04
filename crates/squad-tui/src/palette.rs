@@ -125,12 +125,14 @@ impl Palette {
                     && !app.text_entry_focused()
                     && app.help.is_none()
                     && focused.is_none()
-                    && app.msg_selected.is_empty())
+                    && app.msg_selected.is_empty()
+                    && !app
+                        .focused_reply()
+                        .is_some_and(|(id, _, _)| app.session.can_stop(id)))
                 || (binding.action == Action::Stop
-                    && focused.is_none_or(|r| {
-                        !matches!(r.author, squad_protocol::Actor::Member(_))
-                            || r.message_id.is_none()
-                    }))
+                    && app
+                        .focused_reply()
+                        .is_none_or(|(id, _, _)| !app.session.can_stop(id)))
             {
                 unavailable = Some("Focus or select a reply first".into());
             }

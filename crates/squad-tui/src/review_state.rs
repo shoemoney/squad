@@ -56,7 +56,7 @@ pub fn snapshot(app: &App) -> Value {
             Some(Screen::Offer) => ("wizard.expert_offer", None),
             None if app.now_what.reading => ("reader.ready", None),
             None if app.now_what.confirmation.is_some() => ("decision.admission", None),
-            None if !app.session.snapshot.preflights.is_empty() => ("cost.confirmation", None),
+            None if app.cost_review().is_some() => ("cost.confirmation", None),
             None if app.now_what.menu.is_some() => ("decision.ready", None),
             None if app.session.active_contest() => ("contest.running", None),
             None if app.session.last_error.is_some() => ("failure.ready", None),
@@ -73,15 +73,29 @@ pub fn snapshot(app: &App) -> Value {
         .as_ref()
         .and_then(|m| m.options.get(m.selected))
         .map(|o| o.action);
+    let palette_entry = app
+        .palette
+        .as_ref()
+        .and_then(|palette| palette.selected_entry())
+        .map(|entry| {
+            json!({"title": &entry.title, "key": &entry.key,
+            "unavailable": &entry.unavailable, "effect": entry.effect.label()})
+        });
     json!({"schema":1,"id":id,"surface":surface(app),"mode":mode,
         "selected":app.guided.selected,"action":action,"help":help,
-        "input_length":app.input.text().chars().count(), "cursor":app.input.cursor(),
-        "awaiting_ack":app.awaiting_ack, "export_open":app.export_path.is_some(),
+        "input_length":app.input.text().chars().count(), "cursor":app.input.cursor(), "awaiting_ack":app.awaiting_ack,"pending_human":crate::help::pending_human(app).is_some(),"pending_pick":app.session.pick.is_some(),"patch_running":crate::help::patch_running(app),"focus_input":app.focus_input, "completion_open":app.completion_open,"completion_selected":app.completion.selected, "message_focus":app.msg_focus,"action_menu":app.action_menu, "search_current":app.search.current,"search_matches":app.search.matches.len(), "transcript_follow":app.session.transcript.follow,
+        "export_open":app.export_path.is_some(),
         "menu_selected":app.now_what.menu.as_ref().map(|menu| menu.selected),
         "palette_selected":app.palette.as_ref().map(|palette| palette.selected),
+        "palette_entry":palette_entry,
         "palette_filter_length":app.palette.as_ref().map(|palette| palette.query.chars().count()),
         "theme_selected":app.theme_picker.as_ref().map(|picker| picker.menu.selected),
         "reader_scroll":app.now_what.read_scroll, "status_scroll":app.status_scroll,
+        "transcript_top":app.composed.top,"message_focused":app.msg_focus.is_some(),
+        "participant_selected":app.composed.participants.focused,
+        "recovery_menu":app.recovery_menu_view.is_some(),
+        "readiness_pending":app.readiness_admission.pending.is_some(),
+        "stop_confirmation":app.stop_confirmation.is_some(),
         "quit":app.quit,"error":app.session.last_error.is_some(),
         "saving":app.now_what.saving,"save_failed":app.now_what.retry_save.is_some(),
         "outcome":app.now_what.result.as_ref().map(|r|r.status.label())})
@@ -180,6 +194,14 @@ fn write_json_line(writer: &mut impl Write, value: &Value) -> std::io::Result<()
     writer.write_all(&bytes)
 }
 
+#[cfg(any(feature = "review-state", test))]
+fn frame_record(app: &App, draws: u64, elapsed: std::time::Duration) -> Value {
+    let state = snapshot(app);
+    // Keep the timing driver's state-id field compatible; structural consumers
+    // use the complete snapshot captured only after the terminal draw returns.
+    json!({"draw":draws,"elapsed_us":elapsed.as_micros(),"state":state["id"],"structural_state":state})
+}
+
 /// Optional completed-frame timings for the offline release measurement driver.
 /// Compiled out of ordinary builds; no content or typed input is recorded.
 pub fn frame(app: &App, draws: u64, elapsed: std::time::Duration) {
@@ -188,20 +210,19 @@ pub fn frame(app: &App, draws: u64, elapsed: std::time::Duration) {
         static FRAMES: OnceLock<Option<Mutex<std::fs::File>>> = OnceLock::new();
         let file = FRAMES.get_or_init(|| {
             let path = std::env::var_os("SQUAD_REVIEW_FRAMES")?;
-            OpenOptions::new()
-                .create(true)
-                .append(true)
-                .open(path)
-                .ok()
-                .map(Mutex::new)
+            let mut options = OpenOptions::new();
+            options.create(true).append(true);
+            #[cfg(unix)]
+            {
+                use std::os::unix::fs::OpenOptionsExt;
+                options.mode(0o600);
+            }
+            options.open(path).ok().map(Mutex::new)
         });
         if let Some(file) = file
             && let Ok(mut file) = file.lock()
         {
-            let _ = write_json_line(
-                &mut *file,
-                &json!({"draw":draws,"elapsed_us":elapsed.as_micros(),"state":snapshot(app)["id"]}),
-            );
+            let _ = write_json_line(&mut *file, &frame_record(app, draws, elapsed));
         }
     }
     #[cfg(not(feature = "review-state"))]
@@ -241,6 +262,33 @@ mod tests {
             value
         );
     }
+    #[test]
+    fn completed_frames_keep_full_structural_state_without_material() {
+        let caps =
+            crate::fx::TerminalCaps::resolve(|_| None, false, ratatui::layout::Size::new(80, 24))
+                .unwrap();
+        let mut app = App::new(caps);
+        app.input.restore_submission("PRIVATE FRAME MATERIAL");
+        app.composed.top = 27;
+        let first = frame_record(&app, 3, std::time::Duration::from_micros(10));
+        // The renderer settles a following transcript's viewport. Sampling
+        // before this draw would mix a new surface with the old scroll row.
+        app.guided.screen = None;
+        app.session.transcript.follow = true;
+        let mut terminal =
+            ratatui::Terminal::new(ratatui::backend::TestBackend::new(80, 24)).unwrap();
+        terminal
+            .draw(|frame| crate::ui::render(&mut app, frame, std::time::Duration::ZERO))
+            .unwrap();
+        assert_eq!(app.composed.top, 0);
+        let next = frame_record(&app, 4, std::time::Duration::from_micros(11));
+        assert_eq!(first["structural_state"]["transcript_top"], 27);
+        assert_eq!(next["structural_state"], snapshot(&app));
+        assert_eq!(next["state"], snapshot(&app)["id"]);
+        assert_eq!(next["draw"], 4);
+        assert!(!next.to_string().contains("PRIVATE"));
+    }
+
     #[test]
     fn structural_payload_does_not_copy_material() {
         let caps =

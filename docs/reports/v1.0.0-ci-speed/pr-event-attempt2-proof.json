@@ -1,0 +1,253 @@
+{
+  "run_id": 47154651998,
+  "head_sha": "30dc1c6708ea25f1d851f9d207fd81f10669147c",
+  "jobs": [
+    {
+      "job": "rust (ubuntu-latest, 1/2)",
+      "partition": 1,
+      "os": "ubuntu-latest",
+      "expected_count": 1976,
+      "passed_count": 1976,
+      "missing": [],
+      "extra": [],
+      "duplicates": [],
+      "summaries": [
+        {
+          "seconds": 1733.833,
+          "run": 1976,
+          "passed": 1976,
+          "skipped": 1772
+        }
+      ],
+      "result_counts": {
+        "PASS": 1976
+      },
+      "telemetry": {
+        "fixture-storage.json": {
+          "commits": 100,
+          "disk_seconds": 0.049997009000094295,
+          "tmpfs_seconds": 0.0010623420000683836,
+          "tmpfs_capacity_bytes": 4294967296,
+          "test_threads": "2"
+        },
+        "fixture-resources.json": {
+          "sample_interval_seconds": 0.5,
+          "samples": 3457,
+          "tmpfs_peak_bytes": 115445760,
+          "cgroup_sampled_peak_bytes": null,
+          "cgroup_memory_limit": null,
+          "oom_kill_delta": null
+        }
+      }
+    },
+    {
+      "job": "rust (macos-latest, 1/2)",
+      "partition": 1,
+      "os": "macos-latest",
+      "expected_count": 1974,
+      "passed_count": 1971,
+      "missing": [
+        [
+          "squad-cli::offline_launcher",
+          "launcher_clears_environment_and_cleans_up_provider_and_home"
+        ],
+        [
+          "squad-cli::offline_launcher",
+          "persistent_fixture_state_survives_exit_resumes_and_refuses_unrelated_directories"
+        ],
+        [
+          "squad-tui::text_surfaces",
+          "arbitrary_content_on_major_room_surfaces"
+        ]
+      ],
+      "extra": [],
+      "duplicates": [],
+      "summaries": [
+        {
+          "seconds": 1789.91,
+          "run": 1974,
+          "passed": 1971,
+          "failed": 3,
+          "skipped": 1770
+        }
+      ],
+      "result_counts": {
+        "PASS": 1971,
+        "FAIL": 6
+      }
+    },
+    {
+      "job": "rust (macos-latest, 2/2)",
+      "partition": 2,
+      "os": "macos-latest",
+      "expected_count": 1756,
+      "passed_count": 1755,
+      "missing": [
+        [
+          "squad-cli::offline_launcher",
+          "launcher_passes_only_the_presentation_variables_through"
+        ]
+      ],
+      "extra": [],
+      "duplicates": [],
+      "summaries": [
+        {
+          "seconds": 1726.205,
+          "run": 1756,
+          "passed": 1755,
+          "failed": 1,
+          "skipped": 1988
+        }
+      ],
+      "result_counts": {
+        "PASS": 1755,
+        "FAIL": 2
+      }
+    },
+    {
+      "job": "rust (ubuntu-latest, 2/2)",
+      "partition": 2,
+      "os": "ubuntu-latest",
+      "expected_count": 1756,
+      "passed_count": 1756,
+      "missing": [],
+      "extra": [],
+      "duplicates": [],
+      "summaries": [
+        {
+          "seconds": 1427.254,
+          "run": 1756,
+          "passed": 1756,
+          "skipped": 1992
+        }
+      ],
+      "result_counts": {
+        "PASS": 1756
+      },
+      "telemetry": {
+        "fixture-storage.json": {
+          "commits": 100,
+          "disk_seconds": 0.023067526999966503,
+          "tmpfs_seconds": 0.0010871719999840934,
+          "tmpfs_capacity_bytes": 4294967296,
+          "test_threads": "2"
+        },
+        "fixture-resources.json": {
+          "sample_interval_seconds": 0.5,
+          "samples": 2854,
+          "tmpfs_peak_bytes": 119181312,
+          "cgroup_sampled_peak_bytes": null,
+          "cgroup_memory_limit": null,
+          "oom_kill_delta": null
+        }
+      }
+    }
+  ],
+  "platforms": {
+    "ubuntu-latest": {
+      "expected_count": 3732,
+      "passed_count": 3732,
+      "missing": [],
+      "extra": [],
+      "duplicates": [],
+      "partitions": [
+        1,
+        2
+      ],
+      "summary_run_total": 3732,
+      "summary_passed_total": 3732
+    },
+    "macos-latest": {
+      "expected_count": 3730,
+      "passed_count": 3726,
+      "missing": [
+        [
+          "squad-cli::offline_launcher",
+          "launcher_clears_environment_and_cleans_up_provider_and_home"
+        ],
+        [
+          "squad-cli::offline_launcher",
+          "launcher_passes_only_the_presentation_variables_through"
+        ],
+        [
+          "squad-cli::offline_launcher",
+          "persistent_fixture_state_survives_exit_resumes_and_refuses_unrelated_directories"
+        ],
+        [
+          "squad-tui::text_surfaces",
+          "arbitrary_content_on_major_room_surfaces"
+        ]
+      ],
+      "extra": [],
+      "duplicates": [],
+      "partitions": [
+        1,
+        2
+      ],
+      "summary_run_total": 3730,
+      "summary_passed_total": 3726
+    }
+  },
+  "scope": "partition execution against unpartitioned inventory",
+  "expected_baseline_skips": [],
+  "errors": [
+    "Workflow is incomplete or unsuccessful",
+    "Workflow jobs did not complete successfully: rust (macos-latest, 1/2), rust (macos-latest, 2/2)",
+    "Executed identities mismatch in rust (macos-latest, 1/2)",
+    "Nonpassing test results in rust (macos-latest, 1/2)",
+    "Nextest summary missing or mismatched in rust (macos-latest, 1/2)",
+    "Executed identities mismatch in rust (macos-latest, 2/2)",
+    "Nonpassing test results in rust (macos-latest, 2/2)",
+    "Nextest summary missing or mismatched in rust (macos-latest, 2/2)",
+    "Executed partition union mismatch on macos-latest"
+  ],
+  "workflow_log_files": 116,
+  "workflow_log_summaries": {
+    "3_rust (macos-latest, 2_2).txt": [
+      {
+        "seconds": 1726.205,
+        "run": 1756,
+        "passed": 1755,
+        "failed": 1,
+        "skipped": 1988
+      }
+    ],
+    "5_rust (ubuntu-latest, 2_2).txt": [
+      {
+        "seconds": 1427.254,
+        "run": 1756,
+        "passed": 1756,
+        "skipped": 1992
+      }
+    ],
+    "6_rust (ubuntu-latest, 1_2).txt": [
+      {
+        "seconds": 1733.833,
+        "run": 1976,
+        "passed": 1976,
+        "skipped": 1772
+      }
+    ],
+    "7_rust (macos-latest, 1_2).txt": [
+      {
+        "seconds": 1789.91,
+        "run": 1974,
+        "passed": 1971,
+        "failed": 3,
+        "skipped": 1770
+      }
+    ]
+  },
+  "shellcheck_versions_by_job": {
+    "setup (macos-latest)": [
+      "0.12.0"
+    ],
+    "shellcheck": [
+      "0.12.0"
+    ],
+    "setup (ubuntu-latest)": [
+      "0.12.0"
+    ]
+  },
+  "valid": false
+}

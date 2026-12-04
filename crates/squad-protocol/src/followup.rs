@@ -276,7 +276,9 @@ pub fn stored_script_setup(payload: &EnvelopePayload) -> Option<&ContestSetup> {
         | EnvelopePayload::NegotiateSetup(s)
         | EnvelopePayload::BassAckwardsPrdSetup(s)
         | EnvelopePayload::NegativeNancySetup(s)
-        | EnvelopePayload::BlowItUpSetup(s) => Some(s),
+        | EnvelopePayload::BlowItUpSetup(s)
+        | EnvelopePayload::DebuggingSetup(s)
+        | EnvelopePayload::TraceSetup(s) => Some(s),
         _ => None,
     }
 }
@@ -288,6 +290,8 @@ fn script_question(setup: &ContestSetup) -> Option<String> {
         ContestKind::Decide => &[("decision", ""), ("options", "Options")],
         ContestKind::Rank => &[("criterion", ""), ("items", "Items")],
         ContestKind::Readback => &[("spec", "")],
+        ContestKind::Debugging => &[("brief", ""), ("limits", "Limits")],
+        ContestKind::Trace => &[("question", "")],
         ContestKind::Negotiate => &[("ourSide", ""), ("counterpart", "Counterpart")],
         _ => return None,
     };
@@ -356,6 +360,7 @@ pub fn stored_question(payload: &EnvelopePayload) -> Option<String> {
                 },
             )
         }
+        EnvelopePayload::CensusSetup(s) => Some(s.plan.text.to_string()),
         EnvelopePayload::TournamentSetup(s) => Some(s.prompt.clone()),
         EnvelopePayload::DebateSetup(s) => Some(s.topic_text.clone()),
         payload => stored_script_setup(payload).and_then(script_question),

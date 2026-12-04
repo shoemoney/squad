@@ -97,9 +97,12 @@ if [[ $scenario == stream-barrier ]]; then
     echo "Stream barrier: after a visible token, release with: curl -fsS ${base}fixture/release" >&2
 fi
 # Only fixture-owned exports enter the cleared child environment.
+# Stock macOS Bash 3.2 has no mapfile. Keep each export intact, including a
+# final line without a newline, without running the loop in a subshell.
 exports=()
-while IFS= read -r line; do
-    exports+=("$line")
+export_line=
+while IFS= read -r export_line || [[ -n $export_line ]]; do
+    exports+=("$export_line")
 done < <(sed -e 's/^export //' -e "s/'//g" "$root/environment")
 exports+=("SQUAD_DEBATE_CONFIRM_USD=$confirm_usd")
 mkdir -p "$root/home" "$root/data"

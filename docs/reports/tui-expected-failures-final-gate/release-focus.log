@@ -1,0 +1,26 @@
+warning: `package.homepage` is redundant with `package.repository`
+  --> crates/squad-cli/Cargo.toml:10:12
+   |
+ 7 | repository.workspace = true
+   | ----------
+...
+10 | homepage = "https://github.com/shoemoney/squad"
+   |            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+   |
+   = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `squad-cli` (manifest) generated 1 warning
+   Compiling squad-protocol v0.9.0-beta.1 (/private/tmp/squad-round3-release/crates/squad-protocol)
+   Compiling squad-store v0.9.0-beta.1 (/private/tmp/squad-round3-release/crates/squad-store)
+   Compiling squad-agents v0.9.0-beta.1 (/private/tmp/squad-round3-release/crates/squad-agents)
+   Compiling squad-core v0.9.0-beta.1 (/private/tmp/squad-round3-release/crates/squad-core)
+   Compiling squad-tui v0.9.0-beta.1 (/private/tmp/squad-round3-release/crates/squad-tui)
+   Compiling squad-cli v0.9.0-beta.1 (/private/tmp/squad-round3-release/crates/squad-cli)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 41.51s
+     Running tests/pty.rs (/Users/shoemoney/squad-targets/tui-xfail/debug/build/squad-cli/7951e32b1ca99652/out/pty-7951e32b1ca99652)
+
+running 1 test
+test canonical_pty_audit::canonical_flow_commands_quotes_recall_search_regeneration_export_stop_and_recovery ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 56 filtered out; finished in 5.35s
+

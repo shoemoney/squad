@@ -7,6 +7,11 @@ on:
     # Tag pushes run Release only; avoid queuing duplicate tests on the macOS runner.
   pull_request:
   workflow_dispatch:
+    inputs:
+      baseline:
+        description: Measure the same tests with the original serial scheduler
+        type: boolean
+        default: false
 
 # A newer push to the same ref supersedes the older run.
 concurrency:
@@ -18,31 +23,81 @@ permissions:
 
 env:
   CARGO_TERM_COLOR: always
+  SHELLCHECK_VERSION: '0.12.0'
   OPENROUTER_API_KEY: ''
-  CARGO_BUILD_JOBS: '4'
-  # Each room fixture already runs multiple workers. Keep fixture fan-out
-  # within the quota-limited runner. Completion budgets are scaled below.
+  CARGO_BUILD_JOBS: ${{ github.event_name == 'pull_request' && '2' || '4' }}
+  # Fresh hosted PR runners omit debug info to bound test-link disk and memory.
+  # Branch runs retain line tables; baseline dispatch retains original profiles.
+  CARGO_PROFILE_DEV_DEBUG: ${{ github.event_name == 'pull_request' && '0' || inputs.baseline && '2' || 'line-tables-only' }}
+  CARGO_PROFILE_TEST_DEBUG: ${{ github.event_name == 'pull_request' && '0' || inputs.baseline && '2' || 'line-tables-only' }}
+  CARGO_PROFILE_DEV_INCREMENTAL: ${{ inputs.baseline && 'true' || 'false' }}
+  CARGO_PROFILE_TEST_INCREMENTAL: ${{ inputs.baseline && 'true' || 'false' }}
+  # Rust harnesses stay serial; macOS uses three Nextest processes.
+  # Linux jobs choose three/four processes with exclusive CLI lifecycles.
+  # Each of the two OS partitions runs exactly once; no retries.
   RUST_TEST_THREADS: '1'
-  NEXTEST_TEST_THREADS: '1'
+  NEXTEST_TEST_THREADS: ${{ inputs.baseline && '1' || '3' }}
 
 jobs:
   rust:
     strategy:
       fail-fast: false
       matrix:
-        include:
-          - os: macos-latest
-            runner_variable: CI_MACOS_RUNNER
-          - os: ubuntu-latest
-            runner_variable: CI_LINUX_RUNNER
-    name: rust (${{ matrix.os }})
+        os: [macos-latest, ubuntu-latest]
+        partition: ${{ fromJSON(inputs.baseline && '[0]' || '[1, 2]') }}
+    name: rust (${{ matrix.os }}, ${{ matrix.partition }}/2)
     # Public PR code stays on hosted machines, including same-repository PRs.
-    runs-on: ${{ fromJSON(github.event_name != 'pull_request' && vars[matrix.runner_variable] || format('["{0}"]', matrix.os)) }}
+    runs-on: ${{ fromJSON(github.event_name != 'pull_request' && vars[matrix.os == 'ubuntu-latest' && 'CI_LINUX_RUNNER' || 'CI_MACOS_RUNNER'] || format('["{0}"]', matrix.os)) }}
     env:
       # Only the shared self-hosted Linux runner needs load tolerance.
       SQUAD_TEST_TIMEOUT_MULTIPLIER: ${{ matrix.os == 'ubuntu-latest' && github.event_name != 'pull_request' && vars.CI_LINUX_RUNNER != '' && '10' || '1' }}
     steps:
+      - name: Free hosted Linux build space
+        if: ${{ runner.environment == 'github-hosted' && matrix.os == 'ubuntu-latest' }}
+        run: |
+          df -h /
+          # These optional preinstalled SDKs are unused by the Rust workspace.
+          # Keep Rust, Python, Docker and all required system packages intact.
+          sudo rm -rf -- /usr/local/lib/android /usr/share/dotnet /opt/ghc /usr/local/.ghcup /opt/hostedtoolcache/CodeQL
+          sudo apt-get clean
+          df -h /
       - uses: actions/checkout@v4
+      - name: Configure Linux build storage and fixture workers
+        if: ${{ matrix.os == 'ubuntu-latest' }}
+        env:
+          BASELINE: ${{ inputs.baseline && 'true' || 'false' }}
+        run: |
+          printf 'CARGO_TARGET_DIR=/home/runner/target/squad\n' >> "$GITHUB_ENV"
+          workers=1
+          if [[ "$BASELINE" != true ]]; then
+            workers=2
+            if [[ "$RUNNER_NAME" == squad-ci-linux-2 ]]; then
+              workers=4
+            elif [[ "$RUNNER_ENVIRONMENT" == self-hosted ]]; then
+              workers=3
+            fi
+          fi
+          # Compile within the live per-host quota; fixture concurrency is separate.
+          if [[ "$BASELINE" != true && "$RUNNER_ENVIRONMENT" == self-hosted ]]; then
+            build_jobs=6
+            if [[ "$RUNNER_NAME" == squad-ci-linux-2 ]]; then build_jobs=8; fi
+            printf 'CARGO_BUILD_JOBS=%s\n' "$build_jobs" >> "$GITHUB_ENV"
+          fi
+          printf 'NEXTEST_TEST_THREADS=%s\n' "$workers" >> "$GITHUB_ENV"
+          printf 'Nextest fixture workers: %s; Rust inner threads: %s\n' "$workers" "$RUST_TEST_THREADS"
+          if [[ -f /sys/fs/cgroup/cpu.max ]]; then cat /sys/fs/cgroup/cpu.max; fi
+      - name: Configure persistent macOS build storage
+        if: ${{ runner.environment == 'self-hosted' && matrix.os == 'macos-latest' }}
+        run: |
+          printf 'CARGO_TARGET_DIR=%s\n' "${CARGO_TARGET_DIR:-$HOME/target/squad-ci}" >> "$GITHUB_ENV"
+      - name: Bound persistent build storage
+        if: ${{ runner.environment == 'self-hosted' }}
+        run: ./scripts/ci-prune-target.sh
+      - name: Check runner disk space before building
+        run: python3 scripts/ci-disk-space.py --phase before --output ci-evidence/disk-before.json
+      - name: Clean stale fixture scratch mounts
+        if: ${{ matrix.os == 'ubuntu-latest' && !inputs.baseline }}
+        run: ./scripts/ci-nextest-with-tmpfs.sh --cleanup-stale
       - name: Install pinned toolchain and development tools
         run: |
           ./setup.sh --yes --no-build
@@ -52,29 +107,84 @@ jobs:
           mkdir -p "$RUNNER_TEMP/squad-ci/data" "$RUNNER_TEMP/squad-ci/config"
           printf 'SQUAD_DATA_DIR=%s\nXDG_CONFIG_HOME=%s\n' "$RUNNER_TEMP/squad-ci/data" "$RUNNER_TEMP/squad-ci/config" >> "$GITHUB_ENV"
       - name: Check formatting
+        if: ${{ matrix.partition != 2 }}
         run: cargo fmt --all -- --check
       - name: Clippy
+        if: ${{ matrix.partition != 2 }}
         run: cargo clippy --workspace --all-targets --locked -- -D warnings
       - name: Ensure cargo-nextest
         run: ./scripts/ci-ensure-nextest.sh
-      - name: Nextest
-        run: cargo nextest run --workspace --locked --profile ci
-      - name: Documentation tests
-        run: cargo test --workspace --doc --locked
-      - name: Prune self-hosted build artifacts
-        if: ${{ always() && runner.environment == 'self-hosted' }}
+      - name: Verify exact test partition coverage
         run: |
-          cargo_bin="${CARGO_HOME:-$HOME/.cargo}/bin/cargo"
-          if [[ -x "$cargo_bin" ]]; then
-            "$cargo_bin" clean --offline
+          mkdir -p ci-evidence
+          cargo nextest list --workspace --locked --profile ci --message-format json > ci-evidence/reference.json
+          for partition in 1 2; do
+            cargo nextest list --workspace --locked --profile ci --partition "count:$partition/2" --message-format json > "ci-evidence/partition-$partition.json"
+          done
+          python3 scripts/ci-test-inventory.py --reference ci-evidence/reference.json --partition ci-evidence/partition-1.json --partition ci-evidence/partition-2.json --output-dir ci-evidence
+      - name: Nextest
+        shell: bash
+        env:
+          PARTITION: ${{ matrix.partition }}
+          USE_TMPFS: ${{ matrix.os == 'ubuntu-latest' && !inputs.baseline && 'true' || 'false' }}
+        run: |
+          partition_args=()
+          if [[ "$PARTITION" != 0 ]]; then
+            partition_args=(--partition "count:$PARTITION/2")
           fi
+          if [[ "$USE_TMPFS" == true ]]; then
+            ./scripts/ci-nextest-with-tmpfs.sh cargo nextest run --workspace --locked --profile ci "${partition_args[@]}" 2>&1 | tee ci-evidence/nextest.log
+          else
+            cargo nextest run --workspace --locked --profile ci "${partition_args[@]}" 2>&1 | tee ci-evidence/nextest.log
+          fi
+      - name: Clean fixture scratch mounts
+        if: ${{ always() && matrix.os == 'ubuntu-latest' && !inputs.baseline }}
+        run: ./scripts/ci-nextest-with-tmpfs.sh --cleanup-stale
+      - name: Documentation tests
+        if: ${{ matrix.partition != 2 }}
+        run: cargo test --workspace --doc --locked
+      - name: Record runner disk use after building
+        if: ${{ always() }}
+        run: python3 scripts/ci-disk-space.py --phase after --output ci-evidence/disk-after.json
+      - name: Prune self-hosted build artifacts
+        if: ${{ always() && !cancelled() && runner.environment == 'self-hosted' }}
+        run: ./scripts/ci-prune-target.sh
+      - name: Report hosted Linux build resources
+        if: ${{ always() && runner.environment == 'github-hosted' && matrix.os == 'ubuntu-latest' }}
+        run: |
+          df -h /
+          target_dir="${CARGO_TARGET_DIR:-/home/runner/target/squad}"
+          if [[ -d "$target_dir" ]]; then
+            du -sh -- "$target_dir"
+          else
+            printf 'Build target is absent: %s\n' "$target_dir"
+          fi
+          free -h
+      - name: Save test coverage evidence
+        if: ${{ always() }}
+        uses: actions/upload-artifact@v4
+        with:
+          overwrite: true
+          name: test-inventory-${{ matrix.os }}-${{ matrix.partition }}
+          path: ci-evidence
+          retention-days: 14
 
   shellcheck:
-    runs-on: ${{ fromJSON(github.event_name != 'pull_request' && vars.CI_LINUX_RUNNER || '["ubuntu-latest"]') }}
+    runs-on: ${{ fromJSON(inputs.baseline && github.event_name != 'pull_request' && vars.CI_LINUX_RUNNER || '["ubuntu-latest"]') }}
     steps:
       - uses: actions/checkout@v4
       - name: Check shell scripts
-        run: shellcheck install.sh setup.sh scripts/*.sh scripts/demo/*.sh
+        run: |
+          shellcheck_bin=$(./scripts/ci-ensure-shellcheck.sh)
+          "$shellcheck_bin" install.sh setup.sh scripts/*.sh scripts/demo/*.sh scripts/ops/*.sh scripts/release/*.sh
+      - name: Check CI inventory and disk guards
+        run: |
+          python3 scripts/ci-test-inventory.py --self-test
+          python3 scripts/ci-disk-space.py --self-test
+      - name: Check fixture scratch cleanup boundaries
+        run: ./scripts/test-ci-nextest-scratch.sh
+      - name: Check offline evidence source bindings
+        run: python3 -m unittest discover -s scripts/e2e -p 'test_*.py' -v
       - name: Check offline demo script contracts
         run: python3 -m unittest discover -s scripts/demo -p 'test_*.py' -v
 
@@ -88,18 +198,22 @@ jobs:
           - os: ubuntu-latest
             runner_variable: CI_LINUX_RUNNER
     name: setup (${{ matrix.os }})
-    # Public PR code stays on hosted machines, including same-repository PRs.
-    runs-on: ${{ fromJSON(github.event_name != 'pull_request' && vars[matrix.runner_variable] || format('["{0}"]', matrix.os)) }}
+    # Installer checks use standard hosted runners, freeing both OS test slots.
+    # Baseline measurements retain the original self-hosted routing.
+    runs-on: ${{ fromJSON(inputs.baseline && github.event_name != 'pull_request' && vars[matrix.runner_variable] || format('["{0}"]', matrix.os)) }}
     steps:
       - uses: actions/checkout@v4
+      - name: Check macOS disk space before setup
+        if: ${{ matrix.os == 'macos-latest' }}
+        run: python3 scripts/ci-disk-space.py --phase before --output ci-disk-before.json
       - name: Test installer without host changes
         run: ./scripts/test-setup.sh
       - name: Check installer shell on both platforms
         run: |
-          if ! command -v shellcheck >/dev/null; then
-            if command -v brew >/dev/null; then brew install shellcheck; else sudo apt-get update && sudo apt-get install -y shellcheck; fi
-          fi
-          shellcheck install.sh setup.sh scripts/*.sh scripts/demo/*.sh
+          shellcheck_bin=$(./scripts/ci-ensure-shellcheck.sh)
+          "$shellcheck_bin" install.sh setup.sh scripts/*.sh scripts/demo/*.sh scripts/ops/*.sh scripts/release/*.sh
+      - name: Test release version bump
+        run: ./scripts/test-bump-version.sh
       - name: Test Homebrew updater without network access
         run: ./scripts/test-update-homebrew-tap.sh
       - name: Run full setup with fixture credential
@@ -109,15 +223,11 @@ jobs:
       - name: Missing key completes setup; broken data directory fails
         run: ./scripts/test-setup-doctor.sh
       - name: Prune self-hosted build artifacts
-        if: ${{ always() && runner.environment == 'self-hosted' }}
-        run: |
-          cargo_bin="${CARGO_HOME:-$HOME/.cargo}/bin/cargo"
-          if [[ -x "$cargo_bin" ]]; then
-            "$cargo_bin" clean --offline
-          fi
+        if: ${{ always() && !cancelled() && runner.environment == 'self-hosted' }}
+        run: ./scripts/ci-prune-target.sh
 
   setup-containers:
-    runs-on: ${{ fromJSON(github.event_name != 'pull_request' && vars.CI_LINUX_RUNNER || '["ubuntu-latest"]') }}
+    runs-on: ${{ fromJSON(inputs.baseline && github.event_name != 'pull_request' && vars.CI_LINUX_RUNNER || '["ubuntu-latest"]') }}
     strategy:
       fail-fast: false
       matrix:

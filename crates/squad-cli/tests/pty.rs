@@ -860,6 +860,10 @@ async fn hangup_mid_stream_exits_leaves_the_store_sound_and_the_next_start_recov
         deadline.check("recovered work never committed");
         std::thread::sleep(POLL);
     }
+    // The commit can precede delivery of its final WorkState to the view.
+    pty.wait_for("recovered room exposes idle quit", |screen| {
+        screen.contains("Ctrl+C quit") && !screen.contains("Ctrl+C stop")
+    });
     pty.send(b"\x03");
     assert_eq!(pty.wait_exit().exit_code(), 0);
     assert_restored(&pty);
@@ -1329,6 +1333,13 @@ async fn signal_mid_stream_restart_accounts_each_provider_call_once() {
     resumed.wait_for("recovered signal reply", |s| {
         s.contains("RECOVERED_SIGNAL_REPLY")
     });
+    resumed.wait_for("recovered billing work committed and idle", |screen| {
+        work_statuses(root.path())
+            .iter()
+            .all(|(_, status)| status == "completed")
+            && screen.contains("Ctrl+C quit")
+            && !screen.contains("Ctrl+C stop")
+    });
     resumed.send(b"\x03");
     assert_eq!(resumed.wait_exit().exit_code(), 0);
     let db = rusqlite::Connection::open(session_dir(root.path()).join("squad.db")).unwrap();
@@ -1367,18 +1378,23 @@ async fn signal_mid_stream_restart_accounts_each_provider_call_once() {
 mod onramp_provider;
 
 fn finish_recognized_populated_setup_key_check(pty: &mut Pty) {
+    let observed = std::cell::RefCell::new(None);
     pty.wait_for(
         "recognized populated-key check or next setup step",
         |screen| {
-            screen.contains("Choose models")
+            let ready = screen.contains("Choose models")
                 || screen.contains("Free scan: $0.00")
                 || (screen.contains("Check this key")
                     && screen.contains("•••")
                     && !screen.contains("Checking your key")
-                    && !screen.contains("Checking saved key"))
+                    && !screen.contains("Checking saved key"));
+            if ready {
+                observed.replace(Some(screen.to_owned()));
+            }
+            ready
         },
     );
-    let screen = pty.contents();
+    let screen = observed.into_inner().expect("accepted setup frame");
     if screen.contains("Check this key")
         && !screen.contains("Free scan: $0.00")
         && !screen.contains("Choose models")
@@ -2505,6 +2521,15 @@ fn review_latest(path: &Path) -> serde_json::Value {
         .map(|record| record["state"].clone())
         .unwrap_or(serde_json::Value::Null)
 }
+fn review_frame_latest(path: &Path) -> serde_json::Value {
+    std::fs::read_to_string(path)
+        .unwrap_or_default()
+        .lines()
+        .filter_map(|line| serde_json::from_str::<serde_json::Value>(line).ok())
+        .next_back()
+        .unwrap_or(serde_json::Value::Null)
+}
+
 fn live_help_contract(
     pty: &mut Pty,
     channel: &Path,
@@ -2512,14 +2537,44 @@ fn live_help_contract(
     title: &str,
     key: &[u8],
 ) -> String {
-    let before = review_latest(channel);
+    live_help_contract_at(pty, channel, topic, title, key, None)
+}
+
+fn live_help_contract_at(
+    pty: &mut Pty,
+    channel: &Path,
+    topic: &str,
+    title: &str,
+    key: &[u8],
+    frames: Option<&Path>,
+) -> String {
+    let observed = || {
+        frames.map_or_else(
+            || review_latest(channel),
+            |path| review_frame_latest(path)["structural_state"].clone(),
+        )
+    };
+    let draw = || {
+        frames.map_or(0, |path| {
+            review_frame_latest(path)["draw"].as_u64().unwrap_or(0)
+        })
+    };
+    if frames.is_some() {
+        pty.wait_for("completed origin frame matches structural state", |_| {
+            draw() > 0 && observed() == review_latest(channel)
+        });
+    }
+    let before = observed();
+    let before_draw = draw();
     pty.send(key);
     pty.wait_for("specific live help title", |screen| {
         screen.contains(title)
             && screen.contains("What can I do here?")
-            && !review_latest(channel)["help"].is_null()
+            && !observed()["help"].is_null()
+            && (frames.is_none() || draw() > before_draw)
     });
-    let open = review_latest(channel);
+    let open = observed();
+    let open_draw = draw();
     assert_eq!(
         open["help"]["topic"], topic,
         "review channel must name the rendered topic: {open}"
@@ -2528,10 +2583,10 @@ fn live_help_contract(
     onramp_capture(&format!("r8-help-{topic}-80x24"), pty);
     pty.send(b"\x1b");
     pty.wait_for("help closed to originating surface", |_| {
-        review_latest(channel)["help"].is_null()
+        observed()["help"].is_null() && (frames.is_none() || draw() > open_draw)
     });
     assert_eq!(
-        review_latest(channel),
+        observed(),
         before,
         "help must preserve the entire structural origin"
     );
@@ -2813,8 +2868,10 @@ async fn help_coverage_live_results_and_reader_roundtrip() {
             .unwrap();
         let root = tempfile::tempdir().unwrap();
         let channel = root.path().join("review.jsonl");
+        let frames = root.path().join("review-frames.jsonl");
         let mut environment = guided_pty::environment(&server.base_url);
         environment.push(("SQUAD_REVIEW_STATE", channel.to_str().unwrap()));
+        environment.push(("SQUAD_REVIEW_FRAMES", frames.to_str().unwrap()));
         let mut pty = Pty::spawn_sized(root.path(), None, &environment, 80, 24);
         pty.wait_for("root", |_| review_latest(&channel)["id"] == "wizard.start");
         pty.send(b"p");
@@ -2854,12 +2911,13 @@ async fn help_coverage_live_results_and_reader_roundtrip() {
                 && !screen.contains("Saving result")
                 && (scenario != "happy" || screen.contains("Saved to"))
         });
-        let rendered = live_help_contract(
+        let rendered = live_help_contract_at(
             &mut pty,
             &channel,
             "result-menu",
             "Choose the next step",
             b"\x1bOP",
+            Some(&frames),
         );
         if scenario == "auth-401" {
             assert!(
@@ -2873,12 +2931,13 @@ async fn help_coverage_live_results_and_reader_roundtrip() {
             pty.wait_for("result reader", |_| {
                 review_latest(&channel)["id"] == "reader.ready"
             });
-            live_help_contract(
+            live_help_contract_at(
                 &mut pty,
                 &channel,
                 "read-result",
                 "Read the result",
                 b"\x1bOP",
+                Some(&frames),
             );
             pty.send(b"\x1b");
             pty.wait_for("result menu restored", |_| {
@@ -3377,6 +3436,321 @@ async fn session_picker_rename_delete_at_both_terminal_sizes() {
         assert_restored(&pty);
         assert!(server.captured_bodies().await.is_empty());
     }
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn fresh_key_only_launch_opens_setup_and_enter_saves_demonstrated_free_roster() {
+    if pty_deadline::run_test(
+        "fresh_key_only_launch_opens_setup_and_enter_saves_demonstrated_free_roster",
+    ) {
+        return;
+    }
+    for scenario in ["wizard-free", "wizard-paid"] {
+        let server = onramp_provider::OfflineServer::start(scenario, 0, 0)
+            .await
+            .unwrap();
+        let root = tempfile::tempdir().unwrap();
+        assert!(!wizard_config_path(root.path()).exists());
+        let channel = root.path().join("first-run-setup-states.jsonl");
+        let mut pty = Pty::spawn_sized(
+            root.path(),
+            None,
+            &[
+                ("OPENROUTER_API_KEY", "fixture-key"),
+                ("SQUAD_REVIEW_STATE", channel.to_str().unwrap()),
+                ("OPENROUTER_BASE_URL", &server.base_url),
+                ("SQUAD_CATALOG", "off"),
+                ("SQUAD_FX", "off"),
+            ],
+            120,
+            36,
+        );
+        // Setup observations are deduplicated semantic states, emitted before
+        // drawing. Match both the state and its rendered decision, so a partial
+        // terminal redraw can never be mistaken for a newly entered decision.
+        let records = || {
+            std::fs::read_to_string(&channel)
+                .unwrap_or_default()
+                .lines()
+                .filter_map(|line| serde_json::from_str::<serde_json::Value>(line).ok())
+                .map(|record| record["state"].clone())
+                .collect::<Vec<_>>()
+        };
+        let mut previous = None::<(String, usize, serde_json::Value, String)>;
+        let mut choices = std::collections::BTreeSet::new();
+        for _ in 0..4 {
+            let accepted = std::cell::RefCell::new(None);
+            let wait_label =
+                format!("fresh key-only next semantic setup decision; previous={previous:?}");
+            pty.wait_for(&wait_label, |screen| {
+                let observations = records();
+                let Some(state) = observations.last() else {
+                    return false;
+                };
+                let Some(id) = state["id"].as_str() else {
+                    return false;
+                };
+                let departed = previous.as_ref().is_none_or(|(prior, count, _, _)| {
+                    observations
+                        .iter()
+                        .skip(*count)
+                        .any(|state| state["id"].as_str() != Some(prior.as_str()))
+                });
+                if !departed || !state["help"].is_null() {
+                    return false;
+                }
+                let visible = match id {
+                    "setup.key" => {
+                        screen.contains("Check this key")
+                            && screen.contains("•••")
+                            && !screen.contains("Checking your key")
+                            && !screen.contains("Checking saved key")
+                    }
+                    "setup.consent" => {
+                        screen.contains("Free scan: $0.00")
+                            && (screen.contains("Optional paid scan")
+                                || screen.contains("Include paid models for this saved room"))
+                    }
+                    "setup.picker" => {
+                        screen.contains("Choose models") && screen.contains("Save and open")
+                    }
+                    _ => false,
+                };
+                if visible {
+                    accepted.replace(Some((
+                        id.to_owned(),
+                        observations.len(),
+                        state.clone(),
+                        screen.to_owned(),
+                    )));
+                }
+                visible
+            });
+            let (id, count, state, screen) = accepted
+                .into_inner()
+                .expect("recognized semantic decision and frame");
+            if id == "setup.picker" {
+                break;
+            }
+            if id == "setup.consent" {
+                assert!(
+                    choices.insert("free scan"),
+                    "the same scan default repeated; previous={previous:?}; new state={state}; new screen={screen}"
+                );
+                let flat = screen.split_whitespace().collect::<Vec<_>>().join(" ");
+                assert!(
+                    flat.contains("> Free scan: $0.00"),
+                    "a fresh profile must preselect free scanning even for a funded key: {screen}"
+                );
+            } else {
+                assert!(
+                    choices.insert("key check"),
+                    "the same key check repeated after a semantic departure; previous={previous:?}; new state={state}; new screen={screen}"
+                );
+                assert!(
+                    !state["problem"].as_bool().unwrap_or(false),
+                    "the fixture key unexpectedly failed validation; previous={previous:?}; new state={state}; screen={screen}"
+                );
+                assert!(
+                    screen.contains("•••"),
+                    "the process key must remain populated and masked"
+                );
+                assert!(
+                    !screen.contains("fixture-key"),
+                    "the supplied key must never be shown"
+                );
+            }
+            guided_pty::capture(&pty, &format!("first-run-{scenario}-recognized-default"));
+            previous = Some((id, count, state, screen));
+            pty.send(b"\r");
+        }
+        pty.wait_for("fresh key-only native model setup", |screen| {
+            screen.contains("Choose models") && screen.contains("Save and open")
+        });
+        let picker = pty.contents();
+        assert!(
+            !picker.contains("Squad 0.6.0"),
+            "fresh setup must not be intercepted by a historical upgrade notice"
+        );
+        assert!(
+            !picker.contains("0 answered") && !picker.contains("8 failed"),
+            "a fresh launch must not enter the missing-default retry loop"
+        );
+        assert!(
+            picker.contains("3 ticked."),
+            "default demo roster must have the three working proven entrants: {picker}"
+        );
+        guided_pty::capture(&pty, "first-run-key-present-free-picker");
+        pty.send(b"\r");
+        pty.wait_for("first-run saved room", |s| {
+            s.contains("What are you here to do?") || (s.contains("FREE:") && s.contains("Input"))
+        });
+        let session = session_dir(root.path());
+        let roster: serde_json::Value =
+            serde_json::from_slice(&std::fs::read(session.join("session-roster.json")).unwrap())
+                .unwrap();
+        assert_eq!(roster["judge"], "baidu/ernie-5.5-flash-preview:free");
+        assert_eq!(roster["members"].as_array().unwrap().len(), 3);
+        assert!(
+            roster["members"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .all(|m| m["model"].as_str().unwrap().ends_with(":free"))
+        );
+        assert!(wizard_config_path(root.path()).is_file());
+        assert!(
+            server
+                .ping_requests()
+                .iter()
+                .all(|model| model.ends_with(":free"))
+        );
+        assert!(
+            server
+                .probe_requests()
+                .iter()
+                .all(|request| { request["model"].as_str().unwrap().ends_with(":free") }),
+            "the default free scan must never run paid readiness probes for a funded key"
+        );
+        let db = rusqlite::Connection::open(session.join("squad.db")).unwrap();
+        let money: (i64, i64) = db.query_row(
+            "SELECT COALESCE(SUM(spent_micros),0),COALESCE(SUM(reserved_micros),0) FROM spend_daily", [],
+            |row| Ok((row.get(0)?, row.get(1)?)),
+        ).unwrap();
+        assert_eq!(
+            money,
+            (0, 0),
+            "fresh free defaults must not spend or reserve paid money"
+        );
+        pty.send(b"\x03");
+        assert_eq!(pty.wait_exit().exit_code(), 0);
+        assert_restored(&pty);
+    }
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn session_c_models_picker_keeps_exact_paid_room_and_saves_without_global_config() {
+    if pty_deadline::run_test(
+        "session_c_models_picker_keeps_exact_paid_room_and_saves_without_global_config",
+    ) {
+        return;
+    }
+    let server = onramp_provider::OfflineServer::start("session-c-picker", 0, 0)
+        .await
+        .unwrap();
+    let root = tempfile::tempdir().unwrap();
+    // This known synthetic profile deliberately conflicts with C. The explicit
+    // null input must isolate the active room, and model changes stay session-only.
+    let global = wizard_config_path(root.path());
+    std::fs::create_dir_all(global.parent().unwrap()).unwrap();
+    let old_global = "# Synthetic previous room, no credential.\nSQUAD_MODEL_SUPER=nvidia/nemotron-3.5-super-vl:free\nSQUAD_MODEL_FABLE=anthropic/claude-fable-5.2\nSQUAD_JUDGE_MODEL=anthropic/claude-fable-5.2\n";
+    std::fs::write(&global, old_global).unwrap();
+    let null = if cfg!(windows) { "NUL" } else { "/dev/null" };
+    let exact = [
+        ("claude", "anthropic/claude-haiku-5.5"),
+        ("openai", "openai/gpt-6.1-sol"),
+        ("gemini", "google/gemini-4-neon"),
+        ("grok", "x-ai/grok-4.3"),
+        ("deepseek", "deepseek/deepseek-v4.1-flash"),
+    ];
+    let mut pty = Pty::spawn_sized(
+        root.path(),
+        None,
+        &[
+            ("OPENROUTER_API_KEY", "fixture-key"),
+            ("OPENROUTER_BASE_URL", &server.base_url),
+            ("SQUAD_PTY_ENV_FILE", null),
+            ("SQUAD_PING", "on"),
+            ("SQUAD_CATALOG", "on"),
+            ("SQUAD_FX", "off"),
+            ("SQUAD_DAILY_MAX_USD", "5"),
+            ("SQUAD_JUDGE_MODEL", exact[0].1),
+            ("SQUAD_MODEL_CLAUDE", exact[0].1),
+            ("SQUAD_MODEL_OPENAI", exact[1].1),
+            ("SQUAD_MODEL_GEMINI", exact[2].1),
+            ("SQUAD_MODEL_GROK", exact[3].1),
+            ("SQUAD_MODEL_DEEPSEEK", exact[4].1),
+            ("SQUAD_JUDGE_FALLBACKS", "openai,gemini,grok,deepseek"),
+        ],
+        120,
+        36,
+    );
+    pty.wait_for("isolated session C room", |s| {
+        s.contains("What are you here to do?")
+    });
+    let session = session_dir(root.path());
+    let before: serde_json::Value =
+        serde_json::from_slice(&std::fs::read(session.join("session-roster.json")).unwrap())
+            .unwrap();
+    let wanted = exact
+        .iter()
+        .map(|(nick, model)| (nick.to_string(), model.to_string()))
+        .collect::<std::collections::BTreeMap<_, _>>();
+    let pairs = |roster: &serde_json::Value| {
+        roster["members"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|member| {
+                (
+                    member["nick"].as_str().unwrap().to_owned(),
+                    member["model"].as_str().unwrap().to_owned(),
+                )
+            })
+            .collect::<std::collections::BTreeMap<_, _>>()
+    };
+    assert_eq!(
+        pairs(&before),
+        wanted,
+        "native active C room must start on exactly its requested five paid members"
+    );
+    assert_eq!(before["judge"], exact[0].1);
+    pty.send(b"\x1b");
+    pty.wait_for("session C normal composer", ready_screen);
+    pty.send(b"/models\r");
+    pty.wait_for("session C saved paid scan consent or picker", |s| {
+        s.contains("Choose models") || s.contains("Include paid models for this saved room")
+    });
+    if !pty.contents().contains("Choose models") {
+        pty.send(b"\r");
+    }
+    pty.wait_for("session C actual roster in picker", |s| {
+        s.contains("Choose models") && s.contains("Save and open")
+    });
+    let frame = pty.contents();
+    assert!(
+        frame.contains("5 ticked."),
+        "proof sorting must not replace C's five members with a mixed old default: {frame}"
+    );
+    guided_pty::capture(&pty, "session-c-actual-roster-picker");
+    pty.send(b"\r");
+    pty.wait_for("session C session-only model save", |s| {
+        assert!(
+            !s.contains("Setup destination must be a regular"),
+            "/dev/null input must not become a global model-save destination: {s}"
+        );
+        ready_screen(s) || s.contains("What are you here to do?")
+    });
+    let after: serde_json::Value =
+        serde_json::from_slice(&std::fs::read(session.join("session-roster.json")).unwrap())
+            .unwrap();
+    assert_eq!(
+        pairs(&after),
+        wanted,
+        "Enter must retain every actual C member and exact model binding"
+    );
+    assert_eq!(
+        after["judge"], exact[0].1,
+        "general model repair must retain the actual Haiku judge"
+    );
+    assert_eq!(
+        std::fs::read_to_string(&global).unwrap(),
+        old_global,
+        "session model repair must not rewrite the unrelated previous profile"
+    );
+    pty.send(b"\x03");
+    assert_eq!(pty.wait_exit().exit_code(), 0);
+    assert_restored(&pty);
 }
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]

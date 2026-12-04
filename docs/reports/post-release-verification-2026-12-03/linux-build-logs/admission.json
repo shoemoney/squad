@@ -1,0 +1,8 @@
+{
+  "helper_build_load": 15.4,
+  "pty_build_load": 19.38818359375,
+  "job_limit": 6,
+  "helper_source_commit": "e858e089d965dd1a3000fc82449c757dd9969cfd",
+  "pty_source_commit": "e822b5437b752b22df42edb2991c84d7d77c10be",
+  "candidate": "published archive; development CLI dependency never selected"
+}

@@ -1,66 +1,79 @@
-# Candidate TUI release runner
+# Running the terminal release journeys
 
-Build once, in the dedicated target directory. Never run concurrent builds on wick.
+Builds are serialized. On wick use the dedicated target directory and eight Cargo jobs:
 
 ```sh
 export CARGO_TARGET_DIR="$HOME/squad-targets/e2e-tui"
 export CARGO_BUILD_JOBS=8
+export CARGO_INCREMENTAL=0
 cargo build -p squad-cli --features review-state --bin squad --example mock_openrouter
-cargo test -p squad-cli --features review-state --test pty --no-run --message-format=json > /tmp/squad-tui-artifacts.jsonl
+cargo test -p squad-cli --features review-state --test pty --no-run
+scripts/e2e/run-tui.sh "$CARGO_TARGET_DIR/debug/squad" --fast
+scripts/e2e/run-tui.sh "$CARGO_TARGET_DIR/debug/squad" --source-commit "$(git rev-parse HEAD)"
 ```
 
-The compiler artifact with `target.name == "pty"` has the PTY harness's
-`executable` path. Pass that prebuilt executable to reuse the existing chain,
-keyboard, help and lifecycle assertions against the candidate:
+The fast CI subset runs tournament, shared controls, themes, monochrome rendering,
+and explicitly marked slice smoke journeys at 80x24. It deliberately leaves other
+rows NOT_RUN. The complete release check includes all mode and slice journeys at
+80x24 and 120x36, plus the existing real-binary PTY contracts. Long journeys are
+excluded from `--fast`; slice authors opt smoke journeys in with `fast=True`.
+
+The fixture executable must be beside the supplied candidate at
+`examples/mock_openrouter`. To run a candidate from another directory, place its
+matching fixture there and pass `--pty-harness /absolute/path/to/pty-test-executable`.
+The existing Rust PTY harness receives `SQUAD_E2E_BINARY` so it launches that exact
+candidate. A missing or incompatible harness explicitly fails its affected contracts and the full check.
+
+Six independent owned sessions run concurrently by default; `--workers 1` through
+`--workers 6` changes that limit. Each has a private tmux socket, loopback fixture,
+HOME, model checks, results, and databases. Builds stay serialized. The release
+runner refuses to start more work after 24 minutes; its measured total must stay
+under 25 minutes. `--only` is diagnostic and cannot supply complete release proof.
+
+Output includes a feature-id pass/fail table and `results.json`. `manifest.json`
+records the supplied binary, fixture and PTY harness hashes, every suite source
+hash, inventory hash, and caller-supplied candidate revision. Each journey retains
+rendered frames, casts, key dispatches, state observations, and private artifacts.
+These raw directories stay outside Git; the checked-in report contains sanitized
+results and durable-store receipts.
+
+PASS requires assertions to succeed. Named product-defect assertions are retained
+as XFAIL; harness failures stay FAIL, and an unexpected pass is XPASS. FAIL, XFAIL,
+XPASS, GAP and NOT_RUN all fail the complete release check. An expected failure is
+never a green release result. A reference-only or unreachable source row stays GAP
+with its reason until a real journey demonstrates it.
+
+After the frozen full run, run the complete workspace gate without inherited
+terminal/theme overrides. Remove only the dedicated build target when done.
+
+## Testing an installed artifact
+
+`SQUAD_BIN` overrides the positional candidate and must be an absolute path. It
+never falls back to the development binary. Supply the prebuilt native PTY test
+kit from this checkout (built on the same OS/architecture):
 
 ```sh
-scripts/e2e/run-tui.sh "$CARGO_TARGET_DIR/debug/squad" \
-  --pty-harness /absolute/path/from/compiler/artifact \
-  --output /tmp/squad-tui-release-new
+SQUAD_BIN=/absolute/path/to/installed/squad \
+SQUAD_E2E_PTY_HARNESS=/absolute/path/to/pty-test-executable \
+  scripts/e2e/run-tui.sh --output /tmp/squad-installed-proof
 ```
 
-The sole required positional argument is the candidate binary. The runner discovers a prebuilt harness beside it (`e2e-pty`) or in its Cargo build directory; `SQUAD_E2E_PTY_HARNESS` and `--pty-harness` select an explicit helper. Its companion
-fixture must be at `examples/mock_openrouter` beside it. Without an available compatible harness,
-existing PTY-only contracts are explicitly NOT_RUN and the release check fails.
-The harness must be built from this branch: `SQUAD_E2E_BINARY` selects the supplied
-candidate instead of the binary baked into Cargo's test executable.
+The fixture servers used by these Rust contracts are embedded in the test kit;
+they bind loopback and use synthetic credentials. A missing kit explicitly fails
+each affected contract. For an installed binary compiled with `review-state`,
+also supply `SQUAD_E2E_PROVIDER=/absolute/path/to/mock_openrouter` (or `--provider`)
+to enable the entire structured-state suite without relocating the candidate.
 
-`--fast` runs tournament at 80x24, navigation, every theme, and NO_COLOR. It exits
-according to the selected smoke journeys, while retaining GAP/NOT_RUN entries
-for the remaining release surface. `--modes` narrows the mode matrix for diagnosis.
-Full mode runs cover both 80x24 and 120x36; they use two independent PTYs by
-default (`--workers 1` serializes them). Fixture endpoints, HOME, config, results,
-SQLite stores, tmux sockets and cast recordings are private to each case.
-All process cleanup is restricted to that case's owned resources.
+A published binary normally omits the development review channel. Every journey
+that asserts that channel is reported as **NEEDS_DEV_BUILD / needs dev build**,
+including its feature IDs and the aggregate count. The other PTY contracts still
+execute against the installed artifact. The run cannot pass while any journey
+needs a development build; omitted hooks never become successful tests. This is
+a capability limitation distinct from a FAIL caused by an older release's
+behavior. JSON records the exact installed binary hash/version, hook detection,
+kit hash, all statuses and totals.
 
-The driver uses the review kit's state channel, fixture provider, PTY capture,
-and recorder. It adds assertions on actual saved reports, explicitly chosen save
-paths, exports, reader End/Home clamping, resume, and SQLite integrity/events.
-Source strings are used only for rendered assertions and human-pause controls;
-structural state IDs establish readiness. Screen text, state journals, casts,
-request metadata and proof JSON remain in the chosen output directory. Never
-commit its private synthetic settings or database folders.
-
-`results.json` records the candidate/fixture/driver/inventory hashes, source
-revision, each journey's duration and every stable feature ID. A feature is PASS
-only if its mapped journeys executed successfully. Missing mappings are GAP;
-omitted executions are NOT_RUN. Known missing session actions TUI-001 and TUI-002
-retain assertions as XFAIL and fail the release check. Unexpected passes also
-fail so that defect annotations must be reviewed.
-
-The release launch budget is 19 minutes; individual waits have deadlines. This
-is a launch budget, not a promise to terminate an in-flight case at 19 minutes.
-The measured duration and any overrun belong in the release report.
-
-`features-tui.md` is generated from code registries, contextual help hints,
-commands, themes and recovery actions. The source lock additionally covers all
-TUI Rust modules, catching newly added files and handler changes. Regeneration
-requires reviewing the table; it does not turn GAP into evidence:
-
-```sh
-python3 scripts/e2e/tui_inventory.py --write
-cargo test -p squad-tui --test e2e_inventory
-```
-
-After verification remove only `$HOME/squad-targets/e2e-tui`. Keep the small final
-report in Git and the bulky run evidence outside Git.
+The runner and kit use Unix PTYs on macOS and Linux; no Terminal.app or macOS-only
+clipboard integration is required. Build the test kit on each platform rather
+than copying a macOS executable to Linux. `--fast` and `--only` remain explicitly
+incomplete diagnostics in installed mode as well.
