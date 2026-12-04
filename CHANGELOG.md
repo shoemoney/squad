@@ -17,6 +17,7 @@ Changes since v0.9.0-beta.1.
 - **Fixed:** Choose a usable settings destination or a session-only setup before any provider check.
 - **Added:** Save a validated key for later only by completing setup or choosing the explicit save action when quota blocks setup.
 - **Fixed:** See current model failures and dated proof in the picker instead of a stale cached success.
+- **Fixed:** Use the ready-model action without ending up with an empty selection.
 
 ### Money and limits
 
@@ -28,6 +29,7 @@ Changes since v0.9.0-beta.1.
 - **Fixed:** Keep your selected paid models when accepting stage-by-stage review above the projected whole-chain limit.
 - **Fixed:** Keep each stage within its approved remaining budget and output allowance, including reasoning and request fees.
 - **Fixed:** Price Patch from its actual rendered prompt and include only runnable eligible replacement authors in its maximum.
+- **Fixed:** Approve the exact quoted follow-up and receive a fresh review if its material or price changes.
 
 ### The guided chain
 
@@ -77,10 +79,14 @@ Changes since v0.9.0-beta.1.
 - **Fixed:** Reject incomplete saved event groups and damaged saved rosters instead of resuming an inconsistent room.
 - **Fixed:** Keep Shift+End selection working and handle empty Markdown viewports safely.
 - **Changed:** Reuse transcript layouts and decode saved events in batches to reduce repeated work during resize and resume.
+- **Fixed:** Reach case cards, reports, streaming replies, copying and contextual help through their advertised controls.
+- **Fixed:** Keep prior results when a follow-up is cancelled and explain actual pause, stop and approval actions without losing overlay help.
+- **Fixed:** Distinguish selected rows across built-in themes and name the completed mode correctly in navigation.
 
 ### Documentation
 
 - Refresh recorded walkthroughs, installation guidance and generated command references; recordings retain their original version labels.
+- Document a one-command installed-release verification procedure with explicit failure and evidence reporting.
 
 ## [0.9.0-beta.1] - 2026-12-03
 
