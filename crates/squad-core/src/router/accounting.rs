@@ -1,7 +1,90 @@
 //! Provider accounting may reconcile after completion fencing or room clear.
-use rusqlite::{OptionalExtension, Transaction, params};
+use rusqlite::{Transaction, params};
 use squad_protocol::*;
 use squad_store::{Result, StoreError};
+pub(super) struct NativeAccountSource {
+    pub(super) id: String,
+    pub(super) day: String,
+    state: String,
+}
+
+fn source_mismatch() -> StoreError {
+    StoreError::Domain(
+        ErrorCode::INVALID_STATE_TRANSITION,
+        "Accounting receipt does not identify one physical send for this work",
+    )
+}
+
+/// Resolve the billing day and correction baseline before Account snapshots the
+/// ledger. An explicit source selects a row, but cannot override its identity.
+pub(super) fn native_source(
+    db: &Transaction<'_>,
+    record: &UsageRecord,
+) -> Result<Option<NativeAccountSource>> {
+    let explicit = record
+        .provider_metadata
+        .get(billing::NATIVE_SEND_START_ID_KEY)
+        .map(|value| {
+            value
+                .as_str()
+                .filter(|id| !id.is_empty())
+                .ok_or_else(source_mismatch)
+        })
+        .transpose()?;
+    let provider_id = record.provider_request_id.as_deref();
+    if explicit.is_none() && provider_id.is_none() {
+        return Ok(None);
+    }
+    let mut query = db.prepare(
+        "SELECT s.start_id,s.day,s.state FROM admission_starts s
+         JOIN attempts a ON a.work_id=s.generation_work_id AND a.attempt=s.generation_attempt
+         WHERE a.work_id=?1 AND a.attempt=?2
+           AND (?3 IS NULL OR s.start_id=?3)
+           AND (?4 IS NULL OR s.provider_request_id=?4)
+           AND a.target=?5 AND a.context_id=?6 AND a.model=?7
+           AND a.debate_id IS ?8 AND a.case_id IS ?9 AND a.contest_id IS ?10
+           AND (s.state IN ('sending','unknown','settled') OR s.start_id=?3) LIMIT 2",
+    )?;
+    let mut sources = query.query_map(
+        params![
+            record.work_id.to_string(),
+            record.attempt,
+            explicit,
+            provider_id,
+            record.target.to_string(),
+            record.context_id.0,
+            record.model.as_str(),
+            record.debate_id.map(|id| id.to_string()),
+            record.case_id.map(|id| id.to_string()),
+            record.contest_id.map(|id| id.to_string()),
+        ],
+        |row| {
+            Ok(NativeAccountSource {
+                id: row.get(0)?,
+                day: row.get(1)?,
+                state: row.get(2)?,
+            })
+        },
+    )?;
+    let source = sources.next().transpose()?;
+    if sources.next().transpose()?.is_some() {
+        return Err(source_mismatch());
+    }
+    if source.is_none() {
+        if explicit.is_some()
+            || db.query_row(
+                "SELECT EXISTS(SELECT 1 FROM admission_starts
+                            WHERE generation_work_id=? AND generation_attempt=?)",
+                params![record.work_id.to_string(), record.attempt],
+                |row| row.get::<_, bool>(0),
+            )?
+        {
+            return Err(source_mismatch());
+        }
+    }
+    Ok(source)
+}
+
 pub fn reconcile(db: &Transaction<'_>, owner: &ExecutorKey, record: &UsageRecord) -> Result<()> {
     let owns = match owner {
         ExecutorKey::Member(nick) => {
@@ -33,42 +116,36 @@ pub fn reconcile(db: &Transaction<'_>, owner: &ExecutorKey, record: &UsageRecord
             "Accounting belongs to another executor",
         ));
     }
-    // A delayed generation lookup enters through the original executor's
-    // accounting route. Locate the exact unresolved physical send before
-    // applying its receipt to either ledger.
-    if let Some(provider_id) = record.provider_request_id.as_deref()
-        && let Some(receipt) = crate::admission::ProviderReceipt::from_record(record)
-            .map_err(|_| StoreError::Unavailable)?
-    {
-        let explicit = record
-            .provider_metadata
-            .get(billing::NATIVE_SEND_START_ID_KEY)
-            .and_then(serde_json::Value::as_str);
-        let physical: Option<String> = db
-            .query_row(
-                "SELECT MIN(s.start_id) FROM admission_starts s JOIN attempts a
-                ON a.work_id=s.generation_work_id AND a.attempt=s.generation_attempt
-             WHERE a.work_id=?1 AND a.attempt=?2 AND s.provider_request_id=?3
-               AND (?4 IS NULL OR s.start_id=?4)
-               AND a.target=?5 AND a.context_id=?6 AND a.model=?7 AND s.day=?8
-               AND s.state='unknown'
-             HAVING COUNT(*)=1",
-                params![
-                    record.work_id.to_string(),
-                    record.attempt,
-                    provider_id,
-                    explicit,
-                    record.target.to_string(),
-                    record.context_id.0,
-                    record.model.as_str(),
-                    record.day
-                ],
-                |row| row.get(0),
-            )
-            .optional()?;
-        if let Some(id) = physical {
-            crate::admission::settle_in(db, &id, &receipt).map_err(|_| StoreError::Unavailable)?;
-        }
+    let Some(source) = native_source(db, record)? else {
+        return squad_store::accounting::reconcile(db, record);
+    };
+    if matches!(source.state.as_str(), "prepared" | "abandoned") {
+        // A final-gate refusal can produce a local zero in the legacy
+        // renderer. It carries no provider evidence or spending authority.
+        return if record.provider_request_id.is_none()
+            && billing::reported_cost_usd(record).is_none_or(|cost| cost == 0.0)
+        {
+            Ok(())
+        } else {
+            Err(source_mismatch())
+        };
     }
-    squad_store::accounting::reconcile(db, record)
+    let mut normalized = record.clone();
+    normalized.day.clone_from(&source.day);
+    normalized.provider_metadata.insert(
+        billing::NATIVE_SEND_START_ID_KEY.into(),
+        serde_json::json!(source.id),
+    );
+    if let Some(receipt) = crate::admission::ProviderReceipt::from_record(&normalized)
+        .map_err(|_| StoreError::Unavailable)?
+    {
+        let settlement = crate::admission::settle_in(db, &source.id, &receipt)
+            .map_err(|_| StoreError::Unavailable)?;
+        // Known evidence can be replayed after settlement has moved on.
+        if settlement.counted_micros != receipt.cost_micros() {
+            return Ok(());
+        }
+        normalized.estimated_cost_usd = None;
+    }
+    squad_store::accounting::reconcile(db, &normalized)
 }

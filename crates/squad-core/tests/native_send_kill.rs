@@ -1407,3 +1407,224 @@ fn expired_prepared_native_send_preserves_logical_attempt_in_either_recovery_ord
 
 #[path = "native_send_kill/pacing.rs"]
 mod pacing;
+
+fn captured_native_receipt(
+    grant: &ExecutionGrant,
+    provider_id: &str,
+    physical_id: Option<&str>,
+    amount: i64,
+) -> UsageRecord {
+    let now = chrono::Utc::now();
+    let mut provider_metadata = std::collections::BTreeMap::new();
+    if let Some(id) = physical_id {
+        provider_metadata.insert(billing::NATIVE_SEND_START_ID_KEY.into(), json!(id));
+    }
+    UsageRecord {
+        provider_metadata,
+        work_id: grant.work.work_id,
+        attempt: grant.work.attempt,
+        target: grant.work.target.clone(),
+        context_id: grant.work.context_id.clone(),
+        provider_request_id: Some(provider_id.into()),
+        model: grant.binding.model.clone(),
+        started_at: now,
+        ended_at: Some(now),
+        outcome: UsageOutcome::Failed,
+        usage: Some(Usage {
+            input_tokens: 18,
+            output_tokens: 1,
+            cost_usd: Some(amount as f64 / 1e6),
+        }),
+        estimated_cost_usd: None,
+        debate_id: None,
+        case_id: None,
+        contest_id: None,
+        response_model: None,
+        day: chrono::Local::now().format("%Y-%m-%d").to_string(),
+    }
+}
+
+#[tokio::test]
+async fn executor_account_corrects_a_finalized_native_estimate_once() {
+    let directory = tempfile::tempdir().unwrap();
+    let path = directory.path().join("estimated-native-account.sqlite");
+    let (store, grant) = fixture(&path);
+    let grant = prepare(&store, grant);
+    let send = admit(&store, grant.clone());
+    let start = send.start_id().to_owned();
+    run_wire_script(&store, send, vec![WireResponse::IdThenEof]).await;
+    let estimated = store
+        .call({
+            let start = start.clone();
+            move |db| {
+                Ok(finalize_unknown(
+                    db,
+                    &start,
+                    chrono::Utc::now().timestamp(),
+                    EstimateDecision::CountReservedEstimate,
+                )
+                .unwrap())
+            }
+        })
+        .unwrap();
+    assert!(estimated.estimated);
+    assert!(estimated.counted_micros > 7);
+    for expected_notices in [1, 0] {
+        let outcome = squad_core::router::executor::account(
+            &store,
+            grant.owner.clone(),
+            grant.epoch,
+            captured_native_receipt(&grant, SAVED_PROVIDER_ID, None, 7),
+            1_000_000,
+        )
+        .unwrap();
+        assert_eq!(
+            outcome
+                .events
+                .iter()
+                .filter(|event| matches!(
+                    &event.content,
+                    EnvelopePayload::SystemNotice(notice)
+                        if notice.code.as_str() == billing::COST_CORRECTION_NOTICE_CODE
+                ))
+                .count(),
+            expected_notices,
+        );
+    }
+    let db = Connection::open(&path).unwrap();
+    let (state, cost, estimated): (String, i64, bool) = db
+        .query_row(
+            "SELECT state,settled_cost_micros,estimated FROM admission_starts WHERE start_id=?",
+            [start],
+            |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)),
+        )
+        .unwrap();
+    assert_eq!((state.as_str(), cost, estimated), ("settled", 7, false));
+    assert_eq!(
+        db.query_row("SELECT debited_micros FROM admission_runs", [], |r| r
+            .get::<_, i64>(0))
+            .unwrap(),
+        7
+    );
+    assert_hold_invariant(&db);
+}
+
+#[tokio::test]
+async fn executor_account_uses_the_older_physical_day_without_replacing_latest_identity() {
+    let directory = tempfile::tempdir().unwrap();
+    let path = directory.path().join("historical-native-account.sqlite");
+    let (store, grant) = fixture(&path);
+    let grant = prepare(&store, grant);
+    let send = admit(&store, grant.clone());
+    let older = send.start_id().to_owned();
+    run_wire_script(
+        &store,
+        send,
+        vec![WireResponse::ZeroRejection, WireResponse::Success],
+    )
+    .await;
+    apply_older_receipt(&store, older.clone());
+    let (older_day, latest_day) = store
+        .call({
+            let older = older.clone();
+            move |db| {
+                let tx = db.transaction_with_behavior(TransactionBehavior::Immediate)?;
+                let (day, amount): (String, i64) = tx.query_row(
+                    "SELECT day,settled_cost_micros FROM admission_starts WHERE start_id=?",
+                    [&older],
+                    |row| Ok((row.get(0)?, row.get(1)?)),
+                )?;
+                let yesterday = chrono::NaiveDate::parse_from_str(&day, "%Y-%m-%d")
+                    .unwrap()
+                    .pred_opt()
+                    .unwrap()
+                    .to_string();
+                // Simulate the first send being billed on yesterday's side of
+                // midnight while the newest logical projection stays on today.
+                tx.execute(
+                    "UPDATE admission_starts SET day=? WHERE start_id=?",
+                    rusqlite::params![yesterday, older],
+                )?;
+                tx.execute(
+                    "UPDATE spend_daily SET spent_micros=spent_micros-? WHERE day=?",
+                    rusqlite::params![amount, day],
+                )?;
+                tx.execute(
+                    "INSERT INTO spend_daily VALUES (?, ?,0,0)",
+                    rusqlite::params![yesterday, amount],
+                )?;
+                tx.commit()?;
+                Ok((yesterday, day))
+            }
+        })
+        .unwrap();
+    let correction_cost = OLDER_COST_MICROS + 4;
+    let wrong = squad_core::router::executor::account(
+        &store,
+        grant.owner.clone(),
+        grant.epoch,
+        captured_native_receipt(&grant, SAVED_PROVIDER_ID, Some(&older), correction_cost),
+        1_000_000,
+    );
+    assert!(
+        wrong.is_err(),
+        "explicit source cannot override a different generation ID"
+    );
+
+    squad_core::router::executor::account(
+        &store,
+        grant.owner.clone(),
+        grant.epoch,
+        captured_native_receipt(&grant, OLDER_PROVIDER_ID, Some(&older), correction_cost),
+        1_000_000,
+    )
+    .unwrap();
+
+    let db = Connection::open(&path).unwrap();
+    assert_eq!(
+        accounting::daily(&db, &older_day).unwrap().spent_micros,
+        correction_cost
+    );
+    assert_eq!(
+        accounting::daily(&db, &latest_day).unwrap().spent_micros,
+        SUCCESS_COST_MICROS
+    );
+    let (logical, newest): (i64, String) = db
+        .query_row(
+            "SELECT reported_cost_micros,provider_request_id FROM attempts",
+            [],
+            |r| Ok((r.get(0)?, r.get(1)?)),
+        )
+        .unwrap();
+    assert_eq!(logical, correction_cost + SUCCESS_COST_MICROS);
+    assert_eq!(newest, SAVED_PROVIDER_ID);
+    assert_eq!(
+        db.query_row("SELECT debited_micros FROM admission_runs", [], |r| r
+            .get::<_, i64>(0))
+            .unwrap(),
+        logical
+    );
+    assert_hold_invariant(&db);
+    drop(db);
+
+    store
+        .call(move |db| {
+            db.execute(
+                "UPDATE admission_starts SET provider_request_id=? WHERE start_id<>?",
+                rusqlite::params![OLDER_PROVIDER_ID, older],
+            )?;
+            Ok(())
+        })
+        .unwrap();
+    let ambiguous = squad_core::router::executor::account(
+        &store,
+        grant.owner.clone(),
+        grant.epoch,
+        captured_native_receipt(&grant, OLDER_PROVIDER_ID, None, correction_cost + 1),
+        1_000_000,
+    );
+    assert!(
+        ambiguous.is_err(),
+        "two matching physical generation IDs must refuse"
+    );
+}
