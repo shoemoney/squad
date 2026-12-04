@@ -43,11 +43,11 @@
       "document_revision": "93a71f277",
       "queue_id": "7d235569d8184ab5",
       "source": "crates/squad-agents/src/openrouter.rs:184\u2013235",
-      "verdict": "false \u2014 pending source review",
+      "verdict": "false-fixed",
       "reader_verdict": "false",
       "reader_wording": "max_tokens is the model-capped visible allowance plus the reasoning reservation. OpenAI, xAI and Anthropic use effort, Google uses low effort, and other reasoning models use reasoning.max_tokens. Unsupported explicit effort is rejected.",
       "reader_source": "03ce0a8bae4f2ee74ab4bfc35e86fd7ac2eb42de:docs/reports/v1.0.0-readthroughs/claim-shards/shard-2-verdicts.md:6",
-      "note": "Imported reader verdict."
+      "note": "Verified provider-family handling and the output ceiling."
     },
     {
       "claim": "A bare `@` or `$`, and `$` followed by a digit, are literal text. A token-boundary sigil followed by a name-shaped sequence must satisfy its grammar. `$Rounds` is invalid. Names are case-sensitive.",
@@ -67,11 +67,11 @@
       "document_revision": "93a71f277",
       "queue_id": "1f52e4ede74d9654",
       "source": "crates/squad-protocol/src/parser/types.rs:659\u2013681 and crates/squad-protocol/src/parser/parser.rs:81\u201396",
-      "verdict": "false \u2014 pending source review",
+      "verdict": "false-fixed",
       "reader_verdict": "false",
       "reader_wording": "Use one executable $ command per submission. The parser recognizes the 19 verbs listed in the verb registry, subject to mode availability.",
       "reader_source": "03ce0a8bae4f2ee74ab4bfc35e86fd7ac2eb42de:docs/reports/v1.0.0-readthroughs/claim-shards/shard-2-verdicts.md:8",
-      "note": "Imported reader verdict."
+      "note": "Verified the 19 executable entries, reserved entries and single-command rule."
     },
     {
       "claim": "For pasted-plan `$crosscheck`, a line containing only `--`, with optional surrounding spaces or tabs, separates the plan from an optional goal-and-constraints brief. Only the first such line outside protected text is a separator. It is recognized before variable expansion. The separator has no special meaning in other commands, quoted sources, or the brief after the first separator.",

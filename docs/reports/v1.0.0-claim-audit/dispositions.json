@@ -51430,6 +51430,18 @@
       "classification": "claim",
       "verdict": "false-fixed",
       "source": "Cargo.toml:3,23\u201328; crates/squad-agents/tests/isolation.rs:4"
+    },
+    {
+      "id": "7d235569d8184ab5",
+      "classification": "claim",
+      "verdict": "false-fixed",
+      "source": "crates/squad-agents/src/openrouter.rs:184\u2013235"
+    },
+    {
+      "id": "1f52e4ede74d9654",
+      "classification": "claim",
+      "verdict": "false-fixed",
+      "source": "crates/squad-protocol/src/parser/types.rs:659\u2013681 and crates/squad-protocol/src/parser/parser.rs:81\u201396"
     }
   ]
 }

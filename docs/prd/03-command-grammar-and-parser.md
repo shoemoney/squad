@@ -14,7 +14,7 @@ Canonical values are defined in [Protocol’s canonical numbers and configuratio
 
 Configuration comes from the single `.env` file through the environment-loading contract in **Foundations**. Process environment variables override file values. Word limits use `SQUAD_ROOM_WORDS`, `SQUAD_TURN_WORDS`, `SQUAD_FINAL_TURN_WORDS`, and optional `SQUAD_PLAN_WORDS`; spending settings use `SQUAD_DAILY_MAX_USD` and `SQUAD_DEBATE_CONFIRM_USD`. `SQUAD_GRILL_ROUNDS` seeds `GRILL_ROUNDS`. Optional `SQUAD_CENSUS_PASSES` seeds `CENSUS_PASSES` and is not included in `.env.example`. Optional `SQUAD_REASONING_EFFORT_<NICK>` overrides a member’s default effort. Timeouts, attempt counts, queue depth, visible output token ceilings, reasoning budgets, message size limits, preflight expiry, leases, and channel capacities are compile-time constants in `squad-protocol`.
 
-For models whose catalog entry lists reasoning support, the request sends `max_tokens = visible ceiling + reasoning budget` and an explicit `reasoning.max_tokens` equal to that budget. Models without reasoning support receive the visible ceiling without reasoning parameters. Default effort does not reject an unsupported model; an explicitly configured unsupported effort follows the validation contract in **Agents and OpenRouter**. Provider request construction, alias probes, and cost accounting belong to that section.
+The request sets `max_tokens` to the visible allowance plus the reasoning reservation, bounded by the model’s published output limit. For reasoning models, OpenAI, xAI and Anthropic receive the configured effort, Google receives low effort, and other models receive `reasoning.max_tokens`. An explicit reasoning setting is rejected when the model lacks support. Provider request construction, alias probes and accounting belong to **Agents and OpenRouter**.
 
 The daily max uses actual reported call costs under **Message protocol and bus**. In-flight calls finish when the max is reached. New generation and contest estimates that exceed the remaining daily amount are rejected under the admission contract in **Contests**.
 
@@ -74,7 +74,7 @@ An assignment is recognized wherever an active uppercase variable is immediately
 
 After removing assignment tokens, a submission containing only whitespace is an assignment control operation. Otherwise it is parsed as a message, standalone judge request, contest submission, or pending-pick response. Slash commands and assignment-only submissions require no recipients and never become model messages.
 
-The supported executable `$verb` commands are `$debate`, `$tournament`, `$grill`, `$census`, `$crosscheck`, `$survey`, and `$probe`. A submission may contain only one executable `$verb`. Variables and assignments do not count as commands.
+A submission may contain at most one executable `$verb`. The parser registry defines 19 executable mode verbs and rejects reserved or disabled verbs. Variables and assignments do not count as commands.
 
 A pick candidate has the contextual grammar below. It is recognized only while the supplied room snapshot contains a pending pick.
 
