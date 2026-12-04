@@ -41,12 +41,12 @@ Setup tests the **settings-file destination before model information is download
 |:--|:--|:--|
 | 📁 **Choose where to keep setup** | `Enter` or `s`: Continue for this session only | `p`: type a writable settings-file path; `q`/`Esc`: exit |
 | 🔑 **OpenRouter key** | Paste the key, then `Enter`: check this key | `Alt+O`: open the key page; `F1`: help; `Esc`: Quit setup choices |
-| 🆓 **Scan models before choosing** | Fresh setup: `Enter`/`f` checks free models | `a`: approve the displayed paid scan; `Esc`/`q`: back to key |
+| 🆓 **Scan models before choosing**, when offered | Fresh paid-capable key: `Enter`/`f` checks free models | `a`: approve the displayed paid scan; `Esc`/`q`: back to key |
 | ✅ **Choose models** | Review checked members and judge; `Enter` finishes setup | Arrows move, `Space` toggles, `r` rescans, `Esc` goes back |
 
 A validated key stays in memory until you **finish setup**, or explicitly select **Save my key and try again later**. Esc, quit and Ctrl+C do not save it. A quit confirmation defaults to continuing setup; choose its labelled exit to leave. Session-only setup never writes the credential and asks for it again after exit; it can retain nonsecret model IDs in the session.
 
-For a paid scan, read its **at most** price and checked scope before pressing `a`. After scanning, `1` chooses **Cheap**, `2` **Mid-price**, `3` **Premium**, and `f` **Free**. Fresh paid setup starts at Mid-price. Enter accepts the displayed selection; it does not choose a different price class. If the preset cannot supply its required ready models, setup explains that and waits for a deliberate alternative.
+A free-only key can proceed directly into free checks without the optional paid-scan consent screen. For a paid scan, read its **at most** price and checked scope before pressing `a`. After scanning, `1` chooses **Cheap**, `2` **Mid-price**, `3` **Premium**, and `f` **Free**. Fresh paid setup starts at Mid-price. Enter accepts the displayed selection; it does not choose a different price class. If the preset cannot supply its required ready models, setup explains that and waits for a deliberate alternative.
 
 ## 🆓 When the free daily quota runs out
 
