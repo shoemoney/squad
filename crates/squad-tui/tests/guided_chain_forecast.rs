@@ -310,7 +310,9 @@ fn cheap_mid_and_premium_keep_the_chosen_paid_roster_stage_by_stage_above_or_bel
                     // Remove only frame chrome before comparing the full reason.
                     let paragraph = screen
                         .lines()
-                        .map(|line| line.trim_matches(|c: char| c.is_whitespace() || c == '┃'))
+                        .map(|line| {
+                            line.trim_matches(|c: char| c.is_whitespace() || matches!(c, '┃' | '│'))
+                        })
                         .collect::<Vec<_>>()
                         .join(" ");
                     let paragraph = paragraph.split_whitespace().collect::<Vec<_>>().join(" ");

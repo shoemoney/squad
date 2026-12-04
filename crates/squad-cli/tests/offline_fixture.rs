@@ -5,6 +5,68 @@ use squad_agents::openrouter::OpenRouterClient;
 use squad_core::room::RoomHandle;
 use squad_protocol::*;
 use std::{collections::BTreeMap, time::Duration};
+
+#[tokio::test]
+async fn quota_reset_fixture_replays_recorded_refusal_then_succeeds() {
+    let server = offline::OfflineServer::start("quota-reset", 0, 0)
+        .await
+        .unwrap();
+    let client = reqwest::Client::new();
+    let request = serde_json::json!({"model":"fixture/judge:free","stream":true,"messages":[{"role":"system","content":"Synthetic fixture"},{"role":"user","content":include_str!("../../squad-core/prompts/decide.explain.md").replace("{{mode_data_json}}","{}").replace("{{mode_schema_json}}","{}")}]});
+    let response = client
+        .post(format!("{}chat/completions", server.base_url))
+        .json(&request)
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(response.status(), 429);
+    let reset = response.headers()["X-RateLimit-Reset"]
+        .to_str()
+        .unwrap()
+        .parse::<i64>()
+        .unwrap();
+    assert_eq!(response.headers()["X-RateLimit-Remaining"], "0");
+    let mut actual: serde_json::Value = response.json().await.unwrap();
+    assert_eq!(
+        actual["error"]["metadata"]["headers"]["X-RateLimit-Reset"],
+        reset.to_string()
+    );
+    let recorded: Vec<serde_json::Value> = serde_json::from_str(include_str!(
+        "../../squad-agents/tests/fixtures/openrouter/errors.json"
+    ))
+    .unwrap();
+    let recorded = recorded
+        .iter()
+        .find(|row| {
+            row["kind"] == "FreeQuotaExhausted"
+                && row["body"]["error"]["metadata"]["limit_source"] == "openrouter_free_tier_daily"
+        })
+        .unwrap();
+    actual["error"]["metadata"]["headers"]["X-RateLimit-Reset"] =
+        recorded["body"]["error"]["metadata"]["headers"]["X-RateLimit-Reset"].clone();
+    assert_eq!(
+        actual, recorded["body"],
+        "only the recorded reset timestamp may change"
+    );
+    let delay = reset - chrono::Utc::now().timestamp_millis() + 20;
+    tokio::time::sleep(Duration::from_millis(u64::try_from(delay).unwrap())).await;
+    let response = client
+        .post(format!("{}chat/completions", server.base_url))
+        .json(&request)
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(response.status(), 200);
+    assert!(response.text().await.unwrap().contains("flipConditions"));
+    assert_eq!(
+        server.chat_log(),
+        vec![
+            ("fixture/judge:free".into(), 429),
+            ("fixture/judge:free".into(), 200)
+        ]
+    );
+}
+
 async fn run(command: &str) {
     run_scenario(command, "happy").await;
 }
@@ -260,6 +322,7 @@ fn list_names_every_scenario() {
         "attack-unusable",
         "auth-401",
         "catalog-down",
+        "quota-reset",
         "chaos-chain",
         "chaos-chain-paid",
         "chain-paid-8192",
