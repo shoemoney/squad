@@ -67,7 +67,13 @@ synthetic unreviewed-state rejection and new grouped-key negatives.
 Evidence: /tmp/paid-r5-trunk-comparison.log, /tmp/paid-r5-branch-before.log,
 /tmp/paid-r5-help-green.log. No help-owner text handoff is needed.
 
-Intended palette golden and TUI inventory regeneration are pending their
-individual green/push checkpoints.
+Palette repair: the two added inventory entries are Help: Rename session and
+Help: Delete session, one per existing new HelpContext. Neither is a paid-copy
+wording change. The reviewed golden changes only its count1 of177→1 of179;
+no listed row was altered. All22 palette tests pass with snapshot updates OFF.
+Evidence: /tmp/paid-r5-palette-green.log. The clean release has the177-entry
+inventory; this branch intentionally adds those two help topics.
+
+TUI inventory regeneration is pending its independent green/push checkpoint.
 
 unverified
