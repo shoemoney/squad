@@ -1,0 +1,13 @@
+$ /bin/bash /Users/shoemoney/.t3/worktrees/Squad/fix-v1.0.0-release-veri-5092d55493c1b4c6/.release-sandboxes/squad-release-vtt89fv7/source-tui/scripts/e2e/run-tui.sh --output /private/var/tmp/squad-harden-acceptance-5107cfe44/tui --workers 2 --source-commit 5107cfe44c5afc255415b822173cca0e5cbfe1ba
+TUI inventory is stale. Review interactive changes and regenerate with --write.
+Traceback (most recent call last):
+  File "/Users/shoemoney/.t3/worktrees/Squad/fix-v1.0.0-release-veri-5092d55493c1b4c6/.release-sandboxes/squad-release-vtt89fv7/source-tui/scripts/e2e/tui.py", line 573, in <module>
+    sys.exit(main())
+             ~~~~^^
+  File "/Users/shoemoney/.t3/worktrees/Squad/fix-v1.0.0-release-veri-5092d55493c1b4c6/.release-sandboxes/squad-release-vtt89fv7/source-tui/scripts/e2e/tui.py", line 415, in main
+    subprocess.run([sys.executable, str(Path(__file__).with_name('tui_inventory.py')), '--check'], check=True)
+    ~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/homebrew/Cellar/python@3.15/3.15.2/Frameworks/Python.framework/Versions/3.15/lib/python3.15/subprocess.py", line 692, in run
+    raise CalledProcessError(retcode, process.args,
+                             output=stdout, stderr=stderr)
+subprocess.CalledProcessError: Command ['/Users/shoemoney/squad-build/release-verifier-mac/venv/bin/python3', '/Users/shoemoney/.t3/worktrees/Squad/fix-v1.0.0-release-veri-5092d55493c1b4c6/.release-sandboxes/squad-release-vtt89fv7/source-tui/scripts/e2e/tui_inventory.py', '--check'] returned non-zero exit status 1.

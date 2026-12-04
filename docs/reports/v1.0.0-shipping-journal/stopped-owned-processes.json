@@ -1,0 +1,14 @@
+{
+  "69128": [
+    64761,
+    "/opt/homebrew/Cellar/python@3.15/3.15.2/Frameworks/Python.framework/Versions/3.15/Resources/Python.app/Contents/MacOS/Python /Users/shoemoney/.t3/worktrees/Squad/fix-v1.0.0-release-veri-5092d55493c1b4c6/scripts/release/mcp_contract_rows.py /Users/shoemoney/.t3/worktrees/Squad/fix-v1.0.0-release-veri-5092d55493c1b4c6/.release-sandboxes/squad-release-vtt89fv7/home/.local/bin/squad --suite-root /Users/shoemoney/.t3/worktrees/Squad/fix-v1.0.0-release-veri-5092d55493c1b4c6/.release-sandboxes/squad-release-vtt89fv7/source-mcp-data"
+  ],
+  "64761": [
+    63533,
+    "/opt/homebrew/Cellar/python@3.15/3.15.2/Frameworks/Python.framework/Versions/3.15/Resources/Python.app/Contents/MacOS/Python /Users/shoemoney/.t3/worktrees/Squad/fix-v1.0.0-release-veri-5092d55493c1b4c6/scripts/release/verify_release.py v1.0.0 --publication-candidate --rehearsal-source 5107cfe44c5afc255415b822173cca0e5cbfe1ba --artifacts-dir /var/tmp/squad-harden-artifacts-5107cfe44 --method installer --report /var/tmp/squad-harden-acceptance-5107cfe44"
+  ],
+  "69498": [
+    69128,
+    "/opt/homebrew/Cellar/python@3.15/3.15.2/Frameworks/Python.framework/Versions/3.15/Resources/Python.app/Contents/MacOS/Python /Users/shoemoney/.t3/worktrees/Squad/fix-v1.0.0-release-veri-5092d55493c1b4c6/.release-sandboxes/squad-release-vtt89fv7/source-mcp-data/scripts/e2e/mcp_data.py /Users/shoemoney/.t3/worktrees/Squad/fix-v1.0.0-release-veri-5092d55493c1b4c6/.release-sandboxes/squad-release-vtt89fv7/tmp/squad-e2e-binary-4s02m4dy/squad"
+  ]
+}

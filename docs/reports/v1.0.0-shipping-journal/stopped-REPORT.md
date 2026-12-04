@@ -1,0 +1,1325 @@
+# Local candidate verification
+
+**Overall: FAIL**
+
+Tag: `v1.0.0`; method: `installer`; platform: `macOS-27.2.1-arm64-arm-64bit-Mach-O`.
+
+## Checks
+
+| Check | Status | Detail |
+| --- | --- | --- |
+
+**WARNING: REHEARSAL OVERRIDES ACTIVE: --rehearsal-source, controller-policy-scripts-overlay; NOT PUBLISHED RELEASE PROOF**
+
+| inventory-mcp-data | FAIL | tagged policy/inventory row set differs or duplicates exist; duplicate IDs: data-migration-01, data-migration-02, data-migration-03, data-migration-04, data-migration-05, data-migration-06, data-migration-07, data-migration-08, data-migration-09, data-migration-10, data-migration-11, data-migration-12, data-migration-13, data-migration-14, data-migration-15, data-migration-16, data-migration-17, data-migration-18, data-migration-19, data-older-binary-newer-schema, data-session-rename, data-session-delete, data-session-delete-directory-refusal, data-session-delete-database-refusal, data-session-delete-hardlink-refusal, data-session-delete-receipt-exclusive, data-session-delete-confirmation-clean |
+| sources | PASS | separate detached worktrees; source SHAs in summary.json |
+| checksum | PASS | 6ab98ea018e3ee90f2da9abd7bab6ad2b68624c03c845c6d1da6176c752a1350 |
+| packaged-cli-inventory | PASS | e830938d1fdb321dbc229c1ff8420018b67b6286c07e1c6997bc13dab66ebb9f |
+| install | PASS | installed bytes match independently verified release archive |
+| version | PASS | squad 1.0.0 (commit 5107cfe44c5afc255415b822173cca0e5cbfe1ba; built 2026-12-04T16:24:32Z; target aarch64-apple-darwin) |
+| help | PASS | exit 0; see smoke log |
+| doctor | PASS | exit 1; missing-key diagnostic expected |
+| terminal-restoration | PASS | termios attributes equal before launch and after quit |
+| first-screen | PASS | 80x24 controlling PTY rendered Squad; Esc, q exited 0 (130 means setup cancelled) |
+| offline-saved-result | PASS | Complete tournament state and private offline-result.md; loopback provider only |
+| cli-platform-contracts | PASS | Runnable shared Unix non-UTF8 environment guard; no platform waiver |
+| binary-integrity-cli | PASS | 9b37dfbc561012da5df4ee4dd82e26048050e28e545b5267cf6faeb29e5100db |
+| journal-privacy | PASS | supplied shipping binary; prompt/key absent, unset journal disabled |
+| binary-integrity-tui | PASS | 9b37dfbc561012da5df4ee4dd82e26048050e28e545b5267cf6faeb29e5100db |
+| migration-fixture | PASS | independently verified published v0.8.0; receipt and hashes retained |
+| binary-integrity-mcp-data | PASS | 9b37dfbc561012da5df4ee4dd82e26048050e28e545b5267cf6faeb29e5100db |
+| uninstall | PASS | exit 0; retained config/data: []; unexpected: [] |
+
+## Suites
+
+| Suite | Status | Counts | Skipped |
+| --- | --- | --- | --- |
+| cli | PASS | {"PASS": 390} | 0 |
+| tui | FAIL | {"NOT_RUN": 785} | 785 |
+| mcp-data | FAIL | {"NOT_RUN": 483} | 483 |
+
+Tooling, checkout SHAs, exact failing row IDs and reasons are in `summary.json`.
+Install output: `install.log`; smoke output: `smoke-*.log`; suite output: `suite-*.log`.
+Raw suite JSON is retained alongside the normalized report. No known failure is waived.
+
+## Limitations
+
+- No built-in offline-fixture command is documented by the published CLI. Full offline runs require the development-only mock_openrouter companion; suite evidence is separate from no-key smoke evidence.
+- Offline provider fixture supplied as test tooling; candidate bytes are never rebuilt. No companion MCP/PTY Rust test executable is supplied implicitly.
+
+## cli nonpassing rows
+
+
+## tui nonpassing rows
+
+- `tui-binding-actions-q-escape`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-binding-case-header-enter-help`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-binding-commands-g-globals`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-binding-commands-tab-editor`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-binding-composer-alt-enter-editor`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-binding-composer-backspace-editor`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-binding-composer-ctrl-a-editor`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-binding-composer-ctrl-j-editor`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-binding-composer-ctrl-r-editor`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-binding-composer-delete-editor`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-binding-composer-esc-editor`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-binding-composer-home-editor`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-binding-composer-left-click-editor`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-binding-composer-left-editor`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-binding-composer-mouse-wheel-editor`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-binding-composer-right-editor`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-binding-composer-shift-down-editor`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-binding-composer-shift-end-editor`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-binding-composer-shift-home-editor`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-binding-composer-shift-left-editor`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-binding-composer-shift-right-editor`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-binding-composer-shift-tab-editor`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-binding-composer-shift-up-editor`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-binding-composer-up-down-editor`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-binding-confirm-q-cancel`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-binding-contest-report-enter-help`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-binding-debug-q-escape`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-binding-freequota-c-confirm`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-binding-freequota-p-menuchoice`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-binding-freequota-q-cancel`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-binding-global-alt-down-historynext`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-binding-global-alt-up-historyprevious`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-binding-global-ctrl-c-quit`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-binding-global-ctrl-e-lineend`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-binding-global-ctrl-f-search`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-binding-global-ctrl-g-guidance`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-binding-global-ctrl-k-killline`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-binding-global-ctrl-l-redraw`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-binding-global-ctrl-p-palette`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-binding-global-ctrl-u-clearline`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-binding-global-ctrl-w-deleteword`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-binding-global-ctrl-y-copy`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-binding-global-ctrl-z-suspend`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-binding-global-down-down`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-binding-global-end-end`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-binding-global-enter-enter`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-binding-global-esc-escape`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-binding-global-f1-help`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-binding-global-f12-debug`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-binding-global-f5-grid`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-binding-global-f6-focus`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-binding-global-f7-detail`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-binding-global-f8-participants`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-binding-global-f9-trace`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-binding-global-n-cancel`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-binding-global-pgdn-pagedown`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-binding-global-pgup-pageup`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-binding-global-r-regenerate`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-binding-global-shift-enter-searchprevious`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-binding-global-space-select`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-binding-global-t-retry`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-binding-global-tab-complete`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-binding-global-u002f-filter`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-binding-global-u003f-help`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-binding-global-up-up`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-binding-global-x-stop`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-binding-global-y-confirm`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-binding-guidedmenus-0-setup`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-binding-guidedmenus-u0024-setup`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-binding-guidedmenus-u0040-setup`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-binding-guidedmenus-w-menuchoice`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-binding-modelpicker-e-setup`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-binding-modelpicker-f-setup`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-binding-modelpicker-j-setup`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-binding-modelpicker-k-setup`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-binding-modelpicker-s-setup`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-binding-modelpicker-u-setup`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-binding-participants-q-escape`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-binding-resultreader-d-resultdetails`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-binding-resultreader-end-end`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-binding-resultreader-g-end`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-binding-resultreader-g-up`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-binding-resultreader-home-up`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-binding-scanconsent-a-confirm`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-binding-scanconsent-f-select`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-binding-settings-q-escape`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-binding-streaming-enter-stop`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-binding-transcript-q-quit`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-binding-wizardkey-alt-o-setup`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-cancel-mid-run`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-canonical-transcript`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-chain-free`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-chain-prd-budget`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-chain-resume-attack`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-chain-resume-nancy`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-chain-resume-patch`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-chain-resume-prd`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-chain-resume-tournament`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-chain-small-context`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-command-controls`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-cost-cap-single-statement`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-editor-controls`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-failure-cancel`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-failure-network`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-failure-rate`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-guided-expert`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-help-account-credits`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-help-actions`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-help-admission-wait`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-help-bass-ackwards-prd`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-help-blow-it-up`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-help-case`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-help-catalog-wait`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-help-census`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-help-censusreport`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-help-commands`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-help-composer`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-help-confirm`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-help-contest-readiness`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-help-crosscheck`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-help-crosscheckreport`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-help-debate`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-help-debug`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-help-debug-panel`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-help-decide`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-help-detail`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-help-error`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-help-exportpath`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-help-followup-approval`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-help-forecast`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-help-forge`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-help-free-quota`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-help-grid`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-help-grill`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-help-guided-break`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-help-guided-build`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-help-guided-material`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-help-guided-menus`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-help-guided-offer`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-help-guided-participants`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-help-guided-start`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-help-humanstep`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-help-key-check`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-help-key-reference-unique`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-help-missingkey`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-help-model-scan`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-help-models`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-help-negative-nancy`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-help-negotiate`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-help-palette`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-help-participants`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-help-patch-running`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-help-pick`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-help-ping`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-help-probe`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-help-probereport`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-help-quit-confirm`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-help-rank`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-help-read-result`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-help-readback`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-help-reports`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-help-result-menu`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-help-retry`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-help-roomlocked`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-help-scan-approval`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-help-search`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-help-sessions`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-help-settings`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-help-setup-key`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-help-startup`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-help-status-details`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-help-survey`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-help-surveyreport`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-help-theme-picker`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-help-toosmall`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-help-tournament`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-help-trace`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-help-traceclaim`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-help-transcript`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-help-tune`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-help-typeahead`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-help-verdict`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-hint-actions-copy`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-hint-actions-enter`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-hint-actions-select`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-hint-admissionwaiting-help`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-hint-admissionwaiting-quit`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-hint-bassackwardsprd-escape`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-hint-bassackwardsprd-help`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-hint-bassackwardsprd-pagedown`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-hint-bassackwardsprd-pageup`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-hint-blowitup-escape`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-hint-blowitup-help`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-hint-blowitup-pagedown`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-hint-blowitup-pageup`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-hint-case-help`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-hint-case-pagedown`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-hint-catalogwait-help`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-hint-catalogwait-quit`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-hint-census-escape`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-hint-census-help`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-hint-census-pagedown`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-hint-census-pageup`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-hint-censusreport-help`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-hint-censusreport-pagedown`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-hint-commands-ctrl-c`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-hint-commands-f1`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-hint-composer-clearline`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-hint-composer-complete`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-hint-composer-enter`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-hint-composer-focus`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-hint-composer-help`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-hint-confirm-cancel`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-hint-confirm-confirm`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-hint-confirm-escape`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-hint-creditslink-ctrl-c`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-hint-creditslink-enter`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-hint-creditslink-esc`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-hint-creditslink-f1`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-hint-creditslink-q`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-hint-crosscheck-escape`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-hint-crosscheck-help`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-hint-crosscheck-pagedown`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-hint-crosscheck-pageup`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-hint-crosscheckreport-help`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-hint-crosscheckreport-pagedown`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-hint-debate-escape`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-hint-debate-help`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-hint-debate-pagedown`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-hint-debate-pageup`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-hint-debug-debug`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-hint-debugging-escape`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-hint-debugging-help`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-hint-debugging-pagedown`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-hint-debugging-pageup`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-hint-decide-escape`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-hint-decide-help`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-hint-decide-pagedown`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-hint-decide-pageup`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-hint-detail-detail`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-hint-error-escape`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-hint-error-focus`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-hint-error-help`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-hint-exportpath-enter`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-hint-exportpath-escape`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-hint-followupconfirm-ctrl-c`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-hint-followupconfirm-down`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-hint-followupconfirm-enter`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-hint-followupconfirm-esc`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-hint-followupconfirm-f1`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-hint-followupconfirm-q`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-hint-followupconfirm-up`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-hint-followupconfirm-y`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-hint-forecast-escape`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-hint-forecast-help`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-hint-forecast-pagedown`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-hint-forecast-pageup`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-hint-forge-escape`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-hint-forge-help`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-hint-forge-pagedown`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-hint-forge-pageup`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-hint-freequota-c`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-hint-freequota-ctrl-c`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-hint-freequota-enter`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-hint-freequota-esc`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-hint-freequota-f1`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-hint-freequota-p`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-hint-freequota-q`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-hint-grid-grid`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-hint-grill-escape`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-hint-grill-help`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-hint-grill-pagedown`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-hint-grill-pageup`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-hint-guidedmenus-ctrl-c`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-hint-guidedmenus-ctrl-g`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-hint-guidedmenus-enter`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-hint-guidedmenus-esc`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-hint-guidedmenus-f1`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-hint-guidedmenus-q`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-hint-guidedmenus-tab`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-hint-guidedmenus-u003f`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-hint-humanstep-help`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-hint-keycheck-help`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-hint-keycheck-quit`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-hint-missingkey-help`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-hint-missingkey-quit`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-hint-modelcheck-help`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-hint-modelcheck-quit`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-hint-modelpicker-help`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-hint-modelpicker-quit`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-hint-modelscan-help`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-hint-modelscan-quit`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-hint-negativenancy-escape`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-hint-negativenancy-help`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-hint-negativenancy-pagedown`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-hint-negativenancy-pageup`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-hint-negotiate-escape`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-hint-negotiate-help`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-hint-negotiate-pagedown`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-hint-negotiate-pageup`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-hint-participants-down`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-hint-participants-participants`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-hint-participants-up`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-hint-patchrunning-ctrl-c`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-hint-patchrunning-enter`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-hint-patchrunning-esc`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-hint-patchrunning-f1`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-hint-pick-help`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-hint-probe-escape`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-hint-probe-help`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-hint-probe-pagedown`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-hint-probe-pageup`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-hint-probereport-help`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-hint-probereport-pagedown`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-hint-quitconfirm-cancel`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-hint-quitconfirm-confirm`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-hint-quitconfirm-enter`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-hint-quitconfirm-escape`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-hint-quitconfirm-help`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-hint-rank-escape`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-hint-rank-help`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-hint-rank-pagedown`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-hint-rank-pageup`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-hint-readback-escape`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-hint-readback-help`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-hint-readback-pagedown`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-hint-readback-pageup`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-hint-readinessgate-ctrl-c`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-hint-readinessgate-down`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-hint-readinessgate-enter`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-hint-readinessgate-esc`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-hint-readinessgate-f1`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-hint-readinessgate-up`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-hint-reports-pagedown`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-hint-reports-pageup`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-hint-reports-search`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-hint-resultreader-ctrl-c`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-hint-resultreader-down`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-hint-resultreader-end`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-hint-resultreader-esc`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-hint-resultreader-f1`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-hint-resultreader-g`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-hint-resultreader-home`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-hint-resultreader-pgdn`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-hint-resultreader-pgup`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-hint-resultreader-resultdetails`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-hint-resultreader-up`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-hint-retry-down`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-hint-retry-focus`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-hint-retry-retry`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-hint-retry-up`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-hint-roomlocked-quit`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-hint-scanconsent-a`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-hint-scanconsent-esc`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-hint-scanconsent-f`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-hint-scanconsent-q`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-hint-scanconsent-u003f`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-hint-search-down`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-hint-search-enter`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-hint-search-escape`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-hint-search-search`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-hint-search-up`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-hint-sessions-ctrl-c`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-hint-sessions-f1`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-hint-settings-ctrl-c`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-hint-settings-f1`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-hint-startup-help`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-hint-startup-quit`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-hint-statusdetails-down`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-hint-statusdetails-esc`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-hint-statusdetails-f1`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-hint-statusdetails-pgdn`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-hint-statusdetails-pgup`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-hint-statusdetails-up`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-hint-survey-escape`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-hint-survey-help`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-hint-survey-pagedown`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-hint-survey-pageup`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-hint-surveyreport-help`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-hint-surveyreport-pagedown`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-hint-themepicker-ctrl-c`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-hint-themepicker-down`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-hint-themepicker-enter`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-hint-themepicker-esc`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-hint-themepicker-f1`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-hint-themepicker-up`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-hint-toosmall-quit`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-hint-tournament-escape`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-hint-tournament-help`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-hint-tournament-pagedown`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-hint-tournament-pageup`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-hint-trace-escape`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-hint-trace-help`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-hint-trace-pagedown`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-hint-trace-pageup`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-hint-traceclaim-trace`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-hint-transcript-copy`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-hint-transcript-focus`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-hint-transcript-regenerate`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-hint-transcript-retry`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-hint-transcript-select`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-hint-transcript-stop`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-hint-tune-escape`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-hint-tune-help`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-hint-tune-pagedown`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-hint-tune-pageup`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-hint-typeahead-complete`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-hint-typeahead-down`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-hint-typeahead-enter`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-hint-typeahead-escape`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-hint-typeahead-up`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-hint-verdict-detail`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-hint-wizardkey-help`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-hint-wizardkey-quit`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-journey-chaos-chain`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-journey-cost-confirmation`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-journey-credential-repair`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-journey-malformed`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-journey-paid-scan`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-journey-save-repair`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-journey-setup-all-fail`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-journey-setup-bad-key`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-journey-setup-good-key`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-journey-setup-no-key`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-mode-alias-why-it-fails`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-mode-bass_ackwards_prd-failure`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-mode-bass_ackwards_prd-input`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-mode-bass_ackwards_prd-pause`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-mode-bass_ackwards_prd-reader`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-mode-bass_ackwards_prd-result`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-mode-bass_ackwards_prd-resume`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-mode-bass_ackwards_prd-running`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-mode-bass_ackwards_prd-save`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-mode-blow_it_up-failure`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-mode-blow_it_up-input`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-mode-blow_it_up-reader`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-mode-blow_it_up-result`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-mode-blow_it_up-resume`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-mode-blow_it_up-running`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-mode-blow_it_up-save`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-mode-census-failure`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-mode-census-input`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-mode-census-pause`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-mode-census-reader`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-mode-census-result`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-mode-census-resume`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-mode-census-running`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-mode-census-save`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-mode-crosscheck-failure`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-mode-crosscheck-input`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-mode-crosscheck-reader`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-mode-crosscheck-result`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-mode-crosscheck-resume`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-mode-crosscheck-running`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-mode-crosscheck-save`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-mode-debate-failure`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-mode-debate-input`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-mode-debate-pause`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-mode-debate-reader`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-mode-debate-result`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-mode-debate-resume`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-mode-debate-running`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-mode-debate-save`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-mode-debug-failure`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-mode-debug-input`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-mode-debug-pause`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-mode-debug-reader`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-mode-debug-result`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-mode-debug-resume`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-mode-debug-running`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-mode-debug-save`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-mode-decide-failure`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-mode-decide-input`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-mode-decide-reader`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-mode-decide-result`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-mode-decide-resume`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-mode-decide-running`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-mode-decide-save`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-mode-forecast-failure`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-mode-forecast-input`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-mode-forecast-reader`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-mode-forecast-result`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-mode-forecast-resume`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-mode-forecast-running`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-mode-forecast-save`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-mode-forge-failure`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-mode-forge-input`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-mode-forge-reader`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-mode-forge-result`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-mode-forge-resume`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-mode-forge-running`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-mode-forge-save`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-mode-grill-failure`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-mode-grill-input`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-mode-grill-pause`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-mode-grill-reader`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-mode-grill-result`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-mode-grill-resume`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-mode-grill-running`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-mode-grill-save`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-mode-judge-followup`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-mode-judge-quoted-question`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-mode-negative_nancy-failure`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-mode-negative_nancy-input`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-mode-negative_nancy-reader`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-mode-negative_nancy-result`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-mode-negative_nancy-resume`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-mode-negative_nancy-running`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-mode-negative_nancy-save`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-mode-negotiate-failure`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-mode-negotiate-input`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-mode-negotiate-reader`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-mode-negotiate-result`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-mode-negotiate-resume`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-mode-negotiate-roster-recovery`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-mode-negotiate-running`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-mode-negotiate-save`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-mode-probe-failure`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-mode-probe-input`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-mode-probe-reader`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-mode-probe-result`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-mode-probe-resume`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-mode-probe-roster-recovery`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-mode-probe-running`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-mode-probe-save`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-mode-rank-failure`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-mode-rank-input`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-mode-rank-reader`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-mode-rank-result`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-mode-rank-resume`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-mode-rank-running`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-mode-rank-save`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-mode-readback-failure`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-mode-readback-input`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-mode-readback-pause`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-mode-readback-reader`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-mode-readback-result`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-mode-readback-resume`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-mode-readback-running`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-mode-readback-save`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-mode-survey-failure`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-mode-survey-input`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-mode-survey-reader`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-mode-survey-result`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-mode-survey-resume`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-mode-survey-running`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-mode-survey-save`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-mode-tournament-failure`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-mode-tournament-input`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-mode-tournament-reader`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-mode-tournament-result`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-mode-tournament-resume`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-mode-tournament-running`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-mode-tournament-save`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-mode-trace-failure`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-mode-trace-input`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-mode-trace-reader`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-mode-trace-result`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-mode-trace-resume`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-mode-trace-running`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-mode-trace-save`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-mode-tune-failure`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-mode-tune-input`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-mode-tune-reader`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-mode-tune-result`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-mode-tune-resume`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-mode-tune-running`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-mode-tune-save`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-no-color`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-overlay-action-menu`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-overlay-completion-open`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-overlay-debug-open`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-overlay-debug-palette-help`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-overlay-debug-quit-help`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-overlay-export-path`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-overlay-help`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-overlay-palette`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-overlay-participant-details`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-overlay-quit-confirmation`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-overlay-reader-palette-help`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-overlay-recovery-menu-view`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-overlay-search-open`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-overlay-session-picker`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-overlay-stop-confirmation`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-overlay-transient`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-palette-case-enter-help`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-palette-insert`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-palette-key`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-palette-local`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-palette-report-enter-help`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-palette-sessions`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-palette-stream-enter-stop`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-palette-stream-stop`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-palette-theme`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-palette-topic`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-pty-hangup-mid-stream-exits-leaves-the-store-sound-and-the-next-start-recovers`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-pty-help-coverage-live-results-and-reader-roundtrip`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-pty-help-coverage-live-setup-topics-and-origin-roundtrip`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-pty-help-coverage-live-topics-and-origin-roundtrip`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-pty-help-setup-key-and-picker-restore-exact-input-and-selection`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-pty-signals-during-stream-leave-work-resumable`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-pty-startup-ping-recovery-cases-at-both-sizes`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-pty-wizard-free-path-and-room-picker-work-at-both-sizes`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-quota-paid-quote`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-quota-pause`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-quota-quit`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-quota-wait-resume`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-reader-controls`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-recovery-accounting`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-recovery-cancelledreply`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-recovery-caprefusal`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-recovery-contestfailure`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-recovery-contextrefusal`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-recovery-credentials`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-recovery-emptyroom`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-recovery-error`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-recovery-failed`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-recovery-invalid-model-startup`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-recovery-invalidoutput`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-recovery-membercount`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-recovery-modelpicker`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-recovery-modelselection`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-recovery-nojudge`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-recovery-offlinemember`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-recovery-pingfailure`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-recovery-provider`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-recovery-ratelimit`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-recovery-recipient`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-recovery-scanconsent`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-recovery-stopped`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-recovery-unknowncommand`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-recovery-validation`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-recovery-wizardkey`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-result-action-ask`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-result-action-back`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-result-action-blowup`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-result-action-chainfolder`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-result-action-changejudge`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-result-action-checkkey`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-result-action-editplan`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-result-action-errordetails`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-result-action-forge`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-result-action-freshchain`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-result-action-grill`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-result-action-leave`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-result-action-models`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-result-action-nancy`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-result-action-patch`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-result-action-prd`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-result-action-read`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-result-action-rematch`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-result-action-save`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-session-browse-ctrl-c`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-session-browse-current-delete-refusal`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-session-browse-delete-d`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-session-browse-delete-key`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-session-browse-down`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-session-browse-enter`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-session-browse-escape`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-session-browse-f1`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-session-browse-pagedown`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-session-browse-pageup`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-session-browse-q`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-session-browse-rename-r`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-session-browse-up`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-session-delete`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-session-delete-ctrl-c`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-session-delete-down`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-session-delete-enter-conversation`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-session-delete-enter-files`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-session-delete-enter-keep`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-session-delete-escape`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-session-delete-f1`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-session-delete-ledger-preservation`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-session-delete-left`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-session-delete-q`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-session-delete-right`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-session-delete-tab`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-session-delete-up`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-session-key-d`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-session-key-delete`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-session-key-delete-down`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-session-key-delete-enter`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-session-key-delete-esc`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-session-key-delete-left`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-session-key-delete-right`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-session-key-delete-tab`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-session-key-delete-up`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-session-key-r`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-session-key-rename-backspace`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-session-key-rename-ctrl-u`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-session-key-rename-delete`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-session-key-rename-end`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-session-key-rename-enter`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-session-key-rename-esc`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-session-key-rename-f1`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-session-key-rename-home`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-session-key-rename-left`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-session-key-rename-paste`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-session-key-rename-printable`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-session-key-rename-right`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-session-list`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-session-rename`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-session-rename-backspace`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-session-rename-ctrl-c`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-session-rename-ctrl-u`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-session-rename-delete`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-session-rename-empty-refusal`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-session-rename-end`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-session-rename-enter`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-session-rename-escape`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-session-rename-f1`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-session-rename-home`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-session-rename-left`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-session-rename-paste`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-session-rename-right`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-session-rename-text`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-session-state-browse`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-session-state-delete`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-session-state-rename`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-session-switch`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-setup-key-destination`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-size-guard`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-slash-accept`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-slash-answer`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-slash-clear`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-slash-continue`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-slash-export`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-slash-help`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-slash-judge`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-slash-models`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-slash-ping`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-slash-regen`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-slash-save`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-slash-sessions`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-slash-set`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-slash-stop`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-slash-theme`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-slash-who`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-startup-early-input`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-startup-writer-marker-refusal`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-state-contest-running`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-state-cost-confirmation`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-state-decision-admission`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-state-decision-ready`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-state-details-status`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-state-failure-ready`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-state-models-details`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-state-quit-confirmation`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-state-reader-ready`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-state-room-ready`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-state-session-picker-empty`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-state-setup-consent`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-state-setup-destination`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-state-setup-key`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-state-setup-picker`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-state-setup-quit`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-state-setup-scan`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-state-setup-unavailable`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-state-terminal-small`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-state-theme-picker`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-state-wizard-expert-offer`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-state-wizard-input`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-state-wizard-modes`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-state-wizard-participants`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-state-wizard-start`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-theme-catppuccin-latte`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-theme-catppuccin-mocha`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-theme-dark`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-theme-dracula`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-theme-everforest-dark`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-theme-github-dark`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-theme-github-light`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-theme-gruvbox-dark`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-theme-gruvbox-light`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-theme-kanagawa`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-theme-light`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-theme-mono`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-theme-monokai`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-theme-nord`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-theme-one-dark`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-theme-rose-pine`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-theme-solarized-dark`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-theme-solarized-light`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+- `tui-theme-tokyo-night`: **NOT_RUN** — Runner produced no JSON; see suite-tui.log
+
+## mcp-data nonpassing rows
+
+- `data-budget-daily-max-usd`: **NOT_RUN** — [Errno 1] Operation not permitted
+- `data-budget-debate-confirm-usd`: **NOT_RUN** — [Errno 1] Operation not permitted
+- `data-config-storage`: **NOT_RUN** — [Errno 1] Operation not permitted
+- `data-credential-reflection-error`: **NOT_RUN** — [Errno 1] Operation not permitted
+- `data-credential-reflection-storage`: **NOT_RUN** — [Errno 1] Operation not permitted
+- `data-credential-storage`: **NOT_RUN** — [Errno 1] Operation not permitted
+- `data-e2e-prerequisites`: **NOT_RUN** — [Errno 1] Operation not permitted
+- `data-event-replay`: **NOT_RUN** — [Errno 1] Operation not permitted
+- `data-export-bass-ackwards-prd`: **NOT_RUN** — [Errno 1] Operation not permitted
+- `data-export-blow-it-up`: **NOT_RUN** — [Errno 1] Operation not permitted
+- `data-export-census`: **NOT_RUN** — [Errno 1] Operation not permitted
+- `data-export-crosscheck`: **NOT_RUN** — [Errno 1] Operation not permitted
+- `data-export-debate`: **NOT_RUN** — [Errno 1] Operation not permitted
+- `data-export-debug`: **NOT_RUN** — [Errno 1] Operation not permitted
+- `data-export-decide`: **NOT_RUN** — [Errno 1] Operation not permitted
+- `data-export-existing-permissions`: **NOT_RUN** — [Errno 1] Operation not permitted
+- `data-export-forecast`: **NOT_RUN** — [Errno 1] Operation not permitted
+- `data-export-forge`: **NOT_RUN** — [Errno 1] Operation not permitted
+- `data-export-grill`: **NOT_RUN** — [Errno 1] Operation not permitted
+- `data-export-negative-nancy`: **NOT_RUN** — [Errno 1] Operation not permitted
+- `data-export-negotiate`: **NOT_RUN** — [Errno 1] Operation not permitted
+- `data-export-probe`: **NOT_RUN** — [Errno 1] Operation not permitted
+- `data-export-rank`: **NOT_RUN** — [Errno 1] Operation not permitted
+- `data-export-readback`: **NOT_RUN** — [Errno 1] Operation not permitted
+- `data-export-room`: **NOT_RUN** — [Errno 1] Operation not permitted
+- `data-export-room-roundtrip`: **NOT_RUN** — [Errno 1] Operation not permitted
+- `data-export-survey`: **NOT_RUN** — [Errno 1] Operation not permitted
+- `data-export-tournament`: **NOT_RUN** — [Errno 1] Operation not permitted
+- `data-export-trace`: **NOT_RUN** — [Errno 1] Operation not permitted
+- `data-export-tune`: **NOT_RUN** — [Errno 1] Operation not permitted
+- `data-harness-negative-proofs`: **NOT_RUN** — [Errno 1] Operation not permitted
+- `data-logs`: **NOT_RUN** — [Errno 1] Operation not permitted
+- `data-logs-existing-permissions`: **NOT_RUN** — [Errno 1] Operation not permitted
+- `data-migration-01`: **NOT_RUN** — [Errno 1] Operation not permitted
+- `data-migration-02`: **NOT_RUN** — [Errno 1] Operation not permitted
+- `data-migration-03`: **NOT_RUN** — [Errno 1] Operation not permitted
+- `data-migration-04`: **NOT_RUN** — [Errno 1] Operation not permitted
+- `data-migration-05`: **NOT_RUN** — [Errno 1] Operation not permitted
+- `data-migration-06`: **NOT_RUN** — [Errno 1] Operation not permitted
+- `data-migration-07`: **NOT_RUN** — [Errno 1] Operation not permitted
+- `data-migration-08`: **NOT_RUN** — [Errno 1] Operation not permitted
+- `data-migration-09`: **NOT_RUN** — [Errno 1] Operation not permitted
+- `data-migration-10`: **NOT_RUN** — [Errno 1] Operation not permitted
+- `data-migration-11`: **NOT_RUN** — [Errno 1] Operation not permitted
+- `data-migration-12`: **NOT_RUN** — [Errno 1] Operation not permitted
+- `data-migration-13`: **NOT_RUN** — [Errno 1] Operation not permitted
+- `data-migration-14`: **NOT_RUN** — [Errno 1] Operation not permitted
+- `data-migration-15`: **NOT_RUN** — [Errno 1] Operation not permitted
+- `data-migration-16`: **NOT_RUN** — [Errno 1] Operation not permitted
+- `data-migration-17`: **NOT_RUN** — [Errno 1] Operation not permitted
+- `data-migration-18`: **NOT_RUN** — [Errno 1] Operation not permitted
+- `data-migration-19`: **NOT_RUN** — [Errno 1] Operation not permitted
+- `data-migration-20`: **NOT_RUN** — [Errno 1] Operation not permitted
+- `data-migration-21`: **NOT_RUN** — [Errno 1] Operation not permitted
+- `data-migration-22`: **NOT_RUN** — [Errno 1] Operation not permitted
+- `data-migration-23`: **NOT_RUN** — [Errno 1] Operation not permitted
+- `data-migration-24`: **NOT_RUN** — [Errno 1] Operation not permitted
+- `data-migration-24-nancy-branch`: **NOT_RUN** — [Errno 1] Operation not permitted
+- `data-migration-25`: **NOT_RUN** — [Errno 1] Operation not permitted
+- `data-migration-26`: **NOT_RUN** — [Errno 1] Operation not permitted
+- `data-migration-27`: **NOT_RUN** — [Errno 1] Operation not permitted
+- `data-model-catalog-load`: **NOT_RUN** — [Errno 1] Operation not permitted
+- `data-model-catalog-removed`: **NOT_RUN** — [Errno 1] Operation not permitted
+- `data-model-default-roster`: **NOT_RUN** — [Errno 1] Operation not permitted
+- `data-model-deprecated`: **NOT_RUN** — [Errno 1] Operation not permitted
+- `data-model-failover-exhaustion`: **NOT_RUN** — [Errno 1] Operation not permitted
+- `data-model-judge-fallback`: **NOT_RUN** — [Errno 1] Operation not permitted
+- `data-model-proven`: **NOT_RUN** — [Errno 1] Operation not permitted
+- `data-model-roster-edit`: **NOT_RUN** — [Errno 1] Operation not permitted
+- `data-money-admission`: **NOT_RUN** — [Errno 1] Operation not permitted
+- `data-money-cancel-refund`: **NOT_RUN** — [Errno 1] Operation not permitted
+- `data-money-failover-property`: **NOT_RUN** — [Errno 1] Operation not permitted
+- `data-money-failure-refund`: **NOT_RUN** — [Errno 1] Operation not permitted
+- `data-money-free-paid`: **NOT_RUN** — [Errno 1] Operation not permitted
+- `data-money-per-run-ceiling`: **NOT_RUN** — [Errno 1] Operation not permitted
+- `data-money-price-display`: **NOT_RUN** — [Errno 1] Operation not permitted
+- `data-money-reconcile`: **NOT_RUN** — [Errno 1] Operation not permitted
+- `data-money-stateful-property`: **NOT_RUN** — [Errno 1] Operation not permitted
+- `data-newer-schema-diagnostic`: **NOT_RUN** — [Errno 1] Operation not permitted
+- `data-older-binary-newer-schema`: **NOT_RUN** — [Errno 1] Operation not permitted
+- `data-option-export-id`: **NOT_RUN** — [Errno 1] Operation not permitted
+- `data-option-export-output`: **NOT_RUN** — [Errno 1] Operation not permitted
+- `data-option-export-scope`: **NOT_RUN** — [Errno 1] Operation not permitted
+- `data-released-v080-upgrade`: **NOT_RUN** — [Errno 1] Operation not permitted
+- `data-released-v080-version-step`: **NOT_RUN** — [Errno 1] Operation not permitted
+- `data-save-bass-ackwards-prd`: **NOT_RUN** — [Errno 1] Operation not permitted
+- `data-save-blow-it-up`: **NOT_RUN** — [Errno 1] Operation not permitted
+- `data-save-census`: **NOT_RUN** — [Errno 1] Operation not permitted
+- `data-save-crosscheck`: **NOT_RUN** — [Errno 1] Operation not permitted
+- `data-save-debate`: **NOT_RUN** — [Errno 1] Operation not permitted
+- `data-save-debug`: **NOT_RUN** — [Errno 1] Operation not permitted
+- `data-save-decide`: **NOT_RUN** — [Errno 1] Operation not permitted
+- `data-save-forecast`: **NOT_RUN** — [Errno 1] Operation not permitted
+- `data-save-forge`: **NOT_RUN** — [Errno 1] Operation not permitted
+- `data-save-grill`: **NOT_RUN** — [Errno 1] Operation not permitted
+- `data-save-negative-nancy`: **NOT_RUN** — [Errno 1] Operation not permitted
+- `data-save-negotiate`: **NOT_RUN** — [Errno 1] Operation not permitted
+- `data-save-probe`: **NOT_RUN** — [Errno 1] Operation not permitted
+- `data-save-rank`: **NOT_RUN** — [Errno 1] Operation not permitted
+- `data-save-readback`: **NOT_RUN** — [Errno 1] Operation not permitted
+- `data-save-room`: **NOT_RUN** — [Errno 1] Operation not permitted
+- `data-save-survey`: **NOT_RUN** — [Errno 1] Operation not permitted
+- `data-save-tournament`: **NOT_RUN** — [Errno 1] Operation not permitted
+- `data-save-trace`: **NOT_RUN** — [Errno 1] Operation not permitted
+- `data-save-tune`: **NOT_RUN** — [Errno 1] Operation not permitted
+- `data-session-create`: **NOT_RUN** — [Errno 1] Operation not permitted
+- `data-session-delete`: **NOT_RUN** — [Errno 1] Operation not permitted
+- `data-session-delete-confirmation`: **NOT_RUN** — [Errno 1] Operation not permitted
+- `data-session-delete-confirmation-clean`: **NOT_RUN** — [Errno 1] Operation not permitted
+- `data-session-delete-confirmed`: **NOT_RUN** — [Errno 1] Operation not permitted
+- `data-session-delete-database-refusal`: **NOT_RUN** — [Errno 1] Operation not permitted
+- `data-session-delete-directory-refusal`: **NOT_RUN** — [Errno 1] Operation not permitted
+- `data-session-delete-file-policy`: **NOT_RUN** — [Errno 1] Operation not permitted
+- `data-session-delete-hardlink-refusal`: **NOT_RUN** — [Errno 1] Operation not permitted
+- `data-session-delete-no-refund`: **NOT_RUN** — [Errno 1] Operation not permitted
+- `data-session-delete-receipt-exclusive`: **NOT_RUN** — [Errno 1] Operation not permitted
+- `data-session-deleted-selection`: **NOT_RUN** — [Errno 1] Operation not permitted
+- `data-session-list`: **NOT_RUN** — [Errno 1] Operation not permitted
+- `data-session-rename`: **NOT_RUN** — [Errno 1] Operation not permitted
+- `data-session-rename-history`: **NOT_RUN** — [Errno 1] Operation not permitted
+- `data-session-resume`: **NOT_RUN** — [Errno 1] Operation not permitted
+- `data-session-writer-metadata`: **NOT_RUN** — [Errno 1] Operation not permitted
+- `data-writer-version-marker`: **NOT_RUN** — [Errno 1] Operation not permitted
+- `mcp-existing-binary-suite`: **NOT_RUN** — [Errno 1] Operation not permitted
+- `mcp-http-alias-pin-refusal`: **NOT_RUN** — [Errno 1] Operation not permitted
+- `mcp-http-ask`: **NOT_RUN** — [Errno 1] Operation not permitted
+- `mcp-http-attack-recovery`: **NOT_RUN** — [Errno 1] Operation not permitted
+- `mcp-http-auth`: **NOT_RUN** — [Errno 1] Operation not permitted
+- `mcp-http-bind-defaults`: **NOT_RUN** — [Errno 1] Operation not permitted
+- `mcp-http-bind-policy`: **NOT_RUN** — [Errno 1] Operation not permitted
+- `mcp-http-blow-it-up`: **NOT_RUN** — [Errno 1] Operation not permitted
+- `mcp-http-cancel-spend`: **NOT_RUN** — [Errno 1] Operation not permitted
+- `mcp-http-ceiling`: **NOT_RUN** — [Errno 1] Operation not permitted
+- `mcp-http-concurrent`: **NOT_RUN** — [Errno 1] Operation not permitted
+- `mcp-http-contest-cancel`: **NOT_RUN** — [Errno 1] Operation not permitted
+- `mcp-http-contest-confirm`: **NOT_RUN** — [Errno 1] Operation not permitted
+- `mcp-http-contest-result`: **NOT_RUN** — [Errno 1] Operation not permitted
+- `mcp-http-contest-status`: **NOT_RUN** — [Errno 1] Operation not permitted
+- `mcp-http-contests-list`: **NOT_RUN** — [Errno 1] Operation not permitted
+- `mcp-http-context-recovery`: **NOT_RUN** — [Errno 1] Operation not permitted
+- `mcp-http-cumulative-daily`: **NOT_RUN** — [Errno 1] Operation not permitted
+- `mcp-http-daily-limit`: **NOT_RUN** — [Errno 1] Operation not permitted
+- `mcp-http-fields`: **NOT_RUN** — [Errno 1] Operation not permitted
+- `mcp-http-forge`: **NOT_RUN** — [Errno 1] Operation not permitted
+- `mcp-http-free-paid`: **NOT_RUN** — [Errno 1] Operation not permitted
+- `mcp-http-grill`: **NOT_RUN** — [Errno 1] Operation not permitted
+- `mcp-http-idle-session`: **NOT_RUN** — [Errno 1] Operation not permitted
+- `mcp-http-negative-nancy`: **NOT_RUN** — [Errno 1] Operation not permitted
+- `mcp-http-oauth`: **NOT_RUN** — [Errno 1] Operation not permitted
+- `mcp-http-path-rules`: **NOT_RUN** — [Errno 1] Operation not permitted
+- `mcp-http-redaction`: **NOT_RUN** — [Errno 1] Operation not permitted
+- `mcp-http-reflected-credential`: **NOT_RUN** — [Errno 1] Operation not permitted
+- `mcp-http-retained-task-limit`: **NOT_RUN** — [Errno 1] Operation not permitted
+- `mcp-http-rich-report`: **NOT_RUN** — [Errno 1] Operation not permitted
+- `mcp-http-roster`: **NOT_RUN** — [Errno 1] Operation not permitted
+- `mcp-http-running-task-limit`: **NOT_RUN** — [Errno 1] Operation not permitted
+- `mcp-http-startup-no-probes`: **NOT_RUN** — [Errno 1] Operation not permitted
+- `mcp-http-tournament`: **NOT_RUN** — [Errno 1] Operation not permitted
+- `mcp-http-tournament-start`: **NOT_RUN** — [Errno 1] Operation not permitted
+- `mcp-input-alias-entrants`: **NOT_RUN** — [Errno 1] Operation not permitted
+- `mcp-input-askargs-confirm`: **NOT_RUN** — [Errno 1] Operation not permitted
+- `mcp-input-askargs-participants`: **NOT_RUN** — [Errno 1] Operation not permitted
+- `mcp-input-askargs-prompt`: **NOT_RUN** — [Errno 1] Operation not permitted
+- `mcp-input-askargs-request-id`: **NOT_RUN** — [Errno 1] Operation not permitted
+- `mcp-input-confirmargs-confirm`: **NOT_RUN** — [Errno 1] Operation not permitted
+- `mcp-input-confirmargs-run-id`: **NOT_RUN** — [Errno 1] Operation not permitted
+- `mcp-input-modeargs-focus`: **NOT_RUN** — [Errno 1] Operation not permitted
+- `mcp-input-modeargs-max-usd`: **NOT_RUN** — [Errno 1] Operation not permitted
+- `mcp-input-modeargs-members`: **NOT_RUN** — [Errno 1] Operation not permitted
+- `mcp-input-modeargs-path`: **NOT_RUN** — [Errno 1] Operation not permitted
+- `mcp-input-modeargs-rounds`: **NOT_RUN** — [Errno 1] Operation not permitted
+- `mcp-input-modeargs-subject`: **NOT_RUN** — [Errno 1] Operation not permitted
+- `mcp-input-runargs-run-id`: **NOT_RUN** — [Errno 1] Operation not permitted
+- `mcp-input-startargs-confirm`: **NOT_RUN** — [Errno 1] Operation not permitted
+- `mcp-input-startargs-entry-tokens`: **NOT_RUN** — [Errno 1] Operation not permitted
+- `mcp-input-startargs-jury`: **NOT_RUN** — [Errno 1] Operation not permitted
+- `mcp-input-startargs-participants`: **NOT_RUN** — [Errno 1] Operation not permitted
+- `mcp-input-startargs-prompt`: **NOT_RUN** — [Errno 1] Operation not permitted
+- `mcp-input-startargs-request-id`: **NOT_RUN** — [Errno 1] Operation not permitted
+- `mcp-limits`: **NOT_RUN** — [Errno 1] Operation not permitted
+- `mcp-material-directory-swap`: **NOT_RUN** — [Errno 1] Operation not permitted
+- `mcp-option-mcp-allow-path`: **NOT_RUN** — [Errno 1] Operation not permitted
+- `mcp-option-mcp-allow-remote`: **NOT_RUN** — [Errno 1] Operation not permitted
+- `mcp-option-mcp-allow-self-confirm`: **NOT_RUN** — [Errno 1] Operation not permitted
+- `mcp-option-mcp-http`: **NOT_RUN** — [Errno 1] Operation not permitted
+- `mcp-option-mcp-oauth-audience`: **NOT_RUN** — [Errno 1] Operation not permitted
+- `mcp-option-mcp-oauth-issuer`: **NOT_RUN** — [Errno 1] Operation not permitted
+- `mcp-option-mcp-oauth-subject`: **NOT_RUN** — [Errno 1] Operation not permitted
+- `mcp-option-mcp-public-url`: **NOT_RUN** — [Errno 1] Operation not permitted
+- `mcp-option-mcp-token-file`: **NOT_RUN** — [Errno 1] Operation not permitted
+- `mcp-output-action`: **NOT_RUN** — [Errno 1] Operation not permitted
+- `mcp-output-answer`: **NOT_RUN** — [Errno 1] Operation not permitted
+- `mcp-output-arguments`: **NOT_RUN** — [Errno 1] Operation not permitted
+- `mcp-output-blowitupreport-additions`: **NOT_RUN** — [Errno 1] Operation not permitted
+- `mcp-output-blowitupreport-attack-answers`: **NOT_RUN** — [Errno 1] Operation not permitted
+- `mcp-output-blowitupreport-challenge-answers`: **NOT_RUN** — [Errno 1] Operation not permitted
+- `mcp-output-blowitupreport-findings`: **NOT_RUN** — [Errno 1] Operation not permitted
+- `mcp-output-blowitupreport-killed`: **NOT_RUN** — [Errno 1] Operation not permitted
+- `mcp-output-blowitupreport-participant-judge`: **NOT_RUN** — [Errno 1] Operation not permitted
+- `mcp-output-blowitupreport-participants`: **NOT_RUN** — [Errno 1] Operation not permitted
+- `mcp-output-blowitupreport-provenance`: **NOT_RUN** — [Errno 1] Operation not permitted
+- `mcp-output-blowitupreport-skipped`: **NOT_RUN** — [Errno 1] Operation not permitted
+- `mcp-output-blowitupreport-unchallenged`: **NOT_RUN** — [Errno 1] Operation not permitted
+- `mcp-output-blowitupreport-unruled`: **NOT_RUN** — [Errno 1] Operation not permitted
+- `mcp-output-call`: **NOT_RUN** — [Errno 1] Operation not permitted
+- `mcp-output-calls`: **NOT_RUN** — [Errno 1] Operation not permitted
+- `mcp-output-cancelled`: **NOT_RUN** — [Errno 1] Operation not permitted
+- `mcp-output-champion`: **NOT_RUN** — [Errno 1] Operation not permitted
+- `mcp-output-champion-answer`: **NOT_RUN** — [Errno 1] Operation not permitted
+- `mcp-output-code`: **NOT_RUN** — [Errno 1] Operation not permitted
+- `mcp-output-command`: **NOT_RUN** — [Errno 1] Operation not permitted
+- `mcp-output-completed`: **NOT_RUN** — [Errno 1] Operation not permitted
+- `mcp-output-contestactivity-usage`: **NOT_RUN** — [Errno 1] Operation not permitted
+- `mcp-output-contestactivity-work`: **NOT_RUN** — [Errno 1] Operation not permitted
+- `mcp-output-contestid`: **NOT_RUN** — [Errno 1] Operation not permitted
+- `mcp-output-contestusage-calls`: **NOT_RUN** — [Errno 1] Operation not permitted
+- `mcp-output-contestusage-cost-usd`: **NOT_RUN** — [Errno 1] Operation not permitted
+- `mcp-output-contestusage-input-tokens`: **NOT_RUN** — [Errno 1] Operation not permitted
+- `mcp-output-contestusage-output-tokens`: **NOT_RUN** — [Errno 1] Operation not permitted
+- `mcp-output-contestusage-unknown-calls`: **NOT_RUN** — [Errno 1] Operation not permitted
+- `mcp-output-contestworkcounts-cancelled`: **NOT_RUN** — [Errno 1] Operation not permitted
+- `mcp-output-contestworkcounts-completed`: **NOT_RUN** — [Errno 1] Operation not permitted
+- `mcp-output-contestworkcounts-failed`: **NOT_RUN** — [Errno 1] Operation not permitted
+- `mcp-output-contestworkcounts-queued`: **NOT_RUN** — [Errno 1] Operation not permitted
+- `mcp-output-contestworkcounts-running`: **NOT_RUN** — [Errno 1] Operation not permitted
+- `mcp-output-cost`: **NOT_RUN** — [Errno 1] Operation not permitted
+- `mcp-output-costusd`: **NOT_RUN** — [Errno 1] Operation not permitted
+- `mcp-output-cross-examination`: **NOT_RUN** — [Errno 1] Operation not permitted
+- `mcp-output-dailyspend`: **NOT_RUN** — [Errno 1] Operation not permitted
+- `mcp-output-dailyspend-day`: **NOT_RUN** — [Errno 1] Operation not permitted
+- `mcp-output-dailyspend-has-unreconciled-charges`: **NOT_RUN** — [Errno 1] Operation not permitted
+- `mcp-output-dailyspend-limit-usd`: **NOT_RUN** — [Errno 1] Operation not permitted
+- `mcp-output-dailyspend-reserved-usd`: **NOT_RUN** — [Errno 1] Operation not permitted
+- `mcp-output-dailyspend-spent-usd`: **NOT_RUN** — [Errno 1] Operation not permitted
+- `mcp-output-dailyspend-unknown-calls`: **NOT_RUN** — [Errno 1] Operation not permitted
+- `mcp-output-description`: **NOT_RUN** — [Errno 1] Operation not permitted
+- `mcp-output-droppedmembers`: **NOT_RUN** — [Errno 1] Operation not permitted
+- `mcp-output-entries`: **NOT_RUN** — [Errno 1] Operation not permitted
+- `mcp-output-error`: **NOT_RUN** — [Errno 1] Operation not permitted
+- `mcp-output-errors`: **NOT_RUN** — [Errno 1] Operation not permitted
+- `mcp-output-estimatedusd`: **NOT_RUN** — [Errno 1] Operation not permitted
+- `mcp-output-expiresat`: **NOT_RUN** — [Errno 1] Operation not permitted
+- `mcp-output-failed`: **NOT_RUN** — [Errno 1] Operation not permitted
+- `mcp-output-finding`: **NOT_RUN** — [Errno 1] Operation not permitted
+- `mcp-output-finding-blast-radius`: **NOT_RUN** — [Errno 1] Operation not permitted
+- `mcp-output-finding-challenge-rejection`: **NOT_RUN** — [Errno 1] Operation not permitted
+- `mcp-output-finding-exploit`: **NOT_RUN** — [Errno 1] Operation not permitted
+- `mcp-output-finding-finding-id`: **NOT_RUN** — [Errno 1] Operation not permitted
+- `mcp-output-finding-likelihood`: **NOT_RUN** — [Errno 1] Operation not permitted
+- `mcp-output-finding-mitigation`: **NOT_RUN** — [Errno 1] Operation not permitted
+- `mcp-output-finding-rebuttal-status`: **NOT_RUN** — [Errno 1] Operation not permitted
+- `mcp-output-finding-residual`: **NOT_RUN** — [Errno 1] Operation not permitted
+- `mcp-output-finding-severity`: **NOT_RUN** — [Errno 1] Operation not permitted
+- `mcp-output-finding-source-vector-ids`: **NOT_RUN** — [Errno 1] Operation not permitted
+- `mcp-output-finding-title`: **NOT_RUN** — [Errno 1] Operation not permitted
+- `mcp-output-findings`: **NOT_RUN** — [Errno 1] Operation not permitted
+- `mcp-output-fix`: **NOT_RUN** — [Errno 1] Operation not permitted
+- `mcp-output-focus`: **NOT_RUN** — [Errno 1] Operation not permitted
+- `mcp-output-forgehandledflaw-flaw`: **NOT_RUN** — [Errno 1] Operation not permitted
+- `mcp-output-forgehandledflaw-handling`: **NOT_RUN** — [Errno 1] Operation not permitted
+- `mcp-output-forgehandledflaw-label`: **NOT_RUN** — [Errno 1] Operation not permitted
+- `mcp-output-forgenote-fatal-flaw`: **NOT_RUN** — [Errno 1] Operation not permitted
+- `mcp-output-forgenote-label`: **NOT_RUN** — [Errno 1] Operation not permitted
+- `mcp-output-forgenote-steal`: **NOT_RUN** — [Errno 1] Operation not permitted
+- `mcp-output-forgeprovenance-element`: **NOT_RUN** — [Errno 1] Operation not permitted
+- `mcp-output-forgeprovenance-source-labels`: **NOT_RUN** — [Errno 1] Operation not permitted
+- `mcp-output-forgereason-label`: **NOT_RUN** — [Errno 1] Operation not permitted
+- `mcp-output-forgereason-reason`: **NOT_RUN** — [Errno 1] Operation not permitted
+- `mcp-output-forgereport-ballot-maps`: **NOT_RUN** — [Errno 1] Operation not permitted
+- `mcp-output-forgereport-body`: **NOT_RUN** — [Errno 1] Operation not permitted
+- `mcp-output-forgereport-handled-flaws`: **NOT_RUN** — [Errno 1] Operation not permitted
+- `mcp-output-forgereport-notes`: **NOT_RUN** — [Errno 1] Operation not permitted
+- `mcp-output-forgereport-provenance`: **NOT_RUN** — [Errno 1] Operation not permitted
+- `mcp-output-forgereport-reason`: **NOT_RUN** — [Errno 1] Operation not permitted
+- `mcp-output-forgereport-skipped`: **NOT_RUN** — [Errno 1] Operation not permitted
+- `mcp-output-forgereport-sources`: **NOT_RUN** — [Errno 1] Operation not permitted
+- `mcp-output-forgereport-tally`: **NOT_RUN** — [Errno 1] Operation not permitted
+- `mcp-output-forgereport-verdict`: **NOT_RUN** — [Errno 1] Operation not permitted
+- `mcp-output-forgereport-winner`: **NOT_RUN** — [Errno 1] Operation not permitted
+- `mcp-output-forgescore-author`: **NOT_RUN** — [Errno 1] Operation not permitted
+- `mcp-output-forgescore-first-places`: **NOT_RUN** — [Errno 1] Operation not permitted
+- `mcp-output-forgescore-flaw-voters`: **NOT_RUN** — [Errno 1] Operation not permitted
+- `mcp-output-forgescore-score`: **NOT_RUN** — [Errno 1] Operation not permitted
+- `mcp-output-forgeseam-issue`: **NOT_RUN** — [Errno 1] Operation not permitted
+- `mcp-output-forgeseam-label`: **NOT_RUN** — [Errno 1] Operation not permitted
+- `mcp-output-forgetally-best-original`: **NOT_RUN** — [Errno 1] Operation not permitted
+- `mcp-output-forgetally-fusers`: **NOT_RUN** — [Errno 1] Operation not permitted
+- `mcp-output-forgetally-max-words`: **NOT_RUN** — [Errno 1] Operation not permitted
+- `mcp-output-forgetally-scores`: **NOT_RUN** — [Errno 1] Operation not permitted
+- `mcp-output-forgeverdict-ranking`: **NOT_RUN** — [Errno 1] Operation not permitted
+- `mcp-output-forgeverdict-reasons`: **NOT_RUN** — [Errno 1] Operation not permitted
+- `mcp-output-forgeverdict-seam-issues`: **NOT_RUN** — [Errno 1] Operation not permitted
+- `mcp-output-freemodelsnotice`: **NOT_RUN** — [Errno 1] Operation not permitted
+- `mcp-output-grillappendixentry-answer`: **NOT_RUN** — [Errno 1] Operation not permitted
+- `mcp-output-grillappendixentry-griller`: **NOT_RUN** — [Errno 1] Operation not permitted
+- `mcp-output-grillappendixentry-plan-changes`: **NOT_RUN** — [Errno 1] Operation not permitted
+- `mcp-output-grillappendixentry-question`: **NOT_RUN** — [Errno 1] Operation not permitted
+- `mcp-output-grillappendixentry-question-index`: **NOT_RUN** — [Errno 1] Operation not permitted
+- `mcp-output-jury`: **NOT_RUN** — [Errno 1] Operation not permitted
+- `mcp-output-juryrule`: **NOT_RUN** — [Errno 1] Operation not permitted
+- `mcp-output-key`: **NOT_RUN** — [Errno 1] Operation not permitted
+- `mcp-output-killedvector-defeating-quotes`: **NOT_RUN** — [Errno 1] Operation not permitted
+- `mcp-output-killedvector-judge-note`: **NOT_RUN** — [Errno 1] Operation not permitted
+- `mcp-output-killedvector-tally`: **NOT_RUN** — [Errno 1] Operation not permitted
+- `mcp-output-killedvector-vector`: **NOT_RUN** — [Errno 1] Operation not permitted
+- `mcp-output-kind`: **NOT_RUN** — [Errno 1] Operation not permitted
+- `mcp-output-label`: **NOT_RUN** — [Errno 1] Operation not permitted
+- `mcp-output-markdown`: **NOT_RUN** — [Errno 1] Operation not permitted
+- `mcp-output-max-usd`: **NOT_RUN** — [Errno 1] Operation not permitted
+- `mcp-output-member`: **NOT_RUN** — [Errno 1] Operation not permitted
+- `mcp-output-members`: **NOT_RUN** — [Errno 1] Operation not permitted
+- `mcp-output-message`: **NOT_RUN** — [Errno 1] Operation not permitted
+- `mcp-output-model-context-length`: **NOT_RUN** — [Errno 1] Operation not permitted
+- `mcp-output-model-free`: **NOT_RUN** — [Errno 1] Operation not permitted
+- `mcp-output-model-nick`: **NOT_RUN** — [Errno 1] Operation not permitted
+- `mcp-output-model-pricing`: **NOT_RUN** — [Errno 1] Operation not permitted
+- `mcp-output-model-requested-slug`: **NOT_RUN** — [Errno 1] Operation not permitted
+- `mcp-output-model-resolved-at`: **NOT_RUN** — [Errno 1] Operation not permitted
+- `mcp-output-model-resolved-slug`: **NOT_RUN** — [Errno 1] Operation not permitted
+- `mcp-output-model-roster-order`: **NOT_RUN** — [Errno 1] Operation not permitted
+- `mcp-output-modelcalls`: **NOT_RUN** — [Errno 1] Operation not permitted
+- `mcp-output-modelchecks`: **NOT_RUN** — [Errno 1] Operation not permitted
+- `mcp-output-models`: **NOT_RUN** — [Errno 1] Operation not permitted
+- `mcp-output-name`: **NOT_RUN** — [Errno 1] Operation not permitted
+- `mcp-output-nancydisposition-addressed`: **NOT_RUN** — [Errno 1] Operation not permitted
+- `mcp-output-nancydisposition-reason-id`: **NOT_RUN** — [Errno 1] Operation not permitted
+- `mcp-output-nancydisposition-why`: **NOT_RUN** — [Errno 1] Operation not permitted
+- `mcp-output-nancyfinished-revised-plan`: **NOT_RUN** — [Errno 1] Operation not permitted
+- `mcp-output-nancyfinished-surviving-reasons`: **NOT_RUN** — [Errno 1] Operation not permitted
+- `mcp-output-negativenancyreport-finished`: **NOT_RUN** — [Errno 1] Operation not permitted
+- `mcp-output-negativenancyreport-forfeits`: **NOT_RUN** — [Errno 1] Operation not permitted
+- `mcp-output-negativenancyreport-labelled-replies`: **NOT_RUN** — [Errno 1] Operation not permitted
+- `mcp-output-negativenancyreport-reasons`: **NOT_RUN** — [Errno 1] Operation not permitted
+- `mcp-output-negativenancyreport-revision`: **NOT_RUN** — [Errno 1] Operation not permitted
+- `mcp-output-negativenancyreport-summary`: **NOT_RUN** — [Errno 1] Operation not permitted
+- `mcp-output-negativenancyrevision-dispositions`: **NOT_RUN** — [Errno 1] Operation not permitted
+- `mcp-output-negativenancyrevision-plan`: **NOT_RUN** — [Errno 1] Operation not permitted
+- `mcp-output-options`: **NOT_RUN** — [Errno 1] Operation not permitted
+- `mcp-output-participants`: **NOT_RUN** — [Errno 1] Operation not permitted
+- `mcp-output-path`: **NOT_RUN** — [Errno 1] Operation not permitted
+- `mcp-output-phase`: **NOT_RUN** — [Errno 1] Operation not permitted
+- `mcp-output-pingreport-models`: **NOT_RUN** — [Errno 1] Operation not permitted
+- `mcp-output-pingreport-notice`: **NOT_RUN** — [Errno 1] Operation not permitted
+- `mcp-output-pingresult-cached-age-seconds`: **NOT_RUN** — [Errno 1] Operation not permitted
+- `mcp-output-pingresult-detail`: **NOT_RUN** — [Errno 1] Operation not permitted
+- `mcp-output-pingresult-free`: **NOT_RUN** — [Errno 1] Operation not permitted
+- `mcp-output-pingresult-latency-ms`: **NOT_RUN** — [Errno 1] Operation not permitted
+- `mcp-output-pingresult-model`: **NOT_RUN** — [Errno 1] Operation not permitted
+- `mcp-output-pingresult-nick`: **NOT_RUN** — [Errno 1] Operation not permitted
+- `mcp-output-pingresult-ok`: **NOT_RUN** — [Errno 1] Operation not permitted
+- `mcp-output-pingresult-price-known`: **NOT_RUN** — [Errno 1] Operation not permitted
+- `mcp-output-pingresult-readiness`: **NOT_RUN** — [Errno 1] Operation not permitted
+- `mcp-output-pingresult-response`: **NOT_RUN** — [Errno 1] Operation not permitted
+- `mcp-output-placements`: **NOT_RUN** — [Errno 1] Operation not permitted
+- `mcp-output-pooledvector-addition`: **NOT_RUN** — [Errno 1] Operation not permitted
+- `mcp-output-pooledvector-blast-radius`: **NOT_RUN** — [Errno 1] Operation not permitted
+- `mcp-output-pooledvector-exploit`: **NOT_RUN** — [Errno 1] Operation not permitted
+- `mcp-output-pooledvector-likelihood`: **NOT_RUN** — [Errno 1] Operation not permitted
+- `mcp-output-pooledvector-severity`: **NOT_RUN** — [Errno 1] Operation not permitted
+- `mcp-output-pooledvector-target-quote`: **NOT_RUN** — [Errno 1] Operation not permitted
+- `mcp-output-pooledvector-title`: **NOT_RUN** — [Errno 1] Operation not permitted
+- `mcp-output-pooledvector-vector-id`: **NOT_RUN** — [Errno 1] Operation not permitted
+- `mcp-output-presence-error-code`: **NOT_RUN** — [Errno 1] Operation not permitted
+- `mcp-output-presence-nick`: **NOT_RUN** — [Errno 1] Operation not permitted
+- `mcp-output-presence-observed-at`: **NOT_RUN** — [Errno 1] Operation not permitted
+- `mcp-output-presence-queue-depth`: **NOT_RUN** — [Errno 1] Operation not permitted
+- `mcp-output-presence-status`: **NOT_RUN** — [Errno 1] Operation not permitted
+- `mcp-output-presence-work-id`: **NOT_RUN** — [Errno 1] Operation not permitted
+- `mcp-output-queued`: **NOT_RUN** — [Errno 1] Operation not permitted
+- `mcp-output-raised-by`: **NOT_RUN** — [Errno 1] Operation not permitted
+- `mcp-output-rank`: **NOT_RUN** — [Errno 1] Operation not permitted
+- `mcp-output-rankedfinding-addition`: **NOT_RUN** — [Errno 1] Operation not permitted
+- `mcp-output-rankedfinding-finder-count`: **NOT_RUN** — [Errno 1] Operation not permitted
+- `mcp-output-rankedfinding-finding`: **NOT_RUN** — [Errno 1] Operation not permitted
+- `mcp-output-rankedfinding-lone`: **NOT_RUN** — [Errno 1] Operation not permitted
+- `mcp-output-rankedfinding-score`: **NOT_RUN** — [Errno 1] Operation not permitted
+- `mcp-output-rankedreason-already-raised`: **NOT_RUN** — [Errno 1] Operation not permitted
+- `mcp-output-rankedreason-member-count`: **NOT_RUN** — [Errno 1] Operation not permitted
+- `mcp-output-rankedreason-occurrences`: **NOT_RUN** — [Errno 1] Operation not permitted
+- `mcp-output-rankedreason-reason-id`: **NOT_RUN** — [Errno 1] Operation not permitted
+- `mcp-output-rankedreason-severity`: **NOT_RUN** — [Errno 1] Operation not permitted
+- `mcp-output-rankedreason-status`: **NOT_RUN** — [Errno 1] Operation not permitted
+- `mcp-output-rankedreason-title`: **NOT_RUN** — [Errno 1] Operation not permitted
+- `mcp-output-rankings`: **NOT_RUN** — [Errno 1] Operation not permitted
+- `mcp-output-reason`: **NOT_RUN** — [Errno 1] Operation not permitted
+- `mcp-output-reasonoccurrence-after-revision`: **NOT_RUN** — [Errno 1] Operation not permitted
+- `mcp-output-reasonoccurrence-evidence`: **NOT_RUN** — [Errno 1] Operation not permitted
+- `mcp-output-reasonoccurrence-member`: **NOT_RUN** — [Errno 1] Operation not permitted
+- `mcp-output-reasonoccurrence-round`: **NOT_RUN** — [Errno 1] Operation not permitted
+- `mcp-output-recovery`: **NOT_RUN** — [Errno 1] Operation not permitted
+- `mcp-output-recoverydecision-details`: **NOT_RUN** — [Errno 1] Operation not permitted
+- `mcp-output-recoverydecision-options`: **NOT_RUN** — [Errno 1] Operation not permitted
+- `mcp-output-recoveryoption-action`: **NOT_RUN** — [Errno 1] Operation not permitted
+- `mcp-output-recoveryoption-draft`: **NOT_RUN** — [Errno 1] Operation not permitted
+- `mcp-output-recoveryoption-entry-tokens`: **NOT_RUN** — [Errno 1] Operation not permitted
+- `mcp-output-recoveryoption-key`: **NOT_RUN** — [Errno 1] Operation not permitted
+- `mcp-output-recoveryoption-label`: **NOT_RUN** — [Errno 1] Operation not permitted
+- `mcp-output-recoveryoption-selected`: **NOT_RUN** — [Errno 1] Operation not permitted
+- `mcp-output-replay`: **NOT_RUN** — [Errno 1] Operation not permitted
+- `mcp-output-replies`: **NOT_RUN** — [Errno 1] Operation not permitted
+- `mcp-output-reply`: **NOT_RUN** — [Errno 1] Operation not permitted
+- `mcp-output-report`: **NOT_RUN** — [Errno 1] Operation not permitted
+- `mcp-output-report-path`: **NOT_RUN** — [Errno 1] Operation not permitted
+- `mcp-output-reservationpolicy`: **NOT_RUN** — [Errno 1] Operation not permitted
+- `mcp-output-reservedusd`: **NOT_RUN** — [Errno 1] Operation not permitted
+- `mcp-output-revised-plan`: **NOT_RUN** — [Errno 1] Operation not permitted
+- `mcp-output-room`: **NOT_RUN** — [Errno 1] Operation not permitted
+- `mcp-output-round`: **NOT_RUN** — [Errno 1] Operation not permitted
+- `mcp-output-rounds`: **NOT_RUN** — [Errno 1] Operation not permitted
+- `mcp-output-runid`: **NOT_RUN** — [Errno 1] Operation not permitted
+- `mcp-output-running`: **NOT_RUN** — [Errno 1] Operation not permitted
+- `mcp-output-runs`: **NOT_RUN** — [Errno 1] Operation not permitted
+- `mcp-output-selected`: **NOT_RUN** — [Errno 1] Operation not permitted
+- `mcp-output-skippedmember-member`: **NOT_RUN** — [Errno 1] Operation not permitted
+- `mcp-output-skippedmember-step`: **NOT_RUN** — [Errno 1] Operation not permitted
+- `mcp-output-status`: **NOT_RUN** — [Errno 1] Operation not permitted
+- `mcp-output-steps`: **NOT_RUN** — [Errno 1] Operation not permitted
+- `mcp-output-subject`: **NOT_RUN** — [Errno 1] Operation not permitted
+- `mcp-output-summary`: **NOT_RUN** — [Errno 1] Operation not permitted
+- `mcp-output-task-createdat`: **NOT_RUN** — [Errno 1] Operation not permitted
+- `mcp-output-task-error`: **NOT_RUN** — [Errno 1] Operation not permitted
+- `mcp-output-task-lastupdatedat`: **NOT_RUN** — [Errno 1] Operation not permitted
+- `mcp-output-task-pollintervalms`: **NOT_RUN** — [Errno 1] Operation not permitted
+- `mcp-output-task-result`: **NOT_RUN** — [Errno 1] Operation not permitted
+- `mcp-output-task-resulttype`: **NOT_RUN** — [Errno 1] Operation not permitted
+- `mcp-output-task-status`: **NOT_RUN** — [Errno 1] Operation not permitted
+- `mcp-output-task-taskid`: **NOT_RUN** — [Errno 1] Operation not permitted
+- `mcp-output-task-ttlms`: **NOT_RUN** — [Errno 1] Operation not permitted
+- `mcp-output-terminal-reason`: **NOT_RUN** — [Errno 1] Operation not permitted
+- `mcp-output-tournamentplacement-nick`: **NOT_RUN** — [Errno 1] Operation not permitted
+- `mcp-output-tournamentplacement-placement`: **NOT_RUN** — [Errno 1] Operation not permitted
+- `mcp-output-trophies`: **NOT_RUN** — [Errno 1] Operation not permitted
+- `mcp-output-unknowncalls`: **NOT_RUN** — [Errno 1] Operation not permitted
+- `mcp-output-unruled`: **NOT_RUN** — [Errno 1] Operation not permitted
+- `mcp-output-usage`: **NOT_RUN** — [Errno 1] Operation not permitted
+- `mcp-output-vectorprovenance-addition`: **NOT_RUN** — [Errno 1] Operation not permitted
+- `mcp-output-vectorprovenance-attacker`: **NOT_RUN** — [Errno 1] Operation not permitted
+- `mcp-output-vectorprovenance-local-id`: **NOT_RUN** — [Errno 1] Operation not permitted
+- `mcp-output-vectorprovenance-vector-id`: **NOT_RUN** — [Errno 1] Operation not permitted
+- `mcp-output-vectortally-accepted`: **NOT_RUN** — [Errno 1] Operation not permitted
+- `mcp-output-vectortally-false-positive`: **NOT_RUN** — [Errno 1] Operation not permitted
+- `mcp-output-vectortally-status`: **NOT_RUN** — [Errno 1] Operation not permitted
+- `mcp-output-vectortally-vector-id`: **NOT_RUN** — [Errno 1] Operation not permitted
+- `mcp-output-vectortally-weak`: **NOT_RUN** — [Errno 1] Operation not permitted
+- `mcp-output-votingcalls`: **NOT_RUN** — [Errno 1] Operation not permitted
+- `mcp-output-warnings`: **NOT_RUN** — [Errno 1] Operation not permitted
+- `mcp-output-winnerplan`: **NOT_RUN** — [Errno 1] Operation not permitted
+- `mcp-output-work`: **NOT_RUN** — [Errno 1] Operation not permitted
+- `mcp-output-worst-case-usd`: **NOT_RUN** — [Errno 1] Operation not permitted
+- `mcp-output-worstcaseusd`: **NOT_RUN** — [Errno 1] Operation not permitted
+- `mcp-path-rules`: **NOT_RUN** — [Errno 1] Operation not permitted
+- `mcp-progress`: **NOT_RUN** — [Errno 1] Operation not permitted
+- `mcp-stdio-alias-pin-refusal`: **NOT_RUN** — [Errno 1] Operation not permitted
+- `mcp-stdio-ask`: **NOT_RUN** — [Errno 1] Operation not permitted
+- `mcp-stdio-attack-recovery`: **NOT_RUN** — [Errno 1] Operation not permitted
+- `mcp-stdio-blow-it-up`: **NOT_RUN** — [Errno 1] Operation not permitted
+- `mcp-stdio-cancel-spend`: **NOT_RUN** — [Errno 1] Operation not permitted
+- `mcp-stdio-ceiling`: **NOT_RUN** — [Errno 1] Operation not permitted
+- `mcp-stdio-concurrent`: **NOT_RUN** — [Errno 1] Operation not permitted
+- `mcp-stdio-contest-cancel`: **NOT_RUN** — [Errno 1] Operation not permitted
+- `mcp-stdio-contest-confirm`: **NOT_RUN** — [Errno 1] Operation not permitted
+- `mcp-stdio-contest-result`: **NOT_RUN** — [Errno 1] Operation not permitted
+- `mcp-stdio-contest-status`: **NOT_RUN** — [Errno 1] Operation not permitted
+- `mcp-stdio-contests-list`: **NOT_RUN** — [Errno 1] Operation not permitted
+- `mcp-stdio-context-recovery`: **NOT_RUN** — [Errno 1] Operation not permitted
+- `mcp-stdio-cumulative-daily`: **NOT_RUN** — [Errno 1] Operation not permitted
+- `mcp-stdio-daily-limit`: **NOT_RUN** — [Errno 1] Operation not permitted
+- `mcp-stdio-fields`: **NOT_RUN** — [Errno 1] Operation not permitted
+- `mcp-stdio-forge`: **NOT_RUN** — [Errno 1] Operation not permitted
+- `mcp-stdio-free-paid`: **NOT_RUN** — [Errno 1] Operation not permitted
+- `mcp-stdio-grill`: **NOT_RUN** — [Errno 1] Operation not permitted
+- `mcp-stdio-negative-nancy`: **NOT_RUN** — [Errno 1] Operation not permitted
+- `mcp-stdio-path-rules`: **NOT_RUN** — [Errno 1] Operation not permitted
+- `mcp-stdio-redaction`: **NOT_RUN** — [Errno 1] Operation not permitted
+- `mcp-stdio-reflected-credential`: **NOT_RUN** — [Errno 1] Operation not permitted
+- `mcp-stdio-retained-task-limit`: **NOT_RUN** — [Errno 1] Operation not permitted
+- `mcp-stdio-rich-report`: **NOT_RUN** — [Errno 1] Operation not permitted
+- `mcp-stdio-roster`: **NOT_RUN** — [Errno 1] Operation not permitted
+- `mcp-stdio-running-task-limit`: **NOT_RUN** — [Errno 1] Operation not permitted
+- `mcp-stdio-startup-no-probes`: **NOT_RUN** — [Errno 1] Operation not permitted
+- `mcp-stdio-tournament`: **NOT_RUN** — [Errno 1] Operation not permitted
+- `mcp-stdio-tournament-start`: **NOT_RUN** — [Errno 1] Operation not permitted
+- `mcp-tasks`: **NOT_RUN** — [Errno 1] Operation not permitted

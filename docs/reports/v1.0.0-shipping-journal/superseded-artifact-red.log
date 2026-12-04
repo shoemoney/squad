@@ -1,0 +1,5 @@
+Traceback (most recent call last):
+  File "/Users/shoemoney/.t3/worktrees/Squad/fix-v1.0.0-release-veri-5092d55493c1b4c6/scripts/release/journal_privacy.py", line 51, in <module>
+    assert b'SQUAD_REVIEW_FAULT' not in binary_bytes and b'SQUAD_REVIEW_MCP_ADMISSION_ERROR' not in binary_bytes,'shipping binary contains development fault hooks'
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: shipping binary contains development fault hooks

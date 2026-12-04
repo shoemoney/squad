@@ -1,0 +1,17 @@
+{
+  "candidate_source": "5107cfe44c5afc255415b822173cca0e5cbfe1ba",
+  "controller_source": "661786502",
+  "binary_sha256": "9b37dfbc561012da5df4ee4dd82e26048050e28e545b5267cf6faeb29e5100db",
+  "unit_tests": 7,
+  "default_mcp_tests": 1,
+  "release_python_tests": 60,
+  "full_acceptance": "stopped at explicit quota-triage request; TUI stale source lock; MCP interrupted; no valid full four-count result",
+  "file_sha256": {
+    "artifact-editor-privacy.log": "41f3af4b5c92f5ceff108f288cab729f1a0b71099c0ca21e98a83a85619c5b04",
+    "release-python.log": "8cfbe9b602bbd03faa7eaf88e073859954e1eac4a667c0bc14820da11ee7e23b",
+    "superseded-artifact-red.log": "05d7b046ee2aebe464420e0689f9548b65479105cd680ea3e4ca8705b33319f0",
+    "journal-unit.log": "3d3755f08835e784020cf1c5a2d6fa942122c2a973cb34e0ec7f51c36a8a875f",
+    "artifact-file-safety.json": "6f330b10bc54d2ada1cee11172bd5d125a21063d61a7ea5fbaec1863c42257c7",
+    "default-mcp-fault-isolation.log": "b73d51d881f3779f1ad2aefa508a595ab4b29b7d8f8bfa84c181fca1dab1eba5"
+  }
+}

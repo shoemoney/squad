@@ -1,0 +1,24 @@
+WARNING: REHEARSAL OVERRIDES ACTIVE: --rehearsal-source, controller-policy-scripts-overlay
+inventory-mcp-data: FAIL: tagged policy/inventory row set differs or duplicates exist; duplicate IDs: data-migration-01, data-migration-02, data-migration-03, data-migration-04, data-migration-05, data-migration-06, data-migration-07, data-migration-08, data-migration-09, data-migration-10, data-migration-11, data-migration-12, data-migration-13, data-migration-14, data-migration-15, data-migration-16, data-migration-17, data-migration-18, data-migration-19, data-older-binary-newer-schema, data-session-rename, data-session-delete, data-session-delete-directory-refusal, data-session-delete-database-refusal, data-session-delete-hardlink-refusal, data-session-delete-receipt-exclusive, data-session-delete-confirmation-clean
+sources: PASS: separate detached worktrees; source SHAs in summary.json
+127.0.0.1 - - [04/Dec/2026 10:40:53] "GET /squad-cli-aarch64-apple-darwin.tar.xz HTTP/1.1" 200 -
+127.0.0.1 - - [04/Dec/2026 10:40:53] "GET /squad-cli-aarch64-apple-darwin.tar.xz.sha256 HTTP/1.1" 200 -
+checksum: PASS: 6ab98ea018e3ee90f2da9abd7bab6ad2b68624c03c845c6d1da6176c752a1350
+packaged-cli-inventory: PASS: e830938d1fdb321dbc229c1ff8420018b67b6286c07e1c6997bc13dab66ebb9f
+127.0.0.1 - - [04/Dec/2026 10:40:55] "GET /squad-cli-aarch64-apple-darwin.tar.xz HTTP/1.1" 200 -
+127.0.0.1 - - [04/Dec/2026 10:40:55] "GET /squad-cli-aarch64-apple-darwin.tar.xz.sha256 HTTP/1.1" 200 -
+install: PASS: installed bytes match independently verified release archive
+version: PASS: squad 1.0.0 (commit 5107cfe44c5afc255415b822173cca0e5cbfe1ba; built 2026-12-04T16:24:32Z; target aarch64-apple-darwin)
+help: PASS: exit 0; see smoke log
+doctor: PASS: exit 1; missing-key diagnostic expected
+terminal-restoration: PASS: termios attributes equal before launch and after quit
+first-screen: PASS: 80x24 controlling PTY rendered Squad; Esc, q exited 0 (130 means setup cancelled)
+offline-saved-result: PASS: Complete tournament state and private offline-result.md; loopback provider only
+Running suite: cli
+cli-platform-contracts: PASS: Runnable shared Unix non-UTF8 environment guard; no platform waiver
+binary-integrity-cli: PASS: 9b37dfbc561012da5df4ee4dd82e26048050e28e545b5267cf6faeb29e5100db
+Running suite: tui
+journal-privacy: PASS: supplied shipping binary; prompt/key absent, unset journal disabled
+binary-integrity-tui: PASS: 9b37dfbc561012da5df4ee4dd82e26048050e28e545b5267cf6faeb29e5100db
+Running suite: mcp-data
+migration-fixture: PASS: independently verified published v0.8.0; receipt and hashes retained
