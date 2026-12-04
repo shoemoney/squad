@@ -135,3 +135,18 @@ fn debugging_keeps_all_outcomes_of_the_unselected_supporting_test() {
         assert!(saved.contains(outcome), "missing {outcome}");
     }
 }
+
+#[test]
+fn saved_debug_narrative_preserves_authored_field_names_and_literals() {
+    let literal = "MAX_RETRIES; M1.P2.L3; failedPrediction=null; consistentResults=0; 01900000-0000-7000-8000-000000000099; press Enter\n- **Kept title**: Kept title.";
+    let report: DebuggingReport = serde_json::from_value(json!({
+        "brief":"A diagnostic", "limits":"Read only", "differential":[],"tables":{},"provenance":{},"rounds":[],
+        "quotes":[],"skipped":[],"rawAnswers":[],"reason":"rounds_complete","patchAllowed":false,
+        "narrative":{"summary":literal,"nextTest":null,"patch":null,"patchRationale":"No evidence","risks":[literal]}
+    })).unwrap();
+    let full = report_text(&report, true);
+    let saved = paid_document(&full, ContestKind::Debugging);
+    assert_eq!(saved.matches(literal).count(), 2, "{saved}");
+    assert!(saved.contains("````markdown"));
+    assert!(!saved.contains("no failed prediction recorded"));
+}

@@ -17,6 +17,11 @@ pub fn hypothesis_label(report: &DebuggingReport, id: &str) -> String {
 pub fn report_text(r: &DebuggingReport, details: bool) -> String {
     let hypothesis_name = |id: &str| hypothesis_label(r, id);
     let explain = |text: &str| {
+        if details {
+            let mut source = String::new();
+            super::readable::verbatim(&mut source, text);
+            return source;
+        }
         let mut text = narrative(text);
         for h in &r.differential {
             text = super::readable::replace_public_reference(
@@ -158,7 +163,11 @@ pub fn report_text(r: &DebuggingReport, details: bool) -> String {
             let _ = writeln!(out, "\n{NO_PATCH}");
         }
         for risk in &n.risks {
-            let _ = writeln!(out, "- Risk: {}", explain(risk.as_str()));
+            if details {
+                let _ = writeln!(out, "Risk:\n\n{}", explain(risk.as_str()));
+            } else {
+                let _ = writeln!(out, "- Risk: {}", explain(risk.as_str()));
+            }
         }
     } else if !r.patch_allowed {
         let _ = writeln!(out, "\n{NO_PATCH}");
@@ -289,7 +298,8 @@ pub fn render(
     }
 }
 
-/// These are known report fields echoed by the model, not arbitrary user tokens.
+/// Compact live-screen wording only. Full exports bypass this conversion and
+/// quote the authored narrative byte for byte.
 fn narrative(text: &str) -> String {
     let text = regex::Regex::new(r"failedPrediction\s*[:=]?\s*null")
         .expect("constant nullable field")
