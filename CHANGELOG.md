@@ -8,6 +8,8 @@ All notable changes to Squad will be documented in this file, following
 
 Changes since v0.9.0-beta.1.
 
+- **Fixed:** Keep one recommended repair choice and route financial keys to the visible recovery layer. Same-class recipe repairs move forward on plain Enter to readiness or the next cost review without attaching paid approval or changing the selected price class.
+
 - **Fixed:** Spending reviews require the complete current quote and a fresh press of the printed approval key: `y` or Shift+`Y`, or the guided `3`/`t`/Shift+`T` choice. Held repeats, unprinted numeric aliases and modified Enter cannot approve. Enter runs only within the displayed confirmation limit; otherwise Back remains safe, while a review-only repair can open a separate cost review without spending. Covering a quote or resizing requires it to be drawn again. Setup scan consent also rejects modified and repeated approval shortcuts.
 - **Fixed:** Preserve spaces after wrapped content containing only zero-width characters in Markdown readers, including hanging-indented lists.
 

@@ -859,3 +859,93 @@ fn calculating_modified_enter_is_inert_80x24() {
 fn calculating_modified_enter_is_inert_120x36() {
     calculating_modified_enter((120, 36));
 }
+
+fn nonspending_recovery_over_hidden_quote(size: (u16, u16), saved: bool) {
+    for focus in [false, true] {
+        let mut app = if saved {
+            quoted(size.0, size.1, 0.01, 0.5).0
+        } else {
+            native(size).0
+        };
+        app.focus_input = focus;
+        let quote = draw(&mut app, size.0, size.1);
+        assert!(
+            quote.contains(if saved { "Run this step" } else { "Preflight" }),
+            "the fixture must begin with an actual quote: {quote}"
+        );
+        if saved {
+            assert!(app.now_what.confirmation.is_some() && app.now_what.menu.is_some());
+        } else {
+            assert!(app.cost_review().is_some());
+        }
+        let frozen_preflights = app.session.snapshot.preflights.clone();
+        let mut error = squad_core::router::error(
+            ErrorCode::INVALID_COMMAND,
+            "Repair this draft before making another request.",
+        );
+        error.recovery = Some(RecoveryDecision {
+            options: vec![
+                RecoveryOption {
+                    key: "e".into(),
+                    label: "Edit the brief (recommended)".into(),
+                    selected: true,
+                    action: RecoveryAction::Edit,
+                    draft: Some("Retained brief to edit".into()),
+                    entry_tokens: None,
+                },
+                RecoveryOption {
+                    key: "q".into(),
+                    label: "Cancel".into(),
+                    selected: false,
+                    action: RecoveryAction::Cancel,
+                    draft: None,
+                    entry_tokens: None,
+                },
+            ],
+            details: serde_json::json!({"preStart":true}),
+        });
+        app.session.last_error = Some(error.text.to_string());
+        app.session.error_payload = Some(error);
+        let covered = draw(&mut app, size.0, size.1);
+        assert!(covered.contains("Edit the brief (recommended)"), "{covered}");
+        assert!(covered.contains("Cancel"), "{covered}");
+        assert!(
+            !covered.contains("Preflight") && !covered.contains("Run this step"),
+            "nonspending recovery must actually cover the quote: {covered}"
+        );
+        assert!(app.pending.is_none());
+        send(
+            &mut app,
+            KeyCode::Enter,
+            KeyModifiers::SHIFT,
+            KeyEventKind::Press,
+        );
+        assert!(
+            app.session.error_payload.is_none(),
+            "Shift+Enter must choose the visible nonspending Edit row; hidden {} quote cannot swallow it: {covered}",
+            if saved { "saved" } else { "native" }
+        );
+        assert!(app.session.last_error.is_none());
+        assert_eq!(app.input.text(), "Retained brief to edit");
+        assert!(app.focus_input);
+        assert!(app.pending.is_none(), "editing must not approve or start work");
+        assert!(app.now_what.pending_request.is_none());
+        assert_eq!(app.session.snapshot.preflights, frozen_preflights);
+    }
+}
+#[test]
+fn nonspending_recovery_over_native_quote_shift_enter_80x24() {
+    nonspending_recovery_over_hidden_quote((80, 24), false);
+}
+#[test]
+fn nonspending_recovery_over_native_quote_shift_enter_120x36() {
+    nonspending_recovery_over_hidden_quote((120, 36), false);
+}
+#[test]
+fn nonspending_recovery_over_saved_quote_shift_enter_80x24() {
+    nonspending_recovery_over_hidden_quote((80, 24), true);
+}
+#[test]
+fn nonspending_recovery_over_saved_quote_shift_enter_120x36() {
+    nonspending_recovery_over_hidden_quote((120, 36), true);
+}
