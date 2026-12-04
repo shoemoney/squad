@@ -320,20 +320,22 @@ impl SendGate {
         if status.sending || status.finished {
             return Err(refused(Refusal::InvalidQuote, None));
         }
-        let policy = policy_copy(
-            &self
-                .owner
-                .policy
-                .lock()
-                .unwrap_or_else(std::sync::PoisonError::into_inner),
-        );
+        let policy = self.owner.policy.clone();
         let id = self.id.clone();
         let expected = self.expected.clone();
         let binding = self.binding.clone();
         let decision = self
             .owner
             .store
-            .call(move |db| Ok(send_gate(db, &id, &expected, &policy, binding.as_deref())))
+            .call(move |db| {
+                // Read after this job reaches the writer, and retain the policy
+                // lock through the sent-state commit. A settings change then
+                // orders before or after this actual admission, never inside it.
+                let policy = policy
+                    .lock()
+                    .unwrap_or_else(std::sync::PoisonError::into_inner);
+                Ok(send_gate(db, &id, &expected, &policy, binding.as_deref()))
+            })
             .map_err(|_| refused(Refusal::InvalidDailyState, None))?
             .map_err(|reason| refused(reason, None))?;
         match decision {
@@ -413,7 +415,12 @@ impl ScopeGuard {
         let id = self.id.clone();
         let provider_id = status.provider_id.clone();
         let sending = status.sending;
-        let receipt = if terminal {
+        let receipt = if terminal
+            && status
+                .http_proof
+                .as_ref()
+                .is_none_or(HttpRejectionProof::has_complete_envelope)
+        {
             status
                 .usage
                 .as_ref()
@@ -568,5 +575,100 @@ impl Stream for ObservedStream {
             }
             Poll::Pending => Poll::Pending,
         }
+    }
+}
+
+#[cfg(test)]
+mod queued_policy_tests {
+    use super::*;
+    use futures::StreamExt;
+    use wiremock::{Mock, MockServer, ResponseTemplate, matchers::method};
+
+    #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+    async fn queued_send_observes_policy_lowered_before_actual_writer_admission() {
+        let (_temp, store, permit, policy) = super::super::tests::queued_policy_fixture();
+        let owner = AdmissionOwner::new(store.clone(), policy);
+        let server = MockServer::start().await;
+        Mock::given(method("POST"))
+            .respond_with(ResponseTemplate::new(200)
+                .insert_header("content-type", "text/event-stream")
+                .set_body_string("data: {\"id\":\"forbidden-old-policy-send\",\"choices\":[{\"delta\":{\"content\":\"done\"},\"finish_reason\":\"stop\"}],\"usage\":{\"cost\":0.0}}\n\ndata: [DONE]\n\n"))
+            .mount(&server).await;
+        let client =
+            OpenRouterClient::new(&format!("{}/api/v1/", server.uri()), "fixture-key").unwrap();
+        let (contract, gate, guard) = owner.prepare(permit).unwrap();
+        let retained_gate = gate.clone();
+        let limits = BTreeMap::from([(
+            contract.model().to_owned(),
+            contract.price_ceiling().clone(),
+        )]);
+        let inner = client
+            .with_price_limits(limits)
+            .with_admission_gate(gate)
+            .stream_prepared(
+                contract.into_prepared_stream().unwrap(),
+                CancellationToken::new(),
+            );
+        let observed = ObservedStream {
+            inner,
+            guard,
+            ended: false,
+        };
+        let (blocked_tx, blocked_rx) = mpsc::channel();
+        let (release_tx, release_rx) = mpsc::channel();
+        let blocked_store = store.clone();
+        let blocker = std::thread::spawn(move || {
+            blocked_store.call(move |_| {
+                blocked_tx.send(()).unwrap();
+                release_rx.recv().unwrap();
+                Ok(())
+            })
+        });
+        blocked_rx.recv_timeout(Duration::from_secs(5)).unwrap();
+        let consumer = tokio::spawn(async move { observed.collect::<Vec<_>>().await });
+        // The expected-body clone proves check() prepared its queued write.
+        // The old implementation had already captured policy at this point;
+        // the corrected implementation reads it inside the blocked writer.
+        let until = tokio::time::Instant::now() + Duration::from_secs(5);
+        while Arc::strong_count(&retained_gate.expected) < 2 && tokio::time::Instant::now() < until
+        {
+            tokio::task::yield_now().await;
+        }
+        let reached_gate = Arc::strong_count(&retained_gate.expected) >= 2;
+        owner.set_policy(AdmissionPolicy {
+            daily_limit_micros: 0,
+            confirmation_threshold_micros: MAX_AMOUNT,
+            force_review: false,
+        });
+        release_tx.send(()).unwrap();
+        blocker.join().unwrap().unwrap();
+        assert!(
+            reached_gate,
+            "production send gate must queue behind the blocked writer"
+        );
+        let events = tokio::time::timeout(Duration::from_secs(5), consumer)
+            .await
+            .unwrap()
+            .unwrap();
+        owner.flush_cleanup().unwrap();
+        assert_eq!(
+            server.received_requests().await.unwrap().len(),
+            0,
+            "a queued send must use the policy in force when its writer admission runs"
+        );
+        assert!(events.iter().any(|event| matches!(
+            event,
+            StreamEvent::AttemptFailed {
+                error: TransportError::AdmissionRefused { .. },
+                ..
+            }
+        )));
+        let retained: (String, i64, i64) = store.call(|db| {
+            Ok(db.query_row(
+                "SELECT s.state,d.reserved_micros,d.unknown_calls FROM admission_starts s JOIN spend_daily d ON d.day=s.day", [],
+                |r| Ok((r.get(0)?,r.get(1)?,r.get(2)?)),
+            )?)
+        }).unwrap();
+        assert_eq!(retained, ("abandoned".into(), 0, 0));
     }
 }

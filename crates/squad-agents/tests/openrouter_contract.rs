@@ -799,18 +799,20 @@ async fn only_real_http_rejections_produce_sealed_http_proof() {
                 .iter()
                 .any(|e| matches!(e, StreamEvent::AttemptFailed { .. }))
         );
-        let proofs = proofs.lock().unwrap();
-        if origin == "HTTP" {
-            assert_eq!(proofs.len(), 1);
-            assert_eq!(proofs[0].status(), 429);
-            assert_eq!(proofs[0].body()["id"], "gen-rejected");
-            assert_eq!(proofs[0].body()["usage"]["cost"], 0.000003);
-            assert!(!format!("{:?}", proofs[0]).contains(KEY));
-        } else {
-            assert!(
-                proofs.is_empty(),
-                "in-band error fields cannot manufacture HTTP proof: {origin}"
-            );
+        {
+            let proofs = proofs.lock().unwrap();
+            if origin == "HTTP" {
+                assert_eq!(proofs.len(), 1);
+                assert_eq!(proofs[0].status(), 429);
+                assert_eq!(proofs[0].body()["id"], "gen-rejected");
+                assert_eq!(proofs[0].body()["usage"]["cost"], 0.000003);
+                assert!(!format!("{:?}", proofs[0]).contains(KEY));
+            } else {
+                assert!(
+                    proofs.is_empty(),
+                    "in-band error fields cannot manufacture HTTP proof: {origin}"
+                );
+            }
         }
         assert_eq!(server.received_requests().await.unwrap().len(), 1);
     }

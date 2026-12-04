@@ -8,6 +8,9 @@ All notable changes to Squad will be documented in this file, following
 
 Changes since v0.9.0-beta.1.
 
+- **Fixed:** Queued requests apply the live limit when the writer admits their actual send.
+- **Fixed:** Incomplete provider errors cannot invent zero-cost receipts; valid top-level receipts remain usable despite opaque diagnostics.
+
 - **Fixed:** Counting an unresolved charge at its reserved maximum keeps that cost counted and never authorizes an automatic retry.
 
 - **Fixed:** A receipt for another generation cannot clear an unresolved call or restore spending room.

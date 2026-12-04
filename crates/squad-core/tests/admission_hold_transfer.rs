@@ -157,8 +157,8 @@ async fn bound_paid_permit_adopts_one_native_hold_and_receipt_releases_it_once()
     }).unwrap();
     Mock::given(method("POST"))
         .and(path("/api/v1/chat/completions"))
-        .respond_with(ResponseTemplate::new(400).set_body_json(serde_json::json!({
-            "error": {"code": 400, "message": "fixture stop with billing still unknown"}
+        .respond_with(ResponseTemplate::new(503).set_body_json(serde_json::json!({
+            "error": {"code": 503, "message": "fixture stop with billing still unknown"}
         })))
         .expect(1)
         .mount(&f.fake.server)
@@ -181,7 +181,7 @@ async fn bound_paid_permit_adopts_one_native_hold_and_receipt_releases_it_once()
         stream.collect::<Vec<_>>(),
     )
     .await
-    .expect("an immediate local 400 must finish its single attempt");
+    .expect("an immediate local 503 must finish its single attempt");
     let bodies = f.fake.captured_bodies().await;
     assert_eq!(bodies.len(), 1);
     assert_eq!(bodies[0]["model"], grant.binding.model.as_str());
@@ -207,7 +207,7 @@ async fn bound_paid_permit_adopts_one_native_hold_and_receipt_releases_it_once()
         )?;
         assert_eq!(row, (1, 1, amount, true), "the consuming bridge must adopt one standard attempt and one funded hold");
         let status:(String,bool,bool,bool)=db.query_row("SELECT outcome,unresolved,reported_cost_micros IS NULL,(SELECT consumed=1 FROM admission_starts WHERE job_id=?1) FROM attempts WHERE work_id=?1 AND attempt=?2",rusqlite::params![work.to_string(),same_grant.work.attempt],|row|Ok((row.get(0)?,row.get(1)?,row.get(2)?,row.get(3)?)))?;
-        assert_eq!(status,("unknown".into(),true,true,true),"the call has one consumed capability and no invented receipt");
+        assert_eq!(status,("failed".into(),true,true,true),"the HTTP rejection is finished while its unreceipted charge stays unresolved");
         let second_reserves:i64=db.query_row("SELECT COUNT(*) FROM bridge_reserve_audit",[],|row|row.get(0))?;
         assert_eq!(second_reserves,0,"adoption transfers the funded hold without a second positive daily reservation");
         let before = accounting::daily(db, &day)?;
@@ -502,4 +502,44 @@ async fn approved_paid_replacement_of_free_logical_job_adopts_physical_attempt()
         assert_eq!(linked,(work.to_string(),amount,false));
         Ok(())
     }).unwrap();
+}
+
+#[tokio::test]
+async fn bound_http_rejection_finishes_one_native_attempt_without_erasing_its_history() {
+    let f = Fixture::new(1, 1_000_000).await;
+    f.use_paid_prices();
+    let work = f.send("@member0 rejected funded bridge").await[0];
+    let grant = claim_without_start(&f, work, "member0").await;
+    let (permit, amount) = funded_invocation(&f, &grant, canonical_scope(&grant));
+    assert!(amount > 0);
+    Mock::given(method("POST"))
+        .and(path("/api/v1/chat/completions"))
+        .respond_with(
+            ResponseTemplate::new(400).set_body_json(
+                serde_json::json!({"error":{"code":400,"message":"Invalid request"}}),
+            ),
+        )
+        .expect(1)
+        .mount(&f.fake.server)
+        .await;
+    let client = OpenRouterClient::new(&f.fake.base_url(), "fixture-key").unwrap();
+    let owner = AdmissionOwner::new(f.store.clone(), policy());
+    let events = permit
+        .bind_work(grant)
+        .unwrap()
+        .start_provider(&owner, &client, CancellationToken::new())
+        .unwrap()
+        .collect::<Vec<_>>()
+        .await;
+    assert!(events.iter().any(|event|matches!(event,StreamEvent::AttemptFailed { error, .. } if error.http_status()==Some(400))));
+    f.store.call(move |db| {
+        let result: (String, bool, i64, String, i64) = db.query_row("SELECT a.outcome,a.unresolved,(SELECT COUNT(*) FROM reservations WHERE work_id=a.work_id),s.state,s.outcome_status FROM attempts a JOIN admission_starts s ON s.work_id=a.work_id AND s.attempt=a.attempt WHERE a.work_id=?", [work.to_string()], |r|Ok((r.get(0)?,r.get(1)?,r.get(2)?,r.get(3)?,r.get(4)?)))?;
+        assert_eq!(result,("failed".into(),false,0,"settled".into(),400));
+        let daily = accounting::daily(db, &chrono::Local::now().format("%Y-%m-%d").to_string())?;
+        assert_eq!((daily.spent_micros,daily.reserved_micros,daily.unknown_calls),(0,0,0));
+        squad_core::admission::restore_admission(db).unwrap();
+        assert_eq!(db.query_row("SELECT COUNT(*) FROM attempts WHERE work_id=?",[work.to_string()],|r|r.get::<_,i64>(0))?,1);
+        Ok(())
+    }).unwrap();
+    assert_eq!(f.fake.captured_bodies().await.len(), 1);
 }

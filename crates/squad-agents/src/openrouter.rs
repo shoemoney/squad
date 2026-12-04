@@ -714,6 +714,8 @@ pub trait ModelRecovery: Send + Sync {
 pub struct HttpRejectionProof {
     status: u16,
     body: Value,
+    complete: bool,
+    envelope_complete: bool,
 }
 impl HttpRejectionProof {
     pub fn status(&self) -> u16 {
@@ -721,6 +723,16 @@ impl HttpRejectionProof {
     }
     pub fn body(&self) -> &Value {
         &self.body
+    }
+    /// A clipped body, interrupted read or opaque nesting boundary cannot
+    /// establish that all billing evidence was inspected.
+    pub fn is_complete(&self) -> bool {
+        self.complete
+    }
+    /// A complete valid envelope can carry an authoritative top-level receipt
+    /// even when unrelated diagnostic detail exceeds its display depth.
+    pub fn has_complete_envelope(&self) -> bool {
+        self.envelope_complete
     }
 }
 
@@ -859,20 +871,35 @@ impl OpenRouterClient {
         // Keep a bounded, credential-redacted provider diagnostic, never headers.
         let mut bytes = response.bytes_stream();
         let mut body = Vec::new();
-        while let Some(Ok(chunk)) = bytes.next().await {
+        let mut complete = true;
+        while let Some(chunk) = bytes.next().await {
+            let Ok(chunk) = chunk else {
+                complete = false;
+                break;
+            };
             let left = 16_384usize.saturating_sub(body.len());
             body.extend_from_slice(&chunk[..chunk.len().min(left)]);
             if chunk.len() > left {
+                complete = false;
                 break;
             }
         }
         let raw = String::from_utf8_lossy(&body);
-        let mut value: Value = serde_json::from_str(&raw).unwrap_or(Value::Null);
+        let parsed = serde_json::from_slice::<Value>(&body);
+        complete &= parsed.is_ok();
+        let mut value = parsed.unwrap_or(Value::Null);
         if cost_post && let Some(gate) = &self.admission_gate {
             self.redact_value(&mut value);
+            let diagnostic = self.redact_diagnostic(&value, 0);
+            let envelope_complete = complete;
+            complete &= !diagnostic
+                .to_string()
+                .contains(rejection::DIAGNOSTIC_NESTING_LIMIT);
             let proof = HttpRejectionProof {
                 status,
-                body: self.redact_diagnostic(&value, 0),
+                body: diagnostic,
+                complete,
+                envelope_complete,
             };
             if let Err(error) = gate.observe_http_rejection(&proof) {
                 return error;

@@ -27,7 +27,7 @@ pub struct NonstreamSpec {
 #[derive(Clone, Debug)]
 enum RequestWitness {
     Streaming(ChatRequest),
-    Repaired(PreparedChatRequest),
+    Repaired(Box<PreparedChatRequest>),
     Nonstream(ProbeRequest),
 }
 struct CurrentCatalog {
@@ -273,7 +273,7 @@ impl DispatchContract {
     pub(super) fn into_prepared_stream(self) -> Result<PreparedChatRequest, Refusal> {
         match self.witness {
             RequestWitness::Streaming(r) => r.prepared().map_err(|_| Refusal::InvalidQuote),
-            RequestWitness::Repaired(r) => Ok(r),
+            RequestWitness::Repaired(r) => Ok(*r),
             RequestWitness::Nonstream(_) => Err(Refusal::InvalidQuote),
         }
     }
@@ -286,7 +286,7 @@ impl DispatchContract {
     ) -> Result<Self, Refusal> {
         let request = match &self.witness {
             RequestWitness::Streaming(r) => r.prepared().map_err(|_| Refusal::InvalidQuote)?,
-            RequestWitness::Repaired(r) => r.clone(),
+            RequestWitness::Repaired(r) => r.as_ref().clone(),
             RequestWitness::Nonstream(_) => return Err(Refusal::InvalidQuote),
         }
         .without_optional_parameters()
@@ -297,7 +297,7 @@ impl DispatchContract {
         let mut repaired = Self::finish(
             self.job_id.clone(),
             scope.into(),
-            RequestWitness::Repaired(request),
+            RequestWitness::Repaired(Box::new(request)),
             body,
             input,
             catalog,
@@ -347,7 +347,7 @@ impl DispatchContract {
                 Self::finish(
                     self.job_id.clone(),
                     self.scope.clone(),
-                    RequestWitness::Repaired(repaired.clone()),
+                    RequestWitness::Repaired(Box::new(repaired.clone())),
                     repaired.body().clone(),
                     input,
                     catalog,

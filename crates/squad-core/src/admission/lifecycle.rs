@@ -624,7 +624,6 @@ pub(super) fn record_http_rejection_in(
     let TransportError::Failure {
         kind,
         status: Some(status),
-        raw: _,
         ..
     } = error
     else {
@@ -679,7 +678,14 @@ pub(super) fn record_http_rejection_in(
     let raw_evidence = structured.is_some_and(rejection_has_evidence);
     let known:bool=tx.query_row("SELECT provider_request_id IS NOT NULL OR receipt_fingerprint IS NOT NULL FROM admission_starts WHERE start_id=?",[id],|r|r.get(0)).map_err(storage)?;
     let native_evidence:bool=tx.query_row("SELECT EXISTS(SELECT 1 FROM attempts a JOIN admission_starts s ON s.work_id=a.work_id AND s.attempt=a.attempt WHERE s.start_id=? AND (a.provider_request_id IS NOT NULL OR a.usage_json IS NOT NULL OR a.reported_cost_micros IS NOT NULL))",[id],|r|r.get(0)).map_err(storage)?;
-    if !allowed || !wellformed || raw_evidence || observed_usage || known || native_evidence {
+    if !allowed
+        || !wellformed
+        || !proof.is_some_and(|proof| proof.is_complete())
+        || raw_evidence
+        || observed_usage
+        || known
+        || native_evidence
+    {
         if saved.state == "sending" {
             mark_unknown_in(tx, id, None)?;
         }

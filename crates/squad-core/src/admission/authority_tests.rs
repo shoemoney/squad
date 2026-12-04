@@ -9,6 +9,27 @@ mod kill;
 #[path = "transport_failure_tests.rs"]
 mod transport_failures;
 
+pub(super) fn queued_policy_fixture() -> (
+    tempfile::TempDir,
+    squad_store::Store,
+    RunPermit,
+    AdmissionPolicy,
+) {
+    let mut db = database(true);
+    let p = policy(100_000);
+    let mut run = RunBudget::open(&mut db, "queued-policy", Some(100_000)).unwrap();
+    drop(funded(&mut db, &mut run, "job", &["scope"], &p));
+    let request = AdmissionRequest::Invocation(call(&db, "job", "scope"));
+    let AdmissionDecision::Run(permit) = decide_admission(&mut db, &mut run, request, &p, None)
+    else {
+        panic!("funded invocation")
+    };
+    let store = squad_store::Store::open(db.path().unwrap()).unwrap();
+    let TestDb { db, _temp } = db;
+    drop(db);
+    (_temp, store, permit, p)
+}
+
 #[test]
 fn third_revision_replacement_refuses_prepared_starts_until_explicit_abandonment() {
     for whole_job in [true, false] {

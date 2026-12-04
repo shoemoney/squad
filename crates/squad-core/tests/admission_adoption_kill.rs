@@ -240,7 +240,7 @@ fn every_native_adoption_write_is_atomic_across_process_termination() {
             String::from_utf8_lossy(&output.stdout),
             String::from_utf8_lossy(&output.stderr)
         );
-        let db = rusqlite::Connection::open(&path).unwrap();
+        let mut db = rusqlite::Connection::open(&path).unwrap();
         assert_eq!(
             db.query_row("PRAGMA integrity_check", [], |r| r.get::<_, String>(0))
                 .unwrap(),
@@ -313,6 +313,19 @@ fn every_native_adoption_write_is_atomic_across_process_termination() {
                 (0, 0, 0, 0),
                 "{stage}: every native adoption write must roll back"
             );
+        }
+        let recovery = squad_core::admission::restore_admission(&mut db).unwrap();
+        let after: (String, i64, i64) = db.query_row("SELECT s.state,(SELECT COALESCE(SUM(reserved_micros),0) FROM spend_daily),(SELECT COALESCE(SUM(unknown_calls),0) FROM spend_daily) FROM admission_starts s", [], |r| Ok((r.get(0)?,r.get(1)?,r.get(2)?))).unwrap();
+        if stage == "after_commit" {
+            assert_eq!(
+                recovery.len(),
+                1,
+                "restore offers recovery, never a send permit"
+            );
+            assert_eq!(after, ("unknown".into(), amount, 1));
+        } else {
+            assert!(recovery.is_empty());
+            assert_eq!(after, ("abandoned".into(), 0, 0));
         }
     }
 }

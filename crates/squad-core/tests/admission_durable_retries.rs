@@ -28,6 +28,150 @@ const JOB: &str = "durable-wire-job";
 const CHILD_MODE: &str = "SQUAD_DURABLE_RETRY_CHILD";
 
 #[tokio::test]
+async fn opaque_diagnostics_do_not_hide_a_complete_top_level_receipt() {
+    use wiremock::{Mock, MockServer, ResponseTemplate, matchers::method};
+    let server = MockServer::start().await;
+    let mut nested = json!({"diagnostic":"endpoint routing detail"});
+    for _ in 0..20 {
+        nested = json!({"detail":nested});
+    }
+    Mock::given(method("POST"))
+        .respond_with(ResponseTemplate::new(404).set_body_json(json!({
+            "id":"gen-top", "usage":{"cost":0.000003},
+            "error":{"code":404,
+                "message":"No endpoints found that can handle the requested parameters",
+                "metadata":{"raw":nested}}
+        })))
+        .mount(&server)
+        .await;
+    let temp = tempfile::tempdir().unwrap();
+    let path = temp.path().join("opaque-diagnostic-receipt.sqlite");
+    let (store, mut db) = initialize(&path);
+    let single = JobContract::build(vec![
+        DispatchContract::build(
+            &db,
+            DispatchSpec {
+                job_id: JOB.into(),
+                scope: "wire:1".into(),
+                request: request(),
+            },
+        )
+        .unwrap(),
+    ])
+    .unwrap();
+    fund(&mut db, &single);
+    let owner = AdmissionOwner::new(store, policy());
+    let client =
+        OpenRouterClient::new(&format!("{}/api/v1/", server.uri()), "fixture-key").unwrap();
+    let events = owner
+        .stream_job(
+            single.funded(&db, RUN).unwrap(),
+            &client,
+            CancellationToken::new(),
+        )
+        .unwrap()
+        .collect::<Vec<_>>()
+        .await;
+    owner.flush_cleanup().unwrap();
+    assert_eq!(server.received_requests().await.unwrap().len(), 1);
+    assert!(
+        events
+            .iter()
+            .any(|event| matches!(event, StreamEvent::AttemptFailed { attempt: 1, .. }))
+    );
+    let saved: (String, bool, Option<i64>, String) = db
+        .query_row(
+            "SELECT state,estimated,settled_cost_micros,provider_request_id FROM admission_starts",
+            [],
+            |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?)),
+        )
+        .unwrap();
+    assert_eq!(
+        saved,
+        ("settled".into(), false, Some(3), "gen-top".into()),
+        "opaque diagnostic detail must not hide a complete top-level billing receipt"
+    );
+    let daily =
+        squad_store::accounting::daily(&db, &chrono::Local::now().format("%Y-%m-%d").to_string())
+            .unwrap();
+    assert_eq!(
+        (
+            daily.spent_micros,
+            daily.reserved_micros,
+            daily.unknown_calls
+        ),
+        (3, 0, 0)
+    );
+}
+
+#[tokio::test]
+async fn incomplete_http_billing_envelope_cannot_settle_zero_or_retry() {
+    use wiremock::{Mock, MockServer, ResponseTemplate, matchers::method};
+    let server = MockServer::start().await;
+    let prefix = json!({"id":"gen-cut","usage":{"cost":0.0},
+        "error":{"code":429,"message":"Rate limit exceeded"}})
+    .to_string();
+    let body = format!("{prefix}{}trailing-data", " ".repeat(16_384));
+    Mock::given(method("POST"))
+        .respond_with(
+            ResponseTemplate::new(429)
+                .insert_header("retry-after", "0")
+                .insert_header("content-type", "application/json")
+                .set_body_string(body),
+        )
+        .mount(&server)
+        .await;
+    let temp = tempfile::tempdir().unwrap();
+    let path = temp.path().join("incomplete-http-billing.sqlite");
+    let (store, mut db) = initialize(&path);
+    let (plan, bound) = plan(&db, false);
+    fund(&mut db, &plan);
+    let owner = AdmissionOwner::new(store, policy());
+    let client =
+        OpenRouterClient::new(&format!("{}/api/v1/", server.uri()), "fixture-key").unwrap();
+    let events = owner
+        .stream_job(
+            plan.funded(&db, RUN).unwrap(),
+            &client,
+            CancellationToken::new(),
+        )
+        .unwrap()
+        .collect::<Vec<_>>()
+        .await;
+    owner.flush_cleanup().unwrap();
+    assert_eq!(
+        server.received_requests().await.unwrap().len(),
+        1,
+        "a parsed prefix of an incomplete HTTP envelope cannot authorize another POST"
+    );
+    assert!(
+        events
+            .iter()
+            .any(|event| matches!(event, StreamEvent::AttemptFailed { attempt: 1, .. }))
+    );
+    let saved: (String, Option<i64>, Option<String>, String) = db.query_row(
+        "SELECT state,settled_cost_micros,receipt_fingerprint,provider_request_id FROM admission_starts", [],
+        |r|Ok((r.get(0)?,r.get(1)?,r.get(2)?,r.get(3)?)),
+    ).unwrap();
+    assert_eq!(
+        saved,
+        ("unknown".into(), None, None, "gen-cut".into()),
+        "retain lookup identity without manufacturing a zero receipt from an incomplete body"
+    );
+    let daily =
+        squad_store::accounting::daily(&db, &chrono::Local::now().format("%Y-%m-%d").to_string())
+            .unwrap();
+    assert_eq!(
+        (
+            daily.spent_micros,
+            daily.reserved_micros,
+            daily.unknown_calls
+        ),
+        (0, bound as i64, 1)
+    );
+}
+
+#[tokio::test]
 async fn counting_unknown_as_estimate_cannot_authorize_the_next_wire_attempt() {
     use wiremock::{Mock, MockServer, ResponseTemplate, matchers::method};
     let server = MockServer::start().await;
@@ -204,10 +348,15 @@ fn dropping_stale_unpolled_job_stream_preserves_replacement_funding() {
 async fn encoded_provider_billing_evidence_never_becomes_zero_or_authorizes_retry() {
     use wiremock::{Mock, MockServer, ResponseTemplate, matchers::method};
     let evidence = json!({"id":"nested-billed-generation","usage":{"cost":0.01}}).to_string();
+    let mut deeply_nested = json!({"id":"deep-billed-generation","usage":{"cost":0.01}});
+    for _ in 0..20 {
+        deeply_nested = json!({"nested":deeply_nested});
+    }
     for raw in [
         evidence.clone(),
         serde_json::to_string(&evidence).unwrap(),
         "{\"id\":\"truncated-generation\",\"usage\":".into(),
+        deeply_nested.to_string(),
     ] {
         let server = MockServer::start().await;
         Mock::given(method("POST"))
@@ -739,17 +888,17 @@ async fn killing_after_second_accept_preserves_prior_outcome_and_unknown_hold_wi
     let (rebuilt, _) = plan(&db, false);
     let owner = AdmissionOwner::new(store.clone(), policy());
     let client = OpenRouterClient::new(&peer.base, "fixture-key").unwrap();
-    if let Ok(job) = rebuilt.funded(&db, RUN) {
-        if let Ok(stream) = owner.stream_job(job, &client, CancellationToken::new()) {
-            let events = tokio::time::timeout(Duration::from_secs(5), stream.collect::<Vec<_>>())
-                .await
-                .unwrap();
-            assert!(
-                !events
-                    .iter()
-                    .any(|e| matches!(e, StreamEvent::Complete { .. }))
-            );
-        }
+    if let Ok(job) = rebuilt.funded(&db, RUN)
+        && let Ok(stream) = owner.stream_job(job, &client, CancellationToken::new())
+    {
+        let events = tokio::time::timeout(Duration::from_secs(5), stream.collect::<Vec<_>>())
+            .await
+            .unwrap();
+        assert!(
+            !events
+                .iter()
+                .any(|e| matches!(e, StreamEvent::Complete { .. }))
+        );
     }
     assert_eq!(
         peer.hits.load(Ordering::SeqCst),
