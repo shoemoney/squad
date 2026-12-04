@@ -76,3 +76,6 @@ Fourth wave: `fix-check-spend-2.md` (second read of spend admission, 6411ce4b2),
 | paid-start-inventory.md | whole trunk: every place paid work can start (109 sites) and its limit check | 0dd4b95f5 |
 | fix-check-quota-held.md | held-allowance screen in the terminal app | 72775ba91 |
 | fix-check-batch-25.md | two test-only repairs; is the limit per day or per session | d247ee181 |
+| fix-check-spend-4.md | spend rules, fourth read | 01dafbb77 |
+| way-out-defects.md | whole trunk: screens where a person must guess (43 fixable rows, distilled from an 802-state audit) | 0dd4b95f5 |
+| fix-check-batch-25-2.md | the integrator's test adaptations for the words branch and its failure matrix | ae7875af5 |
