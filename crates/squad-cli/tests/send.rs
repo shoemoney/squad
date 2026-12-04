@@ -848,3 +848,30 @@ async fn human_usage_and_verbose_hide_records_while_json_retains_them() {
         }
     }
 }
+
+#[tokio::test]
+async fn account_quota_mid_mode_keeps_completed_output_and_exits_seven_once() {
+    for json_output in [false, true] {
+        let room = FakeRoom::default();
+        room.progress.set(Progress::Running);
+        let raw = json!({"error":{"code":429,"message":"Rate limit exceeded: free-models-per-day-high-balance.","metadata":{"limit_source":"openrouter_free_tier_daily","headers":{"X-RateLimit-Remaining":"0","X-RateLimit-Reset":"4102444800000"}}}}).to_string();
+        room.emitted.borrow_mut().extend([
+            reply(2, "Accepted matrix is retained."),
+            event(3, "work.state", json!({"workId":ID,"triggerEventId":ID,"target":"alpha","contextId":"member:alpha","attempt":1,"status":"failed","error":{"code":"RATE_LIMITED","text":"Account quota exhausted","retryable":false,"providerStatus":429,"providerMessage":raw}})),
+        ]);
+        let (code, output, errors) =
+            send(&room, &args("@all hello", json_output, false), None).await;
+        assert_eq!(code, 7);
+        assert_eq!(room.shutdowns.get(), 1);
+        assert!(output.contains("Accepted matrix is retained."));
+        assert_eq!(
+            errors
+                .matches("Account daily free-request quota exhausted;")
+                .count(),
+            1,
+            "{errors}"
+        );
+        assert!(errors.contains("Resets") && errors.contains("resume this session"));
+        assert!(!errors.contains("failed; no result"));
+    }
+}

@@ -510,6 +510,7 @@ pub struct OpenRouterClient {
     endpoint: reqwest::Url,
     authorization: HeaderValue,
     model_recovery: Option<std::sync::Arc<dyn ModelRecovery>>,
+    price_limits: Option<std::sync::Arc<std::collections::BTreeMap<String, Value>>>,
 }
 impl fmt::Debug for OpenRouterClient {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
@@ -521,6 +522,12 @@ impl fmt::Debug for OpenRouterClient {
 pub type EventStream = Pin<Box<dyn Stream<Item = StreamEvent> + Send>>;
 
 impl OpenRouterClient {
+    /// Bind all retries and provider fallbacks to the catalog used for admission.
+    pub fn with_price_limits(mut self, limits: std::collections::BTreeMap<String, Value>) -> Self {
+        self.price_limits = Some(std::sync::Arc::new(limits));
+        self
+    }
+
     pub fn with_model_recovery(mut self, recovery: std::sync::Arc<dyn ModelRecovery>) -> Self {
         self.model_recovery = Some(recovery);
         self
@@ -572,12 +579,23 @@ impl OpenRouterClient {
             endpoint,
             authorization,
             model_recovery: None,
+            price_limits: None,
         })
     }
 
     async fn http_error(&self, response: reqwest::Response) -> TransportError {
         let status = response.status().as_u16();
         let retry_after = retry_delay(response.headers(), status);
+        let quota_remaining = response
+            .headers()
+            .get("x-ratelimit-remaining")
+            .and_then(|v| v.to_str().ok())
+            .and_then(|v| v.parse::<u64>().ok());
+        let quota_reset = response
+            .headers()
+            .get("x-ratelimit-reset")
+            .and_then(|v| v.to_str().ok())
+            .and_then(|v| v.parse::<i64>().ok());
         // Retain one validated public timestamp, never raw response headers.
         let free_quota_reset = response
             .headers()
@@ -596,12 +614,31 @@ impl OpenRouterClient {
             }
         }
         let raw = String::from_utf8_lossy(&body);
-        let value: Value = serde_json::from_str(&raw).unwrap_or(Value::Null);
+        let mut value: Value = serde_json::from_str(&raw).unwrap_or(Value::Null);
+        // Retain only the numeric quota facts; never persist arbitrary headers.
+        if status == 429
+            && quota_remaining == Some(0)
+            && (value
+                .pointer("/error/message")
+                .and_then(Value::as_str)
+                .is_some_and(|s| s.contains("free-models-per-day"))
+                || value
+                    .pointer("/error/metadata/limit_source")
+                    .and_then(Value::as_str)
+                    == Some("openrouter_free_tier_daily"))
+            && let Some(reset) = quota_reset
+        {
+            if !value["error"]["metadata"].is_object() {
+                value["error"]["metadata"] = json!({});
+            }
+            value["error"]["metadata"]["quota_reset_ms"] = json!(reset);
+        }
         let mut error = self.provider_error(&value, Some(status), &raw);
         if status == 429
             && let Some(reset) = free_quota_reset
-            && let TransportError::Failure { message, .. } = &mut error
-            && message.to_ascii_lowercase().contains("free-models-per-day")
+            && let TransportError::Failure { kind, message, .. } = &mut error
+            && (*kind == ProviderFailureKind::FreeQuotaExhausted
+                || message.to_ascii_lowercase().contains("free-models-per-day"))
         {
             message.push_str(&format!(" [free-quota-reset-ms={reset}]"));
         }
@@ -835,10 +872,16 @@ impl OpenRouterClient {
     ) -> EventStream {
         let this = self.clone();
         Box::pin(async_stream::stream! {
-            let body = match request.body() {
+            let mut body = match request.body() {
                 Ok(body) => body,
                 Err(error) => { yield StreamEvent::AttemptFailed { attempt: 0, error }; return; }
             };
+            if let Some(limits) = &this.price_limits {
+                let Some(limit) = limits.get(&request.model) else {
+                    yield StreamEvent::AttemptFailed { attempt: 0, error: TransportError::InvalidConfiguration }; return;
+                };
+                body["provider"]["max_price"] = limit.clone();
+            }
             let (attempts, class) = match request.policy {
                 ExecutionPolicy::OrdinaryReply => (limits::REPLY_ATTEMPTS, DeadlineClass::Ordinary),
                 ExecutionPolicy::SingleAttempt(class) => (1, class),
@@ -849,6 +892,7 @@ impl OpenRouterClient {
             let mut credited_wait_ms = 0_u64;
             let mut attempt = 1;
             let mut rate_retries = 0;
+            let mut optional_parameters_removed = false;
             loop {
                 if cancel.is_cancelled() {
                     yield StreamEvent::AttemptFailed { attempt, error: TransportError::Cancelled }; return;
@@ -911,7 +955,7 @@ impl OpenRouterClient {
                 let mut got_activity = false;
                 let mut got_token = false;
                 let mut generation_started = false;
-                let error = loop {
+                let mut error = loop {
                     tokio::select! {
                         biased;
                         _ = cancel.cancelled() => break TransportError::Cancelled,
@@ -937,6 +981,31 @@ impl OpenRouterClient {
                     }
                 };
                 drop(call);
+                // With a hard price filter, no eligible endpoint does not prove
+                // that the model itself disappeared. Never retire it on that basis.
+                if body.pointer("/provider/max_price").is_some()
+                    && !generation_started && error.http_status() == Some(404)
+                    && error.provider_reason().is_some_and(|reason| reason.to_ascii_lowercase().contains("no endpoints found"))
+                    && let TransportError::Failure { kind, .. } = &mut error
+                    && *kind == ProviderFailureKind::ModelUnavailable
+                {
+                    *kind = ProviderFailureKind::UnsupportedParameters;
+                }
+                if matches!(error.failure_kind(), Some(ProviderFailureKind::UnsupportedParameters | ProviderFailureKind::ParameterCombinationRejected))
+                    && !generation_started && !optional_parameters_removed
+                {
+                    // Keep the role's schema, tools and output budget. Only remove
+                    // optional sampling/reasoning hints; never relax required routing.
+                    let mut changed = false;
+                    for field in ["temperature", "top_p", "top_k", "frequency_penalty", "presence_penalty"] {
+                        changed |= body.as_object_mut().is_some_and(|body| body.remove(field).is_some());
+                    }
+                    if !request.reasoning_explicit {
+                        changed |= body.as_object_mut().is_some_and(|body| body.remove("reasoning").is_some());
+                    }
+                    optional_parameters_removed = true;
+                    if changed { continue; }
+                }
                 if error.missing_model()
                     && let Some(recovery) = &this.model_recovery {
                     tokio::select! {
@@ -1388,6 +1457,130 @@ mod tests {
     }
 
     #[tokio::test]
+    async fn recorded_nebius_overrun_is_excluded_by_the_request_price_ceiling() {
+        use futures::StreamExt;
+        use wiremock::{
+            Mock, MockServer, ResponseTemplate,
+            matchers::{body_partial_json, method},
+        };
+        let server = MockServer::start().await;
+        let ceiling = json!({"prompt":0.02,"completion":0.20,"request":0});
+        Mock::given(method("POST"))
+            .and(body_partial_json(json!({"provider":{"max_price":ceiling}})))
+            .respond_with(
+                ResponseTemplate::new(503).insert_header("retry-after", "18446744073709551615"),
+            )
+            .expect(1)
+            .mount(&server)
+            .await;
+        let client = OpenRouterClient::new(&format!("{}/", server.uri()), "fixture")
+            .unwrap()
+            .with_price_limits(std::collections::BTreeMap::from([(
+                "deepseek/fixture".into(),
+                ceiling,
+            )]));
+        let _ = client
+            .stream(
+                ChatRequest {
+                    model: "deepseek/fixture".into(),
+                    messages: vec![],
+                    visible_ceiling: 4096,
+                    published_output_limit: 8192,
+                    supports_reasoning: true,
+                    supports_structured_output: true,
+                    reasoning_effort: ReasoningEffort::Medium,
+                    reasoning_explicit: false,
+                    response_format: None,
+                    policy: ExecutionPolicy::SingleAttempt(DeadlineClass::FinalJudge),
+                },
+                CancellationToken::new(),
+            )
+            .collect::<Vec<_>>()
+            .await;
+        // Sanitized recorded generation response: retain provider/cost/token field shapes.
+        Mock::given(method("GET"))
+            .respond_with(ResponseTemplate::new(200).set_body_json(json!({"data": {
+                "id":"gen-recorded-overrun","provider_name":"Nebius","tokens_prompt":2655,
+                "tokens_completion":8192,"native_tokens_reasoning":8192,"total_cost":0.0106269,
+                "finish_reason":"length","streamed":true
+            }})))
+            .expect(1)
+            .mount(&server)
+            .await;
+        let receipt = client.generation("gen-recorded-overrun").await.unwrap();
+        assert_eq!(receipt["data"]["provider_name"], "Nebius");
+        assert_eq!(receipt["data"]["total_cost"], json!(0.0106269));
+        // Recorded receipt: 2,655 input / 8,192 output tokens, Nebius $0.30/$1.20.
+        let input = receipt["data"]["tokens_prompt"].as_u64().unwrap() as f64;
+        let output = receipt["data"]["tokens_completion"].as_u64().unwrap() as f64;
+        let recorded = input * 0.30 / 1e6 + output * 1.20 / 1e6;
+        assert!((recorded - 0.0106269_f64).abs() < 1e-12);
+        assert!(recorded > 0.003384);
+        assert!(input * 0.02 / 1e6 + output * 0.20 / 1e6 < 0.003384);
+        server.verify().await;
+    }
+
+    #[tokio::test]
+    async fn price_filtered_404_keeps_the_model_available_without_relaxing_the_ceiling() {
+        use futures::StreamExt;
+        use wiremock::{
+            Mock, MockServer, ResponseTemplate,
+            matchers::{body_partial_json, method},
+        };
+        let server = MockServer::start().await;
+        let ceiling = json!({"prompt":0.02,"completion":0.20,"request":0});
+        Mock::given(method("POST"))
+            .and(body_partial_json(json!({"provider":{"max_price":ceiling}})))
+            .respond_with(
+                ResponseTemplate::new(404)
+                    .set_body_json(json!({"error":{"code":404,"message":"No endpoints found"}})),
+            )
+            .expect(1)
+            .mount(&server)
+            .await;
+        let client = OpenRouterClient::new(&format!("{}/", server.uri()), "fixture")
+            .unwrap()
+            .with_price_limits(std::collections::BTreeMap::from([(
+                "fixture/price-filtered".into(),
+                ceiling,
+            )]));
+        let events = client
+            .stream(
+                ChatRequest {
+                    model: "fixture/price-filtered".into(),
+                    messages: vec![],
+                    visible_ceiling: 16,
+                    published_output_limit: 32,
+                    supports_reasoning: false,
+                    supports_structured_output: false,
+                    reasoning_effort: ReasoningEffort::Low,
+                    reasoning_explicit: false,
+                    response_format: None,
+                    policy: ExecutionPolicy::SingleAttempt(DeadlineClass::FinalJudge),
+                },
+                CancellationToken::new(),
+            )
+            .collect::<Vec<_>>()
+            .await;
+        let error = events
+            .iter()
+            .find_map(|event| {
+                if let StreamEvent::AttemptFailed { error, .. } = event {
+                    Some(error)
+                } else {
+                    None
+                }
+            })
+            .unwrap();
+        assert_eq!(
+            error.failure_kind(),
+            Some(ProviderFailureKind::UnsupportedParameters)
+        );
+        assert!(!error.missing_model());
+        server.verify().await;
+    }
+
+    #[tokio::test]
     async fn enormous_non_rate_limited_retry_after_returns_a_deadline_error() {
         use futures::StreamExt;
         use wiremock::{Mock, MockServer, ResponseTemplate, matchers::method};
@@ -1532,10 +1725,64 @@ mod setup_quota_header_tests {
             "the actual reset must survive as bounded safe metadata, without copying response headers"
         );
     }
+    #[tokio::test]
+    async fn metadata_daily_quota_preserves_reset_without_the_named_provider_message() {
+        use wiremock::{
+            Mock, MockServer, ResponseTemplate,
+            matchers::{method, path},
+        };
+        let server = MockServer::start().await;
+        let reset = SystemTime::now()
+            .duration_since(SystemTime::UNIX_EPOCH)
+            .unwrap()
+            .as_millis()
+            + 3_600_000;
+        Mock::given(method("POST")).and(path("/api/v1/chat/completions"))
+            .respond_with(ResponseTemplate::new(429)
+                .insert_header("x-ratelimit-reset", reset.to_string().as_str())
+                .set_body_json(serde_json::json!({"error":{"code":429,"message":"Quota reached","metadata":{"limit_source":"openrouter_free_tier_daily"}}})))
+            .expect(1).mount(&server).await;
+        let client =
+            OpenRouterClient::new(&format!("{}/api/v1/", server.uri()), "fixture-key").unwrap();
+        let error = client
+            .ping("fixture/free", 16, None, Duration::from_secs(2))
+            .await
+            .unwrap_err();
+        assert_eq!(error.http_status(), Some(429));
+        assert!(
+            error
+                .provider_reason()
+                .unwrap_or_default()
+                .contains(&format!("[free-quota-reset-ms={reset}]")),
+            "the actual reset must survive as bounded safe metadata, without copying response headers"
+        );
+    }
 }
 
 #[cfg(test)]
 mod property_tests {
+    use super::*;
+    use proptest::prelude::*;
+    proptest! {
+        #![proptest_config(squad_test_support::property::config())]
+        #[test]
+        fn property_api_reply_fields(value in squad_test_support::property::json(), raw in ".{0,256}") {
+            let _ = nonempty(&value);
+            let _ = answer_text(&value);
+            let _ = model_not_found(&value);
+            let _ = parse_retry_after(&raw);
+            let content = serde_json::json!([
+                {"type":"reasoning", "text":raw},
+                {"type":"text", "text":raw},
+                {"type":"thinking", "text":raw}
+            ]);
+            prop_assert_eq!(answer_text(&content), raw);
+        }
+    }
+}
+
+#[cfg(test)]
+mod fit_reply_property_tests {
     use super::*;
     use proptest::prelude::*;
     proptest! {

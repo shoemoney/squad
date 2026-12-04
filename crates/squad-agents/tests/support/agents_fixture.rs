@@ -17,7 +17,7 @@ impl Fixture {
         })).unwrap();
         Arc::new(Self {
             patch: Mutex::new(None),
-            grant: Mutex::new(ExecutionGrant {
+            grant: Mutex::new(ExecutionGrant { price_ceiling: None,
                 binding: ExecutorBinding {
                     model: Text::new(fake::MODEL).unwrap(),
                     effort: ReasoningEffort::Low,

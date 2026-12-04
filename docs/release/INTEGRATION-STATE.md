@@ -1,3 +1,55 @@
+# Integration checkpoint — batch 19 preparation
+
+Published trunk `c1d41a628` fixed the resumed compact-menu footer. Its exact local
+standard gate passed 4,797 reported tests, zero failures, 17 ignored; all four
+script checks passed. CI 47280979179 passed both Rust shards on both platforms
+(Linux 4,795 Nextest passes; macOS 4,792), ShellCheck, both containers and Linux
+setup. Hosted macOS setup was never assigned a runner, so it is not green.
+The coordinator explicitly accepted this checkpoint and requires the separate
+self-hosted macOS setup routing change in the next push. Main still waits for
+a run with every job green. Beta integration remains frozen; no tags or main pushes.
+
+Batch 19 locally combines live-modes-r2 `6b3c266a5`, OpenRouter-fit-r2 `fca2d4c47`,
+free-pass-defects `df0d4ada6`, the CI routing lane and the now-confirmed CLI
+inventory handoff `b4138bb06`. The source-bound native CLI handoff is 4,745/0/17
+plus 47/47 processes, 385 proven CLI rows, zero CLI gaps; its committed report
+alone was stale. Input receipts never replace the required exact combined gate.
+
+Integration repairs keep precise parameter-metadata recovery distinct from
+legacy routing prose, retain required schemas and funded ceilings, and classify
+the named account quota as wait-for-reset. Both property-test domains remain;
+the duplicate module was renamed. No old PTY function was removed: the moved
+session-picker test is byte-identical and appears once. Census snapshots were
+read and retain every previous evidence row while adding qualified counts.
+
+Quota pauses now use the single help controller and shared cancellation/discard
+guards; Esc never quits, paid approval keeps its exact quote, and keys come from
+the registry. Approval identity projection uses a linear history pass rather
+than a nested scan. Focused agents 233/0, core/CLI 42/0 and TUI 174/0 passed;
+the final quota projection plus dispatch checks add 6/0. These are focused
+results, not a completed combined workspace gate.
+
+Inventory currently has 785 rows and 17 honest gaps: the six new quota/setup
+surfaces plus eleven quota help/binding rows. The existing supplied-binary
+coverage lane owns their real journey proof; native tests are not substituted.
+Help audit has 774 sites and 716 contracts; the sole new identity is FreeQuota.
+D13 uses billed-ledger per-attempt rounding by owner decision. D14 Survey revote
+disclosure and the shared saved-document builder still belong to the writer lane.
+See `docs/reports/v1.0.0-batch19-reconciliation.md` for the row checklist.
+
+Owner audit: saved-documents and flake-hunt failed mid-gate at 04:02 UTC; recover
+surviving processes/receipts before restarting. R10b has no active owner located;
+parent reconciliation `003b990a1` retains its failed Census lifecycle case.
+The coordinator was asked to restart all three. TUI blind fixes and quota/setup
+coverage are alive. Original final docs `15cb6391b` has exact 4,739/0/15, but new
+docs-sync and catalog workers failed immediately on a usage limit; restart them.
+Planned finish: batch 20 remaining product/coverage; batch 21 final docs/sync,
+release-rehearsal misses, tool-driven 1.0.0 bump, exact gate and CI. Name and freeze
+that final candidate for paid-chain, stranger-first-run, clean-install and
+independent-review proofs. Interactive plain mode and ARM64 remain post-1.0.
+
+## Previous checkpoint history
+
 # Integration checkpoint — resumed compact-menu footer repair
 
 Trunk27ff exact localgate4796/0/17 passed, but CI47270982342 failed Linux shard2

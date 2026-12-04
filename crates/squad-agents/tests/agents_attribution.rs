@@ -13,6 +13,7 @@ fn grant(kind: &str, target: &str, context: String, step: Option<StepId>) -> Exe
         work["caseId"] = serde_json::json!(CaseId::new());
     }
     ExecutionGrant {
+        price_ceiling: None,
         binding: ExecutorBinding {
             model: Text::new("fixture/model").unwrap(),
             effort: ReasoningEffort::Medium,

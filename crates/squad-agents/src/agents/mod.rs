@@ -106,6 +106,18 @@ pub async fn stream_attempt(
     cancel: CancellationToken,
     forward_deltas: bool,
 ) -> Result<StreamOutput, ExecutionError> {
+    let priced_client;
+    let client = if let Some(ceiling) = &grant.price_ceiling {
+        priced_client = client
+            .clone()
+            .with_price_limits(std::collections::BTreeMap::from([(
+                grant.binding.model.to_string(),
+                ceiling.clone(),
+            )]));
+        &priced_client
+    } else {
+        client
+    };
     request.policy = ExecutionPolicy::SingleAttempt(match grant.work.kind {
         WorkKind::TuneCases => DeadlineClass::DebateTurn,
         WorkKind::TuneFreeze => DeadlineClass::FinalJudge,
@@ -522,6 +534,13 @@ pub async fn failed_detail(
     transport: Option<&TransportError>,
     detail: Option<&str>,
 ) -> Result<(), ReaderError> {
+    let code = if transport.and_then(TransportError::failure_kind)
+        == Some(crate::openrouter::ProviderFailureKind::FreeQuotaExhausted)
+    {
+        ErrorCode::RATE_LIMITED
+    } else {
+        code
+    };
     let (provider_status, provider_message) = match transport {
         Some(
             error @ (TransportError::Failure { .. }

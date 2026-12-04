@@ -1443,6 +1443,9 @@ Close help to return to key entry.", crate::explain::scrub(cause), squad_tui::he
                 }
             }
         }
+        if member_recovery_task == "Participants" {
+            prepare_participant_recovery(&mut picker, 4);
+        }
         if !excluded_patch_models.is_empty() {
             let available = eligible_member_recovery_models(&picker, excluded_patch_models).len();
             let required = required_member_recovery_count(member_recovery_task);
@@ -1663,6 +1666,7 @@ Close help to return to key entry.", crate::explain::scrub(cause), squad_tui::he
                     bindings::FREE_MODELS=>picker.select_free(),
                     bindings::HELP_QUESTION=>picker.message="Tick 1 to 12 members. FREE models cost nothing; PAID ones are charged to your OpenRouter credits. Enter saves and opens the room.".into(),
                     bindings::ENTER if picker.valid()=>{
+                        if member_recovery_task == "Participants" && let Err(message) = participant_recovery_selection(&picker, 4) { picker.message = message; continue; }
                         if !excluded_patch_models.is_empty() && picker.count()<required_member_recovery_count(member_recovery_task) {
                             picker.message=format!("Choose at least {} fresh ready models for this {member_recovery_task}; Space changes a tick, r rescans, Esc returns with saved evidence.",required_member_recovery_count(member_recovery_task));
                             continue;
@@ -4394,5 +4398,83 @@ mod session_c_roster_tests {
                 .collect(),
             "each exact session seat must survive catalog aliases and proof sorting once"
         );
+    }
+}
+
+pub async fn run_participant_recovery(
+    options: &LoadOptions,
+    environment: &BTreeMap<String, String>,
+    existing: &SquadConfig,
+    minimum_context: Option<u64>,
+) -> Result<Option<SavedSetup>, String> {
+    run_with_recovery_task(
+        options,
+        environment,
+        Some(existing),
+        true,
+        minimum_context,
+        false,
+        &[],
+        None,
+        None,
+        "Participants",
+        None,
+    )
+    .await
+}
+/// Admission recovery cannot save a roster that repeats the original refusal.
+pub fn participant_recovery_selection(picker: &Picker, minimum: usize) -> Result<(), String> {
+    let working = picker.ready_count();
+    let selected_working = picker
+        .results
+        .iter()
+        .zip(&picker.checked)
+        .filter(|(r, checked)| {
+            **checked
+                && r.ok
+                && r.price_known
+                && r.contest_readiness() != squad_core::ping::readiness::Readiness::NotReady
+        })
+        .count();
+    if working < minimum {
+        Err(format!(
+            "No fourth working model is available: {working} working models found; this mode needs {minimum} participants and a separate judge. Press r to rescan, or Esc to return with your brief."
+        ))
+    } else if selected_working < minimum {
+        Err(format!(
+            "Choose at least {minimum} working participants; the judge is separate. Space selects models; Esc returns with your brief."
+        ))
+    } else {
+        Ok(())
+    }
+}
+
+/// Keep selected working members and add only the missing ready seats.
+pub fn prepare_participant_recovery(picker: &mut Picker, minimum: usize) {
+    if minimum <= 1 {
+        return;
+    }
+    let mut selected = std::collections::BTreeSet::new();
+    for (row, checked) in picker.results.iter().zip(&mut picker.checked) {
+        if *checked && row.ok && row.price_known {
+            selected.insert(row.model.clone());
+        }
+    }
+    for (row, checked) in picker.results.iter().zip(&mut picker.checked) {
+        if selected.len() >= minimum {
+            break;
+        }
+        if !*checked
+            && row.ok
+            && row.price_known
+            && (!picker.free_only || row.free)
+            && row.contest_readiness() != squad_core::ping::readiness::Readiness::NotReady
+            && selected.insert(row.model.clone())
+        {
+            *checked = true;
+        }
+    }
+    if let Err(message) = participant_recovery_selection(picker, minimum) {
+        picker.message = message;
     }
 }

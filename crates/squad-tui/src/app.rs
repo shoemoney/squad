@@ -156,6 +156,9 @@ pub struct App {
 }
 impl App {
     fn add_recovery_help(&self, help: &mut crate::widgets::help::HelpState) {
+        if help.opened_from() == crate::help::HelpContext::FreeQuota {
+            return;
+        }
         if let Some(recovery) = crate::recovery::decision(self) {
             let keys = recovery
                 .options
@@ -235,6 +238,9 @@ impl App {
         self.session.snapshot.preflights.first()
     }
     pub fn help_context(&self) -> crate::help::HelpContext {
+        if crate::free_quota::reset(self).is_some() {
+            return crate::help::HelpContext::FreeQuota;
+        }
         if self.guided_chain_review.is_some() {
             return crate::help::HelpContext::GuidedMenus;
         }
@@ -1899,6 +1905,10 @@ impl App {
             && self.viewport_size.height >= crate::layout::MIN_HEIGHT
     }
     pub fn handle(&mut self, event: Event, now: Duration) {
+        if crate::free_quota::reset(self).is_some() {
+            self.handle_review_inner(event, now);
+            return;
+        }
         self.ensure_guided_chain_review();
         if self.guided_chain_event(&event) {
             return;
@@ -2034,13 +2044,38 @@ impl App {
             && let Event::Key(key) = &event
             && key.kind == KeyEventKind::Press
             && bindings::matches(key, Action::Help)
-            && (key.code == bindings::HELP_FUNCTION || !self.text_entry_focused())
+            && (key.code == bindings::HELP_FUNCTION
+                || crate::free_quota::reset(self).is_some()
+                || !self.text_entry_focused())
         {
             let mut help = crate::widgets::help::HelpState::from_app(self, self.help_context());
             self.add_recovery_help(&mut help);
             self.help = Some(help);
             self.dirty = true;
             return;
+        }
+        // Quota pauses use the same help reader and global interrupt/quit guard.
+        // Keep underlying menus and editors paused while the quota surface owns input.
+        if crate::free_quota::reset(self).is_some() {
+            if let Some(help) = &mut self.help {
+                match &event {
+                    Event::Key(key) if key.kind == KeyEventKind::Press => {
+                        if help.key(key) {
+                            self.help = None;
+                        }
+                    }
+                    Event::Resize(width, height) => {
+                        self.viewport_size = (*width, *height).into();
+                    }
+                    _ => {}
+                }
+                self.dirty = true;
+                return;
+            }
+            if crate::free_quota::handle(self, &event) {
+                self.dirty = true;
+                return;
+            }
         }
         if self.help.is_none() && self.palette.is_none() && self.readiness_event(&event) {
             return;
