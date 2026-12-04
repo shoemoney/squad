@@ -1661,3 +1661,98 @@ async fn native_preparation_without_a_send_keeps_the_typed_admission_failure() {
         })
         .unwrap();
 }
+
+#[tokio::test]
+async fn late_physical_receipt_uses_its_saved_day_and_keeps_the_latest_result() {
+    const EARLIER: &str = "2000-01-01";
+    const LATEST: &str = "2000-01-02";
+    const EARLIER_AT: &str = "2000-01-01T23:59:59Z";
+    const LATEST_AT: &str = "2000-01-02T00:00:01Z";
+    let (f, mut router, works) = tournament().await;
+    f.store
+        .call(|db| {
+            squad_core::admission::RunBudget::open(db, "native-room", None).unwrap();
+            Ok(())
+        })
+        .unwrap();
+    let (work, owner) = &works[0];
+    let grant = start(&mut router, work, owner);
+    let work_id = work.work_id;
+    let attempt = grant.work.attempt;
+    // Seed a saved earlier estimate and a later completed send under the same
+    // logical generation. The router, not the fixture, applies the correction.
+    f.store.call(move |db| {
+        let tx = db.transaction()?;
+        squad_store::accounting::release_unstarted_work(&tx, work_id)?;
+        tx.execute("INSERT INTO spend_daily(day,spent_micros,reserved_micros,unknown_calls)
+                    VALUES (?1,7,0,0),(?2,13,0,0)", [EARLIER,LATEST])?;
+        tx.execute("UPDATE admission_runs SET debited_micros=20 WHERE run_id='native-room'", [])?;
+        for (ordinal, start, provider, day, sent_at, cost, estimated) in [
+            (1, "older-start", "older-provider-id", EARLIER, EARLIER_AT, 7, true),
+            (2, "newer-start", "newer-provider-id", LATEST, LATEST_AT, 13, false),
+        ] {
+            tx.execute(
+                "INSERT INTO admission_starts(start_id,run_id,job_id,scope,fingerprint,amount_micros,
+                    day,state,prepared_at,sent_at,provider_request_id,generation_work_id,generation_attempt,
+                    settled_cost_micros,estimated,attempt_no)
+                 VALUES (?1,'native-room','native-fixture',?1,?1,?2,?3,'settled',?4,?4,?5,?6,?7,?2,?8,?9)",
+                rusqlite::params![start,cost,day,sent_at,provider,work_id.to_string(),attempt,estimated,ordinal],
+            )?;
+        }
+        tx.execute("UPDATE attempts SET day=?1,started_at=?2,ended_at=?2,
+                     provider_request_id='newer-provider-id',outcome='completed',
+                     reported_cost_micros=13,settled_cost_micros=20,estimated_cost_usd=0.000007,
+                     usage_json='{\"inputTokens\":2,\"outputTokens\":3,\"costUsd\":0.000013}'
+                    WHERE work_id=?3 AND attempt=?4",
+            rusqlite::params![LATEST,LATEST_AT,work_id.to_string(),attempt])?;
+        tx.commit()
+    }).unwrap();
+
+    let mut receipt = account(&grant, Some(0.000017));
+    receipt.provider_request_id = Some("older-provider-id".into());
+    receipt.day = LATEST.into();
+    receipt.provider_metadata.insert(
+        billing::NATIVE_SEND_START_ID_KEY.into(),
+        serde_json::json!("older-start"),
+    );
+    let result = executor(
+        &mut router,
+        owner.clone(),
+        ExecutorRequest::Account {
+            fence: grant.fence,
+            epoch: grant.epoch,
+            record: receipt,
+        },
+    );
+    assert!(
+        matches!(result, RequestResult::Accepted { .. }),
+        "{result:?}"
+    );
+
+    f.store.call(move |db| {
+        let latest: (String, String, String, i64) = db.query_row(
+            "SELECT provider_request_id,day,outcome,settled_cost_micros FROM attempts
+             WHERE work_id=? AND attempt=?", rusqlite::params![work_id.to_string(),attempt],
+            |r| Ok((r.get(0)?,r.get(1)?,r.get(2)?,r.get(3)?)),
+        )?;
+        assert_eq!(latest, ("newer-provider-id".into(), LATEST.into(), "completed".into(), 30));
+        assert_eq!(squad_store::accounting::daily(db, EARLIER)?.spent_micros, 17);
+        assert_eq!(squad_store::accounting::daily(db, LATEST)?.spent_micros, 13);
+        let corrected: (i64, bool) = db.query_row(
+            "SELECT settled_cost_micros,estimated FROM admission_starts WHERE start_id='older-start'",
+            [], |r| Ok((r.get(0)?,r.get(1)?)),
+        )?;
+        assert_eq!(corrected, (17,false));
+        let debit: i64 = db.query_row("SELECT debited_micros FROM admission_runs WHERE run_id='native-room'",[],|r|r.get(0))?;
+        assert_eq!(debit,30);
+        let raw: String = db.query_row(
+            "SELECT payload FROM events WHERE kind='usage.record' AND json_extract(payload,'$.workId')=?
+             ORDER BY seq DESC LIMIT 1", [work_id.to_string()], |r| r.get(0),
+        )?;
+        let emitted: UsageRecord = serde_json::from_str(&raw)?;
+        assert_eq!(emitted.provider_request_id.as_deref(),Some("older-provider-id"));
+        assert_eq!(emitted.day, EARLIER);
+        assert_eq!(billing::reported_cost_usd(&emitted), Some(0.000017));
+        Ok(())
+    }).unwrap();
+}
