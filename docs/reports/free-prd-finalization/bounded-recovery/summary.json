@@ -1,0 +1,21 @@
+{
+  "focusedUniqueTests": 11,
+  "newRegressionTests": 7,
+  "checks": {
+    "core-retained.log": 3,
+    "tui-final.log": 4,
+    "quota.log": 1,
+    "human-stage.log": 1,
+    "shared-failover.log": 1,
+    "shared-quota.log": 1
+  },
+  "fmt": "passed",
+  "clippy": "passed; squad-core and squad-tui all targets, warnings denied",
+  "automaticFinalizationBindingLimit": 2,
+  "normalInvalidOutputRequestLimit": 4,
+  "retainedStageQuotedCalls": 1,
+  "freeRequestsUsed": 0,
+  "paidRequestsUsed": 0,
+  "credentialPrefixMatches": 0,
+  "forbiddenOwnerFilesChanged": false
+}
