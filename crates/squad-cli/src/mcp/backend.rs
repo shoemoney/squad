@@ -19,7 +19,7 @@ fn scrub_text(text: &str, key: Option<&config::OpenRouterApiKey>) -> String {
     // configured literals only, so shape masking belongs at this boundary.
     static SECRETS: LazyLock<regex::Regex> = LazyLock::new(|| {
         regex::Regex::new(
-        r"(?i)\b(?:sk-(?:or-v1-|ant-api\d+-|proj-)?[a-z0-9_-]{16,}|gh[pousr]_[a-z0-9]{20,}|ghs_[a-z0-9]{20,}|github_pat_[a-z0-9_]{20,}|AIza[a-z0-9_-]{20,}|Bearer[ \t]+[a-z0-9._~+/=-]+|eyJ[a-z0-9_-]+\.[a-z0-9_-]+\.[a-z0-9_-]+)"
+        r"(?i)(?:sk-(?:or-v1-|ant-api\d+-|proj-)?[a-z0-9_-]{16,}|gh[pousr]_[a-z0-9]{20,}|ghs_[a-z0-9]{20,}|github_pat_[a-z0-9_]{20,}|AIza[a-z0-9_-]{20,}|Bearer[ \t]+[a-z0-9._~+/=-]+|eyJ[a-z0-9_-]+\.[a-z0-9_-]+\.[a-z0-9_-]+)"
     ).expect("constant secret pattern")
     });
     static HOME: LazyLock<regex::Regex> = LazyLock::new(|| {
@@ -1169,6 +1169,45 @@ mod command_tests {
             matches!(*backend.room.lock().await, RoomSlot::Closed),
             "a cleanup timeout must not leave the room open and its runtime billing"
         );
+    }
+
+    #[test]
+    fn chunk_boundaries_preserve_retained_bytes_and_offsets() {
+        let backend = Backend::new(Err("fixture".into()), false);
+        let make = |pad| {
+            rmcp::model::CallToolResult::structured(
+                json!({"a":format!("{}xBearer example!{}","p".repeat(pad),"p".repeat(150000))}),
+            )
+        };
+        let initial = serde_json::to_string(&make(0)).unwrap();
+        let at = initial.find("Bearer example").unwrap();
+        let original = make((4096 - at % 4096) % 4096);
+        let mut clean = original.structured_content.clone().unwrap();
+        scrub_output(&mut clean, None);
+        let expected = serde_json::to_vec(&rmcp::model::CallToolResult::structured(clean)).unwrap();
+        let marker = backend.redact_result(original).structured_content.unwrap();
+        let mut offset = 0;
+        let mut joined = Vec::new();
+        loop {
+            let chunk = backend
+                .read_response(super::super::types::ReadResultArgs {
+                    result_id: marker["result_id"].as_str().unwrap().into(),
+                    offset,
+                })
+                .structured_content
+                .unwrap();
+            let data = chunk["data"].as_str().unwrap();
+            assert_eq!(
+                chunk["next_offset"].as_u64().unwrap(),
+                offset + data.len() as u64
+            );
+            joined.extend_from_slice(data.as_bytes());
+            offset = chunk["next_offset"].as_u64().unwrap();
+            if chunk["done"] == true {
+                break;
+            }
+        }
+        assert_eq!(joined, expected);
     }
 
     #[test]
