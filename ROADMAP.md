@@ -17,26 +17,26 @@
 
 How sure each level is: **Now** is a commitment being finished. **Next** is planned and already built, with no dates. **Later** and **Exploring** carry no commitment.
 
-| | Where we are | What it is | How sure |
-|:--|:--|:--|:--|
-| ✅ **Shipped** | 0.1.0 to 0.9.0-beta.1 | Nineteen modes, the guided chain to a saved PRD, member fail-over, a tool server for coding agents | Done and published |
-| 🔨 **Now** | **1.0.0, release qualification** | Prove it on real models and clean machines, then release | A commitment being finished |
-| ⬜ **Next** | After 1.0 | Linux ARM64 and static builds; a plain interactive mode | Planned for the first releases after 1.0, already built and in verification; no dates |
-| ⬜ **Later** | After that | Local models, coding-plan clients, mixed rooms, media tournaments, a web front end | Planned, no commitment |
-| 💭 **Exploring** | Unscheduled | Sign in with OpenRouter instead of pasting a key | Not committed |
+| Horizon | What it is, and how sure |
+|:--|:--|
+| ✅ **Shipped**<br>0.1.0 to 0.9.0-beta.1 | Nineteen modes, the guided chain to a saved PRD, member fail-over, a tool server for coding agents. **Done and published.** |
+| 🔨 **Now**<br>1.0.0 | Prove it on real models and clean machines, then release. **A commitment being finished.** |
+| ⬜ **Next**<br>after 1.0 | Linux ARM64 and static builds; a plain interactive mode. **Planned for the first releases after 1.0, already built and in verification; no dates.** |
+| ⬜ **Later**<br>after that | Local models, coding-plan clients, mixed rooms, media tournaments, a web front end. **Planned, no commitment.** |
+| 💭 **Exploring**<br>unscheduled | Sign in with OpenRouter instead of pasting a key. **Not committed.** |
 
 ```mermaid
 flowchart TD
-    S[✅ Shipped] --> N[🔨 Now: 1.0.0]
-    N --> X[⬜ Next: after 1.0]
-    X --> L[⬜ Later: planned]
-    L --> E[💭 Exploring]
+    S[✅ Shipped<br/>chain, fail-over] --> N[🔨 Now<br/>1.0.0 qualification]
+    N --> X[⬜ Next<br/>ARM64, plain mode]
+    X --> L[⬜ Later<br/>seats, media, web]
+    L -.->|no commitment| E[💭 Exploring<br/>OpenRouter sign-in]
     E ~~~ Z1[" "] ~~~ Z2[" "]
     style Z1 fill:none,stroke:none
     style Z2 fill:none,stroke:none
 ```
 
-<sub>In words: Shipped, then Now (1.0.0), then Next, then Later, with Exploring last because it carries no commitment.</sub>
+<sub>In words: Shipped, then Now (1.0.0), then Next, then Later; Exploring hangs off the end with a dotted line because it carries no commitment.</sub>
 
 ## ✅ Shipped
 
@@ -63,7 +63,7 @@ Real releases, published on [GitHub Releases](https://github.com/shoemoney/squad
 - [ ] 🧪 Every feature has an end-to-end test, with a coverage table that has no gaps
 - [ ] 📦 Installers verified on clean macOS and clean Linux
 - [ ] 🚦 CI green on both platforms
-- [ ] 📄 Saved PRD quality: the live runs so far finished the chain, but their PRDs still had quality problems
+- [ ] 📄 A saved PRD is internally consistent: its addressed risks, open risks, open questions and task dependencies agree with its final tasks, checked automatically when it is saved and confirmed on PRDs from live runs
 
 | 🎁 What you get | 📊 Status |
 |:--|:--|
