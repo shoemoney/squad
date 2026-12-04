@@ -763,6 +763,7 @@ pub struct OpenRouterClient {
     model_recovery: Option<std::sync::Arc<dyn ModelRecovery>>,
     price_limits: Option<std::sync::Arc<std::collections::BTreeMap<String, Value>>>,
     admission_gate: Option<std::sync::Arc<dyn ProviderAdmission>>,
+    native_sender: Option<std::sync::Arc<dyn crate::accounting::NativeGenerationSender>>,
 }
 impl fmt::Debug for OpenRouterClient {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
@@ -774,6 +775,32 @@ impl fmt::Debug for OpenRouterClient {
 pub type EventStream = Pin<Box<dyn Stream<Item = StreamEvent> + Send>>;
 
 impl OpenRouterClient {
+    pub fn with_native_generation_sender(
+        mut self,
+        sender: std::sync::Arc<dyn crate::accounting::NativeGenerationSender>,
+    ) -> Self {
+        self.native_sender = Some(sender);
+        self
+    }
+
+    /// Route the immutable rendered request through its native financial owner.
+    /// Transport-only clients retain their existing single-POST behavior.
+    pub fn stream_native_generation(
+        &self,
+        request: ChatRequest,
+        grant: squad_protocol::ExecutionGrant,
+        cancel: CancellationToken,
+        deadline: Option<Instant>,
+    ) -> EventStream {
+        if let Some(sender) = &self.native_sender
+            && sender.supports(&grant)
+        {
+            let mut raw = self.clone();
+            raw.native_sender = None;
+            return sender.stream(raw, request, grant, cancel, deadline);
+        }
+        self.stream_until(request, cancel, deadline)
+    }
     pub fn with_admission_gate(mut self, gate: std::sync::Arc<dyn ProviderAdmission>) -> Self {
         self.admission_gate = Some(gate);
         self
@@ -856,6 +883,7 @@ impl OpenRouterClient {
             model_recovery: None,
             price_limits: None,
             admission_gate: None,
+            native_sender: None,
         })
     }
 
