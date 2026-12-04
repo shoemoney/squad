@@ -1,4 +1,4 @@
-# Alias resolution cache
+# 📚 Alias resolution cache
 
 Model-using startup stores successful `~vendor/...-latest` resolutions, including
 judge aliases, in SQLite's `alias_cache` table (migration `0008_alias_cache.sql`).
@@ -20,8 +20,9 @@ SQUAD_ALIAS_CACHE_TTL_SECONDS=0 squad send '@claude hello'
 
 Use a normal TTL again on subsequent commands. Zero disables cache reuse for
 that invocation; successful probes still update the durable cache. `squad models`
-remains cache-only, and doctor, model listing, and help make no provider calls,
-even with TTL zero.
+remains cache-only, and doctor without `--online`, model listing, and help make no provider calls,
+even with TTL zero. `doctor --online` checks credentials and endpoints without
+generating model replies.
 
 A missing-model HTTP 404, provider 404, or recognized model-not-found HTTP 400 /
 stream error triggers one refresh of affected aliases per rejected concrete slug
@@ -31,6 +32,27 @@ returns its original failure; no paid work is replayed inside the transport. The
 next room startup consumes the repaired cache. If repair fails, the invalid entry
 has already been removed and the next startup attempts resolution again.
 
-Cached identities remain authoritative for the TTL even if a fresh catalog omits
-them. Configured concrete selections still require catalog validation. Changing
-an alias or provider endpoint cannot reuse an unrelated entry.
+A cached identity is reused only while its concrete ID still appears in the current
+catalog. A delisted target triggers resolution again even within the TTL; cached
+identity reuse takes current capabilities and pricing from that catalog. Configured
+concrete selections also require catalog validation. Changing an alias or provider
+endpoint cannot reuse an unrelated entry.
+
+## 🔄 Resolution lifecycle
+
+```mermaid
+flowchart LR
+    A[Configured alias] --> B{Fresh endpoint-scoped entry?}
+    B -->|No| D[Resolve and account for probes]
+    B -->|Yes| C{Concrete ID still in catalog?}
+    C -->|Yes| E[Reuse current catalog model]
+    C -->|No| D
+    D --> F[Save successful concrete identity]
+```
+
+| Setting or file | Contract |
+| --- | --- |
+| `SQUAD_ALIAS_CACHE_TTL_SECONDS` | Nonnegative seconds; zero forces resolution |
+| `alias_cache` in the session SQLite database | Provider URL, alias, model JSON, resolution time |
+| Cache read | Does not renew the stored resolution time |
+| Missing target in catalog | Re-resolve, including before TTL expiry |
