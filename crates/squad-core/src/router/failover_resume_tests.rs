@@ -70,26 +70,26 @@ fn quota_pause_commits_native_blow_it_up_ruling_without_inventing_fallback() {
             tx.execute("INSERT INTO contests(contest_id,kind,epoch,state_version,state_json,plan_json,active) VALUES (?,'blow_it_up',1,1,?,?,1)", params![contest.to_string(), serde_json::to_string(&state)?,plan.to_string()])?;
             let setup = json!({"contestId":contest,"target":"All requests are accepted without authentication.","scope":"Access control","participants":["alice","bob","carol"],"lenses":{"alice":"outside attacker","bob":"operator error and operations failure","carol":"dependency and supply-chain failure"},"sourceEventIds":[trigger]});
             tx.execute("INSERT INTO blow_it_up_runs(contest_id,setup_json,pool_json,tally_json) VALUES (?,?,?,?)",params![contest.to_string(),setup.to_string(),json!({"vectors":[{"vectorId":"v1","title":"Unauthenticated access","targetQuote":"All requests are accepted without authentication.","exploit":"An outsider submits requests","severity":"high","likelihood":"likely","blastRadius":"Stored data","addition":false}],"provenance":[{"vectorId":"v1","attacker":"bob","localId":"a","addition":false}]}).to_string(),json!({"vectors":[{"vectorId":"v1","accepted":1,"falsePositive":0,"weak":0,"status":"standing"}]}).to_string()])?;
-            squad_store::blow_it_up::ballot(&tx,contest,"carol","challenge",&json!({"verdicts":[{"vectorId":"v1","verdict":"holds","reason":"Authentication is absent","duplicateOf":null,"defeatingQuote":null}],"additions":[]}),seq)?;
+            squad_store::blow_it_up::ballot(tx,contest,"carol","challenge",&json!({"verdicts":[{"vectorId":"v1","verdict":"holds","reason":"Authentication is absent","duplicateOf":null,"defeatingQuote":null}],"additions":[]}),seq)?;
             if participant_fallback {
                 tx.execute("INSERT INTO contest_private_maps VALUES (?,'blow_it_up.fallback',?)",params![contest.to_string(),json!({"member":"alice","binding":binding()}).to_string()])?;
             }
-            squad_store::blow_it_up::setup(&tx,contest)?.validate().unwrap();
+            squad_store::blow_it_up::setup(tx,contest)?.validate().unwrap();
             state.validate().unwrap();
-            let data = super::super::blow_it_up::stage_input(&tx,&state,&Target::Judge)?;
+            let data = super::super::blow_it_up::stage_input(tx,&state,&Target::Judge)?;
             let context = ContextId(format!("judge:{case}"));
             tx.execute("INSERT INTO cases(case_id,context_id,epoch,contest_id,judge_model,material_json,opened_event_seq,state_json) VALUES (?,?,1,?,'fixture/model:free','{}',?,'{}')",params![case.to_string(),context.0,contest.to_string(),seq.get()])?;
             let work = Work {work_id:WorkId::new(),message_id:MessageId::new(),in_reply_to_message_id:None,kind:WorkKind::BlowItUpRule,target:Target::Judge,context_id:context.clone(),trigger_event_id:trigger,history_through:HistoryPosition::new(1).unwrap(),attempt:1,debate_id:None,round:None,replay:None,case_id:Some(case),prompt_ref:Some(PromptRef {template_id:Text::new("blow_it_up.rule").unwrap(),pack_version:Text::new("1.0.0").unwrap(),template_hash:Text::new("frozen").unwrap()}),max_output_tokens:Some(2048),contest_id:Some(contest),step_id:Some(step)};
             let event = squad_store::events::at(tx,seq.get())?;
             squad_store::history::project(tx,&squad_store::history::attributed(&event,context.clone(),"fixture",HistoryRole::User,None,data.to_string())?)?;
-            squad_store::contest_steps::insert(&tx,&ContestStep {contest_id:contest,step_id:step,ordinal:3,script_version:Text::new("fixture").unwrap(),move_name:ContestMove::Judge,inputs:vec![],assignments:vec![ContestAssignment {target:Target::Judge,context_id:context,payload_refs:vec![],work_id:Some(work.work_id)}]},seq)?;
+            squad_store::contest_steps::insert(tx,&ContestStep {contest_id:contest,step_id:step,ordinal:3,script_version:Text::new("fixture").unwrap(),move_name:ContestMove::Judge,inputs:vec![],assignments:vec![ContestAssignment {target:Target::Judge,context_id:context,payload_refs:vec![],work_id:Some(work.work_id)}]},seq)?;
             tx.execute("INSERT INTO catalog VALUES ('fixture/model:free',1000000,65536,'{\"prompt\":\"0\",\"completion\":\"0\"}','[]',?)",[group.accepted_at.to_rfc3339()])?;
-            squad_store::work::insert(&tx,&work,&binding(),None)?;
-            squad_store::contest_steps::attach_work(&tx,step,&work)?;
+            squad_store::work::insert(tx,&work,&binding(),None)?;
+            squad_store::contest_steps::attach_work(tx,step,&work)?;
             if participant_fallback {
                 tx.execute("UPDATE work SET scheduling_meta=json_set(scheduling_meta,'$.fallbackData',json(?)) WHERE work_id=?",params![data.to_string(),work.work_id.to_string()])?;
             }
-            let grant = squad_store::leases::claim(&tx,work.work_id,&squad_store::work::owner(&work)?,group.accepted_at,None)?.unwrap();
+            let grant = squad_store::leases::claim(tx,work.work_id,&squad_store::work::owner(&work)?,group.accepted_at,None)?.unwrap();
             fixture = Some((grant, data));
             Ok(group.accepted(fixture_id))
             })?;
@@ -171,7 +171,7 @@ fn quota_replacement_keeps_question_first_collecting_until_resumed_answer() {
             let id:String=tx.query_row("SELECT work_id FROM contest_answers WHERE nick=?",[nick],|r|r.get(0))?;
             let id=id.parse().unwrap();
             let owner=ExecutorKey::Member(nick.parse().unwrap());
-            let grant=squad_store::leases::claim(&tx,id,&owner,group.accepted_at,None)?.unwrap();
+            let grant=squad_store::leases::claim(tx,id,&owner,group.accepted_at,None)?.unwrap();
             grants.push(grant);
         }
         fixture = Some((grants.remove(0),grants.remove(0)));
@@ -230,7 +230,7 @@ fn quota_replacement_keeps_question_first_collecting_until_resumed_answer() {
         let past=(chrono::Utc::now()-chrono::Duration::hours(1)).timestamp_millis();
         tx.execute("UPDATE work SET error_json=json_set(error_json,'$.providerMessage',?) WHERE work_id=?",params![json!({"error":{"message":"Daily free quota exhausted","metadata":{"limit_source":"openrouter_free_tier_daily","quota_reset_ms":past}}}).to_string(),old_id.to_string()])?;
         let owner=ExecutorKey::Member("alice".parse().unwrap());
-        let grant=squad_store::leases::claim(&tx,replacement,&owner,chrono::Utc::now(),None)?.expect("replacement must be claimable after reset");
+        let grant=squad_store::leases::claim(tx,replacement,&owner,chrono::Utc::now(),None)?.expect("replacement must be claimable after reset");
         tx.commit()?;
         Ok(grant)
     }).unwrap();
