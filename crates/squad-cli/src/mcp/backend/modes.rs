@@ -351,9 +351,9 @@ async fn progress(ctx: &RequestContext<RoleServer>, n: &mut u64, message: String
     }
 }
 
-fn eligibility_error(min: usize) -> BackendError {
+fn eligibility_error(min: usize, eligible: usize) -> BackendError {
     BackendError::new(ErrorCode::INVALID_COMMAND, format!(
-        "This selection needs at least {min} distinct configured members, with no duplicates or unconfigured names.\n1. Recommended: choose distinct members from this room and request a fresh preview.\n2. Inspect the room's configured members before choosing.\n3. Stop; this submission started no work."
+        "This selection needs at least {min} distinct configured members, with no duplicates or unconfigured names.\nDistinct configured members selected: {eligible}.\n1. Recommended: choose distinct members from this room and request a fresh preview.\n2. Inspect the room's configured members before choosing.\n3. Stop; this submission started no work."
     )).with_response(json!({"fix":"Choose distinct configured members and request a fresh preview; no work started.","options":[
         {"key":"1","label":"Recommended: choose distinct room members and request a fresh preview","selected":true,"action":"edit"},
         {"key":"2","label":"Inspect configured members","selected":false,"call":{"name":"squad_roster","arguments":{}}},
@@ -482,7 +482,7 @@ impl Backend {
             .filter(|nick| roster.contains(nick))
             .collect();
         if eligible.len() < min || eligible.len() != members.len() {
-            return Err(eligibility_error(min));
+            return Err(eligibility_error(min, eligible.len()));
         }
         // Judge-using modes must authorize the judge as well. Peers may fall back to the judge.
         if args.max_usd.is_none()

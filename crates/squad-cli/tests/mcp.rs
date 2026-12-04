@@ -3245,6 +3245,37 @@ async fn stdio_large_history_is_bounded_and_readable_without_new_generation() {
 }
 
 #[tokio::test]
+async fn legacy_limits_refuse_before_any_provider_request() {
+    for (tool, args) in [
+        (
+            "squad_tournament_start",
+            json!({"prompt":"fixture","entry_tokens":1}),
+        ),
+        (
+            "squad_tournament_start",
+            json!({"prompt":"fixture","entry_tokens":8193}),
+        ),
+        ("squad_contests_list", json!({"history_seq":-1})),
+    ] {
+        let provider = FakeOpenRouter::start().await;
+        let root = tempfile::tempdir().unwrap();
+        let mut client = StdioMcp::start(&mut configured_squad(root.path(), &provider)).await;
+        let response = client.tool_response(tool, args).await;
+        assert_eq!(response["isError"], true);
+        assert_eq!(response["structuredContent"]["code"], "INVALID_COMMAND");
+        assert!(
+            provider
+                .server
+                .received_requests()
+                .await
+                .unwrap()
+                .is_empty()
+        );
+        client.finish().await;
+    }
+}
+
+#[tokio::test]
 async fn report_save_failure_retains_cost_and_offers_save_only_recovery() {
     let root = tempfile::tempdir().unwrap();
     let provider = offline::OfflineServer::start("happy", 0, 0).await.unwrap();
@@ -3361,11 +3392,19 @@ async fn selection_eligibility_message_covers_invalid_and_duplicate_names() {
             assert_eq!(result["isError"], true);
             let result = &result["structuredContent"];
             assert_eq!(result["code"], "INVALID_COMMAND", "{result}");
+            let eligible = members
+                .as_array()
+                .unwrap()
+                .iter()
+                .filter_map(Value::as_str)
+                .filter(|n| ["member0", "member1", "member2"].contains(n))
+                .collect::<std::collections::BTreeSet<_>>()
+                .len();
             let text = result["message"].as_str().unwrap();
             assert_eq!(
                 text,
                 format!(
-                    "This selection needs at least {min} distinct configured members, with no duplicates or unconfigured names.\n1. Recommended: choose distinct members from this room and request a fresh preview.\n2. Inspect the room's configured members before choosing.\n3. Stop; this submission started no work."
+                    "This selection needs at least {min} distinct configured members, with no duplicates or unconfigured names.\nDistinct configured members selected: {eligible}.\n1. Recommended: choose distinct members from this room and request a fresh preview.\n2. Inspect the room's configured members before choosing.\n3. Stop; this submission started no work."
                 )
             );
             let options = result["options"].as_array().unwrap();
@@ -3755,35 +3794,3 @@ async fn final_wire_sdk_errors_and_rpc_ids_are_scrubbed_and_bounded_on_both_tran
     );
     assert!(defects.is_empty(), "{}", defects.join(", "));
 }
-
-#[tokio::test]
-async fn legacy_limits_refuse_before_any_provider_request() {
-    for (tool, args) in [
-        (
-            "squad_tournament_start",
-            json!({"prompt":"fixture","entry_tokens":1}),
-        ),
-        (
-            "squad_tournament_start",
-            json!({"prompt":"fixture","entry_tokens":8193}),
-        ),
-        ("squad_contests_list", json!({"history_seq":-1})),
-    ] {
-        let provider = FakeOpenRouter::start().await;
-        let root = tempfile::tempdir().unwrap();
-        let mut client = StdioMcp::start(&mut configured_squad(root.path(), &provider)).await;
-        let response = client.tool_response(tool, args).await;
-        assert_eq!(response["isError"], true);
-        assert_eq!(response["structuredContent"]["code"], "INVALID_COMMAND");
-        assert!(
-            provider
-                .server
-                .received_requests()
-                .await
-                .unwrap()
-                .is_empty()
-        );
-        client.finish().await;
-    }
-}
-

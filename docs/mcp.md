@@ -290,7 +290,7 @@ and unknown tool names on legacy tools use SDK JSON-RPC errors. Backend/runtime
 errors use structured tool errors with `isError: true`, `code`, `message`, `fix`,
 and usually `recovery`. Direct review argument/runtime errors include `options`.
 
-Member-selection refusals count distinct configured members and retain `INVALID_COMMAND` with `isError: true`. Their numbered choices recommend editing the selection and requesting a fresh preview, offer roster inspection, and allow stopping before work starts.
+Member-selection refusals count distinct configured members and retain `INVALID_COMMAND` with `isError: true`. Their text reports the actual distinct configured count. Their numbered choices recommend editing the selection and requesting a fresh preview, offer roster inspection, and allow stopping before work starts.
 
 Catalog connection failures keep the machine-readable `MODEL_CATALOG_UNAVAILABLE` code and `isError: true`. The message starts “Could not reach OpenRouter to load the model list.” and offers `squad doctor --online` (recommended), `squad setup`, or disconnecting. Provider diagnostics and the internal `MODEL_RESOLUTION_FAILED` text are withheld.
 
