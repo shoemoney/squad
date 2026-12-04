@@ -1049,24 +1049,23 @@ pub fn render_themed(state: &HelpState, area: Rect, buf: &mut Buffer, theme: &Th
         for b in bindings::reference_rows(state.binding_context)
             .into_iter()
             .filter(|b| {
-                b.context.is_some()
-                    || matches!(
-                        b.action,
-                        Action::Help
-                            | Action::Escape
-                            | Action::PageUp
-                            | Action::PageDown
-                            | Action::End
-                            | Action::Focus
-                            | Action::Participants
-                            | Action::Detail
-                            | Action::Grid
-                            | Action::Trace
-                            | Action::Debug
-                            | Action::Search
-                            | Action::Copy
-                            | Action::Quit
-                    )
+                matches!(
+                    b.action,
+                    Action::Help
+                        | Action::Escape
+                        | Action::PageUp
+                        | Action::PageDown
+                        | Action::End
+                        | Action::Focus
+                        | Action::Participants
+                        | Action::Detail
+                        | Action::Grid
+                        | Action::Trace
+                        | Action::Debug
+                        | Action::Search
+                        | Action::Copy
+                        | Action::Quit
+                )
             })
         {
             lines.push(Line::raw(format!("{}: {}", b.key, b.description)));
