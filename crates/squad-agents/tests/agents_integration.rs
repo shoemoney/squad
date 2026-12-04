@@ -1455,6 +1455,21 @@ async fn oversized_tournament_answer_requests_one_shorter_complete_plan() {
             .as_str()
             .is_some_and(|s| s.contains("previous answer exceeded") && s.contains("32768"))
     }));
+    let retry_bound = f
+        .requests
+        .lock()
+        .unwrap()
+        .iter()
+        .find_map(|r| match r {
+            ExecutorRequest::StartAttempt {
+                attempt: 2,
+                input_tokens,
+                ..
+            } => Some(*input_tokens),
+            _ => None,
+        })
+        .unwrap();
+    assert_eq!(retry_bound, Some(captured_input_bound(&calls[1])));
     assert!(f.requests.lock().unwrap().iter().any(|r| matches!(r, ExecutorRequest::Result { output: EnvelopePayload::TournamentEntry(TournamentEntry { outcome: DebateTurnOutcome::Completed { content, .. }, .. }), .. } if content.starts_with("A shorter complete plan"))));
 }
 
@@ -1580,19 +1595,53 @@ async fn quota_failed_detail_case(body_headers: bool) {
     quota_reset_payload_case(body_headers, None).await;
 }
 
+#[tokio::test]
+async fn unbelievable_daily_reset_cannot_override_believable_body_reset() {
+    for body_headers in [false, true] {
+        for header_later in [false, true] {
+            quota_reset_payload_values(body_headers, Some(header_later), true).await;
+        }
+    }
+}
+
 async fn quota_reset_payload_case(body_headers: bool, header_later: Option<bool>) {
+    quota_reset_payload_values(body_headers, header_later, false).await;
+}
+
+async fn quota_reset_payload_values(
+    body_headers: bool,
+    header_later: Option<bool>,
+    unbelievable: bool,
+) {
     use futures::StreamExt;
     use wiremock::{Mock, MockServer, ResponseTemplate, matchers::method};
     let reset = chrono::Utc::now() + chrono::Duration::hours(12);
     let earlier = reset.timestamp_millis();
-    let millis = earlier + if header_later.is_some() { 3_600_000 } else { 0 };
+    let millis = earlier
+        + if header_later.is_some() && !unbelievable {
+            3_600_000
+        } else {
+            0
+        };
     let server = MockServer::start().await;
     let mut body = serde_json::json!({"error":{"code":429,"message":"Quota reached",
             "metadata":{"limit_source":"openrouter_free_tier_daily"}}});
     let mut response = ResponseTemplate::new(429);
     if let Some(header_later) = header_later {
-        let body_reset = if header_later { earlier } else { millis };
-        let header_reset = if header_later { millis } else { earlier };
+        let body_reset = if unbelievable && !header_later {
+            earlier + 7 * 86_400_000
+        } else if header_later {
+            earlier
+        } else {
+            millis
+        };
+        let header_reset = if unbelievable && header_later {
+            earlier + 7 * 86_400_000
+        } else if header_later {
+            millis
+        } else {
+            earlier
+        };
         if body_headers {
             body["error"]["metadata"]["headers"] =
                 serde_json::json!({"x-ratelimit-reset":body_reset.to_string()});
@@ -1681,6 +1730,14 @@ async fn quota_reset_payload_case(body_headers: bool, header_later: Option<bool>
         "pause must show the later reset: {pause_line}"
     );
     assert_eq!(failure.free_quota_reset_ms(), Some(millis));
+    if unbelievable {
+        assert!(
+            failure
+                .provider_reason()
+                .unwrap()
+                .contains("ignored an implausible daily reset")
+        );
+    }
     let diagnostic: serde_json::Value =
         serde_json::from_str(payload.provider_message.as_deref().unwrap()).unwrap();
     assert_eq!(
@@ -1689,4 +1746,481 @@ async fn quota_reset_payload_case(body_headers: bool, header_later: Option<bool>
             .and_then(serde_json::Value::as_i64),
         Some(millis)
     );
+}
+
+#[tokio::test]
+async fn first_patch_estimate_includes_every_server_appended_message() {
+    let server = fake::FakeOpenRouter::start().await;
+    let finding_ids = (1..=80).map(|n| format!("F{n}")).collect::<Vec<_>>();
+    let answer = format!(
+        "Revised plan: Authenticate every write, bound the queue and preserve durable recovery evidence.\n{}",
+        finding_ids
+            .iter()
+            .map(|id| format!("[{id}] fixed: The revised plan handles this finding."))
+            .collect::<Vec<_>>()
+            .join("\n")
+    );
+    server
+        .completions(vec![fake::streaming(&answer, "stop")])
+        .await;
+    let f = Fixture::new(
+        "alice",
+        "Revise the saved plan against the supplied findings.",
+    );
+    *f.patch.lock().unwrap() = Some(PatchValidation { finding_ids });
+    let (context, _tx) = f.context();
+    let grant = f.grant.lock().unwrap().clone();
+    let exec = executor(&server);
+    let admitted = exec.estimate_input(&context, &grant).await.unwrap();
+    exec.execute(&context, grant, CancellationToken::new())
+        .await
+        .unwrap();
+    let bodies = server.captured_bodies().await;
+    assert_eq!(bodies.len(), 1);
+    let sent = bodies[0]["messages"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|m| ChatMessage {
+            role: m["role"].as_str().unwrap().into(),
+            name: m
+                .get("name")
+                .and_then(serde_json::Value::as_str)
+                .map(str::to_owned),
+            content: m["content"].as_str().unwrap().into(),
+        })
+        .collect::<Vec<_>>();
+    assert!(
+        sent.iter()
+            .any(|m| m.content.contains("Server-issued finding IDs"))
+    );
+    assert_eq!(
+        admitted,
+        squad_agents::context::estimate(&sent),
+        "the first paid Patch must reserve its final wire prompt, including all server finding IDs"
+    );
+}
+
+#[tokio::test]
+async fn abandon_before_dispatch_reports_explicit_zero_cost() {
+    let fixture = Fixture::new("alice", "unsent fixture");
+    let (context, _mailbox) = fixture.context();
+    let grant = fixture.grant.lock().unwrap().clone();
+    squad_agents::agents::abandon(&context, &grant).await;
+    let requests = fixture.requests.lock().unwrap();
+    let record = requests
+        .iter()
+        .find_map(|request| match request {
+            ExecutorRequest::Account { record, .. } => Some(record),
+            _ => None,
+        })
+        .expect("abandon submits accounting");
+    assert_eq!(record.outcome, UsageOutcome::Cancelled);
+    assert_eq!(record.provider_request_id, None);
+    assert_eq!(
+        record.usage.as_ref().and_then(|usage| usage.cost_usd),
+        Some(0.0),
+        "a known unstarted call carries positive zero-cost evidence"
+    );
+}
+
+fn captured_input_bound(body: &serde_json::Value) -> u64 {
+    let messages = body["messages"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|m| ChatMessage {
+            role: m["role"].as_str().unwrap().into(),
+            name: m["name"].as_str().map(str::to_owned),
+            content: m["content"].as_str().unwrap().into(),
+        })
+        .collect::<Vec<_>>();
+    estimate(&messages)
+}
+
+struct DeferredNativeExecutor(Arc<Fixture>);
+impl WorkExecutor for DeferredNativeExecutor {
+    fn admission_after_render(&self, grant: &ExecutionGrant) -> bool {
+        grant.work.kind.new_mode_kind().is_some()
+    }
+    fn execute<'a>(
+        &'a self,
+        context: &'a AgentContext,
+        grant: ExecutionGrant,
+        _: CancellationToken,
+    ) -> worker::ExecutionFuture<'a> {
+        Box::pin(async move {
+            worker::start_attempt_sized(context, &grant, grant.work.attempt, Some(1234)).await?;
+            *self.0.status.lock().unwrap() = WorkStatus::Completed;
+            context.cancel.cancel();
+            Ok(())
+        })
+    }
+}
+
+#[tokio::test]
+async fn native_worker_admits_only_after_rendering_the_exact_input() {
+    let f = Fixture::new("alice", "native input");
+    {
+        let mut grant = f.grant.lock().unwrap();
+        let contest = ContestId::new();
+        let step = StepId::new();
+        let mut value = serde_json::to_value(&grant.work).unwrap();
+        value["kind"] = serde_json::json!("forge.draft");
+        value["contestId"] = serde_json::json!(contest);
+        value["stepId"] = serde_json::json!(step);
+        value["contextId"] = serde_json::json!(format!("contest:{contest}:{step}:alice"));
+        value["inReplyToMessageId"] = serde_json::Value::Null;
+        value["promptRef"] = serde_json::json!({"templateId":"forge.draft","packVersion":"fixture","templateHash":"fixture"});
+        grant.work = serde_json::from_value(value).unwrap();
+        grant.work.validate().unwrap();
+    }
+    // Claim has already moved real durable work to Running, before admission.
+    *f.status.lock().unwrap() = WorkStatus::Running;
+    let (context, _tx) = f.context();
+    worker::spawn(context, Arc::new(DeferredNativeExecutor(f.clone())))
+        .await
+        .unwrap()
+        .unwrap();
+    let admissions = f
+        .requests
+        .lock()
+        .unwrap()
+        .iter()
+        .filter_map(|r| match r {
+            ExecutorRequest::StartAttempt { input_tokens, .. } => Some(*input_tokens),
+            _ => None,
+        })
+        .collect::<Vec<_>>();
+    assert_eq!(
+        admissions,
+        vec![Some(1234)],
+        "native work must never fund a preliminary unsized attempt"
+    );
+}
+
+#[tokio::test]
+async fn native_stream_admits_final_initial_and_repair_prompts_before_accounting() {
+    for attempt in [1, 2] {
+        let server = fake::FakeOpenRouter::start().await;
+        server
+            .completions(vec![fake::streaming("native answer", "stop")])
+            .await;
+        let f = Fixture::new("alice", "native input");
+        let (ctx, _tx) = f.context();
+        let mut grant = f.grant.lock().unwrap().clone();
+        grant.work.kind = WorkKind::ForgeDraft;
+        grant.work.attempt = attempt;
+        *f.grant.lock().unwrap() = grant.clone();
+        let mut request = executor(&server).request.clone();
+        request.messages = vec![ChatMessage {
+            role: "user".into(),
+            name: Some("squad".into()),
+            content: "Final native mode instruction and schema.".into(),
+        }];
+        if attempt == 2 {
+            request.messages.push(ChatMessage {
+                role: "assistant".into(),
+                name: None,
+                content: "Rejected prior native answer ".repeat(500),
+            });
+            request.messages.push(ChatMessage {
+                role: "user".into(),
+                name: Some("squad".into()),
+                content: "Repair the whole answer and satisfy every schema field.".into(),
+            });
+        }
+        let final_bound = estimate(&request.messages);
+        squad_agents::agents::stream_attempt(
+            &ctx,
+            &grant,
+            &executor(&server).client,
+            request,
+            CancellationToken::new(),
+            false,
+        )
+        .await
+        .unwrap();
+        let bodies = server.captured_bodies().await;
+        assert_eq!(bodies.len(), 1);
+        assert_eq!(captured_input_bound(&bodies[0]), final_bound);
+        let requests = f.requests.lock().unwrap();
+        let accounting_requests = requests
+            .iter()
+            .filter(|r| {
+                matches!(
+                    r,
+                    ExecutorRequest::StartAttempt { .. } | ExecutorRequest::Account { .. }
+                )
+            })
+            .collect::<Vec<_>>();
+        assert!(
+            matches!(accounting_requests.first(), Some(ExecutorRequest::StartAttempt { attempt: admitted_attempt, input_tokens: Some(bound), .. }) if *admitted_attempt == attempt && *bound == final_bound),
+            "attempt {attempt} must admit the whole rendered prompt before accounting: {requests:?}"
+        );
+        assert!(matches!(
+            accounting_requests.get(1),
+            Some(ExecutorRequest::Account { .. })
+        ));
+    }
+}
+
+struct DeferredFailureExecutor {
+    start: bool,
+}
+impl WorkExecutor for DeferredFailureExecutor {
+    fn admission_after_render(&self, _: &ExecutionGrant) -> bool {
+        true
+    }
+    fn execute<'a>(
+        &'a self,
+        context: &'a AgentContext,
+        grant: ExecutionGrant,
+        _: CancellationToken,
+    ) -> worker::ExecutionFuture<'a> {
+        Box::pin(async move {
+            if self.start {
+                worker::start_attempt_sized(context, &grant, grant.work.attempt, Some(1234))
+                    .await?;
+            }
+            context.cancel.cancel();
+            Err(ReaderError::NotRunnable)
+        })
+    }
+}
+
+#[tokio::test]
+async fn deferred_worker_abandons_only_an_attempt_that_really_started() {
+    for start in [false, true] {
+        let f = Fixture::new("alice", "deferred renderer failure");
+        *f.status.lock().unwrap() = WorkStatus::Running;
+        let (ctx, _tx) = f.context();
+        worker::spawn(ctx, Arc::new(DeferredFailureExecutor { start }))
+            .await
+            .unwrap()
+            .unwrap();
+        let requests = f.requests.lock().unwrap();
+        let accounts = requests
+            .iter()
+            .filter_map(|r| match r {
+                ExecutorRequest::Account { record, .. } => Some(record),
+                _ => None,
+            })
+            .collect::<Vec<_>>();
+        assert_eq!(
+            accounts.len(),
+            usize::from(start),
+            "no hold exists until deferred admission succeeds"
+        );
+        if start {
+            assert_eq!(
+                accounts[0].usage.as_ref().and_then(|usage| usage.cost_usd),
+                Some(0.0)
+            );
+        }
+    }
+}
+
+#[tokio::test]
+async fn patch_suffix_context_overflow_is_never_sent() {
+    let server = fake::FakeOpenRouter::start().await;
+    server
+        .completions(vec![fake::streaming("unusable", "stop")])
+        .await;
+    let f = Fixture::new("alice", "Revise the plan.");
+    f.grant.lock().unwrap().work.max_output_tokens = Some(100);
+    *f.patch.lock().unwrap() = Some(PatchValidation {
+        finding_ids: vec!["F".repeat(4000)],
+    });
+    let (ctx, _) = f.context();
+    let g = f.grant.lock().unwrap().clone();
+    let mut exec = executor(&server);
+    Arc::get_mut(&mut exec).unwrap().context_length = 4096;
+    assert!(
+        exec.execute(&ctx, g, CancellationToken::new())
+            .await
+            .is_err()
+    );
+    assert!(
+        server.captured_bodies().await.is_empty(),
+        "suffix must fit before transport"
+    );
+    assert!(f.requests.lock().unwrap().iter().any(|r| matches!(r, ExecutorRequest::Failed { error, .. } if error.code == ErrorCode::CONTEXT_TOO_LARGE)));
+}
+
+#[tokio::test]
+async fn patch_repair_reserves_the_previous_answer_and_all_instructions() {
+    let server = fake::FakeOpenRouter::start().await;
+    server.completions(vec![fake::streaming("Incomplete prior answer", "stop"), fake::streaming("Revised plan: Authenticate every write and bound each queue before committing durable state.\n[F1] fixed: Every write checks the caller permission.", "stop")]).await;
+    let f = Fixture::new("alice", "Revise the plan.");
+    *f.patch.lock().unwrap() = Some(PatchValidation {
+        finding_ids: vec!["F1".into()],
+    });
+    let (ctx, _) = f.context();
+    let g = f.grant.lock().unwrap().clone();
+    executor(&server)
+        .execute(&ctx, g, CancellationToken::new())
+        .await
+        .unwrap();
+    let bodies = server.captured_bodies().await;
+    assert_eq!(bodies.len(), 2);
+    let retry_bound = f
+        .requests
+        .lock()
+        .unwrap()
+        .iter()
+        .find_map(|r| match r {
+            ExecutorRequest::StartAttempt {
+                attempt: 2,
+                input_tokens,
+                ..
+            } => Some(*input_tokens),
+            _ => None,
+        })
+        .unwrap();
+    assert_eq!(retry_bound, Some(captured_input_bound(&bodies[1])));
+}
+
+#[tokio::test]
+async fn oversized_patch_repair_is_never_admitted_or_sent() {
+    let server = fake::FakeOpenRouter::start().await;
+    server
+        .completions(vec![
+            fake::streaming(&"Incomplete answer ".repeat(700), "stop"),
+            fake::streaming("unusable", "stop"),
+        ])
+        .await;
+    let f = Fixture::new("alice", "Revise the plan.");
+    f.grant.lock().unwrap().work.max_output_tokens = Some(100);
+    *f.patch.lock().unwrap() = Some(PatchValidation {
+        finding_ids: vec!["F1".into()],
+    });
+    let (ctx, _) = f.context();
+    let g = f.grant.lock().unwrap().clone();
+    let mut exec = executor(&server);
+    Arc::get_mut(&mut exec).unwrap().context_length = 8192;
+    assert!(
+        exec.execute(&ctx, g, CancellationToken::new())
+            .await
+            .is_err()
+    );
+    assert_eq!(server.captured_bodies().await.len(), 1);
+    assert!(
+        !f.requests
+            .lock()
+            .unwrap()
+            .iter()
+            .any(|r| matches!(r, ExecutorRequest::StartAttempt { attempt: 2, .. }))
+    );
+}
+
+#[tokio::test]
+async fn transport_failures_before_dispatch_report_positive_zero() {
+    let server = fake::FakeOpenRouter::start().await;
+    for invalid_config in [false, true] {
+        let fixture = Fixture::new("alice", "unsent transport fixture");
+        let (context, _mailbox) = fixture.context();
+        let grant = fixture.grant.lock().unwrap().clone();
+        let mut request = executor(&server).request.clone();
+        let cancel = CancellationToken::new();
+        if invalid_config {
+            request.visible_ceiling = 0;
+        } else {
+            cancel.cancel();
+        }
+        let client = OpenRouterClient::new(&server.base_url(), "fixture-key").unwrap();
+        assert!(
+            squad_agents::agents::stream_attempt(&context, &grant, &client, request, cancel, false)
+                .await
+                .is_err()
+        );
+        assert!(server.captured_bodies().await.is_empty());
+        let records = fixture.requests.lock().unwrap();
+        let record = records
+            .iter()
+            .rev()
+            .find_map(|r| match r {
+                ExecutorRequest::Account { record, .. } => Some(record),
+                _ => None,
+            })
+            .unwrap();
+        assert_eq!(
+            record.usage.as_ref().and_then(|u| u.cost_usd),
+            Some(0.0),
+            "unsent={invalid_config}"
+        );
+    }
+}
+
+#[tokio::test]
+async fn cancellation_in_shared_cooldown_releases_unsent_attempt() {
+    use futures::StreamExt;
+    let server = fake::FakeOpenRouter::start().await;
+    server.completions(vec![fake::rate_limited("60")]).await;
+    let fixture = Fixture::new("alice", "cooldown fixture");
+    fixture.grant.lock().unwrap().work.round = Some(1);
+    let grant = fixture.grant.lock().unwrap().clone();
+    let mut request = executor(&server).request.clone();
+    request.model = grant.binding.model.to_string();
+    let client = OpenRouterClient::new(&server.base_url(), "fixture-key").unwrap();
+    let mut seed = client.stream(request.clone(), CancellationToken::new());
+    tokio::time::timeout(Duration::from_secs(3), async {
+        while let Some(event) = seed.next().await {
+            if matches!(event, StreamEvent::RetryAfter { .. }) {
+                return;
+            }
+        }
+        panic!("seed request must install shared cooldown");
+    })
+    .await
+    .unwrap();
+    drop(seed);
+    let (context, _mailbox) = fixture.context();
+    let cancel = CancellationToken::new();
+    let worker_cancel = cancel.clone();
+    let task = tokio::spawn(async move {
+        squad_agents::agents::stream_attempt(
+            &context,
+            &grant,
+            &client,
+            request,
+            worker_cancel,
+            false,
+        )
+        .await
+    });
+    tokio::time::timeout(Duration::from_secs(3), async {
+        loop {
+            if fixture
+                .requests
+                .lock()
+                .unwrap()
+                .iter()
+                .any(|r| matches!(r, ExecutorRequest::CreditRateLimitWait { .. }))
+            {
+                break;
+            }
+            tokio::task::yield_now().await;
+        }
+    })
+    .await
+    .unwrap();
+    cancel.cancel();
+    assert!(task.await.unwrap().is_err());
+    assert_eq!(
+        server.captured_bodies().await.len(),
+        1,
+        "only seed request reached HTTP"
+    );
+    let records = fixture.requests.lock().unwrap();
+    let record = records
+        .iter()
+        .rev()
+        .find_map(|r| match r {
+            ExecutorRequest::Account { record, .. } => Some(record),
+            _ => None,
+        })
+        .unwrap();
+    assert_eq!(record.outcome, UsageOutcome::Cancelled);
+    assert_eq!(record.usage.as_ref().and_then(|u| u.cost_usd), Some(0.0));
 }

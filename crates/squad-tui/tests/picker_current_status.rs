@@ -455,3 +455,15 @@ fn unavailable_prices_explain_that_no_model_check_was_sent_without_a_false_credi
     let help = picker.help().notice.unwrap();
     assert!(help.contains("No current price is known"), "{help}");
 }
+
+#[test]
+fn ignored_daily_reset_is_visible_in_the_selected_picker_detail() {
+    let picker = picker_with_current_failure(
+        "rate limited; free-models-per-day account quota reached; Squad ignored an implausible daily reset",
+    );
+    let screen = frame(&picker);
+    assert!(screen.contains("ignored an implausible reset"), "{screen}");
+    assert!(!screen.contains("it clears soon"), "{screen}");
+    assert!(screen.contains("Retry scan"), "{screen}");
+    assert!(screen.contains("Back"), "{screen}");
+}

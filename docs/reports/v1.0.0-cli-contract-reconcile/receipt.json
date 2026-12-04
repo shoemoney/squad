@@ -1,0 +1,65 @@
+{
+  "schemaVersion": 1,
+  "artifacts": {
+    "binary": {
+      "role": "binary",
+      "version": "0.9.0-beta.1",
+      "sourceCommit": "eabc903cb87aff85cd0d07bc0262454c622cde31",
+      "sourceEvidence": "embedded build metadata",
+      "path": "/Users/shoemoney/squad-build/cli-contract/release/squad",
+      "snapshot": "/var/folders/1_/1m1_h1hx11l93by48kcgn_gc0000gn/T/squad-e2e-binary-u66bcyxd/squad",
+      "sha256": "ad2154756bec076c89f6d80a4e137381a20bbf1e131bf8df14e3b1a4400f271d"
+    },
+    "fixture": {
+      "role": "fixture",
+      "sourceCommit": "eabc903cb87aff85cd0d07bc0262454c622cde31",
+      "version": "0.9.0-beta.1",
+      "path": "/Users/shoemoney/squad-build/cli-contract/debug/examples/mock_openrouter",
+      "snapshot": "/var/folders/1_/1m1_h1hx11l93by48kcgn_gc0000gn/T/squad-e2e-binary-u66bcyxd/mock_openrouter",
+      "sha256": "b92c24629101380016e715f088f1f10cc87446b36039bfc403c2323193308418",
+      "sourceFingerprint": "55420ce6f36907f96db976b9e5cebcfdd8f94d21db8e40057f5058fd629b482b"
+    },
+    "companion": {
+      "role": "companion",
+      "sourceCommit": "eabc903cb87aff85cd0d07bc0262454c622cde31",
+      "version": "0.9.0-beta.1",
+      "path": "/Users/shoemoney/squad-build/cli-contract/debug/squad-mcp-companion",
+      "snapshot": "/var/folders/1_/1m1_h1hx11l93by48kcgn_gc0000gn/T/squad-e2e-binary-u66bcyxd/mcp-companion",
+      "sha256": "b4d1839391aea81d64c742c8a753f8db48b6f784ae982aab73b325c8c45cb626",
+      "sourceFingerprint": "55420ce6f36907f96db976b9e5cebcfdd8f94d21db8e40057f5058fd629b482b"
+    }
+  },
+  "negativeChecks": [],
+  "deleteSafetyEvidence": [
+    {
+      "feature": "data-session-delete-receipt-exclusive",
+      "openFlags": 16780033,
+      "exclusiveCreate": true,
+      "dataUnchangedBeforeOpen": true,
+      "exitCode": 5,
+      "existingReceiptPreserved": true
+    }
+  ],
+  "transports": {},
+  "binary": "/Users/shoemoney/squad-build/cli-contract/release/squad",
+  "executionSnapshot": true,
+  "completeInventory": false,
+  "diagnosticFilter": "^data-session-delete-receipt-exclusive$",
+  "seededFault": null,
+  "inputMode": "positional",
+  "needsDevBuildCount": 0,
+  "binarySha256": "ad2154756bec076c89f6d80a4e137381a20bbf1e131bf8df14e3b1a4400f271d",
+  "features": {
+    "data-e2e-prerequisites": {
+      "status": "PASS",
+      "seconds": 4.498
+    },
+    "data-session-delete-receipt-exclusive": {
+      "status": "PASS",
+      "seconds": 1.696
+    }
+  },
+  "historicalSchemaShapes": {},
+  "releasedUpgrade": {},
+  "outputFieldEvidence": {}
+}

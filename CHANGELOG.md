@@ -19,6 +19,49 @@ Changes since v0.9.0-beta.1.
 - **Changed:** `squad catalog prove` requires `--free`, `--cheap` or explicit model IDs. Invalid selections and negative or nonfinite `--max-usd` values exit with usage code 2.
 - **Changed:** With `--json`, help and version output use versioned JSON records; read their `text` field.
 - **Changed:** Identify Squad with application and repository headers on OpenRouter requests, including public catalog requests. Catalog requests send no key or prompt, and the hints host receives no app headers.
+- **Fixed:** Quota resets use the original durable receipt across replay and backward clock changes; legacy implausible resets stay ignored and produce explicit retry/resume/cancel advice.
+
+- **Fixed:** Missing or legacy price-class evidence permits only models that are free now; paid execution requires a recorded paid choice or a fresh explicit approval.
+
+- **Fixed:** Unsent transport failures release holds at zero; lost request IDs finalize after five minutes as visible conservative estimates, with live budget updates and automatic correction by late receipts.
+
+- **Fixed:** Completed Patch prompts and every repair/reminder retry must fit context and reserve their full appended messages; oversized input is refused instead of under-reserved.
+
+- **Fixed:** Native fixed plans admit their completed first and repair prompts before sending; unchanged or cheaper saved steps no longer fail an unrelated full-context price check.
+
+- **Fixed:** Later stages of older free plans retain their historical free choice across catalog refreshes instead of silently acquiring a paid class.
+
+- **Fixed:** Older queued work resumes without new price-class metadata; recoverable historical free choices remain protected and unknown choices use ordinary budget admission.
+
+- **Fixed:** Startup explains when an alias has no enforceable probe price and offers refresh, concrete-model selection and cancellation instead of reporting provider silence.
+
+- **Fixed:** Ignore daily quota reset times more than 25 hours after receipt, retain believable reset times, and show when a provider reset time was ignored.
+
+- **Fixed:** Queued and saved-plan work retain the selected free/paid class; a free-to-paid change stops for review unless an exact paid continuation was explicitly approved.
+
+- **Fixed:** Saved fixed-plan steps stop for a fresh quote when current call prices exceed their approved share, before starting a provider request.
+
+- **Fixed:** Reopening honors a lower configured daily cap; explicit increases remain active only for the current session and local day.
+
+- **Fixed:** Interrupted calls without billing receipts stay unresolved and reserved; known-unsent calls release their hold only with explicit zero-cost evidence.
+
+- **Fixed:** Patch admission includes server-issued finding IDs and final retry instructions in its prompt bound before sending.
+- **Fixed:** Keep a private, WAL-complete recovery copy before upgrading an existing session schema; a failed copy leaves the original session unchanged.
+
+- **Fixed:** Sync the containing directory before acknowledging settings, roster, writer-version, menu-preference and recovery-manifest replacements.
+
+- **Fixed:** Interrupted deletion receipts keep sessions discoverable and report labelled finish, restore (recommended), and decide-later recovery choices.
+
+- **Fixed:** Slash-command exports use the same private atomic writer as CLI exports, with mode 0600 and refusal of symbolic links.
+
+- **Fixed:** Session deletion retains billing attempt identities, provider receipts, model billing details and unresolved holds alongside totals, and explains what is kept.
+
+- **Fixed:** Publish private saved documents and exports atomically; interrupted writes preserve existing files, never expose a partial new document, and leave replaced scratch paths untouched.
+
+### CLI contracts
+
+- **Fixed:** Keep damaged-session JSON output clean on stderr and include the session, store path, and labelled recovery choices in its `diagnostic` field.
+- **Fixed:** Refuse every existing session-deletion receipt, including pending receipts from interrupted attempts, and preserve it and session data. New receipts are reserved exclusively before scrubbing, including concurrent collisions.
 
 ### Judging evidence
 

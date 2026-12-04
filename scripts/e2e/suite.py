@@ -70,6 +70,8 @@ def case(name):
 
 class Room:
     def __init__(self, binary, root, env, artifact):
+        # Product working-directory paths are canonical (notably /var on macOS).
+        root = root.resolve()
         self.binary, self.root = binary, root
         self.artifact = artifact
         self.data = root / 'data'
@@ -244,7 +246,19 @@ def discovery(room):
 
 @case('completions')
 def completions(room):
+    help_text = room.invoke('completions', '--help').stdout
+    advertised = re.search(r'possible values: ([^\]]+)', help_text)
+    assert advertised, help_text
+    supported = set(re.split(r'[,\s]+', advertised[1].strip()))
+    assert {'bash', 'zsh', 'fish'} <= supported, help_text
     for shell in ('bash', 'zsh', 'fish', 'powershell', 'elvish'):
+        if shell not in supported:
+            # Keep an explicit row for optional shells: older artifacts promise
+            # only bash/zsh/fish, and must refuse unsupported input actionably.
+            out = room.invoke('completions', shell, code=2, env={'OPENROUTER_API_KEY': None})
+            assert not out.stdout and shell in out.stderr
+            assert 'possible values' in out.stderr and '--help' in out.stderr
+            continue
         out = room.invoke('completions', shell, env={'OPENROUTER_API_KEY': None})
         assert 'squad' in out.stdout and len(out.stdout) > 100 and not out.stderr
         assert all(token in out.stdout for token in ('sessions','rename','delete','with-files')),shell
@@ -308,10 +322,13 @@ def sessions(room):
     out = room.invoke('--quiet', 'sessions')
     assert not out.stdout and not out.stderr
     Path(entry['storePath']).unlink()
-    out = room.invoke('sessions', '--json')
-    damaged = json.loads(out.stdout)['sessions']
+    damaged = room.invoke('sessions', '--json', json_output=True)[0]['sessions']
     assert len(damaged) == 1 and damaged[0]['id'] == entry['id'] and damaged[0]['damaged'] is True
-    assert entry['id'] in out.stderr and entry['storePath'] in out.stderr and 'Fix: restore' in out.stderr
+    diagnostic = damaged[0]['diagnostic']
+    assert entry['id'] in diagnostic and entry['storePath'] in diagnostic
+    assert 'Restore (recommended):' in diagnostic and 'Start fresh:' in diagnostic
+    out = room.invoke('sessions')
+    assert entry['id'] in out.stderr and 'Fix: restore' in out.stderr
     out = room.invoke('--quiet', 'sessions')
     assert not out.stdout and not out.stderr
 

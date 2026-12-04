@@ -604,6 +604,7 @@ impl OpenRouterClient {
 
     async fn http_error(&self, response: reqwest::Response) -> TransportError {
         let status = response.status().as_u16();
+        let received_ms = chrono::Utc::now().timestamp_millis();
         let retry_after = retry_delay(response.headers(), status);
         let quota_reset = response
             .headers()
@@ -632,17 +633,36 @@ impl OpenRouterClient {
                     .pointer("/error/metadata/limit_source")
                     .and_then(Value::as_str)
                     == Some("openrouter_free_tier_daily"))
-            // Preserve both validated sources before writing the canonical field.
-            && let Some(reset) = value.pointer("/error/metadata")
-                .and_then(squad_protocol::free_quota::metadata_reset)
-                .into_iter().chain(quota_reset).max()
         {
             if !value["error"]["metadata"].is_object() {
                 value["error"]["metadata"] = json!({});
             }
-            value["error"]["metadata"]["quota_reset_ms"] = json!(reset);
+            let meta = &mut value["error"]["metadata"];
+            let ignored = squad_protocol::free_quota::has_implausible_reset(meta, received_ms)
+                || quota_reset.is_some_and(|reset| {
+                    reset
+                        > received_ms
+                            .saturating_add(squad_protocol::free_quota::DAILY_RESET_HORIZON_MS)
+                });
+            let reset = squad_protocol::free_quota::metadata_reset_at(meta, received_ms)
+                .into_iter()
+                .chain(quota_reset.filter(|reset| {
+                    *reset
+                        <= received_ms
+                            .saturating_add(squad_protocol::free_quota::DAILY_RESET_HORIZON_MS)
+                }))
+                .max();
+            meta["quota_received_ms"] = json!(received_ms);
+            meta["quota_reset_ignored"] = json!(ignored);
+            // Remove a rejected canonical value; recorded headers remain bounded by the receipt anchor.
+            if let Some(fields) = meta.as_object_mut() {
+                fields.remove("quota_reset_ms");
+            }
+            if let Some(reset) = reset {
+                meta["quota_reset_ms"] = json!(reset);
+            }
         }
-        let mut error = self.provider_error(&value, Some(status), &raw);
+        let mut error = self.provider_error_at(&value, Some(status), &raw, received_ms);
         if status == 402
             && retry_after.is_some()
             && value
