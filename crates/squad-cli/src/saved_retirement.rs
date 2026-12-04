@@ -148,11 +148,7 @@ impl crate::lifecycle::Runtime for Runtime<'_> {
         open(config, policy.mode, self.interactive)
             .await
             .map(std::sync::Arc::new)
-            .map_err(|error| crate::room_api::RoomError {
-                code: error.code,
-                message: error.message,
-                retryable: false,
-            })
+            .map_err(crate::adapter::error)
     }
     async fn tui(&self, room: &Self::Room) -> Result<(), crate::room_api::RoomError> {
         crate::lifecycle::Runtime::tui(self.inner, room).await
