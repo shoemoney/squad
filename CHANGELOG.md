@@ -117,6 +117,8 @@ Changes since v0.9.0-beta.1.
 
 ### Money and limits
 
+- **Fixed:** Save and pause daily allowance refusals with missing or unusable reset data, stating a conservative one-hour fallback and the available choices.
+
 - **Fixed:** Verify resumed Crosscheck watchdog deadlines on one forward timeline, including survival before expiry and terminal timeout after the final allowed attempt.
 
 - **Fixed:** Keep ordinary quota replacements runnable in their admitted one-shot invocation without waking unrelated queued replies.

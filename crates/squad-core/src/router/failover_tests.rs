@@ -617,7 +617,7 @@ fn quota_paid_switch_quotes_first_reserves_before_resume_and_preserves_role() {
         let reset = now + chrono::Duration::hours(12);
         let mut failure = super::super::error(ErrorCode::RATE_LIMITED, "Daily quota exhausted");
         failure.provider_status = Some(429);
-        failure.provider_message = Some(serde_json::json!({"error":{"message":"free-models-per-day-high-balance","metadata":{"quota_reset_ms":reset.timestamp_millis()}}}).to_string());
+        failure.provider_message = Some(serde_json::json!({"error":{"message":"free-models-per-day-high-balance","metadata":{"quota_received_ms":now.timestamp_millis(),"quota_reset_ms":reset.timestamp_millis()}}}).to_string());
         tx.execute("UPDATE work SET error_json=?,scheduling_meta=json_set(scheduling_meta,'$.binding.model','fixture/model:free','$.planId',?) WHERE work_id=?", params![serde_json::to_string(&failure)?,plan_id.to_string(),work.work_id.to_string()])?;
         for (model, pricing) in [("fixture/model:free", serde_json::json!({"prompt":"0","completion":"0"})), ("fixture/model", serde_json::json!({"prompt":"0.000001","completion":"0.000001"}))] {
             tx.execute("INSERT INTO catalog VALUES (?,10000,4096,?,'[]',?)", params![model,pricing.to_string(),now.to_rfc3339()])?;
@@ -849,7 +849,7 @@ fn quota_paid_switch_after_local_midnight_transfers_the_reservation_day() {
         let reset = now + chrono::Duration::hours(12);
         let mut failure = super::super::error(ErrorCode::RATE_LIMITED, "Daily quota exhausted");
         failure.provider_status = Some(429);
-        failure.provider_message = Some(serde_json::json!({"error":{"message":"free-models-per-day-high-balance","metadata":{"quota_reset_ms":reset.timestamp_millis()}}}).to_string());
+        failure.provider_message = Some(serde_json::json!({"error":{"message":"free-models-per-day-high-balance","metadata":{"quota_received_ms":now.timestamp_millis(),"quota_reset_ms":reset.timestamp_millis()}}}).to_string());
         tx.execute("UPDATE work SET error_json=?,scheduling_meta=json_set(scheduling_meta,'$.binding.model','fixture/model:free','$.planId',?) WHERE work_id=?", params![serde_json::to_string(&failure)?,plan_id.to_string(),work.work_id.to_string()])?;
         for (model, pricing) in [("fixture/model:free", serde_json::json!({"prompt":"0","completion":"0"})), ("fixture/model", serde_json::json!({"prompt":"0.000001","completion":"0.000001"}))] {
             tx.execute("INSERT INTO catalog VALUES (?,10000,4096,?,'[]',?)", params![model,pricing.to_string(),now.to_rfc3339()])?;

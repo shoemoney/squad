@@ -121,8 +121,7 @@ pub(super) fn failed_patch_models(
             .map(serde_json::from_str::<ErrorPayload>)
             .transpose()?
             .as_ref()
-            .and_then(squad_protocol::free_quota::reset)
-            .is_some()
+            .is_some_and(squad_protocol::free_quota::is_allowance_refusal)
         {
             continue;
         }

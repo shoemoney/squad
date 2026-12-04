@@ -332,6 +332,7 @@ pub fn failed(
         if failure.work_id != Some(work_id) || failure.case_id != work.case_id || failure.contest_id != work.contest_id || failure.debate_id != work.debate_id {
             return Err(super::authorization::forbidden());
         }
+        failure = super::quota_pause::normalize(&failure, group.accepted_at);
         if squad_protocol::free_quota::reset(&failure).is_some() {
             failure.retryable = false;
             failure.retry_action = None;

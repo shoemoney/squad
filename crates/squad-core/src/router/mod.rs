@@ -23,6 +23,7 @@ pub mod picks;
 mod prd_recovery;
 pub mod preflight;
 pub mod probe;
+pub(crate) mod quota_pause;
 pub mod recovery;
 pub mod references;
 pub mod regen;

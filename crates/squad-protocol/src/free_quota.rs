@@ -77,22 +77,45 @@ fn reset_with_receipt(error: &ErrorPayload, received_ms: Option<i64>) -> Option<
     chrono::DateTime::from_timestamp_millis(metadata_reset_at(&meta, received)?)
 }
 
-fn daily_metadata(error: &ErrorPayload) -> Option<serde_json::Value> {
+/// Daily allowance identification is independent of reset control data.
+/// Ordinary per-minute rate limiting is not an account-wide daily refusal.
+pub fn is_allowance_refusal(error: &ErrorPayload) -> bool {
     if error.provider_status != Some(429) {
-        return None;
+        return false;
     }
-    let value: serde_json::Value = serde_json::from_str(error.provider_message.as_deref()?).ok()?;
-    let meta = value.pointer("/error/metadata")?;
-    if meta.get("limit_source").and_then(serde_json::Value::as_str)
-        != Some("openrouter_free_tier_daily")
-        && !value
+    let value: serde_json::Value = error
+        .provider_message
+        .as_deref()
+        .and_then(|raw| serde_json::from_str(raw).ok())
+        .unwrap_or(serde_json::Value::Null);
+    value
+        .pointer("/error/metadata/limit_source")
+        .and_then(serde_json::Value::as_str)
+        .is_some_and(|source| source.eq_ignore_ascii_case("openrouter_free_tier_daily"))
+        || value
             .pointer("/error/message")
             .and_then(serde_json::Value::as_str)
-            .is_some_and(|s| s.contains("free-models-per-day"))
-    {
+            .is_some_and(|text| text.contains("free-models-per-day"))
+        || error.text.as_str().contains("free-models-per-day")
+        || error.text.as_str().contains("openrouter_free_tier_daily")
+}
+
+fn daily_metadata(error: &ErrorPayload) -> Option<serde_json::Value> {
+    if !is_allowance_refusal(error) {
         return None;
     }
-    Some(meta.clone())
+    let value: serde_json::Value = error
+        .provider_message
+        .as_deref()
+        .and_then(|raw| serde_json::from_str(raw).ok())
+        .unwrap_or(serde_json::Value::Null);
+    Some(
+        value
+            .pointer("/error/metadata")
+            .filter(|meta| meta.is_object())
+            .cloned()
+            .unwrap_or_else(|| serde_json::json!({})),
+    )
 }
 
 pub const IGNORED_RESET_LINE: &str = "Squad ignored an implausible daily free-quota reset time. Retry later with the same limits (recommended); resume with squad -r and review a paid quote; or cancel and keep the saved session.";

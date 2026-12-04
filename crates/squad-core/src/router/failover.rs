@@ -24,6 +24,8 @@ pub(crate) fn try_next(
     {
         return Ok(false);
     }
+    let normalized = super::quota_pause::normalize(failure, group.accepted_at);
+    let failure = &normalized;
     let quota_reset = squad_protocol::free_quota::reset(failure);
     let quota = quota_reset.is_some();
     let quota_announced = squad_store::free_quota::active(tx, group.accepted_at)?.is_some();
@@ -456,7 +458,11 @@ pub(crate) fn try_next(
                         vec![Recipient::Me],
                         EnvelopePayload::SystemNotice(SystemNotice {
                             code: Text::new("FREE_QUOTA_EXHAUSTED").expect("code"),
-                            text: Text::diagnostic(squad_protocol::free_quota::line(reset)),
+                            text: Text::diagnostic(if super::quota_pause::fallback(failure) {
+                                failure.text.to_string()
+                            } else {
+                                squad_protocol::free_quota::line(reset)
+                            }),
                             work_id: Some(replacement.work_id),
                             debate_id: work.debate_id,
                             case_id: work.case_id,
