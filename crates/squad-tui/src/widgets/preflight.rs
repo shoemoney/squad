@@ -106,15 +106,20 @@ impl PreflightView {
                 match p.kind {
                     ContestKind::Tournament => {
                         let answers: u32 = (2..=n).sum();
+                        let ceiling = p.settings["worstCaseUsd"]
+                            .as_f64()
+                            .map_or_else(String::new, |usd| format!(" · full ceiling ${usd:.4}"));
                         if p.settings["jury"] == "peers" {
                             return format!(
-                                "jury peers · {n} voters · {answers} answer calls · {} voting calls · up to {} fallback/tie judge calls",
+                                "Participants judging · {answers} answer calls · {} voting calls · honorary judge only if needed ({} reserved attempts){ceiling}",
                                 p.settings["votingCalls"],
-                                n.saturating_sub(1)
+                                p.settings["honoraryJudgeReservedCalls"]
+                                    .as_u64()
+                                    .unwrap_or(u64::from(n.saturating_sub(1)) * 3)
                             );
                         }
                         format!(
-                            "{n} entrants · {answers} answer calls · {} judge calls",
+                            "{n} entrants · {answers} answer calls · {} judge calls{ceiling}",
                             n.saturating_sub(1)
                         )
                     }

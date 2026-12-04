@@ -202,7 +202,7 @@ impl HelpState {
                     "Choose two speakers and a separate judge; three different models are needed."
                 }
                 "$tournament" => {
-                    "Choose at least three entrants. Peer voting or a separate judge chooses winners."
+                    "Choose at least two entrants. Participants judging is the default, with an honorary judge only if needed."
                 }
                 _ => {
                     "Choose the participants after entering the material. The next preview checks the format and cost."

@@ -1431,14 +1431,14 @@ async fn stdio_peer_jury_argument_estimate_and_vote_export() {
             .contains("judge or peers")
     );
     let judge = session
-        .tool("squad_tournament_start", json!({"prompt":"Plan"}))
+        .tool(
+            "squad_tournament_start",
+            json!({"prompt":"Plan","jury":"judge"}),
+        )
         .await;
     session.tool("squad_contest_cancel", run_args(&judge)).await;
     let peer = session
-        .tool(
-            "squad_tournament_start",
-            json!({"prompt":"Plan","jury":"peers"}),
-        )
+        .tool("squad_tournament_start", json!({"prompt":"Plan"}))
         .await;
     assert!(peer["estimatedUsd"].as_f64().unwrap() > judge["estimatedUsd"].as_f64().unwrap());
     assert!(peer["reservedUsd"].as_f64().unwrap() > judge["reservedUsd"].as_f64().unwrap());

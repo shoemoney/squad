@@ -8,6 +8,8 @@ All notable changes to Squad will be documented in this file, following
 
 Changes since v0.9.0-beta.1.
 
+- Tournament defaults to participants judging, with an honorary judge only if needed. Add `@judge` or set MCP `jury: "judge"` for single-judge scoring. Tournament supports two or more entrants.
+
 ### Compatibility and scripting
 
 - **Changed:** Opening a beta session upgrades its database from schema 26 to 27. Back up the complete data directory while Squad is closed; restore that backup to return to the beta.

@@ -27,7 +27,7 @@ pub fn participation(p: &TournamentPeerRound) -> String {
         "Voters score other entries, never their own; unavailable ballots are excluded.".into()
     };
     format!(
-        "Entrants voted: {} valid ballot{}. {coverage} Scores use {}.",
+        "Participants judging: {} valid ballot{}. {coverage} Scores use {}.",
         p.actual_voters,
         if p.actual_voters == 1 { "" } else { "s" },
         p.rule.split(';').next().unwrap_or(&p.rule)
@@ -66,7 +66,9 @@ pub fn elimination(p: &TournamentPeerRound) -> String {
     if p.rule == "mean" || p.rule == "median" {
         format!("lowest {}", p.rule)
     } else {
-        p.rule.clone()
+        p.rule
+            .replace("judge fallback", "honorary judge fallback")
+            .replace("tie-break: judge", "tie-break: honorary judge")
     }
 }
 /// Use the committed ballot critiques, omitting the duplicated aggregate prefix.

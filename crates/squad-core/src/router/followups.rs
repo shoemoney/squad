@@ -462,7 +462,7 @@ pub fn resolve(
             {
                 "@peers"
             } else {
-                ""
+                "@judge"
             }
         ),
         FollowupMode::DebateRematch => format!(

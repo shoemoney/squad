@@ -38,7 +38,7 @@ pub(super) fn render(out: &mut String, payload: &EnvelopePayload) -> bool {
                         .collect::<Vec<_>>()
                         .join(", "),
                     if s.jury == TournamentJury::Peers {
-                        "peer voting".to_string()
+                        tournament_peer_jury(&s.judge_model, None)
                     } else {
                         format!("judge {}", s.judge_model)
                     },
@@ -51,7 +51,7 @@ pub(super) fn render(out: &mut String, payload: &EnvelopePayload) -> bool {
                 paragraph(
                     out,
                     &format!(
-                        "Jury: peers · {} voting calls · judge calls reserved for ties or quorum fallback",
+                        "Participants judging · {} voting calls · honorary judge only if needed",
                         p.base.settings["votingCalls"]
                     ),
                 );

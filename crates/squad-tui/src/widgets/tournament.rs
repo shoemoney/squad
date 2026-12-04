@@ -52,6 +52,7 @@ pub struct TournamentView {
     pub reason: Option<String>,
     pub judge_model: String,
     pub jury_rule: Option<String>,
+    pub honorary_judge: String,
     pub provider_details: Vec<String>,
     pub provider_details_expanded: bool,
     pub entrants: Vec<Entrant>,
@@ -164,7 +165,7 @@ pub fn render(
     let mut facts = vec![];
     if !view.judge_model.is_empty() {
         facts.push(if view.judge_model == "peers" {
-            "Peer voting · entrants score each other blind".into()
+            squad_protocol::tournament_peer_jury(&view.honorary_judge, None)
         } else {
             format!("Judge {}", view.judge_model)
         });

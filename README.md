@@ -154,7 +154,7 @@ The default chain ends in a saved PRD and reader. **Synthetic offline fixture.**
 | Mode | What you get |
 |:--|:--|
 | 🥊 Debate · `$debate` | Two members argue; an optional judge scores and rules. |
-| 🏆 Tournament · `$tournament` | Blind entries compete through elimination; peers or a judge rank them. |
+| 🏆 Tournament · `$tournament` | Blind entries compete through elimination. Participants judging is the default, with an honorary judge only if needed. Add `@judge` for a single judge. |
 | 🧊 Grill · `$grill` | Cross-examine a lead plan, then rebuild it. |
 | 📋 Census · `$census` | Find omissions in a plan, with a pause for your revision. |
 | ✅ Crosscheck · `$crosscheck` | Check a plan against a goal and challenge the findings. |

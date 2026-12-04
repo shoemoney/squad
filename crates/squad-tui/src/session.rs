@@ -2341,7 +2341,15 @@ impl Session {
                     // is a contest artifact, not a standalone case.ruling.
                     // Tune currently uses Standalone material for these jobs, so
                     // classify by the owning contest rather than case material.
-                    self.cases.insert(c.case_id, c.into());
+                    let mut view = crate::widgets::case::CaseView::from(c);
+                    if let Some(tournament) = c
+                        .contest_id
+                        .and_then(|id| self.tournaments.get(&id))
+                        .filter(|t| t.judge_model == "peers")
+                    {
+                        view.tournament_honorary_judge = Some(tournament.honorary_judge.clone());
+                    }
+                    self.cases.insert(c.case_id, view);
                 }
             }
             EnvelopePayload::CaseRuling(r) => {

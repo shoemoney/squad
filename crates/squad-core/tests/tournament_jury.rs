@@ -80,11 +80,11 @@ fn mean_median_and_per_entry_quorum() {
     assert_eq!(p.actual_voters, 2);
 }
 #[test]
-fn legacy_setup_and_ranking_omit_new_fields_on_roundtrip() {
+fn legacy_setup_reads_as_judge_and_ranking_still_omits_peer_fields() {
     let setup = serde_json::json!({"contestId":ContestId::new(),"promptMessageId":MessageId::new(),"prompt":"brief","entrants":roster(3),"judgeModel":"fixture/judge","totalRounds":2});
     let decoded: TournamentSetup = serde_json::from_value(setup.clone()).unwrap();
     assert_eq!(decoded.jury, TournamentJury::Judge);
-    assert_eq!(serde_json::to_value(decoded).unwrap(), setup);
+    assert_eq!(serde_json::to_value(decoded).unwrap()["jury"], "judge");
     let ranking = serde_json::json!({"contestId":ContestId::new(),"caseId":CaseId::new(),"round":1,"replay":0,"ranking":[]});
     let decoded: TournamentRanking = serde_json::from_value(ranking.clone()).unwrap();
     assert_eq!(serde_json::to_value(decoded).unwrap(), ranking);
@@ -255,4 +255,22 @@ fn peer_call_budget_covers_only_allowed_attempts_and_grows_with_rounds() {
     assert_eq!(call_counts(3), (13, 34));
     assert_eq!(call_counts(4), (24, 63));
     assert_eq!(call_counts(6), (55, 145));
+}
+
+#[test]
+fn small_rosters_use_every_other_entrant_without_self_votes() {
+    for k in 2..=4 {
+        let members = roster(k);
+        let mut full = poll(k, k);
+        assert!(tally(&mut full, &members, &members));
+        assert!(full.scores.iter().all(|score| score.ballots == k - 1));
+        assert!(full.ballots.iter().all(|ballot| {
+            ballot
+                .labels
+                .iter()
+                .all(|(_, entrant)| entrant != &ballot.voter)
+        }));
+        let mut missing = poll(k, 1);
+        assert!(!tally(&mut missing, &members, &members));
+    }
 }

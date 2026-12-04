@@ -574,9 +574,10 @@ fn run_id(raw: &str) -> Result<EventId, BackendError> {
 
 fn tournament_command(args: &StartArgs) -> Result<String, BackendError> {
     let mut raw = room_command(&args.prompt, args.participants.as_deref(), true)?;
-    match args.jury.as_deref().unwrap_or("judge") {
-        "judge" => {}
-        "peers" => raw.push_str(" @peers"),
+    match args.jury.as_deref() {
+        None => {}
+        Some("judge") => raw.push_str(" @judge"),
+        Some("peers") => raw.push_str(" @peers"),
         _ => {
             return Err(BackendError::new(
                 ErrorCode::INVALID_COMMAND,
@@ -617,7 +618,7 @@ fn room_command(
                 }
                 mentions.push(format!("@{nick}"));
             }
-            if mentions.len() < if tournament { 3 } else { 1 } {
+            if mentions.len() < if tournament { 2 } else { 1 } {
                 return Err(BackendError::new(
                     if tournament {
                         ErrorCode::TOURNAMENT_ENTRANTS_REQUIRED
@@ -627,7 +628,7 @@ fn room_command(
                     format!(
                         "Selected {} participants; at least {} {} required. Edit the participant list and retry, or cancel.",
                         mentions.len(),
-                        if tournament { 3 } else { 1 },
+                        if tournament { 2 } else { 1 },
                         if tournament {
                             "tournament entrants are"
                         } else {
@@ -849,11 +850,19 @@ impl<'a> Run<'a> {
             "usage": activity.usage,
             "errors": self.errors,
         });
-        if let Some(p) = self.preflight
-            && p.settings["jury"] == "peers"
-        {
-            summary["jury"] = "peers".into();
-            summary["votingCalls"] = p.settings["votingCalls"].clone();
+        if let Some(p) = self.preflight {
+            summary["jury"] = p
+                .settings
+                .get("jury")
+                .cloned()
+                .unwrap_or_else(|| json!("judge"));
+            if summary["jury"] == "peers" {
+                summary["votingCalls"] = p.settings["votingCalls"].clone();
+                summary["honoraryJudgeCallsOnlyIfNeeded"] =
+                    p.settings["honoraryJudgeCalls"].clone();
+                summary["honoraryJudgeReservedCallsOnlyIfNeeded"] =
+                    p.settings["honoraryJudgeReservedCalls"].clone();
+            }
             summary["modelCalls"] = p.estimate.model_calls.into();
         }
         summary

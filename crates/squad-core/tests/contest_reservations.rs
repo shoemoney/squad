@@ -1012,3 +1012,31 @@ async fn run09_nancy_prices_offer_a_computed_version_within_six_dollars() {
     }
     room.shutdown().await.unwrap();
 }
+
+#[tokio::test]
+async fn twelve_paid_entrants_compare_default_and_single_judge_ceilings() {
+    let mut f = Fixture::new(10_000.).await;
+    let agent = f.config.agents[0].clone();
+    f.config.agents = (0..12)
+        .map(|i| config::AgentConfig {
+            nick: format!("member{i}").parse().unwrap(),
+            ..agent.clone()
+        })
+        .collect();
+    let single = f
+        .quote(&[], "@all $tournament Design a bridge @judge")
+        .await
+        .unwrap();
+    let peers = f
+        .quote(&[], "@all $tournament Design a bridge")
+        .await
+        .unwrap();
+    println!(
+        "12 paid entrants: single judge ${:.6}; participants judging ${:.6}",
+        single.worst_case, peers.worst_case
+    );
+    assert_eq!(single.calls, 88);
+    assert_eq!(peers.calls, 209);
+    assert!(peers.worst_case > single.worst_case);
+    assert!(f.fake.captured_bodies().await.is_empty());
+}

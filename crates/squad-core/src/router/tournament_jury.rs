@@ -124,7 +124,7 @@ pub fn tally(p: &mut TournamentPeerRound, entrants: &[MemberNick], roster: &[Mem
                 }
             }
             let eligible = roster.iter().filter(|v| *v != n).count();
-            if values.len() < eligible.div_ceil(2).max(2) {
+            if values.len() < eligible.div_ceil(2).max(eligible.min(2)) {
                 quorum = false;
             }
             let med = median(&values);
@@ -216,6 +216,9 @@ pub fn advance(
         } else if tied(&p).len() > 1 {
             p.rule.push_str("; tie-break: judge");
         } else {
+            return complete(tx, group, id, s, setup, pack, &p, None);
+        }
+        if !bindings.contains_key("judge") {
             return complete(tx, group, id, s, setup, pack, &p, None);
         }
         persist(tx, s, &p)?;
@@ -498,15 +501,12 @@ fn complete(
             order.retain(|n| n != loser);
             order.push(loser.clone());
         }
-    } else if p.rule.starts_with("judge fallback") {
-        // No valid peer quorum and no judge: never invent an elimination.
-        let mut s = s.clone();
-        let old = s.state_version;
-        s.state_version = s.state_version.saturating_add(1);
-        s.state = TournamentStatus::Failed;
-        s.terminal_reason = Some("Peer quorum missing and fallback judge unavailable".into());
-        return gate::save(tx, group, id, &s, Some(old));
-    } else if ties.len() > 1 {
+    } else if p.rule.starts_with("judge fallback") || ties.len() > 1 {
+        let candidates = if p.rule.starts_with("judge fallback") {
+            &s.survivors
+        } else {
+            &ties
+        };
         let previous:Option<String>=tx.query_row("SELECT payload FROM events WHERE kind='tournament.ranking' AND json_extract(payload,'$.contestId')=? AND json_extract(payload,'$.round')=? ORDER BY seq DESC LIMIT 1",params![s.contest_id.to_string(),s.round.saturating_sub(1)],|r|r.get(0)).optional()?;
         let previous = previous
             .map(|raw| serde_json::from_str::<TournamentRanking>(&raw))
@@ -521,14 +521,11 @@ fn complete(
                     .collect()
             })
             .unwrap_or_default();
-        let (loser, deciding_rule) =
-            backup_loser(&ties, &setup.entrants, &previous_scores).ok_or_else(gate::invalid)?;
+        let (loser, deciding_rule) = backup_loser(candidates, &setup.entrants, &previous_scores)
+            .ok_or_else(gate::invalid)?;
         order.retain(|n| n != &loser);
         order.push(loser);
-        p.rule = p.rule.replace(
-            "tie-break: judge",
-            &format!("tie-break: judge unavailable; {deciding_rule}"),
-        );
+        p.rule = format!("{}; honorary judge unavailable; {deciding_rule}", p.rule);
     }
     let (w, _, _) = current(tx, s)?;
     let entries = squad_store::tournaments::entries(tx, s.contest_id, s.round, s.replay)?;

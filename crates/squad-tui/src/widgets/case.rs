@@ -28,6 +28,7 @@ pub struct CaseView {
     pub warning: Option<String>,
     pub failure: Option<String>,
     pub debate_status: Option<squad_protocol::DebateStatus>,
+    pub tournament_honorary_judge: Option<String>,
     pub tournament_ranking: Option<squad_protocol::TournamentRanking>,
     pub settled: bool,
 }
@@ -45,6 +46,7 @@ impl From<&CaseOpened> for CaseView {
             failure: None,
             debate_status: None,
             tournament_ranking: None,
+            tournament_honorary_judge: None,
             settled: false,
         }
     }
@@ -85,32 +87,36 @@ pub fn render(view: &CaseView, area: Rect, buf: &mut Buffer, palette: &Palette) 
         .fg(palette.chrome())
         .add_modifier(Modifier::BOLD);
     let body = Style::default();
-    out.heading = c.line(
-        &format!(
-            "{} {} · @judge · Judge: {}",
-            if view.collapsed { "▸" } else { "▾" },
-            if view.original_verdict.is_some() {
-                "Accepted verdict"
-            } else if view.tournament_ranking.is_some() {
-                "Judged"
-            } else if view.settled {
-                "Judging ended"
-            } else if view.failure.is_some() {
-                "Judging failed"
-            } else if let Some(status) = &view.debate_status {
-                match status {
-                    squad_protocol::DebateStatus::Judging => "Judging",
-                    squad_protocol::DebateStatus::RoundRunning
-                    | squad_protocol::DebateStatus::RoundCommitting => "Debate in progress",
-                    _ => "Debate",
-                }
-            } else {
-                "Judging"
-            },
-            view.judge_name
-        ),
-        accent,
-    );
+    let status = if view.original_verdict.is_some() {
+        "Accepted verdict"
+    } else if view.tournament_ranking.is_some() {
+        "Judged"
+    } else if view.settled {
+        "Judging ended"
+    } else if view.failure.is_some() {
+        "Judging failed"
+    } else if let Some(status) = &view.debate_status {
+        match status {
+            squad_protocol::DebateStatus::Judging => "Judging",
+            squad_protocol::DebateStatus::RoundRunning
+            | squad_protocol::DebateStatus::RoundCommitting => "Debate in progress",
+            _ => "Debate",
+        }
+    } else {
+        "Judging"
+    };
+    let jury = if let Some(judge) = &view.tournament_honorary_judge {
+        let rule = view
+            .tournament_ranking
+            .as_ref()
+            .and_then(|r| r.peer.as_ref())
+            .map(|peer| peer.rule.as_str());
+        squad_protocol::tournament_peer_jury(judge, rule)
+    } else {
+        format!("{status} · @judge · Judge: {}", view.judge_name)
+    };
+    let arrow = if view.collapsed { "▸" } else { "▾" };
+    out.heading = c.line(&format!("{arrow} {jury}"), accent);
     if view.collapsed {
         out.content_height = c.row;
         return out;
