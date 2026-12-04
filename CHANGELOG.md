@@ -42,7 +42,7 @@ Changes since v0.9.0-beta.1.
 
 ### Money and limits
 
-- **Fixed:** Supply approved paid model capabilities to retained executor inputs.
+- **Fixed:** Keep executor model capabilities aligned after ordinary failover, quota pauses, and approved paid continuation.
 - **Fixed:** Prevent manual retry from duplicating a saved replacement reply.
 - **Fixed:** Keep Patch authors eligible after an account quota pause.
 

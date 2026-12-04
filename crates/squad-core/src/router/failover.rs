@@ -406,11 +406,22 @@ pub(crate) fn try_next(
         if let Some(bound) = meta.get("frozenInputBound") {
             replacement_meta["frozenInputBound"] = bound.clone();
         }
-        replacement_meta["failedModels"] = serde_json::json!(tried);
-        if quota {
-            replacement_meta
-                .as_object_mut()
-                .map(|m| m.remove("failedModels"));
+        // The granted substitution is an execution capability, not evidence
+        // that the account-quota failure exhausted this physical model.
+        if !quota {
+            replacement_meta["substitutedModel"] = serde_json::json!(model);
+            replacement_meta["failedModels"] = serde_json::json!(tried);
+        } else {
+            if let Some(substituted) = meta.get("substitutedModel") {
+                replacement_meta["substitutedModel"] = substituted.clone();
+            } else if meta.get("failedModels").is_some() || meta.get("fallbackData").is_some() {
+                // Upgrade retained pre-marker fallbacks using their already
+                // admitted current binding, without changing that binding.
+                replacement_meta["substitutedModel"] = serde_json::json!(binding.model);
+            }
+            if let Some(failed) = meta.get("failedModels") {
+                replacement_meta["failedModels"] = failed.clone();
+            }
         }
         replacement_meta["fallbackBudgetMicros"] = serde_json::json!(fallback_budget);
         if let Some(data) = fallback_data {

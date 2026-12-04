@@ -154,10 +154,10 @@ impl HistoryReader for BoundHistory {
             let paid = self.store.call(move |db| {
                 let Some((work, binding)) = squad_store::work::template(db, id)? else { return Ok(None); };
                 if work.kind.new_mode_kind().is_none() { return Ok(None); }
-                let fallback: Option<String> = db.query_row("SELECT json_extract(scheduling_meta,'$.fallbackData') FROM work WHERE work_id=?",[id.to_string()],|row|row.get(0))?;
-                Ok(Some((work.contest_id, binding, fallback)))
+                let (fallback, substituted): (Option<String>,Option<String>) = db.query_row("SELECT json_extract(scheduling_meta,'$.fallbackData'),json_extract(scheduling_meta,'$.substitutedModel') FROM work WHERE work_id=?",[id.to_string()],|row|Ok((row.get(0)?,row.get(1)?)))?;
+                Ok(Some((work.contest_id, binding, fallback, substituted)))
             }).map_err(|_| ReaderError::NotRunnable)?;
-            let Some((contest, binding, fallback)) = paid else {
+            let Some((contest, binding, fallback, substituted)) = paid else {
                 return Ok(history);
             };
             let Ok(mut frozen) = serde_json::from_str::<serde_json::Value>(&entry.content) else {
@@ -178,13 +178,15 @@ impl HistoryReader for BoundHistory {
                 .and_then(serde_json::Value::as_str)
                 .map(str::to_owned);
             let has_model = frozen.get("model").is_some();
+            let admitted_substitution = substituted.is_some();
+            let source_model = substituted.or(original);
             let model = self.store.call(move |db| {
                 use rusqlite::OptionalExtension;
                 let Some(contest) = contest else { return Ok(None); };
                 let mapping: Option<String> = db.query_row("SELECT map_json FROM contest_private_maps WHERE contest_id=? AND scope_key='quota.paid'",[contest.to_string()],|row|row.get(0)).optional()?;
                 let mapping: std::collections::BTreeMap<String,String> = mapping.map(|raw|serde_json::from_str(&raw)).transpose()?.unwrap_or_default();
-                let approved = retained_fallback || match original {
-                    Some(original) => mapping.get(&original).is_some_and(|paid| paid == binding.model.as_str()),
+                let approved = retained_fallback || match source_model {
+                    Some(source) => (admitted_substitution && source == binding.model.as_str()) || mapping.get(&source).is_some_and(|paid| paid == binding.model.as_str()),
                     None => mapping.values().any(|paid| paid == binding.model.as_str()),
                 };
                 if !approved { return Ok(None); }
