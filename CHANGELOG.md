@@ -8,6 +8,8 @@ All notable changes to Squad will be documented in this file, following
 
 Changes since v0.9.0-beta.1.
 
+- **Fixed:** Quota resets use the original durable receipt across replay and backward clock changes; legacy implausible resets stay ignored and produce explicit retry/resume/cancel advice.
+
 - **Fixed:** Missing or legacy price-class evidence permits only models that are free now; paid execution requires a recorded paid choice or a fresh explicit approval.
 
 - **Fixed:** Unsent transport failures release holds at zero; lost request IDs finalize after five minutes as visible conservative estimates, with live budget updates and automatic correction by late receipts.

@@ -662,7 +662,7 @@ impl OpenRouterClient {
                 meta["quota_reset_ms"] = json!(reset);
             }
         }
-        let mut error = self.provider_error(&value, Some(status), &raw);
+        let mut error = self.provider_error_at(&value, Some(status), &raw, received_ms);
         if status == 402
             && retry_after.is_some()
             && value
