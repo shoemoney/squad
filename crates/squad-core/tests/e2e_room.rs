@@ -494,6 +494,27 @@ async fn alias_failure_degrades_one_member_and_persists_billed_probes_and_catalo
     use wiremock::matchers::body_partial_json;
     let mut f = Fixture::new().await;
     f.config.ping.enabled = false; // Explicitly exercise the opt-out legacy degradation path.
+    // This test exercises a sent alias probe, which must have a held catalog price.
+    let models = f
+        .config
+        .agents
+        .iter()
+        .map(|a| a.model.clone())
+        .chain(std::iter::once(f.config.judge.model.clone()))
+        .chain(std::iter::once("~fixture/offline-latest".into()))
+        .map(|id| {
+            serde_json::json!({"id":id,"context_length":1000000,
+            "top_provider":{"max_completion_tokens":65536},
+            "supported_parameters":["reasoning","response_format","structured_outputs"],
+            "pricing":{"prompt":"0.000001","completion":"0.000002"}})
+        })
+        .collect::<Vec<_>>();
+    Mock::given(method("GET"))
+        .and(path("/api/v1/models"))
+        .respond_with(ResponseTemplate::new(200).set_body_json(serde_json::json!({"data":models})))
+        .with_priority(2)
+        .mount(&f.fake.server)
+        .await;
     f.config.agents[0].model = "~fixture/offline-latest".into();
     Mock::given(method("POST"))
         .and(path("/api/v1/chat/completions"))

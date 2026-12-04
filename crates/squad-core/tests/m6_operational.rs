@@ -483,6 +483,27 @@ async fn delayed_receipt_survives_clear_and_reopen_with_its_original_attempt() {
 #[tokio::test]
 async fn work_receipt_sweeper_preserves_startup_probe_ownership() {
     let mut f = Fixture::new().await;
+    // This test exercises a sent alias probe, which must have a held catalog price.
+    let models = f
+        .config
+        .agents
+        .iter()
+        .map(|a| a.model.clone())
+        .chain(std::iter::once(f.config.judge.model.clone()))
+        .chain(std::iter::once("~fixture/member0-alias".into()))
+        .map(|id| {
+            serde_json::json!({"id":id,"context_length":1000000,
+            "top_provider":{"max_completion_tokens":65536},
+            "supported_parameters":["reasoning","response_format","structured_outputs"],
+            "pricing":{"prompt":"0.000001","completion":"0.000002"}})
+        })
+        .collect::<Vec<_>>();
+    Mock::given(method("GET"))
+        .and(path("/api/v1/models"))
+        .respond_with(ResponseTemplate::new(200).set_body_json(serde_json::json!({"data":models})))
+        .with_priority(2)
+        .mount(&f.fake.server)
+        .await;
     f.config.agents[0].model = "~fixture/member0-alias".into();
     f.fake.completions(vec![streaming("healthy", "stop")]).await;
     Mock::given(method("POST"))

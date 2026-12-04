@@ -454,6 +454,15 @@ fn unpriceable_candidate_does_not_block_a_later_eligible_replacement() {
 
 #[test]
 fn quota_mid_mode_keeps_every_isolated_step_and_resumes_only_after_reset() {
+    quota_mid_mode_cases(false);
+}
+
+#[test]
+fn lowercase_daily_reset_persists_barrier_and_prevents_another_free_lease() {
+    quota_mid_mode_cases(true);
+}
+
+fn quota_mid_mode_cases(lowercase_headers: bool) {
     let names = validation::schema::<WorkKind>()["enum"]
         .as_array()
         .unwrap()
@@ -523,7 +532,12 @@ fn quota_mid_mode_keeps_every_isolated_step_and_resumes_only_after_reset() {
                 let mut failure = super::super::error(code,"fixture exhausted repair or cut-off");
                 let reset = group.accepted_at + chrono::Duration::hours(12);
                 failure.provider_status = Some(429);
-                failure.provider_message = Some(serde_json::json!({"error":{"code":429,"message":"Rate limit exceeded: free-models-per-day-high-balance.","metadata":{"limit_source":"openrouter_free_tier_daily","quota_reset_ms":reset.timestamp_millis()}}}).to_string());
+                let metadata = if lowercase_headers {
+                    serde_json::json!({"limit_source":"openrouter_free_tier_daily","headers":{"x-ratelimit-reset":reset.timestamp_millis().to_string()}})
+                } else {
+                    serde_json::json!({"limit_source":"openrouter_free_tier_daily","quota_reset_ms":reset.timestamp_millis()})
+                };
+                failure.provider_message = Some(serde_json::json!({"error":{"code":429,"message":"Quota reached","metadata":metadata}}).to_string());
                 failure.work_id=Some(work.work_id);
                 failure.contest_id=Some(contest);
                 failure.case_id=work.case_id;
