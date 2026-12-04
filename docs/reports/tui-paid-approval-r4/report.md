@@ -1,0 +1,42 @@
+# Live paid review consumers and warning follow-up
+
+This round follows the independent `fix-check-words.md` audit pinned at
+4672a994e. The stale-panel selector and guided footer matrix are retained.
+The user assigned the remaining navigation gates, paid F1 plan selection and
+changed-stage warning projection to this lane. Transcript-focus Enter dispatch
+remains with the wick owner; Session::reduce, billing/budget and retired-model
+chooser remain outside scope. No Core warning producer is edited.
+
+## Navigation
+
+Baseline live_review_navigation: 16 failed, 4 live controls passed at 80x24/120x36.
+The patch routes the six navigation gates and restored-intent bridge through
+App::cost_review; authoritative data and billing fallback remain untouched.
+The complete raw-reader classification is in raw-preflight-readers.md.
+The offline scripted controller journey covers pause, actual reset turnover,
+Complete, a fresh guided request, palette insertion and session-switch request.
+It does not claim Core/provider resumption or destination-store opening.
+The user replaced the starvation-prone quiet-lock rule with private slot b,
+nice 15/jobs 6, no CI compile in progress and load below 28.
+Cold build completed under that policy. After the patch, live_review_navigation
+passes all 20 tests; the four live controls still block navigation appropriately.
+Evidence: /tmp/paid-r4-baseline.log and /tmp/paid-r4-navigation-green.log.
+
+## Paid F1 plan selection
+
+Pending validation.
+
+## Changed-stage warning keys
+
+Pending validation.
+
+## Remaining owned spending words
+
+Pending validation.
+
+## Checks and limits
+
+The previous whole-crate check at 7aced4b87 ran 181 targets: 1496 passed,
+7 failed, 14 ignored. Its failures are recorded in the r3 check receipt and are
+not claimed fixed by this round. No generated inventory/source-lock files are
+regenerated. No real provider calls, real keys or real .env reads are used.
