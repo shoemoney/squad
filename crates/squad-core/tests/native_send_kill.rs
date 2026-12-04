@@ -1646,6 +1646,18 @@ fn provider_id_committed_before_process_death_never_authorizes_retry() {
     {
         let tx = db.transaction().unwrap();
         squad_store::leases::recover(&tx, true, chrono::Utc::now()).unwrap();
+        let (spent, reserved, unknown): (i64, i64, i64) = tx
+            .query_row(
+                "SELECT SUM(spent_micros), SUM(reserved_micros), SUM(unknown_calls) FROM spend_daily",
+                [],
+                |row| Ok((row.get(0)?, row.get(1)?, row.get(2)?)),
+            )
+            .unwrap();
+        assert_eq!(
+            (spent, reserved, unknown),
+            (0, start.reserved_micros as i64, 1)
+        );
+        assert_hold_invariant(&tx);
         tx.commit().unwrap();
     }
     let estimated = finalize_unknown(

@@ -148,6 +148,7 @@ fn recover_matching(
             if let Some(contest) = failure.contest_id {
                 db.execute("INSERT INTO contest_private_maps(contest_id,scope_key,map_json) SELECT contest_id,'resultUnknown',?1 FROM contests WHERE contest_id=?2 AND kind!='tournament' ON CONFLICT(contest_id,scope_key) DO NOTHING",params![serde_json::json!({"workId":work_id,"error":failure,"newProviderStartsPaused":true}).to_string(),contest.to_string()])?;
             }
+            crate::accounting::release_unstarted_work(db, work_id)?;
             recovered.push(work_id);
             continue;
         }
