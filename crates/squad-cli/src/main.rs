@@ -513,12 +513,15 @@ fn run(mut cli: Cli) -> Result<u8, CliFailure> {
                     }
                     let rows = squad_cli::sessions::list(&root).map_err(|e| CliFailure { code: e.code, message: e.message })?;
                     let name = rows.iter().find(|r| r.id == session.id).map(|r| r.name.as_str()).unwrap_or(id);
-                    eprintln!("{}", human_text(&format!("Delete session {name} ({})? {}\n{}\nType delete to confirm; Enter keeps it:", session.id, if *with_files { "Also remove session directory files." } else { "Keep saved files." }, squad_cli::sessions::files_location(&root, &session.id))));
+                    eprintln!("{}", human_text(&format!("Delete session {name} ({})? {}\n{}\n1. Keep (recommended)\n2. Delete conversation (spending ledger kept)\nType 2 or delete to confirm; Enter keeps it:", session.id, if *with_files { "Also remove session directory files." } else { "Keep saved files." }, squad_cli::sessions::files_location(&root, &session.id))));
                     let mut answer = String::new();
                     std::io::stdin().read_line(&mut answer).map_err(|e| e.to_string())?;
-                    if answer.trim() != "delete" { return Ok(0); }
+                    if !matches!(answer.trim(), "2" | "delete") { return Ok(0); }
                 }
-                squad_cli::sessions::delete(&root, id, *with_files)
+                squad_cli::sessions::delete(&root, id, *with_files).map_err(|error| {
+                    let outcome = squad_cli::sessions::deletion_error_outcome(&root, &session.id, error.message);
+                    squad_core::room::RoomError::new(error.code, outcome.notice(&session.id, *with_files))
+                })
             }
             _ => Ok(String::new()),
         }.map_err(|e| CliFailure { code: e.code, message: e.message })?;

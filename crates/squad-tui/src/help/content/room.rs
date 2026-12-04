@@ -188,7 +188,7 @@ pub static Settings: HelpTopic = HelpTopic {
 pub static Sessions: HelpTopic = HelpTopic {
     id: "sessions",
     title: "Sessions",
-    summary: "List saved sessions with /sessions or Ctrl+P then Sessions. Up/Down selects; Enter switches. Press r to rename (Enter saves, Esc cancels; empty names are refused). Press d or Delete to delete: Keep is selected first. Conversation deletion keeps saved files; a separate option also removes session directory files. Exports elsewhere stay at their chosen paths. Daily spend is retained. Switch rooms before deleting the currently open session. Finish or /stop active work and cancel pending plans first. Drafts stay with their session while this app is open. Esc / q close without switching.",
+    summary: "List saved sessions with /sessions or Ctrl+P then Sessions. Up/Down selects; Enter switches. Press r to rename (Enter saves, Esc cancels; empty names are refused). Press d or Delete to delete: Keep is selected first. Conversation deletion keeps saved files; a separate option also removes session directory files. Exports elsewhere stay at their chosen paths. Daily spend is retained. Deleting the open session first opens a new empty session. Keep is recommended; Esc keeps the conversation. Running or paused work must stop first. Finish or /stop active work and cancel pending plans first. Drafts stay with their session while this app is open. Esc / q close without switching.",
     keys: super::super::bindings::RECOVERY_KEYS,
     commands: &[("/sessions", "List and switch sessions")],
     tips: &[],

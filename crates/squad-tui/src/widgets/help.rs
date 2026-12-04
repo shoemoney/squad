@@ -509,6 +509,7 @@ impl HelpState {
         }
         if routed == HelpContext::Sessions {
             help.notice = app.session_picker.as_ref().map(|picker| match picker.edit {
+                crate::session_picker::PickerEdit::Busy { .. } => "Work must stop before deletion. Back is recommended; Up/Down chooses Stop work; Enter selects; Esc goes back. Nothing is deleted by this menu.",
                 crate::session_picker::PickerEdit::Browse => "Sessions: Up/Down choose; Enter switches; r renames; d deletes; Esc returns.",
                 crate::session_picker::PickerEdit::Rename { .. } => "Rename session: Enter saves; Esc cancels; Ctrl+U clears. Close help to edit the preserved name.",
                 crate::session_picker::PickerEdit::Delete { .. } => "Delete session: Keep is recommended. Up/Down chooses; Enter confirms the selected choice; Esc keeps the session.",

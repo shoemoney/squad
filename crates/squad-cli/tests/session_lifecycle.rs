@@ -842,7 +842,12 @@ mod containment {
         assert_eq!(status.exit_code(), 0);
         let bytes = capture.join().unwrap();
         let text = String::from_utf8_lossy(&bytes);
-        assert!(text.contains("Type delete to confirm"), "{text:?}");
+        assert!(
+            text.contains("1. Keep (recommended)")
+                && text.contains("2. Delete conversation")
+                && text.contains("Enter keeps it"),
+            "{text:?}"
+        );
         assert!(
             !text.contains('\u{1b}'),
             "terminal escape from filesystem path: {text:?}"

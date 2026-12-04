@@ -1221,7 +1221,13 @@ async fn setup_quota_fixtures_preserve_plain_daily_and_mixed_availability_eviden
 #[tokio::test]
 async fn delete_only_open_session_lands_in_new_room_and_archives_ledger() {
     use squad_tui::session_picker::{SessionDestination, SessionNavigation, navigate};
-    for others in [false, true] {
+    for (others, files, partial) in [
+        (false, false, false),
+        (false, true, false),
+        (true, false, false),
+        (true, true, false),
+        (true, true, true),
+    ] {
         let root = tempfile::tempdir().unwrap();
         let server = offline::OfflineServer::start("happy", 0, 0).await.unwrap();
         let first = squad_cli::sessions::select(root.path(), None, true).unwrap();
@@ -1254,10 +1260,28 @@ async fn delete_only_open_session_lands_in_new_room_and_archives_ledger() {
         let db = squad_store::open(first.data_dir.join("squad.db")).unwrap();
         db.execute_batch("INSERT OR REPLACE INTO spend_daily(day,spent_micros,reserved_micros,unknown_calls) VALUES ('2026-12-04',42,0,0);").unwrap();
         drop(db);
+        std::fs::write(first.data_dir.join("saved.md"), "keep only when requested").unwrap();
         let nav = squad_cli::sessions::Navigation {
             config: config.clone(),
             root: root.path().into(),
         };
+        assert!(matches!(
+            nav.delete_outcome(&first.id, true),
+            squad_tui::session_picker::DeletionOutcome::Kept(_)
+        ));
+        let refused = std::process::Command::new(env!("CARGO_BIN_EXE_squad"))
+            .env_clear()
+            .env("HOME", root.path())
+            .env("PATH", "/usr/bin:/bin")
+            .args(["--env-file", "/dev/null", "--data-dir"])
+            .arg(root.path())
+            .args(["sessions", "delete", &first.id, "--yes", "--with-files"])
+            .output()
+            .unwrap();
+        assert!(!refused.status.success());
+        assert!(String::from_utf8_lossy(&refused.stderr).contains("Nothing deleted"));
+        assert!(first.data_dir.join("saved.md").exists());
+        assert!(current.try_state().await.is_ok());
         let requests_before = server.all_http_requests();
         let mut invalid = config.clone();
         invalid.judge.model = "fixture/missing-destination-model".into();
@@ -1267,19 +1291,26 @@ async fn delete_only_open_session_lands_in_new_room_and_archives_ledger() {
                 &SessionDestination::New,
                 invalid,
                 &current,
-                Some((&first.id, false))
+                Some((&first.id, files))
             )
             .await
             .is_err()
         );
         assert!(current.try_state().await.is_ok());
         assert_eq!(nav.list().unwrap().len(), if others { 2 } else { 1 });
+        let reader = partial.then(|| {
+            let reader = squad_store::open(first.data_dir.join("squad.db")).unwrap();
+            reader
+                .execute_batch("BEGIN; SELECT * FROM events;")
+                .unwrap();
+            reader
+        });
         let (id, next_config, room, notice, deleted) = navigate(
             &nav,
             &SessionDestination::New,
             config.clone(),
             &current,
-            Some((&first.id, false)),
+            Some((&first.id, files)),
         )
         .await
         .unwrap();
@@ -1289,21 +1320,28 @@ async fn delete_only_open_session_lands_in_new_room_and_archives_ledger() {
             "new destination must not contact the provider"
         );
         assert!(deleted);
+        assert_eq!(first.data_dir.join("saved.md").exists(), !files || partial);
         assert_ne!(id, first.id);
         assert_eq!(next_config.agents, config.agents);
         assert_eq!(next_config.budget, config.budget);
-        assert!(notice.unwrap().contains("spending ledger kept"));
+        assert!(notice.unwrap().contains(if partial {
+            "Conversation deleted"
+        } else {
+            "spending ledger kept"
+        }));
         let rows = nav.list().unwrap();
         assert_eq!(rows.len(), if others { 2 } else { 1 });
         assert!(rows.iter().any(|row| row.id == id));
         assert!(!rows.iter().any(|row| row.id == first.id));
-        let ledger = squad_store::open(
+        let ledger_path = if partial {
+            first.data_dir.join("squad.db")
+        } else {
             root.path()
                 .join("deleted-sessions")
                 .join(&first.id)
-                .join("ledger.db"),
-        )
-        .unwrap();
+                .join("ledger.db")
+        };
+        let ledger = squad_store::open(ledger_path).unwrap();
         assert_eq!(
             squad_store::accounting::daily(&ledger, "2026-12-04")
                 .unwrap()
@@ -1319,5 +1357,6 @@ async fn delete_only_open_session_lands_in_new_room_and_archives_ledger() {
                 .all(|e| !matches!(e.content, EnvelopePayload::UserMessage(_)))
         );
         room.shutdown().await.unwrap();
+        drop(reader);
     }
 }

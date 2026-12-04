@@ -1971,6 +1971,19 @@ impl App {
     }
     /// Interrupt work before considering application exit. Stored results are durable;
     /// only a local draft or an unfinished export needs discard confirmation.
+    pub(crate) fn stop_for_session_deletion(&mut self) {
+        if self.awaiting_ack {
+            self.interrupt_pending = true;
+        } else if let Some(plan) = self.session.snapshot.preflights.first() {
+            self.preflight_cancel_pending = true;
+            self.preflight_restore_pending =
+                !matches!(plan, PendingPreflight::Debate(plan) if plan.judge_only);
+            let request = actions::preflight(plan, false);
+            self.queue(request);
+        } else {
+            self.queue(actions::stop());
+        }
+    }
     pub fn interrupt(&mut self) {
         self.guided_chain_review = None;
         self.retire_prd_stage_admissions();

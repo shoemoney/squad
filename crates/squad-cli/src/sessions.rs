@@ -1583,6 +1583,52 @@ impl Drop for StartupAllocation {
     }
 }
 
+/// Classify an error by durable retirement, never by a receipt's existence.
+pub fn deletion_error_outcome(
+    root: &Path,
+    id: &str,
+    error: String,
+) -> squad_tui::session_picker::DeletionOutcome {
+    use squad_tui::session_picker::DeletionOutcome;
+    let dir = root.join("sessions").join(id);
+    if managed_directory(&root.join("sessions"), false).is_err() || managed_session(&dir).is_err() {
+        return DeletionOutcome::Unknown(error);
+    }
+    if let Ok(committed) = squad_store::session_lifecycle::delete_committed(&dir) {
+        return if committed {
+            DeletionOutcome::Retired(error)
+        } else if squad_store::session_lifecycle::interrupted_deletion(&dir) {
+            DeletionOutcome::Unknown(error)
+        } else {
+            DeletionOutcome::Kept(error)
+        };
+    }
+    let archive_root = root.join("deleted-sessions");
+    let archive = archive_root.join(id);
+    let ledger = archive.join("ledger.db");
+    let archived = managed_directory(&archive_root, false).is_ok()
+        && managed_directory(&archive, false).is_ok()
+        && managed_file(&ledger).is_ok()
+        && Connection::open_with_flags(&ledger, rusqlite::OpenFlags::SQLITE_OPEN_READ_ONLY)
+            .and_then(|db| {
+                db.query_row(
+                    "SELECT deleted FROM session_lifecycle WHERE singleton=1",
+                    [],
+                    |row| row.get::<_, bool>(0),
+                )
+            })
+            .unwrap_or(false);
+    if archived
+        && std::fs::symlink_metadata(&dir).is_err_and(|e| e.kind() == std::io::ErrorKind::NotFound)
+    {
+        DeletionOutcome::Deleted
+    } else if archived {
+        DeletionOutcome::Retired(error)
+    } else {
+        DeletionOutcome::Unknown(error)
+    }
+}
+
 /// In-room navigation shares CLI selection and the recoverable session index.
 pub struct Navigation {
     pub config: squad_protocol::SquadConfig,
@@ -1642,6 +1688,13 @@ impl squad_tui::session_picker::SessionNavigation for Navigation {
             .map(|_| ())
             .map_err(|e| e.message)
     }
+    fn delete_outcome(&self, id: &str, files: bool) -> squad_tui::session_picker::DeletionOutcome {
+        use squad_tui::session_picker::DeletionOutcome;
+        match delete(&self.root, id, files) {
+            Ok(_) => DeletionOutcome::Deleted,
+            Err(error) => deletion_error_outcome(&self.root, id, error.message),
+        }
+    }
     fn title(&self, id: &str) -> Option<String> {
         custom_name(&self.root.join("sessions").join(id))
     }
@@ -1687,6 +1740,155 @@ impl squad_tui::session_picker::SessionNavigation for Navigation {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn deletion_outcomes_use_real_files_locks_and_committed_retirement() {
+        use squad_tui::session_picker::{DeletionOutcome, SessionNavigation};
+        for files in [false, true] {
+            for (blocked, collision, interrupted) in [
+                (false, false, false),
+                (true, false, false),
+                (false, true, false),
+                (false, false, true),
+            ] {
+                let root = tempfile::tempdir().unwrap();
+                let session = select(root.path(), None, true).unwrap();
+                let mut db = squad_store::open(session.data_dir.join("squad.db")).unwrap();
+                squad_store::schema::migrate(&mut db).unwrap();
+                db.execute_batch("CREATE TABLE conversation(text TEXT); INSERT INTO conversation VALUES ('keep until confirmed'); INSERT INTO spend_daily(day,spent_micros,reserved_micros,unknown_calls) VALUES ('2026-12-04',42,0,0);").unwrap();
+                std::fs::write(session.data_dir.join("result.md"), "saved file").unwrap();
+                let config = squad_protocol::SquadConfig::load_with_env(
+                    &squad_protocol::config::LoadOptions {
+                        env_file: None,
+                        data_dir: Some(root.path().into()),
+                        working_dir: root.path().into(),
+                        config_dir: None,
+                        default_data_dir: root.path().into(),
+                    },
+                    &std::collections::BTreeMap::from([(
+                        "OPENROUTER_API_KEY".into(),
+                        "synthetic".into(),
+                    )]),
+                )
+                .unwrap();
+                let nav = Navigation {
+                    config,
+                    root: root.path().into(),
+                };
+                if collision {
+                    let archive = root.path().join("deleted-sessions").join(&session.id);
+                    std::fs::create_dir_all(&archive).unwrap();
+                    std::fs::write(archive.join("ledger.db"), "do not replace").unwrap();
+                }
+                if interrupted {
+                    std::fs::write(
+                        session.data_dir.join(".deleted"),
+                        squad_store::session_lifecycle::PENDING_DELETE_RECEIPT,
+                    )
+                    .unwrap();
+                    assert!(squad_store::session_lifecycle::interrupted_deletion(
+                        &session.data_dir
+                    ));
+                }
+                let lock = blocked
+                    .then(|| SessionLease::acquire(&session.data_dir.join("main.lock")).unwrap());
+                let outcome = nav.delete_outcome(&session.id, files);
+                if interrupted {
+                    assert!(matches!(outcome, DeletionOutcome::Unknown(_)));
+                    assert_eq!(
+                        db.query_row("SELECT count(*) FROM conversation", [], |r| r
+                            .get::<_, i64>(0))
+                            .unwrap(),
+                        1
+                    );
+                } else if blocked || collision {
+                    assert!(matches!(outcome, DeletionOutcome::Kept(_)));
+                    assert!(
+                        outcome
+                            .notice(&session.id, files)
+                            .contains("Nothing deleted")
+                    );
+                    assert_eq!(
+                        db.query_row("SELECT count(*) FROM conversation", [], |r| r
+                            .get::<_, i64>(0))
+                            .unwrap(),
+                        1
+                    );
+                } else {
+                    assert!(matches!(outcome, DeletionOutcome::Deleted));
+                    assert_eq!(session.data_dir.join("result.md").exists(), !files);
+                    let ledger = squad_store::open(
+                        root.path()
+                            .join("deleted-sessions")
+                            .join(&session.id)
+                            .join("ledger.db"),
+                    )
+                    .unwrap();
+                    assert_eq!(
+                        squad_store::accounting::daily(&ledger, "2026-12-04")
+                            .unwrap()
+                            .spent_micros,
+                        42
+                    );
+                }
+                drop(lock);
+            }
+        }
+    }
+
+    #[test]
+    fn deletion_checkpoint_error_reports_retired_conversation_and_remaining_files() {
+        use squad_tui::session_picker::{DeletionOutcome, SessionNavigation};
+        let root = tempfile::tempdir().unwrap();
+        let session = select(root.path(), None, true).unwrap();
+        let mut db = squad_store::open(session.data_dir.join("squad.db")).unwrap();
+        squad_store::schema::migrate(&mut db).unwrap();
+        db.execute_batch(
+            "CREATE TABLE conversation(text TEXT); INSERT INTO conversation VALUES ('original');",
+        )
+        .unwrap();
+        std::fs::write(session.data_dir.join("result.md"), "retained").unwrap();
+        let config = squad_protocol::SquadConfig::load_with_env(
+            &squad_protocol::config::LoadOptions {
+                env_file: None,
+                data_dir: Some(root.path().into()),
+                working_dir: root.path().into(),
+                config_dir: None,
+                default_data_dir: root.path().into(),
+            },
+            &std::collections::BTreeMap::from([("OPENROUTER_API_KEY".into(), "synthetic".into())]),
+        )
+        .unwrap();
+        db.execute_batch("BEGIN; SELECT * FROM conversation;")
+            .unwrap();
+        let nav = Navigation {
+            config,
+            root: root.path().into(),
+        };
+        let outcome = nav.delete_outcome(&session.id, true);
+        assert!(
+            matches!(outcome, DeletionOutcome::Retired(_)),
+            "{outcome:?}"
+        );
+        assert!(
+            outcome.retired(),
+            "discard the unsent draft after retirement"
+        );
+        assert!(
+            outcome
+                .notice(&session.id, true)
+                .contains("Conversation deleted")
+        );
+        assert!(outcome.notice(&session.id, true).contains("Esc: return"));
+        db.execute_batch("ROLLBACK").unwrap();
+        assert!(session.data_dir.join("result.md").exists());
+        assert_eq!(
+            db.query_row("SELECT count(*) FROM conversation", [], |r| r
+                .get::<_, i64>(0))
+                .unwrap(),
+            0
+        );
+    }
 
     #[test]
     fn picker_preserves_microdollars_and_separate_session_ledgers() {
