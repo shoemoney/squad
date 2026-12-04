@@ -3,8 +3,7 @@ source: crates/squad-tui/tests/now_what.rs
 expression: screen
 ---
 Models: unknown · tier: unknown · Cross-check: unknown (independent verification unknown).                              
-🏆  Debate complete! Member0 is your winner.                                                                             
-Now what?                                                                                                               
+🏆  Debate complete! Member0 is your winner. · Now what?                                                                 
 Member0 won. Choose Read the result to review the result and supporting evidence.                                       
 Saved to shoe-marketplace-plan.md (file missing; use /save to save a fresh copy here)                                   
 [Debate mode]                                                                                                           
@@ -16,6 +15,7 @@ Saved to shoe-marketplace-plan.md (file missing; use /save to save a fresh copy 
   More actions · Enter expands · Tab folds                                                                              
                                                                                                                         
     Open the saved report                                                                                               
+                                                                                                                        
                                                                                                                         
                                                                                                                         
                                                                                                                         

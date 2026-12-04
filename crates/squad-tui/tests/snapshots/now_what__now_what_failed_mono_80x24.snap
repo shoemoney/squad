@@ -2,10 +2,9 @@
 source: crates/squad-tui/tests/now_what.rs
 expression: text
 ---
-tournament · Failed                                                             
+tournament · Failed · Now what?                                                 
 Models: unknown · tier: unknown · Cross-check: unknown (independent verification
 unknown).                                                                       
-Now what?                                                                       
 Saved to shoe-marketplace-plan.md (file missing; use /save to save a fresh copy 
 here)                                                                           
 Suggested path: Recover → Review result → Write the PRD                         
@@ -17,6 +16,7 @@ Suggested path: Recover → Review result → Write the PRD
   More actions · Enter expands · Tab folds                                      
                                                                                 
     Run the admitted material with the current room members                     
+                                                                                
                                                                                 
                                                                                 
                                                                                 

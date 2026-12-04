@@ -1270,14 +1270,14 @@ impl App {
                 )
                 .line()
             });
+        // Keep the decision prompt beside the status, without spending another
+        // compact-header row that an expanded menu needs for its outcome.
+        let headline = format!("{headline} · Now what?");
         let mut title = if good && deterministic.is_none() {
             vec![trust, headline]
         } else {
             vec![headline, trust]
         };
-        // Keep the decision prompt visible before a long summary can fill the
-        // compact menu's header budget. Provenance still precedes advice.
-        title.push("Now what?".into());
         if let Some((id, reminder)) = &self.now_what.resume_reminder
             && *id == result.id
         {

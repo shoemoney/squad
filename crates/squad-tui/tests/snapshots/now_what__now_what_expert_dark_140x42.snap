@@ -3,8 +3,7 @@ source: crates/squad-tui/tests/now_what.rs
 expression: text
 ---
 Models: unknown · tier: unknown · Cross-check: unknown (independent verification unknown).                                                  
-🏆  Congratulations! Member0 is your champion.                                                                                               
-Now what?                                                                                                                                   
+🏆  Congratulations! Member0 is your champion. · Now what?                                                                                   
 Result ready. Read the report for its outcome and evidence.                                                                                 
 Saved to shoe-marketplace-plan.md (file missing; use /save to save a fresh copy here)                                                       
 [Tournament] → Blow it up → Patch → Negative Nancy → PRD                                                                                    
@@ -16,6 +15,7 @@ Saved to shoe-marketplace-plan.md (file missing; use /save to save a fresh copy 
   More actions · Enter expands · Tab folds                                                                                                  
                                                                                                                                             
     Everyone attacks the plan; keep the holes that survive                                                                                  
+                                                                                                                                            
                                                                                                                                             
                                                                                                                                             
                                                                                                                                             
