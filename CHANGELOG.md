@@ -8,6 +8,10 @@ All notable changes to Squad will be documented in this file, following
 
 Changes since v0.9.0-beta.1.
 
+- **Documentation:** Describe Retry failed seats, Continue with existing answers and Stop, including purchases and saved-answer behavior; visibly recommend the safest Stop choice in recovery and confirmation menus.
+
+- **Fixed:** Treat the whole answer “I cannot assist with this request.” as a tournament refusal while preserving substantive answers that discuss refusal.
+
 - **Fixed:** Tournament recovery uses the schema-28 live-seat rule for guarded metadata and deterministic reply selection, and releases the current seat's unused hold when carrying a forfeit.
 
 - **Fixed:** Requests blocked by an earlier unknown result report their own identity and unsent state while retaining the earlier cause for review.

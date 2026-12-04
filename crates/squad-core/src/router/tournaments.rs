@@ -1241,6 +1241,7 @@ fn whole_answer_refusal(content: &str) -> bool {
         ("i cannot help with this request", true),
         ("i can't help with this request", true),
         ("i cannot assist with that request", true),
+        ("i cannot assist with this request", true),
         ("i can't assist with that request", true),
         ("i cannot comply with that request", true),
         ("i can't comply with that request", true),
@@ -1484,6 +1485,11 @@ mod bound_tests {
             ),
             (
                 "I’m sorry, but I cannot help with that request.".into(),
+                FinishReason::Stop,
+                true,
+            ),
+            (
+                "I cannot assist with this request.".into(),
                 FinishReason::Stop,
                 true,
             ),

@@ -1602,11 +1602,9 @@ async fn check_real_router_reminder(case: ReminderCase) {
         .recovery
         .expect("failed tournament offers recovery choices");
     assert_eq!(menu.options.len(), 3);
-    assert!(
-        menu.options
-            .iter()
-            .any(|o| o.selected && o.label == "Stop" && o.action == RecoveryAction::Submit)
-    );
+    assert!(menu.options.iter().any(|o| o.selected
+        && o.label == "Stop (recommended: safest; no new calls)"
+        && o.action == RecoveryAction::Submit));
     assert!(
         menu.options
             .iter()

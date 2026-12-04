@@ -32,6 +32,8 @@ struct StreamingPanel {
     cancelled: Arc<AtomicUsize>,
     started: Arc<AtomicUsize>,
     release_peers: Arc<tokio::sync::Notify>,
+    calls: Arc<Mutex<BTreeMap<String, usize>>>,
+    requests: Arc<AtomicUsize>,
     task: JoinHandle<()>,
 }
 impl Drop for StreamingPanel {
@@ -65,6 +67,9 @@ impl StreamingPanel {
         let began = started.clone();
         let barrier = Arc::new(tokio::sync::Barrier::new(3));
         let calls = Arc::new(Mutex::new(BTreeMap::<String, usize>::new()));
+        let requests = Arc::new(AtomicUsize::new(0));
+        let observed_requests = requests.clone();
+        let observed_calls = calls.clone();
         let task = tokio::spawn(async move {
             let mut tasks = JoinSet::new();
             loop {
@@ -77,6 +82,7 @@ impl StreamingPanel {
                 let began = began.clone();
                 let barrier = barrier.clone();
                 let calls = calls.clone();
+                let requests = requests.clone();
                 tasks.spawn(async move {
                     let mut bytes=Vec::new();
                     let boundary=loop {
@@ -90,6 +96,7 @@ impl StreamingPanel {
                         }
                     };
                     let body=serde_json::from_slice::<serde_json::Value>(&bytes[boundary+4..]).unwrap_or_default();
+                    if body["messages"].is_array() {requests.fetch_add(1,Ordering::SeqCst);}
                     let model=body["model"].as_str().unwrap_or("").to_owned();
                     let entrant=model.starts_with("fixture/member") && body["messages"][0]["role"]=="system";
                     let first=if entrant {let mut counts=calls.lock().unwrap();let n=counts.entry(model.clone()).or_default();*n+=1;*n==1} else {false};
@@ -102,6 +109,14 @@ impl StreamingPanel {
                     }
                     if !first && scenario == "reminder-fallback" {
                         let body = r#"{"error":{"code":400,"message":"Invalid request"}}"#;
+                        let head = format!("HTTP/1.1 400 Bad Request\r\nContent-Type: application/json\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{body}", body.len());
+                        let _ = socket.write_all(head.as_bytes()).await;
+                        return;
+                    }
+                    if first && model.ends_with('2') && scenario == "first-http-400" {
+                        began.fetch_add(1,Ordering::SeqCst);
+                        barrier.wait().await;
+                        let body = r#"{"error":{"code":400,"message":"Native first paid seat rejected: invalid bridge request"}}"#;
                         let head = format!("HTTP/1.1 400 Bad Request\r\nContent-Type: application/json\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{body}", body.len());
                         let _ = socket.write_all(head.as_bytes()).await;
                         return;
@@ -123,6 +138,7 @@ impl StreamingPanel {
                             "empty" | "refusal" => (String::new(), "stop"),
                             "filter" => ("I cannot provide this.".into(), "content_filter"),
                             "refusal-with-content" => ("A complete supported bridge design.".into(), "stop"),
+                            "assist-refusal" => ("I cannot assist with this request.".into(), "stop"),
                             "plain-refusal" => ("I’m sorry, but I cannot help with that request.".into(), "stop"),
                             "reminder" | "reminder-fallback" => ("Noted".into(), "stop"),
                             _ => panic!("unknown scenario"),
@@ -159,6 +175,8 @@ impl StreamingPanel {
             cancelled,
             started,
             release_peers,
+            calls: observed_calls,
+            requests: observed_requests,
             task,
         }
     }
@@ -200,6 +218,15 @@ async fn paid_tournament_exhausted_reminder_forfeit_retains_usage_and_streaming_
 #[tokio::test]
 async fn paid_tournament_reminder_fallback_forfeit_retains_usage_and_streaming_peers() {
     assert_isolated_forfeit("reminder-fallback").await;
+}
+
+#[tokio::test]
+async fn paid_tournament_assist_refusal_forfeit_retains_usage_and_streaming_peers() {
+    assert_isolated_forfeit("assist-refusal").await;
+}
+#[tokio::test]
+async fn paid_tournament_first_http_rejection_retains_cause_unknown_charge_and_streaming_peers() {
+    assert_isolated_forfeit("first-http-400").await;
 }
 
 async fn assert_isolated_forfeit(scenario: &'static str) {
@@ -266,10 +293,15 @@ async fn assert_isolated_forfeit(scenario: &'static str) {
         );
         assert!(!reason.contains("this model declined to answer"));
     }
-    if matches!(scenario, "plain-refusal" | "refusal-with-content") {
+    if matches!(
+        scenario,
+        "plain-refusal" | "assist-refusal" | "refusal-with-content"
+    ) {
         let reason:String=db.query_row("SELECT json_extract(payload,'$.outcome.text') FROM events WHERE kind='tournament.entry' AND json_extract(payload,'$.entrant')='member2'",[],|r|r.get(0)).unwrap();
         assert!(reason.contains("this model declined to answer"), "{reason}");
-        let original = if scenario == "plain-refusal" {
+        let original = if scenario == "assist-refusal" {
+            "I cannot assist with this request."
+        } else if scenario == "plain-refusal" {
             "I’m sorry, but I cannot help with that request."
         } else {
             "A complete supported bridge design."
@@ -306,7 +338,31 @@ async fn assert_isolated_forfeit(scenario: &'static str) {
         .unwrap(),
         0
     );
-    let expected_unknown = i64::from(scenario == "reminder-fallback");
+    if scenario == "first-http-400" {
+        let reason: String = db.query_row("SELECT json_extract(payload,'$.outcome.text') FROM events WHERE kind='tournament.entry' AND json_extract(payload,'$.entrant')='member2'",[],|r|r.get(0)).unwrap();
+        assert!(
+            reason.contains("Native first paid seat rejected: invalid bridge request"),
+            "{reason}"
+        );
+        let error: String = db
+            .query_row(
+                "SELECT error_json FROM work WHERE target='member2' AND kind='reply'",
+                [],
+                |r| r.get(0),
+            )
+            .unwrap();
+        let error: ErrorPayload = serde_json::from_str(&error).unwrap();
+        assert_eq!(error.provider_status, Some(400));
+        assert!(!error.retryable);
+        assert!(
+            error
+                .provider_message
+                .unwrap()
+                .contains("Native first paid seat rejected")
+        );
+        assert_eq!(panel.calls.lock().unwrap().get("fixture/member2"), Some(&1));
+    }
+    let expected_unknown = i64::from(matches!(scenario, "reminder-fallback" | "first-http-400"));
     assert_eq!(
         db.query_row(
             "SELECT COALESCE(SUM(unknown_calls),0) FROM spend_daily",
@@ -347,7 +403,9 @@ async fn assert_isolated_forfeit(scenario: &'static str) {
         calls, expected_calls,
         "{scenario}: bounded provider attempts"
     );
-    let expected_cost = if scenario == "reminder-fallback" {
+    let expected_cost = if scenario == "first-http-400" {
+        0
+    } else if scenario == "reminder-fallback" {
         45
     } else {
         45 * expected_calls
@@ -357,7 +415,7 @@ async fn assert_isolated_forfeit(scenario: &'static str) {
         "{scenario}: retain every original provider receipt"
     );
     f.assert_ledger();
-    if expected_unknown > 0 {
+    if expected_unknown > 0 && scenario != "first-http-400" {
         let finalized = squad_store::accounting::finalize_lost_ids(
             &db,
             chrono::Utc::now() + chrono::Duration::minutes(6),
@@ -369,4 +427,59 @@ async fn assert_isolated_forfeit(scenario: &'static str) {
         assert_eq!((unknown, held), (0, 0));
     }
     room.shutdown().await.unwrap();
+    if scenario == "first-http-400" {
+        let calls_before = panel.calls.lock().unwrap().clone();
+        let requests_before = panel.requests.load(Ordering::SeqCst);
+        let attempts_before: i64 = db
+            .query_row("SELECT COUNT(*) FROM attempts", [], |r| r.get(0))
+            .unwrap();
+        let ledger_before: (i64, i64, i64) = db
+            .query_row(
+                "SELECT SUM(spent_micros),SUM(unknown_calls),SUM(reserved_micros) FROM spend_daily",
+                [],
+                |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)),
+            )
+            .unwrap();
+        let reopened = RoomHandle::open_with_client(
+            f.config.clone(),
+            "main",
+            OpenMode::Interactive,
+            OpenRouterClient::new(&panel.url, "fake-key").unwrap(),
+        )
+        .await
+        .unwrap();
+        tokio::time::sleep(Duration::from_millis(150)).await;
+        reopened.shutdown().await.unwrap();
+        assert_eq!(
+            panel.requests.load(Ordering::SeqCst),
+            requests_before,
+            "reopen must not make any model request"
+        );
+        assert_eq!(
+            *panel.calls.lock().unwrap(),
+            calls_before,
+            "reopen must not resend the rejected seat"
+        );
+        assert_eq!(
+            db.query_row("SELECT COUNT(*) FROM attempts", [], |r| r.get::<_, i64>(0))
+                .unwrap(),
+            attempts_before
+        );
+        assert_eq!(
+            db.query_row(
+                "SELECT SUM(spent_micros),SUM(unknown_calls),SUM(reserved_micros) FROM spend_daily",
+                [],
+                |r| Ok((
+                    r.get::<_, i64>(0)?,
+                    r.get::<_, i64>(1)?,
+                    r.get::<_, i64>(2)?
+                ))
+            )
+            .unwrap(),
+            ledger_before
+        );
+        assert_eq!(f.count("tournament.champion"), 1);
+        assert_eq!(db.query_row("SELECT COUNT(*) FROM events WHERE kind='tournament.entry' AND json_extract(payload,'$.entrant')='member2'",[],|r|r.get::<_,i64>(0)).unwrap(),1);
+        f.assert_ledger();
+    }
 }
