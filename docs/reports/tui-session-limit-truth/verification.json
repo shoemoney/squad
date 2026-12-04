@@ -1,0 +1,230 @@
+{
+  "completed_commands": 123,
+  "planned_driver_commands": 123,
+  "total_tests": {
+    "passed": 2557,
+    "failed": 4,
+    "ignored": 16
+  },
+  "issues": [],
+  "failed_commands": [
+    "cli-m6_setup",
+    "cli-ux_r5_install",
+    "tui-workflows-isolated-menu",
+    "tui-workflows-isolated-large"
+  ],
+  "gates": {
+    "fmt-changed": 0,
+    "clippy-squad-cli": 0,
+    "clippy-squad-tui": 0
+  },
+  "inventory": {
+    "packages": {
+      "squad-protocol": {
+        "expected": 1,
+        "observed": 1,
+        "missing": [],
+        "unexpected": []
+      },
+      "squad-store": {
+        "expected": 0,
+        "observed": 0,
+        "missing": [],
+        "unexpected": []
+      },
+      "squad-core": {
+        "expected": 1,
+        "observed": 1,
+        "missing": [],
+        "unexpected": []
+      },
+      "squad-cli": {
+        "expected": 50,
+        "observed": 50,
+        "missing": [],
+        "unexpected": []
+      },
+      "squad-tui": {
+        "expected": 198,
+        "observed": 198,
+        "missing": [],
+        "unexpected": []
+      },
+      "squad-test-support": {
+        "expected": 0,
+        "observed": 0,
+        "missing": [],
+        "unexpected": []
+      }
+    },
+    "unattempted_coverage": [],
+    "unverified_coverage": [
+      "squad-cli:test:m6_setup",
+      "squad-cli:test:ux_r5_install",
+      "squad-tui:test:now_what_workflows:exact:offline_each_menu_option_chains_saves_and_uses_fresh_provider_context",
+      "squad-tui:test:now_what_workflows:exact:realistic_large_tournament_keeps_every_option_and_loads_only_selected_artifacts"
+    ]
+  },
+  "packages": {
+    "squad-protocol": {
+      "target_count": 1,
+      "passed": 2,
+      "failed": 0,
+      "ignored": 0,
+      "categories": {
+        "integration": {
+          "target_count": 1,
+          "passed": 2,
+          "failed": 0,
+          "ignored": 0
+        }
+      }
+    },
+    "squad-store": {
+      "target_count": 0,
+      "passed": 0,
+      "failed": 0,
+      "ignored": 0,
+      "categories": {}
+    },
+    "squad-core": {
+      "target_count": 1,
+      "passed": 3,
+      "failed": 0,
+      "ignored": 0,
+      "categories": {
+        "integration": {
+          "target_count": 1,
+          "passed": 3,
+          "failed": 0,
+          "ignored": 0
+        }
+      }
+    },
+    "squad-cli": {
+      "target_count": 53,
+      "passed": 817,
+      "failed": 2,
+      "ignored": 2,
+      "categories": {
+        "lib": {
+          "target_count": 1,
+          "passed": 152,
+          "failed": 0,
+          "ignored": 0
+        },
+        "bin": {
+          "target_count": 1,
+          "passed": 9,
+          "failed": 0,
+          "ignored": 0
+        },
+        "integration": {
+          "target_count": 50,
+          "passed": 656,
+          "failed": 2,
+          "ignored": 2
+        },
+        "doc": {
+          "target_count": 1,
+          "passed": 0,
+          "failed": 0,
+          "ignored": 0
+        }
+      }
+    },
+    "squad-test-support": {
+      "target_count": 0,
+      "passed": 0,
+      "failed": 0,
+      "ignored": 0,
+      "categories": {}
+    },
+    "squad-tui": {
+      "target_count": 200,
+      "passed": 1735,
+      "failed": 2,
+      "ignored": 14,
+      "categories": {
+        "lib": {
+          "target_count": 1,
+          "passed": 81,
+          "failed": 0,
+          "ignored": 0
+        },
+        "integration": {
+          "target_count": 198,
+          "passed": 1654,
+          "failed": 2,
+          "ignored": 14
+        },
+        "doc": {
+          "target_count": 1,
+          "passed": 0,
+          "failed": 0,
+          "ignored": 0
+        }
+      }
+    }
+  },
+  "special_targets": {
+    "squad-cli": {
+      "onramp": {
+        "package": "squad-cli",
+        "kind": "integration",
+        "target": "onramp",
+        "passed": 54,
+        "failed": 0,
+        "ignored": 0,
+        "commands": [
+          "cli-onramp"
+        ],
+        "complete": true
+      },
+      "mcp": {
+        "package": "squad-cli",
+        "kind": "integration",
+        "target": "mcp",
+        "passed": 41,
+        "failed": 0,
+        "ignored": 0,
+        "commands": [
+          "cli-mcp"
+        ],
+        "complete": true
+      },
+      "mcp_shutdown": {
+        "package": "squad-cli",
+        "kind": "integration",
+        "target": "mcp_shutdown",
+        "passed": 2,
+        "failed": 0,
+        "ignored": 0,
+        "commands": [
+          "cli-mcp_shutdown"
+        ],
+        "complete": true
+      }
+    },
+    "squad-core": {
+      "held_limit_truth": {
+        "package": "squad-core",
+        "kind": "integration",
+        "target": "held_limit_truth",
+        "passed": 3,
+        "failed": 0,
+        "ignored": 0,
+        "commands": [
+          "held-limit-truth"
+        ],
+        "complete": true
+      }
+    },
+    "squad-test-support": {
+      "lib": null,
+      "multiplier": null
+    }
+  },
+  "source_head": "13c0942d333a9023795809eea05e72eb7857ad7b",
+  "generated_inventory": "Regenerated TUI line citations were present locally during the run and excluded from the branch."
+}
