@@ -637,7 +637,10 @@ async fn yes_confirms_each_mode_but_never_accepts_crosscheck_risks_and_cancel_is
         ContestKind::Survey,
         ContestKind::Probe,
     ] {
-        let room = FakeRoom::default();
+        let mut room = FakeRoom::default();
+        room.context.roster = ["alpha", "beta", "gamma", "delta"]
+            .map(|name| name.parse().unwrap())
+            .into();
         room.results
             .borrow_mut()
             .push_back(RequestResult::PendingConfirmation {
