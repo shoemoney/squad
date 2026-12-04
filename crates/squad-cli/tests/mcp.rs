@@ -1507,7 +1507,12 @@ async fn stdio_peer_jury_argument_estimate_and_vote_export() {
     assert!(markdown.contains("Ballot unavailable"), "{result}");
     assert!(markdown.contains("Honorary judge (fallback):"), "{result}");
     assert!(markdown.contains("Supported proposal with a rollback drill."));
-    assert!(!markdown.contains("score 9.000/10"));
+    let (summary, exchange) = markdown
+        .split_once(squad_core::export::TOURNAMENT_EXCHANGE_HEADING.trim())
+        .expect("the result includes the saved exchange");
+    assert!(!summary.contains("score 9.000/10"));
+    assert!(exchange.contains("saved feedback for @"));
+    assert!(exchange.contains("score 9.000/10"));
     session.finish().await;
 }
 
