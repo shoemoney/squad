@@ -924,7 +924,7 @@ async fn fresh_message_reviews_two_paid_replies_as_one_quote_before_dispatch() {
     let text = "price this whole fresh request before dispatch";
     let db = readonly(&f);
     let quote = |target: &str| {
-        let action = fresh(&f, &format!("{target} {text}"));
+        let action = f.request(&format!("{target} {text}"));
         prepare_action(&db, &f.config, action)
             .unwrap()
             .ordinary_job_quote(&db, &f.config)
