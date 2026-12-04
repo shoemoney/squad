@@ -1055,6 +1055,8 @@ Close help to return to key entry.", crate::explain::scrub(cause), squad_tui::he
                 }
                 if let Event::Key(event) = input
                     && event.kind != KeyEventKind::Release
+                    && (!matches!(event.code, bindings::ENTER | bindings::APPROVE_PAID)
+                        || squad_tui::widgets::menu::is_plain_press(&event))
                 {
                     match event.code {
                         bindings::HELP_QUESTION | bindings::HELP_FUNCTION => {
