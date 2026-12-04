@@ -29,6 +29,8 @@ flowchart TD
     Quote --> Back[Esc: leave without starting]
 ```
 
+<a id="price-controls"></a>
+
 ## ⌨️ What Enter approves
 
 - ▶️ **Guided review and follow-ups:** Enter chooses the highlighted action after the quote is ready. A paid run says **Run this step · Enter starts paid work**.
