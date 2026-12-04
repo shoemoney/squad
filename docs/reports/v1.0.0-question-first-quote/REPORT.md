@@ -1,71 +1,80 @@
 # Question-first whole-job quote
 
 Branch `fix/v1.0.0-question-first-quote`, based on release `d3577a5e9`.
+Production source is `23cdd1768`; subsequent commits contain tests and qualification receipts.
 Source: ranked item 3 of the release mode-consistency readthrough.
 
-Before implementation, both paid-roster regressions fail because QuestionFirst
-returns Accepted and allocates ordinary reply work before presenting a price.
-The free-only zero-limit control passes. Tests use only the offline provider.
-The first fixture attempt accidentally retained the earlier paid catalog mock;
-resetting that mock makes the free control valid. Both logs are preserved.
+## Result and scope
 
-The initial quote now prices all addressed ordinary answers plus the dearest
-admissible Debate pair or Grill leader. It uses native pricing/attempt bounds,
-actual member systems and reference/history bytes, and bounded future answers.
-Native Debate and Grill calculations are reused; discarded Grill plans and
-catalog context projections are rolled back without dispatch or durable work.
-The complete bound must fit remaining daily allowance before collection.
+QuestionFirst previously allocated ordinary paid reply work before showing a
+price, then quoted only the selected Debate or Grill contest. The initial quote
+now covers every addressed ordinary answer plus the dearest admissible future
+Debate pair or Grill leader. No collection work, provider attempt or completion
+request is formed while an above-threshold quote awaits acceptance. Free jobs
+and jobs under the combined confirmation threshold run automatically.
 
-Pending quotes allocate no work. Explicit approval rechecks expiry, bindings,
-price and the live daily allowance. Cancellation, expiry and stale quotes cannot
-start collection. A pending marker protects answer-settling from unrelated
-replies and survives restart. Automatic/preconfirmed acceptance uses the quote
-built in the same transaction. Free jobs and jobs under the combined confirmation
-threshold run automatically. Actual selected-participant native review remains;
-its existing context, budget and confirmation rules are retained, without a
-second aggregate reservation that would double-count the first replies.
+The bound uses native pricing/attempt rules, actual rendered member systems,
+the raw reply-template floor, references/history, and bounded future answers.
+Native Debate pricing and rollback-only Grill planning preserve fee, judge,
+retry and repair calculations. Hypothetical context projections authorize no
+dispatch; actual context checks remain native. An independent sum-of-phases
+regression caught a collection-template shortfall, corrected before qualification.
 
-The native durable Debate preflight requires a selected pair. Its invariant is
-preserved: the initial review uses the existing typed pending result/snapshot
-and a durable price notice. No protocol or TUI changes are needed.
+The complete bound must fit remaining daily allowance before collection and at
+explicit approval. Approval rechecks expiry, bindings and price. Cancellation,
+expiry and stale quotes cannot start collection. A private pending marker
+protects unaccepted quotes from unrelated completions. A quote-specific startup
+hook retires expired reviews and publishes terminal state to restored clients.
+Free pricing is accepted only when every binding has proven zero input, output
+and fixed-request prices, preserving lower-level free routers without runtime
+prompt configuration.
 
-Twelve focused tests pass, including the existing Debate audit. The sum-of-phases
-test uses large accepted answers and independently obtains ordinary-question and
-selected native-contest bounds. It caught a real collection-template shortfall,
-which was corrected. Shared provider fixtures and deadlines remain unchanged;
-only this new max-payload test uses one SSE content chunk, since it tests content
-pricing rather than transport fragmentation.
+Actual selected-participant native review remains, with its own context, budget
+and confirmation rules. No second aggregate reservation double-counts first
+answers. The native durable Debate preflight requires a selected pair; its
+invariant is preserved through the existing pending-result/snapshot carrier
+and a durable price notice. No protocol or TUI source change was needed.
 
-Formatting, workspace Clippy and the full core tests remain pending. An explicit
-preconfirmed flag correction after the focused run is included in those gates.
+Edits are confined to QuestionFirst admission, its quote builder, collection
+activation/refresh and one quote-expiry call at the existing engine drive seam.
+Allowance pause, failover and tournament recovery functions are untouched.
+There were no merge conflicts. `CHANGELOG.md` has an unreleased money-and-limits entry.
 
+## Qualification
 
-## Free-router compatibility and broader qualification
+All provider traffic used offline fake servers; nothing paid was run.
 
-The first full-suite attempt found five low-level compatibility failures: bare
-routers have no runtime prompt configuration, but their catalog bindings are
-all known zero cost. The quote builder now proves that every binding has zero
-prompt, output and fixed-request rates before taking that zero-cost path. It
-does not infer free pricing from a model name or waive unknown/paid prices.
-Native context and judge eligibility checks remain on actual dispatch. Active
-contest exclusivity is checked before any configuration-dependent pricing.
-All existing assertions remain intact. The obsolete test-binary run was stopped
-and is not counted as a full pass.
+- Red first: paid admission and phase-sum tests failed before implementation;
+  free-only control passed. An expired-restart regression also failed before its fix.
+- Final focused qualification: **25 passed**, including both modes, heterogeneous
+  rosters, maximum accepted answers, zero-limit free work, under-threshold work,
+  cancellation, unrelated completions, restart, expiry, repricing and daily limits.
+- Full changed-crate suite: `cargo nextest run --offline --profile ci
+  --test-threads 2 -p squad-core`: **1,118 run, 1,117 passed, one failed**, 981.781s.
+  The failing legacy collection-spend test never accepted the newly required
+  initial quote. Running it alone reproduced the same timeout (15.520s).
+  Its setup now accepts that quote; no assertions or deadlines were removed.
+- Follow-up: entire `room_state` and `question_first_quote` binaries: **22/22
+  passed**, 11.819s. This includes the sole full-suite failure and all seven new
+  regressions. Every selected core case has therefore passed across the full
+  run and targeted follow-up; there was no single clean full-suite invocation.
+- Core doctests passed, zero cases. Final `cargo fmt --all -- --check` and
+  `cargo clippy --offline --workspace --all-targets -- -D warnings` passed.
+- Project inventory/help tools report **785 inventory rows / 11 existing gaps**
+  and **774 source sites / 716 approved help contracts**. Both are current;
+  neither generated file needed regeneration.
 
-All 24 affected tests pass after this correction. Core doctests pass with zero
-cases. Final formatting passes; final lint and the full suite follow.
+Earlier intermediate failures and the stopped obsolete full-core attempt remain
+in compressed logs; they are not counted as passes. Shared provider fixtures,
+assertions and deadlines are unchanged. Only the new maximum-payload test sends
+one SSE content chunk, because it tests content pricing, not fragmentation.
 
-## Quote expiry lifecycle
-
-A new regression showed that reopening an expired initial quote left an active
-collection with no work. The QuestionFirst expiry helper now retires only marked
-quotes at the existing engine startup/drive seam. It publishes the terminal
-selection state and preflight outcome so live and restored clients agree. The
-preflight deadline is unchanged. All 25 focused tests pass (57.540s), including
-the new expiry-restart case; no provider request is formed by expiry.
-
-This adds one isolated call in `Router::drive_contests`; native mode planning,
-allowance pause, failover and tournament recovery functions remain untouched.
+Every Cargo command used the shared dev4 flock, 16 jobs and nice 10, with
+`NO_COLOR`, `COLORTERM`, `SQUAD_THEME` and `COLORFGBG` unset. Dev/test debug
+information was disabled to reduce linking I/O; debug assertions, optimization
+and deadlines were unchanged. No whole-workspace runtime suite was run.
+The single owned target folder is removed after qualification; CPU boost stays off.
+Receipts are in `validation/` beside this report.
 
 ## Functions touched
 
@@ -93,3 +102,5 @@ New test functions and helpers in `tests/question_first_quote.rs`:
 - `expired_question_first_quote_is_retired_on_restart_without_requests`
 
 Existing test updated: `m5b_debate_audit::question_first_pick_confirms_frozen_sources_without_calling_provider`; it now accepts the initial quote before retaining every original frozen-source and later-approval assertion.
+
+Existing test updated: `room_state::collection_spend_counts_as_daily_spend_but_not_in_the_execution_estimate`; it explicitly accepts the new initial quote, proves zero work/requests beforehand and ten total calls quoted, and retains the original collection-spend and seven-call selected-contest assertions.
