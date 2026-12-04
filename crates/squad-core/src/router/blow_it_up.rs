@@ -66,7 +66,12 @@ pub fn steps(
 ) -> Result<Vec<super::bounds::Step>> {
     use super::bounds::*;
     let m = setup.participants.len() as u64;
-    let attack = json_text(&setup.target) + json_text(&setup.scope) + 512;
+    let attack = json_text(&setup.target)
+        + json_text(&setup.scope)
+        + crate::prompts::inputs_blow_it_up::attack_example(&setup.target)
+            .to_string()
+            .len() as u64
+        + 512;
     // Additions enlarge only the ruling projection; every bound includes them.
     let pool = project(m * limited(4096, 700));
     let challenge = blinded(&setup.target) + pool + json_text(&setup.scope) + 512;
@@ -164,7 +169,8 @@ pub fn prepare(
     let pack = PromptPack::from_override_dir(a.config.and_then(|c| c.prompts.directory.as_deref()))
         .map_err(|_| invalid())?;
     let words = a.config.map_or(1200, |c| c.prompts.limits.plan_words);
-    let priced = super::bounds::price(tx, a.bindings, &steps(&pack, &setup, words)?)?;
+    let priced =
+        super::bounds::price_admission(tx, a.bindings, &steps(&pack, &setup, words)?, a.daily_max)?;
     let day = chrono::Local::now().format("%Y-%m-%d").to_string();
     squad_store::accounting::admit(tx, &day, priced.reserved_micros, a.daily_max)?;
     let spend = squad_store::accounting::daily(tx, &day)?;
@@ -195,6 +201,7 @@ pub fn prepare(
             tokens.push(m.model.clone());
         }
     }
+    let mut cost_settings = priced.settings();
     let p = ContestPreflight {
         contest_id,
         kind: ContestKind::BlowItUp,
@@ -212,9 +219,14 @@ pub fn prepare(
             model_calls: setup.calls(),
         },
         participants: participants.clone(),
-        confirmation_required: priced.estimated_usd > a.confirmation_threshold && !a.preconfirmed,
-        warning: None,
-        settings: json!({"attemptShares":priced.shares,"stepInputBounds":priced.input_bounds,"reservedAttempts":setup.attempts(),"memberCalls":2*participants.len(),"judgeCalls":1,"bindings":a.bindings,"admissionMaxMicros":a.daily_max,"packVersion":pack.version(),"prompts":prompts,"planWords":words,"tokens":super::probe::blind_tokens(tokens)}),
+        confirmation_required: (priced.remaining_budget_cap_micros.is_some()
+            || priced.estimated_usd > a.confirmation_threshold)
+            && !a.preconfirmed,
+        warning: priced.cap_warning(),
+        settings: {
+            cost_settings.as_object_mut().ok_or_else(invalid)?.extend(json!({"attemptShares":priced.shares,"stepInputBounds":priced.input_bounds,"reservedAttempts":setup.attempts(),"memberCalls":2*participants.len(),"judgeCalls":1,"bindings":a.bindings,"admissionMaxMicros":a.daily_max,"packVersion":pack.version(),"prompts":prompts,"planWords":words,"tokens":super::probe::blind_tokens(tokens)}).as_object().ok_or_else(invalid)?.clone());
+            cost_settings
+        },
     };
     let state = BlowItUpState {
         contest_id,
@@ -311,16 +323,22 @@ fn reserve(tx: &Connection, p: &ContestPreflight) -> Result<()> {
     let key = format!("plan:{}", p.plan_id);
     let amount = squad_store::accounting::reservation_micros(p.estimate.reserved_usd)
         .map_err(|_| invalid())?;
-    squad_store::accounting::reserve(
-        tx,
-        &key,
-        None,
-        &day,
-        amount,
-        p.settings["admissionMaxMicros"]
-            .as_i64()
-            .ok_or_else(invalid)?,
-    )?;
+    let max = p.settings["admissionMaxMicros"]
+        .as_i64()
+        .ok_or_else(invalid)?;
+    if let Some(cap) = p.settings["remainingBudgetCapMicros"].as_i64() {
+        squad_store::accounting::reserve_capped_plan(
+            tx,
+            p.contest_id,
+            p.plan_id,
+            &day,
+            cap,
+            p.estimate.estimated_usd,
+            max,
+        )?;
+    } else {
+        squad_store::accounting::reserve(tx, &key, None, &day, amount, max)?;
+    }
     tx.execute(
         "UPDATE reservations SET contest_id=?,plan_id=? WHERE reservation_id=?",
         params![p.contest_id.to_string(), p.plan_id.to_string(), key],
@@ -550,6 +568,29 @@ pub fn stage_input(db: &Connection, s: &BlowItUpState, target: &Target) -> Resul
         return Ok(v);
     }
     Err(invalid())
+}
+/// Restore formatting-only quote differences to their original contiguous source bytes.
+/// The subsequent shared validator still rejects invented evidence and wrong schemas.
+pub fn canonicalize_output(
+    kind: &WorkKind,
+    data: &Value,
+    output: &mut Value,
+) -> validation::ValidationResult {
+    let target = data["target"].as_str().unwrap_or_default();
+    for field in ["vectors", "additions", "verdicts"] {
+        if let Some(rows) = output.get_mut(field).and_then(Value::as_array_mut) {
+            for row in rows {
+                for field in ["targetQuote", "defeatingQuote"] {
+                    if let Some(quote) = row.get(field).and_then(Value::as_str)
+                        && let Some(span) = crate::orchestrator::verbatim::verbatim(quote, target)
+                    {
+                        row[field] = Value::String(target[span].to_owned());
+                    }
+                }
+            }
+        }
+    }
+    validate_output(kind, data, output)
 }
 /// Validate the exact projection used by a call, then repeat at the commit gate.
 pub fn validate_output(

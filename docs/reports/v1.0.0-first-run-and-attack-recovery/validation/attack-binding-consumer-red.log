@@ -1,0 +1,26 @@
+   Compiling squad-store v0.9.0-beta.1 (/home/shoemoney/.t3/worktrees/Squad/fix-v0.9.0-chain-f-f3a44f8891c2214d/crates/squad-store)
+   Compiling squad-core v0.9.0-beta.1 (/home/shoemoney/.t3/worktrees/Squad/fix-v0.9.0-chain-f-f3a44f8891c2214d/crates/squad-core)
+   Compiling squad-tui v0.9.0-beta.1 (/home/shoemoney/.t3/worktrees/Squad/fix-v0.9.0-chain-f-f3a44f8891c2214d/crates/squad-tui)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 19.09s
+     Running tests/now_what.rs (/data/cache/targets/first-run-attack-recovery/debug/deps/now_what-bc9c20f1cae24bc7)
+
+running 1 test
+test failed_attack_model_recovery_carries_only_actual_current_attack_bindings_without_usage ... FAILED
+
+failures:
+
+---- failed_attack_model_recovery_carries_only_actual_current_attack_bindings_without_usage stdout ----
+
+thread 'failed_attack_model_recovery_carries_only_actual_current_attack_bindings_without_usage' (3660123) panicked at crates/squad-tui/tests/now_what.rs:3767:5:
+assertion `left == right` failed: member recovery must exclude actual failed attack physical bindings for this material; not a challenge failure, another contest or an inferred current nickname model
+  left: []
+ right: ["fixture/original-physical-0", "fixture/original-physical-1"]
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    failed_attack_model_recovery_carries_only_actual_current_attack_bindings_without_usage
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 73 filtered out; finished in 0.00s
+
+error: test failed, to rerun pass `-p squad-tui --test now_what`

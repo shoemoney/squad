@@ -18,16 +18,16 @@
     "CARGO_BUILD_JOBS": "8",
     "CARGO_INCREMENTAL": "0"
   },
-  "workspace_revision": "60f0d00f7de552ba75fce0c489c12b59cda62ab9",
+  "workspace_revision": "625400a2fd2438285f990592b08754896d934ba2",
   "host": {
     "system": "Darwin",
     "machine": "arm64"
   },
-  "started_utc": "20261203T231448Z",
-  "seconds": 1508.025,
-  "exit_code": 0,
-  "log": "/tmp/squad-tui-workspace-gate-20261203T231448Z.log",
-  "log_sha256": "1242a75f4e111da8c1548076159af56d3ba1b583fb88d1df808de31f341ebaab",
+  "started_utc": "20261204T024118Z",
+  "seconds": 34.983,
+  "exit_code": 101,
+  "log": "/tmp/squad-tui-workspace-gate-20261204T024118Z.log",
+  "log_sha256": "a0928746a811ddcfbf2554145297e4f7e5b2b2f57172e03cabc67ae46bd371d1",
   "attempts": [
     {
       "command": [
@@ -107,15 +107,231 @@
       "exit_code": 0,
       "log": "/tmp/squad-tui-workspace-gate-20261203T231448Z.log",
       "log_sha256": "1242a75f4e111da8c1548076159af56d3ba1b583fb88d1df808de31f341ebaab"
+    },
+    {
+      "command": [
+        "env",
+        "-u",
+        "NO_COLOR",
+        "-u",
+        "COLORTERM",
+        "-u",
+        "SQUAD_THEME",
+        "-u",
+        "COLORFGBG",
+        "bash",
+        "-c",
+        "cargo fmt --all --check && cargo clippy --workspace --all-targets -- -D warnings && cargo test --workspace --no-fail-fast"
+      ],
+      "cargo_environment": {
+        "CARGO_TARGET_DIR": "/Users/shoemoney/squad-targets/e2e-tui",
+        "CARGO_BUILD_JOBS": "8",
+        "CARGO_INCREMENTAL": "0"
+      },
+      "workspace_revision": "de01a74a41864fdd847e07dd5ad35988187e6318",
+      "host": {
+        "system": "Darwin",
+        "machine": "arm64"
+      },
+      "started_utc": "20261204T002930Z",
+      "seconds": 1770.648,
+      "exit_code": 101,
+      "log": "/tmp/squad-tui-workspace-gate-20261204T002930Z.log",
+      "log_sha256": "546dfe7dd76bd2d26032f93f0c048154c5ce1641d641bee9d65b3c870d0db18b",
+      "verification_note": "Diagnostic run began at f96eea7f9. New requested copy fixes arrived during this attempt; the working tree changed. Its red result is retained and is not release proof."
+    },
+    {
+      "command": [
+        "env",
+        "-u",
+        "NO_COLOR",
+        "-u",
+        "COLORTERM",
+        "-u",
+        "SQUAD_THEME",
+        "-u",
+        "COLORFGBG",
+        "bash",
+        "-c",
+        "cargo fmt --all --check && cargo clippy --workspace --all-targets -- -D warnings && cargo test --workspace --no-fail-fast"
+      ],
+      "cargo_environment": {
+        "CARGO_TARGET_DIR": "/Users/shoemoney/squad-targets/e2e-tui",
+        "CARGO_BUILD_JOBS": "8",
+        "CARGO_INCREMENTAL": "0"
+      },
+      "workspace_revision": "ee86c2464b05d3a44eb56117fd5c2676cd3fe45b",
+      "host": {
+        "system": "Darwin",
+        "machine": "arm64"
+      },
+      "started_utc": "20261204T010404Z",
+      "seconds": 578.16,
+      "exit_code": -15,
+      "log": "/tmp/squad-tui-workspace-gate-20261204T010404Z.log",
+      "log_sha256": "399bc0f7103e2f0e34fa0d117ecb7b0d1f0b7ffde350e35e0c90ae545760cca0",
+      "verification_note": "Stopped the diagnostic gate after two concrete PTY readiness failures so their tests could be repaired before a fresh complete gate. No test is waived; the final command will run every workspace target."
+    },
+    {
+      "command": [
+        "env",
+        "-u",
+        "NO_COLOR",
+        "-u",
+        "COLORTERM",
+        "-u",
+        "SQUAD_THEME",
+        "-u",
+        "COLORFGBG",
+        "bash",
+        "-c",
+        "cargo fmt --all --check && cargo clippy --workspace --all-targets -- -D warnings && cargo test --workspace --no-fail-fast"
+      ],
+      "cargo_environment": {
+        "CARGO_TARGET_DIR": "/Users/shoemoney/squad-targets/e2e-tui",
+        "CARGO_BUILD_JOBS": "8",
+        "CARGO_INCREMENTAL": "0"
+      },
+      "workspace_revision": "66d19f3a32557cac50f85c8363792e509925fd15",
+      "host": {
+        "system": "Darwin",
+        "machine": "arm64"
+      },
+      "started_utc": "20261204T011423Z",
+      "seconds": 386.213,
+      "exit_code": -15,
+      "log": "/tmp/squad-tui-workspace-gate-20261204T011423Z.log",
+      "log_sha256": "46c80154fcc61f7f90965aaa131b4d79d04521331819ffee915e4e97251c11c6",
+      "verification_note": "Stopped the concurrent diagnostic gate after an MCP subprocess finish timeout. The exact MCP test is rerun unmodified in isolation, then the complete required gate is run without concurrent TUI journeys. No timeout or assertion was changed."
+    },
+    {
+      "command": [
+        "env",
+        "-u",
+        "NO_COLOR",
+        "-u",
+        "COLORTERM",
+        "-u",
+        "SQUAD_THEME",
+        "-u",
+        "COLORFGBG",
+        "bash",
+        "-c",
+        "cargo fmt --all --check && cargo clippy --workspace --all-targets -- -D warnings && cargo test --workspace --no-fail-fast"
+      ],
+      "cargo_environment": {
+        "CARGO_TARGET_DIR": "/Users/shoemoney/squad-targets/e2e-tui",
+        "CARGO_BUILD_JOBS": "8",
+        "CARGO_INCREMENTAL": "0"
+      },
+      "workspace_revision": "48cdeeafa17a884d869a7272f2ebbab6588e2104",
+      "host": {
+        "system": "Darwin",
+        "machine": "arm64"
+      },
+      "started_utc": "20261204T012114Z",
+      "seconds": 377.319,
+      "exit_code": -15,
+      "log": "/tmp/squad-tui-workspace-gate-20261204T012114Z.log",
+      "log_sha256": "332cab2c97a3db74bee0344f9305640706aaa89acc88377e7a8b779fc6c86528",
+      "verification_note": "Stopped the still-green run when origin/release-1.0.0 advanced to 39e923cf2 with first-run test synchronization. Merge the latest release, retain both session coverage and readiness fixes, then run the complete required gate on that tree."
+    },
+    {
+      "command": [
+        "env",
+        "-u",
+        "NO_COLOR",
+        "-u",
+        "COLORTERM",
+        "-u",
+        "SQUAD_THEME",
+        "-u",
+        "COLORFGBG",
+        "bash",
+        "-c",
+        "cargo fmt --all --check && cargo clippy --workspace --all-targets -- -D warnings && cargo test --workspace --no-fail-fast"
+      ],
+      "cargo_environment": {
+        "CARGO_TARGET_DIR": "/Users/shoemoney/squad-targets/e2e-tui",
+        "CARGO_BUILD_JOBS": "8",
+        "CARGO_INCREMENTAL": "0"
+      },
+      "workspace_revision": "662820e80ef23dece174f4e0b62a232f82c1d3d1",
+      "host": {
+        "system": "Darwin",
+        "machine": "arm64"
+      },
+      "started_utc": "20261204T012825Z",
+      "seconds": 610.678,
+      "exit_code": -15,
+      "log": "/tmp/squad-tui-workspace-gate-20261204T012825Z.log",
+      "log_sha256": "4157d3a3a62f452977dc74b27a5221fe2c729bb9bdda0208549102ff780b4703",
+      "verification_note": "Stopped after the original stage-admission disclosure assertion caught an omitted unchanged-limit phrase. Restore that phrase within the three-line disclosure, keep the assertion, and rerun complete proof and gate."
+    },
+    {
+      "command": [
+        "env",
+        "-u",
+        "NO_COLOR",
+        "-u",
+        "COLORTERM",
+        "-u",
+        "SQUAD_THEME",
+        "-u",
+        "COLORFGBG",
+        "bash",
+        "-c",
+        "cargo fmt --all --check && cargo clippy --workspace --all-targets -- -D warnings && cargo test --workspace --no-fail-fast"
+      ],
+      "cargo_environment": {
+        "CARGO_TARGET_DIR": "/Users/shoemoney/squad-targets/e2e-tui",
+        "CARGO_BUILD_JOBS": "8",
+        "CARGO_INCREMENTAL": "0"
+      },
+      "workspace_revision": "43740573f4eb35c78945569a1dfbf13f3d5b77d6",
+      "host": {
+        "system": "Darwin",
+        "machine": "arm64"
+      },
+      "started_utc": "20261204T015559Z",
+      "seconds": 1611.596,
+      "exit_code": 101,
+      "log": "/tmp/squad-tui-workspace-gate-20261204T015559Z.log",
+      "log_sha256": "b70b42fe7ef6fa1df8adba0ba2e0deabaab5ff256938ced7f76fe56bb88c9811",
+      "verification_note": "Complete frozen-source gate caught context-only Ctrl+J in the Global keys reference. Retain the original negative assertion; filter the reference to room actions while preserving contextual chord overrides, then rerun frozen proof and the full gate."
+    },
+    {
+      "command": [
+        "env",
+        "-u",
+        "NO_COLOR",
+        "-u",
+        "COLORTERM",
+        "-u",
+        "SQUAD_THEME",
+        "-u",
+        "COLORFGBG",
+        "bash",
+        "-c",
+        "cargo fmt --all --check && cargo clippy --workspace --all-targets -- -D warnings && cargo test --workspace --no-fail-fast"
+      ],
+      "cargo_environment": {
+        "CARGO_TARGET_DIR": "/Users/shoemoney/squad-targets/e2e-tui",
+        "CARGO_BUILD_JOBS": "8",
+        "CARGO_INCREMENTAL": "0"
+      },
+      "workspace_revision": "625400a2fd2438285f990592b08754896d934ba2",
+      "host": {
+        "system": "Darwin",
+        "machine": "arm64"
+      },
+      "started_utc": "20261204T024118Z",
+      "seconds": 34.983,
+      "exit_code": 101,
+      "log": "/tmp/squad-tui-workspace-gate-20261204T024118Z.log",
+      "log_sha256": "a0928746a811ddcfbf2554145297e4f7e5b2b2f57172e03cabc67ae46bd371d1",
+      "verification_note": "The external SSD disappeared before Clippy could start. /Volumes/storage is absent, ~/squad-targets is a dangling symlink to /Volumes/storage/squad/targets, and diskutil list external lists no disk. No alternate internal build or symlink change was attempted. The required gate and dedicated-cache cleanup remain blocked until the SSD is available."
     }
   ],
-  "cleanup": {
-    "logical_target": "/Users/shoemoney/squad-targets/e2e-tui",
-    "resolved_target": "/Volumes/storage/squad/targets/e2e-tui",
-    "removed": true,
-    "parent_symlink_retained": true,
-    "completed_utc": "2026-12-03T23:40:48.272373+00:00"
-  },
-  "frozen_candidate_product_tree_matches_gate": true,
-  "test_result_summaries": 429
+  "verification_note": "The external SSD disappeared before Clippy could start. /Volumes/storage is absent, ~/squad-targets is a dangling symlink to /Volumes/storage/squad/targets, and diskutil list external lists no disk. No alternate internal build or symlink change was attempted. The required gate and dedicated-cache cleanup remain blocked until the SSD is available."
 }

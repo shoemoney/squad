@@ -24,6 +24,9 @@ def inventory():
         identifier='tui-'+identifier
         line=source(path)[:offset].count('\n')+1
         rows[identifier]=dict(id=identifier,feature=description,source=f'{path}:{line}',test=test)
+    add('setup-key-destination','Key setup shows its exact home-relative or absolute destination before any save','crates/squad-cli/src/wizard.rs',source('crates/squad-cli/src/wizard.rs').index('let mut key_destination'),'slice-d:setup-key-destination')
+    add('help-key-reference-unique','Context help and key reference contain no duplicate key/action rows; panel and transcript q keep their real actions','crates/squad-tui/src/widgets/help.rs',source('crates/squad-tui/src/widgets/help.rs').index('if state.globals'),'slice-d:key-reference-unique')
+    add('cost-cap-single-statement','Capped follow-up states likely/uncapped/cap/partial risk once; Enter defaults Back above the confirmation limit','crates/squad-tui/src/app.rs',source('crates/squad-tui/src/app.rs').index('InternalResult::FollowupQuote { estimate, approval }'),'slice-d:capped-cost-statement')
     path='crates/squad-tui/src/typeahead.rs'; text=source(path)
     modes=[]
     for match in re.finditer(r'"\$([a-z_]+)"',text.split('/// Stable sorting')[0]):
@@ -58,6 +61,7 @@ def inventory():
     add('mode-judge-quoted-question','Quote a source and ask @judge; recover a failed case to a real ruling',path,text.index('CaseInput::Standalone'))
     add('mode-judge-followup','Quote a ruling and ask @judge; the follow-up preserves the sealed case identity',path,text.index('CaseInput::Followup'))
     path='crates/squad-tui/src/startup.rs'; text=source(path)
+    add('startup-early-input','Typing and Enter while the room opens are visibly refused; ready room starts a saved task',path,text.index('pub async fn wait'), 'slice-d:startup-early-input')
     add('recovery-invalid-model-startup','Unresolved model: contextual help, q exit, corrected private configuration and a saved result',path,text.index('pub fn render_ping_failure_themed'))
     # Session edit states have their own input handlers, outside shared bindings.
     path='crates/squad-tui/src/session_picker.rs'; text=source(path)
@@ -289,7 +293,7 @@ def document(rows):
     gaps=sum(r['test']=='GAP' for r in rows)
     lines=['# Terminal UI end-to-end inventory','',
         '## Open release requirements','',
-        '- Session rename/delete are implemented and mapped to the real-binary lifecycle PTY test. Named slice defects remain XFAIL and still fail release checks.',
+        '- Session rename/delete are mapped to the real-binary lifecycle PTY test. Any registered expected failure remains a release failure.',
         '- GAP means no asserted executable journey is currently mapped. It is a release failure, never a pass.',
         '- A test mapping names an executable assertion, not evidence that the current candidate passed it. See runner `results.json` for execution status.',
         '- Existing PTY help/chain coverage: `crates/squad-cli/tests/pty.rs:2336`, `:2529`, `:2592`; `crates/squad-cli/tests/support/guided_pty.rs:134`, `:330`, `:426`. These run in the workspace gate; they do not prove an arbitrary supplied binary.',

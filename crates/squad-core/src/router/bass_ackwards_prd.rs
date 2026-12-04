@@ -251,7 +251,12 @@ pub fn steps(
                 kind: kind.clone(),
                 target,
                 alternatives: vec![],
-                template: template(pack, composition(&kind).expect("kind"))?,
+                template: template(pack, composition(&kind).expect("kind"))?
+                    + if kind == WorkKind::BassAckwardsPrdMerge {
+                        512
+                    } else {
+                        0
+                    },
                 schema: schema_bytes(output_schema(&kind).expect("schema")),
                 data,
                 visible,
@@ -398,14 +403,11 @@ pub fn prepare(
     } else {
         i64::MAX
     };
-    let prd_words = if end_result.contains("[Staged PRD:") || summary_context < 100_000 {
-        600
-    } else if summary_context < 192_000 {
-        1200
-    } else {
-        2400
-    };
-    let setup = BassAckwardsPrdSetup {
+    let prd_words = squad_protocol::bass_ackwards_prd::context_word_limit(
+        end_result.contains("[Staged PRD:"),
+        summary_context,
+    );
+    let mut setup = BassAckwardsPrdSetup {
         contest_id: contest,
         end_result: end_result.clone(),
         today: today.clone(),
@@ -425,7 +427,167 @@ pub fn prepare(
             .chain(std::iter::once(config.judge.model.clone()))
             .collect(),
     };
-    let priced = match super::bounds::price(tx, &setup.models, &steps(&setup, &pack)?) {
+    let source = squad_protocol::followup::saved_followup_source(input.text.as_str());
+    let retained = retained_merge_for_source(
+        tx,
+        source.as_ref(),
+        &setup.end_result,
+        setup.today.as_deref(),
+    )?;
+    let binding_is_free = |binding: &ExecutorBinding| -> bool {
+        let row: rusqlite::Result<(String, String)> = tx.query_row(
+            "SELECT pricing_json,supported_params_json FROM catalog WHERE slug=?",
+            [binding.model.as_str()],
+            |row| Ok((row.get(0)?, row.get(1)?)),
+        );
+        row.ok()
+            .and_then(|(prices, supported)| {
+                let prices = serde_json::from_str(&prices).ok()?;
+                let supported: Vec<String> = serde_json::from_str(&supported).ok()?;
+                squad_store::accounting::CatalogPrices::for_model(
+                    binding.model.as_str(),
+                    &prices,
+                    &supported,
+                )
+                .ok()
+            })
+            .is_some_and(|prices| prices.cost(u64::MAX / 1024, 8192) == 0.)
+    };
+    // An explicit free judge is also an authorized free policy even when its
+    // picker cleared the automatic free-roster overlay to retain that choice.
+    let free_only = source.as_ref().is_some_and(|source| source.prd_free_roster)
+        || setup.models.get("judge").is_some_and(binding_is_free);
+    let eligible_binding = |binding: &ExecutorBinding| !free_only || binding_is_free(binding);
+    let mut assemble_only = false;
+    if let Some(previous) = retained {
+        let prior = store::setup(tx, previous)?;
+        // Retention reuses the exact authorized bytes, independent of a new judge's context.
+        setup.end_result = prior.end_result;
+        setup.today = prior.today;
+        for token in prior.redaction_tokens {
+            if !setup.redaction_tokens.contains(&token) {
+                setup.redaction_tokens.push(token);
+            }
+        }
+        let failed = retained_merge_failed_models(tx, previous)?;
+        if setup
+            .models
+            .get("judge")
+            .is_some_and(|judge| failed.contains(judge.model.as_str()))
+        {
+            let mut fresh: Vec<_> = setup
+                .models
+                .iter()
+                .filter(|(nick, binding)| {
+                    nick.as_str() != "judge"
+                        && !failed.contains(binding.model.as_str())
+                        && eligible_binding(binding)
+                })
+                .map(|(_, binding)| binding.clone())
+                .collect();
+            fresh.sort_by_key(|binding| {
+                std::cmp::Reverse(
+                    tx.query_row(
+                        "SELECT context_length FROM catalog WHERE slug=?",
+                        [binding.model.as_str()],
+                        |row| row.get::<_, i64>(0),
+                    )
+                    .unwrap_or(0),
+                )
+            });
+            if let Some(judge) = fresh.into_iter().next() {
+                setup.models.insert("judge".into(), judge);
+            }
+        }
+        assemble_only = !retained_merge_needs_provider(tx, previous, &setup)?
+            || (free_only
+                && !setup.models.values().any(|binding| {
+                    !failed.contains(binding.model.as_str()) && eligible_binding(binding)
+                }));
+    }
+    let mut admission_steps = steps(&setup, &pack)?;
+    if let Some(previous) = retained {
+        if assemble_only {
+            admission_steps.clear();
+        } else {
+            admission_steps.retain(|step| {
+                !matches!(
+                    step.kind,
+                    WorkKind::BassAckwardsPrdDone
+                        | WorkKind::BassAckwardsPrdFreeze
+                        | WorkKind::BassAckwardsPrdTree
+                )
+            });
+            let projection = retained_merge_projection(tx, previous, &setup)?;
+            for step in &mut admission_steps {
+                if step.kind == WorkKind::BassAckwardsPrdMerge {
+                    step.data = serde_json::to_vec(&projection)?.len() as u64;
+                }
+            }
+        }
+    }
+    let mut pricing =
+        super::bounds::price_admission(tx, &setup.models, &admission_steps, a.daily_max);
+    if pricing
+        .as_ref()
+        .is_err_and(|error| error.domain_code().is_none())
+    {
+        return Err(pricing.err().ok_or_else(invalid)?);
+    }
+    if let Some(previous) = retained {
+        let day = chrono::Local::now().format("%Y-%m-%d").to_string();
+        let spend = squad_store::accounting::daily(tx, &day)?;
+        let max = squad_store::accounting::effective_daily_max(tx, &day, a.daily_max)?;
+        let remaining = max
+            .saturating_sub(spend.spent_micros)
+            .saturating_sub(spend.reserved_micros)
+            .max(0);
+        let fits = |price: &Result<super::bounds::Priced>| {
+            price.as_ref().is_ok_and(|price| {
+                price.reserved_micros <= remaining && (!free_only || price.reserved_micros == 0)
+            })
+        };
+        if !fits(&pricing) && !assemble_only {
+            let failed = retained_merge_failed_models(tx, previous)?;
+            let candidates: Vec<_> = setup
+                .models
+                .iter()
+                .filter(|(nick, binding)| {
+                    nick.as_str() != "judge"
+                        && !failed.contains(binding.model.as_str())
+                        && eligible_binding(binding)
+                })
+                .map(|(_, binding)| binding.clone())
+                .collect();
+            for binding in candidates {
+                setup.models.insert("judge".into(), binding);
+                pricing = super::bounds::price_admission(
+                    tx,
+                    &setup.models,
+                    &admission_steps,
+                    a.daily_max,
+                );
+                if pricing
+                    .as_ref()
+                    .is_err_and(|error| error.domain_code().is_none())
+                {
+                    return Err(pricing.err().ok_or_else(invalid)?);
+                }
+                if fits(&pricing) {
+                    break;
+                }
+            }
+        }
+        if !fits(&pricing) {
+            // Saved trees remain usable even when no paid remainder fits.
+            // This path performs local assembly/check/save, with no provider calls.
+            assemble_only = true;
+            admission_steps.clear();
+            pricing =
+                super::bounds::price_admission(tx, &setup.models, &admission_steps, a.daily_max);
+        }
+    }
+    let priced = match pricing {
         Ok(priced) => priced,
         Err(error) if error.domain_code().is_some() => {
             let mut refusal = match error {
@@ -462,10 +624,28 @@ pub fn prepare(
     };
     let daily =
         squad_store::accounting::daily(tx, &chrono::Local::now().format("%Y-%m-%d").to_string())?;
-    let (calls, reserved) = script::calls(participants.len() as u32, setup.human_review);
+    let (calls, reserved) = if retained.is_some() {
+        (
+            admission_steps.iter().map(|step| step.calls).sum(),
+            admission_steps
+                .iter()
+                .map(|step| step.calls * step.attempts)
+                .sum(),
+        )
+    } else {
+        script::calls(participants.len() as u32, setup.human_review)
+    };
     let mut settings = priced.settings();
     settings["reservedAttempts"] = reserved.into();
-    let member_calls = 4 * participants.len() as u32;
+    let member_calls = if retained.is_some() {
+        admission_steps
+            .iter()
+            .filter(|step| !judge(&step.kind))
+            .map(|step| step.calls)
+            .sum()
+    } else {
+        4 * participants.len() as u32
+    };
     settings["memberCalls"] = member_calls.into();
     settings["executorCalls"] = 0.into();
     settings["judgeCalls"] = (calls - member_calls).into();
@@ -486,8 +666,9 @@ pub fn prepare(
             model_calls: calls,
         },
         participants: participants.clone(),
-        confirmation_required: priced.estimated_usd > a.confirmation_threshold,
-        warning: None,
+        confirmation_required: priced.remaining_budget_cap_micros.is_some()
+            || priced.estimated_usd > a.confirmation_threshold,
+        warning: priced.cap_warning(),
         settings,
     };
     let s = BassAckwardsPrdState {
@@ -501,6 +682,12 @@ pub fn prepare(
     };
     save(tx, g, id, &s, None)?;
     store::put(tx, contest, "setup", &setup)?;
+    if let Some(previous) = retained {
+        copy_retained_merge(tx, previous, contest, &setup)?;
+        if assemble_only {
+            store::put(tx, contest, "merge_assemble_only", &true)?;
+        }
+    }
     retain_source(tx, g, id, input, &setup, &conversation.variable_updates)?;
     store::put(tx, contest, "prompts", &prompts)?;
     super::variables::apply(tx, g, id, &conversation.variable_updates)?;
@@ -605,14 +792,27 @@ pub fn resolve(
         let day = chrono::Local::now().format("%Y-%m-%d").to_string();
         let amount = squad_store::accounting::reservation_micros(plan.estimate.reserved_usd)
             .map_err(|_| invalid())?;
-        squad_store::accounting::reserve(
-            tx,
-            &format!("plan:{plan_id}"),
-            None,
-            &day,
-            amount,
-            pending["max"].as_i64().ok_or_else(invalid)?,
-        )?;
+        let max = pending["max"].as_i64().ok_or_else(invalid)?;
+        if let Some(cap) = plan.settings["remainingBudgetCapMicros"].as_i64() {
+            squad_store::accounting::reserve_capped_plan(
+                tx,
+                contest,
+                plan_id,
+                &day,
+                cap,
+                plan.estimate.estimated_usd,
+                max,
+            )?;
+        } else {
+            squad_store::accounting::reserve(
+                tx,
+                &format!("plan:{plan_id}"),
+                None,
+                &day,
+                amount,
+                max,
+            )?;
+        }
         tx.execute(
             "UPDATE reservations SET plan_id=?,contest_id=? WHERE reservation_id=?",
             params![
@@ -886,7 +1086,11 @@ fn allocate(
             }
             crate::prompts::inputs_census::render_source(&source, &values)
         };
-        let material = json!({"data":data,"system":rendered("system")?,"user":rendered("user")?,"words":words,"visible":visible,"contextLength":binding_context(tx,&binding.model)?,"model":binding_model(tx,&binding.model)?});
+        let mut user = rendered("user")?;
+        if kind == WorkKind::BassAckwardsPrdMerge {
+            user.push_str(&format!("\nFrozen execution limits override generic maxima: at most {words} prose words and {visible} visible tokens. Use two compact milestones and few concise source-backed line items; group related source nodes. Every milestone requires provenance (sourceLabels and note), and overviewProvenance is required. Keep every field short; return a complete object within these limits."));
+        }
+        let material = json!({"data":data,"system":rendered("system")?,"user":user,"words":words,"visible":visible,"contextLength":binding_context(tx,&binding.model)?,"model":binding_model(tx,&binding.model)?});
         jobs.push((work, binding, material));
     }
     let spec = ContestStep {
@@ -945,6 +1149,11 @@ fn allocate(
         };
         w.history_through = squad_store::history::project(tx, &projection)?.ok_or_else(invalid)?;
         squad_store::work::insert(tx, &w, &binding, None)?;
+        if w.kind == WorkKind::BassAckwardsPrdMerge
+            && let Some(failed) = store::optional::<Value>(tx, s.contest_id, "merge_failed_models")?
+        {
+            tx.execute("UPDATE work SET scheduling_meta=json_set(scheduling_meta,'$.failedModels',json(?)) WHERE work_id=?",params![failed.to_string(),w.work_id.to_string()])?;
+        }
         squad_store::contest_steps::attach_work(tx, step, &w)?;
         store::put(tx, s.contest_id, &format!("work:{}", w.work_id), &material)?;
         g.push(
@@ -1029,13 +1238,19 @@ pub fn drive_move(
     }
     if s.state == WaitingForParticipants {
         let notes: Option<Vec<Value>> = store::optional(tx, s.contest_id, "notes")?;
-        for n in &setup.participants {
-            let busy:bool=tx.query_row("SELECT EXISTS(SELECT 1 FROM work WHERE target=? AND kind='reply' AND status IN ('queued','running') AND held_by_contest_id IS NULL)",[n.as_str()],|r|r.get(0))?;
-            if busy {
-                return Ok(g.accepted(id));
+        let resuming_merge =
+            store::optional::<bool>(tx, s.contest_id, "resume_merge")?.unwrap_or(false);
+        if !resuming_merge {
+            for n in &setup.participants {
+                let busy:bool=tx.query_row("SELECT EXISTS(SELECT 1 FROM work WHERE target=? AND kind='reply' AND status IN ('queued','running') AND held_by_contest_id IS NULL)",[n.as_str()],|r|r.get(0))?;
+                if busy {
+                    return Ok(g.accepted(id));
+                }
             }
         }
-        let next = if let Some(notes) = notes {
+        let next = if resuming_merge {
+            Merging
+        } else if let Some(notes) = notes {
             if notes.is_empty() { Checking } else { Applying }
         } else {
             DefiningDone
@@ -1098,6 +1313,14 @@ pub fn drive_move(
         artifact(tx, g, id, &s, "report", serde_json::to_value(&report)?)?;
         store::put(tx, s.contest_id, "report", &report)?;
         advance(tx, g, id, &mut s, Saving, None)?;
+        return Ok(g.accepted(id));
+    }
+    if s.state == Merging
+        && s.step_id.is_none()
+        && store::optional::<bool>(tx, s.contest_id, "merge_assemble_only")?.unwrap_or(false)
+    {
+        empty_step(tx, g, id, &mut s, 4)?;
+        assemble_retained_merge(tx, g, id, &mut s)?;
         return Ok(g.accepted(id));
     }
     if s.step_id.is_none() {
@@ -1177,7 +1400,9 @@ pub fn drive_move(
     store::put(tx, s.contest_id, "skipped", &history)?;
     s.artifact_event_ids.extend(accepted.iter().map(|a| a.2));
     if judge(&kind(s.state).ok_or_else(invalid)?) && accepted.is_empty() {
-        if matches!(s.state, Revising | Finalizing | Applying) {
+        if s.state == Merging {
+            assemble_retained_merge(tx, g, id, &mut s)?;
+        } else if matches!(s.state, Revising | Finalizing | Applying) {
             store::put(tx, s.contest_id, "judge_failed", &true)?;
             advance(tx, g, id, &mut s, Checking, None)?;
         } else {
@@ -1423,7 +1648,7 @@ fn enter_human(
     let d = document(tx, s.contest_id)?;
     let checks = script::checks(&d, &done(tx, s.contest_id)?);
     let prompt = format!(
-        "LAST LOOK\n{}\n/answer <note>, or /continue to save",
+        "LAST LOOK\n{}\n/answer your-note, or /continue to save",
         crate::export::bass_ackwards_prd::render_document(
             setup,
             &done(tx, s.contest_id)?,
@@ -1536,6 +1761,19 @@ fn full_document(
         checks,
     );
     let authors: BTreeMap<String, String> = store::get(tx, setup.contest_id, "tree_authors")?;
+    if store::optional::<bool>(tx, setup.contest_id, "assembled_without_judge_merge")?
+        .unwrap_or(false)
+    {
+        let trees: Value = store::get(tx, setup.contest_id, "trees")?;
+        let source = serde_json::to_string_pretty(&trees)?;
+        let longest = source
+            .split(|ch| ch != '~')
+            .map(str::len)
+            .max()
+            .unwrap_or(0);
+        let fence = "~".repeat(longest.saturating_add(1).max(3));
+        out.push_str(&format!("\n### Assembly disclosure and complete source trees\n\nThis specification was assembled without a judge merge. No judge consensus is claimed. The complete accepted source trees below preserve every original task, owner, precondition, risk, mapping and dependency, including any abbreviated index fields.\n\n{fence}json\n{source}\n{fence}\n"));
+    }
     out.push_str("\n### Provenance\n\n");
     for m in &d.milestones {
         let names = m
@@ -1655,4 +1893,177 @@ fn mint_committed(
     let mut counter: u64 = store::optional(tx, contest, "key_counter")?.unwrap_or(0);
     script::mint_keys_after(doc, &mut counter)?;
     store::put(tx, contest, "key_counter", &counter)
+}
+
+/// Locate only a current, uncleared failed merge for the identical authorized material.
+/// Legacy sessions lack SavedFollowup metadata, so exact goal/today matching is required.
+pub fn retained_merge(
+    db: &Connection,
+    end_result: &str,
+    today: Option<&str>,
+) -> Result<Option<ContestId>> {
+    retained_merge_for_source(db, None, end_result, today)
+}
+pub fn retained_merge_for_source(
+    db: &Connection,
+    source: Option<&SavedFollowup>,
+    end_result: &str,
+    today: Option<&str>,
+) -> Result<Option<ContestId>> {
+    let floor = squad_store::events::boundaries(db)?
+        .replay_floor
+        .map_or(0, |floor| floor.get());
+    let mut query=db.prepare("SELECT c.contest_id,r.body,e.seq FROM contests c JOIN bass_ackwards_prd_records r ON r.contest_id=c.contest_id AND r.record_key='setup' JOIN events e ON e.kind='bass_ackwards_prd.setup' AND json_extract(e.payload,'$.contestId')=c.contest_id WHERE c.kind='bass_ackwards_prd' AND c.epoch=(SELECT epoch FROM room_meta) AND json_extract(c.state_json,'$.state')='FAILED' AND json_extract(c.state_json,'$.terminalReason')='judge_failed' AND e.seq>? AND NOT EXISTS(SELECT 1 FROM superseded x WHERE x.superseded_event_id=e.id) ORDER BY c.updated_seq DESC,e.seq DESC")?;
+    for row in query.query_map([floor], |row| {
+        Ok((
+            row.get::<_, String>(0)?,
+            row.get::<_, String>(1)?,
+            row.get::<_, i64>(2)?,
+        ))
+    })? {
+        let (id, raw, seq) = row?;
+        let setup: BassAckwardsPrdSetup = serde_json::from_str(&raw)?;
+        let id: ContestId = id.parse().map_err(|_| invalid())?;
+        let event = squad_store::events::at(db, seq)?;
+        let matches = if let Some(source) = source {
+            let same_legacy_setup = source.question == event.base.id
+                && source.plan.is_none()
+                && source.final_entries.is_empty()
+                && source.findings.is_empty();
+            let saved = if let EnvelopePayload::BassAckwardsPrdSetup(event_setup) = &event.content {
+                event_setup.settings.get("savedFollowup").and_then(|value| {
+                    value
+                        .as_str()
+                        .and_then(|raw| serde_json::from_str::<SavedFollowup>(raw).ok())
+                        .or_else(|| serde_json::from_value::<SavedFollowup>(value.clone()).ok())
+                })
+            } else {
+                None
+            };
+            source.mode == FollowupMode::Prd
+                && (same_legacy_setup
+                    || saved.is_some_and(|previous| {
+                        source.question == previous.question
+                            && source.plan == previous.plan
+                            && source.final_entries == previous.final_entries
+                            && source.findings == previous.findings
+                            && source.summary == previous.summary
+                            && source.prd_staged == previous.prd_staged
+                    }))
+        } else {
+            setup.end_result == end_result && setup.today.as_deref() == today
+        };
+        if !matches {
+            continue;
+        }
+        let trees: Option<Vec<Value>> = store::optional(db, id, "trees")?;
+        let done: Option<BassAckwardsPrdDone> = store::optional(db, id, "done")?;
+        if trees.is_some_and(|trees| trees.len() >= 2)
+            && done.is_some_and(|done| done.items.len() >= 2)
+            && store::optional::<Value>(db, id, "document")?.is_none()
+        {
+            return Ok(Some(id));
+        }
+    }
+    Ok(None)
+}
+pub fn retained_merge_failed_models(
+    db: &Connection,
+    contest: ContestId,
+) -> Result<std::collections::BTreeSet<String>> {
+    let mut query=db.prepare("SELECT json_extract(scheduling_meta,'$.binding.model') FROM work WHERE contest_id=? AND kind='bass_ackwards_prd.merge' AND status='failed' AND (json_extract(error_json,'$.providerStatus') IS NOT NULL OR json_extract(error_json,'$.code') IN ('PROVIDER_TIMEOUT','RATE_LIMITED','PROVIDER_ERROR','PROVIDER_NETWORK_ERROR','CONTEXT_TOO_LARGE','MODE_INVALID_OUTPUT','JUDGE_INVALID_MODE_OUTPUT','JUDGE_INVALID_VERDICT'))")?;
+    let mut failed = query
+        .query_map([contest.to_string()], |row| row.get::<_, String>(0))?
+        .collect::<rusqlite::Result<std::collections::BTreeSet<_>>>()?;
+    if let Some(prior) =
+        store::optional::<std::collections::BTreeSet<String>>(db, contest, "merge_failed_models")?
+    {
+        failed.extend(prior);
+    }
+    Ok(failed)
+}
+pub fn retained_merge_projection(
+    db: &Connection,
+    contest: ContestId,
+    setup: &BassAckwardsPrdSetup,
+) -> Result<Value> {
+    let mut state = store::state(db, contest)?;
+    state.state = BassAckwardsPrdStatus::Merging;
+    let mut setup = setup.clone();
+    let prior = store::setup(db, contest)?;
+    for token in prior.redaction_tokens {
+        if !setup.redaction_tokens.contains(&token) {
+            setup.redaction_tokens.push(token);
+        }
+    }
+    projection(db, &state, &setup, &Target::Judge)
+}
+pub fn retained_merge_needs_provider(
+    db: &Connection,
+    contest: ContestId,
+    setup: &BassAckwardsPrdSetup,
+) -> Result<bool> {
+    let failed = retained_merge_failed_models(db, contest)?;
+    Ok(setup
+        .models
+        .values()
+        .any(|binding| !failed.contains(binding.model.as_str())))
+}
+pub fn copy_retained_merge(
+    db: &Connection,
+    source: ContestId,
+    destination: ContestId,
+    setup: &BassAckwardsPrdSetup,
+) -> Result<()> {
+    for key in [
+        "items",
+        "grouping",
+        "done",
+        "done_authors",
+        "trees",
+        "tree_sources",
+        "tree_labels",
+        "tree_authors",
+        "label_seed",
+    ] {
+        if let Some(value) = store::optional::<Value>(db, source, key)? {
+            store::put(db, destination, key, &value)?;
+        }
+    }
+    store::put(db, destination, "retained_merge_source", &source)?;
+    store::put(
+        db,
+        destination,
+        "merge_failed_models",
+        &retained_merge_failed_models(db, source)?,
+    )?;
+    store::put(db, destination, "resume_merge", &true)?;
+    store::put(
+        db,
+        destination,
+        "merge_assemble_only",
+        &!retained_merge_needs_provider(db, source, setup)?,
+    )
+}
+fn assemble_retained_merge(
+    tx: &Transaction<'_>,
+    g: &mut CommitGroup,
+    id: EventId,
+    s: &mut BassAckwardsPrdState,
+) -> Result<()> {
+    let trees: Value = store::get(tx, s.contest_id, "trees")?;
+    let mut document = script::assemble_trees(&trees, &done(tx, s.contest_id)?)?;
+    mint_committed(tx, s.contest_id, &mut document)?;
+    store::put(tx, s.contest_id, "document", &document)?;
+    store::put(tx, s.contest_id, "version:1", &document)?;
+    store::put(tx, s.contest_id, "version", &1u32)?;
+    store::put(tx, s.contest_id, "assembled_without_judge_merge", &true)?;
+    artifact(tx, g, id, s, "version", serde_json::to_value(&document)?)?;
+    let seq=g.push(tx,super::envelope(id,Actor::System,vec![Recipient::Me],EnvelopePayload::SystemNotice(SystemNotice {
+        code:Text::new("PRD_ASSEMBLED_WITHOUT_JUDGE").map_err(|_|invalid())?,
+        text:Text::new("The PRD was assembled without a judge merge from the saved accepted trees. Source tasks and recorded dependencies are kept; no judge consensus is claimed. The completed specification will be saved for review.").map_err(|_|invalid())?,
+        work_id:None,debate_id:None,case_id:None,contest_id:Some(s.contest_id),
+    })))?;
+    squad_store::contests::associate(tx, s.contest_id, ContestKind::BassAckwardsPrd, seq)?;
+    advance(tx, g, id, s, BassAckwardsPrdStatus::Checking, None)
 }

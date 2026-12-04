@@ -483,3 +483,127 @@ fn proof_extension_accepts_old_catalogs_and_requires_all_contracts_and_valid_dat
             .any(|c| c.note.as_deref() == Some("Retained note"))
     );
 }
+
+#[test]
+fn shipped_default_roster_and_judge_resolve_in_packaged_catalog_without_alias_probes() {
+    let builtin: serde_json::Value =
+        serde_json::from_str(include_str!("../src/catalog/builtin-models.json")).unwrap();
+    let entries = builtin["data"].as_array().unwrap();
+    for (nick, model) in squad_protocol::config::DEFAULT_MODELS {
+        assert!(
+            !model.starts_with('~'),
+            "shipped {nick} default must be a concrete supported ID, not a network-only alias: {model}"
+        );
+        let row = entries
+            .iter()
+            .find(|row| row["id"] == model)
+            .unwrap_or_else(|| {
+                panic!("shipped {nick} default is absent from packaged inventory: {model}")
+            });
+        let normalized = squad_agents::resolver::normalize_catalog(
+            serde_json::json!({"data":[row]}),
+        )
+        .unwrap_or_else(|error| {
+            panic!("shipped {nick} default lacks resolvable provider metadata: {model}: {error}")
+        });
+        assert!(normalized.contains_key(model));
+    }
+    let root = tempfile::tempdir().unwrap();
+    let options = squad_protocol::config::LoadOptions {
+        env_file: None,
+        data_dir: Some(root.path().join("data")),
+        working_dir: root.path().into(),
+        config_dir: None,
+        default_data_dir: root.path().join("data"),
+    };
+    let config = squad_protocol::SquadConfig::load_with_env(
+        &options,
+        &std::collections::BTreeMap::from([("OPENROUTER_API_KEY".into(), "fixture-key".into())]),
+    )
+    .unwrap();
+    assert_eq!(
+        config.judge.model, "baidu/ernie-5.5-flash-preview:free",
+        "the separate default judge must use the demonstrated Ernie binding"
+    );
+    let judge = entries
+        .iter()
+        .find(|row| row["id"] == config.judge.model)
+        .expect("shipped separate judge must have packaged provider metadata");
+    let normalized =
+        squad_agents::resolver::normalize_catalog(serde_json::json!({"data":[judge]})).unwrap();
+    assert!(normalized.contains_key(&config.judge.model));
+}
+
+#[test]
+fn packaged_default_judge_is_recommended_with_role_evidence_without_full_proof_promotion() {
+    let hints: serde_json::Value =
+        serde_json::from_str(include_str!("../src/catalog/builtin-catalog.json")).unwrap();
+    let repo: serde_json::Value =
+        serde_json::from_str(include_str!("../../../catalog.json")).unwrap();
+    let judge = squad_protocol::roster::DEFAULT_FREE_JUDGE;
+    assert_eq!(judge, "baidu/ernie-5.5-flash-preview:free");
+    let evidence = &hints["models"][judge];
+    assert_eq!(
+        evidence, &repo["models"][judge],
+        "packaged and repository judge guidance must agree"
+    );
+    assert_eq!(evidence["recommended_judge"], true);
+    assert_eq!(
+        evidence["proven"]["ruling"], true,
+        "the default judge needs retained role-specific ruling evidence"
+    );
+    assert!(
+        !["attack", "ballot", "ruling", "revise"]
+            .iter()
+            .all(|role| evidence["proven"][*role] == true),
+        "judge selection must not invent a full-proof qualification for Ernie"
+    );
+    assert_eq!(
+        hints["models"]["nvidia/nemotron-3.5-lightning:free"]["recommended_judge"],
+        false
+    );
+}
+
+#[test]
+fn packaged_catalog_contains_existing_qualified_paid_picker_models() {
+    let hints: serde_json::Value =
+        serde_json::from_str(include_str!("../src/catalog/builtin-catalog.json")).unwrap();
+    let builtin: serde_json::Value =
+        serde_json::from_str(include_str!("../src/catalog/builtin-models.json")).unwrap();
+    let entries = builtin["data"].as_array().unwrap();
+    let mut checked = 0;
+    for (id, evidence) in hints["models"].as_object().unwrap() {
+        let qualified = ["attack", "ballot", "ruling", "revise"]
+            .iter()
+            .all(|role| evidence["proven"][*role] == true);
+        if qualified
+            && !id.ends_with(":free")
+            && evidence["hide"] != true
+            && evidence["hidden"] != true
+        {
+            checked += 1;
+            let row = entries
+                .iter()
+                .find(|row| row["id"] == *id)
+                .unwrap_or_else(|| {
+                    panic!("qualified paid picker ID is missing packaged provider metadata: {id}")
+                });
+            let inventory =
+                squad_agents::resolver::normalize_catalog(serde_json::json!({"data":[row]}))
+                    .unwrap_or_else(|error| {
+                        panic!(
+                            "qualified paid picker ID has invalid provider metadata: {id}: {error}"
+                        )
+                    });
+            let model = inventory.get(id).unwrap();
+            assert!(
+                !model.is_free(),
+                "paid qualification must not be advertised as free: {id}"
+            );
+        }
+    }
+    assert!(
+        checked >= 3,
+        "the default paid tier needs a qualified three-member pool"
+    );
+}

@@ -7,13 +7,13 @@ use squad_protocol::config::{AgentConfig, ConfigError, ReasoningEffort, SquadCon
 use squad_protocol::constants as limits;
 
 pub const DEFAULT_MODELS: [(&str, &str); 7] = [
-    ("claude", "~anthropic/claude-opus-latest"),
-    ("fable", "~anthropic/claude-fable-latest"),
-    ("openai", "~openai/gpt-sol-latest"),
-    ("gemini", "google/gemini-4-neon"),
-    ("grok", "~x-ai/grok-latest"),
-    ("muse", "meta/muse-wonder"),
-    ("perplexity", "perplexity/sonar-pro-search"),
+    ("claude", squad_protocol::config::DEFAULT_MODELS[0].1),
+    ("fable", squad_protocol::config::DEFAULT_MODELS[1].1),
+    ("openai", squad_protocol::config::DEFAULT_MODELS[2].1),
+    ("gemini", squad_protocol::config::DEFAULT_MODELS[3].1),
+    ("grok", squad_protocol::config::DEFAULT_MODELS[4].1),
+    ("muse", squad_protocol::config::DEFAULT_MODELS[5].1),
+    ("perplexity", squad_protocol::config::DEFAULT_MODELS[6].1),
 ];
 
 #[derive(Clone, Copy, Debug)]

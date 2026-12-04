@@ -228,6 +228,12 @@ pub async fn stream_attempt(
     } else {
         grant.binding.effort
     };
+    // The Started grant may carry a smaller output allowance funded from the
+    // actual immutable prompt. Saved native material and profile defaults must
+    // not restore a larger wire request after that accounting decision.
+    if let Some(funded_visible) = grant.work.max_output_tokens {
+        request.visible_ceiling = request.visible_ceiling.min(funded_visible);
+    }
     let mut account = AttemptAccounting::new(
         grant,
         chrono::Utc::now(),
@@ -805,6 +811,24 @@ mod saved_count_tests {
         }
         for value in [u64::from(u32::MAX) + 1, u64::MAX] {
             assert!(super::stored_u32(&serde_json::json!(value)).is_err());
+        }
+    }
+}
+
+#[cfg(test)]
+mod property_tests {
+    use super::*;
+    use proptest::prelude::*;
+    proptest! {
+        #![proptest_config(squad_test_support::property::config())]
+        #[test]
+        fn property_complete_reply(value in squad_test_support::property::json()) {
+            let content = serde_json::to_string(&value).unwrap();
+            let mut output = StreamOutput { content, finish_reason: FinishReason::Stop, usage: None };
+            prop_assert_eq!(complete_json(&output).unwrap(), value.clone());
+            output.finish_reason = FinishReason::Length;
+            prop_assert!(complete_json(&output).is_err());
+            prop_assert!(complete_object(&output).is_err());
         }
     }
 }

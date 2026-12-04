@@ -1,14 +1,44 @@
-# Integration state — 2026-12-03 22:05 UTC
+# Integration state — 2026-12-04 00:20 UTC
 
-## Active checkpoint and push hold
+## Current orders and candidate
 
-- **1.0 is not ready.** Integrate locally on `release-1.0.0`. Never push main, force-push or tag.
-- Pushed checkpoint: **`4f8298ff54fe325756b0d5b7577e98f87dd7b27c`**. Actual-head CI: https://github.com/shoemoney/squad/actions/runs/47193513601 . **Hold the remote here until this run finishes.** Continue local merges/gates. No duplicate dispatch.
-- Last exact full gate: **`7ea024af0b08e337227aeadcfdc50272d0cd7fc9`, 3,900 passed / zero failed / 17 ignored**, 424 targets, formatting and strict all-target workspace Clippy green. Setup, real doctor, Homebrew and exact CI-glob ShellCheck0.12 all exit0.
-- Later main installer merge `82ce544` passes42 offline contracts, one Rust install/README contract and changed-script ShellCheck. Combined MCP startup/first-response cap correction `4f8298f` passes all40 MCP tests. These focused checks supplement the earlier full-gate scope; do not claim a full exact gate on4f.
-- The coordinator explicitly released the previous3d hold because Linux runner overload/offline state made that receipt unsuitable for candidate acceptance. Old CI47164382717 officially concluded success as this push landed; retain it as historical diagnostics, **excluded by owner instruction**, not the candidate's CI. Normal push-at-batch-boundary rules resume after this explicit exception. One Linux runner is recovering, so the new run may queue slowly.
-- Beta `integration/v0.9.0-rc1` remains frozen at **`a8dfd63161d32c83c863bd0e2d572dc7130d5efc`**. Owner published beta; do not move that ref.
-- Dev3: one Cargo owner under `/data/cache/targets/squad-dev3-cargo.lock`, target `/data/cache/targets/rc09`, eight build jobs. No real provider calls or spending here. Never inspect real credentials/configuration.
+- **1.0 is not ready.** Work only on `release-1.0.0`; never push main, force-push or tag. Frozen beta integration remains `a8dfd63161d32c83c863bd0e2d572dc7130d5efc`.
+- Pushed exact checkpoint **`fbb574f5f91cff68e6a4467a8c462c9611e15ae9`**. [Actual-head CI](https://github.com/shoemoney/squad/actions/runs/47234208795) is running. **Do not push again until it finishes.** The latest coordinator explicitly ordered this checkpoint push after its gate; prior2475 CI was superseded/cancelled, with Mac and five auxiliary jobs green but Linux incomplete. It is not a complete receipt.
+- Exact fbb gate passed: **4,592 reported passes / zero failed / 17 ignored**, 434 harness summaries; format and strict workspace all-target Clippy pass. Setup, real doctor, Homebrew and CI-glob ShellCheck0.12 all exit0. Counts are reported harness totals, not a unique-test census.
+- Qualified first-run input `e97894622` is merged locally as **`52d8419af6b8e274ca44a183614d97b7634167c0`**. Worker exact source2380d62ae over2475 passed4050/0/17; production equals live-tested5a142ea132. Parent focus passes **542/0/0 across15 targets**, including all81 native PTYs. Both property/setup modules, complete session and first-run PTY bodies, parent session containment and original deadlines remain. Static integration review found no actionable defect. **No full gate on this union yet.**
+- First-run live report-only commits876a016ac and225c05835 are cherry-picked as79517635d andaaa7a38fe. Cheap and Mid chains completed on5a; this is not final-head live proof. Mid5b total0.926555USD, task cumulative4.254749, reserved/unknown0. Retained PRD editorial/dependency defects belong to quality/saved-documents lanes.
+- Current order: **first-run, then qualify/merge flake-hunt, then other feature/suite lanes, consolidated final docs last**. Sole known Tournament timeout still does not qualify a lane. No hard-limit or assertion weakening.
+- **Hx3 is cancelled/offline; nothing there counts as a receipt.** No relay or additional gate slot. Dev3 uses one Cargo owner under `/data/cache/targets/squad-dev3-cargo.lock`, target`/data/cache/targets/rc09`, eight jobs. No real provider calls/spending/credential reads here.
+
+## Authoritative pending queue
+
+Rows below supersede older historical status further down this file. Merge only exact qualified final heads; fetch periodically.
+
+| Input | Current disposition |
+|:--|:--|
+| `test/v1.0.0-flake-hunt` d5c7bcbad | **NEXT**. Merged2475 base, but corrected-source standard gate still explicitly pending. Two earlier green complete runs are superseded; five fresh suites pending. Preserve bounded5s index lock, strengthened fixed-cap regressions and all original domains/deadlines. |
+| `test/v1.0.0-e2e-tui` ce054d43c | Consolidated lane only; take after flake. Exact60f0d00f7 gate exit0,429 summaries,1508s on Mac; report retains coverage/installed-beta limits. Never take `-a/-b/-c` or expected-failure branch directly. Regenerate conservative inventory honestly against merged tree. |
+| `fix/v1.0.0-live-modes-r2` | Must merge before OpenRouter-fit-r2 if collision. Newest lane contains first-run/trunk/quoted-price ceiling; read fresh full-green report. Earlier de5633915/1/15 was unverified. Preserve immutable one-use quote/epoch/material/binding/amount and midnight accounting. |
+| `fix/v1.0.0-openrouter-fit-r2` | New error-classification-only lane: failure/rejection/rate_limit/sse files. Await full-green handoff, merge after live-modes-r2. |
+| `fix/v1.0.0-saved-documents` | Await fresh full gate. One shared TUI/headless document builder per mode. Body no UUID/machine labels; only one final Reference line with exact reopen command; JSON/verbose retain machine detail. Preserve authored literals and readable frozen references. |
+| `fix/v1.0.0-prd-quality` | Depends on first-run, now merged locally. Owner instructed to merge newest first-run/regate. Prior f4484046/8/15 was unverified; read newest5343/follow-ups, no old gate substitution. |
+| `test/v1.0.0-e2e-mcp-data` a2e6b6f55 | Await complete fresh manifest-bound suite/gate handoff after2475. Preserve whole tracked input fingerprints inclSQL/prompts and negative mutation proofs, transport/client separation and delete safety. |
+| `test/v1.0.0-e2e-inventory-cli` 8b6e94cdc | Fresh complete-manifest observations exist; final corrected-source gate handoff pending. Preserve precollection mapping/helper hash checks and explicit binary provenance limits. Windows rows N/A. |
+| `fix/v0.9.0-r10b-flow` 428b3b579 | Await qualifying full-green handoff. Keep domains/deadlines; do not blindly take hidden broad fixture batching. |
+| `ci/v1.0.0-faster` 40756c8f1 | Requires three qualifying full-green runs; only one established. No early push condition met. |
+| `chore/v1.0.0-release-mechanics` 508984c58 | Held for green gate including flake fixes or proven-unrelated receipt. Apply `docs/release/rehearsal/ci-bump-version.patch` in same first integration commit (root credential authorized). If refused, hand exact patch to dev2 CI lane and notify. Use bump tool only when qualified. |
+| `test/v1.0.0-post-release-verify` a0b95ed8d + `test/v1.0.0-post-release-verify-linux` 96bc467a9 | Take together only after final Linux rehearsal reports; current96bc milestone is synthetic, real six-container matrix was still active. |
+| `test/v1.0.0-live-modes-rerun`, first-run-live newer docs | Read exact source/evidence. Free checks resume after00UTC quota reset; final candidate still needs all19 real free modes and paid chain repeat. |
+| `docs/plain-mode-review` 79889dd05 | Retain report/evidence at a docs boundary. Originalfb8 independent test24/35; material findings. Interactive plain remains **after1.0 unless fresh independent review of repaired head is clean plus own review**; not a tag hold. |
+| `docs/v1.0.0-final` | Coordinator combines six disjoint final-doc lanes, README/ROADMAP included. Merge this single branch **last**, when told ready. Redesigned README wins conflict, then recheck facts against merged code. Keep interim README changes minimal. |
+
+The changelog audit at`origin/docs/v1.0.0-final-changelog-audit:docs/reports/v1.0.0-changelog-audit.md` is fully read and cached. Its current-only text is applied to Unreleased and canonical`docs/release/notes-v1.0.0.md`; pending conditional lines are omitted until their lanes land. Published beta section is restored to its tagged content. Do not claim ARM64/static archives or interactive plain for1.0. The draft is since beta, not0.8; rename/delete is implemented. Reapply omitted outcomes as qualified lanes land, then use the verified bump tool for dated1.0 section/manifests/lock/docs/snapshots.
+
+Final release bar: **all three coverage tables zero GAP and zero unexplained XFAIL on actual final commit; all19 real free modes complete; one paid chain on final head; final Linux/Mac CI green; clean installed artifacts verified**. No tag by root. Two Nancy live retry triggers remain unexercised; do not invent proof.
+
+Cleanup: remove OWN secondary worktree`/data/cache/targets/rc09/first-run-reconcile-fbb574f` and own wiki worktree properly before deleting entire rc09 only when integration ends. Keep other workers' targets/services/filming artifacts. Canonical`/data/wiki` has unrelated work; use own wiki checkout. No services were stopped here.
+
+## Historical integration record (superseded status retained below)
 
 ## Release bar and current evidence
 
@@ -49,11 +79,11 @@ Merge only when the worker's final commit/report records its full green gate. Re
 
 - **`fix/v1.0.0-first-run-and-attack-recovery` — blocker:** coordinator-assigned follow-up for retained PRD trees/prompts, failed physical identity without usage, exact roster/judge repair, strict quote/wire authority, retry picker selection and stale review retirement. Partial `8c5017683` is explicitly not final-gated; keep real-session evidence separate from D-shaped offline reconstruction.
 - Live modes `242939d7a` is merged locally as `75132d8`: worker full gate passed on `b2807a215`, documentation-only changes followed. Parent repaired remaining Survey literal/reference rewriting and colonless Nancy stage labels: 160 focused passes, strict workspace all-target Clippy green on `c5ec4b0`; exact combined gate at `76a3d58` passes 3,900/0/17 plus four required scripts. This does not establish new real-model completion.
-- `feat/v1.0.0-session-rename-delete` — picker and CLI management; retain accounting and deletion tombstones.
+- Session management6c073cf96 is locally merged47fdf1a with parent containment repair e9b6029; 232 focused checks pass. Integrated full gate follows; retain accounting and tombstones.
 - **`test/v1.0.0-e2e-tui` again:** take only the owner's consolidated final table/branch. Never merge its slice branches independently.
 - `test/v1.0.0-e2e-mcp-data` round two — migration-index E2E-DATA-001 and gap closure.
 - `test/v1.0.0-e2e-inventory-cli` — provenance/assertion repairs plus two unsupported Windows rows marked N/A.
-- `test/v1.0.0-property-tests` — restore existing parser 256 / Unicode 128 default cases while honoring explicit overrides; retain domains/seeds/oracles.
+- Property1badf85c6 is locally merged8b93204, preserving original parser256/Unicode128 defaults and explicit overrides; 1,234 focused checks pass. Integrated full gate follows.
 - Flake-hunt `02b9e90a8` is integrated locally as `41ff906`, with restored original total deadlines and bounded session-index locking. All 152 focused checks pass; exact combined gate at `76a3d58` passes 3,900/0/17 plus four required scripts. Worker green is beta-based `59ebbab86`; later `52d01395d` is not final-revalidated and is held.
 - `fix/v0.9.0-r10b-flow` — no exact final green receipt found yet.
 - `ci/v1.0.0-faster` — three actual full green runs required before early integration/push. Verify complete job/step inventory, not a report label.
@@ -294,3 +324,70 @@ reports. Mainf87199d21 container jobs are green. A matching test_demo import
 error onsquad-ci-macos caused by the now-fixed Homebrew sqlite keg permissions
 is an identified infrastructure rerun, not grounds for changing product code.
 The numericquote P2s are with the first-run owner before its final freeze.
+
+## Current push hold — 2026-12-03 22:12 UTC
+
+Batch2475c59818b9b17a1479f9477197ad264800e796 is pushed; automatic
+CI47214350498 is queued. Do not push again until it finishes. No duplicate
+dispatch was used. All source changes are covered by7ea024af0 exact gate;
+subsequent commits contain only reports/state/receipts. Beta remains frozen.
+
+Two static numeric Patch quote defects in8c5ddbf12 were relayed and assigned
+to the first-run owner before its final freeze: count the fully rendered system
+prompt, including repeated supported override placeholders; ignore unused
+alternates that cannot support the inherited reasoning/output configuration
+when computing a healthy primary's quote. Forecast-only approval is not itself
+a defect under the existing paid-chain scope. Preserve all original frozen
+material, pricing/failover and one-use contest authority through integration.
+
+## Batch-eight local source and completed focus
+
+Two older final receipts were in completed worker handoffs rather than branch
+docs: property1badf85c6 exact4538/0/15 plus fmt/Clippy; session6c073cf96 full
+gate exit0 and both rename/delete journeys. Their reek thread IDs/receipt
+positions are retained in docs/reports/v1.0.0-batch8-focus.json. These are
+worker results, distinct from parent reproduction.
+
+Property merge8b93204 preserves both test-support modules and all old domains
+and seeds. The original parser256/Unicode128 budgets now use an explicit-default
+helper honoring PROPTEST_CASES; new checks keep32 defaults. Parent focus:
+**1234/0/0 across16 targets**, source inventory/negative guards pass.
+
+Session merge47fdf1a preserves root's partial-commit result guard and bounded
+locks. Snapshot changes were read; stale xz-only fixture additions were omitted
+to preserve main's factory-Mac installer behavior. Seven neutral tests on
+4456492 all failed, reproducing directory/database/hard-link aliases, redirected
+receipt/archive writes and unsanitized confirmation controls. Repair e9b6029
+rejects existing managed aliases before opening the store, creates the receipt
+exclusively at0600, archives without replacing a ledger, and sanitizes the
+confirmation. The archive link is synced before source unlink; interrupted
+two-link retirement stays hidden. Busy-reader retention remains before those
+steps. Static review found no blocker within scope; no broad namespace-race
+audit is claimed. Parent focus **232/0/0 across12 targets** includes all seven
+regressions, lifecycle, migration, CLI surfaces, TUI help/dead ends and both-size
+picker PTY. The exact combined workspace gate is next.
+
+Current remote2475 CI47214350498: Mac3896/0/15 plus doctests green; all5 auxiliary
+jobs green; Linux still running. **Do not push until it finishes.**
+
+First-runfc9fde7b0 has production identical to live-tested5a but an updated
+final gate still had the fresh-key driver failure under repair; keep held.
+Round-five live report876a016ac proves Cheap Enter-only saved PRD, all four
+quota key-consent paths, numeric prices and paid-class preservation on5a. Mid
+was stopped at PRD by the independent8USD ceiling, not a product cap failure.
+Stale PRD prose/identifiers remain assigned to quality/document lanes. This
+latest docs-only report is not yet cherry-picked while the source is pinned.
+
+Plainfb8c4763c is now conditional for1.0: owner requires independent wick
+line-mode review plus root's clean read, and forbids merging before that review.
+Root read found numeric1/2/3 text answers consumed as controls, lost draft/mode
+on admission cancellation, and destination checks/recovery absent before key
+validation. Findings are with its owner; keep this head out, without holding
+the tag for unresolved plain mode. TUI expected fixes still arrive only through
+consolidated TUI after first-run; one paid-followup approval screen remains open.
+
+MCPccf615902 is running new complete suites/gate after2475 and fingerprint fixes.
+CLI8b6e94cdc has fresh manifest-bound evidence but final gate is pending. Linux
+verifier96bc467a9 is a synthetic harness-proof milestone; six real container
+rehearsals continue. Take its final branch together witha0b95ed8d only after the
+Linux handoff. Mainf87199d21 is all-seven-jobs green. ARM64 stays after1.0.

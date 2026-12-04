@@ -4,6 +4,7 @@ Each registered case is run at both release geometries. No help-index navigation
 is used to manufacture an origin. Frames and state receipts remain with the run.
 """
 import json
+from harness import cost_key
 import hashlib
 import re
 import sqlite3
@@ -290,7 +291,8 @@ def composer(r):
 def finish(r):
     def done(s):
         if s.get('id') == 'cost.confirmation':
-            r.tm('send-keys', '-t', 'review', 'y')
+            control=cost_key(r.tm('capture-pane','-p','-t','review'))
+            if control and not s.get('awaiting_ack'):r.tm('send-keys','-t','review',control)
         elif s.get('id') == 'decision.admission':
             r.tm('send-keys', '-t', 'review', 'Enter')
         return s.get('id') == 'decision.ready' and not s.get('saving')
@@ -331,6 +333,7 @@ def reader(r):
 @case('confirm-n', 'tui-help-confirm tui-binding-global-n-cancel', extra={'SQUAD_DEBATE_CONFIRM_USD': '0.000001'})
 def confirm_n(r):
     room(r)
+    r.send('C-g',label='native-preflight-expert-mode')
     command(r, '@all $tournament Design a synthetic bounded queue')
     r.wait(lambda s: s.get('id') == 'cost.confirmation' and not s.get('awaiting_ack'))
     visible(r,'PREFLIGHT')
@@ -347,6 +350,7 @@ def confirm_n(r):
 @case('confirm-q', 'tui-binding-confirm-q-cancel', extra={'SQUAD_DEBATE_CONFIRM_USD': '0.000001'})
 def confirm_q(r):
     room(r)
+    r.send('C-g',label='native-preflight-expert-mode')
     command(r, '@all $tournament Design a synthetic bounded queue')
     r.wait(lambda s: s.get('id') == 'cost.confirmation' and not s.get('awaiting_ack'))
     visible(r,'PREFLIGHT')
@@ -485,6 +489,11 @@ def picker(r):
     with sqlite3.connect(r.state_dir / 'data/model-ping.db') as db:
         models = [row[0] for row in db.execute('SELECT model FROM model_ping')]
     assert any(not m.endswith(':free') and m != 'openrouter/free' for m in models)
+    # Keep j/k inside the viewport while retaining a ticked row to edit.
+    target=min(i for i,value in enumerate(r.state()['checked']) if value)
+    while r.state()['selected']>target:
+        before=r.state()['selected']
+        key(r,'Up',lambda state:state['selected']==before-1)
     before = r.state()['selected']
     prior = frame(r, 'selected-model')
     key(r, 'j', lambda s: s.get('selected') == before + 1)
@@ -548,6 +557,12 @@ def error(r):
     room(r)
     command(r, '@member0 A synthetic error')
     r.wait(lambda s: s.get('error'), 20)
+    database=next((r.state_dir/'data/sessions').glob('*/squad.db'))
+    def error_idle(state):
+        with sqlite3.connect(database) as db:
+            active=db.execute("SELECT count(*) FROM work WHERE status IN ('queued','running')").fetchone()[0]
+        return not active and not state.get('awaiting_ack') and 'Ctrl+C quit' in r.tm('capture-pane','-p','-t','review')
+    r.wait(error_idle,20)
     help_at(r, 'error')
 
 
@@ -998,7 +1013,7 @@ def register(execute, binary, output, sizes):
                   for name, ids, _, _, _, defect, _ in CASES],
     }, indent=2) + '\n')
     def owned_case(name, size, scenario, fn, extra, setup):
-        from harness import Run
+        from harness import Run, cost_key
         r = Run(binary, output / (name + '-' + str(size[0]) + 'x' + str(size[1])),
                 size, scenario, setup, extra)
         r.env['COLORFGBG']='15;0'

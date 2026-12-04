@@ -31,7 +31,7 @@ fn dead_end_recovery_states_render_with_help_and_exit() {
             .collect();
         assert!(
             frame.contains("Next:")
-                && frame.contains("help")
+                && frame.to_lowercase().contains("help")
                 && frame.to_lowercase().contains("exit")
         );
     }
@@ -123,7 +123,7 @@ fn dead_end_terminal_and_offline_states_render_real_room() {
 }
 
 #[test]
-fn dead_end_missing_key_and_locked_screens_offer_next_action() {
+fn dead_end_setup_key_and_locked_screens_offer_next_action() {
     use squad_tui::screens;
     for missing in [true, false] {
         let mut terminal = Terminal::new(TestBackend::new(80, 24)).unwrap();
@@ -131,7 +131,7 @@ fn dead_end_missing_key_and_locked_screens_offer_next_action() {
             .draw(|f| {
                 let area = f.area();
                 if missing {
-                    screens::missing_key(area, f.buffer_mut(), std::path::Path::new("/tmp/config"));
+                    squad_tui::wizard::render_key(area, f.buffer_mut(), 0, "");
                 } else {
                     screens::room_locked(area, f.buffer_mut(), 42);
                 }
@@ -145,9 +145,13 @@ fn dead_end_missing_key_and_locked_screens_offer_next_action() {
             .map(|c| c.symbol())
             .collect();
         assert!(
-            frame.contains("Next:")
-                && frame.to_lowercase().contains("exit")
-                && frame.contains("help")
+            (missing || frame.contains("Next:"))
+                && if missing {
+                    frame.contains("Esc") && frame.to_lowercase().contains("quit")
+                } else {
+                    frame.to_lowercase().contains("exit")
+                }
+                && frame.to_lowercase().contains("help")
         );
     }
 }
