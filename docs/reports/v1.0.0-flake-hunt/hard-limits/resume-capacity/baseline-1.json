@@ -1,0 +1,11 @@
+{
+  "command": [
+    "/home/shoemoney/squad-targets/flakes-63866e6baba8dcdc/debug/deps/now_what_workflows-60f4ce248c07230c",
+    "--test-threads=16"
+  ],
+  "exit_code": 0,
+  "duration_s": 55.871372368885204,
+  "source": "7caae8c611ea4847c25195de6508745df487a569",
+  "threads": 16,
+  "fixture_root": "/home/shoemoney/.t3/worktrees/Squad/test-v1.0.0-flake-hunt-63866e6baba8dcdc/docs/reports/v1.0.0-flake-hunt/hard-limits/resume-capacity/physical-fixtures"
+}

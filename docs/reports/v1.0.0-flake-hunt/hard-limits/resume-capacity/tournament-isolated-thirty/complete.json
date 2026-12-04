@@ -1,0 +1,16 @@
+{
+  "source": "ea4e20c8a2a9e8c0b092681eef37fd4d0a3ca83e",
+  "completed_at": "2026-12-04T19:14:48.753277+00:00",
+  "consecutive_passes": 30,
+  "tournament_tests": [
+    "peer_tied_judge_unavailable_uses_roster_and_records_rule",
+    "peer_below_quorum_is_labelled_as_judge_fallback",
+    "tournament_judge_exhaustion_replays_once_and_preserves_failed_evidence"
+  ],
+  "all_green": true,
+  "artifact_hashes": {
+    "/home/shoemoney/squad-targets/flakes-63866e6baba8dcdc/debug/deps/now_what_workflows-60f4ce248c07230c": "b0e6dbee57f30eaff4640edba1cac35b45fdb7d627d84ce31d8e3389a946d6ff",
+    "/home/shoemoney/squad-targets/flakes-63866e6baba8dcdc/debug/deps/tournament_workflows-c13ad85686385e48": "9f51066752f053faa9b6f63f791ee00996ff79d309a09740c664e58c26db8360"
+  },
+  "scope": "Only the three named Tournament tests on the isolated-storage profile. Physical-storage failures are retained separately and are not claimed fixed."
+}

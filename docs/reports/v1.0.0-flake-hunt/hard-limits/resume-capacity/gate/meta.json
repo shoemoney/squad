@@ -1,0 +1,23 @@
+{
+  "source": "84c418e708e72e5e14efccf0a9be15829fde82ca",
+  "command": [
+    "env",
+    "-u",
+    "NO_COLOR",
+    "-u",
+    "COLORTERM",
+    "-u",
+    "SQUAD_THEME",
+    "-u",
+    "COLORFGBG",
+    "bash",
+    "-c",
+    "cargo fmt --all --check && cargo clippy --workspace --all-targets -- -D warnings && cargo test --workspace --no-fail-fast"
+  ],
+  "exit_code": 0,
+  "duration_s": 2838.768028681865,
+  "version": "squad 0.9.0-beta.1 (commit 84c418e708e72e5e14efccf0a9be15829fde82ca; built 2026-12-04T19:39:16Z; target x86_64-unknown-linux-gnu)",
+  "niceness": 15,
+  "shared_lock": "/data/cache/targets/squad-dev3-cargo.lock",
+  "ci_priority": "BASH_ENV cargo function waits for CI and foreign Cargo/compiler processes before each command; runtime test ancestors excluded."
+}

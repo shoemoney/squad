@@ -1,0 +1,23 @@
+{
+  "source": "ea4e20c8a2a9e8c0b092681eef37fd4d0a3ca83e",
+  "checks": {
+    "session_switch_index_wait_escape_withdraws_request": {
+      "consecutive": 30,
+      "failed": 0,
+      "min_seconds": 0.9761221238877624,
+      "max_seconds": 1.092309509869665
+    },
+    "session_switch_index_wait_ctrl_c_withdraws_request": {
+      "consecutive": 30,
+      "failed": 0,
+      "min_seconds": 0.9944607429206371,
+      "max_seconds": 1.0803322850260884
+    },
+    "cancelling_final_index_wait_closes_destination_before_returning": {
+      "consecutive": 30,
+      "failed": 0,
+      "min_seconds": 0.16321298200637102,
+      "max_seconds": 0.19130302290432155
+    }
+  }
+}

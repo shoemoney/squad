@@ -1,0 +1,1352 @@
+[
+  {
+    "ordinal": 1,
+    "test": "session_switch_index_wait_escape_withdraws_request",
+    "exit_code": 0,
+    "duration_s": 1.0828936528414488,
+    "command": [
+      "nice",
+      "-n",
+      "15",
+      "/home/shoemoney/squad-targets/flakes-63866e6baba8dcdc/debug/deps/pty-bf18acdd8ce7743b",
+      "session_switch_index_wait_escape_withdraws_request",
+      "--exact",
+      "--test-threads=1"
+    ]
+  },
+  {
+    "ordinal": 1,
+    "test": "session_switch_index_wait_ctrl_c_withdraws_request",
+    "exit_code": 0,
+    "duration_s": 1.0450522240716964,
+    "command": [
+      "nice",
+      "-n",
+      "15",
+      "/home/shoemoney/squad-targets/flakes-63866e6baba8dcdc/debug/deps/pty-bf18acdd8ce7743b",
+      "session_switch_index_wait_ctrl_c_withdraws_request",
+      "--exact",
+      "--test-threads=1"
+    ]
+  },
+  {
+    "ordinal": 1,
+    "test": "cancelling_final_index_wait_closes_destination_before_returning",
+    "exit_code": 0,
+    "duration_s": 0.1642498371656984,
+    "command": [
+      "nice",
+      "-n",
+      "15",
+      "/home/shoemoney/squad-targets/flakes-63866e6baba8dcdc/debug/deps/sessions-066bd93862c5a2c2",
+      "cancelling_final_index_wait_closes_destination_before_returning",
+      "--exact",
+      "--test-threads=1"
+    ]
+  },
+  {
+    "ordinal": 2,
+    "test": "session_switch_index_wait_escape_withdraws_request",
+    "exit_code": 0,
+    "duration_s": 0.9761221238877624,
+    "command": [
+      "nice",
+      "-n",
+      "15",
+      "/home/shoemoney/squad-targets/flakes-63866e6baba8dcdc/debug/deps/pty-bf18acdd8ce7743b",
+      "session_switch_index_wait_escape_withdraws_request",
+      "--exact",
+      "--test-threads=1"
+    ]
+  },
+  {
+    "ordinal": 2,
+    "test": "session_switch_index_wait_ctrl_c_withdraws_request",
+    "exit_code": 0,
+    "duration_s": 1.0225411269348115,
+    "command": [
+      "nice",
+      "-n",
+      "15",
+      "/home/shoemoney/squad-targets/flakes-63866e6baba8dcdc/debug/deps/pty-bf18acdd8ce7743b",
+      "session_switch_index_wait_ctrl_c_withdraws_request",
+      "--exact",
+      "--test-threads=1"
+    ]
+  },
+  {
+    "ordinal": 2,
+    "test": "cancelling_final_index_wait_closes_destination_before_returning",
+    "exit_code": 0,
+    "duration_s": 0.17355681699700654,
+    "command": [
+      "nice",
+      "-n",
+      "15",
+      "/home/shoemoney/squad-targets/flakes-63866e6baba8dcdc/debug/deps/sessions-066bd93862c5a2c2",
+      "cancelling_final_index_wait_closes_destination_before_returning",
+      "--exact",
+      "--test-threads=1"
+    ]
+  },
+  {
+    "ordinal": 3,
+    "test": "session_switch_index_wait_escape_withdraws_request",
+    "exit_code": 0,
+    "duration_s": 0.992438750108704,
+    "command": [
+      "nice",
+      "-n",
+      "15",
+      "/home/shoemoney/squad-targets/flakes-63866e6baba8dcdc/debug/deps/pty-bf18acdd8ce7743b",
+      "session_switch_index_wait_escape_withdraws_request",
+      "--exact",
+      "--test-threads=1"
+    ]
+  },
+  {
+    "ordinal": 3,
+    "test": "session_switch_index_wait_ctrl_c_withdraws_request",
+    "exit_code": 0,
+    "duration_s": 1.012703311163932,
+    "command": [
+      "nice",
+      "-n",
+      "15",
+      "/home/shoemoney/squad-targets/flakes-63866e6baba8dcdc/debug/deps/pty-bf18acdd8ce7743b",
+      "session_switch_index_wait_ctrl_c_withdraws_request",
+      "--exact",
+      "--test-threads=1"
+    ]
+  },
+  {
+    "ordinal": 3,
+    "test": "cancelling_final_index_wait_closes_destination_before_returning",
+    "exit_code": 0,
+    "duration_s": 0.17415275913663208,
+    "command": [
+      "nice",
+      "-n",
+      "15",
+      "/home/shoemoney/squad-targets/flakes-63866e6baba8dcdc/debug/deps/sessions-066bd93862c5a2c2",
+      "cancelling_final_index_wait_closes_destination_before_returning",
+      "--exact",
+      "--test-threads=1"
+    ]
+  },
+  {
+    "ordinal": 4,
+    "test": "session_switch_index_wait_escape_withdraws_request",
+    "exit_code": 0,
+    "duration_s": 1.0399584278929979,
+    "command": [
+      "nice",
+      "-n",
+      "15",
+      "/home/shoemoney/squad-targets/flakes-63866e6baba8dcdc/debug/deps/pty-bf18acdd8ce7743b",
+      "session_switch_index_wait_escape_withdraws_request",
+      "--exact",
+      "--test-threads=1"
+    ]
+  },
+  {
+    "ordinal": 4,
+    "test": "session_switch_index_wait_ctrl_c_withdraws_request",
+    "exit_code": 0,
+    "duration_s": 1.0522632237989455,
+    "command": [
+      "nice",
+      "-n",
+      "15",
+      "/home/shoemoney/squad-targets/flakes-63866e6baba8dcdc/debug/deps/pty-bf18acdd8ce7743b",
+      "session_switch_index_wait_ctrl_c_withdraws_request",
+      "--exact",
+      "--test-threads=1"
+    ]
+  },
+  {
+    "ordinal": 4,
+    "test": "cancelling_final_index_wait_closes_destination_before_returning",
+    "exit_code": 0,
+    "duration_s": 0.16525901202112436,
+    "command": [
+      "nice",
+      "-n",
+      "15",
+      "/home/shoemoney/squad-targets/flakes-63866e6baba8dcdc/debug/deps/sessions-066bd93862c5a2c2",
+      "cancelling_final_index_wait_closes_destination_before_returning",
+      "--exact",
+      "--test-threads=1"
+    ]
+  },
+  {
+    "ordinal": 5,
+    "test": "session_switch_index_wait_escape_withdraws_request",
+    "exit_code": 0,
+    "duration_s": 1.017983293859288,
+    "command": [
+      "nice",
+      "-n",
+      "15",
+      "/home/shoemoney/squad-targets/flakes-63866e6baba8dcdc/debug/deps/pty-bf18acdd8ce7743b",
+      "session_switch_index_wait_escape_withdraws_request",
+      "--exact",
+      "--test-threads=1"
+    ]
+  },
+  {
+    "ordinal": 5,
+    "test": "session_switch_index_wait_ctrl_c_withdraws_request",
+    "exit_code": 0,
+    "duration_s": 1.021317389793694,
+    "command": [
+      "nice",
+      "-n",
+      "15",
+      "/home/shoemoney/squad-targets/flakes-63866e6baba8dcdc/debug/deps/pty-bf18acdd8ce7743b",
+      "session_switch_index_wait_ctrl_c_withdraws_request",
+      "--exact",
+      "--test-threads=1"
+    ]
+  },
+  {
+    "ordinal": 5,
+    "test": "cancelling_final_index_wait_closes_destination_before_returning",
+    "exit_code": 0,
+    "duration_s": 0.18153803097084165,
+    "command": [
+      "nice",
+      "-n",
+      "15",
+      "/home/shoemoney/squad-targets/flakes-63866e6baba8dcdc/debug/deps/sessions-066bd93862c5a2c2",
+      "cancelling_final_index_wait_closes_destination_before_returning",
+      "--exact",
+      "--test-threads=1"
+    ]
+  },
+  {
+    "ordinal": 6,
+    "test": "session_switch_index_wait_escape_withdraws_request",
+    "exit_code": 0,
+    "duration_s": 1.0052411719225347,
+    "command": [
+      "nice",
+      "-n",
+      "15",
+      "/home/shoemoney/squad-targets/flakes-63866e6baba8dcdc/debug/deps/pty-bf18acdd8ce7743b",
+      "session_switch_index_wait_escape_withdraws_request",
+      "--exact",
+      "--test-threads=1"
+    ]
+  },
+  {
+    "ordinal": 6,
+    "test": "session_switch_index_wait_ctrl_c_withdraws_request",
+    "exit_code": 0,
+    "duration_s": 1.023940830025822,
+    "command": [
+      "nice",
+      "-n",
+      "15",
+      "/home/shoemoney/squad-targets/flakes-63866e6baba8dcdc/debug/deps/pty-bf18acdd8ce7743b",
+      "session_switch_index_wait_ctrl_c_withdraws_request",
+      "--exact",
+      "--test-threads=1"
+    ]
+  },
+  {
+    "ordinal": 6,
+    "test": "cancelling_final_index_wait_closes_destination_before_returning",
+    "exit_code": 0,
+    "duration_s": 0.18886814103461802,
+    "command": [
+      "nice",
+      "-n",
+      "15",
+      "/home/shoemoney/squad-targets/flakes-63866e6baba8dcdc/debug/deps/sessions-066bd93862c5a2c2",
+      "cancelling_final_index_wait_closes_destination_before_returning",
+      "--exact",
+      "--test-threads=1"
+    ]
+  },
+  {
+    "ordinal": 7,
+    "test": "session_switch_index_wait_escape_withdraws_request",
+    "exit_code": 0,
+    "duration_s": 1.0845430749468505,
+    "command": [
+      "nice",
+      "-n",
+      "15",
+      "/home/shoemoney/squad-targets/flakes-63866e6baba8dcdc/debug/deps/pty-bf18acdd8ce7743b",
+      "session_switch_index_wait_escape_withdraws_request",
+      "--exact",
+      "--test-threads=1"
+    ]
+  },
+  {
+    "ordinal": 7,
+    "test": "session_switch_index_wait_ctrl_c_withdraws_request",
+    "exit_code": 0,
+    "duration_s": 1.005361805902794,
+    "command": [
+      "nice",
+      "-n",
+      "15",
+      "/home/shoemoney/squad-targets/flakes-63866e6baba8dcdc/debug/deps/pty-bf18acdd8ce7743b",
+      "session_switch_index_wait_ctrl_c_withdraws_request",
+      "--exact",
+      "--test-threads=1"
+    ]
+  },
+  {
+    "ordinal": 7,
+    "test": "cancelling_final_index_wait_closes_destination_before_returning",
+    "exit_code": 0,
+    "duration_s": 0.18383668106980622,
+    "command": [
+      "nice",
+      "-n",
+      "15",
+      "/home/shoemoney/squad-targets/flakes-63866e6baba8dcdc/debug/deps/sessions-066bd93862c5a2c2",
+      "cancelling_final_index_wait_closes_destination_before_returning",
+      "--exact",
+      "--test-threads=1"
+    ]
+  },
+  {
+    "ordinal": 8,
+    "test": "session_switch_index_wait_escape_withdraws_request",
+    "exit_code": 0,
+    "duration_s": 1.0206473979633301,
+    "command": [
+      "nice",
+      "-n",
+      "15",
+      "/home/shoemoney/squad-targets/flakes-63866e6baba8dcdc/debug/deps/pty-bf18acdd8ce7743b",
+      "session_switch_index_wait_escape_withdraws_request",
+      "--exact",
+      "--test-threads=1"
+    ]
+  },
+  {
+    "ordinal": 8,
+    "test": "session_switch_index_wait_ctrl_c_withdraws_request",
+    "exit_code": 0,
+    "duration_s": 1.0747788350563496,
+    "command": [
+      "nice",
+      "-n",
+      "15",
+      "/home/shoemoney/squad-targets/flakes-63866e6baba8dcdc/debug/deps/pty-bf18acdd8ce7743b",
+      "session_switch_index_wait_ctrl_c_withdraws_request",
+      "--exact",
+      "--test-threads=1"
+    ]
+  },
+  {
+    "ordinal": 8,
+    "test": "cancelling_final_index_wait_closes_destination_before_returning",
+    "exit_code": 0,
+    "duration_s": 0.17341967299580574,
+    "command": [
+      "nice",
+      "-n",
+      "15",
+      "/home/shoemoney/squad-targets/flakes-63866e6baba8dcdc/debug/deps/sessions-066bd93862c5a2c2",
+      "cancelling_final_index_wait_closes_destination_before_returning",
+      "--exact",
+      "--test-threads=1"
+    ]
+  },
+  {
+    "ordinal": 9,
+    "test": "session_switch_index_wait_escape_withdraws_request",
+    "exit_code": 0,
+    "duration_s": 1.0455435309559107,
+    "command": [
+      "nice",
+      "-n",
+      "15",
+      "/home/shoemoney/squad-targets/flakes-63866e6baba8dcdc/debug/deps/pty-bf18acdd8ce7743b",
+      "session_switch_index_wait_escape_withdraws_request",
+      "--exact",
+      "--test-threads=1"
+    ]
+  },
+  {
+    "ordinal": 9,
+    "test": "session_switch_index_wait_ctrl_c_withdraws_request",
+    "exit_code": 0,
+    "duration_s": 1.0104779778048396,
+    "command": [
+      "nice",
+      "-n",
+      "15",
+      "/home/shoemoney/squad-targets/flakes-63866e6baba8dcdc/debug/deps/pty-bf18acdd8ce7743b",
+      "session_switch_index_wait_ctrl_c_withdraws_request",
+      "--exact",
+      "--test-threads=1"
+    ]
+  },
+  {
+    "ordinal": 9,
+    "test": "cancelling_final_index_wait_closes_destination_before_returning",
+    "exit_code": 0,
+    "duration_s": 0.17407955112867057,
+    "command": [
+      "nice",
+      "-n",
+      "15",
+      "/home/shoemoney/squad-targets/flakes-63866e6baba8dcdc/debug/deps/sessions-066bd93862c5a2c2",
+      "cancelling_final_index_wait_closes_destination_before_returning",
+      "--exact",
+      "--test-threads=1"
+    ]
+  },
+  {
+    "ordinal": 10,
+    "test": "session_switch_index_wait_escape_withdraws_request",
+    "exit_code": 0,
+    "duration_s": 0.9978546900674701,
+    "command": [
+      "nice",
+      "-n",
+      "15",
+      "/home/shoemoney/squad-targets/flakes-63866e6baba8dcdc/debug/deps/pty-bf18acdd8ce7743b",
+      "session_switch_index_wait_escape_withdraws_request",
+      "--exact",
+      "--test-threads=1"
+    ]
+  },
+  {
+    "ordinal": 10,
+    "test": "session_switch_index_wait_ctrl_c_withdraws_request",
+    "exit_code": 0,
+    "duration_s": 1.0123309181071818,
+    "command": [
+      "nice",
+      "-n",
+      "15",
+      "/home/shoemoney/squad-targets/flakes-63866e6baba8dcdc/debug/deps/pty-bf18acdd8ce7743b",
+      "session_switch_index_wait_ctrl_c_withdraws_request",
+      "--exact",
+      "--test-threads=1"
+    ]
+  },
+  {
+    "ordinal": 10,
+    "test": "cancelling_final_index_wait_closes_destination_before_returning",
+    "exit_code": 0,
+    "duration_s": 0.1705491030588746,
+    "command": [
+      "nice",
+      "-n",
+      "15",
+      "/home/shoemoney/squad-targets/flakes-63866e6baba8dcdc/debug/deps/sessions-066bd93862c5a2c2",
+      "cancelling_final_index_wait_closes_destination_before_returning",
+      "--exact",
+      "--test-threads=1"
+    ]
+  },
+  {
+    "ordinal": 11,
+    "test": "session_switch_index_wait_escape_withdraws_request",
+    "exit_code": 0,
+    "duration_s": 1.0501973018981516,
+    "command": [
+      "nice",
+      "-n",
+      "15",
+      "/home/shoemoney/squad-targets/flakes-63866e6baba8dcdc/debug/deps/pty-bf18acdd8ce7743b",
+      "session_switch_index_wait_escape_withdraws_request",
+      "--exact",
+      "--test-threads=1"
+    ]
+  },
+  {
+    "ordinal": 11,
+    "test": "session_switch_index_wait_ctrl_c_withdraws_request",
+    "exit_code": 0,
+    "duration_s": 1.0203131071757525,
+    "command": [
+      "nice",
+      "-n",
+      "15",
+      "/home/shoemoney/squad-targets/flakes-63866e6baba8dcdc/debug/deps/pty-bf18acdd8ce7743b",
+      "session_switch_index_wait_ctrl_c_withdraws_request",
+      "--exact",
+      "--test-threads=1"
+    ]
+  },
+  {
+    "ordinal": 11,
+    "test": "cancelling_final_index_wait_closes_destination_before_returning",
+    "exit_code": 0,
+    "duration_s": 0.18041698005981743,
+    "command": [
+      "nice",
+      "-n",
+      "15",
+      "/home/shoemoney/squad-targets/flakes-63866e6baba8dcdc/debug/deps/sessions-066bd93862c5a2c2",
+      "cancelling_final_index_wait_closes_destination_before_returning",
+      "--exact",
+      "--test-threads=1"
+    ]
+  },
+  {
+    "ordinal": 12,
+    "test": "session_switch_index_wait_escape_withdraws_request",
+    "exit_code": 0,
+    "duration_s": 1.0333643648773432,
+    "command": [
+      "nice",
+      "-n",
+      "15",
+      "/home/shoemoney/squad-targets/flakes-63866e6baba8dcdc/debug/deps/pty-bf18acdd8ce7743b",
+      "session_switch_index_wait_escape_withdraws_request",
+      "--exact",
+      "--test-threads=1"
+    ]
+  },
+  {
+    "ordinal": 12,
+    "test": "session_switch_index_wait_ctrl_c_withdraws_request",
+    "exit_code": 0,
+    "duration_s": 1.0109560571145266,
+    "command": [
+      "nice",
+      "-n",
+      "15",
+      "/home/shoemoney/squad-targets/flakes-63866e6baba8dcdc/debug/deps/pty-bf18acdd8ce7743b",
+      "session_switch_index_wait_ctrl_c_withdraws_request",
+      "--exact",
+      "--test-threads=1"
+    ]
+  },
+  {
+    "ordinal": 12,
+    "test": "cancelling_final_index_wait_closes_destination_before_returning",
+    "exit_code": 0,
+    "duration_s": 0.18561181495897472,
+    "command": [
+      "nice",
+      "-n",
+      "15",
+      "/home/shoemoney/squad-targets/flakes-63866e6baba8dcdc/debug/deps/sessions-066bd93862c5a2c2",
+      "cancelling_final_index_wait_closes_destination_before_returning",
+      "--exact",
+      "--test-threads=1"
+    ]
+  },
+  {
+    "ordinal": 13,
+    "test": "session_switch_index_wait_escape_withdraws_request",
+    "exit_code": 0,
+    "duration_s": 1.0166049730032682,
+    "command": [
+      "nice",
+      "-n",
+      "15",
+      "/home/shoemoney/squad-targets/flakes-63866e6baba8dcdc/debug/deps/pty-bf18acdd8ce7743b",
+      "session_switch_index_wait_escape_withdraws_request",
+      "--exact",
+      "--test-threads=1"
+    ]
+  },
+  {
+    "ordinal": 13,
+    "test": "session_switch_index_wait_ctrl_c_withdraws_request",
+    "exit_code": 0,
+    "duration_s": 1.0524902760516852,
+    "command": [
+      "nice",
+      "-n",
+      "15",
+      "/home/shoemoney/squad-targets/flakes-63866e6baba8dcdc/debug/deps/pty-bf18acdd8ce7743b",
+      "session_switch_index_wait_ctrl_c_withdraws_request",
+      "--exact",
+      "--test-threads=1"
+    ]
+  },
+  {
+    "ordinal": 13,
+    "test": "cancelling_final_index_wait_closes_destination_before_returning",
+    "exit_code": 0,
+    "duration_s": 0.19130302290432155,
+    "command": [
+      "nice",
+      "-n",
+      "15",
+      "/home/shoemoney/squad-targets/flakes-63866e6baba8dcdc/debug/deps/sessions-066bd93862c5a2c2",
+      "cancelling_final_index_wait_closes_destination_before_returning",
+      "--exact",
+      "--test-threads=1"
+    ]
+  },
+  {
+    "ordinal": 14,
+    "test": "session_switch_index_wait_escape_withdraws_request",
+    "exit_code": 0,
+    "duration_s": 1.0242342839483172,
+    "command": [
+      "nice",
+      "-n",
+      "15",
+      "/home/shoemoney/squad-targets/flakes-63866e6baba8dcdc/debug/deps/pty-bf18acdd8ce7743b",
+      "session_switch_index_wait_escape_withdraws_request",
+      "--exact",
+      "--test-threads=1"
+    ]
+  },
+  {
+    "ordinal": 14,
+    "test": "session_switch_index_wait_ctrl_c_withdraws_request",
+    "exit_code": 0,
+    "duration_s": 1.0438778949901462,
+    "command": [
+      "nice",
+      "-n",
+      "15",
+      "/home/shoemoney/squad-targets/flakes-63866e6baba8dcdc/debug/deps/pty-bf18acdd8ce7743b",
+      "session_switch_index_wait_ctrl_c_withdraws_request",
+      "--exact",
+      "--test-threads=1"
+    ]
+  },
+  {
+    "ordinal": 14,
+    "test": "cancelling_final_index_wait_closes_destination_before_returning",
+    "exit_code": 0,
+    "duration_s": 0.18229000107385218,
+    "command": [
+      "nice",
+      "-n",
+      "15",
+      "/home/shoemoney/squad-targets/flakes-63866e6baba8dcdc/debug/deps/sessions-066bd93862c5a2c2",
+      "cancelling_final_index_wait_closes_destination_before_returning",
+      "--exact",
+      "--test-threads=1"
+    ]
+  },
+  {
+    "ordinal": 15,
+    "test": "session_switch_index_wait_escape_withdraws_request",
+    "exit_code": 0,
+    "duration_s": 1.021937743993476,
+    "command": [
+      "nice",
+      "-n",
+      "15",
+      "/home/shoemoney/squad-targets/flakes-63866e6baba8dcdc/debug/deps/pty-bf18acdd8ce7743b",
+      "session_switch_index_wait_escape_withdraws_request",
+      "--exact",
+      "--test-threads=1"
+    ]
+  },
+  {
+    "ordinal": 15,
+    "test": "session_switch_index_wait_ctrl_c_withdraws_request",
+    "exit_code": 0,
+    "duration_s": 1.0195958469994366,
+    "command": [
+      "nice",
+      "-n",
+      "15",
+      "/home/shoemoney/squad-targets/flakes-63866e6baba8dcdc/debug/deps/pty-bf18acdd8ce7743b",
+      "session_switch_index_wait_ctrl_c_withdraws_request",
+      "--exact",
+      "--test-threads=1"
+    ]
+  },
+  {
+    "ordinal": 15,
+    "test": "cancelling_final_index_wait_closes_destination_before_returning",
+    "exit_code": 0,
+    "duration_s": 0.1814792980439961,
+    "command": [
+      "nice",
+      "-n",
+      "15",
+      "/home/shoemoney/squad-targets/flakes-63866e6baba8dcdc/debug/deps/sessions-066bd93862c5a2c2",
+      "cancelling_final_index_wait_closes_destination_before_returning",
+      "--exact",
+      "--test-threads=1"
+    ]
+  },
+  {
+    "ordinal": 16,
+    "test": "session_switch_index_wait_escape_withdraws_request",
+    "exit_code": 0,
+    "duration_s": 0.9991612380836159,
+    "command": [
+      "nice",
+      "-n",
+      "15",
+      "/home/shoemoney/squad-targets/flakes-63866e6baba8dcdc/debug/deps/pty-bf18acdd8ce7743b",
+      "session_switch_index_wait_escape_withdraws_request",
+      "--exact",
+      "--test-threads=1"
+    ]
+  },
+  {
+    "ordinal": 16,
+    "test": "session_switch_index_wait_ctrl_c_withdraws_request",
+    "exit_code": 0,
+    "duration_s": 1.0263476828113198,
+    "command": [
+      "nice",
+      "-n",
+      "15",
+      "/home/shoemoney/squad-targets/flakes-63866e6baba8dcdc/debug/deps/pty-bf18acdd8ce7743b",
+      "session_switch_index_wait_ctrl_c_withdraws_request",
+      "--exact",
+      "--test-threads=1"
+    ]
+  },
+  {
+    "ordinal": 16,
+    "test": "cancelling_final_index_wait_closes_destination_before_returning",
+    "exit_code": 0,
+    "duration_s": 0.1788828989956528,
+    "command": [
+      "nice",
+      "-n",
+      "15",
+      "/home/shoemoney/squad-targets/flakes-63866e6baba8dcdc/debug/deps/sessions-066bd93862c5a2c2",
+      "cancelling_final_index_wait_closes_destination_before_returning",
+      "--exact",
+      "--test-threads=1"
+    ]
+  },
+  {
+    "ordinal": 17,
+    "test": "session_switch_index_wait_escape_withdraws_request",
+    "exit_code": 0,
+    "duration_s": 1.0214965979103,
+    "command": [
+      "nice",
+      "-n",
+      "15",
+      "/home/shoemoney/squad-targets/flakes-63866e6baba8dcdc/debug/deps/pty-bf18acdd8ce7743b",
+      "session_switch_index_wait_escape_withdraws_request",
+      "--exact",
+      "--test-threads=1"
+    ]
+  },
+  {
+    "ordinal": 17,
+    "test": "session_switch_index_wait_ctrl_c_withdraws_request",
+    "exit_code": 0,
+    "duration_s": 1.0205011731013656,
+    "command": [
+      "nice",
+      "-n",
+      "15",
+      "/home/shoemoney/squad-targets/flakes-63866e6baba8dcdc/debug/deps/pty-bf18acdd8ce7743b",
+      "session_switch_index_wait_ctrl_c_withdraws_request",
+      "--exact",
+      "--test-threads=1"
+    ]
+  },
+  {
+    "ordinal": 17,
+    "test": "cancelling_final_index_wait_closes_destination_before_returning",
+    "exit_code": 0,
+    "duration_s": 0.18166593206115067,
+    "command": [
+      "nice",
+      "-n",
+      "15",
+      "/home/shoemoney/squad-targets/flakes-63866e6baba8dcdc/debug/deps/sessions-066bd93862c5a2c2",
+      "cancelling_final_index_wait_closes_destination_before_returning",
+      "--exact",
+      "--test-threads=1"
+    ]
+  },
+  {
+    "ordinal": 18,
+    "test": "session_switch_index_wait_escape_withdraws_request",
+    "exit_code": 0,
+    "duration_s": 1.0446220408193767,
+    "command": [
+      "nice",
+      "-n",
+      "15",
+      "/home/shoemoney/squad-targets/flakes-63866e6baba8dcdc/debug/deps/pty-bf18acdd8ce7743b",
+      "session_switch_index_wait_escape_withdraws_request",
+      "--exact",
+      "--test-threads=1"
+    ]
+  },
+  {
+    "ordinal": 18,
+    "test": "session_switch_index_wait_ctrl_c_withdraws_request",
+    "exit_code": 0,
+    "duration_s": 1.0429491540417075,
+    "command": [
+      "nice",
+      "-n",
+      "15",
+      "/home/shoemoney/squad-targets/flakes-63866e6baba8dcdc/debug/deps/pty-bf18acdd8ce7743b",
+      "session_switch_index_wait_ctrl_c_withdraws_request",
+      "--exact",
+      "--test-threads=1"
+    ]
+  },
+  {
+    "ordinal": 18,
+    "test": "cancelling_final_index_wait_closes_destination_before_returning",
+    "exit_code": 0,
+    "duration_s": 0.16876067803241313,
+    "command": [
+      "nice",
+      "-n",
+      "15",
+      "/home/shoemoney/squad-targets/flakes-63866e6baba8dcdc/debug/deps/sessions-066bd93862c5a2c2",
+      "cancelling_final_index_wait_closes_destination_before_returning",
+      "--exact",
+      "--test-threads=1"
+    ]
+  },
+  {
+    "ordinal": 19,
+    "test": "session_switch_index_wait_escape_withdraws_request",
+    "exit_code": 0,
+    "duration_s": 1.0397606289479882,
+    "command": [
+      "nice",
+      "-n",
+      "15",
+      "/home/shoemoney/squad-targets/flakes-63866e6baba8dcdc/debug/deps/pty-bf18acdd8ce7743b",
+      "session_switch_index_wait_escape_withdraws_request",
+      "--exact",
+      "--test-threads=1"
+    ]
+  },
+  {
+    "ordinal": 19,
+    "test": "session_switch_index_wait_ctrl_c_withdraws_request",
+    "exit_code": 0,
+    "duration_s": 1.0216698730364442,
+    "command": [
+      "nice",
+      "-n",
+      "15",
+      "/home/shoemoney/squad-targets/flakes-63866e6baba8dcdc/debug/deps/pty-bf18acdd8ce7743b",
+      "session_switch_index_wait_ctrl_c_withdraws_request",
+      "--exact",
+      "--test-threads=1"
+    ]
+  },
+  {
+    "ordinal": 19,
+    "test": "cancelling_final_index_wait_closes_destination_before_returning",
+    "exit_code": 0,
+    "duration_s": 0.18286364013329148,
+    "command": [
+      "nice",
+      "-n",
+      "15",
+      "/home/shoemoney/squad-targets/flakes-63866e6baba8dcdc/debug/deps/sessions-066bd93862c5a2c2",
+      "cancelling_final_index_wait_closes_destination_before_returning",
+      "--exact",
+      "--test-threads=1"
+    ]
+  },
+  {
+    "ordinal": 20,
+    "test": "session_switch_index_wait_escape_withdraws_request",
+    "exit_code": 0,
+    "duration_s": 1.0156721691600978,
+    "command": [
+      "nice",
+      "-n",
+      "15",
+      "/home/shoemoney/squad-targets/flakes-63866e6baba8dcdc/debug/deps/pty-bf18acdd8ce7743b",
+      "session_switch_index_wait_escape_withdraws_request",
+      "--exact",
+      "--test-threads=1"
+    ]
+  },
+  {
+    "ordinal": 20,
+    "test": "session_switch_index_wait_ctrl_c_withdraws_request",
+    "exit_code": 0,
+    "duration_s": 1.0301822188775986,
+    "command": [
+      "nice",
+      "-n",
+      "15",
+      "/home/shoemoney/squad-targets/flakes-63866e6baba8dcdc/debug/deps/pty-bf18acdd8ce7743b",
+      "session_switch_index_wait_ctrl_c_withdraws_request",
+      "--exact",
+      "--test-threads=1"
+    ]
+  },
+  {
+    "ordinal": 20,
+    "test": "cancelling_final_index_wait_closes_destination_before_returning",
+    "exit_code": 0,
+    "duration_s": 0.1863942421041429,
+    "command": [
+      "nice",
+      "-n",
+      "15",
+      "/home/shoemoney/squad-targets/flakes-63866e6baba8dcdc/debug/deps/sessions-066bd93862c5a2c2",
+      "cancelling_final_index_wait_closes_destination_before_returning",
+      "--exact",
+      "--test-threads=1"
+    ]
+  },
+  {
+    "ordinal": 21,
+    "test": "session_switch_index_wait_escape_withdraws_request",
+    "exit_code": 0,
+    "duration_s": 1.0006337019149214,
+    "command": [
+      "nice",
+      "-n",
+      "15",
+      "/home/shoemoney/squad-targets/flakes-63866e6baba8dcdc/debug/deps/pty-bf18acdd8ce7743b",
+      "session_switch_index_wait_escape_withdraws_request",
+      "--exact",
+      "--test-threads=1"
+    ]
+  },
+  {
+    "ordinal": 21,
+    "test": "session_switch_index_wait_ctrl_c_withdraws_request",
+    "exit_code": 0,
+    "duration_s": 1.0323840950150043,
+    "command": [
+      "nice",
+      "-n",
+      "15",
+      "/home/shoemoney/squad-targets/flakes-63866e6baba8dcdc/debug/deps/pty-bf18acdd8ce7743b",
+      "session_switch_index_wait_ctrl_c_withdraws_request",
+      "--exact",
+      "--test-threads=1"
+    ]
+  },
+  {
+    "ordinal": 21,
+    "test": "cancelling_final_index_wait_closes_destination_before_returning",
+    "exit_code": 0,
+    "duration_s": 0.17275127512402833,
+    "command": [
+      "nice",
+      "-n",
+      "15",
+      "/home/shoemoney/squad-targets/flakes-63866e6baba8dcdc/debug/deps/sessions-066bd93862c5a2c2",
+      "cancelling_final_index_wait_closes_destination_before_returning",
+      "--exact",
+      "--test-threads=1"
+    ]
+  },
+  {
+    "ordinal": 22,
+    "test": "session_switch_index_wait_escape_withdraws_request",
+    "exit_code": 0,
+    "duration_s": 1.0211851089261472,
+    "command": [
+      "nice",
+      "-n",
+      "15",
+      "/home/shoemoney/squad-targets/flakes-63866e6baba8dcdc/debug/deps/pty-bf18acdd8ce7743b",
+      "session_switch_index_wait_escape_withdraws_request",
+      "--exact",
+      "--test-threads=1"
+    ]
+  },
+  {
+    "ordinal": 22,
+    "test": "session_switch_index_wait_ctrl_c_withdraws_request",
+    "exit_code": 0,
+    "duration_s": 0.9944607429206371,
+    "command": [
+      "nice",
+      "-n",
+      "15",
+      "/home/shoemoney/squad-targets/flakes-63866e6baba8dcdc/debug/deps/pty-bf18acdd8ce7743b",
+      "session_switch_index_wait_ctrl_c_withdraws_request",
+      "--exact",
+      "--test-threads=1"
+    ]
+  },
+  {
+    "ordinal": 22,
+    "test": "cancelling_final_index_wait_closes_destination_before_returning",
+    "exit_code": 0,
+    "duration_s": 0.18112006108276546,
+    "command": [
+      "nice",
+      "-n",
+      "15",
+      "/home/shoemoney/squad-targets/flakes-63866e6baba8dcdc/debug/deps/sessions-066bd93862c5a2c2",
+      "cancelling_final_index_wait_closes_destination_before_returning",
+      "--exact",
+      "--test-threads=1"
+    ]
+  },
+  {
+    "ordinal": 23,
+    "test": "session_switch_index_wait_escape_withdraws_request",
+    "exit_code": 0,
+    "duration_s": 0.9963010051287711,
+    "command": [
+      "nice",
+      "-n",
+      "15",
+      "/home/shoemoney/squad-targets/flakes-63866e6baba8dcdc/debug/deps/pty-bf18acdd8ce7743b",
+      "session_switch_index_wait_escape_withdraws_request",
+      "--exact",
+      "--test-threads=1"
+    ]
+  },
+  {
+    "ordinal": 23,
+    "test": "session_switch_index_wait_ctrl_c_withdraws_request",
+    "exit_code": 0,
+    "duration_s": 1.0302804650273174,
+    "command": [
+      "nice",
+      "-n",
+      "15",
+      "/home/shoemoney/squad-targets/flakes-63866e6baba8dcdc/debug/deps/pty-bf18acdd8ce7743b",
+      "session_switch_index_wait_ctrl_c_withdraws_request",
+      "--exact",
+      "--test-threads=1"
+    ]
+  },
+  {
+    "ordinal": 23,
+    "test": "cancelling_final_index_wait_closes_destination_before_returning",
+    "exit_code": 0,
+    "duration_s": 0.17763464082963765,
+    "command": [
+      "nice",
+      "-n",
+      "15",
+      "/home/shoemoney/squad-targets/flakes-63866e6baba8dcdc/debug/deps/sessions-066bd93862c5a2c2",
+      "cancelling_final_index_wait_closes_destination_before_returning",
+      "--exact",
+      "--test-threads=1"
+    ]
+  },
+  {
+    "ordinal": 24,
+    "test": "session_switch_index_wait_escape_withdraws_request",
+    "exit_code": 0,
+    "duration_s": 1.0191637671086937,
+    "command": [
+      "nice",
+      "-n",
+      "15",
+      "/home/shoemoney/squad-targets/flakes-63866e6baba8dcdc/debug/deps/pty-bf18acdd8ce7743b",
+      "session_switch_index_wait_escape_withdraws_request",
+      "--exact",
+      "--test-threads=1"
+    ]
+  },
+  {
+    "ordinal": 24,
+    "test": "session_switch_index_wait_ctrl_c_withdraws_request",
+    "exit_code": 0,
+    "duration_s": 1.041389023186639,
+    "command": [
+      "nice",
+      "-n",
+      "15",
+      "/home/shoemoney/squad-targets/flakes-63866e6baba8dcdc/debug/deps/pty-bf18acdd8ce7743b",
+      "session_switch_index_wait_ctrl_c_withdraws_request",
+      "--exact",
+      "--test-threads=1"
+    ]
+  },
+  {
+    "ordinal": 24,
+    "test": "cancelling_final_index_wait_closes_destination_before_returning",
+    "exit_code": 0,
+    "duration_s": 0.17299381201155484,
+    "command": [
+      "nice",
+      "-n",
+      "15",
+      "/home/shoemoney/squad-targets/flakes-63866e6baba8dcdc/debug/deps/sessions-066bd93862c5a2c2",
+      "cancelling_final_index_wait_closes_destination_before_returning",
+      "--exact",
+      "--test-threads=1"
+    ]
+  },
+  {
+    "ordinal": 25,
+    "test": "session_switch_index_wait_escape_withdraws_request",
+    "exit_code": 0,
+    "duration_s": 1.0440097721293569,
+    "command": [
+      "nice",
+      "-n",
+      "15",
+      "/home/shoemoney/squad-targets/flakes-63866e6baba8dcdc/debug/deps/pty-bf18acdd8ce7743b",
+      "session_switch_index_wait_escape_withdraws_request",
+      "--exact",
+      "--test-threads=1"
+    ]
+  },
+  {
+    "ordinal": 25,
+    "test": "session_switch_index_wait_ctrl_c_withdraws_request",
+    "exit_code": 0,
+    "duration_s": 1.0007199111860245,
+    "command": [
+      "nice",
+      "-n",
+      "15",
+      "/home/shoemoney/squad-targets/flakes-63866e6baba8dcdc/debug/deps/pty-bf18acdd8ce7743b",
+      "session_switch_index_wait_ctrl_c_withdraws_request",
+      "--exact",
+      "--test-threads=1"
+    ]
+  },
+  {
+    "ordinal": 25,
+    "test": "cancelling_final_index_wait_closes_destination_before_returning",
+    "exit_code": 0,
+    "duration_s": 0.1655590170994401,
+    "command": [
+      "nice",
+      "-n",
+      "15",
+      "/home/shoemoney/squad-targets/flakes-63866e6baba8dcdc/debug/deps/sessions-066bd93862c5a2c2",
+      "cancelling_final_index_wait_closes_destination_before_returning",
+      "--exact",
+      "--test-threads=1"
+    ]
+  },
+  {
+    "ordinal": 26,
+    "test": "session_switch_index_wait_escape_withdraws_request",
+    "exit_code": 0,
+    "duration_s": 1.0099891091231257,
+    "command": [
+      "nice",
+      "-n",
+      "15",
+      "/home/shoemoney/squad-targets/flakes-63866e6baba8dcdc/debug/deps/pty-bf18acdd8ce7743b",
+      "session_switch_index_wait_escape_withdraws_request",
+      "--exact",
+      "--test-threads=1"
+    ]
+  },
+  {
+    "ordinal": 26,
+    "test": "session_switch_index_wait_ctrl_c_withdraws_request",
+    "exit_code": 0,
+    "duration_s": 1.0803322850260884,
+    "command": [
+      "nice",
+      "-n",
+      "15",
+      "/home/shoemoney/squad-targets/flakes-63866e6baba8dcdc/debug/deps/pty-bf18acdd8ce7743b",
+      "session_switch_index_wait_ctrl_c_withdraws_request",
+      "--exact",
+      "--test-threads=1"
+    ]
+  },
+  {
+    "ordinal": 26,
+    "test": "cancelling_final_index_wait_closes_destination_before_returning",
+    "exit_code": 0,
+    "duration_s": 0.17665989301167428,
+    "command": [
+      "nice",
+      "-n",
+      "15",
+      "/home/shoemoney/squad-targets/flakes-63866e6baba8dcdc/debug/deps/sessions-066bd93862c5a2c2",
+      "cancelling_final_index_wait_closes_destination_before_returning",
+      "--exact",
+      "--test-threads=1"
+    ]
+  },
+  {
+    "ordinal": 27,
+    "test": "session_switch_index_wait_escape_withdraws_request",
+    "exit_code": 0,
+    "duration_s": 1.0251936039421707,
+    "command": [
+      "nice",
+      "-n",
+      "15",
+      "/home/shoemoney/squad-targets/flakes-63866e6baba8dcdc/debug/deps/pty-bf18acdd8ce7743b",
+      "session_switch_index_wait_escape_withdraws_request",
+      "--exact",
+      "--test-threads=1"
+    ]
+  },
+  {
+    "ordinal": 27,
+    "test": "session_switch_index_wait_ctrl_c_withdraws_request",
+    "exit_code": 0,
+    "duration_s": 1.0084331838879734,
+    "command": [
+      "nice",
+      "-n",
+      "15",
+      "/home/shoemoney/squad-targets/flakes-63866e6baba8dcdc/debug/deps/pty-bf18acdd8ce7743b",
+      "session_switch_index_wait_ctrl_c_withdraws_request",
+      "--exact",
+      "--test-threads=1"
+    ]
+  },
+  {
+    "ordinal": 27,
+    "test": "cancelling_final_index_wait_closes_destination_before_returning",
+    "exit_code": 0,
+    "duration_s": 0.16718982602469623,
+    "command": [
+      "nice",
+      "-n",
+      "15",
+      "/home/shoemoney/squad-targets/flakes-63866e6baba8dcdc/debug/deps/sessions-066bd93862c5a2c2",
+      "cancelling_final_index_wait_closes_destination_before_returning",
+      "--exact",
+      "--test-threads=1"
+    ]
+  },
+  {
+    "ordinal": 28,
+    "test": "session_switch_index_wait_escape_withdraws_request",
+    "exit_code": 0,
+    "duration_s": 1.0404755540657789,
+    "command": [
+      "nice",
+      "-n",
+      "15",
+      "/home/shoemoney/squad-targets/flakes-63866e6baba8dcdc/debug/deps/pty-bf18acdd8ce7743b",
+      "session_switch_index_wait_escape_withdraws_request",
+      "--exact",
+      "--test-threads=1"
+    ]
+  },
+  {
+    "ordinal": 28,
+    "test": "session_switch_index_wait_ctrl_c_withdraws_request",
+    "exit_code": 0,
+    "duration_s": 1.0297777489759028,
+    "command": [
+      "nice",
+      "-n",
+      "15",
+      "/home/shoemoney/squad-targets/flakes-63866e6baba8dcdc/debug/deps/pty-bf18acdd8ce7743b",
+      "session_switch_index_wait_ctrl_c_withdraws_request",
+      "--exact",
+      "--test-threads=1"
+    ]
+  },
+  {
+    "ordinal": 28,
+    "test": "cancelling_final_index_wait_closes_destination_before_returning",
+    "exit_code": 0,
+    "duration_s": 0.16321298200637102,
+    "command": [
+      "nice",
+      "-n",
+      "15",
+      "/home/shoemoney/squad-targets/flakes-63866e6baba8dcdc/debug/deps/sessions-066bd93862c5a2c2",
+      "cancelling_final_index_wait_closes_destination_before_returning",
+      "--exact",
+      "--test-threads=1"
+    ]
+  },
+  {
+    "ordinal": 29,
+    "test": "session_switch_index_wait_escape_withdraws_request",
+    "exit_code": 0,
+    "duration_s": 1.092309509869665,
+    "command": [
+      "nice",
+      "-n",
+      "15",
+      "/home/shoemoney/squad-targets/flakes-63866e6baba8dcdc/debug/deps/pty-bf18acdd8ce7743b",
+      "session_switch_index_wait_escape_withdraws_request",
+      "--exact",
+      "--test-threads=1"
+    ]
+  },
+  {
+    "ordinal": 29,
+    "test": "session_switch_index_wait_ctrl_c_withdraws_request",
+    "exit_code": 0,
+    "duration_s": 1.0301409929525107,
+    "command": [
+      "nice",
+      "-n",
+      "15",
+      "/home/shoemoney/squad-targets/flakes-63866e6baba8dcdc/debug/deps/pty-bf18acdd8ce7743b",
+      "session_switch_index_wait_ctrl_c_withdraws_request",
+      "--exact",
+      "--test-threads=1"
+    ]
+  },
+  {
+    "ordinal": 29,
+    "test": "cancelling_final_index_wait_closes_destination_before_returning",
+    "exit_code": 0,
+    "duration_s": 0.1799874329008162,
+    "command": [
+      "nice",
+      "-n",
+      "15",
+      "/home/shoemoney/squad-targets/flakes-63866e6baba8dcdc/debug/deps/sessions-066bd93862c5a2c2",
+      "cancelling_final_index_wait_closes_destination_before_returning",
+      "--exact",
+      "--test-threads=1"
+    ]
+  },
+  {
+    "ordinal": 30,
+    "test": "session_switch_index_wait_escape_withdraws_request",
+    "exit_code": 0,
+    "duration_s": 1.0378411810379475,
+    "command": [
+      "nice",
+      "-n",
+      "15",
+      "/home/shoemoney/squad-targets/flakes-63866e6baba8dcdc/debug/deps/pty-bf18acdd8ce7743b",
+      "session_switch_index_wait_escape_withdraws_request",
+      "--exact",
+      "--test-threads=1"
+    ]
+  },
+  {
+    "ordinal": 30,
+    "test": "session_switch_index_wait_ctrl_c_withdraws_request",
+    "exit_code": 0,
+    "duration_s": 1.0253850230947137,
+    "command": [
+      "nice",
+      "-n",
+      "15",
+      "/home/shoemoney/squad-targets/flakes-63866e6baba8dcdc/debug/deps/pty-bf18acdd8ce7743b",
+      "session_switch_index_wait_ctrl_c_withdraws_request",
+      "--exact",
+      "--test-threads=1"
+    ]
+  },
+  {
+    "ordinal": 30,
+    "test": "cancelling_final_index_wait_closes_destination_before_returning",
+    "exit_code": 0,
+    "duration_s": 0.1860008139628917,
+    "command": [
+      "nice",
+      "-n",
+      "15",
+      "/home/shoemoney/squad-targets/flakes-63866e6baba8dcdc/debug/deps/sessions-066bd93862c5a2c2",
+      "cancelling_final_index_wait_closes_destination_before_returning",
+      "--exact",
+      "--test-threads=1"
+    ]
+  }
+]

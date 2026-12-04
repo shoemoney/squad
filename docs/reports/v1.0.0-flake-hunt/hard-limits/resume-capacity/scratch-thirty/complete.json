@@ -1,0 +1,5 @@
+{
+  "consecutive_passes": 30,
+  "all_green": true,
+  "scope": "Fake scratch mounts in a private PID/proc namespace; actual ownership checker, cancellation, shared-root availability and forced cleanup-kill recovery."
+}

@@ -1,0 +1,12 @@
+{
+  "source": "ea4e20c8a2a9e8c0b092681eef37fd4d0a3ca83e",
+  "completed_at": "2026-12-04T19:33:25.302326+00:00",
+  "consecutive_passes": 30,
+  "ui_target_cases": 17,
+  "all_green": true,
+  "artifact_hashes": {
+    "/home/shoemoney/squad-targets/flakes-63866e6baba8dcdc/debug/deps/now_what_workflows-60f4ce248c07230c": "b0e6dbee57f30eaff4640edba1cac35b45fdb7d627d84ce31d8e3389a946d6ff",
+    "/home/shoemoney/squad-targets/flakes-63866e6baba8dcdc/debug/deps/tournament_workflows-c13ad85686385e48": "9f51066752f053faa9b6f63f791ee00996ff79d309a09740c664e58c26db8360"
+  },
+  "scope": "Only the two workflow cases and all other cases in the full 17-case UI target, native16 workers, physical storage; Tournament physical failure retained in runs.json and not claimed green."
+}

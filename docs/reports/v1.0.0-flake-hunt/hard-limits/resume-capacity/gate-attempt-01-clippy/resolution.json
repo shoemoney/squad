@@ -1,0 +1,8 @@
+{
+  "failure": "dead_code: wait_terminal unused in context_fit/provider_rejections fixture consumers; warnings denied",
+  "fix": "Move the identical observer body into its only consumer tournament_workflows.rs, private method. No lint suppression, assertion, deadline, input, scheduler or product code change.",
+  "observer_body_sha256": "c45d7536d6773a79c5d0ed9902aa22fd74f9cadc7c163001db20c1a6613bdba6",
+  "previous_proof_source": "ea4e20c8a2a9e8c0b092681eef37fd4d0a3ca83e",
+  "body_identical": true,
+  "runtime_suite_started": false
+}

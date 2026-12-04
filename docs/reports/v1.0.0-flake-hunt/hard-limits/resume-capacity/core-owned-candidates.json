@@ -1,0 +1,693 @@
+{
+  "scope": "Historical retained test observations only; neither core-owned file edited, no current-trunk qualification inferred.",
+  "observations": [
+    {
+      "test": "squad-core::agents_judge$final_debate_verdict_survives_two_rate_limits",
+      "event": "ok",
+      "seconds": 2.574474346,
+      "receipt": "docs/reports/v1.0.0-flake-hunt/discovery-05.jsonl.gz",
+      "source": "ff5f3d42ab71bc48e0f3ccfb8e00e88713bf3dd1",
+      "invalid_artifact": false
+    },
+    {
+      "test": "squad-core::agents_judge$judges_retry_rate_limits_and_cancel_queued_and_active_calls",
+      "event": "ok",
+      "seconds": 3.221924644,
+      "receipt": "docs/reports/v1.0.0-flake-hunt/discovery-05.jsonl.gz",
+      "source": "ff5f3d42ab71bc48e0f3ccfb8e00e88713bf3dd1",
+      "invalid_artifact": false
+    },
+    {
+      "test": "squad-core::agents_judge$final_debate_verdict_survives_two_rate_limits",
+      "event": "ok",
+      "seconds": 3.731952276,
+      "receipt": "docs/reports/v1.0.0-flake-hunt/discovery-07.jsonl.gz",
+      "source": "517876219c7e0a4ea01cf292cb8d67f33bf35c25",
+      "invalid_artifact": false
+    },
+    {
+      "test": "squad-core::agents_judge$judges_retry_rate_limits_and_cancel_queued_and_active_calls",
+      "event": "ok",
+      "seconds": 4.970882922,
+      "receipt": "docs/reports/v1.0.0-flake-hunt/discovery-07.jsonl.gz",
+      "source": "517876219c7e0a4ea01cf292cb8d67f33bf35c25",
+      "invalid_artifact": false
+    },
+    {
+      "test": "squad-core::agents_judge$final_debate_verdict_survives_two_rate_limits",
+      "event": "ok",
+      "seconds": 2.988258755,
+      "receipt": "docs/reports/v1.0.0-flake-hunt/discovery-02.jsonl.gz",
+      "source": "ff5f3d42ab71bc48e0f3ccfb8e00e88713bf3dd1",
+      "invalid_artifact": false
+    },
+    {
+      "test": "squad-core::agents_judge$judges_retry_rate_limits_and_cancel_queued_and_active_calls",
+      "event": "ok",
+      "seconds": 2.842863527,
+      "receipt": "docs/reports/v1.0.0-flake-hunt/discovery-02.jsonl.gz",
+      "source": "ff5f3d42ab71bc48e0f3ccfb8e00e88713bf3dd1",
+      "invalid_artifact": false
+    },
+    {
+      "test": "squad-core::agents_judge$final_debate_verdict_survives_two_rate_limits",
+      "event": "ok",
+      "seconds": 3.039113488,
+      "receipt": "docs/reports/v1.0.0-flake-hunt/verification-03.jsonl.gz",
+      "source": "3a79c150eb61c6433c17bc0adb4c3524a10f34c2",
+      "invalid_artifact": false
+    },
+    {
+      "test": "squad-core::agents_judge$judges_retry_rate_limits_and_cancel_queued_and_active_calls",
+      "event": "ok",
+      "seconds": 3.369303215,
+      "receipt": "docs/reports/v1.0.0-flake-hunt/verification-03.jsonl.gz",
+      "source": "3a79c150eb61c6433c17bc0adb4c3524a10f34c2",
+      "invalid_artifact": false
+    },
+    {
+      "test": "squad-core::agents_judge$final_debate_verdict_survives_two_rate_limits",
+      "event": "ok",
+      "seconds": 2.533878353,
+      "receipt": "docs/reports/v1.0.0-flake-hunt/diagnostic-16.jsonl.gz",
+      "source": "9c8e9f8266b5db11f988dee87f714d7df6e97faf",
+      "invalid_artifact": false
+    },
+    {
+      "test": "squad-core::agents_judge$judges_retry_rate_limits_and_cancel_queued_and_active_calls",
+      "event": "ok",
+      "seconds": 2.805525017,
+      "receipt": "docs/reports/v1.0.0-flake-hunt/diagnostic-16.jsonl.gz",
+      "source": "9c8e9f8266b5db11f988dee87f714d7df6e97faf",
+      "invalid_artifact": false
+    },
+    {
+      "test": "squad-core::agents_judge$final_debate_verdict_survives_two_rate_limits",
+      "event": "ok",
+      "seconds": 2.465900142,
+      "receipt": "docs/reports/v1.0.0-flake-hunt/discovery-01.jsonl.gz",
+      "source": "6b0f47faf50f62c026eca55ae662b5585ee0f24e",
+      "invalid_artifact": false
+    },
+    {
+      "test": "squad-core::agents_judge$judges_retry_rate_limits_and_cancel_queued_and_active_calls",
+      "event": "ok",
+      "seconds": 2.707828771,
+      "receipt": "docs/reports/v1.0.0-flake-hunt/discovery-01.jsonl.gz",
+      "source": "6b0f47faf50f62c026eca55ae662b5585ee0f24e",
+      "invalid_artifact": false
+    },
+    {
+      "test": "squad-core::agents_judge$final_debate_verdict_survives_two_rate_limits",
+      "event": "ok",
+      "seconds": 2.660226275,
+      "receipt": "docs/reports/v1.0.0-flake-hunt/discovery-06.jsonl.gz",
+      "source": "517876219c7e0a4ea01cf292cb8d67f33bf35c25",
+      "invalid_artifact": false
+    },
+    {
+      "test": "squad-core::agents_judge$judges_retry_rate_limits_and_cancel_queued_and_active_calls",
+      "event": "ok",
+      "seconds": 5.281826894,
+      "receipt": "docs/reports/v1.0.0-flake-hunt/discovery-06.jsonl.gz",
+      "source": "517876219c7e0a4ea01cf292cb8d67f33bf35c25",
+      "invalid_artifact": false
+    },
+    {
+      "test": "squad-core::agents_judge$final_debate_verdict_survives_two_rate_limits",
+      "event": "ok",
+      "seconds": 3.948997175,
+      "receipt": "docs/reports/v1.0.0-flake-hunt/verification-05.jsonl.gz",
+      "source": "c5294d9f45686a444540b215a350384d63b501ac",
+      "invalid_artifact": false
+    },
+    {
+      "test": "squad-core::agents_judge$judges_retry_rate_limits_and_cancel_queued_and_active_calls",
+      "event": "ok",
+      "seconds": 5.832926301,
+      "receipt": "docs/reports/v1.0.0-flake-hunt/verification-05.jsonl.gz",
+      "source": "c5294d9f45686a444540b215a350384d63b501ac",
+      "invalid_artifact": false
+    },
+    {
+      "test": "squad-core::agents_judge$final_debate_verdict_survives_two_rate_limits",
+      "event": "ok",
+      "seconds": 4.289701764,
+      "receipt": "docs/reports/v1.0.0-flake-hunt/verification-02.jsonl.gz",
+      "source": "59ebbab86bb0c785fce092d769c6d4a25bda960c",
+      "invalid_artifact": false
+    },
+    {
+      "test": "squad-core::agents_judge$judges_retry_rate_limits_and_cancel_queued_and_active_calls",
+      "event": "ok",
+      "seconds": 3.820151354,
+      "receipt": "docs/reports/v1.0.0-flake-hunt/verification-02.jsonl.gz",
+      "source": "59ebbab86bb0c785fce092d769c6d4a25bda960c",
+      "invalid_artifact": false
+    },
+    {
+      "test": "squad-core::agents_judge$final_debate_verdict_survives_two_rate_limits",
+      "event": "ok",
+      "seconds": 6.90206501,
+      "receipt": "docs/reports/v1.0.0-flake-hunt/verification-04.jsonl.gz",
+      "source": "59ebbab86bb0c785fce092d769c6d4a25bda960c",
+      "invalid_artifact": false
+    },
+    {
+      "test": "squad-core::agents_judge$judges_retry_rate_limits_and_cancel_queued_and_active_calls",
+      "event": "ok",
+      "seconds": 2.900932424,
+      "receipt": "docs/reports/v1.0.0-flake-hunt/verification-04.jsonl.gz",
+      "source": "59ebbab86bb0c785fce092d769c6d4a25bda960c",
+      "invalid_artifact": false
+    },
+    {
+      "test": "squad-core::agents_judge$final_debate_verdict_survives_two_rate_limits",
+      "event": "ok",
+      "seconds": 2.55583633,
+      "receipt": "docs/reports/v1.0.0-flake-hunt/discovery-03.jsonl.gz",
+      "source": "ff5f3d42ab71bc48e0f3ccfb8e00e88713bf3dd1",
+      "invalid_artifact": false
+    },
+    {
+      "test": "squad-core::agents_judge$judges_retry_rate_limits_and_cancel_queued_and_active_calls",
+      "event": "ok",
+      "seconds": 4.263469739,
+      "receipt": "docs/reports/v1.0.0-flake-hunt/discovery-03.jsonl.gz",
+      "source": "ff5f3d42ab71bc48e0f3ccfb8e00e88713bf3dd1",
+      "invalid_artifact": false
+    },
+    {
+      "test": "squad-core::agents_judge$final_debate_verdict_survives_two_rate_limits",
+      "event": "ok",
+      "seconds": 3.56858932,
+      "receipt": "docs/reports/v1.0.0-flake-hunt/discovery-08.jsonl.gz",
+      "source": "517876219c7e0a4ea01cf292cb8d67f33bf35c25",
+      "invalid_artifact": false
+    },
+    {
+      "test": "squad-core::agents_judge$judges_retry_rate_limits_and_cancel_queued_and_active_calls",
+      "event": "ok",
+      "seconds": 4.52591006,
+      "receipt": "docs/reports/v1.0.0-flake-hunt/discovery-08.jsonl.gz",
+      "source": "517876219c7e0a4ea01cf292cb8d67f33bf35c25",
+      "invalid_artifact": false
+    },
+    {
+      "test": "squad-core::agents_judge$final_debate_verdict_survives_two_rate_limits",
+      "event": "ok",
+      "seconds": 6.916056146,
+      "receipt": "docs/reports/v1.0.0-flake-hunt/verification-01.jsonl.gz",
+      "source": "59ebbab86bb0c785fce092d769c6d4a25bda960c",
+      "invalid_artifact": false
+    },
+    {
+      "test": "squad-core::agents_judge$judges_retry_rate_limits_and_cancel_queued_and_active_calls",
+      "event": "ok",
+      "seconds": 3.135892484,
+      "receipt": "docs/reports/v1.0.0-flake-hunt/verification-01.jsonl.gz",
+      "source": "59ebbab86bb0c785fce092d769c6d4a25bda960c",
+      "invalid_artifact": false
+    },
+    {
+      "test": "squad-core::agents_judge$final_debate_verdict_survives_two_rate_limits",
+      "event": "ok",
+      "seconds": 3.431910836,
+      "receipt": "docs/reports/v1.0.0-flake-hunt/discovery-04.jsonl.gz",
+      "source": "2c9267318ac66dc35a6ae40528c2afe865898820",
+      "invalid_artifact": false
+    },
+    {
+      "test": "squad-core::agents_judge$judges_retry_rate_limits_and_cancel_queued_and_active_calls",
+      "event": "ok",
+      "seconds": 4.583815257,
+      "receipt": "docs/reports/v1.0.0-flake-hunt/discovery-04.jsonl.gz",
+      "source": "2c9267318ac66dc35a6ae40528c2afe865898820",
+      "invalid_artifact": false
+    },
+    {
+      "test": "squad-core::agents_judge$judges_retry_rate_limits_and_cancel_queued_and_active_calls",
+      "event": "ok",
+      "seconds": 2.928818675,
+      "receipt": "docs/reports/v1.0.0-flake-hunt/hard-limits/final-attempt-03/verification-02.jsonl.gz",
+      "source": "cefad4d35223f751079f17ccd826e7c8668a0d50",
+      "invalid_artifact": false
+    },
+    {
+      "test": "squad-core::agents_judge$final_debate_verdict_survives_two_rate_limits",
+      "event": "ok",
+      "seconds": 2.519071589,
+      "receipt": "docs/reports/v1.0.0-flake-hunt/hard-limits/final-attempt-03/verification-02.jsonl.gz",
+      "source": "cefad4d35223f751079f17ccd826e7c8668a0d50",
+      "invalid_artifact": false
+    },
+    {
+      "test": "squad-core::agents_judge$final_debate_verdict_survives_two_rate_limits",
+      "event": "ok",
+      "seconds": 2.6277595099999997,
+      "receipt": "docs/reports/v1.0.0-flake-hunt/hard-limits/final-attempt-03/verification-01.jsonl.gz",
+      "source": "cefad4d35223f751079f17ccd826e7c8668a0d50",
+      "invalid_artifact": false
+    },
+    {
+      "test": "squad-core::agents_judge$judges_retry_rate_limits_and_cancel_queued_and_active_calls",
+      "event": "ok",
+      "seconds": 2.5415491770000003,
+      "receipt": "docs/reports/v1.0.0-flake-hunt/hard-limits/final-attempt-03/verification-01.jsonl.gz",
+      "source": "cefad4d35223f751079f17ccd826e7c8668a0d50",
+      "invalid_artifact": false
+    },
+    {
+      "test": "squad-core::agents_judge$final_debate_verdict_survives_two_rate_limits",
+      "event": "ok",
+      "seconds": 2.595146904,
+      "receipt": "docs/reports/v1.0.0-flake-hunt/hard-limits/final-attempt-01/verification-02.jsonl.gz",
+      "source": "e9de1d49a40006a2b8a1fbed20b4d2dbf84b8984",
+      "invalid_artifact": false
+    },
+    {
+      "test": "squad-core::agents_judge$judges_retry_rate_limits_and_cancel_queued_and_active_calls",
+      "event": "ok",
+      "seconds": 2.850000632,
+      "receipt": "docs/reports/v1.0.0-flake-hunt/hard-limits/final-attempt-01/verification-02.jsonl.gz",
+      "source": "e9de1d49a40006a2b8a1fbed20b4d2dbf84b8984",
+      "invalid_artifact": false
+    },
+    {
+      "test": "squad-core::agents_judge$final_debate_verdict_survives_two_rate_limits",
+      "event": "ok",
+      "seconds": 2.235011583,
+      "receipt": "docs/reports/v1.0.0-flake-hunt/hard-limits/final-attempt-01/verification-01.jsonl.gz",
+      "source": "1df30283227e7d7ff63e759c8a2fc32ffc8c80bd",
+      "invalid_artifact": false
+    },
+    {
+      "test": "squad-core::agents_judge$judges_retry_rate_limits_and_cancel_queued_and_active_calls",
+      "event": "ok",
+      "seconds": 2.5683589380000003,
+      "receipt": "docs/reports/v1.0.0-flake-hunt/hard-limits/final-attempt-01/verification-01.jsonl.gz",
+      "source": "1df30283227e7d7ff63e759c8a2fc32ffc8c80bd",
+      "invalid_artifact": false
+    },
+    {
+      "test": "squad-core::agents_judge$final_debate_verdict_survives_two_rate_limits",
+      "event": "ok",
+      "seconds": 3.94297712,
+      "receipt": "docs/reports/v1.0.0-flake-hunt/hard-limits/unisolated/verification-05.jsonl.gz",
+      "source": "96fa8c4da01d7b3522c6c5de0b801e6d140052c2",
+      "invalid_artifact": false
+    },
+    {
+      "test": "squad-core::agents_judge$judges_retry_rate_limits_and_cancel_queued_and_active_calls",
+      "event": "ok",
+      "seconds": 4.83825702,
+      "receipt": "docs/reports/v1.0.0-flake-hunt/hard-limits/unisolated/verification-05.jsonl.gz",
+      "source": "96fa8c4da01d7b3522c6c5de0b801e6d140052c2",
+      "invalid_artifact": false
+    },
+    {
+      "test": "squad-core::agents_judge$final_debate_verdict_survives_two_rate_limits",
+      "event": "ok",
+      "seconds": 2.529894874,
+      "receipt": "docs/reports/v1.0.0-flake-hunt/hard-limits/trunk-confirmations-attempt-02/confirmation-02.jsonl.gz",
+      "source": "a466b12067a84f7edc93805353ef8dfea9de7b3e",
+      "invalid_artifact": false
+    },
+    {
+      "test": "squad-core::agents_judge$judges_retry_rate_limits_and_cancel_queued_and_active_calls",
+      "event": "ok",
+      "seconds": 2.784597105,
+      "receipt": "docs/reports/v1.0.0-flake-hunt/hard-limits/trunk-confirmations-attempt-02/confirmation-02.jsonl.gz",
+      "source": "a466b12067a84f7edc93805353ef8dfea9de7b3e",
+      "invalid_artifact": false
+    },
+    {
+      "test": "squad-core::agents_judge$final_debate_verdict_survives_two_rate_limits",
+      "event": "ok",
+      "seconds": 2.516169678,
+      "receipt": "docs/reports/v1.0.0-flake-hunt/hard-limits/trunk-confirmations-attempt-02/confirmation-01.jsonl.gz",
+      "source": "a466b12067a84f7edc93805353ef8dfea9de7b3e",
+      "invalid_artifact": false
+    },
+    {
+      "test": "squad-core::agents_judge$judges_retry_rate_limits_and_cancel_queued_and_active_calls",
+      "event": "ok",
+      "seconds": 2.796329222,
+      "receipt": "docs/reports/v1.0.0-flake-hunt/hard-limits/trunk-confirmations-attempt-02/confirmation-01.jsonl.gz",
+      "source": "a466b12067a84f7edc93805353ef8dfea9de7b3e",
+      "invalid_artifact": false
+    },
+    {
+      "test": "squad-core::agents_judge$final_debate_verdict_survives_two_rate_limits",
+      "event": "ok",
+      "seconds": 2.510250345,
+      "receipt": "docs/reports/v1.0.0-flake-hunt/hard-limits/trunk-confirmations-attempt-02/confirmation-03.jsonl.gz",
+      "source": "a466b12067a84f7edc93805353ef8dfea9de7b3e",
+      "invalid_artifact": false
+    },
+    {
+      "test": "squad-core::agents_judge$judges_retry_rate_limits_and_cancel_queued_and_active_calls",
+      "event": "ok",
+      "seconds": 2.736196609,
+      "receipt": "docs/reports/v1.0.0-flake-hunt/hard-limits/trunk-confirmations-attempt-02/confirmation-03.jsonl.gz",
+      "source": "a466b12067a84f7edc93805353ef8dfea9de7b3e",
+      "invalid_artifact": false
+    },
+    {
+      "test": "squad-core::agents_judge$judges_retry_rate_limits_and_cancel_queued_and_active_calls",
+      "event": "ok",
+      "seconds": 2.6331048839999998,
+      "receipt": "docs/reports/v1.0.0-flake-hunt/hard-limits/trunk-confirmations-attempt-03/confirmation-02.jsonl.gz",
+      "source": "6692eabc58b6115c2bb4d448efed98d3edaaf683",
+      "invalid_artifact": false
+    },
+    {
+      "test": "squad-core::agents_judge$final_debate_verdict_survives_two_rate_limits",
+      "event": "ok",
+      "seconds": 2.546424574,
+      "receipt": "docs/reports/v1.0.0-flake-hunt/hard-limits/trunk-confirmations-attempt-03/confirmation-02.jsonl.gz",
+      "source": "6692eabc58b6115c2bb4d448efed98d3edaaf683",
+      "invalid_artifact": false
+    },
+    {
+      "test": "squad-core::agents_judge$final_debate_verdict_survives_two_rate_limits",
+      "event": "ok",
+      "seconds": 3.1034711,
+      "receipt": "docs/reports/v1.0.0-flake-hunt/hard-limits/trunk-confirmations-attempt-03/confirmation-01.jsonl.gz",
+      "source": "6692eabc58b6115c2bb4d448efed98d3edaaf683",
+      "invalid_artifact": false
+    },
+    {
+      "test": "squad-core::agents_judge$judges_retry_rate_limits_and_cancel_queued_and_active_calls",
+      "event": "ok",
+      "seconds": 2.671586381,
+      "receipt": "docs/reports/v1.0.0-flake-hunt/hard-limits/trunk-confirmations-attempt-03/confirmation-01.jsonl.gz",
+      "source": "6692eabc58b6115c2bb4d448efed98d3edaaf683",
+      "invalid_artifact": false
+    },
+    {
+      "test": "squad-core::agents_judge$final_debate_verdict_survives_two_rate_limits",
+      "event": "ok",
+      "seconds": 2.486381868,
+      "receipt": "docs/reports/v1.0.0-flake-hunt/hard-limits/trunk-confirmations-attempt-01/confirmation-01.jsonl.gz",
+      "source": "81441d6ddee489f1236de09f4bf809367b5457bd",
+      "invalid_artifact": false
+    },
+    {
+      "test": "squad-core::agents_judge$judges_retry_rate_limits_and_cancel_queued_and_active_calls",
+      "event": "ok",
+      "seconds": 2.680738674,
+      "receipt": "docs/reports/v1.0.0-flake-hunt/hard-limits/trunk-confirmations-attempt-01/confirmation-01.jsonl.gz",
+      "source": "81441d6ddee489f1236de09f4bf809367b5457bd",
+      "invalid_artifact": false
+    },
+    {
+      "test": "squad-core::agents_judge$final_debate_verdict_survives_two_rate_limits",
+      "event": "ok",
+      "seconds": 2.431549687,
+      "receipt": "docs/reports/v1.0.0-flake-hunt/hard-limits/real-disk/results.jsonl.gz",
+      "source": null,
+      "invalid_artifact": false
+    },
+    {
+      "test": "squad-core::agents_judge$judges_retry_rate_limits_and_cancel_queued_and_active_calls",
+      "event": "ok",
+      "seconds": 2.74661767,
+      "receipt": "docs/reports/v1.0.0-flake-hunt/hard-limits/real-disk/results.jsonl.gz",
+      "source": null,
+      "invalid_artifact": false
+    },
+    {
+      "test": "squad-core::agents_judge$final_debate_verdict_survives_two_rate_limits",
+      "event": "ok",
+      "seconds": 2.637312298,
+      "receipt": "docs/reports/v1.0.0-flake-hunt/hard-limits/trunk-confirmations/confirmation-02.jsonl.gz",
+      "source": "e74e868c077ca19ff2758eca8b47ee157dfde671",
+      "invalid_artifact": false
+    },
+    {
+      "test": "squad-core::agents_judge$judges_retry_rate_limits_and_cancel_queued_and_active_calls",
+      "event": "ok",
+      "seconds": 3.474497125,
+      "receipt": "docs/reports/v1.0.0-flake-hunt/hard-limits/trunk-confirmations/confirmation-02.jsonl.gz",
+      "source": "e74e868c077ca19ff2758eca8b47ee157dfde671",
+      "invalid_artifact": false
+    },
+    {
+      "test": "squad-core::agents_judge$judges_retry_rate_limits_and_cancel_queued_and_active_calls",
+      "event": "ok",
+      "seconds": 3.543739448,
+      "receipt": "docs/reports/v1.0.0-flake-hunt/hard-limits/trunk-confirmations/confirmation-01.jsonl.gz",
+      "source": "e74e868c077ca19ff2758eca8b47ee157dfde671",
+      "invalid_artifact": false
+    },
+    {
+      "test": "squad-core::agents_judge$final_debate_verdict_survives_two_rate_limits",
+      "event": "ok",
+      "seconds": 2.545075218,
+      "receipt": "docs/reports/v1.0.0-flake-hunt/hard-limits/trunk-confirmations/confirmation-01.jsonl.gz",
+      "source": "e74e868c077ca19ff2758eca8b47ee157dfde671",
+      "invalid_artifact": false
+    },
+    {
+      "test": "squad-core::agents_judge$final_debate_verdict_survives_two_rate_limits",
+      "event": "ok",
+      "seconds": 3.823500861,
+      "receipt": "docs/reports/v1.0.0-flake-hunt/hard-limits/trunk-confirmations/confirmation-03.jsonl.gz",
+      "source": "e74e868c077ca19ff2758eca8b47ee157dfde671",
+      "invalid_artifact": false
+    },
+    {
+      "test": "squad-core::agents_judge$judges_retry_rate_limits_and_cancel_queued_and_active_calls",
+      "event": "ok",
+      "seconds": 3.839154964,
+      "receipt": "docs/reports/v1.0.0-flake-hunt/hard-limits/trunk-confirmations/confirmation-03.jsonl.gz",
+      "source": "e74e868c077ca19ff2758eca8b47ee157dfde671",
+      "invalid_artifact": false
+    },
+    {
+      "test": "squad-core::agents_judge$final_debate_verdict_survives_two_rate_limits",
+      "event": "ok",
+      "seconds": 4.641905954,
+      "receipt": "docs/reports/v1.0.0-flake-hunt/hard-limits/final-attempt-02/verification-01.jsonl.gz",
+      "source": "e9eca2410d3c1baeab2c48ec6473de967d61fe83",
+      "invalid_artifact": false
+    },
+    {
+      "test": "squad-core::agents_judge$judges_retry_rate_limits_and_cancel_queued_and_active_calls",
+      "event": "ok",
+      "seconds": 2.922584799,
+      "receipt": "docs/reports/v1.0.0-flake-hunt/hard-limits/final-attempt-02/verification-01.jsonl.gz",
+      "source": "e9eca2410d3c1baeab2c48ec6473de967d61fe83",
+      "invalid_artifact": false
+    },
+    {
+      "test": "squad-core::agents_judge$final_debate_verdict_survives_two_rate_limits",
+      "event": "ok",
+      "seconds": 2.654813691,
+      "receipt": "docs/reports/v1.0.0-flake-hunt/iterations/attempt-05/attempt-05-verification-02.jsonl.gz",
+      "source": "be804416c7e8c81d60749c104e8fca45d2d1c884",
+      "invalid_artifact": false
+    },
+    {
+      "test": "squad-core::agents_judge$judges_retry_rate_limits_and_cancel_queued_and_active_calls",
+      "event": "ok",
+      "seconds": 3.173937198,
+      "receipt": "docs/reports/v1.0.0-flake-hunt/iterations/attempt-05/attempt-05-verification-02.jsonl.gz",
+      "source": "be804416c7e8c81d60749c104e8fca45d2d1c884",
+      "invalid_artifact": false
+    },
+    {
+      "test": "squad-core::agents_judge$final_debate_verdict_survives_two_rate_limits",
+      "event": "ok",
+      "seconds": 2.481008354,
+      "receipt": "docs/reports/v1.0.0-flake-hunt/iterations/attempt-05/attempt-05-verification-01.jsonl.gz",
+      "source": "be804416c7e8c81d60749c104e8fca45d2d1c884",
+      "invalid_artifact": false
+    },
+    {
+      "test": "squad-core::agents_judge$judges_retry_rate_limits_and_cancel_queued_and_active_calls",
+      "event": "ok",
+      "seconds": 2.934679075,
+      "receipt": "docs/reports/v1.0.0-flake-hunt/iterations/attempt-05/attempt-05-verification-01.jsonl.gz",
+      "source": "be804416c7e8c81d60749c104e8fca45d2d1c884",
+      "invalid_artifact": false
+    },
+    {
+      "test": "squad-core::agents_judge$final_debate_verdict_survives_two_rate_limits",
+      "event": "ok",
+      "seconds": 2.515451658,
+      "receipt": "docs/reports/v1.0.0-flake-hunt/iterations/attempt-05/attempt-05-verification-04.jsonl.gz",
+      "source": "be804416c7e8c81d60749c104e8fca45d2d1c884",
+      "invalid_artifact": false
+    },
+    {
+      "test": "squad-core::agents_judge$judges_retry_rate_limits_and_cancel_queued_and_active_calls",
+      "event": "ok",
+      "seconds": 2.814423363,
+      "receipt": "docs/reports/v1.0.0-flake-hunt/iterations/attempt-05/attempt-05-verification-04.jsonl.gz",
+      "source": "be804416c7e8c81d60749c104e8fca45d2d1c884",
+      "invalid_artifact": false
+    },
+    {
+      "test": "squad-core::agents_judge$final_debate_verdict_survives_two_rate_limits",
+      "event": "ok",
+      "seconds": 3.666342061,
+      "receipt": "docs/reports/v1.0.0-flake-hunt/iterations/attempt-05/attempt-05-verification-03.jsonl.gz",
+      "source": "be804416c7e8c81d60749c104e8fca45d2d1c884",
+      "invalid_artifact": false
+    },
+    {
+      "test": "squad-core::agents_judge$judges_retry_rate_limits_and_cancel_queued_and_active_calls",
+      "event": "ok",
+      "seconds": 5.068028169,
+      "receipt": "docs/reports/v1.0.0-flake-hunt/iterations/attempt-05/attempt-05-verification-03.jsonl.gz",
+      "source": "be804416c7e8c81d60749c104e8fca45d2d1c884",
+      "invalid_artifact": false
+    },
+    {
+      "test": "squad-core::agents_judge$final_debate_verdict_survives_two_rate_limits",
+      "event": "ok",
+      "seconds": 3.793415603,
+      "receipt": "docs/reports/v1.0.0-flake-hunt/iterations/attempt-05/attempt-05-verification-05.jsonl.gz",
+      "source": "e82cefc858ef4b3b59a3f2fc740f1739fb418b48",
+      "invalid_artifact": false
+    },
+    {
+      "test": "squad-core::agents_judge$judges_retry_rate_limits_and_cancel_queued_and_active_calls",
+      "event": "ok",
+      "seconds": 4.378357346,
+      "receipt": "docs/reports/v1.0.0-flake-hunt/iterations/attempt-05/attempt-05-verification-05.jsonl.gz",
+      "source": "e82cefc858ef4b3b59a3f2fc740f1739fb418b48",
+      "invalid_artifact": false
+    },
+    {
+      "test": "squad-core::agents_judge$final_debate_verdict_survives_two_rate_limits",
+      "event": "ok",
+      "seconds": 2.995144972,
+      "receipt": "docs/reports/v1.0.0-flake-hunt/iterations/attempt-01/attempt-01-verification-02.jsonl.gz",
+      "source": "a3d6fa3f8f63d39f3629ceb05f3dcf40dd9a5724",
+      "invalid_artifact": false
+    },
+    {
+      "test": "squad-core::agents_judge$final_debate_verdict_survives_two_rate_limits",
+      "event": "ok",
+      "seconds": 3.404080241,
+      "receipt": "docs/reports/v1.0.0-flake-hunt/iterations/attempt-02/attempt-02-verification-03.jsonl.gz",
+      "source": "9d2f30690e409aa3c43df9521e2947ecc37e93b5",
+      "invalid_artifact": false
+    },
+    {
+      "test": "squad-core::agents_judge$judges_retry_rate_limits_and_cancel_queued_and_active_calls",
+      "event": "ok",
+      "seconds": 5.037986009,
+      "receipt": "docs/reports/v1.0.0-flake-hunt/iterations/attempt-02/attempt-02-verification-03.jsonl.gz",
+      "source": "9d2f30690e409aa3c43df9521e2947ecc37e93b5",
+      "invalid_artifact": false
+    },
+    {
+      "test": "squad-core::agents_judge$final_debate_verdict_survives_two_rate_limits",
+      "event": "ok",
+      "seconds": 2.780484371,
+      "receipt": "docs/reports/v1.0.0-flake-hunt/iterations/attempt-02/attempt-02-verification-04.jsonl.gz",
+      "source": "edb7330589908870e4fe0b76f42c0353abc5bf4e",
+      "invalid_artifact": false
+    },
+    {
+      "test": "squad-core::agents_judge$judges_retry_rate_limits_and_cancel_queued_and_active_calls",
+      "event": "ok",
+      "seconds": 2.688398844,
+      "receipt": "docs/reports/v1.0.0-flake-hunt/iterations/attempt-02/attempt-02-verification-04.jsonl.gz",
+      "source": "edb7330589908870e4fe0b76f42c0353abc5bf4e",
+      "invalid_artifact": false
+    },
+    {
+      "test": "squad-core::agents_judge$final_debate_verdict_survives_two_rate_limits",
+      "event": "ok",
+      "seconds": 3.391426853,
+      "receipt": "docs/reports/v1.0.0-flake-hunt/iterations/attempt-02/attempt-02-verification-02.jsonl.gz",
+      "source": "edb7330589908870e4fe0b76f42c0353abc5bf4e",
+      "invalid_artifact": false
+    },
+    {
+      "test": "squad-core::agents_judge$judges_retry_rate_limits_and_cancel_queued_and_active_calls",
+      "event": "ok",
+      "seconds": 3.674229014,
+      "receipt": "docs/reports/v1.0.0-flake-hunt/iterations/attempt-02/attempt-02-verification-02.jsonl.gz",
+      "source": "edb7330589908870e4fe0b76f42c0353abc5bf4e",
+      "invalid_artifact": false
+    },
+    {
+      "test": "squad-core::agents_judge$final_debate_verdict_survives_two_rate_limits",
+      "event": "ok",
+      "seconds": 2.442221904,
+      "receipt": "docs/reports/v1.0.0-flake-hunt/iterations/attempt-02/attempt-02-verification-01.jsonl.gz",
+      "source": "edb7330589908870e4fe0b76f42c0353abc5bf4e",
+      "invalid_artifact": false
+    },
+    {
+      "test": "squad-core::agents_judge$judges_retry_rate_limits_and_cancel_queued_and_active_calls",
+      "event": "ok",
+      "seconds": 3.792476274,
+      "receipt": "docs/reports/v1.0.0-flake-hunt/iterations/attempt-07/attempt-07-verification-02.jsonl.gz",
+      "source": "979360edab4bc62c98150f6003297c271c324fe6",
+      "invalid_artifact": false
+    },
+    {
+      "test": "squad-core::agents_judge$final_debate_verdict_survives_two_rate_limits",
+      "event": "ok",
+      "seconds": 3.305038654,
+      "receipt": "docs/reports/v1.0.0-flake-hunt/iterations/attempt-07/attempt-07-verification-02.jsonl.gz",
+      "source": "979360edab4bc62c98150f6003297c271c324fe6",
+      "invalid_artifact": false
+    },
+    {
+      "test": "squad-core::agents_judge$final_debate_verdict_survives_two_rate_limits",
+      "event": "ok",
+      "seconds": 3.176892688,
+      "receipt": "docs/reports/v1.0.0-flake-hunt/iterations/attempt-03/attempt-03-verification-02.jsonl.gz",
+      "source": "3142d5ab2e2ffb710eed911f34e3a0352ce1ab9c",
+      "invalid_artifact": false
+    },
+    {
+      "test": "squad-core::agents_judge$judges_retry_rate_limits_and_cancel_queued_and_active_calls",
+      "event": "ok",
+      "seconds": 3.070506091,
+      "receipt": "docs/reports/v1.0.0-flake-hunt/iterations/attempt-03/attempt-03-verification-02.jsonl.gz",
+      "source": "3142d5ab2e2ffb710eed911f34e3a0352ce1ab9c",
+      "invalid_artifact": false
+    },
+    {
+      "test": "squad-core::agents_judge$final_debate_verdict_survives_two_rate_limits",
+      "event": "ok",
+      "seconds": 2.869145458,
+      "receipt": "docs/reports/v1.0.0-flake-hunt/iterations/attempt-04/attempt-04-verification-02.jsonl.gz",
+      "source": "ca3bd103e8c500452549b39a73a7cb0f9a891a74",
+      "invalid_artifact": false
+    },
+    {
+      "test": "squad-core::agents_judge$judges_retry_rate_limits_and_cancel_queued_and_active_calls",
+      "event": "ok",
+      "seconds": 3.114405309,
+      "receipt": "docs/reports/v1.0.0-flake-hunt/iterations/attempt-04/attempt-04-verification-02.jsonl.gz",
+      "source": "ca3bd103e8c500452549b39a73a7cb0f9a891a74",
+      "invalid_artifact": false
+    },
+    {
+      "test": "squad-core::agents_judge$final_debate_verdict_survives_two_rate_limits",
+      "event": "ok",
+      "seconds": 2.755204246,
+      "receipt": "docs/reports/v1.0.0-flake-hunt/iterations/attempt-06/attempt-06-verification-02.jsonl.gz",
+      "source": "a7445d7537ba6ce9c8ee0501a58325afaa5e741d",
+      "invalid_artifact": false
+    },
+    {
+      "test": "squad-core::agents_judge$judges_retry_rate_limits_and_cancel_queued_and_active_calls",
+      "event": "ok",
+      "seconds": 3.272975468,
+      "receipt": "docs/reports/v1.0.0-flake-hunt/iterations/attempt-06/attempt-06-verification-02.jsonl.gz",
+      "source": "a7445d7537ba6ce9c8ee0501a58325afaa5e741d",
+      "invalid_artifact": false
+    }
+  ]
+}

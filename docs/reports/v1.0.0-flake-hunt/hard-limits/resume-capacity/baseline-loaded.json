@@ -1,0 +1,13 @@
+{
+  "command": [
+    "nice",
+    "-n",
+    "15",
+    "/home/shoemoney/squad-targets/flakes-63866e6baba8dcdc/debug/deps/tournament_workflows-b1aea653ce0ecedf",
+    "--test-threads=16"
+  ],
+  "exit_code": 101,
+  "duration_s": 215.76675364398398,
+  "load": "8 CPU loops, 2 physical64MiB sync loops",
+  "threads": 16
+}

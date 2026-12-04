@@ -1,0 +1,27 @@
+{
+  "file": "crates/squad-tui/tests/now_what_workflows.rs",
+  "helpers": {
+    "4c575571b": {
+      "commit": "4c575571bd9330869b9cb10fd3718b38807e49d3",
+      "sha256": "614686da7d6d867aa0e1c0c56d70eaa268aed4573b6875d7de8ee9b3ab9ee565",
+      "bytes": 4399,
+      "repeated_snapshot": true,
+      "incremental": false
+    },
+    "a466b120": {
+      "commit": "a466b12067a84f7edc93805353ef8dfea9de7b3e",
+      "sha256": "a4ce6a303a9a27e3151bf79a352edf57fd1f8dab187b5dbf7b47a676cf625ff5",
+      "bytes": 4504,
+      "repeated_snapshot": false,
+      "incremental": true
+    },
+    "HEAD": {
+      "commit": "ea4e20c8a2a9e8c0b092681eef37fd4d0a3ca83e",
+      "sha256": "a4ce6a303a9a27e3151bf79a352edf57fd1f8dab187b5dbf7b47a676cf625ff5",
+      "bytes": 4504,
+      "repeated_snapshot": false,
+      "incremental": true
+    }
+  },
+  "conclusion": "Reported Mac source4c575571b uses the older observer; current helper matches the existing bounded incremental fix exactly. Thirty full-target parallel physical-storage observations are running, without nextest serial reservations."
+}

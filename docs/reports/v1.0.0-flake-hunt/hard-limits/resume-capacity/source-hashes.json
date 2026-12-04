@@ -1,0 +1,9 @@
+{
+  "head": "ea4e20c8a2a9e8c0b092681eef37fd4d0a3ca83e",
+  "hashes": {
+    "crates/squad-core/tests/support/tournament_fixture.rs": "75e61c4bbea1f0e3b2caf6c5758522c4d2c3c216102a40a79372e4b3078a1f3c",
+    "crates/squad-core/tests/tournament_workflows.rs": "b024601bc3336a171b4e2c24f9be3e35320112dcc2ef2a1eec359305c757ff3b",
+    "crates/squad-tui/tests/now_what_workflows.rs": "9e76974915d08ed3e957ea2ee178ca0fda7eba6b8a8128777a13ed2b91724268"
+  },
+  "build_note": "Binaries linked from these exact source contents before the documentation-free implementation commit; UI helper unchanged from a466b120."
+}

@@ -1,0 +1,362 @@
+[
+  {
+    "ordinal": 1,
+    "exit_code": 0,
+    "duration_s": 5.36935408692807,
+    "command": [
+      "nice",
+      "-n",
+      "15",
+      "bash",
+      "scripts/test-ci-nextest-scratch.sh"
+    ]
+  },
+  {
+    "ordinal": 2,
+    "exit_code": 0,
+    "duration_s": 4.973878982942551,
+    "command": [
+      "nice",
+      "-n",
+      "15",
+      "bash",
+      "scripts/test-ci-nextest-scratch.sh"
+    ]
+  },
+  {
+    "ordinal": 3,
+    "exit_code": 0,
+    "duration_s": 5.007619297830388,
+    "command": [
+      "nice",
+      "-n",
+      "15",
+      "bash",
+      "scripts/test-ci-nextest-scratch.sh"
+    ]
+  },
+  {
+    "ordinal": 4,
+    "exit_code": 0,
+    "duration_s": 4.720799263101071,
+    "command": [
+      "nice",
+      "-n",
+      "15",
+      "bash",
+      "scripts/test-ci-nextest-scratch.sh"
+    ]
+  },
+  {
+    "ordinal": 5,
+    "exit_code": 0,
+    "duration_s": 4.589707483071834,
+    "command": [
+      "nice",
+      "-n",
+      "15",
+      "bash",
+      "scripts/test-ci-nextest-scratch.sh"
+    ]
+  },
+  {
+    "ordinal": 6,
+    "exit_code": 0,
+    "duration_s": 4.611315698130056,
+    "command": [
+      "nice",
+      "-n",
+      "15",
+      "bash",
+      "scripts/test-ci-nextest-scratch.sh"
+    ]
+  },
+  {
+    "ordinal": 7,
+    "exit_code": 0,
+    "duration_s": 4.70785166695714,
+    "command": [
+      "nice",
+      "-n",
+      "15",
+      "bash",
+      "scripts/test-ci-nextest-scratch.sh"
+    ]
+  },
+  {
+    "ordinal": 8,
+    "exit_code": 0,
+    "duration_s": 4.41409021592699,
+    "command": [
+      "nice",
+      "-n",
+      "15",
+      "bash",
+      "scripts/test-ci-nextest-scratch.sh"
+    ]
+  },
+  {
+    "ordinal": 9,
+    "exit_code": 0,
+    "duration_s": 4.46900305012241,
+    "command": [
+      "nice",
+      "-n",
+      "15",
+      "bash",
+      "scripts/test-ci-nextest-scratch.sh"
+    ]
+  },
+  {
+    "ordinal": 10,
+    "exit_code": 0,
+    "duration_s": 4.502220784081146,
+    "command": [
+      "nice",
+      "-n",
+      "15",
+      "bash",
+      "scripts/test-ci-nextest-scratch.sh"
+    ]
+  },
+  {
+    "ordinal": 11,
+    "exit_code": 0,
+    "duration_s": 4.517892106901854,
+    "command": [
+      "nice",
+      "-n",
+      "15",
+      "bash",
+      "scripts/test-ci-nextest-scratch.sh"
+    ]
+  },
+  {
+    "ordinal": 12,
+    "exit_code": 0,
+    "duration_s": 4.843343812040985,
+    "command": [
+      "nice",
+      "-n",
+      "15",
+      "bash",
+      "scripts/test-ci-nextest-scratch.sh"
+    ]
+  },
+  {
+    "ordinal": 13,
+    "exit_code": 0,
+    "duration_s": 5.080858704866841,
+    "command": [
+      "nice",
+      "-n",
+      "15",
+      "bash",
+      "scripts/test-ci-nextest-scratch.sh"
+    ]
+  },
+  {
+    "ordinal": 14,
+    "exit_code": 0,
+    "duration_s": 4.698108616052195,
+    "command": [
+      "nice",
+      "-n",
+      "15",
+      "bash",
+      "scripts/test-ci-nextest-scratch.sh"
+    ]
+  },
+  {
+    "ordinal": 15,
+    "exit_code": 0,
+    "duration_s": 4.814591846894473,
+    "command": [
+      "nice",
+      "-n",
+      "15",
+      "bash",
+      "scripts/test-ci-nextest-scratch.sh"
+    ]
+  },
+  {
+    "ordinal": 16,
+    "exit_code": 0,
+    "duration_s": 4.770513304043561,
+    "command": [
+      "nice",
+      "-n",
+      "15",
+      "bash",
+      "scripts/test-ci-nextest-scratch.sh"
+    ]
+  },
+  {
+    "ordinal": 17,
+    "exit_code": 0,
+    "duration_s": 4.917094531934708,
+    "command": [
+      "nice",
+      "-n",
+      "15",
+      "bash",
+      "scripts/test-ci-nextest-scratch.sh"
+    ]
+  },
+  {
+    "ordinal": 18,
+    "exit_code": 0,
+    "duration_s": 5.0120439229067415,
+    "command": [
+      "nice",
+      "-n",
+      "15",
+      "bash",
+      "scripts/test-ci-nextest-scratch.sh"
+    ]
+  },
+  {
+    "ordinal": 19,
+    "exit_code": 0,
+    "duration_s": 4.9260041089728475,
+    "command": [
+      "nice",
+      "-n",
+      "15",
+      "bash",
+      "scripts/test-ci-nextest-scratch.sh"
+    ]
+  },
+  {
+    "ordinal": 20,
+    "exit_code": 0,
+    "duration_s": 4.784112049965188,
+    "command": [
+      "nice",
+      "-n",
+      "15",
+      "bash",
+      "scripts/test-ci-nextest-scratch.sh"
+    ]
+  },
+  {
+    "ordinal": 21,
+    "exit_code": 0,
+    "duration_s": 4.720513806911185,
+    "command": [
+      "nice",
+      "-n",
+      "15",
+      "bash",
+      "scripts/test-ci-nextest-scratch.sh"
+    ]
+  },
+  {
+    "ordinal": 22,
+    "exit_code": 0,
+    "duration_s": 4.862671758048236,
+    "command": [
+      "nice",
+      "-n",
+      "15",
+      "bash",
+      "scripts/test-ci-nextest-scratch.sh"
+    ]
+  },
+  {
+    "ordinal": 23,
+    "exit_code": 0,
+    "duration_s": 4.962406298145652,
+    "command": [
+      "nice",
+      "-n",
+      "15",
+      "bash",
+      "scripts/test-ci-nextest-scratch.sh"
+    ]
+  },
+  {
+    "ordinal": 24,
+    "exit_code": 0,
+    "duration_s": 5.629522738978267,
+    "command": [
+      "nice",
+      "-n",
+      "15",
+      "bash",
+      "scripts/test-ci-nextest-scratch.sh"
+    ]
+  },
+  {
+    "ordinal": 25,
+    "exit_code": 0,
+    "duration_s": 5.831291761947796,
+    "command": [
+      "nice",
+      "-n",
+      "15",
+      "bash",
+      "scripts/test-ci-nextest-scratch.sh"
+    ]
+  },
+  {
+    "ordinal": 26,
+    "exit_code": 0,
+    "duration_s": 5.734046217985451,
+    "command": [
+      "nice",
+      "-n",
+      "15",
+      "bash",
+      "scripts/test-ci-nextest-scratch.sh"
+    ]
+  },
+  {
+    "ordinal": 27,
+    "exit_code": 0,
+    "duration_s": 5.538885827874765,
+    "command": [
+      "nice",
+      "-n",
+      "15",
+      "bash",
+      "scripts/test-ci-nextest-scratch.sh"
+    ]
+  },
+  {
+    "ordinal": 28,
+    "exit_code": 0,
+    "duration_s": 5.399699867004529,
+    "command": [
+      "nice",
+      "-n",
+      "15",
+      "bash",
+      "scripts/test-ci-nextest-scratch.sh"
+    ]
+  },
+  {
+    "ordinal": 29,
+    "exit_code": 0,
+    "duration_s": 5.31158035597764,
+    "command": [
+      "nice",
+      "-n",
+      "15",
+      "bash",
+      "scripts/test-ci-nextest-scratch.sh"
+    ]
+  },
+  {
+    "ordinal": 30,
+    "exit_code": 0,
+    "duration_s": 5.282731501152739,
+    "command": [
+      "nice",
+      "-n",
+      "15",
+      "bash",
+      "scripts/test-ci-nextest-scratch.sh"
+    ]
+  }
+]

@@ -1,0 +1,59 @@
+{
+  "artifact_identity_valid": true,
+  "artifact_before": {
+    "path": "/home/shoemoney/squad-targets/flakes-63866e6baba8dcdc/debug/squad",
+    "sha256": "1e34146be247cf18470c68bbda5afaac258a42c5a361f0c5733aee344b79f4e5",
+    "version": "squad 0.9.0-beta.1 (commit 84c418e708e72e5e14efccf0a9be15829fde82ca; built 2026-12-04T19:39:16Z; target x86_64-unknown-linux-gnu)"
+  },
+  "artifact_after": {
+    "path": "/home/shoemoney/squad-targets/flakes-63866e6baba8dcdc/debug/squad",
+    "sha256": "1e34146be247cf18470c68bbda5afaac258a42c5a361f0c5733aee344b79f4e5",
+    "version": "squad 0.9.0-beta.1 (commit 84c418e708e72e5e14efccf0a9be15829fde82ca; built 2026-12-04T19:39:16Z; target x86_64-unknown-linux-gnu)"
+  },
+  "nextest_exit_code": 100,
+  "source": "84c418e708e72e5e14efccf0a9be15829fde82ca",
+  "command": [
+    "cargo",
+    "nextest",
+    "run",
+    "--config-file",
+    "/home/shoemoney/.t3/worktrees/Squad/test-v1.0.0-flake-hunt-63866e6baba8dcdc/scripts/flake-hunt/real-disk-nextest.toml",
+    "--profile",
+    "real-disk",
+    "--test-threads",
+    "4",
+    "--retries",
+    "0",
+    "--no-fail-fast",
+    "--message-format",
+    "libtest-json-plus",
+    "--cargo-metadata",
+    "/home/shoemoney/squad-targets/flakes-tools/cargo.json",
+    "--binaries-metadata",
+    "/home/shoemoney/squad-targets/flakes-tools/binaries.json"
+  ],
+  "started_at": "2026-12-04T20:26:46.634349+00:00",
+  "duration_s": 1676.755163192749,
+  "exit_code": 100,
+  "filesystem": "ext2/ext3",
+  "fixture_root": "/home/shoemoney/.t3/worktrees/Squad/test-v1.0.0-flake-hunt-63866e6baba8dcdc/docs/reports/v1.0.0-flake-hunt/hard-limits/resume-capacity/real-disk/fixtures",
+  "normal_parallelism": 4,
+  "serial_reservations": false,
+  "external_load": false,
+  "retries": 0,
+  "timeout_multiplier": 1,
+  "counts": {
+    "started": 4826,
+    "ok": 4808,
+    "failed": 1,
+    "ignored": 10
+  },
+  "failures": [
+    {
+      "name": "squad-core::context_fit$every_round_replay_with_maximum_entries_stays_within_bounds_and_shares",
+      "seconds": 16.010556852
+    }
+  ],
+  "expected_enabled_tests": 4809,
+  "complete_suite": true
+}

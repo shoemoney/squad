@@ -1,0 +1,49 @@
+{
+  "ui": {
+    "consecutive": 30,
+    "target_tests": 17,
+    "threads": 16,
+    "physical": true,
+    "failed": 0,
+    "min_target_seconds": 52.12222329201177,
+    "max_target_seconds": 109.97968437895179
+  },
+  "tournament_isolated": {
+    "peer_below_quorum_is_labelled_as_judge_fallback": {
+      "consecutive": 30,
+      "failed": 0,
+      "min_seconds": 1.6885952369775623,
+      "max_seconds": 2.9436788249295205
+    },
+    "peer_tied_judge_unavailable_uses_roster_and_records_rule": {
+      "consecutive": 30,
+      "failed": 0,
+      "min_seconds": 2.4354914161376655,
+      "max_seconds": 4.297664998099208
+    },
+    "tournament_judge_exhaustion_replays_once_and_preserves_failed_evidence": {
+      "consecutive": 30,
+      "failed": 0,
+      "min_seconds": 1.4709487019572407,
+      "max_seconds": 2.2100022381637245
+    }
+  },
+  "scratch": {
+    "consecutive": 30,
+    "failed": 0
+  },
+  "tournament_physical": {
+    "current_observer_sequence": {
+      "passed": 6,
+      "failed": 1,
+      "conditions": "first sequence, physical root beside other lane build; no owned external load",
+      "whole_case_failure_seconds": 20.28713672910817
+    },
+    "old_observer_loaded_target": {
+      "passed": 30,
+      "failed": 1,
+      "target_seconds": 215.76675364398398
+    },
+    "complete_fix_claimed": false
+  }
+}
