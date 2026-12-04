@@ -789,7 +789,7 @@ impl AdmissionOwner {
                     },
                     Ok(NativeSendDecision::Refuse(reason))=>{
                         state.record_failure(true);
-                        yield StreamEvent::AttemptFailed {attempt:1,error:TransportError::AdmissionRefused {message:reason.message().into(),receipt_id:None}};
+                        yield StreamEvent::AttemptFailed {attempt:1,error:super::dispatch_owner::refused(reason,None)};
                         return;
                     },
                     Err(_)=>{
@@ -869,7 +869,7 @@ impl squad_agents::accounting::NativeGenerationSender for CoreNativeGenerationSe
                     yield StreamEvent::AttemptFailed {attempt:1,error:TransportError::AdmissionRefused {message:Refusal::ApprovalRequired.message().into(),receipt_id:Some(review.id)}};
                 },
                 Ok(NativeSendDecision::Refuse(reason))=>{
-                        yield StreamEvent::AttemptFailed {attempt:1,error:TransportError::AdmissionRefused {message:reason.message().into(),receipt_id:None}};
+                        yield StreamEvent::AttemptFailed {attempt:1,error:super::dispatch_owner::refused(reason,None)};
                 },
                 Err(_)=>{
                         yield StreamEvent::AttemptFailed {attempt:1,error:TransportError::AccountingFailed {message:"The native send was not admitted. [r] Reopen for recovery (recommended); [b] Reconcile billing; [Esc] Cancel.".into()}};

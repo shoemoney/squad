@@ -139,3 +139,29 @@ async fn native_send_refusal_retains_its_message_and_receipt_backed_choices() {
     assert!(recovery.options[1..].iter().all(|option| !option.selected));
     assert_eq!(recovery.details, serde_json::json!({}));
 }
+
+#[tokio::test]
+async fn contest_overrun_reaches_work_failure_with_typed_code() {
+    let fixture = Fixture::new("alice", "retained tournament reply");
+    let (context, _) = fixture.context();
+    let grant = fixture.grant.lock().unwrap().clone();
+    let error = TransportError::ContestApprovalExceeded {
+        message: "The provider charged more than this contest approved. [r] Review a new quote (recommended); [k] keep results and stop; [Esc] cancel.".into(),
+    };
+    squad_agents::agents::failed_detail(
+        &context,
+        &grant,
+        ErrorCode::PROVIDER_ERROR,
+        Some(&error),
+        None,
+    )
+    .await
+    .unwrap();
+    let saved = fixture.requests.lock().unwrap();
+    assert!(saved.iter().any(|request| matches!(request,
+        ExecutorRequest::Failed { error: payload, .. }
+        if payload.code == ErrorCode::COST_EXCEEDED_APPROVAL
+            && payload.text.as_str() == error.to_string()
+            && !payload.retryable
+    )));
+}

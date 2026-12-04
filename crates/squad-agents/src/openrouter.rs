@@ -522,6 +522,10 @@ pub enum TransportError {
         message: String,
         receipt_id: Option<String>,
     },
+    /// A receipt exhausted the contest's approved allowance.
+    ContestApprovalExceeded {
+        message: String,
+    },
     /// The request may have started; retain its hold for receipt recovery.
     AccountingFailed {
         message: String,
@@ -564,7 +568,8 @@ pub enum TransportError {
 }
 impl fmt::Display for TransportError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        if let Self::AccountingFailed { message } = self {
+        if let Self::AccountingFailed { message } | Self::ContestApprovalExceeded { message } = self
+        {
             return f.write_str(message);
         }
         if let Self::AdmissionRefused {
