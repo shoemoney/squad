@@ -185,18 +185,42 @@ pub fn admit(db: &Connection, day: &str, additional: i64, max: i64) -> Result<()
 pub const SESSION_LIMIT_SCOPE: &str = "Applies to this session only; resets each local calendar day. New sessions have separate ledgers.";
 
 /// The shared refusal, with known required and remaining microdollars.
+/// Callers without holds keep the original zero-held display contract.
 pub fn daily_max_text(max_micros: i64, spent_and_required: Option<(i64, i64)>) -> String {
-    match spent_and_required {
+    daily_max_text_with_held(max_micros, spent_and_required, 0)
+}
+/// Describe available session funds after both settled spend and existing holds.
+/// These are display calculations only; admission remains the ledger's job.
+pub fn daily_max_text_with_held(
+    max_micros: i64,
+    spent_and_required: Option<(i64, i64)>,
+    held_micros: i64,
+) -> String {
+    let message = match spent_and_required {
         Some((spent, required)) => format!(
             "This step may cost up to {}; {} is left of this session limit of {}. {SESSION_LIMIT_SCOPE} Raise SQUAD_DAILY_MAX_USD, choose cheaper models, or go back.",
             human_money::micros(required, Rounding::Up),
-            human_money::micros(max_micros.saturating_sub(spent).max(0), Rounding::Down),
+            human_money::micros(
+                max_micros
+                    .saturating_sub(spent)
+                    .saturating_sub(held_micros)
+                    .max(0),
+                Rounding::Down
+            ),
             human_money::micros(max_micros, Rounding::Up)
         ),
         None => format!(
             "This session limit of {} cannot cover this step. {SESSION_LIMIT_SCOPE} Raise SQUAD_DAILY_MAX_USD, choose cheaper models, or go back.",
             human_money::micros(max_micros, Rounding::Up)
         ),
+    };
+    if held_micros > 0 {
+        format!(
+            "{message} Already held for other work {}.",
+            human_money::micros(held_micros, Rounding::Up)
+        )
+    } else {
+        message
     }
 }
 /// Preserve the complete preflight numbers through a rolled-back admission.
@@ -228,7 +252,7 @@ pub fn preview_refusal_with_held(
 ) -> String {
     format!(
         "{}{}",
-        preview_refusal(estimated, reserved, max, spent),
+        preview_refusal(estimated, reserved, max, spent.saturating_add(held)),
         held_budget_text(max, spent, held)
     )
 }

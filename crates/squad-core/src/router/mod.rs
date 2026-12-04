@@ -172,21 +172,27 @@ fn admission_recovery(code: ErrorCode) -> Option<RecoveryDecision> {
 pub fn daily_cap_text(spent_micros: i64, max_micros: i64, required_micros: i64) -> String {
     squad_store::accounting::daily_max_text(max_micros, Some((spent_micros, required_micros)))
 }
-/// Build the admission rejection for `required_micros`, reading today's spend.
+/// Build the admission rejection, reading settled spend and existing holds.
 pub fn daily_cap_error(
     db: &rusqlite::Connection,
     day: &str,
     required_micros: i64,
     max_micros: i64,
 ) -> ErrorPayload {
-    let spent = squad_store::accounting::daily(db, day)
-        .map(|spend| spend.spent_micros)
-        .unwrap_or_default();
-    error(
-        ErrorCode::DAILY_MAX_REACHED,
-        daily_cap_text(spent, max_micros, required_micros),
-    )
+    let text = match squad_store::accounting::daily(db, day) {
+        Ok(spend) => squad_store::accounting::daily_max_text_with_held(
+            max_micros,
+            Some((spend.spent_micros, required_micros)),
+            spend.reserved_micros,
+        ),
+        Err(_) => format!(
+            "{} Available funds are unknown because session accounting could not be read.",
+            squad_store::accounting::daily_max_text(max_micros, None)
+        ),
+    };
+    error(ErrorCode::DAILY_MAX_REACHED, text)
 }
+
 pub fn rejected(id: EventId, err: StoreError) -> RequestResult {
     if let StoreError::Refusal(error) = err {
         return RequestResult::Rejected {
