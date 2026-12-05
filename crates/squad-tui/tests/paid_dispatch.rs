@@ -118,3 +118,82 @@ fn pending_confirmation_notice_agrees_with_selected_default() {
         }
     }
 }
+
+#[test]
+fn room_quote_requires_the_visible_exact_receipt() {
+    let size = (80, 24);
+    for (key, modifiers, draw, replace, confirm) in [
+        (KeyCode::Char('y'), KeyModifiers::NONE, false, false, None),
+        (KeyCode::Char('y'), KeyModifiers::NONE, true, true, None),
+        (KeyCode::Enter, KeyModifiers::CONTROL, true, false, None),
+        (KeyCode::Enter, KeyModifiers::NONE, true, false, Some(false)),
+        (
+            KeyCode::Char('Y'),
+            KeyModifiers::SHIFT,
+            true,
+            false,
+            Some(true),
+        ),
+    ] {
+        let mut app = App::new(TerminalCaps::resolve(|_| None, false, size.into()).unwrap());
+        app.guided.screen = None;
+        app.confirmation_limit_usd = 10.0;
+        let run_id = EventId::new();
+        let mut quote = QuestionPreflight {
+            run_id,
+            receipt_id: "first".into(),
+            quote: AdmissionQuoteView {
+                fingerprint: "first-fingerprint".into(),
+                upper_bound_micros: 2_340_000,
+                price_class: AdmissionPriceClass::Paid,
+            },
+            work_ids: vec![WorkId::new()],
+            expires_at: DateTime::from(
+                std::time::SystemTime::now() + std::time::Duration::from_secs(120),
+            ),
+            reason: QuestionReviewReason::Requested,
+        };
+        app.session.snapshot.preflights = vec![PendingPreflight::Question(quote.clone())];
+        if draw {
+            let mut terminal =
+                ratatui::Terminal::new(ratatui::backend::TestBackend::new(size.0, size.1)).unwrap();
+            terminal
+                .draw(|f| squad_tui::ui::render(&mut app, f, std::time::Duration::ZERO))
+                .unwrap();
+            let frame: String = terminal
+                .backend()
+                .buffer()
+                .content()
+                .iter()
+                .map(|cell| cell.symbol())
+                .collect();
+            assert!(frame.contains("$2.34"), "{frame}");
+        }
+        if replace {
+            quote.receipt_id = "replacement".into();
+            quote.quote.fingerprint = "replacement-fingerprint".into();
+            app.session.snapshot.preflights = vec![PendingPreflight::Question(quote)];
+        }
+        app.handle(
+            Event::Key(KeyEvent::new(key, modifiers)),
+            std::time::Duration::ZERO,
+        );
+        match (confirm, app.pending) {
+            (
+                Some(true),
+                Some(Request::QuestionConfirm {
+                    run_id: actual,
+                    confirm: true,
+                    ..
+                }),
+            )
+            | (Some(false), Some(Request::QuestionCancel { run_id: actual, .. })) => {
+                assert_eq!(actual, run_id);
+            }
+            (None, None) => {}
+            (expected, actual) => {
+                panic!("{key:?} {modifiers:?}: expected {expected:?}, got {actual:?}")
+            }
+        }
+    }
+}
