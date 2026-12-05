@@ -454,7 +454,8 @@ fn split_plan_reservation(
         ),
         _ => return Err(invalid("Incomplete frozen attempt reservation")),
     };
-    if let Some(quote) = crate::work::debate_attempt_quote(db, &grant.work)? {
+    let debate_quote = crate::work::debate_attempt_quote(db, &grant.work)?;
+    if let Some(quote) = &debate_quote {
         if quote.plan_id != plan {
             return Err(invalid(
                 "Frozen Debate quote does not match the approved plan",
@@ -474,10 +475,27 @@ fn split_plan_reservation(
         "SELECT COALESCE(json_extract(plan_json,'$.base.settings.rollingReservation'),0) FROM contests WHERE contest_id=?",
         [contest.to_string()], |r| r.get(0),
     )?;
-    if let Some(cap) = capped_budget::plan_cap(db, grant)? {
+    let cap = capped_budget::plan_cap(db, grant)?;
+    if debate_quote.is_some() || (cap.is_none() && !rolling) {
+        // An approved plan ceiling and a frozen per-attempt share are independent limits.
+        let current = dispatch_unit(db, grant, input_tokens)?;
+        if current > amount {
+            return Err(StoreError::DomainOwned(
+                ErrorCode::COST_UNKNOWN,
+                format!(
+                    "This saved step now needs ${:.6}, above its approved ${:.6} share. Review a fresh quote (recommended), choose cheaper models, or cancel; no provider call was started.",
+                    current as f64 / 1e6,
+                    amount as f64 / 1e6
+                ),
+            ));
+        }
+    }
+    if let Some(cap) = cap {
         remaining = capped_budget::refresh_pool(db, &cap, day, max)?;
         old_day = day.to_owned();
-        amount = dispatch_unit(db, grant, input_tokens)?;
+        if debate_quote.is_none() {
+            amount = dispatch_unit(db, grant, input_tokens)?;
+        }
         if amount > remaining {
             return Err(StoreError::Domain(
                 ErrorCode::DAILY_MAX_REACHED,
@@ -507,24 +525,8 @@ fn split_plan_reservation(
             update_daily(db, day, 0, extra, 0)?;
             remaining = amount;
         }
-    } else {
-        // A saved share is authorization for that amount, not for today's
-        // potentially dearer catalog. Check the same full call bound used to
-        // admit ordinary work before freezing the current wire price.
-        let current = dispatch_unit(db, grant, input_tokens)?;
-        if current > amount {
-            return Err(StoreError::DomainOwned(
-                ErrorCode::COST_UNKNOWN,
-                format!(
-                    "This saved step now needs ${:.6}, above its approved ${:.6} share. Review a fresh quote (recommended), choose cheaper models, or cancel; no provider call was started.",
-                    current as f64 / 1e6,
-                    amount as f64 / 1e6
-                ),
-            ));
-        }
-        if amount > remaining {
-            return Err(invalid("Attempt exceeds remaining plan reservation"));
-        }
+    } else if amount > remaining {
+        return Err(invalid("Attempt exceeds remaining plan reservation"));
     }
     ensure_day(db, day)?;
     db.execute(

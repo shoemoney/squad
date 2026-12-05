@@ -325,6 +325,11 @@ fn fit_output(
     {
         return Err(exceeded_approval());
     }
+    // Debate's frozen per-attempt share governs the unchanged request geometry.
+    // Pool refresh enforces the independent plan ceiling when funding that share.
+    if crate::work::debate_attempt_quote(db, &grant.work)?.is_some() {
+        return Ok(());
+    }
     let Some(cap) = plan_cap(db, grant)? else {
         return Ok(());
     };
