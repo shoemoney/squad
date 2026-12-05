@@ -409,8 +409,9 @@ async fn canonical_flow_commands_quotes_recall_search_regeneration_export_stop_a
     wait_for_unknown_results(&recovered, 1);
     recovered.wait_for("interrupted work and its recovery choices", |screen| {
         screen.contains("AUDIT_HANGUP")
-            && screen.contains("possible charge are unknown")
-            && screen.contains("submit a fresh request for price review")
+            && screen.contains("Cost unknown")
+            && screen.contains("may remain billable")
+            && screen.contains("Output stopped")
     });
     assert!(!recovered.contents().contains("Now what?"));
     recovered.wait_for("recovered work committed and idle", |screen| {

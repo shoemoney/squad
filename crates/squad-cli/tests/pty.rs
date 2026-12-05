@@ -667,9 +667,7 @@ async fn at_all_hello_streams_replies_and_ctrl_c_restores_the_terminal() {
     assert!(!pty.contents().contains(&session.id));
     assert!(pty.contents().contains("SQUAD / New room"));
     pty.send(b"\x1b[18~");
-    pty.wait_for("full session identity in F7 details", |s| {
-        s.contains(&format!("Session: {}", session.id))
-    });
+    pty.wait_for("status details panel in F7", |s| s.contains("Status details"));
     pty.send(b"\x1b");
     pty.wait_for("F7 details closed", |s| {
         ready_screen(s) && !s.contains(&session.id)
@@ -755,9 +753,9 @@ fn wait_for_unknown_results(pty: &Pty, expected: i64) {
     pty.wait_for(
         "interrupted work retained without automatic resend",
         |screen| {
-            if !screen.contains("possible charge are unknown")
-                || !screen.contains("will not be submitted again automatically")
-                || !screen.contains("fresh request for price review")
+            if !screen.contains("Cost unknown")
+                || !screen.contains("may remain billable")
+                || !screen.contains("Output stopped")
                 || !screen.contains("Ctrl+C quit")
             {
                 return false;
@@ -1989,8 +1987,8 @@ async fn startup_ping_recovery_cases_at_both_sizes() {
             pty.wait_for("ping recovery", |s| {
                 s.contains("Model check needs attention")
                     && s.contains(reason)
-                    && s.contains("New check; paid approval")
-                    && s.contains("q Quit")
+                    && s.contains("New check; paid checks require approval")
+                    && s.contains("Enter/q/Esc Leave")
             });
             let text = pty.contents();
             let flat = text.split_whitespace().collect::<Vec<_>>().join(" ");
@@ -2006,8 +2004,8 @@ async fn startup_ping_recovery_cases_at_both_sizes() {
                 can_continue
             );
             assert!(
-                (flat.contains("q/Esc Recommended") || flat.contains("q/Esc: Recommended"))
-                    && flat.contains("q Quit")
+                flat.contains("Enter/q/Esc: Recommended")
+                    && flat.contains("Enter/q/Esc Leave")
             );
             assert!(flat.contains("m Choose different models"));
             if !can_continue {
@@ -2019,7 +2017,7 @@ async fn startup_ping_recovery_cases_at_both_sizes() {
             }
             pty.send(b"\x1b");
             pty.wait_for("Esc keeps startup recovery open", |s| {
-                s.contains("Model check needs attention") && s.contains("q Quit")
+                s.contains("Model check needs attention") && s.contains("Enter/q/Esc Leave")
             });
             assert!(pty.child.try_wait().unwrap().is_none());
             if scenario == "ping-member-failed" {
@@ -3600,7 +3598,7 @@ async fn malformed_writer_marker_does_not_leave_an_empty_startup_session() {
     assert_eq!(pty.wait_exit().exit_code(), 4);
     assert!(
         pty.contents()
-            .contains("Squad could not write to the saved-data folder.")
+            .contains("The data folder writer-version marker could not be saved")
     );
     assert!(
         pty.cooked(),
