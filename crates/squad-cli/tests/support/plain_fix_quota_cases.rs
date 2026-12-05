@@ -100,7 +100,10 @@ async fn fix_plain_runtime_quota_holds_until_exact_paid_quote_is_typed() {
             quota.contains("Wait and resume this saved session later (default) (recommended)"),
             "{quota}"
         );
-        assert!(quota.contains("Cancel the selected held work"), "{quota}");
+        assert!(
+            quota.contains("Stop the whole contest and keep saved results"),
+            "{quota}"
+        );
         assert!(
             quota.contains("4. Review paid switching") && quota.contains("6. Quit"),
             "{quota}"

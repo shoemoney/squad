@@ -282,6 +282,80 @@ impl App {
 pub fn rect(area: Rect) -> Rect {
     area
 }
+/// Shared rounded disclosures for the whole-path forecast and its stages.
+pub struct ForecastPrices {
+    pub ceiling: String,
+    pub remaining: String,
+    pub stages: Vec<Option<(String, String)>>,
+    linked_attempts: Vec<String>,
+}
+
+pub fn forecast_prices(forecast: &Forecast) -> ForecastPrices {
+    let raw_parts: Vec<_> = forecast
+        .stages
+        .iter()
+        .filter_map(|stage| stage.reserved_usd.map(|n| (n, MoneyRounding::Up)))
+        .collect();
+    let linked = forecast
+        .reserved_usd
+        .filter(|_| raw_parts.len() == forecast.stages.len())
+        .map(|total| {
+            squad_protocol::human_money::sum_compare_usd(
+                &raw_parts,
+                (total, MoneyRounding::Up),
+                (forecast.remaining_usd, MoneyRounding::Down),
+            )
+        });
+    let full_prices = if let Some(group) = &linked {
+        [group.1.clone(), group.2.clone()]
+    } else if let Some(total) = forecast.reserved_usd {
+        squad_protocol::human_money::compare_usd(
+            (total, MoneyRounding::Up),
+            (forecast.remaining_usd, MoneyRounding::Down),
+        )
+    } else {
+        [
+            "unavailable".into(),
+            human_usd(forecast.remaining_usd, MoneyRounding::Down),
+        ]
+    };
+
+    let [ceiling, remaining] = full_prices;
+    let linked_attempts = linked.map_or_else(Vec::new, |group| group.0);
+    let stages = forecast
+        .stages
+        .iter()
+        .enumerate()
+        .map(
+            |(stage_index, stage)| match (stage.first_pass_bound_usd, stage.reserved_usd) {
+                (Some(first), Some(all)) => {
+                    let all_display = linked_attempts
+                        .get(stage_index)
+                        .cloned()
+                        .unwrap_or_else(|| human_usd(all, MoneyRounding::Up));
+                    let first_display = if first == all {
+                        all_display.clone()
+                    } else {
+                        squad_protocol::human_money::compare_usd(
+                            (first, MoneyRounding::Up),
+                            (all, MoneyRounding::Up),
+                        )[0]
+                        .clone()
+                    };
+                    Some((first_display, all_display))
+                }
+                _ => None,
+            },
+        )
+        .collect();
+    ForecastPrices {
+        ceiling,
+        remaining,
+        stages,
+        linked_attempts,
+    }
+}
+
 pub fn render(
     review: &Review,
     theme: &crate::theme::Theme,
@@ -307,48 +381,19 @@ pub fn render(
         ("F1", "Help"),
     ];
     let body = crate::wizard::frame_body(theme, area, &footer);
-    let raw_parts: Vec<_> = review
-        .forecast
-        .stages
-        .iter()
-        .filter_map(|stage| stage.reserved_usd.map(|n| (n, MoneyRounding::Up)))
-        .collect();
-    let linked = review
-        .forecast
-        .reserved_usd
-        .filter(|_| raw_parts.len() == review.forecast.stages.len())
-        .map(|total| {
-            squad_protocol::human_money::sum_compare_usd(
-                &raw_parts,
-                (total, MoneyRounding::Up),
-                (review.forecast.remaining_usd, MoneyRounding::Down),
-            )
-        });
-    let full_prices = if let Some(group) = &linked {
-        [group.1.clone(), group.2.clone()]
-    } else if let Some(total) = review.forecast.reserved_usd {
-        squad_protocol::human_money::compare_usd(
-            (total, MoneyRounding::Up),
-            (review.forecast.remaining_usd, MoneyRounding::Down),
-        )
-    } else {
-        [
-            "unavailable".into(),
-            human_usd(review.forecast.remaining_usd, MoneyRounding::Down),
-        ]
-    };
+    let prices = forecast_prices(&review.forecast);
     let mut lines = vec![Line::raw(match review.forecast.reserved_usd {
         Some(_) => format!(
             "Session remaining {} · full path at most {}.",
-            full_prices[1], full_prices[0]
+            prices.remaining, prices.ceiling
         ),
         None => format!(
             "Session remaining {}. This roster cannot quote the full path.",
-            human_usd(review.forecast.remaining_usd, MoneyRounding::Down)
+            prices.remaining
         ),
     })];
     if let PendingPreflight::Contest(plan) = &review.plan {
-        let prices = squad_protocol::human_money::quote_usd(
+        let native_prices = squad_protocol::human_money::quote_usd(
             plan.estimate.estimated_usd,
             plan.estimate.reserved_usd,
             plan.estimate.remaining_usd,
@@ -363,13 +408,13 @@ pub fn render(
                 stage.stage == "tournament"
                     && stage.reserved_usd == Some(plan.estimate.reserved_usd)
             })
-            .and_then(|index| linked.as_ref()?.0.get(index))
-            .unwrap_or(&prices[1]);
+            .and_then(|index| prices.linked_attempts.get(index))
+            .unwrap_or(&native_prices[1]);
         lines.insert(
             0,
             Line::raw(format!(
                 "Tournament: Likely {}; at most {}",
-                prices[0], ceiling
+                native_prices[0], ceiling
             )),
         );
     }
@@ -380,7 +425,7 @@ pub fn render(
     if !review.forecast.affordable {
         lines.push(Line::styled(
             match review.forecast.reserved_usd {
-                Some(bound) if bound > review.forecast.remaining_usd => format!("Whole path worst case {} exceeds available session funds {}; quote stages separately.",full_prices[0],full_prices[1]),
+                Some(bound) if bound > review.forecast.remaining_usd => format!("Whole path worst case {} exceeds available session funds {}; quote stages separately.",prices.ceiling,prices.remaining),
                 Some(_) => "The full path is not ready for approval; quote stages separately.".into(),
                 None => "Future stages could not be priced; keeping your models and quoting each stage. F1 shows the reason.".into(),
             },
@@ -435,34 +480,18 @@ pub fn render(
         "Planned full-attempt bounds: upper limits, not charges.",
     ));
     for (stage_index, stage) in review.forecast.stages.iter().enumerate() {
-        lines.push(Line::raw(
-            match (stage.first_pass_bound_usd, stage.reserved_usd) {
-                (Some(first), Some(all)) => {
-                    let all_display = linked
-                        .as_ref()
-                        .and_then(|group| group.0.get(stage_index))
-                        .cloned()
-                        .unwrap_or_else(|| human_usd(all, MoneyRounding::Up));
-                    let first_display = if first == all {
-                        all_display.clone()
-                    } else {
-                        squad_protocol::human_money::compare_usd(
-                            (first, MoneyRounding::Up),
-                            (all, MoneyRounding::Up),
-                        )[0]
-                        .clone()
-                    };
-                    format!(
-                        "{}: first-pass bound {}; all attempts {}",
-                        stage.stage, first_display, all_display
-                    )
-                }
-                _ => format!(
-                    "{}: cannot quote with this roster; choose models",
-                    stage.stage
-                ),
-            },
-        ));
+        lines.push(Line::raw(match &prices.stages[stage_index] {
+            Some((first_display, all_display)) => {
+                format!(
+                    "{}: first-pass bound {}; all attempts {}",
+                    stage.stage, first_display, all_display
+                )
+            }
+            _ => format!(
+                "{}: cannot quote with this roster; choose models",
+                stage.stage
+            ),
+        }));
     }
     if review
         .forecast

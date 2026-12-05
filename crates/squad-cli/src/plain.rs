@@ -2469,30 +2469,29 @@ fn guided_chain_price_review(preflight: &PendingPreflight) -> Result<(), RoomErr
 
     say("Whole guided path before paid work.")?;
     if let Ok(forecast) = serde_json::from_value::<Forecast>(plan.settings["guidedChain"].clone()) {
-        let remaining = money(forecast.remaining_usd);
+        let prices = squad_tui::guided_chain_review::forecast_prices(&forecast);
         match forecast.reserved_usd {
-            Some(bound) => say(&format!(
-                "Planned full-attempt bound: {} dollars. Remaining daily limit: {remaining} dollars.",
-                money(bound)
-            ))?,
-            None => say(&format!(
-                "This roster cannot quote the complete path. Remaining daily limit: {remaining} dollars."
-            ))?,
+            Some(_) => say(&narration(&format!(
+                "Planned full-attempt bound: {}. Remaining daily limit: {}.",
+                prices.ceiling, prices.remaining
+            )))?,
+            None => say(&narration(&format!(
+                "This roster cannot quote the complete path. Remaining daily limit: {}.",
+                prices.remaining
+            )))?,
         }
         if !forecast.affordable {
             say(
                 "The whole path is not covered by the current daily limit. Review affordability stage by stage.",
             )?;
         }
-        for stage in &forecast.stages {
-            match (stage.first_pass_bound_usd, stage.reserved_usd) {
-                (Some(first), Some(all)) => say(&format!(
-                    "{}: first-pass bound {} dollars. All attempts {} dollars.",
-                    stage.stage,
-                    money(first),
-                    money(all)
-                ))?,
-                _ => say(&format!("{}: no bound for this roster.", stage.stage))?,
+        for (stage, price) in forecast.stages.iter().zip(prices.stages) {
+            match price {
+                Some((first, all)) => say(&narration(&format!(
+                    "{}: first-pass bound {first}. All attempts {all}.",
+                    stage.stage
+                )))?,
+                None => say(&format!("{}: no bound for this roster.", stage.stage))?,
             }
             for qualification in [
                 &stage.source_coverage,
@@ -2985,7 +2984,12 @@ async fn quota_hold_menu(
     }
     let wait = "Wait and resume this saved session later";
     let stay = "Stay here and check the hold again";
-    let cancel = "Cancel the selected held work and keep saved results";
+    let stops_contest = work.contest_id.is_some() && work.debate_id != work.contest_id;
+    let cancel = if stops_contest {
+        "Stop the whole contest and keep saved results"
+    } else {
+        "Cancel the selected held work and keep saved results"
+    };
     let mut labels = choices(&[wait, stay, cancel]);
     if work.contest_id.is_some() {
         labels.push("Review paid switching".into());
@@ -3004,7 +3008,7 @@ async fn quota_hold_menu(
         Answer::Text(n) if n == "2" => {
             let request_id = EventId::new();
             let request = match work.contest_id {
-                Some(contest_id) if work.debate_id != work.contest_id => Request::ContestStop {
+                Some(contest_id) if stops_contest => Request::ContestStop {
                     request_id,
                     contest_id,
                 },
