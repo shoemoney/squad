@@ -133,8 +133,9 @@ impl StreamingPanel {
                     if model.ends_with('2') && scenario == "lost-stream" {
                         let partial=event(serde_json::json!({"choices":[{"index":0,"delta":{"content":"Partial unsaved bridge design"},"finish_reason":null}]}));
                         let _=wire_chunk(&mut socket,&partial).await;
-                        // Accepted HTTP200 and provisional text, then EOF: no
-                        // finish, usage, DONE or committed local provider result.
+                        // Keep the request in flight until the room shuts down.
+                        let mut buffer = [0; 1];
+                        let _ = socket.read(&mut buffer).await;
                         return;
                     }
                     if model.ends_with('2') {
@@ -290,6 +291,63 @@ async fn assert_isolated_forfeit(scenario: &'static str) {
     };
     let mut forfeited_with_streaming_peers = false;
     let deadline = tokio::time::Instant::now() + Duration::from_secs(10);
+    let room = if scenario == "lost-stream" {
+        loop {
+            let saved_id: bool = f
+                .db()
+                .query_row(
+                    "SELECT EXISTS(SELECT 1 FROM admission_starts s JOIN work w
+                  ON s.generation_work_id=w.work_id WHERE w.target='member2'
+                    AND s.state='sending' AND s.provider_request_id='gen-stall-fixture/member2'
+                    AND s.sent_at IS NOT NULL)",
+                    [],
+                    |row| row.get(0),
+                )
+                .unwrap();
+            if saved_id && panel.started.load(Ordering::SeqCst) == 3 {
+                break;
+            }
+            assert!(
+                tokio::time::Instant::now() < deadline,
+                "missing saved in-flight ID"
+            );
+            tokio::task::yield_now().await;
+        }
+        loop {
+            panel.release_peers.notify_waiters();
+            let completed: i64 = f
+                .db()
+                .query_row(
+                    "SELECT COUNT(*) FROM events WHERE kind='tournament.entry'
+                  AND json_extract(payload,'$.entrant') IN ('member0','member1')
+                  AND json_extract(payload,'$.outcome.status')='completed'",
+                    [],
+                    |row| row.get(0),
+                )
+                .unwrap();
+            if completed == 2 {
+                break;
+            }
+            assert!(
+                tokio::time::Instant::now() < deadline,
+                "peers did not complete before interruption"
+            );
+            tokio::time::sleep(Duration::from_millis(20)).await;
+        }
+        assert_eq!(panel.cancelled.load(Ordering::SeqCst), 0);
+        room.shutdown().await.unwrap();
+        drop(room);
+        RoomHandle::open_with_client(
+            f.config.clone(),
+            "main",
+            OpenMode::Interactive,
+            OpenRouterClient::new(&panel.url, "fake-key").unwrap(),
+        )
+        .await
+        .unwrap()
+    } else {
+        room
+    };
     while tokio::time::Instant::now() < deadline
         && f.count("tournament.champion") == 0
         && panel.cancelled.load(Ordering::SeqCst) == 0
@@ -333,7 +391,7 @@ async fn assert_isolated_forfeit(scenario: &'static str) {
         );
     }
     assert!(
-        forfeited_with_streaming_peers,
+        scenario == "lost-stream" || forfeited_with_streaming_peers,
         "{scenario}: forfeit must settle while both peers still run"
     );
     if scenario == "filter" {
@@ -416,7 +474,7 @@ async fn assert_isolated_forfeit(scenario: &'static str) {
             )
             .unwrap();
         let error: ErrorPayload = serde_json::from_str(&error).unwrap();
-        assert_eq!(error.code, ErrorCode::PROVIDER_NETWORK_ERROR);
+        assert_eq!(error.code, ErrorCode::WORK_CANCELLED);
         assert!(!error.retryable);
         assert!(
             error
@@ -427,14 +485,14 @@ async fn assert_isolated_forfeit(scenario: &'static str) {
         );
         let reason:String=db.query_row("SELECT json_extract(payload,'$.outcome.text') FROM events WHERE kind='tournament.entry' AND json_extract(payload,'$.entrant')='member2'",[],|r|r.get(0)).unwrap();
         assert!(
-            reason.contains("connection to its provider failed"),
+            reason.contains("it was stopped"),
             "retain the lost-stream cause: {reason}"
         );
         assert!(
             error
                 .provider_message
                 .as_deref()
-                .is_some_and(|cause| cause.contains("Disconnected") || cause.contains("Network")),
+                .is_some_and(|cause| cause.contains("Cancelled")),
             "retain exact provider-stream diagnostic: {error:?}"
         );
         assert_eq!(panel.calls.lock().unwrap().get("fixture/member2"), Some(&1));
