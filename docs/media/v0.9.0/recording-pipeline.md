@@ -21,4 +21,6 @@ The hero and chain are copied to their established README paths under v0.8.0 so 
 
 The takeover recipe uses the existing `patch-format` scenario. The pacing proxy delays only the replacement patch response, keeping the application's failed-member line and replacement work hint visible. It does not alter provider content or prices. F7 shows the actual saved material during this wait and closes before the completed-result menu. `save-failover.py` retains only the private fixture database's MODEL_FAILOVER notice, proving that the displayed replacement happened. No Rust source changes are required.
 
+2026-12-04 verification of the retained takeover recipe: Ctrl+T opens and closes the saved material. The proxy applies a baseline delay to completions and a longer delay to the replacement patch response.
+
 After inspecting all six contact-sheet frames, write a `visual-review.json` receipt with the current media and contact hashes. `verify.py` checks those receipts, six 800 px frames per clip, source grids, real-time excerpt lengths, labelled cut positions, credential scan counts, GIF/MP4 durations and size limits, and every decoded MP4 frame for isolated flashes. It also checks that the hero/chain copies at the established README paths match and README.md is untouched.
