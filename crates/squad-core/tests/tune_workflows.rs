@@ -908,10 +908,18 @@ async fn stop_at_each_paid_phase_fences_results_and_releases_unstarted_reservati
                      AND a.unresolved=0 AND COALESCE(json_extract(w.scheduling_meta,'$.resultUnknown'),0)=0))))",
             [], |row| row.get(0),
         ).unwrap();
-        assert_eq!(
-            invalid, 0,
-            "retain only zero settled-wire or provably unsent bookkeeping"
-        );
+        if invalid != 0 {
+            let rows: String = f.db().query_row(
+                "SELECT json_group_array(json_array(w.kind,w.status,w.provider_may_have_started,r.attempt,r.amount_micros,r.unresolved,a.outcome,a.unresolved,a.provider_request_id IS NULL,
+                  json_extract(w.scheduling_meta,'$.resultUnknown'),
+                  (SELECT json_group_array(json_array(s.state,s.amount_micros)) FROM admission_starts s
+                   WHERE s.generation_work_id=r.work_id AND s.generation_attempt=r.attempt)))
+                 FROM reservations r LEFT JOIN work w USING(work_id)
+                 LEFT JOIN attempts a ON a.work_id=r.work_id AND a.attempt=r.attempt
+                 WHERE r.unresolved=0", [], |row| row.get(0),
+            ).unwrap();
+            panic!("{phase}: {invalid} invalid terminal reservation rows; {rows}");
+        }
         let events = room.page_events(None, 500).await.unwrap();
         let cancelled: Vec<String> = f
             .db()

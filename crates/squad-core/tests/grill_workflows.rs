@@ -1531,7 +1531,7 @@ async fn expired_started_question_keeps_unknown_cost_without_retry_or_late_accep
         tx.commit().unwrap();
         changed==1
     }).await;
-    f.wait(||f.db().query_row("SELECT status='failed' AND json_extract(error_json,'$.recovery.details.resultUnknown')=1 FROM work WHERE work_id=?",[&unknown],|row|row.get::<_,bool>(0)).unwrap()).await;
+    f.wait(||f.db().query_row("SELECT status='failed' AND completed_event_seq IS NOT NULL AND json_extract(error_json,'$.recovery.details.resultUnknown')=1 FROM work WHERE work_id=?",[&unknown],|row|row.get::<_,bool>(0)).unwrap()).await;
     let before = f.fake.captured_bodies().await;
     assert_eq!(
         before
@@ -1592,8 +1592,38 @@ async fn expired_started_question_keeps_unknown_cost_without_retry_or_late_accep
         [&unknown], |row| row.get(0),
     ).unwrap();
     eprintln!("PHASE_HOLD_WITNESS {witness}");
-    let held:i64=f.db().query_row("SELECT COALESCE(SUM(amount_micros),0) FROM reservations WHERE work_id=? AND unresolved=1",[&unknown],|row|row.get(0)).unwrap();
-    assert!(held > 0, "no saved result cannot mean a known zero charge");
+    let retained_wire = || {
+        f.db()
+            .query_row(
+                "SELECT start_id,day,amount_micros FROM admission_starts
+         WHERE generation_work_id=? AND generation_attempt=1 AND state IN ('sending','unknown')",
+                [&unknown],
+                |row| {
+                    Ok((
+                        row.get::<_, String>(0)?,
+                        row.get::<_, String>(1)?,
+                        row.get::<_, i64>(2)?,
+                    ))
+                },
+            )
+            .unwrap()
+    };
+    let held = retained_wire();
+    assert!(held.2 > 0, "the one started wire keeps its possible charge");
+    let (remainder, pool_count, plan_pool, daily_held): (i64,i64,i64,i64) = f.db().query_row(
+        "SELECT
+         (SELECT COALESCE(SUM(amount_micros),0) FROM reservations WHERE work_id=?1),
+         (SELECT COUNT(*) FROM reservations r JOIN work w ON w.plan_id=r.plan_id WHERE w.work_id=?1 AND r.work_id IS NULL),
+         (SELECT COALESCE(SUM(r.amount_micros),0) FROM reservations r JOIN work w ON w.plan_id=r.plan_id WHERE w.work_id=?1 AND r.work_id IS NULL),
+         (SELECT reserved_micros FROM spend_daily WHERE day=?2)",
+        rusqlite::params![&unknown,&held.1],
+        |row| Ok((row.get(0)?,row.get(1)?,row.get(2)?,row.get(3)?)),
+    ).unwrap();
+    assert_eq!(
+        (remainder, pool_count, plan_pool, daily_held),
+        (0, 1, 0, held.2),
+        "pause releases unused scopes and retains the canonical plan and original wire"
+    );
     f.assert_ledger();
     let stopped = room
         .submit(Request::Stop {
@@ -1626,7 +1656,7 @@ async fn expired_started_question_keeps_unknown_cost_without_retry_or_late_accep
             .unwrap(),
         1
     );
-    assert_eq!(f.db().query_row("SELECT COALESCE(SUM(amount_micros),0) FROM reservations WHERE work_id=? AND unresolved=1",[&unknown],|row|row.get::<_,i64>(0)).unwrap(),held);
+    assert_eq!(retained_wire(), held);
     assert_eq!(
         f.fake.captured_bodies().await,
         before,
