@@ -120,6 +120,7 @@ fn wait_for_after_whole_path_review(
 ) {
     let approved = std::cell::Cell::new(false);
     let left_review = std::cell::Cell::new(false);
+    let accepted_free_preview = std::cell::Cell::new(false);
     pty.wait_for(what, |screen| {
         if screen.contains("Whole guided path · before paid work") {
             if !whole_path_review_ready(screen) {
@@ -150,6 +151,17 @@ fn wait_for_after_whole_path_review(
         }
         if approved.get() {
             left_review.set(true);
+        }
+        if first_stage
+            && screen.contains("Preflight")
+            && screen.contains("Full ceiling $0.000000")
+            && screen.contains("Free (provider request limits apply)")
+            && screen.contains("Enter/Y: Run (recommended)")
+        {
+            if !accepted_free_preview.replace(true) {
+                pty.send(b"\r");
+            }
+            return false;
         }
         ready(screen)
     });
