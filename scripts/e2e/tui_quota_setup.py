@@ -308,6 +308,7 @@ def quota_active_cancel(r, key):
     start_quota_contest(r)
     r.wait(lambda _: any(marker in screen(r).lower() for marker in
                          ('cancel active work', 'enter/q: cancel work')), 10)
+    visible(r, 'Account free quota exhausted')
     r.shot('quota-pause-with-active-work')
     active = query(r, "SELECT work_id FROM work WHERE status='running' AND target='member0'")
     assert len(active) == 1, active

@@ -1082,7 +1082,7 @@ def register(add):
     add('quota-quit-idle',lambda r:quota_exit(r,'q'),scenario='quota-held')
     add('quota-interrupt-idle',lambda r:quota_exit(r,'C-c'),scenario='quota-held')
     add('quota-navigation-temporary',quota_lifecycle,scenario='quota-reset')
-    add('quota-navigation-active',lambda r:quota_active_cancel(r,'Enter'),scenario='quota-active')
+    add('quota-enter-active',lambda r:quota_active_cancel(r,'Enter'),scenario='quota-active')
     add('quota-quit-active',lambda r:quota_active_cancel(r,'q'),scenario='quota-active')
     add('quota-interrupt-active',lambda r:quota_active_cancel(r,'C-c'),scenario='quota-active')
     add('quota-paid-unknown',quota_paid_unknown,scenario='quota-paid-unknown')
