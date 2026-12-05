@@ -256,7 +256,7 @@ async fn liability(room: &DeferredRoom, step: &Step) -> Result<f64, RoomError> {
         return Ok(0.0);
     };
     let ids = room.gate.owned(&room.room, step.id).await?;
-    let (attempts, unresolved) = room.gate.attempt_status(ids.clone())?;
+    let (attempts, _) = room.gate.attempt_status(ids.clone())?;
     if attempts == 0 {
         return Ok(0.0);
     }
@@ -272,12 +272,10 @@ async fn liability(room: &DeferredRoom, step: &Step) -> Result<f64, RoomError> {
             );
         }
     }
-    if unresolved == 0 && records.len() as i64 == attempts && records.values().all(Option::is_some)
-    {
-        Ok(records.values().flatten().copied().fold(0.0, |a, b| a + b))
-    } else {
-        Ok(bound.max(records.values().flatten().copied().fold(0.0, |a, b| a + b)))
-    }
+    let known = records.values().flatten().copied().sum::<f64>();
+    // A resumed plan keeps the admitted stage allowance committed. A smaller
+    // provider receipt cannot authorize another stage under a lowered plan cap.
+    Ok(bound.max(known))
 }
 async fn remaining_question_budget(
     room: &DeferredRoom,
