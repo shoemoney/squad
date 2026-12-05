@@ -7,7 +7,7 @@ use ratatui::{
 use std::{
     collections::BTreeMap,
     fs::File,
-    io::{self, BufRead, BufReader, Read, Seek, SeekFrom},
+    io::{self, BufRead, BufReader, BufWriter, Read, Seek, SeekFrom, Write},
     ops::Range,
     path::Path,
     sync::Arc,
@@ -60,7 +60,7 @@ pub(crate) struct LogPage {
     pub(crate) rows: Vec<Line<'static>>,
     width: Option<u16>,
     through: i64,
-    index: Arc<Vec<IndexedLine>>,
+    index: Arc<PageIndex>,
     #[cfg(test)]
     segments_visited: usize,
 }
@@ -75,26 +75,29 @@ impl LogPage {
     ) -> io::Result<Self> {
         let mut reader = BufReader::new(File::open(path)?);
         let previous = previous.filter(|page| page.through == through && prior_end.is_some());
-        #[cfg(test)]
-        let mut segments_visited = 0;
         let index = if let Some(page) = previous {
             Arc::clone(&page.index)
         } else {
-            let built = index_log(&mut reader, through)?;
-            #[cfg(test)]
-            {
-                segments_visited += built.len();
-            }
-            Arc::new(built)
+            Arc::new(index_log(&mut reader, through)?)
         };
-        let total = index.len();
+        let total = index.total;
         let end = prior_end.unwrap_or(total).min(total);
         let first = end.saturating_sub(TOURNAMENT_SCROLLBACK_LINES);
         let mut source = Vec::with_capacity(end - first);
         let mut headings = Vec::with_capacity(end - first);
         let mut record_titles = Vec::with_capacity(end - first);
+        let mut title_key = None;
+        let mut title: Arc<str> = "".into();
         let mut position = reader.stream_position()?;
-        for line in &index[first..end] {
+        index.read(first..end, |line| {
+            if title_key != Some(line.record) {
+                reader.seek(SeekFrom::Start(line.record.offset))?;
+                let mut heading = String::new();
+                reader.read_line(&mut heading)?;
+                title = line.record.title(heading.trim().trim_start_matches("## "));
+                title_key = Some(line.record);
+                position = reader.stream_position()?;
+            }
             let mut bytes = Vec::new();
             for span in &line.spans {
                 if position != span.start {
@@ -105,14 +108,18 @@ impl LogPage {
                 reader.read_exact(&mut bytes[start..])?;
                 position = span.end;
             }
-            source.push(String::from_utf8(bytes).map_err(|_| invalid_frame())?);
+            let text = if line.heading && line.record.sequence.is_some() {
+                format!("## {title}")
+            } else {
+                String::from_utf8(bytes).map_err(|_| invalid_frame())?
+            };
+            source.push(text);
             headings.push(line.heading);
-            record_titles.push(Arc::clone(&line.title));
-        }
+            record_titles.push(Arc::clone(&title));
+            Ok(())
+        })?;
         #[cfg(test)]
-        {
-            segments_visited += source.len();
-        }
+        let segments_visited = source.len() + if previous.is_none() { total } else { 0 };
         let mut page = Self {
             first,
             end,
@@ -226,102 +233,171 @@ impl LogPage {
     }
 }
 
-// Page locations reference the log bytes. A logical line can span several
-// checkpoint frames, so paging needs only the contributing byte ranges.
+// Both the segment byte ranges and sparse page anchors live in unnamed
+// temporary files. The archive retains one rendered page and no historic text.
+struct PageIndex {
+    segments: File,
+    anchors: File,
+    total: usize,
+}
+
+impl PageIndex {
+    fn read(
+        &self,
+        range: Range<usize>,
+        mut visit: impl FnMut(IndexedLine) -> io::Result<()>,
+    ) -> io::Result<()> {
+        if range.is_empty() {
+            return Ok(());
+        }
+        let page = range.start / TOURNAMENT_SCROLLBACK_LINES;
+        let mut anchors = &self.anchors;
+        anchors.seek(SeekFrom::Start(page as u64 * 8))?;
+        let mut bytes = [0; 8];
+        anchors.read_exact(&mut bytes)?;
+        let mut index = BufReader::new(&self.segments);
+        index.seek(SeekFrom::Start(u64::from_le_bytes(bytes)))?;
+        let start = page * TOURNAMENT_SCROLLBACK_LINES;
+        let mut json = Vec::new();
+        for row in start..range.end {
+            json.clear();
+            index.read_until(b'\n', &mut json)?;
+            if row >= range.start {
+                visit(serde_json::from_slice(&json).map_err(|_| invalid_frame())?)?;
+            }
+        }
+        Ok(())
+    }
+}
+
+struct IndexWriter {
+    segments: BufWriter<File>,
+    anchors: BufWriter<File>,
+    total: usize,
+    offset: u64,
+}
+
+impl IndexWriter {
+    fn push(&mut self, line: IndexedLine) -> io::Result<()> {
+        if self.total.is_multiple_of(TOURNAMENT_SCROLLBACK_LINES) {
+            self.anchors.write_all(&self.offset.to_le_bytes())?;
+        }
+        let json = serde_json::to_vec(&line).map_err(io::Error::other)?;
+        self.segments.write_all(&json)?;
+        self.segments.write_all(b"\n")?;
+        self.offset += json.len() as u64 + 1;
+        self.total += 1;
+        Ok(())
+    }
+
+    fn finish(self) -> io::Result<PageIndex> {
+        Ok(PageIndex {
+            segments: self
+                .segments
+                .into_inner()
+                .map_err(io::IntoInnerError::into_error)?,
+            anchors: self
+                .anchors
+                .into_inner()
+                .map_err(io::IntoInnerError::into_error)?,
+            total: self.total,
+        })
+    }
+}
+
+#[derive(Clone, Copy, Default, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+struct RecordLocation {
+    offset: u64,
+    sequence: Option<i64>,
+}
+
+impl RecordLocation {
+    fn title(self, title: &str) -> Arc<str> {
+        if let Some(seq) = self.sequence
+            && let Some(attribution) = title.strip_prefix("Submission in progress · ")
+        {
+            format!("Submission in progress [record #{seq}] · {attribution}").into()
+        } else {
+            title.into()
+        }
+    }
+}
+
+#[derive(serde::Serialize, serde::Deserialize)]
 struct IndexedLine {
-    title: Arc<str>,
+    record: RecordLocation,
     heading: bool,
     spans: Vec<Range<u64>>,
 }
 
 #[derive(Default)]
 struct Checkpoint {
-    slot: usize,
+    frame: u64,
     title: Arc<str>,
     heading: Range<u64>,
     text: String,
     spans: Vec<Range<u64>>,
 }
 
-fn index_log(reader: &mut BufReader<File>, through: i64) -> io::Result<Vec<IndexedLine>> {
-    let mut index = Vec::new();
-    let mut round = Vec::new();
-    let mut checkpoints = BTreeMap::<String, Checkpoint>::new();
+struct LogRecord {
+    frame: u64,
+    seq: i64,
+    heading: String,
+    heading_span: Range<u64>,
+    body: String,
+    body_start: u64,
+}
+
+impl LogRecord {
+    fn title(&self) -> &str {
+        self.heading.trim().trim_start_matches("## ")
+    }
+
+    fn is_checkpoint(&self) -> bool {
+        self.heading.starts_with("## Submission in progress ·")
+    }
+
+    fn starts_round(&self) -> bool {
+        self.heading.starts_with("## Tournament · Round ")
+            && self.heading.trim_end().ends_with(" · answering")
+    }
+}
+
+fn read_record(reader: &mut BufReader<File>, through: i64) -> io::Result<Option<LogRecord>> {
     let mut header = String::new();
     loop {
         header.clear();
+        let frame = reader.stream_position()?;
         if reader.read_line(&mut header)? == 0 {
-            break;
+            return Ok(None);
         }
-        let Some(frame) = header
+        let Some(metadata) = header
             .strip_prefix("<!-- squad-event ")
             .and_then(|line| line.strip_suffix(" -->\n"))
         else {
             continue;
         };
-        let mut fields = frame.split_ascii_whitespace();
-        if number::<i64>(fields.next())? >= through {
-            break;
+        let mut fields = metadata.split_ascii_whitespace();
+        let seq = number::<i64>(fields.next())?;
+        if seq >= through {
+            return Ok(None);
         }
         let id = fields.next().ok_or_else(invalid_frame)?;
         let bytes = number::<u64>(fields.next())?;
         let start = reader.stream_position()?;
-        let mut record = (&mut *reader).take(bytes);
+        let mut payload = (&mut *reader).take(bytes);
         let mut heading = String::new();
-        record.read_line(&mut heading)?;
-        if is_tournament_record(&heading) {
-            if heading.starts_with("## Tournament · Round ")
-                && heading.trim_end().ends_with(" · answering")
-            {
-                finish_round(&mut index, &mut round, &mut checkpoints);
-            }
-            let title: Arc<str> = heading.trim().trim_start_matches("## ").into();
-            let mut body = String::new();
-            record.read_to_string(&mut body)?;
-            let body_start = start + heading.len() as u64;
-            let heading_span = start..start + heading.trim_end_matches(['\r', '\n']).len() as u64;
-            if heading.starts_with("## Submission in progress ·")
-                && let Some((key, keep, suffix)) = checkpoint_patch(&body)?
-            {
-                let checkpoint = checkpoints.entry(key.to_owned()).or_default();
-                let suffix_start =
-                    body_start + (suffix.as_ptr() as usize - body.as_ptr() as usize) as u64;
-                checkpoint.replace(keep, suffix, suffix_start)?;
-                checkpoint.slot = round.len();
-                checkpoint.title = title;
-                checkpoint.heading = heading_span;
-                round.push(Vec::new());
-            } else {
-                omit_repeated_settled_checkpoint(&mut checkpoints, &title, &body);
-                // Legacy format 5 lacks an identity and replacement offset.
-                // Its frames are evidence of individual fragments only.
-                let (body, body_start) = if heading.starts_with("## Submission in progress ·") {
-                    let fragment = legacy_fragment(&body);
-                    (
-                        fragment,
-                        body_start + (fragment.as_ptr() as usize - body.as_ptr() as usize) as u64,
-                    )
-                } else {
-                    (body.as_str(), body_start)
-                };
-                let mut lines = index_lines(
-                    heading.trim_end_matches(['\r', '\n']),
-                    std::slice::from_ref(&heading_span),
-                    &title,
-                );
-                if let Some(first) = lines.first_mut() {
-                    first.heading = heading.starts_with("## ");
-                }
-                let span = body_start..body_start + body.len() as u64;
-                lines.extend(index_lines(body, std::slice::from_ref(&span), &title));
-                round.push(lines);
-            }
+        payload.read_line(&mut heading)?;
+        let tournament = is_tournament_record(&heading);
+        let mut body = String::new();
+        if tournament {
+            payload.read_to_string(&mut body)?;
         } else {
-            let remaining = i64::try_from(record.limit()).map_err(|_| invalid_frame())?;
-            record.get_mut().seek_relative(remaining)?;
-            record.set_limit(0);
+            let remaining = i64::try_from(payload.limit()).map_err(|_| invalid_frame())?;
+            payload.get_mut().seek_relative(remaining)?;
+            payload.set_limit(0);
         }
-        if record.limit() != 0 {
+        if payload.limit() != 0 {
             return Err(invalid_frame());
         }
         let mut trailer = String::new();
@@ -329,9 +405,130 @@ fn index_log(reader: &mut BufReader<File>, through: i64) -> io::Result<Vec<Index
         if trailer != format!("<!-- squad-end {id} -->\n") {
             return Err(invalid_frame());
         }
+        if tournament {
+            return Ok(Some(LogRecord {
+                frame,
+                seq,
+                body_start: start + heading.len() as u64,
+                heading_span: start..start + heading.trim_end_matches(['\r', '\n']).len() as u64,
+                heading,
+                body,
+            }));
+        }
     }
-    finish_round(&mut index, &mut round, &mut checkpoints);
-    Ok(index)
+}
+
+fn index_log(reader: &mut BufReader<File>, through: i64) -> io::Result<PageIndex> {
+    let mut index = IndexWriter {
+        segments: BufWriter::new(tempfile::tempfile()?),
+        anchors: BufWriter::new(tempfile::tempfile()?),
+        total: 0,
+        offset: 0,
+    };
+    let mut resolved = BTreeMap::new();
+    let mut round_end = None;
+    while let Some(record) = read_record(reader, through)? {
+        if round_end.is_some_and(|end| record.frame >= end) {
+            resolved.clear();
+            round_end = None;
+        }
+        if record.is_checkpoint() && checkpoint_patch(&record.body)?.is_some() {
+            if round_end.is_none() {
+                let (end, checkpoints) = resolve_checkpoints(reader, through, &record)?;
+                round_end = Some(end);
+                resolved = checkpoints;
+            }
+            if let Some(checkpoint) = resolved.remove(&record.frame) {
+                let location = RecordLocation {
+                    offset: checkpoint.heading.start,
+                    sequence: None,
+                };
+                index.push(IndexedLine {
+                    record: location,
+                    heading: true,
+                    spans: vec![checkpoint.heading],
+                })?;
+                index_lines(&checkpoint.text, &checkpoint.spans, location, |line| {
+                    index.push(line)
+                })?;
+            }
+        } else {
+            let body = if record.is_checkpoint() {
+                legacy_fragment(&record.body)
+            } else {
+                &record.body
+            };
+            let location = RecordLocation {
+                offset: record.heading_span.start,
+                sequence: record.is_checkpoint().then_some(record.seq),
+            };
+            let heading = record.heading.trim_end_matches(['\r', '\n']);
+            index_lines(
+                heading,
+                std::slice::from_ref(&record.heading_span),
+                location,
+                |mut line| {
+                    line.heading = heading.starts_with("## ")
+                        && line
+                            .spans
+                            .first()
+                            .is_some_and(|span| span.start == location.offset);
+                    index.push(line)
+                },
+            )?;
+            let start =
+                record.body_start + (body.as_ptr() as usize - record.body.as_ptr() as usize) as u64;
+            let span = start..start + body.len() as u64;
+            index_lines(body, std::slice::from_ref(&span), location, |line| {
+                index.push(line)
+            })?;
+        }
+    }
+    index.finish()
+}
+
+// On the first patch, resolve attempts through the end of this round. Then
+// seek back once and emit each surviving attempt at its last patch in commit order.
+fn resolve_checkpoints(
+    reader: &mut BufReader<File>,
+    through: i64,
+    first: &LogRecord,
+) -> io::Result<(u64, BTreeMap<u64, Checkpoint>)> {
+    let resume = reader.stream_position()?;
+    let mut checkpoints = BTreeMap::<String, Checkpoint>::new();
+    let mut current = Some(first);
+    let mut next;
+    let end = loop {
+        let Some(record) = current else {
+            break reader.stream_position()?;
+        };
+        if record.starts_round() {
+            break record.frame;
+        }
+        if record.is_checkpoint()
+            && let Some((key, keep, suffix)) = checkpoint_patch(&record.body)?
+        {
+            let checkpoint = checkpoints.entry(key.to_owned()).or_default();
+            let start = record.body_start
+                + (suffix.as_ptr() as usize - record.body.as_ptr() as usize) as u64;
+            checkpoint.replace(keep, suffix, start)?;
+            checkpoint.frame = record.frame;
+            checkpoint.title = record.title().into();
+            checkpoint.heading = record.heading_span.clone();
+        } else {
+            omit_repeated_settled_checkpoint(&mut checkpoints, record.title(), &record.body);
+        }
+        next = read_record(reader, through)?;
+        current = next.as_ref();
+    };
+    reader.seek(SeekFrom::Start(resume))?;
+    Ok((
+        end,
+        checkpoints
+            .into_values()
+            .map(|checkpoint| (checkpoint.frame, checkpoint))
+            .collect(),
+    ))
 }
 
 // Older logs have no work ID on settled records. Drop a checkpoint
@@ -341,12 +538,13 @@ fn omit_repeated_settled_checkpoint(
     title: &str,
     body: &str,
 ) {
-    let attribution = if let Some(round) = title.strip_prefix("Round ") {
-        round.splitn(3, " · ").nth(2)
+    let attribution = if let Some((prefix, attempt)) = title.rsplit_once(" · attempt ")
+        && attempt.parse::<u32>().is_ok()
+        && let Some((label, author)) = prefix.rsplit_once(" · ")
+        && (label.starts_with("Round ") || label == "Interrupted submission")
+    {
+        format!("{author} · attempt {attempt}")
     } else {
-        title.strip_prefix("Interrupted submission · ")
-    };
-    let Some(attribution) = attribution.filter(|value| value.contains(" · attempt ")) else {
         return;
     };
     let Some((fence, remainder)) = body.trim_start_matches('\n').split_once('\n') else {
@@ -376,27 +574,6 @@ fn omit_repeated_settled_checkpoint(
         let key = key.clone();
         checkpoints.remove(&key);
     }
-}
-
-fn finish_round(
-    index: &mut Vec<IndexedLine>,
-    round: &mut Vec<Vec<IndexedLine>>,
-    checkpoints: &mut BTreeMap<String, Checkpoint>,
-) {
-    for (_, checkpoint) in std::mem::take(checkpoints) {
-        let lines = &mut round[checkpoint.slot];
-        lines.push(IndexedLine {
-            title: Arc::clone(&checkpoint.title),
-            heading: true,
-            spans: vec![checkpoint.heading],
-        });
-        lines.extend(index_lines(
-            &checkpoint.text,
-            &checkpoint.spans,
-            &checkpoint.title,
-        ));
-    }
-    index.extend(round.drain(..).flatten());
 }
 
 impl Checkpoint {
@@ -454,8 +631,18 @@ fn markdown_fence(opening: &str) -> Option<&str> {
         .filter(|fence| fence.starts_with("````") && fence.bytes().all(|byte| byte == b'`'))
 }
 
-fn index_lines(text: &str, spans: &[Range<u64>], title: &Arc<str>) -> Vec<IndexedLine> {
-    let mut lines = Vec::new();
+fn index_lines(
+    text: &str,
+    spans: &[Range<u64>],
+    record: RecordLocation,
+    mut emit: impl FnMut(IndexedLine) -> io::Result<()>,
+) -> io::Result<()> {
+    let size = spans.iter().try_fold(0u64, |total, span| {
+        total.checked_add(span.end.checked_sub(span.start)?)
+    });
+    if size != Some(text.len() as u64) {
+        return Err(invalid_frame());
+    }
     let mut spans = spans.iter().peekable();
     let mut span_start = 0;
     let mut byte = 0;
@@ -468,7 +655,7 @@ fn index_lines(text: &str, spans: &[Range<u64>], title: &Arc<str>) -> Vec<Indexe
             }
             let mut ranges = Vec::new();
             while byte < segment_end {
-                let span = spans.peek().expect("indexed text has a source range");
+                let span = spans.peek().ok_or_else(invalid_frame)?;
                 let span_end = span_start + (span.end - span.start) as usize;
                 if byte >= span_end {
                     spans.next();
@@ -482,18 +669,18 @@ fn index_lines(text: &str, spans: &[Range<u64>], title: &Arc<str>) -> Vec<Indexe
                 );
                 byte = part_end;
             }
-            lines.push(IndexedLine {
-                title: Arc::clone(title),
+            emit(IndexedLine {
+                record,
                 heading: false,
                 spans: ranges,
-            });
+            })?;
             if byte == end {
                 break;
             }
         }
         byte += 1;
     }
-    lines
+    Ok(())
 }
 
 fn is_tournament_record(line: &str) -> bool {
@@ -581,6 +768,89 @@ mod tests {
             LogPage::open(file.path(), 5, Some(latest.first), Some(&latest), 80).unwrap();
         assert_eq!(previous.first, 512);
         assert_eq!(previous.source.first().unwrap(), "## Round 3");
+    }
+
+    #[test]
+    fn fifty_thousand_records_retain_one_page_and_sparse_disk_anchors() {
+        let file = tempfile::NamedTempFile::new().unwrap();
+        let mut writer = BufWriter::new(file.as_file());
+        for sequence in 1..=50_000 {
+            let record = format!("## Round {sequence}\n");
+            write!(
+                writer,
+                "<!-- squad-event {sequence} fixture {} -->\n{record}<!-- squad-end fixture -->\n",
+                record.len()
+            )
+            .unwrap();
+        }
+        writer.flush().unwrap();
+
+        let page = LogPage::open(file.path(), 50_001, None, None, 80).unwrap();
+        assert_eq!(page.total, 50_000);
+        assert_eq!(page.source.len(), TOURNAMENT_SCROLLBACK_LINES);
+        assert_eq!(page.headings.len(), TOURNAMENT_SCROLLBACK_LINES);
+        assert_eq!(page.record_titles.len(), TOURNAMENT_SCROLLBACK_LINES);
+        assert_eq!(page.rows.len(), TOURNAMENT_SCROLLBACK_LINES);
+        assert_eq!(
+            page.index.anchors.metadata().unwrap().len(),
+            8 * 50_000usize.div_ceil(TOURNAMENT_SCROLLBACK_LINES) as u64
+        );
+        let previous =
+            LogPage::open(file.path(), 50_001, Some(page.first), Some(&page), 80).unwrap();
+        assert!(Arc::ptr_eq(&page.index, &previous.index));
+        assert_eq!(previous.source.last().unwrap(), "## Round 49744");
+        assert_eq!(previous.segments_visited, TOURNAMENT_SCROLLBACK_LINES);
+    }
+
+    #[test]
+    fn mismatched_checkpoint_spans_are_invalid() {
+        let checkpoint = Checkpoint {
+            text: "abc".into(),
+            spans: std::iter::once(0..2).collect(),
+            ..Checkpoint::default()
+        };
+        let error = index_lines(
+            &checkpoint.text,
+            &checkpoint.spans,
+            RecordLocation::default(),
+            |_| Ok(()),
+        )
+        .unwrap_err();
+        assert_eq!(error.kind(), io::ErrorKind::InvalidData);
+        assert_eq!(error.to_string(), "Invalid session log record");
+    }
+
+    #[test]
+    fn three_part_settled_title_omits_the_redundant_checkpoint() {
+        let mut file = tempfile::NamedTempFile::new().unwrap();
+        let work = WorkId::new();
+        let checkpoint = format!(
+            "## Submission in progress · alpha · attempt 1\n<!-- squad-checkpoint {work} 1 replace-from 0 -->\n\n````markdown\nSame submission\n````\n\n"
+        );
+        let settled = "## Round 1 · alpha · attempt 1\n\n````markdown\nSame submission\n````\n\n";
+        for (index, record) in [checkpoint.as_str(), settled].into_iter().enumerate() {
+            write!(
+                file,
+                "<!-- squad-event {} fixture {} -->\n{record}<!-- squad-end fixture -->\n",
+                index + 1,
+                record.len()
+            )
+            .unwrap();
+        }
+
+        let page = LogPage::open(file.path(), 3, None, None, 80).unwrap();
+        assert!(
+            page.source
+                .iter()
+                .any(|line| line == "## Round 1 · alpha · attempt 1")
+        );
+        assert_eq!(
+            page.source
+                .iter()
+                .filter(|line| *line == "Same submission")
+                .count(),
+            1
+        );
     }
 
     #[test]
@@ -680,8 +950,14 @@ mod tests {
         let (records, remainder) = page.source.as_chunks::<2>();
         assert!(remainder.is_empty());
         assert_eq!(records.len(), fragments.len());
-        for (record, fragment) in records.iter().zip(fragments) {
-            assert_eq!(record[0], "## Submission in progress · alpha · attempt 1");
+        for (index, (record, fragment)) in records.iter().zip(fragments).enumerate() {
+            assert_eq!(
+                record[0],
+                format!(
+                    "## Submission in progress [record #{}] · alpha · attempt 1",
+                    index + 1
+                )
+            );
             assert_eq!(record[1], fragment);
         }
     }
