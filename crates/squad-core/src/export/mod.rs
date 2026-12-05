@@ -574,7 +574,10 @@ fn followup_document(input: &UserMessageInput, events: &[CommittedEnvelope]) -> 
             result::literal_answer(entry)
         ));
     }
-    Some(format!("{}\n\n{}", display.message, rows.join("\n")))
+    Some(format!(
+        "Accepted source material at admission.\n\n{}",
+        rows.join("\n")
+    ))
 }
 
 fn admitted_followup(event: &CommittedEnvelope, events: &[CommittedEnvelope]) -> Option<String> {

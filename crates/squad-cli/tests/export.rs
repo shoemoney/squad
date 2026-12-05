@@ -403,7 +403,7 @@ fn export_succeeds_without_credentials_or_models_so_it_can_never_call_the_provid
 
 #[cfg(unix)]
 #[test]
-fn new_export_and_overwritten_export_are_private() {
+fn new_export_and_numbered_copies_are_private() {
     use std::os::unix::fs::PermissionsExt;
     let temp = tempfile::tempdir().unwrap();
     let _db = database(temp.path(), vec![reply(1, "Answer")]);
@@ -418,18 +418,27 @@ fn new_export_and_overwritten_export_are_private() {
         std::fs::metadata(&path).unwrap().permissions().mode() & 0o777,
         0o600
     );
-    std::fs::set_permissions(&path, std::fs::Permissions::from_mode(0o644)).unwrap();
-    squad_cli::export::run(temp.path(), &options, &mut Vec::new()).unwrap();
-    assert_eq!(
-        std::fs::metadata(&path).unwrap().permissions().mode() & 0o777,
-        0o600
-    );
-    std::fs::set_permissions(&path, std::fs::Permissions::from_mode(0o400)).unwrap();
-    let result = squad_cli::export::run(temp.path(), &options, &mut Vec::new());
-    assert_eq!(
-        std::fs::metadata(&path).unwrap().permissions().mode() & 0o777,
-        if result.is_ok() { 0o600 } else { 0o400 }
-    );
+    let mut copies = std::collections::BTreeSet::new();
+    for original_mode in [0o644, 0o400] {
+        std::fs::set_permissions(&path, std::fs::Permissions::from_mode(original_mode)).unwrap();
+        let original = std::fs::read(&path).unwrap();
+        let mut stdout = Vec::new();
+        squad_cli::export::run(temp.path(), &options, &mut stdout).unwrap();
+        let stdout = String::from_utf8(stdout).unwrap();
+        let copy = std::path::Path::new(stdout.trim());
+        assert_ne!(copy, path);
+        assert!(copies.insert(copy.to_path_buf()));
+        assert_eq!(std::fs::read(copy).unwrap(), original);
+        assert_eq!(
+            std::fs::metadata(copy).unwrap().permissions().mode() & 0o777,
+            0o600
+        );
+        assert_eq!(std::fs::read(&path).unwrap(), original);
+        assert_eq!(
+            std::fs::metadata(&path).unwrap().permissions().mode() & 0o777,
+            original_mode
+        );
+    }
 }
 
 #[cfg(unix)]

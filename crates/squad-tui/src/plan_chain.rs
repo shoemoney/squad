@@ -667,7 +667,7 @@ pub fn patch_document_with_metadata(
         }
     }
     format!(
-        "# Patched plan\n{}\n\nAccepted revision of the source plan.\nThe complete revision and retained risks follow.\n\n## Full result\n\n{}\n{}{frozen}",
+        "# Patched plan\n{}\n\nAccepted revision of the source plan.\nThe revision and available source evidence follow.\n\n## Full result\n\n{}\n{}{frozen}",
         meta.provenance.line(),
         answer,
         squad_core::export::bass_ackwards_prd::readable_risks(&ledger)

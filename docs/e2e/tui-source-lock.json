@@ -86,7 +86,7 @@
   "crates/squad-tui/src/palette.rs": "ac559b2f7eae6d6e69e4c3feea3bd7afbbb8232c3d1904a9115cacef9cdf5bcd",
   "crates/squad-tui/src/pause.rs": "3cdb82b02310de5027c8fd88447b48f65aa69c0cf7d6023ead10342381fb3393",
   "crates/squad-tui/src/plain.rs": "6e7131ea50442c89800310565244a7f85de3f7025da92910a89d9e6e1fda3d4c",
-  "crates/squad-tui/src/plan_chain.rs": "59bd52207ec10936bb54f25efe7f4de03c6fb35b7d902761ef120e481332d427",
+  "crates/squad-tui/src/plan_chain.rs": "19e2be4f4c9314150b6be01d056443b7356fe996665af79b045407c94c4d3c7f",
   "crates/squad-tui/src/quotes.rs": "eccaff4e48c66f41548db9492ee4c19490177a4c9eb503b2c05f3b8ce3fdb882",
   "crates/squad-tui/src/readiness_admission.rs": "5eb705a51834245a3a0ebcaba94690aaee1c3be8ddb991dc98fed3e02c813159",
   "crates/squad-tui/src/recovery/debate.rs": "e88ad11b0f1ed1e62c831c8076c6ec0651c737aacb89099ecee5638f86985227",
