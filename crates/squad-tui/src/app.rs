@@ -3419,7 +3419,7 @@ mod cancelled_editor_tests {
                     menu.render(area, &mut buffer, &app.theme, false);
                     let screen: String = buffer.content.iter().map(|cell| cell.symbol()).collect();
                     assert!(
-                        screen.contains("> [e] Keep editing (recommended)"),
+                        screen.contains("> 1. [e] Keep editing (recommended)"),
                         "{screen}"
                     );
                     assert_eq!(screen.matches("(recommended)").count(), 1);
