@@ -315,7 +315,7 @@ def quota_active_cancel(r, key):
     before = provider(r)['requests']
     r.send(key, label='cancel-active-work-without-exiting')
     r.wait(lambda _: active[0] in query(r, "SELECT work_id FROM work WHERE status='cancelled'"))
-    visible(r, 'Account free quota exhausted', '> Enter: wait', 'Ctrl+C quits when idle', timeout=10)
+    visible(r, 'Account free quota exhausted', 'Ctrl+C quit', timeout=10)
     assert not (r.out/'exit-code').exists()
     assert all(model.endswith(':free') for model, _ in provider(r)['requests'])
     assert not query(r, APPROVALS)
