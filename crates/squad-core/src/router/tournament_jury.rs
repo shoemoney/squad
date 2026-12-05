@@ -495,7 +495,7 @@ pub fn exhausted(
                     raw.map(|raw| serde_json::from_str::<ErrorPayload>(&raw))
                         .transpose()?
                         .as_ref()
-                        .map(crate::contest_failure::saved_reason)
+                        .map(crate::contest_failure::reason)
                         .unwrap_or_else(|| "it ran out of time before returning a vote".into())
                 }),
             }),

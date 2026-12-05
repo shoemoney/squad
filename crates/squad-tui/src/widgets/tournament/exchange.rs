@@ -424,7 +424,7 @@ pub(crate) fn cards(
                     format!("Provider diagnostics · {} · F7 details", usage.model),
                     "",
                 );
-                if !compact {
+                if compact {
                     let status = provider["status"]
                         .as_u64()
                         .and_then(|n| u16::try_from(n).ok());

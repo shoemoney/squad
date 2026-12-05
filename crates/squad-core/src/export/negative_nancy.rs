@@ -44,7 +44,7 @@ fn report_text_for(r: &NegativeNancyReport, expanded: bool, controls: bool) -> S
         }
     }
     out.push_str("\nREVISED PLAN\n\n");
-    out.push_str(r.revision.plan.as_str());
+    out.push_str(&super::readable::visible_controls(r.revision.plan.as_str()));
     out.push_str("\n\nWhat the author proposes to address\n");
     for d in &r.revision.dispositions {
         let _ = writeln!(

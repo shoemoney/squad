@@ -1247,7 +1247,7 @@ pub fn entry_forfeit(
                 1,
             )
         } else {
-            crate::contest_failure::saved_reason(failure)
+            crate::contest_failure::reason(failure)
         }
     } else if timeout {
         entry_timeout_text(work).trim_end_matches('.').replacen(

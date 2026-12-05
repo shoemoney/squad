@@ -98,7 +98,7 @@ fn check_recovery(mode: FollowupMode, width: u16, height: u16) {
     assert!(shown_prices.contains(&"$0.000001"), "{visible}");
     for expected in [
         "$0.000001".to_string(),
-        "(recommended)".to_string(),
+        "Recommended:".to_string(),
         "Ctrl+C".to_string(),
     ] {
         assert!(

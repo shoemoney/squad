@@ -42,7 +42,7 @@ pub fn reason(error: &ErrorPayload) -> String {
         (_, Some(429)) | (ErrorCode::RATE_LIMITED, _) => "its provider was rate limiting it".into(),
         (_, Some(401 | 403)) => "its provider refused account access".into(),
         (_, Some(402)) => "its provider required account credits".into(),
-        (_, Some(400 | 422)) => "its provider rejected the request".into(),
+        (_, Some(400 | 413 | 422)) => "its provider rejected the request".into(),
         (_, Some(404)) => "its provider could not find the model".into(),
         (_, Some(502..=504)) => "its provider was temporarily unavailable".into(),
         (ErrorCode::PROVIDER_NETWORK_ERROR, _) => "the connection to its provider failed".into(),
@@ -59,13 +59,6 @@ pub fn reason(error: &ErrorPayload) -> String {
             "its provider charged more than the contest approved".into()
         }
         _ => "its provider could not complete the request".into(),
-    }
-}
-
-pub(crate) fn saved_reason(error: &ErrorPayload) -> String {
-    match error.provider_status {
-        Some(400 | 404 | 413 | 422) => "its provider rejected the request".into(),
-        _ => reason(error),
     }
 }
 
