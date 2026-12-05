@@ -156,3 +156,4 @@ Fourth wave: `fix-check-spend-2.md` (second read of spend admission, 6411ce4b2),
 | fix-check-core-unit-13.md | core d62dc319 | New: upgrade breaks held quota receipt digest; partly: historical Debate late overbill, refusal codes, raw lookup error |
 | fix-check-tournament-4A/4B/4C.md | tournament 34d5afe28 (split TUI / core / CLI) | 5 High: unknown-ceiling Enter, judge ruling missing, forfeited finalist can win, quadratic log, MCP cleanup guard |
 | fix-check-core-unit-14.md | core 9538c923 | New: daily-limited pool trips approval latch below the approved ceiling; Start refusal causes still collapse |
+| fix-check-core-unit-15.md | core 2c7d0577 | Repair OK; new: judge budget refusal can requeue, pre-wire cap refusal mislabeled as overcharge |
