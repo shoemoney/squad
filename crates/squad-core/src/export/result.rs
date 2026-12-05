@@ -62,6 +62,7 @@ pub struct ResultMeta {
     pub recovered: bool,
     pub date: Option<String>,
     pub session_id: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub contest_id: Option<String>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub contributor_changes: Vec<ContributorChange>,
@@ -2818,10 +2819,10 @@ pub fn render(full: &str, kind: ContestKind, meta: &ResultMeta) -> String {
             .and_then(|body| serde_json::from_str::<ResultMeta>(body).ok())
             .filter(|owned| {
                 owned.scope == kind.as_str()
-                    && meta
-                        .contest_id
-                        .as_ref()
-                        .is_none_or(|id| owned.contest_id.as_ref() == Some(id))
+                    && meta.contest_id.as_ref().is_none_or(|id| {
+                        owned.contest_id.as_ref() == Some(id)
+                            || (kind == ContestKind::Tune && owned.contest_id.is_none())
+                    })
             })
     });
     let has_owned_meta = owned_meta.is_some();

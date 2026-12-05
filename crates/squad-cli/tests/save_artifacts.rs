@@ -566,44 +566,102 @@ async fn partial_rank() {
 fn assert_tune_archive_privacy(d: &Driven) {
     use squad_core::export::{self, ExportSnapshot, ExportSource, StoreExportSource};
 
-    fn archive(markdown: &str, contest: ContestId) -> serde_json::Value {
+    fn archive(markdown: &str) -> serde_json::Value {
+        let uuid = regex::Regex::new(r"(?i)[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}").unwrap();
+        assert!(
+            !uuid.is_match(markdown),
+            "Raw UUID in Tune export: {:?}",
+            uuid.find(markdown)
+        );
+        for private in [
+            "\"contestId\"",
+            "\"contest_id\"",
+            "\"settings\"",
+            "\"executor\"",
+            "\"executorBinding\"",
+            "\"executorSettings\"",
+            "executor-settings",
+            "password",
+            "apiKey",
+            "unexpectedField",
+            "sk-opaque-fixture1234",
+            "fixture-private-value",
+        ] {
+            assert!(
+                !markdown.contains(private),
+                "Tune export contains {private}"
+            );
+        }
         let (_, section) = markdown
             .split_once("Reusable suite and full archive")
             .unwrap();
         let (_, json) = section.split_once("\n```json\n").unwrap();
         let (json, _) = json.split_once("\n```").unwrap();
-        for private in [
-            "\"contestId\"",
-            "\"settings\"",
-            "\"executor\"",
-            "\"executorBinding\"",
-            "\"executorSettings\"",
-        ] {
-            assert!(!json.contains(private), "Tune archive contains {private}");
-        }
-        assert!(!json.contains(&contest.to_string()));
         serde_json::from_str(json).unwrap()
     }
 
-    let completed = archive(&d.full, d.contest);
-    assert!(completed["tuneArchive"]["sheets"].is_array());
+    assert!(archive(&d.full)["tuneArchive"]["sheets"].is_array());
 
-    struct Incomplete(ExportSnapshot);
-    impl ExportSource for Incomplete {
+    struct FixtureSnapshot(ExportSnapshot);
+    impl ExportSource for FixtureSnapshot {
         fn snapshot(&self) -> Result<ExportSnapshot, export::ExportError> {
             Ok(self.0.clone())
         }
     }
 
+    fn seed(body: &mut serde_json::Value) {
+        for key in ["executor-settings", "password", "apiKey"] {
+            body[key] = "fixture-private-value".into();
+        }
+        body["unexpectedField"] = "sk-opaque-fixture1234".into();
+    }
+
     let source = StoreExportSource::new(d._root.path().join("data/squad.db"));
     let mut snapshot = source.snapshot().unwrap();
+    snapshot.session_id = Some(ContestId::new().to_string());
+    for event in &mut snapshot.events {
+        match &mut event.content {
+            EnvelopePayload::ContestReport(report)
+                if report.contest_id == d.contest && report.data.get("tuneArchive").is_some() =>
+            {
+                seed(&mut report.data);
+                seed(&mut report.data["tuneArchive"]["setup"]);
+                if report.data["tuneArchive"]["maps"].is_object() {
+                    seed(&mut report.data["tuneArchive"]["maps"]);
+                }
+                if let Some(record) = report.data["tuneArchive"]["sheets"]
+                    .as_array_mut()
+                    .and_then(|sheets| sheets.first_mut())
+                {
+                    seed(&mut record["sheet"]);
+                }
+            }
+            EnvelopePayload::ContestArtifact(artifact) if artifact.contest_id == d.contest => {
+                if let Some(body) = artifact.body.as_mut().filter(|body| body.is_object()) {
+                    seed(body);
+                }
+                if artifact.data.is_object() {
+                    seed(&mut artifact.data);
+                }
+            }
+            _ => {}
+        }
+    }
+    let render = |snapshot| {
+        export::export(
+            &FixtureSnapshot(snapshot),
+            ExportScope::Tune,
+            Some(d.contest),
+        )
+        .unwrap()
+    };
+    let completed = archive(&render(snapshot.clone()));
+    assert!(completed["tuneArchive"]["sheets"].is_array());
     snapshot.events.retain(|event| {
         !matches!(&event.content, EnvelopePayload::ContestReport(report)
             if report.contest_id == d.contest && report.data.get("tuneArchive").is_some())
     });
-    let incomplete =
-        export::export(&Incomplete(snapshot), ExportScope::Tune, Some(d.contest)).unwrap();
-    let incomplete = archive(&incomplete, d.contest);
+    let incomplete = archive(&render(snapshot));
     assert!(
         incomplete
             .as_array()
