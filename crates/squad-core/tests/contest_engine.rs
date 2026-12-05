@@ -473,7 +473,7 @@ async fn tournament() -> (room::Fixture, squad_core::room::RoomHandle) {
     let result = handle
         .submit(room::request(
             &f.config,
-            "@member0 @member1 @member2 $tournament Design a bridge",
+            "@member0 @member1 @member2 @judge $tournament Design a bridge",
         ))
         .await;
     assert!(

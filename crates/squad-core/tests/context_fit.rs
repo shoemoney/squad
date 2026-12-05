@@ -379,7 +379,7 @@ async fn every_round_replay_with_maximum_entries_stays_within_bounds_and_shares(
     let room = f.open(OpenMode::Interactive).await;
     let mut feed = room.subscribe();
     let raw = format!(
-        "@member0 @member1 @member2 @member3 @member4 $tournament {}",
+        "@member0 @member1 @member2 @member3 @member4 @judge $tournament {}",
         "x".repeat(744)
     );
     confirm_tournament_review(&f, &room, &raw).await;
