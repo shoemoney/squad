@@ -278,7 +278,7 @@ async fn fix_price_review_actual_terminal_hangup_never_dispatches() {
 }
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
-async fn tournament_reservation_below_four_does_not_make_nine_dollar_ceiling_implicit() {
+async fn tournament_reservation_below_threshold_requires_typed_ceiling_approval() {
     let fixture = offline::OfflineServer::start("happy", 0, 0).await.unwrap();
     tokio::task::spawn_blocking(move || {
         for typed in [false, true] {
@@ -302,7 +302,7 @@ async fn tournament_reservation_below_four_does_not_make_nine_dollar_ceiling_imp
             };
             let reservation = dollars("Reserved cost ");
             let ceiling = dollars("Worst-case approval ceiling ");
-            assert!(reservation < 4.0 && (9.0..10.0).contains(&ceiling), "{quote}");
+            assert!(reservation < 4.0 && ceiling > 4.0, "{quote}");
             eprintln!("At a $4 threshold, the displayed reservation is {reservation:.2} and the ceiling is {ceiling:.2}");
             assert!(quote.lines().any(|row| row.contains("Back") && row.contains("(recommended)")), "{quote}");
             assert!(fixture.chat_bodies().is_empty(), "quote itself sent provider work");

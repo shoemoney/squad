@@ -2515,6 +2515,14 @@ fn guided_chain_price_review(preflight: &PendingPreflight) -> Result<(), RoomErr
     )
 }
 
+fn preflight_enter_runs(
+    view: &squad_tui::widgets::preflight::PreflightView,
+    free_roster: bool,
+    threshold: f64,
+) -> bool {
+    (!free_roster || view.approval_ceiling() == Some(0.0)) && view.enter_runs(threshold)
+}
+
 async fn approve(
     input: &mut Input,
     room: &RoomHandle,
@@ -2594,8 +2602,7 @@ async fn approve(
             say("Worst-case approval ceiling unavailable. Request a fresh quote before running.")?;
         }
     }
-    let explicit = (input.free_roster && ceiling != Some(0.0))
-        || !view.enter_runs(input.contest_threshold_usd);
+    let explicit = !preflight_enter_runs(&view, input.free_roster, input.contest_threshold_usd);
     let answer = input
         .menu(
             "Approve work",
@@ -3494,6 +3501,38 @@ async fn recover(
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn four_dollar_threshold_requires_explicit_approval_of_nine_dollar_ceiling() {
+        use super::*;
+        let plan = ContestPreflight {
+            kind: ContestKind::Tournament,
+            contest_id: ContestId::new(),
+            plan_id: PlanId::new(),
+            expires_at: "2027-01-01T00:00:00Z".parse().unwrap(),
+            estimate: DebateEstimate {
+                estimated_usd: 2.35,
+                reserved_usd: 3.52,
+                remaining_usd: 150.0,
+                model_calls: 9,
+            },
+            participants: vec![],
+            confirmation_required: false,
+            warning: None,
+            settings: serde_json::json!({"worstCaseUsd": 9.0, "rollingReservation": true}),
+        };
+        let mut view = squad_tui::widgets::preflight::PreflightView {
+            plan: PendingPreflight::Contest(plan),
+            pending: false,
+        };
+        assert!(!preflight_enter_runs(&view, false, 4.0));
+        assert!(preflight_enter_runs(&view, false, 9.0));
+        let PendingPreflight::Contest(plan) = &mut view.plan else {
+            unreachable!();
+        };
+        plan.confirmation_required = true;
+        assert!(!preflight_enter_runs(&view, false, 9.0));
+    }
+
     #[test]
     fn native_preview_preserves_subcent_precision() {
         assert_eq!(super::quote_money(0.0144), "0.0144");
