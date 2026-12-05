@@ -153,11 +153,12 @@ async fn execute<R: RoomApi>(
         let mut meta = SubmissionMeta::default();
         if args.quote.len() > 12 {
             output
-                .error(
+                .public_error(
                     Some(id),
                     ErrorCode::INVALID_REFERENCE,
-                    squad_protocol::parser::errors::Rule::TooManyQuotes.template(),
-                    false,
+                    &crate::failure::PublicCause::fixed(
+                        crate::failure::PublicPhrase::TooManyQuotes,
+                    ),
                 )
                 .map_err(io_error)?;
             return Ok(2);
@@ -169,13 +170,10 @@ async fn execute<R: RoomApi>(
                 .find(|record| u64::try_from(record.seq.get()).ok() == Some(*seq))
             else {
                 output
-                    .error(
+                    .public_error(
                         Some(id),
                         ErrorCode::INVALID_REFERENCE,
-                        &squad_protocol::parser::errors::Rule::QuoteUnavailable
-                            .template()
-                            .replace("{id}", &seq.to_string()),
-                        false,
+                        &crate::failure::PublicCause::missing_quote(*seq),
                     )
                     .map_err(io_error)?;
                 return Ok(2);

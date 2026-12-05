@@ -1155,7 +1155,16 @@ fn run(mut cli: Cli) -> Result<u8, CliFailure> {
                             });
                     }
                     let existing_review = args.confirm_question.is_some() || args.cancel_question.is_some();
-                    let exact_review = existing_review || args.message.trim() == "/ping" || ((args.yes || args.yes_paid) && !args.no_wait && !cli.force_ping);
+                    let ping = args.message.trim() == "/ping";
+                    if ping && args.no_wait {
+                        return Err(CliFailure::public(ErrorCode::INVALID_COMMAND, PublicCause::fixed(PublicPhrase::PingNoWait)));
+                    }
+                    use squad_protocol::parser::lexer::{TokenKind, tokenize};
+                    let contest = args.quote.is_empty() && !args.message.trim_start().starts_with('/')
+                        && tokenize(&args.message).is_ok_and(|tokens| tokens.iter().any(|token|
+                            matches!(&token.kind, TokenKind::Command(verb) if matches!(
+                                verb.as_str(), "tournament" | "forge" | "negative_nancy" | "blow_it_up"))));
+                    let exact_review = existing_review || ping || ((contest || args.yes || args.yes_paid) && !args.no_wait && !cli.force_ping);
                     if args.max_usd.is_some() || exact_review {
                         if cli.force_ping {return Err(CliFailure::public(ErrorCode::INVALID_COMMAND,PublicCause::fixed(PublicPhrase::BudgetPing)));}
                         let interrupt=tokio::signal::ctrl_c();tokio::pin!(interrupt);

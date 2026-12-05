@@ -63,11 +63,30 @@ pub(crate) async fn read(output: &mut Output<'_>) -> io::Result<Option<bool>> {
 }
 
 pub(crate) async fn read_question(output: &mut Output<'_>) -> io::Result<Option<bool>> {
-    read_with_prompt(
+    if output.json || output.quiet || !io::stdin().is_terminal() {
+        return Ok(None);
+    }
+    let raw = !crossterm::terminal::is_raw_mode_enabled()?;
+    if raw {
+        crossterm::terminal::enable_raw_mode()?;
+    }
+    struct RestoreTerminal(bool);
+    impl Drop for RestoreTerminal {
+        fn drop(&mut self) {
+            if self.0 {
+                let _ = crossterm::terminal::disable_raw_mode();
+            }
+        }
+    }
+    let _restore = RestoreTerminal(raw);
+    let answer = line(
         output,
-        "1. Cancel (recommended) [Enter/Esc]\n2. Approve this exact quote [y]\nChoice: ",
-    )
-    .await
+        "1. Cancel (recommended) [Enter/Esc]\r\n2. Approve this exact quote [2 or y, then Enter]\r\nChoice: ",
+        16,
+    ).await?;
+    Ok(Some(answer.is_some_and(|s| {
+        matches!(s.trim().to_ascii_lowercase().as_str(), "2" | "y" | "yes")
+    })))
 }
 
 async fn read_with_prompt(output: &mut Output<'_>, prompt: &str) -> io::Result<Option<bool>> {

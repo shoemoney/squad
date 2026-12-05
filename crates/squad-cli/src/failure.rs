@@ -18,7 +18,10 @@ pub enum PublicPhrase {
     PlanQuestionChanged,
     PlanPricingReview,
     PingQuestionReview,
-    ContestQuoteReview,
+    ApprovalQuoteRejected,
+    ContestDraftReview,
+    PingNoWait,
+    TooManyQuotes,
     QuoteCeiling,
     BudgetPing,
     DeleteConfirmation,
@@ -63,8 +66,17 @@ impl PublicPhrase {
             QuoteCeiling => {
                 "The exact quote exceeds the available --max-usd ceiling. Review a smaller request (recommended) or set a ceiling you can approve with --max-usd. Cancel: retain the session."
             }
-            ContestQuoteReview => {
-                "This contest needs approval for the shown maximum. Review and approve a fresh quote (recommended): repeat the same squad send command with --yes and the same --max-usd, if supplied. Cancel: keep the saved session."
+            ContestDraftReview => {
+                "This contest needs approval for the shown maximum. Run the printed command (recommended) to approve and send the saved draft. Cancel: keep the draft without running the contest."
+            }
+            ApprovalQuoteRejected => {
+                "The exact quote could not be approved. Review a fresh quote (recommended) or choose cheaper work. Cancel: retain the session."
+            }
+            PingNoWait => {
+                "Model checks cannot use --no-wait. Wait for the checks (recommended): squad send /ping. Cancel: leave the session without running checks."
+            }
+            TooManyQuotes => {
+                "At most 12 saved messages can be quoted. Remove extra --quote references (recommended), then retry. Cancel: keep the saved messages."
             }
             PingQuestionReview => {
                 "The model checks need approval for the shown maximum. Review a fresh quote and approve once (recommended): squad -r ping --yes. Cancel: keep the session without running these checks."
@@ -153,6 +165,7 @@ enum PublicFact {
     Configuration(crate::configuration_failure::ConfigurationFailure),
     Theme(crate::themes::ThemeFailure),
     QuestionReview(squad_protocol::EventId),
+    MissingQuote(u64),
 }
 #[derive(Clone, Debug)]
 /// Arbitrary diagnostics have no promotion constructor.
@@ -171,6 +184,9 @@ impl PublicCause {
     }
     pub fn question_review(run: squad_protocol::EventId) -> Self {
         Self(Box::new(PublicFact::QuestionReview(run)))
+    }
+    pub fn missing_quote(sequence: u64) -> Self {
+        Self(Box::new(PublicFact::MissingQuote(sequence)))
     }
     pub fn http(status: u16) -> Self {
         Self(Box::new(PublicFact::Http(status)))
@@ -217,6 +233,9 @@ impl PublicCause {
             }
             PublicFact::QuestionReview(run) => format!(
                 "This question needs approval for the shown maximum. From the same data directory and session, approve (recommended): squad -r send --confirm-question {run}. Cancel: squad -r send --cancel-question {run}. No work has started."
+            ),
+            PublicFact::MissingQuote(sequence) => format!(
+                "No saved message at sequence {sequence}. Find its sequence (recommended): squad -r export room. Then retry with the saved sequence in --quote. Cancel: leave the saved messages."
             ),
             PublicFact::Http(status) => format!(
                 "HTTP {status}: {}",

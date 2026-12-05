@@ -153,7 +153,7 @@ class Room:
         assert len(files) == 1, files
         return sqlite3.connect(files[0])
 
-    def confirm(self, *args, answer, code=0):
+    def confirm(self, *args, answer, code=0, expected_prompt=b'Type delete to confirm; Enter keeps it:'):
         """A real terminal on stdin/stderr, with the normal isolated process env."""
         self.artifact.verify()
         master, slave = pty.openpty()
@@ -166,7 +166,7 @@ class Room:
         selector = selectors.DefaultSelector();selector.register(master,selectors.EVENT_READ)
         try:
             if answer is not None:
-                while b'Type delete to confirm; Enter keeps it:' not in prompt:
+                while expected_prompt not in prompt:
                     assert time.monotonic() < deadline, ('confirmation prompt missing',bytes(prompt))
                     assert process.poll() is None, ('exited before confirmation',bytes(prompt))
                     if selector.select(.1):prompt.extend(os.read(master,65536))
@@ -1286,8 +1286,14 @@ def cost_admission(room):
             ('chain', ('run', 'plan', 'Design a durable queue'))]:
         child = room.fork(name, {'SQUAD_DEBATE_CONFIRM_USD': '0', 'SQUAD_PING': 'on'})
         start = len(room.traffic())
-        records = child.invoke(*args, '--max-usd', '0', '--json', code=6, json_output=True)
-        assert any(r['type'] == 'error' and r['error']['code'] in ('DAILY_MAX_REACHED', 'COST_UNKNOWN') for r in records), records
+        code = 6 if name == 'chain' else 8
+        records = child.invoke(*args, '--max-usd', '0', '--json', code=code, json_output=True)
+        error = next(r['error'] for r in records if r['type'] == 'error')
+        if name == 'chain':
+            assert error['code'] in ('DAILY_MAX_REACHED', 'COST_UNKNOWN'), error
+        else:
+            assert error['code'] == 'COST_EXCEEDED_APPROVAL', error
+            assert error['cause'] == 'approval_required' and '--max-usd' in error['message'], error
         assert not room.chat(start), 'a refused ceiling formed a generation request, including startup checks'
         with child.db() as db:
             assert db.execute('SELECT COUNT(*) FROM work').fetchone()[0] == 0
@@ -1310,7 +1316,7 @@ def cost_admission(room):
 
 @case('contest_receipt')
 def contest_receipt(room):
-    for name, amount, code in (('refused', '0', 6), ('approved', '200', 0)):
+    for name, amount, code in (('refused', '0', 8), ('approved', '200', 0)):
         child = room.fork(name, {'SQUAD_DEBATE_CONFIRM_USD': '0'})
         start = len(room.traffic())
         records = child.invoke('send', '@all $tournament Design a bounded queue',
@@ -1325,9 +1331,41 @@ def contest_receipt(room):
             assert room.chat(start) and work
             assert any(r['type'] == 'usage.total' and r['calls'] > 0 for r in records)
 
+    draft = "@all $tournament preserve this unique input line\n  and its spacing λ\n"
+    child = room.fork('draft')
+    start = len(room.traffic())
+    records = child.invoke('send', '--file', '-', '--json', code=8, stdin=draft, json_output=True)
+    saved = next(r for r in records if r['type'] == 'contest.draft.saved')
+    path = Path(saved['draftPath'])
+    assert path.read_text() == draft and path.stat().st_mode & 0o777 == 0o600
+    assert records[-1]['error']['cause'] == 'approval_required'
+    assert '--max-usd' not in records[-1]['error']['message']
+    assert not room.chat(start)
+    with child.db() as db:
+        assert db.execute('SELECT COUNT(*) FROM work').fetchone()[0] == 0
+    import shlex
+    command = shlex.split(saved['resumeCommand'])
+    assert command[:2] == ['squad', '--data-dir']
+    child.invoke(*command[3:], '--json', json_output=True)
+    assert room.chat(start)
+
+    cancelled = room.fork('cancelled-draft')
+    start = len(room.traffic())
+    result = cancelled.confirm('send', draft, answer='\r', expected_prompt=b'Choice: ')
+    files = list(cancelled.data.glob('sessions/*/contest-draft-*.txt'))
+    assert len(files) == 1 and files[0].read_text() == draft
+    assert '--file' in result['stdout'] and '--yes' in result['stdout']
+    assert not room.chat(start)
+
 
 @case('ping_review')
 def ping_review(room):
+    no_wait = room.fork('no-wait', {'SQUAD_CONFIRM_USD': '200'})
+    start = len(room.traffic())
+    rows = no_wait.invoke('send', '/ping', '--no-wait', '--json', code=2, json_output=True)
+    assert rows[-1]['error']['cause'] == 'usage'
+    assert 'squad send /ping' in rows[-1]['error']['message']
+    assert not room.chat(start)
     for name, args, ceiling, exit_code in (
         ('refused', ('ping',), '0', 8),
         ('approved', ('ping', '--yes'), '0', 0),
@@ -1374,6 +1412,30 @@ def question_review(room):
             assert any(record['type'] == 'question.cancelled'
                        and record['runId'] == quote['runId'] for record in records), records
             assert not room.chat(start), 'cancelling a review dispatched work'
+
+    for name, answer, approved in [('number', '2\r', True), ('enter', '\r', False),
+                                   ('escape', '\x1b', False)]:
+        child = room.fork(name, {'SQUAD_CONFIRM_USD': '0'})
+        start = len(room.traffic())
+        output = child.confirm('send', '@member0 Question with a terminal review',
+                               answer=answer, expected_prompt=b'Choice: ')
+        assert '2. Approve this exact quote' in output['stderr']
+        posts = room.chat(start)
+        assert len(posts) == int(approved), (name, posts)
+
+    for option, expected in [(','.join(map(str, range(1, 14))), 'At most 12'),
+                             ('999999', 'No saved message at sequence 999999')]:
+        for machine in (False, True):
+            child = room.fork(f'quote-{option[:3]}-{machine}')
+            flags = ['--json'] if machine else []
+            result = child.invoke('send', '@member0 Quote a saved message', '--quote', option,
+                                  *flags, code=2, json_output=machine)
+            if machine:
+                assert result[-1]['error']['cause'] == 'usage'
+                message = result[-1]['error']['message']
+            else:
+                message = result.stderr
+            assert expected in message, message
 
 
 import semantic_cases

@@ -269,6 +269,79 @@ fn literal_contest_preview(request: &Request) -> Option<Request> {
     })
 }
 
+fn approval_refusal(
+    output: &mut Output<'_>,
+    request_id: Option<EventId>,
+    caller_ceiling: bool,
+) -> Result<Admission, RoomError> {
+    use crate::failure::{PublicCause, PublicPhrase};
+    let code = ErrorCode::COST_EXCEEDED_APPROVAL;
+    let phrase = if caller_ceiling {
+        PublicPhrase::QuoteCeiling
+    } else {
+        PublicPhrase::ApprovalQuoteRejected
+    };
+    output
+        .public_error(request_id, code, &PublicCause::fixed(phrase))
+        .map_err(io_error)?;
+    Ok(Admission::Stopped(crate::explain::exit_code(code)))
+}
+
+fn save_contest_draft(
+    room: &DeferredRoom,
+    args: &Send,
+    run_id: EventId,
+    maximum_micros: u64,
+) -> Result<(std::path::PathBuf, String), RoomError> {
+    use std::io::Write;
+    let session = room.config.data_dir.canonicalize().map_err(io_error)?;
+    let session_id = session
+        .file_name()
+        .and_then(|name| name.to_str())
+        .and_then(|name| uuid::Uuid::parse_str(name).ok())
+        .ok_or_else(|| {
+            error(
+                ErrorCode::INVALID_STATE_TRANSITION,
+                "Cannot locate the saved session.",
+            )
+        })?;
+    let root = session
+        .parent()
+        .and_then(std::path::Path::parent)
+        .ok_or_else(|| {
+            error(
+                ErrorCode::INVALID_STATE_TRANSITION,
+                "Cannot locate the data directory.",
+            )
+        })?;
+    let path = session.join(format!("contest-draft-{run_id}.txt"));
+    let mut options = std::fs::OpenOptions::new();
+    options.write(true).create_new(true);
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::OpenOptionsExt;
+        options.mode(0o600);
+    }
+    let mut file = options.open(&path).map_err(io_error)?;
+    file.write_all(args.message.as_bytes())
+        .and_then(|()| file.sync_all())
+        .map_err(io_error)?;
+    squad_store::document::sync_parent(&path).map_err(io_error)?;
+    let quote_path =
+        |path: &std::path::Path| format!("'{}'", path.to_string_lossy().replace("'", "'\\''"));
+    let mut command = format!(
+        "squad --data-dir {} -r {session_id} send --file {} --yes --max-usd {}.{:06}",
+        quote_path(root),
+        quote_path(&path),
+        maximum_micros / 1_000_000,
+        maximum_micros % 1_000_000
+    );
+    if let Some(tokens) = args.tournament_entry_tokens {
+        command.push_str(&format!(" --tournament-entry-tokens {tokens}"));
+    }
+    Ok((path, command))
+}
+
 async fn submit_contest_review(
     room: &DeferredRoom,
     preview: Request,
@@ -283,15 +356,7 @@ async fn submit_contest_review(
     let quote = match room.room.quote_contest(preview, ceiling).await {
         Ok(quote) => quote,
         Err(error) if error.code == ErrorCode::COST_EXCEEDED_APPROVAL => {
-            let code = ErrorCode::DAILY_MAX_REACHED;
-            output
-                .public_error(
-                    None,
-                    code,
-                    &crate::failure::PublicCause::fixed(crate::failure::PublicPhrase::QuoteCeiling),
-                )
-                .map_err(io_error)?;
-            return Ok(Admission::Stopped(crate::explain::exit_code(code)));
+            return approval_refusal(output, None, ceiling.is_some());
         }
         Err(error) => return Err(crate::adapter::error(error)),
     };
@@ -312,12 +377,27 @@ async fn submit_contest_review(
         .map_err(io_error)?;
     }
     output.stdout.flush().map_err(io_error)?;
+    let mut draft = None;
     if micros > 0 && !(args.yes || args.yes_paid || ceiling.is_some()) {
+        let (path, command) = save_contest_draft(room, args, quote.run_id, micros)?;
+        if output.json {
+            output
+                .record(
+                    json!({"type":"contest.draft.saved","requestId":quote.run_id,
+                "draftPath":path,"resumeCommand":command}),
+                )
+                .map_err(io_error)?;
+        } else {
+            writeln!(output.stdout,
+                "Contest draft saved. Review and approve a fresh quote with the current settings: {command}")
+                .map_err(io_error)?;
+        }
+        output.stdout.flush().map_err(io_error)?;
         match crate::confirmation::read_question(output)
             .await
             .map_err(io_error)?
         {
-            Some(true) => {}
+            Some(true) => draft = Some(path),
             Some(false) => return Ok(Admission::Stopped(0)),
             None => {
                 let code = ErrorCode::COST_EXCEEDED_APPROVAL;
@@ -326,7 +406,7 @@ async fn submit_contest_review(
                         Some(quote.run_id),
                         code,
                         &crate::failure::PublicCause::fixed(
-                            crate::failure::PublicPhrase::ContestQuoteReview,
+                            crate::failure::PublicPhrase::ContestDraftReview,
                         ),
                     )
                     .map_err(io_error)?;
@@ -336,6 +416,9 @@ async fn submit_contest_review(
     }
     let result = room.room.confirm_contest_quote(quote.receipt_id).await;
     if matches!(result, RequestResult::Accepted { .. }) {
+        if let Some(path) = draft {
+            let _ = std::fs::remove_file(path);
+        }
         room.gate.allow(None);
     }
     Ok(Admission::submitted(result))
@@ -347,6 +430,9 @@ pub async fn bounded_send(
     args: &Send,
     output: &mut Output<'_>,
 ) -> Result<Admission, RoomError> {
+    if args.no_wait {
+        return Ok(Admission::submitted(room.submit_commit_only(request).await));
+    }
     if let Some(preview) = literal_contest_preview(&request) {
         if !room.gate.idle()? {
             return Err(error(
@@ -435,19 +521,10 @@ pub async fn bounded_send(
             },
         )
         .await;
-    if ceiling_micros.is_some()
-        && let RequestResult::Rejected { request_id, error } = &result
+    if let RequestResult::Rejected { request_id, error } = &result
         && error.code == ErrorCode::COST_EXCEEDED_APPROVAL
     {
-        let code = ErrorCode::DAILY_MAX_REACHED;
-        output
-            .public_error(
-                Some(*request_id),
-                code,
-                &crate::failure::PublicCause::fixed(crate::failure::PublicPhrase::QuoteCeiling),
-            )
-            .map_err(io_error)?;
-        return Ok(Admission::Stopped(crate::explain::exit_code(code)));
+        return approval_refusal(output, Some(*request_id), ceiling_micros.is_some());
     }
     if matches!(result, RequestResult::Accepted { .. }) {
         room.gate.allow(None);
@@ -510,6 +587,40 @@ async fn bounded_mode(
                     .await;
             }
             decision.map(|_| Admission::Stopped(0))
+        }
+    }
+}
+
+#[cfg(test)]
+mod quote_refusal_tests {
+    use super::*;
+
+    #[test]
+    fn approval_refusal_keeps_its_code_with_or_without_caller_ceiling() {
+        for caller_ceiling in [false, true] {
+            let mut stdout = Vec::new();
+            let mut stderr = Vec::new();
+            let mut output = Output {
+                json: true,
+                quiet: false,
+                stdout: &mut stdout,
+                stderr: &mut stderr,
+            };
+            assert!(matches!(
+                approval_refusal(&mut output, None, caller_ceiling).unwrap(),
+                Admission::Stopped(8)
+            ));
+            let record: Value = serde_json::from_slice(&stdout).unwrap();
+            assert_eq!(record["error"]["code"], "COST_EXCEEDED_APPROVAL");
+            assert_eq!(record["error"]["cause"], "approval_required");
+            assert_eq!(
+                record["error"]["message"]
+                    .as_str()
+                    .unwrap()
+                    .contains("--max-usd"),
+                caller_ceiling
+            );
+            assert!(stderr.is_empty());
         }
     }
 }

@@ -26,6 +26,9 @@ All notable changes to Squad will be documented in this file, following
 
 - Pause capped plan Question reviews when the saved quote or its receipt exceeds the remaining chain ceiling. Resuming a plan can lower its saved ceiling.
 
+- Save unapproved contest drafts in the session and print a command to approve and run them. Honor numbered Question review choices and preserve the recommended cancellation default.
+- Refuse `send /ping --no-wait` before model checks. Distinguish missing quote sequences, the 12-reference limit, and approval refusals from daily budget exhaustion.
+
 Changes since v0.9.0-beta.1.
 
 - **Added:** `squad ping` checks model reachability. For paid checks above the configured threshold, `--yes` approves one displayed quote.
