@@ -8,6 +8,8 @@ All notable changes to Squad will be documented in this file, following
 
 Changes since v0.9.0-beta.1.
 
+- **Fixed:** Terminal work releases its unused generation reservation while retaining the possible charge for a request already sent.
+
 - **Fixed:** Native sends use the billing day assigned at Start for daily limits and settlement.
 
 - **Added:** Tournament and direct-review admission can preview the whole-run maximum and confirm the exact quote once by receipt.
