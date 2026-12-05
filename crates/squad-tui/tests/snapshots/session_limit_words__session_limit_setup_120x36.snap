@@ -8,8 +8,8 @@ expression: visible
 │ > Free scan: $0.00 (Enter/f Check free models) (recommended; no charge)                                              │
 │                                                                                                                      │
 │ a  Optional paid scan (billed)                                                                                       │
-│ Paid option only: about $0.10 at most. Session limit: $5.00.                                                         │
-│ Applies to this session only; resets each local calendar day. New sessions have separate ledgers.                    │
+│ Paid option only: about $0.10 at most. Session limit: $5.00. Applies to this session only; resets each local         │
+│ calendar day. New sessions have separate ledgers.                                                                    │
 │ Change session limit: quit, then run SQUAD_DAILY_MAX_USD=5 squad.                                                    │
 │                                                                                                                      │
 │ No paid model is called unless you choose a.                                                                         │

@@ -4,10 +4,10 @@ expression: normalize(text)
 ---
 ┌Saved data upgraded───────────────────────────────────────────────────────────┐
 │Session upgraded from saved-data version 27 to 28. Recovery copy:             │
-│"/SESSION/long-directory-na│
-│me/long-directory-name/long-directory-name/long-directory-name/long-directory-│
-│name/long-directory-name/long-directory-name/long-directory-name/long-director│
-│y-name/RECOVERY.db".                           │
+│"/SESSION/long-directory-name/long-directory-name/long-directory-name/l│
+│ong-directory-name/long-directory-name/long-directory-name/long-directory-name│
+│/long-directory-name/long-directory-name/RECOVERY.db".                        │
+│                                                                              │
 │                                                                              │
 │                                                                              │
 │                                                                              │

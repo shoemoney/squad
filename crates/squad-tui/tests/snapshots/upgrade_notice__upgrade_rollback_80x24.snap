@@ -4,10 +4,9 @@ expression: "normalize(render(&screen, w, h))"
 ---
 ┌Saved data upgraded───────────────────────────────────────────────────────────┐
 │Session upgraded from saved-data version 27 to 28. Recovery copy:             │
-│"/SESSION/long-directory-na│
-│me/long-directory-name/long-directory-name/long-directory-name/long-directory-│
-│name/long-directory-name/long-directory-name/long-directory-name/long-director│
-│y-name/RECOVERY.db".                           │
+│"/SESSION/long-directory-name/long-directory-name/long-directory-name/l│
+│ong-directory-name/long-directory-name/long-directory-name/long-directory-name│
+│/long-directory-name/long-directory-name/RECOVERY.db".                        │
 │1. Close every Squad process, including MCP servers.                          │
 │2. Keep the full upgraded data directory unchanged for later results and      │
 │billing reconciliation; copy it to a separate data directory for rollback.    │
@@ -19,6 +18,7 @@ expression: "normalize(render(&screen, w, h))"
 │--data-dir /absolute/path/to/rollback-data -r <session-id>. Version 26 copies │
 │support the beta; version 27 copies require a version-27-compatible build.    │
 │Changes after the snapshot are absent from the restored session.              │
+│                                                                              │
 │                                                                              │
 │                                                                              │
 │                                                                              │
