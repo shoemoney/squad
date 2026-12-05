@@ -513,12 +513,18 @@ async fn delayed_failed_receipt_releases_its_hold_without_another_completion() {
         f.scalar("SELECT SUM(spent_micros) FROM spend_daily"),
         14_000
     );
-    assert_eq!(
-        f.scalar(
-            "SELECT COUNT(*) FROM attempts WHERE outcome='failed' AND reported_cost_micros=14000"
-        ),
-        1
-    );
+    let observed: (String, i64, i64, String) = f
+        .db()
+        .query_row(
+            "SELECT a.outcome,a.reported_cost_micros,a.unresolved,s.state
+         FROM attempts a JOIN admission_starts s
+            ON s.generation_work_id=a.work_id AND s.generation_attempt=a.attempt
+         WHERE a.work_id=? AND a.attempt=?",
+            rusqlite::params![original.0, original.1],
+            |row| Ok((row.get(0)?, row.get(1)?, row.get(2)?, row.get(3)?)),
+        )
+        .unwrap();
+    assert_eq!(observed, ("failed".into(), 14_000, 0, "settled".into()));
     assert_eq!(provider.count() + f.fake.captured_bodies().await.len(), 1);
     assert_eq!(
         f.db()

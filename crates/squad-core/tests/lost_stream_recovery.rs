@@ -131,6 +131,10 @@ async fn assert_idless_partial_stream_is_parked(fail_classification: bool) {
         .count();
     assert_eq!(first, 1, "one accepted incomplete HTTP request");
     room.shutdown().await.unwrap();
+    if fail_classification {
+        db.execute_batch("DROP TRIGGER fail_terminal_failure_witness")
+            .unwrap();
+    }
     let reopened = f.open(OpenMode::Interactive).await;
     tokio::time::sleep(Duration::from_millis(100)).await;
     reopened.shutdown().await.unwrap();

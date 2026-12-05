@@ -874,7 +874,9 @@ async fn mixed_ordinary_message_waits_for_one_complete_quote() {
     let contest = seed_held_debate(&f);
     let body = "@all one member is held and another is immediately ready";
     let before = counts(&f.db());
-    let outcome = router.process(f.request(body), None).unwrap();
+    let request = f.request(body);
+    let id = squad_core::router::request_id(&request);
+    let outcome = router.process(request, None).unwrap();
     let RequestResult::Rejected { error, .. } = outcome.result else {
         panic!("expected whole-message refusal: {:?}", outcome.result);
     };
@@ -889,7 +891,19 @@ async fn mixed_ordinary_message_waits_for_one_complete_quote() {
         options[0].label,
         "Wait until the contest ends, then send (recommended)"
     );
-    assert_eq!(options[0].draft.as_deref(), Some(body));
+    let receipt: String = f
+        .db()
+        .query_row(
+            "SELECT result_json FROM receipts WHERE request_id=?",
+            [id.to_string()],
+            |row| row.get(0),
+        )
+        .unwrap();
+    assert!(
+        !receipt.contains(body),
+        "the refusal can suggest waiting without saving the user's local draft"
+    );
+    assert!(options[0].draft.is_none());
     assert_eq!(options[1].action, RecoveryAction::Cancel);
     assert_eq!(counts(&f.db()), before);
     assert_eq!(f.scalar("SELECT COUNT(*) FROM work"), 0);

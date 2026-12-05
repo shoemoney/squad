@@ -990,13 +990,16 @@ async fn stop_fences_started_work_and_preserves_its_unknown_charge() {
                     .get::<_, i64>(0))?,
                 1
             );
+            let pool: (i64, i64) = db.query_row(
+                "SELECT COUNT(*),COALESCE(SUM(amount_micros),0) FROM reservations
+                 WHERE work_id IS NULL AND contest_id=?",
+                [contest.to_string()],
+                |row| Ok((row.get(0)?, row.get(1)?)),
+            )?;
             assert_eq!(
-                db.query_row(
-                    "SELECT COUNT(*) FROM reservations WHERE work_id IS NULL",
-                    [],
-                    |r| r.get::<_, i64>(0)
-                )?,
-                0
+                pool,
+                (1, 0),
+                "the original plan identity remains with no unused cash"
             );
             Ok(())
         })

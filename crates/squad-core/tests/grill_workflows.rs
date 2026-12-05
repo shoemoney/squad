@@ -996,7 +996,9 @@ async fn stop_fences_inflight_floor_and_releases_hold() {
     send(&f, &room, "@member0 $grill").await;
     f.wait(|| calls(&f, "grill.question") == 1).await;
     let later = send(&f, &room, "@member2 Later ordinary request").await;
-    assert!(matches!(later, RequestResult::Accepted { .. }), "{later:?}");
+    assert!(matches!(later, RequestResult::Rejected { error, .. }
+        if error.code == ErrorCode::DEBATE_BUSY
+            && error.recovery.as_ref().is_some_and(|r| r.details["deferredRecipients"] == true)));
     let held: i64 = f
         .db()
         .query_row(
@@ -1005,7 +1007,7 @@ async fn stop_fences_inflight_floor_and_releases_hold() {
             |r| r.get(0),
         )
         .unwrap();
-    assert_eq!(held, 1);
+    assert_eq!(held, 0);
     let result = room
         .submit(Request::Stop {
             request_id: EventId::new(),
@@ -1017,6 +1019,8 @@ async fn stop_fences_inflight_floor_and_releases_hold() {
         "{result:?}"
     );
     assert_eq!(status(&f), "STOPPED");
+    let later = send(&f, &room, "@member2 Later ordinary request").await;
+    assert!(matches!(later, RequestResult::Accepted { .. }), "{later:?}");
     f.wait(|| f.count("message.final") == 2).await;
     tokio::time::sleep(Duration::from_millis(2200)).await;
     assert_eq!(f.count("grill.pass"), 0);

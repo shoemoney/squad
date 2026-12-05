@@ -307,8 +307,12 @@ async fn tournament_stop_fences_judge_releases_holds_and_clear_removes_trophies(
     let room = f.open(OpenMode::Interactive).await;
     room.submit(request(&f.config, COMMAND)).await;
     f.wait(|| f.count("tournament.entry") == 3).await;
-    room.submit(request(&f.config, "@member0 ordinary held canary"))
+    let held = room
+        .submit(request(&f.config, "@member0 ordinary held canary"))
         .await;
+    assert!(matches!(held, RequestResult::Rejected { error, .. }
+        if error.code == ErrorCode::DEBATE_BUSY
+            && error.recovery.as_ref().is_some_and(|r| r.details["deferredRecipients"] == true)));
     assert_eq!(
         f.db()
             .query_row(
@@ -331,6 +335,13 @@ async fn tournament_stop_fences_judge_releases_holds_and_clear_removes_trophies(
     );
     assert!(f.terminal("STOPPED"));
     assert_eq!(f.count("tournament.champion"), 0);
+    let resumed = room
+        .submit(request(&f.config, "@member0 ordinary held canary"))
+        .await;
+    assert!(
+        matches!(resumed, RequestResult::Accepted { .. }),
+        "{resumed:?}"
+    );
     f.wait(|| f.count("message.final") == 1).await;
     room.submit(Request::Clear {
         request_id: EventId::new(),
@@ -1045,8 +1056,12 @@ async fn tournament_drains_earlier_work_holds_later_input_and_excludes_nonentran
     .await;
     assert!(f.terminal("WAITING_FOR_ENTRANTS"));
     assert_eq!(f.count("tournament.entry"), 0);
-    room.submit(request(&f.config, "@member2 LATER_HELD_INPUT"))
+    let held = room
+        .submit(request(&f.config, "@member2 LATER_HELD_INPUT"))
         .await;
+    assert!(matches!(held, RequestResult::Rejected { error, .. }
+        if error.code == ErrorCode::DEBATE_BUSY
+            && error.recovery.as_ref().is_some_and(|r| r.details["deferredRecipients"] == true)));
     assert_eq!(
         f.db()
             .query_row(
@@ -1075,6 +1090,14 @@ async fn tournament_drains_earlier_work_holds_later_input_and_excludes_nonentran
             }
         ),
         "{blocked:?}"
+    );
+    f.wait(|| f.terminal("COMPLETE")).await;
+    let resumed = room
+        .submit(request(&f.config, "@member2 LATER_HELD_INPUT"))
+        .await;
+    assert!(
+        matches!(resumed, RequestResult::Accepted { .. }),
+        "{resumed:?}"
     );
     f.wait(|| f.terminal("COMPLETE") && f.count("message.final") == 2)
         .await;

@@ -547,8 +547,10 @@ async fn named_executor_is_removed_and_stop_fences_work() {
     let held = room
         .submit(request(&f.config, "@member1 follow up after tune"))
         .await;
-    assert!(matches!(held, RequestResult::Accepted { .. }));
-    assert!(f.db().query_row("SELECT EXISTS(SELECT 1 FROM work WHERE kind='reply' AND held_by_contest_id=? AND runnable=0)",[id.clone()],|r|r.get::<_,bool>(0)).unwrap());
+    assert!(matches!(held, RequestResult::Rejected { error, .. }
+        if error.code == ErrorCode::DEBATE_BUSY
+            && error.recovery.as_ref().is_some_and(|r| r.details["deferredRecipients"] == true)));
+    assert!(!f.db().query_row("SELECT EXISTS(SELECT 1 FROM work WHERE kind='reply' AND held_by_contest_id=? AND runnable=0)",[id.clone()],|r|r.get::<_,bool>(0)).unwrap());
     let _ = room.submit(request(&f.config, "/stop")).await;
     f.wait(|| {
         f.db()
@@ -561,6 +563,13 @@ async fn named_executor_is_removed_and_stop_fences_work() {
             .unwrap()
             .state,
         TuneStatus::Stopped
+    );
+    let resumed = room
+        .submit(request(&f.config, "@member1 follow up after tune"))
+        .await;
+    assert!(
+        matches!(resumed, RequestResult::Accepted { .. }),
+        "{resumed:?}"
     );
     room.shutdown().await.unwrap();
     f.assert_ledger();
