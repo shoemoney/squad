@@ -1823,11 +1823,9 @@ impl App {
             return false;
         }
         if self.now_what.confirmation.is_some()
-            && self
-                .now_what
-                .quoted_cost
-                .as_ref()
-                .is_some_and(|cost| cost.estimated_usd > self.confirmation_limit_usd)
+            && self.now_what.quoted_cost.as_ref().is_some_and(|cost| {
+                !crate::paid_disclosure::within_limit(cost, self.confirmation_limit_usd)
+            })
             && key.code == KeyCode::Enter
         {
             self.choose_now_what(Action::Back);

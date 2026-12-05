@@ -996,11 +996,11 @@ impl App {
                     if over_limit {
                         menu.title.push(if !self.confirmation_limit_usd.is_finite() || self.confirmation_limit_usd <= 0. {
                             "No confirmation limit is set. Enter goes back; Y explicitly approves.".into()
-                        } else if estimate.estimated_usd > self.confirmation_limit_usd {
+                        } else if estimate.reserved_usd > self.confirmation_limit_usd {
                             {
-                                let [estimate_display,limit_display]=squad_protocol::human_money::compare_usd((estimate.estimated_usd,MoneyRounding::Nearest),(self.confirmation_limit_usd,MoneyRounding::Up));
-                                if estimate_display != human_usd(estimate.estimated_usd,MoneyRounding::Nearest) || limit_display != human_usd(self.confirmation_limit_usd,MoneyRounding::Up) {
-                                    format!("Approval needs Y: estimate {estimate_display} is above your {limit_display} confirmation limit.")
+                                let [estimate_display,limit_display]=squad_protocol::human_money::compare_usd((estimate.reserved_usd,MoneyRounding::Up),(self.confirmation_limit_usd,MoneyRounding::Up));
+                                if estimate_display != human_usd(estimate.reserved_usd,MoneyRounding::Up) || limit_display != human_usd(self.confirmation_limit_usd,MoneyRounding::Up) {
+                                    format!("Approval needs Y: ceiling {estimate_display} is above your {limit_display} confirmation limit.")
                                 } else { format!("Approval needs Y: above your {limit_display} confirmation limit.") }
                             }
                         } else {

@@ -213,7 +213,7 @@ pub(crate) fn within_limit(cost: &squad_protocol::DebateEstimate, limit: f64) ->
     limit.is_finite()
         && limit > 0.
         && cost_is_valid(cost)
-        && cost.estimated_usd <= limit
+        && cost.reserved_usd <= limit
         && cost.reserved_usd <= cost.remaining_usd
 }
 impl App {

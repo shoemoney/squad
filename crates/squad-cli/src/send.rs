@@ -236,7 +236,11 @@ async fn execute<R: RoomApi>(
     let request_id = loop {
         match result {
             RequestResult::Rejected { request_id, error } => {
-                if let Some(reset) = squad_protocol::free_quota::reset(&error) {
+                if squad_protocol::free_quota::is_allowance_refusal(&error) {
+                    let reset = squad_protocol::free_quota::reset_at(
+                        &error,
+                        squad_protocol::free_quota::now().timestamp_millis(),
+                    );
                     output
                         .free_quota(request_id, &error, reset)
                         .map_err(io_error)?;
@@ -468,7 +472,7 @@ async fn execute<R: RoomApi>(
                                 {"id":"cancel","label":"Cancel and keep the saved session"}
                             ]
                         })).map_err(io_error)?;
-                    } else {
+                    } else if !output.quiet {
                         writeln!(
                             output.stderr,
                             "{}",
@@ -478,11 +482,12 @@ async fn execute<R: RoomApi>(
                     }
                 }
                 if let Some(error) = event_error
-                    && let Some(reset) = squad_protocol::free_quota::reset_at(
+                    && squad_protocol::free_quota::is_allowance_refusal(error)
+                {
+                    let reset = squad_protocol::free_quota::reset_at(
                         error,
                         event.commit.accepted_at.timestamp_millis(),
-                    )
-                {
+                    );
                     output
                         .free_quota(request_id, error, reset)
                         .map_err(io_error)?;

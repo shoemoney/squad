@@ -269,35 +269,31 @@ fn d_shaped_nancy_quote_continue_is_the_only_stage_approval_at_size(size: (u16, 
     let [estimate_micros, reserve_micros, remaining_micros] =
         prices.map(|amount| (amount * 1_000_000.0).round() as i64);
     assert_eq!((estimate_micros + 5_000) / 10_000, 69);
-    assert_eq!((reserve_micros + 9_999) / 10_000, 619);
+    assert_eq!((reserve_micros + 9_999) / 10_000, 634);
     assert_eq!(remaining_micros / 10_000, 1_884);
-    let frame = assert_prices_drawn(&mut app, size, ["$0.69", "$6.19", "$18.84"]);
+    let frame = assert_prices_drawn(&mut app, size, ["$0.69", "$6.34", "$18.84"]);
     assert!(
         frame.lines().any(|line| {
-            line.contains("Likely $0.69; at most $6.19") && line.contains("$18.84")
+            line.contains("Likely $0.69; at most $6.34") && line.contains("$18.84")
         }),
         "estimate, ceiling and remainder must retain their meanings: {frame}"
     );
     assert_eq!(app.confirmation_limit_usd, 2.0);
-    assert_eq!(app.now_what.menu.as_ref().unwrap().selected, 0);
+    assert_eq!(app.now_what.menu.as_ref().unwrap().selected, 1);
     assert!(
-        frame.lines().any(|line| {
-            line.contains("Run this step")
-                && line.contains("at most $6.19")
-                && line.contains("(recommended)")
-        }),
-        "the inherited estimate-based policy currently recommends Run: {frame}"
+        frame
+            .lines()
+            .any(|line| line.contains("Back") && line.contains("(recommended)")),
+        "{frame}"
     );
-    // This inherited default follows the estimate, not the ceiling. The
-    // one-admission batch will intentionally change it to Back for this quote.
     app.handle(
-        Event::Key(KeyEvent::new(KeyCode::Enter, KeyModifiers::NONE)),
+        Event::Key(KeyEvent::new(KeyCode::Char('y'), KeyModifiers::NONE)),
         Duration::ZERO,
     );
     let approved = app
         .pending
         .take()
-        .expect("Enter must explicitly approve the displayed stage");
+        .expect("the printed key approves the displayed stage");
     let Request::FollowupApprove {
         quote_request_id,
         fingerprint,

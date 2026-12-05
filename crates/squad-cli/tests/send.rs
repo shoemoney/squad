@@ -853,10 +853,27 @@ async fn human_usage_and_verbose_hide_records_while_json_retains_them() {
 
 #[tokio::test]
 async fn account_quota_mid_mode_keeps_completed_output_and_exits_seven_once() {
-    for (json_output, quiet) in [(false, false), (true, false), (false, true), (true, true)] {
+    for (json_output, quiet, valid_reset) in [
+        (false, false, true),
+        (true, false, true),
+        (false, true, true),
+        (true, true, true),
+        (false, false, false),
+        (true, false, false),
+        (false, true, false),
+        (true, true, false),
+    ] {
+        let reset_ms = if valid_reset {
+            "2026-11-24T01:00:00Z"
+                .parse::<DateTime>()
+                .unwrap()
+                .timestamp_millis()
+        } else {
+            4102444800000_i64
+        };
         let room = FakeRoom::default();
         room.progress.set(Progress::Running);
-        let raw = json!({"error":{"code":429,"message":"Rate limit exceeded: free-models-per-day-high-balance.","metadata":{"limit_source":"openrouter_free_tier_daily","headers":{"X-RateLimit-Remaining":"0","X-RateLimit-Reset":"4102444800000"}}}}).to_string();
+        let raw = json!({"error":{"code":429,"message":"Rate limit exceeded: free-models-per-day-high-balance.","metadata":{"limit_source":"openrouter_free_tier_daily","headers":{"X-RateLimit-Remaining":"0","X-RateLimit-Reset":reset_ms.to_string()}}}}).to_string();
         room.emitted.borrow_mut().extend([
             reply(2, "Accepted matrix is retained."),
             event(3, "work.state", json!({"workId":ID,"triggerEventId":ID,"target":"alpha","contextId":"member:alpha","attempt":1,"status":"failed","error":{"code":"RATE_LIMITED","text":"Account quota exhausted","retryable":false,"providerStatus":429,"providerMessage":raw}})),
@@ -894,14 +911,23 @@ async fn account_quota_mid_mode_keeps_completed_output_and_exits_seven_once() {
             assert_eq!(error["error"]["code"], "RATE_LIMITED");
             assert_eq!(error["error"]["retryable"], false);
             assert_eq!(error["error"]["resumeCommand"], "squad -r");
-            assert_eq!(
-                chrono::DateTime::parse_from_rfc3339(
-                    error["error"]["quotaResetAt"].as_str().unwrap()
-                )
-                .unwrap()
-                .timestamp_millis(),
-                4102444800000
-            );
+            if valid_reset {
+                assert_eq!(
+                    chrono::DateTime::parse_from_rfc3339(
+                        error["error"]["quotaResetAt"].as_str().unwrap()
+                    )
+                    .unwrap()
+                    .timestamp_millis(),
+                    reset_ms,
+                );
+            } else {
+                assert!(error["error"]["quotaResetAt"].is_null());
+                assert!(
+                    records
+                        .iter()
+                        .any(|record| record["code"] == "FREE_QUOTA_RESET_IGNORED")
+                );
+            }
             assert!(output.contains("Accepted matrix is retained."));
         } else if quiet {
             assert!(output.is_empty() && errors.is_empty(), "{output} {errors}");
@@ -913,7 +939,9 @@ async fn account_quota_mid_mode_keeps_completed_output_and_exits_seven_once() {
                     .count(),
                 1
             );
-            assert!(errors.contains("Resets") && errors.contains("resume this session"));
+            assert!(errors.contains("resume this session"));
+            assert_eq!(errors.contains("Resets"), valid_reset);
+            assert_eq!(errors.contains("ignored an implausible"), !valid_reset);
             assert!(!errors.contains("failed; no result"), "{errors}");
         }
     }

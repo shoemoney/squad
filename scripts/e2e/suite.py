@@ -933,6 +933,8 @@ def verbs(room):
 
 @case('settings')
 def settings(room):
+    confirmation = room.invoke('doctor', '--env', env={'SQUAD_CONFIRM_USD': '0.5000009'})
+    assert 'SQUAD_CONFIRM_USD: effective 0.5; source process environment' in confirmation.stdout
     room.invoke('send', '@member0 seed', '--json', json_output=True)
     seeds = {'ROUNDS': (1, 20), 'GRILL_ROUNDS': (1, 10), 'CENSUS_PASSES': (1, 5),
              'NEGOTIATE_ROUNDS': (1, 6), 'READBACK_ROUNDS': (1, 4), 'DEBUG_ROUNDS': (1, 6),

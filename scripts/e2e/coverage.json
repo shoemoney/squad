@@ -320,6 +320,7 @@
   "env.SQUAD_BUILD_TARGET": "version_identity",
   "env.SQUAD_CATALOG": "network_policy",
   "env.SQUAD_CENSUS_PASSES": "settings",
+  "env.SQUAD_CONFIRM_USD": "settings",
   "env.SQUAD_DAILY_MAX_USD": "budgets",
   "env.SQUAD_DATA_DIR": "configuration",
   "env.SQUAD_DEBATE_CONFIRM_USD": "budgets",

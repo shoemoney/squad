@@ -96,13 +96,21 @@ impl Output<'_> {
         &mut self,
         id: EventId,
         error: &ErrorPayload,
-        reset: DateTime,
+        reset: Option<DateTime>,
     ) -> io::Result<()> {
-        let local = reset
-            .with_timezone(&chrono::Local)
-            .format("%Y-%m-%d %H:%M:%S %Z (%:z)");
+        let reset_line = reset.map_or_else(
+            || "The provider did not supply a reliable reset time.".to_owned(),
+            |reset| {
+                format!(
+                    "Resets {}.",
+                    reset
+                        .with_timezone(&chrono::Local)
+                        .format("%Y-%m-%d %H:%M:%S %Z (%:z)")
+                )
+            },
+        );
         let message = format!(
-            "Account daily free-request quota exhausted; completed work is saved. Resets {local}.\nWait (recommended): after reset, run squad -r to resume this session.\nReview paid members: run squad -r and review a paid quote before approving.\nLeave: quit; completed work remains saved."
+            "Account daily free-request quota exhausted; completed work is saved. {reset_line}\nWait (recommended): after reset, run squad -r to resume this session.\nReview paid members: run squad -r and review a paid quote before approving.\nLeave: quit; completed work remains saved."
         );
         if self.json {
             self.record(json!({"type":"error","requestId":id,"error":{

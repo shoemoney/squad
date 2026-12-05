@@ -109,16 +109,16 @@ impl PreflightView {
         };
         if !limit.is_finite() || limit <= 0.0 {
             "No confirmation limit set: choose Y Run explicitly, or Enter to go back.".into()
-        } else if estimate.estimated_usd > limit {
+        } else if estimate.reserved_usd > limit {
             let [estimate_display, limit_display] = squad_protocol::human_money::compare_usd(
-                (estimate.estimated_usd, MoneyRounding::Nearest),
+                (estimate.reserved_usd, MoneyRounding::Up),
                 (limit, MoneyRounding::Up),
             );
-            if estimate_display != human_usd(estimate.estimated_usd, MoneyRounding::Nearest)
+            if estimate_display != human_usd(estimate.reserved_usd, MoneyRounding::Up)
                 || limit_display != human_usd(limit, MoneyRounding::Up)
             {
                 format!(
-                    "Y approval needed: estimate {estimate_display} is above your {limit_display} confirmation limit."
+                    "Y approval needed: ceiling {estimate_display} is above your {limit_display} confirmation limit."
                 )
             } else {
                 format!("Y approval needed: above your {limit_display} confirmation limit.")
