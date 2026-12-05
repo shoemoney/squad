@@ -637,9 +637,18 @@ async fn send_text_and_json_output_and_exit_codes() {
     )
     .await;
     assert_eq!(invalid.status.code(), Some(2));
-    assert_eq!(
-        stderr(&invalid).trim(),
-        "Add at least one recipient: @nick or @all."
+    let invalid_help = stderr(&invalid);
+    assert!(
+        invalid_help.contains("The message needs a recipient."),
+        "{invalid_help}"
+    );
+    assert!(
+        invalid_help.contains("prepare a recipient such as @all before sending"),
+        "{invalid_help}"
+    );
+    assert!(
+        invalid_help.contains("Read command help: squad --help"),
+        "{invalid_help}"
     );
     let json_invalid = run(
         root.path(),
@@ -786,16 +795,37 @@ async fn every_contest_requires_pre_confirmation_without_yes_and_admits_with_yes
         .0;
         assert_eq!(refused.status.code(), Some(8), "{kind}: {refused:?}");
         let records = json_records(&refused);
-        assert_eq!(records[0]["type"], format!("{kind}.preflight"), "{kind}");
-        assert_eq!(records[0]["confirmationRequired"], true, "{kind}");
-        assert!(
-            records[0]["estimate"]["modelCalls"].as_u64().unwrap() > 0,
-            "{kind}"
-        );
-        assert!(
-            records[0]["estimate"]["estimatedUsd"].as_f64().unwrap() > 0.0,
-            "{kind}"
-        );
+        if kind == "tournament" {
+            let quote = &records[0];
+            assert_eq!(quote["type"], "cost.quote");
+            assert_eq!(quote["kind"], kind);
+            let max = quote["maximumMicros"].as_u64().unwrap();
+            assert!(max > 0);
+            assert_eq!(quote["worstCaseUsd"], max as f64 / 1_000_000.0);
+            assert!(
+                quote["receiptId"]
+                    .as_str()
+                    .unwrap()
+                    .parse::<squad_protocol::EventId>()
+                    .is_ok()
+            );
+            assert_eq!(
+                quote["participants"],
+                serde_json::json!(["a", "b", "c", "d", "e", "f"]),
+                "{quote}"
+            );
+        } else {
+            assert_eq!(records[0]["type"], format!("{kind}.preflight"), "{kind}");
+            assert_eq!(records[0]["confirmationRequired"], true, "{kind}");
+            assert!(
+                records[0]["estimate"]["modelCalls"].as_u64().unwrap() > 0,
+                "{kind}"
+            );
+            assert!(
+                records[0]["estimate"]["estimatedUsd"].as_f64().unwrap() > 0.0,
+                "{kind}"
+            );
+        }
         let error = &records.last().unwrap()["error"];
         assert_eq!(error["code"], "COST_EXCEEDED_APPROVAL", "{kind}");
         assert_eq!(error["cause"], "approval_required", "{kind}");
