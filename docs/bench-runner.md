@@ -13,4 +13,6 @@ the refused stage. Each subsequent stage is checked against the remaining cap.
 
 A human terminal run, including with `--yes` or `--quiet`, displays the exact worst case for each paid stage
 and asks `[y/N]`; Enter declines. JSON and noninteractive execution never prompt.
-Above `SQUAD_DEBATE_CONFIRM_USD`, they refuse without explicit bounded approval.
+They run a paid stage only when both `--yes` and `--max-usd` are given on that
+invocation. Without `--yes` Squad exits 8 (missing consent); if the cap is below
+the stage's worst-case ceiling it exits 6. Either way no request is sent.
