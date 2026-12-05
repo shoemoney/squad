@@ -1005,15 +1005,19 @@ async fn raw_shorter_plan_enter_navigates_without_spending(size: (u16, u16)) {
             |row| row.get(0),
         )
         .unwrap();
-    // Navigation used Enter without spending. Only this distinct, fully drawn
-    // within-limit review may now accept Enter on its recommended Run row.
-    assert!(pty.contents().contains("3/t/T") && pty.contents().contains("Run"));
+    // Enter navigates to the shorter plan without spending. The planner
+    // requires explicit approval even when its frozen ceiling fits the limit.
+    let screen = pty.contents();
     assert!(
-        pty.contents().contains("Enter Use selected"),
-        "{}",
-        pty.contents()
+        screen.contains("3/t/T") && screen.contains("Run"),
+        "{screen}"
     );
-    pty.send(b"\r");
+    assert!(screen.contains("Enter Back"), "{screen}");
+    assert!(
+        screen.contains("> 4/q Cancel · keep the brief (recommended)"),
+        "{screen}"
+    );
+    pty.send(b"t");
     pty.wait_for("explicit review approval starts this plan", |_| {
         db.query_row("SELECT EXISTS(SELECT 1 FROM events WHERE kind='contest.preflight.result' AND json_extract(payload,'$.planId')=?1 AND json_extract(payload,'$.status')='confirmed') AND EXISTS(SELECT 1 FROM attempts)", [&plan], |row| row.get::<_,bool>(0)).unwrap()
     });

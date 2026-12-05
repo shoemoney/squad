@@ -455,7 +455,7 @@ squad-tui/src/fx/trace.rs|6d33a8102b5ff8c1|1
 squad-tui/src/fx/tune.rs|d98a4012efbb25a3|1
 squad-tui/src/fx/verdict.rs|aa1d08fb0f5e191f|1
 squad-tui/src/guided.rs|b28892e0dbf48dba|1
-squad-tui/src/guided_chain_review.rs|546be72f1377607c|1
+squad-tui/src/guided_chain_review.rs|66f85ccf0d2ad7dd|1
 squad-tui/src/help/bindings.rs|4bf7406dbe4e877e|1
 squad-tui/src/help/content/errors.rs|b026658b1f9b3943|1
 squad-tui/src/help/content/guided.rs|cc37ac7646225469|1

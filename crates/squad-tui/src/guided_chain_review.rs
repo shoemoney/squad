@@ -398,6 +398,7 @@ pub fn render(
     };
     let breakdown = view.breakdown();
     let field = plan.settings["defaultField"].is_object();
+    let compact_field = field && area.height <= 24;
     let breakdown = if field {
         // The separate field controls show the default and available
         // member counts. Keep the call breakdown and fallback allowance.
@@ -453,7 +454,7 @@ pub fn render(
             field["selected"], field["available"]
         )));
     }
-    if !review.enter_runs {
+    if !review.enter_runs && !compact_field {
         lines.push(Line::raw(
             "Explicit paid approval required: Enter goes back; 3/t/T approves this plan.",
         ));
@@ -475,6 +476,8 @@ pub fn render(
                 if review.selected == index { ">" } else { " " },
                 if index == if review.enter_runs { 2 } else { 3 } {
                     " (recommended)"
+                } else if compact_field && !review.enter_runs && index == 2 {
+                    " (explicit approval)"
                 } else {
                     ""
                 }
@@ -519,19 +522,21 @@ pub fn render(
             },
         ));
     }
-    if review
-        .forecast
-        .stages
-        .iter()
-        .any(|stage| stage.context_warning.is_some())
-    {
-        lines.push(Line::raw(
-            "Later source may need a summary or a different model. F1: details.",
-        ));
-    } else {
-        lines.push(Line::raw(
-            "F1: assumptions and projections; each later stage is quoted again.",
-        ));
+    if !compact_field {
+        if review
+            .forecast
+            .stages
+            .iter()
+            .any(|stage| stage.context_warning.is_some())
+        {
+            lines.push(Line::raw(
+                "Later source may need a summary or a different model. F1: details.",
+            ));
+        } else {
+            lines.push(Line::raw(
+                "F1: assumptions and projections; each later stage is quoted again.",
+            ));
+        }
     }
     if review.changing.is_some() {
         lines.insert(
