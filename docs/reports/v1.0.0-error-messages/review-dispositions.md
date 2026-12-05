@@ -10,7 +10,7 @@
 | 4 | `crates/squad-protocol/src/public_failure.rs:531` |
 | 7 | `crates/squad-tui/src/save.rs:478` |
 | 8 | `crates/squad-core/tests/provider_rejections.rs:122` |
-| 12 | `crates/squad-tui/src/startup.rs:1061` |
+| 12 | `crates/squad-tui/src/startup.rs:1061`, `crates/squad-core/src/ping.rs:377` |
 
 ## Changed in JSON presentation
 

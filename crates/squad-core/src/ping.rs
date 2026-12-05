@@ -375,7 +375,7 @@ fn reason(error: &TransportError) -> String {
         TransportError::ModelNotFound => failure_detail(Some(404), ""),
         TransportError::Provider(code) => failure_detail(*code, ""),
         TransportError::RequestNotSent => {
-            "connection failed before a request was sent; no provider call started".into()
+            "connection failed; could not reach OpenRouter".into()
         }
         TransportError::Network | TransportError::Disconnected => {
             "connection failed; check your connection, then retry".into()
@@ -997,6 +997,13 @@ mod tests {
 #[cfg(test)]
 mod plain_failure_tests {
     use super::*;
+    #[test]
+    fn startup_check_keeps_the_connection_cause_without_a_send_claim() {
+        let detail = reason(&TransportError::RequestNotSent);
+        assert_eq!(FailureKind::from_detail(&detail), FailureKind::Connection);
+        assert_eq!(detail, "connection failed; could not reach OpenRouter");
+    }
+
     #[test]
     fn classifies_status_and_provider_reason_without_leaking_payloads() {
         for (status, message, kind) in [
