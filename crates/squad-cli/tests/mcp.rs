@@ -250,7 +250,7 @@ fn check_tools(list: &Value) {
         4
     );
     assert_eq!(start["inputSchema"]["required"], json!(["prompt"]));
-    for name in ["prompt", "participants", "request_id", "confirm"] {
+    for name in ["prompt", "request_id", "confirm"] {
         assert_eq!(
             ask["inputSchema"]["properties"][name],
             start["inputSchema"]["properties"][name]
@@ -260,6 +260,18 @@ fn check_tools(list: &Value) {
             "{start}"
         );
     }
+    let tournament_participants = &start["inputSchema"]["properties"]["participants"];
+    let ask_participants = &ask["inputSchema"]["properties"]["participants"];
+    for key in ["items", "type"] {
+        assert_eq!(tournament_participants[key], ask_participants[key]);
+    }
+    assert!(
+        tournament_participants["description"]
+            .as_str()
+            .unwrap()
+            .contains("first four available members")
+    );
+    assert!(start["inputSchema"]["properties"]["max_usd"].is_object());
 }
 
 struct StdioMcp {

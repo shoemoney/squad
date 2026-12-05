@@ -59,7 +59,7 @@
   "crates/squad-tui/src/fx/tune.rs": "171857d0bfff311b299726c158cf9e2924de05bb8747dde0db15f753e1b9357e",
   "crates/squad-tui/src/fx/verdict.rs": "91bb240b2fc9a494e74c9ed5c16b22b83a1e45267ab73833f937b82e17eaa749",
   "crates/squad-tui/src/guided.rs": "8a6cb2aa72d45476c7facbb314198e47daa80cecb443ef1ae845d9d48f21c457",
-  "crates/squad-tui/src/guided_chain_review.rs": "bfac049c2733f402066f77a9315ba47bee699f469d60c911397ccf910f1e5e58",
+  "crates/squad-tui/src/guided_chain_review.rs": "7be9baf9484714e5049ec4a2010aae6bb02293a7af2dadffa509dbbe8d98a9a7",
   "crates/squad-tui/src/help/bindings.rs": "e3d383f83526e6c7bae892620599d9f55d6474c98f9a0c6aff39edc3e473e574",
   "crates/squad-tui/src/help/content/errors.rs": "fa791638e10dd6eef94cc8fa38889f77469141fb6caa5820663e4d3a7d047361",
   "crates/squad-tui/src/help/content/guided.rs": "7a41e4102d8a836c3943f62dc45bfc4c960875422953e8f0f618630d395b42dc",
