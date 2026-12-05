@@ -724,7 +724,7 @@ async fn saving_a_raw_rejection_to_a_file_never_authorizes_another_post() {
 
 #[tokio::test]
 async fn raw_transport_requires_new_owned_authority_for_every_second_post() {
-    for status in [400, 404, 429, 500, 502, 503, 504] {
+    for status in [400, 404, 429, 500, 502, 503, 504, 524, 599] {
         let server = MockServer::start().await;
         Mock::given(method("POST")).respond_with(ResponseTemplate::new(status)
             .insert_header("retry-after","0")
@@ -752,6 +752,19 @@ async fn raw_transport_requires_new_owned_authority_for_every_second_post() {
             1
         );
         assert!(events.iter().any(|e|matches!(e,StreamEvent::AttemptFailed{attempt:1,error} if error.http_status()==Some(status))));
+        if status >= 500 {
+            assert!(events.iter().any(|event| matches!(event,
+                StreamEvent::AttemptFailed {error, ..}
+                    if !error.retryable()
+                        && matches!(error.native_failure(), Some((squad_agents::openrouter::NativeFailureDisposition::OutcomeUnknown, _)))
+                        && error.to_string().contains("possible charge")
+            )));
+            assert!(
+                !events
+                    .iter()
+                    .any(|event| matches!(event, StreamEvent::RetryAfter { .. }))
+            );
+        }
         assert!(
             !events
                 .iter()

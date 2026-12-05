@@ -10,7 +10,16 @@ use wiremock::{
 
 #[tokio::test]
 async fn provider_retries_replace_partial_output_and_reconcile_each_paid_attempt() {
-    for (failure, generations) in [(rate_limited("0"), 1), (ResponseTemplate::new(503), 2)] {
+    for (failure, generations) in [
+        (rate_limited("0"), 1),
+        (
+            ResponseTemplate::new(503).set_body_json(serde_json::json!({
+                "error": {"code": 503, "message": "Provider unavailable"},
+                "usage": {"prompt_tokens": 0, "completion_tokens": 0, "cost": 0}
+            })),
+            2,
+        ),
+    ] {
         let f = Fixture::new().await;
         f.fake
             .completions(vec![failure, streaming("replacement", "stop")])
@@ -39,6 +48,45 @@ async fn provider_retries_replace_partial_output_and_reconcile_each_paid_attempt
             f.scalar("SELECT SUM(spent_micros) FROM spend_daily")
         );
         room.shutdown().await.unwrap();
+    }
+}
+
+#[tokio::test]
+async fn gateway_failure_holds_possible_charge_and_fences_resubmission() {
+    for status in [502, 504, 524, 599] {
+        let f = Fixture::new().await;
+        f.fake
+            .completions(vec![
+                ResponseTemplate::new(status)
+                    .insert_header("retry-after", "0")
+                    .set_body_string("Gateway failure"),
+                streaming("unexpected resend", "stop"),
+            ])
+            .await;
+        let room = f.open(OpenMode::Interactive).await;
+        room.submit(f.request("@member0 check gateway failure"))
+            .await;
+        f.wait(|| f.scalar("SELECT COUNT(*) FROM work WHERE status='failed'") == 1)
+            .await;
+        let raw: String = f
+            .db()
+            .query_row(
+                "SELECT error_json FROM work WHERE status='failed'",
+                [],
+                |row| row.get(0),
+            )
+            .unwrap();
+        let error: ErrorPayload = serde_json::from_str(&raw).unwrap();
+        let recovery = error.recovery.as_ref().unwrap();
+        assert_eq!(recovery.details["resultUnknown"], true, "HTTP {status}");
+        assert_eq!(recovery.details["automaticResubmission"], false);
+        assert!(!error.retryable);
+        assert!(error.retry_action.is_none());
+        assert!(error.text.as_str().contains("possible charge"), "{error:?}");
+        assert!(f.scalar("SELECT SUM(reserved_micros) FROM spend_daily") > 0);
+        assert_eq!(f.scalar("SELECT SUM(unknown_calls) FROM spend_daily"), 1);
+        room.shutdown().await.unwrap();
+        assert_eq!(f.fake.captured_bodies().await.len(), 1, "HTTP {status}");
     }
 }
 
@@ -184,7 +232,7 @@ async fn exhausted_member_does_not_block_other_member_or_persist_provisional_tex
         .await;
     assert_eq!(
         f.scalar("SELECT COUNT(*) FROM attempts WHERE target='member0'"),
-        2
+        1
     );
     assert_eq!(
         f.scalar("SELECT COUNT(*) FROM attempts WHERE target='member1'"),

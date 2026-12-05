@@ -222,7 +222,11 @@ async fn pacing_definite_rejection_child() {
     let first = paced_admit(&store, grant.clone());
     let server = MockServer::start().await;
     Mock::given(method("POST"))
-        .respond_with(ResponseTemplate::new(503).insert_header("retry-after", "30"))
+        .respond_with(
+            ResponseTemplate::new(503)
+                .insert_header("retry-after", "30")
+                .set_body_json(serde_json::json!({"id": "gen-pacing-definite"})),
+        )
         .mount(&server)
         .await;
     let owner = AdmissionOwner::new(store.clone(), policy());

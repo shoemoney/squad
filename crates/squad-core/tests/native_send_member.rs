@@ -116,10 +116,10 @@ async fn idless_sse_stop_with_no_answer_cannot_authorize_another_generation() {
 }
 
 #[tokio::test]
-async fn complete_503_permits_next_logical_attempt_while_holding_possible_cost() {
+async fn complete_503_without_billing_evidence_holds_possible_cost_and_fences_retry() {
     check_native_member_failure(
         wiremock::ResponseTemplate::new(503),
-        true,
+        false,
         false,
         Some(1_000_000),
     )
