@@ -301,7 +301,7 @@ pub(super) fn reusable_archive(
     let archive =
         serde_json::to_string_pretty(&value).map_err(|_| super::ExportError::InvalidSnapshot)?;
     Ok(Some(format!(
-        "\n## Reusable suite and full archive\n\nThis archive includes proposals, the frozen split, candidates, executions, label maps, and lineage.\n\n{fence}json\n{archive}\n{fence}\n",
+        "\n### Reusable suite and full archive\n\nThis archive includes proposals, the frozen split, candidates, executions, label maps, and lineage.\n\n{fence}json\n{archive}\n{fence}\n",
         fence = char::from(96).to_string().repeat(3)
     )))
 }
