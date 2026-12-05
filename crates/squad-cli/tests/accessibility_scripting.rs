@@ -574,8 +574,13 @@ async fn plain_and_dumb_send_show_replies_and_summary_without_internal_records()
                     "--quiet must suppress progress: {stderr}"
                 );
             } else {
+                let (log, progress) = stderr.split_once('\n').unwrap();
+                let log = std::path::Path::new(log.strip_prefix("Full log: ").unwrap());
+                assert!(log.starts_with(root.path().join("data/sessions")));
+                assert_eq!(log.file_name().unwrap(), "log.md");
+                assert!(log.is_file(), "{log:?}");
                 assert_eq!(
-                    stderr,
+                    progress,
                     "Accepted.\nCollecting results. Press Ctrl+C to cancel.\n"
                 );
                 for member in 0..6 {
