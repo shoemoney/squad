@@ -695,6 +695,142 @@ async fn long_streamed_reply_with_repeated_chunk_metadata_submits_constant_accou
     );
 }
 
+struct ReadyCheckpointTail {
+    sends: std::sync::atomic::AtomicUsize,
+    finish_first: bool,
+}
+
+impl squad_agents::accounting::NativeGenerationSender for ReadyCheckpointTail {
+    fn supports(&self, _: &ExecutionGrant) -> bool {
+        true
+    }
+
+    fn stream(
+        &self,
+        _: OpenRouterClient,
+        _: ChatRequest,
+        _: ExecutionGrant,
+        _: CancellationToken,
+        _: Option<tokio::time::Instant>,
+    ) -> EventStream {
+        self.sends
+            .fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+        let mut events = vec![
+            StreamEvent::AttemptStarted { attempt: 1 },
+            StreamEvent::Metadata {
+                attempt: 1,
+                generation_id: Some(fake::GENERATION.into()),
+                response_model: Some(fake::MODEL.into()),
+            },
+        ];
+        events.extend(
+            ["first", "second ", "third"].map(|text| StreamEvent::Delta {
+                attempt: 1,
+                text: text.into(),
+            }),
+        );
+        let finish = StreamEvent::Finish {
+            attempt: 1,
+            reason: "stop".into(),
+        };
+        let usage = StreamEvent::Usage {
+            attempt: 1,
+            usage: squad_agents::openrouter::Usage {
+                prompt_tokens: Some(11),
+                completion_tokens: Some(17),
+                cost: Some(0.000045),
+                ..Default::default()
+            },
+        };
+        events.extend(if self.finish_first {
+            [finish, usage]
+        } else {
+            [usage, finish]
+        });
+        events.push(StreamEvent::Complete { attempt: 1 });
+        Box::pin(futures::stream::iter(events))
+    }
+}
+
+async fn rejected_checkpoint_retains_provider_tail(finish_first: bool) {
+    let server = fake::FakeOpenRouter::start().await;
+    let mut fixture = Fixture::new("alice", "checkpoint tail");
+    Arc::get_mut(&mut fixture).unwrap().reject_checkpoint = Some(1);
+    let (context, _mailbox) = fixture.context();
+    let mut grant = fixture.grant.lock().unwrap().clone();
+    grant.work.contest_id = Some(ContestId::new());
+    grant.work.round = Some(1);
+    let sender = Arc::new(ReadyCheckpointTail {
+        sends: std::sync::atomic::AtomicUsize::new(0),
+        finish_first,
+    });
+    let client = OpenRouterClient::new(&server.base_url(), "fixture-key")
+        .unwrap()
+        .with_native_generation_sender(sender.clone());
+    let result = squad_agents::agents::stream_attempt(
+        &context,
+        &grant,
+        &client,
+        executor(&server).request.clone(),
+        CancellationToken::new(),
+        true,
+    )
+    .await;
+    assert!(result.is_err());
+    assert_eq!(sender.sends.load(std::sync::atomic::Ordering::Relaxed), 1);
+    let requests = fixture.requests.lock().unwrap();
+    assert!(requests.iter().any(|request| matches!(request,
+        ExecutorRequest::Delta { delta, .. } if delta.chunk_index == 1 && delta.text == "second third")));
+    let records: Vec<_> = requests
+        .iter()
+        .filter_map(|request| match request {
+            ExecutorRequest::Account { record, .. } => Some(record),
+            _ => None,
+        })
+        .collect();
+    assert!(
+        records
+            .iter()
+            .all(|record| record.work_id == grant.work.work_id && record.attempt == 1)
+    );
+    let terminal: Vec<_> = records
+        .into_iter()
+        .filter(|record| record.ended_at.is_some())
+        .collect();
+    let [record] = terminal.as_slice() else {
+        panic!("expected exactly one terminal record: {terminal:?}");
+    };
+    assert_eq!(record.outcome, UsageOutcome::Cancelled);
+    assert_eq!(
+        record.provider_request_id.as_deref(),
+        Some(fake::GENERATION)
+    );
+    assert_eq!(
+        record.usage,
+        Some(squad_protocol::Usage {
+            input_tokens: 11,
+            output_tokens: 17,
+            cost_usd: Some(0.000045),
+        })
+    );
+    assert_eq!(
+        record.provider_metadata.get("providerFinishReason"),
+        Some(&serde_json::json!(FinishReason::Stop))
+    );
+    assert_eq!(billing::reported_cost_usd(record), Some(0.000045));
+    assert!(!record.provider_metadata.contains_key("providerResult"));
+}
+
+#[tokio::test]
+async fn rejected_checkpoint_retains_deferred_usage() {
+    rejected_checkpoint_retains_provider_tail(false).await;
+}
+
+#[tokio::test]
+async fn rejected_checkpoint_retains_deferred_finish_and_following_usage() {
+    rejected_checkpoint_retains_provider_tail(true).await;
+}
+
 #[tokio::test]
 async fn billed_empty_answer_retries_with_durable_failed_usage() {
     let server = fake::FakeOpenRouter::start().await;

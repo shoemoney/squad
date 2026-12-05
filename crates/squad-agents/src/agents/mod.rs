@@ -95,6 +95,15 @@ pub fn identity(grant: &ExecutionGrant) -> GenerationIdentity {
         attempt: grant.work.attempt,
     }
 }
+fn visible_finish_reason(reason: &str) -> Option<FinishReason> {
+    match reason {
+        "stop" => Some(FinishReason::Stop),
+        "length" => Some(FinishReason::Length),
+        "content_filter" => Some(FinishReason::ContentFilter),
+        _ => None,
+    }
+}
+
 /// One durable generation attempt; pre-generation 429s are paced by the transport.
 /// Reasoning never crosses the
 /// transport boundary. Structured judge output may disable provisional deltas.
@@ -297,6 +306,7 @@ pub async fn stream_attempt(
     progress_tick.set_missed_tick_behavior(tokio::time::MissedTickBehavior::Skip);
     let mut content = String::new();
     let mut finish = None;
+    let mut finish_observed = false;
     let mut chunk_index = 0_u64;
     let mut retry_after = None;
     // Transport emits this marker only after validation and model cooldown.
@@ -387,6 +397,10 @@ pub async fn stream_attempt(
             }
             StreamEvent::RetryAfter { delay } => retry_after = Some(delay),
             StreamEvent::Delta { mut text, attempt } => {
+                if forward_deltas && chunk_index == u64::MAX {
+                    error = TransportError::MalformedEvent;
+                    break;
+                }
                 // Publish the first text immediately. Batch only already-ready
                 // deltas, allowing activity and unchanged identity between them.
                 // A kill before acknowledgement can lose up to four consumed text deltas.
@@ -472,26 +486,59 @@ pub async fn stream_attempt(
                             })
                             .await,
                     ) {
+                        // Retain an observed terminal frame and its ready accounting
+                        // tail before cancelling. A failed checkpoint cannot publish
+                        // a result or authorize any replacement call.
+                        if matches!(
+                            deferred,
+                            Some(StreamEvent::Usage { .. } | StreamEvent::Finish { .. })
+                        ) {
+                            for _ in 0..12 {
+                                let event = deferred
+                                    .take()
+                                    .or_else(|| stream.next().now_or_never().flatten());
+                                match event {
+                                    Some(StreamEvent::Usage { usage, .. }) => account.usage(&usage),
+                                    Some(StreamEvent::Finish { reason, .. }) => {
+                                        finish_observed = true;
+                                        finish = visible_finish_reason(&reason);
+                                    }
+                                    Some(StreamEvent::Activity) => {}
+                                    Some(StreamEvent::Metadata {
+                                        generation_id,
+                                        response_model,
+                                        ..
+                                    }) => {
+                                        account.metadata(generation_id, response_model);
+                                    }
+                                    Some(StreamEvent::ResponseMetadata { fields }) => {
+                                        account.record.provider_metadata.extend(fields);
+                                    }
+                                    _ => break,
+                                }
+                            }
+                        }
+                        if finish_observed {
+                            account.record.provider_metadata.insert(
+                                "providerFinishReason".into(),
+                                match finish {
+                                    Some(reason) => serde_json::json!(reason),
+                                    None => serde_json::json!("unrecognized"),
+                                },
+                            );
+                        }
                         cancel.cancel();
                         account.finish(UsageOutcome::Cancelled, chrono::Utc::now());
                         account.submit(context.submit.as_ref()).await?;
                         return Err(error.into());
                     }
-                    let Some(next) = chunk_index.checked_add(1) else {
-                        error = TransportError::MalformedEvent;
-                        break;
-                    };
-                    chunk_index = next;
+                    chunk_index += 1;
                 }
                 content.push_str(&text);
             }
             StreamEvent::Finish { reason, .. } => {
-                finish = match reason.as_str() {
-                    "stop" => Some(FinishReason::Stop),
-                    "length" => Some(FinishReason::Length),
-                    "content_filter" => Some(FinishReason::ContentFilter),
-                    _ => None,
-                }
+                finish_observed = true;
+                finish = visible_finish_reason(&reason);
             }
             // This guard proves finish exists through the accounting awaits;
             // no other task can mutate this local Option.

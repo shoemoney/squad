@@ -7,6 +7,7 @@ struct Fixture {
     requests: Mutex<Vec<ExecutorRequest>>,
     status: Mutex<WorkStatus>,
     reject_result: bool,
+    reject_checkpoint: Option<u64>,
     reject_account_after_start: bool,
     explicit_account_rejection: bool,
 }
@@ -36,6 +37,7 @@ impl Fixture {
             requests: Mutex::new(vec![]),
             status: Mutex::new(WorkStatus::Queued),
             reject_result: false,
+            reject_checkpoint: None,
             reject_account_after_start: false,
             explicit_account_rejection: false,
         })
@@ -165,6 +167,11 @@ impl ExecutorSubmit for Fixture {
                         fence: grant.fence,
                         lease_until: grant.lease_until,
                     })
+                }
+                ExecutorRequest::Delta { delta, .. }
+                    if self.reject_checkpoint == Some(delta.chunk_index) =>
+                {
+                    RequestResult::Internal(InternalResult::NoWork)
                 }
                 ExecutorRequest::Result { attempt, fence, .. }
                     if attempt != grant.work.attempt
