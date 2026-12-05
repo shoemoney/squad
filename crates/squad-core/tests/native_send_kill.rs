@@ -902,14 +902,21 @@ fn verify_terminal_boundaries(db: &Connection, operation: &str, committed: bool)
                     r#"SELECT json_extract(scheduling_meta,'$.nativeGenerations."1".failureOutcome') FROM work"#,
                     [], |r| r.get(0),
                 ).unwrap();
-                assert_eq!(failure, "definite");
+                assert_eq!(
+                    failure,
+                    if operation == "terminal_503" {
+                        "unconfirmed"
+                    } else {
+                        "definite"
+                    }
+                );
             }
             if operation == "terminal_503" {
                 let pacing: Option<i64> = db.query_row(
                     r#"SELECT json_extract(scheduling_meta,'$.nativeRetryNotBeforeMs."1"') FROM work"#,
                     [], |r| r.get(0),
                 ).unwrap();
-                assert_eq!(pacing.is_some(), committed);
+                assert!(pacing.is_none());
             }
             assert!(daily().1 >= bound);
             assert_eq!((daily().0, daily().2, debit()), (0, 1, bound));

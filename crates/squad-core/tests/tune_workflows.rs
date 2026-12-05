@@ -274,7 +274,8 @@ impl Respond for Answers {
                     || (self.scenario == Scenario::OneBaselineMissing && execution < 2)
                     || (self.scenario == Scenario::Incomplete && mutation)
                 {
-                    return ResponseTemplate::new(500);
+                    return ResponseTemplate::new(500)
+                        .set_body_json(serde_json::json!({"usage":{"cost":0}}));
                 }
                 let improved = body["messages"][0]["content"]
                     .as_str()

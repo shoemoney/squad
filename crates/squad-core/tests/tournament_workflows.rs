@@ -199,7 +199,7 @@ impl Respond for Scripted {
             }
             Answers.respond(r).set_delay(self.judge_delay)
         } else if self.fail_member && body["model"] == "fixture/member0" {
-            ResponseTemplate::new(500)
+            ResponseTemplate::new(500).set_body_json(serde_json::json!({"usage":{"cost":0}}))
         } else {
             Answers.respond(r)
         }
@@ -1139,7 +1139,7 @@ async fn judge_http_failure_carries_sanitized_provider_status_and_message() {
         .respond_with(
             ResponseTemplate::new(500)
                 .insert_header("x-private", "header-secret")
-                .set_body_json(serde_json::json!({"error":{"message":"judge upstream exploded"}})),
+                .set_body_json(serde_json::json!({"error":{"message":"judge upstream exploded"},"usage":{"cost":0}})),
         )
         .with_priority(1)
         .mount(&f.fake.server)
@@ -1283,13 +1283,15 @@ impl Respond for PeerCases {
                 && data["round"] == 2
                 && b["model"] == "fixture/member1"
             {
-                return ResponseTemplate::new(503);
+                return ResponseTemplate::new(503)
+                    .set_body_json(serde_json::json!({"usage":{"cost":0}}));
             }
             if self.delay && b["model"] == "fixture/member2" {
                 return Answers.respond(r).set_delay(Duration::from_millis(500));
             }
         } else if self.judge_failure && user.contains("Tournament prompt and anonymized answers") {
-            return ResponseTemplate::new(503);
+            return ResponseTemplate::new(503)
+                .set_body_json(serde_json::json!({"usage":{"cost":0}}));
         }
         Answers.respond(r)
     }

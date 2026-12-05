@@ -68,12 +68,12 @@ async fn gateway_failure_holds_possible_charge_and_fences_resubmission() {
             .await;
         f.wait(|| f.scalar("SELECT COUNT(*) FROM work WHERE status='failed'") == 1)
             .await;
-        let raw: String = f
+        let (work_id, raw): (String, String) = f
             .db()
             .query_row(
-                "SELECT error_json FROM work WHERE status='failed'",
+                "SELECT work_id,error_json FROM work WHERE status='failed'",
                 [],
-                |row| row.get(0),
+                |row| Ok((row.get(0)?, row.get(1)?)),
             )
             .unwrap();
         let error: ErrorPayload = serde_json::from_str(&raw).unwrap();
@@ -85,6 +85,13 @@ async fn gateway_failure_holds_possible_charge_and_fences_resubmission() {
         assert!(error.text.as_str().contains("possible charge"), "{error:?}");
         assert!(f.scalar("SELECT SUM(reserved_micros) FROM spend_daily") > 0);
         assert_eq!(f.scalar("SELECT SUM(unknown_calls) FROM spend_daily"), 1);
+        let retry = room
+            .submit(Request::Retry {
+                request_id: EventId::new(),
+                work_id: work_id.parse().unwrap(),
+            })
+            .await;
+        assert!(matches!(retry, RequestResult::Rejected { .. }), "{retry:?}");
         room.shutdown().await.unwrap();
         assert_eq!(f.fake.captured_bodies().await.len(), 1, "HTTP {status}");
     }

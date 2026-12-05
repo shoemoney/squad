@@ -160,7 +160,8 @@ impl Respond for Answers {
                 .fetch_add(1, std::sync::atomic::Ordering::SeqCst)
                 == 0
         {
-            return ResponseTemplate::new(503);
+            return ResponseTemplate::new(503)
+                .set_body_json(serde_json::json!({"usage":{"cost":0}}));
         }
         if matches!(self.scenario, Scenario::BriefRepair)
             && stage == "brief"

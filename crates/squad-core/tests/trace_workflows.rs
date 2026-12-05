@@ -123,7 +123,8 @@ impl Respond for Answers {
             if q.contains("Quorum") && body["model"] != "fixture/member0"
                 || q.contains("Skip") && body["model"] == "fixture/member5"
             {
-                return ResponseTemplate::new(503);
+                return ResponseTemplate::new(503)
+                    .set_body_json(serde_json::json!({"usage":{"cost":0}}));
             }
             if q.contains("Repair") && !text.contains("failed validation") {
                 serde_json::json!({"wrong":true})

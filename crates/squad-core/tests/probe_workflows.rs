@@ -190,8 +190,9 @@ impl Respond for Answers {
                 Scenario::MemberFailure | Scenario::SkippedSlowReport
             ) && body["model"] == "fixture/member0")
         {
-            return ResponseTemplate::new(500)
-                .set_body_json(serde_json::json!({"error":{"message":"upstream exploded"}}));
+            return ResponseTemplate::new(500).set_body_json(
+                serde_json::json!({"error":{"message":"upstream exploded"},"usage":{"cost":0}}),
+            );
         }
         if stage == "report" {
             let count = self

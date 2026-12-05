@@ -6,11 +6,15 @@ use support::{Fixture, fake_openrouter::*};
 #[tokio::test]
 async fn user_retry_executes_new_work_without_repeating_the_human_message() {
     let fixture = Fixture::new().await;
+    let refused = wiremock::ResponseTemplate::new(503).set_body_json(serde_json::json!({
+        "error": {"code": 503, "message": "Provider unavailable"},
+        "usage": {"cost": 0}
+    }));
     fixture
         .fake
         .completions(vec![
-            http_provider_error(503),
-            http_provider_error(503),
+            refused.clone(),
+            refused,
             streaming("recovered answer", "stop"),
         ])
         .await;

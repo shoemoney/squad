@@ -149,7 +149,8 @@ impl Respond for Answers {
                 && !model.ends_with('0')
                 && !model.ends_with('1'))
         {
-            return ResponseTemplate::new(500);
+            return ResponseTemplate::new(500)
+                .set_body_json(serde_json::json!({"usage":{"cost":0}}));
         }
         if text.contains("INVALID_FIRST")
             && text.contains("Independently forecast")

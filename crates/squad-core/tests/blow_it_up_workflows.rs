@@ -82,7 +82,7 @@ impl Respond for Answers {
             || (matches!(self.scenario, Scenario::SkipOne) && model == "fixture/member0")
         {
             return ResponseTemplate::new(500)
-                .set_body_json(json!({"error":{"message":"upstream failed"}}));
+                .set_body_json(json!({"error":{"message":"upstream failed"},"usage":{"cost":0}}));
         }
         let output = if (matches!(self.scenario, Scenario::JudgeFailure)
             || matches!(self.scenario, Scenario::Fallback) && model == "fixture/judge")
