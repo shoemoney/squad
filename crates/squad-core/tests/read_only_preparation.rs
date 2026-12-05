@@ -812,11 +812,7 @@ async fn queue_full_commits_input_without_a_native_quote_or_reservation() {
     assert!(f.fake.captured_bodies().await.is_empty());
 }
 
-#[tokio::test]
-async fn mixed_ordinary_message_waits_for_one_complete_quote() {
-    let mut f = Fixture::with_roster(3).await;
-    f.config.budget.ordinary_confirm_micros = 0;
-    let mut router = prepared_question_router(&f, 0.0).await;
+fn seed_held_debate(f: &Fixture) -> ContestId {
     let contest = ContestId::new();
     let state = DebateState {
         debate_id: contest,
@@ -838,6 +834,44 @@ async fn mixed_ordinary_message_waits_for_one_complete_quote() {
             rusqlite::params![contest.to_string(), serde_json::to_string(&state).unwrap()],
         )
         .unwrap();
+    contest
+}
+
+#[tokio::test]
+async fn imported_held_ordinary_row_releases_without_inventing_a_receipt() {
+    let f = Fixture::with_roster(3).await;
+    let mut router = prepared_question_router(&f, 0.0).await;
+    let outcome = router
+        .process(question(&f, "@member0 imported held input"), None)
+        .unwrap();
+    assert!(matches!(outcome.result, RequestResult::Accepted { .. }));
+    let contest = seed_held_debate(&f);
+    let jobs = f.scalar("SELECT COUNT(*) FROM admission_jobs");
+    let mut db = f.db();
+    let tx = db.transaction().unwrap();
+    assert_eq!(
+        tx.execute(
+            "UPDATE work SET held_by_contest_id=?,runnable=0,history_through=NULL,
+         scheduling_meta=json_remove(scheduling_meta,'$.nativeJob','$.work.historyThrough')
+         WHERE target='member0'",
+            [contest.to_string()],
+        )
+        .unwrap(),
+        1
+    );
+    squad_store::history::release(&tx, contest).unwrap();
+    tx.commit().unwrap();
+    assert_eq!(f.scalar("SELECT COUNT(*) FROM work WHERE target='member0' AND runnable=1 AND held_by_contest_id IS NULL AND json_type(scheduling_meta,'$.nativeJob') IS NULL"), 1);
+    assert_eq!(f.scalar("SELECT COUNT(*) FROM admission_jobs"), jobs);
+    assert!(f.fake.captured_bodies().await.is_empty());
+}
+
+#[tokio::test]
+async fn mixed_ordinary_message_waits_for_one_complete_quote() {
+    let mut f = Fixture::with_roster(3).await;
+    f.config.budget.ordinary_confirm_micros = 0;
+    let mut router = prepared_question_router(&f, 0.0).await;
+    let contest = seed_held_debate(&f);
     let body = "@all one member is held and another is immediately ready";
     let before = counts(&f.db());
     let outcome = router.process(f.request(body), None).unwrap();
