@@ -621,6 +621,8 @@ flowchart TD
 
 ## 🧪 Evidence and limits
 
+🎬 The clips on this page show the synthetic candidate fixture. The final-binary takes and screenshot marks are listed in the [release capture queue](docs/demo/v1.0.0-final/README.md).
+
 🚧 [Release documentation drift checklist](docs/reports/v1.0.0-docs-drift.md): recording refreshes, pending product changes and verification gaps. Existing recordings predate the release trunk.
 
 | 🔎 Evidence | Scope |
