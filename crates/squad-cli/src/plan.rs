@@ -1016,7 +1016,7 @@ fn step_failure(state: &crate::adapter::State, request: EventId) -> RoomError {
     if let Some(error) = error {
         return failure(
             error.code,
-            &squad_protocol::public_failure::cause(error.code, error.provider_status, ""),
+            squad_protocol::public_failure::cause(error.code, error.provider_status, ""),
         );
     }
     if let Some(tournament) = events.iter().rev().find_map(|event| match &event.content {
