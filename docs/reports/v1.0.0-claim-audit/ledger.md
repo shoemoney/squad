@@ -4,14 +4,14 @@ Release snapshot `0dd4b95f5`. Historical statements are scoped to their recorded
 
 | Verdict | Located rows |
 |:--|--:|
-| true on trunk | 3412 |
+| true on trunk | 3414 |
 | true only on a named unmerged branch | 51 |
 | false-fixed | 285 |
 | cannot tell | 815 |
 | not a product claim | 7 |
 | reader wrong | 7 |
 
-Queue: 10,141 of 11,340 candidates disposed; 1,199 remain. Structural dispositions are retained in `dispositions.json` and are not counted as true runtime claims.
+Queue: 10,196 of 11,340 candidates disposed; 1,144 remain. Structural dispositions are retained in `dispositions.json` and are not counted as true runtime claims.
 
 | Quoted claim | Document line | Primary source | Verdict | Scope |
 |:--|:--|:--|:--|:--|
@@ -1548,6 +1548,8 @@ Queue: 10,141 of 11,340 candidates disposed; 1,199 remain. Structural dispositio
 | another version, or use `--data-dir /path/to/separate-folder` for separate data. | docs/data-compatibility.md:8 | 0dd4b95f5:crates/squad-cli/src/args.rs:61 | true on trunk |  |
 | The guided menu and saved-result actions are implemented in &#91;`guided.rs`&#93;(../crates/squad-tui/src/guided.rs) and &#91;`now_what.rs`&#93;(../crates/squad-tui/src/now_what.rs). The price review uses the frozen plan and current roster, so follow its displayed controls instead of replaying a fixed sequence of Enter presses. | docs/demo.md:17 | crates/squad-tui/src/guided.rs:170; crates/squad-tui/src/now_what.rs:277; crates/squad-tui/src/now_what.rs:1822; crates/squad-tui/src/app.rs:827 | true on trunk | Imported reader verdict. |
 | squad --version | docs/demo.md:3 | 0dd4b95f5:crates/squad-cli/src/args.rs:238; args.rs:9 (--version) | true on trunk | Literal command/flag surface only; this row does not prove example output or surrounding prose. |
+| &#124; Enter-only chain &#124; `chain-*/*chain-step-*.txt`, `*computed-context-recovery.txt`, `*context-or-cost-summary.txt`; `chain-trail.json` lists the exact actions &#124; | docs/demo/captures/README.md:22 | docs/demo/captures/chain-100x30/index.md:13; docs/demo/captures/chain-120x36/index.md:13; docs/demo/captures/chain-100x30/chain-trail.json:1 | true on trunk | Historical capture index. Both sizes have step frames and a trail. |
+| &#124; Picker, proven models, price classes and daily limit &#124; `setup-*/*model-picker.txt`; `chain-*/*model-details-hold.txt`, `*shell-catalog.txt`, `*shell-preflight.txt` &#124; | docs/demo/captures/README.md:24 | docs/demo/captures/setup-100x30/index.md; docs/demo/captures/setup-120x36/index.md; docs/demo/captures/chain-100x30/index.md; docs/demo/captures/chain-120x36/index.md | true on trunk | Confirmed the named picker, detail, catalog and preflight files in both sizes. |
 | - &#91;005 default participants&#93;(005-default-participants.txt) | docs/demo/captures/chain-100x30/index.md:11 | docs/demo/captures/chain-100x30/index.md:3,9 and docs/demo/captures/chain-100x30/005-default-participants.txt:1 (offline synthetic capture) | true on trunk | Imported reader verdict. |
 | - &#91;006 default start&#93;(006-default-start.txt) | docs/demo/captures/chain-100x30/index.md:12 | docs/demo/captures/chain-100x30/index.md:3,10 and docs/demo/captures/chain-100x30/006-default-start.txt:1 (offline synthetic capture) | true on trunk | Imported reader verdict. |
 | - &#91;010 default next 0&#93;(010-default-next-0.txt) | docs/demo/captures/chain-100x30/index.md:16 | docs/demo/captures/chain-100x30/index.md:3,14 and docs/demo/captures/chain-100x30/010-default-next-0.txt:1 (offline synthetic capture) | true on trunk | Imported reader verdict. |

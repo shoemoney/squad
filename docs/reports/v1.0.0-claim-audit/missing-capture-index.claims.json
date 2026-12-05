@@ -1,0 +1,23 @@
+{
+  "source_revision": "0dd4b95f5",
+  "claims": [
+    {
+      "claim": "| Enter-only chain | `chain-*/*chain-step-*.txt`, `*computed-context-recovery.txt`, `*context-or-cost-summary.txt`; `chain-trail.json` lists the exact actions |",
+      "doc": "docs/demo/captures/README.md:22",
+      "document_revision": "93a71f277",
+      "queue_id": "313f0ba73a30e50a",
+      "verdict": "true on trunk",
+      "source": "docs/demo/captures/chain-100x30/index.md:13; docs/demo/captures/chain-120x36/index.md:13; docs/demo/captures/chain-100x30/chain-trail.json:1",
+      "note": "Historical capture index. Both sizes have step frames and a trail."
+    },
+    {
+      "claim": "| Picker, proven models, price classes and daily limit | `setup-*/*model-picker.txt`; `chain-*/*model-details-hold.txt`, `*shell-catalog.txt`, `*shell-preflight.txt` |",
+      "doc": "docs/demo/captures/README.md:24",
+      "document_revision": "93a71f277",
+      "queue_id": "c673f31c40b3b2fa",
+      "verdict": "true on trunk",
+      "source": "docs/demo/captures/setup-100x30/index.md; docs/demo/captures/setup-120x36/index.md; docs/demo/captures/chain-100x30/index.md; docs/demo/captures/chain-120x36/index.md",
+      "note": "Confirmed the named picker, detail, catalog and preflight files in both sizes."
+    }
+  ]
+}

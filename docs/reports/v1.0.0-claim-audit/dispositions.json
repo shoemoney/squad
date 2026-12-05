@@ -53265,6 +53265,389 @@
       "classification": "claim",
       "source": "0dd4b95f5:scripts/e2e/tui.py:388; scripts/e2e/tui.py:570",
       "verdict": "true on trunk"
+    },
+    {
+      "id": "313f0ba73a30e50a",
+      "classification": "claim",
+      "source": "docs/demo/captures/chain-100x30/index.md:13; docs/demo/captures/chain-120x36/index.md:13; docs/demo/captures/chain-100x30/chain-trail.json:1",
+      "verdict": "true on trunk"
+    },
+    {
+      "id": "c673f31c40b3b2fa",
+      "classification": "claim",
+      "source": "docs/demo/captures/setup-100x30/index.md; docs/demo/captures/setup-120x36/index.md; docs/demo/captures/chain-100x30/index.md; docs/demo/captures/chain-120x36/index.md",
+      "verdict": "true on trunk"
+    },
+    {
+      "id": "51567da3e47b1b60",
+      "classification": "historical-report",
+      "rule": "dated historical report scope",
+      "source": "docs/e2e/tui-slice-a-report.md",
+      "reason": "Frozen slice A evidence, with source and artifact hashes in docs/e2e/tui-slice-a-results.json."
+    },
+    {
+      "id": "901203445d6cbf82",
+      "classification": "historical-report",
+      "rule": "dated historical report scope",
+      "source": "docs/e2e/tui-slice-a-report.md",
+      "reason": "Frozen slice A evidence, with source and artifact hashes in docs/e2e/tui-slice-a-results.json."
+    },
+    {
+      "id": "85f72783ed80bdaf",
+      "classification": "historical-report",
+      "rule": "dated historical report scope",
+      "source": "docs/e2e/tui-slice-a-report.md",
+      "reason": "Frozen slice A evidence, with source and artifact hashes in docs/e2e/tui-slice-a-results.json."
+    },
+    {
+      "id": "2e6de5b4bc0b9b9a",
+      "classification": "historical-report",
+      "rule": "dated historical report scope",
+      "source": "docs/e2e/tui-slice-a-report.md",
+      "reason": "Frozen slice A evidence, with source and artifact hashes in docs/e2e/tui-slice-a-results.json."
+    },
+    {
+      "id": "3f8e63573dde78c7",
+      "classification": "historical-report",
+      "rule": "dated historical report scope",
+      "source": "docs/e2e/tui-slice-a-report.md",
+      "reason": "Frozen slice A evidence, with source and artifact hashes in docs/e2e/tui-slice-a-results.json."
+    },
+    {
+      "id": "07524ae65832de43",
+      "classification": "historical-report",
+      "rule": "dated historical report scope",
+      "source": "docs/e2e/tui-slice-a-report.md",
+      "reason": "Frozen slice A evidence, with source and artifact hashes in docs/e2e/tui-slice-a-results.json."
+    },
+    {
+      "id": "68d911a9fdb8c744",
+      "classification": "historical-report",
+      "rule": "dated historical report scope",
+      "source": "docs/e2e/tui-slice-d-report.md",
+      "reason": "Frozen slice D evidence, with artifact identity and outcomes in docs/e2e/tui-results.json."
+    },
+    {
+      "id": "45ff215a0d4f9b6d",
+      "classification": "historical-report",
+      "rule": "dated historical report scope",
+      "source": "docs/investigations/barrier-replay-race.md",
+      "reason": "Dated 2026-11-30, investigation on build 84f98c0."
+    },
+    {
+      "id": "3e5cfa58fdbf10e8",
+      "classification": "historical-report",
+      "rule": "dated historical report scope",
+      "source": "docs/investigations/barrier-replay-race.md",
+      "reason": "Dated 2026-11-30, investigation on build 84f98c0."
+    },
+    {
+      "id": "83d04fdad134e5db",
+      "classification": "historical-report",
+      "rule": "dated historical report scope",
+      "source": "docs/investigations/barrier-replay-race.md",
+      "reason": "Dated 2026-11-30, investigation on build 84f98c0."
+    },
+    {
+      "id": "d7832efdbb32668a",
+      "classification": "historical-report",
+      "rule": "dated historical report scope",
+      "source": "docs/investigations/barrier-replay-race.md",
+      "reason": "Dated 2026-11-30, investigation on build 84f98c0."
+    },
+    {
+      "id": "24020f86353e3e67",
+      "classification": "historical-report",
+      "rule": "dated historical report scope",
+      "source": "docs/investigations/barrier-replay-race.md",
+      "reason": "Dated 2026-11-30, investigation on build 84f98c0."
+    },
+    {
+      "id": "420823df7097aef3",
+      "classification": "historical-report",
+      "rule": "dated historical report scope",
+      "source": "docs/investigations/barrier-replay-race.md",
+      "reason": "Dated 2026-11-30, investigation on build 84f98c0."
+    },
+    {
+      "id": "cd40355c03f10f10",
+      "classification": "historical-report",
+      "rule": "dated historical report scope",
+      "source": "docs/investigations/barrier-replay-race.md",
+      "reason": "Dated 2026-11-30, investigation on build 84f98c0."
+    },
+    {
+      "id": "8a44cde6f7a034f0",
+      "classification": "historical-report",
+      "rule": "dated historical report scope",
+      "source": "docs/investigations/barrier-replay-race.md",
+      "reason": "Dated 2026-11-30, investigation on build 84f98c0."
+    },
+    {
+      "id": "fe9f7217549310a9",
+      "classification": "historical-report",
+      "rule": "dated historical report scope",
+      "source": "docs/investigations/rejected-gate-todo-cycle.md",
+      "reason": "Dated 2026-11-30, exact candidate add8d693a76e816a36179da2dbea0f360cc238a4."
+    },
+    {
+      "id": "c6353bbe2516d4aa",
+      "classification": "historical-report",
+      "rule": "dated historical report scope",
+      "source": "docs/investigations/rejected-gate-todo-cycle.md",
+      "reason": "Dated 2026-11-30, exact candidate add8d693a76e816a36179da2dbea0f360cc238a4."
+    },
+    {
+      "id": "40e54175e1bd439b",
+      "classification": "historical-report",
+      "rule": "dated historical report scope",
+      "source": "docs/investigations/rejected-gate-todo-cycle.md",
+      "reason": "Dated 2026-11-30, exact candidate add8d693a76e816a36179da2dbea0f360cc238a4."
+    },
+    {
+      "id": "668b1026b835f522",
+      "classification": "historical-report",
+      "rule": "dated historical report scope",
+      "source": "docs/live-smoke-2026-11-26-v0.2.0.md",
+      "reason": "The Tested snapshots section identifies v0.2.0 build c7c20ff08600246606effe917e5eb7ab7adeac8c and later runs separately."
+    },
+    {
+      "id": "be247bf32860da96",
+      "classification": "historical-report",
+      "rule": "dated historical report scope",
+      "source": "docs/live-smoke-2026-11-26-v0.2.0.md",
+      "reason": "The Tested snapshots section identifies v0.2.0 build c7c20ff08600246606effe917e5eb7ab7adeac8c and later runs separately."
+    },
+    {
+      "id": "938625cdef062999",
+      "classification": "historical-report",
+      "rule": "dated historical report scope",
+      "source": "docs/live-smoke-2026-11-26-v0.2.0.md",
+      "reason": "The Tested snapshots section identifies v0.2.0 build c7c20ff08600246606effe917e5eb7ab7adeac8c and later runs separately."
+    },
+    {
+      "id": "d831a02f52552e87",
+      "classification": "historical-report",
+      "rule": "dated historical report scope",
+      "source": "docs/live-smoke-2026-11-26-v0.2.0.md",
+      "reason": "The Tested snapshots section identifies v0.2.0 build c7c20ff08600246606effe917e5eb7ab7adeac8c and later runs separately."
+    },
+    {
+      "id": "acafcc15cc4f3fe0",
+      "classification": "historical-report",
+      "rule": "dated historical report scope",
+      "source": "docs/live-smoke-2026-11-26-v0.2.0.md",
+      "reason": "The Tested snapshots section identifies v0.2.0 build c7c20ff08600246606effe917e5eb7ab7adeac8c and later runs separately."
+    },
+    {
+      "id": "29bc8eafae584426",
+      "classification": "historical-report",
+      "rule": "dated historical report scope",
+      "source": "docs/live-smoke-2026-11-26-v0.2.0.md",
+      "reason": "The Tested snapshots section identifies v0.2.0 build c7c20ff08600246606effe917e5eb7ab7adeac8c and later runs separately."
+    },
+    {
+      "id": "27c681e32a2eb338",
+      "classification": "historical-report",
+      "rule": "dated historical report scope",
+      "source": "docs/live-smoke-2026-11-26-v0.2.0.md",
+      "reason": "The Tested snapshots section identifies v0.2.0 build c7c20ff08600246606effe917e5eb7ab7adeac8c and later runs separately."
+    },
+    {
+      "id": "f616fa6ea624b9d8",
+      "classification": "historical-report",
+      "rule": "dated historical report scope",
+      "source": "docs/live-smoke-2026-11-26-v0.2.0.md",
+      "reason": "The Tested snapshots section identifies v0.2.0 build c7c20ff08600246606effe917e5eb7ab7adeac8c and later runs separately."
+    },
+    {
+      "id": "245e9c805442a209",
+      "classification": "historical-report",
+      "rule": "dated historical report scope",
+      "source": "docs/live-smoke-2026-11-26-v0.2.0.md",
+      "reason": "The Tested snapshots section identifies v0.2.0 build c7c20ff08600246606effe917e5eb7ab7adeac8c and later runs separately."
+    },
+    {
+      "id": "21db65adf8742561",
+      "classification": "historical-report",
+      "rule": "dated historical report scope",
+      "source": "docs/live-smoke-2026-11-26-v0.2.0.md",
+      "reason": "The Tested snapshots section identifies v0.2.0 build c7c20ff08600246606effe917e5eb7ab7adeac8c and later runs separately."
+    },
+    {
+      "id": "99d019f9fd92e998",
+      "classification": "historical-report",
+      "rule": "dated historical report scope",
+      "source": "docs/live-smoke-2026-11-26-v0.2.0.md",
+      "reason": "The Tested snapshots section identifies v0.2.0 build c7c20ff08600246606effe917e5eb7ab7adeac8c and later runs separately."
+    },
+    {
+      "id": "4d0b53ed6f2dbaae",
+      "classification": "historical-report",
+      "rule": "dated historical report scope",
+      "source": "docs/live-smoke-2026-11-26-v0.2.0.md",
+      "reason": "The Tested snapshots section identifies v0.2.0 build c7c20ff08600246606effe917e5eb7ab7adeac8c and later runs separately."
+    },
+    {
+      "id": "a69f0ce5fdc2f7a4",
+      "classification": "historical-report",
+      "rule": "dated historical report scope",
+      "source": "docs/live-smoke-2026-11-26-v0.2.0.md",
+      "reason": "The Tested snapshots section identifies v0.2.0 build c7c20ff08600246606effe917e5eb7ab7adeac8c and later runs separately."
+    },
+    {
+      "id": "0759c6f0f5fdbbd2",
+      "classification": "historical-report",
+      "rule": "dated historical report scope",
+      "source": "docs/live-smoke-2026-11-26-v0.2.0.md",
+      "reason": "The Tested snapshots section identifies v0.2.0 build c7c20ff08600246606effe917e5eb7ab7adeac8c and later runs separately."
+    },
+    {
+      "id": "8887bdb5e25d652d",
+      "classification": "historical-report",
+      "rule": "dated historical report scope",
+      "source": "docs/live-smoke-2026-11-26-v0.2.0.md",
+      "reason": "The Tested snapshots section identifies v0.2.0 build c7c20ff08600246606effe917e5eb7ab7adeac8c and later runs separately."
+    },
+    {
+      "id": "9e8dd5106943952d",
+      "classification": "historical-report",
+      "rule": "dated historical report scope",
+      "source": "docs/live-smoke-2026-11-26-v0.2.0.md",
+      "reason": "The Tested snapshots section identifies v0.2.0 build c7c20ff08600246606effe917e5eb7ab7adeac8c and later runs separately."
+    },
+    {
+      "id": "0b555e64c320a09c",
+      "classification": "historical-report",
+      "rule": "dated historical report scope",
+      "source": "docs/live-smoke-2026-11-26-v0.2.0.md",
+      "reason": "The Tested snapshots section identifies v0.2.0 build c7c20ff08600246606effe917e5eb7ab7adeac8c and later runs separately."
+    },
+    {
+      "id": "4433d3f9534f366d",
+      "classification": "historical-report",
+      "rule": "dated historical report scope",
+      "source": "docs/live-smoke-2026-11-26-v0.2.0.md",
+      "reason": "The Tested snapshots section identifies v0.2.0 build c7c20ff08600246606effe917e5eb7ab7adeac8c and later runs separately."
+    },
+    {
+      "id": "92de2c59e5a23abf",
+      "classification": "historical-report",
+      "rule": "dated historical report scope",
+      "source": "docs/live-smoke-2026-11-26-v0.2.0.md",
+      "reason": "The Tested snapshots section identifies v0.2.0 build c7c20ff08600246606effe917e5eb7ab7adeac8c and later runs separately."
+    },
+    {
+      "id": "2ebb303a028185bc",
+      "classification": "historical-report",
+      "rule": "dated historical report scope",
+      "source": "docs/live-smoke-2026-11-26-v0.2.0.md",
+      "reason": "The Tested snapshots section identifies v0.2.0 build c7c20ff08600246606effe917e5eb7ab7adeac8c and later runs separately."
+    },
+    {
+      "id": "97d7ead5783e6cad",
+      "classification": "historical-report",
+      "rule": "dated historical report scope",
+      "source": "docs/live-smoke-2026-11-26-v0.2.0.md",
+      "reason": "The Tested snapshots section identifies v0.2.0 build c7c20ff08600246606effe917e5eb7ab7adeac8c and later runs separately."
+    },
+    {
+      "id": "c40eb880eeb68c4d",
+      "classification": "historical-report",
+      "rule": "dated historical report scope",
+      "source": "docs/live-smoke-2026-11-26-v0.2.0.md",
+      "reason": "The Tested snapshots section identifies v0.2.0 build c7c20ff08600246606effe917e5eb7ab7adeac8c and later runs separately."
+    },
+    {
+      "id": "6febe23bfc660f0a",
+      "classification": "historical-report",
+      "rule": "dated historical report scope",
+      "source": "docs/live-smoke-2026-11-26-v0.2.0.md",
+      "reason": "The Tested snapshots section identifies v0.2.0 build c7c20ff08600246606effe917e5eb7ab7adeac8c and later runs separately."
+    },
+    {
+      "id": "c5845955b66fb440",
+      "classification": "historical-report",
+      "rule": "dated historical report scope",
+      "source": "docs/live-smoke-2026-11-26-v0.2.0.md",
+      "reason": "The Tested snapshots section identifies v0.2.0 build c7c20ff08600246606effe917e5eb7ab7adeac8c and later runs separately."
+    },
+    {
+      "id": "2293e9bcf593b691",
+      "classification": "historical-report",
+      "rule": "dated historical report scope",
+      "source": "docs/live-smoke-2026-11-26-v0.2.0.md",
+      "reason": "The Tested snapshots section identifies v0.2.0 build c7c20ff08600246606effe917e5eb7ab7adeac8c and later runs separately."
+    },
+    {
+      "id": "3cc55e8f93b7c3a1",
+      "classification": "historical-report",
+      "rule": "dated historical report scope",
+      "source": "docs/live-smoke-2026-11-26-v0.2.0.md",
+      "reason": "The Tested snapshots section identifies v0.2.0 build c7c20ff08600246606effe917e5eb7ab7adeac8c and later runs separately."
+    },
+    {
+      "id": "89bb6e5b96bfcb91",
+      "classification": "historical-report",
+      "rule": "dated historical report scope",
+      "source": "docs/live-smoke-2026-11-26-v0.2.0.md",
+      "reason": "The Tested snapshots section identifies v0.2.0 build c7c20ff08600246606effe917e5eb7ab7adeac8c and later runs separately."
+    },
+    {
+      "id": "63af0e78834fc1cb",
+      "classification": "historical-report",
+      "rule": "dated historical report scope",
+      "source": "docs/live-smoke-2026-11-26-v0.2.0.md",
+      "reason": "The Tested snapshots section identifies v0.2.0 build c7c20ff08600246606effe917e5eb7ab7adeac8c and later runs separately."
+    },
+    {
+      "id": "e1c74f215ac77637",
+      "classification": "historical-report",
+      "rule": "dated historical report scope",
+      "source": "docs/live-smoke-2026-11-26-v0.2.0.md",
+      "reason": "The Tested snapshots section identifies v0.2.0 build c7c20ff08600246606effe917e5eb7ab7adeac8c and later runs separately."
+    },
+    {
+      "id": "4c14ff22c74634fa",
+      "classification": "historical-report",
+      "rule": "dated historical report scope",
+      "source": "docs/live-smoke-2026-11-26-v0.2.0.md",
+      "reason": "The Tested snapshots section identifies v0.2.0 build c7c20ff08600246606effe917e5eb7ab7adeac8c and later runs separately."
+    },
+    {
+      "id": "00f9c0181edb54a9",
+      "classification": "historical-report",
+      "rule": "dated historical report scope",
+      "source": "docs/live-smoke-2026-11-26-v0.2.0.md",
+      "reason": "The Tested snapshots section identifies v0.2.0 build c7c20ff08600246606effe917e5eb7ab7adeac8c and later runs separately."
+    },
+    {
+      "id": "c75002e410e39dc7",
+      "classification": "historical-report",
+      "rule": "dated historical report scope",
+      "source": "docs/live-smoke-2026-11-26-v0.2.0.md",
+      "reason": "The Tested snapshots section identifies v0.2.0 build c7c20ff08600246606effe917e5eb7ab7adeac8c and later runs separately."
+    },
+    {
+      "id": "5bae273617ca8ea9",
+      "classification": "historical-report",
+      "rule": "dated historical report scope",
+      "source": "docs/live-smoke-2026-11-26-v0.2.0.md",
+      "reason": "The Tested snapshots section identifies v0.2.0 build c7c20ff08600246606effe917e5eb7ab7adeac8c and later runs separately."
+    },
+    {
+      "id": "dff40397e953a7ad",
+      "classification": "historical-report",
+      "rule": "dated historical report scope",
+      "source": "docs/live-smoke-2026-11-26-v0.2.0.md",
+      "reason": "The Tested snapshots section identifies v0.2.0 build c7c20ff08600246606effe917e5eb7ab7adeac8c and later runs separately."
+    },
+    {
+      "id": "61417f3c774af5c1",
+      "classification": "historical-report",
+      "rule": "dated historical report scope",
+      "source": "docs/live-smoke-2026-11-26-v0.2.0.md",
+      "reason": "The Tested snapshots section identifies v0.2.0 build c7c20ff08600246606effe917e5eb7ab7adeac8c and later runs separately."
     }
   ]
 }
