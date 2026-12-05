@@ -1,5 +1,6 @@
 ---
 source: crates/squad-tui/tests/owned_limit_scope.rs
+assertion_line: 80
 expression: text
 ---
  SQUAD / New room                                                               
@@ -18,8 +19,8 @@ No members · /models to choose
 │                refused.                                                      │
 │ Breakdown      3 entrants · 5 answer calls · 2 judge calls                   │
 │                                                                              │
-│                                                                              │
-│ ▶ [Enter/Y: Run (recommended)] · N Cancel · Esc Back                         │
+│ Y approval needed: above your $3.00 confirmation limit.                      │
+│ ▶ [Enter: Back (recommended)] · Y Run · Esc/n/q Back                         │
 └──────────────────────────────────────────────────────────────────────────────┘
                                                                                 
                                                                                 
