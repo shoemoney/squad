@@ -893,7 +893,10 @@ async fn human_usage_and_verbose_hide_records_while_json_retains_them() {
 
 #[tokio::test]
 async fn reservation_refusal_renders_fresh_held_balance_in_both_modes() {
-    for (json_output, reviewed) in [(false, false), (false, true), (true, false), (true, true)] {
+    for (json_output, kind) in [false, true]
+        .into_iter()
+        .flat_map(|json| ["none", "legacy", "exact"].map(move |kind| (json, kind)))
+    {
         let room = FakeRoom {
             daily_spend: Some(json!({"spentUsd":0.18,"reservedUsd":2.0,"limitUsd":2.5})),
             daily_spend_after_result: Some(
@@ -901,16 +904,35 @@ async fn reservation_refusal_renders_fresh_held_balance_in_both_modes() {
             ),
             ..FakeRoom::default()
         };
-        if reviewed {
-            let mut quote = preflight(ContestKind::Tournament);
-            if let PendingPreflight::Contest(contest) = &mut quote {
-                contest.estimate.reserved_usd = 0.5;
+        let pending = match kind {
+            "legacy" => {
+                let mut quote = preflight(ContestKind::Tournament);
+                if let PendingPreflight::Contest(contest) = &mut quote {
+                    contest.estimate.reserved_usd = 0.5;
+                    contest.settings["worstCaseUsd"] = json!(1.25);
+                }
+                Some(quote)
             }
+            "exact" => Some(PendingPreflight::Question(QuestionPreflight {
+                run_id: ID.parse().unwrap(),
+                receipt_id: "fixture-review".into(),
+                quote: AdmissionQuoteView {
+                    fingerprint: "fixture-quote".into(),
+                    upper_bound_micros: 1_250_000,
+                    price_class: AdmissionPriceClass::Paid,
+                },
+                work_ids: vec![],
+                expires_at: chrono::Utc::now(),
+                reason: QuestionReviewReason::AboveThreshold,
+            })),
+            _ => None,
+        };
+        if let Some(preflight) = pending {
             room.results
                 .borrow_mut()
                 .push_back(RequestResult::PendingConfirmation {
                     request_id: ID.parse().unwrap(),
-                    preflight: quote,
+                    preflight,
                     cursor: Cursor::new(1).unwrap(),
                 });
         }
@@ -924,7 +946,7 @@ async fn reservation_refusal_renders_fresh_held_balance_in_both_modes() {
                 ),
             });
         let mut options = args("@alpha hello", json_output, false);
-        options.yes = reviewed;
+        options.yes = kind != "none";
         let (code, stdout, stderr) = send(&room, &options, None).await;
         assert_eq!(code, 6);
         assert!(!format!("{stdout}{stderr}").contains("private-raw-ledger-canary"));
@@ -945,9 +967,15 @@ async fn reservation_refusal_renders_fresh_held_balance_in_both_modes() {
         );
         assert!(message.contains("$2.00 held for other work"), "{message}");
         assert!(!message.contains("$2.32"), "{message}");
+        assert!(!message.contains("Reviewed maximum $0.50"), "{message}");
         assert_eq!(
-            message.contains("Reviewed maximum $0.50"),
-            reviewed,
+            message.contains("Reservation estimate $0.50"),
+            kind == "legacy",
+            "{message}"
+        );
+        assert_eq!(
+            message.contains("Reviewed maximum $1.25"),
+            kind == "exact",
             "{message}"
         );
     }

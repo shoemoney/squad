@@ -313,6 +313,7 @@ impl ContestDraft {
         &self,
         output: &mut Output<'_>,
         reviewed_ceiling: Option<u64>,
+        chooser_follows: bool,
     ) -> Result<(), RoomError> {
         let ceiling = reviewed_ceiling
             .filter(|_| self.caller_cap.is_none())
@@ -346,7 +347,9 @@ impl ContestDraft {
             } else if let Some(cap) = self.caller_cap {
                 line.push_str(&format!("Your spending ceiling: ${cap} USD.\n"));
             }
-            let action = if ceiling.is_some() {
+            let action = if chooser_follows {
+                "Replay command"
+            } else if ceiling.is_some() {
                 "Approve a fresh quote up to the shown maximum (recommended)"
             } else {
                 "Retry with the saved options"
@@ -467,7 +470,7 @@ async fn submit_contest_review(
     match room.gate.idle() {
         Ok(true) => room.gate.hold(),
         other => {
-            draft.show(output, None)?;
+            draft.show(output, None, false)?;
             other?;
             return Err(error(
                 ErrorCode::INVALID_STATE_TRANSITION,
@@ -482,14 +485,14 @@ async fn submit_contest_review(
     {
         Ok(ceiling) => ceiling,
         Err(_) => {
-            draft.show(output, None)?;
+            draft.show(output, None, false)?;
             return Err(unknown());
         }
     };
     let quote = match room.room.quote_contest(preview, ceiling).await {
         Ok(quote) => quote,
         Err(error) => {
-            draft.show(output, None)?;
+            draft.show(output, None, false)?;
             if error.code == ErrorCode::COST_EXCEEDED_APPROVAL {
                 return approval_refusal(output, None, ceiling.is_some());
             }
@@ -515,7 +518,8 @@ async fn submit_contest_review(
     output.stdout.flush().map_err(io_error)?;
     let needs_review = micros > 0 && !(args.yes || args.yes_paid || ceiling.is_some());
     if needs_review {
-        draft.show(output, Some(micros))?;
+        let chooser_follows = crate::confirmation::question_prompt_available(output);
+        draft.show(output, Some(micros), chooser_follows)?;
         match crate::confirmation::read_question(output)
             .await
             .map_err(io_error)?
@@ -542,7 +546,7 @@ async fn submit_contest_review(
         let _ = std::fs::remove_file(&draft.path);
         room.gate.allow(None);
     } else if !needs_review {
-        draft.show(output, Some(micros))?;
+        draft.show(output, Some(micros), false)?;
     }
     Ok(Admission::submitted(result))
 }

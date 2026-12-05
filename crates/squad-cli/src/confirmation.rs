@@ -62,8 +62,12 @@ pub(crate) async fn read(output: &mut Output<'_>) -> io::Result<Option<bool>> {
     read_with_prompt(output, "Confirm plan? [y/N] ").await
 }
 
+pub(crate) fn question_prompt_available(output: &Output<'_>) -> bool {
+    !output.json && !output.quiet && io::stdin().is_terminal()
+}
+
 pub(crate) async fn read_question(output: &mut Output<'_>) -> io::Result<Option<bool>> {
-    if output.json || output.quiet || !io::stdin().is_terminal() {
+    if !question_prompt_available(output) {
         return Ok(None);
     }
     let raw = !crossterm::terminal::is_raw_mode_enabled()?;

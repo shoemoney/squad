@@ -402,8 +402,9 @@ async fn execute<R: RoomApi>(
                             run_id: review.run_id,
                             confirm: true,
                         };
-                        requested_reserve =
-                            Some(review.quote.upper_bound_micros as f64 / 1_000_000.0);
+                        requested_reserve = Some(ReservationAmount::ReviewedMaximum(
+                            review.quote.upper_bound_micros,
+                        ));
                         spend_snapshot =
                             serde_json::to_value(room.state().await).unwrap_or_default();
                         result = if args.no_wait {
@@ -444,11 +445,12 @@ async fn execute<R: RoomApi>(
                     }
                     return Ok(0);
                 }
-                requested_reserve = Some(match &preflight {
+                let estimate = match &preflight {
                     PendingPreflight::Question(_) => unreachable!(),
                     PendingPreflight::Debate(p) => p.estimate.reserved_usd,
                     PendingPreflight::Contest(p) => p.estimate.reserved_usd,
-                });
+                };
+                requested_reserve = diagnostic_micros(estimate).map(ReservationAmount::Estimate);
                 let request_id = pending_id;
                 output.preflight(request_id, &preflight).map_err(io_error)?;
                 output.stdout.flush().map_err(io_error)?;
@@ -846,12 +848,18 @@ pub(crate) async fn recent_events(
     Ok(events)
 }
 
+#[derive(Clone, Copy, Debug)]
+enum ReservationAmount {
+    Estimate(i64),
+    ReviewedMaximum(u64),
+}
+
 #[derive(Clone, Debug)]
 pub(crate) struct ReservationBalance {
     limit: i64,
     spent: i64,
     held: i64,
-    requested: Option<i64>,
+    requested: Option<ReservationAmount>,
 }
 impl ReservationBalance {
     pub(crate) fn report(&self) -> String {
@@ -862,7 +870,15 @@ impl ReservationBalance {
             .saturating_sub(self.held)
             .max(0);
         let required = self.requested.map_or_else(String::new, |amount| {
-            format!(" Reviewed maximum {}.", micros(amount, Rounding::Up))
+            let (label, amount) = match amount {
+                ReservationAmount::Estimate(estimate) => {
+                    ("Reservation estimate", i128::from(estimate))
+                }
+                ReservationAmount::ReviewedMaximum(maximum) => {
+                    ("Reviewed maximum", i128::from(maximum))
+                }
+            };
+            format!(" {label} {}.", micros(amount, Rounding::Up))
         });
         format!(
             "The reservation was refused. Before submission the session showed {} available and {} held for other work out of {}.{required} Review the budget (recommended): squad -r doctor. Retry when enough funds are available, choose cheaper models, or cancel.",
@@ -875,7 +891,7 @@ impl ReservationBalance {
 
 fn reservation_balance(
     state: &serde_json::Value,
-    requested: Option<f64>,
+    requested: Option<ReservationAmount>,
 ) -> Option<ReservationBalance> {
     let spend = &state["dailySpend"];
     let held = match spend.get("reservedUsd") {
@@ -886,10 +902,7 @@ fn reservation_balance(
         limit: diagnostic_micros(spend["limitUsd"].as_f64()?)?,
         spent: diagnostic_micros(spend["spentUsd"].as_f64()?)?,
         held,
-        requested: match requested {
-            Some(amount) => Some(diagnostic_micros(amount)?),
-            None => None,
-        },
+        requested,
     })
 }
 
@@ -899,6 +912,13 @@ fn reservation_diagnostic(
     requested: Option<f64>,
     fallback: &str,
 ) -> String {
+    let requested = match requested {
+        Some(amount) => match diagnostic_micros(amount) {
+            Some(amount) => Some(ReservationAmount::Estimate(amount)),
+            None => return fallback.to_owned(),
+        },
+        None => None,
+    };
     reservation_balance(state, requested)
         .map_or_else(|| fallback.to_owned(), |balance| balance.report())
 }
@@ -1025,7 +1045,7 @@ mod diagnostic_tests {
             text.contains("Before submission the session showed $2.32 available"),
             "{text}"
         );
-        assert!(text.contains("Reviewed maximum $3.00"), "{text}");
+        assert!(text.contains("Reservation estimate $3.00"), "{text}");
         let lower = text.to_ascii_lowercase();
         for false_claim in [
             "exhausted",

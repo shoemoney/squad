@@ -1368,6 +1368,10 @@ def contest_receipt(room):
     files = list(cancelled.data.glob('sessions/*/contest-draft-*.txt'))
     assert len(files) == 1 and files[0].read_text() == draft
     assert '--file' in result['stdout'] and '--yes' in result['stdout']
+    assert 'Replay command' in result['stdout']
+    through_prompt = result['stdout'] + result['stderr'].split('Choice: ', 1)[0]
+    assert through_prompt.count('(recommended)') == 1, through_prompt
+    assert '1. Cancel (recommended)' in through_prompt
     assert not room.chat(start)
 
     quiet = room.fork('quiet-café', {'LC_ALL': 'C'})
