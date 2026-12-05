@@ -166,10 +166,21 @@ impl PreparedAction {
                     PriceClassChoice::Unknown => replacement,
                     PriceClassChoice::Paid => false,
                 });
+        let retries_unknown_result = if let Request::Retry { work_id, .. } = &self.action {
+            tx.query_row(
+                "SELECT EXISTS(SELECT 1 FROM work WHERE work_id=?
+                 AND json_extract(scheduling_meta,'$.resultUnknown')=1)",
+                [work_id.to_string()],
+                |row| row.get::<_, bool>(0),
+            )?
+        } else {
+            false
+        };
         let policy = AdmissionPolicy {
             daily_limit_micros: policy.daily_limit_micros,
             confirmation_threshold_micros: policy.confirmation_threshold_micros,
             force_review: policy.force_review
+                || retries_unknown_result
                 || requires_paid_consent && job.quote().price_class() == PriceClass::Paid,
         };
         match decide_admission_in(tx, run, AdmissionRequest::Job(job), &policy, approval) {

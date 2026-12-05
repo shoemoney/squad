@@ -9,8 +9,8 @@ async fn user_retry_executes_new_work_without_repeating_the_human_message() {
     fixture
         .fake
         .completions(vec![
-            provider_error(503),
-            provider_error(503),
+            http_provider_error(503),
+            http_provider_error(503),
             streaming("recovered answer", "stop"),
         ])
         .await;
@@ -57,7 +57,7 @@ async fn user_retry_executes_new_work_without_repeating_the_human_message() {
 async fn a_manual_retry_cannot_replay_a_rejected_request_unchanged() {
     let f = Fixture::new().await;
     f.fake
-        .completions(vec![provider_error(400), streaming("MUST NOT RUN", "stop")])
+        .completions(vec![http_provider_error(400), streaming("MUST NOT RUN", "stop")])
         .await;
     let room = f.open(OpenMode::Interactive).await;
     assert!(matches!(

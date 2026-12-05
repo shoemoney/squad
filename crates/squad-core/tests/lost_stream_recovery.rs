@@ -48,7 +48,7 @@ async fn assert_idless_partial_stream_is_parked(fail_classification: bool, in_ba
                 .insert_header("content-type", "text/event-stream")
                 .set_body_string(stream),
         )
-        .with_priority(1)
+        .with_priority(2)
         .mount(&f.fake.server)
         .await;
     let room = f.open(OpenMode::Interactive).await;
@@ -184,7 +184,6 @@ async fn assert_idless_partial_stream_is_parked(fail_classification: bool, in_ba
     }
     let reopened = f.open(OpenMode::Interactive).await;
     tokio::time::sleep(Duration::from_millis(100)).await;
-    reopened.shutdown().await.unwrap();
     assert_eq!(
         calls()
             .await
@@ -203,6 +202,66 @@ async fn assert_idless_partial_stream_is_parked(fail_classification: bool, in_ba
             .unwrap(),
         1
     );
+    if in_band_error {
+        let retry = reopened
+            .submit(Request::Retry {
+                request_id: EventId::new(),
+                work_id: work_id.parse().unwrap(),
+            })
+            .await;
+        let RequestResult::PendingConfirmation {
+            preflight: PendingPreflight::Question(review),
+            ..
+        } = retry
+        else {
+            panic!("Retry must ask for fresh consent: {retry:?}");
+        };
+        assert_eq!(review.reason, QuestionReviewReason::Requested);
+        assert!(review.quote.upper_bound_micros > 0);
+        assert!(review.quote.upper_bound_micros < f.config.budget.ordinary_confirm_micros);
+        assert!(review.work_ids.is_empty());
+        assert_eq!(f.fake.captured_bodies().await.len(), 1);
+        assert_eq!(
+            db.query_row("SELECT COUNT(*) FROM work", [], |row| row.get::<_, i64>(0))
+                .unwrap(),
+            1
+        );
+        Mock::given(method("POST"))
+            .and(path("/api/v1/chat/completions"))
+            .respond_with(raw_sse(stream_body_chunked_with_identity(
+                "A newly approved answer",
+                "stop",
+                100,
+                "manual-retry-new-generation",
+                "fixture/member0",
+            )))
+            .with_priority(1)
+            .mount(&f.fake.server)
+            .await;
+        let approval = Request::QuestionConfirm {
+            request_id: EventId::new(),
+            run_id: review.run_id,
+            confirm: true,
+        };
+        let accepted = reopened.submit(approval.clone()).await;
+        assert!(
+            matches!(accepted, RequestResult::Accepted { .. }),
+            "{accepted:?}"
+        );
+        assert_eq!(reopened.submit(approval).await, accepted);
+        f.wait(|| f.count("message.final") == 1).await;
+        assert_eq!(f.fake.captured_bodies().await.len(), 2);
+        assert_eq!(unknown_exposure::unresolved_holds(&db, &work_id), holds);
+        let replacement: String = db
+            .query_row(
+                "SELECT generation_work_id FROM admission_starts WHERE provider_request_id=?",
+                ["manual-retry-new-generation"],
+                |row| row.get(0),
+            )
+            .unwrap();
+        assert_ne!(replacement, work_id);
+    }
+    reopened.shutdown().await.unwrap();
 }
 
 #[tokio::test]

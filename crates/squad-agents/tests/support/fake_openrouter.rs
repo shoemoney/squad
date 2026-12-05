@@ -192,6 +192,10 @@ pub fn provider_error(code: u16) -> ResponseTemplate {
         json!({"error": {"code": code, "message": "fixture failure"}}),
     ))
 }
+pub fn http_provider_error(code: u16) -> ResponseTemplate {
+    ResponseTemplate::new(code)
+        .set_body_json(json!({"error": {"code": code, "message": "fixture failure"}}))
+}
 pub fn rate_limited(retry_after: &str) -> ResponseTemplate {
     ResponseTemplate::new(429)
         .insert_header("Retry-After", retry_after)
