@@ -1437,6 +1437,22 @@ async fn unknown_forge_releases_only_the_unused_plan_pool() {
         "SELECT EXISTS(SELECT 1 FROM contest_private_maps WHERE contest_id=? AND scope_key='resultUnknown')",
         [plan.contest_id.to_string()], |r| r.get::<_,bool>(0)
     ).unwrap()).await;
+    // The pause commits before every peer has finished its already-running
+    // worker. Let each peer settle or release its refused preparation first.
+    f.wait(|| {
+        f.db()
+            .query_row(
+                "SELECT NOT EXISTS(SELECT 1 FROM work
+            WHERE contest_id=?1 AND kind='forge.draft' AND status='running')
+          AND NOT EXISTS(SELECT 1 FROM admission_starts s
+            JOIN work w ON w.work_id=s.generation_work_id
+            WHERE w.contest_id=?1 AND s.state='prepared')",
+                [plan.contest_id.to_string()],
+                |row| row.get::<_, bool>(0),
+            )
+            .unwrap()
+    })
+    .await;
     let ledger: (i64, i64, i64, i64) = f.db().query_row(
         "SELECT
             (SELECT amount_micros FROM reservations WHERE reservation_id=?),
