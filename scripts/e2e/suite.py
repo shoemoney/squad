@@ -1316,18 +1316,29 @@ def cost_admission(room):
 
 @case('contest_receipt')
 def contest_receipt(room):
-    for name, amount, code in (('refused', '0', 8), ('approved', '200', 0)):
+    import shlex
+    for name, amount, code in (('refused', '0.000001', 8), ('approved', '200', 0)):
         child = room.fork(name, {'SQUAD_DEBATE_CONFIRM_USD': '0'})
         start = len(room.traffic())
         records = child.invoke('send', '@all $tournament Design a bounded queue',
-                               '--max-usd', amount, '--yes', '--json', code=code, json_output=True)
+                               '--max-usd', amount, '--yes', '--verbose', '--no-ping',
+                               '--no-catalog-update', '--tournament-entry-tokens', '256',
+                               '--json', code=code, json_output=True)
         with child.db() as db:
             work = db.execute('SELECT COUNT(*) FROM work').fetchone()[0]
         if code != 0:
             assert not room.chat(start) and work == 0
             saved = next(r for r in records if r['type'] == 'contest.draft.saved')
             assert Path(saved['draftPath']).read_text() == '@all $tournament Design a bounded queue'
-            assert '--yes' not in saved['resumeCommand']
+            command = shlex.split(saved['resumeCommand'])
+            assert command[command.index('--max-usd') + 1] == amount
+            assert command[command.index('--tournament-entry-tokens') + 1] == '256'
+            assert {'--yes', '--verbose', '--no-ping', '--no-catalog-update', '--json'} <= set(command)
+            replay = child.invoke(*command[1:], code=8, json_output=True, default_data=False)
+            assert replay[-1]['error']['code'] == 'COST_EXCEEDED_APPROVAL'
+            with child.db() as db:
+                assert db.execute('SELECT COUNT(*) FROM work').fetchone()[0] == 0
+            assert not room.chat(start)
         else:
             quote = next(r for r in records if r['type'] == 'cost.quote')
             assert quote['receiptId'] and quote['maximumMicros'] > 0
@@ -1346,11 +1357,10 @@ def contest_receipt(room):
     assert not room.chat(start)
     with child.db() as db:
         assert db.execute('SELECT COUNT(*) FROM work').fetchone()[0] == 0
-    import shlex
     command = shlex.split(saved['resumeCommand'])
     assert command[:2] == ['squad', '--data-dir']
     assert command[command.index('--env-file') + 1] == '/dev/null'
-    child.invoke(*command[1:], '--json', json_output=True, default_data=False)
+    child.invoke(*command[1:], json_output=True, default_data=False)
     assert room.chat(start)
 
     cancelled = room.fork('cancelled-draft')
@@ -1360,6 +1370,29 @@ def contest_receipt(room):
     assert len(files) == 1 and files[0].read_text() == draft
     assert '--file' in result['stdout'] and '--yes' in result['stdout']
     assert not room.chat(start)
+
+    quiet = room.fork('quiet-draft')
+    start = len(room.traffic())
+    result = quiet.invoke('--quiet', 'send', '--file', '-', code=8, stdin=draft)
+    assert not result.stdout
+    command = shlex.split(next(line.split(': squad ', 1)[1] for line in result.stderr.splitlines()
+                               if line.startswith('Contest draft saved.')))
+    assert '--quiet' in command and Path(command[command.index('--file') + 1]).read_text() == draft
+    assert not room.chat(start)
+
+    busy = room.fork('busy-draft')
+    start = len(room.traffic())
+    busy.invoke('send', '@member0 leave a queued request', '--no-wait', '--json', json_output=True)
+    with busy.db() as db:
+        before = db.execute("SELECT COUNT(*) FROM work WHERE status='queued'").fetchone()[0]
+    assert before > 0
+    records = busy.invoke('-r', 'send', '--file', '-', '--json', code=1,
+                          stdin=draft, json_output=True)
+    saved = next(r for r in records if r['type'] == 'contest.draft.saved')
+    assert Path(saved['draftPath']).read_text() == draft
+    assert not room.chat(start)
+    with busy.db() as db:
+        assert db.execute("SELECT COUNT(*) FROM work WHERE status='queued'").fetchone()[0] == before
 
 
 @case('ping_review')

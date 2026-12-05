@@ -373,6 +373,8 @@ pub struct DeferredRoom {
     pub config: SquadConfig,
     pub threshold: f64,
     pub replay_env_file: Option<std::path::PathBuf>,
+    pub replay_no_catalog_update: bool,
+    pub replay_skip_ping: bool,
 }
 impl DeferredRoom {
     pub async fn open(config: SquadConfig, recover: bool) -> Result<Self, CliError> {
@@ -441,6 +443,8 @@ impl DeferredRoom {
             config,
             threshold,
             replay_env_file: None,
+            replay_no_catalog_update: false,
+            replay_skip_ping: false,
         })
     }
 }

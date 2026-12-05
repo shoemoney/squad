@@ -432,14 +432,22 @@ fn run(mut cli: Cli) -> Result<u8, CliFailure> {
             }
             let output = squad_cli::async_runtime::build()
                 .map_err(runtime_error)?
-                .block_on(squad_cli::catalog::prove_with_progress(
+                .block_on(squad_cli::catalog::prove_typed(
                     &config,
                     *free,
                     *cheap,
                     model_ids,
                     *max_usd,
                     !cli.quiet && !cli.json,
-                ))?;
+                ))
+                .map_err(|error| match error {
+                    squad_cli::catalog::ProofFailure::Retired(cause) => {
+                        CliFailure::public(ErrorCode::UNAVAILABLE, cause)
+                    }
+                    squad_cli::catalog::ProofFailure::Other(diagnostic) => {
+                        CliFailure::from(diagnostic)
+                    }
+                })?;
             let human = output
                 .split("\nRFC 7396 JSON merge patch for catalog.json:")
                 .next()
@@ -1170,6 +1178,8 @@ fn run(mut cli: Cli) -> Result<u8, CliFailure> {
                         let interrupt=tokio::signal::ctrl_c();tokio::pin!(interrupt);
                         let mut room=tokio::select!{biased;signal=&mut interrupt=>return signal.map(|()|130).map_err(|_|CliFailure { session_reference: None, public_cause: None, code:ErrorCode::NOT_READY,message:"Cannot install interrupt handler".into()}),room=squad_cli::deferred::DeferredRoom::open_for_send(config,args.max_usd.is_some())=>room.map_err(|e|CliFailure { session_reference: None, public_cause: None, code:e.code,message:e.message})?};
                         room.replay_env_file = options.env_file.as_ref().map(|path| std::path::absolute(path).unwrap_or_else(|_| path.clone()));
+                        room.replay_no_catalog_update = cli.no_catalog_update;
+                        room.replay_skip_ping = cli.skip_ping;
                         return squad_cli::send::run_until(&room,&args,&mut output,||None,interrupt).await.map_err(|e|CliFailure { session_reference: None, public_cause: None, code:e.code,message:e.message});
                     }
                     // The send executor reads approval asynchronously so SIGINT

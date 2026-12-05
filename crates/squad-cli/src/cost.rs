@@ -304,6 +304,7 @@ struct ContestDraft {
     id: EventId,
     path: std::path::PathBuf,
     send_command: String,
+    capped: bool,
 }
 
 impl ContestDraft {
@@ -312,24 +313,37 @@ impl ContestDraft {
         output: &mut Output<'_>,
         reviewed_ceiling: Option<u64>,
     ) -> Result<(), RoomError> {
-        let ceiling = reviewed_ceiling.and_then(replay_ceiling);
-        let command = match &ceiling {
+        let ceiling = reviewed_ceiling
+            .filter(|_| !self.capped)
+            .and_then(replay_ceiling);
+        let mut command = match &ceiling {
             Some(ceiling) => format!("{} --yes --max-usd {ceiling}", self.send_command),
             None => self.send_command.clone(),
         };
+        if output.quiet {
+            command.push_str(" --quiet");
+        }
+        if output.json {
+            command.push_str(" --json");
+        }
         if output.json {
             output
                 .record(json!({"type":"contest.draft.saved","requestId":self.id,
                 "draftPath":self.path,"resumeCommand":command}))
                 .map_err(io_error)?;
-        } else if !output.quiet {
+        } else {
             let action = if ceiling.is_some() {
                 "Review and approve a fresh quote"
             } else {
-                "Request a fresh review"
+                "Retry with the saved options"
             };
-            writeln!(output.stdout, "Contest draft saved. {action}: {command}")
-                .map_err(io_error)?;
+            let writer = if output.quiet {
+                &mut output.stderr
+            } else {
+                &mut output.stdout
+            };
+            writeln!(writer, "Contest draft saved. {action}: {command}").map_err(io_error)?;
+            writer.flush().map_err(io_error)?;
         }
         output.stdout.flush().map_err(io_error)
     }
@@ -384,10 +398,25 @@ fn save_contest_draft(room: &DeferredRoom, args: &Send) -> Result<ContestDraft, 
     if let Some(tokens) = args.tournament_entry_tokens {
         command.push_str(&format!(" --tournament-entry-tokens {tokens}"));
     }
+    if let Some(cap) = args.max_usd {
+        command.push_str(&format!(" --max-usd {cap}"));
+    }
+    for (enabled, flag) in [
+        (args.yes, " --yes"),
+        (args.yes_paid, " --yes-paid"),
+        (args.verbose, " --verbose"),
+        (room.replay_no_catalog_update, " --no-catalog-update"),
+        (room.replay_skip_ping, " --no-ping"),
+    ] {
+        if enabled {
+            command.push_str(flag);
+        }
+    }
     Ok(ContestDraft {
         id,
         path,
         send_command: command,
+        capped: args.max_usd.is_some(),
     })
 }
 
@@ -397,12 +426,29 @@ async fn submit_contest_review(
     args: &Send,
     output: &mut Output<'_>,
 ) -> Result<Admission, RoomError> {
-    let ceiling = args
+    let draft = save_contest_draft(room, args)?;
+    match room.gate.idle() {
+        Ok(true) => room.gate.hold(),
+        other => {
+            draft.show(output, None)?;
+            other?;
+            return Err(error(
+                ErrorCode::INVALID_STATE_TRANSITION,
+                "An exact contest review needs an idle room. Finish or stop existing work before trying again.",
+            ));
+        }
+    }
+    let ceiling = match args
         .max_usd
         .map(squad_core::admission::ceiling_from_usd)
         .transpose()
-        .map_err(|_| unknown())?;
-    let draft = save_contest_draft(room, args)?;
+    {
+        Ok(ceiling) => ceiling,
+        Err(_) => {
+            draft.show(output, None)?;
+            return Err(unknown());
+        }
+    };
     let quote = match room.room.quote_contest(preview, ceiling).await {
         Ok(quote) => quote,
         Err(error) => {
@@ -474,13 +520,6 @@ pub async fn bounded_send(
         return Ok(Admission::submitted(room.submit_commit_only(request).await));
     }
     if let Some(preview) = literal_contest_preview(&request) {
-        if !room.gate.idle()? {
-            return Err(error(
-                ErrorCode::INVALID_STATE_TRANSITION,
-                "An exact contest review needs an idle room. Finish or stop existing work before trying again.",
-            ));
-        }
-        room.gate.hold();
         return submit_contest_review(room, preview, args, output).await;
     }
     if args.max_usd.is_none()
