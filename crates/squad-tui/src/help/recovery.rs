@@ -326,20 +326,74 @@ pub fn fallback_decision() -> squad_protocol::RecoveryDecision {
 }
 
 /// Explain the provider cause before generic result navigation.
-pub fn provider_repair(error: &squad_protocol::ErrorPayload) -> &'static str {
-    match error.provider_status {
-        Some(401 | 403) => {
-            "Fix the rejected key before starting again. Run squad doctor, correct the configured key, then return to this retained result."
+pub fn provider_repair(error: &squad_protocol::ErrorPayload) -> String {
+    let repair = match error.provider_status {
+        Some(401) => {
+            "Key rejected; OpenRouter refused this key. 1. Recommended: inspect and correct the configured key before any new call: squad setup. 2. Inspect account keys without generating work: https://openrouter.ai/keys. Esc: keep the result and leave."
+        }
+        Some(403) => {
+            "OpenRouter refused access; account permissions, guardrails or spending limits may block this request. 1. Recommended: review account access and limits, then run squad doctor --online. 2. Choose another model. Esc: keep the result and leave."
         }
         Some(429) => {
-            "Wait for the provider's retry-after time, then retry or choose another model. Your result and material are kept."
+            "The provider is rate limiting this request. 1. Recommended: inspect usage and the provider's published retry time before another call: https://openrouter.ai/activity. 2. Edit model settings locally. Esc: keep the result and leave."
         }
         Some(504) => {
-            "The provider timed out. Retry later or choose another model. Your result and material are kept."
+            "The provider timed out before completing the reply. 1. Recommended: inspect retained evidence and usage before another call: https://openrouter.ai/activity. 2. Edit model settings locally. Esc: keep the result and leave."
         }
         _ if error.code == ErrorCode::PROVIDER_NETWORK_ERROR => {
-            "The connection dropped. Check the connection and reconnect to the saved session, then use its offered retry or model-change choice. Your material is kept."
+            "The connection dropped before the reply completed. 1. Recommended: inspect retained evidence and usage: https://openrouter.ai/activity. 2. Repair the connection locally before considering another call. Esc: keep the result and leave."
         }
         _ => repair(error.code),
+    };
+    let cause = error.public_cause().map(|cause| cause.sentence());
+    format!(
+        "{}{repair}\n{}",
+        cause.map_or_else(String::new, |cause| format!("{cause}\n")),
+        squad_protocol::public_failure::UNKNOWN_CHARGE
+    )
+}
+
+#[cfg(test)]
+mod provider_cause_tests {
+    #[test]
+    fn forbidden_access_does_not_diagnose_a_bad_key() {
+        let mut error = squad_core_fixture();
+        error.provider_status = Some(403);
+        let text = super::provider_repair(&error);
+        assert!(text.contains("permissions, guardrails or spending limits"));
+        assert!(text.contains("Recommended"));
+        assert!(!text.contains("rejected key"));
+        error.provider_status = Some(401);
+        assert!(super::provider_repair(&error).contains("OpenRouter refused this key"));
+    }
+
+    fn squad_core_fixture() -> squad_protocol::ErrorPayload {
+        serde_json::from_value(
+            serde_json::json!({"code":"PROVIDER_ERROR","text":"refused","retryable":false}),
+        )
+        .unwrap()
+    }
+}
+
+#[cfg(test)]
+mod public_cost_repair_tests {
+    #[test]
+    fn money_repairs_inspect_without_submitting_and_offer_escape() {
+        for code in [
+            squad_protocol::ErrorCode::COST_UNKNOWN,
+            squad_protocol::ErrorCode::DAILY_MAX_REACHED,
+        ] {
+            let text = super::repair(code);
+            assert!(text.contains("Recommended:"));
+            assert!(text.contains("Esc:"));
+        }
+        assert!(
+            super::repair(squad_protocol::ErrorCode::COST_UNKNOWN)
+                .contains("missing prices prevent a future quote")
+        );
+        assert!(
+            super::repair(squad_protocol::ErrorCode::DAILY_MAX_REACHED)
+                .contains("without submitting")
+        );
     }
 }

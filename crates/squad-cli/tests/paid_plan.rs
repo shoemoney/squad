@@ -884,6 +884,7 @@ async fn yes_approves_paid_quote_without_a_ceiling_and_prints_quote_before_charg
             "plan",
             "Design a durable queue",
             "--yes-paid",
+            "--yes",
             "--json",
         ],
     ] {
@@ -900,7 +901,10 @@ async fn yes_approves_paid_quote_without_a_ceiling_and_prints_quote_before_charg
                 .env("OPENROUTER_BASE_URL", &proxy.base)
                 .args(&args)
                 .stdout(Stdio::from(std::fs::File::create(&stdout).unwrap()))
-                .output(),
+                .stderr(Stdio::piped())
+                .spawn()
+                .unwrap()
+                .wait_with_output(),
         )
         .await
         .expect("approved job terminates")

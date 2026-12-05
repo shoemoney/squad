@@ -64,7 +64,10 @@ impl WorkExecutor for CrosscheckExecutor {
             if !valid {
                 let mut error = ErrorPayload {
                     code: ErrorCode::JUDGE_INVALID_MODE_OUTPUT,
-                    text: Text::new("Crosscheck response failed validation").expect("literal"),
+                    text: Text::public(squad_protocol::PublicCause::InvalidOutput {
+                        format: squad_protocol::OutputFormat::Crosscheck,
+                        cut_off: false,
+                    }),
                     retryable: false,
                     related_event_id: Some(grant.work.trigger_event_id),
                     work_id: Some(grant.work.work_id),

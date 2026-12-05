@@ -108,7 +108,7 @@ impl ExecutorSubmit for QualitySubmit {
                         work_id, attempt, fence, epoch, repair,
                         error: ErrorPayload {
                             code: ErrorCode::JUDGE_INVALID_MODE_OUTPUT,
-                            text: Text::new("PRD requirements or producer dependencies failed structure checks.").expect("constant error"),
+                            text: Text::public(squad_protocol::PublicCause::source("PRD requirements or producer dependencies failed structure checks.")),
                             retryable: false, related_event_id: Some(self.trigger),
                             work_id: Some(work_id), debate_id: None, case_id: self.case,
                             earliest_cursor: None, retry_action: None, contest_id: self.contest,

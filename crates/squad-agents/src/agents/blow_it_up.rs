@@ -69,7 +69,6 @@ pub async fn execute(
                 rejected_output: output.content,
                 validation_errors: vec![reason.message],
             });
-            let repairing = repair.is_some();
             acknowledged(
                 context
                     .submit
@@ -85,7 +84,10 @@ pub async fn execute(
                             } else {
                                 ErrorCode::MODE_INVALID_OUTPUT
                             },
-                            text: Text::new(if repairing { "This answer did not match the required format; trying one repair with the schema and example." } else if already_repaired && grant.work.attempt > 1 { "This member forfeited the step: its answer still did not match the required format after one repair. Other members continue; review the result, rerun, or leave." } else { "This slot was forfeited: no usable answer within its allowed attempts. Review the partial result, rerun, or leave." }).map_err(|_| ReaderError::NotRunnable)?,
+                            text: Text::public(squad_protocol::PublicCause::InvalidOutput {
+                                format: squad_protocol::OutputFormat::BlowItUp,
+                                cut_off: false,
+                            }),
                             retryable: false,
                             related_event_id: Some(grant.work.trigger_event_id),
                             work_id: Some(grant.work.work_id),

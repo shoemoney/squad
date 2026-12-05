@@ -1620,8 +1620,8 @@ async fn every_onramp_state_keeps_warnings_and_controls_at_80_columns() {
                 check(
                     &buf,
                     &[
-                        "Enter/r New check; paid approval required",
-                        "q Quit",
+                        "r: New check; paid checks require approval",
+                        "Enter/q/Esc Leave",
                         "? Help",
                         "m Choose different models",
                         "not found: OpenRouter has no model by this name any more.",
@@ -1635,9 +1635,9 @@ async fn every_onramp_state_keeps_warnings_and_controls_at_80_columns() {
                     check(
                         &buf,
                         &[
-                            "q/Esc: Recommended — leave; inspect settings before another call",
+                            "Enter/q/Esc: Recommended — leave; inspect settings before another call",
                             "m Choose different models",
-                            "q Quit",
+                            "Enter/q/Esc Leave",
                         ],
                     );
                 }
@@ -1915,10 +1915,10 @@ fn crowded_later_check_keeps_each_reason_names_and_all_available_actions() {
                 );
             }
             for action in [
-                "q/Esc: Recommended — leave; inspect settings before another call",
+                "Enter/q/Esc: Recommended — leave; inspect settings before another call",
                 "m        Choose different models",
                 "a        Add credits",
-                "q Quit",
+                "Enter/q/Esc Leave",
             ] {
                 assert!(frame.contains(action), "{action}: {frame}");
             }
@@ -2151,11 +2151,11 @@ fn wrapped_failure_reasons_keep_every_recovery_choice_visible() {
         );
         let frame = text(&buf);
         for choice in [
-            "q/Esc: Recommended — leave; inspect settings before another call",
+            "Enter/q/Esc: Recommended — leave; inspect settings before another call",
             "m        Choose different models",
             "c        Continue without the failed ones",
             "a        Add credits",
-            "q Quit",
+            "Enter/q/Esc Leave",
         ] {
             assert!(frame.contains(choice), "{choice}: {frame}");
         }

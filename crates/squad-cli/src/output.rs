@@ -82,7 +82,7 @@ impl Output<'_> {
     }
 
     pub fn full_log(&mut self, path: &std::path::Path) -> io::Result<()> {
-        if !self.quiet {
+        if !self.quiet && !self.json {
             writeln!(
                 self.stderr,
                 "Full log: {}",
@@ -146,7 +146,7 @@ impl Output<'_> {
                 }
             }
         }
-        squad_protocol::public_failure::sanitize_value(&mut value);
+        squad_protocol::public_failure::sanitize_cli_record(&mut value);
         self.record_presented(value)
     }
 
@@ -330,6 +330,54 @@ impl Output<'_> {
             self.record_presented(value)
         } else {
             writeln!(self.stderr, "{}", crate::presentation::text(&message))
+        }
+    }
+    pub fn plan_copy_failure(
+        &mut self,
+        session: Option<&str>,
+        retained: &std::path::Path,
+        destination: &std::path::Path,
+        contest_id: ContestId,
+        error: &io::Error,
+    ) -> io::Result<()> {
+        #[cfg(unix)]
+        let symlink_refusal = error.raw_os_error() == Some(libc::ELOOP);
+        #[cfg(not(unix))]
+        let symlink_refusal = false;
+        let cause = match error.kind() {
+            io::ErrorKind::IsADirectory => "The requested destination is a directory.",
+            _ if symlink_refusal => {
+                "The requested destination path contains a symbolic link that Squad could not follow. Choose a regular path for the copy."
+            }
+            io::ErrorKind::NotFound => "The requested destination folder does not exist.",
+            io::ErrorKind::PermissionDenied => "The requested destination is not writable.",
+            _ => "Squad could not write the requested copy.",
+        };
+        let message = format!(
+            "{cause} Your PRD is saved.\n1. Recommended: open the retained PRD.\n2. Copy it to a writable folder.\n3. Exit and keep the saved PRD."
+        );
+        if self.json {
+            let mut command = vec!["squad".to_owned()];
+            if let Some(session) = session {
+                command.extend(["-r".to_owned(), session.to_owned()]);
+            }
+            command.extend([
+                "export".to_owned(),
+                "bass_ackwards_prd".to_owned(),
+                contest_id.to_string(),
+            ]);
+            self.record_presented(json!({"type":"error","error":{
+                "code":ErrorCode::DATA_DIR_NOT_WRITABLE,"message":message,"retryable":false,
+                "sessionId":session,"contestId":contest_id,
+                "recovery":{"action":"export","scope":"bass_ackwards_prd","contestId":contest_id,"command":command}
+            }}))
+        } else {
+            writeln!(
+                self.stderr,
+                "{message}\nRequested destination: {}\nSaved PRD: {}",
+                squad_tui::markdown::sanitize(&destination.to_string_lossy()),
+                squad_tui::markdown::sanitize(&retained.to_string_lossy())
+            )
         }
     }
     pub fn payload_error(&mut self, id: Option<EventId>, error: &ErrorPayload) -> io::Result<()> {
@@ -893,7 +941,7 @@ impl Output<'_> {
                     writeln!(
                         self.stderr,
                         "{}",
-                        crate::presentation::text(&crate::failure::render_payload(error))
+                        crate::presentation::text(&committed_failure(error))
                     )
                 } else {
                     Ok(())
@@ -1097,6 +1145,30 @@ impl Output<'_> {
     }
 }
 
+/// The committed error event has no durable send receipt. Discard legacy
+/// transport hints that could claim no charge, then keep the producer's cause.
+fn committed_failure(error: &ErrorPayload) -> String {
+    use squad_protocol::public_failure::NOT_SENT;
+    let mut rendered_error = error.clone();
+    if rendered_error.provider_message.as_deref() == Some(NOT_SENT) {
+        rendered_error.provider_message = None;
+    }
+    if rendered_error.text.as_str().contains(NOT_SENT)
+        || rendered_error.text.as_str().contains("No request was sent")
+    {
+        rendered_error.text = squad_protocol::Text::diagnostic("Provider failure");
+    }
+    let rendered = crate::failure::render_payload(&rendered_error);
+    if let Some(cause) = error
+        .public_cause()
+        .filter(|cause| !cause.proves_request_not_sent())
+        && let Some((_, rest)) = rendered.split_once('\n')
+    {
+        return format!("{}\n{rest}", cause.sentence());
+    }
+    rendered
+}
+
 fn terminal_json(json: String) -> String {
     use std::fmt::Write as _;
     let mut output = String::with_capacity(json.len());
@@ -1202,5 +1274,99 @@ mod human_tests {
         for line in text.lines() {
             assert!(ratatui::text::Line::from(line).width() <= 12, "{line}");
         }
+    }
+}
+
+#[cfg(test)]
+mod plan_copy_tests {
+    use super::*;
+
+    #[test]
+    fn retained_plan_reference_keeps_local_path_out_of_json() {
+        let path = std::path::Path::new("/tmp/request body: project/private-title-prd.md");
+        let directory = tempfile::tempdir().unwrap();
+        let destination = directory.path().join("delivery-prd.md");
+        std::fs::create_dir(&destination).unwrap();
+        let artifact_id = ContestId::new();
+        #[cfg(unix)]
+        let error = {
+            let error = crate::export::write_private(&destination, b"fixture").unwrap_err();
+            assert_eq!(error.kind(), io::ErrorKind::IsADirectory);
+            std::fs::remove_dir(&destination).unwrap();
+            std::os::unix::fs::symlink(directory.path(), &destination).unwrap();
+            error
+        };
+        #[cfg(not(unix))]
+        let error = io::Error::from(io::ErrorKind::IsADirectory);
+        let mut stdout = Vec::new();
+        let mut stderr = Vec::new();
+        for json in [true, false] {
+            Output {
+                quiet: false,
+                json,
+                stdout: &mut stdout,
+                stderr: &mut stderr,
+            }
+            .plan_copy_failure(
+                Some("fixture-session"),
+                path,
+                &destination,
+                artifact_id,
+                &error,
+            )
+            .unwrap();
+        }
+        let record: Value = serde_json::from_slice(&stdout).unwrap();
+        assert_eq!(record["error"]["contestId"], json!(artifact_id));
+        assert!(record["error"].get("artifactId").is_none());
+        assert_eq!(
+            record["error"]["recovery"]["command"],
+            json!([
+                "squad",
+                "-r",
+                "fixture-session",
+                "export",
+                "bass_ackwards_prd",
+                artifact_id.to_string()
+            ])
+        );
+        assert_eq!(record["error"]["sessionId"], "fixture-session");
+        let json = String::from_utf8(stdout).unwrap();
+        assert!(!json.contains("request body: project"));
+        assert!(!json.contains("private-title-prd.md"));
+        assert!(!json.contains(destination.to_str().unwrap()));
+        let human = String::from_utf8(stderr).unwrap();
+        assert!(human.contains(path.to_str().unwrap()));
+        assert!(human.contains(destination.to_str().unwrap()));
+        assert!(human.contains("The requested destination is a directory."));
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn plan_copy_refuses_a_symlink_without_calling_it_a_directory() {
+        let root = tempfile::tempdir().unwrap();
+        let destination = root.path().join("delivery-prd.md");
+        std::os::unix::fs::symlink(root.path(), &destination).unwrap();
+        let error = crate::export::write_private(&destination, b"fixture").unwrap_err();
+        let mut stdout = Vec::new();
+        let mut stderr = Vec::new();
+        Output {
+            quiet: false,
+            json: false,
+            stdout: &mut stdout,
+            stderr: &mut stderr,
+        }
+        .plan_copy_failure(
+            Some("fixture-session"),
+            &root.path().join("retained.md"),
+            &destination,
+            ContestId::new(),
+            &error,
+        )
+        .unwrap();
+        let human = String::from_utf8(stderr).unwrap();
+        assert!(human.contains("contains a symbolic link"));
+        assert!(human.contains("Choose a regular path for the copy."));
+        assert!(!human.contains("The requested destination is a directory."));
     }
 }

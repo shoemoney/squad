@@ -736,7 +736,7 @@ fn shareable_exports_replace_old_provider_bodies_with_cause_and_work_reference()
         let mut snapshot = debate();
         let work_id = uuid(401);
         snapshot.events.push(event(400, "work.state", json!({"workId":work_id,"triggerEventId":uuid(1),"target":"alpha","contextId":"member:alpha","attempt":1,"status":"failed","contestId":CONTEST,"error":{"code":"PROVIDER_TIMEOUT","text":probe,"providerMessage":probe,"retryable":false,"workId":work_id}})));
-        snapshot.events.push(event(402, "usage.record", json!({"workId":work_id,"attempt":1,"target":"alpha","contextId":"member:alpha","model":"public/model","startedAt":"2026-11-24T00:00:00Z","endedAt":"2026-11-24T00:00:01Z","outcome":"failed","usage":null,"responseModel":null,"day":"2026-11-24","providerMetadata":{"provider_error":{"status":504,"raw":probe,"message":probe}}})));
+        snapshot.events.push(event(402, "usage.record", json!({"workId":work_id,"attempt":1,"target":"alpha","contextId":"member:alpha","model":"public/model","startedAt":"2026-11-24T00:00:00Z","endedAt":"2026-11-24T00:00:01Z","outcome":"failed","usage":null,"responseModel":null,"day":"2026-11-24","providerMetadata":{"provider_error":{"status":504,"raw":probe,"message":probe},"legacy":{"kind":"message.final","payload":{"error":{"code":"PROVIDER_ERROR","text":"Bearer export-canary-40717"}}}}})));
         struct Source(ExportSnapshot);
         impl ExportSource for Source {
             fn snapshot(&self) -> Result<ExportSnapshot, ExportError> {
@@ -753,6 +753,7 @@ fn shareable_exports_replace_old_provider_bodies_with_cause_and_work_reference()
             for private in [
                 "sk-or-v1-another",
                 "another-private-token",
+                "export-canary-40717",
                 "PRIVATE_FULL_REQUEST_BODY",
             ] {
                 assert!(
@@ -764,5 +765,39 @@ fn shareable_exports_replace_old_provider_bodies_with_cause_and_work_reference()
             assert!(text.contains(&work_id));
             assert!(text.contains("Recommended"));
         }
+    }
+}
+
+#[test]
+fn exported_bearer_example_remains_valid_json() {
+    for sample in [
+        r#"{"Authorization": "Bearer fixture-export-token"}"#,
+        r#"{"Authorization":"Bearer fixture-export-token","key":"sk-fixture-export-key"}"#,
+    ] {
+        let mut completion = generation();
+        completion.as_object_mut().unwrap().extend(
+            json!({
+                "inReplyToMessageId": uuid(1),
+                "content": format!("Example\n\n```json\n{sample}\n```")
+            })
+            .as_object()
+            .unwrap()
+            .clone(),
+        );
+        let snapshot = ExportSnapshot {
+            events: vec![user(1, "Example?"), event(2, "message.final", completion)],
+            ..debate()
+        };
+        let exported = render(&snapshot, ExportScope::Room, None).unwrap();
+        assert!(!exported.contains("fixture-export"));
+        let example = exported
+            .split("```json")
+            .nth(1)
+            .unwrap()
+            .split("```")
+            .next()
+            .unwrap();
+        let parsed: serde_json::Value = serde_json::from_str(example.trim()).unwrap();
+        assert_eq!(parsed["Authorization"], "Bearer [REDACTED]");
     }
 }

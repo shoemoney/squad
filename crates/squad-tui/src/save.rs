@@ -419,16 +419,32 @@ fn write_error(_path: &Path, error: &std::io::Error) -> String {
 pub(crate) fn public_write_error(cause: &str) -> String {
     format!(
         "{cause} Saved evidence is kept.\n{}\n1. Recommended: choose a writable folder and save without generating more work: /save out.md\n2. Keep the result and repair the destination before saving again.\nEsc: leave this notice; keep the result.",
-        squad_protocol::public_failure::UNKNOWN_CHARGE
+        squad_protocol::public_failure::NO_MODEL_CHARGE
     )
 }
 
-fn reject(request_id: EventId, message: String) -> RequestResult {
+#[derive(Debug)]
+struct SaveFailure {
+    message: String,
+    cause: squad_protocol::PublicCause,
+}
+impl SaveFailure {
+    fn io(path: &Path, error: &std::io::Error) -> Self {
+        Self {
+            message: write_error(path, error),
+            cause: squad_protocol::PublicCause::LocalIo {
+                operation: squad_protocol::IoOperation::WriteResult,
+                kind: squad_protocol::IoFailure::from_io(error),
+            },
+        }
+    }
+}
+fn reject(request_id: EventId, failure: SaveFailure) -> RequestResult {
     RequestResult::Rejected {
         request_id,
         error: ErrorPayload {
             code: ErrorCode::INVALID_COMMAND,
-            text: Text::new(message).expect("nonempty save error"),
+            text: Text::diagnostic(failure.message).with_public_cause(failure.cause),
             retryable: false,
             related_event_id: None,
             work_id: None,
@@ -490,7 +506,7 @@ impl SavedResult {
 async fn prepare_artifact(
     room: &dyn RoomPort,
     job: &SaveJob,
-) -> Result<(String, ResultMeta, String, bool), String> {
+) -> Result<(String, ResultMeta, String, bool), SaveFailure> {
     let partial = matches!(
         job.source,
         SaveSource::Partial { .. } | SaveSource::PartialText(_)
@@ -536,13 +552,23 @@ async fn prepare_artifact(
             render_saved_export(&md, kind, &meta)
         }
         (SaveSource::Partial { .. }, _) => {
-            return Err(format!(
-                "No partial {} result is available for ‘{}’. Try /export {} to inspect this contest.",
-                job.mode, prompt, job.mode
-            ));
+            return Err(SaveFailure {
+                message: format!(
+                    "No partial {} result is available for ‘{}’. Try /export {} to inspect this contest.",
+                    job.mode, prompt, job.mode
+                ),
+                cause: squad_protocol::PublicCause::source(
+                    "No partial result is available for this contest.",
+                ),
+            });
         }
         (SaveSource::Export { .. }, Some(Ok(md))) => render_saved_export(&md, kind, &meta),
-        (SaveSource::Export { .. }, Some(Err(e))) => return Err(e.message),
+        (SaveSource::Export { .. }, Some(Err(e))) => {
+            return Err(SaveFailure {
+                cause: squad_protocol::PublicCause::Code { code: e.code },
+                message: e.message,
+            });
+        }
         (SaveSource::Export { .. }, None) => unreachable!("export sources always export"),
     };
     Ok((
@@ -567,6 +593,14 @@ fn render_saved_export(md: &str, kind: ContestKind, meta: &result::ResultMeta) -
 }
 
 pub async fn save_artifact(room: &dyn RoomPort, job: SaveJob) -> Result<SavedResult, String> {
+    save_artifact_typed(room, job)
+        .await
+        .map_err(|failure| failure.message)
+}
+async fn save_artifact_typed(
+    room: &dyn RoomPort,
+    job: SaveJob,
+) -> Result<SavedResult, SaveFailure> {
     let (markdown, meta, prompt, partial) = prepare_artifact(room, &job).await?;
     let lines = result::line_count(&markdown);
     let cwd = job.cwd.clone();
@@ -607,8 +641,11 @@ pub async fn save_artifact(room: &dyn RoomPort, job: SaveJob) -> Result<SavedRes
                 acknowledgement: format!("{prefix}{}", crate::startup::tidy_path(&path)),
             })
         }
-        Ok(Err(e)) => Err(write_error(&destination, &e)),
-        Err(e) => Err(format!("Could not save: {e}")),
+        Ok(Err(e)) => Err(SaveFailure::io(&destination, &e)),
+        Err(_) => Err(SaveFailure {
+            message: public_write_error("The save operation stopped unexpectedly."),
+            cause: squad_protocol::PublicCause::source("The save operation stopped unexpectedly."),
+        }),
     }
 }
 
@@ -622,7 +659,7 @@ pub async fn save_file_recorded(room: &dyn RoomPort, job: SaveJob) -> SaveAcknow
         .contest_id
         .as_ref()
         .and_then(|s| s.parse::<ContestId>().ok());
-    match save_artifact(room, job).await {
+    match save_artifact_typed(room, job).await {
         Ok(saved) => (
             RequestResult::Internal(InternalResult::Text {
                 text: saved.acknowledgement.clone(),

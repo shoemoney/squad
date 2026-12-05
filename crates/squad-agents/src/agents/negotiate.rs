@@ -99,7 +99,10 @@ pub async fn execute(
                         repair,
                         error: ErrorPayload {
                             code: ErrorCode::JUDGE_INVALID_MODE_OUTPUT,
-                            text: "Invalid negotiate response".parse().expect("literal"),
+                            text: Text::public(squad_protocol::PublicCause::InvalidOutput {
+                                format: squad_protocol::OutputFormat::Negotiate,
+                                cut_off: false,
+                            }),
                             retryable: false,
                             related_event_id: Some(grant.work.trigger_event_id),
                             work_id: Some(grant.work.work_id),

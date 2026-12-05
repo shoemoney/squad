@@ -491,7 +491,7 @@ pub fn render(code: ErrorCode, diagnostic: &str) -> String {
     let recognized = if matches!(code, CONTEXT_TOO_LARGE | MESSAGE_TOO_LARGE) {
         None
     } else {
-        squad_protocol::public_failure::recognized_cause(diagnostic)
+        squad_protocol::public_failure::recognized_cause(diagnostic.lines().next().unwrap_or(""))
     };
     if let Ok(report) = serde_json::from_str::<squad_core::ping::PingReport>(diagnostic) {
         return model_checks(&report);
@@ -1212,10 +1212,65 @@ pub fn render(code: ErrorCode, diagnostic: &str) -> String {
     if let Some(cause) = safe_cause {
         text = text.replacen(sentence, &cause, 1);
     }
+    if matches!(code, MODEL_UNAVAILABLE | CONFIG_INVALID)
+        && let Some(setting) = diagnostic
+            .split_whitespace()
+            .map(|word| word.trim_matches(|ch: char| ch == ':' || ch == ','))
+            .find(|word| {
+                word.starts_with("SQUAD_")
+                    && word.len() <= 100
+                    && word
+                        .chars()
+                        .all(|ch| ch.is_ascii_uppercase() || ch.is_ascii_digit() || ch == '_')
+            })
+    {
+        text.push_str(&format!("\nReference: configuration setting {setting}"));
+    }
     if code == DAILY_MAX_REACHED
         && let Some(cause) = squad_protocol::public_failure::budget_cause(diagnostic)
     {
         text = text.replacen(sentence, &cause, 1);
+    }
+    if diagnostic.starts_with("Session ")
+        && let Some(id) = diagnostic
+            .split_whitespace()
+            .nth(1)
+            .and_then(|id| uuid::Uuid::parse_str(id).ok())
+    {
+        text.push_str(&format!("\nReference: selected session {id}"));
+    }
+    if let Some(destination) = diagnostic
+        .strip_prefix("Cannot write plan output to ")
+        .and_then(|text| {
+            text.split_once(". The completed PRD remains at ")
+                .map(|(destination, _)| destination)
+        })
+    {
+        text.push_str(&format!(
+            "\nDestination: {}",
+            squad_protocol::public_failure::redact_text(destination)
+        ));
+    }
+    if let Some(path) = diagnostic
+        .strip_prefix("Configuration: ")
+        .unwrap_or(diagnostic)
+        .strip_prefix("Environment file not found: ")
+    {
+        text.push_str(&format!(
+            "\nReference: selected environment file {}",
+            squad_protocol::public_failure::redact_text(path.trim_end_matches('.'))
+        ));
+    }
+    if diagnostic.starts_with("Cannot write plan output to")
+        && let Some(saved) = diagnostic
+            .split("The completed PRD remains at ")
+            .nth(1)
+            .and_then(|tail| tail.split(". Choose a writable destination").next())
+    {
+        text.push_str(&format!(
+            "\nReference: retained PRD {}",
+            squad_protocol::public_failure::redact_text(saved)
+        ));
     }
     if recognized == Some(squad_protocol::public_failure::NOT_SENT) {
         text = text.replace(
@@ -1339,9 +1394,43 @@ pub fn model_checks(report: &squad_core::ping::PingReport) -> String {
 }
 
 pub fn render_payload(error: &squad_protocol::ErrorPayload) -> String {
-    let code = error.code;
-    let status = error.provider_status;
-    let cause = squad_protocol::public_failure::cause(code, status, "");
+    let (code, nested_status) =
+        squad_protocol::public_failure::unwrap_error(error.code, error.text.as_str());
+    let status = error.provider_status.or(nested_status);
+    if status.is_none()
+        && !matches!(
+            code,
+            ErrorCode::PROVIDER_ERROR
+                | ErrorCode::PROVIDER_TIMEOUT
+                | ErrorCode::PROVIDER_NETWORK_ERROR
+                | ErrorCode::CONTEXT_TOO_LARGE
+                | ErrorCode::MODE_INVALID_OUTPUT
+                | ErrorCode::JUDGE_INVALID_MODE_OUTPUT
+                | ErrorCode::JUDGE_INVALID_VERDICT
+                | ErrorCode::JUDGE_INVALID_RANKING
+        )
+    {
+        let mut text = render(code, error.text.as_str());
+        if let Some(work) = error.work_id {
+            text.push_str(&format!("\nReference: work {work}"));
+        }
+        return text;
+    }
+    let hint = error.provider_message.as_deref().unwrap_or("");
+    let cause = if !matches!(
+        code,
+        ErrorCode::CONTEXT_TOO_LARGE | ErrorCode::MESSAGE_TOO_LARGE
+    ) {
+        error
+            .text
+            .as_str()
+            .lines()
+            .next()
+            .and_then(squad_protocol::public_failure::recognized_cause)
+    } else {
+        None
+    }
+    .unwrap_or_else(|| squad_protocol::public_failure::cause(code, status, hint));
     let (recommended, alternative) = match status {
         Some(401) => (
             "Correct the rejected key before any further call: squad setup",
@@ -1356,15 +1445,16 @@ pub fn render_payload(error: &squad_protocol::ErrorPayload) -> String {
             "Inspect configured models without generating replies: squad models",
         ),
     };
-    let cause = match status {
-        Some(status) => PublicCause::http(status).report(),
-        None => cause.to_owned(),
-    };
     let mut text = format!(
         "{cause}\n1. Recommended — {recommended}\n2. {alternative}\n3. Exit; keep saved work."
     );
-    // No typed receipt is supplied by this API; never infer charge from prose.
-    text.push_str(&format!("\n{}", charge_text(Charge::Unknown)));
+    if hint == squad_protocol::public_failure::NOT_SENT {
+        text.push_str("\nNo request was sent; no provider charge is possible for this attempt.");
+    } else {
+        // A provider status can accompany any stable code. No receipt reached
+        // this boundary, so even a size/policy rejection cannot prove zero cost.
+        text.push_str(&format!("\n{}", charge_text(Charge::Unknown)));
+    }
     if let Some(work) = error.work_id {
         text.push_str(&format!("\nReference: work {work}"));
     }
@@ -1378,6 +1468,53 @@ pub fn write_public_failure(code: ErrorCode, cause: &PublicCause) {
     use std::io::Write;
     let _ = writeln!(std::io::stderr().lock(), "{}", render_public(code, cause));
 }
+
+/// Diagnostic reports retain their successful checks. Each failed check is
+/// translated independently; interpolated paths and lower-layer Display are not
+/// copied into a shareable command.result record.
+pub fn diagnostic_report(report: &str) -> String {
+    let lines = report.lines().collect::<Vec<_>>();
+    let mut out = Vec::new();
+    let mut index = 0;
+    while index < lines.len() {
+        let line = lines[index];
+        if let Some((label, raw)) = line.split_once(": FAIL - ") {
+            let code = if label.contains("Credential presence") {
+                ErrorCode::CREDENTIALS_MISSING
+            } else if label.contains("Configuration") {
+                ErrorCode::CONFIG_INVALID
+            } else if label.contains("Data directory") || label.contains("Logging") {
+                ErrorCode::DATA_DIR_NOT_WRITABLE
+            } else {
+                ErrorCode::UNAVAILABLE
+            };
+            let rendered = if lines
+                .get(index + 1)
+                .is_some_and(|line| line.starts_with("1. Recommended"))
+            {
+                // An existing boundary-rendered block is already safe.
+                out.push(line.to_owned());
+                index += 1;
+                continue;
+            } else {
+                render(code, &format!("{label}: {raw}"))
+            };
+            out.push(format!("{label}: FAIL - {rendered}"));
+            index += 1;
+            if lines
+                .get(index)
+                .is_some_and(|line| line.starts_with("Fix:"))
+            {
+                index += 1;
+            }
+            continue;
+        }
+        out.push(line.to_owned());
+        index += 1;
+    }
+    squad_protocol::public_failure::redact_text(&(out.join("\n") + "\n"))
+}
+
 pub fn notice(text: &str) -> String {
     let lower = text.to_ascii_lowercase();
     if [
@@ -1436,8 +1573,8 @@ pub fn write_failure(code: ErrorCode, diagnostic: &str) {
 }
 
 /// Session identity comes from main's selected Session, not provider prose.
-pub fn render_with_session(code: ErrorCode, _diagnostic: &str, session: Option<&str>) -> String {
-    let mut text = render(code, "");
+pub fn render_with_session(code: ErrorCode, diagnostic: &str, session: Option<&str>) -> String {
+    let mut text = render(code, diagnostic);
     if let Some(id) = session.and_then(|id| uuid::Uuid::parse_str(id).ok()) {
         text.push_str(&format!("\nReference: selected session {id}"));
         if matches!(
@@ -1445,7 +1582,8 @@ pub fn render_with_session(code: ErrorCode, _diagnostic: &str, session: Option<&
             ErrorCode::PROVIDER_ERROR
                 | ErrorCode::PROVIDER_TIMEOUT
                 | ErrorCode::PROVIDER_NETWORK_ERROR
-        ) {
+        ) || diagnostic.contains("Room feed closed")
+        {
             text.push_str(&format!(
                 "\nRead this session without generating work: squad -r {id} export room"
             ));

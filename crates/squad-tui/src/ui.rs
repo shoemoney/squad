@@ -51,6 +51,7 @@ fn paint_theme_picker(
 }
 
 pub fn render(app: &mut App, frame: &mut Frame<'_>, now: Duration) {
+    crate::failure_view::prepare(app);
     app.paid_disclosure = None;
     app.viewport_size = frame.area().as_size();
     let quota_screen = crate::free_quota::render(app, frame);
@@ -260,7 +261,21 @@ fn render_with_waits(app: &mut App, frame: &mut Frame<'_>, now: Duration, waits:
         } else {
             text.clone()
         };
-        if app.session.phase_notice.is_some()
+        let failure = app.session.error_payload.as_ref().filter(|_| {
+            app.session.last_error.as_ref().is_some_and(|notice| {
+                notice == text
+                    || text
+                        .strip_prefix(notice)
+                        .is_some_and(|suffix| suffix.starts_with("\nNext: "))
+            }) || app
+                .session
+                .phase_notice
+                .as_ref()
+                .is_some_and(|(_, notice)| notice == text)
+        });
+        if let Some(error) = failure {
+            crate::failure_view::compact(error, area.width)
+        } else if app.session.phase_notice.is_some()
             || app
                 .session
                 .error_payload

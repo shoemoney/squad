@@ -213,12 +213,7 @@ impl PingResult {
             });
             return format!("{nick}: the model check answered.{cache}");
         }
-        let cause = if self
-            .detail
-            .starts_with("connection failed before a request was sent")
-        {
-            squad_protocol::public_failure::NOT_SENT
-        } else if self.detail.starts_with("no access; key rejected") {
+        let cause = if self.detail.starts_with("no access; key rejected") {
             "Key rejected; OpenRouter refused this key."
         } else {
             self.failure()
@@ -241,7 +236,7 @@ impl PingResult {
             .starts_with("connection failed before a request was sent")
             || self.failure() == Some(FailureKind::NotChecked)
         {
-            "No model call was started for this check; no new provider charge is possible for this attempt."
+            squad_protocol::public_failure::NO_MODEL_CHARGE
         } else {
             squad_protocol::public_failure::UNKNOWN_CHARGE
         };
@@ -258,13 +253,11 @@ pub struct PingReport {
 }
 impl PingReport {
     pub fn charge_message(&self) -> &'static str {
-        if self.models.iter().all(|model| {
-            !model.ok
-                && (model.failure() == Some(FailureKind::NotChecked)
-                    || model
-                        .detail
-                        .starts_with("connection failed before a request was sent"))
-        }) {
+        if self
+            .models
+            .iter()
+            .all(|model| model.failure() == Some(FailureKind::NotChecked))
+        {
             squad_protocol::public_failure::NO_MODEL_CHARGE
         } else {
             squad_protocol::public_failure::UNKNOWN_CHARGE
@@ -282,6 +275,35 @@ impl PingReport {
             ErrorCode::MODEL_UNAVAILABLE,
             serde_json::to_string(self).expect("ping report"),
         )
+        .with_public_cause(squad_protocol::PublicCause::ModelChecks {
+            failures: self
+                .models
+                .iter()
+                .filter_map(|model| {
+                    let kind = model.failure()?;
+                    use squad_protocol::ModelCheckFailure as K;
+                    Some(squad_protocol::ModelCheckCause {
+                        nick: model.nick.clone(),
+                        kind: match kind {
+                            FailureKind::Busy => K::Busy,
+                            FailureKind::NoAccess => K::NoAccess,
+                            FailureKind::NeedsCredits => K::NeedsCredits,
+                            FailureKind::NotFound => K::NotFound,
+                            FailureKind::PriceUnavailable => K::PriceUnavailable,
+                            FailureKind::TimedOut => K::TimedOut,
+                            FailureKind::NotChecked => K::NotChecked,
+                            FailureKind::CheckBlocked => K::CheckBlocked,
+                            FailureKind::Connection => K::Connection,
+                            FailureKind::Overloaded => K::Overloaded,
+                            FailureKind::Unavailable => K::Unavailable,
+                            FailureKind::Rejected => K::Rejected,
+                            FailureKind::BadResponse => K::BadResponse,
+                            FailureKind::Other => K::Other,
+                        },
+                    })
+                })
+                .collect(),
+        })
     }
 }
 /// Classify sanitized transport or resolver text without displaying provider payloads or IDs.
@@ -384,9 +406,7 @@ fn reason(error: &TransportError) -> String {
         }
         TransportError::ModelNotFound => failure_detail(Some(404), ""),
         TransportError::Provider(code) => failure_detail(*code, ""),
-        TransportError::RequestNotSent => {
-            "connection failed before a request was sent; no provider call started".into()
-        }
+        TransportError::RequestNotSent => "connection failed; could not reach OpenRouter".into(),
         TransportError::Network | TransportError::Disconnected => {
             "connection failed; check your connection, then retry".into()
         }
@@ -455,7 +475,7 @@ async fn check_impl(
     }
     let cache_store = open_ping_cache(config)?;
     let max = squad_store::accounting::reported_micros(config.budget.daily_max_usd)
-        .map_err(|_| RoomError::new(ErrorCode::CONFIG_INVALID, "Invalid daily limit"))?;
+        .map_err(|_| RoomError::public(ErrorCode::CONFIG_INVALID, "Invalid daily limit"))?;
     if config.ping.enabled {
         for seat in snapshot
             .members
@@ -806,10 +826,17 @@ pub async fn diagnose_with_progress(
 ) -> Result<PingReport, RoomError> {
     crate::room::check_data_dir(&config.data_dir)?;
     let _lock = squad_store::room_lock::RoomLock::acquire(&config.data_dir.join("main.lock"))
-        .map_err(|e| RoomError::new(ErrorCode::UNAVAILABLE, e.to_string()))?;
+        .map_err(|e| {
+            RoomError::new(ErrorCode::UNAVAILABLE, e.to_string()).with_public_cause(
+                squad_protocol::PublicCause::LocalIo {
+                    operation: squad_protocol::IoOperation::OpenDataFolder,
+                    kind: squad_protocol::IoFailure::from_io(&e),
+                },
+            )
+        })?;
     let store = crate::room::open_configured_store(config, &config.data_dir.join("squad.db"))?;
     let max = squad_store::accounting::reported_micros(config.budget.daily_max_usd)
-        .map_err(|_| RoomError::new(ErrorCode::CONFIG_INVALID, "Invalid daily budget"))?;
+        .map_err(|_| RoomError::public(ErrorCode::CONFIG_INVALID, "Invalid daily budget"))?;
     let mut persistence = ResolutionPersistence::new(store.clone(), max)?;
     let client = crate::room::configured_client(config)?;
     let snapshot = squad_agents::resolver::resolve_persisted_with_progress(
@@ -820,7 +847,10 @@ pub async fn diagnose_with_progress(
         progress,
     )
     .await
-    .map_err(|e| RoomError::new(ErrorCode::MODEL_UNAVAILABLE, e.to_string()))?;
+    .map_err(|e| {
+        RoomError::new(ErrorCode::MODEL_UNAVAILABLE, e.to_string())
+            .with_public_cause(e.public_cause())
+    })?;
     crate::startup_consent::approve(&store, &snapshot)?;
     check_impl(&client, config, &snapshot, &store, progress, true).await
 }
@@ -832,11 +862,15 @@ pub async fn scan_catalog(
     crate::room::check_data_dir(&config.data_dir)?;
     let store = crate::room::open_configured_store(config, &config.data_dir.join("squad.db"))?;
     let max = squad_store::accounting::reported_micros(config.budget.daily_max_usd)
-        .map_err(|_| RoomError::new(ErrorCode::CONFIG_INVALID, "Invalid daily budget"))?;
+        .map_err(|_| RoomError::public(ErrorCode::CONFIG_INVALID, "Invalid daily budget"))?;
     let persistence = ResolutionPersistence::new(store, max)?;
-    let cached = persistence
-        .cached_catalog()
-        .map_err(|error| RoomError::new(ErrorCode::UNAVAILABLE, error.to_string()))?;
+    let cached = persistence.cached_catalog().map_err(|error| {
+        RoomError::new(ErrorCode::UNAVAILABLE, error.to_string()).with_public_cause(
+            squad_protocol::PublicCause::source(
+                "The saved model-check record could not be read or updated.",
+            ),
+        )
+    })?;
     let client = crate::room::configured_client(config)?;
     squad_agents::resolver::acquire_catalog(
         &client,
@@ -845,7 +879,10 @@ pub async fn scan_catalog(
     )
     .await
     .map(|(catalog, _)| catalog)
-    .map_err(|error| RoomError::new(ErrorCode::MODEL_CATALOG_UNAVAILABLE, error.to_string()))
+    .map_err(|error| {
+        RoomError::new(ErrorCode::MODEL_CATALOG_UNAVAILABLE, error.to_string())
+            .with_public_cause(error.public_cause())
+    })
 }
 
 /// Execute the exact setup snapshot whose role list and bound were disclosed.
@@ -857,14 +894,24 @@ pub async fn diagnose_snapshot_with_progress(
 ) -> Result<PingReport, RoomError> {
     crate::room::check_data_dir(&config.data_dir)?;
     let _lock = squad_store::room_lock::RoomLock::acquire(&config.data_dir.join("main.lock"))
-        .map_err(|error| RoomError::new(ErrorCode::UNAVAILABLE, error.to_string()))?;
+        .map_err(|error| {
+            RoomError::new(ErrorCode::UNAVAILABLE, error.to_string()).with_public_cause(
+                squad_protocol::PublicCause::source(
+                    "The saved model-check record could not be read or updated.",
+                ),
+            )
+        })?;
     let store = crate::room::open_configured_store(config, &config.data_dir.join("squad.db"))?;
     let max = squad_store::accounting::reported_micros(config.budget.daily_max_usd)
-        .map_err(|_| RoomError::new(ErrorCode::CONFIG_INVALID, "Invalid daily budget"))?;
+        .map_err(|_| RoomError::public(ErrorCode::CONFIG_INVALID, "Invalid daily budget"))?;
     let mut persistence = ResolutionPersistence::new(store.clone(), max)?;
-    persistence
-        .save_resolution(snapshot)
-        .map_err(|error| RoomError::new(ErrorCode::UNAVAILABLE, error.to_string()))?;
+    persistence.save_resolution(snapshot).map_err(|error| {
+        RoomError::new(ErrorCode::UNAVAILABLE, error.to_string()).with_public_cause(
+            squad_protocol::PublicCause::source(
+                "The saved model-check record could not be read or updated.",
+            ),
+        )
+    })?;
     crate::startup_consent::approve(&store, snapshot)?;
     let client = crate::room::configured_client(config)?;
     check_impl(&client, config, snapshot, &store, progress, true).await
@@ -935,7 +982,7 @@ impl ProofLedger {
     ) -> Result<Self, RoomError> {
         crate::room::check_data_dir(&config.data_dir)?;
         let lock = squad_store::room_lock::RoomLock::acquire(&config.data_dir.join("main.lock"))
-            .map_err(|_| RoomError::new(ErrorCode::UNAVAILABLE, "Close the room before proving models, choose another data directory, or leave."))?;
+            .map_err(|_| RoomError::public(ErrorCode::UNAVAILABLE, "Close the room before proving models, choose another data directory, or leave."))?;
         let store = crate::room::open_configured_store(config, &config.data_dir.join("squad.db"))?;
         let models = catalog.clone();
         store.call(move |db| {
@@ -947,7 +994,7 @@ impl ProofLedger {
             Ok(())
         })?;
         let max = squad_store::accounting::reported_micros(config.budget.daily_max_usd)
-            .map_err(|_| RoomError::new(ErrorCode::CONFIG_INVALID, "Invalid daily budget"))?;
+            .map_err(|_| RoomError::public(ErrorCode::CONFIG_INVALID, "Invalid daily budget"))?;
         Ok(Self {
             ledger: ResolutionPersistence::new(store, max)?,
             _lock: lock,
@@ -1049,6 +1096,41 @@ mod plain_failure_tests {
             FailureKind::NoProviderWithinPrice.sentence(),
             "No provider is available within the selected price."
         );
+    }
+
+    #[test]
+    fn declined_paid_checks_have_no_new_charge() {
+        let skipped = PingResult {
+            readiness: None,
+            nick: "member".into(),
+            model: "fixture/model".into(),
+            free: false,
+            price_known: true,
+            ok: false,
+            detail: "provider error; paid scan not approved".into(),
+            response: None,
+            latency_ms: 0,
+            cached_age_seconds: None,
+        };
+        let mut report = PingReport {
+            models: vec![skipped],
+            notice: None,
+        };
+        use squad_protocol::public_failure::{NO_MODEL_CHARGE, UNKNOWN_CHARGE};
+        assert!(report.models[0].line().contains(NO_MODEL_CHARGE));
+        assert_eq!(report.charge_message(), NO_MODEL_CHARGE);
+        let mut attempted = report.models[0].clone();
+        attempted.detail = "timed out".into();
+        assert!(attempted.line().contains(UNKNOWN_CHARGE));
+        report.models.push(attempted);
+        assert_eq!(report.charge_message(), UNKNOWN_CHARGE);
+    }
+
+    #[test]
+    fn startup_check_keeps_the_connection_cause_without_a_send_claim() {
+        let detail = reason(&TransportError::RequestNotSent);
+        assert_eq!(FailureKind::from_detail(&detail), FailureKind::Connection);
+        assert_eq!(detail, "connection failed; could not reach OpenRouter");
     }
 
     #[test]

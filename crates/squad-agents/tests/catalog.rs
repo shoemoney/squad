@@ -315,7 +315,7 @@ async fn review_oversized_catalog_explains_rejection_in_startup_status() {
 }
 
 #[tokio::test]
-async fn independent_source_outcomes_fit_one_startup_line() {
+async fn independent_source_outcomes_keep_a_short_cause_and_labelled_recovery() {
     let dir = tempfile::tempdir().unwrap();
     let options = LoadOptions::new(dir.path());
     let fake = Fake::new();
@@ -358,10 +358,12 @@ async fn independent_source_outcomes_fit_one_startup_line() {
     assert!(shipped.contains("Recommended:"));
     assert!(shipped.contains("no new provider charge"));
     for line in [updated, notes, saved, shipped] {
-        assert!(
-            line.lines().next().is_some_and(|l| l.chars().count() <= 76),
-            "{line}"
-        );
+        assert!(line.lines().next().unwrap().chars().count() <= 76, "{line}");
+        if line.contains('\n') {
+            assert!(line.contains("1. Recommended:"));
+            assert!(line.contains("3. Exit"));
+            assert!(line.contains("no new provider charge"));
+        }
     }
 }
 

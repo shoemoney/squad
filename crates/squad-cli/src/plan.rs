@@ -57,16 +57,17 @@ pub async fn run(
     args: &Plan,
     output: &mut Output<'_>,
 ) -> Result<u8, RoomError> {
-    run_until(room, args, output, tokio::signal::ctrl_c()).await
+    run_until(room, args, output, None, tokio::signal::ctrl_c()).await
 }
 pub async fn run_until(
     room: &DeferredRoom,
     args: &Plan,
     output: &mut Output<'_>,
+    session: Option<&str>,
     interrupt: impl std::future::Future<Output = std::io::Result<()>>,
 ) -> Result<u8, RoomError> {
     let force = crate::interruption::ForceExit::new().map_err(io_error)?;
-    let result = tokio::select! {result=execute(room,args,output)=>result,signal=interrupt=>signal.map(|()|130).map_err(io_error)};
+    let result = tokio::select! {result=execute(room,args,output,session)=>result,signal=interrupt=>signal.map(|()|130).map_err(io_error)};
     // Shutdown pauses leased work. The journal authorizes recovery of only this job.
     if matches!(result, Ok(130)) {
         force.arm();
@@ -374,6 +375,7 @@ async fn execute(
     room: &DeferredRoom,
     args: &Plan,
     output: &mut Output<'_>,
+    session: Option<&str>,
 ) -> Result<u8, RoomError> {
     let path = room.config.data_dir.join("cli-plan.json");
     let state = room.state().await;
@@ -691,17 +693,35 @@ async fn execute(
         .as_str()
         .ok_or_else(|| failure(ErrorCode::NOT_READY, "PRD content missing"))?;
     let path = if let Some(path) = &args.output {
-        let Some(saved_path) = crate::export::write_private_with_prompt(path, markdown.as_bytes(), !output.json && !output.quiet).map_err(|error| {
-            failure(
-                ErrorCode::DATA_DIR_NOT_WRITABLE,
-                &format!(
-                    "Cannot write plan output to {}. {error} The completed PRD remains at {saved}. Choose a writable destination or keep that file.",
-                    path.display()
-                ),
-            )
-        })? else {
-            writeln!(output.stdout, "Export cancelled.").map_err(io_error)?;
-            return Ok(0);
+        let saved_path = match crate::export::write_private_with_prompt(
+            path,
+            markdown.as_bytes(),
+            !output.json && !output.quiet,
+        ) {
+            Ok(Some(saved_path)) => saved_path,
+            Ok(None) => {
+                writeln!(output.stdout, "Export cancelled.").map_err(io_error)?;
+                return Ok(0);
+            }
+            Err(error) => {
+                let contest_id = state
+                    .events
+                    .iter()
+                    .rev()
+                    .find_map(|event| match &event.content {
+                        EnvelopePayload::ContestArtifact(artifact)
+                            if artifact.artifact_kind.as_str() == "bass_ackwards_prd.report" =>
+                        {
+                            Some(artifact.contest_id)
+                        }
+                        _ => None,
+                    })
+                    .ok_or_else(|| failure(ErrorCode::NOT_READY, "PRD contest missing"))?;
+                output
+                    .plan_copy_failure(session, Path::new(saved), path, contest_id, &error)
+                    .map_err(io_error)?;
+                return Ok(4);
+            }
         };
         saved_path.to_string_lossy().into_owned()
     } else {

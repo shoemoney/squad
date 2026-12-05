@@ -131,7 +131,11 @@ async fn rejected_http_requests_are_not_requeued_and_share_only_cause_and_status
         let error: ErrorPayload = serde_json::from_str(&raw).unwrap();
         assert!(!error.retryable);
         assert_eq!(error.provider_status, Some(status));
-        assert!(error.text.as_str().contains("The provider"));
+        let public = error
+            .public_cause()
+            .expect("typed provider cause")
+            .sentence();
+        assert!(error.text.as_str().starts_with(&public), "{error:?}");
         assert!(error.text.as_str().contains(&format!("HTTP {status}")));
         assert!(!error.text.as_str().contains("unsupported message role"));
         assert!(
@@ -142,10 +146,15 @@ async fn rejected_http_requests_are_not_requeued_and_share_only_cause_and_status
                 .contains("FixtureCloud")
         );
         let saved: String = db.query_row("SELECT json_extract(payload,'$.providerMetadata.provider_error.message') FROM events WHERE kind='usage.record' AND json_extract(payload,'$.providerMetadata.provider_error.message') IS NOT NULL LIMIT 1",[],|r|r.get(0)).unwrap();
-        assert!(saved.starts_with("The provider"));
+        assert_eq!(saved, public);
         assert!(!saved.contains("unsupported message role"));
         let forfeit:String=db.query_row("SELECT payload FROM events WHERE kind='tournament.entry' AND json_extract(payload,'$.entrant')='member0' AND json_extract(payload,'$.round')=2",[],|r|r.get(0)).unwrap();
-        assert!(forfeit.contains("provider rejected the request"));
+        assert!(forfeit.contains("forfeit"));
+        assert!(
+            forfeit.contains(&squad_core::contest_failure::reason(&error)),
+            "{forfeit}"
+        );
+        assert!(!forfeit.contains("unsupported message role"));
         let id: String = db
             .query_row(
                 "SELECT contest_id FROM contests WHERE kind='tournament'",
@@ -381,6 +390,10 @@ async fn hidden_lower_provider_limit_reproduces_round_one_success_then_round_two
         "Hidden provider context reproduction: round 1 input {first}; round 2 input {second}; upstream limit 64000; catalog 1000000; round 2 HTTP requests 1."
     );
     let outcome:String=f.db().query_row("SELECT payload FROM events WHERE kind='tournament.entry' AND json_extract(payload,'$.entrant')='member0' AND json_extract(payload,'$.round')=2",[],|r|r.get(0)).unwrap();
-    assert!(outcome.contains("fixture limit 64,000"));
+    assert!(
+        outcome.contains("provider rejected the request"),
+        "{outcome}"
+    );
+    assert!(!outcome.contains("fixture limit 64,000"), "{outcome}");
     room.shutdown().await.unwrap();
 }

@@ -34,6 +34,9 @@ fn clean(error: &ErrorPayload, reference: Option<EventId>) -> ErrorPayload {
             public.text = crate::save::public_write_error(cause)
                 .parse()
                 .expect("fixed public text");
+            if let Some(cause) = error.public_cause() {
+                public.text = public.text.with_public_cause(cause.clone());
+            }
         }
     }
     public.recovery = error.recovery.clone();
@@ -42,6 +45,7 @@ fn clean(error: &ErrorPayload, reference: Option<EventId>) -> ErrorPayload {
         .as_ref()
         .is_some_and(|recovery| recovery.details["preStart"] == true)
     {
+        let cause = public.public_cause().cloned();
         public.text = public
             .text
             .as_str()
@@ -51,6 +55,9 @@ fn clean(error: &ErrorPayload, reference: Option<EventId>) -> ErrorPayload {
             )
             .parse()
             .expect("fixed public text");
+        if let Some(cause) = cause {
+            public.text = public.text.with_public_cause(cause);
+        }
     }
     public
 }
@@ -72,6 +79,12 @@ pub fn prepare(app: &mut crate::app::App) {
     for (index, public) in updates {
         // Patch the view in place. Replaying the whole session here would erase
         // sibling streams that have not committed their final answer yet.
+        let retry_hint = match &app.session.snapshot.events[index].content {
+            EnvelopePayload::WorkState(work) if app.session.can_retry(work.work_id) => {
+                Some(app.session.retry_next_action(work.work_id))
+            }
+            _ => None,
+        };
         match &mut app.session.snapshot.events[index].content {
             EnvelopePayload::Error(error) => *error = public,
             EnvelopePayload::WorkState(work) => {
@@ -93,6 +106,10 @@ pub fn prepare(app: &mut crate::app::App) {
                 {
                     if let Some((body, _)) = card.text.split_once("\n\nError: ") {
                         card.text = format!("{body}\n\nError: {}", public.text);
+                        if let Some(hint) = retry_hint {
+                            card.text.push_str("\nOptional retry (may cost money): ");
+                            card.text.push_str(hint);
+                        }
                         changed.push(card.id);
                     }
                 }

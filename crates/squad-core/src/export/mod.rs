@@ -111,6 +111,20 @@ impl fmt::Display for ExportError {
         })
     }
 }
+impl ExportError {
+    pub fn public_cause(&self) -> squad_protocol::PublicCause {
+        squad_protocol::PublicCause::source(match self {
+            Self::RoomIdForbidden => "Room export does not accept a contest identifier.",
+            Self::ContestIdRequired => "This export needs the saved contest identifier.",
+            Self::ContestNotFound => "The selected contest could not be found.",
+            Self::ReportNotReady => "The contest has no completed report yet.",
+            Self::ScopeMismatch => "The selected contest does not match this export type.",
+            Self::UnsupportedScope => "This export type is not available in this build.",
+            Self::InvalidSnapshot => "The saved export history does not match its expected format.",
+            Self::ReadFailed => "The saved export history could not be read.",
+        })
+    }
+}
 impl std::error::Error for ExportError {}
 
 /// Shared live/offline entry point. The source controls read transaction ownership.
@@ -155,6 +169,10 @@ pub(crate) fn export_with_checkpoint_scrubber(
         }
     }
     let kind = scope_kind(&scope);
+    let body = squad_protocol::public_failure::shareable_report_with_causes(
+        &body,
+        &failure_causes(&snapshot),
+    );
     let protected_document = result::render_export_with_sources(&body, kind, &sources);
     let mut output = owned::restore(&protected_document, &sources);
     if let Some(session_id) = &snapshot.session_id {
@@ -403,6 +421,22 @@ fn scope_kind(scope: &ExportScope) -> Option<ContestKind> {
 
         _ => return None,
     })
+}
+
+fn failure_causes(
+    snapshot: &ExportSnapshot,
+) -> BTreeMap<(String, u32), squad_protocol::PublicCause> {
+    snapshot
+        .events
+        .iter()
+        .filter_map(|event| {
+            let EnvelopePayload::WorkState(work) = &event.content else {
+                return None;
+            };
+            let cause = work.error.as_ref()?.public_cause()?.clone();
+            Some(((work.work_id.to_string(), work.attempt), cause))
+        })
+        .collect()
 }
 
 fn check_scope(scope: &ExportScope, id: Option<ContestId>) -> Result<(), ExportError> {
@@ -687,6 +721,18 @@ fn render_document(
                 .is_some_and(|decision| decision.details["resultUnknown"] == true));
         let mut value = serde_json::to_value(&*event).map_err(|_| ExportError::InvalidSnapshot)?;
         squad_protocol::public_failure::sanitize_value(&mut value);
+        let answer = match &event.content {
+            EnvelopePayload::MessageFinal(completion) | EnvelopePayload::AgentReply(completion) => {
+                Some(completion.content.as_str())
+            }
+            EnvelopePayload::CaseRuling(ruling) => Some(ruling.content.as_str()),
+            _ => None,
+        };
+        if let Some(answer) = answer {
+            value["payload"]["content"] = serde_json::Value::String(
+                squad_protocol::public_failure::redact_credentials(answer),
+            );
+        }
         *event = serde_json::from_value(value).map_err(|_| ExportError::InvalidSnapshot)?;
         // Preserve the saved accounting fact in this private render projection.
         // The public sanitizer still drops arbitrary recovery payloads and options.
@@ -780,13 +826,17 @@ fn render_document(
         {
             block(
                 &mut rendered,
-                &format!("Call failure details · {}", state.target),
                 &format!(
-                    "Code: {:?}; status: {}",
+                    "Call failure details · {} · attempt {}",
+                    state.target, state.attempt
+                ),
+                &format!(
+                    "Code: {:?}; status: {}\nReference: {}",
                     error.code,
                     error
                         .provider_status
-                        .map_or_else(|| "unavailable".into(), |code| code.to_string())
+                        .map_or_else(|| "unavailable".into(), |code| code.to_string()),
+                    state.work_id,
                 ),
             );
         }
@@ -829,7 +879,12 @@ fn render_document(
             );
         }
     }
-    Ok(squad_protocol::public_failure::shareable_report(&rendered))
+    Ok(
+        squad_protocol::public_failure::shareable_report_with_causes(
+            &rendered,
+            &failure_causes(&public),
+        ),
+    )
 }
 fn transcript_source_messages<'a>(
     events: impl IntoIterator<Item = &'a CommittedEnvelope>,

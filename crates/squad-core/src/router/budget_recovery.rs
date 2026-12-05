@@ -113,7 +113,7 @@ impl Router {
                     } else {
                         "Choose cheaper models; no current subset fits (recommended)".into()
                     },
-                    selected: true,
+                    selected: !fits,
                     action: if fits {
                         RecoveryAction::Submit
                     } else {
@@ -140,7 +140,7 @@ impl Router {
                     entry_tokens: None,
                     key: "Esc".into(),
                     label: "Go back to the saved result".into(),
-                    selected: false,
+                    selected: fits,
                     action: RecoveryAction::Cancel,
                     draft: None,
                 },

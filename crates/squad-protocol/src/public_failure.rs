@@ -29,7 +29,7 @@ pub fn cause(code: ErrorCode, status: Option<u16>, hint: &str) -> &'static str {
         return "The account's daily free-request quota is exhausted; completed work is saved.";
     }
     // These are exact locally authored transport classifications, never substrings.
-    if hint == NOT_SENT {
+    if hint == NOT_SENT && status.is_none() {
         return NOT_SENT;
     }
     if hint == RATE_LIMIT_DEADLINE {
@@ -272,6 +272,20 @@ fn trusted_hints() -> &'static [&'static str] {
 /// Unwrap serialized domain errors, bounded so a reflected body cannot exhaust
 /// the parser. Only enum codes and numeric HTTP status survive this operation.
 pub fn unwrap_error(code: ErrorCode, text: &str) -> (ErrorCode, Option<u16>) {
+    if !matches!(
+        code,
+        ErrorCode::INTERNAL_ERROR | ErrorCode::UNAVAILABLE | ErrorCode::PROVIDER_ERROR
+    ) {
+        return (code, None);
+    }
+    if text.len() > 65_536 {
+        return (code, None);
+    }
+    serde_json::from_str::<Value>(text)
+        .ok()
+        .map_or((code, None), |value| unwrap_error_value(code, &value))
+}
+fn unwrap_error_value(code: ErrorCode, value: &Value) -> (ErrorCode, Option<u16>) {
     fn visit(value: &Value, depth: usize) -> Option<(ErrorCode, Option<u16>)> {
         if depth > 8 {
             return None;
@@ -314,10 +328,7 @@ pub fn unwrap_error(code: ErrorCode, text: &str) -> (ErrorCode, Option<u16>) {
     ) {
         return (code, None);
     }
-    if text.len() <= 65_536
-        && let Some(found) = serde_json::from_str::<Value>(text)
-            .ok()
-            .and_then(|v| visit(&v, 0))
+    if let Some(found) = visit(value, 0)
         && (code != ErrorCode::PROVIDER_ERROR
             || matches!(
                 found.0,
@@ -334,11 +345,9 @@ pub fn unwrap_error(code: ErrorCode, text: &str) -> (ErrorCode, Option<u16>) {
 }
 
 pub fn message(code: ErrorCode, status: Option<u16>, hint: &str, reference: &str) -> String {
-    let cost = if hint == NOT_SENT {
-        "No request was sent; no provider charge is possible for this attempt."
-    } else {
-        UNKNOWN_CHARGE
-    };
+    // This formatter receives no durable send record.
+    let hint = if hint == NOT_SENT { "" } else { hint };
+    let cost = UNKNOWN_CHARGE;
     format!(
         "{}\n1. Recommended: inspect retained evidence and account settings before starting more work.\n2. Edit the request or model settings without submitting new work.\n3. Exit; keep saved work.\nReference: {reference}\n{cost}\ndetails: {code:?}",
         cause(code, status, hint)
@@ -348,16 +357,22 @@ pub fn message(code: ErrorCode, status: Option<u16>, hint: &str, reference: &str
 /// Covers ErrorPayloads wherever nested, including work/debate/contest state and
 /// legacy JSON-in-a-string errors. Non-error result content remains intact.
 pub fn sanitize_value(value: &mut Value) {
-    sanitize_with_reference(value, None);
+    sanitize_with_reference(value, None, true);
 }
 
-fn sanitize_with_reference(value: &mut Value, inherited: Option<&str>) {
+/// Project a CLI record without interpreting successful text or objects as
+/// reflected provider requests. Only error fields own diagnostic redaction.
+pub fn sanitize_cli_record(value: &mut Value) {
+    sanitize_with_reference(value, None, false);
+}
+
+fn sanitize_with_reference(value: &mut Value, inherited: Option<&str>, redact_content: bool) {
     match value {
         Value::Array(items) => items
             .iter_mut()
-            .for_each(|value| sanitize_with_reference(value, inherited)),
+            .for_each(|value| sanitize_with_reference(value, inherited, redact_content)),
         Value::Object(map) => {
-            if map.contains_key("messages") && map.contains_key("model") {
+            if redact_content && map.contains_key("messages") && map.contains_key("model") {
                 *value = Value::String("[private request body withheld]".into());
                 return;
             }
@@ -368,13 +383,41 @@ fn sanitize_with_reference(value: &mut Value, inherited: Option<&str>) {
                 .filter(|id| uuid::Uuid::parse_str(id).is_ok())
                 .or(inherited)
                 .map(str::to_owned);
-            if let Some(Value::String(raw)) = map.get_mut("error") {
-                let decoded = if raw.len() <= 65_536 {
-                    serde_json::from_str::<Value>(raw).ok()
-                } else {
-                    None
-                };
-                map.insert("error".into(), decoded.unwrap_or_else(|| serde_json::json!({"code":"INTERNAL_ERROR","text":"An operation failed without a structured public cause."})));
+            if let Some(raw) = map
+                .get("error")
+                .filter(|raw| matches!(raw, Value::String(_) | Value::Array(_) | Value::Object(_)))
+            {
+                let structured = raw.as_object().is_some_and(|fields| {
+                    fields.get("code").is_some_and(|code| {
+                        serde_json::from_value::<ErrorCode>(code.clone()).is_ok()
+                    }) && ["text", "message"]
+                        .iter()
+                        .any(|field| fields.get(*field).and_then(Value::as_str).is_some())
+                });
+                if !structured {
+                    // A diagnostic string is not a source-owned payload, even
+                    // if its JSON claims publicCause. Keep recognized family
+                    // and status facts only; discard all decoded body fields.
+                    let fallback = map
+                        .get("code")
+                        .and_then(|code| serde_json::from_value::<ErrorCode>(code.clone()).ok())
+                        .unwrap_or(ErrorCode::INTERNAL_ERROR);
+                    let (code, nested_status) = unwrap_error_value(fallback, raw);
+                    let status = map
+                        .get("providerStatus")
+                        .and_then(Value::as_u64)
+                        .and_then(|status| u16::try_from(status).ok())
+                        .or(nested_status);
+                    let text = message(
+                        code,
+                        status,
+                        "",
+                        inherited_reference
+                            .as_deref()
+                            .unwrap_or("saved event; use its event or run identifier"),
+                    );
+                    map.insert("error".into(), serde_json::json!({"code":code,"text":text,"retryable":false,"providerStatus":status}));
+                }
             }
             if let Some(provider) = map.get_mut("provider_error") {
                 let status = provider
@@ -417,10 +460,17 @@ fn sanitize_with_reference(value: &mut Value, inherited: Option<&str>) {
                     .and_then(Value::as_u64)
                     .and_then(|n| u16::try_from(n).ok())
                     .or(nested_status);
-                let hint = map
+                let declared = map
+                    .get("publicCause")
+                    .and_then(|value| {
+                        serde_json::from_value::<crate::PublicCause>(value.clone()).ok()
+                    })
+                    .filter(|cause| !cause.proves_request_not_sent());
+                let raw_hint = map
                     .get("providerMessage")
                     .and_then(Value::as_str)
                     .unwrap_or("");
+                let hint = if raw_hint == NOT_SENT { "" } else { raw_hint };
                 let reference = map
                     .get("workId")
                     .or_else(|| map.get("relatedEventId"))
@@ -430,9 +480,10 @@ fn sanitize_with_reference(value: &mut Value, inherited: Option<&str>) {
                     .unwrap_or("saved event; use its event or run identifier");
                 let quota_hint = crate::free_quota::public_metadata(status, hint);
                 let keep_hint = hint == NOT_SENT || quota_hint.is_some();
+
                 let mut safe = message(code, status, hint, reference);
-                let specific = if code == ErrorCode::COST_UNKNOWN {
-                    Some(cost_cause(raw).to_owned())
+                let specific = if let Some(cause) = &declared {
+                    Some(cause.sentence())
                 } else if code == ErrorCode::DAILY_MAX_REACHED {
                     budget_cause(raw)
                 } else if code == ErrorCode::INTERNAL_ERROR && raw == "Invalid stored contract" {
@@ -443,8 +494,16 @@ fn sanitize_with_reference(value: &mut Value, inherited: Option<&str>) {
                         .and_then(recognized_cause)
                         .map(str::to_owned)
                 };
-                if let Some(specific) = specific {
+                if let Some(specific) = specific.filter(|specific| specific != NOT_SENT) {
                     safe = safe.replacen(cause(code, status, hint), &specific, 1);
+                }
+                if let Some(cause) = declared {
+                    map.insert(
+                        "publicCause".into(),
+                        serde_json::to_value(cause).unwrap_or(Value::Null),
+                    );
+                } else {
+                    map.remove("publicCause");
                 }
                 // Generic legacy errors may carry both fields. Neither field
                 // is a safe diagnostic side channel.
@@ -461,6 +520,40 @@ fn sanitize_with_reference(value: &mut Value, inherited: Option<&str>) {
                     map.insert("providerMessage".into(), Value::String(quota_hint));
                 } else if !keep_hint {
                     map.remove("providerMessage");
+                }
+                for field in [
+                    "relatedEventId",
+                    "workId",
+                    "debateId",
+                    "caseId",
+                    "contestId",
+                ] {
+                    if !map
+                        .get(field)
+                        .and_then(Value::as_str)
+                        .is_some_and(|id| uuid::Uuid::parse_str(id).is_ok())
+                    {
+                        map.remove(field);
+                    }
+                }
+                let retry = map
+                    .remove("retryAction")
+                    .and_then(|value| serde_json::from_value::<crate::RetryAction>(value).ok());
+                if let Some(retry) = retry {
+                    map.insert("retryAction".into(), serde_json::json!(retry));
+                }
+                let cursor = map
+                    .remove("earliestCursor")
+                    .and_then(|value| serde_json::from_value::<crate::Cursor>(value).ok());
+                if let Some(cursor) = cursor {
+                    map.insert("earliestCursor".into(), serde_json::json!(cursor));
+                }
+                if !map.get("retryable").is_some_and(Value::is_boolean) {
+                    map.remove("retryable");
+                }
+                map.remove("providerStatus");
+                if let Some(status) = status {
+                    map.insert("providerStatus".into(), Value::from(status));
                 }
                 // Legacy nested JSON can add arbitrary diagnostic fields beside
                 // the typed payload. Only public protocol fields may survive.
@@ -479,6 +572,7 @@ fn sanitize_with_reference(value: &mut Value, inherited: Option<&str>) {
                         "retryAction",
                         "providerStatus",
                         "providerMessage",
+                        "publicCause",
                     ]
                     .contains(&key.as_str())
                 });
@@ -502,10 +596,10 @@ fn sanitize_with_reference(value: &mut Value, inherited: Option<&str>) {
                 );
             }
             for child in map.values_mut() {
-                sanitize_with_reference(child, inherited_reference.as_deref());
+                sanitize_with_reference(child, inherited_reference.as_deref(), redact_content);
             }
         }
-        Value::String(text) => {
+        Value::String(text) if redact_content => {
             *text = redact_text(text);
         }
         _ => {}
@@ -616,41 +710,64 @@ pub fn redact_text(text: &str) -> String {
     if text.to_ascii_lowercase().contains("request body:") {
         return "[private request body withheld]".into();
     }
-    let mut bearer = false;
+    redact_credentials(text)
+}
+
+/// Redact credentials in committed answer content without interpreting its examples.
+pub fn redact_credentials(text: &str) -> String {
+    static BEARER: std::sync::LazyLock<regex::Regex> = std::sync::LazyLock::new(|| {
+        regex::Regex::new(
+            r#"((?:^|[^\p{L}\p{N}/-])(?i:bearer)(?:~~)?)(?:([\s*_:=\"'`(\[{]+?)\[REDACTED\](?:[A-Za-z0-9._~+/-]+=*)?|([\s*_:=\"'`(\[{]+)[A-Za-z0-9._~+/-]+=*)"#,
+        )
+        .expect("valid Bearer credential pattern")
+    });
+
+    // Keep the marker and opening punctuation, but bound a hostile separator run.
+    let text = BEARER.replace_all(text, |caps: &regex::Captures| {
+        let separator = caps
+            .get(2)
+            .or_else(|| caps.get(3))
+            .map_or("", |m| m.as_str());
+        let bounded = if separator.chars().count() > 8 {
+            let mut out = String::new();
+            for c in separator.chars() {
+                let last = out.chars().last();
+                if c.is_whitespace() {
+                    if last.is_some_and(char::is_whitespace) {
+                        continue;
+                    }
+                    out.push(' ');
+                } else if last != Some(c) {
+                    out.push(c);
+                }
+            }
+            out.chars().take(8).collect()
+        } else {
+            separator.to_owned()
+        };
+        format!("{}{bounded}[REDACTED]", &caps[1])
+    });
     let mut out = String::new();
+    let is_token = |c: char| c.is_ascii_alphanumeric() || "-._~+/=".contains(c);
     for word in text.split_inclusive(char::is_whitespace) {
         let token = word.trim_end_matches(char::is_whitespace);
         let whitespace = &word[token.len()..];
-        if token.is_empty() {
-            out.push_str(whitespace);
-            continue;
+        let lower = token.to_ascii_lowercase();
+        let mut written = 0;
+        for (start, _) in lower.match_indices("sk-") {
+            if start < written || token[..start].ends_with(|c: char| c.is_ascii_alphanumeric()) {
+                continue;
+            }
+            let end = token[start..]
+                .find(|c| !is_token(c))
+                .map_or(token.len(), |i| start + i);
+            if end - start >= 12 {
+                out.push_str(&token[written..start]);
+                out.push_str("[REDACTED]");
+                written = end;
+            }
         }
-        if bearer {
-            out.push_str("[REDACTED]");
-            bearer = false;
-        } else if token
-            .to_ascii_lowercase()
-            .trim_matches(|c: char| !c.is_ascii_alphanumeric())
-            .ends_with("bearer")
-        {
-            out.push_str("Bearer");
-            bearer = true;
-        } else if token
-            .to_ascii_lowercase()
-            .match_indices("sk-")
-            .any(|(index, _)| {
-                token[index..].len() >= 12
-                    && (index == 0
-                        || !token[..index]
-                            .chars()
-                            .last()
-                            .is_some_and(char::is_alphanumeric))
-            })
-        {
-            out.push_str("[REDACTED]");
-        } else {
-            out.push_str(token);
-        }
+        out.push_str(&token[written..]);
         out.push_str(whitespace);
     }
     out
@@ -765,6 +882,16 @@ mod tests {
 /// Older saved Markdown may predate structured failure records. Reserved
 /// diagnostic sections are replaced, not parsed as provider-authored Markdown.
 pub fn shareable_report(text: &str) -> String {
+    shareable_report_with_causes(text, &std::collections::BTreeMap::new())
+}
+
+/// The typed causes come from retained error records, never from Markdown.
+/// Legacy documents still receive conservative cleaning. A matching work and
+/// attempt lets freshly generated reports preserve all source-owned facts.
+pub fn shareable_report_with_causes(
+    text: &str,
+    causes: &std::collections::BTreeMap<(String, u32), crate::PublicCause>,
+) -> String {
     let lines = text.lines().collect::<Vec<_>>();
     let mut out = String::new();
     let mut index = 0;
@@ -811,16 +938,21 @@ pub fn shareable_report(text: &str) -> String {
                 .lines()
                 .find(|line| !line.trim().is_empty())
                 .unwrap_or("");
-            let safe_cause = if matches!(
+            let mut safe_cause = if matches!(
                 code,
                 ErrorCode::CONTEXT_TOO_LARGE | ErrorCode::MESSAGE_TOO_LARGE
             ) {
                 cause(code, None, "")
             } else {
                 recognized_cause(first).unwrap_or_else(|| cause(code, None, ""))
-            };
+            }
+            .to_owned();
             let joined = format!("{line} {body}");
-            let reference = joined
+            let reference_text = body
+                .lines()
+                .find_map(|line| line.strip_prefix("Reference: "))
+                .unwrap_or(&joined);
+            let reference = reference_text
                 .split_whitespace()
                 .find(|word| {
                     uuid::Uuid::parse_str(
@@ -829,16 +961,23 @@ pub fn shareable_report(text: &str) -> String {
                     .is_ok()
                 })
                 .unwrap_or("saved failure section");
+            let attempt = line
+                .rsplit_once(" · attempt ")
+                .and_then(|(_, number)| number.parse::<u32>().ok())
+                .unwrap_or(1);
+            let key = reference.trim_matches(|ch: char| !ch.is_ascii_hexdigit() && ch != '-');
+            let declared = causes.get(&(key.to_owned(), attempt));
+            if let Some(cause) = declared.filter(|cause| !cause.proves_request_not_sent()) {
+                safe_cause = cause.sentence();
+            } else if safe_cause == NOT_SENT {
+                safe_cause = cause(code, None, "").into();
+            }
             let heading = if line.contains("Call failure details ·") {
                 line.to_owned()
             } else {
                 format!("{} Public call failure", "#".repeat(level))
             };
-            let charge = if safe_cause == NOT_SENT {
-                "No request was sent; no provider charge is possible for this attempt."
-            } else {
-                UNKNOWN_CHARGE
-            };
+            let charge = UNKNOWN_CHARGE;
             out.push_str(&format!("{heading}\n\n{safe_cause}\n1. Recommended: inspect retained evidence before starting more work.\n2. Edit the request or settings without submitting.\n3. Stop; keep saved work.\nReference: {reference}\n{charge}\ndetails: {code:?}\n\n"));
             index = end;
             continue;

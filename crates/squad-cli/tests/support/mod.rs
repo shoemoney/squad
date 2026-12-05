@@ -48,6 +48,8 @@ pub struct FakeRoom {
     pub daily_spend: Option<serde_json::Value>,
     pub daily_spend_after_result: Option<serde_json::Value>,
     pub feed: broadcast::Sender<FeedItem>,
+    /// Hand out receivers whose sender is already gone.
+    pub close_feed: Cell<bool>,
 }
 impl Default for FakeRoom {
     fn default() -> Self {
@@ -70,6 +72,7 @@ impl Default for FakeRoom {
             daily_spend: None,
             daily_spend_after_result: None,
             feed: broadcast::channel(1).0,
+            close_feed: Cell::new(false),
         }
     }
 }

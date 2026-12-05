@@ -211,7 +211,10 @@ impl WorkExecutor for DecideExecutor {
                         repair,
                         error: ErrorPayload {
                             code,
-                            text: Text::new("Invalid decide response").expect("error"),
+                            text: Text::public(squad_protocol::PublicCause::InvalidOutput {
+                                format: squad_protocol::OutputFormat::Decide,
+                                cut_off: false,
+                            }),
                             retryable: false,
                             related_event_id: Some(grant.work.trigger_event_id),
                             work_id: Some(grant.work.work_id),

@@ -67,14 +67,19 @@ impl JsonSchema for crate::Nick {
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, JsonSchema)]
 #[serde(transparent)]
-pub struct Text(String);
+pub struct Text(
+    String,
+    #[serde(skip)]
+    #[schemars(skip)]
+    Option<Box<crate::PublicCause>>,
+);
 impl Text {
     pub fn new(value: impl Into<String>) -> Result<Self, &'static str> {
         let value = value.into();
         if value.is_empty() {
             Err("text must be nonempty")
         } else {
-            Ok(Self(value))
+            Ok(Self(value, None))
         }
     }
     /// Error/status messages still need visible text when a provider omits its
@@ -82,10 +87,22 @@ impl Text {
     pub fn diagnostic(value: impl Into<String>) -> Self {
         let value = value.into();
         if value.trim().is_empty() {
-            Self("No diagnostic was provided.".into())
+            Self("No diagnostic was provided.".into(), None)
         } else {
-            Self(value)
+            Self(value, None)
         }
+    }
+    /// An explicit source-owned cause; ordinary Text deserialization never
+    /// upgrades a diagnostic into public text.
+    pub fn public(cause: crate::PublicCause) -> Self {
+        Self(cause.sentence(), Some(Box::new(cause)))
+    }
+    pub fn with_public_cause(mut self, cause: crate::PublicCause) -> Self {
+        self.1 = Some(Box::new(cause));
+        self
+    }
+    pub fn public_cause(&self) -> Option<&crate::PublicCause> {
+        self.1.as_deref()
     }
     pub fn as_str(&self) -> &str {
         &self.0

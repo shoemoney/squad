@@ -56,6 +56,8 @@ pub struct Guidance {
     selections: [usize; 3],
     explicit_start: bool,
     initial_admission: Option<(squad_protocol::EventId, squad_protocol::ContestKind)>,
+    /// Typed cause for the current material notice; notice text is presentation.
+    pub failure_cause: Option<squad_protocol::PublicCause>,
     pub enabled: bool,
     saved_enabled: bool,
     pub answered_offer: bool,
@@ -71,6 +73,7 @@ impl Default for Guidance {
             selections: [0; 3],
             explicit_start: false,
             initial_admission: None,
+            failure_cause: None,
             enabled: true,
             saved_enabled: true,
             answered_offer: false,
@@ -497,7 +500,15 @@ impl App {
                         .file_name()
                         .is_some_and(|n| n.to_string_lossy().starts_with(".env"))
                     {
-                        Err("Choose a plan file, not an environment file.")
+                        Err(squad_protocol::Text::diagnostic(format!(
+                            "Choose a plan file, not an environment file.\n{}",
+                            squad_protocol::public_failure::NO_MODEL_CHARGE
+                        ))
+                        .with_public_cause(
+                            squad_protocol::PublicCause::source(
+                                "Choose a plan file, not an environment file.",
+                            ),
+                        ))
                     } else {
                         read_material(path)
                     }
@@ -506,12 +517,14 @@ impl App {
                 };
                 match material {
                     Ok(input) if !input.is_empty() => {
+                        self.guided.failure_cause = None;
                         self.input.save_for_replacement();
                         self.notice = None;
                         self.menu_screen(Some(Screen::Participants(d, m, input)));
                     }
                     Ok(_) => self.notice = Some("Enter a question or plan; Esc goes back.".into()),
                     Err(message) => {
+                        self.guided.failure_cause = message.public_cause().cloned();
                         self.notice = Some(format!(
                             "{message} Edit the path or paste text; Esc goes back."
                         ))
@@ -626,7 +639,17 @@ impl App {
         }
     }
 }
-fn read_material(path: &Path) -> Result<String, &'static str> {
+fn read_material(path: &Path) -> Result<String, squad_protocol::Text> {
+    read_material_inner(path).map_err(|message| {
+        let cause = squad_protocol::PublicCause::source(message);
+        let message = if message.contains("Recommended:") { message.to_owned() } else { format!("{message}\nRecommended: choose a readable UTF-8 plan file of at most 64 KiB.\nAlternative: paste a shorter plan. Esc: cancel; keep the draft.") };
+        squad_protocol::Text::diagnostic(format!(
+            "{message}\n{}",
+            squad_protocol::public_failure::NO_MODEL_CHARGE
+        )).with_public_cause(cause)
+    })
+}
+fn read_material_inner(path: &Path) -> Result<String, &'static str> {
     use std::io::Read;
     if !std::fs::metadata(path)
         .map_err(|_| "Cannot inspect that file.")?
@@ -1093,6 +1116,12 @@ mod advertised_controls {
                     );
                 }
             }
+            let error = super::read_material(&path).unwrap_err();
+            assert!(error.public_cause().is_some());
+            assert!(error.as_str().contains("Recommended:"));
+            assert!(error.as_str().contains("Alternative: paste"));
+            assert!(error.as_str().contains("Esc: cancel"));
+            assert!(!error.as_str().contains(&path.display().to_string()));
         }
     }
 }

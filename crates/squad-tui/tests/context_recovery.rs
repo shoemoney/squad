@@ -114,7 +114,8 @@ fn models_cancel_navigation_and_default_enter_are_real_actions() {
     // This resolved fixture defaults to review navigation; Models is next.
     recovery::key(&mut nav, &KeyEvent::new(KeyCode::Down, KeyModifiers::NONE));
     recovery::key(&mut nav, &KeyEvent::new(KeyCode::Enter, KeyModifiers::NONE));
-    assert!(nav.picker_requested && nav.quit);
+    assert!(!nav.picker_requested && !nav.quit && nav.pending.is_none());
+    assert!(recovery::decision(&nav).is_none());
 }
 #[test]
 fn every_prestart_refusal_has_contextual_recovery_and_a_selected_way_forward() {
@@ -633,8 +634,23 @@ fn model_repair_carries_the_refused_context_requirement_across_restart() {
     error.recovery.as_mut().unwrap().details["contextFailures"] = serde_json::json!([
         {"requiredUpperBound":200000}, {"requiredUpperBound":250000}
     ]);
+    let model_key = error
+        .recovery
+        .as_ref()
+        .unwrap()
+        .options
+        .iter()
+        .find(|option| option.action == RecoveryAction::Models)
+        .unwrap()
+        .key
+        .chars()
+        .next()
+        .unwrap();
     a.session.error_payload = Some(error);
-    recovery::key(&mut a, &KeyEvent::new(KeyCode::Enter, KeyModifiers::NONE));
+    recovery::key(
+        &mut a,
+        &KeyEvent::new(KeyCode::Char(model_key), KeyModifiers::NONE),
+    );
     assert!(a.picker_requested);
     let draft = squad_tui::room_adapter::RoomDraft::capture(&a);
     assert_eq!(draft.minimum_model_context, Some(250000));
@@ -1017,7 +1033,10 @@ fn unavailable_context_reason_is_complete_via_page_reading_without_losing_action
         recovery::key(&mut app, &KeyEvent::new(KeyCode::Down, KeyModifiers::NONE));
         recovery::key(&mut app, &KeyEvent::new(KeyCode::Down, KeyModifiers::NONE));
         assert!(recovery::decision(&app).unwrap().options[2].selected);
-        recovery::key(&mut app, &KeyEvent::new(KeyCode::Enter, KeyModifiers::NONE));
+        recovery::key(
+            &mut app,
+            &KeyEvent::new(KeyCode::Char('3'), KeyModifiers::NONE),
+        );
         assert!(app.pending.is_none());
         assert_eq!(
             recovery::decision(&app).unwrap().options.len(),

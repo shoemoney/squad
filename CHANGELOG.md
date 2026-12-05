@@ -435,6 +435,30 @@ Changes since v0.9.0-beta.1.
 
 ### First run and setup
 
+- **Fixed:** Mask formatted Bearer credentials and use a saved artifact ID in copy errors instead of a title-derived filename.
+
+- **Fixed:** Mask Bearer credentials without changing surrounding punctuation and identify symbolic links when a PRD copy is refused.
+
+- **Fixed:** Mask credentials in compact JSON examples and show the requested destination when a local PRD copy fails.
+
+- **Fixed:** Keep unapproved paid repairs off the default recovery action, return a session-relative PRD reference, and preserve JSON punctuation when masking credentials.
+
+- **Fixed:** Keep recovery keys aligned with the highlighted action, scrub nested saved failures, retain failed PRD copy references, and show declined paid startup checks as uncharged.
+
+- **Fixed:** Make Enter follow the recommended recovery exit after failed startup checks, keep successful CLI JSON content intact, and preserve charge uncertainty when startup checks or saved failures lack a durable send record.
+
+- **Fixed:** Keep the optional keyboard retry control on eligible failed replies when cleaning their diagnostic text.
+
+- **Fixed:** Keep cleaned call-failure references and charge disclosures in shareable result files.
+
+- **Fixed:** Retain charge warnings alongside terminal recovery help and require a typed transport cause before reporting that a request was never sent.
+
+- **Fixed:** Treat JSON-string and unstructured error bodies as private diagnostics even when they claim public-cause metadata, discard malformed public-cause fields, and retain typed causes when presenting pre-start charge wording.
+
+- **Fixed:** Retain typed failure causes and timeout durations through both shareable-export cleaning passes, matched to the original work and attempt, while preserving charge disclosures.
+
+- **Fixed:** Carry source-owned public failure causes separately from private diagnostics through protocol records, model workers, core failures and terminal saves; preserve public setting names, HTTP statuses, timeout durations and saved-data error kinds.
+
 - **Fixed:** Clean historical failures at the terminal presentation boundary, remove duplicate diagnostic fields and paid retry remedies from shared error records, and retain charge disclosures in exports and judge failures. Keep sibling live output intact while cleaning replayed failures.
 - **Fixed:** Review complete source files across product crates for diagnostic bypasses, retain numeric refusal facts and command-specific argument help, and use the shared human money formatter for failure amounts.
 
