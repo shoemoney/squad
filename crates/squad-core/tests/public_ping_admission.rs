@@ -187,10 +187,10 @@ async fn ping_repriced_at_physical_start_returns_an_approvable_replacement() {
                     "SELECT quote_micros FROM admission_approvals
              WHERE approval_id=? AND accepted=0 AND consumed=0",
                     [&replacement.receipt_id],
-                    |row| row.get::<_, u64>(0),
+                    |row| row.get::<_, i64>(0),
                 )
                 .unwrap(),
-            replacement.quote.upper_bound_micros
+            i64::try_from(replacement.quote.upper_bound_micros).unwrap()
         );
         room.submit(first).await;
         assert!(posts(&f).await.is_empty());
