@@ -275,7 +275,7 @@ mod tests {
                 bytes = body.len()
             )
             .unwrap();
-            write!(file, "{body}<!-- squad-end fixture -->\n").unwrap();
+            writeln!(file, "{body}<!-- squad-end fixture -->").unwrap();
         }
         let latest = LogPage::open(file.path(), 5, None, None, 80).unwrap();
         assert_eq!(latest.first, 768);
