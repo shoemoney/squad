@@ -78,7 +78,7 @@ squad-cli/src/themes.rs|780d4ce8b55a4e6e|1
 squad-cli/src/wizard.rs|a84c1297aad90b74|1
 squad-cli/src/wizard/credential.rs|282e80ef9c33be27|1
 squad-cli/src/wizard/quota.rs|702d4bbeb4c24d27|1
-squad-cli/src/wizard/scan_admission.rs|98be07a12bd79c39|1
+squad-cli/src/wizard/scan_admission.rs|c8f5f4ed8445a265|1
 squad-cli/src/wizard/scan_plan.rs|726cba1ce6506ccc|1
 squad-cli/src/wizard/setup_destination.rs|f8404df3fe5032eb|1
 squad-cli/src/wizard/unavailable.rs|c788b149016c8314|1
@@ -470,7 +470,7 @@ squad-tui/src/help/mcp.rs|5a38db0deb1d8ffa|1
 squad-tui/src/help/menus.rs|9009e81478489dd8|1
 squad-tui/src/help/mod.rs|775bbcae091ab473|1
 squad-tui/src/help/recovery.rs|a29a4215b800ba20|1
-squad-tui/src/help/setup.rs|df62e9a0a44870b4|1
+squad-tui/src/help/setup.rs|52cbc4ef75d1f268|1
 squad-tui/src/help/states.rs|5db381add9d83cfd|1
 squad-tui/src/input_events.rs|308541b6c2467467|1
 squad-tui/src/layout.rs|c597688dfc28eefe|1

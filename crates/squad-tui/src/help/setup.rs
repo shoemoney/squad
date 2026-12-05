@@ -5,10 +5,6 @@ pub const REPAIRS: &[(&str, &str)] = &[
         "Review the exact scan maximum. Choose a free scan or explicitly authorize the paid scan.",
     ),
     (
-        "Injected setup fault",
-        "Review the saved setup state before continuing. Retry only after the setup issue is resolved.",
-    ),
-    (
         "Scan changed; return and review a fresh quote. No further checks sent.",
         "Return to the scan review and read the new maximum before approving.",
     ),
