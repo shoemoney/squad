@@ -1754,7 +1754,11 @@ async fn paid_grill_completes_under_its_exact_reviewed_receipt() {
         "COMPLETE",
         "quote={quote:?}, exposure={exposure:?}, work={work:?}"
     );
-    assert_eq!(f.count("grill.question"), 2);
+    assert_eq!(
+        f.count("grill.question"),
+        2,
+        "quote={quote:?}, exposure={exposure:?}, work={work:?}"
+    );
     assert_eq!(f.count("grill.answer"), 2);
     assert_eq!(f.count("grill.complete"), 1);
     assert_eq!(f.fake.captured_bodies().await.len(), 5);

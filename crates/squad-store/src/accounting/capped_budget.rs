@@ -451,6 +451,12 @@ pub fn start_budgeted(
     if plan_cap(db, grant)?.is_none() {
         return start_priced(db, grant, now, day, input, max);
     }
+    // Native workers can prepare before rendering. Use the same frozen input
+    // bound for fitting the approved cap and for reserving the priced start.
+    let input = match input {
+        Some(tokens) => Some(tokens),
+        None => frozen_input_bound(db, &grant.work)?,
+    };
     db.execute_batch("SAVEPOINT capped_start")?;
     let result = fit_output(db, grant, day, input, max)
         .and_then(|()| start_priced(db, grant, now, day, input, max));
