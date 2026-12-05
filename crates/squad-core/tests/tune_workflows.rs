@@ -942,7 +942,19 @@ async fn stop_at_each_paid_phase_fences_results_and_releases_unstarted_reservati
             let work_id: WorkId = work.parse().unwrap();
             assert!(events.iter().any(|e| matches!(&e.content, EnvelopePayload::WorkState(state)
                 if state.work_id == work_id && state.status == WorkStatus::Cancelled && state.error.is_none())));
-            assert!(!events.iter().any(|e| matches!(&e.content, EnvelopePayload::UsageRecord(record) if record.work_id == work_id)));
+            for event in &events {
+                if let EnvelopePayload::UsageRecord(record) = &event.content
+                    && record.work_id == work_id
+                {
+                    assert_eq!(record.outcome, UsageOutcome::Cancelled, "{record:?}");
+                    assert_eq!(billing::reported_cost_usd(record), Some(0.0), "{record:?}");
+                    assert!(record.provider_request_id.is_none(), "{record:?}");
+                    assert!(
+                        record.provider_metadata.get("resultUnknown").is_none(),
+                        "{record:?}"
+                    );
+                }
+            }
         }
         f.assert_ledger();
         room.shutdown().await.unwrap();

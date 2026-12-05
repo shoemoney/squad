@@ -1613,8 +1613,8 @@ async fn expired_started_question_keeps_unknown_cost_without_retry_or_late_accep
     let (remainder, pool_count, plan_pool, daily_held): (i64,i64,i64,i64) = f.db().query_row(
         "SELECT
          (SELECT COALESCE(SUM(amount_micros),0) FROM reservations WHERE work_id=?1),
-         (SELECT COUNT(*) FROM reservations r JOIN work w ON w.plan_id=r.plan_id WHERE w.work_id=?1 AND r.work_id IS NULL),
-         (SELECT COALESCE(SUM(r.amount_micros),0) FROM reservations r JOIN work w ON w.plan_id=r.plan_id WHERE w.work_id=?1 AND r.work_id IS NULL),
+         (SELECT COUNT(*) FROM reservations r JOIN contests c ON c.plan_id=r.plan_id JOIN work w ON w.contest_id=c.contest_id WHERE w.work_id=?1 AND r.work_id IS NULL),
+         (SELECT COALESCE(SUM(r.amount_micros),0) FROM reservations r JOIN contests c ON c.plan_id=r.plan_id JOIN work w ON w.contest_id=c.contest_id WHERE w.work_id=?1 AND r.work_id IS NULL),
          (SELECT reserved_micros FROM spend_daily WHERE day=?2)",
         rusqlite::params![&unknown,&held.1],
         |row| Ok((row.get(0)?,row.get(1)?,row.get(2)?,row.get(3)?)),
