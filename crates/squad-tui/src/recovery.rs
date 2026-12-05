@@ -67,19 +67,6 @@ pub fn key(app: &mut App, key: &KeyEvent) -> bool {
     if key.code == KeyCode::F(1) {
         return false;
     }
-    // The recommended choice is Cancel. Other actions use their labelled keys.
-    let default_key = KeyEvent::new(KeyCode::Esc, KeyModifiers::NONE);
-    let key = if key.code == KeyCode::Enter
-        && key.modifiers.is_empty()
-        && recovery
-            .options
-            .iter()
-            .any(|option| option.action == RecoveryAction::Cancel)
-    {
-        &default_key
-    } else {
-        key
-    };
     if let KeyCode::Char(marker @ ('$' | '@')) = key.code
         && !key
             .modifiers
@@ -471,6 +458,9 @@ fn presentation_menu(app: &App, recovery: &RecoveryDecision) -> crate::widgets::
     }
     let mut menu = recovery_menu(recovery);
     menu.folded_primary = Some(menu.selected);
+    if recovery.options[menu.exit].action == RecoveryAction::Cancel {
+        menu.selected = menu.exit;
+    }
     menu
 }
 fn recovery_menu(recovery: &RecoveryDecision) -> crate::widgets::menu::Menu<usize> {
@@ -666,9 +656,9 @@ pub fn render(app: &App, frame: &mut Frame<'_>) {
         options.render(options_area, frame.buffer_mut());
     }
     Paragraph::new(if recovery.options.len() > 4 {
-        "Use option key · Enter/Esc cancel · Tab more · F1 help · Ctrl+C exit"
+        "Use option key · Enter choose · Esc cancel · Tab more · F1 help · Ctrl+C exit"
     } else {
-        "Use option key · Enter/Esc cancel · PgUp/PgDn read · F1 help · Ctrl+C exit"
+        "Use option key · Enter choose · Esc cancel · PgUp/PgDn read · F1 help · Ctrl+C exit"
     })
     .render(
         Rect {
@@ -711,16 +701,16 @@ mod presentation_tests {
             .unwrap(),
         );
         let original = decision(&app).unwrap().options.clone();
-        for _ in 0..4 {
-            assert!(key(
-                &mut app,
-                &KeyEvent::new(KeyCode::Down, KeyModifiers::NONE)
-            ));
-        }
+        let menu = presentation_menu(&app, decision(&app).unwrap());
+        assert_eq!(menu.selected, menu.exit);
+        assert!(key(
+            &mut app,
+            &KeyEvent::new(KeyCode::Down, KeyModifiers::NONE)
+        ));
         assert_eq!(app.recovery_menu_view.as_ref().unwrap().1.selected, 6);
         assert!(key(
             &mut app,
-            &KeyEvent::new(KeyCode::Tab, KeyModifiers::NONE)
+            &KeyEvent::new(KeyCode::Enter, KeyModifiers::NONE)
         ));
         assert!(app.recovery_menu_view.as_ref().unwrap().1.full_list);
         assert_eq!(decision(&app).unwrap().options.len(), original.len());
@@ -730,10 +720,7 @@ mod presentation_tests {
                 (&after.key, &after.label, &after.action)
             );
         }
-        assert!(key(
-            &mut app,
-            &KeyEvent::new(KeyCode::Enter, KeyModifiers::NONE)
-        ));
-        assert!(app.session.error_payload.is_none());
+        assert!(app.session.error_payload.is_some());
+        assert!(app.pending.is_none());
     }
 }

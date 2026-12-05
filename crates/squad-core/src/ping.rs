@@ -215,7 +215,11 @@ impl PingResult {
             }
             _ => "Inspect the local model list and settings without running checks: squad catalog",
         };
-        let cost = squad_protocol::public_failure::UNKNOWN_CHARGE;
+        let cost = if self.failure() == Some(FailureKind::NotChecked) {
+            squad_protocol::public_failure::NO_MODEL_CHARGE
+        } else {
+            squad_protocol::public_failure::UNKNOWN_CHARGE
+        };
         format!(
             "{nick}: {cause}\n1. Recommended: {recommended}\n2. Edit model settings locally; a later paid check needs separate approval.\n3. Exit; keep settings.\n{cost}"
         )
@@ -229,7 +233,11 @@ pub struct PingReport {
 }
 impl PingReport {
     pub fn charge_message(&self) -> &'static str {
-        if self.models.is_empty() {
+        if self
+            .models
+            .iter()
+            .all(|model| model.failure() == Some(FailureKind::NotChecked))
+        {
             squad_protocol::public_failure::NO_MODEL_CHARGE
         } else {
             squad_protocol::public_failure::UNKNOWN_CHARGE
@@ -995,6 +1003,34 @@ mod tests {
 #[cfg(test)]
 mod plain_failure_tests {
     use super::*;
+    #[test]
+    fn declined_paid_checks_have_no_new_charge() {
+        let skipped = PingResult {
+            readiness: None,
+            nick: "member".into(),
+            model: "fixture/model".into(),
+            free: false,
+            price_known: true,
+            ok: false,
+            detail: "provider error; paid scan not approved".into(),
+            response: None,
+            latency_ms: 0,
+            cached_age_seconds: None,
+        };
+        let mut report = PingReport {
+            models: vec![skipped],
+            notice: None,
+        };
+        use squad_protocol::public_failure::{NO_MODEL_CHARGE, UNKNOWN_CHARGE};
+        assert!(report.models[0].line().contains(NO_MODEL_CHARGE));
+        assert_eq!(report.charge_message(), NO_MODEL_CHARGE);
+        let mut attempted = report.models[0].clone();
+        attempted.detail = "timed out".into();
+        assert!(attempted.line().contains(UNKNOWN_CHARGE));
+        report.models.push(attempted);
+        assert_eq!(report.charge_message(), UNKNOWN_CHARGE);
+    }
+
     #[test]
     fn startup_check_keeps_the_connection_cause_without_a_send_claim() {
         let detail = reason(&TransportError::RequestNotSent);

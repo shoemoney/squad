@@ -373,16 +373,6 @@ fn sanitize_with_reference(value: &mut Value, inherited: Option<&str>, redact_co
             .iter_mut()
             .for_each(|value| sanitize_with_reference(value, inherited, redact_content)),
         Value::Object(map) => {
-            // Completed answer envelopes carry user/model content, including
-            // legitimate JSON examples. Failure projection does not own it.
-            if matches!(
-                map.get("kind").and_then(Value::as_str),
-                Some("message.final" | "agent.reply" | "case.ruling")
-            ) && map.contains_key("payload")
-            {
-                return;
-            }
-
             if redact_content && map.contains_key("messages") && map.contains_key("model") {
                 *value = Value::String("[private request body withheld]".into());
                 return;
@@ -722,6 +712,11 @@ pub fn redact_text(text: &str) -> String {
     if text.to_ascii_lowercase().contains("request body:") {
         return "[private request body withheld]".into();
     }
+    redact_credentials(text)
+}
+
+/// Redact credentials in committed answer content without interpreting its examples.
+pub fn redact_credentials(text: &str) -> String {
     let mut bearer = false;
     let mut out = String::new();
     for word in text.split_inclusive(char::is_whitespace) {

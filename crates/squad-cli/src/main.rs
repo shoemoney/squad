@@ -1088,7 +1088,11 @@ fn run(mut cli: Cli) -> Result<u8, CliFailure> {
                 message: e.message,
             })
         });
-    if matches!(&result, Ok(0))
+    let retained_plan = plan.is_some()
+        && result.as_ref().err().is_some_and(|error| {
+            squad_cli::output::retained_plan_artifact(error.code, &error.message).is_some()
+        });
+    if (matches!(&result, Ok(0)) || retained_plan)
         && let Some(allocation) = &mut startup_allocation
     {
         allocation.preserve();

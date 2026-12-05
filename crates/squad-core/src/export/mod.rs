@@ -260,6 +260,18 @@ pub fn render(
     for event in &mut public.events {
         let mut value = serde_json::to_value(&*event).map_err(|_| ExportError::InvalidSnapshot)?;
         squad_protocol::public_failure::sanitize_value(&mut value);
+        let answer = match &event.content {
+            EnvelopePayload::MessageFinal(completion) | EnvelopePayload::AgentReply(completion) => {
+                Some(completion.content.as_str())
+            }
+            EnvelopePayload::CaseRuling(ruling) => Some(ruling.content.as_str()),
+            _ => None,
+        };
+        if let Some(answer) = answer {
+            value["payload"]["content"] = serde_json::Value::String(
+                squad_protocol::public_failure::redact_credentials(answer),
+            );
+        }
         *event = serde_json::from_value(value).map_err(|_| ExportError::InvalidSnapshot)?;
     }
     for e in &snapshot.events {

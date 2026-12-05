@@ -273,3 +273,21 @@ fn legacy_cost_prose_cannot_claim_the_dispatch_or_receipt_state() {
     assert!(text.contains("Required cost information is unavailable"));
     assert!(!text.contains("this call has no final receipt"));
 }
+
+#[test]
+fn lookalike_answer_envelopes_cannot_hide_nested_failure_diagnostics() {
+    let canary = "synthetic-review-canary-93821";
+    let record = serde_json::json!({
+        "metadata": {"kind":"message.final","payload":{
+            "error":{"code":"PROVIDER_ERROR","text":format!("Bearer {canary}")}
+        }}
+    });
+    for project in [
+        public_failure::sanitize_value,
+        public_failure::sanitize_cli_record,
+    ] {
+        let mut projected = record.clone();
+        project(&mut projected);
+        assert!(!projected.to_string().contains(canary));
+    }
+}

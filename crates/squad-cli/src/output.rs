@@ -207,7 +207,8 @@ impl Output<'_> {
         retryable: bool,
         session: Option<&str>,
     ) -> io::Result<()> {
-        if session.is_none() {
+        let artifact = retained_plan_artifact(code, message);
+        if session.is_none() && artifact.is_none() {
             return self.error(id, code, message, retryable);
         }
         let diagnostic = if self.json {
@@ -218,6 +219,12 @@ impl Output<'_> {
         let message = crate::failure::render_with_session(code, diagnostic, session);
         if self.json {
             let mut value = json!({"type":"error","error":{"code":code,"message":message,"retryable":retryable}});
+            if let Some(path) = artifact {
+                value["error"]["artifactPath"] = json!(path);
+                if let Some(session) = session {
+                    value["error"]["sessionId"] = json!(session);
+                }
+            }
             if let Some(id) = id {
                 value["requestId"] = json!(id);
             }
@@ -875,6 +882,18 @@ fn committed_failure(error: &ErrorPayload) -> String {
         return format!("{}\n{rest}", cause.sentence());
     }
     rendered
+}
+
+/// Extract the retained artifact from the plan copy error emitted by plan.rs.
+pub fn retained_plan_artifact(code: ErrorCode, message: &str) -> Option<String> {
+    if code != ErrorCode::DATA_DIR_NOT_WRITABLE {
+        return None;
+    }
+    let (_, artifact) = message
+        .strip_prefix("Cannot write plan output to ")?
+        .rsplit_once(". The completed PRD remains at ")?;
+    let path = artifact.strip_suffix(". Choose a writable destination or keep that file.")?;
+    Some(squad_protocol::public_failure::redact_text(path))
 }
 
 fn shared_diagnostic(message: &str) -> &str {
