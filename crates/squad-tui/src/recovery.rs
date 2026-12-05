@@ -1167,11 +1167,11 @@ pub fn render(app: &mut App, frame: &mut Frame<'_>) {
             .collect()
     });
     Paragraph::new(if enter_is_back(recovery) {
-        "Enter Back · row key chooses · PgUp/PgDn read · F1 help · Esc cancel"
+        "Esc cancel · Ctrl+C exit · Enter Back · row key chooses · PgUp/PgDn · F1"
     } else if recovery.options.len() > 4 {
-        "↑/↓ Enter · Tab more · PgUp/PgDn read · F1 help · Esc cancel · Ctrl+C exit"
+        "Esc cancel · Ctrl+C exit · ↑/↓ Enter · Tab more · PgUp/PgDn · F1 help"
     } else {
-        "Use option key · Enter choose · Esc cancel · PgUp/PgDn read · F1 help · Ctrl+C exit"
+        "Esc cancel · Ctrl+C exit · Option key · Enter choose · PgUp/PgDn · F1 help"
     })
     .render(
         Rect {

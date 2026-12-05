@@ -379,6 +379,10 @@ pub fn render(picker: &SessionPicker, area: Rect, buffer: &mut Buffer) {
     );
     Clear.render(area, buffer);
     let (title, footer) = match picker.edit {
+        PickerEdit::Browse if picker.entries.is_empty() => (
+            "Sessions · Esc / q close",
+            "Enter starts · Esc closes · F1 help · Ctrl+C exit",
+        ),
         PickerEdit::Browse => (
             "Sessions · Esc / q close",
             "↑/↓ choose · Enter switch · r rename · m rename member · d delete · F1 help",

@@ -1099,6 +1099,7 @@ fn an_unscoped_notice_shows_its_repair_before_asking_the_user_to_edit() {
         .map(|cell| cell.symbol())
         .collect();
     assert!(text.contains("The command is not supported here."));
-    assert!(text.find("The command").unwrap() < text.find("Fixture diagnostic").unwrap());
+    assert!(!text.contains("Fixture diagnostic"));
+    assert!(text.find("The command").unwrap() < text.find("edit the draft").unwrap());
     assert!(text.contains("F1 help") && text.contains("Ctrl+C exit"));
 }
