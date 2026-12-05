@@ -2320,6 +2320,30 @@ mod tests {
                             .to_string()
                             .contains("cannot authorize an automatic resend")
                     );
+                    // Model an internally valid next lease even though normal
+                    // recovery (checked below) would never issue this grant.
+                    tx.execute_batch("SAVEPOINT next_ordinal_fixture")?;
+                    tx.execute(
+                        "UPDATE work SET attempt=2 WHERE work_id=?",
+                        [work.to_string()],
+                    )?;
+                    let mut next = grant.clone();
+                    next.work.attempt = 2;
+                    let error = match prepare_generation(
+                        &tx, &mut next, chrono::Utc::now(), "2026-12-04", Some(20), 1_000_000,
+                    ) {
+                        Ok(_) => panic!("preparation must refuse the next ordinal"),
+                        Err(error) => error,
+                    };
+                    assert_eq!(error.domain_code(), Some(ErrorCode::INVALID_COMMAND));
+                    assert!(error.to_string().contains("cannot authorize an automatic resend"));
+                    assert_eq!(daily(&tx, "2026-12-04")?, before);
+                    assert!(!tx.query_row(
+                        "SELECT EXISTS(SELECT 1 FROM admission_starts WHERE generation_work_id=? AND generation_attempt=2)",
+                        [work.to_string()],
+                        |row| row.get::<_, bool>(0),
+                    )?);
+                    tx.execute_batch("ROLLBACK TO next_ordinal_fixture; RELEASE next_ordinal_fixture")?;
                     crate::leases::recover(&tx, true, chrono::Utc::now())?;
                     let saved = crate::work::record(&tx, work)?.unwrap();
                     assert_eq!(saved.status, WorkStatus::Failed);

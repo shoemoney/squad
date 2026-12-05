@@ -873,6 +873,89 @@ async fn human_preflight_is_printed_and_not_confirmed_when_noninteractive() {
         out.lines().next().unwrap(),
         "census preflight: 28 model calls; estimate $0.92; reserved $2.83; remaining $150.00"
     );
+    // The physical request carries a second schema copy under response_format.
+    // Reconstruct quote money from the frozen Census stages and the mock catalog
+    // rates, without using the production price or reservation functions.
+    let db = rusqlite::Connection::open(session_dir(root.path()).join("squad.db")).unwrap();
+    let (setup_json, plan_json): (String, String) = db
+        .query_row(
+            "SELECT r.setup_json,c.plan_json FROM census_runs r JOIN contests c USING(contest_id)",
+            [],
+            |row| Ok((row.get(0)?, row.get(1)?)),
+        )
+        .unwrap();
+    let setup: squad_protocol::census::CensusSetup = serde_json::from_str(&setup_json).unwrap();
+    let plan: squad_protocol::ContestPreflight = serde_json::from_str(&plan_json).unwrap();
+    assert_eq!(
+        (
+            setup.participants.len(),
+            setup.passes,
+            plan.estimate.model_calls
+        ),
+        (6, 2, 28)
+    );
+    assert_eq!(setup.plan.text.as_str(), "Release plan: ship on Friday");
+    let pack = squad_core::prompts::PromptPack::from_override_dir(None).unwrap();
+    let templates = ["census.hunt", "census.merge", "census.rate", "census.final"].map(|name| {
+        let (system, user) = pack
+            .composition_source(name, true)
+            .or_else(|_| pack.composition_source(name, false))
+            .unwrap();
+        (system.len() + user.len()) as u64
+    });
+    let steps = squad_core::router::census::steps(
+        &setup.participants,
+        2,
+        setup.plan.text.as_str(),
+        &templates,
+        (setup.room_words, setup.plan_words),
+    );
+    assert_eq!(
+        steps
+            .iter()
+            .map(|step| step.calls * step.attempts)
+            .sum::<u32>(),
+        60
+    );
+    let calculate = |wire_schema: bool| {
+        let mut forecast = 0_u64;
+        let mut ceiling = 0_u64;
+        for step in &steps {
+            let reasoning = match setup.models[&step.target].effort {
+                squad_protocol::ReasoningEffort::Low => 1024,
+                squad_protocol::ReasoningEffort::Medium => 4096,
+                squad_protocol::ReasoningEffort::High => 8192,
+            };
+            let output = u64::from(step.visible) + reasoning;
+            let extra_schema = if wire_schema {
+                3 * step.schema + 256
+            } else {
+                0
+            };
+            let input = step.template + 160 + step.schema + step.data + extra_schema;
+            let repair = 4 * u64::from(step.visible) + 256 + 2048;
+            // The loopback catalog charges $1/$2 per million input/output
+            // tokens. Round each worst-case slot up before multiplying it.
+            forecast += u64::from(step.calls) * (input + output * 2);
+            let share = (((input + repair) as f64 * 0.000001 + output as f64 * 0.000002)
+                * 1_000_000.0)
+                .ceil() as u64;
+            ceiling += u64::from(step.calls * step.attempts) * share;
+        }
+        (forecast, ceiling)
+    };
+    let (forecast, ceiling) = calculate(true);
+    assert_eq!(
+        (plan.estimate.estimated_usd * 1_000_000.0).round() as u64,
+        forecast
+    );
+    assert_eq!(
+        (plan.estimate.reserved_usd * 1_000_000.0).round() as u64,
+        ceiling
+    );
+    let (old_forecast, old_ceiling) = calculate(false);
+    assert_eq!((old_forecast + 5000) / 10000, 85);
+    assert_eq!(old_ceiling.div_ceil(10000), 267);
     assert!(!out.contains("Accepted"));
     assert!(server.captured_bodies().await.is_empty());
 }
