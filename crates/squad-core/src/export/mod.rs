@@ -632,9 +632,23 @@ fn render_document(
 ) -> Result<String, ExportError> {
     let mut public = snapshot.clone();
     for event in &mut public.events {
+        let result_unknown = matches!(&event.content, EnvelopePayload::WorkState(work)
+            if work.error.as_ref().and_then(|error| error.recovery.as_ref())
+                .is_some_and(|decision| decision.details["resultUnknown"] == true));
         let mut value = serde_json::to_value(&*event).map_err(|_| ExportError::InvalidSnapshot)?;
         squad_protocol::public_failure::sanitize_value(&mut value);
         *event = serde_json::from_value(value).map_err(|_| ExportError::InvalidSnapshot)?;
+        // Preserve the saved accounting fact in this private render projection.
+        // The public sanitizer still drops arbitrary recovery payloads and options.
+        if result_unknown
+            && let EnvelopePayload::WorkState(work) = &mut event.content
+            && let Some(error) = &mut work.error
+        {
+            error.recovery = Some(squad_protocol::RecoveryDecision {
+                options: vec![],
+                details: serde_json::json!({"resultUnknown": true}),
+            });
+        }
     }
     for e in &snapshot.events {
         let EnvelopePayload::UserMessage(m) = &e.content else {

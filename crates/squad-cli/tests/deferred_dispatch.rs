@@ -158,7 +158,9 @@ async fn recovered_work_can_be_released_selectively_without_replaying_requests()
 async fn ordinary_paid_send_requires_approval_and_refuses_a_zero_ceiling_before_dispatch() {
     for (ceiling, expected) in [(None, 8), (Some(0.0), 6)] {
         let root = tempfile::tempdir().unwrap();
-        let (room, server) = open(config(root.path()), false).await;
+        let mut config = config(root.path());
+        config.budget.ordinary_confirm_micros = 0;
+        let (room, server) = open(config, false).await;
         let mut stdout = Vec::new();
         let mut stderr = Vec::new();
         let code = squad_cli::send::run(

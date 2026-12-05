@@ -336,19 +336,10 @@ async fn judge_fallback_and_unruled_findings_both_leave_patch_material() {
         assert!(!report.findings.is_empty());
         let models=f.db.prepare("SELECT a.model FROM attempts a JOIN work w ON w.work_id=a.work_id WHERE w.kind='blow_it_up.rule' ORDER BY a.started_at").unwrap().query_map([],|r|r.get::<_,String>(0)).unwrap().collect::<Result<Vec<_>,_>>().unwrap();
         assert_eq!(&models[..2], &["fixture/judge", "fixture/judge"]);
-        if scenario == "attack-fallback" {
-            assert_eq!(models.len(), 3, "{models:?}");
-            assert!(models[2].starts_with("fixture/member"));
-        } else {
-            // Unruled means exhausting the judge and both replacement bindings,
-            // including each binding's one private format repair.
-            assert_eq!(models.len(), 6, "{models:?}");
-            assert!(models[2].starts_with("fixture/member"));
-            assert!(models[4].starts_with("fixture/member"));
-            assert_eq!(models[2], models[3]);
-            assert_eq!(models[4], models[5]);
-            assert_ne!(models[2], models[4]);
-        }
+        // Both outcomes use two primary attempts and one participant attempt.
+        // An invalid participant response leaves the accepted findings unruled.
+        assert_eq!(models.len(), 3, "{models:?}");
+        assert!(models[2].starts_with("fixture/member"));
         let ruling_models = f
             .server
             .chat_bodies()
