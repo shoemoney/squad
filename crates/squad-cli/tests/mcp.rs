@@ -1435,7 +1435,11 @@ async fn stdio_ordinary_question_can_cancel_while_quota_paused() {
 
     let root = tempfile::tempdir().unwrap();
     let provider = tournament_provider().await;
-    let selected = squad_cli::sessions::select(&root.path().join("room"), None, true).unwrap();
+    let mut session = StdioMcp::start(&mut configured_squad(root.path(), &provider)).await;
+    // Seed after open. An explicit reopen is itself allowed to release a hold.
+    let roster = session.tool("squad_roster", json!({})).await;
+    assert!(!roster["models"].as_array().unwrap().is_empty());
+    let selected = squad_cli::sessions::select(&root.path().join("room"), Some(""), false).unwrap();
     let run = EventId::new();
     {
         let store = squad_store::Store::open(selected.data_dir.join("squad.db")).unwrap();
@@ -1502,7 +1506,6 @@ async fn stdio_ordinary_question_can_cancel_while_quota_paused() {
             })
             .unwrap();
     }
-    let mut session = StdioMcp::start(&mut configured_squad(root.path(), &provider)).await;
     let args = json!({"run_id":run});
     let status = session.tool("squad_contest_status", args.clone()).await;
     assert_eq!(status["status"], "paused", "{status}");
