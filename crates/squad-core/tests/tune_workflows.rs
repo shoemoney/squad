@@ -959,7 +959,7 @@ async fn stop_at_each_paid_phase_fences_results_and_releases_unstarted_reservati
                     assert_eq!(billing::reported_cost_usd(record), Some(0.0), "{record:?}");
                     assert!(record.provider_request_id.is_none(), "{record:?}");
                     assert!(
-                        record.provider_metadata.get("resultUnknown").is_none(),
+                        !record.provider_metadata.contains_key("resultUnknown"),
                         "{record:?}"
                     );
                 }
