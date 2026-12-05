@@ -65,20 +65,26 @@ pub(crate) fn session_limit_words(text: &str) -> String {
 }
 
 impl PreflightView {
-    pub fn plan_id(&self) -> PlanId {
+    pub(crate) fn disclosure_id(&self) -> crate::paid_disclosure::ReviewId {
+        use crate::paid_disclosure::ReviewId;
         match &self.plan {
-            PendingPreflight::Debate(p) => p.plan_id,
-            PendingPreflight::Contest(p) => p.plan_id,
+            PendingPreflight::Question(p) => {
+                ReviewId::Question(p.run_id, p.receipt_id.clone(), p.quote.fingerprint.clone())
+            }
+            PendingPreflight::Debate(p) => ReviewId::Preflight(p.plan_id),
+            PendingPreflight::Contest(p) => ReviewId::Preflight(p.plan_id),
         }
     }
     pub fn model_calls(&self) -> u32 {
         match &self.plan {
+            PendingPreflight::Question(p) => p.work_ids.len().try_into().unwrap_or(u32::MAX),
             PendingPreflight::Debate(p) => p.estimate.model_calls,
             PendingPreflight::Contest(p) => p.estimate.model_calls,
         }
     }
     pub fn confirmation_required(&self) -> bool {
         match &self.plan {
+            PendingPreflight::Question(_) => true,
             PendingPreflight::Debate(p) => p.confirmation_required,
             PendingPreflight::Contest(p) => p.confirmation_required,
         }
@@ -87,6 +93,7 @@ impl PreflightView {
     /// The session reservation guard still applies; this never selects another price class.
     pub fn enter_runs(&self, limit: f64) -> bool {
         let estimate = match &self.plan {
+            PendingPreflight::Question(_) => return false,
             PendingPreflight::Debate(plan) => &plan.estimate,
             PendingPreflight::Contest(plan) => &plan.estimate,
         };
@@ -94,6 +101,9 @@ impl PreflightView {
     }
     pub fn approval_reason(&self, limit: f64) -> String {
         let estimate = match &self.plan {
+            PendingPreflight::Question(_) => {
+                return "Y approves this exact quote. Enter goes back.".into();
+            }
             PendingPreflight::Debate(plan) => &plan.estimate,
             PendingPreflight::Contest(plan) => &plan.estimate,
         };
@@ -122,6 +132,7 @@ impl PreflightView {
     /// It explains the core's number and never replaces it.
     pub fn breakdown(&self) -> String {
         match &self.plan {
+            PendingPreflight::Question(_) => "Exact room quote".into(),
             PendingPreflight::Debate(p) => {
                 if p.judge_only {
                     return "judge only · 1 final judging call · no round scoring".into();
@@ -331,6 +342,20 @@ impl PreflightView {
     }
     pub fn text_with(&self, post_pick: Option<&PostPick>) -> String {
         let (e, people, extra, warning) = match &self.plan {
+            PendingPreflight::Question(p) => {
+                return format!(
+                    "\nExact room quote\nUpper bound: {}\n\n\n{SESSION_LIMIT_SCOPE}\n{}",
+                    squad_protocol::human_money::micros(
+                        p.quote.upper_bound_micros,
+                        MoneyRounding::Up
+                    ),
+                    if self.pending {
+                        "Waiting for room…"
+                    } else {
+                        "Y Run · Enter/Esc Back"
+                    }
+                );
+            }
             PendingPreflight::Debate(p) => (
                 &p.estimate,
                 p.debaters
@@ -641,6 +666,7 @@ fn price_space(
 fn price_fits(view: &PreflightView, area: Rect, limit: f64, theme: &crate::theme::Theme) -> bool {
     let (width, height) = price_space(view, area.width, limit, theme);
     let e = match &view.plan {
+        PendingPreflight::Question(_) => return area.width >= width && area.height >= height,
         PendingPreflight::Debate(p) => &p.estimate,
         PendingPreflight::Contest(p) => &p.estimate,
     };

@@ -556,6 +556,7 @@ impl App {
             && !matches!(
                 request,
                 Request::Stop { .. }
+                    | Request::QuestionCancel { .. }
                     | Request::DebateCancel { .. }
                     | Request::ContestCancel { .. }
                     | Request::ContestStop { .. }
@@ -2855,9 +2856,7 @@ impl App {
                         let wants_confirm = bindings::matches(key, Action::Confirm)
                             || (key.code == KeyCode::Enter
                                 && view.enter_runs(self.confirmation_limit_usd));
-                        let drawn = self.price_was_drawn(
-                            crate::paid_disclosure::ReviewId::Preflight(view.plan_id()),
-                        );
+                        let drawn = self.price_was_drawn(view.disclosure_id());
                         if wants_confirm && !drawn && key.code != KeyCode::Enter {
                             self.notice=Some("Read the complete price before approving. Resize if prompted; Enter/Esc/n Back · F1 Help.".into());
                             self.dirty = true;

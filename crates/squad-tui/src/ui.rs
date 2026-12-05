@@ -1051,7 +1051,7 @@ fn render_with_waits(app: &mut App, frame: &mut Frame<'_>, now: Duration, waits:
             app.confirmation_limit_usd,
         );
         if price_visible && !view.pending {
-            app.mark_price_drawn(crate::paid_disclosure::ReviewId::Preflight(view.plan_id()));
+            app.mark_price_drawn(view.disclosure_id());
         }
     }
     if let Some(review) = &app.guided_chain_review {

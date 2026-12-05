@@ -14,11 +14,12 @@ impl PreflightKey {
             Self::Debate(owner, _) | Self::Contest(owner, _) => owner,
         }
     }
-    fn of(plan: &PendingPreflight) -> Self {
-        match plan {
+    fn of(plan: &PendingPreflight) -> Option<Self> {
+        Some(match plan {
+            PendingPreflight::Question(_) => return None,
             PendingPreflight::Debate(plan) => Self::Debate(plan.debate_id, plan.plan_id),
             PendingPreflight::Contest(plan) => Self::Contest(plan.contest_id, plan.plan_id),
-        }
+        })
     }
 }
 #[derive(Clone, Copy, Debug)]
@@ -77,8 +78,7 @@ impl App {
         })
     }
     pub(crate) fn acknowledge_preflight(&mut self, plan: &PendingPreflight, cursor: Cursor) {
-        let key = PreflightKey::of(plan);
-        self.acknowledged_preflight = Some(AcknowledgedPreflight {
+        self.acknowledged_preflight = PreflightKey::of(plan).map(|key| AcknowledgedPreflight {
             key,
             cursor,
             owner_signature: self.preflight_owner_signature(key.owner()),
@@ -87,7 +87,12 @@ impl App {
     /// A restored vector can lag committed resolution and terminal owner state.
     /// Fresh exact acknowledgements bridge the feed lag of a deliberate repair.
     pub(crate) fn preflight_is_live(&self, plan: &PendingPreflight) -> bool {
-        let key = PreflightKey::of(plan);
+        if let PendingPreflight::Question(plan) = plan {
+            return plan.expires_at > chrono::Utc::now();
+        }
+        let Some(key) = PreflightKey::of(plan) else {
+            return false;
+        };
         let owner = key.owner();
         let mut quote_cursor = None;
         let mut state_cursor = None;
@@ -144,8 +149,9 @@ impl App {
     }
 }
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq, Eq)]
 pub(crate) enum ReviewId {
+    Question(EventId, String, String),
     Preflight(PlanId),
     Guided(PlanId),
     Quota(EventId),
@@ -157,7 +163,7 @@ pub(crate) enum ReviewId {
         calls: u32,
     },
 }
-#[derive(Clone, Copy, Debug)]
+#[derive(Clone, Debug)]
 pub(crate) struct Receipt {
     id: ReviewId,
     size: ratatui::layout::Size,
@@ -186,6 +192,7 @@ impl App {
     }
     pub(crate) fn price_was_drawn(&self, id: ReviewId) -> bool {
         self.paid_disclosure
+            .as_ref()
             .is_some_and(|receipt| receipt.id == id && receipt.size == self.viewport_size)
     }
 }

@@ -198,7 +198,7 @@ The saved document leads with the result. Supporting evidence and Run details st
 |:--|:--|
 | **Expected cost** | A forecast based on the selected models and work; not a fixed price |
 | **Upper bound / reservation** | Conservative headroom including bounded attempts; not the expected bill |
-| **Confirmation** | By default, prepared ordinary quotes above **$2** and contest expected costs above **$2** require approval |
+| **Confirmation** | By default, prepared ordinary and contest quote ceilings above **$2** require approval |
 | **Session limit** | Default **$150** per session, resetting each local calendar day; each attempt must fit its reservation before dispatch. Separate sessions do not share this ceiling |
 | **Free roster** | Setup offers free models and a free judge; an OpenRouter key is still required. Availability, rate limits and context sizes vary |
 

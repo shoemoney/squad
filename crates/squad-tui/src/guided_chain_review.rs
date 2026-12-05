@@ -24,13 +24,16 @@ pub struct Review {
 }
 impl Review {
     pub(crate) fn disclosure_id(&self) -> crate::paid_disclosure::ReviewId {
-        crate::paid_disclosure::ReviewId::Guided(
-            crate::widgets::preflight::PreflightView {
-                plan: self.plan.clone(),
-                pending: false,
-            }
-            .plan_id(),
-        )
+        use crate::paid_disclosure::ReviewId;
+        match (crate::widgets::preflight::PreflightView {
+            plan: self.plan.clone(),
+            pending: false,
+        })
+        .disclosure_id()
+        {
+            ReviewId::Preflight(id) => ReviewId::Guided(id),
+            id => id,
+        }
     }
 }
 impl App {

@@ -816,13 +816,16 @@ impl Session {
                 Some(amounts[1] + amounts[2])
             } else {
                 self.snapshot.preflights.first().map(|p| {
-                    let estimate = match p {
-                        PendingPreflight::Debate(p) => &p.estimate,
-                        PendingPreflight::Contest(p) => &p.estimate,
+                    let reserved = match p {
+                        PendingPreflight::Question(p) => {
+                            p.quote.upper_bound_micros as f64 / 1_000_000.0
+                        }
+                        PendingPreflight::Debate(p) => p.estimate.reserved_usd,
+                        PendingPreflight::Contest(p) => p.estimate.reserved_usd,
                     };
                     self.snapshot.daily_spend.spent_usd
                         + self.snapshot.daily_spend.reserved_usd
-                        + estimate.reserved_usd
+                        + reserved
                 })
             }
         } else {
