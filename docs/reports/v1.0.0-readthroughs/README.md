@@ -163,3 +163,4 @@ Fourth wave: `fix-check-spend-2.md` (second read of spend admission, 6411ce4b2),
 | fix-check-never-guess-9.md | never-guess 0c5f8899b | Review-8 High closed; 1 medium (setup no default at 80x6), 1 low; rows 30-34 need fresh full CLI run |
 | fix-check-core-unit-17.md | core 138cbd770 | Paid-retry fix closed; open: prepared Forge peer can send after an unknown-outcome pause; refusal codes; Failure wrapping |
 | fix-check-never-guess-10.md | never-guess a786e4179 | Expiry race closed; 1 medium (newer-db recovery diagnostic), 2 low; owner full runs show 47 CLI / 44 TUI failures |
+| fix-check-saved-documents-5.md | saved docs 44fc7d31f | 2 new: hidden HTML comment marks finding fixed; room failure summary lacks cause/next step |
