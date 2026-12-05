@@ -1116,6 +1116,7 @@ async fn offline_empty_directory_tournament_estimates_and_resumed_details() {
                     .map(|value| value.trim_matches('\'').parse().unwrap())
             })
             .unwrap();
+        assert_eq!(confirm_threshold, 100.0);
         command.env("SQUAD_DAILY_MAX_USD", daily_cap.to_string());
         // No TUI, session helper, credentials or pre-existing data directory.
         assert!(!root.path().join("room").exists());
