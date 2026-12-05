@@ -104,7 +104,6 @@ pub(crate) fn remember_config(
         .map_err(|error| squad_core::room::RoomError::new(error.code, error.message))
 }
 fn remember_config_typed(config: &squad_protocol::SquadConfig) -> Result<(), RoomError> {
-    use std::io::Write;
     let snapshot = saved_resolution(&config.data_dir)?;
     if snapshot.is_none() && !config.data_dir.join("session-roster.json").exists() {
         return Ok(());
