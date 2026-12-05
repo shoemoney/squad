@@ -41,7 +41,7 @@ This version adds checked guided recovery, state-preserving help, clearer saved 
 
 Updates on this branch keep the **0.9.0-beta.1** version until 1.0 is tagged. Paid approval requires a fresh press of the key printed beside Run, with the complete quote visible. Markdown readers also preserve spaces after wrapped zero-width content, including indented lists.
 
-Paid room work is reviewed against its reserved ceiling when it exceeds your confirmation limit. In a terminal, `squad run plan` prompts before each paid stage. Every headless paid plan stage requires `--yes --max-usd <cap>`. The review covers the whole planned action, including model checks that need approval. The session ledger distinguishes reported charges, conservative estimates and money still held for unfinished calls. Existing sessions upgrade to saved-data version 28 with a recovery copy before migration.
+Paid room work uses the worst-case ceiling to decide whether explicit approval is required. Enter never approves a quote above your confirmation limit. In a terminal, `squad run plan` prompts before each paid stage. Every headless paid plan stage requires `--yes --max-usd <cap>`. The review covers the whole planned action, including model checks that need approval. The session ledger distinguishes reported charges, conservative estimates and money still held for unfinished calls. Existing sessions upgrade to saved-data version 28 with a recovery copy before migration.
 
 ## 🗺️ Contents
 
@@ -285,7 +285,7 @@ There is no offline demo in the installed app yet. The recordings use developer 
 | Command | Purpose |
 |:--|:--|
 | `squad modes` | List available modes offline |
-| `squad run` | Run a planning chain headless |
+| `squad run plan` | Run or resume a planning chain |
 | `squad theme` | List or create themes |
 | `squad setup` | Configure a key and roster |
 | `squad mcp` | Serve the tool protocol |
@@ -297,7 +297,17 @@ There is no offline demo in the installed app yet. The recordings use developer 
 | `squad doctor` | Check setup |
 | `squad help` | Show command help |
 
-`squad run plan` shows each paid stage’s exact worst case and asks `[y/N]` in a terminal (Enter declines). Free stages need no confirmation. For a paid plan in automation, use `squad run plan 'your goal' --yes --max-usd 4`. Each paid stage must fit the remaining allowance and requires both flags in headless mode. The allowance deducts each approved stage ceiling. If a stage is refused, earlier results remain saved. [Benchmark setup](docs/bench-runner.md).
+`squad run plan` shows the worst-case cost of each new paid stage and asks `[y/N]` in a terminal (Enter declines). In automation, use `squad run plan 'your goal' --yes --max-usd <cap>`, replacing `<cap>` with your reviewed USD limit. Free stages need neither flag. Each paid stage must fit the remaining cap before it starts.
+
+Use `squad -r run plan` in the same data directory to resume. Completed stages are skipped and any unsettled charges on them are shown. An approved stage can continue work that was never sent. Include both paid flags again if a headless resume would dispatch paid work.
+
+| Exit | Planning chain |
+|:--|:--|
+| 4 | Saved plan state is unreadable or invalid. |
+| 6 | The next stage exceeds the remaining cap. Earlier results stay saved. |
+| 8 | Paid consent is missing, or an unfinished stage has an unknown outcome or unsettled charge. For an uncertain stage, use `squad send` in a terminal to get a fresh quote. |
+
+[CLI reference](docs/cli.md#squad-run-plan) · [Benchmark setup](docs/bench-runner.md).
 
 </details>
 
