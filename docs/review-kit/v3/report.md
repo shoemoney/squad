@@ -45,7 +45,7 @@ after initialization. The transcript fixture is a real Squad session, created
 through the CLI and populated with exactly 65,536 canonical body bytes and
 1,024 unique scroll markers. Typing and paging use cursor/body acknowledgements.
 
-Native Terminal screenshots are the default on wick after permission and
+On 2026-12-02, the wick run used native Terminal screenshots after permission and
 geometry preflight. Windows are owned by a unique title and verified TTY;
 Terminal and tmux geometry must match. Each run closes only its owned windows,
 including a partially failed launch. The final cleanup audit detects leftovers.
@@ -69,7 +69,7 @@ Each `restoration.json` must prove exact stty equality and raw cursor/alternate-
 Use the transcript rows from the same run.  
 Read `transcript-proof.json` and the cursor/body acknowledgement samples in `latency.json`.
 
-**Native capture:** native is the working default on wick; raster fallback is labelled.  
+**Native capture:** the 2026-12-02 wick run used native capture. The kit labels raster fallback.
 Run `python3 scripts/review-kit/v2/mac_capture.py` for permission preflight, then run-all.  
 Inspect per-case geometry/font metadata, PNG/text/ANSI frames and `window-cleanup.json`.
 
@@ -163,7 +163,7 @@ key matrix (unavailable original artifact: `/tmp/squad-kit3-final-native/key-mat
 window cleanup (unavailable original artifact: `/tmp/squad-kit3-final-native/window-cleanup.json`).
 The small [sample index](sample-index.md) is committed for orientation;
 regenerate evidence on another host using the README command. The preserved
-binary and sibling fixture remain under `/tmp/squad-kit3-candidate-9d2dcd5f/`.
+binary and sibling fixture were recorded under `/tmp/squad-kit3-candidate-9d2dcd5f/` on 2026-12-02.
 
 Checks already passed: `cargo fmt --all --check`; clippy for CLI/TUI, all targets,
 with `--features squad-cli/review-state -- -D warnings`; all 44 PTY tests;
@@ -175,7 +175,7 @@ CARGO_TARGET_DIR="$HOME/squad-targets/kit3" CARGO_BUILD_JOBS=4 cargo test --no-f
 ```
 
 Gate logs, Python self-test results, evidence audit and cleanup receipt are under
-`/tmp/squad-kit3-validation/`. The dedicated
+`/tmp/squad-kit3-validation/` in the 2026-12-02 run. The dedicated
 `/Users/shoemoney/squad-targets/kit3` build directory was removed after the gate;
 the verified binary snapshot and full native evidence remain outside Git.
 The full workspace gate was **not run**.
