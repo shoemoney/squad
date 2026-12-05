@@ -2,6 +2,8 @@
 mod committed_progress;
 #[path = "../../squad-agents/tests/support/fake_openrouter.rs"]
 mod fake_openrouter;
+#[path = "support/unknown_exposure.rs"]
+mod unknown_exposure;
 use fake_openrouter::*;
 use serde_json::{Value, json};
 use squad_agents::openrouter::OpenRouterClient;
@@ -1021,8 +1023,8 @@ async fn lost_started_stage_stays_unknown_until_explicit_stop(
     if kind == "blow_it_up.rule" {
         assert_eq!(db.query_row("SELECT COUNT(*) FROM attempts a JOIN work w ON w.work_id=a.work_id WHERE w.kind='blow_it_up.rule'",[],|r|r.get::<_,i64>(0)).unwrap(),1,"a lost ruling cannot automatically buy a participant fallback");
     }
-    let held:i64=db.query_row("SELECT COALESCE(SUM(amount_micros),0) FROM reservations WHERE work_id=? AND unresolved=1",[&work],|r|r.get(0)).unwrap();
-    assert!(held > 0, "the possible charge remains reserved");
+    let held = unknown_exposure::unresolved_holds(&db, &work);
+    assert!(!held.is_empty(), "the possible charge remains reserved");
     let unknown: i64 = db
         .query_row(
             "SELECT COALESCE(SUM(unknown_calls),0) FROM spend_daily",
@@ -1094,7 +1096,11 @@ async fn lost_started_stage_stays_unknown_until_explicit_stop(
         0,
         "explicit Stop fences pending work"
     );
-    assert_eq!(db.query_row("SELECT COALESCE(SUM(amount_micros),0) FROM reservations WHERE work_id=? AND unresolved=1",[&work],|r|r.get::<_,i64>(0)).unwrap(),held,"Stop cannot forgive an unresolved started charge");
+    assert_eq!(
+        unknown_exposure::unresolved_holds(&db, &work),
+        held,
+        "Stop cannot forgive an unresolved started charge"
+    );
     let saved_ballots: Vec<(String, String, String, i64)> = {
         let mut q=db.prepare("SELECT nick,stage,body,event_seq FROM blow_it_up_ballots WHERE contest_id=? ORDER BY event_seq").unwrap();
         q.query_map([contest.to_string()], |r| {

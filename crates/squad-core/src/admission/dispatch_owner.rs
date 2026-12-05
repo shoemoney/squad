@@ -91,10 +91,14 @@ fn policy_copy(p: &AdmissionPolicy) -> AdmissionPolicy {
         force_review: p.force_review,
     }
 }
-fn refused(reason: Refusal, receipt_id: Option<String>) -> TransportError {
-    TransportError::AdmissionRefused {
-        message: reason.message().into(),
-        receipt_id,
+pub(super) fn refused(reason: Refusal, receipt_id: Option<String>) -> TransportError {
+    let message = reason.message().into();
+    match reason {
+        Refusal::ContestApprovalExceeded => TransportError::ContestApprovalExceeded { message },
+        _ => TransportError::AdmissionRefused {
+            message,
+            receipt_id,
+        },
     }
 }
 fn accounting_failed() -> TransportError {

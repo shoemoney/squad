@@ -6,6 +6,7 @@ mod budget_recovery;
 pub mod cases;
 pub mod census;
 pub mod clear;
+pub(crate) mod contest_quote;
 pub mod contests;
 pub(crate) mod crosscheck;
 pub mod debates;
@@ -304,14 +305,15 @@ impl Router {
         request: Request,
         owner: Option<ExecutorKey>,
     ) -> Result<CommitOutcome> {
-        self.process_with_question_options(request, owner, None)
+        self.process_with_admission(request, owner, None, None)
     }
 
-    pub(crate) fn process_with_question_options(
+    pub(crate) fn process_with_admission(
         &mut self,
         request: Request,
         owner: Option<ExecutorKey>,
         options: Option<crate::room::QuestionAdmissionOptions>,
+        contest_approval: Option<contest_quote::ContestApproval>,
     ) -> Result<CommitOutcome> {
         let grill_tick = self.grill_active
             && matches!(
@@ -337,7 +339,7 @@ impl Router {
             | Request::FollowupQuote { source, .. } => Some(source.clone()),
             _ => None,
         };
-        let mut outcome = match self.process_request(request, owner, options) {
+        let mut outcome = match self.process_request(request, owner, options, contest_approval) {
             Ok(outcome) => outcome,
             Err(error) if followup.is_some() && error.domain_code().is_some() => CommitOutcome {
                 result: rejected(original_id, error),
@@ -607,6 +609,7 @@ impl Router {
         request: Request,
         owner: Option<ExecutorKey>,
         options: Option<crate::room::QuestionAdmissionOptions>,
+        contest_approval: Option<contest_quote::ContestApproval>,
     ) -> Result<CommitOutcome> {
         let trace_id = request_id(&request);
         tracing::debug!(request_id=%trace_id,"Router request received");
@@ -628,7 +631,6 @@ impl Router {
                 config,
                 &request,
                 self.daily_max,
-                self.confirmation_threshold,
                 self.storage_capacity,
                 options,
             )?
@@ -762,7 +764,10 @@ impl Router {
             });
         }
         let id = request_id(&request);
-        let digest = squad_store::commit::digest(&request)?;
+        let digest = match &contest_approval {
+            Some(approval) => squad_store::commit::digest(&(&request, approval.view.receipt_id))?,
+            None => squad_store::commit::digest(&request)?,
+        };
         let approval = if let Request::FollowupApprove {
             quote_request_id,
             fingerprint,
@@ -813,6 +818,12 @@ impl Router {
         let survey_max = self.daily_max;
         let survey_threshold = admission_threshold;
         let outcome=self.store.commit(id,"me".into(),digest,move |tx,group| {
+            if let Some(approval) = &contest_approval {
+                if approval.request() != &request {
+                    return Err(StoreError::Domain(ErrorCode::INVALID_COMMAND, "Use the exact contest quote. [r] Request a new quote (recommended); [Esc] Cancel."));
+                }
+                approval.validate(tx, group, engine_config.as_ref())?;
+            }
             if generates && let Some((code,text))=storage_refusal(squad_store::storage::ensure_capacity(tx,storage_capacity)) {
                 return Ok(RequestResult::Rejected {request_id:id,error:error(code,text)});
             }
@@ -853,11 +864,14 @@ impl Router {
                         return Err(StoreError::Domain(ErrorCode::INVALID_COMMAND,"Grill needs 2 or more distinct roster members, 1 to 10 rounds and a nonempty plan"));
                     }
                     let setup=GrillSetup {contest_id:ContestId::new(),leader:participants[0].clone(),grillers:participants[1..].to_vec(),source_message_id:input.message_id,initial_plan:plan,focus,total_rounds:u32::from(rounds)};
-                    return grill::prepare(tx,group,id,input,setup,&bindings,max,threshold,false,engine_config.as_ref().ok_or(StoreError::Unavailable)?,false);
+                    let result = grill::prepare(tx,group,id,input,setup,&bindings,max,threshold,false,engine_config.as_ref().ok_or(StoreError::Unavailable)?,false)?;
+                    return if let Some(approval) = &contest_approval {
+                        approval.finish(tx, group, id, result, max)
+                    } else { Ok(result) };
                 }
-                Request::QuestionStart {input,parsed,preconfirmed} => {
-                    questions::prepare(tx,group,id,input,parsed,preconfirmed,&roster,&bindings,
-                        engine_config.as_ref().ok_or(StoreError::Unavailable)?,max,threshold)?;
+                Request::QuestionStart {input,parsed,..} => {
+                    questions::prepare(tx,group,id,input,parsed,false,&roster,&bindings,
+                        engine_config.as_ref().ok_or(StoreError::Unavailable)?,max)?;
                 }
                 Request::QuestionConfirm {run_id,confirm,..} => {
                     questions::resolve(tx,group,id,run_id,confirm,&roster,&bindings)?;
@@ -874,7 +888,8 @@ impl Router {
                     }
                     human::answer(tx,group,request_id,contest_id,expected_state_version,text)?; return Ok(group.accepted(request_id))
                 },
-                Request::UserMessage {input,parsed,preconfirmed}=> {
+                Request::UserMessage {input,parsed,..}=> {
+                    // The public compatibility flag carries no authority.
                     let meta=parser::SubmissionMeta {quote:input.quote.clone().unwrap_or_default(),reply_to:input.reply_to.clone().unwrap_or_default()};
                     let ctx=snapshot(tx,roster.clone())?;
                     let authoritative=if stored_reference { parsed.clone() } else { match parse(input.text.as_str(),&meta,&ctx) {Ok(parsed)=>parsed,Err(e)=>return Ok(RequestResult::Rejected {request_id:id,error:error(e.code,e.message)})} };
@@ -889,16 +904,22 @@ impl Router {
                         }
                     }
                     if let Some(kind)=new_mode_parsed_kind(&parsed) {
-                        let result=preflight::prepare_new_mode(kind,tx,group,id,&input,&parsed,&NewModeAdmission{bindings:&bindings,config:engine_config.as_ref(),daily_max:max,confirmation_threshold:threshold,preconfirmed})?;
+                        let result=preflight::prepare_new_mode(kind,tx,group,id,&input,&parsed,&NewModeAdmission{bindings:&bindings,config:engine_config.as_ref(),daily_max:max,confirmation_threshold:threshold,preconfirmed:false})?;
+                        if let Some(approval) = &contest_approval {
+                            return approval.finish(tx, group, id, result, max);
+                        }
                         return stage_approval::finish(tx,group,id,result,approval_context.as_ref(),&approval,stored_reference,max);
                     }
-                    if matches!(parsed,ParsedInput::Survey {..}) {return survey::admit(tx,group,id,input,parsed,&bindings,survey_max,survey_threshold,preconfirmed,survey_config.as_ref());}
+                    if matches!(parsed,ParsedInput::Survey {..}) {return survey::admit(tx,group,id,input,parsed,&bindings,survey_max,survey_threshold,false,survey_config.as_ref());}
                     if matches!(parsed,ParsedInput::QuestionFirst {..}) {picks::collect(tx,group,id,input,parsed,&bindings,fresh)?;return Ok(group.accepted(id));}
                     if let ParsedInput::Tournament { input: conversation, entrants, prompt } = &parsed {
-                        let result=tournaments::prepare(tx,group,id,input,conversation,entrants,prompt,&bindings,tournament_max,tournament_threshold,tournament_config.as_ref(),preconfirmed,fresh)?;
+                        let result=tournaments::prepare(tx,group,id,input,conversation,entrants,prompt,&bindings,tournament_max,tournament_threshold,tournament_config.as_ref(),false,fresh)?;
+                        if let Some(approval) = &contest_approval {
+                            return approval.finish(tx, group, id, result, max);
+                        }
                         return stage_approval::finish(tx,group,id,result,approval_context.as_ref(),&approval,stored_reference,max);
                     }
-                    if matches!(parsed,ParsedInput::Crosscheck{..}) { return crosscheck::prepare(tx,group,id,input,parsed,&bindings,max,self_threshold,preconfirmed,engine_config.as_ref()); }
+                    if matches!(parsed,ParsedInput::Crosscheck{..}) { return crosscheck::prepare(tx,group,id,input,parsed,&bindings,max,self_threshold,false,engine_config.as_ref()); }
                     if let ParsedInput::Grill {input:conversation,leader,grillers,rounds,focus,plan_selection}=&parsed {
                         variables::apply(tx,group,id,&conversation.variable_updates)?;
                         let source=if let Some(source)=plan_selection{squad_store::events::by_id(tx,*source)?}else{
@@ -907,21 +928,21 @@ impl Router {
                         }.ok_or(StoreError::Domain(ErrorCode::INVALID_REFERENCE,"No plan to grill"))?;
                         let EnvelopePayload::MessageFinal(reply)=source.content else{return Err(authorization::forbidden());};
                         let setup=GrillSetup{contest_id:ContestId::new(),leader:leader.clone(),grillers:grillers.clone(),source_message_id:reply.completed.generation.message_id,initial_plan:reply.content,focus:focus.clone(),total_rounds:u32::from(*rounds)};
-                        return grill::prepare(tx,group,id,input,setup,&bindings,max,threshold,preconfirmed,engine_config.as_ref().ok_or(StoreError::Unavailable)?,false);
+                        return grill::prepare(tx,group,id,input,setup,&bindings,max,threshold,false,engine_config.as_ref().ok_or(StoreError::Unavailable)?,false);
                     }
                     if let ParsedInput::Probe {input:conversation,participants,brief}=&parsed {
                         variables::apply(tx,group,id,&conversation.variable_updates)?;
-                        return probe::prepare(tx,group,id,input,participants.clone(),brief.clone(),&bindings,max,threshold,preconfirmed,engine_config.as_ref());
+                        return probe::prepare(tx,group,id,input,participants.clone(),brief.clone(),&bindings,max,threshold,false,engine_config.as_ref());
                     }
                     if fresh && matches!(parsed,ParsedInput::Debate{..}) { return Err(StoreError::Domain(ErrorCode::INVALID_COMMAND,"Fresh debates require question-first collection")); }
                     if let ParsedInput::Debate {input:conversation,..}=&parsed {
                         variables::apply(tx,group,id,&conversation.variable_updates)?;
-                        let request=Request::UserMessage {input,parsed,preconfirmed};
+                        let request=Request::UserMessage {input,parsed,preconfirmed:false};
                         debates::prepare(tx,group,id,&request,&bindings)?;
                         return Ok(group.accepted(id));
                     }
                     if matches!(parsed,ParsedInput::Census {..}) {
-                        return census::prepare(tx,group,id,input,parsed,preconfirmed,&bindings,config.as_ref().ok_or(StoreError::Domain(ErrorCode::NOT_READY,"Census requires runtime configuration"))?,max,threshold);
+                        return census::prepare(tx,group,id,input,parsed,false,&bindings,config.as_ref().ok_or(StoreError::Domain(ErrorCode::NOT_READY,"Census requires runtime configuration"))?,max,threshold);
                     }
                     if let ParsedInput::Judge {input:conversation,question,..}=&parsed {
                         let binding=bindings.get("judge").ok_or(StoreError::Domain(ErrorCode::CONFIG_INVALID,"Judge binding is unavailable"))?;

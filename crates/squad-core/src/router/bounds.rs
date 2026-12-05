@@ -155,6 +155,15 @@ impl Priced {
     pub fn reserved_usd(&self) -> f64 {
         self.reserved_micros as f64 / 1e6
     }
+    /// The confirmation threshold applies to the full priced plan, including
+    /// every bounded retry, while the likely estimate is only informational.
+    pub fn requires_confirmation(&self, threshold_usd: f64) -> bool {
+        let ceiling = self
+            .uncapped_reserved_micros
+            .unwrap_or(self.reserved_micros);
+        ceiling as f64 / 1e6 > threshold_usd
+    }
+
     /// Plan settings the store and the dispatch checks read.
     pub fn settings(&self) -> serde_json::Value {
         let mut settings = serde_json::json!({"attemptShares":self.shares,"stepInputBounds":self.input_bounds,"selectedPriceClasses":self.price_classes});

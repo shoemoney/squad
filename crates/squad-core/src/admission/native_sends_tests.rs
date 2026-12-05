@@ -558,22 +558,21 @@ fn public_unknown_retains_resend_barrier_after_receipt() {
     .unwrap()
     .unwrap();
     settle(&mut db, send.start_id(), &receipt).unwrap();
+    assert!(squad_store::accounting::native_failure_unconfirmed(&db, send.start_id()).unwrap());
+    let paid = squad_store::accounting::daily(&db, &day).unwrap();
+    assert_eq!((paid.spent_micros, paid.unknown_calls), (7, 0));
+
     let tx = db.transaction().unwrap();
-    squad_store::leases::recover(&tx, true, now).unwrap();
-    let mut next = squad_store::leases::claim(&tx, grant.work.work_id, &grant.owner, now, None)
-        .unwrap()
-        .unwrap();
-    assert_eq!(next.work.attempt, 2);
-    assert!(
-        prepare_native_generation_in(
-            &tx,
-            &mut next,
-            now,
-            &day,
-            Some(squad_agents::context::estimate_request(&request())),
-            1_000_000
-        )
-        .is_err()
+    let mut run = RunBudget::resume_in(&tx, "public-unknown").unwrap();
+    assert!(matches!(
+        decide_native_send_in(&tx, &mut run, &grant, request(), &policy, None),
+        NativeSendDecision::Refuse(_),
+    ));
+    assert_eq!(
+        tx.query_row("SELECT COUNT(*) FROM admission_starts", [], |r| r
+            .get::<_, i64>(0))
+            .unwrap(),
+        1
     );
 }
 
@@ -781,7 +780,7 @@ async fn owned_final_gate_review_can_resume_after_cleanup() {
     let first_id = first.start_id().to_owned();
     tx.commit().unwrap();
     let owner = AdmissionOwner::new(store.clone(), policy.clone());
-    policy.confirmation_threshold_micros = 0;
+    policy.force_review = true;
     owner.set_policy(policy.clone());
     let mock = wiremock::MockServer::start().await;
     let client = OpenRouterClient::new(&mock.uri(), "fixture").unwrap();
@@ -1026,11 +1025,17 @@ async fn second_physical_send_timeout_holds_charge_and_refuses_automatic_resend(
     owner.flush_cleanup().unwrap();
     assert_eq!(calls.load(Ordering::SeqCst), 2);
     assert!(
-        events
-            .iter()
-            .any(|e| matches!(e, StreamEvent::AttemptFailed {
-        error: TransportError::AdmissionRefused {message, ..}, ..
-    } if message.contains("outcome is unknown"))),
+        events.iter().any(|e| matches!(
+            e,
+            StreamEvent::AttemptFailed {
+                error: error @ TransportError::NativeFailure {
+                    disposition: squad_agents::openrouter::NativeFailureDisposition::OutcomeUnknown,
+                    cause,
+                },
+                ..
+            } if matches!(cause.as_ref(), TransportError::Deadline | TransportError::FirstTokenTimeout { .. })
+                && !error.retryable()
+        )),
         "{events:?}"
     );
     let physical = |db: &Connection| {
@@ -1284,7 +1289,7 @@ async fn approved_quota_paid_seat_uses_saved_receipt_without_second_review() {
                 assert!(events.iter().any(|event| matches!(
                     event,
                     StreamEvent::AttemptFailed {
-                        error: squad_agents::openrouter::TransportError::AdmissionRefused { message, .. },
+                        error: squad_agents::openrouter::TransportError::ContestApprovalExceeded { message },
                         ..
                     } if message.contains("charged more than this contest approved")
                 )), "{events:?}");
@@ -1492,4 +1497,263 @@ async fn competing_admission_cannot_take_the_gap_after_a_committed_zero() {
         "{events:?}"
     );
     assert_eq!(server.received_requests().await.unwrap().len(), 2);
+}
+
+#[tokio::test]
+async fn admitted_native_grant_sends_at_either_side_of_the_room_threshold() {
+    use futures::StreamExt;
+    use squad_agents::openrouter::{OpenRouterClient, StreamEvent};
+    use wiremock::{Mock, MockServer, ResponseTemplate, matchers::method};
+
+    for threshold in [0, 1_000_000] {
+        let (_dir, store, mut db, mut grant) = fixture();
+        let now = chrono::Utc::now();
+        let day = now
+            .with_timezone(&chrono::Local)
+            .format("%Y-%m-%d")
+            .to_string();
+        let request = request();
+        let mut policy = AdmissionPolicy {
+            confirmation_threshold_micros: 1_000_000,
+            daily_limit_micros: 1_000_000,
+            force_review: false,
+        };
+        let tx = db.transaction().unwrap();
+        let mut run = RunBudget::open_in(&tx, "threshold-grant", None).unwrap();
+        assert!(matches!(
+            decide_native_send_in(&tx, &mut run, &grant, request.clone(), &policy, None),
+            NativeSendDecision::Refuse(Refusal::StaleWork)
+        ));
+        prepare_native_generation_in(
+            &tx,
+            &mut grant,
+            now,
+            &day,
+            Some(squad_agents::context::estimate_request(&request)),
+            1_000_000,
+        )
+        .unwrap();
+        let mut wrong = grant.clone();
+        wrong.fence += 1;
+        assert!(matches!(
+            decide_native_send_in(&tx, &mut run, &wrong, request.clone(), &policy, None),
+            NativeSendDecision::Refuse(Refusal::StaleWork)
+        ));
+        let NativeSendDecision::Run(send) =
+            decide_native_send_in(&tx, &mut run, &grant, request, &policy, None)
+        else {
+            panic!("logical quote fits")
+        };
+        tx.commit().unwrap();
+
+        policy.confirmation_threshold_micros = threshold;
+        let owner = AdmissionOwner::new(store, policy);
+        let server = MockServer::start().await;
+        Mock::given(method("POST")).respond_with(ResponseTemplate::new(200)
+            .insert_header("content-type","text/event-stream")
+            .set_body_string("data: {\"id\":\"threshold\",\"choices\":[{\"delta\":{\"content\":\"done\"},\"finish_reason\":\"stop\"}],\"usage\":{\"cost\":0.000001}}\n\ndata: [DONE]\n\n"))
+            .mount(&server).await;
+        let client = OpenRouterClient::new(&server.uri(), "fixture").unwrap();
+        let events = send
+            .start_provider(&owner, &client, CancellationToken::new())
+            .collect::<Vec<_>>()
+            .await;
+        assert!(
+            events
+                .iter()
+                .any(|event| matches!(event, StreamEvent::Complete { .. })),
+            "{events:?}"
+        );
+        assert_eq!(server.received_requests().await.unwrap().len(), 1);
+    }
+}
+
+#[test]
+fn admitted_native_grant_cannot_bypass_class_changes_or_lowered_daily_limits() {
+    let free = r#"{"prompt":"0","completion":"0"}"#;
+    let paid = r#"{"prompt":"0.000001","completion":"0.000002"}"#;
+
+    for reprice in [false, true] {
+        let (_dir, _store, mut db, mut grant) = fixture();
+        if reprice {
+            db.execute("UPDATE catalog SET pricing_json=?", [free])
+                .unwrap();
+            db.execute("UPDATE work SET scheduling_meta=json_set(scheduling_meta,'$.selectedPriceClass','free')", []).unwrap();
+        }
+        let now = chrono::Utc::now();
+        let day = now
+            .with_timezone(&chrono::Local)
+            .format("%Y-%m-%d")
+            .to_string();
+        let request = request();
+        let mut policy = AdmissionPolicy {
+            confirmation_threshold_micros: 1_000_000,
+            daily_limit_micros: 1_000_000,
+            force_review: false,
+        };
+        let tx = db.transaction().unwrap();
+        prepare_native_generation_in(
+            &tx,
+            &mut grant,
+            now,
+            &day,
+            Some(squad_agents::context::estimate_request(&request)),
+            1_000_000,
+        )
+        .unwrap();
+        let mut run = RunBudget::open_in(&tx, "threshold-still-bounded", None).unwrap();
+        let contract = DispatchContract::build(
+            &tx,
+            DispatchSpec {
+                request: request.clone(),
+                job_id: format!(
+                    "native:{}:attempt:{}",
+                    grant.work.work_id, grant.work.attempt
+                ),
+                scope: "native-generation".into(),
+            },
+        )
+        .unwrap();
+        let NativeSendDecision::Run(send) =
+            decide_native_send_in(&tx, &mut run, &grant, request, &policy, None)
+        else {
+            panic!("initial quote fits")
+        };
+        tx.commit().unwrap();
+
+        policy.confirmation_threshold_micros = 0;
+        if reprice {
+            db.execute("UPDATE catalog SET pricing_json=?", [paid])
+                .unwrap();
+            assert!(matches!(
+                send_gate(&mut db, send.start_id(), &contract, &policy, None).unwrap(),
+                GateDecision::Refused {
+                    reason: Refusal::ApprovalRequired,
+                    receipt_id: Some(_)
+                },
+            ));
+        } else {
+            policy.daily_limit_micros = 0;
+            assert!(matches!(
+                send_gate(&mut db, send.start_id(), &contract, &policy, None).unwrap(),
+                GateDecision::Refused {
+                    reason: Refusal::DailyLimitReached,
+                    receipt_id: None
+                },
+            ));
+        }
+        let state: String = db
+            .query_row(
+                "SELECT state FROM admission_starts WHERE start_id=?",
+                [send.start_id()],
+                |row| row.get(0),
+            )
+            .unwrap();
+        assert_eq!(state, "abandoned");
+    }
+}
+
+#[tokio::test]
+async fn native_send_uses_the_injected_start_day_for_admission_and_settlement() {
+    use futures::StreamExt;
+    use squad_agents::openrouter::{OpenRouterClient, StreamEvent};
+    use wiremock::{Mock, MockServer, ResponseTemplate, matchers::method};
+
+    const LIMIT: i64 = 1_000_000;
+    let today = chrono::Local::now().date_naive();
+    let yesterday = today.pred_opt().unwrap().to_string();
+    let today = today.to_string();
+    let policy = AdmissionPolicy {
+        daily_limit_micros: LIMIT as u64,
+        confirmation_threshold_micros: LIMIT as u64,
+        force_review: false,
+    };
+    for exhausted_at in ["today", "prepare", "gate"] {
+        let (_dir, store, mut db, mut grant) = fixture();
+        let req = request();
+        let tx = db.transaction().unwrap();
+        // This is the same day argument which the router injects into Start.
+        prepare_native_generation_in(
+            &tx,
+            &mut grant,
+            chrono::Utc::now(),
+            &yesterday,
+            Some(squad_agents::context::estimate_request(&req)),
+            LIMIT,
+        )
+        .unwrap();
+        tx.execute(
+            "INSERT INTO spend_daily VALUES (?, ?, 0, 0)",
+            rusqlite::params![today, LIMIT],
+        )
+        .unwrap();
+        if exhausted_at == "prepare" {
+            tx.execute(
+                "UPDATE spend_daily SET spent_micros=? WHERE day=?",
+                rusqlite::params![LIMIT, yesterday],
+            )
+            .unwrap();
+        }
+        let mut run = RunBudget::open_in(&tx, "pinned-billing-day", None).unwrap();
+        let decision = decide_native_send_in(&tx, &mut run, &grant, req, &policy, None);
+        if exhausted_at == "prepare" {
+            assert!(
+                matches!(
+                    decision,
+                    NativeSendDecision::Refuse(Refusal::DailyLimitReached)
+                ),
+                "{decision:?}"
+            );
+            continue;
+        }
+        let NativeSendDecision::Run(send) = decision else {
+            panic!("yesterday's funded hold must be used for native admission: {decision:?}");
+        };
+        let saved: String = tx
+            .query_row(
+                "SELECT day FROM admission_starts WHERE start_id=?",
+                [send.start_id()],
+                |r| r.get(0),
+            )
+            .unwrap();
+        assert_eq!(saved, yesterday);
+        if exhausted_at == "gate" {
+            tx.execute(
+                "UPDATE spend_daily SET spent_micros=? WHERE day=?",
+                rusqlite::params![LIMIT, yesterday],
+            )
+            .unwrap();
+        }
+        tx.commit().unwrap();
+        let mock = MockServer::start().await;
+        Mock::given(method("POST")).respond_with(ResponseTemplate::new(200)
+            .insert_header("content-type", "text/event-stream")
+            .set_body_string("data: {\"id\":\"pinned-day\",\"choices\":[{\"delta\":{\"content\":\"done\"},\"finish_reason\":\"stop\"}],\"usage\":{\"cost\":0.000007}}\n\ndata: [DONE]\n\n"))
+            .mount(&mock).await;
+        let client = OpenRouterClient::new(&format!("{}/api/v1/", mock.uri()), "fixture").unwrap();
+        let owner = AdmissionOwner::new(store, policy.clone());
+        let events = send
+            .start_provider(&owner, &client, CancellationToken::new())
+            .collect::<Vec<_>>()
+            .await;
+        owner.flush_cleanup().unwrap();
+        let actual_posts = mock.received_requests().await.unwrap().len();
+        let yesterday_spend = squad_store::accounting::daily(&db, &yesterday).unwrap();
+        let today_spend = squad_store::accounting::daily(&db, &today).unwrap();
+        assert_eq!(
+            (today_spend.spent_micros, today_spend.reserved_micros),
+            (LIMIT, 0)
+        );
+        if exhausted_at == "gate" {
+            assert_eq!(actual_posts, 0);
+            assert_eq!(yesterday_spend.spent_micros, LIMIT);
+            assert!(events.iter().any(|event| matches!(event,
+                StreamEvent::AttemptFailed { error: squad_agents::openrouter::TransportError::AdmissionRefused { message, .. }, .. }
+                    if message.contains("daily limit")
+            )), "{events:?}");
+        } else {
+            assert_eq!(actual_posts, 1, "{events:?}");
+            assert_eq!(yesterday_spend.spent_micros, 7);
+        }
+    }
 }

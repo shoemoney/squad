@@ -4,6 +4,8 @@ mod committed_progress;
 mod fake_openrouter;
 #[path = "support/ledger.rs"]
 mod ledger;
+#[path = "support/unknown_exposure.rs"]
+mod unknown_exposure;
 use fake_openrouter::*;
 use squad_agents::openrouter::OpenRouterClient;
 use squad_core::room::RoomHandle;
@@ -730,9 +732,27 @@ impl SendTrace {
                 .all(|c| c["active"] == 0)
         );
         assert!(
-            saved["reservations"].as_array().unwrap().is_empty(),
-            "terminal releases unused capacity and settled physical holds"
+            saved["reservations"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .all(|row| row["amount_micros"] == 0 && row["unresolved"] == 0),
+            "terminal releases unused capacity and leaves only zero-valued history"
         );
+        let starts = saved["admission_starts"].as_array().unwrap();
+        assert!(
+            starts
+                .iter()
+                .all(|row| matches!(row["state"].as_str(), Some("settled" | "abandoned")))
+        );
+        assert_eq!(
+            starts
+                .iter()
+                .filter_map(|row| row["settled_cost_micros"].as_i64())
+                .sum::<i64>(),
+            expected_spent
+        );
+
         for row in saved["spend_daily"].as_array().unwrap() {
             assert_eq!(row["reserved_micros"], 0);
             assert_eq!(row["unknown_calls"], 0);
@@ -1954,5 +1974,8 @@ fn assert_census_unknown_hold(db: &rusqlite::Connection, id: &str, attempt: i64)
         .unwrap(),
         attempt
     );
-    assert!(db.query_row("SELECT COALESCE(SUM(amount_micros),0) FROM reservations WHERE work_id=? AND unresolved=1",[id],|row|row.get::<_,i64>(0)).unwrap()>0,"started unknown call keeps its possible charge");
+    assert!(
+        !unknown_exposure::unresolved_holds(db, id).is_empty(),
+        "started unknown call keeps its possible charge"
+    );
 }

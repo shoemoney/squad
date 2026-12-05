@@ -90,41 +90,51 @@ async fn a_manual_retry_cannot_replay_a_rejected_request_unchanged() {
 #[tokio::test]
 async fn explicit_retry_preserves_free_choice_and_accepted_quote() {
     let f = Fixture::new().await;
+    f.replace_catalog("0", "0").await;
     f.fake
         .completions(vec![provider_error(503), provider_error(503)])
         .await;
     let room = f.open(OpenMode::Interactive).await;
-    room.submit(f.request("@member0 original free choice"))
-        .await;
-    f.wait(|| f.scalar("SELECT COUNT(*) FROM work WHERE status='failed'") == 1)
-        .await;
-    let db = f.db();
-    let original: String = db
-        .query_row("SELECT work_id FROM work", [], |r| r.get(0))
-        .unwrap();
-    // This saved selection predates a catalog refresh; retry is not paid approval.
-    db.execute("UPDATE work SET scheduling_meta=json_set(scheduling_meta,'$.selectedPriceClass','free','$.attemptReservationMicros',0)",[]).unwrap();
-    let before = f.fake.captured_bodies().await.len();
     assert!(matches!(
-        room.submit(Request::Retry {
-            request_id: EventId::new(),
-            work_id: original.parse().unwrap()
-        })
-        .await,
+        room.submit(f.request("@member0 original free choice"))
+            .await,
         RequestResult::Accepted { .. }
     ));
-    f.wait(|| {
-        f.scalar("SELECT COUNT(*) FROM work WHERE status='failed'") == 2
-            || f.scalar("SELECT COUNT(*) FROM events WHERE kind='message.final'") > 0
-    })
-    .await;
-    let (class,share):(String,i64)=db.query_row("SELECT json_extract(scheduling_meta,'$.selectedPriceClass'),COALESCE(json_extract(scheduling_meta,'$.attemptReservationMicros'),-1) FROM work WHERE work_id<>?",[original],|r|Ok((r.get(0)?,r.get(1)?))).unwrap();
+    f.wait(|| f.scalar("SELECT COUNT(*) FROM work WHERE status='failed'") == 1)
+        .await;
+    let (original, class): (String, String) = f
+        .db()
+        .query_row(
+            "SELECT work_id,json_extract(scheduling_meta,'$.selectedPriceClass') FROM work",
+            [],
+            |row| Ok((row.get(0)?, row.get(1)?)),
+        )
+        .unwrap();
     assert_eq!(class, "free");
-    assert_eq!(share, 0);
-    assert_eq!(
-        f.fake.captured_bodies().await.len(),
-        before,
-        "retry must not POST against paid catalog"
-    );
+    assert!(!f.fake.captured_bodies().await.is_empty());
+    room.shutdown().await.unwrap();
+    drop(room);
+
+    f.replace_catalog("0.000001", "0.000002").await;
+    let room = f.open(OpenMode::Interactive).await;
+    let before = f.fake.captured_bodies().await.len();
+    let result = room
+        .submit(Request::Retry {
+            request_id: EventId::new(),
+            work_id: original.parse().unwrap(),
+        })
+        .await;
+    let RequestResult::PendingConfirmation {
+        preflight: PendingPreflight::Question(review),
+        ..
+    } = result
+    else {
+        panic!("{result:?}")
+    };
+    assert_eq!(review.reason, QuestionReviewReason::PriceClassChange);
+    assert!(review.quote.upper_bound_micros > 0);
+    assert!(review.work_ids.is_empty());
+    assert_eq!(f.scalar("SELECT COUNT(*) FROM work"), 1);
+    assert_eq!(f.fake.captured_bodies().await.len(), before);
     room.shutdown().await.unwrap();
 }

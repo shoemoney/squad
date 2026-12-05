@@ -14,7 +14,7 @@ mod nonstream;
 mod owned_job_stream;
 pub use nonstream::ProviderStartError;
 #[path = "native_sends.rs"]
-mod native_sends;
+pub(super) mod native_sends;
 pub use native_sends::*;
 
 /// A whole-run ceiling. Reopening an identity never replenishes its allowance.
@@ -528,32 +528,19 @@ fn gate_start_in(
             |r| r.get(0),
         )
         .map_err(storage)?;
-    if native
-        && let Err(error) =
-            squad_store::accounting::validate_generation_send(tx, id, chrono::Utc::now())
-    {
-        return refusal(match error.domain_code() {
-            Some(squad_protocol::ErrorCode::DAILY_MAX_REACHED) => Refusal::DailyLimitReached,
-            Some(squad_protocol::ErrorCode::COST_EXCEEDED_APPROVAL) => {
-                Refusal::ContestApprovalExceeded
-            }
-            _ => Refusal::StaleWork,
-        });
-    }
+    let confirmation = if native {
+        match native_sends::confirmation_for_prepared_send(tx, id) {
+            Ok(confirmation) => confirmation,
+            Err(reason) => return refusal(reason),
+        }
+    } else {
+        ConfirmationCheck::AtQuote
+    };
     let current = match expected.rebuild(tx) {
         Ok(c) => c,
         Err(r) => return refusal(r),
     };
     let changed = current.quote() != expected.quote();
-    let today = chrono::Local::now().format("%Y-%m-%d").to_string();
-    let daily =
-        squad_store::accounting::daily(tx, &today).map_err(|_| Refusal::InvalidDailyState)?;
-    let limit = squad_store::accounting::effective_daily_max(
-        tx,
-        &today,
-        i64::try_from(policy.daily_limit_micros).map_err(|_| Refusal::AmountOverflow)?,
-    )
-    .map_err(|_| Refusal::InvalidDailyState)?;
     let (job_day, held, choice): (String, i64, String) = tx
         .query_row(
             "SELECT day,held_micros,choice FROM admission_jobs WHERE run_id=? AND job_id=?",
@@ -561,6 +548,20 @@ fn gate_start_in(
             |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)),
         )
         .map_err(storage)?;
+    let billing_day = if native {
+        // Native preparation records the router's billing day on its job.
+        job_day.clone()
+    } else {
+        chrono::Local::now().format("%Y-%m-%d").to_string()
+    };
+    let daily =
+        squad_store::accounting::daily(tx, &billing_day).map_err(|_| Refusal::InvalidDailyState)?;
+    let limit = squad_store::accounting::effective_daily_max(
+        tx,
+        &billing_day,
+        i64::try_from(policy.daily_limit_micros).map_err(|_| Refusal::AmountOverflow)?,
+    )
+    .map_err(|_| Refusal::InvalidDailyState)?;
     let replacement_credit = if changed {
         u64::try_from(held).map_err(|_| Refusal::InvalidDailyState)?
     } else {
@@ -571,13 +572,18 @@ fn gate_start_in(
         .and_then(|amount| amount.checked_add(replacement_credit))
         .ok_or(Refusal::InvalidDailyState)?;
     let remaining = RunBudget { id: run.clone() }.remaining_with_credit(tx, caller_credit)?;
-    let replace_credit = if changed && job_day == today { held } else { 0 };
+    let replace_credit = if changed && job_day == billing_day {
+        held
+    } else {
+        0
+    };
     let reserved = daily
         .reserved_micros
         .checked_sub(replace_credit)
         .filter(|v| *v >= 0)
         .ok_or(Refusal::InvalidDailyState)?;
     let decision = evaluate_policy(AdmissionInput {
+        confirmation,
         upper_bound_micros: current.quote().upper_bound_micros(),
         confirmation_threshold_micros: policy.confirmation_threshold_micros,
         force_review: policy.force_review,
@@ -585,7 +591,11 @@ fn gate_start_in(
             spent_micros: daily.spent_micros as u64,
             reserved_micros: reserved as u64,
             limit_micros: limit as u64,
-            covered_reservation_micros: if old_day == today { amount as u64 } else { 0 },
+            covered_reservation_micros: if old_day == billing_day {
+                amount as u64
+            } else {
+                0
+            },
         },
         recorded_price_class: expected.recorded_choice().unwrap_or(match choice.as_str() {
             "paid" => PriceClassChoice::Paid,
@@ -644,14 +654,14 @@ fn gate_start_in(
     if !sending {
         return Ok(GateDecision::Allowed);
     }
-    if old_day != today {
+    if old_day != billing_day {
         squad_store::accounting::release_daily(tx, &old_day, amount)
             .map_err(|_| Refusal::InvalidDailyState)?;
         checkpoint("send.release_old_day");
-        reserve(tx, &today, amount as u64)?;
+        reserve(tx, &billing_day, amount as u64)?;
         tx.execute(
             "UPDATE admission_starts SET day=? WHERE start_id=?",
-            params![today, id],
+            params![billing_day, id],
         )
         .map_err(storage)?;
         checkpoint("send.transfer_day");
@@ -675,17 +685,17 @@ fn gate_start_in(
     }
     tx.execute(
         "INSERT OR IGNORE INTO spend_daily VALUES (?,0,0,0)",
-        [&today],
+        [&billing_day],
     )
     .map_err(storage)?;
-    let unknown = squad_store::accounting::daily(tx, &today)
+    let unknown = squad_store::accounting::daily(tx, &billing_day)
         .map_err(|_| Refusal::InvalidDailyState)?
         .unknown_calls
         .checked_add(1)
         .ok_or(Refusal::AmountOverflow)?;
     tx.execute(
         "UPDATE spend_daily SET unknown_calls=? WHERE day=?",
-        params![unknown, today],
+        params![unknown, billing_day],
     )
     .map_err(storage)?;
     checkpoint("send.unknown");
@@ -963,6 +973,7 @@ fn decide_on_day_in(
         daily.reserved_micros as u64
     };
     let decision = evaluate_policy(AdmissionInput {
+        confirmation: ConfirmationCheck::AtQuote,
         upper_bound_micros: bound,
         confirmation_threshold_micros: policy.confirmation_threshold_micros,
         force_review: policy.force_review,

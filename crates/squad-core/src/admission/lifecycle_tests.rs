@@ -160,10 +160,46 @@ fn lifecycle_kill_child() {
     let Ok(path) = std::env::var("SQUAD_LIFECYCLE_KILL_DB") else {
         return;
     };
-    let mut db = Connection::open(path).unwrap();
+    let mut db = Connection::open(&path).unwrap();
     match std::env::var("SQUAD_LIFECYCLE_KILL_OP").unwrap().as_str() {
         "settle" => {
             settle(&mut db, "start", &receipt(3, "actual")).unwrap();
+        }
+        "contest-trim" => {
+            use rusqlite::trace::{TraceEvent, TraceEventCodes};
+            use std::sync::{Arc, Mutex};
+            let trace = Arc::new(Mutex::new(Vec::new()));
+            let recorded = Arc::clone(&trace);
+            let cut = std::env::var("SQUAD_LIFECYCLE_SQL_WRITE")
+                .ok()
+                .map(|value| value.parse::<usize>().unwrap());
+            db.trace_v2(
+                TraceEventCodes::SQLITE_TRACE_STMT,
+                Some(move |event: TraceEvent<'_>| {
+                    if let TraceEvent::Stmt(_, sql) = event {
+                        let sql = sql.trim_start();
+                        if ["INSERT ", "UPDATE ", "DELETE "]
+                            .iter()
+                            .any(|prefix| sql.starts_with(prefix))
+                        {
+                            let mut writes = recorded.lock().unwrap();
+                            writes.push(sql.to_owned());
+                            if cut == Some(writes.len()) {
+                                std::process::exit(73);
+                            }
+                        }
+                    }
+                }),
+            )
+            .unwrap();
+            settle(&mut db, "send-5", &receipt(45, "send-5")).unwrap();
+            assert!(cut.is_none(), "selected SQL write was never reached");
+            std::fs::write(
+                std::path::Path::new(&path).with_extension("writes"),
+                serde_json::to_vec(&*trace.lock().unwrap()).unwrap(),
+            )
+            .unwrap();
+            return;
         }
         "abandon" => {
             abandon_prepared(&mut db, "start").unwrap();
@@ -980,65 +1016,37 @@ fn lifecycle_snapshot(db: &Connection) -> String {
 #[test]
 fn native_receipts_trim_the_contest_pool_in_the_settlement_transaction() {
     const DAY: &str = "2026-12-04";
-    for (cap, last) in [(64_000_i64, 45), (240, 45), (240, 1)] {
-        let mut db = Connection::open_in_memory().unwrap();
+    for (cap, first, last, prior_zero) in [
+        (64_000_i64, 45, 45, false),
+        (240, 45, 45, false),
+        (240, 45, 1, false),
+        (64_000, 7, 7, true),
+    ] {
+        let revocable = cap == 240 && last == 1;
+        let both_sent = cap == 240 && !revocable;
+        let directory = tempfile::tempdir().unwrap();
+        let path = directory.path().join("contest-receipts.sqlite");
+        let mut db = Connection::open(&path).unwrap();
         squad_store::schema::migrate(&mut db).unwrap();
-        let contest = squad_protocol::ContestId::new();
-        let plan = squad_protocol::PlanId::new();
-        db.execute(
-            "INSERT INTO contests(contest_id,kind,epoch,state_version,state_json,active,plan_id,plan_json)
-             VALUES(?,'tournament',1,1,'{}',1,?,?)",
-            params![contest.to_string(), plan.to_string(),
-                serde_json::json!({"base":{"settings":{"remainingBudgetCapMicros":cap}}}).to_string()],
-        ).unwrap();
-        db.execute("INSERT INTO admission_runs VALUES('run',NULL,218)", [])
+        let (contest, plan) = contest_receipt_fixture(&db, cap, prior_zero, revocable);
+        if both_sent {
+            db.execute(
+                "UPDATE admission_starts SET state='sending',sent_at=prepared_at
+                 WHERE start_id IN ('send-5','send-6')",
+                [],
+            )
             .unwrap();
-        db.execute(
-            "INSERT INTO spend_daily VALUES(?,180,?,2)",
-            params![DAY, cap - 180],
-        )
-        .unwrap();
-        db.execute(
-            "INSERT INTO reservations(reservation_id,day,amount_usd,amount_micros,unresolved,contest_id,plan_id,epoch)
-             VALUES(?,?,?,?,0,?,?,1)",
-            params![format!("plan:{plan}"), DAY, (cap-218) as f64 / 1e6, cap-218, contest.to_string(), plan.to_string()],
-        ).unwrap();
-        for (index, (bound, settled)) in [
-            (0, Some(0)),
-            (18, Some(45)),
-            (18, Some(45)),
-            (18, Some(45)),
-            (17, Some(45)),
-            (19, None),
-            (19, None),
-        ]
-        .into_iter()
-        .enumerate()
-        {
-            let work = squad_protocol::WorkId::new().to_string();
-            let start = format!("send-{index}");
-            let state = if settled.is_some() {
-                "settled"
-            } else {
-                "unknown"
-            };
-            db.execute(
-                "INSERT INTO attempts(work_id,attempt,epoch,target,context_id,model,day,started_at,outcome,
-                  unresolved,contest_id,reported_cost_micros,settled_cost_micros)
-                 VALUES(?,1,1,'alice','alice','test/model',?,'2026-12-04T00:00:00Z','unknown',?,?,?,?)",
-                params![work,DAY,settled.is_none(),contest.to_string(),settled,settled],
-            ).unwrap();
-            db.execute(
-                "INSERT INTO admission_starts(start_id,run_id,job_id,scope,fingerprint,amount_micros,day,
-                 state,prepared_at,generation_work_id,generation_attempt,settled_cost_micros,provider_request_id)
-                 VALUES(?,'run','job',?,'quote',?,? ,?,'2026-12-04T00:00:00Z',?,1,?,?)",
-                params![start,start,bound,DAY,state,work,settled,"generation"],
-            ).unwrap();
         }
 
-        for (start, charge, spent, calls) in
-            [("send-5", 45, 225, 1), ("send-6", last, 225 + last, 0)]
-        {
+        for (start, charge, spent, calls) in [
+            (
+                "send-5",
+                first,
+                180 + first,
+                if prior_zero || revocable { 0 } else { 1 },
+            ),
+            ("send-6", last, 180 + first + last, 0),
+        ] {
             let tx = db.transaction().unwrap();
             settle_in(&tx, start, &receipt(charge, start)).unwrap();
             let daily = squad_store::accounting::daily(&tx, DAY).unwrap();
@@ -1092,6 +1100,36 @@ fn native_receipts_trim_the_contest_pool_in_the_settlement_transaction() {
                 }
             );
             tx.commit().unwrap();
+            if both_sent && start == "send-5" {
+                drop(db);
+                db = Connection::open(&path).unwrap();
+                assert_eq!(restore_admission(&mut db).unwrap().len(), 1);
+                let reopened = squad_store::accounting::daily(&db, DAY).unwrap();
+                assert_eq!((reopened.spent_micros, reopened.reserved_micros), (225, 19));
+            }
+            if revocable {
+                let state: String = db
+                    .query_row(
+                        "SELECT state FROM admission_starts WHERE start_id='send-6'",
+                        [],
+                        |r| r.get(0),
+                    )
+                    .unwrap();
+                assert_eq!(state, "abandoned");
+                assert_eq!(
+                    squad_store::accounting::daily(&db, DAY)
+                        .unwrap()
+                        .spent_micros
+                        + squad_store::accounting::daily(&db, DAY)
+                            .unwrap()
+                            .reserved_micros,
+                    225
+                );
+                break;
+            }
+        }
+        if revocable {
+            continue;
         }
         assert!(
             !settle(&mut db, "send-6", &receipt(last, "send-6"))
@@ -1102,7 +1140,221 @@ fn native_receipts_trim_the_contest_pool_in_the_settlement_transaction() {
             squad_store::accounting::daily(&db, DAY)
                 .unwrap()
                 .spent_micros,
-            225 + last
+            180 + first + last
         );
+    }
+}
+
+fn contest_receipt_fixture(
+    db: &Connection,
+    cap: i64,
+    prior_zero: bool,
+    revocable: bool,
+) -> (squad_protocol::ContestId, squad_protocol::PlanId) {
+    const DAY: &str = "2026-12-04";
+    let unknown = if prior_zero {
+        0
+    } else if revocable {
+        1
+    } else {
+        2
+    };
+    let funded = if prior_zero { 180 } else { 218 };
+    let contest = squad_protocol::ContestId::new();
+    let plan = squad_protocol::PlanId::new();
+    db.execute(
+            "INSERT INTO contests(contest_id,kind,epoch,state_version,state_json,active,plan_id,plan_json)
+             VALUES(?,'tournament',1,1,'{}',1,?,?)",
+            params![contest.to_string(), plan.to_string(),
+                serde_json::json!({"base":{"settings":{"remainingBudgetCapMicros":cap}}}).to_string()],
+        ).unwrap();
+    db.execute("INSERT INTO admission_runs VALUES('run',NULL,?)", [funded])
+        .unwrap();
+    db.execute(
+        "INSERT INTO spend_daily VALUES(?,180,?,?)",
+        params![DAY, cap - 180, unknown],
+    )
+    .unwrap();
+    db.execute(
+            "INSERT INTO reservations(reservation_id,day,amount_usd,amount_micros,unresolved,contest_id,plan_id,epoch)
+             VALUES(?,?,?,?,0,?,?,1)",
+            params![format!("plan:{plan}"), DAY, (cap-funded) as f64 / 1e6, cap-funded, contest.to_string(), plan.to_string()],
+        ).unwrap();
+    for (index, (bound, settled)) in [
+        (0, Some(0)),
+        (18, Some(45)),
+        (18, Some(45)),
+        (18, Some(45)),
+        (17, Some(45)),
+        (19, prior_zero.then_some(0)),
+        (19, prior_zero.then_some(0)),
+    ]
+    .into_iter()
+    .enumerate()
+    {
+        let work = squad_protocol::WorkId::new().to_string();
+        let start = format!("send-{index}");
+        let prepared = revocable && index == 6;
+        let state = if prepared {
+            db.execute("INSERT INTO admission_jobs(run_id,job_id,fingerprint,contracts_json,amount_micros,remaining_micros,held_micros,choice,approved,day) VALUES('run','job','quote','{}',19,0,0,'paid',1,?)",[DAY]).unwrap();
+            "prepared"
+        } else if settled.is_some() {
+            "settled"
+        } else {
+            "unknown"
+        };
+        db.execute(
+                "INSERT INTO attempts(work_id,attempt,epoch,target,context_id,model,day,started_at,outcome,
+                  unresolved,contest_id,reported_cost_micros,settled_cost_micros)
+                 VALUES(?,1,1,'alice','alice','test/model',?,'2026-12-04T00:00:00Z','unknown',?,?,?,?)",
+                params![work,DAY,state=="unknown",contest.to_string(),settled,settled],
+            ).unwrap();
+        db.execute(
+                "INSERT INTO admission_starts(start_id,run_id,job_id,scope,fingerprint,amount_micros,day,
+                 state,prepared_at,generation_work_id,generation_attempt,settled_cost_micros,provider_request_id)
+                 VALUES(?,'run','job',?,'quote',?,? ,?,'2026-12-04T00:00:00Z',?,1,?,?)",
+                params![start,start,if prior_zero && index>=5 {220}else{bound},DAY,state,work,settled,(!prepared).then_some("generation")],
+            ).unwrap();
+    }
+
+    (contest, plan)
+}
+
+fn traceable_contest_settlement(db: &Connection) {
+    let (contest, plan) = contest_receipt_fixture(db, 240, false, true);
+    let trigger = squad_protocol::EventId::new();
+    db.execute(
+        "INSERT INTO events(seq,id,room_id,epoch,version,kind,correlation_id,sender,
+             recipients,payload,created_at,accepted_at,commit_start_seq,commit_index,commit_size)
+         VALUES(1,?,'main',1,1,'user.message',?,'me','[\"alice\"]','{}',
+             '2026-12-04T00:00:00Z','2026-12-04T00:00:00Z',1,0,1)",
+        params![trigger.to_string(), trigger.to_string()],
+    )
+    .unwrap();
+    let work: String = db
+        .query_row(
+            "SELECT generation_work_id FROM admission_starts WHERE start_id='send-6'",
+            [],
+            |r| r.get(0),
+        )
+        .unwrap();
+    let owner =
+        squad_protocol::ExecutorKey::Member(squad_protocol::MemberNick::new("alice").unwrap());
+    let metadata = serde_json::json!({"nativeGenerations":{"1":{
+        "version":1,"fence":1,"epoch":1,"owner":owner,"model":"test/model",
+        "day":"2026-12-04","boundMicros":20,"choice":"paid",
+        "terminal":false,"activeStart":"send-6","pending":null,"returned":[]
+    }}});
+    db.execute(
+        "INSERT INTO work(work_id,kind,target,context_id,trigger_event_seq,trigger_event_id,
+            message_id,in_reply_to_message_id,history_through,attempt,status,epoch,scheduling_meta,contest_id)
+         VALUES(?,'reply','alice','alice',1,?,?,?,1,1,'queued',1,?,?)",
+        params![work, trigger.to_string(), squad_protocol::MessageId::new().to_string(),
+            squad_protocol::MessageId::new().to_string(), metadata.to_string(), contest.to_string()],
+    ).unwrap();
+    db.execute(
+        "UPDATE reservations SET amount_micros=21,amount_usd=0.000021 WHERE reservation_id=?",
+        [format!("plan:{plan}")],
+    )
+    .unwrap();
+    db.execute(
+        "INSERT INTO reservations(reservation_id,day,amount_usd,amount_micros,unresolved,
+            work_id,attempt,contest_id,plan_id,epoch)
+         VALUES(?,'2026-12-04',0.000001,1,0,?,1,?,?,1)",
+        params![
+            format!("attempt:{work}:1"),
+            work,
+            contest.to_string(),
+            plan.to_string()
+        ],
+    )
+    .unwrap();
+}
+
+#[test]
+fn contest_receipt_pool_latch_and_unsent_revocation_share_one_commit() {
+    let launch = |path: &std::path::Path, write: Option<usize>, stage: Option<&str>| {
+        let mut command = std::process::Command::new(std::env::current_exe().unwrap());
+        command
+            .args([
+                "--exact",
+                "admission::lifecycle::tests::lifecycle_kill_child",
+                "--nocapture",
+            ])
+            .env("SQUAD_LIFECYCLE_KILL_DB", path)
+            .env("SQUAD_LIFECYCLE_KILL_OP", "contest-trim");
+        if let Some(write) = write {
+            command.env("SQUAD_LIFECYCLE_SQL_WRITE", write.to_string());
+        }
+        if let Some(stage) = stage {
+            command.env("SQUAD_ADMISSION_KILL_AT", format!("lifecycle.{stage}"));
+        }
+        command.output().unwrap()
+    };
+    let baseline = tempfile::tempdir().unwrap();
+    let path = baseline.path().join("contest-trim.sqlite");
+    let mut db = Connection::open(&path).unwrap();
+    squad_store::schema::migrate(&mut db).unwrap();
+    traceable_contest_settlement(&db);
+    drop(db);
+    let output = launch(&path, None, None);
+    assert!(output.status.success(), "{output:?}");
+    let writes: Vec<String> =
+        serde_json::from_slice(&std::fs::read(path.with_extension("writes")).unwrap()).unwrap();
+    for needle in [
+        "UPDATE attempts",
+        "INSERT INTO contest_private_maps",
+        "state='abandoned'",
+        "UPDATE reservations SET amount_micros=0",
+    ] {
+        assert!(
+            writes.iter().any(|sql| sql.contains(needle)),
+            "{needle}: {writes:?}"
+        );
+    }
+    for (write, stage) in (1..=writes.len())
+        .map(|n| (Some(n), None))
+        .chain([(None, Some("before_commit")), (None, Some("after_commit"))])
+    {
+        let directory = tempfile::tempdir().unwrap();
+        let path = directory.path().join("contest-trim.sqlite");
+        let mut db = Connection::open(&path).unwrap();
+        squad_store::schema::migrate(&mut db).unwrap();
+        traceable_contest_settlement(&db);
+        let before = lifecycle_snapshot(&db);
+        drop(db);
+        let output = launch(&path, write, stage);
+        assert_eq!(
+            output.status.code(),
+            Some(73),
+            "{write:?}/{stage:?}: {output:?}"
+        );
+        let committed = stage == Some("after_commit");
+        let db = Connection::open(&path).unwrap();
+        if !committed {
+            assert_eq!(lifecycle_snapshot(&db), before);
+        }
+        drop(db);
+        for _ in 0..2 {
+            let mut db = Connection::open(&path).unwrap();
+            restore_admission(&mut db).unwrap();
+            let latch: i64 = db.query_row(
+                "SELECT COUNT(*) FROM contest_private_maps WHERE scope_key='billing.approval.exceeded'",
+                [], |r| r.get(0),
+            ).unwrap();
+            let spend = squad_store::accounting::daily(&db, "2026-12-04").unwrap();
+            assert_eq!(
+                (spend.spent_micros, spend.reserved_micros, latch),
+                if committed { (225, 0, 1) } else { (180, 40, 0) }
+            );
+            let wire: String = db
+                .query_row(
+                    "SELECT state FROM admission_starts WHERE start_id='send-6'",
+                    [],
+                    |r| r.get(0),
+                )
+                .unwrap();
+            assert_eq!(wire, "abandoned");
+        }
     }
 }

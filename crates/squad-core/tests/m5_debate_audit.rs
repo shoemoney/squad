@@ -77,6 +77,20 @@ fn accepted(result: RequestResult) {
         "{result:?}"
     );
 }
+fn refused_held(result: RequestResult) {
+    let RequestResult::Rejected { error, .. } = result else {
+        panic!("expected the held draft back: {result:?}");
+    };
+    assert_eq!(error.code, ErrorCode::DEBATE_BUSY);
+    let recovery = error.recovery.expect("labelled wait/cancel choices");
+    assert_eq!(recovery.details["deferredRecipients"], true);
+    assert!(
+        recovery
+            .options
+            .iter()
+            .any(|option| option.selected && option.label.contains("Wait until the contest ends"))
+    );
+}
 async fn terminal(f: &Fixture) {
     let result = squad_test_support::timeout(Duration::from_secs(15), "m5_debate_audit.rs::terminal", async {
         while f.scalar("SELECT COUNT(*) FROM contests WHERE kind='debate' AND json_extract(state_json,'$.state') IN ('COMPLETED','COMPLETE_UNJUDGED')") != 1 {
@@ -157,9 +171,25 @@ async fn earlier_work_drains_held_quotes_stay_out_of_both_turn_attempts_then_rel
         panic!("parsed message")
     };
     input.quote = vec![quote];
-    accepted(room.submit(held).await);
+    refused_held(room.submit(held).await);
+    assert_eq!(f.scalar("SELECT COUNT(*) FROM deferred_history"), 0);
     assert_eq!(f.scalar("SELECT COUNT(*) FROM history WHERE context_id IN ('member0','member1') AND (content LIKE '%HELD_HUMAN_CANARY%' OR content LIKE '%SOURCE_fixture/member2%')"), 0);
     terminal(&f).await;
+    let mut resumed = f.request("@member0 @member1 HELD_HUMAN_CANARY");
+    let Request::UserMessage {
+        input,
+        parsed: ParsedInput::Message {
+            input: parsed_input,
+            ..
+        },
+        ..
+    } = &mut resumed
+    else {
+        panic!("expected the same ordinary draft");
+    };
+    input.quote = Some(vec![quote]);
+    parsed_input.quote = vec![quote];
+    accepted(room.submit(resumed).await);
     f.finals(4).await; // outsider quote, earlier reply, and the two released ordinary replies
     let bodies = f.fake.captured_bodies().await;
     let turns: Vec<_> = bodies
@@ -381,11 +411,16 @@ async fn single_and_double_forfeits_finish_and_release_ordinary_queues() {
             room.submit(f.request("@member0 @member1 $debate $ROUNDS=1 Compare designs"))
                 .await,
         );
+        refused_held(
+            room.submit(f.request("@member0 @member1 HELD_AFTER_FORFEIT"))
+                .await,
+        );
+        assert_eq!(f.scalar("SELECT COUNT(*) FROM deferred_history"), 0);
+        terminal(&f).await;
         accepted(
             room.submit(f.request("@member0 @member1 HELD_AFTER_FORFEIT"))
                 .await,
         );
-        terminal(&f).await;
         f.finals(2).await;
         assert_eq!(f.scalar("SELECT COUNT(*) FROM events WHERE kind='debate.turn' AND json_extract(payload,'$.outcome.status')='forfeit'"), 2 * failed.len() as i64);
         assert_eq!(f.scalar("SELECT COUNT(*) FROM deferred_history"), 0);

@@ -23,10 +23,14 @@ struct NativeStartSubmit {
     inner: Arc<dyn ExecutorSubmit>,
     grant: Arc<Mutex<ExecutionGrant>>,
     second_starts: Arc<AtomicUsize>,
+    account: Arc<Mutex<Vec<UsageRecord>>>,
 }
 impl ExecutorSubmit for NativeStartSubmit {
     fn submit(&self, request: ExecutorRequest) -> SubmitFuture<'_> {
         Box::pin(async move {
+            if let ExecutorRequest::Account { record, .. } = &request {
+                self.account.lock().unwrap().push(record.clone());
+            }
             let ExecutorRequest::StartAttempt {
                 work_id,
                 attempt,
@@ -190,11 +194,13 @@ async fn check_native_member_failure(
         panic!("real bus lease")
     };
     let starts = Arc::new(AtomicUsize::new(0));
+    let accounts = Arc::new(Mutex::new(Vec::new()));
     let submit = Arc::new(NativeStartSubmit {
         store: store.clone(),
         inner: ingress,
         grant: Arc::new(Mutex::new(grant.clone())),
         second_starts: starts.clone(),
+        account: accounts.clone(),
     });
     let reader = Arc::new(squad_store::readers::ScopedReaders::new(
         store.clone(),
@@ -347,6 +353,37 @@ async fn check_native_member_failure(
             .unwrap();
         assert_eq!(second.0, "settled");
         assert!(second.1.is_some());
+    }
+    if lookup || run_cap.is_none() {
+        let accounts = accounts.lock().unwrap();
+        let first = accounts
+            .iter()
+            .find(|record| record.attempt == 1 && record.ended_at.is_some())
+            .unwrap();
+        assert!(first.provider_metadata.get("resultUnknown").is_none());
+        assert!(
+            first
+                .provider_metadata
+                .get("providerTerminalResponse")
+                .is_some()
+        );
+    }
+    if !can_retry && run_cap.is_some() {
+        let accounts = accounts.lock().unwrap();
+        let terminal = accounts
+            .iter()
+            .find(|record| record.ended_at.is_some())
+            .unwrap();
+        assert_eq!(
+            terminal.provider_metadata.get("resultUnknown"),
+            Some(&serde_json::json!(true))
+        );
+        assert!(
+            terminal
+                .provider_metadata
+                .get("providerTerminalResponse")
+                .is_none()
+        );
     }
     if !can_retry {
         let logical = db

@@ -1,7 +1,7 @@
 //! Kill the real owned SQLite writer between each native-send durable write.
 use futures::StreamExt;
 use rusqlite::{
-    Connection, TransactionBehavior,
+    Connection, OptionalExtension, TransactionBehavior,
     trace::{TraceEvent, TraceEventCodes},
 };
 use serde_json::{Value, json};
@@ -149,6 +149,13 @@ fn admit_with(
 }
 
 fn approve(store: &Store, grant: ExecutionGrant) -> ApprovalToken {
+    let review = create_review(store, grant);
+    store
+        .call(move |db| Ok(review.accept(db).unwrap()))
+        .unwrap()
+}
+
+fn create_review(store: &Store, grant: ExecutionGrant) -> ReviewQuote {
     store
         .call(move |db| {
             let mut policy = policy();
@@ -160,7 +167,7 @@ fn approve(store: &Store, grant: ExecutionGrant) -> ApprovalToken {
                 panic!("native admission should require approval: {decision:?}")
             };
             tx.commit()?;
-            Ok(review.accept(db).unwrap())
+            Ok(review)
         })
         .unwrap()
 }
@@ -255,6 +262,7 @@ fn install_trace(store: &Store, path: &Path) {
         .ok()
         .map(|s| s.parse::<usize>().unwrap());
     let boundary = std::env::var("SQUAD_NATIVE_KILL_BOUNDARY").unwrap_or_default();
+    let deadline_gate = std::env::var("SQUAD_NATIVE_KILL_OP").as_deref() == Ok("deadline_gate");
     let state = Arc::new(Mutex::new(TraceState::default()));
     store
         .call(move |db| {
@@ -305,6 +313,13 @@ fn install_trace(store: &Store, path: &Path) {
                         if target == Some(index) && boundary == "after_commit" {
                             std::process::exit(73);
                         }
+                        if deadline_gate
+                            && state.transactions[index].iter().any(|sql| {
+                                sql.contains("UPDATE admission_starts SET state='sending'")
+                            })
+                        {
+                            std::thread::sleep(Duration::from_millis(800));
+                        }
                         state.current = None;
                     }
                 }),
@@ -329,7 +344,7 @@ impl WireResponse {
     fn response(self) -> wiremock::ResponseTemplate {
         use wiremock::ResponseTemplate;
         match self {
-            Self::Unavailable => ResponseTemplate::new(503),
+            Self::Unavailable => ResponseTemplate::new(503).insert_header("retry-after", "30"),
             Self::IdThenEof => ResponseTemplate::new(200)
                 .insert_header("content-type", "text/event-stream")
                 .set_body_string(format!(
@@ -497,11 +512,48 @@ async fn native_send_writer_kill_child() {
     let path = std::path::PathBuf::from(path);
     let operation = std::env::var("SQUAD_NATIVE_KILL_OP").unwrap();
     let (store, mut grant) = fixture(&path);
+    if operation == "mapped_claim" {
+        let work = grant.work.work_id;
+        let owner = grant.owner;
+        store.call(move |db| {
+            let contest = ContestId::new();
+            let receipt = EventId::new();
+            let mapping = json!({"fixture/native:free":"fixture/native"});
+            db.execute("INSERT INTO contests(contest_id,kind,epoch,state_version,state_json,active) VALUES (?,'tournament',1,1,'{}',1)",[contest.to_string()])?;
+            db.execute("INSERT INTO contest_private_maps VALUES (?,'quota.paid',?)",rusqlite::params![contest.to_string(),mapping.to_string()])?;
+            db.execute("INSERT INTO contest_private_maps VALUES (?,?,?)",rusqlite::params![contest.to_string(),format!("quota.paid.quote:{receipt}"),
+                json!({"quoteId":receipt,"contestId":contest,"epoch":1,"mapping":mapping,"amountMicros":1000,"unitMicros":250,"used":true}).to_string()])?;
+            db.execute("UPDATE work SET status='queued',attempt=0,lease_until=NULL,lease_owner=NULL,contest_id=?,
+                scheduling_meta=json_set(scheduling_meta,'$.work.contestId',?,'$.binding.model','fixture/native:free','$.selectedPriceClass','free') WHERE work_id=?",
+                rusqlite::params![contest.to_string(),contest.to_string(),work.to_string()])?;
+            Ok(())
+        }).unwrap();
+        install_trace(&store, &path);
+        store
+            .call(move |db| {
+                let tx = db.transaction_with_behavior(TransactionBehavior::Immediate)?;
+                let grant =
+                    squad_store::leases::claim(&tx, work, &owner, chrono::Utc::now(), None)?
+                        .unwrap();
+                assert_eq!(grant.binding.model.as_str(), "fixture/native");
+                tx.commit()?;
+                Ok(())
+            })
+            .unwrap();
+        assert!(std::env::var("SQUAD_NATIVE_KILL_TX").is_err());
+        return;
+    }
     let mut send = None;
     if operation != "prepare" {
         grant = prepare(&store, grant);
     }
-    if !matches!(operation.as_str(), "prepare" | "admit" | "admit_approved") {
+    if operation == "deadline_gate" {
+        grant.deadline = Some(chrono::Utc::now() + chrono::Duration::milliseconds(500));
+    }
+    if !matches!(
+        operation.as_str(),
+        "prepare" | "admit" | "admit_approved" | "review_save" | "review_accept"
+    ) {
         send = Some(admit(&store, grant.clone()));
     }
     std::fs::write(
@@ -537,6 +589,21 @@ async fn native_send_writer_kill_child() {
     } else {
         None
     };
+    let pending_review =
+        (operation == "review_accept").then(|| create_review(&store, grant.clone()));
+    if operation == "fourth_zero_recover" {
+        run_wire_script(
+            &store,
+            send.take().unwrap(),
+            vec![
+                WireResponse::ZeroRejection,
+                WireResponse::ZeroRejection,
+                WireResponse::ZeroRejection,
+                WireResponse::ZeroRejection,
+            ],
+        )
+        .await;
+    }
     let older = match operation.as_str() {
         "account_delayed" => {
             run_wire_script(&store, send.take().unwrap(), vec![WireResponse::IdThenEof]).await;
@@ -567,6 +634,29 @@ async fn native_send_writer_kill_child() {
     match operation.as_str() {
         "prepare" => {
             prepare(&store, grant);
+        }
+        "fourth_zero_recover" => {
+            store
+                .call(|db| {
+                    let tx = db.transaction_with_behavior(TransactionBehavior::Immediate)?;
+                    squad_store::leases::recover(&tx, true, chrono::Utc::now())?;
+                    tx.commit()?;
+                    Ok(())
+                })
+                .unwrap();
+        }
+        "review_save" => {
+            create_review(&store, grant);
+        }
+        "review_accept" => {
+            store
+                .call(move |db| {
+                    let tx = db.transaction_with_behavior(TransactionBehavior::Immediate)?;
+                    pending_review.unwrap().accept(&tx).unwrap();
+                    tx.commit()?;
+                    Ok(())
+                })
+                .unwrap();
         }
         "admit" => {
             drop(admit(&store, grant));
@@ -646,7 +736,7 @@ async fn native_send_writer_kill_child() {
                 })
                 .unwrap();
         }
-        "send" | "send_rollover" | "id" | "zero" | "receipt" => {
+        "send" | "send_rollover" | "deadline_gate" | "id" | "zero" | "receipt" => {
             use wiremock::{Mock, MockServer, ResponseTemplate, matchers::method};
             let server = MockServer::start().await;
             let response = if operation == "zero" {
@@ -668,6 +758,14 @@ async fn native_send_writer_kill_child() {
                 .await
                 .unwrap();
             owner.flush_cleanup().unwrap();
+            if operation == "deadline_gate" {
+                assert!(server.received_requests().await.unwrap().is_empty());
+                let db = Connection::open(&path).unwrap();
+                let state: String = db
+                    .query_row("SELECT state FROM admission_starts", [], |r| r.get(0))
+                    .unwrap();
+                assert_eq!(state, "abandoned");
+            }
         }
         _ => panic!("unknown operation {operation}"),
     }
@@ -805,6 +903,13 @@ fn verify_terminal_boundaries(db: &Connection, operation: &str, committed: bool)
                     [], |r| r.get(0),
                 ).unwrap();
                 assert_eq!(failure, "definite");
+            }
+            if operation == "terminal_503" {
+                let pacing: Option<i64> = db.query_row(
+                    r#"SELECT json_extract(scheduling_meta,'$.nativeRetryNotBeforeMs."1"') FROM work"#,
+                    [], |r| r.get(0),
+                ).unwrap();
+                assert_eq!(pacing.is_some(), committed);
             }
             assert!(daily().1 >= bound);
             assert_eq!((daily().0, daily().2, debit()), (0, 1, bound));
@@ -1268,6 +1373,240 @@ fn every_native_send_write_is_atomic_across_real_process_termination() {
 }
 
 #[test]
+fn mapped_lease_and_definite_retry_after_commit_atomically() {
+    for (operation, needle) in [
+        ("mapped_claim", "'$.quotaPaidApproval'"),
+        (
+            "terminal_503",
+            "UPDATE admission_starts SET state='unknown'",
+        ),
+    ] {
+        let base = tempfile::tempdir().unwrap();
+        let path = base.path().join("operation.sqlite");
+        let result = launch(&path, operation, None);
+        assert!(result.status.success(), "{operation}: {result:?}");
+        let trace: Vec<Vec<String>> =
+            serde_json::from_slice(&std::fs::read(path.with_extension("trace.json")).unwrap())
+                .unwrap();
+        let target = trace
+            .iter()
+            .position(|writes| writes.iter().any(|sql| sql.contains(needle)))
+            .unwrap();
+        for cut in (1..=trace[target].len())
+            .map(|n| format!("write:{n}"))
+            .chain(["before_commit".into(), "after_commit".into()])
+        {
+            let dir = tempfile::tempdir().unwrap();
+            let path = dir.path().join("operation.sqlite");
+            let result = launch(&path, operation, Some((target, &cut)));
+            assert_eq!(
+                result.status.code(),
+                Some(73),
+                "{operation}/{cut}: {result:?}"
+            );
+            if operation == "terminal_503" {
+                verify_recovery(&path, operation, &cut);
+                continue;
+            }
+            for _ in 0..2 {
+                let db = Connection::open(&path).unwrap();
+                let (status, model, class, receipt): (String, String, String, Option<String>) = db
+                    .query_row(
+                        "SELECT status,json_extract(scheduling_meta,'$.binding.model'),
+                     json_extract(scheduling_meta,'$.selectedPriceClass'),
+                     json_extract(scheduling_meta,'$.quotaPaidApproval.receiptId') FROM work",
+                        [],
+                        |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?)),
+                    )
+                    .unwrap();
+                if cut == "after_commit" {
+                    assert_eq!(
+                        (status.as_str(), model.as_str(), class.as_str()),
+                        ("running", "fixture/native", "paid")
+                    );
+                    let saved: String = db.query_row(
+                        "SELECT json_extract(map_json,'$.quoteId') FROM contest_private_maps WHERE scope_key GLOB 'quota.paid.quote:*'",
+                        [], |r|r.get(0),
+                    ).unwrap();
+                    assert_eq!(receipt.as_deref(), Some(saved.as_str()));
+                } else {
+                    assert_eq!(
+                        (status.as_str(), model.as_str(), class.as_str(), receipt),
+                        ("queued", "fixture/native:free", "free", None)
+                    );
+                }
+                assert_hold_invariant(&db);
+            }
+        }
+    }
+}
+
+#[test]
+fn fourth_zero_terminal_recovery_is_atomic_across_writer_cuts() {
+    let base = tempfile::tempdir().unwrap();
+    let path = base.path().join("recover.sqlite");
+    let operation = "fourth_zero_recover";
+    let baseline = launch(&path, operation, None);
+    assert!(baseline.status.success(), "{baseline:?}");
+    let trace: Vec<Vec<String>> =
+        serde_json::from_slice(&std::fs::read(path.with_extension("trace.json")).unwrap()).unwrap();
+    let target = trace
+        .iter()
+        .position(|writes| {
+            writes
+                .iter()
+                .any(|sql| sql.contains("UPDATE work SET attempt=attempt-1,status='failed'"))
+        })
+        .unwrap();
+    for cut in (1..=trace[target].len())
+        .map(|n| format!("write:{n}"))
+        .chain(["before_commit".into(), "after_commit".into()])
+    {
+        let isolated = tempfile::tempdir().unwrap();
+        let path = isolated.path().join("recover.sqlite");
+        let result = launch(&path, operation, Some((target, &cut)));
+        assert_eq!(result.status.code(), Some(73), "{cut}: {result:?}");
+        let mut db = Connection::open(&path).unwrap();
+        if cut != "after_commit" {
+            let status: String = db
+                .query_row("SELECT status FROM work", [], |r| r.get(0))
+                .unwrap();
+            assert_eq!(status, "running");
+        }
+        for _ in 0..2 {
+            let tx = db.transaction().unwrap();
+            squad_store::leases::recover(&tx, true, chrono::Utc::now()).unwrap();
+            tx.commit().unwrap();
+            assert_hold_invariant(&db);
+            let state: (String, i64, i64, i64) = db.query_row(
+                "SELECT status,attempt,(SELECT COUNT(*) FROM admission_starts WHERE generation_no_charge=1),
+                 (SELECT SUM(reserved_micros) FROM spend_daily) FROM work",
+                [], |r|Ok((r.get(0)?,r.get(1)?,r.get(2)?,r.get(3)?)),
+            ).unwrap();
+            assert_eq!(state, ("failed".into(), 0, 4, 0));
+        }
+    }
+}
+
+#[test]
+fn process_death_between_gate_commit_and_deadline_cleanup_keeps_possible_charge() {
+    let baseline = tempfile::tempdir().unwrap();
+    let path = baseline.path().join("deadline.sqlite");
+    let output = launch(&path, "deadline_gate", None);
+    assert!(output.status.success(), "{output:?}");
+    let trace: Vec<Vec<String>> =
+        serde_json::from_slice(&std::fs::read(path.with_extension("trace.json")).unwrap()).unwrap();
+    let target = select_transaction("send", &trace);
+    let interrupted = tempfile::tempdir().unwrap();
+    let path = interrupted.path().join("deadline.sqlite");
+    let killed = launch(&path, "deadline_gate", Some((target, "after_commit")));
+    assert_eq!(killed.status.code(), Some(73), "{killed:?}");
+    verify_recovery(&path, "send", "after_commit");
+}
+
+#[test]
+fn deadline_proof_cleanup_is_atomic_across_each_writer_cut() {
+    let baseline = tempfile::tempdir().unwrap();
+    let path = baseline.path().join("deadline-cleanup.sqlite");
+    let output = launch(&path, "deadline_gate", None);
+    assert!(output.status.success(), "{output:?}");
+    let trace: Vec<Vec<String>> =
+        serde_json::from_slice(&std::fs::read(path.with_extension("trace.json")).unwrap()).unwrap();
+    let target = select_transaction("abandon", &trace);
+    let cuts = (1..=trace[target].len())
+        .map(|index| format!("write:{index}"))
+        .chain(["before_commit".into(), "after_commit".into()]);
+    for cut in cuts {
+        let isolated = tempfile::tempdir().unwrap();
+        let path = isolated.path().join("deadline-cleanup.sqlite");
+        let output = launch(&path, "deadline_gate", Some((target, &cut)));
+        assert_eq!(output.status.code(), Some(73), "{cut}: {output:?}");
+        let committed = cut == "after_commit";
+        for _ in 0..2 {
+            let mut db = Connection::open(&path).unwrap();
+            restore_admission(&mut db).unwrap();
+            assert_hold_invariant(&db);
+            let (state, bound, reserved, unknown): (String, i64, i64, i64) = db
+                .query_row(
+                    "SELECT state,amount_micros,(SELECT SUM(reserved_micros) FROM spend_daily),
+                     (SELECT SUM(unknown_calls) FROM spend_daily) FROM admission_starts",
+                    [],
+                    |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?)),
+                )
+                .unwrap();
+            assert_eq!(state, if committed { "abandoned" } else { "unknown" });
+            assert_eq!(unknown, i64::from(!committed));
+            if !committed {
+                assert!(reserved >= bound);
+            }
+        }
+    }
+}
+
+#[test]
+fn review_save_and_accept_are_distinct_atomic_writer_transactions() {
+    for (operation, needle) in [
+        ("review_save", "INSERT INTO admission_approvals"),
+        ("review_accept", "UPDATE admission_approvals SET accepted=1"),
+    ] {
+        let baseline = tempfile::tempdir().unwrap();
+        let path = baseline.path().join("review.sqlite");
+        let output = launch(&path, operation, None);
+        assert!(output.status.success(), "{output:?}");
+        let trace: Vec<Vec<String>> =
+            serde_json::from_slice(&std::fs::read(path.with_extension("trace.json")).unwrap())
+                .unwrap();
+        let target = trace
+            .iter()
+            .position(|writes| writes.iter().any(|sql| sql.contains(needle)))
+            .unwrap();
+        let cuts = (1..=trace[target].len())
+            .map(|index| format!("write:{index}"))
+            .chain(["before_commit".into(), "after_commit".into()]);
+        for cut in cuts {
+            let isolated = tempfile::tempdir().unwrap();
+            let path = isolated.path().join("review.sqlite");
+            let output = launch(&path, operation, Some((target, &cut)));
+            assert_eq!(
+                output.status.code(),
+                Some(73),
+                "{operation}/{cut}: {output:?}"
+            );
+            for _ in 0..2 {
+                let mut db = Connection::open(&path).unwrap();
+                let approved = operation == "review_accept" && cut == "after_commit";
+                let exists = operation == "review_accept" || cut == "after_commit";
+                let row: Option<(String, bool, bool)> = db
+                    .query_row(
+                        "SELECT approval_id,accepted,consumed FROM admission_approvals",
+                        [],
+                        |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)),
+                    )
+                    .optional()
+                    .unwrap();
+                assert_eq!(row.is_some(), exists);
+                if let Some((id, accepted, consumed)) = row {
+                    assert_eq!((accepted, consumed), (approved, false));
+                    if accepted {
+                        lookup_approval(&db, &id).unwrap();
+                    } else {
+                        lookup_review(&db, &id).unwrap();
+                    }
+                }
+                assert!(restore_admission(&mut db).unwrap().is_empty());
+                assert_hold_invariant(&db);
+                assert_eq!(
+                    db.query_row("SELECT COUNT(*) FROM admission_starts", [], |r| r
+                        .get::<_, i64>(0))
+                        .unwrap(),
+                    0
+                );
+            }
+        }
+    }
+}
+
+#[test]
 fn provider_id_committed_before_process_death_never_authorizes_retry() {
     let baseline = tempfile::tempdir().unwrap();
     let path = baseline.path().join("id-baseline.sqlite");
@@ -1303,35 +1642,78 @@ fn provider_id_committed_before_process_death_never_authorizes_retry() {
     assert_eq!(recovery[0].recommended, RecoveryChoice::Reconcile);
     assert_eq!(recovery[0].choices.len(), 3);
     assert_hold_invariant(&db);
+    let start = &recovery[0];
+    {
+        let tx = db.transaction().unwrap();
+        squad_store::leases::recover(&tx, true, chrono::Utc::now()).unwrap();
+        let (spent, reserved, unknown): (i64, i64, i64) = tx
+            .query_row(
+                "SELECT SUM(spent_micros), SUM(reserved_micros), SUM(unknown_calls) FROM spend_daily",
+                [],
+                |row| Ok((row.get(0)?, row.get(1)?, row.get(2)?)),
+            )
+            .unwrap();
+        assert_eq!(
+            (spent, reserved, unknown),
+            (0, start.reserved_micros as i64, 1)
+        );
+        assert_hold_invariant(&tx);
+        tx.commit().unwrap();
+    }
     let estimated = finalize_unknown(
         &mut db,
-        &recovery[0].start_id,
+        &start.start_id,
         chrono::Utc::now().timestamp(),
         EstimateDecision::CountReservedEstimate,
     )
     .unwrap();
     assert!(estimated.estimated);
-    assert!(unknown_recovery(&db).unwrap().is_empty());
-    assert_hold_invariant(&db);
-    let tx = db.transaction().unwrap();
-    let now = chrono::Utc::now();
-    squad_store::leases::recover(&tx, true, now).unwrap();
-    let mut next =
-        squad_store::leases::claim(&tx, original.work.work_id, &original.owner, now, None)
+    assert_eq!(estimated.counted_micros, start.reserved_micros);
+    drop(db);
+
+    for _ in 0..2 {
+        let mut db = Connection::open(&path).unwrap();
+        assert!(restore_admission(&mut db).unwrap().is_empty());
+        assert_hold_invariant(&db);
+        let tx = db.transaction().unwrap();
+        let now = chrono::Utc::now();
+        squad_store::leases::recover(&tx, true, now).unwrap();
+        assert!(
+            squad_store::leases::claim(&tx, original.work.work_id, &original.owner, now, None)
+                .unwrap()
+                .is_none()
+        );
+        let parked = squad_store::work::record(&tx, original.work.work_id)
             .unwrap()
             .unwrap();
-    let day = chrono::Local::now().format("%Y-%m-%d").to_string();
-    assert!(
-        prepare_native_generation_in(
-            &tx,
-            &mut next,
-            now,
-            &day,
-            Some(squad_agents::context::estimate_request(&request())),
-            1_000_000
-        )
-        .is_err()
-    );
+        assert_eq!((parked.status, parked.attempt), (WorkStatus::Failed, 1));
+        assert!(
+            parked
+                .error
+                .unwrap()
+                .recovery
+                .unwrap()
+                .options
+                .iter()
+                .any(|option| option.selected)
+        );
+        let (unknown_result, spend, reserved, physical, logical): (bool, i64, i64, i64, i64) = tx
+            .query_row(
+                "SELECT json_extract(scheduling_meta,'$.resultUnknown'),
+             (SELECT SUM(spent_micros) FROM spend_daily),
+             (SELECT SUM(reserved_micros) FROM spend_daily),
+             (SELECT COUNT(*) FROM admission_starts),
+             (SELECT COUNT(*) FROM attempts) FROM work WHERE work_id=?",
+                [original.work.work_id.to_string()],
+                |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?, r.get(4)?)),
+            )
+            .unwrap();
+        assert_eq!(
+            (unknown_result, spend, reserved, physical, logical),
+            (true, start.reserved_micros as i64, 0, 1, 1)
+        );
+        tx.commit().unwrap();
+    }
 }
 
 #[test]
@@ -1395,6 +1777,8 @@ fn expired_prepared_native_send_preserves_logical_attempt_in_either_recovery_ord
 mod followup;
 #[path = "native_send_kill/pacing.rs"]
 mod pacing;
+#[path = "native_send_kill/question_cuts.rs"]
+mod question_cuts;
 
 fn captured_native_receipt(
     grant: &ExecutionGrant,
@@ -1615,4 +1999,307 @@ async fn executor_account_uses_the_older_physical_day_without_replacing_latest_i
         ambiguous.is_err(),
         "two matching physical generation IDs must refuse"
     );
+}
+#[tokio::test]
+async fn failed_debate_keeps_a_real_closing_wire_until_duplicate_late_account_settles() {
+    use tokio::io::{AsyncReadExt, AsyncWriteExt};
+    use tokio::net::TcpListener;
+    use tokio::sync::Notify;
+
+    let directory = tempfile::tempdir().unwrap();
+    let path = directory.path().join("debate-late-account.sqlite");
+    let (store, initial) = fixture(&path);
+    let contest = ContestId::new();
+    let plan = PlanId::new();
+    let pool = format!("plan:{plan}");
+    let day = chrono::Local::now().format("%Y-%m-%d").to_string();
+    let seed = EventId::new();
+    store
+        .commit(seed, "debate-closing-fixture".into(), seed.to_string(), {
+            let day = day.clone();
+            let pool = pool.clone();
+            move |tx, group| {
+                let state = DebateState {
+                    debate_id: contest,
+                    state: DebateStatus::Judging,
+                    debaters: ["native".parse().unwrap(), "peer".parse().unwrap()],
+                    round: 2,
+                    total_rounds: 2,
+                    judge_model: "fixture/native".into(),
+                    judge_requested: true,
+                    state_version: 1,
+                    terminal_reason: None,
+                    case_id: None,
+                    case_ids: vec![],
+                };
+                squad_core::router::debates::save(tx, group, seed, &state, None)?;
+                let quote = DebatePreflight {
+                    judge_only: false,
+                    debate_id: contest,
+                    plan_id: plan,
+                    expires_at: chrono::Utc::now() + chrono::Duration::minutes(5),
+                    estimate: DebateEstimate {
+                        estimated_usd: 0.25,
+                        reserved_usd: 0.5,
+                        remaining_usd: 0.5,
+                        model_calls: 8,
+                    },
+                    judge_model: Some("fixture/native".into()),
+                    warning: None,
+                    confirmation_required: true,
+                    debaters: state.debaters.clone(),
+                    rounds: 2,
+                    judge_requested: true,
+                    opening_round_required: true,
+                };
+                tx.execute(
+                    "UPDATE contests SET plan_id=?,plan_json=? WHERE contest_id=?",
+                    rusqlite::params![
+                        plan.to_string(),
+                        serde_json::to_string(&quote)?,
+                        contest.to_string()
+                    ],
+                )?;
+                accounting::reserve(tx, &pool, None, &day, 500_000, 1_000_000)?;
+                tx.execute(
+                    "UPDATE reservations SET plan_id=?,contest_id=? WHERE reservation_id=?",
+                    rusqlite::params![plan.to_string(), contest.to_string(), pool],
+                )?;
+                Ok(group.accepted(seed))
+            }
+        })
+        .unwrap();
+    let grant = store
+        .call(move |db| {
+            let tx = db.transaction_with_behavior(TransactionBehavior::Immediate)?;
+            let mut work = initial.work.clone();
+            work.work_id = WorkId::new();
+            work.message_id = MessageId::new();
+            work.kind = WorkKind::DebateTurn;
+            work.debate_id = Some(contest);
+            work.contest_id = Some(contest);
+            work.round = Some(2);
+            work.in_reply_to_message_id = None;
+            work.max_output_tokens = Some(16);
+            tx.execute(
+                "UPDATE work SET status='cancelled',runnable=0 WHERE work_id=?",
+                [initial.work.work_id.to_string()],
+            )?;
+            squad_store::work::insert(&tx, &work, &initial.binding, None)?;
+            tx.execute(
+                "UPDATE work SET scheduling_meta=json_set(scheduling_meta,
+                     '$.selectedPriceClass','paid','$.selectedPriceModel',?,'$.planId',?)
+                 WHERE work_id=?",
+                rusqlite::params![
+                    initial.binding.model.as_str(),
+                    plan.to_string(),
+                    work.work_id.to_string()
+                ],
+            )?;
+            let grant = squad_store::leases::claim(
+                &tx,
+                work.work_id,
+                &initial.owner,
+                chrono::Utc::now(),
+                None,
+            )?
+            .unwrap();
+            tx.commit()?;
+            Ok(grant)
+        })
+        .unwrap();
+    let grant = prepare(&store, grant);
+    let send = admit(&store, grant.clone());
+    let start_id = send.start_id().to_owned();
+    let wire = send.quote().upper_bound_micros() as i64;
+
+    // Expose the ID first, then retain the HTTP response until terminal
+    // teardown and its exact wire-only ledger assertion have committed.
+    let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let url = format!("http://{}/api/v1/", listener.local_addr().unwrap());
+    let release = Arc::new(Notify::new());
+    let permit_finish = release.clone();
+    let served = tokio::spawn(async move {
+        let (mut socket, _) = listener.accept().await.unwrap();
+        let mut received = Vec::new();
+        loop {
+            let mut buffer = [0; 4096];
+            let size = socket.read(&mut buffer).await.unwrap();
+            assert!(size > 0);
+            received.extend_from_slice(&buffer[..size]);
+            if let Some(boundary) = received.windows(4).position(|part| part == b"\r\n\r\n") {
+                let head = String::from_utf8_lossy(&received[..boundary]).to_ascii_lowercase();
+                let length = head
+                    .lines()
+                    .find_map(|line| {
+                        line.strip_prefix("content-length:")
+                            .and_then(|value| value.trim().parse::<usize>().ok())
+                    })
+                    .unwrap();
+                if received.len() >= boundary + 4 + length {
+                    break;
+                }
+            }
+        }
+        socket.write_all(b"HTTP/1.1 200 OK\r\nContent-Type: text/event-stream\r\nTransfer-Encoding: chunked\r\nConnection: close\r\n\r\n").await.unwrap();
+        let first = format!(
+            "data: {}\n\n",
+            json!({"id":"late-closing-wire","model":"fixture/native",
+            "choices":[{"index":0,"delta":{"content":"Saved ID before terminal judge failure"},"finish_reason":null}]})
+        );
+        socket
+            .write_all(format!("{:x}\r\n{first}\r\n", first.len()).as_bytes())
+            .await
+            .unwrap();
+        socket.flush().await.unwrap();
+        permit_finish.notified().await;
+        let last = format!(
+            "data: {}\n\ndata: [DONE]\n\n",
+            json!({"id":"late-closing-wire","model":"fixture/native",
+            "choices":[{"index":0,"delta":{"content":" completed"},"finish_reason":"stop"}],
+            "usage":{"prompt_tokens":18,"completion_tokens":1,"cost":0.000011}})
+        );
+        socket
+            .write_all(format!("{:x}\r\n{last}\r\n0\r\n\r\n", last.len()).as_bytes())
+            .await
+            .unwrap();
+    });
+    let owner = AdmissionOwner::new(store.clone(), policy());
+    let client = OpenRouterClient::new(&url, "fixture-key").unwrap();
+    let stream = send.start_provider(&owner, &client, CancellationToken::new());
+    let finish = tokio::spawn(async move { stream.collect::<Vec<_>>().await });
+    let until = tokio::time::Instant::now() + Duration::from_secs(2);
+    loop {
+        let id_saved = store.call({
+            let start_id = start_id.clone();
+            move |db| Ok(db.query_row(
+                "SELECT state='sending' AND provider_request_id IS 'late-closing-wire' FROM admission_starts WHERE start_id=?",
+                [start_id], |row| row.get::<_,bool>(0),
+            )?)
+        }).unwrap();
+        if id_saved {
+            break;
+        }
+        assert!(
+            tokio::time::Instant::now() < until,
+            "the ID must be durable before teardown"
+        );
+        tokio::task::yield_now().await;
+    }
+    let terminal = EventId::new();
+    store
+        .commit(
+            terminal,
+            "debate-late-account".into(),
+            terminal.to_string(),
+            move |tx, group| {
+                squad_core::router::debates::transition(
+                    tx,
+                    group,
+                    terminal,
+                    ContestTransitionSubmission {
+                        contest_id: contest,
+                        kind: ContestKind::Debate,
+                        expected_state_version: 1,
+                        transition: ContestTransition::Debate(DebateTransition::FinalJudgingFailed),
+                    },
+                )?;
+                Ok(group.accepted(terminal))
+            },
+        )
+        .unwrap();
+    store
+        .call({
+            let day = day.clone();
+            let pool = pool.clone();
+            let start_id = start_id.clone();
+            move |db| {
+                assert_eq!(
+                    db.query_row(
+                        "SELECT amount_micros FROM reservations WHERE reservation_id=?",
+                        [pool],
+                        |row| row.get::<_, i64>(0)
+                    )?,
+                    0
+                );
+                let daily = accounting::daily(db, &day)?;
+                assert_eq!(
+                    (
+                        daily.spent_micros,
+                        daily.reserved_micros,
+                        daily.unknown_calls
+                    ),
+                    (0, wire, 1)
+                );
+                assert_eq!(
+                    db.query_row(
+                        "SELECT state FROM admission_starts WHERE start_id=?",
+                        [start_id],
+                        |row| row.get::<_, String>(0)
+                    )?,
+                    "sending"
+                );
+                Ok(())
+            }
+        })
+        .unwrap();
+    release.notify_one();
+    served.await.unwrap();
+    let events = finish.await.unwrap();
+    assert!(
+        events.iter().any(|event| matches!(
+            event,
+            squad_agents::openrouter::StreamEvent::Complete { .. }
+        )),
+        "{events:?}"
+    );
+    let mut record = captured_native_receipt(&grant, "late-closing-wire", Some(&start_id), 11);
+    record.outcome = UsageOutcome::Completed;
+    record.debate_id = Some(contest);
+    record.contest_id = Some(contest);
+    for _ in 0..2 {
+        squad_core::router::executor::account(
+            &store,
+            grant.owner.clone(),
+            grant.epoch,
+            record.clone(),
+            1_000_000,
+        )
+        .unwrap();
+    }
+    store
+        .call(move |db| {
+            let daily = accounting::daily(db, &day)?;
+            assert_eq!(
+                (
+                    daily.spent_micros,
+                    daily.reserved_micros,
+                    daily.unknown_calls
+                ),
+                (11, 0, 0)
+            );
+            assert!(!db.query_row(
+                "SELECT EXISTS(SELECT 1 FROM reservations WHERE reservation_id=?)",
+                [pool],
+                |row| row.get::<_, bool>(0)
+            )?);
+            assert_eq!(
+                db.query_row(
+                    "SELECT COUNT(*) FROM admission_starts WHERE generation_work_id=?",
+                    [grant.work.work_id.to_string()],
+                    |row| row.get::<_, i64>(0)
+                )?,
+                1
+            );
+            assert_eq!(
+                db.query_row(
+                    "SELECT reported_cost_micros FROM attempts WHERE work_id=? AND attempt=1",
+                    [grant.work.work_id.to_string()],
+                    |row| row.get::<_, i64>(0)
+                )?,
+                11
+            );
+            Ok(())
+        })
+        .unwrap();
 }

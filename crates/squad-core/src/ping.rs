@@ -10,6 +10,7 @@ use squad_store::Store;
 use std::time::{Duration, Instant};
 
 pub use squad_agents::readiness;
+pub(crate) mod admitted;
 
 pub const FREE_NOTICE: &str = "Using free models. Have fun, but they are limited and not reliable.";
 const SELECTED_PRICE_CHOICES: &str = "[r] Retry scan (same cap, selected); [Esc] Back to choose a cheaper model, refresh prices, or cancel.";
@@ -408,6 +409,18 @@ pub async fn check(
     check_impl(client, config, snapshot, store, progress, false).await
 }
 
+fn open_ping_cache(config: &SquadConfig) -> Result<squad_store::model_ping::PingCache, RoomError> {
+    let root = config
+        .data_dir
+        .parent()
+        .filter(|p| p.file_name().is_some_and(|n| n == "sessions"))
+        .and_then(std::path::Path::parent)
+        .unwrap_or(&config.data_dir);
+    Ok(squad_store::model_ping::PingCache::open(
+        &root.join("model-ping.db"),
+    )?)
+}
+
 async fn check_impl(
     client: &OpenRouterClient,
     config: &SquadConfig,
@@ -445,13 +458,7 @@ async fn check_impl(
         let notice = models.iter().any(|m| m.free).then(|| FREE_NOTICE.into());
         return Ok(PingReport { models, notice });
     }
-    let root = config
-        .data_dir
-        .parent()
-        .filter(|p| p.file_name().is_some_and(|n| n == "sessions"))
-        .and_then(std::path::Path::parent)
-        .unwrap_or(&config.data_dir);
-    let cache_store = squad_store::model_ping::PingCache::open(&root.join("model-ping.db"))?;
+    let cache_store = open_ping_cache(config)?;
     let max = squad_store::accounting::reported_micros(config.budget.daily_max_usd)
         .map_err(|_| RoomError::new(ErrorCode::CONFIG_INVALID, "Invalid daily limit"))?;
     if config.ping.enabled {

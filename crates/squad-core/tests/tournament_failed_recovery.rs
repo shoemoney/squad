@@ -990,13 +990,16 @@ async fn stop_fences_started_work_and_preserves_its_unknown_charge() {
                     .get::<_, i64>(0))?,
                 1
             );
+            let pool: (i64, i64) = db.query_row(
+                "SELECT COUNT(*),COALESCE(SUM(amount_micros),0) FROM reservations
+                 WHERE work_id IS NULL AND contest_id=?",
+                [contest.to_string()],
+                |row| Ok((row.get(0)?, row.get(1)?)),
+            )?;
             assert_eq!(
-                db.query_row(
-                    "SELECT COUNT(*) FROM reservations WHERE work_id IS NULL",
-                    [],
-                    |r| r.get::<_, i64>(0)
-                )?,
-                0
+                pool,
+                (1, 0),
+                "the original plan identity remains with no unused cash"
             );
             Ok(())
         })
@@ -1664,6 +1667,15 @@ async fn native_preparation_without_a_send_keeps_the_typed_admission_failure() {
 
 #[tokio::test]
 async fn late_physical_receipt_uses_its_saved_day_and_keeps_the_latest_result() {
+    historical_account_receipt(false).await;
+}
+
+#[tokio::test]
+async fn late_physical_receipt_crosses_older_limit_while_newer_wire_is_sending() {
+    historical_account_receipt(true).await;
+}
+
+async fn historical_account_receipt(newer_is_sending: bool) {
     const EARLIER: &str = "2000-01-01";
     const LATEST: &str = "2000-01-02";
     const EARLIER_AT: &str = "2000-01-01T23:59:59Z";
@@ -1712,6 +1724,20 @@ async fn late_physical_receipt_uses_its_saved_day_and_keeps_the_latest_result() 
                      usage_json='{\"inputTokens\":2,\"outputTokens\":3,\"costUsd\":0.000013}'
                     WHERE work_id=?3 AND attempt=?4",
             rusqlite::params![LATEST,LATEST_AT,work_id.to_string(),attempt])?;
+        if newer_is_sending {
+            tx.execute(
+                "UPDATE admission_starts SET state='sending',amount_micros=37,settled_cost_micros=NULL
+                 WHERE start_id='newer-start'", [],
+            )?;
+            tx.execute("UPDATE spend_daily SET reserved_micros=37,unknown_calls=1 WHERE day=?", [LATEST])?;
+            tx.execute("UPDATE admission_runs SET debited_micros=44 WHERE run_id='native-room'", [])?;
+            tx.execute(
+                "UPDATE attempts SET outcome='unknown',unresolved=1,ended_at=NULL,
+                 reported_cost_micros=NULL,settled_cost_micros=7,usage_json=NULL
+                 WHERE work_id=?1 AND attempt=?2",
+                rusqlite::params![work_id.to_string(),attempt],
+            )?;
+        }
         tx.commit()?;
         Ok(())
     }).unwrap();
@@ -1723,15 +1749,21 @@ async fn late_physical_receipt_uses_its_saved_day_and_keeps_the_latest_result() 
         billing::NATIVE_SEND_START_ID_KEY.into(),
         serde_json::json!("older-start"),
     );
-    let result = executor(
-        &mut router,
-        owner.clone(),
-        ExecutorRequest::Account {
-            fence: grant.fence,
-            epoch: grant.epoch,
-            record: receipt,
-        },
-    );
+    let result = if newer_is_sending {
+        squad_core::router::executor::account(&f.store, owner.clone(), grant.epoch, receipt, 12)
+            .unwrap()
+            .result
+    } else {
+        executor(
+            &mut router,
+            owner.clone(),
+            ExecutorRequest::Account {
+                fence: grant.fence,
+                epoch: grant.epoch,
+                record: receipt,
+            },
+        )
+    };
     assert!(
         matches!(result, RequestResult::Accepted { .. }),
         "{result:?}"
@@ -1743,16 +1775,28 @@ async fn late_physical_receipt_uses_its_saved_day_and_keeps_the_latest_result() 
              WHERE work_id=? AND attempt=?", rusqlite::params![work_id.to_string(),attempt],
             |r| Ok((r.get(0)?,r.get(1)?,r.get(2)?,r.get(3)?)),
         )?;
-        assert_eq!(latest, ("newer-provider-id".into(), LATEST.into(), "completed".into(), 30));
-        assert_eq!(squad_store::accounting::daily(db, EARLIER)?.spent_micros, 17);
-        assert_eq!(squad_store::accounting::daily(db, LATEST)?.spent_micros, 13);
+        let (outcome, total, hold, unknown) =
+            if newer_is_sending { ("unknown", 17, 37, 1) } else { ("completed", 30, 0, 0) };
+        assert_eq!(latest, ("newer-provider-id".into(), LATEST.into(), outcome.into(), total));
+        let old = squad_store::accounting::daily(db, EARLIER)?;
+        assert_eq!((old.spent_micros, old.reserved_micros, old.unknown_calls), (17, 0, 0));
+        let current = squad_store::accounting::daily(db, LATEST)?;
+        assert_eq!((current.spent_micros, current.reserved_micros, current.unknown_calls), (13, hold, unknown));
+        if newer_is_sending {
+            let saved: (String, i64, Option<i64>) = db.query_row(
+                "SELECT state,amount_micros,settled_cost_micros FROM admission_starts WHERE start_id='newer-start'",
+                [],
+                |row| Ok((row.get(0)?,row.get(1)?,row.get(2)?)),
+            )?;
+            assert_eq!(saved, ("sending".into(), 37, None));
+        }
         let corrected: (i64, bool) = db.query_row(
             "SELECT settled_cost_micros,estimated FROM admission_starts WHERE start_id='older-start'",
             [], |r| Ok((r.get(0)?,r.get(1)?)),
         )?;
         assert_eq!(corrected, (17,false));
         let debit: i64 = db.query_row("SELECT debited_micros FROM admission_runs WHERE run_id='native-room'",[],|r|r.get(0))?;
-        assert_eq!(debit,30);
+        assert_eq!(debit, if newer_is_sending { 54 } else { 30 });
         let raw: String = db.query_row(
             "SELECT payload FROM events WHERE kind='usage.record' AND json_extract(payload,'$.workId')=?
              ORDER BY seq DESC LIMIT 1", [work_id.to_string()], |r| r.get(0),
@@ -1760,15 +1804,26 @@ async fn late_physical_receipt_uses_its_saved_day_and_keeps_the_latest_result() 
         let emitted: UsageRecord = serde_json::from_str(&raw)?;
         assert_eq!(emitted.provider_request_id.as_deref(),Some("older-provider-id"));
         assert_eq!(emitted.day, EARLIER);
+        assert_eq!(emitted.started_at, EARLIER_AT.parse::<DateTime>().unwrap());
+        assert_eq!(emitted.provider_metadata[billing::NATIVE_SEND_START_ID_KEY], "older-start");
         assert_eq!(billing::reported_cost_usd(&emitted), Some(0.000017));
+        assert!(emitted.estimated_cost_usd.is_none());
         let notice: String = db.query_row(
             "SELECT json_extract(payload,'$.text') FROM events WHERE kind='system.notice'
              AND json_extract(payload,'$.code')=? AND json_extract(payload,'$.workId')=?
              ORDER BY seq DESC LIMIT 1",
-            rusqlite::params![billing::COST_CORRECTION_NOTICE_CODE,work_id.to_string()],
+            rusqlite::params![
+                if newer_is_sending { billing::CORRECTION_NOTICE_CODE } else { billing::COST_CORRECTION_NOTICE_CODE },
+                work_id.to_string()
+            ],
             |r| r.get(0),
         )?;
-        assert_eq!(notice, billing::cost_correction_notice_text(work_id,7,17,true));
+        let expected = if newer_is_sending {
+            billing::correction_notice_text(work_id, EARLIER, 17, 12)
+        } else {
+            billing::cost_correction_notice_text(work_id, 7, 17, true)
+        };
+        assert_eq!(notice, expected);
         Ok(())
     }).unwrap();
 }

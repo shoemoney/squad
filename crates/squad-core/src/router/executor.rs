@@ -67,6 +67,9 @@ pub fn account(
                 };
             let spent_before = squad_store::accounting::daily(tx, &record.day)?.spent_micros;
             super::accounting::reconcile(tx, &owner, &record)?;
+            if let Some(contest) = record.debate_id.or(record.contest_id) {
+                super::stop::release_terminal_plan(tx, contest)?;
+            }
             let physical_receipt = physical.as_ref().map(|source| {
                 let receipt = crate::admission::ProviderReceipt::from_record(&record)
                     .map_err(|_| StoreError::Unavailable)?;
@@ -171,7 +174,7 @@ pub fn account(
                     let mut work = squad_store::work::template(tx, record.work_id)?.ok_or(StoreError::Unavailable)?.0;
                     work.attempt = record.attempt;
                     let code=record.provider_metadata.get("resultUnknownCode").cloned().map(serde_json::from_value::<ErrorCode>).transpose()?.unwrap_or(ErrorCode::PROVIDER_ERROR);
-                    let mut cause = error(code, "The provider stream ended without a committed local result");
+                    let mut cause = error(code, "The provider outcome is unknown because the stream ended without a committed local result");
                     cause.provider_message = record.provider_metadata.get("resultUnknownCause").and_then(serde_json::Value::as_str).map(str::to_owned);
                     live_unknown(tx, group, id, &work, cause)?;
                 } else if record.provider_metadata.get("providerResult").is_some_and(|v|v.get("content").is_some_and(serde_json::Value::is_string) && v.get("finishReason").is_some_and(serde_json::Value::is_string))
@@ -184,15 +187,15 @@ pub fn account(
             // diagnostic. An authorized Result publishes only accepted content.
             record.provider_metadata.remove("providerResult");
             record.provider_metadata.remove("providerTerminalResponse");
-            group.push(
-                tx,
-                envelope(
-                    id,
-                    Actor::System,
-                    vec![Recipient::Me],
-                    EnvelopePayload::UsageRecord(record.clone()),
-                ),
-            )?;
+            // Cancellation can arrive after an executor submits Account for its
+            // unsent preparation. An empty provisional attempt is not a public
+            // report of an unknown provider outcome.
+            if record.outcome != UsageOutcome::Unknown || unsent_native_status(tx, &record)?.is_none() {
+                group.push(
+                    tx,
+                    envelope(id, Actor::System, vec![Recipient::Me], EnvelopePayload::UsageRecord(record.clone())),
+                )?;
+            }
             group.push(
                 tx,
                 envelope(
@@ -777,6 +780,17 @@ pub(crate) fn start_with_budget(
         if let Some(error)=super::recovery::unknown_result_refusal(tx,work_id,Some(attempt))? {
             return Ok(RequestResult::Rejected {request_id:id,error});
         }
+        if work.kind == WorkKind::DebateTurn
+            && let Some(debate) = work.debate_id
+            && squad_store::contests::debate(tx, debate)?.state.is_terminal()
+        {
+            super::stop::cancel_work(tx, group, id, vec![work_id.to_string()])?;
+            let mut failure = error(ErrorCode::WORK_CANCELLED, "The debate has ended; the saved turn and any outstanding charge are kept.");
+            failure.work_id = Some(work_id);
+            failure.debate_id = Some(debate);
+            failure.contest_id = work.contest_id;
+            return Ok(RequestResult::Rejected {request_id:id,error:failure});
+        }
         let original_attempt = work.attempt;
         if attempt != work.attempt {
             // Completed replies may advance only for the single tournament reminder.
@@ -856,7 +870,40 @@ pub fn stored_usage(db: &rusqlite::Connection, mut record: UsageRecord) -> Resul
         .map(|value| value.parse())
         .transpose()
         .map_err(|_| StoreError::Unavailable)?;
+    if record.outcome == UsageOutcome::Unknown
+        && unsent_native_status(db, &record)?.as_deref() == Some("cancelled")
+    {
+        record.outcome = UsageOutcome::Cancelled;
+        record.usage = Some(Usage {
+            input_tokens: 0,
+            output_tokens: 0,
+            cost_usd: Some(0.0),
+        });
+        record.estimated_cost_usd = None;
+    }
     Ok(record)
+}
+
+/// A prepared native attempt with no wire exposure is not an unknown charge.
+fn unsent_native_status(db: &rusqlite::Connection, record: &UsageRecord) -> Result<Option<String>> {
+    use rusqlite::OptionalExtension;
+    Ok(db
+        .query_row(
+            "SELECT w.status FROM attempts a JOIN work w USING(work_id)
+             WHERE a.work_id=?1 AND a.attempt=?2 AND w.attempt=a.attempt
+               AND w.provider_may_have_started=0
+               AND json_type(w.scheduling_meta,'$.nativeGenerations.'||a.attempt)='object'
+               AND COALESCE(json_extract(w.scheduling_meta,'$.resultUnknown'),0)=0
+               AND a.unresolved=0 AND a.provider_request_id IS NULL
+               AND a.reported_cost_micros IS NULL AND a.settled_cost_micros IS NULL
+               AND NOT EXISTS(SELECT 1 FROM admission_starts s
+                 WHERE s.generation_work_id=a.work_id AND s.generation_attempt=a.attempt
+                   AND (s.state IN ('sending','unknown','settled')
+                        OR s.sent_at IS NOT NULL OR s.provider_request_id IS NOT NULL))",
+            params![record.work_id.to_string(), record.attempt],
+            |row| row.get(0),
+        )
+        .optional()?)
 }
 
 /// Frozen candidate execution is deliberately separate from every prompt adapter.
@@ -866,6 +913,7 @@ pub fn executor_call(
     input: &str,
     published_output_limit: u32,
     supports_reasoning: bool,
+    supports_structured_output: bool,
 ) -> std::result::Result<
     squad_agents::openrouter::ChatRequest,
     squad_agents::openrouter::TransportError,
@@ -876,6 +924,7 @@ pub fn executor_call(
         input,
         published_output_limit,
         supports_reasoning,
+        supports_structured_output,
     )
 }
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

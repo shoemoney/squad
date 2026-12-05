@@ -2,8 +2,7 @@
 use super::*;
 use crate::{
     admission::{
-        AdmissionPolicy, ApprovalReason, PriceClass, Quote, RunBudget, ceiling_from_usd,
-        lookup_review,
+        AdmissionPolicy, ApprovalReason, PriceClass, Quote, Refusal, RunBudget, lookup_review,
     },
     router::{
         prepared_action::{PreparedOrdinaryDecision, prepare_action},
@@ -20,6 +19,59 @@ struct SavedReview {
     action: Request,
     budget_run_id: String,
     review: QuestionPreflight,
+}
+
+fn refusal_code(reason: Refusal) -> ErrorCode {
+    match reason {
+        Refusal::ReceiptMismatch | Refusal::InvalidQuote => ErrorCode::INVALID_REFERENCE,
+        Refusal::PreparedStartOutstanding | Refusal::ApprovalRequired => {
+            ErrorCode::INVALID_STATE_TRANSITION
+        }
+        Refusal::InvalidAmount => ErrorCode::COST_UNKNOWN,
+        Refusal::InvalidDailyState | Refusal::AmountOverflow => ErrorCode::INTERNAL_ERROR,
+        Refusal::DailyLimitReached => ErrorCode::DAILY_MAX_REACHED,
+        Refusal::ContestApprovalExceeded
+        | Refusal::CallerCeilingExceeded
+        | Refusal::AcceptedQuoteExhausted => ErrorCode::COST_EXCEEDED_APPROVAL,
+        Refusal::SessionRetired => ErrorCode::SESSION_NOT_FOUND,
+        Refusal::StaleWork => ErrorCode::STALE_WORK_ATTEMPT,
+    }
+}
+
+fn refusal_payload(reason: Refusal) -> ErrorPayload {
+    crate::router::error(refusal_code(reason), reason.message())
+}
+
+fn deferred_refusal(id: EventId) -> RequestResult {
+    let mut error = crate::router::error(
+        ErrorCode::DEBATE_BUSY,
+        "Some recipients are still in a contest. Wait until the contest ends, then send for one complete quote, or cancel.",
+    );
+    error.recovery = Some(RecoveryDecision {
+        options: vec![
+            RecoveryOption {
+                key: "w".into(),
+                selected: true,
+                label: "Wait until the contest ends, then send (recommended)".into(),
+                action: RecoveryAction::Edit,
+                draft: None,
+                entry_tokens: None,
+            },
+            RecoveryOption {
+                key: "Esc".into(),
+                selected: false,
+                label: "Cancel".into(),
+                action: RecoveryAction::Cancel,
+                draft: None,
+                entry_tokens: None,
+            },
+        ],
+        details: serde_json::json!({"deferredRecipients": true}),
+    });
+    RequestResult::Rejected {
+        request_id: id,
+        error,
+    }
 }
 
 fn choice(quote: &Quote) -> AdmissionQuoteView {
@@ -161,7 +213,6 @@ pub(crate) fn process(
     config: &SquadConfig,
     request: &Request,
     daily_max: i64,
-    threshold: f64,
     storage_capacity: u64,
     options: Option<crate::room::QuestionAdmissionOptions>,
 ) -> Result<Option<CommitOutcome>> {
@@ -179,6 +230,9 @@ pub(crate) fn process(
             parsed: ParsedInput::Message { .. },
             ..
         } | Request::QuestionStart {
+            parsed: ParsedInput::Message { .. },
+            ..
+        } | Request::FreshMessage {
             parsed: ParsedInput::Message { .. },
             ..
         } | Request::Retry { .. }
@@ -258,7 +312,7 @@ pub(crate) fn process(
     let config = config.clone();
     let policy = AdmissionPolicy {
         daily_limit_micros: u64::try_from(daily_max).map_err(|_| invalid())?,
-        confirmation_threshold_micros: ceiling_from_usd(threshold).map_err(|_| invalid())?,
+        confirmation_threshold_micros: config.budget.ordinary_confirm_micros,
         force_review: options.is_some_and(|options| options.force_review),
     };
     store.commit(id, "me".into(), digest, move |tx, group| {
@@ -275,7 +329,12 @@ pub(crate) fn process(
             if status != "pending_confirmation" {
                 return Ok(stale(id, &saved.review, QuestionReviewReason::Changed));
             }
-            let current = match prepared.as_ref().ok().and_then(|p| p.ordinary_job_quote(tx, &config).ok()) {
+            if prepared.as_ref().is_ok_and(|plan| plan.has_deferred_work()) {
+                retire_review(tx, run_id)?;
+                tx.execute("UPDATE room_questions SET status='cancelled' WHERE run_id=?", [run_id.to_string()])?;
+                return Ok(deferred_refusal(id));
+            }
+            let current = match prepared.as_ref().ok().and_then(|p| p.ordinary_immediate_quote(tx, &config).ok()) {
                 Some(current) if choice(&current) == saved.review.quote => current,
                 _ => {
                     retire_review(tx, run_id)?;
@@ -293,7 +352,7 @@ pub(crate) fn process(
             squad_store::storage::ensure_capacity(tx, storage_capacity)?;
             let approval = review.accept(tx).map_err(|_| invalid())?;
             let mut budget = RunBudget::resume_in(tx, &saved.budget_run_id).map_err(|_| invalid())?;
-            return match prepared?.fund_ordinary_in(tx, group, &mut budget, &config, &policy, Some(approval))? {
+            return match prepared?.fund_ordinary_immediate_in(tx, group, &mut budget, &config, &policy, Some(approval))? {
                 PreparedOrdinaryDecision::Run(work_ids) => {
                     saved.review.work_ids = work_ids;
                     tx.execute("UPDATE room_questions SET status='running',request_json=? WHERE run_id=?",
@@ -301,13 +360,18 @@ pub(crate) fn process(
                     Ok(group.accepted(id))
                 }
                 PreparedOrdinaryDecision::NeedsApproval { .. } => Err(invalid()),
-                PreparedOrdinaryDecision::Refuse(reason) => Err(StoreError::DomainOwned(
-                    ErrorCode::COST_UNKNOWN, reason.message().to_owned(),
-                )),
+                PreparedOrdinaryDecision::Refuse(reason) => Err(StoreError::Refusal(Box::new(refusal_payload(reason)))),
             };
         }
         let prepared = prepared?;
         squad_store::storage::ensure_capacity(tx, storage_capacity)?;
+        if prepared.has_deferred_work() {
+            return Ok(deferred_refusal(id));
+        }
+        if prepared.ordinary_has_no_work() {
+            prepared.commit_ordinary_without_work(tx, group, &config)?;
+            return Ok(group.accepted(id));
+        }
         let ceiling = options.and_then(|options| options.ceiling_micros);
         let budget = if let Some((run_id, _)) = prepared.parent_financial_sources().first() {
             match ceiling {
@@ -321,11 +385,11 @@ pub(crate) fn process(
             Ok(budget) => budget,
             Err(reason) => return Ok(RequestResult::Rejected {
                 request_id: id,
-                error: crate::router::error(ErrorCode::COST_UNKNOWN, reason.message()),
+                error: refusal_payload(reason),
             }),
         };
-        let maximum = prepared.ordinary_job_quote(tx, &config)?.upper_bound_micros();
-        match prepared.fund_ordinary_in(tx, group, &mut budget, &config, &policy, None)? {
+        let maximum = prepared.ordinary_immediate_quote(tx, &config)?.upper_bound_micros();
+        match prepared.fund_ordinary_immediate_in(tx, group, &mut budget, &config, &policy, None)? {
             PreparedOrdinaryDecision::Run(_) => {
                 if matches!(action, Request::QuestionStart { .. }) {
                     save_row(tx, id, &action, &prepared, maximum, "running", group.accepted_at)?;
@@ -334,7 +398,7 @@ pub(crate) fn process(
             }
             PreparedOrdinaryDecision::Refuse(reason) => Ok(RequestResult::Rejected {
                 request_id: id,
-                error: crate::router::error(ErrorCode::COST_UNKNOWN, reason.message()),
+                error: refusal_payload(reason),
             }),
             PreparedOrdinaryDecision::NeedsApproval { review, reason } => {
                 let expires_at = group.accepted_at

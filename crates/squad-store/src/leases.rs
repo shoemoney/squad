@@ -74,12 +74,15 @@ fn recover_matching(
         }
         let managed_unsent =
             crate::accounting::generation_can_recover(db, work_id, record.attempt, true)?;
-        let started = db.query_row(
+        let known_native_failure =
+            crate::accounting::generation_has_definite_end(db, work_id, record.attempt)?;
+        // A prepared native attempt is ledgered before any provider I/O.
+        // Exclude that proof here so every uncertainty path sees it as unsent.
+        let started = !managed_unsent && db.query_row(
             "SELECT provider_may_have_started=1 OR EXISTS(SELECT 1 FROM attempts WHERE attempts.work_id=work.work_id AND attempts.attempt=work.attempt) FROM work WHERE work_id=?",
             [&id], |r| r.get::<_, bool>(0),
         )?;
         if record.kind.grill_composition().is_some()
-            && !managed_unsent
             && started
             && (record.deadline.is_some_and(|deadline| now >= deadline)
                 || record.lease_until.is_some_and(|lease| now >= lease))
@@ -106,7 +109,7 @@ fn recover_matching(
         }
         // Admission is a durable uncertainty boundary, not evidence of a
         // recoverable provider result. Never silently submit this work again.
-        let known_local_result: bool = db.query_row(
+        let known_local_result: bool = known_native_failure || db.query_row(
             "SELECT EXISTS(SELECT 1 FROM judge_repairs WHERE work_id=?1 AND attempt=?2) OR EXISTS(SELECT 1 FROM mode_repairs WHERE work_id=?1 AND attempt=?2)",
             params![id,record.attempt.saturating_add(1)], |r|r.get(0),
         )?;
@@ -145,12 +148,13 @@ fn recover_matching(
             if let Some(contest) = failure.contest_id {
                 db.execute("INSERT INTO contest_private_maps(contest_id,scope_key,map_json) SELECT contest_id,'resultUnknown',?1 FROM contests WHERE contest_id=?2 AND kind!='tournament' ON CONFLICT(contest_id,scope_key) DO NOTHING",params![serde_json::json!({"workId":work_id,"error":failure,"newProviderStartsPaused":true}).to_string(),contest.to_string()])?;
             }
+            crate::accounting::release_unstarted_work(db, work_id)?;
             recovered.push(work_id);
             continue;
         }
         // An attempt row is conservative evidence even if an interrupted older
         // implementation failed to persist its convenience flag.
-        db.execute("UPDATE work SET attempt=attempt-CASE WHEN ?2 OR (provider_may_have_started=0 AND NOT EXISTS(SELECT 1 FROM attempts WHERE attempts.work_id=work.work_id AND attempts.attempt=work.attempt)) THEN 1 ELSE 0 END, status='queued',lease_owner=NULL,lease_until=NULL,lease_fence=lease_fence+1,provider_may_have_started=0,execution_deadline=CASE WHEN ?2 THEN execution_deadline WHEN kind LIKE 'probe.%' OR kind LIKE 'grill.%' OR kind IN ('tune.cases','tune.freeze','tune.execute','tune.score','tune.mutate','bass_ackwards_prd.done','bass_ackwards_prd.freeze','bass_ackwards_prd.tree','bass_ackwards_prd.merge','bass_ackwards_prd.review','bass_ackwards_prd.revise','bass_ackwards_prd.must_have','bass_ackwards_prd.finalize','bass_ackwards_prd.apply','forge.draft','forge.rank','forge.fuse','forge.judge','forecast.frame','forecast.estimate','forecast.revise','forecast.cruxes','decide.options','decide.shortlist','decide.criteria','decide.freeze','decide.score','decide.explain','negotiate.map','negotiate.brief','negotiate.package','negotiate.move','negotiate.counter','negotiate.playbook','blow_it_up.attack','negative_nancy.attack','negative_nancy.revision','blow_it_up.challenge','blow_it_up.rule','readback.interpret','readback.diff','readback.rewrite','debug.hypothesize','debug.merge','debug.test','debug.select','debug.report','trace.extract','trace.merge','trace.verify','trace.assemble','rank.compare','rank.explain') THEN NULL ELSE execution_deadline END WHERE work_id=?1", params![id,managed_unsent])?;
+        db.execute("UPDATE work SET attempt=attempt-CASE WHEN ?2 OR (provider_may_have_started=0 AND NOT EXISTS(SELECT 1 FROM attempts WHERE attempts.work_id=work.work_id AND attempts.attempt=work.attempt)) THEN 1 ELSE 0 END, status='queued',lease_owner=NULL,lease_until=NULL,lease_fence=lease_fence+1,provider_may_have_started=0,execution_deadline=CASE WHEN ?2 OR ?3 THEN execution_deadline WHEN kind LIKE 'probe.%' OR kind LIKE 'grill.%' OR kind IN ('tune.cases','tune.freeze','tune.execute','tune.score','tune.mutate','bass_ackwards_prd.done','bass_ackwards_prd.freeze','bass_ackwards_prd.tree','bass_ackwards_prd.merge','bass_ackwards_prd.review','bass_ackwards_prd.revise','bass_ackwards_prd.must_have','bass_ackwards_prd.finalize','bass_ackwards_prd.apply','forge.draft','forge.rank','forge.fuse','forge.judge','forecast.frame','forecast.estimate','forecast.revise','forecast.cruxes','decide.options','decide.shortlist','decide.criteria','decide.freeze','decide.score','decide.explain','negotiate.map','negotiate.brief','negotiate.package','negotiate.move','negotiate.counter','negotiate.playbook','blow_it_up.attack','negative_nancy.attack','negative_nancy.revision','blow_it_up.challenge','blow_it_up.rule','readback.interpret','readback.diff','readback.rewrite','debug.hypothesize','debug.merge','debug.test','debug.select','debug.report','trace.extract','trace.merge','trace.verify','trace.assemble','rank.compare','rank.explain') THEN NULL ELSE execution_deadline END WHERE work_id=?1", params![id,managed_unsent,known_native_failure])?;
         if !managed_unsent {
             crate::accounting::release_unstarted_lease(
                 db,

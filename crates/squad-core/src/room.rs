@@ -17,6 +17,9 @@
 //! `ExportScope::{Census,Crosscheck,Survey,Probe}` plus contest ID, or use
 //! `export_offline` for the same Markdown without opening a room. These human
 //! projections never grant executors access to another member's context.
+use crate::ping::admitted::{self, Outcome as PingOutcome, Sweep as PingSweep};
+pub use crate::router::contest_quote::ContestRunQuote;
+use crate::router::contest_quote::{ContestApproval, ContestQuotes};
 use crate::{
     bus::InProcessBus,
     router::Router,
@@ -328,6 +331,8 @@ pub struct RoomHandle {
     resources: Mutex<Option<Resources>>,
     gate: tokio::sync::RwLock<()>,
     submissions: tokio::sync::Mutex<()>,
+    contest_quotes: Mutex<ContestQuotes>,
+    ping_reviews: Mutex<BTreeMap<EventId, (QuestionPreflight, PingSweep)>>,
     mode: OpenMode,
     roster: Vec<MemberNick>,
     daily_max: i64,
@@ -619,6 +624,8 @@ impl RoomHandle {
             ping_snapshot: resolution.clone(),
             mode,
             submissions: tokio::sync::Mutex::new(()),
+            contest_quotes: Mutex::new(ContestQuotes::default()),
+            ping_reviews: Mutex::new(BTreeMap::new()),
             resources: Mutex::new(Some(Resources {
                 store,
                 bus,
@@ -642,17 +649,112 @@ impl RoomHandle {
     }
     pub async fn ping(&self, force: bool) -> Result<crate::ping::PingReport, RoomError> {
         let _guard = self.gate.read().await;
-        let mut config = self.ping_config.clone();
-        config.ping.enabled = true;
-        config.ping.force = force;
-        crate::ping::check(
+        let _serial = self.submissions.lock().await;
+        match self.start_ping(force).await? {
+            PingOutcome::Complete(report) => Ok(report),
+            PingOutcome::Review(view, sweep) => {
+                let error = RoomError::new(
+                    ErrorCode::INVALID_COMMAND,
+                    format!(
+                        "This model check requires approval for up to USD {}.{:06}. Review {} (recommended), or cancel.",
+                        view.quote.upper_bound_micros / 1_000_000,
+                        view.quote.upper_bound_micros % 1_000_000,
+                        view.run_id,
+                    ),
+                );
+                self.save_ping_review(view, sweep);
+                Err(error)
+            }
+        }
+    }
+
+    async fn start_ping(&self, force: bool) -> Result<PingOutcome, RoomError> {
+        admitted::start(
             &self.ping_client,
-            &config,
+            &self.ping_config,
             &self.ping_snapshot,
             &self.store()?,
-            &|_| {},
+            force,
         )
         .await
+    }
+
+    fn save_ping_review(&self, view: QuestionPreflight, sweep: PingSweep) {
+        let mut pending = self
+            .ping_reviews
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
+        pending.retain(|_, (view, _)| view.expires_at > chrono::Utc::now());
+        pending.insert(view.run_id, (view, sweep));
+    }
+
+    fn ping_result(
+        result: Result<crate::ping::PingReport, RoomError>,
+        request_id: EventId,
+    ) -> RequestResult {
+        match result {
+            Ok(report) => RequestResult::Internal(InternalResult::Text {
+                text: std::iter::once("Model ping check".into())
+                    .chain(report.models.iter().map(crate::ping::PingResult::line))
+                    .chain(report.notice)
+                    .collect::<Vec<_>>()
+                    .join("\n"),
+            }),
+            Err(error) => RequestResult::Rejected {
+                request_id,
+                error: crate::router::error(error.code, error.message),
+            },
+        }
+    }
+
+    async fn submit_ping(&self) -> RequestResult {
+        match self.start_ping(false).await {
+            Ok(PingOutcome::Complete(report)) => Self::ping_result(Ok(report), EventId::new()),
+            Err(error) => Self::ping_result(Err(error), EventId::new()),
+            Ok(PingOutcome::Review(view, sweep)) => {
+                let id = view.run_id;
+                let displayed = view.clone();
+                let outcome = self.store().and_then(|store| {
+                    Ok(store.commit(
+                        id,
+                        "room-ping".into(),
+                        displayed.quote.fingerprint.clone(),
+                        move |tx, group| {
+                            let cursor = group.push(
+                                tx,
+                                crate::router::envelope(
+                                    id,
+                                    Actor::System,
+                                    vec![Recipient::Me],
+                                    EnvelopePayload::SystemNotice(SystemNotice {
+                                        code: Text::diagnostic("PING_REVIEW_REQUIRED"),
+                                        text: Text::diagnostic(
+                                            "Review the model check quote. Approve or cancel.",
+                                        ),
+                                        work_id: None,
+                                        debate_id: None,
+                                        case_id: None,
+                                        contest_id: None,
+                                    }),
+                                ),
+                            )?;
+                            Ok(RequestResult::PendingConfirmation {
+                                request_id: id,
+                                preflight: PendingPreflight::Question(displayed),
+                                cursor,
+                            })
+                        },
+                    )?)
+                });
+                match outcome {
+                    Ok(outcome) => {
+                        self.save_ping_review(view, sweep);
+                        outcome.result
+                    }
+                    Err(error) => Self::ping_result(Err(error), id),
+                }
+            }
+        }
     }
     pub async fn submit(&self, request: Request) -> RequestResult {
         self.submit_scheduled(request, true, None).await
@@ -670,6 +772,73 @@ impl RoomHandle {
         options: QuestionAdmissionOptions,
     ) -> RequestResult {
         self.submit_scheduled(request, true, Some(options)).await
+    }
+
+    /// Preview a whole tournament or direct review without writing to the room
+    /// or sending a provider request. The receipt expires or is lost on reopen.
+    pub async fn quote_contest(
+        &self,
+        request: Request,
+        ceiling_micros: Option<u64>,
+    ) -> Result<ContestRunQuote, RoomError> {
+        let _guard = self.gate.read().await;
+        let store = self.store()?;
+        let path = store.call(|db| {
+            db.path()
+                .filter(|path| !path.is_empty())
+                .map(str::to_owned)
+                .ok_or(StoreError::Unavailable)
+        })?;
+        let config = self.ping_config.clone();
+        let approval =
+            tokio::task::spawn_blocking(move || -> squad_store::Result<ContestApproval> {
+                let source = rusqlite::Connection::open_with_flags(
+                    path,
+                    rusqlite::OpenFlags::SQLITE_OPEN_READ_ONLY,
+                )?;
+                ContestApproval::prepare(&source, &config, request, ceiling_micros)
+            })
+            .await
+            .map_err(|_| RoomError::from(StoreError::Unavailable))??;
+        let quote = approval.view.clone();
+        self.contest_quotes
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .insert(approval);
+        Ok(quote)
+    }
+
+    /// Consume the exact preview once. Changed, expired and replayed receipts
+    /// refuse before any work can be queued.
+    pub async fn confirm_contest_quote(&self, receipt_id: EventId) -> RequestResult {
+        let _guard = self.gate.read().await;
+        let _serial = self.submissions.lock().await;
+        let resources = self
+            .resources
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .as_ref()
+            .map(|r| (r.bus.clone(), r.store.clone()));
+        let Some((bus, store)) = resources else {
+            return crate::router::rejected(receipt_id, StoreError::Unavailable);
+        };
+        let approval = self
+            .contest_quotes
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .take(receipt_id);
+        let Some(approval) = approval else {
+            return crate::router::rejected(
+                receipt_id,
+                StoreError::Domain(
+                    ErrorCode::INVALID_STATE_TRANSITION,
+                    "The contest quote expired or was already used. [r] Request a new quote (recommended); [Esc] Cancel.",
+                ),
+            );
+        };
+        let result = bus.confirm_contest(approval).await;
+        self.wake_accepted(&store, &result);
+        result
     }
 
     async fn submit_scheduled(
@@ -712,24 +881,53 @@ impl RoomHandle {
                 ),
             };
         }
-        if matches!(request, Request::Ping) {
-            return match self.ping(false).await {
-                Ok(report) => RequestResult::Internal(InternalResult::Text {
-                    text: std::iter::once("Model ping check".into())
-                        .chain(report.models.iter().map(crate::ping::PingResult::line))
-                        .chain(report.notice)
-                        .collect::<Vec<_>>()
-                        .join("\n"),
-                }),
-                Err(error) => RequestResult::Rejected {
-                    request_id: EventId::new(),
-                    error: crate::router::error(error.code, error.message),
-                },
-            };
-        }
         let _guard = self.gate.read().await;
         let _serial = self.submissions.lock().await;
+        if matches!(request, Request::Ping) {
+            return self.submit_ping().await;
+        }
         let id = crate::router::request_id(&request);
+        if let Request::QuestionConfirm { run_id, .. } | Request::QuestionCancel { run_id, .. } =
+            &request
+        {
+            if !dispatch
+                && matches!(request, Request::QuestionConfirm { confirm: true, .. })
+                && self
+                    .ping_reviews
+                    .lock()
+                    .unwrap_or_else(std::sync::PoisonError::into_inner)
+                    .contains_key(run_id)
+            {
+                return Self::ping_result(
+                    Err(RoomError::new(
+                        ErrorCode::INVALID_COMMAND,
+                        "Model checks require waiting. Approve the quote with waiting enabled, or cancel.",
+                    )),
+                    id,
+                );
+            }
+            let pending = self
+                .ping_reviews
+                .lock()
+                .unwrap_or_else(std::sync::PoisonError::into_inner)
+                .remove(run_id);
+            if let Some((view, sweep)) = pending {
+                if matches!(request, Request::QuestionConfirm { confirm: true, .. }) {
+                    let result = match self.store() {
+                        Ok(store) => {
+                            sweep
+                                .approve(view, &self.ping_client, &self.ping_config, &store)
+                                .await
+                        }
+                        Err(error) => Err(error),
+                    };
+                    return Self::ping_result(result, id);
+                }
+                return RequestResult::Internal(InternalResult::Text {
+                    text: "Model check cancelled. Run /ping again to review a new quote.".into(),
+                });
+            }
+        }
         if !dispatch && self.mode != OpenMode::OneShot {
             return RequestResult::Rejected {
                 request_id: id,
@@ -806,10 +1004,14 @@ impl RoomHandle {
                 }
             }
         }
-        if dispatch
-            && !duplicate
-            && let RequestResult::Accepted { event_ids, .. } = &result
-        {
+        if dispatch && !duplicate {
+            self.wake_accepted(&store, &result);
+        }
+        result
+    }
+
+    fn wake_accepted(&self, store: &Store, result: &RequestResult) {
+        if let RequestResult::Accepted { event_ids, .. } = result {
             let events = event_ids.clone();
             let work = store.call(move |db| {
                 let mut ids = Vec::new();
@@ -857,7 +1059,6 @@ impl RoomHandle {
                 resources.runtime.wake(&ids);
             }
         }
-        result
     }
     pub fn subscribe(&self) -> FeedReceiver {
         if let Some(resources) = self
@@ -943,10 +1144,19 @@ impl RoomHandle {
         };
         let roster = self.roster.clone();
         let max = self.daily_max;
-        let state = self.store()?.call(move |db| {
+        let mut state = self.store()?.call(move |db| {
             let tx = db.transaction()?;
             crate::state::snapshot(&tx, &roster, &presence, &local_day(), max)
         })?;
+        let now = chrono::Utc::now();
+        state.pending_preflights.extend(
+            self.ping_reviews
+                .lock()
+                .unwrap_or_else(std::sync::PoisonError::into_inner)
+                .values()
+                .filter(|(review, _)| review.expires_at > now)
+                .map(|(review, _)| PendingPreflight::Question(review.clone())),
+        );
         *self
             .cached
             .lock()

@@ -70,6 +70,19 @@ pub(crate) fn finalize_lost_ids(
         id.to_string(),
         move |tx, group| {
             for (work, reserved) in squad_store::accounting::finalize_lost_ids(tx, now)? {
+                let contest: Option<String> = tx.query_row(
+                    "SELECT MAX(COALESCE(debate_id, contest_id)) FROM attempts WHERE work_id=?",
+                    [work.to_string()],
+                    |row| row.get(0),
+                )?;
+                if let Some(contest) = contest {
+                    crate::router::stop::release_terminal_plan(
+                        tx,
+                        contest
+                            .parse()
+                            .map_err(|_| squad_store::StoreError::Unavailable)?,
+                    )?;
+                }
                 group.push(
                     tx,
                     crate::router::envelope(

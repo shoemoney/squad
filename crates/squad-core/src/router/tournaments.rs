@@ -52,20 +52,7 @@ pub fn save(
         params![e.commit.seq.get(), state.contest_id.to_string()],
     )?;
     if state.state.is_terminal() {
-        let mut q=tx.prepare("SELECT reservation_id,day,amount_micros FROM reservations WHERE contest_id=? AND work_id IS NULL AND unresolved=0")?;
-        let rows = q
-            .query_map([state.contest_id.to_string()], |r| {
-                Ok((
-                    r.get::<_, String>(0)?,
-                    r.get::<_, String>(1)?,
-                    r.get::<_, i64>(2)?,
-                ))
-            })?
-            .collect::<rusqlite::Result<Vec<_>>>()?;
-        for (r, d, a) in rows {
-            squad_store::accounting::release_daily(tx, &d, a)?;
-            tx.execute("DELETE FROM reservations WHERE reservation_id=?", [r])?;
-        }
+        super::stop::release_terminal_plan(tx, state.contest_id)?;
         squad_store::history::release(tx, state.contest_id)?;
         tx.execute("UPDATE work SET held_by_contest_id=NULL,runnable=1 WHERE held_by_contest_id=? AND status='queued'",[state.contest_id.to_string()])?;
     }
@@ -604,6 +591,8 @@ pub fn prepare(
         .max(priced.shares.values().copied().max().unwrap_or(0))
         .min(priced.reserved_micros);
     let reserve = reserve_micros as f64 / 1e6;
+    let worst_case = priced.reserved_usd();
+    let confirmation_required = worst_case > threshold || input.tournament_entry_tokens.is_some();
     let day = chrono::Local::now().format("%Y-%m-%d").to_string();
     let used = squad_store::accounting::daily(tx, &day)?;
     let plan = TournamentPreflight {
@@ -622,13 +611,13 @@ pub fn prepare(
                 model_calls: normal,
             },
             participants: entrants.to_vec(),
-            confirmation_required: estimated > threshold || input.tournament_entry_tokens.is_some(),
+            confirmation_required,
             warning: Some(Text::new("Expected cost is a forecast. Reservations grow before bounded calls; the tournament can stop at the daily cap. Room history is frozen when you submit the brief.").expect("static warning")),
             settings: {
                 let mut settings = priced.settings();
                 settings["guidedChain"] = serde_json::to_value(super::guided_chain::forecast(tx,bindings,&pack,entrants,prompt,entry_tokens,&planned,(max.saturating_sub(used.spent_micros).saturating_sub(used.reserved_micros)).max(0) as f64/1e6,config)?)?;
                 settings["expectedSteps"] = expected_steps.into();
-                settings["worstCaseUsd"] = priced.reserved_usd().into();
+                settings["worstCaseUsd"] = worst_case.into();
                 settings["firstPassUpperBoundUsd"] = priced.estimated_usd.into();
                 settings["rollingReservation"] = true.into();
                 settings["estimateMethod"] = "roster-weighted first attempts; quarter-bound cold tokens; last 32 completed calls per model/kind with three prior observations".into();
@@ -657,7 +646,7 @@ pub fn prepare(
             1
         },
     };
-    tx.execute("UPDATE contests SET plan_id=?,plan_json=?,pending_request_json=?,expires_at=? WHERE contest_id=?",params![plan.base.plan_id.to_string(),serde_json::to_string(&plan)?,serde_json::json!({"input":input,"admissionMaxMicros":max,"confirmation":if preconfirmed {Confirmation::Preconfirmed}else if estimated>threshold || input.tournament_entry_tokens.is_some() {Confirmation::Explicit}else{Confirmation::Automatic}}).to_string(),plan.base.expires_at.to_rfc3339(),contest.to_string()])?;
+    tx.execute("UPDATE contests SET plan_id=?,plan_json=?,pending_request_json=?,expires_at=? WHERE contest_id=?",params![plan.base.plan_id.to_string(),serde_json::to_string(&plan)?,serde_json::json!({"input":input,"admissionMaxMicros":max,"confirmation":if preconfirmed {Confirmation::Preconfirmed}else if confirmation_required {Confirmation::Explicit}else{Confirmation::Automatic}}).to_string(),plan.base.expires_at.to_rfc3339(),contest.to_string()])?;
     let e = emit(
         tx,
         group,

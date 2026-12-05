@@ -7,7 +7,7 @@ pub use admission::{
 };
 mod capped_budget;
 pub use capped_budget::{
-    refresh_capped_plan_pool, reserve_capped_plan, start_budgeted,
+    accept_contest_paid_receipt_in, refresh_capped_plan_pool, reserve_capped_plan, start_budgeted,
     trim_native_contest_pool_after_receipt,
 };
 mod native_pacing;
@@ -132,6 +132,7 @@ pub fn release_unstarted(db: &Connection) -> Result<()> {
             .parse()
             .map_err(|_| invalid("Invalid native generation work"))?;
         native_sends::release_known_generation(db, work)?;
+        native_sends::release_terminal_generation_remainders(db, work)?;
         native_prepaid::release_work(db, work)?;
     }
     let mut query = db.prepare(
@@ -1058,6 +1059,7 @@ pub fn release_prepaid_work_in(tx: &rusqlite::Transaction<'_>, work: WorkId) -> 
 /// Started unknown amounts and the owning plan's remaining pool are independent.
 pub fn release_unstarted_work(db: &Connection, work: WorkId) -> Result<()> {
     release_unstarted_lease(db, work)?;
+    native_sends::release_terminal_generation_remainders(db, work)?;
     native_prepaid::release_work(db, work)
 }
 
@@ -1165,6 +1167,16 @@ impl CatalogPrices {
             }
         };
         let prompt = price(pricing, "prompt")?;
+        let cache_fields = [
+            "input_cache_read",
+            "input_cache_write",
+            "input_cache_write_1h",
+        ];
+        let cache_rates = cache_fields
+            .map(|key| optional(pricing, key, 0.0))
+            .into_iter()
+            .collect::<Result<Vec<_>>>()?;
+        let effective_prompt = cache_rates.iter().copied().fold(prompt, f64::max);
         let completion = price(pricing, "completion")?;
         let reasoning = optional(pricing, "internal_reasoning", completion)?;
         let request = optional(pricing, "request", 0.0)?;
@@ -1195,7 +1207,10 @@ impl CatalogPrices {
                 // Take the component-wise maximum of every reachable tier. This
                 // also bounds overlapping/time-dependent overrides and inherited
                 // keys without relying on wall-clock time at provider dispatch.
-                let p = optional(row, "prompt", prompt)?;
+                let mut p = optional(row, "prompt", prompt)?;
+                for (key, rate) in cache_fields.into_iter().zip(cache_rates.iter().copied()) {
+                    p = p.max(optional(row, key, rate)?);
+                }
                 let c = optional(row, "completion", completion)?;
                 let r = optional(row, "internal_reasoning", reasoning)?;
                 let request = optional(row, "request", request)?;
@@ -1211,9 +1226,10 @@ impl CatalogPrices {
             }
         }
         // Image/audio prices do not apply: the transport sends text messages and
-        // requests no image/audio output. Cache discounts cannot raise this bound.
+        // requests no image/audio output. Budget every input token at the
+        // highest reachable input rate, including automatic cache-write charges.
         Ok(Self {
-            prompt,
+            prompt: effective_prompt,
             completion: completion.max(reasoning),
             fixed,
             request,

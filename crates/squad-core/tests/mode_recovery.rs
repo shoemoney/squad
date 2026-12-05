@@ -15,6 +15,10 @@
 //! with a balanced ledger; unknown recovery does not invent a missing answer.
 // Each included workflow file loads the shared fake provider module on its own.
 #![allow(clippy::duplicate_mod)]
+#[path = "support/ledger_funding.rs"]
+mod ledger_funding;
+#[path = "support/unknown_exposure.rs"]
+mod unknown_exposure;
 use squad_agents::openrouter::OpenRouterClient;
 use squad_core::room::RoomHandle;
 use squad_protocol::*;
@@ -234,24 +238,26 @@ async fn crash(room: RoomHandle) {
 }
 
 fn assert_ledger(config: &SquadConfig, label: &str) {
-    let (spent, reserved, unknown) = {
-        let db = db(config);
-        db.query_row(
-            "SELECT COALESCE(SUM(spent_micros),0),COALESCE(SUM(reserved_micros),0),COALESCE(SUM(unknown_calls),0) FROM spend_daily",
+    let db = db(config);
+    let (spent, reserved, unknown, actual, held, pending): (i64, i64, i64, i64, i64, i64) = db
+        .query_row(
+            &format!(
+                "WITH daily AS (
+                    SELECT COALESCE(SUM(spent_micros),0) spent,COALESCE(SUM(reserved_micros),0) reserved,
+                           COALESCE(SUM(unknown_calls),0) unknown FROM spend_daily
+                 ), ledger AS (
+                    SELECT COALESCE(SUM(settled_cost_micros),0) actual,
+                           COUNT(*) FILTER (WHERE unresolved=1) pending FROM attempts
+                 ), live_holds AS ({}), totals AS (
+                    SELECT COALESCE(SUM(amount_micros),0) held FROM live_holds
+                 )
+                 SELECT spent,reserved,unknown,actual,held,pending
+                 FROM daily CROSS JOIN ledger CROSS JOIN totals",
+                ledger_funding::LIVE_HOLDS
+            ),
             [],
-            |r| Ok((r.get::<_, i64>(0)?, r.get::<_, i64>(1)?, r.get::<_, i64>(2)?)),
-        )
-        .unwrap()
-    };
-    let actual = scalar(
-        config,
-        "SELECT COALESCE(SUM(settled_cost_micros),0) FROM attempts",
-    );
-    let held = scalar(
-        config,
-        "SELECT COALESCE(SUM(amount_micros),0) FROM reservations",
-    );
-    let pending = scalar(config, "SELECT COUNT(*) FROM attempts WHERE unresolved=1");
+            |r| Ok((r.get(0)?,r.get(1)?,r.get(2)?,r.get(3)?,r.get(4)?,r.get(5)?)),
+        ).unwrap();
     assert_eq!(
         (spent, reserved, unknown),
         (actual, held, pending),
@@ -276,6 +282,8 @@ struct Outcome {
     /// `(kind, state, reason)` of every contest at the end.
     terminal: Vec<String>,
     before: Option<Snapshot>,
+    cut_witness: Option<(usize, Rows)>,
+    terminal_errors: Rows,
     after: Snapshot,
     /// Completed attempts per work item at the end.
     completed_per_work: BTreeMap<String, i64>,
@@ -315,6 +323,21 @@ async fn execute(
         let command = request(&rig.config, text);
         let configuring = matches!(command, Request::Configure { .. });
         let result = room.submit(command).await;
+        let result = match result {
+            RequestResult::PendingConfirmation {
+                preflight: PendingPreflight::Contest(quote),
+                ..
+            } if quote.kind == ContestKind::Tune => {
+                assert_eq!(state.seen.load(SeqCst), 0);
+                room.submit(Request::ContestConfirm {
+                    request_id: EventId::new(),
+                    contest_id: quote.contest_id,
+                    plan_id: quote.plan_id,
+                })
+                .await
+            }
+            result => result,
+        };
         let accepted = match &result {
             RequestResult::Internal(InternalResult::Text { text }) if configuring => {
                 text.ends_with("· applies to the next contest")
@@ -327,6 +350,7 @@ async fn execute(
     let deadline = squad_test_support::Deadline::new(allowance, "mode_recovery.rs completion");
     let mut crash_at = crash_at;
     let mut before = None;
+    let mut cut_witness = None;
     let mut answered = BTreeSet::new();
     let mut reopen_guard: Option<(usize, Rows, Rows)> = None;
     let mut expects_unknown = false;
@@ -383,6 +407,12 @@ async fn execute(
             // beyond its response limit; a human checkpoint need not have one.
             expects_unknown = due;
             before = Some(snapshot(&rig.config));
+            cut_witness = Some((state.seen.load(SeqCst), rows(&db(&rig.config),
+                "SELECT w.kind,w.status,w.attempt,COALESCE(s.state,''),
+                    COALESCE(s.sent_at,''),COALESCE(a.outcome,'')
+                 FROM work w LEFT JOIN attempts a ON a.work_id=w.work_id AND a.attempt=w.attempt
+                 LEFT JOIN admission_starts s ON s.generation_work_id=a.work_id AND s.generation_attempt=a.attempt
+                 ORDER BY w.rowid,s.attempt_no")));
             crash(room).await;
             // Capture the post-shutdown send/physical-attempt boundary before
             // reopening. Recovery may settle the existing row, never buy another.
@@ -439,12 +469,13 @@ async fn execute(
                 unknown.len() as i64,
                 "{label}: each interrupted happy-path request has exactly one original physical attempt"
             );
-            let held_unknown: i64 = saved_db.query_row("SELECT COUNT(*) FROM attempts a JOIN work w USING(work_id) WHERE json_extract(w.scheduling_meta,'$.resultUnknown')=1 AND a.unresolved=1 AND a.reported_cost_micros IS NULL AND a.settled_cost_micros IS NULL AND EXISTS(SELECT 1 FROM reservations r WHERE r.work_id=a.work_id AND r.attempt=a.attempt AND r.amount_micros>0)", [], |r| r.get(0)).unwrap();
-            assert_eq!(
-                held_unknown,
-                unknown.len() as i64,
-                "{label}: each unknown paid request retains its possible-charge hold"
-            );
+            for work in &unknown {
+                let holds = unknown_exposure::unresolved_holds(&saved_db, work);
+                assert!(
+                    !holds.is_empty(),
+                    "{label}: unknown paid work {work} lost its possible-charge hold"
+                );
+            }
             let mut q = saved_db.prepare("SELECT error_json FROM work WHERE json_extract(scheduling_meta,'$.resultUnknown')=1").unwrap();
             let errors = q
                 .query_map([], |r| r.get::<_, String>(0))
@@ -501,10 +532,13 @@ async fn execute(
                 &saved_db,
                 "SELECT work_id,attempt,unresolved,reported_cost_micros,settled_cost_micros FROM attempts WHERE unresolved=1",
             );
-            let unknown_holds_before = rows(
-                &saved_db,
-                "SELECT reservation_id,amount_micros,work_id,attempt FROM reservations WHERE work_id IN (SELECT work_id FROM work WHERE json_extract(scheduling_meta,'$.resultUnknown')=1)",
-            );
+            let funded = |db: &rusqlite::Connection| {
+                unknown
+                    .iter()
+                    .map(|id| unknown_exposure::unresolved_holds(db, id))
+                    .collect::<Vec<_>>()
+            };
+            let unknown_holds_before = funded(&saved_db);
             drop(saved_db);
             let was_terminal = terminal(&rig.config);
             let pending_before_stop = scalar(
@@ -584,10 +618,7 @@ async fn execute(
                 "{label}: Stop rewrote unresolved charges"
             );
             assert_eq!(
-                rows(
-                    &saved_db,
-                    "SELECT reservation_id,amount_micros,work_id,attempt FROM reservations WHERE work_id IN (SELECT work_id FROM work WHERE json_extract(scheduling_meta,'$.resultUnknown')=1)"
-                ),
+                funded(&saved_db),
                 unknown_holds_before,
                 "{label}: Stop forgave an unknown charge"
             );
@@ -676,6 +707,10 @@ async fn execute(
         order,
         terminal,
         before,
+        cut_witness,
+        terminal_errors: rows(&db,
+            "SELECT kind,status,attempt,json_extract(error_json,'$.code'),json_extract(error_json,'$.text')
+             FROM work WHERE status='failed' ORDER BY rowid"),
         after: snapshot(&rig.config),
         completed_per_work,
         stopped_after_unknown,
@@ -764,7 +799,8 @@ async fn sweep(mode: &str, make: impl Fn() -> Local<Rig>, human_points: usize, m
         } else {
             assert_eq!(
                 run.terminal, control.terminal,
-                "{label}: different outcome at a safe checkpoint"
+                "{label}: different outcome at a safe checkpoint; cut={:?}; final_posts={}; failed={:?}",
+                run.cut_witness, run.served, run.terminal_errors
             );
             assert_eq!(
                 run.kinds, control.kinds,

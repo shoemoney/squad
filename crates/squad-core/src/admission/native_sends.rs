@@ -137,6 +137,81 @@ fn decide_owned_native_send_in(
     }
     result.unwrap_or_else(NativeSendDecision::Refuse)
 }
+/// The review exemption is constructible only in this module, from durable
+/// generation ownership and a matching consent or prepared quote.
+#[derive(Debug)]
+#[cfg_attr(test, derive(Clone, Copy))]
+pub(in crate::admission) struct ValidatedLogicalGrant(());
+
+pub(super) fn confirmation_for_prepared_send(
+    tx: &Transaction<'_>,
+    start: &str,
+) -> Result<ConfirmationCheck, Refusal> {
+    squad_store::accounting::validate_generation_send(tx, start, chrono::Utc::now()).map_err(
+        |error| match error.domain_code() {
+            Some(squad_protocol::ErrorCode::DAILY_MAX_REACHED) => Refusal::DailyLimitReached,
+            Some(squad_protocol::ErrorCode::COST_EXCEEDED_APPROVAL) => {
+                Refusal::ContestApprovalExceeded
+            }
+            _ => Refusal::StaleWork,
+        },
+    )?;
+    let saved: bool = tx
+        .query_row(
+            "SELECT EXISTS(SELECT 1 FROM admission_starts s JOIN admission_jobs j
+            ON j.run_id=s.run_id AND j.job_id=s.job_id
+          WHERE s.start_id=? AND j.fingerprint=s.fingerprint
+            AND j.amount_micros=s.amount_micros AND j.held_micros=0
+            AND j.job_id='native:'||s.generation_work_id||':attempt:'||s.generation_attempt)",
+            [start],
+            |row| row.get(0),
+        )
+        .map_err(storage)?;
+    if !saved {
+        return Err(Refusal::InvalidQuote);
+    }
+    Ok(ConfirmationCheck::AlreadyAdmitted {
+        _grant: ValidatedLogicalGrant(()),
+    })
+}
+
+impl ValidatedLogicalGrant {
+    fn from_hold(
+        tx: &Transaction<'_>,
+        hold: &GenerationHold,
+        run: &RunBudget,
+        contract: &DispatchContract,
+    ) -> Result<Option<Self>, Refusal> {
+        if hold.prepaid().is_some()
+            || hold.paid_approval().is_some()
+            || hold
+                .has_funded_plan_consent(tx)
+                .map_err(|_| Refusal::InvalidQuote)?
+        {
+            return Ok(Some(Self(())));
+        }
+        // An unchanged later wire of the same logical generation inherits the
+        // quote that admitted its earlier sealed rejection.
+        let admitted: bool = tx
+            .query_row(
+                "SELECT EXISTS(SELECT 1 FROM admission_starts s
+              WHERE s.generation_work_id=? AND s.generation_attempt=? AND s.run_id=?
+                AND s.job_id=? AND s.fingerprint=? AND s.state='settled'
+                AND s.settled_cost_micros=0 AND s.outcome_status=429 AND s.generation_no_charge=1)",
+                params![
+                    hold.work_id().to_string(),
+                    hold.attempt(),
+                    run.id,
+                    contract.job_id(),
+                    contract.quote().fingerprint()
+                ],
+                |row| row.get(0),
+            )
+            .map_err(storage)?;
+        Ok(admitted.then_some(Self(())))
+    }
+}
+
 fn decide(
     tx: &Transaction<'_>,
     run: &mut RunBudget,
@@ -268,15 +343,22 @@ fn decide(
         return Err(Refusal::InvalidQuote);
     }
     let explicit = token_quote.as_deref() == Some(quote.fingerprint());
-    let day = chrono::Local::now().format("%Y-%m-%d").to_string();
-    let daily = squad_store::accounting::daily(tx, &day).map_err(|_| Refusal::InvalidDailyState)?;
+    let day = hold.day();
+    let daily = squad_store::accounting::daily(tx, day).map_err(|_| Refusal::InvalidDailyState)?;
     let limit = squad_store::accounting::effective_daily_max(
         tx,
-        &day,
+        day,
         i64::try_from(policy.daily_limit_micros).map_err(|_| Refusal::AmountOverflow)?,
     )
     .map_err(|_| Refusal::InvalidDailyState)?;
+    let confirmation =
+        if let Some(grant) = ValidatedLogicalGrant::from_hold(tx, &hold, run, &contract)? {
+            ConfirmationCheck::AlreadyAdmitted { _grant: grant }
+        } else {
+            ConfirmationCheck::AtQuote
+        };
     let decision = evaluate_policy(AdmissionInput {
+        confirmation,
         upper_bound_micros: bound,
         confirmation_threshold_micros: policy.confirmation_threshold_micros,
         force_review: policy.force_review,
@@ -286,11 +368,7 @@ fn decide(
             reserved_micros: u64::try_from(daily.reserved_micros)
                 .map_err(|_| Refusal::InvalidDailyState)?,
             limit_micros: u64::try_from(limit).map_err(|_| Refusal::InvalidDailyState)?,
-            covered_reservation_micros: if hold.day() == day {
-                cash.min(bound)
-            } else {
-                0
-            },
+            covered_reservation_micros: cash.min(bound),
         },
         recorded_price_class: choice,
         quote: &quote,
@@ -668,18 +746,31 @@ impl AdmissionOwner {
                     if retry_safe && ordinal>=NATIVE_SEND_LIMIT && let TransportError::Failure {message,..}=&mut error {
                         message.push_str(" Four provider sends were rejected without a charge. [w] Wait and retry (recommended); [m] Choose another model; [Esc] Cancel.");
                     }
-                    if cancel.is_cancelled() {
+                    let cancelled = cancel.is_cancelled() || matches!(error, TransportError::Cancelled);
+                    if cancelled {
                         error = TransportError::Cancelled;
-                    } else if owner.store.call({
-                        let start = start_id.clone();
-                        move |db| squad_store::accounting::native_failure_unconfirmed(db, &start)
-                    }).unwrap_or(true) {
-                        error = TransportError::AdmissionRefused {
-                            message: "The provider outcome is unknown and its possible charge is held. Review the saved request and billing, or cancel and keep the work.".into(),
-                            receipt_id: None,
-                        };
                     }
-                    state.record_failure(!matches!(error,TransportError::Cancelled));
+                    let disposition = match owner.store.call({
+                        let start = start_id.clone();
+                        move |db| squad_store::accounting::native_failure_outcome(db, &start)
+                    }) {
+                        Ok(Some(squad_store::accounting::NativeFailureOutcome::Unconfirmed)) | Err(_) =>
+                            Some(squad_agents::openrouter::NativeFailureDisposition::OutcomeUnknown),
+                        // Ordinary HTTP rejections already carry their complete status.
+                        // A stream interruption needs the writer's positive closure proof.
+                        Ok(Some(squad_store::accounting::NativeFailureOutcome::Definite))
+                            if !cancelled && matches!(error, TransportError::Disconnected
+                                | TransportError::Network | TransportError::MalformedEvent
+                                | TransportError::EmptyResponse(_)
+                                | TransportError::Deadline | TransportError::IdleTimeout
+                                | TransportError::FirstTokenTimeout { .. }) =>
+                            Some(squad_agents::openrouter::NativeFailureDisposition::DefiniteFailure),
+                        _ => None,
+                    };
+                    if let Some(disposition) = disposition {
+                        error = TransportError::NativeFailure { disposition, cause: Box::new(error) };
+                    }
+                    state.record_failure(!cancelled);
                     yield StreamEvent::AttemptFailed {attempt:1,error};
                     return;
                 }
@@ -707,7 +798,7 @@ impl AdmissionOwner {
                     },
                     Ok(NativeSendDecision::Refuse(reason))=>{
                         state.record_failure(true);
-                        yield StreamEvent::AttemptFailed {attempt:1,error:TransportError::AdmissionRefused {message:reason.message().into(),receipt_id:None}};
+                        yield StreamEvent::AttemptFailed {attempt:1,error:super::dispatch_owner::refused(reason,None)};
                         return;
                     },
                     Err(_)=>{
@@ -787,7 +878,7 @@ impl squad_agents::accounting::NativeGenerationSender for CoreNativeGenerationSe
                     yield StreamEvent::AttemptFailed {attempt:1,error:TransportError::AdmissionRefused {message:Refusal::ApprovalRequired.message().into(),receipt_id:Some(review.id)}};
                 },
                 Ok(NativeSendDecision::Refuse(reason))=>{
-                        yield StreamEvent::AttemptFailed {attempt:1,error:TransportError::AdmissionRefused {message:reason.message().into(),receipt_id:None}};
+                        yield StreamEvent::AttemptFailed {attempt:1,error:super::dispatch_owner::refused(reason,None)};
                 },
                 Err(_)=>{
                         yield StreamEvent::AttemptFailed {attempt:1,error:TransportError::AccountingFailed {message:"The native send was not admitted. [r] Reopen for recovery (recommended); [b] Reconcile billing; [Esc] Cancel.".into()}};

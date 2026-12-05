@@ -25,7 +25,6 @@ pub fn prepare(
     bindings: &BTreeMap<String, ExecutorBinding>,
     config: &SquadConfig,
     max: i64,
-    threshold: f64,
 ) -> Result<()> {
     let context = super::snapshot(tx, roster.to_vec())?;
     let meta = parser::SubmissionMeta::default();
@@ -89,7 +88,10 @@ pub fn prepare(
     }
     let expires =
         g.accepted_at + chrono::Duration::milliseconds(constants::PREFLIGHT_EXPIRY_MS as i64);
-    let status = if preconfirmed || expected <= threshold {
+    let status = if preconfirmed
+        || crate::admission::upper_bound_from_usd(expected).map_err(|_| invalid())?
+            <= config.budget.ordinary_confirm_micros
+    {
         "running"
     } else {
         "pending_confirmation"
@@ -203,7 +205,10 @@ fn selected(db: &Connection, run: Option<EventId>) -> Result<Vec<serde_json::Val
     };
     let cte = format!(
         "WITH selected AS (SELECT run_id FROM room_questions {filter}), owned AS (
-            SELECT s.run_id,w.work_id,w.target,w.status,w.error_json,w.rowid,w.scheduling_meta,w.message_id
+            SELECT s.run_id,w.work_id,w.target,w.status,w.error_json,w.rowid,
+                   json_type(w.scheduling_meta,'$.replacedBy') IS NULL AND NOT EXISTS (
+                       SELECT 1 FROM superseded m WHERE m.superseded_message_id=w.message_id
+                   ) AS current_work
             FROM work w JOIN selected s ON s.run_id=COALESCE(
                 json_extract(w.scheduling_meta,'$.nativeJob.jobId'),w.trigger_event_id)
         ) "
@@ -224,7 +229,7 @@ fn selected(db: &Connection, run: Option<EventId>) -> Result<Vec<serde_json::Val
         .collect::<rusqlite::Result<Vec<_>>>()?;
     let mut work = BTreeMap::<String, Vec<(String, String, Option<String>)>>::new();
     let mut errors = BTreeMap::<String, std::collections::BTreeSet<String>>::new();
-    let mut q = db.prepare(&(cte.clone()+"SELECT run_id,target,status,json_extract(error_json,'$.code') FROM owned w WHERE json_type(w.scheduling_meta,'$.replacedBy') IS NULL AND NOT EXISTS (SELECT 1 FROM superseded m WHERE m.superseded_message_id=w.message_id) ORDER BY rowid DESC"))?;
+    let mut q = db.prepare(&(cte.clone()+"SELECT run_id,target,status,json_extract(error_json,'$.code') FROM owned WHERE current_work ORDER BY rowid DESC"))?;
     for row in q.query_map([&id], |r| {
         Ok((
             r.get::<_, String>(0)?,
@@ -242,7 +247,10 @@ fn selected(db: &Connection, run: Option<EventId>) -> Result<Vec<serde_json::Val
     let mut paused = BTreeMap::<String, std::collections::BTreeSet<String>>::new();
     let now = chrono::Utc::now();
     {
-        let mut q = db.prepare(&(cte.clone()+"SELECT w.work_id,w.trigger_event_id,w.target FROM work w JOIN selected s ON s.run_id=w.trigger_event_id WHERE w.status='queued' AND json_type(w.scheduling_meta,'$.replacedBy') IS NULL AND NOT EXISTS (SELECT 1 FROM superseded m WHERE m.superseded_message_id=w.message_id)"))?;
+        let mut q = db.prepare(
+            &(cte.clone()
+                + "SELECT work_id,run_id,target FROM owned WHERE status='queued' AND current_work"),
+        )?;
         for row in q.query_map([&id], |r| {
             Ok((
                 r.get::<_, String>(0)?,
@@ -288,7 +296,7 @@ fn selected(db: &Connection, run: Option<EventId>) -> Result<Vec<serde_json::Val
         reservations.insert(run, amount);
     }
     let mut replies = BTreeMap::<String, BTreeMap<String, serde_json::Value>>::new();
-    let mut q = db.prepare(&(cte.clone()+"SELECT w.run_id,e.sender,e.payload FROM owned w JOIN events e ON json_extract(e.payload,'$.workId')=w.work_id WHERE e.kind='message.final' ORDER BY e.seq"))?;
+    let mut q = db.prepare(&(cte.clone()+"SELECT w.run_id,e.sender,e.payload FROM owned w JOIN events e ON json_extract(e.payload,'$.workId')=w.work_id WHERE e.kind='message.final' AND w.current_work ORDER BY e.seq"))?;
     for row in q.query_map([&id], |r| {
         Ok((
             r.get::<_, String>(0)?,

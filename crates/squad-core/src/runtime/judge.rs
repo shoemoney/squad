@@ -548,7 +548,7 @@ impl Runner {
                 (key, encoded)
             })
             .collect();
-        let request = squad_agents::judge::prepare_attempt(
+        let mut request = squad_agents::judge::prepare_attempt(
             context,
             grant,
             values,
@@ -560,6 +560,9 @@ impl Runner {
             tracing::error!(composition=%id,error=?e,"Judge composition failed");
             e
         })?;
+        // Admission uses the pinned capability even though this judge sends
+        // the schema in its prompt and does not request a wire response format.
+        request.supports_structured_output = model.supports_structured_output();
         let reservation = request.body().map_err(|_| ReaderError::NotRunnable)?["max_tokens"]
             .as_u64()
             .ok_or(ReaderError::NotRunnable)?;

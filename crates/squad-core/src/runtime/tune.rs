@@ -30,7 +30,8 @@ pub async fn execute(
             prompt,
             input,
             model.output_limit,
-            model.supported_parameters.iter().any(|p| p == "reasoning"),
+            model.supports_reasoning(),
+            model.supports_structured_output(),
         )
         .map_err(ExecutionError::Transport)?
     } else {

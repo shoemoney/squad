@@ -1,5 +1,7 @@
 #[path = "../../squad-agents/tests/support/fake_openrouter.rs"]
 mod fake_openrouter;
+#[path = "support/unknown_exposure.rs"]
+mod unknown_exposure;
 use fake_openrouter::*;
 use squad_agents::openrouter::OpenRouterClient;
 use squad_core::room::RoomHandle;
@@ -305,8 +307,12 @@ async fn tournament_stop_fences_judge_releases_holds_and_clear_removes_trophies(
     let room = f.open(OpenMode::Interactive).await;
     room.submit(request(&f.config, COMMAND)).await;
     f.wait(|| f.count("tournament.entry") == 3).await;
-    room.submit(request(&f.config, "@member0 ordinary held canary"))
+    let held = room
+        .submit(request(&f.config, "@member0 ordinary held canary"))
         .await;
+    assert!(matches!(held, RequestResult::Rejected { error, .. }
+        if error.code == ErrorCode::DEBATE_BUSY
+            && error.recovery.as_ref().is_some_and(|r| r.details["deferredRecipients"] == true)));
     assert_eq!(
         f.db()
             .query_row(
@@ -329,6 +335,13 @@ async fn tournament_stop_fences_judge_releases_holds_and_clear_removes_trophies(
     );
     assert!(f.terminal("STOPPED"));
     assert_eq!(f.count("tournament.champion"), 0);
+    let resumed = room
+        .submit(request(&f.config, "@member0 ordinary held canary"))
+        .await;
+    assert!(
+        matches!(resumed, RequestResult::Accepted { .. }),
+        "{resumed:?}"
+    );
     f.wait(|| f.count("message.final") == 1).await;
     room.submit(Request::Clear {
         request_id: EventId::new(),
@@ -641,8 +654,7 @@ async fn tournament_confirm_cancel_and_busy_entrant_queue_are_durable() {
 async fn six_entrant_tournament_has_k_minus_one_rounds_and_only_one_preceding_result() {
     let f = Fixture::new().await;
     let room = f.open(OpenMode::Interactive).await;
-    room.submit(request(&f.config, "@all $tournament Design a bridge"))
-        .await;
+    confirm_tournament_review(&f, &room, "@all $tournament Design a bridge").await;
     f.wait(|| f.terminal("COMPLETE")).await;
     assert_eq!(f.count("tournament.entry"), 20);
     assert_eq!(f.count("tournament.ranking"), 5);
@@ -1044,8 +1056,12 @@ async fn tournament_drains_earlier_work_holds_later_input_and_excludes_nonentran
     .await;
     assert!(f.terminal("WAITING_FOR_ENTRANTS"));
     assert_eq!(f.count("tournament.entry"), 0);
-    room.submit(request(&f.config, "@member2 LATER_HELD_INPUT"))
+    let held = room
+        .submit(request(&f.config, "@member2 LATER_HELD_INPUT"))
         .await;
+    assert!(matches!(held, RequestResult::Rejected { error, .. }
+        if error.code == ErrorCode::DEBATE_BUSY
+            && error.recovery.as_ref().is_some_and(|r| r.details["deferredRecipients"] == true)));
     assert_eq!(
         f.db()
             .query_row(
@@ -1074,6 +1090,14 @@ async fn tournament_drains_earlier_work_holds_later_input_and_excludes_nonentran
             }
         ),
         "{blocked:?}"
+    );
+    f.wait(|| f.terminal("COMPLETE")).await;
+    let resumed = room
+        .submit(request(&f.config, "@member2 LATER_HELD_INPUT"))
+        .await;
+    assert!(
+        matches!(resumed, RequestResult::Accepted { .. }),
+        "{resumed:?}"
     );
     f.wait(|| f.terminal("COMPLETE") && f.count("message.final") == 2)
         .await;
@@ -1437,19 +1461,12 @@ async fn peer_restart_retains_completed_ballots_without_rebilling_and_stop_relea
     let completed_count = completed.len();
     room.shutdown().await.unwrap();
     hold.store(false, std::sync::atomic::Ordering::SeqCst);
-    let unknown_holds: Vec<(String, i64)> = interrupted
+    let unknown_holds: Vec<_> = interrupted
         .iter()
         .map(|work| {
-            let held: i64 = f
-                .db()
-                .query_row(
-                    "SELECT COALESCE(SUM(amount_micros),0) FROM reservations WHERE work_id=?",
-                    [work],
-                    |r| r.get(0),
-                )
-                .unwrap();
+            let held = unknown_exposure::unresolved_holds(&f.db(), work);
             assert!(
-                held > 0,
+                !held.is_empty(),
                 "an unfinished sent ballot retains its possible charge"
             );
             (work.clone(), held)
@@ -1545,13 +1562,7 @@ async fn peer_restart_retains_completed_ballots_without_rebilling_and_stop_relea
     );
     for (work, held) in unknown_holds {
         assert_eq!(
-            f.db()
-                .query_row(
-                    "SELECT COALESCE(SUM(amount_micros),0) FROM reservations WHERE work_id=?",
-                    [work],
-                    |r| r.get::<_, i64>(0)
-                )
-                .unwrap(),
+            unknown_exposure::unresolved_holds(&f.db(), &work),
             held,
             "manual recovery must not make an earlier sent ballot free"
         );
@@ -1698,10 +1709,7 @@ async fn ballots_receive_complete_long_entries_and_end_with_strict_json_instruct
         .mount(&f.fake.server)
         .await;
     let room = f.open(OpenMode::Interactive).await;
-    assert!(matches!(
-        room.submit(request(&f.config, PEER_COMMAND)).await,
-        RequestResult::Accepted { .. }
-    ));
+    confirm_tournament_review(&f, &room, PEER_COMMAND).await;
     f.wait(|| f.terminal("COMPLETE")).await;
     let mut ballots = 0;
     for body in f.fake.captured_bodies().await {
@@ -2074,15 +2082,20 @@ async fn cancelled_initial_debate_keeps_private_editor_input_without_publishing_
 
 #[tokio::test]
 async fn held_paid_tournament_prices_stable_later_round_through_settlement() {
-    held_paid_tournament_later_round(false).await;
+    held_paid_tournament_later_round(false, false).await;
 }
 
 #[tokio::test]
 async fn held_paid_rolling_tournament_cannot_replenish_past_accepted_quote() {
-    held_paid_tournament_later_round(true).await;
+    held_paid_tournament_later_round(true, false).await;
 }
 
-async fn held_paid_tournament_later_round(raise_price: bool) {
+#[tokio::test]
+async fn unchanged_catalog_refresh_preserves_the_held_paid_quote_across_reopen() {
+    held_paid_tournament_later_round(false, true).await;
+}
+
+async fn held_paid_tournament_later_round(raise_price: bool, reopen_review: bool) {
     let mut f = Fixture::new().await;
     f.config.ping.enabled = false;
     f.config.agents[0].model = "fixture/member0:free".into();
@@ -2187,6 +2200,22 @@ async fn held_paid_tournament_later_round(raise_price: bool) {
         contest_id: Some(contest.parse().unwrap()),
         work_id: Some(held.parse().unwrap()),
     };
+    if reopen_review {
+        f.wait(|| {
+            f.db()
+                .query_row(
+                    "SELECT COUNT(*)=2 FROM work WHERE kind='reply' AND round=1
+             AND target IN ('member1','member2') AND status='completed'",
+                    [],
+                    |row| row.get::<_, bool>(0),
+                )
+                .unwrap()
+        })
+        .await;
+        f.db()
+            .execute("UPDATE catalog SET fetched_at='2026-12-01T00:00:00Z'", [])
+            .unwrap();
+    }
     let preview = room.submit(select(None)).await;
     assert!(
         matches!(preview, RequestResult::Accepted { .. }),
@@ -2201,6 +2230,23 @@ async fn held_paid_tournament_later_round(raise_price: bool) {
             |r| Ok((r.get(0)?, r.get(1)?)),
         )
         .unwrap();
+    let room = if reopen_review {
+        room.shutdown().await.unwrap();
+        drop(room);
+        let reopened = f.open(OpenMode::Interactive).await;
+        let fetched: String = f
+            .db()
+            .query_row(
+                "SELECT fetched_at FROM catalog WHERE slug='fixture/member0'",
+                [],
+                |row| row.get(0),
+            )
+            .unwrap();
+        assert_ne!(fetched, "2026-12-01T00:00:00Z");
+        reopened
+    } else {
+        room
+    };
     let approval = room.submit(select(Some(quote_id.parse().unwrap()))).await;
     assert!(
         matches!(approval, RequestResult::Accepted { .. }),
@@ -2306,3 +2352,6 @@ async fn held_paid_tournament_later_round(raise_price: bool) {
     );
     room.shutdown().await.unwrap();
 }
+
+#[path = "support/paid_tournament_kill.rs"]
+mod paid_tournament_kill;

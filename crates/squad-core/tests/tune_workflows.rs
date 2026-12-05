@@ -2,6 +2,10 @@
 mod committed_progress;
 #[path = "../../squad-agents/tests/support/fake_openrouter.rs"]
 mod fake_openrouter;
+#[path = "support/ledger.rs"]
+mod ledger;
+#[path = "support/unknown_exposure.rs"]
+mod unknown_exposure;
 use fake_openrouter::*;
 use squad_agents::openrouter::OpenRouterClient;
 use squad_core::room::RoomHandle;
@@ -77,8 +81,47 @@ impl Fixture {
         .unwrap()
     }
     async fn admit(&self, room: &RoomHandle, named: bool) -> RequestResult {
-        self.admit_with_confirmation(room, named, true).await
+        let prepared = self.admit_with_confirmation(room, named, false).await;
+        self.confirm_tune_if_needed(room, prepared).await
     }
+
+    async fn confirm_tune_if_needed(
+        &self,
+        room: &RoomHandle,
+        prepared: RequestResult,
+    ) -> RequestResult {
+        let RequestResult::PendingConfirmation {
+            preflight: PendingPreflight::Contest(quote),
+            ..
+        } = prepared
+        else {
+            return prepared;
+        };
+        assert_eq!(quote.kind, ContestKind::Tune);
+        assert!(quote.estimate.estimated_usd > self.config.budget.debate_confirm_usd);
+        let work: i64 = self
+            .db()
+            .query_row(
+                "SELECT COUNT(*) FROM work WHERE contest_id=?",
+                [quote.contest_id.to_string()],
+                |row| row.get(0),
+            )
+            .unwrap();
+        let posts = self.fake.captured_bodies().await;
+        assert_eq!(work, 0);
+        assert!(!posts.iter().any(|body| {
+            body["messages"]
+                .to_string()
+                .contains("Build a blind test proposal")
+        }));
+        room.submit(Request::ContestConfirm {
+            request_id: EventId::new(),
+            contest_id: quote.contest_id,
+            plan_id: quote.plan_id,
+        })
+        .await
+    }
+
     async fn admit_with_confirmation(
         &self,
         room: &RoomHandle,
@@ -112,32 +155,7 @@ impl Fixture {
             .unwrap()
     }
     fn assert_ledger(&self) {
-        let mut db = self.db();
-        let tx = db.transaction().unwrap();
-        let (spent,reserved,unknown):(i64,i64,i64)=tx.query_row("SELECT COALESCE(SUM(spent_micros),0),COALESCE(SUM(reserved_micros),0),COALESCE(SUM(unknown_calls),0) FROM spend_daily",[],|r|Ok((r.get(0)?,r.get(1)?,r.get(2)?))).unwrap();
-        let actual: i64 = tx
-            .query_row(
-                "SELECT COALESCE(SUM(reported_cost_micros),0) FROM attempts",
-                [],
-                |r| r.get(0),
-            )
-            .unwrap();
-        let held: i64 = tx
-            .query_row(
-                "SELECT COALESCE(SUM(amount_micros),0) FROM reservations",
-                [],
-                |r| r.get(0),
-            )
-            .unwrap();
-        let pending: i64 = tx
-            .query_row(
-                "SELECT COUNT(*) FROM attempts WHERE unresolved=1",
-                [],
-                |r| r.get(0),
-            )
-            .unwrap();
-        assert_eq!((spent, reserved, unknown), (actual, held, pending));
-        assert!(spent >= 0 && reserved >= 0);
+        ledger::assert_ledger(&self.db(), 0);
     }
     async fn wait(&self, check: impl Fn() -> bool) {
         let db = self.db();
@@ -529,8 +547,10 @@ async fn named_executor_is_removed_and_stop_fences_work() {
     let held = room
         .submit(request(&f.config, "@member1 follow up after tune"))
         .await;
-    assert!(matches!(held, RequestResult::Accepted { .. }));
-    assert!(f.db().query_row("SELECT EXISTS(SELECT 1 FROM work WHERE kind='reply' AND held_by_contest_id=? AND runnable=0)",[id.clone()],|r|r.get::<_,bool>(0)).unwrap());
+    assert!(matches!(held, RequestResult::Rejected { error, .. }
+        if error.code == ErrorCode::DEBATE_BUSY
+            && error.recovery.as_ref().is_some_and(|r| r.details["deferredRecipients"] == true)));
+    assert!(!f.db().query_row("SELECT EXISTS(SELECT 1 FROM work WHERE kind='reply' AND held_by_contest_id=? AND runnable=0)",[id.clone()],|r|r.get::<_,bool>(0)).unwrap());
     let _ = room.submit(request(&f.config, "/stop")).await;
     f.wait(|| {
         f.db()
@@ -543,6 +563,13 @@ async fn named_executor_is_removed_and_stop_fences_work() {
             .unwrap()
             .state,
         TuneStatus::Stopped
+    );
+    let resumed = room
+        .submit(request(&f.config, "@member1 follow up after tune"))
+        .await;
+    assert!(
+        matches!(resumed, RequestResult::Accepted { .. }),
+        "{resumed:?}"
     );
     room.shutdown().await.unwrap();
     f.assert_ledger();
@@ -624,13 +651,16 @@ async fn stop_reopened_unknown(
             1,
             "first interrupted request is sent once"
         );
-        assert!(db.query_row("SELECT EXISTS(SELECT 1 FROM attempts a JOIN reservations r ON r.work_id=a.work_id AND r.attempt=a.attempt WHERE a.work_id=? AND a.unresolved=1 AND a.reported_cost_micros IS NULL AND a.settled_cost_micros IS NULL AND r.amount_micros>0)",[id],|r|r.get::<_,bool>(0)).unwrap(),"unknown provider cost remains counted");
+        assert!(
+            !unknown_exposure::unresolved_holds(&db, id).is_empty(),
+            "unknown provider cost remains counted"
+        );
         assert!(db.query_row("SELECT EXISTS(SELECT 1 FROM events WHERE kind='error' AND json_extract(payload,'$.workId')=? AND json_extract(payload,'$.code')='WORK_CANCELLED' AND json_extract(payload,'$.recovery.details.resultUnknown')=1)",[id],|r|r.get::<_,bool>(0)).unwrap(),"publish original cause and recovery to the person");
     }
-    let holds = restart_contract_rows(
-        config,
-        "SELECT reservation_id,amount_micros,work_id,attempt FROM reservations WHERE work_id IN(SELECT work_id FROM work WHERE json_extract(scheduling_meta,'$.resultUnknown')=1) ORDER BY reservation_id",
-    );
+    let holds: Vec<_> = unknown
+        .iter()
+        .map(|(id, _)| (id.clone(), unknown_exposure::unresolved_holds(&db, id)))
+        .collect();
     let pending = restart_contract_rows(
         config,
         "SELECT work_id,attempt,unresolved,reported_cost_micros,settled_cost_micros FROM attempts WHERE unresolved=1 ORDER BY work_id,attempt",
@@ -685,14 +715,13 @@ async fn stop_reopened_unknown(
             "Stop retains original uncertainty"
         );
     }
-    assert_eq!(
-        restart_contract_rows(
-            config,
-            "SELECT reservation_id,amount_micros,work_id,attempt FROM reservations WHERE work_id IN(SELECT work_id FROM work WHERE json_extract(scheduling_meta,'$.resultUnknown')=1) ORDER BY reservation_id"
-        ),
-        holds,
-        "Stop retains unknown holds"
-    );
+    for (id, expected) in holds {
+        assert_eq!(
+            unknown_exposure::unresolved_holds(&db, &id),
+            expected,
+            "Stop retains exact unknown wire identity, day and amount"
+        );
+    }
     assert_eq!(
         restart_contract_rows(
             config,
@@ -874,15 +903,68 @@ async fn stop_at_each_paid_phase_fences_results_and_releases_unstarted_reservati
         assert!(!f.db().query_row("SELECT EXISTS(SELECT 1 FROM work WHERE kind LIKE 'tune.%' AND status IN ('queued','running'))", [], |r| r.get::<_, bool>(0)).unwrap());
         // A cancelled in-flight call may still be billed. Keep unknown-attempt
         // holds, but release every unstarted reservation and conserve the ledger.
-        assert!(
-            !f.db()
-                .query_row(
-                    "SELECT EXISTS(SELECT 1 FROM reservations WHERE unresolved=0)",
-                    [],
-                    |r| r.get::<_, bool>(0)
-                )
-                .unwrap()
-        );
+        let invalid: i64 = f.db().query_row(
+            "SELECT COUNT(*) FROM reservations r WHERE r.unresolved=0 AND (
+                r.amount_micros<>0 OR r.work_id IS NULL OR r.attempt IS NULL
+                OR NOT (EXISTS(SELECT 1 FROM admission_starts s
+                   WHERE s.generation_work_id=r.work_id AND s.generation_attempt=r.attempt
+                     AND s.state='settled')
+                 OR EXISTS(SELECT 1 FROM admission_starts s JOIN attempts a
+                   ON a.work_id=s.generation_work_id AND a.attempt=s.generation_attempt
+                   WHERE s.generation_work_id=r.work_id AND s.generation_attempt=r.attempt
+                     AND s.state IN ('sending','unknown') AND s.amount_micros>0
+                     AND a.unresolved=1 AND a.settled_cost_micros IS NULL)
+                 OR (NOT EXISTS(SELECT 1 FROM admission_starts s
+                   WHERE s.generation_work_id=r.work_id AND s.generation_attempt=r.attempt)
+                  AND EXISTS(SELECT 1 FROM work w JOIN attempts a ON a.work_id=w.work_id
+                   WHERE w.work_id=r.work_id AND a.attempt=r.attempt AND w.status='cancelled'
+                     AND w.provider_may_have_started=0 AND a.provider_request_id IS NULL
+                     AND a.unresolved=0 AND COALESCE(json_extract(w.scheduling_meta,'$.resultUnknown'),0)=0))))",
+            [], |row| row.get(0),
+        ).unwrap();
+        if invalid != 0 {
+            let rows: String = f.db().query_row(
+                "SELECT json_group_array(json_array(w.kind,w.status,w.provider_may_have_started,r.attempt,r.amount_micros,r.unresolved,a.outcome,a.unresolved,a.provider_request_id IS NULL,
+                  json_extract(w.scheduling_meta,'$.resultUnknown'),
+                  (SELECT json_group_array(json_array(s.state,s.amount_micros)) FROM admission_starts s
+                   WHERE s.generation_work_id=r.work_id AND s.generation_attempt=r.attempt)))
+                 FROM reservations r LEFT JOIN work w USING(work_id)
+                 LEFT JOIN attempts a ON a.work_id=r.work_id AND a.attempt=r.attempt
+                 WHERE r.unresolved=0", [], |row| row.get(0),
+            ).unwrap();
+            panic!("{phase}: {invalid} invalid terminal reservation rows; {rows}");
+        }
+        let events = room.page_events(None, 500).await.unwrap();
+        let cancelled: Vec<String> = f
+            .db()
+            .prepare(
+                "SELECT w.work_id FROM work w JOIN reservations r ON r.work_id=w.work_id
+             WHERE w.status='cancelled' AND r.amount_micros=0 AND r.unresolved=0 AND NOT EXISTS(
+               SELECT 1 FROM admission_starts s WHERE s.generation_work_id=w.work_id)",
+            )
+            .unwrap()
+            .query_map([], |row| row.get(0))
+            .unwrap()
+            .collect::<rusqlite::Result<_>>()
+            .unwrap();
+        for work in cancelled {
+            let work_id: WorkId = work.parse().unwrap();
+            assert!(events.iter().any(|e| matches!(&e.content, EnvelopePayload::WorkState(state)
+                if state.work_id == work_id && state.status == WorkStatus::Cancelled && state.error.is_none())));
+            for event in &events {
+                if let EnvelopePayload::UsageRecord(record) = &event.content
+                    && record.work_id == work_id
+                {
+                    assert_eq!(record.outcome, UsageOutcome::Cancelled, "{record:?}");
+                    assert_eq!(billing::reported_cost_usd(record), Some(0.0), "{record:?}");
+                    assert!(record.provider_request_id.is_none(), "{record:?}");
+                    assert!(
+                        record.provider_metadata.get("resultUnknown").is_none(),
+                        "{record:?}"
+                    );
+                }
+            }
+        }
         f.assert_ledger();
         room.shutdown().await.unwrap();
     }
@@ -1256,4 +1338,59 @@ async fn stalled_contest_deadline_diagnostic() {
         );
     }
     println!("Expected stalled-contest failure:\n{diagnostic}");
+}
+#[tokio::test]
+async fn structured_capable_tune_candidate_prices_and_sends_plain_wire_request() {
+    let f = Fixture::scenario(6, Scenario::Happy).await;
+    let room = f.open(OpenMode::Interactive).await;
+    let admitted = f.admit(&room, false).await;
+    assert!(
+        matches!(admitted, RequestResult::Accepted { .. }),
+        "{admitted:?}"
+    );
+    let db = f.db();
+    let status = || {
+        db.query_row(
+            "SELECT w.status FROM work w
+             WHERE w.kind='tune.execute' AND w.status IN ('completed','failed')
+             ORDER BY w.rowid LIMIT 1",
+            [],
+            |row| row.get::<_, String>(0),
+        )
+    };
+    committed_progress::wait(
+        &db,
+        Duration::from_secs(15),
+        "first Tune candidate receipt",
+        || status().is_ok(),
+        || {},
+        Duration::from_millis(20),
+    )
+    .await
+    .unwrap();
+    assert_eq!(status().unwrap(), "completed");
+    let priced: bool = db.query_row(
+        "SELECT EXISTS(SELECT 1 FROM admission_starts s JOIN work w ON w.work_id=s.generation_work_id
+                      WHERE w.kind='tune.execute' AND w.status='completed' AND s.amount_micros>0
+                        AND s.state='settled')",
+        [],
+        |row| row.get(0),
+    ).unwrap();
+    assert!(priced);
+    let bodies = f.fake.captured_bodies().await;
+    let candidates = bodies
+        .iter()
+        .filter(|body| {
+            body["messages"][0]["content"]
+                .as_str()
+                .is_some_and(|text| text.starts_with("PROMPT"))
+        })
+        .collect::<Vec<_>>();
+    assert!(!candidates.is_empty());
+    assert!(
+        candidates
+            .iter()
+            .all(|body| body.get("response_format").is_none())
+    );
+    room.shutdown().await.unwrap();
 }

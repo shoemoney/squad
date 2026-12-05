@@ -32,6 +32,8 @@ pub fn recover_on_open_mode(
         let mut recovered_report=None;
         squad_store::commit::commit(db,recovery_id,"startup-recovery","startup-recovery",|tx,group| {
         super::bass_ackwards_prd::retire_historical_admissions(tx)?;
+        crate::admission::restore_admission_in(tx)
+            .map_err(|reason| StoreError::Domain(ErrorCode::UNAVAILABLE, reason.message()))?;
         let interrupted=squad_store::leases::recover(tx,true,now)?;
         for work_id in pending_unknown(tx)? { settle_unknown(tx,group,recovery_id,work_id)?; }
         if mode==OpenMode::OneShot {
@@ -369,6 +371,7 @@ pub(crate) fn settle_unknown(
         )?;
         if !tournament {
             tx.execute("INSERT INTO contest_private_maps(contest_id,scope_key,map_json) VALUES (?,'resultUnknown',?) ON CONFLICT(contest_id,scope_key) DO NOTHING",rusqlite::params![contest.to_string(),serde_json::json!({"workId":work_id,"error":failure,"newProviderStartsPaused":true}).to_string()])?;
+            release_paused_plan_pool(tx, contest)?;
         }
     }
     // An unknown judge result must not activate the ordinary invalid-ballot
@@ -384,6 +387,34 @@ pub(crate) fn settle_unknown(
             state.terminal_reason=Some("RESULT_UNKNOWN: judging started but no local result was committed; no automatic replay".into());
             super::tournaments::save(tx, group, id, &state, Some(version))?;
         }
+    }
+    Ok(())
+}
+
+fn release_paused_plan_pool(tx: &rusqlite::Transaction<'_>, contest: ContestId) -> Result<()> {
+    // A run paused on an unknown result cannot make another provider start. Its plan ID
+    // remains available to reconciliation, but only a new review funds new work.
+    let mut query = tx.prepare(
+        "SELECT r.reservation_id,r.day,r.amount_micros FROM reservations r
+          JOIN contests c ON c.contest_id=r.contest_id AND c.plan_id=r.plan_id
+          WHERE c.contest_id=? AND r.work_id IS NULL
+            AND r.unresolved=0 AND r.amount_micros>0",
+    )?;
+    let rows = query
+        .query_map([contest.to_string()], |row| {
+            Ok((
+                row.get::<_, String>(0)?,
+                row.get::<_, String>(1)?,
+                row.get::<_, i64>(2)?,
+            ))
+        })?
+        .collect::<rusqlite::Result<Vec<_>>>()?;
+    for (reservation, day, amount) in rows {
+        squad_store::accounting::release_daily(tx, &day, amount)?;
+        tx.execute(
+            "UPDATE reservations SET amount_micros=0,amount_usd=0 WHERE reservation_id=?",
+            [reservation],
+        )?;
     }
     Ok(())
 }

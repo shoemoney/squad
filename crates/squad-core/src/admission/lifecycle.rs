@@ -231,16 +231,51 @@ pub fn settle_in(
         .map_err(storage)?;
         squad_store::accounting::restore_managed_generations(tx)
             .map_err(|_| Refusal::InvalidDailyState)?;
-        let baseline = before.settled.unwrap_or(before.amount).max(before.amount);
-        let overrun = receipt.cost_micros.saturating_sub(baseline);
-        if outcome.changed && overrun > 0 {
-            squad_store::accounting::trim_native_contest_pool_after_receipt(tx, id, overrun)
-                .map_err(|_| Refusal::InvalidDailyState)?;
+        // Once settled, its original hold is gone. A correction increases
+        // exposure relative to the previous settlement, even below the wire bound.
+        let baseline = before.settled.unwrap_or(before.amount);
+        let increase = receipt.cost_micros.saturating_sub(baseline);
+        if outcome.changed && increase > 0 {
+            let exhausted =
+                squad_store::accounting::trim_native_contest_pool_after_receipt(tx, id, increase)
+                    .map_err(|_| Refusal::InvalidDailyState)?;
             checkpoint("lifecycle.contest-pool");
+            if let Some(contest) = exhausted {
+                release_unsent_contest_holds(tx, contest)?;
+            }
         }
     }
     Ok(outcome)
 }
+fn release_unsent_contest_holds(
+    tx: &Transaction<'_>,
+    contest: squad_protocol::ContestId,
+) -> Result<(), Refusal> {
+    let contest = contest.to_string();
+    for start in ids(
+        tx,
+        "SELECT s.start_id FROM admission_starts s JOIN attempts a
+           ON a.work_id=s.generation_work_id AND a.attempt=s.generation_attempt
+         WHERE a.contest_id=? AND s.state='prepared' AND s.sent_at IS NULL
+           AND s.provider_request_id IS NULL AND s.amount_micros>0",
+        [&contest],
+    )? {
+        abandon_prepared_in(tx, &start)?;
+    }
+    for work in ids(
+        tx,
+        "SELECT DISTINCT work_id FROM reservations
+         WHERE contest_id=? AND work_id IS NOT NULL AND attempt IS NOT NULL
+           AND unresolved=0 AND amount_micros>0",
+        [&contest],
+    )? {
+        let work = work.parse().map_err(|_| Refusal::InvalidDailyState)?;
+        squad_store::accounting::release_unstarted_work(tx, work)
+            .map_err(|_| Refusal::InvalidDailyState)?;
+    }
+    Ok(())
+}
+
 fn settle_evidence_in(
     tx: &Transaction<'_>,
     id: &str,
