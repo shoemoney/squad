@@ -522,9 +522,9 @@ def composer_mouse(r):
     r.send('F6',label='mouse-transcript-focus');assert not r.state()['focus_input']
     r.journal.emit('dispatch',key='SGR left click',column=15,row=r.h-1,before=r.state())
     r.tm('send-keys','-t','review','-l',f'\x1b[<0;15;{r.h-1}M\x1b[<0;15;{r.h-1}m')
-    r.wait(lambda s:s.get('focus_input') is True)
+    r.wait(lambda s:s.get('focus_input') is True
+           and 'INPUT ·' in r.tm('capture-pane','-p','-t','review'))
     assert r.state()['cursor']==19
-    assert 'INPUT ·' in r.tm('capture-pane','-p','-t','review')
     r.shot('mouse-composer-focused')
     r.send(text='Z',label='type-in-clicked-composer')
     assert '@member0 abcdefghijZ' in r.tm('capture-pane','-p','-t','review')
@@ -900,7 +900,15 @@ def no_judge_recovery(r):
     r.env['SQUAD_JUDGE_MODEL']='fixture/member0'
     journeys.no_judge(r)
     text=r.tm('capture-pane','-p','-t','review')
-    assert 'judge' in text.lower(),text
+    assert 'selected model cannot run this request' in text.lower(), text
+    database = next((r.state_dir / 'data' / 'sessions').glob('*/squad.db'))
+    with sqlite3.connect(database) as db:
+        code, pre_start = db.execute(
+            "SELECT json_extract(payload,'$.code'), json_extract(payload,'$.recovery.details.preStart') "
+            "FROM events WHERE kind='error' ORDER BY seq DESC LIMIT 1"
+        ).fetchone()
+        assert (code, pre_start) == ('MODEL_UNAVAILABLE', 1), (code, pre_start)
+        assert db.execute("SELECT count(*) FROM admission_starts WHERE sent_at IS NOT NULL").fetchone() == (0,)
     r.shot('no-eligible-judge')
     r.quit();r.env['SQUAD_JUDGE_MODEL']='fixture/judge'
     r.env['SQUAD_MODEL_MEMBER2']='fixture/member2'
