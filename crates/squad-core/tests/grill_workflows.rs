@@ -1691,3 +1691,83 @@ async fn preflight_plan_expires_after_ten_minutes() {
         "{ttl}"
     );
 }
+
+#[tokio::test]
+async fn paid_grill_completes_under_its_exact_reviewed_receipt() {
+    let f = Fixture::new().await;
+    let room = f.open(OpenMode::OneShot).await;
+    let request = Request::GrillPlanPreview {
+        input: UserMessageInput {
+            message_id: MessageId::new(),
+            text: Text::diagnostic("Review this plan"),
+            quote: None,
+            reply_to: None,
+            tournament_entry_tokens: None,
+        },
+        plan: "Build a database service with rollback and authentication.".into(),
+        participants: f
+            .config
+            .agents
+            .iter()
+            .map(|agent| agent.nick.clone())
+            .collect(),
+        rounds: 1,
+        focus: "Review this plan".into(),
+    };
+    let quote = room
+        .quote_contest(request, Some(100_000_000))
+        .await
+        .unwrap();
+    assert_eq!(quote.kind, ContestKind::Grill);
+    assert!(quote.maximum_micros > 0);
+    assert!(f.fake.captured_bodies().await.is_empty());
+    let result = room.confirm_contest_quote(quote.receipt_id).await;
+    assert!(
+        matches!(result, RequestResult::Accepted { .. }),
+        "{result:?}"
+    );
+    f.wait(|| terminal(&f)).await;
+    let db = f.db();
+    let exposure: (i64, i64, i64) = db
+        .query_row(
+            "SELECT SUM(spent_micros),SUM(reserved_micros),SUM(unknown_calls) FROM spend_daily",
+            [],
+            |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)),
+        )
+        .unwrap();
+    let mut q = db
+        .prepare("SELECT kind,status,error_json FROM work ORDER BY rowid")
+        .unwrap();
+    let work = q
+        .query_map([], |r| {
+            Ok((
+                r.get::<_, String>(0)?,
+                r.get::<_, String>(1)?,
+                r.get::<_, Option<String>>(2)?,
+            ))
+        })
+        .unwrap()
+        .collect::<Result<Vec<_>, _>>()
+        .unwrap();
+    assert_eq!(
+        status(&f),
+        "COMPLETE",
+        "quote={quote:?}, exposure={exposure:?}, work={work:?}"
+    );
+    assert_eq!(
+        f.count("grill.question"),
+        2,
+        "quote={quote:?}, exposure={exposure:?}, work={work:?}"
+    );
+    assert_eq!(f.count("grill.answer"), 2);
+    assert_eq!(f.count("grill.complete"), 1);
+    assert_eq!(f.fake.captured_bodies().await.len(), 5);
+    assert!(exposure.0 > 0 && exposure.0 <= quote.maximum_micros as i64);
+    assert_eq!((exposure.1, exposure.2), (0, 0));
+    assert!(matches!(
+        room.confirm_contest_quote(quote.receipt_id).await,
+        RequestResult::Rejected { .. }
+    ));
+    assert_eq!(f.fake.captured_bodies().await.len(), 5);
+    room.shutdown().await.unwrap();
+}

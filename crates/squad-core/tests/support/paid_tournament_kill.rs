@@ -85,7 +85,7 @@ impl RuntimeLauncher for BeforeRoundTwo {
                     let read = Connection::open_with_flags(&path, rusqlite::OpenFlags::SQLITE_OPEN_READ_ONLY).unwrap();
                     let ready: bool = read.query_row(
                         "SELECT EXISTS(SELECT 1 FROM work w WHERE w.kind='reply' AND w.target='member0'
-                         AND w.round=2 AND w.attempt=0 AND w.status='queued'
+                         AND w.round=2 AND w.attempt=1 AND w.status='running'
                          AND NOT EXISTS(SELECT 1 FROM attempts a WHERE a.work_id=w.work_id)
                          AND NOT EXISTS(SELECT 1 FROM admission_starts s WHERE s.generation_work_id=w.work_id))",
                         [], |row| row.get(0),
@@ -420,6 +420,17 @@ async fn converted_paid_later_round_survives_real_process_death_without_resend()
         let paid_quote:String=db.query_row("SELECT map_json FROM contest_private_maps WHERE scope_key LIKE 'quota.paid.quote:%'",[],|r|r.get(0)).unwrap();
         if before_send {
             assert_eq!(panel.round_two_posts.load(Ordering::SeqCst), 0);
+            assert!(
+                db.query_row(
+                    "SELECT status='running' AND attempt=1 AND provider_may_have_started=0
+                 AND NOT EXISTS(SELECT 1 FROM attempts WHERE work_id=work.work_id)
+                 FROM work WHERE work_id=?",
+                    [&work],
+                    |row| row.get::<_, bool>(0),
+                )
+                .unwrap(),
+                "the child died after claim and before native preparation"
+            );
             assert_eq!(
                 db.query_row(
                     "SELECT COUNT(*) FROM admission_starts WHERE generation_work_id=?",
