@@ -1303,6 +1303,10 @@ async fn all_nineteen_saved_documents_preserve_hostile_accepted_fields_as_data()
                 if details != 1 {
                     failures.push(format!("{name}: {details} generated Run details headings"));
                 }
+                assert!(
+                    !saved.as_bytes().contains(&0x1b),
+                    "{name}: saved document retained a raw ESC byte"
+                );
                 if saved.chars().any(|c| c.is_control() && c != '\n') {
                     failures.push(format!("{name}: live control byte"));
                 }

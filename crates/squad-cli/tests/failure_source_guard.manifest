@@ -414,7 +414,7 @@ squad-tui/src/failure_view.rs|61703323024bff03|1
 squad-tui/src/followup_prices.rs|e2c86727c7529946|1
 squad-tui/src/followup_recovery.rs|e5b1305a2941ee8b|1
 squad-tui/src/followup_sources.rs|12a081197b03e78d|1
-squad-tui/src/free_quota.rs|791e32c420480857|1
+squad-tui/src/free_quota.rs|76ad1457da968ec6|1
 squad-tui/src/fx/banner.rs|e83ba6163b3e586b|1
 squad-tui/src/fx/bass_ackwards_prd.rs|13cbd883ebfb482d|1
 squad-tui/src/fx/blow_it_up.rs|bde2f1720b4fd45f|1
@@ -456,17 +456,17 @@ squad-tui/src/fx/tune.rs|d98a4012efbb25a3|1
 squad-tui/src/fx/verdict.rs|aa1d08fb0f5e191f|1
 squad-tui/src/guided.rs|b28892e0dbf48dba|1
 squad-tui/src/guided_chain_review.rs|66f85ccf0d2ad7dd|1
-squad-tui/src/help/bindings.rs|3d641682cad0a7a4|1
+squad-tui/src/help/bindings.rs|d75a692f4b94d910|1
 squad-tui/src/help/content/errors.rs|b026658b1f9b3943|1
 squad-tui/src/help/content/guided.rs|f98e4b60dc4e0c5b|1
 squad-tui/src/help/content/modes.rs|4893444cfd1bf387|1
 squad-tui/src/help/content/palette.rs|9cb54f2005a2cd2e|1
 squad-tui/src/help/content/panels.rs|6475f0bf768e550c|1
-squad-tui/src/help/content/room.rs|7147638105521e4c|1
+squad-tui/src/help/content/room.rs|a7ff5f06666d4d31|1
 squad-tui/src/help/content/startup.rs|392d32bd1d25c886|1
 squad-tui/src/help/costs.rs|5b5dd2ca4a0aa8dc|1
 squad-tui/src/help/details.rs|4aba2b6510757639|1
-squad-tui/src/help/mcp.rs|5a38db0deb1d8ffa|1
+squad-tui/src/help/mcp.rs|182111e9d08b551e|1
 squad-tui/src/help/menus.rs|9009e81478489dd8|1
 squad-tui/src/help/mod.rs|775bbcae091ab473|1
 squad-tui/src/help/recovery.rs|a29a4215b800ba20|1
@@ -477,7 +477,7 @@ squad-tui/src/layout.rs|c597688dfc28eefe|1
 squad-tui/src/lib.rs|04ba897aa3dd1c70|1
 squad-tui/src/markdown.rs|d21b87e5edd0c48c|1
 squad-tui/src/markdown/highlight.rs|d49b67e452a26f17|1
-squad-tui/src/now_what.rs|797e478db3889569|1
+squad-tui/src/now_what.rs|5d8e939cb6f3d6d7|1
 squad-tui/src/paid_disclosure.rs|35612f9bb2c7c6a1|1
 squad-tui/src/palette.rs|dbdc82dbbb48154d|1
 squad-tui/src/pause.rs|5979f329b3dcbedc|1
@@ -496,7 +496,7 @@ squad-tui/src/save_peer.rs|698b9bb8d67bd362|1
 squad-tui/src/screens.rs|ea01f425bad94c70|1
 squad-tui/src/search.rs|a0534dd3972dd862|1
 squad-tui/src/selection.rs|ee23b1178ff5f8c9|1
-squad-tui/src/session.rs|c13088f0dec79e70|1
+squad-tui/src/session.rs|af416a3d100d18cf|1
 squad-tui/src/session/prd_retirement.rs|31b2a844a96dbe8b|1
 squad-tui/src/session_picker.rs|7900cd2c39d46477|1
 squad-tui/src/stage_failure_progress.rs|1176b132d8eba4b8|1
