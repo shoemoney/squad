@@ -786,10 +786,27 @@ async fn seven_member_all_and_perplexity_replies_preserve_sources_and_actual_cos
         }
     }
     assert_eq!(per_work.len(), 8);
-    assert!(per_work.values().all(|count| *count == 4), "{per_work:?}");
+    assert!(per_work.values().all(|count| *count == 3), "{per_work:?}");
+
+    room.shutdown().await.unwrap();
+    let (physical, jobs, actual, estimated): (i64, i64, i64, i64) = db.query_row(
+        "SELECT COUNT(*), COUNT(DISTINCT generation_work_id), COALESCE(SUM(settled_cost_micros),0), COALESCE(SUM(estimated),0)
+         FROM admission_starts WHERE state='settled' AND generation_work_id IS NOT NULL",
+        [],
+        |row| Ok((row.get(0)?, row.get(1)?, row.get(2)?, row.get(3)?)),
+    ).unwrap();
+    assert_eq!((physical, jobs, estimated), (8, 8, 0));
+    let (spent, reserved, unknown): (i64, i64, i64) = db
+        .query_row(
+            "SELECT SUM(spent_micros), SUM(reserved_micros), SUM(unknown_calls) FROM spend_daily",
+            [],
+            |row| Ok((row.get(0)?, row.get(1)?, row.get(2)?)),
+        )
+        .unwrap();
+    assert!(actual > 0);
+    assert_eq!((spent, reserved, unknown), (actual, 0, 0));
 
     assert!(events.iter().any(|e| matches!(&e.content,EnvelopePayload::UsageRecord(u) if u.provider_metadata.contains_key("citations") && u.provider_metadata.contains_key("search_results"))));
-    room.shutdown().await.unwrap();
 }
 
 // Use the actual shipped help inventory; copied fixture recipes missed these regressions.

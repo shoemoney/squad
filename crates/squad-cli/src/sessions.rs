@@ -456,6 +456,27 @@ fn preflight_resume_version(root: &Path, prefix: &str) -> Result<(), RoomError> 
     }
     Ok(())
 }
+fn format_failure(root: &Path, error: squad_store::StoreError) -> RoomError {
+    use squad_store::StoreError;
+    let (path, cause) = match &error {
+        StoreError::AtPath(path, cause) => (path.as_path(), cause.as_ref()),
+        cause => (root, cause),
+    };
+    if let StoreError::Sql(rusqlite::Error::ToSqlConversionFailure(cause)) = cause
+        && cause.downcast_ref::<std::io::Error>().is_some_and(|error| {
+            matches!(
+                error.kind(),
+                std::io::ErrorKind::PermissionDenied
+                    | std::io::ErrorKind::NotADirectory
+                    | std::io::ErrorKind::IsADirectory
+            )
+        })
+    {
+        return data_error(path, cause);
+    }
+    unavailable(error)
+}
+
 /// Inspect formats before any root probe or selection bookkeeping. An explicit
 /// compatible session remains usable beside other, newer sessions.
 pub fn preflight_format(
@@ -464,12 +485,16 @@ pub fn preflight_format(
     allow_new: bool,
 ) -> Result<(), RoomError> {
     squad_store::format_guard::check(&root.join("squad.db")).map_err(|error| {
-        unavailable(squad_store::StoreError::from(error).at_path(&root.join("squad.db")))
+        format_failure(
+            root,
+            squad_store::StoreError::from(error).at_path(&root.join("squad.db")),
+        )
     })?;
     match resume {
         Some(prefix) if !prefix.is_empty() => preflight_resume_version(root, prefix),
         _ if allow_new => Ok(()),
-        _ => squad_store::format_guard::check_directory_for_user(root).map_err(unavailable),
+        _ => squad_store::format_guard::check_directory_for_user(root)
+            .map_err(|error| format_failure(root, error)),
     }
 }
 pub fn select(root: &Path, resume: Option<&str>, interactive: bool) -> Result<Session, RoomError> {
