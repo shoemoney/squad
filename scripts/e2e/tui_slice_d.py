@@ -340,10 +340,23 @@ def unique_key_reference(r):
     saved={p.name:p.read_bytes() for p in r.results.glob('*.md')}
     def scan(global_keys):
         collected={}
+        previous=None
         for _ in range(30):
-            frame=r.tm('capture-pane','-p','-t','review')
-            match=re.search(r'(\d+)-(\d+) of (\d+) · (PgDn more|end)',frame)
-            assert match,frame
+            frame=''
+            match=None
+            def painted_page(_):
+                nonlocal frame,match
+                frame=r.tm('capture-pane','-p','-t','review')
+                match=re.search(r'(\d+)-(\d+) of (\d+) · (PgDn more|end)',frame)
+                if not match or int(match[1])==previous:
+                    return False
+                if previous is not None:
+                    return True
+                if global_keys:
+                    return any(line.strip(' │┃') in ('Global keys','Room key reference')
+                               for line in frame.splitlines())
+                return 'What can I do here?' in frame
+            r.wait(painted_page)
             first,last,total=map(int,match.group(1,2,3))
             for n,line in enumerate(frame.splitlines()[2:r.h-4]):
                 text=line.strip(' │┃')
@@ -351,8 +364,8 @@ def unique_key_reference(r):
                     key,action=text.split(': ',1)
                     if global_keys or key=='q':collected[first-1+n]=(key,action)
             if match[4]=='end':break
+            previous=first
             r.send('NPage',label='reference-page')
-            r.wait(lambda state:re.search(r'(\d+)-\d+ of',r.tm('capture-pane','-p','-t','review'))[1]!=str(first))
         else:raise AssertionError('Key reference did not reach its end')
         keys={}
         for key,action in collected.values():keys.setdefault(key,[]).append(action)
