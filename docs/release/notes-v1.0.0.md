@@ -1,8 +1,8 @@
-# Squad 1.0.0 — draft
+# Squad 1.0.0
 
-**Unreleased planning draft.** Installation instructions refer to published releases; this candidate is not yet published.
+Installation instructions refer to published releases; the installer and Homebrew install the latest stable release.
 
-This candidate improves setup, spending reviews, recovery and saved results since v0.9.0-beta.1.
+Squad 1.0.0 improves setup, spending reviews, recovery and saved results since v0.9.0-beta.1.
 
 ## 🔑 First run and setup
 

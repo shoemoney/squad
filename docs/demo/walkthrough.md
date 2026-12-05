@@ -8,7 +8,7 @@ answer needs current external facts. The fixture deliberately keeps some risks o
 ## Before you film
 
 - Use the exact binary in the slate: `squad --version`. The default installer
-  selects stable 0.8.0; the README's explicit beta line selects v0.9.0-beta.1.
+  selects the latest stable release; the rehearsal used the explicit v0.9.0-beta.1 pin.
 - Rehearse at **120×36** cells in a dark terminal; **100×30** is the checked
   minimum. Choose a readable font/crop on the recording display before the take.
 - Wait for **Saved to** or **PRD saved**, not “Saving result”, before advancing.
@@ -20,7 +20,7 @@ answer needs current external facts. The fixture deliberately keeps some risks o
   “Complete” describes the workflow, not a guarantee about its answer.
 - The daily budget strip truncates sub-cent amounts to cents. Use saved Run
   details for per-run cost. Updated builds' F8 shows **session** member totals
-  to six decimals; the published beta can show `n/a` there after contest work.
+  to six decimals; the v0.9.0-beta.1 build rehearsed here can show `n/a` there after contest work.
 - **n** keeps guidance at the expert offer. Ctrl+C with a draft can ask to
   discard; read the prompt, or Ctrl+U then Ctrl+C to clear an unwanted draft.
   Setup has its own **q Quit setup** confirmation.
@@ -152,8 +152,8 @@ Close on:
 curl -fsSL https://raw.githubusercontent.com/shoemoney/squad/main/install.sh | bash
 ```
 
-The default install line installs stable **0.8.0**. Use the README's explicit
-`--version v0.9.0-beta.1` beta line to offer the exact filmed version. Keep
+The default install line installs the latest stable release. Use an explicit
+`--version v0.9.0-beta.1` pin to offer the exact rehearsed (historical) version. Keep
 `squad --version` in the recording slate.
 
 ## Ninety-second cut

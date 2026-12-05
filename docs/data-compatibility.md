@@ -47,7 +47,7 @@ historical charge from that lost information. Such finalized legacy estimates co
 Conversation rows, queued work, open holds, daily totals and plan caps remain
 unchanged by this migration.
 
-The beta and schema-27 writers refuse schema-28 data at their store schema
+Schema-27 writers (including 0.9.0-beta.1) refuse schema-28 data at their store schema
 guards. This protects conversation and ledger writes, but is not a promise that
 opening an incompatible session changes no files: permissions, SQLite auxiliary
 files, locks, session-open metadata or the sessions index may change before that

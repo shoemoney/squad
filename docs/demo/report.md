@@ -26,7 +26,7 @@ Historical gate/capture receipts below describe their original source snapshots.
 | **Medium** | The chaos fixture’s long Nancy revision contains repetitive synthetic prose and many failure reasons. | Use the saved chain menus and PRD reader for the main take; cut immediately after Nancy admission instead of presenting its streaming body as model quality. |
 | **Low** | Sub-cent totals can round to $0.00 on the budget strip. | Show the saved tournament/Nancy Run details for the more precise per-run amount; identify fixture prices as synthetic. Pending and unknown are not actual zero spend. |
 | **Low** | Leaving the PRD reader can offer expert mode. | **n** keeps guidance. It is in the script; it is not a stuck run. |
-| **Low** | The installer follows the published channel, which may lag this beta. | Record the candidate version slate; show the install line without executing it during the take. |
+| **Low** | The installer follows the published stable channel, which differs from the rehearsed v0.9.0-beta.1. | Record the candidate version slate; show the install line without executing it during the take. |
 
 ## Delivered and checked
 
