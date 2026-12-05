@@ -376,6 +376,37 @@ impl App {
         }
         Ok(())
     }
+    pub(crate) fn checked_followup_source(
+        &self,
+        result: &ResultPlan,
+        action: Action,
+    ) -> Result<SavedFollowup, String> {
+        if let Some(source) = self.archived_forge_source(result, action) {
+            return Ok(source);
+        }
+        self.followup_preview(result, action)
+            .map(|(source, _)| source)
+    }
+
+    pub(crate) fn archived_forge_source(
+        &self,
+        result: &ResultPlan,
+        action: Action,
+    ) -> Option<SavedFollowup> {
+        if action != Action::Forge || result.kind != ContestKind::Tournament {
+            return None;
+        }
+        let snapshot = &self.session.snapshot;
+        let archived = snapshot.archived_tournament_entries.get(&result.id)?;
+        let mut source = source(result, action, &snapshot.context).ok()?;
+        self.apply_followup_overrides(action, &mut source);
+        // Core validates, loads and prices the original material from these identities.
+        archived
+            .values()
+            .any(|(_, id)| source.plan == Some(*id) || source.final_entries.contains(id))
+            .then_some(source)
+    }
+
     pub fn followup_preview(
         &self,
         result: &ResultPlan,

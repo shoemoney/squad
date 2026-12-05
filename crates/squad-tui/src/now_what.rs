@@ -1780,7 +1780,7 @@ impl App {
                 {
                     menu.unavailable.insert(index, reason);
                 }
-            } else if let Err(reason) = self.followup_preview(result, option.action) {
+            } else if let Err(reason) = self.checked_followup_source(result, option.action) {
                 menu.unavailable.insert(index, reason);
             }
             if let Some(reason) = self.now_what.unavailable_actions.get(&option.action) {
@@ -2310,7 +2310,7 @@ impl App {
                 self.dirty = true;
                 return;
             }
-            let preview = self.followup_preview(result, action);
+            let preview = self.checked_followup_source(result, action);
             if let Some(reason) = self.now_what.unavailable_actions.get(&action).cloned() {
                 self.show_followup_recovery(action, reason);
                 return;
@@ -2379,7 +2379,7 @@ impl App {
                 || action == Action::Rematch
                     && result_supports_stage_quote(self.now_what.result.as_ref().unwrap()))
                 && let Some(result) = &self.now_what.result
-                && let Ok((source, _)) = self.followup_preview(result, action)
+                && let Ok(source) = self.checked_followup_source(result, action)
             {
                 self.remember_prd_source(&source);
                 if let Err(error) = self.persist_plan_chains() {
@@ -2479,6 +2479,16 @@ impl App {
                                     }
                                 })
                         })
+                        .or_else(|| {
+                            let result = self.now_what.result.as_ref()?;
+                            let source = self.archived_forge_source(result, action)?;
+                            let entries = source.final_entries.len();
+                            let plan = source.plan.is_some_and(|id| !source.final_entries.contains(&id));
+                            let extra = if plan { " and the current best plan" } else { "" };
+                            let kind = if entries == 1 { "entry" } else { "entries" };
+                            let material = if source.summary { "extractive summaries of " } else { "" };
+                            Some(format!("Using: {material}all {entries} final {kind}{extra}"))
+                        })
                         .unwrap_or_else(|| "Using: the same prompt and models".into()),
                     if self.now_what.quote_pending { "Calculating likely and maximum cost…".into() } else { format!("Follow-up worst case: {estimate}") },
                     "The daily spending limit still applies.".into(),
@@ -2547,8 +2557,8 @@ impl App {
         }
         let result = self.now_what.result.as_ref().unwrap().clone();
         match self
-            .followup_preview(&result, action)
-            .map(|(source, _)| Request::FollowupStart {
+            .checked_followup_source(&result, action)
+            .map(|source| Request::FollowupStart {
                 request_id: EventId::new(),
                 source,
             }) {
