@@ -17,6 +17,7 @@ struct CatalogProxy {
     quote_log: std::sync::Arc<std::sync::Mutex<Option<std::path::PathBuf>>>,
     quote_seen_before_dispatch: std::sync::Arc<std::sync::Mutex<Vec<bool>>>,
     reject_tournament_judging: Arc<AtomicBool>,
+    reject_first_entrant: Arc<AtomicBool>,
     proxy_rejected_posts: Arc<AtomicUsize>,
 }
 impl Drop for CatalogProxy {
@@ -39,6 +40,8 @@ async fn full_catalog(server: &offline::OfflineServer, free: bool) -> CatalogPro
     let reject_tournament_judging = Arc::new(AtomicBool::new(false));
     let proxy_rejected_posts = Arc::new(AtomicUsize::new(0));
     let reject = reject_tournament_judging.clone();
+    let reject_first_entrant = Arc::new(AtomicBool::new(false));
+    let reject_draft = reject_first_entrant.clone();
     let rejected = proxy_rejected_posts.clone();
     let observed_log = quote_log.clone();
     let observations = quote_seen_before_dispatch.clone();
@@ -48,6 +51,7 @@ async fn full_catalog(server: &offline::OfflineServer, free: bool) -> CatalogPro
         let quote_log = observed_log.clone();
         let observations = observations.clone();
         let reject = reject.clone();
+        let reject_draft = reject_draft.clone();
         let rejected = rejected.clone();
         async move {
             let (parts, body) = request.into_parts();
@@ -72,11 +76,14 @@ async fn full_catalog(server: &offline::OfflineServer, free: bool) -> CatalogPro
                 observations.lock().unwrap().push(quoted);
             }
 
-            if path.ends_with("/chat/completions")
-                && reject.load(Ordering::SeqCst)
+            let judge_refusal = reject.load(Ordering::SeqCst)
                 && String::from_utf8_lossy(&body)
-                    .contains("Tournament prompt and anonymized answers")
-            {
+                    .contains("Tournament prompt and anonymized answers");
+            let entrant_refusal = reject_draft.load(Ordering::SeqCst)
+                && String::from_utf8_lossy(&body).contains("Tournament entry task: round 1.")
+                && serde_json::from_slice::<serde_json::Value>(&body)
+                    .is_ok_and(|body| body["model"] == "fixture/member0");
+            if path.ends_with("/chat/completions") && (judge_refusal || entrant_refusal) {
                 rejected.fetch_add(1, Ordering::SeqCst);
                 return Response::builder()
                     .status(502)
@@ -160,6 +167,7 @@ async fn full_catalog(server: &offline::OfflineServer, free: bool) -> CatalogPro
         quote_log,
         quote_seen_before_dispatch,
         reject_tournament_judging,
+        reject_first_entrant,
         proxy_rejected_posts,
     }
 }
@@ -265,7 +273,7 @@ async fn paid_plan_below_threshold_still_requires_both_flags() {
 }
 
 #[tokio::test]
-async fn unknown_tournament_requires_a_fresh_explicit_second_purchase() {
+async fn unknown_tournament_resume_stops_under_every_consent_mode() {
     let root = tempfile::tempdir().unwrap();
     let server = offline::OfflineServer::start_sized("happy", 0, 0, 6)
         .await
@@ -282,131 +290,208 @@ async fn unknown_tournament_requires_a_fresh_explicit_second_purchase() {
             .args(args);
         cmd
     };
-    let failed = run(&["Design a durable queue", "--yes", "--max-usd", "50000"])
-        .output()
-        .await
-        .unwrap();
-    assert!(!failed.status.success(), "{failed:?}");
+    let original = ["Design a durable queue", "--yes", "--max-usd", "50000"];
+    let failed = run(&original).output().await.unwrap();
+    assert_eq!(failed.status.code(), Some(8), "{failed:?}");
     let posted = proxy.proxy_rejected_posts.load(Ordering::SeqCst);
     assert!(posted > 0, "a judging request must reach the gateway");
     let count = server.chat_bodies().len();
     assert!(count > 0, "the original field must have run");
+    let path = saved_plan_path(root.path());
+    let cursor = std::fs::read(&path).unwrap();
+
+    fn assert_stopped(output: std::process::Output, path: &std::path::Path, cursor: &[u8]) {
+        let text = String::from_utf8_lossy(&output.stdout);
+        assert_eq!(output.status.code(), Some(8), "{text}");
+        for expected in [
+            "outcome unknown",
+            "Possible charge up to $",
+            "squad run plan --start-over",
+            "squad -r send '@all $tournament",
+        ] {
+            assert!(text.contains(expected), "{text}");
+        }
+        assert_eq!(std::fs::read(path).unwrap(), cursor);
+    }
+
     for flags in [
-        vec![],
-        vec!["--yes"],
-        vec!["--max-usd", "50000"],
-        vec!["--yes", "--max-usd", "50000"],
+        original.as_slice(),
+        &[],
+        &["--yes"],
+        &["--max-usd", "50000"],
+        &["--yes", "--max-usd", "0"],
+        &["--yes-paid", "--max-usd", "50000"],
+        &["--yes", "--max-usd", "50001"],
     ] {
-        let refused = run(&flags).output().await.unwrap();
-        let text = String::from_utf8_lossy(&refused.stdout);
-        assert_eq!(refused.status.code(), Some(8), "{text}");
-        assert!(
-            text.contains("outcome unknown")
-                && text.contains("Possible charge up to $")
-                && text.contains("--yes --max-usd 50000.000000 --retry-unknown"),
-            "{text}"
-        );
+        assert_stopped(run(flags).output().await.unwrap(), &path, &cursor);
         assert_eq!(server.chat_bodies().len(), count);
         assert_eq!(proxy.proxy_rejected_posts.load(Ordering::SeqCst), posted);
     }
-    let session = saved_plan_path(root.path());
-    let cursor = std::fs::read(&session).unwrap();
-    let db = rusqlite::Connection::open(session.with_file_name("squad.db")).unwrap();
-    let purchased_tournaments = || {
-        db.query_row(
-            "SELECT COUNT(DISTINCT w.contest_id) FROM work w JOIN contests c USING(contest_id)
-             WHERE c.kind='tournament' AND w.attempt>0",
-            [],
-            |row| row.get::<_, i64>(0),
-        )
-        .unwrap()
-    };
-    assert_eq!(purchased_tournaments(), 1);
-    let work: String = db
-        .query_row(
-            "SELECT work_id FROM work WHERE status='completed' LIMIT 1",
-            [],
-            |row| row.get(0),
-        )
-        .unwrap();
-    db.execute(
-        "UPDATE work SET status='queued',runnable=0 WHERE work_id=?1",
-        [&work],
-    )
-    .unwrap();
-    let busy = run(&["--yes", "--max-usd", "50000", "--retry-unknown"])
-        .output()
-        .await
-        .unwrap();
-    assert_eq!(busy.status.code(), Some(8), "{busy:?}");
-    assert_eq!(
-        std::fs::read(&session).unwrap(),
-        cursor,
-        "queued work must fence replacement"
-    );
-    assert_eq!(server.chat_bodies().len(), count);
-    assert_eq!(proxy.proxy_rejected_posts.load(Ordering::SeqCst), posted);
-    db.execute(
-        "UPDATE work SET status='completed' WHERE work_id=?1",
-        [&work],
-    )
-    .unwrap();
 
-    let too_small = run(&["--yes", "--max-usd", "0", "--retry-unknown"])
-        .output()
-        .await
-        .unwrap();
-    assert_eq!(too_small.status.code(), Some(6), "{too_small:?}");
+    // Older cursors could allocate a fresh ID before approval. That
+    // provisional entry must never hide the uncertain predecessor.
+    let mut old_cursor: serde_json::Value = serde_json::from_slice(&cursor).unwrap();
+    old_cursor["steps"]
+        .as_array_mut()
+        .unwrap()
+        .push(serde_json::json!({
+            "stage": 0, "id": squad_protocol::EventId::new(), "authorized": null,
+        }));
+    let old_cursor = serde_json::to_vec(&old_cursor).unwrap();
+    std::fs::write(&path, &old_cursor).unwrap();
+    assert_stopped(run(&original).output().await.unwrap(), &path, &old_cursor);
     assert_eq!(server.chat_bodies().len(), count);
     assert_eq!(proxy.proxy_rejected_posts.load(Ordering::SeqCst), posted);
-    proxy
-        .reject_tournament_judging
-        .store(false, Ordering::SeqCst);
-    let resumed = run(&["--yes", "--max-usd", "50000", "--retry-unknown"])
-        .output()
+    std::fs::write(&path, &cursor).unwrap();
+
+    #[cfg(unix)]
+    {
+        // Interrupt before state inspection and again when the stdout pipe
+        // blocks delivery of the refusal. Neither boundary can arm a retry.
+        let configured = run(&original);
+        let script = r#"
+import os, signal, subprocess, sys, time
+command = sys.argv[2:]
+if sys.argv[1] == 'startup':
+    p = subprocess.Popen(command, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    p.send_signal(signal.SIGKILL)
+    assert p.wait(timeout=10) == -signal.SIGKILL
+else:
+    reader, writer = os.pipe()
+    os.set_blocking(writer, False)
+    try:
+        while True:
+            os.write(writer, b'x' * 4096)
+    except BlockingIOError:
+        pass
+    os.set_blocking(writer, True)
+    p = subprocess.Popen(command, stdout=writer, stderr=subprocess.DEVNULL)
+    os.close(writer)
+    try:
+        time.sleep(1)
+        assert p.poll() is None
+        p.send_signal(signal.SIGKILL)
+        assert p.wait(timeout=10) == -signal.SIGKILL
+    finally:
+        os.close(reader)
+        if p.poll() is None:
+            p.kill()
+            p.wait()
+"#;
+        for milestone in ["startup", "report"] {
+            let killed = tokio::process::Command::new("python3")
+                .env_clear()
+                .envs(
+                    configured
+                        .as_std()
+                        .get_envs()
+                        .filter_map(|(key, value)| value.map(|v| (key, v))),
+                )
+                .current_dir(root.path())
+                .args(["-c", script, milestone, env!("CARGO_BIN_EXE_squad")])
+                .args(configured.as_std().get_args())
+                .output()
+                .await
+                .unwrap();
+            assert!(killed.status.success(), "{killed:?}");
+            assert_stopped(run(&original).output().await.unwrap(), &path, &cursor);
+            assert_eq!(server.chat_bodies().len(), count);
+            assert_eq!(proxy.proxy_rejected_posts.load(Ordering::SeqCst), posted);
+        }
+    }
+}
+
+#[tokio::test]
+async fn completed_tournament_discloses_unsettled_entrant_in_the_same_invocation() {
+    let server = offline::OfflineServer::start_sized("happy", 0, 0, 6)
         .await
         .unwrap();
-    let text = String::from_utf8_lossy(&resumed.stdout);
-    assert!(resumed.status.success(), "{text}");
-    assert!(
-        text.contains("This is a second purchase with a fresh stage quote"),
-        "{text}"
-    );
-    assert!(text.contains("plan.saved"), "{text}");
-    let stages = text
-        .lines()
-        .filter_map(|line| serde_json::from_str::<serde_json::Value>(line).ok())
-        .collect::<Vec<_>>();
-    assert_eq!(
-        stages
-            .iter()
-            .filter(|record| record["type"] == "plan.second_purchase")
-            .count(),
-        1
-    );
-    assert_eq!(
-        stages
-            .iter()
-            .filter(|record| record["type"] == "plan.stage" && record["stage"] == "tournament")
-            .count(),
-        1
-    );
-    assert!(server.chat_bodies().len() > count);
-    assert_eq!(purchased_tournaments(), 2);
-    assert_eq!(proxy.proxy_rejected_posts.load(Ordering::SeqCst), posted);
-    let after = server.chat_bodies().len();
-    let finished = run(&["--yes", "--max-usd", "50000"])
-        .output()
-        .await
+    let proxy = full_catalog(&server, false).await;
+    let run = |root: &std::path::Path, cap: &str, json: bool| {
+        let mut cmd = command(root, &server);
+        cmd.env("OPENROUTER_BASE_URL", &proxy.base)
+            .env("SQUAD_DAILY_MAX_USD", "50000")
+            .args([
+                "run",
+                "plan",
+                "Design a durable queue",
+                "--yes",
+                "--max-usd",
+                cap,
+            ]);
+        if json {
+            cmd.arg("--json");
+        }
+        cmd
+    };
+
+    let probe = tempfile::tempdir().unwrap();
+    let seed = run(probe.path(), "0", true).output().await.unwrap();
+    assert_eq!(seed.status.code(), Some(6), "{seed:?}");
+    let quote = serde_json::Deserializer::from_slice(&seed.stdout)
+        .into_iter::<serde_json::Value>()
+        .map(Result::unwrap)
+        .find(|record| record["type"] == "cost.quote")
         .unwrap();
-    assert!(finished.status.success(), "{finished:?}");
-    let text = String::from_utf8_lossy(&finished.stdout);
-    assert!(
-        text.contains("plan.possible_charge") && text.contains("Possible charge up to $"),
-        "{text}"
-    );
-    assert_eq!(purchased_tournaments(), 2);
-    assert_eq!(server.chat_bodies().len(), after);
+    let cap = (quote["worstCaseUsd"].as_f64().unwrap() + 0.10).to_string();
+    proxy.reject_first_entrant.store(true, Ordering::SeqCst);
+
+    for json in [true, false] {
+        let root = tempfile::tempdir().unwrap();
+        let before = proxy.proxy_rejected_posts.load(Ordering::SeqCst);
+        let output = run(root.path(), &cap, json).output().await.unwrap();
+        assert_eq!(output.status.code(), Some(6), "{output:?}");
+        assert!(proxy.proxy_rejected_posts.load(Ordering::SeqCst) > before);
+        if json {
+            let records = serde_json::Deserializer::from_slice(&output.stdout)
+                .into_iter::<serde_json::Value>()
+                .collect::<Result<Vec<_>, _>>()
+                .unwrap();
+            let notice = records
+                .iter()
+                .position(|record| record["type"] == "plan.possible_charge")
+                .unwrap();
+            let attack = records
+                .iter()
+                .position(|record| record["type"] == "plan.stage" && record["stage"] == "attack")
+                .unwrap();
+            assert!(notice < attack);
+            assert_eq!(records[notice]["stage"], "tournament");
+            assert!(
+                records[notice]["possibleChargeUsd"]
+                    .as_f64()
+                    .is_some_and(|amount| amount > 0.0)
+            );
+        } else {
+            let text = String::from_utf8_lossy(&output.stderr);
+            assert!(
+                text.contains("Possible charge up to $")
+                    && text.contains("The completed Tournament stage was retained."),
+                "{text}"
+            );
+        }
+        let db =
+            rusqlite::Connection::open(saved_plan_path(root.path()).with_file_name("squad.db"))
+                .unwrap();
+        assert_eq!(
+            db.query_row(
+                "SELECT COUNT(*) FROM events WHERE kind='tournament.champion'",
+                [],
+                |row| row.get::<_, i64>(0)
+            )
+            .unwrap(),
+            1
+        );
+        assert_eq!(
+            db.query_row(
+                "SELECT COUNT(*) FROM contests WHERE kind='blow_it_up'",
+                [],
+                |row| row.get::<_, i64>(0)
+            )
+            .unwrap(),
+            0
+        );
+    }
 }
 
 #[tokio::test]
@@ -618,6 +703,22 @@ async fn completed_plan_resumes_without_repeating_any_provider_request() {
         cmd
     };
 
+    let database = path.with_file_name("squad.db");
+    let checkpoint = root.path().join("completed.sqlite");
+    rusqlite::Connection::open(&database)
+        .unwrap()
+        .execute("VACUUM INTO ?1", [checkpoint.to_str().unwrap()])
+        .unwrap();
+    let restore = || {
+        // Each case changes the cursor and can leave a live, unapproved
+        // preflight. Restore both parts of the completed session.
+        rusqlite::Connection::open(&database)
+            .unwrap()
+            .execute_batch("PRAGMA wal_checkpoint(TRUNCATE)")
+            .unwrap();
+        std::fs::copy(&checkpoint, &database).unwrap();
+    };
+
     // Each resumed stage is independently gated. Retaining a cap in the
     // journal cannot supply a missing --max-usd flag.
     for (stage, title) in ["Blow it up", "Patch", "Negative Nancy", "PRD"]
@@ -630,6 +731,7 @@ async fn completed_plan_resumes_without_repeating_any_provider_request() {
             ["--json", "--max-usd", "50000"].as_slice(),
             ["--json", "--yes"].as_slice(),
         ] {
+            restore();
             std::fs::write(&path, serde_json::to_vec(&cursor).unwrap()).unwrap();
             let refused = resume(flags).output().await.unwrap();
             assert_eq!(refused.status.code(), Some(8), "{title}: {refused:?}");
@@ -645,6 +747,7 @@ async fn completed_plan_resumes_without_repeating_any_provider_request() {
             );
         }
     }
+    restore();
     std::fs::write(&path, &original).unwrap();
 
     let db = rusqlite::Connection::open(path.with_file_name("squad.db")).unwrap();
@@ -662,18 +765,22 @@ async fn completed_plan_resumes_without_repeating_any_provider_request() {
         1
     );
     let resumed = resume(&["--json"]).output().await.unwrap();
-    assert!(resumed.status.success(), "{resumed:?}");
-    let notice = serde_json::Deserializer::from_slice(&resumed.stdout)
-        .into_iter::<serde_json::Value>()
-        .map(Result::unwrap)
-        .find(|record| record["type"] == "plan.possible_charge")
-        .expect("a completed Tournament discloses its unresolved charge");
-    assert_eq!(notice["stage"], "tournament");
-    assert_eq!(notice["possibleChargeUsd"], 0.123456);
+    assert_eq!(resumed.status.code(), Some(8), "{resumed:?}");
+    let text = String::from_utf8_lossy(&resumed.stdout);
+    assert!(
+        text.contains("Possible charge up to $0.123456")
+            && text.contains("Planning stopped during Tournament"),
+        "{text}"
+    );
     let human = resume(&[]).output().await.unwrap();
-    assert!(human.status.success(), "{human:?}");
+    assert_eq!(human.status.code(), Some(8), "{human:?}");
     assert!(String::from_utf8_lossy(&human.stderr).contains("Possible charge up to $0.123456"));
     assert_eq!(server.chat_bodies().len(), count);
+    db.execute(
+        "DELETE FROM admission_starts WHERE start_id='test-unknown'",
+        [],
+    )
+    .unwrap();
 
     // Restore the first four committed stages and put a pending Question
     // receipt at the PRD cursor, as on a resume at the review boundary.
@@ -741,7 +848,7 @@ async fn completed_plan_resumes_without_repeating_any_provider_request() {
     )
     .unwrap();
     let before = std::fs::read(&path).unwrap();
-    let unreadable = resume(&["--json", "--yes", "--max-usd", "50000", "--retry-unknown"])
+    let unreadable = resume(&["--json", "--yes", "--max-usd", "50000"])
         .output()
         .await
         .unwrap();

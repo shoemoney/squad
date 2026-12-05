@@ -265,13 +265,15 @@ async fn free_chain_skips_all_prompts_with_zero_cap() {
 
 #[cfg(unix)]
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
-async fn actual_terminal_enter_declines_without_provider_post() {
+async fn funded_text_terminal_still_prompts_before_any_provider_post() {
     let root = tempfile::tempdir().unwrap();
     let server = offline::OfflineServer::start_sized("happy", 0, 0, 3)
         .await
         .unwrap();
     let base = server.base_url.clone();
     let home = root.path().to_owned();
+    let server = std::sync::Arc::new(server);
+    let observed = server.clone();
     let transcript = tokio::task::spawn_blocking(move || {
         use std::io::{Read, Write};
         use std::time::{Duration, Instant};
@@ -339,6 +341,20 @@ async fn actual_terminal_enter_declines_without_provider_post() {
                 transcript.push_str(&String::from_utf8_lossy(&bytes));
             }
             if !answered && transcript.contains("[y/N]") {
+                let ceiling: f64 = transcript
+                    .split_once("Stage worst case: $")
+                    .unwrap()
+                    .1
+                    .split_ascii_whitespace()
+                    .next()
+                    .unwrap()
+                    .parse()
+                    .unwrap();
+                assert!(ceiling > 0.0 && ceiling <= 200.0, "{transcript}");
+                assert!(
+                    observed.chat_bodies().is_empty(),
+                    "the quote must precede all requests"
+                );
                 writer.write_all(b"\n").unwrap();
                 writer.flush().unwrap();
                 answered = true;

@@ -22,7 +22,7 @@ Budgeted `send --max-usd N` and `run plan` open with provider dispatch held and 
 
 When an exact contest review is refused, stops for approval or you cancel from the prompt, Squad keeps a private draft in the session. The recovery command keeps the original spending ceiling and options. Without a ceiling or a completed quote, replay asks for approval again. If there was no caller ceiling and a quote was shown, the command approves a fresh quote up to the displayed maximum. Quiet text mode prints the amount before the approval command on stderr. Paths in recovery commands keep their original characters. JSON includes the draft path and command in a `contest.draft.saved` record. The approval refusal uses exit 8.
 
-`run plan` saves a private atomic `cli-plan.json` beside the session database before dispatch. Rerun `squad -r run plan` with the same data directory to continue the next unfinished stage; a saved ceiling persists. Completed stages are read from committed session events. A completed job exports its PRD without new calls. `--start-over` requires a goal and creates a new session, keeping the old job. Changed prices, provider, roster, prompts or room settings require a new reviewed job. Interrupted calls retain conservative liability until their receipts are known. A completed stage with unsettled requests shows the possible charge on resume. To explicitly authorize one second purchase after an unknown outcome, use `squad -r run plan --yes --max-usd <new-total-cap> --retry-unknown` with the same data directory. The cap must cover both the retained allowances and the new quote. The plan shows a replay command and exits 8 when this separate approval is missing. `cost.quote` reports a versioned bound (`worstCaseUsd`, `requiredUsd`, `maxUsd`); `plan.stage` names the stage and resume status.
+`run plan` saves a private atomic `cli-plan.json` beside the session database before dispatch. Rerun `squad -r run plan` with the same data directory to continue the next unfinished stage; a saved ceiling persists. Completed stages are read from committed session events. A completed job exports its PRD without new calls. `--start-over` requires a goal and creates a new session, keeping the old job. Changed prices, provider, roster, prompts or room settings require a new reviewed job. Interrupted calls retain conservative liability until their receipts are known. If a stage finishes with an unsettled request during the current invocation, the plan reports the possible charge. A later resume with an unknown outcome or any unsettled provider request stops before dispatch, reports the possible charge, and exits 8. To buy new work, start a separate chain with `squad run plan --start-over '<goal>'` or submit the individual stage from a terminal using `squad -r send '<stage command and saved material>'` for its own quote and consent. A saved plan never purchases a stage again. `cost.quote` reports a versioned bound (`worstCaseUsd`, `requiredUsd`, `maxUsd`); `plan.stage` names the stage and resume status.
 
 `squad ping` and `squad send /ping` use the ordinary confirmation threshold (`SQUAD_CONFIRM_USD`). A paid Ping above that threshold prints its exact maximum and exits 8 without starting a check. Repeat with `squad ping --yes` to approve one fresh quote. Free and below-threshold checks run without review. A Ping quote belongs to the open room.
 
@@ -224,14 +224,13 @@ Options:
       --yes-paid               Legacy option. Use --yes with --max-usd to approve paid plan stages
       --quiet                  Suppress human command output and progress (JSON results remain available)
       --yes                    Approve paid stages headlessly with --max-usd (terminals still prompt)
-      --retry-unknown          Authorize one second purchase after an unknown outcome, with --yes and --max-usd
+      --start-over             Start a new chain in a new session, retaining the previous job and its results
       --theme <THEME>          Colour theme (default: configured theme or automatic; see squad theme list)
       --expert                 Use compact decision menus (default: saved preference)
-      --start-over             Start a new chain in a new session, retaining the previous job and its results
       --file <FILE>            Read the goal from a UTF-8 file; - reads stdin (default: goal argument)
       --guided                 Show guided decision menus (default: saved preference)
-      --no-ping                Skip startup reachability requests (default: configured ping policy) [alias: --skip-ping]
   -o, --output <OUTPUT>        Output file ending in -prd.md (default: saved result path)
+      --no-ping                Skip startup reachability requests (default: configured ping policy) [alias: --skip-ping]
       --ping                   Check every model even if it passed recently (default: reuse recent checks) [alias: --force-ping]
   -r, --resume [<session-id>]  Resume the newest session, or use -r <id> / --resume <id> for a UUID or unique prefix
       --env-file <path>        Load this environment file (default: project .env, then user config)
@@ -241,6 +240,8 @@ Options:
       --no-catalog-update      Disable catalog network requests (also SQUAD_CATALOG=off in config or environment)
   -h, --help                   Print help
   -V, --version                Print version
+
+Resume exits 8 on an unknown outcome or unsettled provider request. Start a new plan with --start-over or use squad send for a fresh quote of the individual stage.
 
 Examples:
   squad run plan 'Build a task service' -o service-prd.md

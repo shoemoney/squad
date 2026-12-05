@@ -265,12 +265,7 @@ async fn request(
     }
     let mut completed = Vec::new();
     for n in 0..stage {
-        let step = job
-            .steps
-            .iter()
-            .rev()
-            .find(|s| s.stage == n)
-            .ok_or_else(cost::unknown)?;
+        let step = job.steps.get(n).ok_or_else(cost::unknown)?;
         completed.push(scoped(checked_state(room).await?, step.id));
     }
     let question = latest(&completed[0], "user.message", None)?;
@@ -397,7 +392,7 @@ async fn possible_charge(room: &DeferredRoom, step: &Step) -> Result<Option<u64>
 
 fn unknown_charge_message(amount: u64) -> String {
     if amount == 0 {
-        "Previous outcome unknown. The saved ledger has no positive amount for the possible charge."
+        "Previous outcome unknown. The saved ledger shows $0.000000 held for the possible charge."
             .into()
     } else {
         format!(
@@ -413,11 +408,10 @@ fn show_charge_notice(
     stage: usize,
     amount: u64,
     notice: &str,
-    kind: &str,
 ) -> Result<(), RoomError> {
     if output.json {
         output
-            .record(json!({"type":kind,"stage":NAMES[stage],
+            .record(json!({"type":"plan.possible_charge","stage":NAMES[stage],
             "possibleChargeUsd":amount as f64 / 1_000_000.0,"message":notice}))
             .map_err(io_error)?;
         output.stdout.flush().map_err(io_error)?;
@@ -499,7 +493,7 @@ async fn review_stage(
             .or_else(|| cost::replay_ceiling(maximum));
         let replay = replay_cap.map_or_else(
             || "Choose a cap that covers the shown maximum and run squad run plan --yes --max-usd <cap>.".to_owned(),
-            |cap| replay_command(consent.args, &cap, false),
+            |cap| replay_command(consent.args, &cap),
         );
         return Err(failure(
             ErrorCode::COST_EXCEEDED_APPROVAL,
@@ -527,7 +521,7 @@ fn check_allowance(maximum: u64, remaining: Option<u64>) -> Result<(), RoomError
 fn shell_word(value: &str) -> String {
     format!("'{}'", value.replace('\'', "'\"'\"'"))
 }
-fn replay_command(args: &Plan, cap: &str, retry_unknown: bool) -> String {
+fn replay_command(args: &Plan, cap: &str) -> String {
     let invocation: Vec<String> = std::env::args().skip(1).collect();
     let mut globals = Vec::new();
     if let Some(run) = invocation
@@ -589,9 +583,6 @@ fn replay_command(args: &Plan, cap: &str, retry_unknown: bool) -> String {
         "{prefix} run plan {} --yes --max-usd {cap}",
         shell_word(&args.goal)
     );
-    if retry_unknown {
-        command.push_str(" --retry-unknown");
-    }
     if let Some(path) = &args.output {
         command.push_str(&format!(
             " --output {}",
@@ -661,7 +652,6 @@ async fn review_question(
             RequestResult::Accepted { .. } => {
                 let ids = room.gate.owned(&room.room, review.run_id).await?;
                 room.gate.allow(Some(&ids));
-                wait(&room.room, review.run_id).await?;
                 return Ok(None);
             }
             RequestResult::PendingConfirmation {
@@ -727,22 +717,62 @@ fn verify_state(state: &crate::adapter::State) -> Result<(), RoomError> {
     Ok(())
 }
 
-async fn retry_replay(
+fn stop_plan(stage: usize, error: RoomError) -> PlanFailure {
+    let material = match stage {
+        0 => "@all $tournament paste the original brief",
+        1 => "@all $blow_it_up paste the saved plan",
+        2 => "@member revise the saved plan using the attack findings",
+        3 => "@all $negative_nancy paste the revised plan",
+        _ => "@all $bass_ackwards_prd paste the desired end result",
+    };
+    let hand = shell_word(material);
+    stage_failure(
+        STAGE_TITLES[stage],
+        failure(
+            error.code,
+            &format!(
+                "{} [1] Inspect the saved results and charges (recommended): squad -r export room --json. [2] Start a separate plan: squad run plan --start-over '<goal>'. [3] In a terminal, run only this stage with a fresh quote: squad -r send {hand} --max-usd '<USD cap>'. Use the same data directory and replace the sample material, member and USD cap with your reviewed inputs. [4] Stop and keep saved results.",
+                error.message
+            ),
+        ),
+    )
+}
+
+async fn finish_stage(
     room: &DeferredRoom,
-    job: &Job,
+    output: &mut Output<'_>,
     step: &Step,
-    args: &Plan,
-) -> Result<String, RoomError> {
-    let mut required = step.authorized.unwrap_or(0.0);
-    for prior in &job.steps {
-        required += liability(room, prior).await?;
+) -> Result<(), PlanFailure> {
+    let result = wait(&room.room, step.id).await;
+    if result
+        .as_ref()
+        .is_err_and(|error| error.code == ErrorCode::DATA_DIR_NOT_WRITABLE)
+    {
+        return result
+            .map(|_| ())
+            .map_err(|error| stage_failure(STAGE_TITLES[step.stage], error));
     }
-    let cap = required
-        .max(args.max_usd.unwrap_or(0.0))
-        .max(job.max_usd.unwrap_or(0.0));
-    let cap = squad_core::admission::upper_bound_from_usd(cap).map_err(|_| cost::unknown())?;
-    let cap = cost::replay_ceiling(cap).ok_or_else(cost::unknown)?;
-    Ok(replay_command(args, &cap, true))
+    let possible = possible_charge(room, step).await?;
+    match (result, possible) {
+        (Ok(_), Some(amount)) => {
+            let message = format!(
+                "{} The completed {} stage was retained.",
+                unknown_charge_message(amount),
+                STAGE_TITLES[step.stage]
+            );
+            show_charge_notice(output, step.stage, amount, &message)?;
+            Ok(())
+        }
+        (Ok(_), None) => Ok(()),
+        (Err(_), Some(amount)) => Err(stop_plan(
+            step.stage,
+            failure(
+                ErrorCode::COST_EXCEEDED_APPROVAL,
+                &unknown_charge_message(amount),
+            ),
+        )),
+        (Err(error), None) => Err(stage_failure(STAGE_TITLES[step.stage], error)),
+    }
 }
 
 async fn execute(
@@ -799,110 +829,54 @@ async fn execute(
             "A different plan is saved. Resume (recommended): squad run plan with no goal. Start over: squad run plan --start-over '<new goal>'. Cancel: retain both inputs.",
         ).into());
     }
+    // Inspect every saved cursor before changing the journal or opening the
+    // dispatch gate. This includes predecessors written by older builds.
+    for step in &job.steps {
+        if let Some(amount) = possible_charge(room, step).await? {
+            return Err(stop_plan(
+                step.stage,
+                failure(
+                    ErrorCode::COST_EXCEEDED_APPROVAL,
+                    &unknown_charge_message(amount),
+                ),
+            ));
+        }
+    }
+    if job
+        .steps
+        .iter()
+        .enumerate()
+        .any(|(stage, step)| step.stage != stage)
+    {
+        return Err(failure(
+            ErrorCode::CONFIG_INVALID,
+            "The saved plan contains a repeated or out-of-order stage. Inspect saved results (recommended): squad -r export room. Start a separate plan: squad run plan --start-over '<goal>'. Cancel: keep the saved plan.",
+        ).into());
+    }
     job.max_usd = match (job.max_usd, args.max_usd) {
         (Some(saved), Some(requested)) => Some(saved.min(requested)),
         (saved, requested) => saved.or(requested),
     };
     consent.max_usd = job.max_usd;
-    save(&path, &job)?;
     let mut question_approval = args.yes && args.max_usd.is_some();
-    let mut second_purchase_available = args.retry_unknown && args.yes && args.max_usd.is_some();
     let mut stage = 0;
     while stage < 5 {
         room.gate.hold();
-        let existing = job.steps.iter().rposition(|s| s.stage == stage);
+        let existing = job.steps.get(stage).map(|_| stage);
         let state = checked_state(&room.room)
             .await
             .map_err(|error| stage_failure(STAGE_TITLES[stage], error))?;
-        let mut stage_cap = job.max_usd;
+        let stage_cap = job.max_usd;
         if let Some(i) = existing {
             let id = job.steps[i].id;
             let progress = RoomHandle::progress(&state, id);
-            let current_unknown = possible_charge(room, &job.steps[i]).await?;
-            // A durable cursor may exist before its first room event.
-            if progress == Progress::Succeeded
-                && !crate::causal::related(&state.events, id).is_empty()
-            {
-                let mut possible = current_unknown;
-                for prior in job.steps[..i].iter().filter(|step| step.stage == stage) {
-                    if let Some(amount) = possible_charge(room, prior).await? {
-                        possible = Some(
-                            possible
-                                .unwrap_or(0)
-                                .checked_add(amount)
-                                .ok_or_else(cost::unknown)?,
-                        );
-                    }
-                }
-                if let Some(amount) = possible {
-                    let message = format!(
-                        "{} Completed stage {} was retained.",
-                        unknown_charge_message(amount),
-                        STAGE_TITLES[stage]
-                    );
-                    show_charge_notice(output, stage, amount, &message, "plan.possible_charge")?;
-                }
+            let has_saved_events = !crate::causal::related(&state.events, id).is_empty();
+            if progress == Progress::Succeeded && has_saved_events {
                 stage += 1;
                 continue;
             }
-            let mut unknown = current_unknown;
-            let mut uncertain_step = &job.steps[i];
-            if unknown.is_none() && job.steps[i].authorized.is_none() {
-                for prior in job.steps[..i]
-                    .iter()
-                    .rev()
-                    .filter(|step| step.stage == stage)
-                {
-                    unknown = possible_charge(room, prior).await?;
-                    if unknown.is_some() {
-                        uncertain_step = prior;
-                        break;
-                    }
-                    if prior.authorized.is_some() {
-                        break;
-                    }
-                }
-            }
-            if let Some(amount) = unknown {
-                let message = unknown_charge_message(amount);
-                if !second_purchase_available {
-                    let replay = retry_replay(room, &job, uncertain_step, args).await?;
-                    return Err(stage_failure(
-                        STAGE_TITLES[stage],
-                        failure(
-                            ErrorCode::COST_EXCEEDED_APPROVAL,
-                            &format!(
-                                "{message} Inspect saved charges (recommended): squad -r export room --json. Review and approve a second purchase with the new quote and retained allowance: {replay}. Cancel: retain saved work."
-                            ),
-                        ),
-                    ));
-                }
-                if current_unknown.is_some() && progress != Progress::Failed {
-                    return Err(stage_failure(
-                        STAGE_TITLES[stage],
-                        failure(
-                            ErrorCode::COST_EXCEEDED_APPROVAL,
-                            &format!(
-                                "{message} Stop the active stage in the saved room before approving a second purchase. Inspect or stop: squad --resume. Cancel: retain saved work."
-                            ),
-                        ),
-                    ));
-                }
-                if progress == Progress::Failed {
-                    room.gate
-                        .require_terminal_plan_stage(&state, id)
-                        .map_err(|error| stage_failure(STAGE_TITLES[stage], error))?;
-                }
-                second_purchase_available = false;
-                stage_cap = args.max_usd;
-                let message =
-                    format!("{message} This is a second purchase with a fresh stage quote.");
-                show_charge_notice(output, stage, amount, &message, "plan.second_purchase")?;
-            }
-            if progress == Progress::Failed && unknown.is_none() {
-                room.gate
-                    .require_terminal_plan_stage(&state, id)
-                    .map_err(|error| stage_failure(STAGE_TITLES[stage], error))?;
+            if progress == Progress::Failed {
+                return Err(stop_plan(stage, step_failure(&state, id)));
             }
             if let Some(review) =
                 state
@@ -933,6 +907,7 @@ async fn execute(
                 {
                     return Ok(code);
                 }
+                finish_stage(room, output, &job.steps[i]).await?;
                 stage += 1;
                 continue;
             }
@@ -952,8 +927,6 @@ async fn execute(
                 "Another request has unfinished work. Finish or stop it (recommended): squad -r send /stop. Start a separate plan: squad run plan --start-over '<goal>'. Cancel: keep this job paused.",
             ).into());
         }
-        let existing =
-            existing.filter(|i| RoomHandle::progress(&state, job.steps[*i].id) != Progress::Failed);
         let index = if let Some(i) = existing {
             i
         } else {
@@ -1036,6 +1009,7 @@ async fn execute(
             {
                 return Ok(code);
             }
+            finish_stage(room, output, &job.steps[index]).await?;
             stage += 1;
             continue;
         }
@@ -1078,25 +1052,9 @@ async fn execute(
         cost::show(output, STAGE_TITLES[stage], shown, shown, stage_cap)?;
         output.stdout.flush().map_err(io_error)?;
         let decision = review_stage(consent, output, STAGE_TITLES[stage], remaining, maximum).await;
-        if decision.is_err() {
-            if job.steps[index].authorized.is_none() {
-                if let Some(p) = p {
-                    let _ = cost::resolve(&room.room, &p, false).await;
-                } else if !has_events {
-                    let _ = room
-                        .room
-                        .submit_commit_only(Request::Stop {
-                            request_id: EventId::new(),
-                            target: None,
-                        })
-                        .await;
-                }
-            }
-            save(&path, &job)?;
-            return decision
-                .map_err(|error| stage_failure(STAGE_TITLES[stage], error))
-                .map(|()| 0);
-        }
+        // Keep an unapproved preflight attached to this cursor. Canceling
+        // it would require creating a new stage just to review the same work.
+        decision.map_err(|error| stage_failure(STAGE_TITLES[stage], error))?;
         if let Some(source) = patch_source
             && quote_followup(room, source).await? != usd
         {
@@ -1118,18 +1076,10 @@ async fn execute(
         }
         let ids = room.gate.owned(&room.room, id).await?;
         room.gate.allow(Some(&ids));
-        wait(&room.room, id)
-            .await
-            .map_err(|error| stage_failure(STAGE_TITLES[stage], error))?;
+        finish_stage(room, output, &job.steps[index]).await?;
         stage += 1;
     }
-    let id = job
-        .steps
-        .iter()
-        .rev()
-        .find(|s| s.stage == 4)
-        .ok_or_else(cost::unknown)?
-        .id;
+    let id = job.steps.get(4).ok_or_else(cost::unknown)?.id;
     let state = scoped(checked_state(&room.room).await?, id);
     let id = latest(&state, "contest.artifact", Some("bass_ackwards_prd.report"))?;
     let body = state

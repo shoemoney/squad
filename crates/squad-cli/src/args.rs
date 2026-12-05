@@ -1097,7 +1097,7 @@ fn parse_budget(value: &str) -> Result<f64, String> {
 pub enum RunCommand {
     /// Draft, critique and revise a plan, then save a product requirements document
     #[command(
-        after_help = "Examples:\n  squad run plan 'Build a task service' -o service-prd.md\n  squad run plan --file goal.txt --json"
+        after_help = "Resume exits 8 on an unknown outcome or unsettled provider request. Start a new plan with --start-over or use squad send for a fresh quote of the individual stage.\n\nExamples:\n  squad run plan 'Build a task service' -o service-prd.md\n  squad run plan --file goal.txt --json"
     )]
     Plan(Plan),
 }
@@ -1112,9 +1112,6 @@ pub struct Plan {
     /// Approve paid stages headlessly with --max-usd (terminals still prompt)
     #[arg(long)]
     pub yes: bool,
-    /// Authorize one second purchase after an unknown outcome, with --yes and --max-usd
-    #[arg(long)]
-    pub retry_unknown: bool,
     /// Start a new chain in a new session, retaining the previous job and its results
     #[arg(long)]
     pub start_over: bool,
