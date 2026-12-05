@@ -738,7 +738,8 @@ async fn rejected_entrant_is_published_immediately_with_provider_reason_and_no_r
             .unwrap();
         let saved =
             squad_core::export::export(&f.store, ExportScope::Tournament, Some(contest)).unwrap();
-        assert!(saved.contains("unsupported message role") && saved.contains("provider_name"));
+        assert!(saved.contains(&format!("HTTP {status}")));
+        assert!(!saved.contains("unsupported message role") && !saved.contains("provider_name"));
         let report = squad_core::export::result::render(
             &saved,
             ContestKind::Tournament,
@@ -746,7 +747,7 @@ async fn rejected_entrant_is_published_immediately_with_provider_reason_and_no_r
         );
         let plain = report.split_whitespace().collect::<Vec<_>>().join(" ");
         assert!(
-            plain.contains("provider fixture rejected the request: unsupported message role"),
+            plain.contains(&format!("HTTP {status}")) && plain.contains("Call failure details"),
             "{report}"
         );
         assert!(plain.contains("that reply did not contribute to the result"));

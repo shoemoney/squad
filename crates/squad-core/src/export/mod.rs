@@ -818,6 +818,55 @@ fn render_document(
                 && line.split(" · ").nth(1) == Some(target)
         })
     };
+    if scope == ExportScope::Tournament {
+        let mut receipts = BTreeMap::new();
+        for event in &public.events {
+            if let EnvelopePayload::UsageRecord(receipt) = &event.content {
+                receipts.insert((receipt.work_id, receipt.attempt), receipt);
+            }
+        }
+        let mut details = Vec::new();
+        for state in work.values() {
+            let Some(error) = &state.error else {
+                continue;
+            };
+            let outcome_unknown = error
+                .recovery
+                .as_ref()
+                .is_some_and(|recovery| recovery.details["resultUnknown"] == true);
+            if error.provider_status.is_none() && !outcome_unknown {
+                continue;
+            }
+            let cause =
+                squad_protocol::public_failure::cause(error.code, error.provider_status, "");
+            let status = error
+                .provider_status
+                .map_or_else(String::new, |status| format!(" · HTTP {status}"));
+            let settled = receipts
+                .get(&(state.work_id, state.attempt))
+                .is_some_and(|receipt| {
+                    receipt.outcome != UsageOutcome::Unknown
+                        && (receipt
+                            .usage
+                            .as_ref()
+                            .and_then(|usage| usage.cost)
+                            .is_some()
+                            || receipt.estimated_cost_usd.is_some())
+                });
+            let charge = if settled {
+                ""
+            } else {
+                squad_protocol::public_failure::UNKNOWN_CHARGE
+            };
+            details.push(format!(
+                "- {} · attempt {}{status}: {cause} {charge}",
+                state.target, state.attempt
+            ));
+        }
+        if !details.is_empty() {
+            block(&mut rendered, "Call failure details", &details.join("\n"));
+        }
+    }
     for state in work.into_values() {
         if state.status == WorkStatus::Failed
             && let Some(error) = &state.error

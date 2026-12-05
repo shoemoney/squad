@@ -2797,6 +2797,12 @@ pub fn render(full: &str, kind: ContestKind, meta: &ResultMeta) -> String {
     let mut doc = parse(strip_saved_line(strip_note(&named)));
     doc.secs
         .retain(|section| section.title != "Managed session provenance");
+    let call_failure_details = if kind == ContestKind::Tournament {
+        doc.index("Call failure details")
+            .map(|index| doc.secs.remove(index).body)
+    } else {
+        None
+    };
     let retained_prd_records = if kind == ContestKind::BassAckwardsPrd {
         doc.index("Saved contest references")
             .map(|index| doc.secs.remove(index).body)
@@ -3067,6 +3073,14 @@ pub fn render(full: &str, kind: ContestKind, meta: &ResultMeta) -> String {
         rendered
     };
     let rendered = with_exchange(rendered);
+    let rendered = if let Some(details) = call_failure_details {
+        format!(
+            "{rendered}\n\n### Call failure details\n\n{}",
+            details.trim()
+        )
+    } else {
+        rendered
+    };
     let rendered = if let Some(records) = retained_prd_records {
         format!(
             "{rendered}\n\n### Saved contest references\n\n{}",
