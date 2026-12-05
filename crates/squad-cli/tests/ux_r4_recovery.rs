@@ -111,6 +111,69 @@ impl Rig {
             })
             .await
     }
+    async fn confirm_unknown_retry(&self, work_id: WorkId) {
+        let error: String = self
+            .db()
+            .query_row(
+                "SELECT error_json FROM work WHERE work_id=?",
+                [work_id.to_string()],
+                |row| row.get(0),
+            )
+            .unwrap();
+        let error: ErrorPayload = serde_json::from_str(&error).unwrap();
+        assert_eq!(error.code, ErrorCode::PROVIDER_ERROR);
+        assert!(!error.retryable);
+        assert!(error.recovery.as_ref().is_some_and(|recovery| {
+            recovery.details["resultUnknown"] == true
+                && recovery.details["automaticResubmission"] == false
+        }));
+        let (state, status, held): (String, u16, i64) = self
+            .db()
+            .query_row(
+                "SELECT state, outcome_status, amount_micros FROM admission_starts
+                 WHERE generation_work_id=? AND sent_at IS NOT NULL",
+                [work_id.to_string()],
+                |row| Ok((row.get(0)?, row.get(1)?, row.get(2)?)),
+            )
+            .unwrap();
+        assert_eq!((state.as_str(), status), ("unknown", 500));
+        assert!(held > 0);
+        assert!(
+            error
+                .text
+                .as_str()
+                .contains("Its result and possible charge are unknown."),
+            "{error:?}"
+        );
+        assert_eq!(self.member0_statuses(), [500]);
+
+        let result = self.retry(work_id).await;
+        let RequestResult::PendingConfirmation {
+            preflight: PendingPreflight::Question(review),
+            ..
+        } = result
+        else {
+            panic!("an unknown outcome requires fresh consent: {result:?}");
+        };
+        assert_eq!(review.reason, QuestionReviewReason::Requested);
+        assert!(review.quote.upper_bound_micros > 0);
+        assert!(review.work_ids.is_empty());
+        assert!(self.superseded().is_empty());
+        assert_eq!(self.server.chat_requests(MEMBER0), 1);
+
+        let confirmed = self
+            .room()
+            .submit(Request::QuestionConfirm {
+                request_id: EventId::new(),
+                run_id: review.run_id,
+                confirm: true,
+            })
+            .await;
+        assert!(
+            matches!(confirmed, RequestResult::Accepted { .. }),
+            "{confirmed:?}"
+        );
+    }
     /// Poll the durable work table until `done` holds; the table is the room's own record.
     async fn until<T>(
         &self,
@@ -217,10 +280,14 @@ async fn failed_then_one_replacement(scenario: &str, failure: u16) {
         "the room is still usable after the failure"
     );
 
-    assert!(matches!(
-        rig.retry(failed).await,
-        RequestResult::Accepted { .. }
-    ));
+    if failure == 500 {
+        rig.confirm_unknown_retry(failed).await;
+    } else {
+        assert!(matches!(
+            rig.retry(failed).await,
+            RequestResult::Accepted { .. }
+        ));
+    }
     rig.count_completed(1).await;
     let mut expected = vec![failure; offline::fail_once_requests(scenario) as usize];
     expected.push(200);
@@ -251,7 +318,7 @@ async fn fail_once_429_failed_reply_has_one_successful_replacement() {
 }
 
 #[tokio::test]
-async fn fail_once_500_failed_reply_has_one_successful_replacement() {
+async fn fail_once_500_requires_confirmation_for_one_successful_replacement() {
     failed_then_one_replacement("fail-once-500", 500).await;
 }
 
@@ -279,17 +346,19 @@ async fn rapid_double_retry_sends_one_request() {
 }
 
 #[tokio::test]
-async fn back_to_back_retries_while_the_replacement_streams_send_one_request() {
-    let rig = Rig::new("fail-once-500").await;
+async fn back_to_back_retries_while_the_replacement_is_in_flight_send_one_request() {
+    let rig = Rig::with_delay("fail-once-500", 1500).await;
     rig.say("@member0 hello").await;
     let failed = rig.first_failed_reply().await;
-    let before = rig.server.chat_requests(MEMBER0);
-    let first = rig.retry(failed).await;
-    let second = rig.retry(failed).await;
-    assert!(matches!(first, RequestResult::Accepted { .. }), "{first:?}");
-    assert_stale_rejection(&second);
+    rig.confirm_unknown_retry(failed).await;
+    rig.until("the replacement to reach the provider", |_| {
+        (rig.server.chat_requests(MEMBER0) == 2).then_some(())
+    })
+    .await;
+    assert_stale_rejection(&rig.retry(failed).await);
+    assert_stale_rejection(&rig.retry(failed).await);
     rig.count_completed(1).await;
-    assert_eq!(rig.server.chat_requests(MEMBER0) - before, 1);
+    assert_eq!(rig.member0_statuses(), [500, 200]);
 }
 
 #[tokio::test]
@@ -355,11 +424,11 @@ async fn stop_during_a_retry_then_resume_leaves_no_request_in_flight() {
     let mut rig = Rig::with_delay("fail-once-500", 1500).await;
     rig.say("@member0 hello").await;
     let failed = rig.first_failed_reply().await;
-    assert!(matches!(
-        rig.retry(failed).await,
-        RequestResult::Accepted { .. }
-    ));
-    // The replacement is queued or waiting on the delayed provider: stop it.
+    rig.confirm_unknown_retry(failed).await;
+    rig.until("the replacement to reach the provider", |_| {
+        (rig.server.chat_requests(MEMBER0) == 2).then_some(())
+    })
+    .await;
     let stop = rig
         .room()
         .submit(Request::Stop {
@@ -382,6 +451,7 @@ async fn stop_during_a_retry_then_resume_leaves_no_request_in_flight() {
         .await;
     assert_eq!(status, "cancelled");
     let sent = rig.server.chat_requests(MEMBER0);
+    assert_eq!(sent, 2);
     rig.close().await;
     rig.open().await;
     rig.say("@member0 stopped-reply barrier").await;

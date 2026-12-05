@@ -343,7 +343,8 @@ async fn rounds_1_3_5_complete_dedupe_export_and_settle_below_reservation() {
         assert_eq!(report.finished.surviving_reasons.len(), 1);
         let saved =
             std::fs::read_to_string(report.finished.saved_result_path.as_ref().unwrap()).unwrap();
-        assert!(saved.contains(r"Saved\u{1b}]52;c;fixture\u{7}\u{1b}[31m red\u{1b} done."));
+        // Accepted source excerpts quote the already escaped plan as a literal.
+        assert!(saved.contains(r"Saved\\u{1b}]52;c;fixture\\u{7}\\u{1b}[31m red\\u{1b} done."));
         assert!(
             !saved
                 .chars()
@@ -383,7 +384,9 @@ async fn rounds_1_3_5_complete_dedupe_export_and_settle_below_reservation() {
             .export(parser::ExportScope::NegativeNancy, Some(state.contest_id))
             .await
             .unwrap();
-        assert!(exported.contains(report.revision.plan.as_str()));
+        let visible_plan = squad_store::document::escape_markdown(report.revision.plan.as_str());
+        let quoted_plan = serde_json::to_string(&visible_plan).unwrap();
+        assert!(exported.contains(&quoted_plan), "{exported}");
         assert!(exported.contains("Target snapshot"));
         assert!(exported.contains("negative_nancy.attack"));
         assert!(!exported.contains("repairSystem"));
