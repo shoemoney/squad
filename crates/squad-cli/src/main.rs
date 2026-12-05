@@ -693,12 +693,7 @@ fn run(mut cli: Cli) -> Result<u8, CliFailure> {
             cli.resume.as_deref(),
             cli.resume.is_none() && cli.command.is_none(),
         )
-        .map_err(|error| CliFailure {
-            session_reference: None,
-            public_cause: None,
-            code: error.code,
-            message: error.message,
-        })?;
+        .map_err(CliFailure::session)?;
         squad_core::room::check_data_dir(root).map_err(|error| CliFailure {
             session_reference: None,
             public_cause: None,
