@@ -1480,6 +1480,7 @@ async fn approved_forge_overbill_blocks_every_later_stage_send() {
         bound < 3_000_000,
         "fixture receipt must exceed the whole plan"
     );
+    assert!(f.fake.captured_bodies().await.is_empty());
     let result = room
         .submit(Request::ContestConfirm {
             request_id: EventId::new(),
@@ -1526,10 +1527,24 @@ async fn approved_forge_overbill_blocks_every_later_stage_send() {
         .unwrap();
     assert_eq!((&*latch.0, latch.1), ("COST_EXCEEDED_APPROVAL", bound));
     assert!(latch.2 >= 3_000_000);
-    let later_posts = f
-        .fake
-        .captured_bodies()
-        .await
+    let posts = f.fake.captured_bodies().await;
+    assert_eq!(
+        posts
+            .iter()
+            .filter(|body| body["model"] == "fixture/member0")
+            .count(),
+        1
+    );
+    assert_eq!(
+        db.query_row(
+            "SELECT COALESCE(SUM(unknown_calls),0) FROM spend_daily",
+            [],
+            |row| row.get::<_, i64>(0),
+        )
+        .unwrap(),
+        0
+    );
+    let later_posts = posts
         .into_iter()
         .filter(|body| {
             let input = authorized(body["messages"][1]["content"].as_str().unwrap());

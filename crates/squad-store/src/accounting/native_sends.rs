@@ -479,10 +479,16 @@ impl GenerationHold {
                 params![contest.to_string(), plan],
                 |row| row.get(0),
             )?;
-            if kind == "forecast" {
+            if matches!(kind.as_str(), "forecast" | "debate") {
                 let amount = ceiling
-                    .and_then(|ceiling| reported_micros(ceiling).ok())
-                    .ok_or_else(|| invalid("Invalid saved Forecast approval amount"))?;
+                    .and_then(|ceiling| {
+                        if kind == "debate" {
+                            reservation_micros(ceiling).ok()
+                        } else {
+                            reported_micros(ceiling).ok()
+                        }
+                    })
+                    .ok_or_else(|| invalid("Invalid saved contest approval amount"))?;
                 db.execute(
                     "UPDATE contests SET plan_json=json_set(plan_json,'$.settings.remainingBudgetCapMicros',?)
                      WHERE contest_id=? AND plan_id=?",

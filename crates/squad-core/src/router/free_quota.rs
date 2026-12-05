@@ -109,12 +109,21 @@ fn canonical_rows(
 ) -> Result<Vec<String>> {
     use rusqlite::types::ValueRef;
     let mut query = tx.prepare(sql)?;
-    let count = query.column_count();
+    let columns: Vec<_> = query
+        .column_names()
+        .into_iter()
+        .map(|name| {
+            (
+                name.ends_with("_json") || matches!(name, "payload" | "scheduling_meta"),
+                name == "supported_params_json",
+            )
+        })
+        .collect();
     let mut rows = query.query([parameter])?;
     let mut result = Vec::new();
     while let Some(row) = rows.next()? {
         let mut values = Vec::new();
-        for index in 0..count {
+        for (index, (is_json, unordered)) in columns.iter().copied().enumerate() {
             let value = match row.get_ref(index)? {
                 ValueRef::Null => serde_json::Value::Null,
                 ValueRef::Integer(n) => serde_json::json!(n),
@@ -125,7 +134,16 @@ fn canonical_rows(
                     serde_json::json!(n)
                 }
                 ValueRef::Text(text) => {
-                    serde_json::json!(std::str::from_utf8(text).map_err(|_| stale())?)
+                    let text = std::str::from_utf8(text).map_err(|_| stale())?;
+                    if is_json {
+                        let mut value: serde_json::Value = serde_json::from_str(text)?;
+                        if unordered && let Some(values) = value.as_array_mut() {
+                            values.sort_by_key(serde_json::Value::to_string);
+                        }
+                        value
+                    } else {
+                        serde_json::json!(text)
+                    }
                 }
                 ValueRef::Blob(bytes) => serde_json::json!({"blob":bytes}),
             };
@@ -636,3 +654,27 @@ mod tests;
 #[cfg(test)]
 #[path = "held_quote_tests.rs"]
 mod held_quote_tests;
+
+#[cfg(test)]
+#[test]
+fn paid_quote_digest_uses_semantic_json_without_reordering_prompt_material() {
+    let mut db = rusqlite::Connection::open_in_memory().unwrap();
+    let tx = db.transaction().unwrap();
+    let select = "SELECT ? AS pricing_json,'[\"reasoning\",\"response_format\"]' AS supported_params_json, '[\"one\",\"two\"]' AS scheduling_meta";
+    let reordered = "SELECT ? AS pricing_json,'[\"response_format\",\"reasoning\"]' AS supported_params_json, '[\"one\",\"two\"]' AS scheduling_meta";
+    let reordered_prompt = "SELECT ? AS pricing_json,'[\"response_format\",\"reasoning\"]' AS supported_params_json, '[\"two\",\"one\"]' AS scheduling_meta";
+    let original = canonical_rows(&tx, select, r#"{"prompt":"1","completion":"2"}"#).unwrap();
+    let same_price = r#"{ "completion" : "2", "prompt": "1" }"#;
+    assert_eq!(
+        original,
+        canonical_rows(&tx, reordered, same_price).unwrap()
+    );
+    assert_ne!(
+        original,
+        canonical_rows(&tx, reordered_prompt, same_price).unwrap()
+    );
+    assert_ne!(
+        original,
+        canonical_rows(&tx, reordered, r#"{"prompt":"2","completion":"2"}"#).unwrap()
+    );
+}
