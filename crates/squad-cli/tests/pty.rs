@@ -2714,11 +2714,17 @@ fn live_help_contract_at(
     pty.wait_for("help closed to originating surface", |_| {
         observed()["help"].is_null() && (frames.is_none() || draw() > open_draw)
     });
-    assert_eq!(
-        observed(),
-        before,
-        "help must preserve the entire structural origin"
-    );
+    let after = observed();
+    let mut expected = before;
+    if topic == "read-result" && expected["transcript_follow"] == true {
+        // The hidden transcript continues following new events while the
+        // reader is open. It can advance without moving the reader itself.
+        let prior_top = expected["transcript_top"].as_u64().unwrap();
+        let current_top = after["transcript_top"].as_u64().unwrap();
+        assert!(current_top >= prior_top, "following scrolled backwards");
+        expected["transcript_top"] = current_top.into();
+    }
+    assert_eq!(after, expected, "help must preserve the structural origin");
     rendered
 }
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]

@@ -187,6 +187,27 @@ def review_quote(r, refusal):
     return quote, amount[1]
 
 
+
+def reopen_held_quote(r, refusal, amount):
+    r.launch(resume=True)
+    full_quote = 'Paid continuation quote: up to $'+amount
+    r.wait(lambda _: ('Free work saved and held' in screen(r) and full_quote in screen(r))
+           or 'Paid approval is disabled.' in screen(r))
+    text = screen(r)
+    size = (r.w, r.h)
+    if 'Paid approval is disabled.' in text:
+        needed = re.search(r'Window too small: needs (\d+)×(\d+)', text)
+        assert needed, text
+        size = (int(needed[1]), int(needed[2]))
+        r.send('c', label='confirm-with-clipped-reopened-quote')
+        visible(r, 'Paid quote paused', 'Paid approval is disabled')
+        unpaid(r, refusal)
+        r.tm('resize-window', '-t', 'review', '-x', str(size[0]), '-y', str(size[1]))
+    visible(r, 'Free work saved and held', full_quote)
+    unpaid(r, refusal)
+    return size
+
+
 def quota_help_and_approval(r):
     refusal = start_held_contest(r)
     r.send('c', label='confirm-before-any-quote')
@@ -222,16 +243,14 @@ def quota_help_and_approval(r):
     unpaid(r, refusal)
     r.send('C-c', label='quit-to-reopen-held-job')
     exited(r)
-    r.launch(resume=True)
-    visible(r, 'Free work saved and held', 'Paid continuation quote: up to $'+amount)
-    unpaid(r, refusal)
+    quote_width, quote_height = reopen_held_quote(r, refusal, amount)
 
     r.tm('resize-window', '-t', 'review', '-x', '80', '-y', '12')
     visible(r, 'Paid quote paused', 'Paid approval is disabled')
     r.send('c', label='confirm-with-hidden-quote')
     visible(r, 'Paid quote paused', 'Paid approval is disabled')
     unpaid(r, refusal)
-    r.tm('resize-window', '-t', 'review', '-x', str(r.w), '-y', str(r.h))
+    r.tm('resize-window', '-t', 'review', '-x', str(quote_width), '-y', str(quote_height))
     visible(r, 'Paid continuation quote: up to $'+amount, '[c] Run this contest at its displayed quote')
 
     r.send('c', label='accept-exact-displayed-quote')
@@ -266,9 +285,7 @@ def quota_exit(r, key):
     unpaid(r, refusal)
     assert query(r, QUOTES) == before
     assert query(r, accepted_sql) == accepted
-    r.launch(resume=True)
-    visible(r, 'Free work saved and held', 'Paid continuation quote: up to $'+amount)
-    unpaid(r, refusal)
+    reopen_held_quote(r, refusal, amount)
     assert query(r, accepted_sql) == accepted
     r.send('C-c', label='finish-reopened-held-session')
     exited(r)
@@ -367,7 +384,8 @@ def quota_quit_before_running(r):
     before = provider(r)['requests']
     r.tm('send-keys', '-t', 'review', 'Enter', 'F6', 'q')
     visible(r, 'Cancelling work')
-    r.wait(lambda _: query(r, "SELECT status FROM work WHERE target='member3'") == [('cancelled',)])
+    r.wait(lambda state: state.get('awaiting_ack') is False
+           and query(r, "SELECT status FROM work WHERE target='member3'") == [('cancelled',)])
     assert not (r.out/'exit-code').exists()
     after = provider(r)['requests']
     assert after == before or after == before + [['fixture/member3', 200]], after
