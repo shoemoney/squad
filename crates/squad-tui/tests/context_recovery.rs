@@ -986,7 +986,10 @@ fn unavailable_context_reason_is_complete_via_page_reading_without_losing_action
         recovery::key(&mut app, &KeyEvent::new(KeyCode::Down, KeyModifiers::NONE));
         recovery::key(&mut app, &KeyEvent::new(KeyCode::Down, KeyModifiers::NONE));
         assert!(recovery::decision(&app).unwrap().options[2].selected);
-        recovery::key(&mut app, &KeyEvent::new(KeyCode::Enter, KeyModifiers::NONE));
+        recovery::key(
+            &mut app,
+            &KeyEvent::new(KeyCode::Char('3'), KeyModifiers::NONE),
+        );
         assert!(app.pending.is_none());
         assert_eq!(
             recovery::decision(&app).unwrap().options.len(),

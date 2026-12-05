@@ -300,11 +300,13 @@ fn input_file_and_invalid_path_recovery_and_participant_selection() {
     a.guided.screen = Some(Screen::Input(Door::Break, "$blow_it_up".into()));
     paste(&mut a, "file:/does-not-exist");
     key(&mut a, KeyCode::Enter);
-    assert!(a.notice.as_ref().unwrap().contains("Esc goes back"));
+    let notice = a.notice.as_ref().unwrap();
+    assert!(notice.contains("Esc goes back"));
+    assert!(!notice.contains("/does-not-exist"));
     assert!(a.pending.is_none());
     let failure = frame(&mut a, 80, 24);
     assert!(failure.contains("The plan file does not exist."));
-    assert!(!failure.contains("/does-not-exist"));
+    assert!(failure.contains("file:/does-not-exist"));
     a.input.save_for_replacement();
     paste(&mut a, &format!("file:{}", path.display()));
     key(&mut a, KeyCode::Enter);
