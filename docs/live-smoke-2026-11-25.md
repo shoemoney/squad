@@ -90,4 +90,4 @@ Successful generation used provider SSE with terminal usage and valid final mess
 - `cargo fmt --all -- --check`: passed.
 - No model defaults changed. All work committed to `live-smoke`, never main.
 
-Raw local evidence (not committed): `/tmp/squad-live-2026-11-25/` contains per-invocation stdout/stderr, result snapshots, sanitized provider response metadata, and build/test/check logs. The private SQLite ledger is under its `data/` subdirectory. These are temporary local artifacts and may be removed by normal temporary-directory cleanup.
+During the 2026-11-25 smoke run, `/tmp/squad-live-2026-11-25/` contained per-invocation stdout/stderr, result snapshots, sanitized provider response metadata, and build/test/check logs. The private SQLite ledger was under its `data/` subdirectory. These artifacts were kept in a temporary directory.
