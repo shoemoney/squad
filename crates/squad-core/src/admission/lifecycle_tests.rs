@@ -652,7 +652,7 @@ async fn rejection_history_and_finances_rollback_together_and_never_replace_actu
     let error = rate_rejection(r#"{"error":{"message":"Rate limited"}}"#);
     {
         let tx = db.transaction().unwrap();
-        record_http_rejection_in(&tx, "start", &error, false, Some(&proof)).unwrap();
+        record_http_rejection_in(&tx, "start", &error, false, Some(&proof), false).unwrap();
     }
     assert_eq!(balances(&db), (0, 10, 1, 10, 4, 4));
     assert_eq!(
@@ -712,7 +712,7 @@ async fn complete_http_429_needs_no_message_or_error_object_to_settle_zero() {
 }
 
 #[tokio::test]
-async fn upstream_pool_429_with_opaque_raw_text_keeps_charge_unresolved() {
+async fn upstream_pool_429_without_free_authority_keeps_charge_unresolved() {
     use squad_agents::openrouter::{ProviderFailureKind, TransportError};
 
     let raw = r#"{"error":{"code":429,"message":"Provider returned error","metadata":{"is_byok":false,"limit_source":"upstream_provider_shared_pool","provider_error_code":"tpm_rate_limit_exceeded","provider_name":"Baidu","raw":"Model temporarily rate-limited upstream. Please retry shortly."}}}"#;

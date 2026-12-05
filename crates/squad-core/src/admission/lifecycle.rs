@@ -741,7 +741,7 @@ pub(super) fn record_http_rejection(
     proof: Option<&squad_agents::openrouter::HttpRejectionProof>,
 ) -> Result<RejectionSettlement, Refusal> {
     transaction(db, |tx| {
-        record_http_rejection_in(tx, id, error, observed_usage, proof)
+        record_http_rejection_in(tx, id, error, observed_usage, proof, false)
     })
 }
 pub(super) fn record_http_rejection_in(
@@ -750,6 +750,7 @@ pub(super) fn record_http_rejection_in(
     error: &squad_agents::openrouter::TransportError,
     observed_usage: bool,
     proof: Option<&squad_agents::openrouter::HttpRejectionProof>,
+    free_native: bool,
 ) -> Result<RejectionSettlement, Refusal> {
     use squad_agents::openrouter::{ProviderFailureKind as Kind, TransportError};
     let TransportError::Failure {
@@ -817,7 +818,11 @@ pub(super) fn record_http_rejection_in(
                     .is_some_and(|message| !message.is_empty())
         })
     });
-    let raw_evidence = structured.is_some_and(rejection_has_evidence);
+    // A complete HTTP refusal on a zero-priced wire cannot incur a charge
+    // merely because the provider supplied an opaque prose diagnostic. Still
+    // require transport proof and check for any structured generation evidence.
+    let raw_evidence =
+        structured.is_some_and(|body| rejection_has_evidence(body, rate_rejection && free_native));
     let known:bool=tx.query_row("SELECT provider_request_id IS NOT NULL OR receipt_fingerprint IS NOT NULL FROM admission_starts WHERE start_id=?",[id],|r|r.get(0)).map_err(storage)?;
     let native_evidence:bool=tx.query_row("SELECT EXISTS(SELECT 1 FROM attempts a JOIN admission_starts s ON s.work_id=a.work_id AND s.attempt=a.attempt WHERE s.start_id=? AND (a.provider_request_id IS NOT NULL OR a.usage_json IS NOT NULL OR a.reported_cost_micros IS NOT NULL))",[id],|r|r.get(0)).map_err(storage)?;
     if !allowed
@@ -842,8 +847,13 @@ pub(super) fn record_http_rejection_in(
     tx.execute("UPDATE attempts SET outcome='failed' WHERE (work_id,attempt)=(SELECT work_id,attempt FROM admission_starts WHERE start_id=?)",[id]).map_err(storage)?;
     Ok(RejectionSettlement { retry_safe: true })
 }
-fn rejection_has_evidence(value: &serde_json::Value) -> bool {
-    fn scan(value: &serde_json::Value, depth: u8, raw_wrapper: bool) -> bool {
+fn rejection_has_evidence(value: &serde_json::Value, allow_plain_raw: bool) -> bool {
+    fn scan(
+        value: &serde_json::Value,
+        depth: u8,
+        raw_wrapper: bool,
+        allow_plain_raw: bool,
+    ) -> bool {
         // Failing to inspect an opaque/deep wrapper is not proof of no charge.
         if depth >= 32 {
             return true;
@@ -865,21 +875,21 @@ fn rejection_has_evidence(value: &serde_json::Value) -> bool {
                         | "cost_usd"
                         | "authoritative_cost_usd"
                 ) && !value.is_null())
-                    || scan(value, depth + 1, key == "raw")
+                    || scan(value, depth + 1, key == "raw", allow_plain_raw)
             }),
-            serde_json::Value::Array(items) => {
-                items.iter().any(|item| scan(item, depth + 1, raw_wrapper))
-            }
+            serde_json::Value::Array(items) => items
+                .iter()
+                .any(|item| scan(item, depth + 1, raw_wrapper, allow_plain_raw)),
             serde_json::Value::String(text) => {
                 // Provider metadata often contains JSON encoded once or more
                 // inside `raw`; redaction intentionally keeps that wire shape.
                 match serde_json::from_str::<serde_json::Value>(text) {
-                    Ok(decoded) => scan(&decoded, depth + 1, raw_wrapper),
-                    Err(_) => raw_wrapper,
+                    Ok(decoded) => scan(&decoded, depth + 1, raw_wrapper, allow_plain_raw),
+                    Err(_) => raw_wrapper && (!allow_plain_raw || text.contains(['{', '['])),
                 }
             }
             _ => false,
         }
     }
-    scan(value, 0, false)
+    scan(value, 0, false, allow_plain_raw)
 }
