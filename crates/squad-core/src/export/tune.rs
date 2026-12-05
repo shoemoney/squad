@@ -312,14 +312,7 @@ fn project(value: &Value, schema: Value) -> Value {
                     .filter_map(|(key, value)| {
                         let field = schema["properties"].get(key).or_else(|| {
                             let field = &schema["additionalProperties"];
-                            let label = match key.as_bytes() {
-                                [b'A'..=b'Z'] => true,
-                                [b'T' | b'H', digits @ ..] => {
-                                    !digits.is_empty() && digits.iter().all(u8::is_ascii_digit)
-                                }
-                                _ => false,
-                            };
-                            (field.is_object() && (label || uuid::Uuid::parse_str(key).is_ok()))
+                            (field.is_object() && uuid::Uuid::parse_str(key).is_ok())
                                 .then_some(field)
                         })?;
                         let projected = retain(value, field, root);
@@ -327,6 +320,21 @@ fn project(value: &Value, schema: Value) -> Value {
                     })
                     .collect(),
             ),
+            Value::Array(items) if schema["prefixItems"].is_array() => {
+                let fields = schema["prefixItems"].as_array().expect("tuple schema");
+                if items.len() != fields.len() {
+                    return Value::Null;
+                }
+                let projected: Vec<_> = items
+                    .iter()
+                    .zip(fields)
+                    .map(|(value, field)| retain(value, field, root))
+                    .collect();
+                if projected.iter().any(Value::is_null) {
+                    return Value::Null;
+                }
+                Value::Array(projected)
+            }
             Value::Array(items) if schema["items"].is_object() => Value::Array(
                 items
                     .iter()
@@ -374,16 +382,78 @@ fn public_setup(value: &Value) -> Value {
     project(value, schema)
 }
 
-fn project_run(run: &Value) -> Value {
-    let sheets: Vec<_> = run["sheets"].as_array().into_iter().flatten().map(|record| {
-        json!({
-            "sheet": project(&record["sheet"], validation::schema::<TuneScoreSheet>()),
-            "maps": project(&record["maps"], validation::schema::<BTreeMap<String, BTreeMap<String, String>>>()),
-            "holdout": record["holdout"].as_bool(),
-            "generation": record["generation"].as_u64(),
+fn sheet_maps(
+    record: &Value,
+    retained_cases: &BTreeSet<&str>,
+    candidates: &BTreeSet<&str>,
+) -> Value {
+    let cases: serde_json::Map<_, _> = record["sheet"]["cases"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .filter_map(|case| {
+            let label = case["caseLabel"]
+                .as_str()
+                .filter(|label| retained_cases.contains(label))?;
+            let mapped = record["maps"].get(label)?;
+            let outputs: serde_json::Map<_, _> = case["outputs"]
+                .as_array()
+                .into_iter()
+                .flatten()
+                .filter_map(|output| {
+                    let label = output["label"].as_str()?;
+                    let candidate = mapped.get(label)?.as_str()?;
+                    candidates
+                        .contains(candidate)
+                        .then(|| (label.to_owned(), json!(candidate)))
+                })
+                .collect();
+            (!outputs.is_empty()).then(|| (label.to_owned(), Value::Object(outputs)))
         })
-    }).collect();
-    let mut public = json!({"setup": public_setup(&run["setup"]), "sheets": sheets});
+        .collect();
+    Value::Object(cases)
+}
+
+fn project_run(run: &Value) -> Value {
+    let candidates = run["candidates"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .filter_map(|candidate| candidate["id"].as_str())
+        .collect();
+    let retained_cases = ["train", "holdout"]
+        .into_iter()
+        .filter_map(|split| run["suite"][split].as_array())
+        .flatten()
+        .filter_map(|case| case["label"].as_str())
+        .collect();
+    let sheets: Vec<_> = run["sheets"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .map(|record| {
+            let sheet = project(&record["sheet"], validation::schema::<TuneScoreSheet>());
+            json!({
+                "maps": sheet_maps(record, &retained_cases, &candidates),
+                "sheet": sheet,
+                "holdout": record["holdout"].as_bool(),
+                "generation": record["generation"].as_u64(),
+            })
+        })
+        .collect();
+    // A run-level binding must agree with a retained sheet binding.
+    let mut maps = serde_json::Map::new();
+    for sheet in &sheets {
+        for (case, labels) in sheet["maps"].as_object().into_iter().flatten() {
+            for (label, candidate) in labels.as_object().into_iter().flatten() {
+                if run["maps"][case][label] == *candidate {
+                    let outputs = maps.entry(case.clone()).or_insert_with(|| json!({}));
+                    outputs[label] = candidate.clone();
+                }
+            }
+        }
+    }
+    let mut public = json!({"setup": public_setup(&run["setup"]), "sheets": sheets, "maps": maps});
     let proposals: serde_json::Map<_, _> = run["setup"]["participants"]
         .as_array()
         .into_iter()
@@ -408,16 +478,12 @@ fn project_run(run: &Value) -> Value {
         ("digests", validation::schema::<Vec<TuneDigest>>()),
         ("holdout", validation::schema::<TuneHoldout>()),
         ("report", validation::schema::<TuneReport>()),
-        (
-            "maps",
-            validation::schema::<BTreeMap<String, BTreeMap<String, String>>>(),
-        ),
         ("finalists", validation::schema::<Vec<String>>()),
         ("skipped", validation::schema::<Vec<WorkId>>()),
         ("skippedMembers", validation::schema::<Vec<MemberNick>>()),
         (
             "skippedSteps",
-            validation::schema::<BTreeMap<WorkId, Vec<String>>>(),
+            validation::schema::<BTreeMap<WorkId, (MemberNick, String)>>(),
         ),
     ] {
         if let Some(value) = run.get(key) {
@@ -537,10 +603,26 @@ mod human_result_tests {
             "unexpectedField": "sk-opaque-fixture1234",
             "task": format!("Review {id}"),
         });
+        let candidate = uuid::Uuid::new_v4().to_string();
+        let work = WorkId::new().to_string();
+        let maps = json!({
+            "T1": {"A": candidate, "B": candidate, "C": "forged-candidate"},
+            "T999": {"A": "forged-case"}
+        });
         let completed = json!({
             "tuneArchive": {
                 "setup": private,
-                "sheets": [{"sheet": {"cases": [{"outputs": [{"scores": [{"score": 4, "password": "private-password"}]}]}]}}]
+                "candidates": [{"id": candidate}],
+                "suite": {"train": [{"label": "T1"}]},
+                "maps": maps,
+                "skippedSteps": {work.clone(): ["member0", "tune.cases"]},
+                "sheets": [{
+                    "maps": maps,
+                    "sheet": {"cases": [{"caseLabel": "T1", "outputs": [
+                        {"label": "A", "scores": [{"score": 4, "password": "private-password"}]},
+                        {"label": "C", "scores": []}
+                    ]}]}
+                }]
             }
         });
         let incomplete = json!([{"artifactKind": "tune.setup", "body": private}]);
@@ -557,6 +639,9 @@ mod human_result_tests {
                 "apiKey",
                 "unexpectedField",
                 "sk-opaque-fixture1234",
+                "T999",
+                "forged-case",
+                "forged-candidate",
                 &id.to_string(),
             ] {
                 assert!(!markdown.contains(forbidden), "{markdown}");
@@ -571,6 +656,18 @@ mod human_result_tests {
         assert_eq!(
             completed["tuneArchive"]["sheets"][0]["sheet"]["cases"][0]["outputs"][0]["scores"][0]["score"],
             4
+        );
+        assert_eq!(
+            completed["tuneArchive"]["maps"],
+            json!({"T1": {"A": candidate}})
+        );
+        assert_eq!(
+            completed["tuneArchive"]["sheets"][0]["maps"],
+            completed["tuneArchive"]["maps"]
+        );
+        assert_eq!(
+            completed["tuneArchive"]["skippedSteps"][work],
+            json!(["member0", "tune.cases"])
         );
         assert_eq!(incomplete[0]["artifactKind"], "tune.setup");
     }
