@@ -42,6 +42,44 @@ fn refusal_payload(reason: Refusal) -> ErrorPayload {
     crate::router::error(refusal_code(reason), reason.message())
 }
 
+fn deferred_refusal(id: EventId, action: &Request) -> RequestResult {
+    let draft = match action {
+        Request::UserMessage { input, .. }
+        | Request::QuestionStart { input, .. }
+        | Request::FreshMessage { input, .. } => Some(input.text.as_str().to_owned()),
+        _ => None,
+    };
+    let mut error = crate::router::error(
+        ErrorCode::DEBATE_BUSY,
+        "Some recipients are still in a contest. Wait until the contest ends, then send for one complete quote, or cancel.",
+    );
+    error.recovery = Some(RecoveryDecision {
+        options: vec![
+            RecoveryOption {
+                key: "w".into(),
+                selected: true,
+                label: "Wait until the contest ends, then send (recommended)".into(),
+                action: RecoveryAction::Edit,
+                draft,
+                entry_tokens: None,
+            },
+            RecoveryOption {
+                key: "Esc".into(),
+                selected: false,
+                label: "Cancel".into(),
+                action: RecoveryAction::Cancel,
+                draft: None,
+                entry_tokens: None,
+            },
+        ],
+        details: serde_json::json!({"deferredRecipients": true}),
+    });
+    RequestResult::Rejected {
+        request_id: id,
+        error,
+    }
+}
+
 fn choice(quote: &Quote) -> AdmissionQuoteView {
     AdmissionQuoteView {
         fingerprint: quote.fingerprint().to_owned(),
@@ -253,6 +291,11 @@ pub(crate) fn process(
             if status != "pending_confirmation" {
                 return Ok(stale(id, &saved.review, QuestionReviewReason::Changed));
             }
+            if prepared.as_ref().is_ok_and(|plan| plan.has_deferred_work()) {
+                retire_review(tx, run_id)?;
+                tx.execute("UPDATE room_questions SET status='cancelled' WHERE run_id=?", [run_id.to_string()])?;
+                return Ok(deferred_refusal(id, &action));
+            }
             let current = match prepared.as_ref().ok().and_then(|p| p.ordinary_immediate_quote(tx, &config).ok()) {
                 Some(current) if choice(&current) == saved.review.quote => current,
                 _ => {
@@ -284,14 +327,8 @@ pub(crate) fn process(
         }
         let prepared = prepared?;
         squad_store::storage::ensure_capacity(tx, storage_capacity)?;
-        if options.is_some() && prepared.has_deferred_work() {
-            return Ok(RequestResult::Rejected {
-                request_id: id,
-                error: crate::router::error(
-                    ErrorCode::COST_UNKNOWN,
-                    "A held reply cannot be quoted until the contest releases it. [r] Wait and request a new quote (recommended); [Esc] Cancel.",
-                ),
-            });
+        if prepared.has_deferred_work() {
+            return Ok(deferred_refusal(id, &action));
         }
         if prepared.ordinary_has_no_work() {
             prepared.commit_ordinary_without_work(tx, group, &config)?;
