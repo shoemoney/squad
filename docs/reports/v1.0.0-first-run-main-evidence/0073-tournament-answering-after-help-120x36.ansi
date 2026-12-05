@@ -1,0 +1,36 @@
+[38;2;145;149;157m[48;2;0;0;0m SQUAD / Design a local-first task tracker for · FREE: super, ultra, nano
+[38;2;255;255;255mFree models: no charge · 3 replies in progress
+[1m[38;2;224;130;90msuper · FREE        [0m[38;2;255;255;255m[48;2;0;0;0m  [1mme · complete
+[38;2;224;130;90mreplying            [0m[38;2;255;255;255m[48;2;0;0;0m    Design a local-first task tracker for one person. It must work offline, let users add, edit,
+[3m119.1 tok/s · q0    [0m[38;2;255;255;255m[48;2;0;0;0m    complete and search tasks, and export a backup they can restore. Keep the first version small.
+[1m[38;2;167;139;250multra · FREE        [0m[38;2;255;255;255m[48;2;0;0;0m    Include concrete acceptance tests, failure recovery, and an implementation plan.
+[1m[38;2;167;139;250mreplying            [0m[38;2;255;255;255m[48;2;0;0;0m
+[3m60.2 tok/s · q0     [0m[38;2;255;255;255m[48;2;0;0;0m [38;2;224;130;90m [1m[38;2;255;210;63m▾ TOURNAMENT · ANSWERING[0m[38;2;255;255;255m[48;2;0;0;0m
+[1m[38;2;25;195;154mnano · FREE         [0m[38;2;255;255;255m[48;2;0;0;0m [38;2;224;130;90m [38;2;255;255;255mDesign a local-first task tracker for one person. It must work offline, let users add, edit,
+[1m[38;2;25;195;154mreplying            [0m[38;2;255;255;255m[48;2;0;0;0m [38;2;224;130;90m [38;2;255;255;255mcomplete and search tasks, and export a backup they can restore. Keep the first version small.
+[3m109.4 tok/s · q0    [0m[38;2;255;255;255m[48;2;0;0;0m [38;2;224;130;90m [38;2;255;255;255mInclude concrete acceptance tests, failure recovery, and an implementation plan.
+                     [38;2;224;130;90m [38;2;255;255;255mJudge baidu/ernie-5.5-flash-preview:free · round 1 · survivors super, ultra, nano
+                     [38;2;224;130;90m @super[38;2;255;255;255m
+                     [38;2;224;130;90m [38;2;167;139;250m@ultra[38;2;255;255;255m
+                     [38;2;224;130;90m [38;2;25;195;154m@nano[38;2;255;255;255m
+                     [38;2;224;130;90m [1m[38;2;255;210;63m▾ ROUND 1 · 3 REMAIN[0m[38;2;255;255;255m[48;2;0;0;0m
+                     [38;2;224;130;90m @super · waiting[38;2;255;255;255m
+                     [38;2;224;130;90m [38;2;255;255;255m
+                     [38;2;224;130;90m [38;2;167;139;250m@ultra · waiting[38;2;255;255;255m
+                     [38;2;224;130;90m [38;2;255;255;255m
+                     [38;2;224;130;90m [38;2;25;195;154m@nano · waiting[38;2;255;255;255m
+                     [38;2;224;130;90m [38;2;255;255;255m
+
+
+
+
+
+
+
+
+
+
+  super: this attempt 0:11 / 10 min · ▶ Wait · /stop cancels
+[1m[38;2;255;210;63m─ Input · To squad [0m[38;2;145;149;157m[48;2;0;0;0m─────────────────────────────────────────────────────────────────────────────────────────────────────
+[38;2;255;255;255m> [38;2;145;149;157m@all your question…[38;2;255;255;255m
+[38;2;145;149;157mINPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C stop · Ctrl+P commands

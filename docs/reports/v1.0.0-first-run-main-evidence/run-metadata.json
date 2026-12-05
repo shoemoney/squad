@@ -1,0 +1,24 @@
+{
+  "source_commit": "bad0fc581a51733c39722e302d57052834c56e57",
+  "branch": "test/v1.0.0-first-run-main",
+  "host": "dev4",
+  "started_utc": "2026-12-05T10:55:35Z",
+  "resource_checks": {
+    "available_ram_gib": 27,
+    "free_disk_tib": 1.5,
+    "boost": 0
+  },
+  "install_route": "README > docs/install.md#from-source; cargo install --locked --path crates/squad-cli --root \"$HOME/.local\"",
+  "build_wrapper": "flock /home/shoemoney/.cache/squad-dev4-cargo.lock env CARGO_BUILD_JOBS=16 CARGO_TARGET_DIR=<scratch>/target nice -n 10 cargo install ...",
+  "sizes": [
+    [
+      80,
+      24
+    ],
+    [
+      120,
+      36
+    ]
+  ],
+  "provider_request_cap": 200
+}

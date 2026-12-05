@@ -1,0 +1,16 @@
+{"t": 46.602, "utc": "2026-12-05T10:56:11.186981+00:00", "kind": "launch", "command": ["squad"], "environment": {"HOME": "/home/shoemoney/.t3/scratch/first-run-main/home", "PATH": "/home/shoemoney/.t3/scratch/first-run-main/home/.local/bin:/usr/bin:/bin", "TERM": "xterm-256color", "LANG": "C.UTF-8", "OPENROUTER_API_KEY": "[in-memory environment credential]"}, "resume": false}
+{"t": 46.834, "utc": "2026-12-05T10:56:11.418859+00:00", "kind": "checkpoint", "path": "checkpoints/0000-periodic"}
+{"t": 52.043, "utc": "2026-12-05T10:56:16.627504+00:00", "kind": "capture", "path": "0001-first-launch-key-before-help-80x24", "size": [80, 24]}
+{"t": 52.28, "utc": "2026-12-05T10:56:16.864468+00:00", "kind": "capture", "path": "0002-first-launch-key-help-80x24", "size": [80, 24]}
+{"t": 52.512, "utc": "2026-12-05T10:56:17.097279+00:00", "kind": "capture", "path": "0003-first-launch-key-after-help-80x24", "size": [80, 24]}
+{"t": 52.813, "utc": "2026-12-05T10:56:17.397337+00:00", "kind": "capture", "path": "0004-first-launch-key-before-help-120x36", "size": [120, 36]}
+{"t": 53.073, "utc": "2026-12-05T10:56:17.657744+00:00", "kind": "capture", "path": "0005-first-launch-key-help-120x36", "size": [120, 36]}
+{"t": 53.322, "utc": "2026-12-05T10:56:17.906541+00:00", "kind": "capture", "path": "0006-first-launch-key-after-help-120x36", "size": [120, 36]}
+{"t": 53.583, "utc": "2026-12-05T10:56:18.167812+00:00", "kind": "checkpoint", "path": "checkpoints/0006-first-launch-key"}
+{"t": 53.583, "utc": "2026-12-05T10:56:18.168232+00:00", "kind": "help-check", "label": "first-launch-key", "results": [{"size": [80, 24], "help_changed": true, "restored_exactly": true}, {"size": [120, 36], "help_changed": true, "restored_exactly": true}]}
+{"t": 53.68, "utc": "2026-12-05T10:56:18.265202+00:00", "kind": "capture", "path": "0007-check-env-key-before-80x24", "size": [80, 24]}
+{"t": 53.687, "utc": "2026-12-05T10:56:18.272053+00:00", "kind": "checkpoint", "path": "checkpoints/0007-check-env-key"}
+{"t": 53.691, "utc": "2026-12-05T10:56:18.276187+00:00", "kind": "key", "key": "Enter", "label": "check-env-key"}
+{"t": 56.273, "utc": "2026-12-05T10:56:20.857868+00:00", "kind": "capture", "path": "0008-key-check-result-80x24", "size": [80, 24]}
+{"t": 68.233, "utc": "2026-12-05T10:56:32.817872+00:00", "kind": "exit", "status": "1:0"}
+{"t": 108.402, "utc": "2026-12-05T10:57:12.986341+00:00", "kind": "checkpoint", "path": "checkpoints/0008-final"}

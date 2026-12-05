@@ -1,0 +1,24 @@
+
+┌ Help · Esc / q / ? / F1 close ───────────────────────────────────────────────┐
+│ Checking the models                                                          │
+│ What can I do here?                                                          │
+│ Setup scan: wait for the results, or Ctrl+C to quit. Esc/q outside help also │
+│ quits setup.                                                                 │
+│ Downloaded the latest model list and descriptions.                           │
+│ super: waiting for ping [free]                                               │
+│ ultra: waiting for ping [free]                                               │
+│ nano: waiting for ping [free]                                                │
+│ ernie: ok (693 ms) [free]                                                    │
+│ lightning: waiting for ping [free]                                           │
+│ gemma: rate limited; Too many requests. Wait before retrying                 │
+│ particle: waiting for ping [free]                                            │
+│ tinsel: waiting for ping [free]                                              │
+│ flint: waiting for ping [free]                                               │
+│ gemma_26b: waiting for ping [free]                                           │
+│ judge: ok (693 ms) [free]                                                    │
+│ Squad is checking which models can answer and follow the contest format.     │
+│ Keep waiting is the default. Results lead to model selection or the room.    │
+│ Topics: Checking the models · / search · Tab index                           │
+│ 1-18 of 32 · PgDn more                                                       │
+└ Backspace back · PgUp/PgDn scroll · Tab index · / search · g globals ────────┘
+

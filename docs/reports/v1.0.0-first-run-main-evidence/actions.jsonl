@@ -1,0 +1,116 @@
+{"t": 4.694, "utc": "2026-12-05T10:57:17.897142+00:00", "kind": "executable-verified", "pid": 3479015, "executable": "/home/shoemoney/.t3/scratch/first-run-main/home/.local/bin/squad", "sha256": "258745fbd23d8b7e2096b36fc25500260a364a8c4608c01fb27294ea744fc099"}
+{"t": 4.694, "utc": "2026-12-05T10:57:17.897730+00:00", "kind": "launch", "command": ["squad"], "environment": {"HOME": "/home/shoemoney/.t3/scratch/first-run-main/home", "PATH": "/home/shoemoney/.t3/scratch/first-run-main/home/.local/bin:/usr/bin:/bin", "TERM": "xterm-256color", "LANG": "C.UTF-8", "OPENROUTER_API_KEY": "[in-memory environment credential]"}, "resume": false}
+{"t": 4.704, "utc": "2026-12-05T10:57:17.907439+00:00", "kind": "checkpoint", "path": "checkpoints/0000-periodic"}
+{"t": 4.812, "utc": "2026-12-05T10:57:18.015623+00:00", "kind": "capture", "path": "0001-verified-main-first-launch-80x24", "size": [80, 24]}
+{"t": 8.786, "utc": "2026-12-05T10:57:21.989693+00:00", "kind": "capture", "path": "0002-key-setup-before-help-80x24", "size": [80, 24]}
+{"t": 9.022, "utc": "2026-12-05T10:57:22.225358+00:00", "kind": "capture", "path": "0003-key-setup-help-80x24", "size": [80, 24]}
+{"t": 9.255, "utc": "2026-12-05T10:57:22.458264+00:00", "kind": "capture", "path": "0004-key-setup-after-help-80x24", "size": [80, 24]}
+{"t": 9.553, "utc": "2026-12-05T10:57:22.756453+00:00", "kind": "capture", "path": "0005-key-setup-before-help-120x36", "size": [120, 36]}
+{"t": 9.806, "utc": "2026-12-05T10:57:23.008814+00:00", "kind": "capture", "path": "0006-key-setup-help-120x36", "size": [120, 36]}
+{"t": 10.052, "utc": "2026-12-05T10:57:23.254806+00:00", "kind": "capture", "path": "0007-key-setup-after-help-120x36", "size": [120, 36]}
+{"t": 10.306, "utc": "2026-12-05T10:57:23.509634+00:00", "kind": "checkpoint", "path": "checkpoints/0007-key-setup"}
+{"t": 10.307, "utc": "2026-12-05T10:57:23.510109+00:00", "kind": "help-check", "label": "key-setup", "results": [{"size": [80, 24], "help_changed": true, "restored_exactly": true}, {"size": [120, 36], "help_changed": true, "restored_exactly": true}]}
+{"t": 10.404, "utc": "2026-12-05T10:57:23.606964+00:00", "kind": "capture", "path": "0008-validate-environment-key-before-80x24", "size": [80, 24]}
+{"t": 10.405, "utc": "2026-12-05T10:57:23.607814+00:00", "kind": "checkpoint", "path": "checkpoints/0008-validate-environment-key"}
+{"t": 10.409, "utc": "2026-12-05T10:57:23.612023+00:00", "kind": "key", "key": "Enter", "label": "validate-environment-key"}
+{"t": 15.603, "utc": "2026-12-05T10:57:28.806472+00:00", "kind": "capture", "path": "0009-scan-consent-before-help-80x24", "size": [80, 24]}
+{"t": 15.842, "utc": "2026-12-05T10:57:29.045237+00:00", "kind": "capture", "path": "0010-scan-consent-help-80x24", "size": [80, 24]}
+{"t": 16.078, "utc": "2026-12-05T10:57:29.281003+00:00", "kind": "capture", "path": "0011-scan-consent-after-help-80x24", "size": [80, 24]}
+{"t": 16.377, "utc": "2026-12-05T10:57:29.579968+00:00", "kind": "capture", "path": "0012-scan-consent-before-help-120x36", "size": [120, 36]}
+{"t": 16.633, "utc": "2026-12-05T10:57:29.835891+00:00", "kind": "capture", "path": "0013-scan-consent-help-120x36", "size": [120, 36]}
+{"t": 16.881, "utc": "2026-12-05T10:57:30.083821+00:00", "kind": "capture", "path": "0014-scan-consent-after-help-120x36", "size": [120, 36]}
+{"t": 17.141, "utc": "2026-12-05T10:57:30.344342+00:00", "kind": "checkpoint", "path": "checkpoints/0014-scan-consent"}
+{"t": 17.142, "utc": "2026-12-05T10:57:30.344790+00:00", "kind": "help-check", "label": "scan-consent", "results": [{"size": [80, 24], "help_changed": true, "restored_exactly": true}, {"size": [120, 36], "help_changed": true, "restored_exactly": true}]}
+{"t": 17.241, "utc": "2026-12-05T10:57:30.443976+00:00", "kind": "capture", "path": "0015-default-free-scan-before-80x24", "size": [80, 24]}
+{"t": 17.247, "utc": "2026-12-05T10:57:30.450655+00:00", "kind": "checkpoint", "path": "checkpoints/0015-default-free-scan"}
+{"t": 17.251, "utc": "2026-12-05T10:57:30.454490+00:00", "kind": "key", "key": "Enter", "label": "default-free-scan"}
+{"t": 17.348, "utc": "2026-12-05T10:57:30.550981+00:00", "kind": "capture", "path": "0016-free-scan-progress-80x24", "size": [80, 24]}
+{"t": 19.989, "utc": "2026-12-05T10:57:33.192237+00:00", "kind": "capture", "path": "0017-scanning-models-before-help-80x24", "size": [80, 24]}
+{"t": 20.225, "utc": "2026-12-05T10:57:33.428549+00:00", "kind": "capture", "path": "0018-scanning-models-help-80x24", "size": [80, 24]}
+{"t": 20.459, "utc": "2026-12-05T10:57:33.662477+00:00", "kind": "capture", "path": "0019-scanning-models-after-help-80x24", "size": [80, 24]}
+{"t": 20.758, "utc": "2026-12-05T10:57:33.961455+00:00", "kind": "capture", "path": "0020-scanning-models-before-help-120x36", "size": [120, 36]}
+{"t": 21.014, "utc": "2026-12-05T10:57:34.217317+00:00", "kind": "capture", "path": "0021-scanning-models-help-120x36", "size": [120, 36]}
+{"t": 21.262, "utc": "2026-12-05T10:57:34.465261+00:00", "kind": "capture", "path": "0022-scanning-models-after-help-120x36", "size": [120, 36]}
+{"t": 21.525, "utc": "2026-12-05T10:57:34.728302+00:00", "kind": "checkpoint", "path": "checkpoints/0022-scanning-models"}
+{"t": 21.525, "utc": "2026-12-05T10:57:34.728719+00:00", "kind": "help-check", "label": "scanning-models", "results": [{"size": [80, 24], "help_changed": true, "restored_exactly": false}, {"size": [120, 36], "help_changed": true, "restored_exactly": false}]}
+{"t": 33.8, "utc": "2026-12-05T10:57:47.003347+00:00", "kind": "capture", "path": "0023-free-scan-result-80x24", "size": [80, 24]}
+{"t": 34.969, "utc": "2026-12-05T10:57:48.172223+00:00", "kind": "checkpoint", "path": "checkpoints/0023-periodic"}
+{"t": 37.604, "utc": "2026-12-05T10:57:50.807481+00:00", "kind": "capture", "path": "0024-default-free-model-picker-before-help-80x24", "size": [80, 24]}
+{"t": 37.845, "utc": "2026-12-05T10:57:51.048408+00:00", "kind": "capture", "path": "0025-default-free-model-picker-help-80x24", "size": [80, 24]}
+{"t": 38.084, "utc": "2026-12-05T10:57:51.287685+00:00", "kind": "capture", "path": "0026-default-free-model-picker-after-help-80x24", "size": [80, 24]}
+{"t": 38.398, "utc": "2026-12-05T10:57:51.600829+00:00", "kind": "capture", "path": "0027-default-free-model-picker-before-help-120x36", "size": [120, 36]}
+{"t": 38.664, "utc": "2026-12-05T10:57:51.867516+00:00", "kind": "capture", "path": "0028-default-free-model-picker-help-120x36", "size": [120, 36]}
+{"t": 38.928, "utc": "2026-12-05T10:57:52.131121+00:00", "kind": "capture", "path": "0029-default-free-model-picker-after-help-120x36", "size": [120, 36]}
+{"t": 39.191, "utc": "2026-12-05T10:57:52.394366+00:00", "kind": "checkpoint", "path": "checkpoints/0029-default-free-model-picker"}
+{"t": 39.192, "utc": "2026-12-05T10:57:52.394789+00:00", "kind": "help-check", "label": "default-free-model-picker", "results": [{"size": [80, 24], "help_changed": true, "restored_exactly": true}, {"size": [120, 36], "help_changed": true, "restored_exactly": true}]}
+{"t": 39.295, "utc": "2026-12-05T10:57:52.498423+00:00", "kind": "capture", "path": "0030-save-default-free-roster-before-80x24", "size": [80, 24]}
+{"t": 39.304, "utc": "2026-12-05T10:57:52.507463+00:00", "kind": "checkpoint", "path": "checkpoints/0030-save-default-free-roster"}
+{"t": 39.309, "utc": "2026-12-05T10:57:52.511771+00:00", "kind": "key", "key": "Enter", "label": "save-default-free-roster"}
+{"t": 44.008, "utc": "2026-12-05T10:57:57.211726+00:00", "kind": "capture", "path": "0031-start-build-plan-before-help-80x24", "size": [80, 24]}
+{"t": 44.245, "utc": "2026-12-05T10:57:57.448558+00:00", "kind": "capture", "path": "0032-start-build-plan-help-80x24", "size": [80, 24]}
+{"t": 44.478, "utc": "2026-12-05T10:57:57.680750+00:00", "kind": "capture", "path": "0033-start-build-plan-after-help-80x24", "size": [80, 24]}
+{"t": 44.771, "utc": "2026-12-05T10:57:57.974377+00:00", "kind": "capture", "path": "0034-start-build-plan-before-help-120x36", "size": [120, 36]}
+{"t": 45.021, "utc": "2026-12-05T10:57:58.224647+00:00", "kind": "capture", "path": "0035-start-build-plan-help-120x36", "size": [120, 36]}
+{"t": 45.265, "utc": "2026-12-05T10:57:58.467797+00:00", "kind": "capture", "path": "0036-start-build-plan-after-help-120x36", "size": [120, 36]}
+{"t": 45.528, "utc": "2026-12-05T10:57:58.731502+00:00", "kind": "checkpoint", "path": "checkpoints/0036-start-build-plan"}
+{"t": 45.529, "utc": "2026-12-05T10:57:58.731945+00:00", "kind": "help-check", "label": "start-build-plan", "results": [{"size": [80, 24], "help_changed": true, "restored_exactly": true}, {"size": [120, 36], "help_changed": true, "restored_exactly": true}]}
+{"t": 45.624, "utc": "2026-12-05T10:57:58.826866+00:00", "kind": "capture", "path": "0037-choose-build-plan-before-80x24", "size": [80, 24]}
+{"t": 45.633, "utc": "2026-12-05T10:57:58.835913+00:00", "kind": "checkpoint", "path": "checkpoints/0037-choose-build-plan"}
+{"t": 45.637, "utc": "2026-12-05T10:57:58.840338+00:00", "kind": "key", "key": "Enter", "label": "choose-build-plan"}
+{"t": 45.987, "utc": "2026-12-05T10:57:59.190531+00:00", "kind": "capture", "path": "0038-build-plan-modes-before-help-80x24", "size": [80, 24]}
+{"t": 46.224, "utc": "2026-12-05T10:57:59.427433+00:00", "kind": "capture", "path": "0039-build-plan-modes-help-80x24", "size": [80, 24]}
+{"t": 46.458, "utc": "2026-12-05T10:57:59.661217+00:00", "kind": "capture", "path": "0040-build-plan-modes-after-help-80x24", "size": [80, 24]}
+{"t": 46.755, "utc": "2026-12-05T10:57:59.958376+00:00", "kind": "capture", "path": "0041-build-plan-modes-before-help-120x36", "size": [120, 36]}
+{"t": 47.005, "utc": "2026-12-05T10:58:00.208431+00:00", "kind": "capture", "path": "0042-build-plan-modes-help-120x36", "size": [120, 36]}
+{"t": 47.251, "utc": "2026-12-05T10:58:00.454711+00:00", "kind": "capture", "path": "0043-build-plan-modes-after-help-120x36", "size": [120, 36]}
+{"t": 47.514, "utc": "2026-12-05T10:58:00.717705+00:00", "kind": "checkpoint", "path": "checkpoints/0043-build-plan-modes"}
+{"t": 47.515, "utc": "2026-12-05T10:58:00.718125+00:00", "kind": "help-check", "label": "build-plan-modes", "results": [{"size": [80, 24], "help_changed": true, "restored_exactly": true}, {"size": [120, 36], "help_changed": true, "restored_exactly": true}]}
+{"t": 47.611, "utc": "2026-12-05T10:58:00.813973+00:00", "kind": "capture", "path": "0044-choose-tournament-before-80x24", "size": [80, 24]}
+{"t": 47.62, "utc": "2026-12-05T10:58:00.823156+00:00", "kind": "checkpoint", "path": "checkpoints/0044-choose-tournament"}
+{"t": 47.624, "utc": "2026-12-05T10:58:00.827479+00:00", "kind": "key", "key": "Enter", "label": "choose-tournament"}
+{"t": 53.237, "utc": "2026-12-05T10:58:06.440197+00:00", "kind": "capture", "path": "0045-tournament-goal-entry-before-help-80x24", "size": [80, 24]}
+{"t": 53.474, "utc": "2026-12-05T10:58:06.677546+00:00", "kind": "capture", "path": "0046-tournament-goal-entry-help-80x24", "size": [80, 24]}
+{"t": 53.705, "utc": "2026-12-05T10:58:06.907816+00:00", "kind": "capture", "path": "0047-tournament-goal-entry-after-help-80x24", "size": [80, 24]}
+{"t": 53.998, "utc": "2026-12-05T10:58:07.201343+00:00", "kind": "capture", "path": "0048-tournament-goal-entry-before-help-120x36", "size": [120, 36]}
+{"t": 54.259, "utc": "2026-12-05T10:58:07.462177+00:00", "kind": "capture", "path": "0049-tournament-goal-entry-help-120x36", "size": [120, 36]}
+{"t": 54.503, "utc": "2026-12-05T10:58:07.705838+00:00", "kind": "capture", "path": "0050-tournament-goal-entry-after-help-120x36", "size": [120, 36]}
+{"t": 54.766, "utc": "2026-12-05T10:58:07.969068+00:00", "kind": "checkpoint", "path": "checkpoints/0050-tournament-goal-entry"}
+{"t": 54.766, "utc": "2026-12-05T10:58:07.969499+00:00", "kind": "help-check", "label": "tournament-goal-entry", "results": [{"size": [80, 24], "help_changed": true, "restored_exactly": true}, {"size": [120, 36], "help_changed": true, "restored_exactly": true}]}
+{"t": 54.861, "utc": "2026-12-05T10:58:08.064012+00:00", "kind": "capture", "path": "0051-task-tracker-brief-before-80x24", "size": [80, 24]}
+{"t": 54.87, "utc": "2026-12-05T10:58:08.073692+00:00", "kind": "checkpoint", "path": "checkpoints/0051-task-tracker-brief"}
+{"t": 54.878, "utc": "2026-12-05T10:58:08.081371+00:00", "kind": "text", "text": "Design a local-first task tracker for one person. It must work offline, let users add, edit, complete and search tasks, and export a backup they can restore. Keep the first version small. Include concrete acceptance tests, failure recovery, and an implementation plan.", "label": "task-tracker-brief"}
+{"t": 55.23, "utc": "2026-12-05T10:58:08.433489+00:00", "kind": "capture", "path": "0052-tournament-draft-preservation-before-help-80x24", "size": [80, 24]}
+{"t": 55.467, "utc": "2026-12-05T10:58:08.669901+00:00", "kind": "capture", "path": "0053-tournament-draft-preservation-help-80x24", "size": [80, 24]}
+{"t": 55.7, "utc": "2026-12-05T10:58:08.903029+00:00", "kind": "capture", "path": "0054-tournament-draft-preservation-after-help-80x24", "size": [80, 24]}
+{"t": 55.996, "utc": "2026-12-05T10:58:09.199195+00:00", "kind": "capture", "path": "0055-tournament-draft-preservation-before-help-120x36", "size": [120, 36]}
+{"t": 56.258, "utc": "2026-12-05T10:58:09.461049+00:00", "kind": "capture", "path": "0056-tournament-draft-preservation-help-120x36", "size": [120, 36]}
+{"t": 56.504, "utc": "2026-12-05T10:58:09.707456+00:00", "kind": "capture", "path": "0057-tournament-draft-preservation-after-help-120x36", "size": [120, 36]}
+{"t": 56.768, "utc": "2026-12-05T10:58:09.970912+00:00", "kind": "checkpoint", "path": "checkpoints/0057-tournament-draft-preservation"}
+{"t": 56.768, "utc": "2026-12-05T10:58:09.971346+00:00", "kind": "help-check", "label": "tournament-draft-preservation", "results": [{"size": [80, 24], "help_changed": true, "restored_exactly": true}, {"size": [120, 36], "help_changed": true, "restored_exactly": true}]}
+{"t": 56.863, "utc": "2026-12-05T10:58:10.066524+00:00", "kind": "capture", "path": "0058-submit-brief-before-80x24", "size": [80, 24]}
+{"t": 56.872, "utc": "2026-12-05T10:58:10.075734+00:00", "kind": "checkpoint", "path": "checkpoints/0058-submit-brief"}
+{"t": 56.877, "utc": "2026-12-05T10:58:10.079977+00:00", "kind": "key", "key": "Enter", "label": "submit-brief"}
+{"t": 61.216, "utc": "2026-12-05T10:58:14.419068+00:00", "kind": "capture", "path": "0059-tournament-next-choice-80x24", "size": [80, 24]}
+{"t": 61.562, "utc": "2026-12-05T10:58:14.764922+00:00", "kind": "capture", "path": "0060-tournament-participants-before-help-80x24", "size": [80, 24]}
+{"t": 61.8, "utc": "2026-12-05T10:58:15.002760+00:00", "kind": "capture", "path": "0061-tournament-participants-help-80x24", "size": [80, 24]}
+{"t": 62.029, "utc": "2026-12-05T10:58:15.232433+00:00", "kind": "capture", "path": "0062-tournament-participants-after-help-80x24", "size": [80, 24]}
+{"t": 62.323, "utc": "2026-12-05T10:58:15.526351+00:00", "kind": "capture", "path": "0063-tournament-participants-before-help-120x36", "size": [120, 36]}
+{"t": 62.576, "utc": "2026-12-05T10:58:15.778827+00:00", "kind": "capture", "path": "0064-tournament-participants-help-120x36", "size": [120, 36]}
+{"t": 62.818, "utc": "2026-12-05T10:58:16.021667+00:00", "kind": "capture", "path": "0065-tournament-participants-after-help-120x36", "size": [120, 36]}
+{"t": 63.081, "utc": "2026-12-05T10:58:16.284664+00:00", "kind": "checkpoint", "path": "checkpoints/0065-tournament-participants"}
+{"t": 63.082, "utc": "2026-12-05T10:58:16.285084+00:00", "kind": "help-check", "label": "tournament-participants", "results": [{"size": [80, 24], "help_changed": true, "restored_exactly": true}, {"size": [120, 36], "help_changed": true, "restored_exactly": true}]}
+{"t": 63.176, "utc": "2026-12-05T10:58:16.379062+00:00", "kind": "capture", "path": "0066-tournament-everyone-before-80x24", "size": [80, 24]}
+{"t": 63.185, "utc": "2026-12-05T10:58:16.388201+00:00", "kind": "checkpoint", "path": "checkpoints/0066-tournament-everyone"}
+{"t": 63.189, "utc": "2026-12-05T10:58:16.392374+00:00", "kind": "key", "key": "Enter", "label": "tournament-everyone"}
+{"t": 65.29, "utc": "2026-12-05T10:58:18.493659+00:00", "kind": "checkpoint", "path": "checkpoints/0066-periodic"}
+{"t": 66.573, "utc": "2026-12-05T10:58:19.776663+00:00", "kind": "capture", "path": "0067-tournament-review-or-running-80x24", "size": [80, 24]}
+{"t": 73.324, "utc": "2026-12-05T10:58:26.526790+00:00", "kind": "capture", "path": "0068-tournament-answering-before-help-80x24", "size": [80, 24]}
+{"t": 73.563, "utc": "2026-12-05T10:58:26.765935+00:00", "kind": "capture", "path": "0069-tournament-answering-help-80x24", "size": [80, 24]}
+{"t": 73.797, "utc": "2026-12-05T10:58:27.000140+00:00", "kind": "capture", "path": "0070-tournament-answering-after-help-80x24", "size": [80, 24]}
+{"t": 74.095, "utc": "2026-12-05T10:58:27.298569+00:00", "kind": "capture", "path": "0071-tournament-answering-before-help-120x36", "size": [120, 36]}
+{"t": 74.359, "utc": "2026-12-05T10:58:27.562712+00:00", "kind": "capture", "path": "0072-tournament-answering-help-120x36", "size": [120, 36]}
+{"t": 74.609, "utc": "2026-12-05T10:58:27.812498+00:00", "kind": "capture", "path": "0073-tournament-answering-after-help-120x36", "size": [120, 36]}
+{"t": 74.874, "utc": "2026-12-05T10:58:28.076902+00:00", "kind": "checkpoint", "path": "checkpoints/0073-tournament-answering"}
+{"t": 74.874, "utc": "2026-12-05T10:58:28.077340+00:00", "kind": "help-check", "label": "tournament-answering", "results": [{"size": [80, 24], "help_changed": true, "restored_exactly": false}, {"size": [120, 36], "help_changed": true, "restored_exactly": false}]}
+{"t": 95.538, "utc": "2026-12-05T10:58:48.741371+00:00", "kind": "checkpoint", "path": "checkpoints/0073-periodic"}
+{"t": 125.572, "utc": "2026-12-05T10:59:18.774856+00:00", "kind": "checkpoint", "path": "checkpoints/0073-periodic"}

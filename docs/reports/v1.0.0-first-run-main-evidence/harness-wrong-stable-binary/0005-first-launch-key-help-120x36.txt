@@ -1,0 +1,36 @@
+ SQUAD   /   01a245d8-e1dc-7795-83e5-b4a948564e53
+$0.00 ▱▱▱▱┌ Help · Esc / ? / F1 close ───────────────────────────────────────────────────────────────────────┐
+claude · 5│Room composer                                                                                     │─────────┐
+idle W0 L0│/help: Open contextual help                                                                       │         │
+n/a tok · │Address members with @nick or @all, then write your message. Tab offers recipients, modes and     │         │
+fable · 5.│commands.                                                                                         │         │
+idle W0 L0│Tip: Esc dismisses the outcome bar after overlays and active stop actions.                        │         │
+n/a tok · │Local keys                                                                                        │         │
+openai · 6│Ctrl+U: Clear to line start                                                                       │         │
+idle W0 L0│F6: Focus                                                                                         │         │
+n/a tok · │Tab: Complete                                                                                     │         │
+gemini · 4│Enter: Open / submit                                                                              │         │
+idle W0 L0│F1: Help                                                                                          │         │
+n/a tok · │Ctrl+J newline · Enter send                                                                       │         │
+grok · 4.7│Ctrl+J: newline                                                                                   │         │
+idle W0 L0│Alt+Enter: newline                                                                                │         │
+n/a tok · │Up / Down: Recall previous / next submitted input on the first / last line                        │         │
+muse · mus│Esc: Put your draft back after recalling history                                                  │         │
+idle W0 L0│Ctrl+A: Select all input                                                                          │         │
+n/a tok · │Shift+Left: Extend selection left                                                                 │         │
+          │Shift+Right: Extend selection right                                                               │         │
+          │Shift+Up: Extend selection up                                                                     │         │
+          │Shift+Down: Extend selection down                                                                 │         │
+          │Shift+Home: Select to line start                                                                  │         │
+          │Shift+End: Select to line end                                                                     │         │
+          │Shift+Tab: Previous suggestion                                                                    │         │
+          │Mouse wheel: Scroll transcript or roster under pointer                                            │         │
+          │Ctrl+R: Insert last recipients and focus composer                                                 │         │
+          │Left: Move cursor left                                                                            │─────────┘
+Next: Writ│Right: Move cursor right                                                                          │
+          │Home: Go to line start                                                                            │
+          │Backspace: Delete previous character; edit the filter inside help                                 │
+Esc close │Topics: Room composer · / search · Tab index                                                      │
+─ Input · │1-30 of 44 · PgDn more                                                                            │──────────
+> @all you└ PgUp/PgDn scroll · Tab index · / search · g globals ─────────────────────────────────────────────┘
+INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C quit · Ctrl+P commands

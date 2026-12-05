@@ -1,0 +1,11 @@
+{
+  "cause": "tmux single-command shell resolution ran system Squad0.5.0, not installed pinned main binary",
+  "confirmed_version": "squad 0.5.0",
+  "paid_probe_requests": 4,
+  "recorded_spent_micros": 1424,
+  "constraints_violated": [
+    "no paid calls"
+  ],
+  "stopped_immediately_after_detection": true,
+  "new_main_binary_version_verified": true
+}

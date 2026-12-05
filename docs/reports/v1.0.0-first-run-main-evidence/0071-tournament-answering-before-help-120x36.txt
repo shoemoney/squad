@@ -1,0 +1,36 @@
+ SQUAD / Design a local-first task tracker for · FREE: super, ultra, nano
+Free models: no charge · 3 replies in progress
+super · FREE          me · complete
+replying                Design a local-first task tracker for one person. It must work offline, let users add, edit,
+116.4 tok/s · q0        complete and search tasks, and export a backup they can restore. Keep the first version small.
+ultra · FREE            Include concrete acceptance tests, failure recovery, and an implementation plan.
+replying
+60.1 tok/s · q0       ▾ TOURNAMENT · ANSWERING
+nano · FREE           Design a local-first task tracker for one person. It must work offline, let users add, edit,
+replying              complete and search tasks, and export a backup they can restore. Keep the first version small.
+109.5 tok/s · q0      Include concrete acceptance tests, failure recovery, and an implementation plan.
+                      Judge baidu/ernie-5.5-flash-preview:free · round 1 · survivors super, ultra, nano
+                      @super
+                      @ultra
+                      @nano
+                      ▾ ROUND 1 · 3 REMAIN
+                      @super · waiting
+
+                      @ultra · waiting
+
+                      @nano · waiting
+
+
+
+
+
+
+
+
+
+
+
+  super: this attempt 0:10 / 10 min · ▶ Wait · /stop cancels
+─ Input · To squad ─────────────────────────────────────────────────────────────────────────────────────────────────────
+> @all your question…
+INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C stop · Ctrl+P commands

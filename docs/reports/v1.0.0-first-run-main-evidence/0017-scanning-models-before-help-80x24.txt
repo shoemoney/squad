@@ -1,0 +1,24 @@
+┌ Squad setup · 2 of 3 · Checking which models answer ─────────────────────────┐
+│ Asking each model for a one-word reply…  3 of 11 · 2.7s                      │
+│                                                                              │
+│ Downloaded the latest model list and descriptions.                           │
+│                                                                              │
+│   [ ] super          FREE · waiting for an answer                            │
+│   [ ] ultra          FREE · waiting for an answer                            │
+│   [ ] nano           FREE · waiting for an answer                            │
+│   [ ] ernie          FREE ✓ answered (693 ms)                                │
+│   [ ] lightning      FREE · waiting for an answer                            │
+│   [ ] gemma          FREE ✗ request limit                                    │
+│   [ ] particle       FREE · waiting for an answer                            │
+│   [ ] tinsel         FREE · waiting for an answer                            │
+│   [ ] flint          FREE · waiting for an answer                            │
+│   [ ] gemma_26b      FREE · waiting for an answer                            │
+│   [ ] judge (ernie)  FREE ✓ answered (693 ms)                                │
+│ Free models cost nothing. They may be busy or unavailable.                   │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│ Esc Back · ? Help                                                            │
+└──────────────────────────────────────────────────────────────────────────────┘

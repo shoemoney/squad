@@ -1,0 +1,1 @@
+squad 0.9.0-beta.1 (commit bad0fc581a51733c39722e302d57052834c56e57; built 2026-12-05T10:53:48Z; target x86_64-unknown-linux-gnu)

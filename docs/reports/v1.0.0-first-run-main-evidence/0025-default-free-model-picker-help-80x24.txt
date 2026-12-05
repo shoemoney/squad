@@ -1,0 +1,24 @@
+┌ Choose models · 3 proven · ↑/↓ Move · e Expert · f All free · F1 Help ───────┐
+┌ Help · Esc / q / ? / F1 close ───────────────────────────────────────────────┐
+│ Choose models                                                                │
+│ What can I do here?                                                          │
+│ Choose models: 6 ready; 3 selected.                                          │
+│ Ready means a short ranking check passed. Proven means the full recorded     │
+│ model check passed. A recorded plan contest alone does not complete that     │
+│ check. These checks cannot guarantee future answers or availability.         │
+│ Technical check evidence appears below.                                      │
+│ Technical judge evidence: ernie will judge debates; it is not in the room    │
+│ (FREE); full catalog proof incomplete (contest-chain evidence only)          │
+│ Highlighted member super: Answered · ready: Passed a short ranking check;    │
+│ returned a usable vote for each entry                                        │
+│ Technical check evidence: ready: Strict ballot JSON and labels passed ·      │
+│ check version catalog-1-proof-1-ballot-1 · checked at 1796468251             │
+│ OpenRouter ID: nvidia/nemotron-3.5-super-vl:free                             │
+│ reads images and video                                                       │
+│ /models chooses 1–12 members. Arrows or j and k move; Space ticks; f selects │
+│ working free models. Enter saves; r retries; Esc or q goes back. Ready       │
+│ passed a short ranking check and returned a usable vote for each entry.      │
+│ Topics: Choose models · / search · Tab index                                 │
+│ 1-18 of 41 · PgDn more                                                       │
+└ Backspace back · PgUp/PgDn scroll · Tab index · / search · g globals ────────┘
+└──────────────────────────────────────────────────────────────────────────────┘
