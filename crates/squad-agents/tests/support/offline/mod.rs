@@ -37,6 +37,8 @@ mod tune;
 pub const SCENARIOS: &[&str] = &[
     "quota-reset",
     "quota-held",
+    "quota-paid-unknown",
+    "quota-active",
     "wizard-free-rate-limit",
     "wizard-free-account-quota",
     "wizard-free-mixed-quota",
@@ -1007,8 +1009,12 @@ async fn serve(
     let path = headers.split_whitespace().nth(1).unwrap_or("");
     let body = &received[end + 4..];
     let mut claimed = None;
-    let mut reply = if path == "/fixture/quota" && matches!(scenario, "quota-reset" | "quota-held")
-    {
+    let mut truncate_paid = false;
+    let mut reply = if path == "/fixture/quota"
+        && matches!(
+            scenario,
+            "quota-reset" | "quota-held" | "quota-paid-unknown" | "quota-active"
+        ) {
         ResponseTemplate::new(200).set_body_json(json!({
             "reset_ms": contracts.quota_reset_ms.load(std::sync::atomic::Ordering::SeqCst),
             "requests": traffic.0.lock().unwrap().clone(),
@@ -1047,7 +1053,7 @@ async fn serve(
             } else {
                 catalog_for(members)
             };
-            if matches!(scenario, "quota-reset" | "quota-held") {
+            if matches!(scenario, "quota-reset" | "quota-held" | "quota-paid-unknown" | "quota-active") {
                 let free = catalog["data"].as_array().unwrap().iter().map(|row| {
                     let mut row = row.clone();
                     row["id"] = json!(format!("{}:free", row["id"].as_str().unwrap()));
@@ -1348,14 +1354,22 @@ async fn serve(
         claimed = slot;
         let rejected = model == "fixture/member0" && nth < fail_once_requests(scenario);
         match scenario {
-            "quota-reset" | "quota-held"
-                if v["messages"].as_array().is_some_and(|messages| {
-                    messages.iter().any(|m| {
-                        m["content"]
-                            .as_str()
-                            .is_some_and(|s| s.starts_with("Explain only"))
-                    })
-                }) =>
+            "quota-paid-unknown" if model == "fixture/judge" => {
+                truncate_paid = true;
+                raw_sse(event(json!({"choices":[{"delta":{"content":"partial"}}]})))
+            }
+            "quota-active" if model == "fixture/member0:free" => raw_sse(
+                wire::stream_body_chunked("FIRST_TOKEN completion after release.", "stop", 11),
+            ),
+            "quota-reset" | "quota-held" | "quota-paid-unknown" | "quota-active"
+                if (scenario == "quota-active" && model == "fixture/member1:free")
+                    || v["messages"].as_array().is_some_and(|messages| {
+                        messages.iter().any(|m| {
+                            m["content"]
+                                .as_str()
+                                .is_some_and(|s| s.starts_with("Explain only"))
+                        })
+                    }) =>
             {
                 let now = i64::try_from(
                     std::time::SystemTime::now()
@@ -1364,7 +1378,7 @@ async fn serve(
                         .as_millis(),
                 )
                 .unwrap();
-                let reset = if scenario == "quota-held" {
+                let reset = if matches!(scenario, "quota-held" | "quota-paid-unknown") {
                     // Two short resets allow the real automatic retries. The
                     // third refusal leaves enough time to review the saved job.
                     let refusals = traffic
@@ -1382,11 +1396,17 @@ async fn serve(
                 } else {
                     match contracts.quota_reset_ms.compare_exchange(
                         0,
-                        now + 15_000,
+                        now + if scenario == "quota-active" {
+                            120_000
+                        } else {
+                            15_000
+                        },
                         std::sync::atomic::Ordering::SeqCst,
                         std::sync::atomic::Ordering::SeqCst,
                     ) {
-                        Ok(_) => now + 15_000,
+                        Ok(_) => contracts
+                            .quota_reset_ms
+                            .load(std::sync::atomic::Ordering::SeqCst),
                         Err(reset) => reset,
                     }
                 };
@@ -1508,13 +1528,15 @@ async fn serve(
                 | "wizard-free-mixed-quota"
                 | "quota-reset"
                 | "quota-held"
+                | "quota-paid-unknown"
+                | "quota-active"
         )
     {
         reply.body = json!({"error":{"code":reply.status,"message":"Synthetic fixture failure"}})
             .to_string();
     }
-    socket.write_all(format!("HTTP/1.1 {} Fixture\r\nContent-Type: {ct}\r\n{extra}Connection: close\r\nContent-Length: {}\r\n\r\n",reply.status,reply.body.len()+usize::from(scenario=="partial-stream" && reply.sse)*100).as_bytes()).await?;
-    if scenario == "stream-barrier" && reply.sse {
+    socket.write_all(format!("HTTP/1.1 {} Fixture\r\nContent-Type: {ct}\r\n{extra}Connection: close\r\nContent-Length: {}\r\n\r\n",reply.status,reply.body.len()+usize::from((scenario=="partial-stream" || truncate_paid) && reply.sse)*100).as_bytes()).await?;
+    if matches!(scenario, "stream-barrier" | "quota-active") && reply.sse {
         // Include the first complete visible delta, then hold finish/usage/DONE.
         let end = reply
             .body

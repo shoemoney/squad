@@ -568,7 +568,7 @@ pub const BINDINGS: &[Binding] = &[
         code: KeyCode::Char('p'),
         modifiers: M::NONE,
         action: Action::MenuChoice,
-        description: "Review paid switching; request a quote",
+        description: "Request a quote for an eligible held contest; otherwise show eligibility",
     },
     Binding {
         context: Some(HelpContext::FreeQuota),

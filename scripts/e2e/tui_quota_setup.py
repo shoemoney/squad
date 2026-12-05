@@ -56,7 +56,7 @@ def query(r, sql):
         return db.execute(sql).fetchall()
 
 
-def start_quota_contest(r, cap_refusal=False):
+def start_quota_contest(r, cap="200"):
     isolated(r)
     # Concrete free aliases with priced counterparts in the same catalog.
     r.env = {k:v for k,v in r.env.items() if not k.startswith('SQUAD_MODEL_')}
@@ -64,7 +64,7 @@ def start_quota_contest(r, cap_refusal=False):
                  SQUAD_MODEL_MEMBER1='fixture/member1:free',
                  SQUAD_MODEL_MEMBER2='fixture/member2:free',
                  SQUAD_JUDGE_MODEL='fixture/judge:free', SQUAD_JUDGE_FALLBACKS='',
-                 SQUAD_DAILY_MAX_USD='0' if cap_refusal else '200')
+                 SQUAD_DAILY_MAX_USD=cap)
     r.launch()
     r.wait('wizard.start')
     r.send('c', label='chat')
@@ -148,8 +148,8 @@ def unpaid(r, refusal):
     assert all(not json.loads(row[0])['used'] for row in query(r, QUOTES))
 
 
-def start_held_contest(r, cap_refusal=False):
-    start_quota_contest(r, cap_refusal)
+def start_held_contest(r, cap="200"):
+    start_quota_contest(r, cap)
     visible(r, 'Free work saved and held', 'Work saved and waiting', '[p] Request a paid quote')
     refusal = provider(r)
     assert sum(status == 429 for _, status in refusal['requests']) == 3, refusal
@@ -157,7 +157,12 @@ def start_held_contest(r, cap_refusal=False):
     return refusal
 
 
+ROSTER = 'SELECT nick,resolved_slug,pricing_json FROM models ORDER BY nick'
+
+
 def review_quote(r, refusal):
+    roster = query(r, ROSTER)
+    assert all(slug.endswith(':free') for _, slug, _ in roster)
     before = query(r, QUOTES)
     r.send('p', label='review-paid-without-approval')
     text = visible(r, 'Paid continuation quote', 'Press c to accept', '[c] Run this contest at its displayed quote')
@@ -173,6 +178,7 @@ def review_quote(r, refusal):
     for model in quote['mapping'].values():
         assert model in text, text
     unpaid(r, refusal)
+    assert query(r, ROSTER) == roster
     return quote, amount[1]
 
 
@@ -264,16 +270,57 @@ def quota_exit(r, key):
     unpaid(r, refusal)
 
 
-def quota_cap_refusal(r):
-    refusal = start_held_contest(r, cap_refusal=True)
-    review_quote(r, refusal)
-    r.send('c', label='explicit-paid-choice-refused-by-zero-cap')
-    visible(r, 'Free work saved and held', '$0.00 is left of this session limit')
+def quota_cap_refusal(r, cap='0'):
+    refusal = start_held_contest(r, cap)
+    roster = query(r, ROSTER)
+    quote, amount = review_quote(r, refusal)
+    if Decimal(cap) > 0:
+        assert quote['unitMicros'] <= Decimal(cap)*1_000_000 < quote['amountMicros']
+    r.send('c', label='refuse-full-quote-over-cap')
+    visible(r, 'Free work saved and held', f'${Decimal(cap):.2f} is left of this session limit')
     assert '[c] Run this contest' not in screen(r)
+    assert query(r, ROSTER) == roster
     unpaid(r, refusal)
     r.send('q', label='leave-refused-paid-quote')
     exited(r)
     unpaid(r, refusal)
+
+
+def quota_paid_unknown(r):
+    refusal = start_held_contest(r)
+    review_quote(r, refusal)
+    r.send('c', label='approve-before-ambiguous-provider-failure')
+    visible(r, 'Provider outcome unknown', 'billable', timeout=35)
+    assert len(query(r, APPROVALS)) == 1
+    expected = refusal['requests'] + [['fixture/judge', 200]]
+    assert provider(r)['requests'] == expected
+    r.send('C-c', label='quit-after-unknown-outcome')
+    exited(r)
+    r.launch(resume=True)
+    visible(r, 'Provider outcome unknown', 'billable')
+    deadline = time.monotonic() + 3
+    while time.monotonic() < deadline:
+        assert provider(r)['requests'] == expected, 'Ambiguous paid request was resent'
+        time.sleep(.1)
+
+
+def quota_active_cancel(r, key):
+    start_quota_contest(r)
+    r.wait(lambda _: any(marker in screen(r).lower() for marker in
+                         ('cancel active work', 'enter/q: cancel work')), 10)
+    r.shot('quota-pause-with-active-work')
+    active = query(r, "SELECT work_id FROM work WHERE status='running' AND target='member0'")
+    assert len(active) == 1, active
+    before = provider(r)['requests']
+    r.send(key, label='cancel-active-work-without-exiting')
+    r.wait(lambda _: active[0] in query(r, "SELECT work_id FROM work WHERE status='cancelled'"))
+    visible(r, 'Account free quota exhausted', '> Enter: wait', 'Ctrl+C quits when idle', timeout=10)
+    assert not (r.out/'exit-code').exists()
+    assert all(model.endswith(':free') for model, _ in provider(r)['requests'])
+    assert not query(r, APPROVALS)
+    assert any(model == 'fixture/member0:free' for model, _ in before)
+    r.send('C-c', label='exit-after-active-cancellation')
+    exited(r)
 
 
 def destination(r):

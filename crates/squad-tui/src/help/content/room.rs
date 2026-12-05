@@ -360,7 +360,7 @@ pub static FreeQuota: HelpTopic = HelpTopic {
     ],
     commands: &[],
     tips: &[
-        "If work is still active, Enter also cancels it first and keeps the room open. Unsaved text uses the normal discard confirmation.",
+        "On a temporary pause, Enter cancels active work first and keeps the room open. Enter on a held job stays on that job. Unsaved text uses the normal discard confirmation.",
         "Reviewing a quote does not spend money. Paid approval is checked against that exact quote and the spending cap.",
         "Esc never quits, changes the saved session, or approves paid switching.",
     ],

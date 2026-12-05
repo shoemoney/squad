@@ -281,10 +281,28 @@ fn quota_paused_native_contest_quits_without_cancelling_queued_resume() {
 #[test]
 fn quota_quote_is_read_only_while_real_running_work_and_paid_approval_cancel_first() {
     let mut review = paused_native_contest();
-    review.queue(Request::FreeQuotaPaid {
-        request_id: EventId::new(),
-        quote_id: None,
+    let mut marker = review.session.snapshot.events.last().unwrap().clone();
+    let EnvelopePayload::WorkState(work) = &marker.content else {
+        panic!("expected queued replacement");
+    };
+    let (work_id, contest_id) = (work.work_id, work.contest_id);
+    marker.base.id = EventId::new();
+    marker.commit.seq = Cursor::new(3).unwrap();
+    marker.content = EnvelopePayload::SystemNotice(SystemNotice {
+        code: Text::diagnostic("FREE_QUOTA_AUTOMATIC_LIMIT"),
+        text: Text::diagnostic("Automatic retry limit"),
+        work_id: Some(work_id),
+        contest_id,
+        case_id: None,
+        debate_id: None,
     });
+    review.session.reduce(
+        FeedItem::Committed(marker),
+        squad_tui::fx::FeedOrigin::Replay,
+        Duration::ZERO,
+        &mut squad_tui::fx::FxQueue::default(),
+    );
+    key(&mut review, KeyCode::Char('p'));
     assert!(review.awaiting_ack);
     review.handle(
         Event::Key(KeyEvent::new(KeyCode::Char('c'), KeyModifiers::CONTROL)),
@@ -296,7 +314,7 @@ fn quota_quote_is_read_only_while_real_running_work_and_paid_approval_cancel_fir
     );
     assert!(matches!(
         review.pending,
-        Some(Request::FreeQuotaPaid { quote_id: None, .. })
+        Some(Request::FreeQuotaPaidFor { quote_id: None, work_id: Some(target), contest_id: selected, .. }) if target == work_id && selected == contest_id
     ));
 
     for code in [KeyCode::Enter, KeyCode::Char('q')] {

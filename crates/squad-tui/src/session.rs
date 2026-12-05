@@ -4168,6 +4168,7 @@ impl Session {
             .any(|id| {
                 self.work_in_flight(id)
                     && (include_queued
+                        || self.provider_limits.contains_key(&id)
                         || self
                             .work_states
                             .get(&id)
@@ -4200,7 +4201,22 @@ impl Session {
                     .map(|(_, notice)| notice.clone())
             })
     }
+    pub(crate) fn contest_result_unknown(&self, id: ContestId) -> bool {
+        self.contest_work_errors(id).any(|error| {
+            error
+                .recovery
+                .as_ref()
+                .is_some_and(|decision| decision.details["resultUnknown"].as_bool() == Some(true))
+        })
+    }
+
     pub fn provider_failure_summary(&self, id: ContestId) -> Option<(String, String)> {
+        if self.contest_result_unknown(id) {
+            return Some((
+                "Provider outcome unknown".into(),
+                "A provider call started and may still be billable. The request will not be resent automatically.".into(),
+            ));
+        }
         let errors: Vec<_> = self
             .work_states
             .values()

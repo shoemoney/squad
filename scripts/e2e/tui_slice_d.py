@@ -1077,11 +1077,16 @@ def register(add):
         add('pause-bass_ackwards_prd-'+choice,lambda r,c=choice:prd_review_variant(r,c),scenario='human-steps')
     for mode in ('probe','negotiate'):
         add('small-roster-'+mode,lambda r,m=mode:small_roster_recovery(r,m),scenario='wizard-paid')
-    from tui_quota_setup import quota_lifecycle, quota_help_and_approval, quota_exit, quota_cap_refusal, destination, unavailable
-    add('quota-help-and-approval',quota_help_and_approval,scenario='quota-held')
-    add('quota-quit',lambda r:quota_exit(r,'q'),scenario='quota-held')
-    add('quota-interrupt',lambda r:quota_exit(r,'C-c'),scenario='quota-held')
-    add('quota-lifecycle',quota_lifecycle,scenario='quota-reset')
+    from tui_quota_setup import quota_lifecycle, quota_help_and_approval, quota_exit, quota_cap_refusal, quota_paid_unknown, quota_active_cancel, destination, unavailable
+    add('quota-navigation-held',quota_help_and_approval,scenario='quota-held')
+    add('quota-quit-idle',lambda r:quota_exit(r,'q'),scenario='quota-held')
+    add('quota-interrupt-idle',lambda r:quota_exit(r,'C-c'),scenario='quota-held')
+    add('quota-navigation-temporary',quota_lifecycle,scenario='quota-reset')
+    add('quota-navigation-active',lambda r:quota_active_cancel(r,'Enter'),scenario='quota-active')
+    add('quota-quit-active',lambda r:quota_active_cancel(r,'q'),scenario='quota-active')
+    add('quota-interrupt-active',lambda r:quota_active_cancel(r,'C-c'),scenario='quota-active')
+    add('quota-paid-unknown',quota_paid_unknown,scenario='quota-paid-unknown')
+    add('quota-cap-refusal-positive',lambda r:quota_cap_refusal(r,'5'),scenario='quota-held')
     add('quota-cap-refusal',quota_cap_refusal,scenario='quota-held')
     add('setup-destination',destination,scenario='wizard-free',setup=True)
     add('setup-unavailable',unavailable,scenario='wizard-free-account-quota',setup=True)
