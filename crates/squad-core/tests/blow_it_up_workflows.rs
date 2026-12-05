@@ -887,6 +887,8 @@ async fn lost_started_stage_stays_unknown_until_explicit_stop(
     let room = f.open().await;
     f.start(&room).await;
     f.wait(||f.db().query_row("SELECT EXISTS(SELECT 1 FROM attempts a JOIN work w ON w.work_id=a.work_id WHERE w.kind=? AND w.target=?)",[kind,target],|r|r.get::<_,bool>(0)).unwrap()).await;
+    let contest = f.state().unwrap().contest_id;
+    let setup = squad_store::blow_it_up::setup(&f.db(), contest).unwrap();
     // Admission alone is not server acceptance. Gate this expiration on the
     // loopback provider having received the original call(s), while its delayed
     // response is still pending. This uses the fixture's existing 25s wait cap.
@@ -903,7 +905,8 @@ async fn lost_started_stage_stays_unknown_until_explicit_stop(
                         data.get("tallies").is_some()
                     }
                 })
-                .count();
+                .filter_map(|call| call["model"].as_str())
+                .collect::<std::collections::BTreeSet<_>>();
             let target_accepted = calls.iter().any(|call| {
                 let data = input(call);
                 if kind == "blow_it_up.attack" {
@@ -912,16 +915,19 @@ async fn lost_started_stage_stays_unknown_until_explicit_stop(
                     data.get("tallies").is_some()
                 }
             });
-            if target_accepted && accepted >= if kind == "blow_it_up.attack" { 2 } else { 1 } {
+            let peers_started = kind != "blow_it_up.attack"
+                || setup
+                    .participants
+                    .iter()
+                    .all(|nick| accepted.contains(format!("fixture/{nick}").as_str()));
+            if target_accepted && peers_started {
                 break;
             }
             tokio::time::sleep(Duration::from_millis(25)).await;
         }
     })
     .await
-    .expect("original provider call must be accepted before explicit expiry");
-    let contest = f.state().unwrap().contest_id;
-    let setup = squad_store::blow_it_up::setup(&f.db(), contest).unwrap();
+    .expect("target and attack peers must reach the provider before explicit expiry");
     let work:String=f.db().query_row("SELECT work_id FROM work WHERE kind=? AND target=? AND status='running' ORDER BY rowid DESC LIMIT 1",[kind,target],|r|r.get(0)).unwrap();
     let saved_work: WorkId = work.parse().unwrap();
     let (admitted, binding) = squad_store::work::template(&f.db(), saved_work)
