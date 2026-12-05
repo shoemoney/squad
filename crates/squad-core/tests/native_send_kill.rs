@@ -2013,13 +2013,12 @@ async fn failed_debate_keeps_a_real_closing_wire_until_duplicate_late_account_se
     let plan = PlanId::new();
     let pool = format!("plan:{plan}");
     let day = chrono::Local::now().format("%Y-%m-%d").to_string();
-    let grant = store
-        .call({
+    let seed = EventId::new();
+    store
+        .commit(seed, "debate-closing-fixture".into(), seed.to_string(), {
             let day = day.clone();
             let pool = pool.clone();
-            move |db| {
-                let tx = db.transaction_with_behavior(TransactionBehavior::Immediate)?;
-                let mut group = squad_store::commit::CommitGroup::speculative(&tx)?;
+            move |tx, group| {
                 let state = DebateState {
                     debate_id: contest,
                     state: DebateStatus::Judging,
@@ -2033,7 +2032,7 @@ async fn failed_debate_keeps_a_real_closing_wire_until_duplicate_late_account_se
                     case_id: None,
                     case_ids: vec![],
                 };
-                squad_core::router::debates::save(&tx, &mut group, EventId::new(), &state, None)?;
+                squad_core::router::debates::save(tx, group, seed, &state, None)?;
                 let quote = DebatePreflight {
                     judge_only: false,
                     debate_id: contest,
@@ -2061,32 +2060,42 @@ async fn failed_debate_keeps_a_real_closing_wire_until_duplicate_late_account_se
                         contest.to_string()
                     ],
                 )?;
-                accounting::reserve(&tx, &pool, None, &day, 500_000, 1_000_000)?;
+                accounting::reserve(tx, &pool, None, &day, 500_000, 1_000_000)?;
                 tx.execute(
                     "UPDATE reservations SET plan_id=?,contest_id=? WHERE reservation_id=?",
                     rusqlite::params![plan.to_string(), contest.to_string(), pool],
                 )?;
-                let mut work = initial.work.clone();
-                work.work_id = WorkId::new();
-                work.message_id = MessageId::new();
-                work.kind = WorkKind::DebateTurn;
-                work.debate_id = Some(contest);
-                work.contest_id = Some(contest);
-                work.round = Some(2);
-                work.in_reply_to_message_id = None;
-                work.max_output_tokens = Some(16);
-                squad_store::work::insert(&tx, &work, &initial.binding, None)?;
-                let grant = squad_store::leases::claim(
-                    &tx,
-                    work.work_id,
-                    &initial.owner,
-                    chrono::Utc::now(),
-                    None,
-                )?
-                .unwrap();
-                tx.commit()?;
-                Ok(grant)
+                Ok(group.accepted(seed))
             }
+        })
+        .unwrap();
+    let grant = store
+        .call(move |db| {
+            let tx = db.transaction_with_behavior(TransactionBehavior::Immediate)?;
+            let mut work = initial.work.clone();
+            work.work_id = WorkId::new();
+            work.message_id = MessageId::new();
+            work.kind = WorkKind::DebateTurn;
+            work.debate_id = Some(contest);
+            work.contest_id = Some(contest);
+            work.round = Some(2);
+            work.in_reply_to_message_id = None;
+            work.max_output_tokens = Some(16);
+            tx.execute(
+                "UPDATE work SET status='cancelled',runnable=0 WHERE work_id=?",
+                [initial.work.work_id.to_string()],
+            )?;
+            squad_store::work::insert(&tx, &work, &initial.binding, None)?;
+            let grant = squad_store::leases::claim(
+                &tx,
+                work.work_id,
+                &initial.owner,
+                chrono::Utc::now(),
+                None,
+            )?
+            .unwrap();
+            tx.commit()?;
+            Ok(grant)
         })
         .unwrap();
     let grant = prepare(&store, grant);
