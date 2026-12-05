@@ -336,7 +336,8 @@ def confirm_n(r):
     r.send('C-g',label='native-preflight-expert-mode')
     command(r, '@all $tournament Design a synthetic bounded queue')
     r.wait(lambda s: s.get('id') == 'cost.confirmation' and not s.get('awaiting_ack'))
-    visible(r,'PREFLIGHT')
+    visible(r, 'Full ceiling $')
+    visible(r, 'Esc/n/q Back')
     help_at(r, 'confirm')
     key(r, 'n', lambda s: s.get('id') != 'cost.confirmation')
     assert not list(r.results.glob('*.md')), 'Cancelled plan produced a report'
@@ -353,7 +354,8 @@ def confirm_q(r):
     r.send('C-g',label='native-preflight-expert-mode')
     command(r, '@all $tournament Design a synthetic bounded queue')
     r.wait(lambda s: s.get('id') == 'cost.confirmation' and not s.get('awaiting_ack'))
-    visible(r,'PREFLIGHT')
+    visible(r, 'Full ceiling $')
+    visible(r, 'Esc/n/q Back')
     key(r, 'q', lambda s: s.get('id') != 'cost.confirmation')
     assert not list(r.results.glob('*.md'))
     draft = '@all $tournament Design a synthetic bounded queue'
@@ -561,7 +563,7 @@ def error(r):
     def error_idle(state):
         with sqlite3.connect(database) as db:
             active=db.execute("SELECT count(*) FROM work WHERE status IN ('queued','running')").fetchone()[0]
-        return not active and not state.get('awaiting_ack') and 'Ctrl+C quit' in r.tm('capture-pane','-p','-t','review')
+        return not active and not state.get('awaiting_ack') and 'Ctrl+C exit' in r.tm('capture-pane','-p','-t','review')
     r.wait(error_idle,20)
     help_at(r, 'error')
 
@@ -785,9 +787,16 @@ def retry_reply(r):
     key(r, 'F6')
     key(r, 'Up')
     r.fixture.restart('happy')
-    key(r, 't')
-    visible(r, 'SOURCE_fixture/member0')
     dbpath = next((r.state_dir / 'data').glob('sessions/*/squad.db'))
+    with sqlite3.connect(dbpath) as db:
+        starts = db.execute('SELECT count(*) FROM admission_starts WHERE sent_at IS NOT NULL').fetchone()
+    key(r, 't', lambda s: s.get('id') == 'cost.confirmation')
+    visible(r, 'Upper bound: $')
+    visible(r, 'Y approves this exact quote')
+    with sqlite3.connect(dbpath) as db:
+        assert db.execute('SELECT count(*) FROM admission_starts WHERE sent_at IS NOT NULL').fetchone() == starts
+    key(r, 'Y')
+    visible(r, 'SOURCE_fixture/member0')
     with sqlite3.connect(dbpath) as db:
         assert db.execute('SELECT count(*) FROM superseded').fetchone()[0] == 1
 
