@@ -833,8 +833,9 @@ async fn saved_plain_reply_qualifies_model_and_preserves_authored_literals() {
     assert!(
         document.contains(
             &original
-                .replace('\r', "\\u{000d}")
-                .replace('\u{1b}', "\\u{001b}")
+                .replace("\r\n", "\n")
+                .replace('\r', "\n")
+                .replace('\u{1b}', "\\u{1b}")
         ),
         "{document}"
     );
@@ -859,8 +860,9 @@ fn patch_document_discloses_unknown_provenance_without_rewriting_authored_text()
     assert!(
         document.contains(
             &original
-                .replace('\r', "\\u{000d}")
-                .replace('\u{1b}', "\\u{001b}")
+                .replace("\r\n", "\n")
+                .replace('\r', "\n")
+                .replace('\u{1b}', "\\u{1b}")
         )
     );
     let mut meta = squad_core::export::result::ResultMeta::default();
@@ -879,8 +881,9 @@ fn patch_document_discloses_unknown_provenance_without_rewriting_authored_text()
     assert!(
         document.contains(
             &original
-                .replace('\r', "\\u{000d}")
-                .replace('\u{1b}', "\\u{001b}")
+                .replace("\r\n", "\n")
+                .replace('\r', "\n")
+                .replace('\u{1b}', "\\u{1b}")
         )
     );
     let empty = squad_tui::plan_chain::patch_document("[F1] fixed: Retain the risk.", None);

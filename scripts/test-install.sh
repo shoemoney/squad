@@ -170,9 +170,9 @@ fi
 mkdir -p "$WORK/home"
 export HOME="$WORK/home" SQUAD_MODIFY_PATH=0
 unset SQUAD_INSTALL_DIR SQUAD_VERSION
-export SQUAD_BASE_URL="http://127.0.0.1:$PORT/mirror"
+export SQUAD_BASE_URL="http://127.0.0.1:$PORT/mirror" SQUAD_INSTALL_ALLOW_INSECURE=1
 ln -s "$WORK/mirror" "$WORK/serve/mirror"
-run() { env -i HOME="$HOME" PATH=/usr/bin:/bin:/usr/sbin:/sbin TERM=xterm-256color SQUAD_BASE_URL="$SQUAD_BASE_URL" SQUAD_VERSION="$TAG" /bin/bash "$ROOT/install.sh" "$@"; }
+run() { env -i HOME="$HOME" PATH=/usr/bin:/bin:/usr/sbin:/sbin TERM=xterm-256color SQUAD_BASE_URL="$SQUAD_BASE_URL" SQUAD_INSTALL_ALLOW_INSECURE=1 SQUAD_VERSION="$TAG" /bin/bash "$ROOT/install.sh" "$@"; }
 
 D="$WORK/inst"
 if out=$(run --dir "$D" 2>&1) && [ -x "$D/squad" ] && version=$("$D/squad" --version) && [[ $version == "squad ${TAG#v}" ]]; then

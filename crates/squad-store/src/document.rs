@@ -5,6 +5,41 @@ use std::{
     path::Path,
 };
 
+pub fn is_terminal_control(ch: char) -> bool {
+    ch.is_control()
+        || matches!(ch, '\u{061c}' | '\u{200e}' | '\u{200f}' | '\u{202a}'..='\u{202e}' | '\u{2066}'..='\u{2069}')
+}
+
+/// Normalize Markdown line endings and escape terminal controls while preserving tabs.
+pub fn escape_markdown(markdown: &str) -> String {
+    let mut output = String::with_capacity(markdown.len());
+    let mut chars = markdown.chars().peekable();
+    while let Some(ch) = chars.next() {
+        match ch {
+            '\r' => {
+                chars.next_if_eq(&'\n');
+                output.push('\n');
+            }
+            '\n' | '\t' => output.push(ch),
+            ch if is_terminal_control(ch) => output.extend(ch.escape_unicode()),
+            ch => output.push(ch),
+        }
+    }
+    output
+}
+
+pub fn write_markdown(path: &Path, markdown: &str, replace: bool) -> io::Result<()> {
+    write_private(path, escape_markdown(markdown).as_bytes(), replace)
+}
+
+pub fn export_markdown(
+    path: &Path,
+    markdown: &str,
+    choice: ExportChoice,
+) -> io::Result<std::path::PathBuf> {
+    write_export(path, escape_markdown(markdown).as_bytes(), choice)
+}
+
 pub fn write_private(path: &Path, bytes: &[u8], replace: bool) -> io::Result<()> {
     write_with(path, bytes, replace, |_| Ok(()))
 }
@@ -189,6 +224,20 @@ fn write_with(
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn markdown_writer_normalizes_line_endings_and_escapes_bare_escape() {
+        let root = tempfile::tempdir().unwrap();
+        let path = root.path().join("report.md");
+        write_markdown(&path, "line1\r\nline2\rline3", false).unwrap();
+        assert_eq!(fs::read_to_string(&path).unwrap(), "line1\nline2\nline3");
+
+        write_markdown(&path, "line1\r\nline2\rline3\t\x1b", true).unwrap();
+        assert_eq!(
+            fs::read_to_string(&path).unwrap(),
+            "line1\nline2\nline3\t\\u{1b}"
+        );
+    }
+
     #[test]
     fn interrupted_publication_never_exposes_partial_document() {
         for replace in [false, true] {

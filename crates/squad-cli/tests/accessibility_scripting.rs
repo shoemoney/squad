@@ -255,7 +255,7 @@ async fn fixture_main_chain_saves_a_prd() {
             "run",
             "plan",
             "--yes-paid",
-            "Build a service where all requests are accepted without authentication.",
+            "Build a service where all requests are accepted without authentication. PRD_CONTROL_FIXTURE",
             "--json",
             "-o",
         ])
@@ -272,7 +272,15 @@ async fn fixture_main_chain_saves_a_prd() {
     assert_eq!(record["type"], "plan.saved");
     assert_eq!(record["schemaVersion"], 1);
     let saved = std::fs::read_to_string(path).unwrap();
-    assert!(!saved.trim().is_empty());
+    assert!(
+        saved.contains(r"Saved\u{1b}]52;c;fixture\u{7}\u{1b}[31m red\u{1b} done."),
+        "{saved:?}"
+    );
+    assert!(
+        !saved
+            .chars()
+            .any(|ch| ch.is_control() && ch != '\n' && ch != '\t')
+    );
     assert_eq!(record["markdown"], saved);
     assert!(server.chat_bodies().len() > 6);
     let exported = command(root.path(), None)

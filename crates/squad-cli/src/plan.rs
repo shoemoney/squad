@@ -730,7 +730,7 @@ async fn execute(
     let path = if let Some(path) = &args.output {
         let saved_path = match crate::export::write_private_with_prompt(
             path,
-            markdown.as_bytes(),
+            markdown,
             !output.json && !output.quiet,
         ) {
             Ok(Some(saved_path)) => saved_path,
@@ -764,7 +764,7 @@ async fn execute(
     };
     if output.json {
         output
-            .record(json!({"type":"plan.saved","path":path,"markdown":markdown}))
+            .record(json!({"type":"plan.saved","path":path,"markdown":squad_store::document::escape_markdown(markdown)}))
             .map_err(io_error)?;
     } else if !output.quiet {
         writeln!(

@@ -232,7 +232,7 @@ async fn execute<R: RoomApi>(
                         .transpose()?;
                     let Some(path) = crate::export::write_private_with_prompt(
                         &path,
-                        markdown.as_bytes(),
+                        &markdown,
                         !output.json && !output.quiet,
                     )
                     .map_err(io_error)?

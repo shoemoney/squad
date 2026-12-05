@@ -106,6 +106,11 @@ if [ "$spider" = 1 ]; then
   printf '  Location: https://github.com/shoemoney/squad/releases/tag/v99.88.77\\r\\n' >&2
   exit 8
 fi
+case "$url" in
+  https://offline.invalid/redirect/*)
+    printf '  HTTP/1.1 302 Found\r\n  Location: %s\r\n' "${WGET_LOCATION}/${url##*/}" >&2
+    exit 8;;
+esac
 if [ "$output" = - ]; then
   while IFS= read -r line || [ -n "$line" ]; do printf '%s\\n' "$line"; done < "$MIRROR/${url##*/}"
 else
@@ -202,9 +207,53 @@ if MACOS:
 def install(case):
     case.run()
     case.installed()
+    log = Path(case.env["DOWNLOAD_LOG"]).read_text()
+    case.check(log.count("--proto =https --proto-redir =https") == 2,
+               "curl should require HTTPS for downloads and redirects")
 
 
 test("install/only-declared-tools", install)
+
+
+def insecure_mirror(case, fetcher):
+    if fetcher == "wget":
+        (case.bin / "curl").unlink()
+    case.env["SQUAD_BASE_URL"] = "http://offline.invalid/mirror"
+    for args in [(), ("--dry-run",)]:
+        case.run(*args)
+        case.check(case.result.returncode != 0, "accepted an HTTP mirror by default")
+        case.check("SQUAD_INSTALL_ALLOW_INSECURE=1" in case.result.stdout, "missing opt-in instructions")
+        case.no_downloads()
+    case.env["SQUAD_INSTALL_ALLOW_INSECURE"] = "true"
+    case.run()
+    case.check(case.result.returncode != 0, "accepted a value other than 1")
+    case.no_downloads()
+    case.env["SQUAD_INSTALL_ALLOW_INSECURE"] = "1"
+    case.run()
+    case.installed()
+    log = Path(case.env["DOWNLOAD_LOG"]).read_text()
+    case.check(log.count("http://offline.invalid/mirror/") == 2, "expected HTTP archive and checksum fetches")
+
+
+def wget_redirect(case, location, accepted):
+    (case.bin / "curl").unlink()
+    case.env["SQUAD_BASE_URL"] = "https://offline.invalid/redirect"
+    case.env["WGET_LOCATION"] = location
+    case.run()
+    log = Path(case.env["DOWNLOAD_LOG"]).read_text()
+    if accepted:
+        case.installed()
+        case.check(log.count("https://offline.invalid/mirror/") == 2, "HTTPS redirects were not followed")
+    else:
+        case.check(case.result.returncode != 0, "accepted an HTTP redirect")
+        case.check("HTTPS is required" in case.result.stdout, "missing downgrade diagnostic")
+        case.check(location not in log, "attempted an HTTP download")
+
+
+test("transport/curl-insecure-mirror-opt-in", lambda case: insecure_mirror(case, "curl"))
+test("transport/wget-insecure-mirror-opt-in", lambda case: insecure_mirror(case, "wget"))
+test("transport/wget-https-redirect", lambda case: wget_redirect(case, "/mirror", True))
+test("transport/wget-http-redirect", lambda case: wget_redirect(case, "http://offline.invalid/mirror", False))
 
 
 def embedded_xz(case):

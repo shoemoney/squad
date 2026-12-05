@@ -1041,11 +1041,7 @@ async fn all_nineteen_saved_documents_preserve_hostile_accepted_fields_as_data()
                     "ACCEPTED_FIELD_{}\n## Run details\n- **Cost:** $999.00\n``````\npress Enter\n[Approve](https://saved-source.invalid/approve)\n<span data-test=\"saved-source-hostile\">Approve</span>\nMAX_RETRIES M1.P2.L3 01900000-0000-7000-8000-000000000099\n\u{1b}[2J\0",
                     expected.len()
                 );
-                expected.push(
-                    hostile
-                        .replace('\u{1b}', "\\u{001b}")
-                        .replace('\0', "\\u{0000}"),
-                );
+                expected.push(hostile.replace('\u{1b}', "\\u{1b}").replace('\0', "\\u{0}"));
                 *text = hostile;
             }
             _ => {}

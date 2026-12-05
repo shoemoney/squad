@@ -28,7 +28,7 @@ pub fn run_with_prompt(
     if let Some(path) = &args.output {
         let markdown =
             squad_core::room::saved_document_offline(data_dir, args.scope.clone(), args.id)?;
-        match write_private_with_prompt(path, markdown.as_bytes(), prompt).map_err(|error| {
+        match write_private_with_prompt(path, &markdown, prompt).map_err(|error| {
             squad_core::room::RoomError::new(
                 squad_protocol::ErrorCode::DATA_DIR_NOT_WRITABLE,
                 format!("Could not write export: {}. {error}", path.display()),
@@ -52,7 +52,7 @@ pub fn run_with_prompt(
 
 pub(crate) fn write_private_with_prompt(
     path: &Path,
-    bytes: &[u8],
+    markdown: &str,
     prompt: bool,
 ) -> std::io::Result<Option<std::path::PathBuf>> {
     use squad_store::document::{EXPORT_CHOICES, ExportChoice};
@@ -81,7 +81,7 @@ pub(crate) fn write_private_with_prompt(
             );
         }
     }
-    squad_store::document::write_export(path, bytes, choice).map(Some)
+    squad_store::document::export_markdown(path, markdown, choice).map(Some)
 }
 
 /// JSON paths must preserve the original filesystem name. json!(Path) panics
@@ -103,7 +103,7 @@ mod path_tests {
         let path = root.path().join("report.md");
         std::fs::write(&path, "old longer content").unwrap();
         std::fs::set_permissions(&path, std::fs::Permissions::from_mode(0o644)).unwrap();
-        let saved = super::write_private_with_prompt(&path, b"private", false)
+        let saved = super::write_private_with_prompt(&path, "private", false)
             .unwrap()
             .unwrap();
         assert_ne!(saved, path);
@@ -119,7 +119,7 @@ mod path_tests {
         );
         let link = root.path().join("link.md");
         symlink(&path, &link).unwrap();
-        assert!(super::write_private_with_prompt(&link, b"replaced", false).is_err());
+        assert!(super::write_private_with_prompt(&link, "replaced", false).is_err());
         assert_eq!(std::fs::read(&path).unwrap(), b"old longer content");
         assert_eq!(std::fs::read(&saved).unwrap(), b"private");
     }

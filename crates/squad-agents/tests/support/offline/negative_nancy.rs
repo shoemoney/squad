@@ -3,14 +3,22 @@ use super::*;
 pub struct Answers;
 impl Respond for Answers {
     fn respond(&self, r: &HttpRequest) -> ResponseTemplate {
-        self.respond_variant(r, false)
+        self.respond_variant(r, false, false)
     }
 }
 impl Answers {
     pub(super) fn respond_paid(&self, r: &HttpRequest) -> ResponseTemplate {
-        self.respond_variant(r, true)
+        self.respond_variant(r, true, false)
     }
-    fn respond_variant(&self, r: &HttpRequest, large: bool) -> ResponseTemplate {
+    pub(super) fn respond_terminal_controls(&self, r: &HttpRequest) -> ResponseTemplate {
+        self.respond_variant(r, false, true)
+    }
+    fn respond_variant(
+        &self,
+        r: &HttpRequest,
+        large: bool,
+        terminal_controls: bool,
+    ) -> ResponseTemplate {
         let body: Value = serde_json::from_slice(&r.body).unwrap();
         let prompt = body["messages"][1]["content"].as_str().unwrap();
         let start = prompt.find("Authorized input: ").unwrap() + "Authorized input: ".len();
@@ -25,7 +33,7 @@ impl Answers {
         {
             return streaming("Not a usable revision", "stop");
         }
-        let output = if prompt.contains("Rewrite the WHOLE") {
+        let mut output = if prompt.contains("Rewrite the WHOLE") {
             json!({"plan":if large { format!("Require authenticated requests, staged rollout, capacity checks and a named operator before release.\n\n{}", "bounded ".repeat(3600)) } else { "Require authenticated requests, staged rollout, capacity checks and a named operator before release.".to_owned() },"dispositions":d["reasons"].as_array().unwrap().iter().map(|r|json!({"reasonId":r["reasonId"],"addressed":true,"why":"The full revision now requires an explicit release check."})).collect::<Vec<_>>()})
         } else {
             let title = if d["afterRevision"] == true {
@@ -46,6 +54,11 @@ impl Answers {
             };
             json!({"reasons":reasons,"offTask":null})
         };
+        if terminal_controls && let Some(plan) = output["plan"].as_str() {
+            output["plan"] = json!(format!(
+                "{plan} Saved\u{1b}]52;c;Zml4dHVyZQ==\u{7}\u{1b}[31m red\u{9b}0m\u{1b} done."
+            ));
+        }
         streaming(&output.to_string(), "stop")
     }
 }

@@ -954,7 +954,6 @@ pub fn needs_advance(db: &Connection, c: ContestId) -> Result<bool> {
 
 /// Same-directory atomic publication makes a repeated final engine move safe after a crash.
 fn publish(report: &NegativeNancyReport, markdown: &str) -> std::io::Result<()> {
-    use std::io::Write;
     let path = std::path::Path::new(
         report
             .finished
@@ -974,26 +973,5 @@ fn publish(report: &NegativeNancyReport, markdown: &str) -> std::io::Result<()> 
         directory.mode(0o700);
     }
     directory.create(parent)?;
-    let temporary = parent.join(format!(".nancy-{}.tmp", uuid::Uuid::new_v4()));
-    let result = (|| {
-        let mut options = std::fs::OpenOptions::new();
-        options.write(true).create_new(true);
-        #[cfg(unix)]
-        {
-            use std::os::unix::fs::OpenOptionsExt;
-            options.mode(0o600);
-        }
-        let mut f = options.open(&temporary)?;
-        f.write_all(markdown.as_bytes())?;
-        f.sync_all()?;
-        drop(f);
-        std::fs::rename(&temporary, path)?;
-        #[cfg(unix)]
-        std::fs::File::open(parent)?.sync_all()?;
-        Ok(())
-    })();
-    if result.is_err() {
-        let _ = std::fs::remove_file(temporary);
-    }
-    result
+    squad_store::document::write_markdown(path, markdown, true)
 }

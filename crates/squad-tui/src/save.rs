@@ -347,18 +347,16 @@ fn run_meta(
 }
 
 pub(crate) fn write_document(path: &Path, markdown: &str) -> std::io::Result<()> {
-    squad_store::document::write_private(
+    squad_store::document::write_markdown(
         path,
-        squad_core::export::canonical_markdown(markdown).as_bytes(),
+        &squad_protocol::config::redact_credentials(markdown),
         false,
     )
 }
 /// `<dir>/<slug>-N.md` with N one past the highest existing number; never overwrites.
 pub fn write_numbered(dir: &Path, slug: &str, markdown: &str) -> std::io::Result<PathBuf> {
-    write_document_numbered(dir, slug, &crate::markdown::sanitize(markdown))
+    write_document_numbered(dir, slug, markdown)
 }
-// Only the structured document builder uses these byte-preserving disk writers.
-// Generic Markdown exports retain their terminal-control safety contract.
 fn write_document_numbered(dir: &Path, slug: &str, markdown: &str) -> std::io::Result<PathBuf> {
     let directory = std::path::absolute(dir)?;
     let dir = directory.as_path();
@@ -377,7 +375,7 @@ fn write_document_numbered(dir: &Path, slug: &str, markdown: &str) -> std::io::R
 /// An explicit destination is used as given; an existing file is refused with the
 /// next free numbered name as a suggestion.
 pub fn write_explicit(path: &Path, markdown: &str) -> std::io::Result<PathBuf> {
-    write_document_explicit(path, &crate::markdown::sanitize(markdown))
+    write_document_explicit(path, markdown)
 }
 fn write_document_explicit(path: &Path, markdown: &str) -> std::io::Result<PathBuf> {
     let absolute = std::path::absolute(path)?;
@@ -568,7 +566,9 @@ async fn prepare_artifact(
         (SaveSource::Export { .. }, None) => unreachable!("export sources always export"),
     };
     Ok((
-        squad_core::export::canonical_markdown(&markdown),
+        squad_store::document::escape_markdown(&squad_protocol::config::redact_credentials(
+            &markdown,
+        )),
         meta,
         prompt,
         partial,

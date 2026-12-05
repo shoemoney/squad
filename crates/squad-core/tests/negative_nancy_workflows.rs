@@ -117,7 +117,7 @@ impl Respond for Answers {
                 .set_body_json(serde_json::json!({"usage":{"cost":0}}));
         }
         let output = if revision {
-            json!({"plan":"The revised service authenticates requests, stages rollout and monitors capacity.","dispositions":d["reasons"].as_array().unwrap().iter().map(|r|json!({"reasonId":r["reasonId"],"addressed":true,"why":"The rewritten plan now requires verification."})).collect::<Vec<_>>()})
+            json!({"plan":"The revised service authenticates requests, stages rollout and monitors capacity. Saved\x1b]52;c;fixture\x07\x1b[31m red\x1b done.","dispositions":d["reasons"].as_array().unwrap().iter().map(|r|json!({"reasonId":r["reasonId"],"addressed":true,"why":"The rewritten plan now requires verification."})).collect::<Vec<_>>()})
         } else if matches!(self.scenario, Scenario::Repair) {
             json!({"reasons":[],"offTask":if count==1{"Great plan, you should add authentication."}else{"The plan is sound and will succeed."}})
         } else {
@@ -343,7 +343,12 @@ async fn rounds_1_3_5_complete_dedupe_export_and_settle_below_reservation() {
         assert_eq!(report.finished.surviving_reasons.len(), 1);
         let saved =
             std::fs::read_to_string(report.finished.saved_result_path.as_ref().unwrap()).unwrap();
-        assert!(saved.contains(report.revision.plan.as_str()));
+        assert!(saved.contains(r"Saved\u{1b}]52;c;fixture\u{7}\u{1b}[31m red\u{1b} done."));
+        assert!(
+            !saved
+                .chars()
+                .any(|ch| ch.is_control() && ch != '\n' && ch != '\t')
+        );
         assert!(saved.contains("round 1"));
         for occurrence in report.reasons.iter().flat_map(|reason| &reason.occurrences) {
             let stage = if occurrence.after_revision {

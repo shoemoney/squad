@@ -320,7 +320,10 @@ pub(super) fn map_prose(input: &str, project: impl FnOnce(&str) -> String) -> St
 
 /// Copy exact evidence with a fence longer than any source backtick run.
 pub(super) fn verbatim(out: &mut String, source: &str) {
-    verbatim_clean(out, &visible_controls(&super::canonical_markdown(source)));
+    verbatim_clean(
+        out,
+        &visible_controls(&squad_protocol::config::redact_credentials(source)),
+    );
 }
 
 pub(super) fn verbatim_clean(out: &mut String, source: &str) {
@@ -331,17 +334,7 @@ pub(super) fn verbatim_clean(out: &mut String, source: &str) {
 
 /// Preserve controls as visible Unicode escapes, never terminal instructions.
 pub(super) fn visible_controls(text: &str) -> String {
-    let mut out = String::new();
-    for c in text.chars() {
-        if (c.is_control() && c != '\n')
-            || matches!(c, '\u{061c}' | '\u{200e}' | '\u{200f}' | '\u{202a}'..='\u{202e}' | '\u{2066}'..='\u{2069}')
-        {
-            let _ = write!(out, "\\u{{{:04x}}}", c as u32);
-        } else {
-            out.push(c);
-        }
-    }
-    out
+    squad_store::document::escape_markdown(text)
 }
 
 /// A source-owned table cell or short label cannot introduce Markdown syntax.

@@ -49,9 +49,9 @@ fn json_final_remains_roundtrippable_without_raw_escape_bytes() {
 }
 
 #[test]
-fn export_display_and_shareable_artifact_preserve_text_without_osc() {
+fn exports_remove_terminal_controls_from_display_and_escape_them_in_files() {
     let dir = tempfile::tempdir().unwrap();
-    let attack = "before\x1b]52;c;YXR0YWNr\x07after";
+    let attack = "before\x1b]52;c;Zml4dHVyZQ==\x07\x1b[31m red\n\tnext\u{9b}0m\x1b";
     let _db = support::database(dir.path(), vec![support::reply(1, attack)]);
     let mut bytes = Vec::new();
     let mut args = squad_cli::args::Export {
@@ -61,16 +61,23 @@ fn export_display_and_shareable_artifact_preserve_text_without_osc() {
     };
     squad_cli::export::run(dir.path(), &args, &mut bytes).unwrap();
     assert!(!bytes.contains(&0x1b));
-    let display = String::from_utf8(bytes).unwrap();
-    assert!(display.contains("before") && display.contains("after"));
+    assert!(
+        String::from_utf8(bytes)
+            .unwrap()
+            .contains("before red\n\tnext")
+    );
     let artifact = dir.path().join("transcript.md");
     args.output = Some(artifact.clone());
     squad_cli::export::run(dir.path(), &args, &mut Vec::new()).unwrap();
-    let saved = std::fs::read_to_string(artifact).unwrap();
-    assert!(!saved.contains('\u{1b}'));
+    let report = std::fs::read_to_string(artifact).unwrap();
     assert!(
-        saved.contains("before") && saved.contains("after"),
-        "{saved}"
+        report.contains(
+            "before\\u{1b}]52;c;Zml4dHVyZQ==\\u{7}\\u{1b}[31m red\n\tnext\\u{9b}0m\\u{1b}"
+        )
     );
-    assert!(!saved.contains("52;c;YXR0YWNr"), "{saved}");
+    assert!(
+        !report
+            .chars()
+            .any(|c| c.is_control() && c != '\n' && c != '\t')
+    );
 }

@@ -18,6 +18,9 @@ UNINSTALL=0
 VERSION="${SQUAD_VERSION:-}"
 INSTALL_DIR="${SQUAD_INSTALL_DIR:-}"
 BASE_URL="${SQUAD_BASE_URL:-}"
+ALLOW_INSECURE="${SQUAD_INSTALL_ALLOW_INSECURE:-0}"
+CURL_OPTIONS=(-q)
+if [ "$ALLOW_INSECURE" != 1 ]; then CURL_OPTIONS+=(--proto '=https' --proto-redir '=https'); fi
 TMP=""
 STAGED=""
 FETCH=""
@@ -70,6 +73,7 @@ Environment:
   SQUAD_MODIFY_PATH=1 Add the install directory to your shell's rc file when it
                       is not on PATH. Without it, the exact line is printed.
   SQUAD_BASE_URL      Directory URL that holds the release assets (a mirror).
+  SQUAD_INSTALL_ALLOW_INSECURE=1 permits non-HTTPS downloads and redirects.
   NO_COLOR            Turn off colour.
 
 Supported: macOS on Apple silicon (arm64) and Linux x86_64 with glibc 2.35 or
@@ -148,12 +152,62 @@ pick_fetcher() {
   fi
 }
 
+require_download_url() {
+  case "$1" in
+    [Hh][Tt][Tt][Pp][Ss]://*) ;;
+    *) [ "$ALLOW_INSECURE" = 1 ] ||
+      die "HTTPS is required for installer downloads. Set SQUAD_INSTALL_ALLOW_INSECURE=1 to permit insecure URLs." ;;
+  esac
+}
+
 # download <url> <dest>
 download() {
+  local url="$1" headers line status location base authority origin
+  require_download_url "$url"
   if [ "$FETCH" = curl ]; then
-    curl -fsSL --retry 3 --connect-timeout 20 -o "$2" "$1"
+    curl "${CURL_OPTIONS[@]}" -fsSL --retry 3 --connect-timeout 20 -o "$2" -- "$url"
+  elif [ "$ALLOW_INSECURE" = 1 ]; then
+    wget --no-config -q --tries=3 --timeout=30 -O "$2" -- "$url"
   else
-    wget -q --tries=3 --timeout=30 -O "$2" "$1"
+    # Wget's HTTPS-only option applies to recursive downloads. Check each
+    # redirect before making another request during this single-file download.
+    local redirects=0
+    while [ "$redirects" -le 20 ]; do
+      require_download_url "$url"
+      if headers=$(wget --no-config -nv -S --max-redirect=0 --tries=3 --timeout=30 -O "$2" -- "$url" 2>&1); then
+        return 0
+      fi
+      status="" location=""
+      while read -r line; do
+        case "$line" in
+          HTTP/*) status="${line#* }"; location= ;;
+          [Ll][Oo][Cc][Aa][Tt][Ii][Oo][Nn]:*)
+            IFS=$' \t' read -r location <<< "${line#*:}"
+            location=${location%$'\r'}
+            ;;
+        esac
+      done <<< "$headers"
+      case "${status%% *}" in 301|302|303|307|308) ;; *) return 1 ;; esac
+      [ -n "$location" ] || return 1
+      base=${url%%[?#]*}
+      authority=${base#*://}
+      origin=${base%%://*}://${authority%%/*}
+      case "$location" in
+        //*) url="${base%%:*}:$location" ;;
+        /*) url="$origin$location" ;;
+        \?*) url="$base$location" ;;
+        \#*) url="${url%%#*}$location" ;;
+        *)
+          if [[ "$location" =~ ^[A-Za-z][A-Za-z0-9+.-]*: ]]; then
+            url="$location"
+          else
+            if [ "$base" = "$origin" ]; then base="$origin/"; fi
+            url="${base%/*}/$location"
+          fi ;;
+      esac
+      redirects=$((redirects + 1))
+    done
+    return 1
   fi
 }
 
@@ -254,10 +308,10 @@ resolve_latest() {
   local url tag="" headers header value _rest line
   url="https://github.com/$REPO/releases/latest"
   if [ "$FETCH" = curl ]; then
-    tag=$(curl -fsSLI --retry 2 --connect-timeout 20 -o /dev/null -w '%{url_effective}' "$url" 2>/dev/null || true)
+    tag=$(curl "${CURL_OPTIONS[@]}" -fsSLI --retry 2 --connect-timeout 20 -o /dev/null -w '%{url_effective}' "$url" 2>/dev/null || true)
     tag=${tag##*/}
   else
-    headers=$(wget -S --spider --max-redirect=0 "$url" 2>&1 || true)
+    headers=$(wget --no-config -S --spider --max-redirect=0 "$url" 2>&1 || true)
     while read -r header value _rest; do
       case "$header" in [Ll]ocation:) tag=${value%$'\r'}; break ;; esac
     done <<< "$headers"
@@ -417,6 +471,8 @@ main() {
     do_uninstall
     return 0
   fi
+
+  if [ -n "$BASE_URL" ]; then require_download_url "$BASE_URL"; fi
 
   local target tag archive dir url dest found
   target=$(detect_target)

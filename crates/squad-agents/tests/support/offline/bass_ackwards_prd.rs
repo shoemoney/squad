@@ -68,6 +68,11 @@ impl Respond for Answers {
             json!({"decisions":d["sourceIds"].as_array().unwrap().iter().map(|id|json!({"ref":id,"verdict":"reject","reason":"Already covered","appliedTo":[],"removes":[]})).collect::<Vec<_>>(),"edits":[]})
         };
         let scenario = d["endResult"].as_str().unwrap_or("");
+        if scenario.contains("PRD_CONTROL_FIXTURE") && schema.get("milestones").is_some() {
+            output["overview"] = json!(
+                "A hosted public page with alerts. Saved\x1b]52;c;fixture\x07\x1b[31m red\x1b done."
+            );
+        }
         if scenario.contains("ACCEPT_PATCH") && schema.get("decisions").is_some() {
             let refs = d["sourceIds"].as_array().unwrap();
             if d.get("comments").is_some() {

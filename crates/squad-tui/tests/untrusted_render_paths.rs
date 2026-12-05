@@ -119,15 +119,17 @@ fn every_untrusted_terminal_and_markdown_boundary_removes_controls() {
     term.draw(|f| squad_tui::ui::render(&mut app, f, Duration::ZERO))
         .unwrap();
     safe_buffer(term.backend().buffer());
+    let model_output = "Saved\x1b]52;c;fixture\x07\x1b[31m red\x1b done.";
+    let expected = r"Saved\u{1b}]52;c;fixture\u{7}\u{1b}[31m red\u{1b} done.";
     let dir = tempfile::tempdir().unwrap();
-    let path = squad_tui::save::write_numbered(dir.path(), "model-result", ATTACK).unwrap();
-    safe(&std::fs::read_to_string(path).unwrap());
+    let path = squad_tui::save::write_numbered(dir.path(), "model-result", model_output).unwrap();
+    assert_eq!(std::fs::read_to_string(path).unwrap(), expected);
     let path = dir.path().join("explicit.md");
-    squad_tui::save::write_explicit(&path, ATTACK).unwrap();
-    safe(&std::fs::read_to_string(path).unwrap());
+    squad_tui::save::write_explicit(&path, model_output).unwrap();
+    assert_eq!(std::fs::read_to_string(path).unwrap(), expected);
     let mut export = vec![];
-    squad_tui::actions::save_export(&mut export, ATTACK).unwrap();
-    safe(std::str::from_utf8(&export).unwrap());
+    squad_tui::actions::save_export(&mut export, model_output).unwrap();
+    assert_eq!(std::str::from_utf8(&export).unwrap(), expected);
     assert!(squad_tui::markdown::sanitize(ATTACK).contains("visible"));
     assert!(!squad_tui::markdown::sanitize(ATTACK).contains("CLIPBOARD"));
 }

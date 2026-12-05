@@ -456,6 +456,7 @@ fn sanitize_chars(input: &str, mut emit: impl FnMut(usize, char)) {
     let mut chars = input.char_indices().peekable();
     while let Some((offset, ch)) = chars.next() {
         match ch {
+            '\n' | '\t' => emit(offset, ch),
             '\r' if chars.peek().is_some_and(|(_, c)| *c == '\n') => {}
             '\r' => emit(offset, '\n'),
             '\u{1b}' => match chars.next() {
@@ -500,10 +501,7 @@ fn sanitize_chars(input: &str, mut emit: impl FnMut(usize, char)) {
                     }
                 }
             }
-            '\n' | '\t' => emit(offset, ch),
-            c if c.is_control()
-                || matches!(c, '\u{061c}' | '\u{200e}' | '\u{200f}' | '\u{202a}'..='\u{202e}' | '\u{2066}'..='\u{2069}') =>
-                {}
+            c if squad_store::document::is_terminal_control(c) => {}
             c => emit(offset, c),
         }
     }
