@@ -5,6 +5,8 @@
 
 ![Status: prerelease](https://img.shields.io/badge/status-prerelease-orange)
 ![Beta tag: 0.9.0-beta.1](https://img.shields.io/badge/beta_tag-0.9.0--beta.1-blue)
+![Language: Rust](https://img.shields.io/badge/language-Rust-orange)
+![Platforms: macOS arm64 and Linux x64](https://img.shields.io/badge/platforms-macOS%20arm64%20%7C%20Linux%20x64-informational)
 ![20+ built-in model rows](https://img.shields.io/badge/built--in_model_rows-20%2B-blue)
 ![Next: 1.0.0 in qualification](https://img.shields.io/badge/1.0.0-in%20qualification-yellow)
 [![License: Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-blue)](LICENSE)
@@ -13,9 +15,11 @@
 
 <a href="docs/media/v1.0.0/hero.gif"><img align="right" width="380" src="docs/media/v1.0.0/hero-close.gif" alt="Close-up terminal recording of a peer-voted blind tournament: scores, an elimination and a named champion. Synthetic offline fixture."></a>
 
+<h2>⚡ TL;DR</h2>
+
 😖 **Pain:** One AI, one confident answer, and no way to tell if it holds up.
 
-✨ **Potential:** Several models answer alone, rank each other blind, and the winner is attacked, patched and written up while you follow the printed approval controls.
+✨ **Potential:** Several models answer alone, rank each other blind, and the winner is attacked, patched and written up with you choosing which work to approve.
 
 ✅ **Proof:** a [historical live run from question to saved PRD for **$0.29**](https://github.com/shoemoney/squad/blob/225c05835/docs/reports/v1.0.0-first-run-live.md) (Cheap class, 1.0 candidate, 2026-12-03). The adjacent recording is a **demonstration fixture with synthetic answers and prices**; final-build footage is still to come. Squad is a Rust terminal app; this installs the latest **published stable release**:
 
@@ -63,6 +67,19 @@ squad
 ```
 
 > 👀 **You should see:** the installer prints `Checksum verified.` then `Installed squad … to ~/.local/bin/squad` (and tells you how to add `~/.local/bin` to your PATH if it is not there). `squad --version` identifies the installed release. `squad setup` opens a key entry screen and a model picker: paste your key, choose free models and a free judge for a first try, and save the roster. `squad` then opens the start menu: **Build a plan**, **Break something**, **Just chat**.
+
+<details>
+<summary>🧪 What the install checks covered</summary>
+
+| Route | Recorded result |
+|:--|:--|
+| 🐧 Stable shell installer | Fresh Debian and Fedora containers verified checksums, version and help. The stable release at the time was v0.8.0. |
+| 📌 Explicit beta tag | Fresh Linux installs verified v0.9.0-beta.1, including a custom destination. |
+| 🍎 Native Mac candidate | The separate rehearsal records which candidate checks passed and what still needed release acceptance. |
+
+The 1.0.0 publication checks are still pending. [Linux install evidence](docs/install-proof/README.md) · [Native Mac rehearsal](docs/reports/v1.0.0-release-rehearsal-macos.md)
+
+</details>
 
 🔐 **Choose a safe key-entry route:**
 
