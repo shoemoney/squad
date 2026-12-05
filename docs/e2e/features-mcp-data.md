@@ -579,3 +579,5 @@ Historical migration evidence remains: every semantic sqlite_master column is co
 | `mcp-output-eventid` | `crates/squad-cli/src/mcp/mod.rs:123` | Serialized projection/schema key `eventId` (phase dependent) | Focused MCP schema and response gate |
 | `mcp-output-review` | `crates/squad-core/src/router/questions.rs:376` | Serialized projection/schema key `review` (phase dependent) | Focused MCP schema and response gate |
 | `mcp-output-text` | `crates/squad-cli/src/mcp/mod.rs:122` | Serialized projection/schema key `text` (phase dependent) | Focused MCP schema and response gate |
+
+| `mcp-output-retrywithout` | `crates/squad-cli/src/mcp/backend.rs` | Capped Tournament start identifies the inline confirmation field to omit when requesting a receipt. | Focused MCP response gate |

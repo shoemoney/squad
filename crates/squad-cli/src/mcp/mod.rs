@@ -676,24 +676,23 @@ async fn shutdown_signal() {
 }
 
 #[cfg(test)]
-#[test]
-fn tournament_transport_preserves_the_decimal_lexeme() {
-    let source = br#"{"method":"tools/call","params":{"name":"squad_tournament_start","arguments":{"max_usd":0.000248999999999999999,"prompt":"0.000248999999999999999"}}}"#;
-    let rewritten = exact_tournament_amount(source).unwrap();
-    let value: serde_json::Value = serde_json::from_slice(&rewritten).unwrap();
-    assert_eq!(
-        value["params"]["arguments"]["max_usd"],
-        "0.000248999999999999999"
-    );
-    assert_eq!(
-        value["params"]["arguments"]["prompt"],
-        "0.000248999999999999999"
-    );
-    assert!(exact_tournament_amount(br#"{"method":"tools/call","params":{"name":"squad_grill","arguments":{"max_usd":1.0000001}}}"#).is_none());
-}
-
-#[cfg(test)]
 mod ping_error_tests {
+    #[test]
+    fn tournament_transport_preserves_the_decimal_lexeme() {
+        let source = br#"{"method":"tools/call","params":{"name":"squad_tournament_start","arguments":{"max_usd":0.000248999999999999999,"prompt":"0.000248999999999999999"}}}"#;
+        let rewritten = super::exact_tournament_amount(source).unwrap();
+        let value: serde_json::Value = serde_json::from_slice(&rewritten).unwrap();
+        assert_eq!(
+            value["params"]["arguments"]["max_usd"],
+            "0.000248999999999999999"
+        );
+        assert_eq!(
+            value["params"]["arguments"]["prompt"],
+            "0.000248999999999999999"
+        );
+        assert!(super::exact_tournament_amount(br#"{"method":"tools/call","params":{"name":"squad_grill","arguments":{"max_usd":1.0000001}}}"#).is_none());
+    }
+
     #[test]
     fn failed_models_are_structured_in_mcp_errors() {
         let report = squad_core::ping::PingReport {
