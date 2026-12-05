@@ -1459,7 +1459,7 @@ Close help to return to key entry.", crate::explain::scrub(cause), squad_tui::he
                 &mut picker,
                 prices.as_ref().unwrap_or(&Default::default()),
                 minimum,
-                include_paid || paid_context_repair,
+                paid_context_repair,
             );
         }
         if let Some(prices) = prices {
@@ -1705,6 +1705,12 @@ Close help to return to key entry.", crate::explain::scrub(cause), squad_tui::he
                 (Some(stale), None) => Some(stale.to_owned()),
                 (None, judge) => judge,
             };
+            if let Some(minimum) = minimum_context
+                && !paid_context_repair
+                && !picker.nothing_works()
+            {
+                picker.message = free_context_repair_message(&picker, minimum);
+            }
             squad_tui::review_state::observe_setup(
                 "setup.picker",
                 picker_help.as_ref(),
@@ -2239,6 +2245,21 @@ fn recovery_candidates(
     candidates
 }
 
+fn free_context_repair_message(picker: &Picker, minimum: u64) -> String {
+    if picker
+        .results
+        .iter()
+        .zip(&picker.checked)
+        .any(|(result, checked)| *checked && !result.free)
+    {
+        "This replaces the free roster with paid models. Enter saves this price change; Esc goes back.".into()
+    } else {
+        format!(
+            "Proven replacements need at least {minimum} context tokens; Enter saves the selected roster."
+        )
+    }
+}
+
 fn apply_context_repair(
     picker: &mut Picker,
     models: &std::collections::BTreeMap<String, squad_agents::resolver::Model>,
@@ -2313,7 +2334,18 @@ fn apply_context_repair(
             .find(|result| result.ok && result.price_known && !result.free)
             .cloned();
     }
-    if count < 3 {
+    if count < 3
+        && !paid
+        && !picker.free_only
+        && picker
+            .results
+            .iter()
+            .filter(|r| r.ok && r.price_known && !r.free)
+            .count()
+            >= 3
+    {
+        picker.checked.fill(false);
+    } else if count < 3 {
         for result in &mut picker.results {
             result.ok = false;
         }
@@ -2329,7 +2361,7 @@ fn apply_context_repair(
         "Use the proven free roster ($0.00 per model reply), replacing the paid roster. Enter saves this price change; Esc goes back.".into()
     } else {
         format!(
-            "Proven replacements need at least {minimum} context tokens; Enter saves the selected roster in the same price class."
+            "Proven replacements need at least {minimum} context tokens; Enter saves the selected roster."
         )
     };
 }
@@ -3654,57 +3686,86 @@ mod printable_key_tests {
 #[cfg(test)]
 mod context_repair_tests {
     use super::*;
+    fn context_repair_picker(
+        paid_available: bool,
+    ) -> (Picker, BTreeMap<String, squad_agents::resolver::Model>) {
+        let mut models = BTreeMap::new();
+        let mut candidates = Vec::new();
+        let mut results = Vec::new();
+        for (prefix, free, context) in [
+            ("small", false, 8192),
+            ("paid", false, if paid_available { 1_000_000 } else { 8192 }),
+            ("free", true, 1_000_000),
+        ] {
+            for index in 0..3 {
+                let nick = format!("{prefix}{index}");
+                let id = format!("fixture/{nick}");
+                models.insert(id.clone(), squad_agents::resolver::Model {
+                    id: id.clone(), context_length: context, output_limit: 65536,
+                    supported_parameters: vec![], reasoning_efforts: vec![],
+                    pricing: serde_json::json!({"prompt":if free {"0"} else {"0.000001"},"completion":if free {"0"} else {"0.000002"}}),
+                });
+                candidates.push(PickerCandidate {
+                    id: id.clone(),
+                    nick: nick.clone(),
+                    free,
+                    note: None,
+                    order: candidates.len() as u32,
+                    hidden: false,
+                });
+                results.push(PingResult {
+                    nick,
+                    model: id,
+                    free,
+                    price_known: true,
+                    ok: true,
+                    detail: "ready".into(),
+                    response: None,
+                    latency_ms: 0,
+                    cached_age_seconds: None,
+                    readiness: None,
+                });
+            }
+        }
+        let proven = models.keys().cloned().collect();
+        let mut picker = Picker::new(
+            candidates,
+            squad_core::ping::PingReport {
+                models: results,
+                notice: None,
+            },
+            false,
+        );
+        picker.apply_proven(proven);
+        (picker, models)
+    }
+
+    #[test]
+    fn paid_scan_in_free_room_requires_a_separate_disclosed_roster_choice() {
+        let (mut picker, models) = context_repair_picker(true);
+        apply_context_repair(&mut picker, &models, 200_000, false);
+        assert_eq!(picker.count(), 3);
+        assert!(
+            picker
+                .results
+                .iter()
+                .zip(&picker.checked)
+                .all(|(result, checked)| !checked || result.free)
+        );
+        assert!(!free_context_repair_message(&picker, 200_000).contains("paid"));
+        for (result, checked) in picker.results.iter().zip(&mut picker.checked) {
+            *checked = result.nick.starts_with("paid");
+        }
+        assert!(
+            free_context_repair_message(&picker, 200_000)
+                .contains("replaces the free roster with paid models")
+        );
+    }
+
     #[test]
     fn small_paid_roster_prefers_larger_proven_paid_then_disclosed_free_then_back() {
         for paid_available in [true, false] {
-            let mut models = BTreeMap::new();
-            let mut candidates = Vec::new();
-            let mut results = Vec::new();
-            for (prefix, free, context) in [
-                ("small", false, 8192),
-                ("paid", false, if paid_available { 1_000_000 } else { 8192 }),
-                ("free", true, 1_000_000),
-            ] {
-                for index in 0..3 {
-                    let nick = format!("{prefix}{index}");
-                    let id = format!("fixture/{nick}");
-                    models.insert(id.clone(), squad_agents::resolver::Model {
-                        id: id.clone(), context_length: context, output_limit: 65536,
-                        supported_parameters: vec![], reasoning_efforts: vec![],
-                        pricing: serde_json::json!({"prompt":if free {"0"} else {"0.000001"},"completion":if free {"0"} else {"0.000002"}}),
-                    });
-                    candidates.push(PickerCandidate {
-                        id: id.clone(),
-                        nick: nick.clone(),
-                        free,
-                        note: None,
-                        order: candidates.len() as u32,
-                        hidden: false,
-                    });
-                    results.push(PingResult {
-                        nick,
-                        model: id,
-                        free,
-                        price_known: true,
-                        ok: true,
-                        detail: "ready".into(),
-                        response: None,
-                        latency_ms: 0,
-                        cached_age_seconds: None,
-                        readiness: None,
-                    });
-                }
-            }
-            let proven = models.keys().cloned().collect();
-            let mut picker = Picker::new(
-                candidates,
-                squad_core::ping::PingReport {
-                    models: results,
-                    notice: None,
-                },
-                false,
-            );
-            picker.apply_proven(proven);
+            let (mut picker, models) = context_repair_picker(paid_available);
             apply_context_repair(&mut picker, &models, 200_000, true);
             assert!(picker.valid());
             let selected: Vec<_> = picker

@@ -1049,6 +1049,13 @@ async fn run_resumed_paid_prd_budget_model_repair(approval_key: &[u8]) {
                 .any(|line| line.contains("[Y]") && line.contains("Run this step"))
                 && screen.contains("Enter Back")
                 && screen.contains("Y Run")
+                && screen.split_once("at most $").is_some_and(|(_, tail)| {
+                    tail.split_once(';').is_some_and(|(amount, _)| {
+                        amount
+                            .parse::<f64>()
+                            .is_ok_and(|value| value.is_finite() && value > 0.0)
+                    })
+                })
         };
         repair.wait_for("drawn unfunded follow-up with safe Back default", |s| {
             drawn_followup_back(s)
@@ -1097,6 +1104,10 @@ async fn run_resumed_paid_prd_budget_model_repair(approval_key: &[u8]) {
         }
         // Both lowercase y and Shift+Y must submit this exact drawn quote once.
         // Enter remains Back and cannot approve an unfunded reservation.
+        assert!(
+            drawn_followup_back(&repair.contents()),
+            "the numeric ceiling must remain visible before approval"
+        );
         repair.send(approval_key);
         repair.wait_for("explicit approval reaches budget recovery", |s| {
             (s.contains("Choose different models") || s.contains("Scan for a cheaper proven free"))
