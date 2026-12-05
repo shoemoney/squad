@@ -602,6 +602,16 @@ async fn save_artifact_typed(
     job: SaveJob,
 ) -> Result<SavedResult, SaveFailure> {
     let (markdown, meta, prompt, partial) = prepare_artifact(room, &job).await?;
+    write_prepared_artifact(job, markdown, &meta, &prompt, partial).await
+}
+
+async fn write_prepared_artifact(
+    job: SaveJob,
+    markdown: String,
+    meta: &result::ResultMeta,
+    prompt: &str,
+    partial: bool,
+) -> Result<SavedResult, SaveFailure> {
     let lines = result::line_count(&markdown);
     let cwd = job.cwd.clone();
     let explicit = job.explicit.as_ref().map(|p| {
@@ -612,9 +622,9 @@ async fn save_artifact_typed(
         }
     });
     let name = if partial {
-        format!("{}-partial", slug(&prompt))
+        format!("{}-partial", slug(prompt))
     } else {
-        slug(&prompt)
+        slug(prompt)
     };
     let destination = explicit
         .clone()
@@ -676,11 +686,11 @@ pub async fn save_file(room: &dyn RoomPort, job: SaveJob) -> RequestResult {
 /// Reuse a result already saved by /save or an earlier TUI session. Only files
 /// with this result's filename prefix and exact provenance marker are read.
 pub async fn save_once(room: &dyn RoomPort, job: SaveJob) -> Result<SavedResult, String> {
-    let (prepared, committed_meta, _, _) = prepare_artifact(room, &job)
+    let (prepared, committed_meta, prompt, partial) = prepare_artifact(room, &job)
         .await
         .map_err(|failure| failure.message)?;
     let mut lookup = job.clone();
-    lookup.meta = committed_meta;
+    lookup.meta = committed_meta.clone();
     let existing = tokio::task::spawn_blocking(move || {
         let marker = result::reference_line(&lookup.meta)?;
         let prefix = slug(&lookup.prompt);
@@ -719,7 +729,9 @@ pub async fn save_once(room: &dyn RoomPort, job: SaveJob) -> Result<SavedResult,
     .map_err(|e| e.to_string())?;
     match existing {
         Some(saved) if prepared == saved.markdown => Ok(saved),
-        _ => save_artifact(room, job).await,
+        _ => write_prepared_artifact(job, prepared, &committed_meta, &prompt, partial)
+            .await
+            .map_err(|failure| failure.message),
     }
 }
 
