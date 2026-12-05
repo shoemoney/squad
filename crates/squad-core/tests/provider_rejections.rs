@@ -100,7 +100,7 @@ async fn run_rejection(
     confirm_tournament_review(
         &f,
         &room,
-        "@all $tournament Original question must survive unchanged",
+        "@all $tournament Original question must survive unchanged @judge",
     )
     .await;
     f.wait(|| f.terminal("COMPLETE")).await;

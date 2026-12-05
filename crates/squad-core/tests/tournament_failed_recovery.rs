@@ -47,7 +47,7 @@ async fn tournament() -> (Fixture, Router, Vec<(Work, ExecutorKey)>) {
         roster: f.config.agents.iter().map(|a| a.nick.clone()).collect(),
         ..Default::default()
     };
-    let input = parse("@all $tournament Design a bridge", &meta, &context).unwrap();
+    let input = parse("@all $tournament Design a bridge @judge", &meta, &context).unwrap();
     let out = router
         .process(
             Request::from_parsed(EventId::new(), input, &meta, false).unwrap(),
