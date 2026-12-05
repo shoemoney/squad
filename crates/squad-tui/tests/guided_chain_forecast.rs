@@ -188,30 +188,61 @@ fn completed_external_confirmation_retires_only_its_stale_chain_review() {
 }
 
 #[test]
-fn enter_cancels_only_the_current_above_limit_chain_review_and_keeps_the_brief() {
-    let mut app = app();
-    let brief = "@all $tournament Keep this exact brief.";
-    app.input.restore_submission(brief);
-    app.acknowledge(RequestResult::PendingConfirmation {
-        request_id: EventId::new(),
-        preflight: paid_plan(),
-        cursor: Cursor::new(1).unwrap(),
-    });
-    draw_current(&mut app);
-    let newer = paid_plan();
-    let PendingPreflight::Contest(current) = &newer else {
-        unreachable!()
-    };
-    let current_id = current.contest_id;
-    app.session.snapshot.preflights = vec![newer];
-    app.handle(
-        Event::Key(KeyEvent::new(KeyCode::Enter, KeyModifiers::NONE)),
-        Duration::ZERO,
-    );
-    assert!(
-        matches!(app.pending, Some(Request::ContestCancel { contest_id, .. }) if contest_id == current_id)
-    );
-    assert_eq!(app.input.text(), brief);
+fn painted_guided_review_uses_the_ceiling_and_restores_the_submitted_brief() {
+    for limit in [3., 4.] {
+        let mut app = app();
+        app.confirmation_limit_usd = limit;
+        app.guided.screen = None;
+        app.session.snapshot.context.roster =
+            ["a", "b", "c"].map(|nick| nick.parse().unwrap()).into();
+        let brief = "@all $tournament Keep this exact brief.";
+        app.handle(Event::Paste(brief.into()), Duration::ZERO);
+        app.submit();
+        let request = app.pending.take().expect("submitted brief");
+        assert!(app.input.text().is_empty());
+
+        let mut preflight = paid_plan();
+        let PendingPreflight::Contest(plan) = &mut preflight else {
+            unreachable!()
+        };
+        plan.confirmation_required = false;
+        let (owner, quote) = (plan.contest_id, plan.plan_id);
+        app.acknowledge(RequestResult::PendingConfirmation {
+            request_id: squad_core::router::request_id(&request),
+            preflight,
+            cursor: Cursor::new(1).unwrap(),
+        });
+        assert!(app.guided_chain_review.is_some());
+        draw_current(&mut app);
+        app.handle(
+            Event::Key(KeyEvent::new(KeyCode::Enter, KeyModifiers::NONE)),
+            Duration::ZERO,
+        );
+        match app.pending.take() {
+            Some(Request::ContestCancel {
+                request_id,
+                contest_id,
+                plan_id,
+            }) if limit == 3. => {
+                assert_eq!((contest_id, plan_id), (owner, quote));
+                assert!(app.input.text().is_empty());
+                app.acknowledge(RequestResult::Accepted {
+                    request_id,
+                    event_ids: vec![],
+                    cursor: None,
+                });
+                assert_eq!(app.input.text(), brief);
+            }
+            Some(Request::ContestConfirm {
+                contest_id,
+                plan_id,
+                ..
+            }) if limit == 4. => {
+                assert_eq!((contest_id, plan_id), (owner, quote));
+            }
+            other => panic!("unexpected action at a ${limit} allowance: {other:?}"),
+        }
+    }
 }
 
 #[test]

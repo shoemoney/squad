@@ -337,12 +337,30 @@ fn enter_and_escape_preserve_the_exact_question_draft() {
             panic!("Back must cancel the quote");
         };
         assert_eq!(cancelled, run_id);
+        app.acknowledge(RequestResult::Internal(InternalResult::Text {
+            text: "Unrelated help".into(),
+        }));
+        assert!(app.input.text().is_empty());
+        assert!(
+            matches!(app.cost_review(), Some(PendingPreflight::Question(quote)) if quote.receipt_id == "fixture")
+        );
         if replacement {
-            let PendingPreflight::Question(quote) = &mut app.session.snapshot.preflights[0] else {
+            let Some(PendingPreflight::Question(mut quote)) = app.cost_review().cloned() else {
                 panic!("missing question receipt");
             };
+            let old_quote = quote.clone();
             quote.receipt_id = "replacement".into();
             quote.quote.fingerprint = "replacement".into();
+            app.acknowledge(RequestResult::PendingConfirmation {
+                request_id: EventId::new(),
+                preflight: PendingPreflight::Question(quote),
+                cursor: Cursor::new(2).unwrap(),
+            });
+            app.acknowledge(RequestResult::PendingConfirmation {
+                request_id: EventId::new(),
+                preflight: PendingPreflight::Question(old_quote),
+                cursor: Cursor::new(1).unwrap(),
+            });
             app.acknowledge(RequestResult::Accepted {
                 request_id: EventId::new(),
                 cursor: None,
@@ -354,13 +372,13 @@ fn enter_and_escape_preserve_the_exact_question_draft() {
             );
         }
         if rejected {
-            app.acknowledge(squad_core::router::rejected(
-                request_id,
-                squad_store::StoreError::Domain(
-                    ErrorCode::INVALID_STATE_TRANSITION,
-                    "Review changed",
-                ),
-            ));
+            let mut error =
+                squad_core::router::error(ErrorCode::INVALID_STATE_TRANSITION, "Review changed");
+            error.recovery = Some(RecoveryDecision {
+                options: vec![],
+                details: serde_json::json!({"runId": run_id, "receiptId": "fixture", "reason": QuestionReviewReason::Changed}),
+            });
+            app.acknowledge(RequestResult::Rejected { request_id, error });
         } else {
             app.acknowledge(RequestResult::Accepted {
                 request_id,
@@ -373,7 +391,7 @@ fn enter_and_escape_preserve_the_exact_question_draft() {
         if replacement {
             assert!(
                 matches!(app.cost_review(), Some(PendingPreflight::Question(quote))
-            if quote.receipt_id == "replacement")
+            if quote.receipt_id == "replacement" && quote.reason == QuestionReviewReason::AboveThreshold)
             );
         } else {
             assert!(app.cost_review().is_none());

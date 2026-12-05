@@ -1396,15 +1396,18 @@ fn session_cost(dir: &Path) -> i64 {
 }
 pub fn files_location(root: &Path, id: &str) -> String {
     let dir = root.join("sessions").join(id);
+    let enumeration_warning = || {
+        format!(
+            "Exports saved elsewhere are never removed. Recovery copies could not be counted at {}. Inspect this directory before claiming all conversation copies were removed.",
+            dir.display()
+        )
+    };
     let mut copies = Vec::new();
     match std::fs::read_dir(&dir) {
         Ok(entries) => {
             for entry in entries {
                 let Ok(entry) = entry else {
-                    return format!(
-                        "Recovery copies could not be counted at {}. Inspect this directory before claiming all conversation copies were removed.",
-                        dir.display()
-                    );
+                    return enumeration_warning();
                 };
                 if entry
                     .file_name()
@@ -1421,10 +1424,7 @@ pub fn files_location(root: &Path, id: &str) -> String {
         }
         Err(e) if e.kind() == std::io::ErrorKind::NotFound => {}
         Err(_) => {
-            return format!(
-                "Recovery copies could not be counted at {}. Inspect this directory before claiming all conversation copies were removed.",
-                dir.display()
-            );
+            return enumeration_warning();
         }
     }
     copies.sort();
@@ -2547,6 +2547,15 @@ mod tests {
         assert!(snapshot() == before);
         assert!(select(root.path(), Some(""), true).is_err());
         assert!(snapshot() == before);
+    }
+    #[test]
+    fn recovery_enumeration_failure_keeps_the_external_export_assurance() {
+        let root = tempfile::tempdir().unwrap();
+        std::fs::create_dir(root.path().join("sessions")).unwrap();
+        std::fs::write(root.path().join("sessions/example"), "not a directory").unwrap();
+        let text = files_location(root.path(), "example");
+        assert!(text.starts_with("Exports saved elsewhere are never removed."));
+        assert!(text.contains("Recovery copies could not be counted"));
     }
     #[test]
     fn orphan_recovery_scratch_is_counted_and_named_for_removal() {

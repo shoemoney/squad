@@ -8,6 +8,7 @@
 mod fake_openrouter;
 #[path = "../../squad-agents/tests/support/pty_deadline.rs"]
 mod pty_deadline;
+mod support;
 use fake_openrouter::{FakeOpenRouter, MODEL};
 use portable_pty::{Child, CommandBuilder, MasterPty, PtySize, native_pty_system};
 use std::{
@@ -3342,7 +3343,10 @@ async fn session_picker_rename_delete_at_both_terminal_sizes() {
     }
     for (cols, rows) in [(80, 24), (120, 36)] {
         let server = provider(vec![fake_openrouter::streaming("unused", "stop"); 2]).await;
-        let root = tempfile::tempdir().unwrap();
+        let root = tempfile::Builder::new()
+            .prefix(&"long-session-path-".repeat(7))
+            .tempdir()
+            .unwrap();
         let mut pty = Pty::spawn_sized(
             root.path(),
             Some(&server),
@@ -3357,7 +3361,8 @@ async fn session_picker_rename_delete_at_both_terminal_sizes() {
         squad_cli::sessions::rename(&root.path().join("data"), &other.id, "Saved fixture").unwrap();
         std::fs::write(other.data_dir.join("result.md"), "Keep this result").unwrap();
         let external_export = root.path().join("external-export.md");
-        std::fs::write(&external_export, "Export outside the session").unwrap();
+        let recovery_copy = other.data_dir.join("squad.db.recovery-v25");
+        std::fs::write(&recovery_copy, "Retained conversation").unwrap();
         pty.send(b"/sessions\r");
         pty.wait_for("session actions", |s| {
             s.contains("r rename") && s.contains("d delete") && s.contains("Saved fixture")
@@ -3441,6 +3446,10 @@ async fn session_picker_rename_delete_at_both_terminal_sizes() {
             "Keep this result"
         );
         assert!(!other.data_dir.join("squad.db").exists());
+        assert_eq!(
+            std::fs::read_to_string(&recovery_copy).unwrap(),
+            "Retained conversation"
+        );
         assert!(current.join("squad.db").exists());
         pty.send(b"\x1b");
         let disposable =
@@ -3456,6 +3465,31 @@ async fn session_picker_rename_delete_at_both_terminal_sizes() {
             "Remove only by explicit choice",
         )
         .unwrap();
+        drop(support::database(
+            &disposable.data_dir,
+            vec![support::reply(
+                1,
+                "Exported conversation survives session deletion.",
+            )],
+        ));
+        let export = std::process::Command::new(env!("CARGO_BIN_EXE_squad"))
+            .env_clear()
+            .envs(squad_test_support::isolated_process_environment())
+            .env("HOME", root.path())
+            .args(["export", "room", "--data-dir"])
+            .arg(root.path().join("data"))
+            .arg("-r")
+            .arg(&disposable.id)
+            .arg("-o")
+            .arg(&external_export)
+            .output()
+            .unwrap();
+        assert!(export.status.success(), "{export:?}");
+        let export_contents = std::fs::read(&external_export).unwrap();
+        assert!(
+            String::from_utf8_lossy(&export_contents)
+                .contains("Exported conversation survives session deletion.")
+        );
         pty.send(b"/sessions\r");
         pty.wait_for("disposable session listed", |s| {
             s.contains("Disposable files")
@@ -3473,10 +3507,7 @@ async fn session_picker_rename_delete_at_both_terminal_sizes() {
             s.contains("Session deleted") && !s.contains("Disposable files")
         });
         assert!(!disposable.data_dir.exists());
-        assert_eq!(
-            std::fs::read_to_string(&external_export).unwrap(),
-            "Export outside the session"
-        );
+        assert_eq!(std::fs::read(&external_export).unwrap(), export_contents);
         pty.send(b"d");
         pty.wait_for("current room protected", |s| {
             s.contains("Cannot delete the currently open session")

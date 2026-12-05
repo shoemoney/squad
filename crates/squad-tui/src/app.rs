@@ -121,6 +121,7 @@ pub struct App {
     pub pending: Option<Request>,
     pub(crate) pending_question_refresh: Option<EventId>,
     question_answer_running: Option<EventId>,
+    latest_preflight_cursor: Option<Cursor>,
     pub export_path: Option<InputState>,
     pub export_error: Option<String>,
     pub export_alternative: Option<String>,
@@ -478,6 +479,7 @@ impl App {
             pending: None,
             pending_question_refresh: None,
             question_answer_running: None,
+            latest_preflight_cursor: None,
             export_path: None,
             export_error: None,
             export_alternative: None,
@@ -767,6 +769,15 @@ impl App {
             self.dirty = true;
         }
     }
+    fn install_preflight(&mut self, preflight: PendingPreflight, cursor: Cursor) {
+        self.acknowledge_preflight(&preflight, cursor);
+        self.observe_guided_chain_plan(&preflight);
+        self.latest_preflight_cursor = Some(cursor);
+        self.session.snapshot.preflights = vec![preflight];
+        self.paid_disclosure = None;
+        self.dirty = true;
+    }
+
     pub fn acknowledge(&mut self, result: RequestResult) {
         if let RequestResult::Internal(InternalResult::FollowupQuote {
             approval: Some(authority),
@@ -786,21 +797,25 @@ impl App {
                 RequestResult::Accepted { request_id, .. }
                 | RequestResult::Rejected { request_id, .. }
                 | RequestResult::PendingConfirmation { request_id, .. }
-                    if *request_id != expected =>
+                    if *request_id == expected =>
                 {
+                    self.question_answer_running = None;
+                }
+                RequestResult::PendingConfirmation {
+                    preflight, cursor, ..
+                } if self
+                    .latest_preflight_cursor
+                    .is_none_or(|last| *cursor > last) =>
+                {
+                    self.install_preflight(preflight.clone(), *cursor);
+                    return;
+                }
+                RequestResult::Internal(_) => return,
+                _ => {
                     self.session.note_result(&result);
                     return;
                 }
-                RequestResult::Internal(InternalResult::Text { .. }) => {
-                    self.session.note_result(&RequestResult::Accepted {
-                        request_id: expected,
-                        event_ids: vec![],
-                        cursor: None,
-                    });
-                }
-                _ => {}
             }
-            self.question_answer_running = None;
         }
         self.finish_guided_chain_change(&result);
         if self.retired_prd_result(&result) {
@@ -837,12 +852,13 @@ impl App {
                             recovery.details["reason"].clone(),
                         ),
                     )
+                    && let Some(receipt_id) = recovery.details["receiptId"].as_str()
                     && let Some(PendingPreflight::Question(q)) = self
                         .session
                         .snapshot
                         .preflights
                         .iter_mut()
-                        .find(|p| matches!(p, PendingPreflight::Question(q) if q.run_id == run))
+                        .find(|p| matches!(p, PendingPreflight::Question(q) if q.run_id == run && q.receipt_id == receipt_id))
                 {
                     q.reason = reason;
                     self.paid_disclosure = None;
@@ -915,12 +931,9 @@ impl App {
                 preflight,
                 cursor,
             } => {
-                self.acknowledge_preflight(&preflight, cursor);
                 self.recovery_review =
                     guided_initial_review || self.followup_review_matches(request_id, &preflight);
-                self.observe_guided_chain_plan(&preflight);
-                self.session.snapshot.preflights = vec![preflight];
-                self.paid_disclosure = None;
+                self.install_preflight(preflight, cursor);
                 let view = crate::widgets::preflight::PreflightView {
                     plan: self.session.snapshot.preflights[0].clone(),
                     pending: false,
