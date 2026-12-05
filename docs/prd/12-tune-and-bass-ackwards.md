@@ -103,7 +103,7 @@ The scaffold's provisional forms are kept. The two refinements are additive: the
 | Variables | `TUNE_GENERATIONS must be an integer from 1 to 6.` · `PRD_HUMAN_REVIEW must be 0 or 1.` |
 | PRD note | `Add your note after /answer, or use /continue to save the PRD as it is.` |
 
-**Typeahead and TIP lists.** `MODES` gains, after `$rank`:
+**Typeahead and TIP lists.** In `MODE_INVENTORY`, `$bass_ackwards_prd` follows `$forecast` and precedes `$negotiate`, and `$tune` follows `$readback`. The table lists their hints.
 
 | Token | Hint |
 |---|---|
@@ -342,7 +342,7 @@ Checks 1, 3 and 4 are also validation rules on every judge output, so a version 
 
 **Critical path and parallel work.** Also application code. A line item's level is 1 when it depends on nothing, otherwise one more than the highest level among its dependencies. Items on the same level can run in parallel. The critical path is the longest dependency chain by number of line items; ties go to the chain that comes first in document order. No durations are estimated. The app renders both in the PRD; the judge does not state them.
 
-**Saving (D98).** The file is `<data_dir>/exports/prd-<slug>-<contestId>.md`. `slug` is the PRD title in lowercase ASCII with every run of other characters replaced by one hyphen, trimmed, cut to 48 characters, and `prd` when that leaves nothing. The path is a pure function of committed records, so a restart during `SAVING` writes the same bytes to the same path. The write goes to a temporary file in the same directory and is renamed into place; the file has mode `0600`. The report is committed before the write and `bass_ackwards_prd.saved` after it. The data directory is used because it always exists, is writable, and is the same after a restart or from `squad send`, where the working directory is not. If the write fails, the mode still completes, with reason `save_failed`, the OS error, and the line `Could not save the PRD. Use /export bass_ackwards_prd <id>.` The PRD is in the store either way.
+**Saving (D98).** The file is `<data_dir>/exports/<slug>-<contestId>-prd.md`. `slug` is the PRD title in lowercase ASCII with every run of other characters replaced by one hyphen, trimmed, cut to 48 characters, and `prd` when that leaves nothing. The path is a pure function of committed records, so a restart during `SAVING` writes the same bytes to the same path. The write goes to a temporary file in the same directory and is renamed into place; the file has mode `0600`. The report is committed before the write and `bass_ackwards_prd.saved` after it. The data directory is used because it always exists, is writable, and is the same after a restart or from `squad send`, where the working directory is not. If the write fails, the mode still completes, with reason `save_failed`, the OS error, and the line `Could not save the PRD. Use /export bass_ackwards_prd <id>.` The PRD is in the store either way.
 
 The saved file is the PRD in Squad's house style:
 
@@ -419,7 +419,7 @@ Provenance names, per section, the members whose trees it came from, with the ju
 - Rounds with no surviving comment, and with no addition, make no judge call.
 - An uncovered DoD item after the merge is delivered to the reviewers and the must-have round; still uncovered at the gate, it is in the appendix, on the report's first line, and the reason is `saved_with_findings`.
 - Critical path and level fixtures: a chain, a diamond, two equal chains.
-- The saved file's bytes equal the PRD part of `/export bass_ackwards_prd`; the path is `<data_dir>/exports/prd-<slug>-<id>.md`; slug fixtures cover punctuation, non-ASCII and an empty title.
+- The saved file's bytes equal the PRD part of `/export bass_ackwards_prd`; the path is `<data_dir>/exports/<slug>-<id>-prd.md`; slug fixtures cover punctuation, non-ASCII and an empty title.
 - A crash between the report commit and the file write saves the same bytes to the same path on restart; an unwritable directory completes with `save_failed`.
 - Judge exhaustion in `REVISING` saves version 1 and ends `FAILED` with `judge_failed`; in `MERGING` nothing is saved.
 - With human review on: `AWAITING_HUMAN` releases holds, keeps the claim, survives restart and never expires; `/continue` with no note makes no call; a note the judge cannot apply is reported as not applied.
