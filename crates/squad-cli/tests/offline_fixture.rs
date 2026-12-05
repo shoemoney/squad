@@ -74,9 +74,17 @@ async fn run_scenario(command: &str, scenario: &str) {
     run_expected(command, scenario, false).await;
 }
 async fn run_expected(command: &str, scenario: &str, malformed: bool) {
-    run_roster(command, scenario, malformed, false).await;
+    run_roster(command, scenario, malformed, false, 200., 100., None).await;
 }
-async fn run_roster(command: &str, scenario: &str, malformed: bool, full_roster: bool) {
+async fn run_roster(
+    command: &str,
+    scenario: &str,
+    malformed: bool,
+    full_roster: bool,
+    daily_max_usd: f64,
+    debate_confirm_usd: f64,
+    expect_pending: Option<bool>,
+) {
     let root = tempfile::tempdir().unwrap();
     let server = offline::OfflineServer::start(scenario, 0, 0).await.unwrap();
     let options = config::LoadOptions {
@@ -111,8 +119,8 @@ async fn run_roster(command: &str, scenario: &str, malformed: bool, full_roster:
         });
     }
     config.judge.model = "fixture/judge".into();
-    config.budget.daily_max_usd = 200.;
-    config.budget.debate_confirm_usd = 100.;
+    config.budget.daily_max_usd = daily_max_usd;
+    config.budget.debate_confirm_usd = debate_confirm_usd;
     let room = RoomHandle::open_with_client(
         config.clone(),
         "main",
@@ -140,6 +148,9 @@ async fn run_roster(command: &str, scenario: &str, malformed: bool, full_roster:
     {
         assert_eq!(plan.kind, ContestKind::Tournament);
         assert!(server.chat_bodies().is_empty());
+        if expect_pending == Some(false) {
+            panic!("{command}: expected direct admission but received pending confirmation");
+        }
         room.submit(Request::ContestConfirm {
             request_id: EventId::new(),
             contest_id: plan.contest_id,
@@ -147,6 +158,9 @@ async fn run_roster(command: &str, scenario: &str, malformed: bool, full_roster:
         })
         .await
     } else {
+        if expect_pending == Some(true) {
+            panic!("{command}: expected pending confirmation but received {result:?}");
+        }
         result
     };
     assert!(
@@ -829,14 +843,40 @@ macro_rules! help_mode {
                 .find(|(command, _)| command.starts_with('@'))
                 .unwrap()
                 .0;
-            run_roster(example, "happy", false, true).await;
+            run_roster(example, "happy", false, true, 200., 100., None).await;
         }
     };
 }
 help_mode!(help_example_debate, Debate);
 help_mode!(help_example_grill, Grill);
-help_mode!(help_example_tournament, Tournament);
 help_mode!(help_example_census, Census);
+
+#[tokio::test]
+async fn help_example_tournament_requires_explicit_confirmation() {
+    let example = squad_tui::help::topic(squad_tui::help::HelpContext::Tournament)
+        .commands
+        .iter()
+        .find(|(command, _)| command.starts_with('@'))
+        .unwrap()
+        .0;
+    // Pin the help example (@all with @peers) above the confirmation allowance
+    // so the fixture must stop at Pending with zero generation POSTs, then
+    // confirm the exact plan before any work starts.
+    run_roster(example, "happy", false, true, 200., 1., Some(true)).await;
+}
+
+#[tokio::test]
+async fn help_example_tournament_admits_directly_when_under_allowance() {
+    let example = squad_tui::help::topic(squad_tui::help::HelpContext::Tournament)
+        .commands
+        .iter()
+        .find(|(command, _)| command.starts_with('@'))
+        .unwrap()
+        .0;
+    // A distinct boundary: raise the confirmation allowance above the fixture
+    // ceiling so the same tournament auto-admits without a preflight stop.
+    run_roster(example, "happy", false, true, 2000., 1000., Some(false)).await;
+}
 help_mode!(help_example_crosscheck, Crosscheck);
 help_mode!(help_example_survey, Survey);
 help_mode!(help_example_probe, Probe);
