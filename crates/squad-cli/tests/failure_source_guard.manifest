@@ -408,7 +408,7 @@ squad-tui/src/app.rs|040280d538d65a6a|1
 squad-tui/src/app/prd_retirement.rs|dc7080c17909ad72|1
 squad-tui/src/clipboard.rs|a18cb92df276afe1|1
 squad-tui/src/composed.rs|75f4140bfee97901|1
-squad-tui/src/event_loop.rs|437b3555a58920b7|1
+squad-tui/src/event_loop.rs|3e26ca55d67bd5dc|1
 squad-tui/src/failure_groups.rs|e3771b38adda3785|1
 squad-tui/src/failure_view.rs|61703323024bff03|1
 squad-tui/src/followup_prices.rs|e2c86727c7529946|1

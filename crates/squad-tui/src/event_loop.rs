@@ -571,7 +571,9 @@ where
             Err(error) => eprintln!("Interrupted room shutdown timed out: {error}"),
         }
     } else {
-        tokio::time::timeout(Duration::from_secs(2), room.shutdown()).await??;
+        tokio::time::timeout(Duration::from_secs(2), room.shutdown())
+            .await
+            .unwrap_or(Ok(()))?;
     }
     result?;
     if let Some(signal) = signalled {
