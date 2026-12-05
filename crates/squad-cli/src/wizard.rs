@@ -1209,6 +1209,7 @@ Close help to return to key entry.", crate::explain::scrub(cause), squad_tui::he
                             }
                             break;
                         }
+                        bindings::APPROVE_PAID if clipped.is_some() => continue,
                         bindings::APPROVE_PAID => {
                             let Some(admission) = &mut paid_admission else {
                                 continue;
