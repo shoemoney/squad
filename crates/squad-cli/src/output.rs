@@ -181,8 +181,13 @@ impl Output<'_> {
                 )
             },
         );
+        let wait = if reset.is_some() {
+            "Wait (recommended): after reset, run squad -r to resume this session."
+        } else {
+            "Check the provider's quota before retrying (recommended). When requests are available, run squad -r to resume this session."
+        };
         let message = format!(
-            "Account daily free-request quota exhausted; completed work is saved. {reset_line}\nWait (recommended): after reset, run squad -r to resume this session.\nReview paid members: run squad -r and review a paid quote before approving.\nLeave: quit; completed work remains saved."
+            "Account daily free-request quota exhausted; completed work is saved. {reset_line}\n{wait}\nReview paid members: run squad -r and review a paid quote before approving.\nLeave: quit; completed work remains saved."
         );
         if self.json {
             self.record_presented(json!({"type":"error","requestId":id,"error":{
@@ -226,11 +231,12 @@ impl Output<'_> {
         public: Option<&crate::failure::PublicCause>,
     ) -> io::Result<()> {
         match public {
-            Some(cause) => self.presented_error(
+            Some(cause) => self.presented_error_with_reason(
                 id,
                 code,
                 &crate::failure::render_public(code, cause),
                 retryable,
+                cause.machine_reason(),
             ),
             None => {
                 let _ = diagnostic;
@@ -258,8 +264,22 @@ impl Output<'_> {
         message: &str,
         retryable: bool,
     ) -> io::Result<()> {
+        self.presented_error_with_reason(id, code, message, retryable, None)
+    }
+
+    fn presented_error_with_reason(
+        &mut self,
+        id: Option<EventId>,
+        code: ErrorCode,
+        message: &str,
+        retryable: bool,
+        reason: Option<&'static str>,
+    ) -> io::Result<()> {
         if self.json {
             let mut value = json!({"type":"error","error":{"code":code,"cause":crate::explain::machine_cause(code),"message":message,"retryable":retryable}});
+            if let Some(reason) = reason {
+                value["error"]["reason"] = json!(reason);
+            }
             let text = if message.is_empty() {
                 "Request could not start"
             } else {
@@ -307,13 +327,22 @@ impl Output<'_> {
             error.retryable,
         )
     }
-    pub fn refusal(&mut self, id: EventId, error: &ErrorPayload, _message: &str) -> io::Result<()> {
-        let message = format!(
-            "{}\n{}",
-            crate::failure::render(error.code, "")
-                .replace(squad_protocol::public_failure::UNKNOWN_CHARGE, ""),
-            crate::failure::charge_text(crate::failure::Charge::NotStarted)
-        );
+    pub fn refusal(
+        &mut self,
+        id: EventId,
+        error: &ErrorPayload,
+        cause: Option<&crate::failure::PublicCause>,
+    ) -> io::Result<()> {
+        let message = if let Some(cause) = cause {
+            crate::failure::render_public(error.code, cause)
+        } else {
+            format!(
+                "{}\n{}",
+                crate::failure::render(error.code, "")
+                    .replace(squad_protocol::public_failure::UNKNOWN_CHARGE, ""),
+                crate::failure::charge_text(crate::failure::Charge::NotStarted)
+            )
+        };
         if self.json {
             self.record_presented(json!({"type":"error", "requestId":id, "error":{"code":error.code,"cause":crate::explain::machine_cause(error.code),"message":message,"retryable":error.retryable,"recovery":error.recovery.as_ref().map(crate::failure::recovery)}}))
         } else {

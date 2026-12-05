@@ -5,7 +5,7 @@ use wiremock::{
     matchers::{method, path},
 };
 
-#[tokio::test]
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn explicit_proof_retirement_precedes_any_generations() {
     let root = tempfile::tempdir().unwrap();
     let server = MockServer::start().await;
@@ -50,4 +50,32 @@ async fn explicit_proof_retirement_precedes_any_generations() {
     ] {
         assert!(error.contains(expected), "missing {expected}: {error}");
     }
+
+    let run = |server: &MockServer| {
+        std::process::Command::new(env!("CARGO_BIN_EXE_squad"))
+            .env_clear()
+            .env("HOME", root.path())
+            .env("OPENROUTER_API_KEY", "fixture-key")
+            .env("OPENROUTER_BASE_URL", format!("{}/", server.uri()))
+            .current_dir(root.path())
+            .args([
+                "--env-file",
+                "/dev/null",
+                "--json",
+                "catalog",
+                "prove",
+                "openrouter/free",
+            ])
+            .output()
+            .unwrap()
+    };
+    let output = tokio::task::block_in_place(|| run(&server));
+    assert_eq!(output.status.code(), Some(5), "{output:?}");
+    assert!(output.stderr.is_empty(), "{output:?}");
+    let row: serde_json::Value = serde_json::from_slice(&output.stdout).unwrap();
+    assert_eq!(row["error"]["code"], "UNAVAILABLE");
+    assert_eq!(row["error"]["cause"], "unavailable");
+    assert_eq!(row["error"]["reason"], "model_retired");
+    let message = row["error"]["message"].as_str().unwrap();
+    assert!(message.contains("Pick a replacement (recommended") && message.contains("Cancel"));
 }

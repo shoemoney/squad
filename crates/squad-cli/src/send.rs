@@ -327,17 +327,17 @@ async fn execute<R: RoomApi>(
                         .map_err(io_error)?;
                     return Ok(crate::explain::exit_code(error.code));
                 }
-                let message = if error.code == ErrorCode::DAILY_MAX_REACHED {
-                    reservation_diagnostic(
+                let cause = if error.code == ErrorCode::DAILY_MAX_REACHED {
+                    reservation_balance(
                         &serde_json::to_value(room.state().await).unwrap_or_default(),
                         requested_reserve,
-                        error.text.as_str(),
                     )
+                    .map(crate::failure::PublicCause::reservation)
                 } else {
-                    error.text.as_str().to_owned()
+                    None
                 };
                 output
-                    .refusal(request_id, &error, &message)
+                    .refusal(request_id, &error, cause.as_ref())
                     .map_err(io_error)?;
                 return Ok(crate::explain::exit_code(error.code));
             }
@@ -843,50 +843,65 @@ pub(crate) async fn recent_events(
     Ok(events)
 }
 
+#[derive(Clone, Debug)]
+pub(crate) struct ReservationBalance {
+    limit: i64,
+    spent: i64,
+    held: i64,
+    requested: Option<i64>,
+}
+impl ReservationBalance {
+    pub(crate) fn report(&self) -> String {
+        let text = squad_store::accounting::daily_max_text_with_held(
+            self.limit,
+            self.requested.map(|required| (self.spent, required)),
+            self.held,
+        );
+        if self.requested.is_some() {
+            text
+        } else {
+            use squad_protocol::human_money::{Rounding, micros};
+            let available = self
+                .limit
+                .saturating_sub(self.spent)
+                .saturating_sub(self.held)
+                .max(0);
+            format!(
+                "{text} Available now {}.",
+                micros(available, Rounding::Down)
+            )
+        }
+    }
+}
+
+fn reservation_balance(
+    state: &serde_json::Value,
+    requested: Option<f64>,
+) -> Option<ReservationBalance> {
+    let spend = &state["dailySpend"];
+    let held = match spend.get("reservedUsd") {
+        None => 0,
+        Some(value) => diagnostic_micros(value.as_f64()?)?,
+    };
+    Some(ReservationBalance {
+        limit: diagnostic_micros(spend["limitUsd"].as_f64()?)?,
+        spent: diagnostic_micros(spend["spentUsd"].as_f64()?)?,
+        held,
+        requested: match requested {
+            Some(amount) => Some(diagnostic_micros(amount)?),
+            None => None,
+        },
+    })
+}
+
+#[cfg(test)]
 fn reservation_diagnostic(
     state: &serde_json::Value,
     requested: Option<f64>,
     fallback: &str,
 ) -> String {
-    // Recompute from the fresh ledger; older refusal text can omit active holds.
-    let spend = &state["dailySpend"];
-    let (Some(spent), Some(limit)) = (spend["spentUsd"].as_f64(), spend["limitUsd"].as_f64())
-    else {
-        return fallback.to_owned();
-    };
-    // Older snapshots omitted reservedUsd; retain their zero-hold compatibility.
-    // A present damaged value cannot be treated as an empty reservation ledger.
-    let held = match spend.get("reservedUsd") {
-        None => Some(0.0),
-        Some(value) => value.as_f64(),
-    };
-    let Some(held_micros) = held.and_then(diagnostic_micros) else {
-        return fallback.to_owned();
-    };
-    let (Some(max_micros), Some(spent_micros)) =
-        (diagnostic_micros(limit), diagnostic_micros(spent))
-    else {
-        return fallback.to_owned();
-    };
-    let requested = match requested {
-        Some(amount) => match diagnostic_micros(amount) {
-            Some(amount) => Some(amount),
-            None => return fallback.to_owned(),
-        },
-        None => None,
-    };
-    match requested {
-        Some(amount) => squad_store::accounting::daily_max_text_with_held(
-            max_micros,
-            Some((spent_micros, amount)),
-            held_micros,
-        ),
-        None => format!(
-            "{} (Spent {} today; this request's conservative reservation will not fit.)",
-            squad_store::accounting::daily_max_text_with_held(max_micros, None, held_micros,),
-            squad_protocol::human_money::usd(spent, squad_protocol::human_money::Rounding::Nearest)
-        ),
-    }
+    reservation_balance(state, requested)
+        .map_or_else(|| fallback.to_owned(), |balance| balance.report())
 }
 
 // Diagnostic rounding preserves the existing display convention, while rejecting

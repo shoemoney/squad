@@ -301,6 +301,39 @@ pub async fn prove_with_progress(
     max_usd: Option<f64>,
     progress: bool,
 ) -> Result<String, String> {
+    prove_typed(config, free, cheap, ids, max_usd, progress)
+        .await
+        .map_err(|error| match error {
+            ProofFailure::Retired(cause) => cause.report(),
+            ProofFailure::Other(diagnostic) => diagnostic,
+        })
+}
+
+#[derive(Debug)]
+pub enum ProofFailure {
+    Retired(crate::failure::PublicCause),
+    Other(String),
+}
+
+impl From<String> for ProofFailure {
+    fn from(diagnostic: String) -> Self {
+        Self::Other(diagnostic)
+    }
+}
+impl From<&str> for ProofFailure {
+    fn from(diagnostic: &str) -> Self {
+        Self::Other(diagnostic.into())
+    }
+}
+
+pub async fn prove_typed(
+    config: &squad_protocol::config::SquadConfig,
+    free: bool,
+    cheap: bool,
+    ids: &[String],
+    max_usd: Option<f64>,
+    progress: bool,
+) -> Result<String, ProofFailure> {
     use squad_agents::readiness::{INPUT_TOKENS, Probe, TOKENS};
     if max_usd.is_some_and(|v| !v.is_finite() || v < 0.0) {
         return Err("--max-usd must be a finite nonnegative amount. Retry with a budget, use --free, or leave with Ctrl+C.".into());
@@ -313,7 +346,12 @@ pub async fn prove_with_progress(
     let inventory = squad_agents::resolver::normalize_catalog(client.fetch_catalog().await.map_err(|_| "Cannot fetch provider inventory. Retry, use squad catalog for cached models, or leave.")?).map_err(|_| "Invalid provider inventory.")?;
     let mut models = Vec::new();
     for id in ids {
-        let chosen = squad_agents::catalog::retirement::choose(id, &inventory, progress)?;
+        let chosen = squad_agents::catalog::retirement::choose(id, &inventory, progress).map_err(
+            |diagnostic| {
+                crate::failure::PublicCause::proof_retirement(id, inventory.contains_key(id))
+                    .map_or(ProofFailure::Other(diagnostic), ProofFailure::Retired)
+            },
+        )?;
         let model = inventory.get(&chosen).ok_or_else(|| {
             format!("Unknown model {id}. Choose an ID from squad catalog, retry, or leave.")
         })?;

@@ -892,26 +892,56 @@ async fn human_usage_and_verbose_hide_records_while_json_retains_them() {
 }
 
 #[tokio::test]
+async fn reservation_refusal_renders_fresh_held_balance_in_both_modes() {
+    for json_output in [false, true] {
+        let room = FakeRoom {
+            daily_spend: Some(json!({"spentUsd":0.18,"reservedUsd":2.0,"limitUsd":2.5})),
+            ..FakeRoom::default()
+        };
+        room.results
+            .borrow_mut()
+            .push_back(RequestResult::Rejected {
+                request_id: ID.parse().unwrap(),
+                error: squad_core::router::error(
+                    ErrorCode::DAILY_MAX_REACHED,
+                    "private-raw-ledger-canary",
+                ),
+            });
+        let (code, stdout, stderr) =
+            send(&room, &args("@alpha hello", json_output, false), None).await;
+        assert_eq!(code, 6);
+        assert!(!format!("{stdout}{stderr}").contains("private-raw-ledger-canary"));
+        let message = if json_output {
+            assert!(stderr.is_empty());
+            let rows = lines(&stdout);
+            assert_eq!(rows[0]["error"]["cause"], "budget");
+            rows[0]["error"]["message"].as_str().unwrap().to_owned()
+        } else {
+            stderr
+        };
+        assert!(message.contains("Available now $0.32"), "{message}");
+        assert!(message.contains("held for other work $2.00"), "{message}");
+    }
+}
+
+#[tokio::test]
 async fn account_quota_mid_mode_keeps_completed_output_and_exits_seven_once() {
-    for (json_output, quiet, valid_reset) in [
-        (false, false, true),
-        (true, false, true),
-        (false, true, true),
-        (true, true, true),
-        (false, false, false),
-        (true, false, false),
-        (false, true, false),
-        (true, true, false),
-    ] {
+    let modes = [(false, false), (true, false), (false, true), (true, true)];
+    for (json_output, quiet, reset_kind) in modes.into_iter().flat_map(|(json, quiet)| {
+        ["valid", "implausible", "missing"].map(move |reset| (json, quiet, reset))
+    }) {
         let room = FakeRoom::default();
         room.progress.set(Progress::Running);
         let accepted = chrono::Utc::now();
-        let reset = if valid_reset {
-            (accepted + chrono::Duration::hours(1)).timestamp_millis()
-        } else {
-            4102444800000_i64
-        };
-        let raw = json!({"error":{"code":429,"message":"Rate limit exceeded: free-models-per-day-high-balance.","metadata":{"limit_source":"openrouter_free_tier_daily","headers":{"X-RateLimit-Remaining":"0","X-RateLimit-Reset":reset.to_string()}}}}).to_string();
+        let valid_reset = reset_kind == "valid";
+        let reset = (accepted + chrono::Duration::hours(1)).timestamp_millis();
+        let mut headers = json!({"X-RateLimit-Remaining":"0"});
+        match reset_kind {
+            "valid" => headers["X-RateLimit-Reset"] = json!(reset.to_string()),
+            "implausible" => headers["X-RateLimit-Reset"] = json!("4102444800000"),
+            _ => {}
+        }
+        let raw = json!({"error":{"code":429,"message":"Rate limit exceeded: free-models-per-day-high-balance. private-quota-canary","metadata":{"limit_source":"openrouter_free_tier_daily","headers":headers}}}).to_string();
         let mut quota = event(
             3,
             "work.state",
@@ -948,6 +978,7 @@ async fn account_quota_mid_mode_keeps_completed_output_and_exits_seven_once() {
         .unwrap();
         let output = String::from_utf8(stdout).unwrap();
         let errors = String::from_utf8(stderr).unwrap();
+        assert!(!format!("{output}{errors}").contains("private-quota-canary"));
         assert_eq!(code, 7);
         assert_eq!(room.shutdowns.get(), 1);
         if json_output {
@@ -965,6 +996,12 @@ async fn account_quota_mid_mode_keeps_completed_output_and_exits_seven_once() {
                     .timestamp_millis()
             });
             assert_eq!(shown_reset, valid_reset.then_some(reset));
+            let message = error["error"]["message"].as_str().unwrap();
+            assert_eq!(
+                message.contains("Check the provider's quota before retrying"),
+                !valid_reset
+            );
+            assert_eq!(records.iter().filter(|r| r["type"] == "error").count(), 1);
             assert!(output.contains("Accepted matrix is retained."));
         } else if quiet {
             assert!(output.is_empty() && errors.is_empty(), "{output} {errors}");
@@ -978,7 +1015,14 @@ async fn account_quota_mid_mode_keeps_completed_output_and_exits_seven_once() {
             );
             assert!(errors.contains("resume this session"));
             assert_eq!(errors.contains("Resets"), valid_reset);
-            assert_eq!(errors.contains("ignored an implausible"), !valid_reset);
+            assert_eq!(
+                errors.contains("The provider did not supply a reliable reset time"),
+                !valid_reset
+            );
+            assert_eq!(
+                errors.contains("Check the provider's quota before retrying"),
+                !valid_reset
+            );
             assert!(!errors.contains("failed; no result"), "{errors}");
         }
     }

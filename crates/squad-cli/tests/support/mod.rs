@@ -24,6 +24,8 @@ pub fn reply(n: u32, content: &str) -> CommittedEnvelope {
 #[serde(rename_all = "camelCase")]
 pub struct State {
     pub room: &'static str,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub daily_spend: Option<serde_json::Value>,
     #[serde(skip)]
     pub context: ParseContext,
     #[serde(skip)]
@@ -43,6 +45,7 @@ pub struct FakeRoom {
     pub stall_stop: Cell<bool>,
     pub close_feed: Cell<bool>,
     pub checks: Option<squad_core::ping::PingReport>,
+    pub daily_spend: Option<serde_json::Value>,
     pub feed: broadcast::Sender<FeedItem>,
 }
 impl Default for FakeRoom {
@@ -63,6 +66,7 @@ impl Default for FakeRoom {
             stall_stop: Cell::new(false),
             close_feed: Cell::new(false),
             checks: None,
+            daily_spend: None,
             feed: broadcast::channel(1).0,
         }
     }
@@ -129,6 +133,7 @@ impl RoomApi for FakeRoom {
     async fn state(&self) -> State {
         State {
             room: "main",
+            daily_spend: self.daily_spend.clone(),
             context: self.context.clone(),
             progress: self.progress.get(),
         }

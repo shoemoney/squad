@@ -29,6 +29,9 @@ All notable changes to Squad will be documented in this file, following
 - Save unapproved contest drafts in the session and print a command to approve and run them. Honor numbered Question review choices and preserve the recommended cancellation default.
 - Refuse `send /ping --no-wait` before model checks. Distinguish missing quote sequences, the 12-reference limit, and approval refusals from daily budget exhaustion.
 
+- Preserve contest draft spending caps on replay, including from busy rooms and quiet sends.
+- Show active holds and available balance on reservation refusals. Report retired models explicitly in catalog proof JSON and give a safe next step when a free quota reset is unknown.
+
 Changes since v0.9.0-beta.1.
 
 - **Added:** `squad ping` checks model reachability. For paid checks above the configured threshold, `--yes` approves one displayed quote.

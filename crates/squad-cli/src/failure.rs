@@ -165,6 +165,8 @@ enum PublicFact {
     Configuration(crate::configuration_failure::ConfigurationFailure),
     Theme(crate::themes::ThemeFailure),
     QuestionReview(squad_protocol::EventId),
+    Reservation(crate::send::ReservationBalance),
+    ProofRetirement { id: String, listed: bool },
     MissingQuote(u64),
 }
 #[derive(Clone, Debug)]
@@ -184,6 +186,16 @@ impl PublicCause {
     }
     pub fn question_review(run: squad_protocol::EventId) -> Self {
         Self(Box::new(PublicFact::QuestionReview(run)))
+    }
+    pub(crate) fn reservation(balance: crate::send::ReservationBalance) -> Self {
+        Self(Box::new(PublicFact::Reservation(balance)))
+    }
+    pub(crate) fn proof_retirement(id: &str, listed: bool) -> Option<Self> {
+        squad_agents::catalog::retirement::reason(id)?;
+        Some(Self(Box::new(PublicFact::ProofRetirement {
+            id: id.into(),
+            listed,
+        })))
     }
     pub fn missing_quote(sequence: u64) -> Self {
         Self(Box::new(PublicFact::MissingQuote(sequence)))
@@ -207,6 +219,12 @@ impl PublicCause {
         match uuid::Uuid::parse_str(&session.id) {
             Ok(id) => Self(Box::new(PublicFact::Session { id, issue })),
             Err(_) => Self::fixed(issue),
+        }
+    }
+    pub(crate) fn machine_reason(&self) -> Option<&'static str> {
+        match self.0.as_ref() {
+            PublicFact::ProofRetirement { .. } => Some("model_retired"),
+            _ => None,
         }
     }
     pub fn report(&self) -> String {
@@ -234,6 +252,14 @@ impl PublicCause {
             PublicFact::QuestionReview(run) => format!(
                 "This question needs approval for the shown maximum. From the same data directory and session, approve (recommended): squad -r send --confirm-question {run}. Cancel: squad -r send --cancel-question {run}. No work has started."
             ),
+            PublicFact::Reservation(balance) => balance.report(),
+            PublicFact::ProofRetirement { id, listed } => {
+                squad_agents::catalog::retirement::message(
+                    id,
+                    &squad_agents::catalog::retirement::reason(id).unwrap_or_default(),
+                    *listed,
+                )
+            }
             PublicFact::MissingQuote(sequence) => format!(
                 "No saved message at sequence {sequence}. Choose an available saved reply to quote (recommended): run squad export room with the same session selection, then retry with its sequence in --quote. Cancel: leave the saved messages."
             ),
