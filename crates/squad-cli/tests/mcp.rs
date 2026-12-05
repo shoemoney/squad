@@ -1304,9 +1304,15 @@ async fn offline_empty_directory_tournament_estimates_and_resumed_details() {
                     .map(ToString::to_string)
                     .collect::<Vec<_>>()
                     .join("\n");
-                // The archive-backed card keeps the fixture's two-space padding.
+                // The archive-backed card pads each display line with two
+                // spaces on either side. Compare the authored bytes exactly.
+                let padded = content
+                    .lines()
+                    .map(|line| format!("  {line}  "))
+                    .collect::<Vec<_>>()
+                    .join("\n");
                 assert!(
-                    body == *content || body == format!("  {content}  "),
+                    body == *content || body == padded,
                     "{body:?} did not retain the accepted entry {content:?}"
                 );
             }

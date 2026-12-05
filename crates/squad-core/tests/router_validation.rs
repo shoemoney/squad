@@ -93,12 +93,12 @@ fn contest_shape_errors_map_to_their_canonical_codes_and_strings() {
         (
             "@member0 $tournament Design a useful CLI",
             ErrorCode::TOURNAMENT_ENTRANTS_REQUIRED,
-            "$tournament needs at least two entrants.",
+            "Tournament needs at least 2 entrants; 1 selected. Add @members or choose them in /models; Esc cancels and keeps your draft.",
         ),
         (
             "@member0 @member0 $tournament Design a useful CLI",
             ErrorCode::TOURNAMENT_ENTRANTS_REQUIRED,
-            "$tournament needs at least two entrants.",
+            "Tournament needs at least 2 entrants; 1 selected. Add @members or choose them in /models; Esc cancels and keeps your draft.",
         ),
         (
             "@member0 @member1 $census Plan text",

@@ -118,10 +118,10 @@ async fn run_roster(
     }
     config.judge.model = "fixture/judge".into();
     config.budget.daily_max_usd = 200.;
-    let allowance = if expect_pending == Some(false) {
-        200.
-    } else {
-        100.
+    let allowance = match expect_pending {
+        Some(true) => 1.,
+        Some(false) => 20.,
+        None => 100.,
     };
     config.budget.debate_confirm_usd = allowance;
     let room = RoomHandle::open_with_client(
@@ -169,8 +169,9 @@ async fn run_roster(
                     micros(ceiling),
                     price.model_calls
                 ),
-                (3_912_100, 5_868_150, 166_040_748, 75)
+                (585_364, 878_046, 10_021_554, 21)
             );
+            assert_eq!(quote.base.participants.len(), 4);
             assert!(price.estimated_usd < allowance);
             assert_eq!(ceiling > allowance, must_review);
             assert_eq!(quote.base.confirmation_required, must_review);
@@ -1244,7 +1245,16 @@ fn assert_human_line(command: &str, line: &str) {
             b[0].is_ascii_lowercase() && b[1].is_ascii_uppercase() && b[2].is_ascii_lowercase()
         });
         assert!(
-            !camel || ["OpenRouter", "PgUp", "PgDn", "Chao1", "EnvGuard"].contains(&word),
+            !camel
+                || [
+                    "OpenRouter",
+                    "PgUp",
+                    "PgDn",
+                    "Chao1",
+                    "EnvGuard",
+                    "ContainerCop"
+                ]
+                .contains(&word),
             "internal camelCase key in {command}: {line}"
         );
     }

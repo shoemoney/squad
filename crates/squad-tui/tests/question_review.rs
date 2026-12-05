@@ -9,6 +9,7 @@ fn question_review_requires_explicit_fresh_approval() {
     for (width, height) in [(80, 24), (120, 36)] {
         let mut app =
             App::new(TerminalCaps::resolve(|_| None, false, (width, height).into()).unwrap());
+        app.guided.screen = None;
         let run_id = EventId::new();
         let review = PendingPreflight::Question(QuestionPreflight {
             run_id,
@@ -38,7 +39,7 @@ fn question_review_requires_explicit_fresh_approval() {
             .iter()
             .map(|cell| cell.symbol())
             .collect();
-        assert!(screen.contains("$0.123456"));
+        assert!(screen.contains("$0.123456"), "{screen}");
         assert!(screen.contains("Enter/Esc Back (recommended)"));
         for key in [
             KeyEvent::new(KeyCode::Enter, KeyModifiers::SHIFT),
@@ -56,6 +57,7 @@ fn question_review_requires_explicit_fresh_approval() {
         );
         let mut app =
             App::new(TerminalCaps::resolve(|_| None, false, (width, height).into()).unwrap());
+        app.guided.screen = None;
         app.acknowledge(RequestResult::PendingConfirmation {
             request_id: EventId::new(),
             cursor: Cursor::new(1).unwrap(),
