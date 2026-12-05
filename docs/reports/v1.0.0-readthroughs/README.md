@@ -166,3 +166,5 @@ Fourth wave: `fix-check-spend-2.md` (second read of spend admission, 6411ce4b2),
 | fix-check-saved-documents-5.md | saved docs 44fc7d31f | 2 new: hidden HTML comment marks finding fixed; room failure summary lacks cause/next step |
 | fix-check-tournament-6.md | tournament 6c5707b10 | No High; 3 medium (archive shows checkpoint fragments, discard prompt drops paste/no default, older honorary critiques missing), 1 low |
 | fix-check-core-unit-18.md | core 693d2ccd2 | No money/resend gaps left; 2 small: refusal cause lost on cleanup failure, repriced Ping gives no replacement review |
+| fix-check-tournament-7.md | tournament b5170ba07 | No High; 2 medium: archive replay quadratic and repeats prefixes; format 5 fragments shown as invented cumulative bodies |
+| fix-check-saved-documents-6.md | saved docs abb959d8b | 3 new: room guidance can suggest retrying unknown-outcome paid work; comment-joining creates a Patch disposition; room export drops recorded quota reset |
