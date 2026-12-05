@@ -578,8 +578,8 @@ async fn capped_fixed_round_judge_refuses_without_breaking_its_sql_ceiling() {
         })
         .await;
     assert!(
-        matches!(result,RequestResult::Rejected{error,..} if error.code==ErrorCode::DAILY_MAX_REACHED),
-        "fixed512-token contract must refuse cleanly before a provider call"
+        matches!(result,RequestResult::Rejected{ref error,..} if error.code==ErrorCode::COST_EXCEEDED_APPROVAL),
+        "fixed512-token contract exceeds the approved cap with daily headroom and must refuse before a provider call: {result:?}"
     );
     fixture
         .store

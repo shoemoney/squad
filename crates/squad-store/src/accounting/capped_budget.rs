@@ -351,7 +351,10 @@ pub(super) fn cap_exposure(db: &Connection, contest: ContestId) -> Result<i64> {
 }
 pub(super) fn insufficient_plan_cash(needed: i64, approval_headroom: i64) -> StoreError {
     if needed > approval_headroom {
-        return exceeded_approval();
+        return StoreError::Domain(
+            ErrorCode::COST_EXCEEDED_APPROVAL,
+            "This call exceeds the contest's remaining approval. No provider call was started. [r] Review a new quote (recommended); [k] keep results and stop; [Esc] cancel.",
+        );
     }
     StoreError::Domain(
         ErrorCode::DAILY_MAX_REACHED,

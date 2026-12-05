@@ -201,12 +201,17 @@ impl Router {
                 if !ready{return Ok(None);}
                 let out=self.store.commit(id,"contest-engine".into(),squad_store::commit::digest(&(contest,id))?,move|tx,group|{
                     let mut s=squad_store::tournaments::state(tx,contest)?;
-                    let capped:bool=tx.query_row(&format!("SELECT EXISTS(SELECT 1 FROM work WHERE contest_id=? AND round=? AND replay=? AND {LIVE_WORK_SQL} AND json_extract(error_json,'$.code')='DAILY_MAX_REACHED')"),params![contest.to_string(),s.round,s.replay],|r|r.get(0))?;
-                    if capped {
+                    let cap_reason: Option<String> = tx.query_row(&format!(
+                        "SELECT json_extract(error_json,'$.code') FROM work WHERE contest_id=?
+                         AND round=? AND replay=? AND {LIVE_WORK_SQL}
+                         AND json_extract(error_json,'$.code') IN ('COST_EXCEEDED_APPROVAL','DAILY_MAX_REACHED')
+                         ORDER BY json_extract(error_json,'$.code'),rowid LIMIT 1"
+                    ), params![contest.to_string(),s.round,s.replay], |r| r.get(0)).optional()?;
+                    if let Some(reason) = cap_reason {
                         let old = s.state_version;
                         s.state_version += 1;
                         s.state = TournamentStatus::Failed;
-                        s.terminal_reason = Some("DAILY_MAX_REACHED".into());
+                        s.terminal_reason = Some(reason);
                         crate::router::stop::cancel_contest_work(tx, group, id, contest)?;
                         gate::save(tx, group, id, &s, Some(old))?;
                         return Ok(group.accepted(id));

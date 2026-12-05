@@ -666,19 +666,21 @@ fn enforce_selected_price_class(
     match choice {
         Some("paid") => Ok(()),
         _ => {
-            let raw: Option<String> = db
+            let catalog: Option<(String, String)> = db
                 .query_row(
-                    "SELECT pricing_json FROM catalog WHERE slug=?",
+                    "SELECT pricing_json,supported_params_json FROM catalog WHERE slug=?",
                     [grant.binding.model.as_str()],
-                    |row| row.get(0),
+                    |row| Ok((row.get(0)?, row.get(1)?)),
                 )
                 .optional()?;
-            let free = raw
-                .as_deref()
-                .and_then(|raw| serde_json::from_str(raw).ok())
-                .as_ref()
-                .is_some_and(pricing_is_free);
-            if free {
+            let (pricing, supported) = catalog.ok_or(StoreError::Domain(
+                ErrorCode::COST_UNKNOWN,
+                "Resolved model pricing is unavailable",
+            ))?;
+            let pricing: serde_json::Value = serde_json::from_str(&pricing)?;
+            let supported: Vec<String> = serde_json::from_str(&supported)?;
+            CatalogPrices::for_model(grant.binding.model.as_str(), &pricing, &supported)?;
+            if pricing_is_free(&pricing) {
                 return Ok(());
             }
             Err(refuse(if choice == Some("free") {
