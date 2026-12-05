@@ -1,8 +1,8 @@
 {
-  "tui-binding-freequota-c-confirm": "slice-d:quota-help-and-approval",
-  "tui-binding-freequota-p-menuchoice": "slice-d:quota-help-and-approval",
+  "tui-binding-freequota-c-confirm": "slice-d:quota-navigation-held",
+  "tui-binding-freequota-p-menuchoice": "slice-d:quota-navigation",
   "tui-binding-freequota-q-cancel": "slice-d:quota-quit",
-  "tui-help-free-quota": "slice-d:quota-help-and-approval",
+  "tui-help-free-quota": "slice-d:quota-navigation-held",
   "tui-binding-actions-q-escape": "slice-c:actions",
   "tui-binding-commands-g-globals": "slice-c:help-controls",
   "tui-binding-commands-tab-editor": "slice-c:help-controls",

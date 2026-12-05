@@ -42,8 +42,8 @@ Staleness: `cargo test -p squad-tui --test e2e_inventory` checks this table agai
 | tui-binding-confirm-q-cancel | Confirm: q | crates/squad-tui/src/help/bindings.rs:437 | slice-c:confirm-q |
 | tui-binding-contest-report-enter-help | Enter on a focused generic contest report opens its help and returns | crates/squad-tui/src/app.rs:1421 | slice-c:report-tournament |
 | tui-binding-debug-q-escape | Debug: q | crates/squad-tui/src/help/bindings.rs:413 | slice-c:room-help |
-| tui-binding-freequota-c-confirm | FreeQuota: c | crates/squad-tui/src/help/bindings.rs:573 | slice-d:quota-help-and-approval |
-| tui-binding-freequota-p-menuchoice | FreeQuota: p | crates/squad-tui/src/help/bindings.rs:565 | slice-d:quota-help-and-approval |
+| tui-binding-freequota-c-confirm | FreeQuota: c | crates/squad-tui/src/help/bindings.rs:573 | slice-d:quota-navigation-held |
+| tui-binding-freequota-p-menuchoice | FreeQuota: p | crates/squad-tui/src/help/bindings.rs:565 | slice-d:quota-navigation |
 | tui-binding-freequota-q-cancel | FreeQuota: q | crates/squad-tui/src/help/bindings.rs:581 | slice-d:quota-quit |
 | tui-binding-global-alt-down-historynext | Alt+Down: Recall next submitted input | crates/squad-tui/src/help/bindings.rs:242 | editor |
 | tui-binding-global-alt-up-historyprevious | Alt+Up: Recall previous submitted input | crates/squad-tui/src/help/bindings.rs:235 | editor |
@@ -146,7 +146,7 @@ Staleness: `cargo test -p squad-tui --test e2e_inventory` checks this table agai
 | tui-help-followup-approval | Help topic followup-approval opens and returns to origin | crates/squad-tui/src/help/content/guided.rs:142 | slice-c:reader |
 | tui-help-forecast | Help topic forecast opens and returns to origin | crates/squad-tui/src/help/content/modes.rs:240 | mode:forecast |
 | tui-help-forge | Help topic forge opens and returns to origin | crates/squad-tui/src/help/content/modes.rs:211 | mode:forge |
-| tui-help-free-quota | Help topic free-quota opens and returns to origin | crates/squad-tui/src/help/content/room.rs:331 | slice-d:quota-help-and-approval |
+| tui-help-free-quota | Help topic free-quota opens and returns to origin | crates/squad-tui/src/help/content/room.rs:331 | slice-d:quota-navigation-held |
 | tui-help-grid | Help topic grid opens and returns to origin | crates/squad-tui/src/help/content/panels.rs:34 | slice-c:report-crosscheck |
 | tui-help-grill | Help topic grill opens and returns to origin | crates/squad-tui/src/help/content/modes.rs:33 | mode:grill |
 | tui-help-guided-break | Help topic guided-break opens and returns to origin | crates/squad-tui/src/help/content/guided.rs:46 | slice-c:guided |
@@ -276,12 +276,12 @@ Staleness: `cargo test -p squad-tui --test e2e_inventory` checks this table agai
 | tui-hint-forge-help | Forge: canonical Help binding | crates/squad-tui/src/help/content/modes.rs:210 | pty:help_coverage_live_topics_and_origin_roundtrip |
 | tui-hint-forge-pagedown | Forge: canonical PageDown binding | crates/squad-tui/src/help/content/modes.rs:210 | slice-a:paging-forge |
 | tui-hint-forge-pageup | Forge: canonical PageUp binding | crates/squad-tui/src/help/content/modes.rs:210 | slice-a:paging-forge |
-| tui-hint-freequota-c | c: Approve only the exact displayed paid quote, when available | crates/squad-tui/src/help/content/room.rs:330 | slice-d:quota-help-and-approval |
+| tui-hint-freequota-c | c: Approve only the exact displayed paid quote, when available | crates/squad-tui/src/help/content/room.rs:330 | slice-d:quota-navigation-held |
 | tui-hint-freequota-ctrl-c | Ctrl+C: Quit when idle; cancel active work first and keep the room open | crates/squad-tui/src/help/content/room.rs:330 | slice-d:quota-interrupt |
-| tui-hint-freequota-enter | Enter: When idle: exit until reset, or stay on a held job | crates/squad-tui/src/help/content/room.rs:330 | slice-d:quota-lifecycle |
-| tui-hint-freequota-esc | Esc: Close help, stay on a temporary pause, or go back from a held job | crates/squad-tui/src/help/content/room.rs:330 | slice-d:quota-help-and-approval |
-| tui-hint-freequota-f1 | F1: Open or close quota help | crates/squad-tui/src/help/content/room.rs:330 | slice-d:quota-help-and-approval |
-| tui-hint-freequota-p | p: Review paid switching for an eligible held contest; requests a quote without approval | crates/squad-tui/src/help/content/room.rs:330 | slice-d:quota-help-and-approval |
+| tui-hint-freequota-enter | Enter: When idle: exit until reset, or stay on a held job | crates/squad-tui/src/help/content/room.rs:330 | slice-d:quota-navigation |
+| tui-hint-freequota-esc | Esc: Close help, stay on a temporary pause, or go back from a held job | crates/squad-tui/src/help/content/room.rs:330 | slice-d:quota-navigation |
+| tui-hint-freequota-f1 | F1: Open or close quota help | crates/squad-tui/src/help/content/room.rs:330 | slice-d:quota-navigation-held |
+| tui-hint-freequota-p | p: Review paid switching for an eligible held contest; requests a quote without approval | crates/squad-tui/src/help/content/room.rs:330 | slice-d:quota-navigation-held |
 | tui-hint-freequota-q | q: Quit when idle; cancel active work first and keep the room open | crates/squad-tui/src/help/content/room.rs:330 | slice-d:quota-quit |
 | tui-hint-grid-grid | Grid: canonical Grid binding | crates/squad-tui/src/help/content/panels.rs:33 | slice-a:grid |
 | tui-hint-grill-escape | Grill: canonical Escape binding | crates/squad-tui/src/help/content/modes.rs:32 | pty:help_coverage_live_topics_and_origin_roundtrip |
@@ -619,9 +619,9 @@ Staleness: `cargo test -p squad-tui --test e2e_inventory` checks this table agai
 | tui-pty-startup-ping-recovery-cases-at-both-sizes | Existing real-binary PTY contract: startup_ping_recovery_cases_at_both_sizes | crates/squad-cli/tests/pty.rs:1959 | pty:startup_ping_recovery_cases_at_both_sizes |
 | tui-pty-wizard-free-path-and-room-picker-work-at-both-sizes | Existing real-binary PTY contract: wizard_free_path_and_room_picker_work_at_both_sizes | crates/squad-cli/tests/pty.rs:1512 | pty:wizard_free_path_and_room_picker_work_at_both_sizes |
 | tui-quota-paid-quote | Paid continuation quote and spending refusal | crates/squad-tui/src/free_quota.rs:709 | slice-d:quota-cap-refusal |
-| tui-quota-pause | Daily free quota: local reset and preselected wait | crates/squad-tui/src/free_quota.rs:709 | slice-d:quota-lifecycle |
-| tui-quota-quit | Quit a quota-paused session while keeping saved work | crates/squad-tui/src/free_quota.rs:709 | slice-d:quota-lifecycle |
-| tui-quota-wait-resume | Keep accepted work and resume after reset | crates/squad-tui/src/free_quota.rs:709 | slice-d:quota-lifecycle |
+| tui-quota-pause | Daily free quota: local reset and preselected wait | crates/squad-tui/src/free_quota.rs:709 | slice-d:quota-navigation-temporary |
+| tui-quota-quit | Quit a quota-paused session while keeping saved work | crates/squad-tui/src/free_quota.rs:709 | slice-d:quota-navigation-temporary |
+| tui-quota-wait-resume | Keep accepted work and resume after reset | crates/squad-tui/src/free_quota.rs:709 | slice-d:quota-navigation-temporary |
 | tui-reader-controls | Large saved report: arrows, PgUp/PgDn, g/G, Home/End, technical details roundtrip | scripts/e2e/tui.py:153 | reader-controls |
 | tui-recovery-accounting | Dead-end recovery Accounting | crates/squad-tui/src/help/mod.rs:154 | slice-d:accounting |
 | tui-recovery-cancelledreply | Dead-end recovery CancelledReply | crates/squad-tui/src/help/mod.rs:154 | slice-d:case-key-recovery |

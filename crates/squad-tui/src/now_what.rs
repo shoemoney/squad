@@ -1088,6 +1088,12 @@ impl App {
     /// An unchanged attempt cannot repair configuration failures. Derive this from
     /// committed errors so restored result menus make the same recommendation.
     fn deterministic_result_recovery(&self, result: &ResultPlan) -> Option<(Action, &'static str)> {
+        if self.session.contest_result_unknown(result.id) {
+            return Some((
+                Action::Back,
+                "Provider outcome unknown. This request may still be billable.",
+            ));
+        }
         let terminal_reason = self
             .session
             .contests

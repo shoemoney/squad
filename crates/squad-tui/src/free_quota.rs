@@ -942,12 +942,23 @@ fn render_pause(app: &mut App, frame: &mut Frame<'_>) -> bool {
     let text = quote.as_ref().map(|(_, text)| text.as_str());
     if !disclosure_fits(app, reset, text, area.as_size()) {
         let needed = required_size(app, reset, text, area.width);
-        let block = app.theme.panel_focused("Paid quote paused");
+        let (title, resize_help) = if quote.is_some() {
+            (
+                "Paid quote paused",
+                "Resize to read the complete quote. Paid approval is disabled.",
+            )
+        } else {
+            (
+                "Account free quota exhausted",
+                "Resize to read the complete quota notice.",
+            )
+        };
+        let block = app.theme.panel_focused(title);
         let body = block.inner(area);
         block.render(area, frame.buffer_mut());
         let footer_rows = body.height.min(4);
         let reason = format!(
-            "Window too small: needs {}×{}; has {}×{}.\nResize to read the complete quote. Paid approval is disabled.",
+            "Window too small: needs {}×{}; has {}×{}.\n{resize_help}",
             needed.width, needed.height, area.width, area.height
         );
         Paragraph::new(reason).wrap(Wrap { trim: false }).render(

@@ -383,7 +383,8 @@ def main():
     parser.add_argument('--output', type=Path)
     parser.add_argument('--source-commit', help='Caller-supplied candidate revision; never inferred from the workspace')
     parser.add_argument('--workers', type=int, choices=(1,2,3,4,5,6), default=6, help='Independent owned PTY journeys; builds remain serialized')
-    parser.add_argument('--fast', action='store_true', help='Only tournament at 80x24 and navigation; omitted rows remain NOT_RUN')
+    parser.add_argument('--fast', action='store_true', help='Run the smoke journeys at 80x24; omitted rows remain NOT_RUN')
+    parser.add_argument('--wide-fast', action='store_true', help='Include 120x36 in the fast subset')
     parser.add_argument('--pty-harness', type=Path, help='Prebuilt squad-cli pty test executable; SQUAD_E2E_BINARY overrides its candidate')
     parser.add_argument('--only', nargs='+', help='Diagnostic journey-name prefixes; unselected features remain NOT_RUN')
     parser.add_argument('--modes', nargs='+', choices=MODES)
@@ -467,11 +468,12 @@ def main():
             rows.append(dict(journey=name, feature_ids=ids, status=status,error=error,defect=defect,seconds=round(time.monotonic()-begin,3)))
             print(status, name, error or '', flush=True)
             (out/'journeys.json').write_text(json.dumps(rows,indent=2))
+    narrow_fast = args.fast and not args.wide_fast
     modes = args.modes or (['tournament'] if args.fast else MODES)
     with ThreadPoolExecutor(max_workers=args.workers) as pool:
         futures=[]
         for mode in modes:
-            for size in (['80x24'] if args.fast else ['80x24','120x36']):
+            for size in (['80x24'] if narrow_fast else ['80x24','120x36']):
                 kit_args=SimpleNamespace(binary=str(binary),provider=str(provider),output=str(out),wait_enter=False)
                 futures.append(pool.submit(execute,mode+'-'+size, ['tui-mode-'+mode+'-'+phase for phase in ('input','running','result','reader','save','resume')]+['tui-help-'+mode.replace('_','-'),'tui-help-guided-start','tui-help-guided-participants','tui-help-result-menu','tui-help-read-result','tui-slash-save','tui-slash-export','tui-overlay-help','tui-overlay-export-path']+(['tui-slash-answer'] if mode=='debug' else [])+(['tui-slash-continue'] if mode in ('census','readback') else []), lambda m=mode,z=size:ModeJourney(kit_args,m,'happy',z).run_release()))
         for future in futures:future.result()
@@ -492,7 +494,7 @@ def main():
             r.restore()
         finally:
             if r is not None:r.close()
-    sizes=[(80,24)] if args.fast else [(80,24),(120,36)]
+    sizes=[(80,24)] if narrow_fast else [(80,24),(120,36)]
     import tui_inventory
     for size in sizes:
         execute('navigation-'+str(size),['tui-guided-expert','tui-session-list','tui-size-guard','tui-palette-theme','tui-slash-sessions','tui-overlay-palette','tui-overlay-session-picker'],lambda z=size:kit_case('navigation',z,'happy',navigation))
@@ -546,7 +548,7 @@ def main():
         for owner,name,fn,options in slice_jobs:
             if args.fast and not options['fast']:continue
             for size in options['sizes']:
-                if args.fast and size!=(80,24):continue
+                if narrow_fast and size!=(80,24):continue
                 ids=[f['id'] for f in feature_registry if f['test']==name]
                 futures.append(pool.submit(execute,name+'-'+str(size[0])+'x'+str(size[1]),ids,
                     lambda n=name,z=size,f=fn,o=options:kit_case(n.replace(':','-'),z,o['scenario'],f,o['extra'],o['setup']),options['defect']))
