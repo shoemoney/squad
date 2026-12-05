@@ -330,6 +330,7 @@ pub struct Session {
     replacements: BTreeMap<WorkId, (String, String)>,
     retried: BTreeSet<WorkId>,
     pending_retries: BTreeMap<EventId, WorkId>,
+    pending_question_decision: Option<(EventId, EventId, String)>,
     pub contests: BTreeMap<ContestId, ContestView>,
     superseded_prd_refusals: BTreeSet<ContestId>,
     pub pick: Option<PickView>,
@@ -714,6 +715,20 @@ impl Session {
             self.dismiss_error();
         }
         self.current_kind = Some(std::mem::discriminant(request));
+        if let Request::QuestionConfirm {
+            request_id, run_id, ..
+        }
+        | Request::QuestionCancel { request_id, run_id } = request
+        {
+            self.pending_question_decision =
+                self.snapshot.preflights.iter().find_map(|plan| match plan {
+                    PendingPreflight::Question(plan) if plan.run_id == *run_id => {
+                        Some((*request_id, *run_id, plan.receipt_id.clone()))
+                    }
+                    _ => None,
+                });
+        }
+
         if let Request::Retry {
             request_id,
             work_id,
@@ -833,6 +848,27 @@ impl Session {
         };
     }
     pub fn note_result(&mut self, result: &RequestResult) {
+        let resolved = match result {
+            RequestResult::Accepted { request_id, .. }
+            | RequestResult::Rejected { request_id, .. }
+            | RequestResult::PendingConfirmation { request_id, .. } => Some(*request_id),
+            _ => None,
+        };
+        if self
+            .pending_question_decision
+            .as_ref()
+            .is_some_and(|(id, _, _)| Some(*id) == resolved)
+            && let Some((_, run_id, receipt_id)) = self.pending_question_decision.take()
+            && matches!(result, RequestResult::Accepted { .. })
+        {
+            // An acknowledgement consumes its reviewed receipt, including
+            // cancellation with no feed events. A replacement stays visible.
+            self.snapshot.preflights.retain(|plan| {
+                !matches!(plan, PendingPreflight::Question(plan)
+                    if plan.run_id == run_id && plan.receipt_id == receipt_id)
+            });
+        }
+
         if let RequestResult::Accepted { request_id, .. } = result
             && let Some(work) = self.pending_retries.get(request_id)
             && let Some(message) = self.failed_replies.get(work)

@@ -1435,7 +1435,7 @@ async fn stdio_ordinary_question_can_cancel_while_quota_paused() {
 
     let root = tempfile::tempdir().unwrap();
     let provider = tournament_provider().await;
-    let selected = squad_cli::sessions::select(&root.path().join("room"), Some(""), false).unwrap();
+    let selected = squad_cli::sessions::select(&root.path().join("room"), None, true).unwrap();
     let run = EventId::new();
     {
         let store = squad_store::Store::open(selected.data_dir.join("squad.db")).unwrap();

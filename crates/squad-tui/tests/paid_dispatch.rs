@@ -178,17 +178,36 @@ fn room_quote_requires_the_visible_exact_receipt() {
             Event::Key(KeyEvent::new(key, modifiers)),
             std::time::Duration::ZERO,
         );
-        match (confirm, app.pending) {
+        match (confirm, app.pending.take()) {
             (
                 Some(true),
                 Some(Request::QuestionConfirm {
                     run_id: actual,
+                    request_id,
                     confirm: true,
                     ..
                 }),
             )
-            | (Some(false), Some(Request::QuestionCancel { run_id: actual, .. })) => {
+            | (
+                Some(false),
+                Some(Request::QuestionCancel {
+                    run_id: actual,
+                    request_id,
+                }),
+            ) => {
                 assert_eq!(actual, run_id);
+                app.acknowledge(RequestResult::Accepted {
+                    request_id: EventId::new(),
+                    event_ids: vec![],
+                    cursor: None,
+                });
+                assert!(app.cost_review().is_some(), "unrelated acknowledgement");
+                app.acknowledge(RequestResult::Accepted {
+                    request_id,
+                    event_ids: vec![],
+                    cursor: None,
+                });
+                assert!(app.cost_review().is_none(), "resolved exact receipt");
             }
             (None, None) => {}
             (expected, actual) => {

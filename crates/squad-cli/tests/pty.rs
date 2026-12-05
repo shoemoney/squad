@@ -1398,10 +1398,11 @@ async fn signal_mid_stream_restart_accounts_each_provider_call_once() {
         screen.contains("FRESH_SIGNAL_REPLY")
             && scalar("SELECT COUNT(*) FROM work WHERE status='completed'") == 1
     });
-    // The RC can retain the confirmed quote on screen after work completes.
-    // SIGTERM exercises real shutdown even while that overlay owns Ctrl+C.
-    resumed.signal("TERM");
-    assert_eq!(resumed.wait_exit().exit_code(), 143);
+    resumed.wait_for("confirmed quote retires and room can quit", |screen| {
+        screen.contains("Ctrl+C quit") && !screen.contains("Exact room quote")
+    });
+    resumed.send(b"\x03");
+    assert_eq!(resumed.wait_exit().exit_code(), 0);
     assert_restored(&resumed);
     assert_eq!(
         scalar("SELECT COUNT(*) FROM attempts"),
