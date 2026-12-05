@@ -113,7 +113,7 @@
   "crates/squad-tui/src/theme/palette.rs": "938916da615bf02bfb7f281f9d8c3761208908796ac09c48733c7774dac7028c",
   "crates/squad-tui/src/theme/picker.rs": "9c0b4f3dfa94860c10910179c4f7cc98e536e0469565b73f163fe8a6f2bcae44",
   "crates/squad-tui/src/theme.rs": "4999399bd8972483481384c64af1ac79b201464e5cdee7d78fca18cbfcbabd96",
-  "crates/squad-tui/src/tournament_scrollback.rs": "0a6d34fbebee433becf1e33da4bb9db6727f1410c89d9d192e4a2692ab69a1e9",
+  "crates/squad-tui/src/tournament_scrollback.rs": "d240b02777ca6fc7166ce71c5074dc429aabf288e9f6f2771c0885051d5e1819",
   "crates/squad-tui/src/transcript.rs": "1b2f6fb661f9e53e902d114e2b50f7305b1071077de1b2a01042c5ce6e172b2f",
   "crates/squad-tui/src/typeahead.rs": "6be187edf258d17f8eb5d99e0de31a831834dea46300924fa0db8baa778e847d",
   "crates/squad-tui/src/ui.rs": "123509824bf091c05c37338aa63701363416126a66f297cd909d4aca52d2c738",
