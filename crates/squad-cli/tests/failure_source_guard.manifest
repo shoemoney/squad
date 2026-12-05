@@ -9,7 +9,7 @@ squad-agents/src/agents/forecast.rs|210b2feeac51fac4|1
 squad-agents/src/agents/forge.rs|e8bf9bdb1832f5b5|1
 squad-agents/src/agents/grill.rs|685a924dcf0d227c|1
 squad-agents/src/agents/member.rs|88ee17c99096cf8c|1
-squad-agents/src/agents/mod.rs|cd6e8de5764d042d|1
+squad-agents/src/agents/mod.rs|8d5f29f9afa47f00|1
 squad-agents/src/agents/negative_nancy.rs|36ec3cd1b944da6a|1
 squad-agents/src/agents/negotiate.rs|03c4d58b376e8ebc|1
 squad-agents/src/agents/probe.rs|09c1458bec7f08fc|1
