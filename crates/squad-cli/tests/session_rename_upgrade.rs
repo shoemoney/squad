@@ -68,7 +68,7 @@ fn rename_upgrades_a_real_published_v26_store() {
 }
 
 #[test]
-fn release_fixture_relabel_leaves_v28_admission_tables_in_v26_store() {
+fn rename_recovers_a_relabelled_v26_store_with_existing_admission_tables() {
     let root = tempfile::tempdir().unwrap();
     let session = squad_cli::sessions::select(root.path(), None, true).unwrap();
     let mut db = rusqlite::Connection::open(session.data_dir.join("squad.db")).unwrap();
@@ -88,15 +88,28 @@ fn release_fixture_relabel_leaves_v28_admission_tables_in_v26_store() {
         0
     );
     drop(db);
-    let error = squad_cli::sessions::rename(
+    squad_cli::sessions::rename(
         root.path(),
         &session.id.to_uppercase(),
         "  Project notes λ  ",
     )
-    .unwrap_err();
-    assert!(
-        error.message.contains("admission_runs already exists"),
-        "{}",
-        error.message
+    .unwrap();
+    let db = rusqlite::Connection::open(session.data_dir.join("squad.db")).unwrap();
+    assert_eq!(
+        db.query_row("PRAGMA user_version", [], |row| row.get::<_, i64>(0))
+            .unwrap(),
+        28
+    );
+    assert_eq!(
+        db.query_row("SELECT COUNT(*) FROM admission_runs", [], |row| row
+            .get::<_, i64>(0))
+            .unwrap(),
+        0
+    );
+    assert_eq!(
+        db.query_row("SELECT name FROM session_lifecycle", [], |row| row
+            .get::<_, String>(0))
+            .unwrap(),
+        "Project notes λ"
     );
 }

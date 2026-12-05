@@ -712,10 +712,6 @@ async fn bus_log_is_written_and_bodies_require_the_explicit_flag() {
     }
 }
 
-/// PRODUCT BUG (reported, not fixed here): a noninteractive refusal prints
-/// "Re-run with --yes" but leaves the pending preflight stored
-/// (crates/squad-cli/src/send.rs:224-232 returns without ContestCancel), so the
-/// re-run is rejected with CONTEST_BUSY / DEBATE_BUSY until the plan expires.
 #[tokio::test]
 async fn rerun_with_yes_after_a_refused_preflight_is_admitted() {
     let server = provider().await;
@@ -735,7 +731,7 @@ async fn rerun_with_yes_after_a_refused_preflight_is_admitted() {
         )
         .await
         .0;
-        assert_eq!(refused.status.code(), Some(2));
+        assert_eq!(refused.status.code(), Some(8));
         let rerun = run_env(
             root.path(),
             &[
@@ -788,7 +784,7 @@ async fn every_contest_requires_pre_confirmation_without_yes_and_admits_with_yes
         )
         .await
         .0;
-        assert_eq!(refused.status.code(), Some(2), "{kind}: {refused:?}");
+        assert_eq!(refused.status.code(), Some(8), "{kind}: {refused:?}");
         let records = json_records(&refused);
         assert_eq!(records[0]["type"], format!("{kind}.preflight"), "{kind}");
         assert_eq!(records[0]["confirmationRequired"], true, "{kind}");
@@ -801,11 +797,12 @@ async fn every_contest_requires_pre_confirmation_without_yes_and_admits_with_yes
             "{kind}"
         );
         let error = &records.last().unwrap()["error"];
-        assert_eq!(error["code"], "INVALID_COMMAND", "{kind}");
+        assert_eq!(error["code"], "COST_EXCEEDED_APPROVAL", "{kind}");
+        assert_eq!(error["cause"], "approval_required", "{kind}");
         let guidance = error["message"].as_str().unwrap();
         for choice in [
-            "Run with a ceiling (recommended): --max-usd ",
-            "Explicit paid approval: --yes-paid",
+            "Review the quoted ceiling and run with --max-usd (recommended)",
+            "explicitly approve with --yes-paid",
             "Use free models: squad setup",
             "Cancel: no work was approved",
         ] {
@@ -876,18 +873,17 @@ async fn human_preflight_is_printed_and_not_confirmed_when_noninteractive() {
     )
     .await
     .0;
-    assert_eq!(output.status.code(), Some(2));
+    assert_eq!(output.status.code(), Some(8));
     let out = text(&output);
     let guidance = stderr(&output);
     for choice in [
-        "Run with a ceiling (recommended): --max-usd ",
-        "Explicit paid approval: --yes-paid",
+        "Review the quoted ceiling and run with --max-usd (recommended)",
+        "explicitly approve with --yes-paid",
         "Use free models: squad setup",
         "Cancel: no work was approved",
     ] {
         assert!(guidance.contains(choice), "{guidance}");
     }
-    assert!(guidance.contains("--max-usd 2.823085"), "{guidance}");
     assert!(out.starts_with("census preflight:"), "{out}");
     assert_eq!(
         out.lines().next().unwrap(),
@@ -1737,8 +1733,21 @@ fn seeded_census_report_exports_offline_and_a_stopped_census_carries_its_caveat(
 
 fn assert_only_progress(bytes: &[u8]) {
     let text = std::str::from_utf8(bytes).unwrap();
+    let (log, progress) = text.split_once('\n').unwrap();
+    let path = std::path::Path::new(log.strip_prefix("Full log: ").expect(text));
+    assert_eq!(path.file_name().unwrap(), "log.md");
     assert_eq!(
-        text, "Accepted.\nCollecting results. Press Ctrl+C to cancel.\n",
+        path.parent()
+            .unwrap()
+            .parent()
+            .unwrap()
+            .file_name()
+            .unwrap(),
+        "sessions"
+    );
+    assert!(path.is_file(), "{log}");
+    assert_eq!(
+        progress, "Accepted.\nCollecting results. Press Ctrl+C to cancel.\n",
         "human progress must be present once, with no internal event objects or metadata"
     );
 }

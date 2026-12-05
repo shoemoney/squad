@@ -592,10 +592,9 @@ fn mutators_preserve_session_data_when_writer_metadata_is_invalid() {
     ] {
         let out = cli(root.path(), &args);
         assert_eq!(out.status.code(), Some(4));
-        assert!(
-            String::from_utf8_lossy(&out.stderr)
-                .contains("Squad could not write to the saved-data folder")
-        );
+        assert!(String::from_utf8_lossy(&out.stderr).contains(
+            "The data folder writer-version marker could not be saved; existing files are kept."
+        ));
         assert!(session.data_dir.join("squad.db").exists());
     }
     assert_eq!(std::fs::read_to_string(marker).unwrap(), "invalid marker");
