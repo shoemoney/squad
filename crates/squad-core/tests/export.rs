@@ -582,29 +582,34 @@ fn shareable_exports_replace_old_provider_bodies_with_cause_and_work_reference()
 
 #[test]
 fn exported_bearer_example_remains_valid_json() {
-    let mut completion = generation();
-    completion.as_object_mut().unwrap().extend(
-        json!({
-            "inReplyToMessageId": uuid(1),
-            "content": "Example\n\n```json\n{\"Authorization\": \"Bearer fixture-export-token\"}\n```"
-        })
-        .as_object()
-        .unwrap()
-        .clone(),
-    );
-    let snapshot = ExportSnapshot {
-        events: vec![user(1, "Example?"), event(2, "message.final", completion)],
-        ..debate()
-    };
-    let exported = render(&snapshot, ExportScope::Room, None).unwrap();
-    assert!(!exported.contains("fixture-export-token"));
-    let example = exported
-        .split("```json")
-        .nth(1)
-        .unwrap()
-        .split("```")
-        .next()
-        .unwrap();
-    let parsed: serde_json::Value = serde_json::from_str(example.trim()).unwrap();
-    assert_eq!(parsed["Authorization"], "Bearer [REDACTED]");
+    for sample in [
+        r#"{"Authorization": "Bearer fixture-export-token"}"#,
+        r#"{"Authorization":"Bearer fixture-export-token","key":"sk-fixture-export-key"}"#,
+    ] {
+        let mut completion = generation();
+        completion.as_object_mut().unwrap().extend(
+            json!({
+                "inReplyToMessageId": uuid(1),
+                "content": format!("Example\n\n```json\n{sample}\n```")
+            })
+            .as_object()
+            .unwrap()
+            .clone(),
+        );
+        let snapshot = ExportSnapshot {
+            events: vec![user(1, "Example?"), event(2, "message.final", completion)],
+            ..debate()
+        };
+        let exported = render(&snapshot, ExportScope::Room, None).unwrap();
+        assert!(!exported.contains("fixture-export"));
+        let example = exported
+            .split("```json")
+            .nth(1)
+            .unwrap()
+            .split("```")
+            .next()
+            .unwrap();
+        let parsed: serde_json::Value = serde_json::from_str(example.trim()).unwrap();
+        assert_eq!(parsed["Authorization"], "Bearer [REDACTED]");
+    }
 }
