@@ -198,7 +198,7 @@ async fn paid_plan_without_terminal_requires_explicit_consent_and_forms_no_work(
     assert!(result.stderr.is_empty());
     let text = String::from_utf8(result.stdout).unwrap();
     assert!(
-        text.contains("--max-usd") && text.contains("--yes-paid"),
+        text.contains("--max-usd") && text.contains("--yes"),
         "{text}"
     );
     assert_eq!(
@@ -474,7 +474,7 @@ async fn all_free_chain_with_zero_ceiling_needs_no_paid_approval() {
 
 #[cfg(unix)]
 #[tokio::test]
-async fn terminal_reviews_whole_chain_then_asks_again_before_paid_attack() {
+async fn terminal_reviews_each_paid_stage_before_dispatch() {
     let root = tempfile::tempdir().unwrap();
     let server = offline::OfflineServer::start_sized("happy", 0, 0, 6)
         .await
@@ -501,21 +501,20 @@ os.close(slave)
 selector=selectors.DefaultSelector();selector.register(master,selectors.EVENT_READ)
 def review():
     out=bytearray();deadline=time.monotonic()+60
-    while b'Choice: ' not in out:
+    while b'[y/N] ' not in out:
         assert time.monotonic()<deadline, ('missing review',out)
         assert p.poll() is None, ('exited before review',out)
         if selector.select(.1):out.extend(os.read(master,65536))
     return out.decode()
 try:
     first=review()
-    assert 'Whole planning chain' in first and 'Run it: type run.' in first, first
-    assert 'Run with a ceiling' in first and 'Use free models' in first and 'Cancel (recommended)' in first, first
-    os.write(master,b'run\n')
+    assert 'Stage worst case: $' in first and '(Tournament)' in first, first
+    os.write(master,b'y\n')
     second=review()
-    assert 'attack' in second and 'Cancel (recommended)' in second, second
-    os.write(master,b'cancel\n')
+    assert 'Stage worst case: $' in second and '(Blow it up)' in second, second
+    os.write(master,b'\n')
     stdout,_=p.communicate(timeout=30)
-    assert p.returncode==0, (p.returncode,first,second,stdout)
+    assert p.returncode==130, (p.returncode,first,second,stdout)
     print(json.dumps({'first':first,'second':second}))
 finally:
     selector.close();os.close(master)
@@ -796,7 +795,7 @@ async fn unapproved_above_threshold_prints_quote_and_continuation_without_work()
         let text = String::from_utf8_lossy(&result.stdout);
         assert!(
             text.contains("--confirm-question")
-                || (text.contains("--max-usd") && text.contains("--yes-paid"))
+                || (text.contains("--max-usd") && text.contains("--yes"))
                 || records.iter().any(|record| {
                     record["type"] == "contest.draft.saved"
                         && record["resumeCommand"].as_str().is_some_and(|command| {
@@ -919,7 +918,7 @@ async fn yes_alone_runs_free_send_and_plan_without_any_budget() {
 }
 
 #[tokio::test]
-async fn yes_approves_paid_quote_without_a_ceiling_and_prints_quote_before_charge() {
+async fn approved_work_prints_its_quote_before_the_first_charge() {
     for args in [
         vec!["send", "@member0 Design a durable queue", "--yes", "--json"],
         vec![
@@ -932,8 +931,9 @@ async fn yes_approves_paid_quote_without_a_ceiling_and_prints_quote_before_charg
             "run",
             "plan",
             "Design a durable queue",
-            "--yes-paid",
             "--yes",
+            "--max-usd",
+            "50000",
             "--json",
         ],
     ] {

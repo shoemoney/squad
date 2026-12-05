@@ -1160,9 +1160,9 @@ fn run(mut cli: Cli) -> Result<u8, CliFailure> {
                         };
                         return squad_cli::plan::run_until(&room, plan, &mut output, session.as_ref().map(|s| s.id.as_str()), interrupt)
                             .await
-                            .map_err(|e| CliFailure { session_reference: None, public_cause: None,
-                                code: e.code,
-                                message: e.message,
+                            .map_err(|e| CliFailure { session_reference: None, public_cause: e.public_cause,
+                                code: e.error.code,
+                                message: e.error.message,
                             });
                     }
                     let existing_review = args.confirm_question.is_some() || args.cancel_question.is_some();

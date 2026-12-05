@@ -430,7 +430,10 @@ async fn help_coverage_stdio_discovers_tools_without_credentials_provider_io_or_
         .as_array()
         .unwrap()
         .iter()
-        .filter(|tool| tool["inputSchema"]["properties"]["max_usd"].is_object())
+        .filter(|tool| {
+            tool["name"] != "squad_tournament_start"
+                && tool["inputSchema"]["properties"]["max_usd"].is_object()
+        })
         .map(|tool| {
             (
                 tool["name"].as_str().unwrap(),
@@ -1977,11 +1980,17 @@ async fn modes_stdio_nancy_progress_report_chain_and_refusals() {
             .unwrap(),
     );
     let report = std::fs::read_to_string(path).unwrap();
+    let revision = response["structuredContent"]["revised_plan"]
+        .as_str()
+        .unwrap();
+    let escaped = squad_store::document::escape_markdown(revision);
     assert!(
-        report
-            .contains("Saved\\u{1b}]52;c;Zml4dHVyZQ==\\u{7}\\u{1b}[31m red\\u{9b}0m\\u{1b} done."),
-        "saved revision was {:?}",
-        response["structuredContent"]["revised_plan"]
+        escaped.contains(r"Saved\u{1b}]52;c;Zml4dHVyZQ==\u{7}\u{1b}[31m red\u{9b}0m\u{1b} done.")
+    );
+    let encoded = serde_json::to_string(&escaped).unwrap();
+    assert!(
+        report.contains(&encoded) || report.contains(&escaped),
+        "saved report lost the exact revised plan"
     );
     assert!(
         !report

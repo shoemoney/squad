@@ -87,6 +87,13 @@ impl Fixture {
             .unwrap();
         quote.maximum_micros
     }
+    fn has_event(&self, kind: &str, artifact: Option<&str>) -> bool {
+        self.db.query_row(
+            "SELECT EXISTS(SELECT 1 FROM events WHERE kind=?1 AND (?2 IS NULL OR json_extract(payload,'$.artifactKind')=?2))",
+            rusqlite::params![kind, artifact],
+            |row| row.get(0),
+        ).unwrap()
+    }
     fn no_work_or_holds(&self) {
         assert!(self.server.chat_bodies().is_empty());
         assert_eq!(
@@ -122,7 +129,7 @@ async fn run(
     args: squad_cli::args::Plan,
     interactive: bool,
     answer: bool,
-) -> (Result<u8, squad_cli::room_api::RoomError>, String) {
+) -> (Result<u8, squad_cli::plan::PlanFailure>, String) {
     let mut stdout = Vec::new();
     let mut stderr = Vec::new();
     let result = squad_cli::plan::run_until_with_confirmation(
@@ -424,5 +431,85 @@ async fn patch_price_change_during_confirmation_refuses_before_queue_or_post() {
         )
         .unwrap(),
         0
+    );
+}
+
+async fn run_headless_plan(
+    fixture: &Fixture,
+) -> (Result<u8, squad_cli::plan::PlanFailure>, String) {
+    let mut stdout = Vec::new();
+    let mut stderr = Vec::new();
+    let result = squad_cli::plan::run_until_with_confirmation(
+        &fixture.room,
+        &args(true, Some(1000.0)),
+        &mut squad_cli::output::Output {
+            quiet: false,
+            json: true,
+            stdout: &mut stdout,
+            stderr: &mut stderr,
+        },
+        None,
+        false,
+        || None,
+        std::future::pending(),
+    )
+    .await;
+    (result, String::from_utf8(stdout).unwrap())
+}
+
+#[tokio::test]
+async fn headless_plan_continues_after_tournament_entrant_cutoff() {
+    let fixture = Fixture::open("tournament-length").await;
+    let (result, stdout) = run_headless_plan(&fixture).await;
+    let forfeits: u32 = fixture
+        .db
+        .query_row(
+            "SELECT COUNT(*) FROM events e JOIN work w
+             ON w.work_id=json_extract(e.payload,'$.workId')
+             WHERE e.kind='tournament.entry' AND w.status='failed'
+             AND json_extract(e.payload,'$.outcome.status')='forfeit'
+             AND json_extract(e.payload,'$.outcome.text') LIKE '%cut off by the output limit%'",
+            [],
+            |row| row.get(0),
+        )
+        .unwrap();
+    assert_eq!(forfeits, 1);
+    assert!(fixture.has_event("tournament.champion", None));
+    assert!(matches!(result, Ok(0)), "{result:?}: {stdout}");
+    assert!(fixture.has_event("contest.artifact", Some("blow_it_up.report")));
+    assert!(fixture.has_event("contest.artifact", Some("bass_ackwards_prd.report")));
+    let saved: serde_json::Value = stdout
+        .lines()
+        .map(|line| serde_json::from_str::<serde_json::Value>(line).unwrap())
+        .find(|value| value["type"] == "plan.saved")
+        .unwrap();
+    assert_eq!(saved["type"], "plan.saved");
+    assert!(std::path::Path::new(saved["path"].as_str().unwrap()).is_file());
+}
+
+#[tokio::test]
+async fn headless_plan_reports_a_tournament_without_usable_entries() {
+    let fixture = Fixture::open("tournament-all-length").await;
+    let (result, stdout) = run_headless_plan(&fixture).await;
+    let error = result.unwrap_err();
+    assert_eq!(error.code, ErrorCode::INVALID_STATE_TRANSITION);
+    assert_eq!(squad_cli::explain::exit_code(error.code), 1);
+    assert!(
+        error.message.contains("Planning stopped during Tournament"),
+        "{error}"
+    );
+    assert!(
+        error.message.contains("No usable entrant answers"),
+        "{error}"
+    );
+    assert!(
+        error.message.contains("squad export room --resume"),
+        "{error}"
+    );
+    assert!(
+        stdout.lines().all(
+            |line| serde_json::from_str::<serde_json::Value>(line).unwrap()["type"] != "plan.saved"
+        ),
+        "{stdout}"
     );
 }

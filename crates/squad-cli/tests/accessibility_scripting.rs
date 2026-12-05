@@ -272,9 +272,18 @@ async fn fixture_main_chain_saves_a_prd() {
     assert_eq!(record["type"], "plan.saved");
     assert_eq!(record["schemaVersion"], 1);
     let saved = std::fs::read_to_string(path).unwrap();
-    assert!(
-        saved.contains(r"Saved\u{1b}]52;c;fixture\u{7}\u{1b}[31m red\u{1b} done."),
-        "{saved:?}"
+    let overview = saved
+        .lines()
+        .find_map(|line| {
+            let literal = line.strip_prefix('`')?.strip_suffix('`')?;
+            let text: String = serde_json::from_str(literal).ok()?;
+            text.starts_with("A hosted public page with alerts.")
+                .then_some(text)
+        })
+        .expect("saved PRD overview");
+    assert_eq!(
+        overview,
+        r"A hosted public page with alerts. Saved\u{1b}]52;c;fixture\u{7}\u{1b}[31m red\u{1b} done."
     );
     assert!(
         !saved

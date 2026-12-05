@@ -53,11 +53,44 @@ fn save(path: &Path, job: &Job) -> Result<(), RoomError> {
     };
     write().map_err(|e|{let _=std::fs::remove_file(&tmp);cost::error(ErrorCode::DATA_DIR_NOT_WRITABLE,format!("Cannot save plan cursor: {e}. Repair storage (recommended), then run squad run plan again. Cancel: leave saved results paused."))})
 }
+#[derive(Debug)]
+pub struct PlanFailure {
+    pub error: RoomError,
+    pub public_cause: Option<crate::failure::PublicCause>,
+}
+impl From<RoomError> for PlanFailure {
+    fn from(error: RoomError) -> Self {
+        Self {
+            error,
+            public_cause: None,
+        }
+    }
+}
+impl std::ops::Deref for PlanFailure {
+    type Target = RoomError;
+    fn deref(&self) -> &Self::Target {
+        &self.error
+    }
+}
+impl std::fmt::Display for PlanFailure {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        self.error.fmt(f)
+    }
+}
+
+#[derive(Clone, Debug)]
+pub(crate) struct StageReport(String);
+impl StageReport {
+    pub(crate) fn text(&self) -> &str {
+        &self.0
+    }
+}
+
 pub async fn run(
     room: &DeferredRoom,
     args: &Plan,
     output: &mut Output<'_>,
-) -> Result<u8, RoomError> {
+) -> Result<u8, PlanFailure> {
     run_until(room, args, output, None, tokio::signal::ctrl_c()).await
 }
 pub async fn run_until(
@@ -66,7 +99,7 @@ pub async fn run_until(
     output: &mut Output<'_>,
     session: Option<&str>,
     interrupt: impl std::future::Future<Output = std::io::Result<()>>,
-) -> Result<u8, RoomError> {
+) -> Result<u8, PlanFailure> {
     use std::io::IsTerminal;
     let interactive = std::io::stdin().is_terminal() && std::io::stderr().is_terminal();
     run_until_with_confirmation(
@@ -96,13 +129,10 @@ pub async fn run_until_with_confirmation(
     interactive: bool,
     mut confirm: impl FnMut() -> Option<bool>,
     interrupt: impl std::future::Future<Output = std::io::Result<()>>,
-) -> Result<u8, RoomError> {
+) -> Result<u8, PlanFailure> {
     if (args.yes || args.yes_paid) && args.max_usd.is_none() {
         let _ = RoomApi::shutdown(&room.room).await;
-        return Err(failure(
-            ErrorCode::INVALID_COMMAND,
-            "--yes requires --max-usd.",
-        ));
+        return Err(failure(ErrorCode::INVALID_COMMAND, "--yes requires --max-usd.").into());
     }
     let mut consent = PlanConsent {
         args,
@@ -110,7 +140,7 @@ pub async fn run_until_with_confirmation(
         confirm: &mut confirm,
     };
     let force = crate::interruption::ForceExit::new().map_err(io_error)?;
-    let result = tokio::select! {result=execute(room,args,output,session,&mut consent)=>result,signal=interrupt=>signal.map(|()|130).map_err(io_error)};
+    let result = tokio::select! {result=execute(room,args,output,session,&mut consent)=>result,signal=interrupt=>signal.map(|()|130).map_err(|e| PlanFailure::from(io_error(e)))};
     // Shutdown pauses leased work. The journal authorizes recovery of only this job.
     if matches!(result, Ok(130)) {
         force.arm();
@@ -506,7 +536,7 @@ async fn review_question(
     approve: &mut bool,
     consent: &mut PlanConsent<'_>,
     remaining: Option<u64>,
-) -> Result<Option<u8>, RoomError> {
+) -> Result<Option<u8>, PlanFailure> {
     output
         .preflight(review.run_id, &PendingPreflight::Question(review.clone()))
         .map_err(io_error)?;
@@ -597,7 +627,7 @@ async fn execute(
     output: &mut Output<'_>,
     session: Option<&str>,
     consent: &mut PlanConsent<'_>,
-) -> Result<u8, RoomError> {
+) -> Result<u8, PlanFailure> {
     let path = room.config.data_dir.join("cli-plan.json");
     let state = room.state().await;
     let pack=squad_core::prompts::PromptPack::from_override_dir(room.config.prompts.directory.as_deref()).map_err(|e|failure(ErrorCode::CONFIG_INVALID,&format!("Cannot load planning prompts: {e}. Repair prompts (recommended), or cancel without dispatch.")))?;
@@ -613,9 +643,9 @@ async fn execute(
         .map_err(|_| cost::unknown())?;
     let signature = json!({"templates":templates,"models":room.gate.snapshot().catalog.models,"provider":room.config.openrouter_base_url,"threshold":room.threshold,"agents":format!("{:?}",room.config.agents),"judge":format!("{:?}",room.config.judge),"user":room.config.user.name,"prompts":format!("{:?}",room.config.prompts),"vars":state.room.vars});
     let mut job=match std::fs::read(&path){Ok(bytes)=>serde_json::from_slice::<Job>(&bytes).map_err(|_|failure(ErrorCode::CONFIG_INVALID,"Cannot read the saved plan cursor. Keep results (recommended): squad export room. Start over: squad run plan --start-over '<goal>'."))?,Err(e) if e.kind()==std::io::ErrorKind::NotFound=>{
-        if args.goal.trim().is_empty(){return Err(failure(ErrorCode::INVALID_COMMAND,"No saved plan to resume. Supply a goal (recommended): squad run plan '<goal>'. Cancel: retain the session."))}
+        if args.goal.trim().is_empty(){return Err(failure(ErrorCode::INVALID_COMMAND,"No saved plan to resume. Supply a goal (recommended): squad run plan '<goal>'. Cancel: retain the session.").into())}
         Job{version:1,goal:args.goal.clone(),max_usd:args.max_usd,forecast:None,signature:signature.clone(),steps:vec![]}
-    },Err(e)=>return Err(io_error(e))};
+    },Err(e)=>return Err(io_error(e).into())};
     let valid = job.max_usd.is_none_or(|n| n.is_finite() && n >= 0.0)
         && job
             .forecast
@@ -629,19 +659,19 @@ async fn execute(
         return Err(failure(
             ErrorCode::CONFIG_INVALID,
             "The saved plan cursor has invalid stages or prices. Keep saved results (recommended): squad export room. Start over: squad run plan --start-over '<goal>'. Cancel: leave the job paused.",
-        ));
+        ).into());
     }
     if job.version != 1 || job.signature != signature {
         return Err(failure(
             ErrorCode::CONFIG_INVALID,
             "Saved plan prices, model mapping or settings changed. Keep results (recommended): squad export room. Start over with reviewed settings: squad run plan --start-over '<goal>'. No saved job was dispatched.",
-        ));
+        ).into());
     }
     if !args.goal.is_empty() && args.goal != job.goal {
         return Err(failure(
             ErrorCode::INVALID_COMMAND,
             "A different plan is saved. Resume (recommended): squad run plan with no goal. Start over: squad run plan --start-over '<new goal>'. Cancel: retain both inputs.",
-        ));
+        ).into());
     }
     job.max_usd = match (job.max_usd, args.max_usd) {
         (Some(saved), Some(requested)) => Some(saved.min(requested)),
@@ -703,7 +733,7 @@ async fn execute(
             return Err(failure(
                 ErrorCode::INVALID_STATE_TRANSITION,
                 "Another request has unfinished work. Finish or stop it (recommended): squad -r send /stop. Start a separate plan: squad run plan --start-over '<goal>'. Cancel: keep this job paused.",
-            ));
+            ).into());
         }
         let current_state = room.state().await;
         let existing = existing
@@ -725,7 +755,10 @@ async fn execute(
         } else if !output.quiet {
             writeln!(output.stderr,"{} {}. Resume (recommended): squad -r run plan. Start over: squad run plan --start-over '<goal>'.",if existing.is_some(){"Resuming"}else{"Planning:"},NAMES[stage]).map_err(io_error)?;
         }
-        let request = request(&room.room, &job, stage, id).await?;
+        let remaining = remaining_question_budget(room, &job, index, job.max_usd).await?;
+        let request = request(&room.room, &job, stage, id)
+            .await
+            .map_err(|error| stage_failure(STAGE_TITLES[stage], error))?;
         let before = room.state().await;
         let has_events = !crate::causal::related(&before.events, id).is_empty();
         let patch_source = match &request {
@@ -802,12 +835,13 @@ async fn execute(
         }
         let limit = job.max_usd;
         cost::show(output, STAGE_TITLES[stage], usd, usd, limit)?;
+        output.stdout.flush().map_err(io_error)?;
         let decision = review_stage(
             consent,
             output,
             STAGE_TITLES[stage],
             room.threshold,
-            remaining_question_budget(room, &job, index, limit).await?,
+            remaining,
             usd,
         );
         if decision.is_err() {
@@ -930,12 +964,16 @@ async fn execute(
     Ok(0)
 }
 
-fn stage_failure(stage: &str, mut error: RoomError) -> RoomError {
+fn stage_failure(stage: &str, mut error: RoomError) -> PlanFailure {
     error.message = format!(
         "Planning stopped during {stage} [{:?}]. {}\nRun squad export room --resume to inspect the saved session, or squad --resume to open it.",
         error.code, error.message
     );
-    error
+    let report = StageReport(squad_protocol::public_failure::redact_text(&error.message));
+    PlanFailure {
+        error,
+        public_cause: Some(crate::failure::PublicCause::plan_stage(report)),
+    }
 }
 
 fn is_tournament_recovery(error: &ErrorPayload) -> bool {
@@ -964,12 +1002,22 @@ fn step_failure(state: &crate::adapter::State, request: EventId) -> RoomError {
         .filter(|error| !is_tournament_recovery(error))
         .or_else(|| errors.find(|error| !is_tournament_recovery(error)))
         .or(latest);
+    if events.iter().any(|event| {
+        matches!(&event.content,
+        EnvelopePayload::TournamentState(tournament)
+        if tournament.state == TournamentStatus::Failed
+            && tournament.terminal_reason.as_deref() == Some("No usable entrant answers"))
+    }) {
+        return failure(
+            error.map_or(ErrorCode::INVALID_STATE_TRANSITION, |error| error.code),
+            "No usable entrant answers",
+        );
+    }
     if let Some(error) = error {
-        let message = match error.provider_status {
-            Some(status) => format!("{} (provider status {status})", error.text.as_str()),
-            None => error.text.as_str().to_owned(),
-        };
-        return failure(error.code, &message);
+        return failure(
+            error.code,
+            &squad_protocol::public_failure::cause(error.code, error.provider_status, ""),
+        );
     }
     if let Some(tournament) = events.iter().rev().find_map(|event| match &event.content {
         EnvelopePayload::TournamentState(tournament) if tournament.state.is_terminal() => {
@@ -978,19 +1026,10 @@ fn step_failure(state: &crate::adapter::State, request: EventId) -> RoomError {
         _ => None,
     }) {
         return match tournament.state {
-            TournamentStatus::Stopped => failure(
-                ErrorCode::WORK_CANCELLED,
-                tournament
-                    .terminal_reason
-                    .as_deref()
-                    .unwrap_or("Tournament stopped."),
-            ),
+            TournamentStatus::Stopped => failure(ErrorCode::WORK_CANCELLED, "Tournament stopped."),
             _ => failure(
                 ErrorCode::PROVIDER_ERROR,
-                tournament
-                    .terminal_reason
-                    .as_deref()
-                    .unwrap_or("Tournament ended without an accepted champion."),
+                "Tournament ended without an accepted champion.",
             ),
         };
     }

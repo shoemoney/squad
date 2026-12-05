@@ -87,13 +87,13 @@ impl PublicPhrase {
                 "This quote is above the remaining plan ceiling or its receipt does not carry a compatible limit. Keep the plan paused (recommended) and review the price. Inspect completed work: squad -r export room. Cancel: retain the saved plan."
             }
             PlanQuestionReview => {
-                "This stage needs approval for the exact quote. Resume and approve one quote (recommended): squad -r run plan --yes. Inspect completed work: squad -r export room."
+                "This stage needs approval for the exact quote. Resume and approve one quote (recommended): squad -r run plan --yes --max-usd <cap>. Inspect completed work: squad -r export room."
             }
             PlanPricingReview => {
                 "The plan needs a reviewed price for the complete chain. Use a priced roster and resume with --max-usd <amount> (recommended). Explicit paid approval where the stage supports it: --yes-paid. Cancel: keep the saved plan paused."
             }
             PlanQuestionChanged => {
-                "This stage returned a second quote. Review it before resuming (recommended): squad -r run plan --yes. Inspect completed work: squad -r export room. Cancel: keep the plan paused."
+                "This stage returned a second quote. Review it before resuming (recommended): squad -r run plan --yes --max-usd <cap>. Inspect completed work: squad -r export room. Cancel: keep the plan paused."
             }
             PlanPing => {
                 "Planning holds paid work for whole-chain review. Omit --ping (recommended). Check provider metadata separately: squad doctor --online. Cancel: retain the saved job."
@@ -170,6 +170,7 @@ enum PublicFact {
     Reservation(crate::send::ReservationBalance),
     ProofRetirement { id: String, listed: bool },
     MissingQuote(u64),
+    PlanStage(crate::plan::StageReport),
     NewerStore(std::path::PathBuf),
 }
 #[derive(Clone, Debug)]
@@ -184,6 +185,9 @@ enum PublicFact {
 /// ```
 pub struct PublicCause(Box<PublicFact>);
 impl PublicCause {
+    pub(crate) fn plan_stage(report: crate::plan::StageReport) -> Self {
+        Self(Box::new(PublicFact::PlanStage(report)))
+    }
     pub fn fixed(phrase: PublicPhrase) -> Self {
         Self(Box::new(PublicFact::Phrase(phrase)))
     }
@@ -266,6 +270,7 @@ impl PublicCause {
                     *listed,
                 )
             }
+            PublicFact::PlanStage(report) => report.text().to_owned(),
             PublicFact::MissingQuote(sequence) => format!(
                 "No saved message at sequence {sequence}. Choose an available saved reply to quote (recommended): run squad export room with the same session selection, then retry with its sequence in --quote. Cancel: leave the saved messages."
             ),
@@ -292,7 +297,10 @@ impl PublicCause {
         }
     }
     fn charge(&self) -> Charge {
-        if matches!(self.0.as_ref(), PublicFact::Http(_)) {
+        if matches!(
+            self.0.as_ref(),
+            PublicFact::Http(_) | PublicFact::PlanStage(_)
+        ) {
             Charge::Unknown
         } else {
             Charge::NotStarted
