@@ -164,12 +164,15 @@ def small_roster_recovery(r, mode):
     r.wait('setup.picker',45)
     if sum(r.state().get('checked',[]))<4:r.send('f',label='small-roster-working-free')
     assert sum(r.state().get('checked',[]))>=4,r.state()
-    r.send('Enter',label='small-roster-save-models');r.wait('wizard.input',40)
-    assert r.state()['mode']=='$'+mode and r.state()['input_length']==len(material),r.state()
-    assert material.splitlines()[0][:40] in r.tm('capture-pane','-p','-t','review')
+    r.send('Enter',label='small-roster-save-models')
+    r.wait(lambda s:s.get('id')=='wizard.input'
+           and s.get('mode')=='$'+mode and s.get('input_length')==len(material)
+           and material.splitlines()[0][:40] in r.tm('capture-pane','-p','-t','review'),40)
     assert (r.home/'review.settings').is_file()
     assert (r.home/'review.settings').stat().st_mode & 0o077==0
-    r.send('Enter',label='repaired-roster-participants');r.wait('wizard.participants')
+    r.send('Enter',label='repaired-roster-participants')
+    r.wait(lambda s:s.get('id')=='wizard.participants'
+           and 'Who takes part in' in r.tm('capture-pane','-p','-t','review'))
     assert marker not in r.tm('capture-pane','-p','-t','review')
     r.send('Enter',label='repaired-roster-start')
     result=settle(r)
