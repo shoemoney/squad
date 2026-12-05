@@ -465,7 +465,7 @@ impl App {
             && key.kind != KeyEventKind::Release
             && help::bindings::matches(key, Action::Quit)
         {
-            self.quit = true;
+            self.finish_room_exit();
             self.dirty = true;
             return;
         }

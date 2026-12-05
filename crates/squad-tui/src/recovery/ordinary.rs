@@ -186,14 +186,16 @@ pub(super) fn choose(app: &mut App, option: &RecoveryOption) -> bool {
             }
         }
         "k" if app.key_repair_available => {
+            if !app.request_model_picker() {
+                return true;
+            }
             app.key_repair_requested = true;
-            app.picker_requested = true;
-            app.quit = true;
             app.session.dismiss_error();
         }
         "m" => {
-            app.picker_requested = true;
-            app.quit = true;
+            if !app.request_model_picker() {
+                return true;
+            }
             app.session.dismiss_error();
         }
         "q" => {

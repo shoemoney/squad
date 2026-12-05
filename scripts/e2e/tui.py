@@ -535,12 +535,12 @@ def main():
                 for future in futures:future.result()
         else:
             for name,ids,fn in contract_jobs:execute(name,ids,fn)
-    from tui_slices import registrations, legacy_jobs, matches_journey
+    from tui_slices import registrations, legacy_jobs, matches_journey, journey_names, legacy_journey_name
     slice_jobs=registrations(Path(__file__).parent)
     legacy=legacy_jobs(Path(__file__).parent,kit_case,binary,out,sizes)
-    available={name for _,name,_,_ in slice_jobs}|{name for name,_,_,_ in legacy}
-    required={f['test'] for f in feature_registry if f['test'].startswith('slice-')}
-    missing={group for group in required if not any(matches_journey(group,name) for name in available)}
+    available={name for _,name,_,_ in slice_jobs}|{legacy_journey_name(name) for name,_,_,_ in legacy}
+    required={name for feature in feature_registry for name in journey_names(feature['test'])}
+    missing=required-available
     if missing:
         raise ValueError('Mapped journeys have no registered implementation: '+', '.join(sorted(missing)))
     with ThreadPoolExecutor(max_workers=args.workers) as pool:

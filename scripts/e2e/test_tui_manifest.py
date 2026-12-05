@@ -14,9 +14,12 @@ from tui_slices import matches_journey
 
 class SliceEvidenceTests(unittest.TestCase):
     def test_split_journey_evidence_passes_full_mode_rows(self):
-        groups = {'q': 'quota-quit', 'ctrl-c': 'quota-interrupt',
-                  'enter': 'quota-navigation', 'esc': 'quota-navigation'}
-        registry = [dict(id=key, test='slice-d:'+group) for key, group in groups.items()]
+        groups = {'q': 'slice-d:quota-quit-idle, slice-d:quota-quit-held-active',
+                  'ctrl-c': 'slice-d:quota-interrupt-idle, slice-d:quota-interrupt-held-active',
+                  'enter': 'slice-d:quota-navigation-temporary, slice-d:quota-navigation-held',
+                  'esc': 'slice-d:quota-navigation-temporary, slice-d:quota-navigation-held',
+                  'p': 'slice-d:quota-navigation-held'}
+        registry = [dict(id=key, test=group) for key, group in groups.items()]
         variants = ['quota-quit-idle', 'quota-quit-held-active',
                     'quota-interrupt-idle', 'quota-interrupt-held-active',
                     'quota-navigation-temporary', 'quota-navigation-held']
@@ -28,8 +31,9 @@ class SliceEvidenceTests(unittest.TestCase):
                 journeys.append(dict(journey=name+'-'+size, feature_ids=ids, status='PASS'))
         for feature in tui_manifest.feature_results(registry, journeys):
             self.assertEqual(feature['status'], 'PASS')
-            self.assertEqual(len(feature['journeys']), 4)
-        self.assertFalse(matches_journey('slice-d:quota-quit', 'slice-d:quota-quitter'))
+            self.assertEqual(len(feature['journeys']), 2 if feature['id'] == 'p' else 4)
+        self.assertFalse(matches_journey('slice-d:quota-navigation', 'slice-d:quota-navigation-temporary'))
+        self.assertTrue(matches_journey('slice-a:admission', 'slice-a:admission-(80, 24)'))
 
 
 class FrozenEvidenceTests(unittest.TestCase):

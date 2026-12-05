@@ -858,6 +858,13 @@ pub fn render(app: &mut App, frame: &mut Frame<'_>) -> bool {
 
 /// The same wrapped content is measured before drawing and before accepting c.
 /// A larger-window refusal never paints a partial monetary disclosure.
+fn pending_charge(app: &App) -> Option<&'static str> {
+    app.session.cancelled_charge_notice().or_else(|| {
+        (app.session.snapshot.daily_spend.unknown_calls > 0)
+            .then_some("Cost unknown: started calls may remain billable.")
+    })
+}
+
 fn content(app: &App, reset: DateTime, quote: Option<&str>) -> String {
     let choices = if running(app) {
         "> Enter: cancel active work; keep this room open (recommended)\n[q] Cancel active work; keep this room open · Ctrl+C cancels"
@@ -872,9 +879,8 @@ fn content(app: &App, reset: DateTime, quote: Option<&str>) -> String {
     let quote = quote
         .map(|quote| format!("{quote}\n\n"))
         .unwrap_or_default();
-    let notice = app
-        .notice
-        .as_deref()
+    let notice = pending_charge(app)
+        .or(app.notice.as_deref())
         .or(app.session.last_error.as_deref())
         .or(app.transient.as_deref())
         .unwrap_or("");
@@ -966,8 +972,9 @@ fn render_pause(app: &mut App, frame: &mut Frame<'_>) -> bool {
         let body = block.inner(area);
         block.render(area, frame.buffer_mut());
         let footer_rows = body.height.min(4);
+        let charge = pending_charge(app).map_or(String::new(), |notice| format!("{notice}\n"));
         let reason = format!(
-            "Window too small: needs {}×{}; has {}×{}.\n{resize_help}",
+            "{charge}Window too small: needs {}×{}; has {}×{}.\n{resize_help}",
             needed.width, needed.height, area.width, area.height
         );
         Paragraph::new(reason).wrap(Wrap { trim: false }).render(

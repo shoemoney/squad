@@ -309,23 +309,42 @@ def quota_paid_unknown(r):
         time.sleep(.1)
 
 
-def quota_held_active_cancel(r, key):
+def quota_held_active_cancel(r, key, temporary=False):
     start_quota_contest(r, paid_reply=True)
-    visible(r, 'Free work saved and held', 'Cancel active work')
+    title = 'Account free quota exhausted' if temporary else 'Free work saved and held'
+    visible(r, title)
+    r.wait(lambda _: any(marker in screen(r).lower() for marker in
+                         ('cancel active work', 'enter/q: cancel work')), 10)
     active = query(r, "SELECT work_id FROM work WHERE target='member3' AND status='running'")
     assert len(active) == 1, active
     before = provider(r)['requests']
     assert sum(model == 'fixture/member3' for model, _ in before) == 1
-    assert sum(status == 429 for _, status in before) == 3
-    r.send(key, label='cancel-paid-reply-from-held-work')
+    assert sum(status == 429 for _, status in before) == (1 if temporary else 3)
+    if key in ('transcript-q', '/models'):
+        r.send('Escape', label='back-from-held-panel')
+        r.wait(lambda _: title not in screen(r))
+        assert query(r, "SELECT work_id FROM work WHERE target='member3' AND status='running'") == active
+        if key == 'transcript-q':
+            r.send('F6', label='focus-transcript')
+            r.wait(lambda state: not state['focus_input'])
+            r.send('q', label='quit-from-transcript')
+        else:
+            r.command('/models')
+    else:
+        r.send(key, label='cancel-paid-reply-from-quota-panel')
     r.wait(lambda _: active[0] in query(r, "SELECT work_id FROM work WHERE status='cancelled'"))
-    visible(r, 'Cost unknown', 'billable')
+    if temporary:
+        visible(r, title, 'Cost unknown', 'billable')
+    else:
+        visible(r, 'Cost unknown', 'billable')
     cancelled = query(r, "SELECT json_extract(payload,'$.workId'),json_extract(payload,'$.usage') "
                          "FROM events WHERE kind='usage.record' AND json_extract(payload,'$.outcome')='cancelled'")
     assert (active[0][0], None) in cancelled, cancelled
     assert not (r.out/'exit-code').exists()
     assert provider(r)['requests'] == before
     assert not query(r, APPROVALS)
+    if key == '/models':
+        r.send('C-u', label='clear-retained-model-command')
     r.send('C-c', label='quit-after-cancellation')
     exited(r)
     assert provider(r)['requests'] == before

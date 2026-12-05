@@ -1,7 +1,7 @@
 {
   "tui-binding-freequota-c-confirm": "slice-d:quota-navigation-held",
-  "tui-binding-freequota-p-menuchoice": "slice-d:quota-navigation",
-  "tui-binding-freequota-q-cancel": "slice-d:quota-quit",
+  "tui-binding-freequota-p-menuchoice": "slice-d:quota-navigation-held",
+  "tui-binding-freequota-q-cancel": ["slice-d:quota-quit-idle", "slice-d:quota-quit-active", "slice-d:quota-quit-held-active", "slice-d:quota-quit-transcript"],
   "tui-help-free-quota": "slice-d:quota-navigation-held",
   "tui-binding-actions-q-escape": "slice-c:actions",
   "tui-binding-commands-g-globals": "slice-c:help-controls",

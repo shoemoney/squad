@@ -38,6 +38,7 @@ pub const SCENARIOS: &[&str] = &[
     "quota-reset",
     "quota-held",
     "quota-held-active",
+    "quota-temporary-paid",
     "quota-paid-unknown",
     "quota-active",
     "wizard-free-rate-limit",
@@ -1020,6 +1021,7 @@ async fn serve(
                 | "quota-paid-unknown"
                 | "quota-active"
                 | "quota-held-active"
+                | "quota-temporary-paid"
         ) {
         ResponseTemplate::new(200).set_body_json(json!({
             "reset_ms": contracts.quota_reset_ms.load(std::sync::atomic::Ordering::SeqCst),
@@ -1059,7 +1061,7 @@ async fn serve(
             } else {
                 catalog_for(members)
             };
-            if matches!(scenario, "quota-reset" | "quota-held" | "quota-paid-unknown" | "quota-active" | "quota-held-active") {
+            if matches!(scenario, "quota-reset" | "quota-held" | "quota-paid-unknown" | "quota-active" | "quota-held-active" | "quota-temporary-paid") {
                 let free = catalog["data"].as_array().unwrap().iter().map(|row| {
                     let mut row = row.clone();
                     row["id"] = json!(format!("{}:free", row["id"].as_str().unwrap()));
@@ -1366,7 +1368,7 @@ async fn serve(
                 truncate_paid = true;
                 raw_sse(event(json!({"choices":[{"delta":{"content":"partial"}}]})))
             }
-            "quota-held-active" if model == "fixture/member3" => {
+            "quota-held-active" | "quota-temporary-paid" if model == "fixture/member3" => {
                 hold_paid = true;
                 raw_sse(wire::stream_body_chunked_with_identity(
                     "PAID_REPLY_STARTED completion held by fixture.",
@@ -1379,9 +1381,14 @@ async fn serve(
             "quota-active" if model == "fixture/member0:free" => raw_sse(
                 wire::stream_body_chunked("FIRST_TOKEN completion after release.", "stop", 11),
             ),
-            "quota-reset" | "quota-held" | "quota-paid-unknown" | "quota-active"
+            "quota-reset"
+            | "quota-held"
+            | "quota-paid-unknown"
+            | "quota-active"
             | "quota-held-active"
-                if (scenario == "quota-active" && model == "fixture/member1:free")
+            | "quota-temporary-paid"
+                if (matches!(scenario, "quota-active" | "quota-temporary-paid")
+                    && model == "fixture/member1:free")
                     || v["messages"].as_array().is_some_and(|messages| {
                         messages.iter().any(|m| {
                             m["content"]
@@ -1418,7 +1425,7 @@ async fn serve(
                 } else {
                     match contracts.quota_reset_ms.compare_exchange(
                         0,
-                        now + if scenario == "quota-active" {
+                        now + if matches!(scenario, "quota-active" | "quota-temporary-paid") {
                             120_000
                         } else {
                             15_000
@@ -1551,6 +1558,7 @@ async fn serve(
                 | "quota-reset"
                 | "quota-held"
                 | "quota-held-active"
+                | "quota-temporary-paid"
                 | "quota-paid-unknown"
                 | "quota-active"
         )

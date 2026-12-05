@@ -2260,9 +2260,9 @@ impl App {
                 self.dirty = true;
                 return;
             }
-            self.recovery_review = true;
-            self.picker_requested = true;
-            self.quit = true;
+            if self.request_model_picker() {
+                self.recovery_review = true;
+            }
             return;
         }
         if action == Action::Models {
@@ -2271,9 +2271,9 @@ impl App {
                 self.dirty = true;
                 return;
             }
-            self.recovery_review = true;
-            self.picker_requested = true;
-            self.quit = true;
+            if self.request_model_picker() {
+                self.recovery_review = true;
+            }
             return;
         }
         if action == Action::Save {

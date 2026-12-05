@@ -291,7 +291,7 @@ def inventory():
         ('quota-wait-resume','Keep accepted work and resume after reset'),
         ('quota-quit','Quit a quota-paused session while keeping saved work'),
     ]:
-        add(identifier,description,path,source(path).index('pub fn render'),'slice-d:quota-cap-refusal' if identifier == 'quota-paid-quote' else 'slice-d:quota-navigation-temporary')
+        add(identifier,description,path,source(path).index('pub fn render'),'slice-d:quota-cap-refusal, slice-d:quota-cap-refusal-positive' if identifier == 'quota-paid-quote' else 'slice-d:quota-navigation-temporary')
     path='crates/squad-tui/src/upgrade_notice.rs'; text=source(path)
     for identifier,description in [
         ('upgrade-notice','First upgraded room shows version and full wrapped recovery path once'),

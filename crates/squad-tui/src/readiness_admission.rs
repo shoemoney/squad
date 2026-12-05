@@ -118,7 +118,7 @@ impl App {
         {
             if key.code == KeyCode::Char('c') && key.modifiers.contains(KeyModifiers::CONTROL) {
                 self.readiness_admission.pending = None;
-                self.quit = true;
+                self.finish_room_exit();
                 return true;
             }
             if let Some(help) = &mut self.help {
@@ -227,8 +227,7 @@ impl App {
         if replacements.len() < self.readiness_admission.members.len() {
             self.notice = Some("Choose ready replacements in /models, then start the contest again. Enter opens the picker; Esc leaves it.".into());
             self.readiness_admission.pending = None;
-            self.picker_requested = true;
-            self.quit = true;
+            self.request_model_picker();
             return;
         }
         let map: BTreeMap<_, _> = self

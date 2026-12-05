@@ -132,10 +132,11 @@ impl App {
         match result {
             RequestResult::Accepted { request_id, .. } if *request_id == pending => {
                 self.guided_chain_review = None;
-                self.prd_free_scan_requested = matches!(change, Change::Free);
-                self.guided_chain_price_class =
-                    matches!(change, Change::Cheap).then_some(PaidPriceClass::Cheap);
-                self.picker_requested = true;
+                if self.request_model_picker() {
+                    self.prd_free_scan_requested = matches!(change, Change::Free);
+                    self.guided_chain_price_class =
+                        matches!(change, Change::Cheap).then_some(PaidPriceClass::Cheap);
+                }
             }
             RequestResult::Rejected { request_id, .. } if *request_id == pending => {
                 self.guided_chain_review = None;

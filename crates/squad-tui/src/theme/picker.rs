@@ -155,7 +155,7 @@ impl App {
             } else if crate::help::bindings::matches(&key, crate::help::bindings::Action::Quit) {
                 self.theme_manual = picker.previous_manual;
                 self.apply_theme_switch(picker.previous);
-                self.quit = true;
+                self.finish_room_exit();
             } else if key.code == KeyCode::Enter {
                 let name = &picker.menu.options[picker.menu.selected].action;
                 match Theme::named(self.fx.caps().available_color, name, &picker.dir) {
