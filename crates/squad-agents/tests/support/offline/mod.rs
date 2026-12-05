@@ -106,15 +106,10 @@ pub const SCENARIOS: &[&str] = &[
     "recording-showcase",
     "recording-compact",
 ];
-/// Transient server failures rejected before an explicit retry can succeed.
-pub const FAIL_ONCE_REQUESTS: u32 = 2;
-/// Exhaust the applicable automatic retry budget, preserving manual-retry coverage.
+/// Exhaust the automatic rejection budget for 429. A bare 500 is
+/// ambiguous after send and must stop after the first request.
 pub fn fail_once_requests(scenario: &str) -> u32 {
-    if scenario == "fail-once-429" {
-        4
-    } else {
-        FAIL_ONCE_REQUESTS
-    }
+    if scenario == "fail-once-429" { 4 } else { 1 }
 }
 struct HttpRequest {
     body: Vec<u8>,

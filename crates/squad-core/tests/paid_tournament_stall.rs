@@ -460,7 +460,7 @@ async fn assert_isolated_forfeit(scenario: &'static str) {
         assert!(!error.retryable);
         assert_eq!(
             error.provider_message.as_deref(),
-            Some("The provider rejected the request parameters.")
+            Some("The request was rejected. Edit it before trying again")
         );
         assert_eq!(panel.calls.lock().unwrap().get("fixture/member2"), Some(&1));
     }
