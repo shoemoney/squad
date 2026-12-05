@@ -2280,7 +2280,7 @@ async fn held_paid_tournament_later_round(raise_price: bool, reopen_review: bool
     if raise_price {
         assert_eq!(
             (state.as_str(), error.as_deref(), sends),
-            ("failed", Some("DAILY_MAX_REACHED"), 0)
+            ("failed", Some("COST_EXCEEDED_APPROVAL"), 0)
         );
         assert_eq!(
             db.query_row(
