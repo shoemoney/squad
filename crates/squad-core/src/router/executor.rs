@@ -687,6 +687,13 @@ pub fn failed(
             tx.execute("UPDATE work SET status='queued',lease_fence=lease_fence+1,lease_owner=NULL,lease_until=NULL WHERE work_id=?",[work_id.to_string()])?;
             return Ok(group.accepted(id));
         }
+        // The participant ruling has a one-attempt budget. An invalid
+        // response still completes that slot so the contest can publish Unruled.
+        let repair = if work.kind == WorkKind::BlowItUpRule && budget == 1 {
+            None
+        } else {
+            repair
+        };
         if let Some(mut repair) = repair {
             if work.kind==WorkKind::JudgeTournament {
                 let raw:String=tx.query_row("SELECT map_json FROM contest_private_maps WHERE contest_id=? AND scope_key='tournament.identities'",[work.contest_id.ok_or(StoreError::Unavailable)?.to_string()],|r|r.get(0))?;
