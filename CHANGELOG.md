@@ -4,8 +4,7 @@ All notable changes to Squad will be documented in this file, following
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## Unreleased
-
+## [1.0.0] - 2026-12-05
 Changes since v0.9.0-beta.1.
 
 - **Changed:** Use exact reviewed ceilings for paid room work, including model checks, and preserve the approved plan across retries and restarts. Each provider send is accounted for separately. Unconfirmed charges remain visible until reconciled or conservatively estimated.

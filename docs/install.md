@@ -9,7 +9,7 @@
 | Installer without a tag | Latest published stable release, **v0.8.0** when checked 2026-12-02 |
 | `brew install shoemoney/tap/squad` | Published tap formula, **v0.8.0** when checked; updates follow merged tap changes |
 | Installer with `--version` | That exact published tag, including prereleases if their assets exist |
-| Source instructions below | This **0.9.0-beta.1** development branch |
+| Source instructions below | This **1.0.0** development branch |
 
 Homebrew has no beta formula. A branch version is not evidence that a release exists. Check [Releases](https://github.com/shoemoney/squad/releases) before selecting any tag. These docs describe the branch; installed stable features can differ. Check `squad --version` and `squad --help`.
 
@@ -53,7 +53,7 @@ The installer checks the archive's SHA-256 checksum, installs into `~/.local/bin
 ```bash
 curl -fsSL https://raw.githubusercontent.com/shoemoney/squad/main/install.sh -o install.sh
 less install.sh
-bash install.sh --version v0.8.0
+bash install.sh --version v1.0.0
 ```
 
 The published beta can be installed explicitly in a separate directory, leaving the stable binary in place:
@@ -106,8 +106,8 @@ Requires curl, tar, a checksum utility, and xz only when tar lacks built-in xz s
 **macOS arm64:**
 
 ```bash
-curl -fSLO https://github.com/shoemoney/squad/releases/download/v0.8.0/squad-cli-aarch64-apple-darwin.tar.xz
-curl -fSLO https://github.com/shoemoney/squad/releases/download/v0.8.0/squad-cli-aarch64-apple-darwin.tar.xz.sha256
+curl -fSLO https://github.com/shoemoney/squad/releases/download/v1.0.0/squad-cli-aarch64-apple-darwin.tar.xz
+curl -fSLO https://github.com/shoemoney/squad/releases/download/v1.0.0/squad-cli-aarch64-apple-darwin.tar.xz.sha256
 shasum -a 256 -c squad-cli-aarch64-apple-darwin.tar.xz.sha256
 tar -xJf squad-cli-aarch64-apple-darwin.tar.xz
 mkdir -p "$HOME/.local/bin"
@@ -120,8 +120,8 @@ squad --help
 **Linux x64:**
 
 ```bash
-curl -fSLO https://github.com/shoemoney/squad/releases/download/v0.8.0/squad-cli-x86_64-unknown-linux-gnu.tar.xz
-curl -fSLO https://github.com/shoemoney/squad/releases/download/v0.8.0/squad-cli-x86_64-unknown-linux-gnu.tar.xz.sha256
+curl -fSLO https://github.com/shoemoney/squad/releases/download/v1.0.0/squad-cli-x86_64-unknown-linux-gnu.tar.xz
+curl -fSLO https://github.com/shoemoney/squad/releases/download/v1.0.0/squad-cli-x86_64-unknown-linux-gnu.tar.xz.sha256
 sha256sum -c squad-cli-x86_64-unknown-linux-gnu.tar.xz.sha256
 tar -xJf squad-cli-x86_64-unknown-linux-gnu.tar.xz
 mkdir -p "$HOME/.local/bin"
