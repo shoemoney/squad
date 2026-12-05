@@ -72,7 +72,11 @@ pub async fn run_until(
     if matches!(result, Ok(130)) {
         force.arm();
     }
-    let summary = usage(room, output, matches!(result, Ok(130))).await;
+    let summary = if !output.json || matches!(result, Ok(130) | Err(_)) {
+        usage(room, output, matches!(result, Ok(130))).await
+    } else {
+        Ok(())
+    };
     let shutdown = room.shutdown().await;
     summary?;
     if matches!(result, Ok(130)) && !output.json && !output.quiet {
@@ -705,6 +709,9 @@ async fn execute(
     let markdown = body["markdown"]
         .as_str()
         .ok_or_else(|| failure(ErrorCode::NOT_READY, "PRD content missing"))?;
+    if output.json {
+        usage(room, output, false).await?;
+    }
     let path = if let Some(path) = &args.output {
         let saved_path = match crate::export::write_private_with_prompt(
             path,

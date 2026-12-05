@@ -727,10 +727,20 @@ fn completed_plan_record(bytes: &[u8], final_type: &str) -> serde_json::Value {
     assert!(records.iter().all(|record| record["schemaVersion"] == 1));
     let (result, progress) = records.split_last().expect("completed plan result");
     assert_eq!(result["type"], final_type);
+    assert!(progress.iter().all(|record| matches!(
+        record["type"].as_str(),
+        Some("plan.stage" | "cost.quote" | "usage.total")
+    )));
+    let totals = progress
+        .iter()
+        .filter(|record| record["type"] == "usage.total")
+        .collect::<Vec<_>>();
+    assert_eq!(totals.len(), 1, "{progress:?}");
+    assert!(totals[0]["calls"].as_u64().is_some_and(|calls| calls > 0));
     assert!(
-        progress
-            .iter()
-            .all(|record| matches!(record["type"].as_str(), Some("plan.stage" | "cost.quote")))
+        totals[0]["knownCostUsd"]
+            .as_f64()
+            .is_some_and(|usd| usd >= 0.0)
     );
     let stages: Vec<_> = progress
         .iter()
