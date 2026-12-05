@@ -60,6 +60,20 @@ fn question_review_requires_explicit_fresh_approval() {
         let approve = Event::Key(KeyEvent::new(KeyCode::Char('y'), KeyModifiers::NONE));
         app.handle(approve.clone(), Duration::ZERO);
         assert!(app.pending.is_none(), "approval before the first frame");
+        for code in [KeyCode::Char('n'), KeyCode::Char('q')] {
+            let mut hidden =
+                App::new(TerminalCaps::resolve(|_| None, false, (width, height).into()).unwrap());
+            hidden.session.snapshot.preflights = app.session.snapshot.preflights.clone();
+            hidden.handle(
+                Event::Key(KeyEvent::new(code, KeyModifiers::NONE)),
+                Duration::ZERO,
+            );
+            assert!(!matches!(
+                hidden.pending,
+                Some(Request::QuestionCancel { .. })
+            ));
+        }
+
         terminal
             .draw(|frame| squad_tui::ui::render(&mut app, frame, Duration::ZERO))
             .unwrap();
@@ -88,5 +102,44 @@ fn question_review_requires_explicit_fresh_approval() {
         assert!(
             matches!(app.pending, Some(Request::QuestionConfirm { run_id: id, confirm: true, .. }) if id == replacement_id)
         );
+
+        let mut shifted =
+            App::new(TerminalCaps::resolve(|_| None, false, (width, height).into()).unwrap());
+        shifted.session.snapshot.preflights = app.session.snapshot.preflights.clone();
+        terminal
+            .draw(|frame| squad_tui::ui::render(&mut shifted, frame, Duration::ZERO))
+            .unwrap();
+        shifted.handle(
+            Event::Key(KeyEvent::new(KeyCode::Char('Y'), KeyModifiers::SHIFT)),
+            Duration::ZERO,
+        );
+        assert!(
+            matches!(shifted.pending, Some(Request::QuestionConfirm { run_id: id, confirm: true, .. }) if id == replacement_id)
+        );
+        let help = squad_tui::widgets::help::HelpState::from_app(
+            &shifted,
+            squad_tui::help::HelpContext::Confirm,
+        );
+        assert!(
+            help.notice
+                .as_deref()
+                .is_some_and(|notice| notice.contains("Wait for acknowledgement (recommended)"))
+        );
+
+        for code in [KeyCode::Esc, KeyCode::Char('n'), KeyCode::Char('q')] {
+            let mut visible =
+                App::new(TerminalCaps::resolve(|_| None, false, (width, height).into()).unwrap());
+            visible.session.snapshot.preflights = app.session.snapshot.preflights.clone();
+            terminal
+                .draw(|frame| squad_tui::ui::render(&mut visible, frame, Duration::ZERO))
+                .unwrap();
+            visible.handle(
+                Event::Key(KeyEvent::new(code, KeyModifiers::NONE)),
+                Duration::ZERO,
+            );
+            assert!(
+                matches!(visible.pending, Some(Request::QuestionCancel { run_id: id, .. }) if id == replacement_id)
+            );
+        }
     }
 }

@@ -1042,7 +1042,7 @@ fn run(mut cli: Cli) -> Result<u8, CliFailure> {
                             signal = &mut interrupt => return signal.map(|()| 130).map_err(|_| CliFailure { code: ErrorCode::NOT_READY, message: "Cannot install interrupt handler".into() }),
                             room = runtime.open(config, squad_cli::room_api::OpenPolicy::send(false)) => room.map_err(|e| CliFailure { code: e.code, message: e.message })?,
                         };
-                        return squad_cli::plan::run_until(&room, plan, &mut output, interrupt)
+                        return squad_cli::plan::run_until_in_session(&room, plan, &mut output, interrupt, session.as_ref().map(|s| s.id.as_str()))
                             .await
                             .map_err(|e| CliFailure {
                                 code: e.code,

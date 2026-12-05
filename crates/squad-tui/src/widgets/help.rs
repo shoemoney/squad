@@ -251,12 +251,14 @@ impl HelpState {
             ));
         }
         if context == HelpContext::Confirm
-            && !app.awaiting_ack
             && let Some(plan) = app.session.snapshot.preflights.first()
         {
             if let squad_protocol::PendingPreflight::Question(question) = plan {
                 help.question_review = true;
                 help.notice = Some(super::preflight::question_text(question, app.awaiting_ack));
+                return help;
+            }
+            if app.awaiting_ack {
                 return help;
             }
             let (kind, participants, estimate) = match plan {
@@ -337,7 +339,7 @@ impl HelpState {
                         .now_what
                         .quoted_cost
                         .as_ref()
-                        .is_some_and(|cost| cost.estimated_usd > app.confirmation_limit_usd)
+                        .is_some_and(|cost| cost.reserved_usd > app.confirmation_limit_usd)
                     {
                         "Enter goes back to the result; Y approves above your limit"
                     } else {

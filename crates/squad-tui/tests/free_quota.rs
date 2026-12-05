@@ -119,3 +119,32 @@ fn legacy_quota_replay_uses_its_saved_local_receipt() {
     // The old year-2100 fixture was implausible, independently of replay fixes.
     assert!(squad_tui::free_quota::reset(&app(4_102_444_800_000)).is_none());
 }
+
+#[test]
+fn quota_keys_do_not_cancel_a_question_behind_the_pause() {
+    for code in [KeyCode::Char('n'), KeyCode::Char('q')] {
+        let mut a = app(squad_protocol::free_quota::now().timestamp_millis() + 3_600_000);
+        a.session
+            .snapshot
+            .preflights
+            .push(PendingPreflight::Question(QuestionPreflight {
+                run_id: EventId::new(),
+                receipt_id: "fixture".into(),
+                quote: AdmissionQuoteView {
+                    fingerprint: "fixture".into(),
+                    upper_bound_micros: 1_250_000,
+                    price_class: AdmissionPriceClass::Paid,
+                },
+                work_ids: vec![],
+                expires_at: "2099-01-01T00:00:00Z".parse().unwrap(),
+                reason: QuestionReviewReason::AboveThreshold,
+            }));
+        let mut terminal = Terminal::new(TestBackend::new(80, 24)).unwrap();
+        terminal
+            .draw(|f| squad_tui::ui::render(&mut a, f, Duration::ZERO))
+            .unwrap();
+        key(&mut a, code);
+        assert!(a.pending.is_none());
+        assert_eq!(a.quit, code == KeyCode::Char('q'));
+    }
+}

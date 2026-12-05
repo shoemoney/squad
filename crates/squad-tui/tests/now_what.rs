@@ -4003,7 +4003,7 @@ fn paid_patch_quote_states_how_many_bounded_alternate_authors_it_covers() {
 
 #[test]
 fn followup_authorization_is_one_review_inside_and_above_the_limit() {
-    for limit in [0.000001, 2.0] {
+    for limit in [0.000001, 1.0, 1.25, 2.0] {
         for approve in [false, true] {
             let mut app = app();
             app.confirmation_limit_usd = limit;
@@ -4015,7 +4015,7 @@ fn followup_authorization_is_one_review_inside_and_above_the_limit() {
             app.rebuild_now_what();
             app.handle(key(KeyCode::Char('b')), std::time::Duration::ZERO);
             let authority = complete_cost_quote(&mut app);
-            let over = limit < 0.5;
+            let over = limit < 1.25;
             let menu = app.now_what.menu.as_ref().unwrap();
             assert_eq!(menu.selected, usize::from(over));
             assert_eq!(menu.recommended, Some(menu.selected));
@@ -4042,7 +4042,7 @@ fn followup_authorization_is_one_review_inside_and_above_the_limit() {
                 assert!(
                     menu.title
                         .iter()
-                        .any(|line| line.contains("above your $0.000001 limit"))
+                        .any(|line| line.contains(&format!("above your ${limit} limit")))
                 );
                 assert!(
                     !menu
@@ -4272,4 +4272,34 @@ fn choose_available_key(app: &mut App, key: char) {
     assert!(!menu.unavailable.contains_key(&index));
     menu.full_list = true;
     menu.selected = index;
+}
+
+#[test]
+fn leaving_the_drawn_result_does_not_cancel_an_unseen_question() {
+    let mut app = app();
+    app.now_what.result = Some(plan(ContestKind::Tournament, LifecycleStatus::Complete));
+    app.rebuild_now_what();
+    let mut terminal = ratatui::Terminal::new(ratatui::backend::TestBackend::new(80, 24)).unwrap();
+    terminal
+        .draw(|f| squad_tui::ui::render(&mut app, f, std::time::Duration::ZERO))
+        .unwrap();
+    let run_id = EventId::new();
+    app.acknowledge(RequestResult::PendingConfirmation {
+        request_id: run_id,
+        cursor: Cursor::new(1).unwrap(),
+        preflight: PendingPreflight::Question(QuestionPreflight {
+            run_id,
+            receipt_id: "fixture".into(),
+            quote: AdmissionQuoteView {
+                fingerprint: "fixture".into(),
+                upper_bound_micros: 1_250_000,
+                price_class: AdmissionPriceClass::Paid,
+            },
+            work_ids: vec![],
+            expires_at: "2099-01-01T00:00:00Z".parse().unwrap(),
+            reason: QuestionReviewReason::AboveThreshold,
+        }),
+    });
+    app.handle(key(KeyCode::Char('q')), std::time::Duration::ZERO);
+    assert!(!matches!(app.pending, Some(Request::QuestionCancel { .. })));
 }

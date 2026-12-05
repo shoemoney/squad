@@ -907,7 +907,7 @@ impl App {
                 let quote_expected = std::mem::take(&mut self.now_what.quote_pending)
                     && self.now_what.confirmation.is_some();
                 self.now_what.quoted_cost = quote_expected.then(|| estimate.clone());
-                let over_limit = estimate.estimated_usd > self.confirmation_limit_usd;
+                let over_limit = estimate.reserved_usd > self.confirmation_limit_usd;
                 if quote_expected
                     && let Some(menu) = self.now_what.menu.as_mut()
                     && let Some(line) = menu
@@ -1606,6 +1606,20 @@ impl App {
     pub(crate) fn reply_running(&self) -> bool {
         self.session.execution_in_flight()
     }
+    fn visible_preflight(&self) -> bool {
+        self.session
+            .snapshot
+            .preflights
+            .first()
+            .is_some_and(|plan| match plan {
+                PendingPreflight::Question(question) => {
+                    self.painted_question.as_ref() == Some(question)
+                        && crate::free_quota::reset(self).is_none()
+                }
+                _ => true,
+            })
+    }
+
     pub fn escape_action(&self, now: Duration) -> EscapeAction {
         use EscapeAction::*;
         if self.help.is_some() {
@@ -1616,7 +1630,7 @@ impl App {
             Export
         } else if self.transient.is_some() {
             Transient
-        } else if !self.session.snapshot.preflights.is_empty() {
+        } else if self.visible_preflight() {
             if self.awaiting_ack { Wait } else { Plan }
         } else if self.participant_details {
             Participants
@@ -2016,7 +2030,7 @@ impl App {
             self.request_quit();
             return;
         }
-        if !self.session.snapshot.preflights.is_empty() && !self.awaiting_ack {
+        if self.visible_preflight() && !self.awaiting_ack {
             self.preflight_cancel_pending = true;
             self.preflight_restore_pending = !matches!(self.session.snapshot.preflights.first(), Some(PendingPreflight::Debate(plan)) if plan.judge_only);
             self.queue(actions::preflight(
@@ -2073,8 +2087,10 @@ impl App {
         }
         if self.help.is_none()
             && !self.quit_confirmation
+            && crate::free_quota::reset(self).is_none()
             && let Some(plan @ PendingPreflight::Question(question)) =
                 self.session.snapshot.preflights.first()
+            && self.painted_question.as_ref() == Some(question)
             && let Event::Key(key) = &event
         {
             let approve = matches!(
@@ -2801,7 +2817,12 @@ impl App {
                         || bindings::matches(key, Action::Cancel)
                         || (key.code == KeyCode::Char('q') && key.modifiers.is_empty())
                         || key.code == KeyCode::Enter)
-                        && !self.session.snapshot.preflights.is_empty()
+                        && self
+                            .session
+                            .snapshot
+                            .preflights
+                            .first()
+                            .is_some_and(|plan| !matches!(plan, PendingPreflight::Question(_)))
                         && !self.awaiting_ack =>
                     {
                         let confirm = bindings::matches(key, Action::Confirm)

@@ -312,7 +312,7 @@ where
         && std::env::var_os("COLORFGBG").is_none();
     let theme_hint_at = Instant::now() + THEME_HINT_AFTER;
     let mut ack: Option<tokio::task::JoinHandle<crate::save::SaveAcknowledgement>> = None;
-    let mut refreshing_question = false;
+    let mut question_refresh = None;
     let mut restoration: Option<tokio::task::JoinHandle<RoomSnapshot>> = None;
     let mut result_save: Option<tokio::task::JoinHandle<crate::save::GuidedSave>> = None;
     let result = async {
@@ -320,14 +320,25 @@ where
             #[cfg(feature = "review-state")]
             crate::review_state::observe(app, None);
             let now = app.now(); app.expire(now);
-            if result_save.is_none() && ack.is_none() && let Some((id,job))=app.prepare_now_what() {
+            if result_save.is_none() && ack.is_none() && question_refresh.is_none() && let Some((id,job))=app.prepare_now_what() {
                 let room=room.clone();
                 result_save=Some(tokio::spawn(async move { (id,crate::save::save_once(&*room,job).await) }));
             }
             if let Some(run_id) = app.pending_question_refresh.take() {
-                refreshing_question = true;
                 let room = room.clone();
-                ack = Some(tokio::spawn(async move { (room.refresh_question(run_id).await, None) }));
+                question_refresh = Some(tokio::spawn(async move {
+                    let response = room.refresh_question(run_id).await;
+                    let still_pending = if let squad_protocol::RequestResult::Rejected { error, .. } = &response {
+                        let retired = error.recovery.as_ref().and_then(|recovery|
+                            serde_json::from_value::<squad_protocol::EventId>(recovery.details["retiredQuestionRunId"].clone()).ok()
+                        ) == Some(run_id);
+                        !retired && room.state().await.preflights.into_iter().any(|plan| matches!(plan,
+                            squad_protocol::PendingPreflight::Question(question) if question.run_id == run_id))
+                    } else {
+                        true
+                    };
+                    (run_id, response, still_pending)
+                }));
             }
             if let Some(request) = app.pending.take() {
                 let room = room.clone(); ack = Some(tokio::spawn(async move { (room.submit(request).await,None) }));
@@ -402,10 +413,14 @@ where
                     ack = None;
                     let (response,saved)=response?;
                     if let Some((id,saved))=saved {app.now_what.saved.insert(id,saved);}
-                    if std::mem::take(&mut refreshing_question)
-                        && matches!(&response, squad_protocol::RequestResult::Rejected { .. })
-                    {
-                        app.session.snapshot.preflights = room.state().await.preflights;
+                    app.acknowledge(response);
+                },
+                refresh = async { match question_refresh.as_mut() { Some(task) => task.await, None => pending().await } } => {
+                    question_refresh = None;
+                    let (run_id, response, still_pending) = refresh?;
+                    if !still_pending {
+                        app.session.snapshot.preflights.retain(|plan| !matches!(plan,
+                            squad_protocol::PendingPreflight::Question(question) if question.run_id == run_id));
                     }
                     app.acknowledge(response);
                 },
@@ -447,6 +462,9 @@ where
         format!("Resume with: squad --resume{id}")
     });
     let _exit_deadline = terminal::exit_deadline(resume_hint);
+    if let Some(task) = question_refresh {
+        task.abort();
+    }
     if let Some(task) = ack {
         task.abort();
         let _ = task.await;

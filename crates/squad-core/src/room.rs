@@ -1063,14 +1063,27 @@ impl RoomHandle {
         if !matches!(cancelled, RequestResult::Accepted { .. }) {
             return cancelled;
         }
-        self.submit_bounded_question(
-            request,
-            QuestionAdmissionOptions {
-                ceiling_micros,
-                force_review: true,
-            },
-        )
-        .await
+        let mut response = self
+            .submit_bounded_question(
+                request,
+                QuestionAdmissionOptions {
+                    ceiling_micros,
+                    force_review: true,
+                },
+            )
+            .await;
+        if let RequestResult::Rejected { error, .. } = &mut response {
+            let recovery = error.recovery.get_or_insert_with(|| {
+                let mut recovery = crate::admission::review_recovery("");
+                recovery.options[0].label = "Edit the request and try again (recommended)".into();
+                recovery
+            });
+            if !recovery.details.is_object() {
+                recovery.details = serde_json::json!({});
+            }
+            recovery.details["retiredQuestionRunId"] = serde_json::json!(run_id);
+        }
+        response
     }
     pub async fn questions(&self) -> Result<Vec<serde_json::Value>, RoomError> {
         let _guard = self.gate.read().await;

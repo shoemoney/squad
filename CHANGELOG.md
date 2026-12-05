@@ -8,6 +8,7 @@ All notable changes to Squad will be documented in this file, following
 
 Changes since v0.9.0-beta.1.
 
+- **Fixed:** Follow-up approval uses the maximum cost. Question refresh keeps the terminal responsive, and hidden reviews cannot take cancellation keys from the active screen.
 - **Fixed:** Question approval only works after its exact review is drawn. Above-limit follow-ups select and recommend Back. A failed quote refresh removes the retired review.
 - **Changed:** Settings and Cost help list the $2 ordinary approval threshold next to the daily spending limit.
 - **Fixed:** Terminal questions, retries, and regenerations use exact admission. Paid approval shows the maximum and a recommended Back choice. Expired or changed reviews can be refreshed or cancelled.

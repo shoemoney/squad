@@ -1855,7 +1855,7 @@ impl App {
                 .now_what
                 .quoted_cost
                 .as_ref()
-                .is_some_and(|cost| cost.estimated_usd > self.confirmation_limit_usd)
+                .is_some_and(|cost| cost.reserved_usd > self.confirmation_limit_usd)
             && key.code == KeyCode::Enter
         {
             self.choose_now_what(Action::Back);

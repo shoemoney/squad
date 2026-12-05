@@ -398,3 +398,123 @@ fn fixture_room_resize_finishes_within_33ms() {
         );
     }
 }
+
+#[tokio::test]
+async fn rejected_question_refresh_keeps_resize_and_exit_responsive() {
+    use squad_protocol::*;
+    use squad_tui::session::{RoomError, RoomFeed, RoomFuture, RoomPort, RoomSnapshot};
+    use tokio::sync::{Notify, oneshot};
+
+    struct SlowRefresh {
+        inner: FakeRoom,
+        reads: AtomicUsize,
+        reading: Notify,
+        review: QuestionPreflight,
+    }
+    impl RoomPort for SlowRefresh {
+        fn submit(&self, request: Request) -> RoomFuture<'_, RequestResult> {
+            self.inner.submit(request)
+        }
+        fn refresh_question(&self, _: EventId) -> RoomFuture<'_, RequestResult> {
+            Box::pin(async {
+                squad_core::router::rejected(
+                    EventId::new(),
+                    squad_store::StoreError::Domain(
+                        ErrorCode::NOT_READY,
+                        "Fixture refresh refused",
+                    ),
+                )
+            })
+        }
+        fn subscribe(&self, after: Option<Cursor>) -> Result<RoomFeed, RoomError> {
+            self.inner.subscribe(after)
+        }
+        fn page_events(
+            &self,
+            before: Option<Cursor>,
+            limit: usize,
+        ) -> RoomFuture<'_, Result<Vec<CommittedEnvelope>, RoomError>> {
+            self.inner.page_events(before, limit)
+        }
+        fn state(&self) -> RoomFuture<'_, RoomSnapshot> {
+            Box::pin(async {
+                if self.reads.fetch_add(1, Ordering::SeqCst) == 0 {
+                    let mut state = self.inner.state().await;
+                    state.preflights = vec![PendingPreflight::Question(self.review.clone())];
+                    state
+                } else {
+                    self.reading.notify_one();
+                    std::future::pending().await
+                }
+            })
+        }
+        fn export(
+            &self,
+            scope: ExportScope,
+            id: Option<ContestId>,
+        ) -> RoomFuture<'_, Result<String, RoomError>> {
+            self.inner.export(scope, id)
+        }
+        fn shutdown(&self) -> RoomFuture<'_, Result<(), RoomError>> {
+            self.inner.shutdown()
+        }
+    }
+
+    let room = Arc::new(SlowRefresh {
+        inner: FakeRoom::new(),
+        reads: AtomicUsize::new(0),
+        reading: Notify::new(),
+        review: QuestionPreflight {
+            run_id: EventId::new(),
+            receipt_id: "expired".into(),
+            quote: AdmissionQuoteView {
+                fingerprint: "fixture".into(),
+                upper_bound_micros: 1_250_000,
+                price_class: AdmissionPriceClass::Paid,
+            },
+            work_ids: vec![],
+            expires_at: "2000-01-01T00:00:00Z".parse().unwrap(),
+            reason: QuestionReviewReason::Expired,
+        },
+    });
+    let (tx, mut rx) = mpsc::channel(8);
+    let (exit, signal) = oneshot::channel();
+    let mut app = quiet();
+    let output = Output::default();
+    let mut terminal = Terminal::with_options(
+        squad_tui::terminal::FrameBackend::new(output.clone()),
+        TerminalOptions {
+            viewport: Viewport::Fixed(Rect::new(0, 0, 80, 24)),
+        },
+    )
+    .unwrap();
+    let send = async {
+        painted(&output, 1).await;
+        tx.send(Ok(Event::Key(KeyEvent::new(
+            KeyCode::Char('r'),
+            KeyModifiers::NONE,
+        ))))
+        .await
+        .unwrap();
+        room.reading.notified().await;
+        let before = output.flushes.load(Ordering::SeqCst);
+        tx.send(Ok(Event::Resize(96, 30))).await.unwrap();
+        painted(&output, before + 1).await;
+        exit.send(15).unwrap();
+    };
+    let mut clipboard = Vec::new();
+    let drive = event_loop::run_with(
+        &mut app,
+        room.clone(),
+        &mut terminal,
+        &mut rx,
+        &mut clipboard,
+        None,
+        async { signal.await.unwrap() },
+    );
+    let (_, result) =
+        tokio::time::timeout(Duration::from_secs(5), async { tokio::join!(send, drive) })
+            .await
+            .expect("slow refresh blocked terminal input");
+    assert_eq!(result.unwrap(), Some(15));
+}

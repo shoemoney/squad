@@ -29,13 +29,23 @@ pub async fn run_until(
     output: &mut Output<'_>,
     interrupt: impl std::future::Future<Output = std::io::Result<()>>,
 ) -> Result<u8, RoomError> {
+    run_until_in_session(room, args, output, interrupt, None).await
+}
+
+pub async fn run_until_in_session(
+    room: &RoomHandle,
+    args: &Plan,
+    output: &mut Output<'_>,
+    interrupt: impl std::future::Future<Output = std::io::Result<()>>,
+    session_id: Option<&str>,
+) -> Result<u8, RoomError> {
     let start = RoomApi::state(room)
         .await
         .events
         .last()
         .map(|e| e.commit.seq);
     let result = tokio::select! {
-        result = execute(room, args, output) => result,
+        result = execute(room, args, output, session_id) => result,
         signal = interrupt => signal.map(|()| 130).map_err(|_| failure(ErrorCode::NOT_READY, "Cannot install interrupt handler")),
     };
     let result = match result {
@@ -102,7 +112,36 @@ pub async fn run_until(
         }
     }
 }
-async fn submit(room: &RoomHandle, request: Request) -> Result<EventId, RoomError> {
+fn question_review_required(review: &QuestionPreflight, session_id: Option<&str>) -> RoomError {
+    let cause = match review.reason {
+        QuestionReviewReason::AboveThreshold => {
+            "The question maximum exceeds the approval threshold."
+        }
+        QuestionReviewReason::PriceClassChange => "The question requires a paid model.",
+        QuestionReviewReason::Requested => "The question was submitted for review.",
+        QuestionReviewReason::Changed => "The question quote changed.",
+        QuestionReviewReason::Expired => "The question quote expired.",
+    };
+    let amount = review.quote.upper_bound_micros;
+    let resume = session_id.map_or_else(
+        || "squad --resume".to_owned(),
+        |id| format!("squad --resume {id}"),
+    );
+    failure(
+        ErrorCode::INVALID_COMMAND,
+        &format!(
+            "{cause} Exact maximum: ${}.{:06}. Explicit approval is required. Reopen the saved session with {resume}.",
+            amount / 1_000_000,
+            amount % 1_000_000
+        ),
+    )
+}
+
+async fn submit(
+    room: &RoomHandle,
+    request: Request,
+    session_id: Option<&str>,
+) -> Result<EventId, RoomError> {
     let mut result = room.submit(request).await;
     loop {
         match result {
@@ -112,15 +151,7 @@ async fn submit(room: &RoomHandle, request: Request) -> Result<EventId, RoomErro
                 // configured daily budget. Admission still enforces that budget.
                 let request = match preflight {
                     PendingPreflight::Question(p) => {
-                        let amount = p.quote.upper_bound_micros;
-                        return Err(failure(
-                            ErrorCode::INVALID_COMMAND,
-                            &format!(
-                                "Question maximum: ${}.{:06}\n> Return to the terminal room to review (recommended)\n  Exit this command",
-                                amount / 1_000_000,
-                                amount % 1_000_000,
-                            ),
-                        ));
+                        return Err(question_review_required(&p, session_id));
                     }
                     PendingPreflight::Contest(p) => Request::ContestConfirm {
                         request_id: EventId::new(),
@@ -199,6 +230,7 @@ async fn follow(
     question: EventId,
     plan: EventId,
     findings: Vec<EventId>,
+    session_id: Option<&str>,
 ) -> Result<crate::adapter::State, RoomError> {
     let state = RoomApi::state(room).await;
     let roster = RoomHandle::parse_context(&state).roster;
@@ -219,11 +251,17 @@ async fn follow(
                 summary: false,
             },
         },
+        session_id,
     )
     .await?;
     wait(room, id).await
 }
-async fn execute(room: &RoomHandle, args: &Plan, output: &mut Output<'_>) -> Result<u8, RoomError> {
+async fn execute(
+    room: &RoomHandle,
+    args: &Plan,
+    output: &mut Output<'_>,
+    session_id: Option<&str>,
+) -> Result<u8, RoomError> {
     let message = format!("@all $tournament {}", args.goal);
     let state = RoomApi::state(room).await;
     let context = RoomHandle::parse_context(&state);
@@ -246,7 +284,7 @@ async fn execute(room: &RoomHandle, args: &Plan, output: &mut Output<'_>) -> Res
 
         writeln!(output.stderr, "Planning: tournament").map_err(io_error)?;
     }
-    let state = wait(room, submit(room, request).await?).await?;
+    let state = wait(room, submit(room, request, session_id).await?).await?;
     let question = latest(&state, "user.message", None)?;
     let champion = state
         .events
@@ -270,12 +308,28 @@ async fn execute(room: &RoomHandle, args: &Plan, output: &mut Output<'_>) -> Res
     if !output.quiet && !output.json {
         writeln!(output.stderr, "Planning: attack").map_err(io_error)?;
     }
-    let state = follow(room, FollowupMode::BlowItUp, question, plan, vec![]).await?;
+    let state = follow(
+        room,
+        FollowupMode::BlowItUp,
+        question,
+        plan,
+        vec![],
+        session_id,
+    )
+    .await?;
     let attack = latest(&state, "contest.artifact", Some("blow_it_up.report"))?;
     if !output.quiet && !output.json {
         writeln!(output.stderr, "Planning: patch").map_err(io_error)?;
     }
-    let state = follow(room, FollowupMode::Patch, question, plan, vec![attack]).await?;
+    let state = follow(
+        room,
+        FollowupMode::Patch,
+        question,
+        plan,
+        vec![attack],
+        session_id,
+    )
+    .await?;
     let patch = latest(&state, "message.final", None)?;
     if !output.quiet && !output.json {
         writeln!(output.stderr, "Planning: negative Nancy").map_err(io_error)?;
@@ -286,6 +340,7 @@ async fn execute(room: &RoomHandle, args: &Plan, output: &mut Output<'_>) -> Res
         question,
         patch,
         vec![attack, patch],
+        session_id,
     )
     .await?;
     let nancy = latest(&state, "negative_nancy.state", None)?;
@@ -299,6 +354,7 @@ async fn execute(room: &RoomHandle, args: &Plan, output: &mut Output<'_>) -> Res
         question,
         nancy,
         vec![attack, patch, report],
+        session_id,
     )
     .await?;
     let id = latest(&state, "contest.artifact", Some("bass_ackwards_prd.report"))?;
@@ -343,4 +399,30 @@ async fn execute(room: &RoomHandle, args: &Plan, output: &mut Output<'_>) -> Res
         .map_err(io_error)?;
     }
     Ok(0)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn question_refusal_identifies_the_cause_maximum_and_saved_session() {
+        let review = QuestionPreflight {
+            run_id: EventId::new(),
+            receipt_id: "fixture".into(),
+            quote: AdmissionQuoteView {
+                fingerprint: "fixture".into(),
+                upper_bound_micros: 1_250_001,
+                price_class: AdmissionPriceClass::Paid,
+            },
+            work_ids: vec![],
+            expires_at: "2099-01-01T00:00:00Z".parse().unwrap(),
+            reason: QuestionReviewReason::AboveThreshold,
+        };
+        let error = question_review_required(&review, Some("session-fixture"));
+        assert!(error.message.contains("exceeds the approval threshold"));
+        assert!(error.message.contains("Exact maximum: $1.250001"));
+        assert!(error.message.contains("Explicit approval is required"));
+        assert!(error.message.contains("squad --resume session-fixture"));
+    }
 }
