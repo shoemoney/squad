@@ -563,6 +563,54 @@ async fn partial_rank() {
     partial(12, "malformed").await;
 }
 
+fn assert_tune_archive_privacy(d: &Driven) {
+    use squad_core::export::{self, ExportSnapshot, ExportSource, StoreExportSource};
+
+    fn archive(markdown: &str, contest: ContestId) -> serde_json::Value {
+        let (_, section) = markdown
+            .split_once("Reusable suite and full archive")
+            .unwrap();
+        let (_, json) = section.split_once("\n```json\n").unwrap();
+        let (json, _) = json.split_once("\n```").unwrap();
+        for private in [
+            "\"contestId\"",
+            "\"settings\"",
+            "\"executor\"",
+            "\"executorBinding\"",
+            "\"executorSettings\"",
+        ] {
+            assert!(!json.contains(private), "Tune archive contains {private}");
+        }
+        assert!(!json.contains(&contest.to_string()));
+        serde_json::from_str(json).unwrap()
+    }
+
+    let completed = archive(&d.full, d.contest);
+    assert!(completed["tuneArchive"]["sheets"].is_array());
+
+    struct Incomplete(ExportSnapshot);
+    impl ExportSource for Incomplete {
+        fn snapshot(&self) -> Result<ExportSnapshot, export::ExportError> {
+            Ok(self.0.clone())
+        }
+    }
+
+    let source = StoreExportSource::new(d._root.path().join("data/squad.db"));
+    let mut snapshot = source.snapshot().unwrap();
+    snapshot.events.retain(|event| {
+        !matches!(&event.content, EnvelopePayload::ContestReport(report)
+            if report.contest_id == d.contest && report.data.get("tuneArchive").is_some())
+    });
+    let incomplete =
+        export::export(&Incomplete(snapshot), ExportScope::Tune, Some(d.contest)).unwrap();
+    let incomplete = archive(&incomplete, d.contest);
+    assert!(
+        incomplete
+            .as_array()
+            .is_some_and(|artifacts| !artifacts.is_empty())
+    );
+}
+
 /// Exercise the committed writers after a definitive model rejection.
 /// An ambiguous provider failure pauses the contest for reconciliation.
 #[tokio::test]
@@ -591,8 +639,7 @@ async fn every_mode_saves_with_one_member_unavailable() {
             readability::violations(&d.full)
         );
         if kind == ContestKind::Tune {
-            let (_, details) = d.full.split_once("\n## Run details\n").unwrap();
-            assert!(details.contains("\"tuneArchive\": {"));
+            assert_tune_archive_privacy(&d);
         }
         let opening = saved.split("\n\n").nth(1).unwrap().replace('\n', " ");
         let member = if name == "debate" {
@@ -781,6 +828,22 @@ fn standalone_gate_checks_generated_structure_and_preserves_authored_literals() 
     assert!(readability::standalone_violations("# Result\n\nEnter a competition.\n\n````markdown\nPress Enter to view.\nPROVIDER_ERROR\n## Empty\n````\n\n> Press Esc to view.\n").is_empty());
 }
 
+fn collect_native_markdown(
+    directory: &std::path::Path,
+    session_log: &std::path::Path,
+    found: &mut Vec<std::path::PathBuf>,
+) {
+    for entry in std::fs::read_dir(directory).unwrap() {
+        let entry = entry.unwrap();
+        let path = entry.path();
+        if entry.file_type().unwrap().is_dir() {
+            collect_native_markdown(&path, session_log, found);
+        } else if path != session_log && path.extension().is_some_and(|ext| ext == "md") {
+            found.push(path);
+        }
+    }
+}
+
 #[tokio::test]
 async fn ledger_d26_canonical_native_files_keep_managed_metadata_and_frozen_target() {
     for index in [17, 18] {
@@ -837,16 +900,9 @@ async fn ledger_d26_canonical_native_files_keep_managed_metadata_and_frozen_targ
                 "Each accepted valid/invalid readback appears once: {resaved}"
             );
         }
-        let directory = match kind {
-            ContestKind::NegativeNancy => "data/results",
-            ContestKind::BassAckwardsPrd => "data/exports",
-            _ => unreachable!(),
-        };
-        let native = std::fs::read_dir(driven._root.path().join(directory))
-            .unwrap()
-            .map(|entry| entry.unwrap().path())
-            .filter(|path| path.extension().is_some_and(|extension| extension == "md"))
-            .collect::<Vec<_>>();
+        let root = driven._root.path();
+        let mut native = Vec::new();
+        collect_native_markdown(root, &root.join("data/log.md"), &mut native);
         assert!(!native.is_empty(), "No native files for {kind:?}");
         for path in native {
             let text = std::fs::read_to_string(&path).unwrap();

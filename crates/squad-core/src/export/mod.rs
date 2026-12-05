@@ -151,9 +151,17 @@ pub(crate) fn export_with_checkpoint_scrubber(
     if matches!(scope, ExportScope::Room | ExportScope::Tournament) {
         scrub_tournament_checkpoints(&mut snapshot.events, scrub_checkpoint);
     }
-    let (display, sources) = id
+    let (display, mut sources) = id
         .map(|id| owned::protect(&snapshot, id))
         .unwrap_or_else(|| (snapshot.clone(), Vec::new()));
+    if scope == ExportScope::Tune
+        && let Some(id) = id
+    {
+        let id = id.to_string();
+        for source in &mut sources {
+            source.text = source.text.replace(&id, "[retained contest]");
+        }
+    }
     let mut body = render(&display, scope.clone(), id)?;
     for event in &snapshot.events {
         if let EnvelopePayload::UserMessage(message) = &event.content
