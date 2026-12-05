@@ -101,8 +101,6 @@ async fn human_labels_completed_replies() {
     assert_eq!(code, 0);
     assert_eq!(errors, "Accepted.\n");
     insta::assert_snapshot!(output, @"
-    Models: public/model · tier: unknown · Cross-check: unknown (independent
-    verification unknown).
     alpha: A useful answer.
     Completed.
     ");
