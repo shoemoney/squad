@@ -18,7 +18,7 @@ including when durable stop or shutdown is stalled; that immediate exit cannot
 confirm that cleanup completed.
 
 
-Budgeted `send --max-usd N` and `run plan` open with provider dispatch held and skip optional startup model checks. Concrete model IDs are required so alias identity probes cannot spend before review. Run `doctor --online` separately for metadata checks. A ceiling covers the complete worst case, including retries; ordinary replies, Retry, and Regen use the exact prepared job quote. A required question review prints its maximum in microdollars, run ID, review receipt, and expiry. `--yes` accepts one shown question quote within the daily limit and any caller ceiling. Unknown prices, unpriceable continuations, busy bounded sends, and incomplete full-source forecasts fail closed. `--yes-paid` explicitly permits headless paid admission above the confirmation threshold; it never overrides `--max-usd`. JSON never prompts. See the planning command below for its stage-by-stage cap and consent rules.
+Budgeted `send --max-usd N` and `run plan` open with provider dispatch held and skip optional startup model checks. Concrete model IDs are required so alias identity probes cannot spend before review. Run `doctor --online` separately for metadata checks. A ceiling covers the complete worst case, including retries; ordinary replies, Retry, and Regen use the exact prepared job quote. A required question review prints its maximum in dollars with six decimal places and a USD suffix in text mode, along with the run ID, review receipt, and expiry. `--yes` accepts one shown question quote within the daily limit and any caller ceiling. Unknown prices, unpriceable continuations, busy bounded sends, and incomplete full-source forecasts fail closed. `--yes-paid` explicitly permits headless paid admission above the confirmation threshold; it never overrides `--max-usd`. JSON never prompts. See the planning command below for its stage-by-stage cap and consent rules.
 
 When an exact contest review is refused, stops for approval or you cancel from the prompt, Squad keeps a private draft in the session. The recovery command keeps the original spending ceiling and options. Without a ceiling or a completed quote, replay asks for approval again. If there was no caller ceiling and a quote was shown, the command approves a fresh quote up to the displayed maximum. Quiet text mode prints the amount before the approval command on stderr. Paths in recovery commands keep their original characters. JSON includes the draft path and command in a `contest.draft.saved` record. The approval refusal uses exit 8.
 
@@ -207,21 +207,21 @@ Examples:
 
 ## `squad run plan`
 
-The cap applies to the whole chain, with each stage checked before it starts. Squad compares the stage’s worst-case cost with the remaining allowance after earlier stages. A cap that covers one stage can still stop the next stage before dispatch, with earlier results saved.
+The cap applies to the whole chain, with each stage checked before it starts. Squad compares the stage’s worst-case cost with the remaining allowance after earlier stages. Once a stage has attempts, the greatest of its approved ceiling, known charges, and unsettled liability stays committed against the cap, even if the provider bills less. A cap that covers one stage can still stop the next stage before dispatch, with earlier results saved.
 
 Every new paid stage prompts `[y/N]` in a terminal and Enter declines. In headless or JSON mode, supply both `--yes` and `--max-usd <cap>` on the current invocation. `--yes-paid` is a legacy flag and does not supply plan consent. Free stages require neither flag and do not prompt.
 
 Resume with `squad -r run plan` in the same data directory. The saved cap persists and a new `--max-usd` can lower it. To dispatch paid work on a headless resume, pass `--yes` and `--max-usd` again. Squad skips completed stages, reports any unsettled possible charges on them, and continues work that was never sent in an approved stage. A completed plan can export its PRD without new provider calls. Changed prices, model mapping, or settings require a new reviewed plan.
 
-If an unfinished stage has an unknown outcome or unsettled provider request, Squad stops before dispatch. Inspect saved results with `squad -r export room --json`, or get a fresh quote for that stage with `squad send` in a terminal. Use `squad run plan --start-over '<goal>'` to open a separate plan and keep the previous session.
+If an unfinished stage has an unknown outcome or unsettled provider request, Squad stops before dispatch. Inspect saved results with `squad -r export room --json`, or use the printed stage-specific `squad send` command after choosing its explicit cap. An ordinary reply can spend up to that cap and prompts only above your confirmation threshold. Use `squad run plan --start-over '<goal>'` to open a separate plan and keep the previous session.
 
-In JSON output, `cost.quote` includes `worstCaseUsd`, `requiredUsd`, and `maxUsd`. A `plan.stage` record names the stage and says whether it is being resumed.
+When emitted, `cost.quote` includes `worstCaseUsd`, `requiredUsd`, and `maxUsd`, and `plan.stage` names the stage and says whether it is being resumed. A pending PRD Question review emits `question.preflight` and can return before either of those records.
 
 | Exit | Planning chain |
 |:--|:--|
 | 4 | Saved plan state is unreadable or invalid. |
-| 6 | The stage’s worst-case cost exceeds the remaining cap. |
-| 8 | A paid stage lacks consent, or an unfinished stage has an unknown outcome or unsettled provider request. An insufficient cap takes precedence over missing consent for a new stage. |
+| 6 | The stage’s worst-case cost exceeds the remaining cap, including when the displayed PRD quote exceeds the allowance. |
+| 8 | A paid stage lacks consent, or an unfinished stage has an unknown outcome or unsettled provider request. This also applies when a saved PRD receipt exceeds the allowance or fails validation, even with both flags, or when the PRD quote changes after consent. An insufficient cap takes precedence over missing consent for a new stage. |
 
 ```text
 Draft, critique and revise a plan, then save a product requirements document

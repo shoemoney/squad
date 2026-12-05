@@ -629,11 +629,11 @@ Changes since v0.9.0-beta.1.
 ### Spending and consent
 
 - Compare the worst-case ceiling with your confirmation limit. Enter never approves work above that limit.
-- Review each paid `squad run plan` stage against the remaining allowance before dispatch. If the cap covers one stage but falls short on the next, Squad keeps the earlier results and exits 6 before the next stage starts.
+- Review each paid `squad run plan` stage against the remaining allowance before dispatch. If the cap covers one stage but falls short on the next, Squad keeps the earlier results and exits 6 before the next stage starts. At PRD review, a displayed quote above the allowance exits 6. A saved receipt above the allowance or failing validation exits 8 even with both flags, as does a quote that changes after consent.
 
 ### Reliability
 
-- Resuming a saved plan skips completed stages and reports any unsettled possible charge on them. An approved stage can continue work that was never sent. If an unfinished stage has a sent request with an unknown outcome or unsettled charge, Squad stops before dispatch with exit 8. Use `squad send` in a terminal to review a fresh quote for that stage.
+- Resuming a saved plan skips completed stages and reports any unsettled possible charge on them. An approved stage can continue work that was never sent. If an unfinished stage has a sent request with an unknown outcome or unsettled charge, Squad stops before dispatch with exit 8. Squad prints a stage-specific `squad send` command with an explicit cap. An ordinary reply can spend up to that cap and prompts only above your confirmation threshold.
 - A request proven unsent may be retried. A definite no-charge refusal settles at zero. An ambiguous failure after sending reports an unknown outcome and possible charge and blocks automatic resend.
 
 ### Saved documents
@@ -644,7 +644,7 @@ Changes since v0.9.0-beta.1.
 ### Terminal app
 
 - Quit, `/clear`, `/models`, and session switching cancel an in-flight paid reply first and keep the room open. Once cancellation settles, repeat the action to continue.
-- Closing the terminal or sending SIGTERM cancels in-flight work durably. An interrupted call without a final receipt is recorded as cancelled with an unknown charge.
+- On terminal close or SIGTERM, Squad attempts a durable stop with a two-second timeout. The stop releases reservations for proven-unsent work. Sent work without a receipt can retain a possible charge.
 - Stream long replies more efficiently by batching ready text after the first chunk, which still appears immediately.
 
 ### Headless/CLI

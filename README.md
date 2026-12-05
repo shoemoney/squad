@@ -297,15 +297,17 @@ There is no offline demo in the installed app yet. The recordings use developer 
 | `squad doctor` | Check setup |
 | `squad help` | Show command help |
 
-`squad run plan` shows the worst-case cost of each new paid stage and asks `[y/N]` in a terminal (Enter declines). In automation, use `squad run plan 'your goal' --yes --max-usd <cap>`, replacing `<cap>` with your reviewed USD limit. Free stages need neither flag. Each paid stage must fit the remaining cap before it starts.
+`squad run plan` shows the worst-case cost of each new paid stage and asks `[y/N]` in a terminal (Enter declines). In automation, use `squad run plan 'your goal' --yes --max-usd <cap>`, replacing `<cap>` with your reviewed USD limit. Free stages need neither flag. Each paid stage must fit the remaining cap before it starts. Once a stage has attempts, the plan counts the greatest of its approved ceiling, known charges, and unsettled liability against the cap.
 
 Use `squad -r run plan` in the same data directory to resume. Completed stages are skipped and any unsettled charges on them are shown. An approved stage can continue work that was never sent. Include both paid flags again if a headless resume would dispatch paid work.
 
 | Exit | Planning chain |
 |:--|:--|
 | 4 | Saved plan state is unreadable or invalid. |
-| 6 | The next stage exceeds the remaining cap. Earlier results stay saved. |
-| 8 | Paid consent is missing, or an unfinished stage has an unknown outcome or unsettled charge. For an uncertain stage, use `squad send` in a terminal to get a fresh quote. |
+| 6 | The next stage exceeds the remaining cap. Earlier results stay saved. This also applies when the displayed PRD quote exceeds the allowance. |
+| 8 | Paid consent is missing, or an unfinished stage has an unknown outcome or unsettled charge. For an uncertain stage, Squad prints a stage-specific `squad send` command with an explicit cap. A PRD receipt that fails validation or exceeds the allowance, or a quote that changes after consent, also exits 8. |
+
+An ordinary reply sent with the printed command can spend up to its explicit cap and prompts only above your confirmation threshold.
 
 [CLI reference](docs/cli.md#squad-run-plan) · [Benchmark setup](docs/bench-runner.md).
 
