@@ -1270,7 +1270,7 @@ _arguments "${_arguments_options[@]}" : \
         case $line[1] in
             (recover)
 _arguments "${_arguments_options[@]}" : \
-'--action=[]:ACTION:(restore finish later)' \
+'--action=[Restore an uncommitted deletion, finish cleanup, or decide later]:ACTION:(restore finish later)' \
 '--theme=[Colour theme (default\: configured theme or automatic; see squad theme list)]:THEME:_default' \
 '-r+[Resume the newest session, or use -r <id> / --resume <id> for a UUID or unique prefix]::session-id:_default' \
 '--resume=[Resume the newest session, or use -r <id> / --resume <id> for a UUID or unique prefix]::session-id:_default' \
@@ -1293,7 +1293,7 @@ _arguments "${_arguments_options[@]}" : \
 '--help[Print help]' \
 '-V[Print version]' \
 '--version[Print version]' \
-':id:_default' \
+':id -- Saved session UUID or unique prefix of at least 8 characters:_default' \
 && ret=0
 ;;
 (list)

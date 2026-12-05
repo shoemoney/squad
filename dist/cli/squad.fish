@@ -735,7 +735,7 @@ complete -c squad -n "__fish_squad_using_subcommand sessions; and not __fish_see
 complete -c squad -n "__fish_squad_using_subcommand sessions; and not __fish_seen_subcommand_from recover list rename delete help" -f -a "rename" -d 'Change a display name without rewriting conversation history'
 complete -c squad -n "__fish_squad_using_subcommand sessions; and not __fish_seen_subcommand_from recover list rename delete help" -f -a "delete" -d 'Delete conversation data, retaining daily spend and exported files'
 complete -c squad -n "__fish_squad_using_subcommand sessions; and not __fish_seen_subcommand_from recover list rename delete help" -f -a "help" -d 'Print this message or the help of the given subcommand(s)'
-complete -c squad -n "__fish_squad_using_subcommand sessions; and __fish_seen_subcommand_from recover" -l action -r -f -a "restore\t''
+complete -c squad -n "__fish_squad_using_subcommand sessions; and __fish_seen_subcommand_from recover" -l action -d 'Restore an uncommitted deletion, finish cleanup, or decide later' -r -f -a "restore\t''
 finish\t''
 later\t''"
 complete -c squad -n "__fish_squad_using_subcommand sessions; and __fish_seen_subcommand_from recover" -l theme -d 'Colour theme (default: configured theme or automatic; see squad theme list)' -r

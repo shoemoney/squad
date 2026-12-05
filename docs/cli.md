@@ -1501,10 +1501,10 @@ Resolve an interrupted deletion before reopening the session
 Usage: squad sessions recover [OPTIONS] --action <ACTION> <ID>
 
 Arguments:
-  <ID>
+  <ID>  Saved session UUID or unique prefix of at least 8 characters
 
 Options:
-      --action <ACTION>        [possible values: restore, finish, later]
+      --action <ACTION>        Restore an uncommitted deletion, finish cleanup, or decide later [possible values: restore, finish, later]
       --json                   Emit versioned JSON for programs; never prompt
       --plain                  Avoid fullscreen and show headless alternatives (also SQUAD_PLAIN=1)
       --with-files             Finish removing saved files from a committed deletion
@@ -1522,6 +1522,11 @@ Options:
       --no-catalog-update      Disable catalog network requests (also SQUAD_CATALOG=off in config or environment)
   -h, --help                   Print help
   -V, --version                Print version
+
+Examples:
+  squad sessions recover <short-id> --action restore
+  squad sessions recover <short-id> --action finish
+  squad sessions recover <short-id> --action later
 ```
 
 ## `squad sessions list`
