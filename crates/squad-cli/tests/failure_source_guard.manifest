@@ -335,7 +335,7 @@ squad-protocol/src/parser/validate_context.rs|371aac8ad8411b42|1
 squad-protocol/src/parser/validate_context_tests.rs|b8bddef536d8e641|1
 squad-protocol/src/probe.rs|1e401a8758acba91|1
 squad-protocol/src/public_cause.rs|bf3ae55c92809b40|1
-squad-protocol/src/public_failure.rs|6d9a212397e85a9d|1
+squad-protocol/src/public_failure.rs|21d067d4fb247fe2|1
 squad-protocol/src/rank.rs|b3125001857248de|1
 squad-protocol/src/readback.rs|968fefa2846c4b4b|1
 squad-protocol/src/requests.rs|3c2023fc13cd7bfb|1

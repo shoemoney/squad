@@ -91,14 +91,14 @@ fn row_count(store: &Store, sql: &'static str) -> i64 {
 fn contest_shape_errors_map_to_their_canonical_codes_and_strings() {
     let cases: [(&str, ErrorCode, &str); 6] = [
         (
-            "@member0 @member1 $tournament Design a useful CLI",
+            "@member0 $tournament Design a useful CLI",
             ErrorCode::TOURNAMENT_ENTRANTS_REQUIRED,
-            "Tournament needs at least 3 entrants; 2 selected. Add @members or choose them in /models; Esc cancels and keeps your draft.",
+            "$tournament needs at least two entrants.",
         ),
         (
-            "@member0 @member0 @member1 $tournament Design a useful CLI",
+            "@member0 @member0 $tournament Design a useful CLI",
             ErrorCode::TOURNAMENT_ENTRANTS_REQUIRED,
-            "Tournament needs at least 3 entrants; 2 selected. Add @members or choose them in /models; Esc cancels and keeps your draft.",
+            "$tournament needs at least two entrants.",
         ),
         (
             "@member0 @member1 $census Plan text",
