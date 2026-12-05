@@ -381,20 +381,21 @@ impl Backend {
         let room = slot.handle();
         if question(room, id).await?.is_some() {
             let request_id = stable_request_id("squad:mcp:question:confirm", &id.to_string())?;
-            check_submission(
+            let confirmation = check_submission(
                 room.submit(Request::QuestionConfirm {
                     request_id,
                     run_id: id,
                     confirm: args.confirm,
                 })
                 .await,
-            )?;
+            );
             let summary = question(room, id)
                 .await?
                 .ok_or_else(BackendError::not_found)?;
             if summary["status"] == "expired" {
                 return Err(BackendError::expired());
             }
+            confirmation?;
             return Ok(summary);
         }
         let state = expire_and_read_state(room).await?;

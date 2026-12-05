@@ -413,9 +413,8 @@ fn new_export_and_numbered_copy_are_private() {
         id: None,
         output: Some(path.clone()),
     };
-    let mode = |path: &std::path::Path| {
-        std::fs::metadata(path).unwrap().permissions().mode() & 0o777
-    };
+    let mode =
+        |path: &std::path::Path| std::fs::metadata(path).unwrap().permissions().mode() & 0o777;
     squad_cli::export::run(temp.path(), &options, &mut Vec::new()).unwrap();
     assert_eq!(mode(&path), 0o600);
     let original = std::fs::read(&path).unwrap();

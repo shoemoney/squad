@@ -114,21 +114,26 @@ fn stale_review(
 }
 
 fn load(db: &Connection, run: EventId) -> Result<Option<(String, SavedReview)>> {
-    let row: Option<(String, String)> = db
+    let row: Option<(String, String, String)> = db
         .query_row(
-            "SELECT status,request_json FROM room_questions WHERE run_id=?",
+            "SELECT status,request_json,expires_at FROM room_questions WHERE run_id=?",
             [run.to_string()],
-            |r| Ok((r.get(0)?, r.get(1)?)),
+            |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)),
         )
         .optional()?;
-    let Some((status, raw)) = row else {
+    let Some((status, raw, deadline)) = row else {
         return Ok(None);
     };
     let value: serde_json::Value = serde_json::from_str(&raw)?;
     if value.get("review").is_none() {
         return Ok(None); // A readable legacy pending question.
     }
-    Ok(Some((status, serde_json::from_value(value)?)))
+    let mut saved: SavedReview = serde_json::from_value(value)?;
+    saved.review.expires_at = saved
+        .review
+        .expires_at
+        .min(deadline.parse::<DateTime>().map_err(|_| invalid())?);
+    Ok(Some((status, saved)))
 }
 
 pub(crate) fn pending(db: &Connection, now: DateTime) -> Result<Vec<QuestionPreflight>> {

@@ -1122,6 +1122,19 @@ async fn offline_empty_directory_tournament_estimates_and_resumed_details() {
         assert!(start["reservedUsd"].as_f64().unwrap() < daily_cap);
         assert!(start["worstCaseUsd"].as_f64().unwrap() > daily_cap);
         eprintln!("R5 estimate {count} entrants: {start}");
+        if count == 7 {
+            assert_eq!(start["status"], "pending_confirmation", "{start}");
+            assert!(provider.chat_bodies().is_empty());
+            let confirmed = client
+                .tool(
+                    "squad_contest_confirm",
+                    json!({"run_id":start["runId"],"confirm":true}),
+                )
+                .await;
+            assert_eq!(confirmed["status"], "running", "{confirmed}");
+        } else {
+            assert_eq!(start["status"], "running", "{start}");
+        }
         let result = squad_test_support::timeout(
             Duration::from_secs(60),
             "mcp.rs::offline_empty_directory_tournament_estimates_and_resumed_details",
