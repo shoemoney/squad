@@ -492,9 +492,12 @@ def human_pause(r, mode):
     if mode=='bass_ackwards_prd':
         r.command('/set PRD_HUMAN_REVIEW 1');r.send('Escape',label='human-review-setting')
     r.command('@all $'+mode+' Design a bounded offline queue')
-    r.wait(lambda s:s.get('pending_pick') or s.get('pending_human'),40)
-    text=r.tm('capture-pane','-p','-t','review')
-    assert any(word in text.lower() for word in ('choose','waiting','review','continue')),text
+    def pause_visible(state):
+        return (state.get('pending_pick') or state.get('pending_human')) and any(
+            word in r.tm('capture-pane','-p','-t','review').lower()
+            for word in ('choose','waiting','review','continue')
+        )
+    r.wait(pause_visible, 40)
     r.shot('human-pause-visible')
     r.send('F1',label='pause-help');r.wait(lambda s:bool(s.get('help')))
     r.send('Escape',label='pause-help-close')
