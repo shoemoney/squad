@@ -246,6 +246,7 @@ pub fn prepare(
     config: Option<&SquadConfig>,
     preconfirmed: bool,
     fresh: bool,
+    quoted_contest: Option<ContestId>,
 ) -> Result<RequestResult> {
     let active: bool = tx.query_row(
         "SELECT EXISTS(SELECT 1 FROM contests WHERE active=1)",
@@ -326,7 +327,7 @@ pub fn prepare(
             "Tournament entry tokens must be between 256 and 8192. Retry with a ceiling in that range, or cancel.",
         ));
     }
-    let contest = ContestId::new();
+    let contest = quoted_contest.unwrap_or_else(ContestId::new);
     let setup = TournamentSetup {
         entry_tokens: Some(entry_tokens),
         jury,

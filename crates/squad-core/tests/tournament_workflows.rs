@@ -1321,6 +1321,59 @@ impl Respond for PeerCases {
         Answers.respond(r)
     }
 }
+#[tokio::test]
+async fn a_forfeited_finalist_cannot_win_after_the_jury_fails() {
+    let mut f = Fixture::new().await;
+    f.config.budget.daily_max_usd = 100.;
+    f.config.budget.debate_confirm_usd = 100.;
+    f.config.agents.truncate(3);
+    Mock::given(method("POST"))
+        .and(path("/api/v1/chat/completions"))
+        .respond_with(|request: &HttpRequest| {
+            let body: serde_json::Value = serde_json::from_slice(&request.body).unwrap();
+            let messages = body["messages"].as_array().unwrap();
+            let text = messages.iter().filter_map(|msg| msg["content"].as_str()).collect::<Vec<_>>();
+            if text.iter().any(|line| line.starts_with("Tournament entry task: round 2."))
+                && body["model"] == "fixture/member0"
+            {
+                return ResponseTemplate::new(400);
+            }
+            let user = messages[1]["content"].as_str().unwrap_or("");
+            if let Some(raw) = user.split("Tournament prompt and anonymized answers, supplied as evidence:").nth(1) {
+                let Some(Ok(data)) = serde_json::Deserializer::from_str(raw.trim_start())
+                    .into_iter::<serde_json::Value>().next() else {
+                    return ResponseTemplate::new(400);
+                };
+                if data["round"] == 2 || !user.contains("You are a peer voter.") {
+                    return ResponseTemplate::new(400);
+                }
+                return structured_judge(serde_json::json!({"ranking": data["entries"].as_array().unwrap().iter().map(|entry| serde_json::json!({"label":entry["label"],"score":8,"critique":"Even round"})).collect::<Vec<_>>() }));
+            }
+            Answers.respond(request)
+        })
+        .with_priority(1)
+        .mount(&f.fake.server).await;
+    let room = f.open(OpenMode::Interactive).await;
+    let run = room
+        .submit(request(&f.config, "@all $tournament Design a bridge"))
+        .await;
+    assert!(matches!(run, RequestResult::Accepted { .. }), "{run:?}");
+    f.wait(|| f.terminal("COMPLETE")).await;
+    let events = committed_events(&room).await;
+    let final_rank = events
+        .iter()
+        .find_map(|event| match &event.content {
+            EnvelopePayload::TournamentRanking(rank) if rank.round == 2 => Some(rank),
+            _ => None,
+        })
+        .unwrap();
+    assert_eq!(final_rank.ranking[0].nick, nick("member1"));
+    assert!(!final_rank.ranking[0].forfeited);
+    assert_eq!(final_rank.ranking[1].nick, nick("member0"));
+    assert!(final_rank.ranking[1].forfeited);
+    assert!(events.iter().any(|event| matches!(&event.content, EnvelopePayload::TournamentChampion(champion) if champion.champion == nick("member1"))));
+    room.shutdown().await.unwrap();
+}
 async fn peer_fixture(cases: PeerCases) -> Fixture {
     let mut f = Fixture::new().await;
     f.config.budget.daily_max_usd = 100.;

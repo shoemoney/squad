@@ -101,8 +101,14 @@ pub(crate) fn cards(
     let mut accepted = std::collections::BTreeSet::new();
     let mut inactive_attempts = std::collections::BTreeSet::new();
     let mut states = BTreeMap::new();
+    let mut cases = std::collections::BTreeSet::new();
     for event in &events {
         match &event.content {
+            EnvelopePayload::CaseOpened(case)
+                if matches!(case.material, CaseMaterial::Tournament { .. }) =>
+            {
+                cases.insert(case.case_id);
+            }
             EnvelopePayload::TournamentSetup(setup) => {
                 setups.insert(setup.contest_id, setup);
             }
@@ -386,7 +392,15 @@ pub(crate) fn cards(
                 }
                 let mut message = card(
                     event,
-                    format!("Feedback from @{} · Round {round}", ballot.voter),
+                    format!(
+                        "Feedback from @{} · Round {round}{}",
+                        ballot.voter,
+                        if replay > 0 {
+                            format!(" · replay {replay}")
+                        } else {
+                            String::new()
+                        }
+                    ),
                     "",
                 );
                 ballot_lines(&mut message, &ballot);
@@ -412,6 +426,13 @@ pub(crate) fn cards(
                     event,
                     format!("Provider diagnostics · {} · F7 details", usage.model),
                     if compact { raw } else { "" },
+                )
+            }
+            EnvelopePayload::CaseRuling(ruling) if !compact && cases.contains(&ruling.case_id) => {
+                card(
+                    event,
+                    format!("Judge · {}", ruling.completed.model),
+                    ruling.content.as_str(),
                 )
             }
             EnvelopePayload::CaseOpened(case)

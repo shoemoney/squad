@@ -383,7 +383,11 @@ impl Backend {
             .openrouter_api_key
             .redact(&text)
             .replace("Bearer [REDACTED]", "[REDACTED]");
-        if args.max_usd.is_some_and(|v| !v.is_finite() || v < 0.) {
+        let authorized = args
+            .max_usd
+            .as_ref()
+            .and_then(|amount| amount.parse::<f64>().ok());
+        if args.max_usd.is_some() && authorized.is_none_or(|v| !v.is_finite() || v < 0.) {
             return Err(BackendError::new(
                 ErrorCode::INVALID_COMMAND,
                 "max_usd must be finite and at least 0 USD.",
@@ -442,6 +446,16 @@ impl Backend {
         } else {
             3
         };
+        if tool == "squad_tournament" && args.members.is_none() {
+            members.retain(|nick| {
+                state
+                    .room
+                    .models
+                    .iter()
+                    .any(|model| model.nick == Actor::Member(nick.clone()))
+            });
+            members.truncate(squad_protocol::constants::DEFAULT_TOURNAMENT_FIELD_SIZE);
+        }
         if members.len() < min
             || members.iter().collect::<BTreeSet<_>>().len() != members.len()
             || members
@@ -535,7 +549,12 @@ impl Backend {
             ));
         }
         let (contest, mut cleanup, bound) = if tool == "squad_tournament" {
-            let ceiling = tournament_ceiling_micros(args.max_usd.unwrap_or(0.0))?;
+            let ceiling = args
+                .max_usd
+                .as_ref()
+                .map(|amount| tournament_ceiling_micros(amount))
+                .transpose()?
+                .unwrap_or(0);
             let quote = room
                 .quote_contest(request, Some(ceiling))
                 .await
@@ -547,10 +566,7 @@ impl Backend {
                     "Cancelled before admission; 0 calls started.",
                 ));
             }
-            mode_submission(room.confirm_contest_quote(quote.receipt_id).await)?;
-            let snapshot = read_snapshot(room).await?;
-            let runs = project_runs(&snapshot.events);
-            let contest = find_run(&runs, quote.run_id)?.state.contest_id;
+            let contest = quote.contest_id;
             let cleanup = Cleanup {
                 room: room_handle.clone(),
                 contest,
@@ -558,6 +574,7 @@ impl Backend {
                 armed: true,
                 workers: self.mode_workers.clone(),
             };
+            mode_submission(room.confirm_contest_quote(quote.receipt_id).await)?;
             (contest, cleanup, quote.maximum_micros as f64 / 1e6)
         } else {
             let preflight = match room.submit(request).await {
@@ -586,7 +603,7 @@ impl Backend {
                 .get("worstCaseUsd")
                 .and_then(Value::as_f64)
                 .unwrap_or(preflight.estimate.reserved_usd);
-            if bound > args.max_usd.unwrap_or(0.) || disconnected() {
+            if bound > authorized.unwrap_or(0.) || disconnected() {
                 mode_submission(
                     room.submit(Request::ContestCancel {
                         request_id: EventId::new(),
@@ -605,7 +622,7 @@ impl Backend {
                     ErrorCode::DAILY_MAX_REACHED,
                     format!(
                         "Bounded cost {bound:.6} USD exceeds authorized max_usd {:.6} USD, or call was cancelled. 0 provider calls started.",
-                        args.max_usd.unwrap_or(0.)
+                        authorized.unwrap_or(0.)
                     ),
                 ));
             }
@@ -755,7 +772,7 @@ impl Backend {
             .await
             .map_err(|e| BackendError::new(e.code, e.message))?;
         output["cost"] = json!(activity.usage);
-        output["max_usd"] = json!(args.max_usd.unwrap_or(0.));
+        output["max_usd"] = json!(authorized.unwrap_or(0.));
         output["worst_case_usd"] = json!(bound);
         output["options"] = json!([
             {"label":if tool=="squad_grill" {"Cross-examine this result again"} else {"Review this result again"},"selected":true,"description":"Costs up to a newly chosen ceiling; needs max_usd for paid models. Without max_usd, uses verified free models only.","call":{"name":if tool=="squad_grill" {"squad_grill"} else {"squad_negative_nancy"},"arguments":{"path":"REPORT_PATH"}}},

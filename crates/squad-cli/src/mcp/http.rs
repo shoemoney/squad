@@ -190,17 +190,35 @@ fn authenticated_router(
     let config = config
         .with_allowed_hosts([endpoint.host.clone()])
         .with_allowed_origins([endpoint.origin.clone()])
-        .with_max_request_body_bytes(MAX_REQUEST_BYTES);
+        .with_max_request_body_bytes(MAX_REQUEST_BYTES + 2);
     let service: StreamableHttpService<_, LocalSessionManager> =
         StreamableHttpService::new(move || Ok(server.new_session()), Arc::default(), config);
     let mcp = Router::new()
         .route_service(MCP_PATH, service)
+        .route_layer(middleware::from_fn(preserve_tournament_amount))
         .route_layer(middleware::from_fn(request_lifetime))
         .route_layer(middleware::from_fn_with_state(Arc::new(auth), authorize));
 
     Ok(app
         .merge(mcp)
         .layer(middleware::from_fn_with_state(endpoint, check_endpoint)))
+}
+
+async fn preserve_tournament_amount(request: Request, next: Next) -> Response {
+    if request.method() != axum::http::Method::POST {
+        return next.run(request).await;
+    }
+    let (mut parts, body) = request.into_parts();
+    let Ok(bytes) = axum::body::to_bytes(body, MAX_REQUEST_BYTES).await else {
+        return StatusCode::PAYLOAD_TOO_LARGE.into_response();
+    };
+    let body = if let Some(rewritten) = super::exact_tournament_amount(&bytes) {
+        parts.headers.remove(header::CONTENT_LENGTH);
+        axum::body::Body::from(rewritten)
+    } else {
+        axum::body::Body::from(bytes)
+    };
+    next.run(Request::from_parts(parts, body)).await
 }
 
 fn validate_options(options: &HttpOptions) -> Result<(), String> {

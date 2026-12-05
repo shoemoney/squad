@@ -391,6 +391,21 @@ fn default_tournament_quote_names_the_field_and_separates_honorary_attempts() {
     assert!(ceiling_review.enter_runs(1.25));
     assert!(!view.enter_runs(58.249999));
     assert!(view.enter_runs(58.25));
+    for invalid in [serde_json::Value::Null, json!("1.25"), json!(-1.25)] {
+        let PendingPreflight::Contest(plan) = &mut ceiling_review.plan else {
+            unreachable!()
+        };
+        plan.settings["worstCaseUsd"] = invalid;
+        assert!(!ceiling_review.enter_runs(0.50));
+    }
+    let PendingPreflight::Contest(plan) = &mut ceiling_review.plan else {
+        unreachable!()
+    };
+    plan.settings
+        .as_object_mut()
+        .unwrap()
+        .remove("worstCaseUsd");
+    assert!(!ceiling_review.enter_runs(0.50));
     let area = ratatui::layout::Rect::new(0, 0, 80, 24);
     let mut buffer = ratatui::buffer::Buffer::empty(area);
     squad_tui::widgets::preflight::render_with_source(&view, "", area, &mut buffer);
@@ -406,7 +421,7 @@ fn default_tournament_quote_names_the_field_and_separates_honorary_attempts() {
         "9 reserved attempts",
         "first 4 of your 6 members",
         "$58.2500",
-        "4 models (recommended)",
+        "4 models (selected)",
         "All 6 models",
         "Choose…",
         "Back",

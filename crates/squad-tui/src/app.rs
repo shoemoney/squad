@@ -156,7 +156,8 @@ pub struct App {
     pub feed_items: u64,
     pub max_feed_batch: usize,
     pub(crate) submitted_draft: Option<String>,
-    tournament_field_change: Option<(String, bool, u32)>,
+    tournament_field_change: Option<(String, String, bool, u32)>,
+    tournament_parked_draft: Option<crate::widgets::input::InputState>,
     pub(crate) submitted_editor: Option<crate::widgets::input::InputState>,
     submitted_recipients: Vec<String>,
     pub(crate) preflight_cancel_pending: bool,
@@ -516,6 +517,7 @@ impl App {
             max_feed_batch: 0,
             submitted_draft: None,
             tournament_field_change: None,
+            tournament_parked_draft: None,
             submitted_editor: None,
             preflight_cancel_pending: false,
             preflight_restore_pending: false,
@@ -1068,19 +1070,25 @@ impl App {
         self.submitted_editor = None;
         self.refresh_preview();
         self.dirty = true;
-        if let Some((draft, all, tokens)) = self.tournament_field_change.take()
+        if let Some((original, draft, all, tokens)) = self.tournament_field_change.take()
             && cancelled_admission
         {
+            if !self.input.text().is_empty() && self.input.text() != original {
+                self.tournament_parked_draft = Some(std::mem::take(&mut self.input));
+            }
             self.input.restore_submission(&draft);
             self.recovery_entry_tokens = Some(tokens);
             self.refresh_preview();
             if all {
                 self.submit();
+                self.restore_tournament_parked_draft();
             } else {
                 self.completion_open = true;
-                self.notice = Some(
-                    "Choose entrants with @ mentions, then Enter to get a fresh quote.".into(),
-                );
+                self.notice = Some(if self.tournament_parked_draft.is_some() {
+                    "Choose entrants with @ mentions. Enter requotes; Esc returns to your other draft."
+                } else {
+                    "Choose entrants with @ mentions, then Enter to get a fresh quote."
+                }.into());
             }
         }
         if std::mem::take(&mut self.interrupt_pending) {
@@ -1946,7 +1954,12 @@ impl App {
             .and_then(|n| u32::try_from(n).ok())
             .unwrap_or(constants::TOURNAMENT_ENTRY_VISIBLE_TOKENS);
         let cancel = actions::preflight(&PendingPreflight::Contest(plan.clone()), false);
-        self.tournament_field_change = Some((draft, all, tokens));
+        self.tournament_field_change = Some((
+            self.submitted_draft.clone().unwrap_or_default(),
+            draft,
+            all,
+            tokens,
+        ));
         self.guided_chain_review = None;
         self.guided.admission_origin = None;
         self.preflight_cancel_pending = true;
@@ -2071,8 +2084,24 @@ impl App {
         self.viewport_size.width >= crate::layout::MIN_WIDTH
             && self.viewport_size.height >= crate::layout::MIN_HEIGHT
     }
+    fn restore_tournament_parked_draft(&mut self) {
+        if let Some(draft) = self.tournament_parked_draft.take() {
+            self.input = draft;
+            self.refresh_preview();
+        }
+    }
+
     pub fn handle(&mut self, event: Event, now: Duration) {
         if self.tournament_archive_event(&event) {
+            return;
+        }
+        if self.tournament_parked_draft.is_some()
+            && matches!(&event, Event::Key(key) if key.kind == KeyEventKind::Press && key.code == KeyCode::Esc)
+        {
+            self.completion_open = false;
+            self.recovery_entry_tokens = None;
+            self.restore_tournament_parked_draft();
+            self.dirty = true;
             return;
         }
         if matches!(&event, Event::Key(key)
@@ -3010,6 +3039,9 @@ impl App {
                     return;
                 }
                 self.submit();
+                if self.awaiting_ack {
+                    self.restore_tournament_parked_draft();
+                }
             } else {
                 self.edit(action);
             }
@@ -3037,10 +3069,22 @@ impl App {
                 }
                 self.tournament_archive = Some(page);
             }
-            Ok(_) => {}
-            Err(_) => {
-                self.notice =
-                    Some("Could not load earlier Tournament text from the session log.".into())
+            result => {
+                let reason = match result {
+                    Ok(_) => "no archived evidence was found",
+                    Err(error) if error.kind() == std::io::ErrorKind::NotFound => {
+                        "the file is missing"
+                    }
+                    Err(error) if error.kind() == std::io::ErrorKind::InvalidData => {
+                        "a saved record is damaged"
+                    }
+                    Err(_) => "the file could not be read",
+                };
+                self.notice = Some(format!(
+                    "Earlier Tournament text at {}: {reason}. Use /export tournament to recover saved evidence, or continue in the live view.",
+                    crate::startup::path_line(path, 80)
+                ));
+                self.tournament_archive = None;
             }
         }
         self.dirty = true;
@@ -3050,8 +3094,12 @@ impl App {
         let Some(page) = &mut self.tournament_archive else {
             return false;
         };
-        if let Event::Resize(width, _) = event {
-            page.reflow(*width);
+        if matches!(event, Event::Resize(..)) {
+            return false;
+        }
+        if matches!(event, Event::Paste(_)) {
+            self.tournament_archive = None;
+            self.focus_input = true;
             return false;
         }
         let Event::Key(key) = event else {
@@ -3097,6 +3145,15 @@ impl App {
             }
             _ if bindings::matches(key, Action::Quit) => {
                 self.tournament_archive = None;
+                return false;
+            }
+            KeyCode::Char(_)
+                if !key
+                    .modifiers
+                    .intersects(KeyModifiers::CONTROL | KeyModifiers::ALT) =>
+            {
+                self.tournament_archive = None;
+                self.focus_input = true;
                 return false;
             }
             _ => {}

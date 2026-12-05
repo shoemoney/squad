@@ -49,8 +49,42 @@ fn typed_tournament_export_has_public_rankings_failures_and_placements_only() {
             .collect(),
         trophies: 1,
     };
+    let invocation = EventId::new();
+    let ruling_text = "The rubric favored the cantilever for its maintenance access.";
     let payloads = vec![
         EnvelopePayload::TournamentSetup(setup),
+        EnvelopePayload::CaseOpened(CaseOpened {
+            case_id: case,
+            judge_invocation_id: invocation,
+            work_id: None,
+            judge_model: Text::new("fixture/judge").unwrap(),
+            material: CaseMaterial::Tournament {
+                material: TournamentCaseMaterial {
+                    prompt: "Design a bridge".into(),
+                    round: 1,
+                    entries: vec![],
+                },
+            },
+            debate_id: None,
+            contest_id: Some(id),
+        }),
+        EnvelopePayload::CaseRuling(CaseRuling {
+            completed: CompletedGeneration {
+                generation: GenerationIdentity {
+                    message_id: MessageId::new(),
+                    work_id: WorkId::new(),
+                    trigger_event_id: invocation,
+                    attempt: 1,
+                },
+                model: Text::new("fixture/judge").unwrap(),
+                finish_reason: FinishReason::Stop,
+                usage: None,
+            },
+            case_id: case,
+            judge_invocation_id: invocation,
+            in_reply_to_event_id: invocation,
+            content: Text::new(ruling_text).unwrap(),
+        }),
         EnvelopePayload::TournamentState(TournamentState {
             contest_id: id,
             state: TournamentStatus::Failed,
@@ -74,7 +108,7 @@ fn typed_tournament_export_has_public_rankings_failures_and_placements_only() {
         }),
         EnvelopePayload::TournamentChampion(champion),
     ];
-    let events = payloads
+    let events: Vec<_> = payloads
         .into_iter()
         .enumerate()
         .map(|(i, content)| CommittedEnvelope {
@@ -99,6 +133,24 @@ fn typed_tournament_export_has_public_rankings_failures_and_placements_only() {
             },
         })
         .collect();
+    struct Source(ExportSnapshot);
+    impl squad_core::export::ExportSource for Source {
+        fn snapshot(&self) -> Result<ExportSnapshot, squad_core::export::ExportError> {
+            Ok(self.0.clone())
+        }
+    }
+    let scope = ExportScope::Tournament;
+    let snapshot = ExportSnapshot {
+        events: events.clone(),
+        ..Default::default()
+    };
+    let markdown = squad_core::export::export(&Source(snapshot), scope, Some(id)).unwrap();
+    let exchange = markdown
+        .split_once(squad_core::export::TOURNAMENT_EXCHANGE_HEADING)
+        .unwrap()
+        .1;
+    assert!(exchange.contains("## Judge · fixture/judge"));
+    assert!(exchange.contains(ruling_text));
     let output = render(
         &ExportSnapshot {
             events,

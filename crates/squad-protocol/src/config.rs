@@ -51,7 +51,13 @@ pub fn redact_credentials(text: &str) -> String {
         regex::Regex::new(r"(?im)^(?:[ \t]*export[ \t]+)?[A-Z0-9_]*(?:API_KEY|ACCESS_TOKEN|PASSWORD|SECRET|PRIVATE_KEY)[A-Z0-9_]*[ \t]*=.*$|\bsk-(?:or-v1-|proj-)?[0-9a-z_-]{16,}|\bBearer[ \t]+[0-9a-z._~+/-]{12,}|\b(?:gh[pousr]_|github_pat_|xox[baprs]-|AIza)[0-9a-z_-]{12,}|\b(?:AKIA|ASIA)[A-Z0-9]{16}\b")
             .expect("constant credential expression")
     });
-    SECRETS.replace_all(text, "[REDACTED]").into_owned()
+    static PRIVATE_KEY: std::sync::LazyLock<regex::Regex> = std::sync::LazyLock::new(|| {
+        regex::Regex::new(r"(?s)-----BEGIN [A-Z0-9 ]*PRIVATE KEY-----.*?(?:-----END [A-Z0-9 ]*PRIVATE KEY-----|\z)")
+            .expect("constant private key expression")
+    });
+    SECRETS
+        .replace_all(&PRIVATE_KEY.replace_all(text, "[REDACTED]"), "[REDACTED]")
+        .into_owned()
 }
 
 pub fn redact_checkpoint_credentials(text: &str) -> String {

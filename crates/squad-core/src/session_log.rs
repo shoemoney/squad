@@ -13,8 +13,8 @@ use std::{
     sync::LazyLock,
 };
 
-const TITLE: &str = "# Squad session log\n\n<!-- squad-log-format: 4 -->\n";
-const FORMAT_LINE: &str = "<!-- squad-log-format: 4 -->\n";
+const TITLE: &str = "# Squad session log\n\n<!-- squad-log-format: 5 -->\n";
+const FORMAT_LINE: &str = "<!-- squad-log-format: 5 -->\n";
 const FRAME: &str = "<!-- squad-event ";
 const PAGE_SIZE: i64 = 256;
 
@@ -42,7 +42,7 @@ pub(crate) fn install(store: &Store, config: &SquadConfig) -> Result<()> {
 struct Log {
     file: File,
     cursor: i64,
-    active_checkpoints: BTreeMap<(WorkId, u32), String>,
+    active_checkpoints: BTreeMap<(WorkId, u32), (String, String)>,
     reopened_at: i64,
 }
 impl Log {
@@ -82,7 +82,9 @@ impl Log {
                     end = input.stream_position()?;
                 } else if !matches!(
                     format.as_str(),
-                    "<!-- squad-log-format: 2 -->\n" | "<!-- squad-log-format: 3 -->\n"
+                    "<!-- squad-log-format: 2 -->\n"
+                        | "<!-- squad-log-format: 3 -->\n"
+                        | "<!-- squad-log-format: 4 -->\n"
                 ) && format.starts_with("<!-- squad-log-format:")
                     && format.ends_with('\n')
                 {
@@ -169,20 +171,34 @@ impl Log {
                     && let Some(chunk) = report.entry_checkpoint()
                 {
                     let key = (chunk.generation.work_id, chunk.generation.attempt);
-                    let mut body = match self.active_checkpoints.remove(&key) {
-                        Some(body) => body,
+                    let (mut body, prior) = match self.active_checkpoints.remove(&key) {
+                        Some(saved) => saved,
                         None if self.reopened_at > 0 || chunk.chunk_index > 1 => {
-                            checkpoint_body(db, seq, key.0, key.1)?
+                            let body = checkpoint_body(db, seq, key.0, key.1)?;
+                            let clean = secret.redact_checkpoint(&plain(&body));
+                            (body, clean)
                         }
-                        None => String::new(),
+                        None => (String::new(), String::new()),
                     };
                     body.push_str(&chunk.text);
-                    record.push_str(&checkpoint_evidence(
-                        &event.base.sender.to_string(),
-                        chunk.generation.attempt,
-                        &secret.redact_checkpoint(&plain(&body)),
-                    ));
-                    checkpoint = Some((key, body));
+                    let clean = secret.redact_checkpoint(&plain(&body));
+                    // A sanitizer can revise the trailing token as it becomes a
+                    // recognizable credential. Emit only newly available text.
+                    let start = clean
+                        .char_indices()
+                        .zip(prior.chars())
+                        .take_while(|((_, new), old)| new == old)
+                        .map(|((offset, ch), _)| offset + ch.len_utf8())
+                        .last()
+                        .unwrap_or(0);
+                    if start < clean.len() {
+                        record.push_str(&checkpoint_evidence(
+                            &event.base.sender.to_string(),
+                            chunk.generation.attempt,
+                            &clean[start..],
+                        ));
+                    }
+                    checkpoint = Some((key, (body, clean)));
                 }
                 if let Some((work, attempt, author)) = interrupted_attempt(&event) {
                     let already_written = db.query_row(
@@ -192,7 +208,7 @@ impl Log {
                     )?;
                     if !already_written {
                         let body = match self.active_checkpoints.remove(&(work, attempt)) {
-                            Some(body) => body,
+                            Some((body, _)) => body,
                             None => checkpoint_body(db, seq, work, attempt)?,
                         };
                         if !body.is_empty() {
@@ -291,7 +307,7 @@ fn plain(text: &str) -> String {
     });
     let text = strip_controls(text);
     let text = PROVIDER_REJECTION.replace_all(&text, "$1");
-    squad_protocol::config::redact_credentials(&text)
+    crate::export::canonical_markdown(&text)
 }
 
 // Parse the ECMA-48 control grammar, including its UTF-8 encoded C1 forms.
@@ -398,7 +414,7 @@ mod tests {
             attempt: 1,
         };
         let mut events = Vec::new();
-        for content in [
+        let mut payloads = vec![
             EnvelopePayload::TournamentSetup(setup),
             EnvelopePayload::ContestReport(checkpoint(
                 id,
@@ -412,7 +428,12 @@ mod tests {
                 1,
                 "secret. Newest complete sentence.",
             )),
-        ] {
+        ];
+        let chunk = "An ordinary streamed sentence. ".repeat(24);
+        payloads.extend((2..66).map(|index| {
+            EnvelopePayload::ContestReport(checkpoint(id, &generation, index, &chunk))
+        }));
+        for content in payloads {
             let request = EventId::new();
             let sender = if matches!(content, EnvelopePayload::TournamentSetup(_)) {
                 Actor::System
@@ -442,9 +463,16 @@ mod tests {
         });
         for evidence in [&markdown, &export] {
             assert!(evidence.contains("Submission in progress") && evidence.contains("writer"));
-            assert!(evidence.contains("First sentence. [REDACTED]. Newest complete sentence."));
+            assert!(evidence.contains("Newest complete sentence."));
             assert!(!evidence.contains("fixture-stream-"));
+            assert_eq!(evidence.matches("First sentence.").count(), 1);
         }
+        assert!(export.contains("First sentence. [REDACTED]. Newest complete sentence."));
+        assert!(
+            markdown.len() < 2 * 64 * chunk.len(),
+            "streamed log grew to {} bytes",
+            markdown.len()
+        );
         let mut reopened = Log::open(&path).unwrap();
         reopened.catch_up(&db, &config.openrouter_api_key).unwrap();
         assert_eq!(std::fs::read_to_string(path).unwrap(), markdown);

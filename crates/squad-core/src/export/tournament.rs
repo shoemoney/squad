@@ -367,7 +367,12 @@ pub(crate) fn evidence(event: &CommittedEnvelope) -> String {
                     serde_json::from_value::<TournamentBallot>(value.clone()).ok()
                 }),
             ) {
-                ballot_evidence(&mut out, round, &ballot);
+                ballot_evidence(
+                    &mut out,
+                    round,
+                    report.data["replay"].as_u64().unwrap_or(0),
+                    &ballot,
+                );
             }
         }
         EnvelopePayload::TournamentRanking(ranking) => {
@@ -447,15 +452,20 @@ pub(crate) fn evidence(event: &CommittedEnvelope) -> String {
     out
 }
 
-fn ballot_evidence(out: &mut String, round: u64, ballot: &TournamentBallot) {
+fn ballot_evidence(out: &mut String, round: u64, replay: u64, ballot: &TournamentBallot) {
     let status = if ballot.response.is_some() {
         "accepted"
     } else {
         "unavailable"
     };
+    let replay = if replay > 0 {
+        format!(" · replay {replay}")
+    } else {
+        String::new()
+    };
     let _ = writeln!(
         out,
-        "## Peer ballot · round {round} · {} · {status}\n",
+        "## Peer ballot · round {round}{replay} · {} · {status}\n",
         ballot.voter
     );
     if let Some(response) = &ballot.response {
@@ -488,7 +498,12 @@ pub(crate) fn embedded_ballot_evidence(
     if let Some(peer) = &ranking.peer {
         for ballot in &peer.ballots {
             if !has_report(&ballot.voter) {
-                ballot_evidence(&mut out, u64::from(ranking.round), ballot);
+                ballot_evidence(
+                    &mut out,
+                    u64::from(ranking.round),
+                    u64::from(ranking.replay),
+                    ballot,
+                );
             }
         }
     }
@@ -512,6 +527,9 @@ pub fn honorary_judge_labels(report: &ContestReport) -> Option<String> {
         "Round {} · honorary judge blind labels",
         report.data["round"].as_u64()?
     );
+    if let Some(replay) = report.data["replay"].as_u64().filter(|replay| *replay > 0) {
+        let _ = write!(text, " · replay {replay}");
+    }
     for (label, entrant) in labels {
         let _ = write!(text, "\nBlind entry {label} · @{entrant}");
     }
@@ -570,9 +588,17 @@ pub(crate) fn verbatim_exchange(
     id: ContestId,
     scrub_checkpoint: &impl Fn(&str) -> String,
 ) -> String {
+    let cases = events
+        .iter()
+        .filter_map(|event| match &event.content {
+            EnvelopePayload::CaseOpened(case) if case.contest_id == Some(id) => Some(case.case_id),
+            _ => None,
+        })
+        .collect::<std::collections::BTreeSet<_>>();
     let mut events = events
         .iter()
-        .filter(|event| super::contest_id(&event.content) == Some(id))
+        .filter(|event| super::contest_id(&event.content) == Some(id) ||
+            matches!(&event.content, EnvelopePayload::CaseRuling(ruling) if cases.contains(&ruling.case_id)))
         .collect::<Vec<_>>();
     events.sort_by_key(|event| event.commit.seq);
     let mut out = String::new();
@@ -593,6 +619,27 @@ pub(crate) fn verbatim_exchange(
     let mut roster_size = 0;
     let mut ranks = BTreeMap::new();
     let mut checkpoints = BTreeMap::<(WorkId, u32), (Cursor, String, String)>::new();
+    let mut settled = std::collections::BTreeSet::new();
+    let mut latest = BTreeMap::new();
+    for event in &events {
+        if let Some((work, attempt, _)) = interrupted_attempt(event) {
+            settled.insert((work, attempt));
+        }
+        match &event.content {
+            EnvelopePayload::TournamentEntry(entry) => {
+                settled.insert((entry.generation.work_id, entry.generation.attempt));
+            }
+            EnvelopePayload::ContestReport(report)
+                if let Some(chunk) = report.entry_checkpoint() =>
+            {
+                latest.insert(
+                    (chunk.generation.work_id, chunk.generation.attempt),
+                    event.commit.seq,
+                );
+            }
+            _ => {}
+        }
+    }
     let mut ballot_reports = std::collections::BTreeSet::new();
     for event in events {
         let mut new_ballot = false;
@@ -610,6 +657,15 @@ pub(crate) fn verbatim_exchange(
                 });
             state.0 = event.commit.seq;
             state.2.push_str(&chunk.text);
+            let key = (chunk.generation.work_id, chunk.generation.attempt);
+            if !settled.contains(&key) && latest.get(&key) == Some(&event.commit.seq) {
+                out.push_str(&checkpoint_evidence(
+                    &state.1,
+                    key.1,
+                    &scrub_checkpoint(&state.2),
+                ));
+                checkpoints.remove(&key);
+            }
             continue;
         }
         if let Some((work, attempt, author)) = interrupted_attempt(event)
@@ -722,17 +778,6 @@ pub(crate) fn verbatim_exchange(
                 }
             }
             _ => {}
-        }
-    }
-    let mut unsettled = checkpoints.into_iter().collect::<Vec<_>>();
-    unsettled.sort_by_key(|(_, (seq, _, _))| *seq);
-    for ((_, attempt), (_, author, body)) in unsettled {
-        if !body.is_empty() {
-            out.push_str(&checkpoint_evidence(
-                &author,
-                attempt,
-                &scrub_checkpoint(&body),
-            ));
         }
     }
     out

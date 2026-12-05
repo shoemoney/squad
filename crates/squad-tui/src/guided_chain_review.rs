@@ -361,9 +361,8 @@ pub fn render(
             plan: review.plan.clone(),
             pending: false,
         };
-        let maximum = view
-            .tournament_ceiling()
-            .unwrap_or(plan.estimate.reserved_usd);
+        let quoted_maximum = view.tournament_ceiling();
+        let maximum = quoted_maximum.unwrap_or(plan.estimate.reserved_usd);
         let prices = squad_protocol::human_money::quote_usd(
             plan.estimate.estimated_usd,
             maximum,
@@ -380,10 +379,11 @@ pub fn render(
             .unwrap_or(&prices[1]);
         lines.insert(
             0,
-            Line::raw(format!(
-                "Tournament: Likely {}; at most {}",
-                prices[0], ceiling
-            )),
+            Line::raw(if quoted_maximum.is_some() {
+                format!("Tournament: Likely {}; at most {}", prices[0], ceiling)
+            } else {
+                "Tournament: full ceiling unavailable · Back to request a fresh quote".into()
+            }),
         );
         lines.insert(1, Line::raw(view.breakdown()));
         if plan.settings["defaultField"].is_object() {
@@ -425,7 +425,7 @@ pub fn render(
         && let Some(field) = plan.settings.get("defaultField")
     {
         lines.push(Line::raw(format!(
-            "{} models (recommended) · [a] All {} models · [m] Choose… · [Esc] Back",
+            "{} models (selected) · [a] All {} models · [m] Choose… · [Esc] Back",
             field["selected"], field["available"]
         )));
     }

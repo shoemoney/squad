@@ -523,7 +523,18 @@ fn complete(
         .iter()
         .map(|v| v.entrant.clone())
         .collect::<Vec<_>>();
-    let ties = tied(&p);
+    let entries = squad_store::tournaments::entries(tx, s.contest_id, s.round, s.replay)?;
+    let usable = |nick: &MemberNick| {
+        entries.iter().any(|(_, entry)| {
+            &entry.entrant == nick && matches!(entry.outcome, DebateTurnOutcome::Completed { .. })
+        })
+    };
+    for entrant in &s.survivors {
+        if !order.contains(entrant) && usable(entrant) {
+            order.push(entrant.clone());
+        }
+    }
+    let ties = tied(&p).into_iter().filter(&usable).collect::<Vec<_>>();
     if let Some((r, map)) = judge {
         let judged = r
             .ranking
@@ -552,9 +563,13 @@ fn complete(
         }
     } else if p.rule.starts_with("judge fallback") || ties.len() > 1 {
         let candidates = if p.rule.starts_with("judge fallback") {
-            &s.survivors
+            s.survivors
+                .iter()
+                .filter(|nick| usable(nick))
+                .cloned()
+                .collect::<Vec<_>>()
         } else {
-            &ties
+            ties
         };
         let previous:Option<String>=tx.query_row("SELECT payload FROM events WHERE kind='tournament.ranking' AND json_extract(payload,'$.contestId')=? AND json_extract(payload,'$.round')=? ORDER BY seq DESC LIMIT 1",params![s.contest_id.to_string(),s.round.saturating_sub(1)],|r|r.get(0)).optional()?;
         let previous = previous
@@ -570,14 +585,27 @@ fn complete(
                     .collect()
             })
             .unwrap_or_default();
-        let (loser, deciding_rule) = backup_loser(candidates, &setup.entrants, &previous_scores)
-            .ok_or_else(gate::invalid)?;
-        order.retain(|n| n != &loser);
-        order.push(loser);
-        p.rule = format!("{}; honorary judge unavailable; {deciding_rule}", p.rule);
+        if let Some((loser, deciding_rule)) =
+            backup_loser(&candidates, &setup.entrants, &previous_scores)
+        {
+            order.retain(|n| n != &loser);
+            order.push(loser);
+            p.rule = format!("{}; honorary judge unavailable; {deciding_rule}", p.rule);
+        }
     }
+    order.retain(&usable);
+    for entrant in &s.survivors {
+        if !order.contains(entrant) && usable(entrant) {
+            order.push(entrant.clone());
+        }
+    }
+    order.extend(
+        s.survivors
+            .iter()
+            .filter(|entrant| !usable(entrant))
+            .cloned(),
+    );
     let (w, _, _) = current(tx, s)?;
-    let entries = squad_store::tournaments::entries(tx, s.contest_id, s.round, s.replay)?;
     let ranking = TournamentRanking {
         contest_id: s.contest_id,
         case_id: w.case_id.ok_or_else(gate::invalid)?,
@@ -619,9 +647,7 @@ fn complete(
                         score.map_or(0, |s| s.ballots),
                         critiques
                     )),
-                    forfeited: entries.iter().any(|(_, e)| {
-                        &e.entrant == n && matches!(e.outcome, DebateTurnOutcome::Forfeit { .. })
-                    }),
+                    forfeited: !usable(n),
                 }
             })
             .collect(),

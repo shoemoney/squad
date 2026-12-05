@@ -390,6 +390,7 @@ pub(super) fn map_prose(input: &str, project: impl FnOnce(&str) -> String) -> St
 
 /// Copy exact evidence with a fence longer than any source backtick run.
 pub(super) fn verbatim(out: &mut String, source: &str) {
+    let source = super::canonical_markdown(source);
     let longest = source.split(|c| c != '`').map(str::len).max().unwrap_or(0);
     let fence = "`".repeat(4.max(longest + 1));
     let _ = writeln!(out, "{fence}markdown\n{source}\n{fence}\n");
@@ -942,6 +943,13 @@ mod run_thirteen_source_tests {
         ] {
             assert!(rendered.contains(literal), "{rendered}");
         }
+    }
+
+    #[test]
+    fn removed_controls_cannot_join_a_literal_closing_fence() {
+        let mut output = String::new();
+        verbatim(&mut output, "``\x1b[31m``\n# Literal evidence");
+        assert!(output.starts_with("`````markdown\n````\n# Literal evidence\n`````"));
     }
 
     #[test]

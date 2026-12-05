@@ -98,7 +98,12 @@ pub fn judge_critique(row: &squad_protocol::TournamentRank) -> Option<&str> {
     {
         return None;
     }
-    text.rfind("\nJudge (").map(|at| &text[at + 1..])
+    let marker = if rule.starts_with("judge fallback") {
+        "\nJudge (fallback): "
+    } else {
+        "\nJudge (tie-break): "
+    };
+    text.find(marker).map(|at| &text[at + 1..])
 }
 pub(super) fn attributed_critiques(p: &TournamentPeerRound, nick: &MemberNick) -> String {
     p.ballots

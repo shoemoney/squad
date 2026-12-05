@@ -11,6 +11,7 @@ use std::collections::VecDeque;
 pub struct ContestRunQuote {
     pub receipt_id: EventId,
     pub run_id: EventId,
+    pub contest_id: ContestId,
     pub kind: ContestKind,
     pub maximum_micros: u64,
     pub participants: Vec<MemberNick>,
@@ -123,6 +124,7 @@ impl ContestApproval {
                 receipt_id: EventId::new(),
                 run_id: request_id(prepared.action()),
                 kind: plan.kind,
+                contest_id: plan.contest_id,
                 maximum_micros,
                 participants: plan.participants.clone(),
                 voting_calls: plan.settings["votingCalls"].as_u64(),
@@ -163,6 +165,7 @@ impl ContestApproval {
         let plan = pending(&result)?;
         let bound = maximum(plan)?;
         if plan.kind != self.view.kind
+            || (plan.kind == ContestKind::Tournament && plan.contest_id != self.view.contest_id)
             || u64::try_from(bound).ok() != Some(self.view.maximum_micros)
             || super::stage_approval::plan_digest(plan)? != self.plan
         {

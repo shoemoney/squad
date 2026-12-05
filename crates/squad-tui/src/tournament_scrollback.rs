@@ -55,6 +55,7 @@ pub(crate) struct LogPage {
     headings: Vec<bool>,
     pub(crate) line_starts: Vec<usize>,
     pub(crate) rows: Vec<Line<'static>>,
+    width: Option<u16>,
     through: i64,
     offsets: std::sync::Arc<Vec<(usize, u64)>>,
 }
@@ -168,6 +169,7 @@ impl LogPage {
             headings,
             rows: Vec::new(),
             line_starts: Vec::new(),
+            width: None,
             through,
             offsets: previous
                 .map_or_else(|| std::sync::Arc::new(offsets), |page| page.offsets.clone()),
@@ -177,6 +179,22 @@ impl LogPage {
     }
 
     pub(crate) fn reflow(&mut self, width: u16) {
+        if self.width == Some(width) {
+            return;
+        }
+        self.width = Some(width);
+        let source = self
+            .line_starts
+            .partition_point(|row| *row <= self.top)
+            .saturating_sub(1);
+        let start = self.line_starts.get(source).copied().unwrap_or(0);
+        let cells = self
+            .rows
+            .get(start..self.top)
+            .unwrap_or_default()
+            .iter()
+            .map(|row| row.width().saturating_sub(2))
+            .sum::<usize>();
         self.rows.clear();
         self.line_starts.clear();
         for (text, heading) in self.source.iter().zip(&self.headings) {
@@ -188,7 +206,7 @@ impl LogPage {
             };
             for mut row in wrap_lines(
                 &[Line::raw(text.to_owned())],
-                usize::from(width.saturating_sub(5)).max(1),
+                usize::from(width.saturating_sub(2)).max(1),
             ) {
                 row.spans
                     .insert(0, Span::raw(if *heading { "▸ " } else { "│ " }));
@@ -198,7 +216,22 @@ impl LogPage {
                 self.rows.push(row);
             }
         }
-        self.top = self.top.min(self.rows.len().saturating_sub(1));
+        let start = self.line_starts.get(source).copied().unwrap_or(0);
+        let end = self
+            .line_starts
+            .get(source + 1)
+            .copied()
+            .unwrap_or(self.rows.len());
+        let mut consumed = 0;
+        self.top = start;
+        for row in start..end {
+            let count = self.rows[row].width().saturating_sub(2);
+            if consumed + count > cells {
+                break;
+            }
+            self.top = row;
+            consumed += count;
+        }
     }
 }
 
@@ -286,6 +319,63 @@ mod tests {
             LogPage::open(file.path(), 5, Some(latest.first), Some(&latest), 80).unwrap();
         assert_eq!(previous.first, 512);
         assert_eq!(previous.source.first().unwrap(), "## Round 3");
+    }
+
+    #[test]
+    fn live_exchange_includes_the_saved_judge_ruling() {
+        let contest = ContestId::new();
+        let invocation = EventId::new();
+        let case = CaseId::new();
+        let unique = "The judge preferred the cantilever because inspectors can reach it.";
+        let mut events = Vec::new();
+        record(
+            &mut events,
+            EnvelopePayload::CaseOpened(CaseOpened {
+                case_id: case,
+                judge_invocation_id: invocation,
+                work_id: None,
+                judge_model: Text::new("fixture/judge").unwrap(),
+                material: CaseMaterial::Tournament {
+                    material: TournamentCaseMaterial {
+                        prompt: "Design a bridge".into(),
+                        round: 2,
+                        entries: Vec::new(),
+                    },
+                },
+                debate_id: None,
+                contest_id: Some(contest),
+            }),
+        );
+        record(
+            &mut events,
+            EnvelopePayload::CaseRuling(CaseRuling {
+                completed: CompletedGeneration {
+                    generation: GenerationIdentity {
+                        work_id: WorkId::new(),
+                        message_id: MessageId::new(),
+                        trigger_event_id: invocation,
+                        attempt: 1,
+                    },
+                    model: Text::new("fixture/judge").unwrap(),
+                    finish_reason: FinishReason::Stop,
+                    usage: None,
+                },
+                case_id: case,
+                judge_invocation_id: invocation,
+                in_reply_to_event_id: invocation,
+                content: Text::new(unique).unwrap(),
+            }),
+        );
+        let cards = crate::widgets::tournament::exchange::cards(
+            &events,
+            false,
+            None,
+            &Default::default(),
+            None,
+        );
+        let ruling = &cards[0];
+        assert_eq!(ruling.before_body[0].to_string(), "Judge · fixture/judge");
+        assert_eq!(ruling.before_body[1].to_string(), unique);
     }
 
     #[test]

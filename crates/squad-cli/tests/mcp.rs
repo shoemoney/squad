@@ -1765,6 +1765,37 @@ async fn modes_stdio_nancy_progress_report_chain_and_refusals() {
 }
 
 #[tokio::test]
+async fn direct_tournament_uses_four_members_unless_a_field_is_explicit() {
+    let root = tempfile::tempdir().unwrap();
+    let provider = offline::OfflineServer::start("happy", 0, 0).await.unwrap();
+    let mut command = offline_squad(root.path(), &provider);
+    command.envs([
+        ("SQUAD_MODEL_MEMBER3", "fixture/member3"),
+        ("SQUAD_MODEL_MEMBER4", "fixture/member4"),
+        ("SQUAD_MODEL_MEMBER5", "fixture/member5"),
+    ]);
+    let mut session = StdioMcp::start(&mut command).await;
+    let roster = session.tool("squad_roster", json!({})).await;
+    let members = roster["participants"].as_array().unwrap();
+    assert!(members.len() >= 6, "{roster}");
+    for args in [
+        json!({"subject":"Plan a release", "max_usd":100}),
+        json!({"subject":"Plan a release", "max_usd":100,
+            "members":["member0","member1","member2","member3","member4","member5"]}),
+    ] {
+        let count = args["members"].as_array().map_or(4, Vec::len);
+        let result = session.tool("squad_tournament", args).await;
+        assert_eq!(result["status"], "COMPLETE", "{result}");
+        assert_eq!(
+            result["placements"].as_array().unwrap().len(),
+            count,
+            "{result}"
+        );
+    }
+    session.finish().await;
+}
+
+#[tokio::test]
 async fn modes_other_fronts_use_existing_engines() {
     let root = tempfile::tempdir().unwrap();
     let provider = offline::OfflineServer::start("happy", 0, 0).await.unwrap();

@@ -420,7 +420,7 @@ fn run_meta(
 pub(crate) fn write_document(path: &Path, markdown: &str) -> std::io::Result<()> {
     squad_store::document::write_private(
         path,
-        crate::markdown::sanitize(markdown).as_bytes(),
+        squad_core::export::canonical_markdown(markdown).as_bytes(),
         false,
     )
 }
@@ -561,7 +561,12 @@ async fn prepare_artifact(
         (SaveSource::Export { .. }, Some(Err(e))) => return Err(e.message),
         (SaveSource::Export { .. }, None) => unreachable!("export sources always export"),
     };
-    Ok((crate::markdown::sanitize(&markdown), meta, prompt, partial))
+    Ok((
+        squad_core::export::canonical_markdown(&markdown),
+        meta,
+        prompt,
+        partial,
+    ))
 }
 
 fn render_saved_export(md: &str, kind: ContestKind, meta: &result::ResultMeta) -> String {

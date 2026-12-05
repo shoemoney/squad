@@ -349,12 +349,34 @@ impl Backend {
             Some(key) => request_id(key)?,
             None => EventId::new(),
         };
-        if let Some(max_usd) = args.max_usd {
+        if let Some(max_usd) = &args.max_usd {
             if args.confirm {
-                return Err(BackendError::new(
+                let mut error = BackendError::new(
                     ErrorCode::INVALID_COMMAND,
-                    "Review the returned receipt before confirming.",
-                ));
+                    "Retry without confirm to get the exact quote and receipt.",
+                );
+                error.recovery = Some(RecoveryDecision {
+                    options: vec![
+                        RecoveryOption {
+                            entry_tokens: None,
+                            key: "r".into(),
+                            label: "Retry without confirm (recommended)".into(),
+                            selected: true,
+                            action: RecoveryAction::Edit,
+                            draft: None,
+                        },
+                        RecoveryOption {
+                            entry_tokens: None,
+                            key: "Esc".into(),
+                            label: "Cancel".into(),
+                            selected: false,
+                            action: RecoveryAction::Cancel,
+                            draft: None,
+                        },
+                    ],
+                    details: json!({"retryWithout":["confirm"]}),
+                });
+                return Err(error);
             }
             let ceiling = tournament_ceiling_micros(max_usd)?;
             let slot = self.room_without_ping().await?;
@@ -738,15 +760,50 @@ fn room_command(
     Ok(raw)
 }
 
-fn tournament_ceiling_micros(usd: f64) -> Result<u64, BackendError> {
-    let micros = (usd * 1_000_000.0).floor();
-    if !micros.is_finite() || micros < 0.0 || micros >= i64::MAX as f64 {
-        return Err(BackendError::new(
-            ErrorCode::INVALID_COMMAND,
-            "max_usd must be finite, nonnegative and within the supported range.",
-        ));
+fn tournament_ceiling_micros(usd: &str) -> Result<u64, BackendError> {
+    fn parse_micros(text: &str) -> Option<u64> {
+        if text.starts_with('-') {
+            return None;
+        }
+        let (mantissa, exponent) = text.split_once(['e', 'E']).unwrap_or((text, "0"));
+        let exponent = exponent.parse::<i64>().ok()?;
+        let (whole, fraction) = mantissa.split_once('.').unwrap_or((mantissa, ""));
+        if whole.is_empty()
+            || !whole
+                .bytes()
+                .chain(fraction.bytes())
+                .all(|byte| byte.is_ascii_digit())
+        {
+            return None;
+        }
+        let digits = format!("{whole}{fraction}");
+        let unpadded = digits.trim_start_matches('0');
+        if unpadded.is_empty() {
+            return Some(0);
+        }
+        let places = exponent
+            .saturating_add(6)
+            .saturating_sub(fraction.len() as i64);
+        let len = (unpadded.len() as i64).saturating_add(places);
+        match len {
+            ..=0 => Some(0),
+            1..=19 => {
+                let len = len as usize;
+                let mut micros = unpadded[..len.min(unpadded.len())].parse::<u64>().ok()?;
+                for _ in unpadded.len()..len {
+                    micros = micros.checked_mul(10)?;
+                }
+                (micros <= i64::MAX as u64).then_some(micros)
+            }
+            _ => None,
+        }
     }
-    Ok(micros as u64)
+    parse_micros(usd).ok_or_else(|| {
+        BackendError::new(
+            ErrorCode::INVALID_COMMAND,
+            "max_usd must be nonnegative and within the supported range.",
+        )
+    })
 }
 
 fn start_request(
@@ -1133,6 +1190,22 @@ mod command_tests {
         let encoded = serde_json::to_string(&output).unwrap();
         assert!(!encoded.contains("private result must never be returned as fallback"));
         assert!(encoded.contains("Cannot encode redacted result"));
+    }
+
+    #[test]
+    fn decimal_tournament_ceiling_preserves_exact_micros_and_floors_fractions() {
+        for (input, expected) in [
+            ("0.000249", 249),
+            ("0.00024999999999999999999", 249),
+            ("2.49e-4", 249),
+            ("1e-1000", 0),
+            ("9223372036854.775807", i64::MAX as u64),
+        ] {
+            assert_eq!(tournament_ceiling_micros(input).unwrap(), expected);
+        }
+        for input in ["-0.1", "9223372036854.775808", "1e1000"] {
+            assert!(tournament_ceiling_micros(input).is_err());
+        }
     }
 
     #[test]
