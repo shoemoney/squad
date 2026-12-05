@@ -2,7 +2,8 @@
 use rusqlite::{Connection, TransactionBehavior};
 pub const INITIAL: &str = include_str!("../migrations/0001_initial.sql");
 /// Newest schema version this build writes.
-const CURRENT_VERSION: i64 = 27;
+pub const CURRENT_VERSION: i64 = 28;
+include!(concat!(env!("OUT_DIR"), "/migrations.rs"));
 /// How long a statement waits for another connection's write lock.
 const BUSY_TIMEOUT: std::time::Duration = std::time::Duration::from_secs(5);
 /// Apply the shared durability and integrity settings to one connection.
@@ -13,27 +14,93 @@ pub fn configure(connection: &Connection) -> rusqlite::Result<()> {
 }
 /// Apply the initial schema atomically, once. Foreign keys remain enabled.
 pub fn migrate(connection: &mut Connection) -> rusqlite::Result<()> {
+    migrate_with_notice(connection)?;
+    if let Some(notice) = crate::upgrade_notice::pending_upgrade_notice(connection)? {
+        show_upgrade_notice(&notice.text);
+    }
+    Ok(())
+}
+/// Completed upgrade disclosure for callers that present their own first screen.
+#[derive(Clone, Debug)]
+pub struct UpgradeNotice {
+    pub recovery_copy: std::path::PathBuf,
+    pub text: String,
+}
+pub fn migrate_with_notice(connection: &mut Connection) -> rusqlite::Result<Option<UpgradeNotice>> {
+    let fresh = migrate_with(
+        connection,
+        CURRENT_VERSION,
+        NUMBERED_MIGRATIONS,
+        &mut |_, _| Ok(()),
+    )?;
+    // Legacy callers receive replay too. New callers use the pending reader,
+    // whose optional path also represents a missing/unavailable recovery image.
+    if let Some(pending) = crate::upgrade_notice::pending_upgrade_notice(connection)? {
+        return Ok(pending.recovery_copy.map(|recovery_copy| UpgradeNotice {
+            recovery_copy,
+            text: pending.text,
+        }));
+    }
+    Ok(fresh)
+}
+pub fn show_upgrade_notice(notice: &str) {
+    use std::io::Write;
+    let _ = writeln!(std::io::stderr().lock(), "{notice}");
+}
+/// Keep these numbered instructions identical in the release documentation.
+pub const ROLLBACK_STEPS: &str = "1. Close every Squad process, including MCP servers.\n2. Keep the full upgraded data directory unchanged for later results and billing reconciliation; copy it to a separate data directory for rollback.\n3. In that separate copy, move this session's squad.db and any squad.db-wal, squad.db-shm and squad.db-journal files into a safety folder.\n4. Copy the recovery file named above to that session's squad.db, preserving mode 0600 and keeping the original recovery file. Never lower user_version.\n5. Reopen the separate data root with a compatible older build: squad --data-dir /absolute/path/to/rollback-data -r <session-id>. Version 26 copies support the beta; version 27 copies require a version-27-compatible build. Changes after the snapshot are absent from the restored session.";
+
+fn migration_sql<'a>(version: i64, catalog: &[(i64, &'a str)]) -> rusqlite::Result<&'a str> {
+    catalog
+        .iter()
+        .find(|(number, _)| *number == version)
+        .map(|(_, sql)| *sql)
+        .ok_or_else(|| {
+            rusqlite::Error::InvalidParameterName(format!("squad-missing-migration-{version}"))
+        })
+}
+fn migrate_with(
+    connection: &mut Connection,
+    target: i64,
+    catalog: &[(i64, &str)],
+    checkpoint: &mut impl FnMut(&str, i64) -> rusqlite::Result<()>,
+) -> rusqlite::Result<Option<UpgradeNotice>> {
+    let existing: i64 = connection.query_row("PRAGMA user_version", [], |row| row.get(0))?;
+    if existing > target {
+        return Err(rusqlite::Error::InvalidParameterName(
+            "squad-newer-schema".into(),
+        ));
+    }
     configure(connection)?;
     connection.pragma_update(None, "foreign_keys", false)?;
     let result = (|| {
-        // Take the write lock before the first read. SQLite skips the busy
-        // handler when a read transaction upgrades to a write, so a deferred
-        // transaction fails at once with SQLITE_BUSY while another connection
-        // (the room writer) is mid-commit.
+        // Reserve the writer before reading the version or making a recovery
+        // image. No DDL, view removal, seed or version update precedes the copy.
         let tx = connection.transaction_with_behavior(TransactionBehavior::Immediate)?;
         let version: i64 = tx.query_row("PRAGMA user_version", [], |r| r.get(0))?;
         if version == 21 && !tx.query_row("SELECT EXISTS(SELECT 1 FROM sqlite_schema WHERE name='room_questions' AND type='table')",[],|r|r.get::<_,bool>(0))? {
             return Err(rusqlite::Error::InvalidParameterName("squad-development-schema".into()));
         }
-        if version > CURRENT_VERSION {
+        if version > target {
             return Err(rusqlite::Error::InvalidParameterName(
                 "squad-newer-schema".into(),
             ));
         }
+        if version < 0 {
+            return Err(rusqlite::Error::InvalidQuery);
+        }
+        let recovery = if version > 0 && version < target {
+            crate::migration_recovery::create(&tx, version, target, &mut |stage| {
+                checkpoint(stage, target)
+            })
+            .map_err(|_| crate::migration_recovery::failure())?
+        } else {
+            None
+        };
         // Historical SQL rebuilds replace `work`, which also drops local
         // indexes and triggers. Keep their definitions in the same transaction;
         // migrations own any object they recreate under the same name.
-        let dependents = if version < CURRENT_VERSION {
+        let dependents = if version < target {
             let mut statement = tx.prepare("SELECT type,name,sql FROM sqlite_schema WHERE (tbl_name='work' AND type IN ('index','trigger') OR type='view' OR type='trigger' AND tbl_name IN (SELECT name FROM sqlite_schema WHERE type='view')) AND sql IS NOT NULL ORDER BY CASE WHEN type='view' THEN 0 ELSE 1 END,type,name")?;
             statement
                 .query_map([], |row| {
@@ -52,110 +119,29 @@ pub fn migrate(connection: &mut Connection) -> rusqlite::Result<()> {
                 tx.execute_batch(&format!("DROP VIEW \"{}\";", name.replace('"', "\"\"")))?;
             }
         }
-        if version == 0 {
-            tx.execute_batch(INITIAL)?;
-        }
-        if version < 2 {
-            tx.execute_batch(include_str!("../migrations/0002_tournament.sql"))?;
-        }
-        if version < 3 {
-            tx.execute_batch(include_str!("../migrations/0003_census.sql"))?;
-        }
-        if version < 4 {
-            tx.execute_batch(include_str!("../migrations/0004_crosscheck.sql"))?;
-        }
-        if version < 5 {
-            tx.execute_batch(include_str!("../migrations/0005_survey.sql"))?;
-        }
-        if version < 6 {
-            tx.execute_batch(include_str!("../migrations/0006_grill.sql"))?;
-        }
-        if version < 7 {
-            tx.execute_batch(include_str!("../migrations/0007_probe.sql"))?;
-        }
-        if version < 8 {
-            tx.execute_batch(include_str!("../migrations/0008_alias_cache.sql"))?;
-        }
-        if version < 9 {
-            tx.execute_batch(include_str!("../migrations/0009_new_modes.sql"))?;
-        }
-        if version < 10 {
-            tx.execute_batch(include_str!("../migrations/0010_forge.sql"))?;
-        }
-        if version < 11 {
-            tx.execute_batch(include_str!("../migrations/0011_forecast.sql"))?;
-        }
-        if version < 12 {
-            tx.execute_batch(include_str!("../migrations/0012_decide.sql"))?;
-        }
-        if version < 13 {
-            tx.execute_batch(include_str!("../migrations/0013_negotiate.sql"))?;
-        }
-        if version < 14 {
-            tx.execute_batch(include_str!("../migrations/0014_blow_it_up.sql"))?;
-        }
-        if version < 15 {
-            tx.execute_batch(include_str!("../migrations/0015_readback.sql"))?;
-        }
-        if version < 16 {
-            tx.execute_batch(include_str!("../migrations/0016_debug.sql"))?;
-        }
-        if version < 17 {
-            tx.execute_batch(include_str!("../migrations/0017_trace.sql"))?;
-        }
-        if version < 18 {
-            tx.execute_batch(include_str!("../migrations/0018_rank.sql"))?;
-        }
-        if version < 19 {
-            tx.execute_batch(include_str!("../migrations/0019_tune.sql"))?;
-        }
-        if version < 20 {
-            tx.execute_batch(include_str!("../migrations/0020_bass_ackwards_prd.sql"))?;
-        }
-        if version < 21 {
-            tx.execute_batch(include_str!("../migrations/0021_room_questions.sql"))?;
-        }
-        if version < 22 {
-            tx.execute_batch(include_str!("../migrations/0022_tournament_peers.sql"))?;
-        }
-        if version < 23 {
-            tx.execute_batch(include_str!("../migrations/0023_review_constraints.sql"))?;
-        }
-        if version < 24 {
-            migrate_followup_contexts(&tx)?;
-        }
-        if version < 25 {
-            // Both v0.8 feature branches wrote v24: detect the Nancy layout,
-            // then preserve the other branch's contexts and local work objects.
-            let nancy: bool = tx.query_row(
-                "SELECT EXISTS(SELECT 1 FROM sqlite_schema WHERE type='table' AND name='negative_nancy_runs')", [], |r| r.get(0),
-            )?;
-            if nancy {
-                migrate_followup_contexts(&tx)?;
-            } else {
-                let mut statement = tx.prepare("SELECT type,name,sql FROM sqlite_schema WHERE tbl_name='work' AND type IN ('index','trigger') AND sql IS NOT NULL ORDER BY type,name")?;
-                let dependents = statement
-                    .query_map([], |r| {
-                        Ok((
-                            r.get::<_, String>(0)?,
-                            r.get::<_, String>(1)?,
-                            r.get::<_, String>(2)?,
-                        ))
-                    })?
-                    .collect::<rusqlite::Result<Vec<_>>>()?;
-                drop(statement);
-                tx.execute_batch(include_str!("../migrations/0025_negative_nancy.sql"))?;
-                for (kind, name, sql) in dependents {
-                    tx.execute_batch(&format!(
-                        "DROP {kind} IF EXISTS \"{}\";",
-                        name.replace('"', "\"\"")
-                    ))?;
-                    tx.execute_batch(&sql)?;
+        // SQL files are discovered and embedded at build time. Historical
+        // Rust migrations retain their adapters; future numbered SQL is generic.
+        for next in version + 1..=target {
+            checkpoint("before_migration", next)?;
+            match next {
+                24 => migrate_followup_contexts(&tx)?,
+                25 => migrate_negative_nancy(&tx, catalog)?,
+                28 => {
+                    // SQLite cannot conditionally ADD COLUMN. Keep this narrow
+                    // replay adapter inside the versioned upgrade transaction.
+                    let settled: bool = tx.query_row(
+                        "SELECT EXISTS(SELECT 1 FROM pragma_table_info('attempts') WHERE name='settled_cost_micros')",
+                        [],
+                        |row| row.get(0),
+                    )?;
+                    if !settled {
+                        tx.execute_batch("ALTER TABLE attempts ADD COLUMN settled_cost_micros INTEGER CHECK (settled_cost_micros >= 0);")?;
+                    }
+                    tx.execute_batch(migration_sql(next, catalog)?)?;
                 }
+                _ => tx.execute_batch(migration_sql(next, catalog)?)?,
             }
-        }
-        if version < 26 {
-            tx.execute_batch(include_str!("../migrations/0026_judge_replacements.sql"))?;
+            checkpoint("after_migration", next)?;
         }
         for (_, name, sql) in dependents {
             let exists: bool = tx.query_row(
@@ -175,16 +161,60 @@ pub fn migrate(connection: &mut Connection) -> rusqlite::Result<()> {
         if invalid {
             return Err(rusqlite::Error::InvalidQuery);
         }
-        if version < 27 {
-            tx.execute_batch(include_str!("../migrations/0027_session_lifecycle.sql"))?;
+        if version != target {
+            tx.pragma_update(None, "user_version", target)?;
         }
-        if version != CURRENT_VERSION {
-            tx.pragma_update(None, "user_version", CURRENT_VERSION)?;
+        // The numbered migration owns the table. Missing DDL fails closed:
+        // never commit an upgrade whose disclosure cannot be replayed.
+        if target >= 28
+            && let Some(path) = &recovery
+        {
+            crate::upgrade_notice::record(&tx, version, target, path)?;
+            checkpoint("notice_recorded", target)?;
         }
-        tx.commit()
+        checkpoint("before_commit", target)?;
+        tx.commit()?;
+        checkpoint("committed", target)?;
+        Ok(recovery.map(|path| UpgradeNotice { text: format!(
+            "Session upgraded from saved-data version {version} to {target}. Recovery copy: {:?}.\n{ROLLBACK_STEPS}", path.as_os_str()
+        ), recovery_copy: path }))
     })();
     connection.pragma_update(None, "foreign_keys", true)?;
     result
+}
+fn migrate_negative_nancy(
+    tx: &rusqlite::Transaction<'_>,
+    catalog: &[(i64, &str)],
+) -> rusqlite::Result<()> {
+    // Both v0.8 feature branches wrote v24: detect the Nancy layout,
+    // then preserve the other branch's contexts and local work objects.
+    let nancy: bool = tx.query_row(
+                "SELECT EXISTS(SELECT 1 FROM sqlite_schema WHERE type='table' AND name='negative_nancy_runs')", [], |r| r.get(0),
+            )?;
+    if nancy {
+        migrate_followup_contexts(tx)?;
+    } else {
+        let mut statement = tx.prepare("SELECT type,name,sql FROM sqlite_schema WHERE tbl_name='work' AND type IN ('index','trigger') AND sql IS NOT NULL ORDER BY type,name")?;
+        let dependents = statement
+            .query_map([], |r| {
+                Ok((
+                    r.get::<_, String>(0)?,
+                    r.get::<_, String>(1)?,
+                    r.get::<_, String>(2)?,
+                ))
+            })?
+            .collect::<rusqlite::Result<Vec<_>>>()?;
+        drop(statement);
+        tx.execute_batch(migration_sql(25, catalog)?)?;
+        for (kind, name, sql) in dependents {
+            tx.execute_batch(&format!(
+                "DROP {kind} IF EXISTS \"{}\";",
+                name.replace('"', "\"\"")
+            ))?;
+            tx.execute_batch(&sql)?;
+        }
+    }
+    Ok(())
 }
 
 /// Validate a mode-specific reference against the shared contest table.
@@ -236,3 +266,7 @@ fn migrate_followup_contexts(tx: &rusqlite::Transaction<'_>) -> rusqlite::Result
     }
     tx.execute_batch("PRAGMA legacy_alter_table=OFF;")
 }
+
+#[cfg(test)]
+#[path = "schema_recovery_tests.rs"]
+pub(crate) mod recovery_tests;

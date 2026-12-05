@@ -521,7 +521,7 @@ impl App {
                 let mut file = options.open(&temp)?;
                 file.write_all(&serde_json::to_vec_pretty(&manifest)?)?;
                 file.sync_all()?;
-                std::fs::rename(&temp, path)?;
+                squad_store::document::replace_synced(&temp, path)?;
                 Ok(())
             })();
             if result.is_err() {

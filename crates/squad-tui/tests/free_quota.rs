@@ -8,8 +8,9 @@ use std::time::Duration;
 
 fn app(reset: i64) -> App {
     let mut app = App::new(TerminalCaps::resolve(|_| None, false, (100, 24).into()).unwrap());
-    let raw = serde_json::json!({"error":{"code":429,"message":"Rate limit exceeded: free-models-per-day-high-balance.","metadata":{"limit_source":"openrouter_free_tier_daily","headers":{"X-RateLimit-Remaining":"0","X-RateLimit-Reset":reset.to_string()}}}}).to_string();
-    let event: CommittedEnvelope = serde_json::from_value(serde_json::json!({"version":1,"id":EventId::new(),"roomId":"main","correlationId":EventId::new(),"sender":"system","recipients":["me"],"createdAt":"2026-12-03T00:00:00Z","seq":"1","acceptedAt":"2026-12-03T00:00:00Z","commitIndex":0,"commitSize":1,"kind":"work.state","payload":{"workId":WorkId::new(),"triggerEventId":EventId::new(),"target":"alpha","contextId":"member:alpha","attempt":1,"status":"failed","error":{"code":"RATE_LIMITED","text":"Account quota exhausted","retryable":false,"providerStatus":429,"providerMessage":raw}}})).unwrap();
+    let received = squad_protocol::free_quota::now();
+    let raw = serde_json::json!({"error":{"code":429,"message":"Rate limit exceeded: free-models-per-day-high-balance.","metadata":{"quota_received_ms":received.timestamp_millis(),"limit_source":"openrouter_free_tier_daily","headers":{"X-RateLimit-Remaining":"0","X-RateLimit-Reset":reset.to_string()}}}}).to_string();
+    let event: CommittedEnvelope = serde_json::from_value(serde_json::json!({"version":1,"id":EventId::new(),"roomId":"main","correlationId":EventId::new(),"sender":"system","recipients":["me"],"createdAt":received,"seq":"1","acceptedAt":received,"commitIndex":0,"commitSize":1,"kind":"work.state","payload":{"workId":WorkId::new(),"triggerEventId":EventId::new(),"target":"alpha","contextId":"member:alpha","attempt":1,"status":"failed","error":{"code":"RATE_LIMITED","text":"Account quota exhausted","retryable":false,"providerStatus":429,"providerMessage":raw}}})).unwrap();
     app.session.snapshot.events.push(event);
     app
 }
@@ -21,7 +22,7 @@ fn key(app: &mut App, code: KeyCode) {
 }
 #[test]
 fn quota_screen_defaults_to_durable_wait_and_paid_starts_with_a_quote() {
-    let mut a = app(4102444800000);
+    let mut a = app(squad_protocol::free_quota::now().timestamp_millis() + 3_600_000);
     let mut terminal = Terminal::new(TestBackend::new(100, 24)).unwrap();
     terminal
         .draw(|f| squad_tui::ui::render(&mut a, f, Duration::ZERO))
@@ -41,7 +42,7 @@ fn quota_screen_defaults_to_durable_wait_and_paid_starts_with_a_quote() {
         Some(Request::FreeQuotaPaid { quote_id: None, .. })
     ));
     assert!(!a.quit);
-    let mut waiting = app(4102444800000);
+    let mut waiting = app(squad_protocol::free_quota::now().timestamp_millis() + 3_600_000);
     key(&mut waiting, KeyCode::Enter);
     assert!(waiting.quit);
     assert!(waiting.pending.is_none());
@@ -52,7 +53,7 @@ fn quota_screen_defaults_to_durable_wait_and_paid_starts_with_a_quote() {
 
 #[test]
 fn paid_quote_and_a_spending_refusal_are_both_visible() {
-    let mut a = app(4102444800000);
+    let mut a = app(squad_protocol::free_quota::now().timestamp_millis() + 3_600_000);
     let mut quoted = a.session.snapshot.events[0].clone();
     quoted.base.id = EventId::new();
     quoted.commit.seq = Cursor::new(2).unwrap();
@@ -86,4 +87,37 @@ fn paid_quote_and_a_spending_refusal_are_both_visible() {
     assert!(
         matches!(a.pending,Some(Request::FreeQuotaPaid { quote_id:Some(id),.. }) if id == quote_id)
     );
+}
+
+#[test]
+fn legacy_quota_replay_uses_its_saved_local_receipt() {
+    let now = squad_protocol::free_quota::now();
+    let reset = now.timestamp_millis() + 6 * 3_600_000;
+    let mut original = app(reset);
+    let event = &mut original.session.snapshot.events[0];
+    event.commit.accepted_at = now - Duration::from_secs(18 * 3_600);
+    let EnvelopePayload::WorkState(work) = &mut event.content else {
+        unreachable!()
+    };
+    let error = work.error.as_mut().unwrap();
+    let mut raw: serde_json::Value =
+        serde_json::from_str(error.provider_message.as_deref().unwrap()).unwrap();
+    raw["error"]["metadata"]
+        .as_object_mut()
+        .unwrap()
+        .remove("quota_received_ms");
+    error.provider_message = Some(raw.to_string());
+    let receipt = event.commit.accepted_at;
+    let expected = DateTime::from_timestamp_millis(reset);
+    assert_eq!(squad_tui::free_quota::reset(&original), expected);
+    let saved = serde_json::to_string(&original.session.snapshot.events).unwrap();
+    let mut reopened = app(1);
+    reopened.session.snapshot.events = serde_json::from_str(&saved).unwrap();
+    assert_eq!(
+        reopened.session.snapshot.events[0].commit.accepted_at,
+        receipt
+    );
+    assert_eq!(squad_tui::free_quota::reset(&reopened), expected);
+    // The old year-2100 fixture was implausible, independently of replay fixes.
+    assert!(squad_tui::free_quota::reset(&app(4_102_444_800_000)).is_none());
 }

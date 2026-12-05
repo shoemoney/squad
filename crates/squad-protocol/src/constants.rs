@@ -105,6 +105,10 @@ pub const TOURNAMENT_JUDGE_DEADLINE_MS: u64 = 120_000;
 
 /// Ordinary reply attempts including one automatic retry.
 pub const REPLY_ATTEMPTS: u8 = 2;
+/// The pre-3abd79123 client used `rate_retries < 3` in
+/// `crates/squad-agents/src/openrouter.rs:1264`: one send plus three retries.
+/// Known zero-cost rate rejections use this wire bound, not REPLY_ATTEMPTS.
+pub const MAX_RATE_LIMIT_SENDS: u32 = 4;
 
 /// Debate turn attempts; orchestrator owns the second.
 pub const DEBATE_TURN_ATTEMPTS: u8 = 2;
@@ -160,6 +164,9 @@ pub const MAX_DEBATE_SOLUTIONS: usize = 2;
 
 /// Default single daily spending cap in USD.
 pub const DEFAULT_DAILY_MAX_USD: f64 = 150.0;
+
+/// Default confirmation threshold for a complete ordinary quote ($2).
+pub const DEFAULT_ORDINARY_CONFIRMATION_MICROS: u64 = 2_000_000;
 
 /// Default debate confirmation threshold in USD.
 pub const DEFAULT_DEBATE_CONFIRM_USD: f64 = 2.0;

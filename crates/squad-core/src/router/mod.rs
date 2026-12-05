@@ -6,6 +6,7 @@ mod budget_recovery;
 pub mod cases;
 pub mod census;
 pub mod clear;
+pub(crate) mod contest_quote;
 pub mod contests;
 pub(crate) mod crosscheck;
 pub mod debates;
@@ -19,10 +20,15 @@ mod free_quota;
 pub(crate) mod fresh;
 pub mod grill;
 pub mod guided_chain;
+pub mod held_cancel;
+mod ordinary_render;
 pub mod picks;
 mod prd_recovery;
 pub mod preflight;
+pub mod prepared_action;
 pub mod probe;
+pub mod quota_limits;
+pub(crate) mod quota_pause;
 pub mod recovery;
 pub mod references;
 pub mod regen;
@@ -31,6 +37,7 @@ mod stage_approval;
 pub mod stop;
 pub mod survey;
 pub mod tournament_jury;
+pub mod tournament_recovery;
 pub mod tournaments;
 pub mod variables;
 pub mod verdict;
@@ -55,7 +62,8 @@ pub struct Router {
     pub(crate) grill_active: bool,
     storage_capacity: u64,
     stage_quotes: stage_approval::Receipts,
-    accounting_day: Option<chrono::NaiveDate>,
+    pub(crate) accounting_day: Option<chrono::NaiveDate>,
+    prepared_question_entry: bool,
 }
 pub fn envelope(
     correlation: EventId,
@@ -136,7 +144,7 @@ fn admission_recovery(code: ErrorCode) -> Option<RecoveryDecision> {
     if !models && !edit {
         return None;
     }
-    Some(RecoveryDecision {
+    let mut recovery = RecoveryDecision {
         options: vec![
             RecoveryOption {
                 entry_tokens: None,
@@ -165,7 +173,25 @@ fn admission_recovery(code: ErrorCode) -> Option<RecoveryDecision> {
             },
         ],
         details: serde_json::Value::Null,
-    })
+    };
+    if code == ErrorCode::COST_UNKNOWN {
+        for option in &mut recovery.options {
+            option.selected = false;
+        }
+        recovery.options[0].key = "2".into();
+        recovery.options.insert(
+            0,
+            RecoveryOption {
+                entry_tokens: None,
+                key: "1".into(),
+                label: "Review a fresh quote".into(),
+                selected: true,
+                action: RecoveryAction::Edit,
+                draft: None,
+            },
+        );
+    }
+    Some(recovery)
 }
 /// Text for a daily-cap refusal that names what was spent, the cap and the
 /// reservation the request would have needed (all in micro-dollars).
@@ -200,7 +226,16 @@ pub fn rejected(id: EventId, err: StoreError) -> RequestResult {
             error: *error,
         };
     }
-    let code = err.domain_code().unwrap_or(ErrorCode::INTERNAL_ERROR);
+    fn code(error: &StoreError) -> ErrorCode {
+        match error {
+            StoreError::Sql(_) | StoreError::Unavailable => ErrorCode::UNAVAILABLE,
+            StoreError::AtPath(_, inner) => code(inner),
+            StoreError::Domain(code, _) | StoreError::DomainOwned(code, _) => *code,
+            StoreError::Refusal(error) => error.code,
+            StoreError::Json(_) => ErrorCode::INTERNAL_ERROR,
+        }
+    }
+    let code = code(&err);
     RequestResult::Rejected {
         request_id: id,
         error: error(code, err.to_string()),
@@ -247,6 +282,7 @@ impl Router {
             storage_capacity: squad_store::storage::DEFAULT_CAPACITY,
             stage_quotes: Default::default(),
             accounting_day: None,
+            prepared_question_entry: true,
         })
     }
     /// Inject a calendar day for deterministic accounting integration tests.
@@ -276,6 +312,16 @@ impl Router {
         request: Request,
         owner: Option<ExecutorKey>,
     ) -> Result<CommitOutcome> {
+        self.process_with_admission(request, owner, None, None)
+    }
+
+    pub(crate) fn process_with_admission(
+        &mut self,
+        request: Request,
+        owner: Option<ExecutorKey>,
+        options: Option<crate::room::QuestionAdmissionOptions>,
+        contest_approval: Option<contest_quote::ContestApproval>,
+    ) -> Result<CommitOutcome> {
         let grill_tick = self.grill_active
             && matches!(
                 &request,
@@ -300,7 +346,7 @@ impl Router {
             | Request::FollowupQuote { source, .. } => Some(source.clone()),
             _ => None,
         };
-        let mut outcome = match self.process_request(request, owner) {
+        let mut outcome = match self.process_request(request, owner, options, contest_approval) {
             Ok(outcome) => outcome,
             Err(error) if followup.is_some() && error.domain_code().is_some() => CommitOutcome {
                 result: rejected(original_id, error),
@@ -335,6 +381,10 @@ impl Router {
         });
         if let Some(source) = followup
             && let RequestResult::Rejected { error, .. } = &mut outcome.result
+            && !error
+                .recovery
+                .as_ref()
+                .is_some_and(|r| r.details["tournamentRecovery"].as_bool() == Some(true))
         {
             let original = source.clone();
             let roster = self.roster.clone();
@@ -565,6 +615,8 @@ impl Router {
         &mut self,
         request: Request,
         owner: Option<ExecutorKey>,
+        options: Option<crate::room::QuestionAdmissionOptions>,
+        contest_approval: Option<contest_quote::ContestApproval>,
     ) -> Result<CommitOutcome> {
         let trace_id = request_id(&request);
         tracing::debug!(request_id=%trace_id,"Router request received");
@@ -578,6 +630,25 @@ impl Router {
         }
         if matches!(request, Request::Internal(_)) {
             return Err(authorization::forbidden());
+        }
+        if self.prepared_question_entry
+            && let Some(config) = self.engine_config.as_ref()
+            && let Some(outcome) = questions::prepared::process(
+                &self.store,
+                config,
+                &request,
+                self.daily_max,
+                self.storage_capacity,
+                options,
+            )?
+        {
+            return Ok(outcome);
+        }
+        if options.is_some() {
+            return Err(StoreError::Domain(
+                ErrorCode::NOT_READY,
+                "Exact question admission is unavailable for this action. [r] Review a supported ordinary question (recommended); [Esc] cancel.",
+            ));
         }
         if matches!(
             request,
@@ -619,6 +690,7 @@ impl Router {
             let outcome = self.store.commit(id, "me".into(), squad_store::commit::digest(&request)?, move |tx, group| {
                 if limit <= current { return Err(StoreError::Domain(ErrorCode::INVALID_COMMAND,"Choose a higher daily limit, or go back")); }
                 let day = group.accepted_at.with_timezone(&chrono::Local).format("%Y-%m-%d").to_string();
+                squad_store::accounting::approve_daily_limit(tx, &day, limit)?;
                 group.push(tx, envelope(id, Actor::System, vec![Recipient::Me], EnvelopePayload::SystemNotice(SystemNotice { code: Text::new(format!("DAILY_LIMIT_OVERRIDE:{day}:{limit}")).map_err(|_|StoreError::Unavailable)?, text: Text::new(format!("Today's limit is now {}. Choose the step again to continue, or go back.", human_money::micros(limit, Rounding::Up))).map_err(|_|StoreError::Unavailable)?, work_id:None, debate_id:None, case_id:None, contest_id:None })))?;
                 group.push(tx, envelope(id, Actor::System, vec![Recipient::Me], EnvelopePayload::BudgetState(squad_store::accounting::budget(tx, &day, limit)?)))?;
                 Ok(group.accepted(id))
@@ -699,7 +771,10 @@ impl Router {
             });
         }
         let id = request_id(&request);
-        let digest = squad_store::commit::digest(&request)?;
+        let digest = match &contest_approval {
+            Some(approval) => squad_store::commit::digest(&(&request, approval.view.receipt_id))?,
+            None => squad_store::commit::digest(&request)?,
+        };
         let approval = if let Request::FollowupApprove {
             quote_request_id,
             fingerprint,
@@ -745,10 +820,17 @@ impl Router {
         let config = self.engine_config.clone();
         let max = self.daily_max;
         let threshold = admission_threshold;
+        let recovery_threshold = self.confirmation_threshold;
         let survey_config = self.engine_config.clone();
         let survey_max = self.daily_max;
         let survey_threshold = admission_threshold;
         let outcome=self.store.commit(id,"me".into(),digest,move |tx,group| {
+            if let Some(approval) = &contest_approval {
+                if approval.request() != &request {
+                    return Err(StoreError::Domain(ErrorCode::INVALID_COMMAND, "Use the exact contest quote. [r] Request a new quote (recommended); [Esc] Cancel."));
+                }
+                approval.validate(tx, group, engine_config.as_ref())?;
+            }
             if generates && let Some((code,text))=storage_refusal(squad_store::storage::ensure_capacity(tx,storage_capacity)) {
                 return Ok(RequestResult::Rejected {request_id:id,error:error(code,text)});
             }
@@ -761,6 +843,7 @@ impl Router {
             let mut approval_context = None;
             let (request,fresh,stored_reference) = match request {
                 Request::FollowupStart {request_id,source} => {
+                    if let Some(result)=tournament_recovery::submit_followup(tx,group,request_id,&source,max,recovery_threshold)? { return Ok(result); }
                     let source=followups::normalize_prd_source(tx,source,&roster)?;
                     bindings=prd_recovery::bindings_for_source(tx,&source,&bindings,&roster)?;
                     let resolved=followups::resolve(tx,request_id,source.clone(),&roster,&bindings)?;
@@ -788,11 +871,14 @@ impl Router {
                         return Err(StoreError::Domain(ErrorCode::INVALID_COMMAND,"Grill needs 2 or more distinct roster members, 1 to 10 rounds and a nonempty plan"));
                     }
                     let setup=GrillSetup {contest_id:ContestId::new(),leader:participants[0].clone(),grillers:participants[1..].to_vec(),source_message_id:input.message_id,initial_plan:plan,focus,total_rounds:u32::from(rounds)};
-                    return grill::prepare(tx,group,id,input,setup,&bindings,max,threshold,false,engine_config.as_ref().ok_or(StoreError::Unavailable)?,false);
+                    let result = grill::prepare(tx,group,id,input,setup,&bindings,max,threshold,false,engine_config.as_ref().ok_or(StoreError::Unavailable)?,false)?;
+                    return if let Some(approval) = &contest_approval {
+                        approval.finish(tx, group, id, result, max)
+                    } else { Ok(result) };
                 }
-                Request::QuestionStart {input,parsed,preconfirmed} => {
-                    questions::prepare(tx,group,id,input,parsed,preconfirmed,&roster,&bindings,
-                        engine_config.as_ref().ok_or(StoreError::Unavailable)?,max,threshold)?;
+                Request::QuestionStart {input,parsed,..} => {
+                    questions::prepare(tx,group,id,input,parsed,false,&roster,&bindings,
+                        engine_config.as_ref().ok_or(StoreError::Unavailable)?,max)?;
                 }
                 Request::QuestionConfirm {run_id,confirm,..} => {
                     questions::resolve(tx,group,id,run_id,confirm,&roster,&bindings)?;
@@ -809,7 +895,8 @@ impl Router {
                     }
                     human::answer(tx,group,request_id,contest_id,expected_state_version,text)?; return Ok(group.accepted(request_id))
                 },
-                Request::UserMessage {input,parsed,preconfirmed}=> {
+                Request::UserMessage {input,parsed,..}=> {
+                    // The public compatibility flag carries no authority.
                     let meta=parser::SubmissionMeta {quote:input.quote.clone().unwrap_or_default(),reply_to:input.reply_to.clone().unwrap_or_default()};
                     let ctx=snapshot(tx,roster.clone())?;
                     let authoritative=if stored_reference { parsed.clone() } else { match parse(input.text.as_str(),&meta,&ctx) {Ok(parsed)=>parsed,Err(e)=>return Ok(RequestResult::Rejected {request_id:id,error:error(e.code,e.message)})} };
@@ -824,16 +911,22 @@ impl Router {
                         }
                     }
                     if let Some(kind)=new_mode_parsed_kind(&parsed) {
-                        let result=preflight::prepare_new_mode(kind,tx,group,id,&input,&parsed,&NewModeAdmission{bindings:&bindings,config:engine_config.as_ref(),daily_max:max,confirmation_threshold:threshold,preconfirmed})?;
+                        let result=preflight::prepare_new_mode(kind,tx,group,id,&input,&parsed,&NewModeAdmission{bindings:&bindings,config:engine_config.as_ref(),daily_max:max,confirmation_threshold:threshold,preconfirmed:false})?;
+                        if let Some(approval) = &contest_approval {
+                            return approval.finish(tx, group, id, result, max);
+                        }
                         return stage_approval::finish(tx,group,id,result,approval_context.as_ref(),&approval,stored_reference,max);
                     }
-                    if matches!(parsed,ParsedInput::Survey {..}) {return survey::admit(tx,group,id,input,parsed,&bindings,survey_max,survey_threshold,preconfirmed,survey_config.as_ref());}
+                    if matches!(parsed,ParsedInput::Survey {..}) {return survey::admit(tx,group,id,input,parsed,&bindings,survey_max,survey_threshold,false,survey_config.as_ref());}
                     if matches!(parsed,ParsedInput::QuestionFirst {..}) {picks::collect(tx,group,id,input,parsed,&bindings,fresh)?;return Ok(group.accepted(id));}
                     if let ParsedInput::Tournament { input: conversation, entrants, prompt } = &parsed {
-                        let result=tournaments::prepare(tx,group,id,input,conversation,entrants,prompt,&bindings,tournament_max,tournament_threshold,tournament_config.as_ref(),preconfirmed,fresh)?;
+                        let result=tournaments::prepare(tx,group,id,input,conversation,entrants,prompt,&bindings,tournament_max,tournament_threshold,tournament_config.as_ref(),false,fresh)?;
+                        if let Some(approval) = &contest_approval {
+                            return approval.finish(tx, group, id, result, max);
+                        }
                         return stage_approval::finish(tx,group,id,result,approval_context.as_ref(),&approval,stored_reference,max);
                     }
-                    if matches!(parsed,ParsedInput::Crosscheck{..}) { return crosscheck::prepare(tx,group,id,input,parsed,&bindings,max,self_threshold,preconfirmed,engine_config.as_ref()); }
+                    if matches!(parsed,ParsedInput::Crosscheck{..}) { return crosscheck::prepare(tx,group,id,input,parsed,&bindings,max,self_threshold,false,engine_config.as_ref()); }
                     if let ParsedInput::Grill {input:conversation,leader,grillers,rounds,focus,plan_selection}=&parsed {
                         variables::apply(tx,group,id,&conversation.variable_updates)?;
                         let source=if let Some(source)=plan_selection{squad_store::events::by_id(tx,*source)?}else{
@@ -842,21 +935,21 @@ impl Router {
                         }.ok_or(StoreError::Domain(ErrorCode::INVALID_REFERENCE,"No plan to grill"))?;
                         let EnvelopePayload::MessageFinal(reply)=source.content else{return Err(authorization::forbidden());};
                         let setup=GrillSetup{contest_id:ContestId::new(),leader:leader.clone(),grillers:grillers.clone(),source_message_id:reply.completed.generation.message_id,initial_plan:reply.content,focus:focus.clone(),total_rounds:u32::from(*rounds)};
-                        return grill::prepare(tx,group,id,input,setup,&bindings,max,threshold,preconfirmed,engine_config.as_ref().ok_or(StoreError::Unavailable)?,false);
+                        return grill::prepare(tx,group,id,input,setup,&bindings,max,threshold,false,engine_config.as_ref().ok_or(StoreError::Unavailable)?,false);
                     }
                     if let ParsedInput::Probe {input:conversation,participants,brief}=&parsed {
                         variables::apply(tx,group,id,&conversation.variable_updates)?;
-                        return probe::prepare(tx,group,id,input,participants.clone(),brief.clone(),&bindings,max,threshold,preconfirmed,engine_config.as_ref());
+                        return probe::prepare(tx,group,id,input,participants.clone(),brief.clone(),&bindings,max,threshold,false,engine_config.as_ref());
                     }
                     if fresh && matches!(parsed,ParsedInput::Debate{..}) { return Err(StoreError::Domain(ErrorCode::INVALID_COMMAND,"Fresh debates require question-first collection")); }
                     if let ParsedInput::Debate {input:conversation,..}=&parsed {
                         variables::apply(tx,group,id,&conversation.variable_updates)?;
-                        let request=Request::UserMessage {input,parsed,preconfirmed};
+                        let request=Request::UserMessage {input,parsed,preconfirmed:false};
                         debates::prepare(tx,group,id,&request,&bindings)?;
                         return Ok(group.accepted(id));
                     }
                     if matches!(parsed,ParsedInput::Census {..}) {
-                        return census::prepare(tx,group,id,input,parsed,preconfirmed,&bindings,config.as_ref().ok_or(StoreError::Domain(ErrorCode::NOT_READY,"Census requires runtime configuration"))?,max,threshold);
+                        return census::prepare(tx,group,id,input,parsed,false,&bindings,config.as_ref().ok_or(StoreError::Domain(ErrorCode::NOT_READY,"Census requires runtime configuration"))?,max,threshold);
                     }
                     if let ParsedInput::Judge {input:conversation,question,..}=&parsed {
                         let binding=bindings.get("judge").ok_or(StoreError::Domain(ErrorCode::CONFIG_INVALID,"Judge binding is unavailable"))?;
@@ -932,6 +1025,13 @@ impl Router {
                     }
                 },
                 Request::FreeQuotaPaid {quote_id,..}=>free_quota::paid(tx, group, id, quote_id, max)?,
+                Request::FreeQuotaPaidFor {quote_id,contest_id,work_id,..}=> {
+                    if contest_id.is_none() && work_id.is_none() {
+                        return Err(StoreError::Domain(ErrorCode::INVALID_REFERENCE, "Select a held job before requesting its paid quote; keep waiting or cancel that job."));
+                    }
+                    free_quota::paid_targeted(tx, group, id, quote_id, contest_id, work_id, max)?;
+                },
+                Request::CancelHeldWork {work_id,marker_seq,..}=>held_cancel::apply(tx, group, id, work_id, marker_seq)?,
                 Request::Retry {work_id,..}=>retry::apply(tx,group,id,work_id)?,
                 Request::Regen {message_id,..}=>regen::apply(tx,group,id,message_id)?,
                 Request::Clear {..}=>clear::apply(tx,group,id,defaults)?,
@@ -956,8 +1056,13 @@ impl Router {
                 let result = self.store.call(move |db| {
                     let tx =
                         db.transaction_with_behavior(rusqlite::TransactionBehavior::Immediate)?;
-                    let grant =
-                        squad_store::leases::claim(&tx, work_id, &owner, chrono::Utc::now(), None)?;
+                    let grant = crate::router::quota_limits::claim(
+                        &tx,
+                        work_id,
+                        &owner,
+                        chrono::Utc::now(),
+                        None,
+                    )?;
                     tx.commit()?;
                     Ok(RequestResult::Internal(
                         grant.map_or(InternalResult::NoWork, InternalResult::Claimed),
@@ -1139,6 +1244,9 @@ impl Router {
                         group.accepted_at,
                     )?;
                     authorization::output(&work, &owner, &output)?;
+                    // Admission may turn an over-bound entry into a forfeit;
+                    // the completed provider call keeps its original usage.
+                    let billed_output = matches!(output, EnvelopePayload::TournamentEntry(_)).then(|| output.clone());
                     if let EnvelopePayload::TournamentEntry(entry) = &mut output {
                         tournaments::bound_entry(tx, &work, entry)?;
                     }
@@ -1189,9 +1297,15 @@ impl Router {
                         }
                         EnvelopePayload::TournamentEntry(entry) => {
                             squad_store::contests::associate(tx,entry.contest_id,ContestKind::Tournament,seq)?;
-                            let DebateTurnOutcome::Completed{content,..}=&entry.outcome else{return Err(authorization::forbidden());};
-                            squad_store::history::project(tx,&squad_store::history::attributed(&event,work.context_id.clone(),"tournament.entry",HistoryRole::Assistant,Some(entry.entrant.to_string()),content.clone())?)?;
-                            squad_store::work::finish(tx,work_id,WorkStatus::Completed,seq)?;
+                            let status = if let DebateTurnOutcome::Completed{content,..}=&entry.outcome {
+                                squad_store::history::project(tx,&squad_store::history::attributed(&event,work.context_id.clone(),"tournament.entry",HistoryRole::Assistant,Some(entry.entrant.to_string()),content.clone())?)?;
+                                WorkStatus::Completed
+                            } else {
+                                // Only the router can create this forfeit:
+                                // producer authorization above required Completed.
+                                WorkStatus::Failed
+                            };
+                            squad_store::work::finish(tx,work_id,status,seq)?;
                         }
                         EnvelopePayload::MessageFinal(reply) => {
                             squad_store::history::project(
@@ -1265,9 +1379,9 @@ impl Router {
                         EnvelopePayload::ProbeExplanation(_) | EnvelopePayload::ProbeCheck(_) | EnvelopePayload::ProbePrediction(_) | EnvelopePayload::ProbeReport(_) => squad_store::probe::accept(tx,&work,&output,seq)?,
                         _ => return Err(authorization::forbidden()),
                     }
-                    let status=if matches!(&output,EnvelopePayload::DebateRoundScore(score) if score.scores.is_none()){WorkStatus::Failed}else{WorkStatus::Completed};
+                    let status=if matches!(&output,EnvelopePayload::DebateRoundScore(score) if score.scores.is_none()) || matches!(&output,EnvelopePayload::TournamentEntry(TournamentEntry{outcome:DebateTurnOutcome::Forfeit{..},..})){WorkStatus::Failed}else{WorkStatus::Completed};
                     group.push(tx,envelope(id,Actor::System,vec![Recipient::Me],EnvelopePayload::WorkState(WorkStateEvent {work_id,trigger_event_id:work.trigger_event_id,target:work.target.clone(),context_id:work.context_id.clone(),attempt,status,error:None,debate_id:work.debate_id,case_id:work.case_id,contest_id:work.contest_id})))?;
-                    let usage=executor::stored_usage(tx,settle_usage(tx,&work,&output)?)?;
+                    let usage=executor::stored_usage(tx,settle_usage(tx,&work,billed_output.as_ref().unwrap_or(&output))?)?;
                     group.push(tx,envelope(id,Actor::System,vec![Recipient::Me],EnvelopePayload::UsageRecord(usage)))?;
                     let day: String = tx.query_row(
                         "SELECT day FROM attempts WHERE work_id=? AND attempt=?",
@@ -1443,6 +1557,21 @@ fn settle_usage(
         response_model: None,
         day,
     };
+    let native: bool = tx.query_row(
+        "SELECT EXISTS(SELECT 1 FROM work WHERE work_id=? AND json_type(scheduling_meta,?)='object')",
+        params![work.work_id.to_string(), format!("$.nativeGenerations.\"{}\"", work.attempt)],
+        |row| row.get(0),
+    )?;
+    if native {
+        let saved = executor::stored_usage(tx, record)?;
+        if saved.outcome != UsageOutcome::Completed {
+            return Err(StoreError::Domain(
+                ErrorCode::INVALID_STATE_TRANSITION,
+                "Native result requires a committed completion",
+            ));
+        }
+        return Ok(saved);
+    }
     squad_store::accounting::reconcile(tx, &record)?;
     Ok(record)
 }
@@ -1490,6 +1619,8 @@ pub fn request_id(request: &Request) -> EventId {
             .parse()
             .expect("same UUID version"),
         Request::FreeQuotaPaid { request_id, .. }
+        | Request::FreeQuotaPaidFor { request_id, .. }
+        | Request::CancelHeldWork { request_id, .. }
         | Request::RaiseDailyLimit { request_id, .. }
         | Request::FollowupQuote { request_id, .. }
         | Request::FollowupStart { request_id, .. }

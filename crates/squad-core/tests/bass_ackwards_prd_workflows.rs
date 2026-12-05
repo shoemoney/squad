@@ -2,11 +2,17 @@
 mod committed_progress;
 #[path = "../../squad-agents/tests/support/fake_openrouter.rs"]
 mod fake_openrouter;
+#[path = "support/ledger.rs"]
+mod ledger;
+#[path = "support/prd_retained_quota.rs"]
+mod prd_retained_quota;
 use fake_openrouter::*;
+// Preserve mode_recovery's unregistered-test shim in nested support modules.
 use squad_agents::openrouter::OpenRouterClient;
 use squad_core::room::RoomHandle;
 use squad_protocol::*;
 use std::{collections::BTreeMap, time::Duration};
+use tokio as quota_test_runtime;
 use wiremock::{
     Mock, Request as HttpRequest, Respond, ResponseTemplate,
     matchers::{method, path},
@@ -74,32 +80,7 @@ impl Fixture {
         rusqlite::Connection::open(self.config.data_dir.join("squad.db")).unwrap()
     }
     fn assert_ledger(&self) {
-        let mut db = self.db();
-        let tx = db.transaction().unwrap();
-        let (spent,reserved,unknown):(i64,i64,i64)=tx.query_row("SELECT COALESCE(SUM(spent_micros),0),COALESCE(SUM(reserved_micros),0),COALESCE(SUM(unknown_calls),0) FROM spend_daily",[],|r|Ok((r.get(0)?,r.get(1)?,r.get(2)?))).unwrap();
-        let actual: i64 = tx
-            .query_row(
-                "SELECT COALESCE(SUM(reported_cost_micros),0) FROM attempts",
-                [],
-                |r| r.get(0),
-            )
-            .unwrap();
-        let held: i64 = tx
-            .query_row(
-                "SELECT COALESCE(SUM(amount_micros),0) FROM reservations",
-                [],
-                |r| r.get(0),
-            )
-            .unwrap();
-        let pending: i64 = tx
-            .query_row(
-                "SELECT COUNT(*) FROM attempts WHERE unresolved=1",
-                [],
-                |r| r.get(0),
-            )
-            .unwrap();
-        assert_eq!((spent, reserved, unknown), (actual, held, pending));
-        assert!(spent >= 0 && reserved >= 0);
+        ledger::assert_ledger(&self.db(), 0);
     }
     async fn wait(&self, check: impl Fn() -> bool) {
         let db = self.db();
@@ -1936,7 +1917,7 @@ async fn captured_task_tracker_merge_replays_offline_through_quality_repair() {
         .store
         .call(move |db| squad_store::bass_ackwards_prd::get(db, contest, "report"))
         .unwrap();
-    assert!(report.markdown.lines().any(|line| line == "Provider-reported cost for this PRD stage at save: $0.0013. Source: reconciled attempt ledger; excludes earlier chain stages. Unresolved receipts: 0."));
+    assert!(report.markdown.lines().any(|line| line == "Accounted cost for this PRD stage at save: $0.0013. Provider-reported: $0.0013. Conservative estimates awaiting receipts: $0.00. Source: settled attempt ledger; excludes earlier chain stages. Unresolved receipts: 0."));
     f.assert_ledger();
 }
 

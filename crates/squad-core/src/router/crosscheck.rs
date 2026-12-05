@@ -295,7 +295,7 @@ pub fn prepare(
                 model_calls: 2 * m + 4 + u32::from(extraction),
             },
             participants,
-            confirmation_required: estimated > threshold,
+            confirmation_required: reserved > threshold,
             warning: None,
             settings: {
                 let mut settings = priced.settings();

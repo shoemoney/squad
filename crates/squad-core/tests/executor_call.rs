@@ -42,7 +42,7 @@ fn both_bare_forms_are_byte_exact_and_use_only_the_frozen_executor() {
     let grant = grant();
     let prompt = "  literal @alice $ROUNDS\ncurly ‘quote’ ";
     let input = "case\n{{nested}} @bob";
-    let request = executor_call(&grant, prompt, input, 16384, false).unwrap();
+    let request = executor_call(&grant, prompt, input, 16384, false, false).unwrap();
     let body = request.body().unwrap();
     assert_eq!(body["model"], "frozen/executor");
     assert_eq!(body["max_tokens"], 1024);
@@ -53,7 +53,7 @@ fn both_bare_forms_are_byte_exact_and_use_only_the_frozen_executor() {
     assert!(body.get("response_format").is_none());
     assert!(body.get("reasoning").is_none());
     let prompt = "prefix\n{{input}}\nSuffix @alice";
-    let body = executor_call(&grant, prompt, input, 16384, false)
+    let body = executor_call(&grant, prompt, input, 16384, false, false)
         .unwrap()
         .body()
         .unwrap();
@@ -61,7 +61,7 @@ fn both_bare_forms_are_byte_exact_and_use_only_the_frozen_executor() {
         body["messages"],
         serde_json::json!([{"role":"user","content":prompt.replacen("{{input}}",input,1)}])
     );
-    assert!(executor_call(&grant, "{{input}} {{input}}", input, 16384, false).is_err());
+    assert!(executor_call(&grant, "{{input}} {{input}}", input, 16384, false, false).is_err());
 }
 #[test]
 fn executor_retries_plain_then_becomes_missing_and_keeps_truncated_text() {
@@ -146,14 +146,14 @@ fn plan_pricing_refuses_a_missing_catalog_price_instead_of_treating_it_as_free()
 #[test]
 fn reasoning_models_get_a_separate_reasoning_allowance_on_top_of_v1_visible_tokens() {
     let grant = grant();
-    let plain = executor_call(&grant, "p", "i", 16384, false)
+    let plain = executor_call(&grant, "p", "i", 16384, false, false)
         .unwrap()
         .body()
         .unwrap();
     assert_eq!(plain["max_tokens"], 1024);
     assert!(plain.get("reasoning").is_none());
     // The grant binds High effort: 8,192 reasoning tokens ride beside 1,024 visible.
-    let reasoning = executor_call(&grant, "p", "i", 16384, true)
+    let reasoning = executor_call(&grant, "p", "i", 16384, true, false)
         .unwrap()
         .body()
         .unwrap();

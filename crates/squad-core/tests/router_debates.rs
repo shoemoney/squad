@@ -1526,6 +1526,13 @@ async fn regeneration_supersedes_atomically_and_retry_has_a_fresh_identity() {
         request_id: EventId::new(),
         message_id: None,
     };
+    let before: serde_json::Value = store.call(|db| {
+        let (status, old, new): (String, String, String) = db.query_row(
+            "SELECT status,scheduling_meta,json_set(scheduling_meta,'$.replacedBy','<fresh-replacement-id>') FROM work WHERE status='completed' AND kind='reply' ORDER BY rowid DESC LIMIT 1",
+            [], |r| Ok((r.get(0)?,r.get(1)?,r.get(2)?)))?;
+        Ok(serde_json::json!({"sql":"UPDATE work SET scheduling_meta=json_set(scheduling_meta,'$.replacedBy',?) WHERE work_id=?","oldStatus":status,"newStatus":status,"oldSchedulingMeta":serde_json::from_str::<serde_json::Value>(&old)?,"newSchedulingMeta":serde_json::from_str::<serde_json::Value>(&new)?}))
+    }).unwrap();
+    eprintln!("REGEN_TRIGGER_INPUT {before}");
     let out = router.process(request.clone(), None).unwrap();
     assert!(
         out.events

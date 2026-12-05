@@ -19,18 +19,25 @@ pub(super) struct Executor {
     pub crosscheck: Arc<Runner>,
 }
 impl squad_agents::worker::WorkExecutor for Executor {
+    fn admission_after_render(&self, grant: &ExecutionGrant) -> bool {
+        grant.work.kind.new_mode_kind().is_some()
+    }
+
     fn estimate_input<'a>(
         &'a self,
         context: &'a AgentContext,
         grant: &'a ExecutionGrant,
     ) -> std::pin::Pin<Box<dyn std::future::Future<Output = Option<u64>> + Send + 'a>> {
         Box::pin(async move {
-            if grant.work.kind != WorkKind::JudgeTournament {
+            if !matches!(
+                grant.work.kind,
+                WorkKind::Judge | WorkKind::JudgeRound | WorkKind::JudgeTournament
+            ) {
                 return None;
             }
             let mut grant = grant.clone();
             let (request, ..) = self.crosscheck.prepare(context, &mut grant).await.ok()?;
-            Some(squad_agents::context::estimate(&request.messages))
+            Some(squad_agents::context::estimate_request(&request))
         })
     }
     fn execute<'a>(
@@ -68,7 +75,7 @@ impl JudgeAttemptRunner for Runner {
     fn execute<'a>(
         &'a self,
         context: &'a AgentContext,
-        mut grant: ExecutionGrant,
+        grant: ExecutionGrant,
         cancel: CancellationToken,
     ) -> JudgeExecutionFuture<'a> {
         Box::pin(async move {
@@ -161,7 +168,9 @@ impl JudgeAttemptRunner for Runner {
                 )
                 .await;
             }
-            let prepared = self.prepare(context, &mut grant).await;
+            // Composition selection can change the renderer's prompt reference.
+            // Keep the authorized work identity intact for the native sender.
+            let prepared = self.prepare(context, &mut grant.clone()).await;
             let (request, debaters, tally, invocation, rubric) = match prepared {
                 Ok(prepared) => prepared,
                 Err(e) => {
@@ -174,8 +183,8 @@ impl JudgeAttemptRunner for Runner {
                 match stream_attempt(context, &grant, &self.client, request, cancel, false).await {
                     Ok(output) => output,
                     Err(ExecutionError::Reader(e)) => return Err(e),
-                    // The transport has already waited and exhausted the 429 budget.
-                    // Only invalid output requests a router-owned repair attempt.
+                    // The native sender already finished its bounded physical
+                    // retry loop. This path reports the logical outcome.
                     Err(ExecutionError::Transport(e) | ExecutionError::RetryAfter(e, _)) => {
                         let code = match &e {
                             squad_agents::openrouter::TransportError::Cancelled => {
@@ -374,7 +383,7 @@ impl Runner {
             let reservation = request.body().map_err(|_| ReaderError::NotRunnable)?["max_tokens"]
                 .as_u64()
                 .ok_or(ReaderError::NotRunnable)?;
-            if squad_agents::context::estimate(&request.messages)
+            if squad_agents::context::estimate_request(&request)
                 > squad_agents::context::input_budget(u64::from(model.context_length), reservation)
             {
                 return Err(ReaderError::NotRunnable);
@@ -390,7 +399,7 @@ impl Runner {
             let reservation = request.body().map_err(|_| ReaderError::NotRunnable)?["max_tokens"]
                 .as_u64()
                 .ok_or(ReaderError::NotRunnable)?;
-            if squad_agents::context::estimate(&request.messages)
+            if squad_agents::context::estimate_request(&request)
                 > squad_agents::context::input_budget(u64::from(model.context_length), reservation)
             {
                 return Err(ReaderError::NotRunnable);
@@ -539,7 +548,7 @@ impl Runner {
                 (key, encoded)
             })
             .collect();
-        let request = squad_agents::judge::prepare_attempt(
+        let mut request = squad_agents::judge::prepare_attempt(
             context,
             grant,
             values,
@@ -551,10 +560,13 @@ impl Runner {
             tracing::error!(composition=%id,error=?e,"Judge composition failed");
             e
         })?;
+        // Admission uses the pinned capability even though this judge sends
+        // the schema in its prompt and does not request a wire response format.
+        request.supports_structured_output = model.supports_structured_output();
         let reservation = request.body().map_err(|_| ReaderError::NotRunnable)?["max_tokens"]
             .as_u64()
             .ok_or(ReaderError::NotRunnable)?;
-        if squad_agents::context::estimate(&request.messages)
+        if squad_agents::context::estimate_request(&request)
             > squad_agents::context::input_budget(u64::from(model.context_length), reservation)
         {
             return Err(ReaderError::NotRunnable);

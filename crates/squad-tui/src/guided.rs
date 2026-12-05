@@ -121,14 +121,7 @@ impl Guidance {
         let bytes = serde_json::to_vec_pretty(
             &serde_json::json!({"guided":self.saved_enabled,"expertOfferAnswered":self.answered_offer,"completedContests":self.completed}),
         )?;
-        // Unique sibling avoids collisions with another room; rename is atomic.
-        let temp = path.with_extension(format!("{}.tmp", squad_protocol::EventId::new()));
-        std::fs::write(&temp, bytes)?;
-        let result = std::fs::rename(&temp, path);
-        if result.is_err() {
-            let _ = std::fs::remove_file(temp);
-        }
-        result
+        squad_store::document::write_private(path, &bytes, true)
     }
 }
 impl App {

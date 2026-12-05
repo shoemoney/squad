@@ -2,6 +2,8 @@
 mod committed_progress;
 #[path = "../../squad-agents/tests/support/fake_openrouter.rs"]
 mod fake_openrouter;
+#[path = "support/ledger.rs"]
+mod ledger;
 use fake_openrouter::*;
 use squad_agents::openrouter::OpenRouterClient;
 use squad_core::room::RoomHandle;
@@ -84,32 +86,7 @@ impl Fixture {
             .unwrap()
     }
     fn assert_ledger(&self) {
-        let mut db = self.db();
-        let tx = db.transaction().unwrap();
-        let (spent,reserved,unknown):(i64,i64,i64)=tx.query_row("SELECT COALESCE(SUM(spent_micros),0),COALESCE(SUM(reserved_micros),0),COALESCE(SUM(unknown_calls),0) FROM spend_daily",[],|r|Ok((r.get(0)?,r.get(1)?,r.get(2)?))).unwrap();
-        let actual: i64 = tx
-            .query_row(
-                "SELECT COALESCE(SUM(reported_cost_micros),0) FROM attempts",
-                [],
-                |r| r.get(0),
-            )
-            .unwrap();
-        let held: i64 = tx
-            .query_row(
-                "SELECT COALESCE(SUM(amount_micros),0) FROM reservations",
-                [],
-                |r| r.get(0),
-            )
-            .unwrap();
-        let pending: i64 = tx
-            .query_row(
-                "SELECT COUNT(*) FROM attempts WHERE unresolved=1",
-                [],
-                |r| r.get(0),
-            )
-            .unwrap();
-        assert_eq!((spent, reserved, unknown), (actual, held, pending));
-        assert!(spent >= 0 && reserved >= 0);
+        ledger::assert_ledger(&self.db(), 0);
     }
     async fn wait(&self, check: impl Fn() -> bool) {
         let db = self.db();
@@ -148,7 +125,6 @@ fn nick(s: &str) -> MemberNick {
 }
 #[derive(Clone, Copy)]
 enum Scenario {
-    SlowAnswer,
     Happy,
     Pass,
     InvalidQuestion,
@@ -190,11 +166,7 @@ impl Respond for Answers {
                     "stop",
                 )
             };
-            return if matches!(self.scenario, Scenario::SlowAnswer) {
-                answer.set_delay(Duration::from_secs(1))
-            } else {
-                answer
-            };
+            return answer;
         }
         if user.contains("Return only the complete standalone revised plan") {
             return streaming(
@@ -287,6 +259,7 @@ async fn seed(f: &Fixture, room: &RoomHandle) {
     ));
     f.wait(|| f.count("message.final") == 1).await;
 }
+
 #[tokio::test]
 async fn sequential_floor_and_export() {
     let f = Fixture::new().await;
@@ -390,15 +363,458 @@ async fn voluntary_pass_finishes_early() {
     no_reservation(&f);
     room.shutdown().await.unwrap();
 }
+
+// Capture the database at HTTP acceptance, before returning this response.
+// This is diagnostic evidence; it does not infer a saved result from accounting.
+#[derive(Clone)]
+struct SendTrace {
+    db_path: std::path::PathBuf,
+    records: std::sync::Arc<std::sync::Mutex<Vec<serde_json::Value>>>,
+}
+impl SendTrace {
+    fn new(config: &SquadConfig) -> Self {
+        Self {
+            db_path: config.data_dir.join("squad.db"),
+            records: Default::default(),
+        }
+    }
+    fn record(&self, request: &HttpRequest, response: &ResponseTemplate) {
+        // Serialize simultaneous accepts into one recorded order. The read
+        // transaction keeps every table at the same committed snapshot.
+        let mut records = self.records.lock().unwrap();
+        let saved = self.snapshot();
+        // wiremock exposes the exact template through Debug, but no body getter.
+        // Decode its byte array as well so the receipt contains readable SSE.
+        let template = format!("{response:?}");
+        let body = template
+            .split_once("body: Some(")
+            .and_then(|(_, tail)| tail.split_once("), delay:"))
+            .and_then(|(bytes, _)| serde_json::from_str::<Vec<u8>>(bytes).ok())
+            .map(|bytes| String::from_utf8(bytes).unwrap())
+            .expect("diagnostic receipt must contain the exact readable provider response body");
+        let ordinal = records.len() + 1;
+
+        let request_body: serde_json::Value = serde_json::from_slice(&request.body).unwrap();
+        let starts: Vec<_> = saved["attempts"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .filter(|a| a["model"] == request_body["model"] && a["ended_at"].is_null())
+            .collect();
+        assert_eq!(
+            starts.len(),
+            1,
+            "send {ordinal}: one identifiable durable provider start"
+        );
+        let start = starts[0];
+        let work = saved["work"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .find(|w| w["work_id"] == start["work_id"])
+            .unwrap();
+        let seat = if work["step_id"].is_null() {
+            serde_json::Value::Null
+        } else {
+            serde_json::json!({"kind":work["kind"],"stepId":work["step_id"],"target":work["target"]})
+        };
+        if !seat.is_null()
+            && let Some(previous) = records
+                .iter()
+                .rev()
+                .find(|record| record["logicalSeat"] == seat)
+        {
+            assert!(
+                start["work_id"] != previous["workId"] || start["attempt"] != previous["attempt"],
+                "send {ordinal}: never resend one physical attempt"
+            );
+            let prior = saved["work"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .find(|w| w["work_id"] == previous["workId"])
+                .unwrap();
+            let metadata: serde_json::Value =
+                serde_json::from_str(prior["scheduling_meta"].as_str().unwrap()).unwrap();
+            assert_ne!(
+                metadata["resultUnknown"], true,
+                "send {ordinal}: an unknown predecessor cannot authorize another request"
+            );
+            let key = format!("attempt{}", previous["attempt"].as_u64().unwrap());
+            let proof = &metadata["privateAttemptResults"][&key];
+            // These are response-body facts committed before HTTP acceptance,
+            // rather than an inference from settled billing or the final DB.
+            assert_eq!(
+                proof["outcome"], "completed",
+                "send {ordinal}: prior terminal response must already be saved"
+            );
+            assert_eq!(proof["attempt"], previous["attempt"]);
+            assert_eq!(proof["model"], previous["request"]["model"]);
+            let mut expected_content = String::new();
+            let mut expected_finish = None;
+            for event in previous["providerAnswer"]
+                .as_str()
+                .unwrap()
+                .lines()
+                .filter_map(|line| line.strip_prefix("data: "))
+                .filter_map(|line| serde_json::from_str::<serde_json::Value>(line).ok())
+            {
+                for choice in event["choices"].as_array().unwrap() {
+                    if let Some(content) = choice["delta"]["content"].as_str() {
+                        expected_content.push_str(content);
+                    }
+                    if let Some(finish) = choice["finish_reason"].as_str() {
+                        expected_finish = Some(finish.to_owned());
+                    }
+                }
+            }
+            assert_eq!(
+                proof["providerResult"]["finishReason"],
+                expected_finish.expect("fixture response has a terminal finish reason")
+            );
+            let content = &proof["providerResult"]["content"];
+            assert_eq!(
+                content["prefix"], expected_content,
+                "send {ordinal}: exact predecessor response is saved before continuation"
+            );
+            assert_eq!(
+                content["bytes"].as_u64(),
+                Some(expected_content.len() as u64)
+            );
+            assert_eq!(content["truncated"], false);
+            assert_eq!(
+                content["digest"],
+                squad_store::commit::digest(&expected_content.as_str()).unwrap()
+            );
+        }
+        records.push(serde_json::json!({
+            "send": ordinal,
+            "request": request_body,
+            "logicalSeat": seat,
+            "workId": start["work_id"],
+            "attempt": start["attempt"],
+            "providerAnswer": body,
+            "providerResponseTemplate": template,
+            "committedBeforeThisResponse": saved,
+        }));
+    }
+    fn snapshot(&self) -> serde_json::Value {
+        let mut db = rusqlite::Connection::open_with_flags(
+            &self.db_path,
+            rusqlite::OpenFlags::SQLITE_OPEN_READ_ONLY,
+        )
+        .unwrap();
+        let tx = db.transaction().unwrap();
+        let mut saved = serde_json::Map::new();
+        for (name, sql) in [
+            ("attempts", "SELECT * FROM attempts ORDER BY rowid"),
+            (
+                "admission_runs",
+                "SELECT * FROM admission_runs ORDER BY rowid",
+            ),
+            (
+                "admission_jobs",
+                "SELECT * FROM admission_jobs ORDER BY rowid",
+            ),
+            (
+                "admission_approvals",
+                "SELECT * FROM admission_approvals ORDER BY rowid",
+            ),
+            (
+                "admission_starts",
+                "SELECT * FROM admission_starts ORDER BY rowid",
+            ),
+            (
+                "work",
+                "SELECT work_id,kind,target,step_id,context_id,history_through,attempt,status,error_json,scheduling_meta FROM work ORDER BY rowid",
+            ),
+            (
+                "judge_repairs",
+                "SELECT * FROM judge_repairs ORDER BY rowid",
+            ),
+            ("mode_repairs", "SELECT * FROM mode_repairs ORDER BY rowid"),
+            ("contests", "SELECT * FROM contests ORDER BY rowid"),
+            ("reservations", "SELECT * FROM reservations ORDER BY rowid"),
+            ("spend_daily", "SELECT * FROM spend_daily ORDER BY rowid"),
+            (
+                "results_and_errors",
+                "SELECT seq,kind,payload FROM events WHERE kind IN ('message.final','error','work.state') ORDER BY seq",
+            ),
+        ] {
+            let mut query = tx.prepare(sql).unwrap();
+            let columns: Vec<String> = query.column_names().map(|s| s.to_string()).collect();
+            let values = query
+                .query_map([], |row| {
+                    let mut object = serde_json::Map::new();
+                    for (i, column) in columns.iter().enumerate() {
+                        use rusqlite::types::ValueRef;
+                        let value = match row.get_ref(i)? {
+                            ValueRef::Null => serde_json::Value::Null,
+                            ValueRef::Integer(n) => n.into(),
+                            ValueRef::Real(n) => serde_json::json!(n),
+                            ValueRef::Text(s) => String::from_utf8_lossy(s).into_owned().into(),
+                            ValueRef::Blob(b) => format!("{b:?}").into(),
+                        };
+                        object.insert(column.clone(), value);
+                    }
+                    Ok(serde_json::Value::Object(object))
+                })
+                .unwrap()
+                .collect::<Result<Vec<_>, _>>()
+                .unwrap();
+            saved.insert(name.into(), values.into());
+        }
+        serde_json::Value::Object(saved)
+    }
+
+    fn emit_terminal_and_check(&self, label: &str) {
+        let saved = self.snapshot();
+        eprintln!(
+            "TERMINAL_DATABASE_RECEIPT {label}\n{}",
+            serde_json::to_string_pretty(&saved).unwrap()
+        );
+        let records = self.records.lock().unwrap();
+        let attempts = saved["attempts"].as_array().unwrap();
+        let work = saved["work"].as_array().unwrap();
+        let mut traced = std::collections::BTreeSet::new();
+        let mut expected_spent = 0_i64;
+        let mut capacity_consumed = 0_i64;
+        let mut accepted_estimate = None;
+        let mut accepted_shares = None;
+        for send in records.iter() {
+            let before = &send["committedBeforeThisResponse"];
+            let model = &send["request"]["model"];
+            let candidates: Vec<_> = before["attempts"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .filter(|a| a["model"] == *model && a["ended_at"].is_null())
+                .collect();
+            assert_eq!(
+                candidates.len(),
+                1,
+                "each HTTP send has one identifiable durable start"
+            );
+            let start = candidates[0];
+            let key = (
+                start["work_id"].as_str().unwrap().to_owned(),
+                start["attempt"].as_u64().unwrap(),
+            );
+            assert!(
+                traced.insert(key.clone()),
+                "one HTTP send per physical attempt"
+            );
+            let final_attempt = attempts
+                .iter()
+                .find(|a| a["work_id"] == start["work_id"] && a["attempt"] == start["attempt"])
+                .unwrap();
+            let usage = send["providerAnswer"]
+                .as_str()
+                .unwrap()
+                .lines()
+                .filter_map(|line| line.strip_prefix("data: "))
+                .filter_map(|line| serde_json::from_str::<serde_json::Value>(line).ok())
+                .find_map(|value| value.get("usage").cloned())
+                .expect("scripted provider response includes exact usage");
+            let cost = (usage["cost"].as_f64().unwrap() * 1_000_000.0).round() as i64;
+            expected_spent += cost;
+            assert_eq!(final_attempt["outcome"], "completed");
+            assert_eq!(final_attempt["unresolved"], 0);
+            assert_eq!(final_attempt["reported_cost_micros"], cost);
+            assert_eq!(final_attempt["settled_cost_micros"], cost);
+            let retained_usage: serde_json::Value =
+                serde_json::from_str(final_attempt["usage_json"].as_str().unwrap()).unwrap();
+            assert_eq!(retained_usage["inputTokens"], usage["prompt_tokens"]);
+            assert_eq!(retained_usage["outputTokens"], usage["completion_tokens"]);
+            assert_eq!(
+                (retained_usage["costUsd"].as_f64().unwrap() * 1_000_000.0).round() as i64,
+                cost
+            );
+            let current = before["work"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .find(|w| w["work_id"] == start["work_id"])
+                .unwrap();
+            if !current["step_id"].is_null() {
+                // Parallel fanout can durably start several requests before
+                // the first HTTP acceptance. Count every durable contest start
+                // in this snapshot, rather than only earlier trace ordinals.
+                capacity_consumed = before["attempts"]
+                    .as_array()
+                    .unwrap()
+                    .iter()
+                    .filter(|a| !a["contest_id"].is_null())
+                    .map(|a| {
+                        let w = before["work"]
+                            .as_array()
+                            .unwrap()
+                            .iter()
+                            .find(|w| w["work_id"] == a["work_id"])
+                            .unwrap();
+                        let m: serde_json::Value =
+                            serde_json::from_str(w["scheduling_meta"].as_str().unwrap()).unwrap();
+                        m["attemptReservationMicros"].as_i64().unwrap()
+                    })
+                    .sum();
+                let plan: serde_json::Value =
+                    serde_json::from_str(before["contests"][0]["plan_json"].as_str().unwrap())
+                        .unwrap();
+                let estimate = &plan["estimate"];
+                let shares = &plan["settings"]["attemptShares"];
+                if let Some(original) = &accepted_estimate {
+                    assert_eq!(estimate, original, "accepted quote stays frozen");
+                } else {
+                    accepted_estimate = Some(estimate.clone());
+                }
+                if let Some(original) = &accepted_shares {
+                    assert_eq!(shares, original, "accepted attempt prices stay frozen");
+                } else {
+                    accepted_shares = Some(shares.clone());
+                }
+                let quote =
+                    (estimate["reservedUsd"].as_f64().unwrap() * 1_000_000.0).round() as i64;
+                let remainder: i64 = before["reservations"]
+                    .as_array()
+                    .unwrap()
+                    .iter()
+                    .filter(|r| !r["plan_id"].is_null() && r["work_id"].is_null())
+                    .map(|r| r["amount_micros"].as_i64().unwrap())
+                    .sum();
+                assert!(quote > 0 && capacity_consumed <= quote);
+                assert_eq!(
+                    remainder,
+                    quote - capacity_consumed,
+                    "every physical start consumes only frozen quoted capacity"
+                );
+            }
+        }
+        for attempt in attempts {
+            let key = (
+                attempt["work_id"].as_str().unwrap().to_owned(),
+                attempt["attempt"].as_u64().unwrap(),
+            );
+            if !traced.contains(&key) {
+                assert!(
+                    attempt["target"].as_str().unwrap().starts_with("ping:"),
+                    "unlisted attempt must be a native fixture ping"
+                );
+                assert_eq!(attempt["reported_cost_micros"], 0);
+                assert_eq!(attempt["settled_cost_micros"], 0);
+                assert_eq!(attempt["unresolved"], 0);
+            }
+        }
+        let quote = (accepted_estimate.unwrap()["reservedUsd"].as_f64().unwrap() * 1_000_000.0)
+            .round() as i64;
+        let final_plan: serde_json::Value =
+            serde_json::from_str(saved["contests"][0]["plan_json"].as_str().unwrap()).unwrap();
+        assert_eq!(
+            (final_plan["estimate"]["reservedUsd"].as_f64().unwrap() * 1_000_000.0).round() as i64,
+            quote
+        );
+        assert!(
+            saved["contests"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .all(|c| c["active"] == 0)
+        );
+        for row in saved["reservations"].as_array().unwrap() {
+            assert_eq!(
+                (row["amount_micros"].as_i64(), row["unresolved"].as_i64()),
+                (Some(0), Some(0))
+            );
+            assert!(row["work_id"].is_string() && row["attempt"].is_u64());
+            assert!(
+                saved["admission_starts"]
+                    .as_array()
+                    .unwrap()
+                    .iter()
+                    .any(|start| {
+                        start["generation_work_id"] == row["work_id"]
+                            && start["generation_attempt"] == row["attempt"]
+                            && start["state"] == "settled"
+                    }),
+                "a terminal reservation must identify its settled physical send: {row}"
+            );
+        }
+        for row in saved["spend_daily"].as_array().unwrap() {
+            assert_eq!(row["reserved_micros"], 0);
+            assert_eq!(row["unknown_calls"], 0);
+        }
+        let spent: i64 = saved["spend_daily"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|r| r["spent_micros"].as_i64().unwrap())
+            .sum();
+        assert_eq!(
+            spent, expected_spent,
+            "terminal cost equals exact scripted provider usage, including any zero-cost calls"
+        );
+        assert!(work.iter().all(|w| {
+            let metadata: serde_json::Value =
+                serde_json::from_str(w["scheduling_meta"].as_str().unwrap()).unwrap();
+            metadata["resultUnknown"] != true
+        }));
+        eprintln!(
+            "TERMINAL_MONEY_CHECK {label}: accepted={quote}, consumed_capacity={capacity_consumed}, unused_capacity_released={}, spent={spent}, reserved=0, unknown=0",
+            quote - capacity_consumed
+        );
+    }
+
+    fn emit(&self, label: &str) {
+        eprintln!(
+            "HTTP_ACCEPTANCE_RECEIPT {label}\n{}",
+            serde_json::to_string_pretty(&*self.records.lock().unwrap()).unwrap()
+        );
+    }
+}
+
+#[derive(Clone)]
+struct TracedAnswers {
+    inner: Answers,
+    trace: SendTrace,
+}
+impl Respond for TracedAnswers {
+    fn respond(&self, request: &HttpRequest) -> ResponseTemplate {
+        let response = self.inner.respond(request);
+        self.trace.record(request, &response);
+        response
+    }
+}
+async fn trace_sends(f: &Fixture, scenario: Scenario) -> SendTrace {
+    let trace = SendTrace::new(&f.config);
+    Mock::given(method("POST"))
+        .and(path("/api/v1/chat/completions"))
+        .respond_with(TracedAnswers {
+            inner: Answers {
+                scenario,
+                calls: Default::default(),
+            },
+            trace: trace.clone(),
+        })
+        .with_priority(1)
+        .mount(&f.fake.server)
+        .await;
+    trace
+}
+
 #[tokio::test]
 async fn invalid_pass_is_retried_and_skipped_without_survival() {
     let f = Fixture::scenario(3, Scenario::InvalidQuestion).await;
+    let trace = trace_sends(&f, Scenario::InvalidQuestion).await;
     let room = f.open(OpenMode::Interactive).await;
     seed(&f, &room).await;
     send(&f, &room, "@member0 $grill").await;
     f.wait(|| terminal(&f)).await;
-    assert_eq!(calls(&f, "grill.question"), 12);
-    assert_bounded_replacements(&f, "grill.question", 4);
+    trace.emit("grill invalid_pass_is_retried_and_skipped_without_survival");
+    trace.emit_terminal_and_check("grill invalid_pass_is_retried_and_skipped_without_survival");
+    no_reservation(&f);
+    // Three complete six-call known-rejection chains, then one final
+    // question. Its 49,443µ$ remainder cannot fund another 65,427µ$ share.
+    assert_eq!(calls(&f, "grill.question"), 19);
+    assert_bounded_replacements(&f, "grill.question", 6);
     assert_eq!(f.count("grill.pass"), 4);
     assert_eq!(f.count("grill.plan"), 1);
     assert_eq!(status(&f), "COMPLETE");
@@ -410,13 +826,17 @@ async fn invalid_pass_is_retried_and_skipped_without_survival() {
 #[tokio::test]
 async fn leader_exhaustion_preserves_last_plan() {
     let f = Fixture::scenario(3, Scenario::LeaderFailure).await;
+    let trace = trace_sends(&f, Scenario::LeaderFailure).await;
     let room = f.open(OpenMode::Interactive).await;
     seed(&f, &room).await;
     send(&f, &room, "@member0 $grill").await;
     f.wait(|| terminal(&f)).await;
+    trace.emit("grill leader_exhaustion_preserves_last_plan");
+    trace.emit_terminal_and_check("grill leader_exhaustion_preserves_last_plan");
+    no_reservation(&f);
     assert_eq!(status(&f), "FAILED");
-    assert_eq!(calls(&f, "grill.answer"), 3);
-    assert_bounded_replacements(&f, "grill.answer", 1);
+    assert_eq!(calls(&f, "grill.answer"), 6);
+    assert_bounded_replacements(&f, "grill.answer", 2);
     assert_eq!(f.count("grill.plan"), 1);
     assert_eq!(f.count("grill.answer"), 0);
     let export = room
@@ -576,7 +996,9 @@ async fn stop_fences_inflight_floor_and_releases_hold() {
     send(&f, &room, "@member0 $grill").await;
     f.wait(|| calls(&f, "grill.question") == 1).await;
     let later = send(&f, &room, "@member2 Later ordinary request").await;
-    assert!(matches!(later, RequestResult::Accepted { .. }), "{later:?}");
+    assert!(matches!(later, RequestResult::Rejected { error, .. }
+        if error.code == ErrorCode::DEBATE_BUSY
+            && error.recovery.as_ref().is_some_and(|r| r.details["deferredRecipients"] == true)));
     let held: i64 = f
         .db()
         .query_row(
@@ -585,7 +1007,7 @@ async fn stop_fences_inflight_floor_and_releases_hold() {
             |r| r.get(0),
         )
         .unwrap();
-    assert_eq!(held, 1);
+    assert_eq!(held, 0);
     let result = room
         .submit(Request::Stop {
             request_id: EventId::new(),
@@ -597,8 +1019,10 @@ async fn stop_fences_inflight_floor_and_releases_hold() {
         "{result:?}"
     );
     assert_eq!(status(&f), "STOPPED");
-    f.wait(|| f.count("message.final") == 2).await;
     tokio::time::sleep(Duration::from_millis(2200)).await;
+    let later = send(&f, &room, "@member2 Later ordinary request").await;
+    assert!(matches!(later, RequestResult::Accepted { .. }), "{later:?}");
+    f.wait(|| f.count("message.final") == 2).await;
     assert_eq!(f.count("grill.pass"), 0);
     assert_eq!(f.count("grill.question"), 0);
     no_reservation(&f);
@@ -615,16 +1039,152 @@ fn contest(f: &Fixture) -> ContestId {
         .parse()
         .unwrap()
 }
-#[tokio::test]
-async fn restart_preserves_accepted_turns_and_frozen_prompts() {
-    let mut f = Fixture::scenario(3, Scenario::SlowAnswer).await;
+
+#[derive(Clone, Copy, Debug)]
+enum GrillRestartBoundary {
+    SavedAnswer,
+    UnstartedAnswer,
+}
+
+fn accepted_grill_events(f: &Fixture) -> Vec<(i64, String, String)> {
+    let db = f.db();
+    db.prepare("SELECT seq,kind,payload FROM events WHERE kind LIKE 'grill.%' ORDER BY seq")
+        .unwrap()
+        .query_map([], |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)))
+        .unwrap()
+        .collect::<Result<Vec<_>, _>>()
+        .unwrap()
+}
+
+async fn restart_at_grill_boundary(boundary: GrillRestartBoundary) {
+    let mut f = Fixture::scenario(3, Scenario::Happy).await;
     let room = f.open(OpenMode::Interactive).await;
     seed(&f, &room).await;
-    send(&f, &room, "@member0 $grill $GRILL_ROUNDS=1").await;
-    f.wait(|| f.count("grill.question") == 1 && calls(&f, "grill.answer") == 1)
-        .await;
+    let saved_answer = matches!(boundary, GrillRestartBoundary::SavedAnswer);
+    let gated_kind = if saved_answer {
+        "grill.question"
+    } else {
+        "grill.answer"
+    };
+    // A test-owned queue barrier prevents claim/StartAttempt, rather than
+    // racing a running counter against HTTP acceptance. No time-based gate.
+    let condition = if saved_answer {
+        "NEW.kind='grill.question' AND EXISTS(SELECT 1 FROM events WHERE kind='grill.answer')"
+    } else {
+        "NEW.kind='grill.answer' AND NOT EXISTS(SELECT 1 FROM events WHERE kind='grill.answer')"
+    };
+    f.db().execute_batch(&format!(
+        "CREATE TRIGGER grill_restart_barrier AFTER INSERT ON work WHEN {condition} BEGIN UPDATE work SET runnable=0 WHERE work_id=NEW.work_id; END;"
+    )).unwrap();
+    assert!(matches!(
+        send(&f, &room, "@member0 $grill $GRILL_ROUNDS=1").await,
+        RequestResult::Accepted { .. }
+    ));
+    f.wait(|| {
+        let paused: bool = f.db().query_row(
+            "SELECT EXISTS(SELECT 1 FROM work WHERE kind=? AND status='queued' AND runnable=0 AND attempt=0)",
+            [gated_kind], |r| r.get(0),
+        ).unwrap();
+        paused && f.count("grill.question") == 1 && f.count("grill.answer") == i64::from(saved_answer)
+    }).await;
+    let gated: String = f.db().query_row(
+        "SELECT work_id FROM work WHERE kind=? AND status='queued' AND runnable=0 AND attempt=0",
+        [gated_kind], |r| r.get(0),
+    ).unwrap();
+    let assert_boundary = || {
+        let db = f.db();
+        let untouched: bool = db.query_row(
+            "SELECT status='queued' AND runnable=0 AND attempt=0 AND NOT EXISTS(SELECT 1 FROM attempts WHERE work_id=work.work_id) FROM work WHERE work_id=?",
+            [&gated], |r| r.get(0),
+        ).unwrap();
+        assert!(
+            untouched,
+            "{boundary:?}: the blocked assignment has never durably started"
+        );
+        assert_eq!(f.count("grill.question"), 1);
+        assert_eq!(f.count("grill.answer"), i64::from(saved_answer));
+        assert_eq!(calls(&f, "grill.answer"), i64::from(saved_answer));
+        let unknown: i64 = db
+            .query_row(
+                "SELECT COUNT(*) FROM work WHERE json_extract(scheduling_meta,'$.resultUnknown')=1",
+                [],
+                |r| r.get(0),
+            )
+            .unwrap();
+        assert_eq!(
+            unknown, 0,
+            "{boundary:?}: this is a proven safe boundary, not automatic unknown-result recovery"
+        );
+        if saved_answer {
+            let (state, raw): (String, String) = db.query_row(
+                "SELECT status,json_extract(scheduling_meta,'$.privateAttemptResults.attempt1') FROM work WHERE kind='grill.answer'",
+                [], |r| Ok((r.get(0)?, r.get(1)?)),
+            ).unwrap();
+            assert_eq!(state, "completed");
+            let proof: serde_json::Value = serde_json::from_str(&raw).unwrap();
+            assert_eq!(proof["outcome"], "completed");
+            assert_eq!(proof["model"], f.config.agents[0].model);
+            assert_eq!(proof["providerResult"]["finishReason"], "stop");
+            assert_eq!(proof["providerResult"]["content"]["truncated"], false);
+            let body: serde_json::Value = serde_json::from_str(
+                proof["providerResult"]["content"]["prefix"]
+                    .as_str()
+                    .unwrap(),
+            )
+            .unwrap();
+            assert_eq!(
+                body,
+                serde_json::json!({"answers":[{"questionIndex":0,"answer":"Use a bounded queue.","planChanges":"Add backpressure."}]})
+            );
+        }
+    };
+    assert_boundary();
+    let answer_posts_before = f
+        .fake
+        .captured_bodies()
+        .await
+        .iter()
+        .filter(|body| {
+            body["messages"]
+                .to_string()
+                .contains("Return a JSON object with only answers")
+        })
+        .count();
+    assert_eq!(answer_posts_before, usize::from(saved_answer));
+    let accepted = accepted_grill_events(&f);
+    let saved_answer_proof: Option<(String, String)> = if saved_answer {
+        Some(f.db().query_row("SELECT work_id,json_extract(scheduling_meta,'$.privateAttemptResults.attempt1') FROM work WHERE kind='grill.answer' AND status='completed'", [], |r|Ok((r.get(0)?,r.get(1)?))).unwrap())
+    } else {
+        None
+    };
     room.shutdown().await.unwrap();
+    assert_boundary();
+    assert_eq!(
+        accepted_grill_events(&f),
+        accepted,
+        "shutdown preserves every accepted turn"
+    );
+    assert_eq!(
+        f.fake
+            .captured_bodies()
+            .await
+            .iter()
+            .filter(|body| body["messages"]
+                .to_string()
+                .contains("Return a JSON object with only answers"))
+            .count(),
+        answer_posts_before
+    );
     drop(room);
+    // There are no workers between close and reopen; release only the exact
+    // assignment the fixture prevented from starting.
+    let mut db = f.db();
+    let tx = db.transaction().unwrap();
+    tx.execute_batch("DROP TRIGGER grill_restart_barrier")
+        .unwrap();
+    assert_eq!(tx.execute("UPDATE work SET runnable=1 WHERE work_id=? AND status='queued' AND runnable=0 AND attempt=0", [&gated]).unwrap(), 1);
+    tx.commit().unwrap();
+    drop(db);
     f.config.agents[0].persona = "CHANGED_PERSONA_AFTER_ADMISSION".into();
     let overrides = f._dir.path().join("overrides");
     std::fs::create_dir(&overrides).unwrap();
@@ -642,25 +1202,59 @@ async fn restart_preserves_accepted_turns_and_frozen_prompts() {
     assert_eq!(f.count("grill.question"), 2);
     assert_eq!(calls(&f, "grill.question"), 2);
     assert_eq!(f.count("grill.answer"), 2);
-    assert_eq!(calls(&f, "grill.answer"), 3);
-    for r in f
-        .fake
-        .server
-        .received_requests()
-        .await
-        .unwrap()
+    assert_eq!(calls(&f, "grill.answer"), 2);
+    assert_eq!(status(&f), "COMPLETE");
+    assert_eq!(f.count("grill.complete"), 1);
+    assert_eq!(f.db().query_row("SELECT COUNT(*) FROM attempts a JOIN work w USING(work_id) WHERE w.kind='grill.answer' AND a.model=?", [&f.config.agents[0].model], |r|r.get::<_,i64>(0)).unwrap(), 2, "both accepted answers use the admitted leader model");
+    assert_eq!(f.db().query_row("SELECT COUNT(*) FROM sqlite_master WHERE type='trigger' AND name='grill_restart_barrier'", [], |r|r.get::<_,i64>(0)).unwrap(), 0);
+    assert_eq!(
+        f.db()
+            .query_row("SELECT status FROM work WHERE work_id=?", [&gated], |r| {
+                r.get::<_, String>(0)
+            })
+            .unwrap(),
+        "completed",
+        "the exact unstarted assignment continues after release"
+    );
+    if let Some((id, proof)) = saved_answer_proof {
+        assert_eq!(f.db().query_row("SELECT json_extract(scheduling_meta,'$.privateAttemptResults.attempt1') FROM work WHERE work_id=? AND status='completed'", [id], |r|r.get::<_,String>(0)).unwrap(), proof, "saved accepted answer proof survives unchanged");
+    }
+    let after = accepted_grill_events(&f);
+    assert!(
+        accepted.iter().all(|event| after.contains(event)),
+        "every saved turn remains byte-for-byte identical after reopen"
+    );
+    let requests = f.fake.server.received_requests().await.unwrap();
+    let mut answer_posts = 0;
+    for r in requests
         .into_iter()
         .filter(|r| r.url.path().ends_with("completions"))
     {
         let body = String::from_utf8(r.body).unwrap();
         if body.contains("Return a JSON object with only answers") {
+            answer_posts += 1;
             assert!(!body.contains("CHANGED_PERSONA_AFTER_ADMISSION"));
             assert!(!body.contains("CHANGED_TEMPLATE_AFTER_ADMISSION"));
         }
     }
+    assert_eq!(
+        answer_posts, 2,
+        "exactly two physical answer requests across the safe restart"
+    );
     no_reservation(&f);
     room.shutdown().await.unwrap();
 }
+
+#[tokio::test]
+async fn restart_preserves_accepted_turns_and_frozen_prompts() {
+    restart_at_grill_boundary(GrillRestartBoundary::SavedAnswer).await;
+}
+
+#[tokio::test]
+async fn restart_before_first_answer_dispatch_preserves_frozen_prompts() {
+    restart_at_grill_boundary(GrillRestartBoundary::UnstartedAnswer).await;
+}
+
 #[tokio::test]
 async fn real_floor_is_limited_to_selected_participants() {
     let f = Fixture::scenario(4, Scenario::Happy).await;
@@ -907,51 +1501,173 @@ async fn confirmation_rechecks_daily_cap_after_restart() {
     room.shutdown().await.unwrap();
 }
 #[tokio::test]
-async fn expired_attempts_retry_then_record_timeout_without_late_acceptance() {
+async fn expired_started_question_keeps_unknown_cost_without_retry_or_late_acceptance() {
     let f = Fixture::scenario(3, Scenario::SlowQuestion).await;
     let room = f.open(OpenMode::Interactive).await;
     seed(&f, &room).await;
     send(&f, &room, "@member0 $grill $GRILL_ROUNDS=1").await;
-    for attempt in 1..=2 {
-        // A claimed attempt is not in flight until its provider start is
-        // durable: recovery refunds an unstarted attempt instead of recording
-        // a timeout. Expire only the started attempt, in one statement, so the
-        // row cannot change between the check and the backdating.
-        f.wait(|| {
-            let mut db = f.db();
-            let tx = db.transaction_with_behavior(rusqlite::TransactionBehavior::Immediate).unwrap();
-            let now = chrono::Utc::now();
-            let changed = tx.execute(
-                "UPDATE work SET execution_deadline=?1 WHERE kind='grill.question' AND target='member1' AND status='running' AND attempt=?2 AND provider_may_have_started=1",
-                rusqlite::params![(now - chrono::Duration::milliseconds(1)).to_rfc3339(), attempt],
-            ).unwrap();
-            if changed == 1 {
-                // Force the generic scanner to win before the owning driver.
-                squad_store::leases::recover(&tx, false, now).unwrap();
+    squad_test_support::timeout(
+        Duration::from_secs(15),
+        "grill_workflows::question accepted before deadline control",
+        async {
+            loop {
+                if f.fake.captured_bodies().await.iter().any(|body| {
+                    body["model"] == "fixture/member1"
+                        && body["messages"].to_string().contains("Return exactly PASS")
+                }) {
+                    break;
+                }
+                tokio::task::yield_now().await;
             }
-            tx.commit().unwrap();
-            changed == 1
+        },
+    )
+    .await
+    .unwrap();
+    let unknown:String=f.db().query_row("SELECT work_id FROM work WHERE kind='grill.question' AND target='member1' ORDER BY rowid DESC LIMIT 1",[],|row|row.get(0)).unwrap();
+    // Preserve the original deadline-expiry control. Only the started first
+    // attempt is expired; an unknown provider result cannot fund attempt two.
+    f.wait(|| {
+        let mut db=f.db();
+        let tx=db.transaction_with_behavior(rusqlite::TransactionBehavior::Immediate).unwrap();
+        let now=chrono::Utc::now();
+        let changed=tx.execute("UPDATE work SET execution_deadline=?1 WHERE work_id=?2 AND status='running' AND attempt=1 AND provider_may_have_started=1",rusqlite::params![(now-chrono::Duration::milliseconds(1)).to_rfc3339(),&unknown]).unwrap();
+        if changed==1 {squad_store::leases::recover(&tx,false,now).unwrap();}
+        tx.commit().unwrap();
+        changed==1
+    }).await;
+    f.wait(||f.db().query_row("SELECT status='failed' AND completed_event_seq IS NOT NULL AND json_extract(error_json,'$.recovery.details.resultUnknown')=1 FROM work WHERE work_id=?",[&unknown],|row|row.get::<_,bool>(0)).unwrap()).await;
+    let before = f.fake.captured_bodies().await;
+    assert_eq!(
+        before
+            .iter()
+            .filter(|body| body["model"] == "fixture/member1"
+                && body["messages"].to_string().contains("Return exactly PASS"))
+            .count(),
+        1
+    );
+    let error: String = f
+        .db()
+        .query_row(
+            "SELECT error_json FROM work WHERE work_id=?",
+            [&unknown],
+            |row| row.get(0),
+        )
+        .unwrap();
+    let error: ErrorPayload = serde_json::from_str(&error).unwrap();
+    assert_eq!(
+        error.code,
+        ErrorCode::PROVIDER_TIMEOUT,
+        "deadline cause stays distinct from the unknown result"
+    );
+    let recovery = error
+        .recovery
+        .expect("unknown timeout exposes labelled recovery");
+    assert_eq!(recovery.details["resultUnknown"], true);
+    assert_eq!(recovery.details["automaticResubmission"], false);
+    assert_eq!(
+        recovery
+            .options
+            .iter()
+            .filter(|option| option.selected)
+            .count(),
+        1
+    );
+    assert!(
+        recovery
+            .options
+            .iter()
+            .any(|option| option.action == RecoveryAction::Cancel)
+    );
+    assert_eq!(calls(&f, "grill.question"), 1);
+    assert_eq!(f.count("grill.question"), 0);
+    assert_eq!(f.count("grill.complete"), 0);
+    assert_eq!(f.count("grill.plan"), 1);
+    let witness: String = f.db().query_row(
+        "SELECT json_object(
+            'logical',(SELECT json_group_array(json_array(attempt,outcome,unresolved,estimated_cost_usd,reported_cost_micros,settled_cost_micros)) FROM attempts WHERE work_id=?1),
+            'wire',(SELECT json_group_array(json_array(generation_attempt,day,state,amount_micros,settled_cost_micros)) FROM admission_starts WHERE generation_work_id=?1),
+            'reservations',(SELECT json_group_array(json_array(w.kind,r.attempt,r.day,r.amount_micros,r.unresolved,r.plan_id IS NOT NULL))
+                FROM reservations r LEFT JOIN work w USING(work_id)),
+            'all_wires',(SELECT json_group_array(json_array(w.kind,s.generation_attempt,s.day,s.state,s.amount_micros))
+                FROM admission_starts s LEFT JOIN work w ON s.generation_work_id=w.work_id
+                WHERE s.state IN ('prepared','sending','unknown')),
+            'prepaid',(SELECT json_group_array(json_array(day,held_micros)) FROM admission_jobs WHERE held_micros<>0),
+            'daily',(SELECT json_group_array(json_array(day,spent_micros,reserved_micros,unknown_calls)) FROM spend_daily))",
+        [&unknown], |row| row.get(0),
+    ).unwrap();
+    eprintln!("PHASE_HOLD_WITNESS {witness}");
+    let retained_wire = || {
+        f.db()
+            .query_row(
+                "SELECT start_id,day,amount_micros FROM admission_starts
+         WHERE generation_work_id=? AND generation_attempt=1 AND state IN ('sending','unknown')",
+                [&unknown],
+                |row| {
+                    Ok((
+                        row.get::<_, String>(0)?,
+                        row.get::<_, String>(1)?,
+                        row.get::<_, i64>(2)?,
+                    ))
+                },
+            )
+            .unwrap()
+    };
+    let held = retained_wire();
+    assert!(held.2 > 0, "the one started wire keeps its possible charge");
+    let (remainder, pool_count, plan_pool, daily_held): (i64,i64,i64,i64) = f.db().query_row(
+        "SELECT
+         (SELECT COALESCE(SUM(amount_micros),0) FROM reservations WHERE work_id=?1),
+         (SELECT COUNT(*) FROM reservations r JOIN contests c ON c.plan_id=r.plan_id JOIN work w ON w.contest_id=c.contest_id WHERE w.work_id=?1 AND r.work_id IS NULL),
+         (SELECT COALESCE(SUM(r.amount_micros),0) FROM reservations r JOIN contests c ON c.plan_id=r.plan_id JOIN work w ON w.contest_id=c.contest_id WHERE w.work_id=?1 AND r.work_id IS NULL),
+         (SELECT reserved_micros FROM spend_daily WHERE day=?2)",
+        rusqlite::params![&unknown,&held.1],
+        |row| Ok((row.get(0)?,row.get(1)?,row.get(2)?,row.get(3)?)),
+    ).unwrap();
+    assert_eq!(
+        (remainder, pool_count, plan_pool, daily_held),
+        (0, 1, 0, held.2),
+        "pause releases unused scopes and retains the canonical plan and original wire"
+    );
+    f.assert_ledger();
+    let stopped = room
+        .submit(Request::Stop {
+            request_id: EventId::new(),
+            target: None,
         })
         .await;
-    }
-    f.wait(|| terminal(&f)).await;
-    assert_eq!(calls(&f, "grill.question"), 3);
-    assert_eq!(f.count("grill.question"), 0);
-    assert_eq!(f.count("grill.pass"), 2);
-    let timed_out:i64=f.db().query_row("SELECT COUNT(*) FROM events WHERE kind='grill.pass' AND json_extract(payload,'$.reason')='timeout'",[],|r|r.get(0)).unwrap();
-    assert_eq!(timed_out, 1);
-    assert_eq!(status(&f), "COMPLETE");
+    assert!(
+        matches!(stopped, RequestResult::Accepted { .. }),
+        "{stopped:?}"
+    );
+    assert_eq!(status(&f), "STOPPED");
     assert_eq!(
         f.db()
             .query_row(
-                "SELECT json_extract(state_json,'$.terminalReason') FROM contests",
+                "SELECT COUNT(*) FROM work WHERE status IN ('queued','running')",
                 [],
-                |r| r.get::<_, String>(0)
+                |row| row.get::<_, i64>(0)
             )
             .unwrap(),
-        "grillers_exhausted"
+        0
     );
-    no_reservation(&f);
+    assert_eq!(
+        f.db()
+            .query_row(
+                "SELECT attempt FROM work WHERE work_id=?",
+                [&unknown],
+                |row| row.get::<_, i64>(0)
+            )
+            .unwrap(),
+        1
+    );
+    assert_eq!(retained_wire(), held);
+    assert_eq!(
+        f.fake.captured_bodies().await,
+        before,
+        "explicit Stop cannot cause a retry or accept the delayed result"
+    );
+    assert_eq!(f.count("grill.complete"), 0);
+    f.assert_ledger();
     room.shutdown().await.unwrap();
 }
 

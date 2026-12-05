@@ -34,9 +34,12 @@ pub fn reset(app: &App) -> Option<DateTime> {
             EnvelopePayload::WorkState(work)
                 if !work.contest_id.is_some_and(|id| paid.contains(&id)) =>
             {
-                work.error
-                    .as_ref()
-                    .and_then(squad_protocol::free_quota::reset)
+                work.error.as_ref().and_then(|error| {
+                    squad_protocol::free_quota::reset_at(
+                        error,
+                        event.commit.accepted_at.timestamp_millis(),
+                    )
+                })
             }
             _ => None,
         })

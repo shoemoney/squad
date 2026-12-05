@@ -2226,6 +2226,12 @@
     "sites": 1
   },
   {
+    "key": "ping-failure/NoProviderWithinPrice",
+    "state": "ping-failure/NoProviderWithinPrice",
+    "cause": "",
+    "sites": 1
+  },
+  {
     "key": "ping-failure/NotChecked",
     "state": "ping-failure/NotChecked",
     "cause": "",

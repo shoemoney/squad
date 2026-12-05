@@ -276,7 +276,7 @@ pub fn admit(
             model_calls: calls,
         },
         participants,
-        confirmation_required: priced.estimated_usd > threshold,
+        confirmation_required: priced.requires_confirmation(threshold),
         warning: None,
         settings: {
             let mut settings = priced.settings();

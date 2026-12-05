@@ -271,7 +271,7 @@ pub fn prepare(
             model_calls: participants.len() as u32 + 13 * u32::from(*generations) + 15,
         },
         participants: participants.clone(),
-        confirmation_required: priced.estimated_usd > admission.confirmation_threshold
+        confirmation_required: priced.requires_confirmation(admission.confirmation_threshold)
             && !admission.preconfirmed,
         warning: None,
         settings,

@@ -1196,7 +1196,7 @@ async fn stdio_ordinary_question_confirms_reopens_and_returns_each_reply() {
     let root = tempfile::tempdir().unwrap();
     let provider = tournament_provider().await;
     let mut command = configured_squad(root.path(), &provider);
-    command.env("SQUAD_DAILY_MAX_USD", "0.1");
+    command.envs([("SQUAD_DAILY_MAX_USD", "0.1"), ("SQUAD_CONFIRM_USD", "0")]);
     let mut session = StdioMcp::start(&mut command).await;
     let args = json!({"prompt":"Explain @all $tournament literally", "participants":["a","b"],"request_id":"019a0000-0000-7000-8000-000000000004"});
     let start = session.tool("squad_ask", args.clone()).await;
@@ -1214,7 +1214,7 @@ async fn stdio_ordinary_question_confirms_reopens_and_returns_each_reply() {
         .await;
     session.finish().await;
     let mut command = configured_squad(root.path(), &provider);
-    command.env("SQUAD_DAILY_MAX_USD", "0.1");
+    command.envs([("SQUAD_DAILY_MAX_USD", "0.1"), ("SQUAD_CONFIRM_USD", "0")]);
     let mut session = StdioMcp::start(&mut command).await;
     let approval = json!({"run_id":start["runId"],"confirm":true});
     session
@@ -1265,12 +1265,9 @@ async fn stdio_ordinary_question_confirms_reopens_and_returns_each_reply() {
 async fn stdio_ordinary_question_confirmation_policy_and_scoped_cancellation() {
     let root = tempfile::tempdir().unwrap();
     let provider = tournament_provider().await;
-    let mut session = StdioMcp::start(&mut configured_squad_with_policy(
-        root.path(),
-        &provider,
-        false,
-    ))
-    .await;
+    let mut command = configured_squad_with_policy(root.path(), &provider, false);
+    command.env("SQUAD_CONFIRM_USD", "0");
+    let mut session = StdioMcp::start(&mut command).await;
     session
         .assert_tool_error(
             "squad_ask",
@@ -1311,7 +1308,7 @@ async fn stdio_ordinary_question_confirmation_policy_and_scoped_cancellation() {
         .await;
 
     let mut command = configured_squad(root.path(), &provider);
-    command.env("SQUAD_DEBATE_CONFIRM_USD", "100000");
+    command.env("SQUAD_CONFIRM_USD", "100000");
     let mut session = StdioMcp::start(&mut command).await;
     let first = session
         .tool("squad_ask", json!({"prompt":"First","participants":["a"]}))
@@ -1364,7 +1361,9 @@ async fn stdio_ordinary_question_confirmation_policy_and_scoped_cancellation() {
 async fn stdio_ordinary_question_expiry_is_durable_and_validates_recipients() {
     let root = tempfile::tempdir().unwrap();
     let provider = tournament_provider().await;
-    let mut session = StdioMcp::start(&mut configured_squad(root.path(), &provider)).await;
+    let mut command = configured_squad(root.path(), &provider);
+    command.env("SQUAD_CONFIRM_USD", "0");
+    let mut session = StdioMcp::start(&mut command).await;
     session
         .assert_tool_error(
             "squad_ask",
@@ -1406,7 +1405,9 @@ async fn stdio_ordinary_question_expiry_is_durable_and_validates_recipients() {
         )
         .await;
     session.finish().await;
-    let mut session = StdioMcp::start(&mut configured_squad(root.path(), &provider)).await;
+    let mut command = configured_squad(root.path(), &provider);
+    command.env("SQUAD_CONFIRM_USD", "0");
+    let mut session = StdioMcp::start(&mut command).await;
     assert_eq!(
         session.tool("squad_contest_status", run_args(&start)).await["status"],
         "expired"
@@ -3025,4 +3026,85 @@ fn e2e_artifact_identity() {
         "SQUAD_E2E_IDENTITY:{}",
         json!({"role":"companion", "version":env!("CARGO_PKG_VERSION"), "sourceCommit":env!("SQUAD_BUILD_COMMIT")})
     );
+}
+
+#[tokio::test]
+async fn persisted_billing_notices_reach_actual_mcp_success_mode_and_error_replies() {
+    use squad_protocol::*;
+    let root = tempfile::tempdir().unwrap();
+    let provider = tournament_provider().await;
+    let mut command = configured_squad(root.path(), &provider);
+    let selected = squad_cli::sessions::select(&root.path().join("room"), Some(""), false).unwrap();
+    {
+        let store = squad_store::Store::open(selected.data_dir.join("squad.db")).unwrap();
+        for code in [
+            "BILLING_CONSERVATIVE_FINALIZATION",
+            "BILLING_CORRECTION_OVER_LIMIT",
+        ] {
+            let id = EventId::new();
+            store
+                .commit(
+                    id,
+                    "billing fixture".into(),
+                    id.to_string(),
+                    move |tx, group| {
+                        group.push(
+                            tx,
+                            ProducerEnvelope {
+                                base: EnvelopeBase {
+                                    version: 1,
+                                    id,
+                                    room_id: MainRoom::Main,
+                                    correlation_id: id,
+                                    causation_id: None,
+                                    sender: Actor::System,
+                                    recipients: vec![Recipient::Me],
+                                    created_at: group.accepted_at,
+                                },
+                                content: EnvelopePayload::SystemNotice(SystemNotice {
+                                    code: Text::new(code).unwrap(),
+                                    text: Text::new(
+                                        "Retained billing warning; review receipt or cancel.",
+                                    )
+                                    .unwrap(),
+                                    work_id: None,
+                                    debate_id: None,
+                                    case_id: None,
+                                    contest_id: None,
+                                }),
+                            },
+                        )?;
+                        Ok(group.accepted(id))
+                    },
+                )
+                .unwrap();
+        }
+    }
+    let mut session = StdioMcp::start(&mut command).await;
+    for (tool, args) in [
+        ("squad_roster", json!({})),
+        ("squad_contest_status", json!({"run_id":"invalid"})),
+        (
+            "squad_negative_nancy",
+            json!({"subject":"plan","path":"also-a-path"}),
+        ),
+        ("squad_negative_nancy", json!({"unexpected":true})),
+    ] {
+        let response = session.tool_response(tool, args).await;
+        let notices = response["structuredContent"]["billingNotices"]
+            .as_array()
+            .unwrap_or_else(|| panic!("{tool}: {response}"));
+        assert_eq!(notices.len(), 2, "{tool}: {response}");
+        for code in [
+            "BILLING_CONSERVATIVE_FINALIZATION",
+            "BILLING_CORRECTION_OVER_LIMIT",
+        ] {
+            assert!(
+                notices.iter().any(|n| n["code"] == code),
+                "{tool}: {response}"
+            );
+        }
+    }
+    assert!(provider.captured_bodies().await.is_empty());
+    session.finish().await;
 }

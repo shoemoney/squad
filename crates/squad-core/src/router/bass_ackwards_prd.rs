@@ -167,7 +167,9 @@ pub fn artifact(
 // with bounded documents instead of reserving three full 8K-token versions.
 fn visible_tokens(setup: &BassAckwardsPrdSetup, kind: &WorkKind) -> u32 {
     let ceiling = match setup.prd_words {
-        0..=600 => 2048,
+        0..=150 => 512,
+        151..=300 => 1024,
+        301..=600 => 2048,
         601..=1200 => 4096,
         _ => 8192,
     };
@@ -268,6 +270,62 @@ pub fn steps(
     }
     Ok(out)
 }
+/// Explicit summaries/stages share admission's full request envelope, including
+/// the separately emitted schema. Persist the smaller stage limits in setup so
+/// execution freezes the same visible output and document word limits as pricing.
+fn size_context_stages(
+    db: &Connection,
+    setup: &mut BassAckwardsPrdSetup,
+    pack: &crate::prompts::PromptPack,
+) -> Result<()> {
+    loop {
+        let mut fits = true;
+        for step in steps(setup, pack)? {
+            let binding = setup.models.get(&step.target).ok_or_else(invalid)?;
+            let (context, supported, max_output): (i64, String, Option<u32>) = db.query_row(
+                "SELECT context_length,supported_params_json,max_output FROM catalog WHERE slug=?",
+                [binding.model.as_str()],
+                |row| Ok((row.get(0)?, row.get(1)?, row.get(2)?)),
+            )?;
+            let context = u64::from(super::bounds::catalog_limit(context)?);
+            let supported: Vec<String> = serde_json::from_str(&supported)?;
+            let reasoning = if supported.iter().any(|p| p == "reasoning") {
+                super::bounds::reasoning_budget(constants::effective_effort(
+                    &step.kind,
+                    binding.effort,
+                ))
+            } else {
+                0
+            };
+            let visible = if let Some(limit) = max_output {
+                let Some(remaining) = limit.checked_sub(reasoning).filter(|n| *n > 0) else {
+                    // Keep the established model-parameter refusal in price().
+                    return Ok(());
+                };
+                step.visible.min(remaining)
+            } else {
+                step.visible
+            };
+            let envelope = super::bounds::request_envelope(&step, visible, reasoning, context);
+            // Only compensate for the newly reserved wire schema. A candidate
+            // that was already too large must retain its explicit larger-model
+            // and staged alternatives, rather than silently becoming staging.
+            if envelope.required_without_wire_schema(step.data) > context {
+                return Ok(());
+            }
+            // A zero remaining budget cannot make an oversized fixed envelope fit.
+            if envelope.required(0) > context || step.data > envelope.data_budget(context) {
+                fits = false;
+            }
+        }
+        if fits || setup.prd_words <= 150 {
+            return Ok(());
+        }
+        setup.prd_words = (setup.prd_words / 2).max(150);
+        setup.plan_words = setup.plan_words.min(setup.prd_words);
+    }
+}
+
 /// A refused PRD still owns durable typed material for Retry, model changes and resume.
 fn retain_source(
     tx: &Transaction<'_>,
@@ -428,6 +486,9 @@ pub fn prepare(
             .chain(std::iter::once(config.judge.model.clone()))
             .collect(),
     };
+    if summary_context != i64::MAX || end_result.contains("[Staged PRD:") {
+        size_context_stages(tx, &mut setup, &pack)?;
+    }
     let source = squad_protocol::followup::saved_followup_source(input.text.as_str());
     let retained = retained_merge_for_source(
         tx,
@@ -1740,13 +1801,17 @@ pub fn produce(_tx: &Transaction<'_>, _g: &mut CommitGroup, _e: ProducerEnvelope
 pub fn barrier(_tx: &Transaction<'_>, _g: &mut CommitGroup, _c: BarrierCommit) -> Result<()> {
     Err(invalid())
 }
-/// Reconciled attempt rows are the billing authority. Usage events are updates,
+/// Settled attempt rows include provider receipts and conservative estimates. Usage events are updates,
 /// so summing them counts the same attempt more than once.
 pub fn stage_accounting(db: &Connection, contest: ContestId) -> Result<(i64, i64)> {
-    Ok(db.query_row(
-        "SELECT COALESCE(SUM(reported_cost_micros),0), COALESCE(SUM(unresolved),0) FROM attempts WHERE contest_id=?",
-        [contest.to_string()], |r| Ok((r.get(0)?, r.get(1)?)),
-    )?)
+    let (reported, estimated) =
+        squad_store::accounting::settled_cost_totals(db, Some(contest), None)?;
+    let unresolved = db.query_row(
+        "SELECT COALESCE(SUM(unresolved),0) FROM attempts WHERE contest_id=?",
+        [contest.to_string()],
+        |r| r.get(0),
+    )?;
+    Ok((reported.saturating_add(estimated), unresolved))
 }
 fn render_reconciled_document(
     setup: &BassAckwardsPrdSetup,
@@ -1794,7 +1859,14 @@ fn full_document(
         out.push_str(&format!("- {finding}\n"));
     }
     let (cost_micros, unresolved) = stage_accounting(tx, setup.contest_id)?;
-    out.push_str(&format!("\n### PRD stage accounting\n\nProvider-reported cost for this PRD stage at save: {}. Source: reconciled attempt ledger; excludes earlier chain stages. Unresolved receipts: {unresolved}.\n", human_money::micros(cost_micros, Rounding::Nearest)));
+    let (reported, estimated) =
+        squad_store::accounting::settled_cost_totals(tx, Some(setup.contest_id), None)?;
+    out.push_str(&format!(
+        "\n### PRD stage accounting\n\nAccounted cost for this PRD stage at save: {}. Provider-reported: {}. Conservative estimates awaiting receipts: {}. Source: settled attempt ledger; excludes earlier chain stages. Unresolved receipts: {unresolved}.\n",
+        human_money::micros(cost_micros, Rounding::Nearest),
+        human_money::micros(reported, Rounding::Nearest),
+        human_money::micros(estimated, Rounding::Nearest),
+    ));
     let authors: BTreeMap<String, String> = store::get(tx, setup.contest_id, "tree_authors")?;
     if store::optional::<bool>(tx, setup.contest_id, "assembled_without_judge_merge")?
         .unwrap_or(false)
@@ -2006,10 +2078,20 @@ pub fn retained_merge_failed_models(
     db: &Connection,
     contest: ContestId,
 ) -> Result<std::collections::BTreeSet<String>> {
-    let mut query=db.prepare("SELECT json_extract(scheduling_meta,'$.binding.model') FROM work WHERE contest_id=? AND kind='bass_ackwards_prd.merge' AND status='failed' AND (json_extract(error_json,'$.providerStatus') IS NOT NULL OR json_extract(error_json,'$.code') IN ('PROVIDER_TIMEOUT','RATE_LIMITED','PROVIDER_ERROR','PROVIDER_NETWORK_ERROR','CONTEXT_TOO_LARGE','MODE_INVALID_OUTPUT','JUDGE_INVALID_MODE_OUTPUT','JUDGE_INVALID_VERDICT'))")?;
-    let mut failed = query
-        .query_map([contest.to_string()], |row| row.get::<_, String>(0))?
-        .collect::<rusqlite::Result<std::collections::BTreeSet<_>>>()?;
+    let mut query=db.prepare("SELECT json_extract(scheduling_meta,'$.binding.model'),error_json FROM work WHERE contest_id=? AND kind='bass_ackwards_prd.merge' AND status='failed' AND (json_extract(error_json,'$.providerStatus') IS NOT NULL OR json_extract(error_json,'$.code') IN ('PROVIDER_TIMEOUT','RATE_LIMITED','PROVIDER_ERROR','PROVIDER_NETWORK_ERROR','CONTEXT_TOO_LARGE','MODE_INVALID_OUTPUT','JUDGE_INVALID_MODE_OUTPUT','JUDGE_INVALID_VERDICT'))")?;
+    let rows = query.query_map([contest.to_string()], |row| {
+        Ok((row.get::<_, String>(0)?, row.get::<_, String>(1)?))
+    })?;
+    let mut failed = std::collections::BTreeSet::new();
+    for row in rows {
+        let (model, raw) = row?;
+        let failure: ErrorPayload = serde_json::from_str(&raw)?;
+        // Account allowance exhaustion does not exhaust this physical model.
+        // Use the same typed receipt classifier as live failover and Patch recovery.
+        if !squad_protocol::free_quota::is_allowance_refusal(&failure) {
+            failed.insert(model);
+        }
+    }
     if let Some(prior) =
         store::optional::<std::collections::BTreeSet<String>>(db, contest, "merge_failed_models")?
     {
@@ -2101,4 +2183,115 @@ fn assemble_retained_merge(
     })))?;
     squad_store::contests::associate(tx, s.contest_id, ContestKind::BassAckwardsPrd, seq)?;
     advance(tx, g, id, s, BassAckwardsPrdStatus::Checking, None)
+}
+
+#[cfg(test)]
+mod accounting_tests {
+    use super::*;
+
+    #[test]
+    fn prd_stage_cost_includes_conservative_settlements() {
+        let store = squad_store::Store::open(":memory:").unwrap();
+        store
+            .call(|db| {
+                let contest = ContestId::new();
+                let now = chrono::Utc::now();
+                for (reported, settled) in [(None, 500_000), (Some(125_000), 125_000)] {
+                    db.execute(
+                        "INSERT INTO attempts(work_id,attempt,epoch,target,context_id,model,day,
+                         started_at,ended_at,outcome,reported_cost_micros,settled_cost_micros,unresolved,contest_id)
+                         VALUES (?1,1,1,'judge','fixture','fixture/model',?2,?3,?3,'completed',?4,?5,0,?6)",
+                        params![WorkId::new().to_string(), now.format("%Y-%m-%d").to_string(), now.to_rfc3339(), reported, settled, contest.to_string()],
+                    )?;
+                }
+                assert_eq!(stage_accounting(db, contest)?, (625_000, 0));
+                Ok(())
+            })
+            .unwrap();
+    }
+}
+
+#[cfg(test)]
+mod schema_growth_stage_tests {
+    use super::*;
+
+    #[test]
+    fn schema_growth_sizing_preserves_originally_oversized_summary_for_existing_recovery() {
+        let db = Connection::open_in_memory().unwrap();
+        db.execute_batch("CREATE TABLE catalog(slug TEXT PRIMARY KEY, context_length INTEGER, supported_params_json TEXT, max_output INTEGER);").unwrap();
+        let participants: Vec<MemberNick> = (0..3)
+            .map(|i| format!("member{i}").parse().unwrap())
+            .collect();
+        let models: BTreeMap<String, ExecutorBinding> = participants
+            .iter()
+            .map(|nick| nick.to_string())
+            .chain(std::iter::once("judge".into()))
+            .map(|nick| {
+                (
+                    nick.clone(),
+                    ExecutorBinding {
+                        model: Text::new(format!("fixture/{nick}")).unwrap(),
+                        effort: ReasoningEffort::Low,
+                    },
+                )
+            })
+            .collect();
+        for (nick, binding) in &models {
+            db.execute(
+                "INSERT INTO catalog VALUES (?,?,'[]',65536)",
+                params![
+                    binding.model.as_str(),
+                    if nick == "member0" {
+                        110_000
+                    } else {
+                        1_000_000
+                    }
+                ],
+            )
+            .unwrap();
+        }
+        let summary = squad_protocol::followup::FollowupContent {
+            question: "A bounded service with authentication and tested restores.".into(),
+            plan: String::new(),
+            final_entries: vec![],
+            findings: vec![],
+        }
+        .context_summary(
+            FollowupMode::Prd,
+            squad_protocol::followup::context_summary_byte_budget(110_000),
+        );
+        let mut setup = BassAckwardsPrdSetup {
+            contest_id: ContestId::new(),
+            end_result: summary,
+            today: Some("A".repeat(45_000)),
+            participants: participants.clone(),
+            human_review: false,
+            rotation: participants,
+            models,
+            prompt_refs: BTreeMap::new(),
+            room_words: constants::ROOM_WORDS,
+            plan_words: 1200,
+            prd_words: 1200,
+            data_dir: String::new(),
+            redaction_tokens: vec![],
+        };
+        let pack = crate::prompts::PromptPack::embedded().unwrap();
+        let original = setup.clone();
+        let limiting = steps(&setup, &pack)
+            .unwrap()
+            .into_iter()
+            .find(|step| step.kind == WorkKind::BassAckwardsPrdMustHave && step.target == "member0")
+            .unwrap();
+        let envelope =
+            super::super::bounds::request_envelope(&limiting, limiting.visible, 0, 110_000);
+        assert!(
+            envelope.required_without_wire_schema(limiting.data) > 110_000,
+            "the retained starting point was already too large before wire-schema growth"
+        );
+        size_context_stages(&db, &mut setup, &pack).unwrap();
+        assert_eq!(
+            setup, original,
+            "schema compensation must not convert an oversized summary into implicit smaller stages"
+        );
+    }
 }

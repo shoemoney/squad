@@ -2,6 +2,8 @@
 mod committed_progress;
 #[path = "../../squad-agents/tests/support/fake_openrouter.rs"]
 mod fake_openrouter;
+#[path = "support/ledger.rs"]
+mod ledger;
 use fake_openrouter::*;
 use squad_agents::openrouter::OpenRouterClient;
 use squad_core::room::RoomHandle;
@@ -80,35 +82,7 @@ impl Fixture {
             .unwrap()
     }
     fn assert_ledger(&self) {
-        let mut db = self.db();
-        let tx = db.transaction().unwrap();
-        let (spent,reserved,unknown):(i64,i64,i64)=tx.query_row("SELECT COALESCE(SUM(spent_micros),0),COALESCE(SUM(reserved_micros),0),COALESCE(SUM(unknown_calls),0) FROM spend_daily",[],|r|Ok((r.get(0)?,r.get(1)?,r.get(2)?))).unwrap();
-        let actual: i64 = tx
-            .query_row(
-                "SELECT COALESCE(SUM(reported_cost_micros),0) FROM attempts",
-                [],
-                |r| r.get(0),
-            )
-            .unwrap();
-        let held: i64 = tx
-            .query_row(
-                "SELECT COALESCE(SUM(amount_micros),0) FROM reservations",
-                [],
-                |r| r.get(0),
-            )
-            .unwrap();
-        let pending: i64 = tx
-            .query_row(
-                "SELECT COUNT(*) FROM attempts WHERE unresolved=1",
-                [],
-                |r| r.get(0),
-            )
-            .unwrap();
-        assert_eq!(
-            (spent, reserved, unknown),
-            (actual + self.seeded_spend_micros, held, pending)
-        );
-        assert!(spent >= 0 && reserved >= 0);
+        ledger::assert_ledger(&self.db(), self.seeded_spend_micros);
     }
     async fn wait(&self, check: impl Fn() -> bool) {
         let db = self.db();
@@ -272,8 +246,11 @@ async fn room_full_debate() {
     assert_eq!(state.daily_spend.unknown_calls, 0);
     assert_eq!(
         f.db()
-            .query_row("SELECT COUNT(*) FROM reservations", [], |r| r
-                .get::<_, i64>(0))
+            .query_row(
+                "SELECT COUNT(*) FROM reservations WHERE amount_micros<>0 OR unresolved<>0",
+                [],
+                |r| r.get::<_, i64>(0)
+            )
             .unwrap(),
         0
     );
@@ -285,6 +262,16 @@ async fn room_full_debate() {
             .unwrap(),
         405
     );
+    let physical: (i64, i64) = f
+        .db()
+        .query_row(
+            "SELECT COUNT(*) FILTER (WHERE state IN ('prepared','sending','unknown')),
+                COALESCE(SUM(settled_cost_micros),0) FROM admission_starts",
+            [],
+            |row| Ok((row.get(0)?, row.get(1)?)),
+        )
+        .unwrap();
+    assert_eq!(physical, (0, 405));
     for body in f.fake.captured_bodies().await {
         if body["model"] != "fixture/judge" {
             assert!(!body.to_string().contains("roundTally"));
@@ -439,16 +426,18 @@ async fn daily_max_refuses_new_calls_and_new_contest_reservations() {
     f.seeded_spend_micros = 45;
     // Check immediately, even if the following wait completes without polling.
     f.assert_ledger();
-    room.submit(request(&f.config, "@member0 over cap")).await;
-    f.wait(|| {
+    let refused = room.submit(request(&f.config, "@member0 over cap")).await;
+    assert!(
+        matches!(&refused, RequestResult::Rejected { error,.. }
+        if error.code==ErrorCode::DAILY_MAX_REACHED && error.text.as_str().contains("daily limit")),
+        "{refused:?}"
+    );
+    assert_eq!(
         f.db()
-            .query_row("SELECT COUNT(*) FROM work WHERE status='failed'", [], |r| {
-                r.get::<_, i64>(0)
-            })
-            .unwrap()
-            == 1
-    })
-    .await;
+            .query_row("SELECT COUNT(*) FROM work", [], |r| r.get::<_, i64>(0))
+            .unwrap(),
+        1
+    );
     assert_eq!(f.fake.captured_bodies().await.len(), 1);
     let result = room
         .submit(request(
@@ -516,6 +505,25 @@ async fn alias_failure_degrades_one_member_and_persists_billed_probes_and_catalo
         .mount(&f.fake.server)
         .await;
     f.config.agents[0].model = "~fixture/offline-latest".into();
+    // Identity probes need an enforceable alias price just like concrete calls.
+    let models = f
+        .config
+        .agents
+        .iter()
+        .map(|a| a.model.clone())
+        .chain(std::iter::once(f.config.judge.model.clone()))
+        .map(|id| {
+            serde_json::json!({"id":id,"context_length":1000000,
+            "top_provider":{"max_completion_tokens":65536},"supported_parameters":["reasoning"],
+            "pricing":{"prompt":"0.000001","completion":"0.000002"}})
+        })
+        .collect::<Vec<_>>();
+    Mock::given(method("GET"))
+        .and(path("/api/v1/models"))
+        .respond_with(ResponseTemplate::new(200).set_body_json(serde_json::json!({"data":models})))
+        .with_priority(2)
+        .mount(&f.fake.server)
+        .await;
     Mock::given(method("POST"))
         .and(path("/api/v1/chat/completions"))
         .and(body_partial_json(

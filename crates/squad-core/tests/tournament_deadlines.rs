@@ -15,10 +15,18 @@ use support::*;
 use tokio_util::sync::CancellationToken;
 
 async fn tournament() -> (Fixture, Router, Vec<(Work, ExecutorKey)>) {
+    tournament_with_prices(false).await
+}
+async fn tournament_with_prices(priced: bool) -> (Fixture, Router, Vec<(Work, ExecutorKey)>) {
     let f = Fixture::new(3, 20_000_000).await;
     f.store
-        .call(|db| {
+        .call(move |db| {
             db.execute("UPDATE catalog SET context_length=1000000", [])?;
+            if priced {
+                // Freeze positive fixture prices before admission, so the
+                // unresolved-charge control represents a paid request.
+                db.execute(r#"UPDATE catalog SET pricing_json='{"prompt":"0.000001","completion":"0.000002"}'"#, [])?;
+            }
             Ok(())
         })
         .unwrap();
@@ -63,6 +71,27 @@ async fn tournament() -> (Fixture, Router, Vec<(Work, ExecutorKey)>) {
             None,
         )
         .unwrap();
+    let out = match out.result {
+        RequestResult::PendingConfirmation {
+            preflight: PendingPreflight::Contest(plan),
+            ..
+        } if priced => {
+            assert_eq!(plan.kind, ContestKind::Tournament);
+            assert_eq!(f.counts().1, 0);
+            assert!(f.fake.captured_bodies().await.is_empty());
+            router
+                .process(
+                    Request::ContestConfirm {
+                        request_id: EventId::new(),
+                        contest_id: plan.contest_id,
+                        plan_id: plan.plan_id,
+                    },
+                    None,
+                )
+                .unwrap()
+        }
+        _ => out,
+    };
     assert!(
         matches!(out.result, RequestResult::Accepted { .. }),
         "{:?}",
@@ -342,7 +371,15 @@ async fn cooldown_credit_is_durable_idempotent_bounded_and_fenced() {
         ExecutorRequest::Account {
             fence: grant.fence,
             epoch: grant.epoch,
-            record: account(&grant, Some(0.0)),
+            record: {
+                let mut record = account(&grant, Some(0.0));
+                // Credit the actual committed oversized first output, not a
+                // billing snapshot, before authorizing its bounded repair.
+                record.provider_metadata.insert("providerResult".into(),serde_json::json!({
+                    "content":"Completed oversized response. ".repeat(8192),"finishReason":"stop"
+                }));
+                record
+            },
         },
     );
     assert!(matches!(result, RequestResult::Accepted { .. }));
@@ -392,62 +429,125 @@ async fn cooldown_credit_is_durable_idempotent_bounded_and_fenced() {
 }
 
 #[tokio::test]
-async fn early_provider_timeout_is_not_relabelled_as_the_ten_minute_budget() {
-    let (f, mut router, works) = tournament().await;
+async fn early_provider_timeout_keeps_its_cause_unknown_without_automatic_retry() {
+    let (f, mut router, works) = tournament_with_prices(true).await;
     let (work, owner) = &works[0];
-    for attempt in 1..=2 {
-        let grant = start(&mut router, work, owner);
-        assert_eq!(grant.work.attempt, attempt);
-        let text = format!("{} produced no output for 90 seconds.", work.target);
-        let result = router
+    let grant = start(&mut router, work, owner);
+    let cause = format!("{} produced no output for 90 seconds.", work.target);
+    let mut failure = squad_core::router::error(ErrorCode::PROVIDER_TIMEOUT, &cause);
+    failure.retryable = true;
+    failure.work_id = Some(work.work_id);
+    failure.contest_id = work.contest_id;
+    failure.provider_message = Some("produced no output for 90 seconds".into());
+    let result = router
+        .process(
+            Request::Internal(InternalRequest::Executor(ExecutorRequest::Failed {
+                work_id: work.work_id,
+                attempt: grant.work.attempt,
+                fence: grant.fence,
+                epoch: grant.epoch,
+                repair: None,
+                error: failure,
+            })),
+            Some(owner.clone()),
+        )
+        .unwrap();
+    assert!(!result.events.iter().any(|e|matches!(&e.content,EnvelopePayload::SystemNotice(n) if n.code.as_str()=="PROVIDER_RETRY")),"unknown timeouts never buy an automatic second call");
+    let id = work.work_id;
+    let error = f
+        .store
+        .call(move |db| {
+            assert_eq!(
+                db.query_row(
+                    "SELECT COUNT(*) FROM attempts WHERE work_id=?",
+                    [id.to_string()],
+                    |r| r.get::<_, i64>(0)
+                )?,
+                1
+            );
+            let (status, raw): (String, String) = db.query_row(
+                "SELECT status,error_json FROM work WHERE work_id=?",
+                [id.to_string()],
+                |r| Ok((r.get(0)?, r.get(1)?)),
+            )?;
+            assert_eq!(status, "failed");
+            Ok(serde_json::from_str::<ErrorPayload>(&raw)?)
+        })
+        .unwrap();
+    // A lost provider result retains the exact attempt's positive charge hold.
+    let held = || {
+        f.store
+            .call(move |db| {
+                Ok(db.query_row(
+            "SELECT amount_micros FROM reservations WHERE work_id=? AND attempt=1 AND unresolved=1",
+            [id.to_string()], |r| r.get::<_, i64>(0),
+        )?)
+            })
+            .unwrap()
+    };
+    let held_before_stop = held();
+    assert!(
+        held_before_stop > 0,
+        "unknown provider outcome must retain a positive reservation for {id}"
+    );
+    assert_eq!(error.code, ErrorCode::PROVIDER_TIMEOUT);
+    assert!(error.text.as_str().starts_with(&cause));
+    assert!(
+        !error.text.as_str().contains("10 minutes"),
+        "retain the real early timeout, not the tournament budget"
+    );
+    assert!(!error.retryable);
+    let recovery = error.recovery.expect("labelled recovery");
+    assert_eq!(recovery.details["resultUnknown"], true);
+    assert_eq!(recovery.details["automaticResubmission"], false);
+    assert!(recovery.options.iter().any(|o| o.selected
+        && o.action == RecoveryAction::Cancel
+        && o.label.contains("recommended")));
+    assert!(
+        recovery
+            .options
+            .iter()
+            .any(|o| o.action == RecoveryAction::Submit && o.draft.as_deref() == Some("/stop"))
+    );
+    assert!(matches!(
+        router
             .process(
-                Request::Internal(InternalRequest::Executor(ExecutorRequest::Failed {
-                    work_id: work.work_id,
-                    attempt,
-                    fence: grant.fence,
-                    epoch: grant.epoch,
-                    repair: None,
-                    error: ErrorPayload {
-                        code: ErrorCode::PROVIDER_TIMEOUT,
-                        text: Text::new(&text).unwrap(),
-                        retryable: true,
-                        work_id: Some(work.work_id),
-                        contest_id: work.contest_id,
-                        debate_id: work.debate_id,
-                        case_id: work.case_id,
-                        related_event_id: Some(work.trigger_event_id),
-                        earliest_cursor: None,
-                        retry_action: None,
-                        provider_status: None,
-                        recovery: None,
-                        provider_message: Some("produced no output for 90 seconds".into()),
-                    },
-                })),
-                Some(owner.clone()),
+                Request::Stop {
+                    request_id: EventId::new(),
+                    target: None
+                },
+                None
             )
-            .unwrap();
-        if attempt == 1 {
-            assert!(result.events.iter().any(|e| matches!(&e.content, EnvelopePayload::SystemNotice(n) if n.code.as_str() == "PROVIDER_RETRY" && n.text.as_str().contains("90 seconds; retrying (attempt 2)"))));
-        } else {
-            assert!(result.events.iter().any(|e| matches!(&e.content, EnvelopePayload::WorkState(w) if w.error.as_ref().is_some_and(|e| e.text.as_str() == text))));
-            let work = grant.work;
-            let entrant = work.target.to_string();
-            let outcome = f
-                .store
-                .call(move |db| {
-                    squad_core::router::tournaments::entry_forfeit(db, &work, chrono::Utc::now())
-                })
-                .unwrap();
-            let DebateTurnOutcome::Forfeit { text: cause, .. } = outcome else {
-                panic!("forfeit");
-            };
-            assert!(cause.as_str().contains("no response for 90 seconds"));
-            assert!(cause.as_str().contains("is out of this round"));
-            assert!(cause.as_str().contains("tournament continues"));
-            assert!(result.events.iter().any(|e| matches!(&e.content, EnvelopePayload::TournamentEntry(entry) if entry.entrant.to_string() == entrant)));
-            assert!(!cause.as_str().contains("10 minutes"));
-        }
-    }
+            .unwrap()
+            .result,
+        RequestResult::Accepted { .. }
+    ));
+    assert_eq!(
+        held(),
+        held_before_stop,
+        "Stop must preserve the exact unresolved attempt hold"
+    );
+    f.store
+        .call(move |db| {
+            assert_eq!(
+                db.query_row(
+                    "SELECT COUNT(*) FROM work WHERE status IN ('queued','running')",
+                    [],
+                    |r| r.get::<_, i64>(0)
+                )?,
+                0
+            );
+            assert_eq!(
+                db.query_row(
+                    "SELECT COUNT(*) FROM attempts WHERE work_id=?",
+                    [id.to_string()],
+                    |r| r.get::<_, i64>(0)
+                )?,
+                1
+            );
+            Ok(())
+        })
+        .unwrap();
 }
 
 #[tokio::test]
@@ -656,6 +756,35 @@ async fn spending_stop_does_not_claim_the_tournament_continues() {
     let (work, owner) = &works[0];
     for attempt in 1..=2 {
         let grant = start(&mut router, work, owner);
+        // These are authoritative fixture receipts: first a completed HTTP
+        // rejection, then a local cap refusal that never sent its second call.
+        // Neither is a lost provider result, so this test can reach its cap path.
+        let mut record = account(&grant, Some(0.0));
+        record.outcome = UsageOutcome::Failed;
+        record.usage = Some(Usage {
+            input_tokens: 0,
+            output_tokens: 0,
+            cost_usd: Some(0.0),
+        });
+        if attempt == 1 {
+            record.provider_metadata.insert("providerTerminalResponse".into(),serde_json::json!({"error":"Definitive fixture HTTP 500 rejection","status":500,"kind":"server"}));
+        } else {
+            record
+                .provider_metadata
+                .insert("knownUnsent".into(), serde_json::json!(true));
+        }
+        assert!(matches!(
+            executor(
+                &mut router,
+                owner.clone(),
+                ExecutorRequest::Account {
+                    fence: grant.fence,
+                    epoch: grant.epoch,
+                    record
+                }
+            ),
+            RequestResult::Accepted { .. }
+        ));
         let code = if attempt == 1 {
             "PROVIDER_ERROR"
         } else {
@@ -701,4 +830,343 @@ async fn spending_stop_does_not_claim_the_tournament_continues() {
             Ok(())
         })
         .unwrap();
+}
+
+#[tokio::test]
+async fn contestant_declined_text_is_visible_only_in_its_own_forfeit_and_judge_repair_stays_private()
+ {
+    const DECLINED: &str = "CONTESTANT_DECLINED_VISIBLE_ONLY_29";
+    const REJECTED: &str = "JUDGE_VALIDATION_REJECTED_PRIVATE_37";
+    let (f, mut router, works) = tournament().await;
+    let (work, owner) = &works[0];
+    let grant = start(&mut router, work, owner);
+    let (judge_work, case) = f.standalone("private rejected judge fixture");
+    f.store
+        .call(move |db| {
+            db.execute(
+                "INSERT INTO judge_repairs VALUES (?,2,?,?,?)",
+                rusqlite::params![
+                    judge_work.to_string(),
+                    case.to_string(),
+                    REJECTED,
+                    serde_json::json!([format!("{REJECTED}_METADATA")]).to_string()
+                ],
+            )?;
+            Ok(())
+        })
+        .unwrap();
+    let mut record = account(&grant, Some(0.000001));
+    record
+        .provider_metadata
+        .insert("modelDeclined".into(), serde_json::json!(true));
+    record.provider_metadata.insert(
+        "providerResult".into(),
+        serde_json::json!({"content":DECLINED,"finishReason":"stop"}),
+    );
+    assert!(matches!(
+        executor(
+            &mut router,
+            owner.clone(),
+            ExecutorRequest::Account {
+                fence: grant.fence,
+                epoch: grant.epoch,
+                record
+            }
+        ),
+        RequestResult::Accepted { .. }
+    ));
+    assert!(matches!(
+        executor(
+            &mut router,
+            owner.clone(),
+            ExecutorRequest::Result {
+                work_id: work.work_id,
+                attempt: 1,
+                fence: grant.fence,
+                epoch: grant.epoch,
+                output: EnvelopePayload::TournamentEntry(TournamentEntry {
+                    generation: squad_agents::agents::identity(&grant),
+                    contest_id: work.contest_id.unwrap(),
+                    round: work.round.unwrap(),
+                    replay: work.replay.unwrap(),
+                    entrant: match &work.target {
+                        Target::Member(nick) => nick.clone(),
+                        _ => unreachable!(),
+                    },
+                    outcome: DebateTurnOutcome::Completed {
+                        content: DECLINED.into(),
+                        model: grant.binding.model.clone(),
+                        finish_reason: FinishReason::Stop,
+                        usage: None
+                    },
+                }),
+            }
+        ),
+        RequestResult::Accepted { .. }
+    ));
+    let events = f
+        .store
+        .call(|db| squad_store::events::page(db, None, usize::MAX))
+        .unwrap();
+    let mut own_forfeits = 0;
+    for event in &events {
+        let raw = serde_json::to_string(event).unwrap();
+        assert!(
+            !raw.contains(REJECTED),
+            "private judge validation output escaped: {raw}"
+        );
+        if raw.contains(DECLINED) {
+            let EnvelopePayload::TournamentEntry(entry) = &event.content else {
+                panic!("declined response escaped its own entry: {raw}")
+            };
+            assert_eq!(entry.generation.work_id, work.work_id);
+            let DebateTurnOutcome::Forfeit { text, .. } = &entry.outcome else {
+                panic!("declined answer must be a forfeit")
+            };
+            assert!(
+                text.as_str().contains("Original response:") && text.as_str().contains(DECLINED)
+            );
+            own_forfeits += 1;
+        }
+    }
+    assert_eq!(own_forfeits, 1);
+    let snapshot = f
+        .store
+        .call(|db| {
+            squad_core::state::snapshot(
+                db,
+                &[],
+                &BTreeMap::new(),
+                &chrono::Local::now().format("%Y-%m-%d").to_string(),
+                20_000_000,
+            )
+        })
+        .unwrap();
+    let public = serde_json::to_string(&snapshot).unwrap();
+    assert!(!public.contains(REJECTED) && !public.contains(DECLINED));
+    let exported =
+        squad_core::export::export(&f.store, ExportScope::Tournament, work.contest_id).unwrap();
+    assert!(!exported.contains(REJECTED));
+    // Public exports may repeat the contestant's own visible Forfeit. They must
+    // never expose the separate private judge response or validation metadata.
+    let export_snapshot = squad_core::export::ExportSource::snapshot(&f.store).unwrap();
+    assert!(!format!("{export_snapshot:?}").contains(REJECTED));
+}
+
+#[tokio::test]
+async fn tournament_terminal_paths_release_prepared_cash_and_preserve_the_sending_wire() {
+    use futures::StreamExt;
+    use squad_agents::openrouter::{ChatMessage, ChatRequest, ExecutionPolicy, OpenRouterClient};
+    use squad_core::admission::*;
+    use wiremock::{
+        Mock, ResponseTemplate,
+        matchers::{method, path},
+    };
+
+    for automatic in [true, false] {
+        let (f, mut router, works) = tournament_with_prices(true).await;
+        let contest = works[0].0.contest_id.unwrap();
+        f.store
+            .call(|db| {
+                RunBudget::open(db, "native-room", None).unwrap();
+                Ok(())
+            })
+            .unwrap();
+        let (sending_work, owner) = &works[0];
+        let grant = start(&mut router, sending_work, owner);
+        let prepared = start(&mut router, &works[1].0, &works[1].1);
+        let policy = AdmissionPolicy {
+            daily_limit_micros: 20_000_000,
+            confirmation_threshold_micros: 20_000_000,
+            force_review: false,
+        };
+        let request = ChatRequest {
+            model: grant.binding.model.as_str().to_owned(),
+            messages: vec![ChatMessage {
+                role: "user".into(),
+                name: None,
+                content: "One bounded test answer".into(),
+            }],
+            visible_ceiling: 16,
+            published_output_limit: 65_536,
+            supports_reasoning: true,
+            supports_structured_output: true,
+            reasoning_effort: grant.binding.effort,
+            reasoning_explicit: false,
+            response_format: None,
+            policy: ExecutionPolicy::OrdinaryReply,
+        };
+        let send = f
+            .store
+            .call({
+                let grant = grant.clone();
+                let policy = policy.clone();
+                move |db| {
+                    let tx = db.transaction()?;
+                    let mut run = RunBudget::open_in(&tx, "native-room", None).unwrap();
+                    let decision =
+                        decide_native_send_in(&tx, &mut run, &grant, request, &policy, None);
+                    let NativeSendDecision::Run(send) = decision else {
+                        panic!("send denied: {decision:?}")
+                    };
+                    tx.commit()?;
+                    Ok(send)
+                }
+            })
+            .unwrap();
+        let start_id = send.start_id().to_owned();
+        let wire = send.quote().upper_bound_micros() as i64;
+        let day = chrono::Local::now().format("%Y-%m-%d").to_string();
+        let response = format!(
+            "data: {}\n\ndata: [DONE]\n\n",
+            serde_json::json!({"id":"terminal-wire","model":grant.binding.model,
+                "choices":[{"index":0,"delta":{"content":"A completed physical reply."},"finish_reason":"stop"}],
+                "usage":{"prompt_tokens":18,"completion_tokens":1,"cost":0.000011}})
+        );
+        Mock::given(method("POST"))
+            .and(path("/api/v1/chat/completions"))
+            .respond_with(
+                ResponseTemplate::new(200)
+                    .insert_header("content-type", "text/event-stream")
+                    .set_delay(Duration::from_secs(2))
+                    .set_body_string(response),
+            )
+            .with_priority(1)
+            .mount(&f.fake.server)
+            .await;
+        let client = OpenRouterClient::new(&f.fake.base_url(), "fixture-key").unwrap();
+        let owner_handle = AdmissionOwner::new(f.store.clone(), policy);
+        let stream = send.start_provider(&owner_handle, &client, CancellationToken::new());
+        let finish = tokio::spawn(async move { stream.collect::<Vec<_>>().await });
+        let expiry = tokio::time::Instant::now() + Duration::from_secs(1);
+        while !f
+            .fake
+            .server
+            .received_requests()
+            .await
+            .unwrap()
+            .iter()
+            .any(|r| r.method == "POST")
+        {
+            assert!(
+                tokio::time::Instant::now() < expiry,
+                "physical request did not leave"
+            );
+            tokio::task::yield_now().await;
+        }
+
+        if automatic {
+            let refused = works[2].0.work_id;
+            f.store.call(move |db| {
+                let error = squad_core::router::error(ErrorCode::DAILY_MAX_REACHED, "fixture exhausted the daily limit");
+                db.execute("UPDATE work SET status='failed',runnable=0,error_json=? WHERE work_id=?",
+                    rusqlite::params![serde_json::to_string(&error)?, refused.to_string()])?;
+                db.execute("UPDATE work SET execution_deadline='2000-01-01T00:00:00Z' WHERE contest_id=? AND status='running'", [contest.to_string()])?;
+                Ok(())
+            }).unwrap();
+            assert!(!router.drive_contests().unwrap().is_empty());
+        } else {
+            let result = router
+                .process(
+                    Request::ContestStop {
+                        request_id: EventId::new(),
+                        contest_id: contest,
+                    },
+                    None,
+                )
+                .unwrap();
+            assert!(matches!(result.result, RequestResult::Accepted { .. }));
+        }
+
+        let snapshot = f.store.call({
+            let start_id = start_id.clone();
+            let day = day.clone();
+            let prepared = prepared.work.work_id;
+            move |db| {
+                use rusqlite::OptionalExtension;
+                assert_eq!(db.query_row("SELECT state FROM admission_starts WHERE start_id=?", [&start_id], |r| r.get::<_, String>(0))?, "sending");
+                let status = db.query_row("SELECT status FROM work WHERE work_id=?", [prepared.to_string()], |r| r.get::<_, String>(0))?;
+                let pool = db.query_row(
+                    "SELECT r.amount_micros FROM reservations r JOIN contests c
+                     ON c.contest_id=r.contest_id AND c.plan_id=r.plan_id WHERE c.contest_id=? AND r.work_id IS NULL",
+                    [contest.to_string()], |r| r.get::<_, i64>(0),
+                ).optional()?;
+                Ok((status, pool, squad_store::accounting::daily(db, &day)?.reserved_micros))
+            }
+        }).unwrap();
+        assert_eq!(
+            snapshot,
+            ("cancelled".into(), Some(0), wire),
+            "automatic: {automatic}"
+        );
+
+        let events = finish.await.unwrap();
+        assert!(
+            events.iter().any(|event| matches!(
+                event,
+                squad_agents::openrouter::StreamEvent::Complete { .. }
+            )),
+            "{events:?}"
+        );
+        let now = chrono::Utc::now();
+        let receipt = UsageRecord {
+            work_id: grant.work.work_id,
+            attempt: grant.work.attempt,
+            target: grant.work.target.clone(),
+            context_id: grant.work.context_id.clone(),
+            provider_request_id: Some("terminal-wire".into()),
+            response_model: None,
+            model: grant.binding.model.clone(),
+            started_at: now,
+            ended_at: Some(now),
+            outcome: UsageOutcome::Completed,
+            usage: Some(Usage {
+                input_tokens: 18,
+                output_tokens: 1,
+                cost_usd: Some(0.000011),
+            }),
+            estimated_cost_usd: None,
+            provider_metadata: BTreeMap::from([(
+                billing::NATIVE_SEND_START_ID_KEY.into(),
+                serde_json::json!(start_id),
+            )]),
+            debate_id: None,
+            case_id: None,
+            contest_id: Some(contest),
+            day: day.clone(),
+        };
+        for _ in 0..2 {
+            squad_core::router::executor::account(
+                &f.store,
+                owner.clone(),
+                grant.epoch,
+                receipt.clone(),
+                20_000_000,
+            )
+            .unwrap();
+        }
+        f.store
+            .call(move |db| {
+                let daily = squad_store::accounting::daily(db, &day)?;
+                assert_eq!(
+                    (
+                        daily.spent_micros,
+                        daily.reserved_micros,
+                        daily.unknown_calls
+                    ),
+                    (11, 0, 0)
+                );
+                assert_eq!(
+                    db.query_row(
+                        "SELECT count(*) FROM reservations WHERE contest_id=? AND work_id IS NULL",
+                        [contest.to_string()],
+                        |r| r.get::<_, i64>(0)
+                    )?,
+                    0
+                );
+                Ok(())
+            })
+            .unwrap();
+        assert_eq!(f.fake.captured_bodies().await.len(), 1);
+    }
 }

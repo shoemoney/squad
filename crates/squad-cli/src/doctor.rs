@@ -427,6 +427,8 @@ pub async fn online(config: &SquadConfig, catalog_enabled: bool) -> Report {
 /// Default, effective value and source for the display, budget and prompt variables.
 fn environment_lines(config: &SquadConfig, effective: &EffectiveEnvironment) -> String {
     use squad_protocol::config::{BannerMode, EffectsMode, VariableSource};
+    let ordinary_default =
+        (squad_protocol::constants::DEFAULT_ORDINARY_CONFIRMATION_MICROS / 1_000_000).to_string();
     let source = |name: &str| match effective.source(name) {
         VariableSource::Default => "built-in default".to_owned(),
         VariableSource::File(path) => format!("environment file {}", path.display()),
@@ -487,6 +489,12 @@ fn environment_lines(config: &SquadConfig, effective: &EffectiveEnvironment) -> 
             config.budget.daily_max_usd.to_string(),
             "150",
             "nonnegative finite number",
+        ),
+        (
+            "SQUAD_CONFIRM_USD",
+            (config.budget.ordinary_confirm_micros as f64 / 1_000_000.0).to_string(),
+            ordinary_default.as_str(),
+            "nonnegative finite decimal, rounded down to microdollars",
         ),
         (
             "SQUAD_PLAN_WORDS",

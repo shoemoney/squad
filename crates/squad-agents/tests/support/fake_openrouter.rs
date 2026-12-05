@@ -145,8 +145,17 @@ pub fn stream_body(text: &str, finish: &str) -> String {
 }
 /// Share SSE framing with the launchable fixture; chunks count Unicode characters.
 pub fn stream_body_chunked(text: &str, finish: &str, chunk_chars: usize) -> String {
+    stream_body_chunked_with_identity(text, finish, chunk_chars, GENERATION, MODEL)
+}
+pub fn stream_body_chunked_with_identity(
+    text: &str,
+    finish: &str,
+    chunk_chars: usize,
+    generation: &str,
+    model: &str,
+) -> String {
     let mut body = String::from(": fixture keepalive\r\n\r\n");
-    body.push_str(&event(json!({"id": GENERATION, "model": MODEL,
+    body.push_str(&event(json!({"id": generation, "model": model,
         "choices": [{"index": 0, "delta": {"reasoning": "PRIVATE REASONING", "reasoning_details": [{"text": "PRIVATE DETAILS"}]}, "finish_reason": null}]})));
     let characters: Vec<_> = text.chars().collect();
     for part in characters.chunks(chunk_chars.max(1)) {

@@ -31,7 +31,7 @@ fn frame(app: &mut App) -> String {
 }
 #[test]
 fn escape_keeps_quota_session_draft_and_exact_quote() {
-    let mut a = app(4102444800000);
+    let mut a = app(squad_protocol::free_quota::now().timestamp_millis() + 3_600_000);
     let id = quote(&mut a);
     let _ = a.input.apply(EditorAction::Insert("saved draft".into()));
     let events = serde_json::to_value(&a.session.snapshot.events).unwrap();
@@ -51,7 +51,7 @@ fn escape_keeps_quota_session_draft_and_exact_quote() {
 }
 #[test]
 fn quota_help_filters_and_closes_without_changing_the_paused_decision() {
-    let mut a = app(4102444800000);
+    let mut a = app(squad_protocol::free_quota::now().timestamp_millis() + 3_600_000);
     let id = quote(&mut a);
     let _ = a.input.apply(EditorAction::Insert("saved draft".into()));
     a.session.last_error = Some("Spending cap refused this quote.".into());
@@ -107,7 +107,7 @@ fn quota_help_filters_and_closes_without_changing_the_paused_decision() {
 }
 #[test]
 fn quota_help_never_submits_and_paid_review_still_needs_a_quote() {
-    let mut a = app(4102444800000);
+    let mut a = app(squad_protocol::free_quota::now().timestamp_millis() + 3_600_000);
     let visible = frame(&mut a);
     assert!(visible.contains("> Enter: wait and resume") && visible.contains("(exit now)"));
     assert!(visible.contains("[q] Quit"));
@@ -135,16 +135,16 @@ fn quota_help_never_submits_and_paid_review_still_needs_a_quote() {
 }
 #[test]
 fn quota_exit_retains_the_shared_interrupt_and_unsaved_draft_guards() {
-    let mut idle = app(4102444800000);
+    let mut idle = app(squad_protocol::free_quota::now().timestamp_millis() + 3_600_000);
     key(&mut idle, KeyCode::Char('q'));
     assert!(idle.quit);
-    let mut control = app(4102444800000);
+    let mut control = app(squad_protocol::free_quota::now().timestamp_millis() + 3_600_000);
     control.handle(
         Event::Key(KeyEvent::new(KeyCode::Char('c'), KeyModifiers::CONTROL)),
         Duration::ZERO,
     );
     assert!(control.quit);
-    let mut active = app(4102444800000);
+    let mut active = app(squad_protocol::free_quota::now().timestamp_millis() + 3_600_000);
     active.awaiting_ack = true;
     active.handle(
         Event::Key(KeyEvent::new(KeyCode::Char('c'), KeyModifiers::CONTROL)),
@@ -154,7 +154,7 @@ fn quota_exit_retains_the_shared_interrupt_and_unsaved_draft_guards() {
     assert!(active.pending.is_none());
     assert!(active.awaiting_ack);
     assert!(frame(&mut active).contains("Cancelling work"));
-    let mut draft = app(4102444800000);
+    let mut draft = app(squad_protocol::free_quota::now().timestamp_millis() + 3_600_000);
     let _ = draft.input.apply(EditorAction::Insert("keep me".into()));
     key(&mut draft, KeyCode::Enter);
     assert!(draft.quit_confirmation && !draft.quit);
@@ -166,7 +166,7 @@ fn quota_exit_retains_the_shared_interrupt_and_unsaved_draft_guards() {
 
 #[test]
 fn paid_approval_only_releases_the_matching_contests_quota_pause() {
-    let mut a = app(4_102_444_800_000);
+    let mut a = app(squad_protocol::free_quota::now().timestamp_millis() + 3_600_000);
     let contest = ContestId::new();
     let EnvelopePayload::WorkState(work) = &mut a.session.snapshot.events[0].content else {
         panic!("fixture must contain the real quota failure");
@@ -198,7 +198,7 @@ fn paid_approval_only_releases_the_matching_contests_quota_pause() {
 }
 
 fn paused_native_contest() -> App {
-    let mut a = app(4_102_444_800_000);
+    let mut a = app(squad_protocol::free_quota::now().timestamp_millis() + 3_600_000);
     let contest = ContestId::new();
     let mut failed = a.session.snapshot.events[0].clone();
     let EnvelopePayload::WorkState(work) = &mut failed.content else {

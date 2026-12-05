@@ -10,8 +10,10 @@ use squad_store::Store;
 use std::time::{Duration, Instant};
 
 pub use squad_agents::readiness;
+pub(crate) mod admitted;
 
 pub const FREE_NOTICE: &str = "Using free models. Have fun, but they are limited and not reliable.";
+const SELECTED_PRICE_CHOICES: &str = "[r] Retry scan (same cap, selected); [Esc] Back to choose a cheaper model, refresh prices, or cancel.";
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct PingResult {
@@ -42,6 +44,7 @@ pub enum FailureKind {
     NotFound,
     /// Current metadata cannot establish a billable request's price.
     PriceUnavailable,
+    NoProviderWithinPrice,
     TimedOut,
     /// A paid model that was not checked because paid checks were not approved.
     NotChecked,
@@ -76,6 +79,8 @@ impl FailureKind {
             Self::NoAccess
         } else if d.starts_with("price unavailable") {
             Self::PriceUnavailable
+        } else if d.starts_with("no provider within selected price") {
+            Self::NoProviderWithinPrice
         } else if d.starts_with("not found") {
             Self::NotFound
         } else if d.starts_with("timed out") {
@@ -94,6 +99,7 @@ impl FailureKind {
             Self::NeedsCredits => "needs credits",
             Self::NotFound => "not found",
             Self::PriceUnavailable => "price unavailable",
+            Self::NoProviderWithinPrice => "no provider at price",
             Self::TimedOut => "timed out",
             Self::NotChecked => "not checked",
             Self::CheckBlocked => "check blocked",
@@ -115,6 +121,7 @@ impl FailureKind {
             Self::PriceUnavailable => {
                 "No current price is known, so Squad did not send a model check."
             }
+            Self::NoProviderWithinPrice => "No provider is available within the selected price.",
             Self::TimedOut => "The model did not answer in time.",
             Self::NotChecked => "Paid models were not checked, so nothing is known about this one.",
             Self::CheckBlocked => {
@@ -162,6 +169,15 @@ impl PingResult {
             .map_or_else(|| "answered".into(), |k| k.short().into())
     }
     pub fn explanation(&self) -> String {
+        if self.failure() == Some(FailureKind::NoProviderWithinPrice) {
+            return format!(
+                "{} {SELECTED_PRICE_CHOICES}",
+                FailureKind::NoProviderWithinPrice.sentence()
+            );
+        }
+        if self.detail.contains("ignored an implausible daily reset") {
+            return "Daily free quota reached. Squad ignored an implausible reset time; retry later or choose another model.".into();
+        }
         if self.detail == "no access; needs credits" && !self.price_known && !self.free {
             return "This paid model needs account credits. Add them at openrouter.ai/credits."
                 .into();
@@ -275,6 +291,9 @@ fn reason(error: &TransportError) -> String {
                 Kind::BudgetExceeded => "no access; account budget reached",
                 Kind::PermissionDenied => "no access; permission denied",
                 Kind::ModelUnavailable => "not found",
+                Kind::NoProviderWithinPrice => {
+                    return format!("no provider within selected price; {SELECTED_PRICE_CHOICES}");
+                }
                 Kind::RateLimited | Kind::FreeQuotaExhausted | Kind::InFlightBudget => {
                     "rate limited"
                 }
@@ -289,9 +308,7 @@ fn reason(error: &TransportError) -> String {
             if matches!(kind, Kind::RateLimited | Kind::FreeQuotaExhausted)
                 && let Some(provider_reason) = error.provider_reason()
                 && (matches!(kind, Kind::FreeQuotaExhausted)
-                    || provider_reason
-                        .to_ascii_lowercase()
-                        .contains("free-models-per-day"))
+                    || squad_protocol::free_quota::is_daily_identifier(provider_reason))
             {
                 let mut detail =
                     "rate limited; free-models-per-day account quota reached".to_owned();
@@ -305,6 +322,9 @@ fn reason(error: &TransportError) -> String {
                     });
                 if let Some(reset) = reset {
                     detail.push_str(&format!(" [free-quota-reset-ms={reset}]"));
+                }
+                if provider_reason.contains("ignored an implausible daily reset") {
+                    detail.push_str("; Squad ignored an implausible daily reset");
                 }
                 return detail;
             }
@@ -327,6 +347,18 @@ pub async fn check(
     progress: &(dyn Fn(&PinnedModel) + Send + Sync),
 ) -> Result<PingReport, RoomError> {
     check_impl(client, config, snapshot, store, progress, false).await
+}
+
+fn open_ping_cache(config: &SquadConfig) -> Result<squad_store::model_ping::PingCache, RoomError> {
+    let root = config
+        .data_dir
+        .parent()
+        .filter(|p| p.file_name().is_some_and(|n| n == "sessions"))
+        .and_then(std::path::Path::parent)
+        .unwrap_or(&config.data_dir);
+    Ok(squad_store::model_ping::PingCache::open(
+        &root.join("model-ping.db"),
+    )?)
 }
 
 async fn check_impl(
@@ -366,13 +398,7 @@ async fn check_impl(
         let notice = models.iter().any(|m| m.free).then(|| FREE_NOTICE.into());
         return Ok(PingReport { models, notice });
     }
-    let root = config
-        .data_dir
-        .parent()
-        .filter(|p| p.file_name().is_some_and(|n| n == "sessions"))
-        .and_then(std::path::Path::parent)
-        .unwrap_or(&config.data_dir);
-    let cache_store = squad_store::model_ping::PingCache::open(&root.join("model-ping.db"))?;
+    let cache_store = open_ping_cache(config)?;
     let max = squad_store::accounting::reported_micros(config.budget.daily_max_usd)
         .map_err(|_| RoomError::new(ErrorCode::CONFIG_INVALID, "Invalid daily limit"))?;
     if config.ping.enabled {
@@ -462,6 +488,13 @@ async fn check_model(
         cached_age_seconds: None,
         readiness: None,
     };
+    if model.is_some_and(|m| !m.is_free())
+        && !approved_paid
+        && !crate::startup_consent::paid_allowed(store, seat)?
+    {
+        result.detail = crate::startup_consent::REFUSAL.into();
+        return Ok(result);
+    }
     let now = chrono::Utc::now().timestamp();
     let endpoint = cache_scope(config);
     let id = result.model.clone();
@@ -565,10 +598,12 @@ async fn check_model(
         let status = [400, 401, 402, 403, 404, 408, 422, 429, 500, 502, 503, 504]
             .into_iter()
             .find(|code| text.contains(&code.to_string()));
-        result.detail = if text.contains("price unavailable") {
-            "price unavailable; no current price is known, so no model checks were sent".into()
+        result.detail = if text.contains("price unavailable")
+            || text.contains("no enforceable probe price")
+        {
+            "price unavailable; local catalog pricing cannot bound this check, so Squad sent no model request. Refresh the catalog (r: Retry scan), or go Back (Esc) to choose a priced concrete model or cancel setup".into()
         } else if text.contains("paid scan not approved") {
-            "provider error; paid scan not approved".into()
+            crate::startup_consent::REFUSAL.into()
         } else if text.contains("alias needs a concrete model choice") {
             "not checked; this alias needs a concrete model choice".into()
         } else if status.is_none() && text.contains("not found") {
@@ -731,6 +766,7 @@ pub async fn diagnose_with_progress(
     )
     .await
     .map_err(|e| RoomError::new(ErrorCode::MODEL_UNAVAILABLE, e.to_string()))?;
+    crate::startup_consent::approve(&store, &snapshot)?;
     check_impl(&client, config, &snapshot, &store, progress, true).await
 }
 
@@ -774,6 +810,7 @@ pub async fn diagnose_snapshot_with_progress(
     persistence
         .save_resolution(snapshot)
         .map_err(|error| RoomError::new(ErrorCode::UNAVAILABLE, error.to_string()))?;
+    crate::startup_consent::approve(&store, snapshot)?;
     let client = crate::room::configured_client(config)?;
     check_impl(&client, config, snapshot, &store, progress, true).await
 }
@@ -930,6 +967,35 @@ mod tests {
 #[cfg(test)]
 mod plain_failure_tests {
     use super::*;
+    #[test]
+    fn selected_price_failure_names_only_working_startup_keys() {
+        let error = TransportError::Failure {
+            kind: squad_agents::openrouter::ProviderFailureKind::NoProviderWithinPrice,
+            status: Some(404),
+            message: "No endpoints found".into(),
+            raw: String::new(),
+        };
+        let detail = reason(&error);
+        assert_eq!(
+            FailureKind::from_detail(&detail),
+            FailureKind::NoProviderWithinPrice
+        );
+        for text in [detail.as_str(), SELECTED_PRICE_CHOICES] {
+            assert!(
+                text.contains("[r] Retry scan (same cap, selected)"),
+                "{text}"
+            );
+            assert!(text.contains("[Esc] Back"), "{text}");
+            for invalid in ["[1]", "[2]", "[3]"] {
+                assert!(!text.contains(invalid), "{text}");
+            }
+        }
+        assert_eq!(
+            FailureKind::NoProviderWithinPrice.sentence(),
+            "No provider is available within the selected price."
+        );
+    }
+
     #[test]
     fn classifies_status_and_provider_reason_without_leaking_payloads() {
         for (status, message, kind) in [
@@ -1099,6 +1165,84 @@ mod current_snapshot_cache_tests {
 #[cfg(test)]
 mod setup_quota_reason_tests {
     use super::*;
+    #[tokio::test]
+    async fn third_revision_real_http_daily_identifiers_preserve_the_closed_list() {
+        use wiremock::{
+            Mock, MockServer, ResponseTemplate,
+            matchers::{method, path},
+        };
+        for (identifier, daily) in [
+            ("free-models-per-min", false),
+            ("free-models-per-day-per-minute", false),
+            ("free-models-per-day-high-balance", true),
+        ] {
+            let server = MockServer::start().await;
+            let model = format!("fixture/{identifier}");
+            let reset = (chrono::Utc::now() + chrono::Duration::hours(12)).timestamp_millis();
+            Mock::given(method("POST")).and(path("/api/v1/chat/completions"))
+                .respond_with(ResponseTemplate::new(429).insert_header("x-ratelimit-reset", reset.to_string()).set_body_json(serde_json::json!({"error":{"code":429,"message":format!("Rate limit exceeded: {identifier}.")}})))
+                .expect(1).mount(&server).await;
+            let client = OpenRouterClient::new(&format!("{}/api/v1/", server.uri()), "fixture-key")
+                .unwrap()
+                .with_price_limits(std::collections::BTreeMap::from([(
+                    model.clone(),
+                    serde_json::json!({"prompt":0,"completion":0,"request":0}),
+                )]));
+            let error = client
+                .ping(&model, 16, None, Duration::from_secs(2))
+                .await
+                .unwrap_err();
+            let expected = if daily {
+                squad_agents::openrouter::ProviderFailureKind::FreeQuotaExhausted
+            } else {
+                squad_agents::openrouter::ProviderFailureKind::RateLimited
+            };
+            assert_eq!(error.failure_kind(), Some(expected), "{identifier}");
+            let detail = reason(&error);
+            assert!(detail.starts_with("rate limited;"), "{detail}");
+            assert_eq!(
+                detail.contains("account quota reached"),
+                daily,
+                "{identifier}: {detail}"
+            );
+            let payload: squad_protocol::ErrorPayload = serde_json::from_value(serde_json::json!({"code":"RATE_LIMITED","text":detail,"retryable":false,"providerStatus":429,"providerMessage":error.provider_raw()})).unwrap();
+            let db = rusqlite::Connection::open_in_memory().unwrap();
+            db.execute_batch("CREATE TABLE room_meta(epoch INTEGER); INSERT INTO room_meta VALUES(1); CREATE TABLE work(work_id TEXT,epoch INTEGER,error_json TEXT); CREATE TABLE events(seq INTEGER PRIMARY KEY,epoch INTEGER,kind TEXT,payload TEXT,accepted_at TEXT); CREATE TABLE attempts(work_id TEXT,ended_at TEXT);").unwrap();
+            db.execute(
+                "INSERT INTO work VALUES('actual-http-ping',1,?)",
+                [serde_json::to_string(&payload).unwrap()],
+            )
+            .unwrap();
+            let pause = squad_store::free_quota::active(&db, chrono::Utc::now()).unwrap();
+            assert_eq!(pause.is_some(), daily, "{identifier}: {payload:?}");
+            if daily {
+                assert_eq!(pause.unwrap().timestamp_millis(), reset);
+            }
+        }
+    }
+    #[test]
+    fn cousin_free_daily_identifiers_remain_ordinary_rate_limit_display() {
+        for message in [
+            "Rate limit exceeded: free-models-per-day-per-minute.",
+            "Rate limit exceeded: prefix-free-models-per-day.",
+            "Rate limit exceeded: free-models-per-day_extra.",
+            "Rate limit exceeded: free-models-per-day2.",
+        ] {
+            let error = TransportError::Failure {
+                kind: squad_agents::openrouter::ProviderFailureKind::RateLimited,
+                status: Some(429),
+                message: message.into(),
+                raw: String::new(),
+            };
+            let detail = reason(&error);
+            assert!(
+                !detail.contains("free-models-per-day"),
+                "a cousin identifier is not the account daily allowance: {message}: {detail}"
+            );
+            assert!(!detail.contains("account quota reached"), "{detail}");
+            assert!(detail.starts_with("rate limited;"), "{detail}");
+        }
+    }
     #[test]
     fn named_free_daily_quota_preserves_provider_cause_and_actual_reset_evidence() {
         let message =
@@ -1117,6 +1261,38 @@ mod setup_quota_reason_tests {
             "{detail}"
         );
     }
+    #[test]
+    fn daily_quota_startup_detail_reports_ignored_implausible_reset() {
+        let error = TransportError::Failure {
+            kind: squad_agents::openrouter::ProviderFailureKind::FreeQuotaExhausted,
+            status: Some(429),
+            message: "Quota reached. Squad ignored an implausible daily reset; private diagnostic"
+                .into(),
+            raw: String::new(),
+        };
+        let detail = reason(&error);
+        assert!(detail.contains("ignored an implausible daily reset"));
+        let result = PingResult {
+            nick: "a".into(),
+            model: "fixture/free".into(),
+            free: true,
+            price_known: true,
+            readiness: None,
+            ok: false,
+            detail: detail.clone(),
+            response: None,
+            latency_ms: 0,
+            cached_age_seconds: None,
+        };
+        assert!(
+            result
+                .explanation()
+                .contains("ignored an implausible reset time")
+        );
+        assert!(!detail.contains("private diagnostic"));
+        assert!(!detail.contains("free-quota-reset-ms="));
+    }
+
     #[test]
     fn typed_account_quota_remains_a_setup_quota_with_generic_provider_message() {
         let error = TransportError::Failure {
@@ -1197,6 +1373,44 @@ mod startup_price_ceiling_tests {
     use squad_protocol::config::LoadOptions;
     use std::collections::BTreeMap;
     use wiremock::{Mock, MockServer, ResponseTemplate, matchers::method};
+
+    #[tokio::test]
+    async fn startup_unpriced_alias_reports_local_price_refusal() {
+        let root = tempfile::tempdir().unwrap();
+        let config = SquadConfig::load_with_env(
+            &LoadOptions {
+                env_file: None,
+                data_dir: Some(root.path().into()),
+                working_dir: root.path().into(),
+                config_dir: None,
+                default_data_dir: root.path().into(),
+            },
+            &BTreeMap::from([("OPENROUTER_API_KEY".into(), "fixture".into())]),
+        )
+        .unwrap();
+        let store = Store::open(":memory:").unwrap();
+        let server = MockServer::start().await;
+        let client =
+            OpenRouterClient::new(&format!("{}/api/v1/", server.uri()), "fixture").unwrap();
+        let cache = squad_store::model_ping::PingCache::open(&root.path().join("ping.db")).unwrap();
+        let seat = PinnedModel { nick: "a".into(), configured: "fixture/alias".into(), free: true,
+            error: Some("no enforceable probe price for fixture/alias. Refresh the catalog, choose a priced concrete model, or cancel".into()),
+            probes: vec![], model: None };
+        let result = check_model(&client, &config, &seat, &store, &cache, 500, false)
+            .await
+            .unwrap();
+        assert!(
+            result.detail.starts_with("price unavailable"),
+            "{}",
+            result.detail
+        );
+        assert_eq!(
+            FailureKind::from_detail(&result.detail).short(),
+            "price unavailable"
+        );
+        assert!(result.detail.contains("Refresh the catalog"));
+        assert!(server.received_requests().await.unwrap().is_empty());
+    }
 
     #[tokio::test]
     async fn startup_ping_uses_the_prices_held_by_before_probe() {

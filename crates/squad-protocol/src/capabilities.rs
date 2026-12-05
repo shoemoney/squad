@@ -143,7 +143,13 @@ pub enum ReaderError {
     NotFound,
     NotRunnable,
     StaleWork,
-    StoreUnavailable { message: String },
+    StoreUnavailable {
+        message: String,
+    },
+    /// Work-local refusal, retaining its original cause and recovery choices.
+    SubmissionRejected {
+        error: Box<ErrorPayload>,
+    },
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]

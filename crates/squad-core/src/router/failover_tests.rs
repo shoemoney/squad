@@ -533,9 +533,9 @@ fn quota_mid_mode_cases(lowercase_headers: bool) {
                 let reset = group.accepted_at + chrono::Duration::hours(12);
                 failure.provider_status = Some(429);
                 let metadata = if lowercase_headers {
-                    serde_json::json!({"limit_source":"openrouter_free_tier_daily","headers":{"x-ratelimit-reset":reset.timestamp_millis().to_string()}})
+                    serde_json::json!({"limit_source":"openrouter_free_tier_daily","quota_received_ms":group.accepted_at.timestamp_millis(),"headers":{"x-ratelimit-reset":reset.timestamp_millis().to_string()}})
                 } else {
-                    serde_json::json!({"limit_source":"openrouter_free_tier_daily","quota_reset_ms":reset.timestamp_millis()})
+                    serde_json::json!({"limit_source":"openrouter_free_tier_daily","quota_received_ms":group.accepted_at.timestamp_millis(),"quota_reset_ms":reset.timestamp_millis()})
                 };
                 failure.provider_message = Some(serde_json::json!({"error":{"code":429,"message":"Quota reached","metadata":metadata}}).to_string());
                 failure.work_id=Some(work.work_id);
@@ -617,17 +617,18 @@ fn quota_paid_switch_quotes_first_reserves_before_resume_and_preserves_role() {
         let reset = now + chrono::Duration::hours(12);
         let mut failure = super::super::error(ErrorCode::RATE_LIMITED, "Daily quota exhausted");
         failure.provider_status = Some(429);
-        failure.provider_message = Some(serde_json::json!({"error":{"message":"free-models-per-day-high-balance","metadata":{"quota_reset_ms":reset.timestamp_millis()}}}).to_string());
+        failure.provider_message = Some(serde_json::json!({"error":{"message":"free-models-per-day-high-balance","metadata":{"quota_received_ms":now.timestamp_millis(),"quota_reset_ms":reset.timestamp_millis()}}}).to_string());
         tx.execute("UPDATE work SET error_json=?,scheduling_meta=json_set(scheduling_meta,'$.binding.model','fixture/model:free','$.planId',?) WHERE work_id=?", params![serde_json::to_string(&failure)?,plan_id.to_string(),work.work_id.to_string()])?;
         for (model, pricing) in [("fixture/model:free", serde_json::json!({"prompt":"0","completion":"0"})), ("fixture/model", serde_json::json!({"prompt":"0.000001","completion":"0.000001"}))] {
             tx.execute("INSERT INTO catalog VALUES (?,10000,4096,?,'[]',?)", params![model,pricing.to_string(),now.to_rfc3339()])?;
         }
         let plan = serde_json::json!({"planId":plan_id,"estimate":{"reservedUsd":0},"settings":{"reservedAttempts":4}});
-        tx.execute("UPDATE contests SET plan_json=?,active=1 WHERE contest_id=?", params![plan.to_string(),contest.to_string()])?;
+        tx.execute("UPDATE contests SET plan_json=?,plan_id=?,active=1 WHERE contest_id=?", params![plan.to_string(),plan_id.to_string(),contest.to_string()])?;
         let day = now.with_timezone(&chrono::Local).format("%Y-%m-%d").to_string();
         let pool = format!("plan:{plan_id}");
         squad_store::accounting::reserve(&tx,&pool,None,&day,0,1_000_000)?;
         tx.execute("UPDATE reservations SET contest_id=?,plan_id=? WHERE reservation_id=?",params![contest.to_string(),plan_id.to_string(),pool])?;
+        let work = held_work_after_nonheld_preview_refusal(&tx, &mut group, &work)?;
         super::super::free_quota::paid(&tx,&mut group,id,None,1_000_000)?;
         assert!(squad_store::free_quota::paid_binding(&tx, Some(contest), "fixture/model:free")?.is_none());
         assert_eq!(squad_store::accounting::daily(&tx,&day)?.reserved_micros,0);
@@ -646,6 +647,123 @@ fn quota_paid_switch_quotes_first_reserves_before_resume_and_preserves_role() {
         squad_store::accounting::start_priced(&tx,&grant,now,&day,Some(16),1_000_000)?;
         Ok(())
     }).unwrap();
+}
+
+#[tokio::test]
+async fn quota_paid_switch_frozen_forge_history_builds_paid_request() {
+    let store = squad_store::Store::open(":memory:").unwrap();
+    let grant = store.call(|db| {
+        let mut retained = None;
+        let commit_id = EventId::new();
+        squad_store::commit::commit(db,commit_id,"fixture","paid-forge-history",|tx,group| {
+        let (id, work) = review_work(tx, group, WorkKind::ForgeRank)?;
+        let contest = work.contest_id.unwrap();
+        let frozen = serde_json::json!({"model":{"id":"fixture/model:free","context_length":10000,"output_limit":4096,"supported_parameters":[],"reasoning_efforts":[],"pricing":{"prompt":"0","completion":"0"}},"data":{"plan":"EXACT_ADMITTED_PLAN_AND_FINDINGS"},"prompt":{"system":"frozen system","user":"frozen user"}});
+        let source = squad_store::events::by_id(tx,work.trigger_event_id)?.unwrap();
+        let projection = squad_store::history::attributed(&source,work.context_id.clone(),"fixture",HistoryRole::User,None,frozen.to_string())?;
+        tx.execute("UPDATE history SET content=?,meta=? WHERE context_id=?",params![frozen.to_string(),serde_json::to_string(&projection.meta)?,work.context_id.0])?;
+        let plan_id = PlanId::new();
+        let now = group.accepted_at;
+        let reset = now + chrono::Duration::hours(12);
+        let mut failure = super::super::error(ErrorCode::RATE_LIMITED, "Daily quota exhausted");
+        failure.provider_status = Some(429);
+        failure.provider_message = Some(serde_json::json!({"error":{"message":"free-models-per-day-high-balance","metadata":{"quota_reset_ms":reset.timestamp_millis()}}}).to_string());
+        tx.execute("UPDATE work SET error_json=?,scheduling_meta=json_set(scheduling_meta,'$.binding.model','fixture/model:free','$.planId',?) WHERE work_id=?", params![serde_json::to_string(&failure)?,plan_id.to_string(),work.work_id.to_string()])?;
+        for (model, pricing) in [("fixture/model:free", serde_json::json!({"prompt":"0","completion":"0"})), ("fixture/model", serde_json::json!({"prompt":"0.000001","completion":"0.000001"}))] {
+            tx.execute("INSERT INTO catalog VALUES (?,10000,4096,?,'[]',?)", params![model,pricing.to_string(),now.to_rfc3339()])?;
+        }
+        tx.execute("UPDATE catalog SET context_length=20000,max_output=8192,supported_params_json='[\"reasoning\",\"response_format\",\"structured_outputs\"]' WHERE slug='fixture/model'",[])?;
+        let plan = serde_json::json!({"contestId":contest,"kind":"forge","planId":plan_id,"expiresAt":now+chrono::Duration::minutes(5),"estimate":{"estimatedUsd":0,"reservedUsd":0,"remainingUsd":1,"modelCalls":2},"participants":["alice","bob"],"confirmationRequired":false,"settings":{"reservedAttempts":4}});
+        tx.execute("UPDATE contests SET kind='forge',plan_json=?,plan_id=?,active=1 WHERE contest_id=?", params![plan.to_string(),plan_id.to_string(),contest.to_string()])?;
+        assert!(try_next(tx,group,id,&work,&failure)?);
+        let next: String = tx.query_row("SELECT json_extract(scheduling_meta,'$.replacedBy') FROM work WHERE work_id=?",[work.work_id.to_string()],|r|r.get(0))?;
+        let work = squad_store::work::template(tx,next.parse().unwrap())?.unwrap().0;
+        let day = now.with_timezone(&chrono::Local).format("%Y-%m-%d").to_string();
+        let pool = format!("plan:{plan_id}");
+        squad_store::accounting::reserve(tx,&pool,None,&day,0,1_000_000)?;
+        tx.execute("UPDATE reservations SET contest_id=?,plan_id=? WHERE reservation_id=?",params![contest.to_string(),plan_id.to_string(),pool])?;
+        let work = held_work_after_nonheld_preview_refusal(tx, group, &work)?;
+        super::super::free_quota::paid(tx,group,id,None,1_000_000)?;
+        assert!(squad_store::free_quota::paid_binding(tx, Some(contest), "fixture/model:free")?.is_none());
+        assert_eq!(squad_store::accounting::daily(tx,&day)?.reserved_micros,0);
+        let code: String = tx.query_row("SELECT json_extract(payload,'$.code') FROM events WHERE kind='system.notice' ORDER BY seq DESC LIMIT 1",[],|r| r.get(0))?;
+        let quote_id: EventId = code.strip_prefix("FREE_QUOTA_PAID_QUOTE:").unwrap().parse().unwrap();
+        let quote: i64 = tx.query_row("SELECT json_extract(map_json,'$.amountMicros') FROM contest_private_maps WHERE scope_key=?",[format!("quota.paid.quote:{quote_id}")],|r|r.get(0))?;
+        assert!(quote > 0);
+        assert!(super::super::free_quota::paid(tx,group,EventId::new(),Some(EventId::new()),1_000_000).is_err());
+        super::super::free_quota::paid(tx,group,EventId::new(),Some(quote_id),1_000_000)?;
+        assert_eq!(squad_store::accounting::daily(tx,&day)?.reserved_micros,quote);
+        let owner = squad_store::work::owner(&work)?;
+        let grant = squad_store::leases::claim(tx,work.work_id,&owner,now,None)?.unwrap();
+        assert_eq!(grant.binding.model.as_str(),"fixture/model");
+        assert_eq!(grant.work.target,work.target);
+        assert_eq!(grant.work.history_through,work.history_through);
+        squad_store::accounting::start_priced(tx,&grant,now,&day,Some(16),1_000_000)?;
+        retained = Some(grant);
+        Ok(group.accepted(commit_id))
+        })?;
+        Ok(retained.unwrap())
+    }).unwrap();
+    let history =
+        crate::runtime::contexts::history_reader(store.clone(), grant.owner.clone(), grant.epoch);
+    let entries = history.for_work(grant.work.work_id).await.unwrap();
+    let frozen: serde_json::Value = serde_json::from_str(&entries.last().unwrap().content).unwrap();
+    let model: squad_agents::resolver::Model =
+        serde_json::from_value(frozen["model"].clone()).unwrap();
+    assert_eq!(frozen["data"]["plan"], "EXACT_ADMITTED_PLAN_AND_FINDINGS");
+    let options = squad_protocol::config::LoadOptions {
+        env_file: None,
+        data_dir: None,
+        working_dir: "/unused".into(),
+        config_dir: None,
+        default_data_dir: "/unused/data".into(),
+    };
+    let mut config = SquadConfig::load_with_env(
+        &options,
+        &BTreeMap::from([("OPENROUTER_API_KEY".into(), "fixture".into())]),
+    )
+    .unwrap();
+    config.agents[0].nick = "alice".parse().unwrap();
+    assert!(
+        squad_agents::registry::Registry::new(&config)
+            .unwrap()
+            .work_request(Some(&config.agents[0]), &model, &grant)
+            .is_ok()
+    );
+
+    assert_eq!(model.id, "fixture/model");
+    assert_eq!(model.context_length, 20000);
+    assert_eq!(model.output_limit, 8192);
+    assert!(model.supports_reasoning());
+    assert!(model.supports_structured_output());
+    let work_id = grant.work.work_id;
+    store.call(move |db| {
+        db.execute("UPDATE history SET content=json_remove(content,'$.model') WHERE context_id=(SELECT context_id FROM work WHERE work_id=?)",[work_id.to_string()])?;
+        Ok(())
+    }).unwrap();
+    let entries = history.for_work(work_id).await.unwrap();
+    let frozen: serde_json::Value = serde_json::from_str(&entries.last().unwrap().content).unwrap();
+    assert_eq!(
+        frozen["contextLength"], 20000,
+        "capability-only invocation follows the approved binding too"
+    );
+    assert_eq!(frozen["outputLimit"], 8192);
+    assert_eq!(frozen["supportsStructuredOutput"], true);
+    store.call(move |db| {
+        db.execute("DELETE FROM contest_private_maps WHERE scope_key='quota.paid'",[])?;
+        db.execute("UPDATE work SET scheduling_meta=json_set(scheduling_meta,'$.fallbackData',json('{\"ruler\":\"retained participant\"}')) WHERE work_id=?",[work_id.to_string()])?;
+        Ok(())
+    }).unwrap();
+    let entries = history.for_work(work_id).await.unwrap();
+    let frozen: serde_json::Value = serde_json::from_str(&entries.last().unwrap().content).unwrap();
+    assert_eq!(
+        frozen["data"]["ruler"], "retained participant",
+        "retained fallback material does not depend on failed model identities"
+    );
+    assert_eq!(
+        frozen["contextLength"], 20000,
+        "retained participant capabilities follow its binding even without a paid mapping"
+    );
 }
 
 #[test]
@@ -712,7 +830,7 @@ fn quota_can_resume_a_debate_turn_without_allocating_a_duplicate_live_slot() {
         assert!(squad_store::work::insert(&tx,&duplicate,&binding,None).is_err());
         let mut failure = super::super::error(ErrorCode::RATE_LIMITED,"Daily quota exhausted");
         failure.provider_status = Some(429);
-        failure.provider_message = Some(serde_json::json!({"error":{"message":"free-models-per-day-high-balance","metadata":{"quota_reset_ms":(group.accepted_at+chrono::Duration::hours(12)).timestamp_millis()}}}).to_string());
+        failure.provider_message = Some(serde_json::json!({"error":{"message":"free-models-per-day-high-balance","metadata":{"quota_received_ms":group.accepted_at.timestamp_millis(),"quota_reset_ms":(group.accepted_at+chrono::Duration::hours(12)).timestamp_millis()}}}).to_string());
         assert!(try_next(&tx,&mut group,id,&work,&failure)?);
         let live: i64 = tx.query_row("SELECT COUNT(*) FROM work WHERE kind='debate.turn' AND json_type(scheduling_meta,'$.replacedBy') IS NULL",[],|r|r.get(0))?;
         assert_eq!(live,1);
@@ -733,13 +851,13 @@ fn quota_paid_switch_after_local_midnight_transfers_the_reservation_day() {
         let reset = now + chrono::Duration::hours(12);
         let mut failure = super::super::error(ErrorCode::RATE_LIMITED, "Daily quota exhausted");
         failure.provider_status = Some(429);
-        failure.provider_message = Some(serde_json::json!({"error":{"message":"free-models-per-day-high-balance","metadata":{"quota_reset_ms":reset.timestamp_millis()}}}).to_string());
+        failure.provider_message = Some(serde_json::json!({"error":{"message":"free-models-per-day-high-balance","metadata":{"quota_received_ms":now.timestamp_millis(),"quota_reset_ms":reset.timestamp_millis()}}}).to_string());
         tx.execute("UPDATE work SET error_json=?,scheduling_meta=json_set(scheduling_meta,'$.binding.model','fixture/model:free','$.planId',?) WHERE work_id=?", params![serde_json::to_string(&failure)?,plan_id.to_string(),work.work_id.to_string()])?;
         for (model, pricing) in [("fixture/model:free", serde_json::json!({"prompt":"0","completion":"0"})), ("fixture/model", serde_json::json!({"prompt":"0.000001","completion":"0.000001"}))] {
             tx.execute("INSERT INTO catalog VALUES (?,10000,4096,?,'[]',?)", params![model,pricing.to_string(),now.to_rfc3339()])?;
         }
         let plan = serde_json::json!({"planId":plan_id,"estimate":{"reservedUsd":0},"settings":{"reservedAttempts":4}});
-        tx.execute("UPDATE contests SET plan_json=?,active=1 WHERE contest_id=?", params![plan.to_string(),contest.to_string()])?;
+        tx.execute("UPDATE contests SET plan_json=?,plan_id=?,active=1 WHERE contest_id=?", params![plan.to_string(),plan_id.to_string(),contest.to_string()])?;
         let day = now.with_timezone(&chrono::Local).format("%Y-%m-%d").to_string();
         let pool = format!("plan:{plan_id}");
         let old_day = (now - chrono::Duration::days(1)).with_timezone(&chrono::Local).format("%Y-%m-%d").to_string();
@@ -747,6 +865,7 @@ fn quota_paid_switch_after_local_midnight_transfers_the_reservation_day() {
         squad_store::accounting::reserve(&tx,&pool,None,&old_day,old_hold,1_000_000)?;
         assert_eq!(squad_store::accounting::daily(&tx,&old_day)?.reserved_micros,old_hold);
         tx.execute("UPDATE reservations SET contest_id=?,plan_id=? WHERE reservation_id=?",params![contest.to_string(),plan_id.to_string(),pool])?;
+        let work = held_work_after_nonheld_preview_refusal(&tx, &mut group, &work)?;
         super::super::free_quota::paid(&tx,&mut group,id,None,1_000_000)?;
         assert!(squad_store::free_quota::paid_binding(&tx, Some(contest), "fixture/model:free")?.is_none());
         assert_eq!(squad_store::accounting::daily(&tx,&day)?.reserved_micros,0);
@@ -773,6 +892,84 @@ fn quota_paid_switch_after_local_midnight_transfers_the_reservation_day() {
 }
 
 #[test]
+fn durable_allowance_hold_approved_after_midnight_moves_the_exact_reservation() {
+    use chrono::{Local, TimeZone, Utc};
+    let directory = tempfile::tempdir().unwrap();
+    let path = directory.path().join("held-after-midnight.sqlite");
+    let day = Local::now().date_naive();
+    let midnight = Local
+        .from_local_datetime(&day.and_hms_opt(0, 0, 0).unwrap())
+        .earliest()
+        .unwrap()
+        .with_timezone(&Utc);
+    let held_at = midnight - chrono::Duration::seconds(1);
+    let approved_at = midnight + chrono::Duration::seconds(1);
+    let store = squad_store::Store::open(&path).unwrap();
+    let id = EventId::new();
+    store.commit(id, "midnight-fixture".into(), id.to_string(), move |tx, group| {
+        group.accepted_at = held_at;
+        let (_, work) = review_work(tx, group, WorkKind::ForgeRank)?;
+        let contest = work.contest_id.unwrap();
+        let plan_id = PlanId::new();
+        let now = group.accepted_at;
+        let reset = now + chrono::Duration::hours(12);
+        let mut failure = super::super::error(ErrorCode::RATE_LIMITED, "Daily quota exhausted");
+        failure.provider_status = Some(429);
+        failure.provider_message = Some(serde_json::json!({"error":{"message":"free-models-per-day-high-balance","metadata":{"quota_received_ms":now.timestamp_millis(),"quota_reset_ms":reset.timestamp_millis()}}}).to_string());
+        tx.execute("UPDATE work SET error_json=?,scheduling_meta=json_set(scheduling_meta,'$.binding.model','fixture/model:free','$.planId',?) WHERE work_id=?", params![serde_json::to_string(&failure)?,plan_id.to_string(),work.work_id.to_string()])?;
+        for (model, pricing) in [("fixture/model:free", serde_json::json!({"prompt":"0","completion":"0"})), ("fixture/model", serde_json::json!({"prompt":"0.000001","completion":"0.000001"}))] {
+            tx.execute("INSERT INTO catalog VALUES (?,10000,4096,?,'[]',?)", params![model,pricing.to_string(),now.to_rfc3339()])?;
+        }
+        let plan = serde_json::json!({"planId":plan_id,"estimate":{"reservedUsd":0},"settings":{"reservedAttempts":4}});
+        tx.execute("UPDATE contests SET plan_json=?,plan_id=?,active=1 WHERE contest_id=?", params![plan.to_string(),plan_id.to_string(),contest.to_string()])?;
+
+        let pool = format!("plan:{plan_id}");
+        let old_day = now.with_timezone(&chrono::Local).format("%Y-%m-%d").to_string();
+        let old_hold = 80_000;
+        squad_store::accounting::reserve(tx,&pool,None,&old_day,old_hold,1_000_000)?;
+        assert_eq!(squad_store::accounting::daily(tx,&old_day)?.reserved_micros,old_hold);
+        tx.execute("UPDATE reservations SET contest_id=?,plan_id=? WHERE reservation_id=?",params![contest.to_string(),plan_id.to_string(),pool])?;
+        let _work = held_work_after_nonheld_preview_refusal(tx, group, &work)?;
+        Ok(group.accepted(id))
+    }).unwrap();
+    drop(store);
+    let store = squad_store::Store::open(&path).unwrap();
+    let id = EventId::new();
+    store.commit(id, "midnight-approval".into(), id.to_string(), move |tx, group| {
+        group.accepted_at = approved_at;
+        let (work, contest): (String, String) = tx.query_row(
+            "SELECT work_id,contest_id FROM work WHERE json_extract(scheduling_meta,'$.quotaAutomaticHold')=true AND status='queued'",
+            [], |row| Ok((row.get(0)?,row.get(1)?)),
+        )?;
+        let contest: ContestId = contest.parse().unwrap();
+        let work_id: WorkId = work.parse().unwrap();
+        let old_day = held_at.with_timezone(&Local).format("%Y-%m-%d").to_string();
+        let day = approved_at.with_timezone(&Local).format("%Y-%m-%d").to_string();
+        assert_ne!(old_day, day);
+        assert_eq!(squad_store::accounting::daily(tx,&old_day)?.reserved_micros,80_000);
+        assert_eq!(squad_store::accounting::daily(tx,&day)?.reserved_micros,0);
+        super::super::free_quota::paid(tx,group,id,None,1_000_000)?;
+        let (quote,amount): (String,i64) = tx.query_row(
+            "SELECT json_extract(map_json,'$.quoteId'),json_extract(map_json,'$.amountMicros')
+             FROM contest_private_maps WHERE scope_key LIKE 'quota.paid.quote:%'",
+            [], |row| Ok((row.get(0)?,row.get(1)?)),
+        )?;
+        assert_eq!(amount, 80_000);
+        super::super::free_quota::paid(tx,group,EventId::new(),Some(quote.parse().unwrap()),1_000_000)?;
+        assert_eq!(squad_store::accounting::daily(tx,&old_day)?.reserved_micros,0);
+        assert_eq!(squad_store::accounting::daily(tx,&day)?.reserved_micros,amount);
+        assert!(super::super::free_quota::paid(tx,group,EventId::new(),Some(quote.parse().unwrap()),1_000_000).is_err());
+        let paid = squad_store::free_quota::approved_paid_binding(tx,contest,"fixture/model:free")?.expect("used receipt");
+        let (work, _) = squad_store::work::template(tx, work_id)?.unwrap();
+        let owner = squad_store::work::owner(&work)?;
+        let grant = squad_store::leases::claim(tx,work_id,&owner,approved_at,None)?.unwrap();
+        assert_eq!(grant.binding.model.as_str(),"fixture/model");
+        assert_eq!(paid.receipt_id.to_string(),quote);
+        Ok(group.accepted(id))
+    }).unwrap();
+}
+
+#[test]
 fn approved_paid_variants_remain_eligible_for_parameter_failover() {
     let store = squad_store::Store::open(":memory:").unwrap();
     store.call(|db| {
@@ -792,7 +989,7 @@ fn approved_paid_variants_remain_eligible_for_parameter_failover() {
         squad_store::work::insert(&tx,&barrier,&ExecutorBinding {model:Text::diagnostic("fixture/free-source"),effort:ReasoningEffort::Low},None)?;
         let mut quota = super::super::error(ErrorCode::RATE_LIMITED,"Daily free quota exhausted");
         quota.provider_status = Some(429);
-        quota.provider_message = Some(serde_json::json!({"error":{"message":"free-models-per-day-high-balance","metadata":{"quota_reset_ms":(group.accepted_at+chrono::Duration::hours(12)).timestamp_millis()}}}).to_string());
+        quota.provider_message = Some(serde_json::json!({"error":{"message":"free-models-per-day-high-balance","metadata":{"quota_received_ms":group.accepted_at.timestamp_millis(),"quota_reset_ms":(group.accepted_at+chrono::Duration::hours(12)).timestamp_millis()}}}).to_string());
         quota.work_id = Some(barrier.work_id);
         tx.execute("UPDATE work SET error_json=?,status='failed',runnable=0 WHERE work_id=?",params![serde_json::to_string(&quota)?,barrier.work_id.to_string()])?;
         review_candidate(&tx,"bob",0,"fixture/free-b")?;
@@ -816,6 +1013,157 @@ fn approved_paid_variants_remain_eligible_for_parameter_failover() {
     }).unwrap();
 }
 
+// Each original first preview is genuinely nonheld and must refuse. Exercise
+// that refusal first, then enter a separate positive phase through the real
+// quota replacement path. Re-quoting never calls this fixture helper.
+fn held_work_after_nonheld_preview_refusal(
+    tx: &rusqlite::Transaction<'_>,
+    group: &mut squad_store::commit::CommitGroup,
+    work: &Work,
+) -> Result<Work> {
+    let contest = work.contest_id.unwrap();
+    assert_eq!(tx.query_row("SELECT COUNT(*) FROM contest_private_maps WHERE contest_id=? AND scope_key='quota.paid'", [contest.to_string()], |r|r.get::<_,i64>(0))?, 0, "this is the first paid preview, not an already approved stage");
+    assert!(tx.query_row("SELECT status='queued' AND runnable=1 AND COALESCE(json_extract(scheduling_meta,'$.quotaAutomaticHold'),0)=0 FROM work WHERE work_id=?", [work.work_id.to_string()], |r|r.get::<_,bool>(0))?, "the original preview is for genuinely nonheld work");
+    let nonheld = paid_preview_protected_rows(tx)?;
+    let refusal = super::super::free_quota::paid(tx, group, EventId::new(), None, 1_000_000);
+    assert!(
+        matches!(refusal, Err(StoreError::Domain(ErrorCode::INVALID_COMMAND, reason))
+            if reason.contains("Wait for the reset") && reason.contains("or quit")),
+        "the original nonheld preview must refuse with wait and quit choices: {refusal:?}"
+    );
+    assert_eq!(
+        paid_preview_protected_rows(tx)?,
+        nonheld,
+        "nonheld refusal changes no quote, reservation, binding, money, work or event"
+    );
+
+    // Older quote fixtures initialized this row with placeholder metadata.
+    // Give the replacement path a typed origin without changing frozen content.
+    let incomplete: bool = tx.query_row(
+        "SELECT meta='{}' FROM history WHERE context_id=?",
+        [&work.context_id.0],
+        |r| r.get(0),
+    )?;
+    if incomplete {
+        let source = squad_store::events::by_id(tx, work.trigger_event_id)?.unwrap();
+        let projection = squad_store::history::attributed(
+            &source,
+            work.context_id.clone(),
+            "fixture",
+            HistoryRole::User,
+            None,
+            "EXACT_ADMITTED_PLAN_AND_FINDINGS".into(),
+        )?;
+        tx.execute(
+            "UPDATE history SET meta=? WHERE context_id=? AND meta='{}'",
+            params![serde_json::to_string(&projection.meta)?, work.context_id.0],
+        )?;
+    }
+    // Reuse the original typed quota refusal, receipt and reset. The real
+    // replacement path copies the episode and calls park_if_expired itself.
+    let raw_error: String = tx.query_row("SELECT error_json FROM work WHERE contest_id=? AND json_extract(error_json,'$.providerStatus')=429 ORDER BY rowid DESC LIMIT 1", [contest.to_string()], |r|r.get(0))?;
+    let failure: ErrorPayload = serde_json::from_str(&raw_error)?;
+    let (_, original_binding) = squad_store::work::template(tx, work.work_id)?.unwrap();
+    let mut current = work.clone();
+    for _ in 0..super::super::quota_limits::MAX_AUTOMATIC_REPLACEMENTS {
+        let mut current_failure = failure.clone();
+        current_failure.work_id = Some(current.work_id);
+        current_failure.contest_id = current.contest_id;
+        current_failure.case_id = current.case_id;
+        current_failure.debate_id = current.debate_id;
+        if let Some(action) = &mut current_failure.retry_action {
+            action.work_id = current.work_id;
+        }
+        assert!(
+            try_next(tx, group, EventId::new(), &current, &current_failure)?,
+            "the real quota replacement path must retain this supported seat"
+        );
+        let stored: String = tx.query_row(
+            "SELECT error_json FROM work WHERE work_id=?",
+            [current.work_id.to_string()],
+            |r| r.get(0),
+        )?;
+        let stored: ErrorPayload = serde_json::from_str(&stored)?;
+        assert_eq!(stored.work_id, Some(current.work_id));
+        assert_eq!(stored.contest_id, current.contest_id);
+        assert_eq!(stored.case_id, current.case_id);
+        assert_eq!(stored.debate_id, current.debate_id);
+        let next: String = tx.query_row(
+            "SELECT json_extract(scheduling_meta,'$.replacedBy') FROM work WHERE work_id=?",
+            [current.work_id.to_string()],
+            |r| r.get(0),
+        )?;
+        let (replacement, binding) =
+            squad_store::work::template(tx, next.parse().unwrap())?.unwrap();
+        assert_eq!(binding, original_binding);
+        assert_eq!(replacement.kind, work.kind);
+        assert_eq!(replacement.target, work.target);
+        assert_eq!(replacement.context_id, work.context_id);
+        assert_eq!(replacement.history_through, work.history_through);
+        assert_eq!(replacement.contest_id, work.contest_id);
+        assert_eq!(replacement.step_id, work.step_id);
+        current = replacement;
+        let held: bool = tx.query_row("SELECT status='queued' AND runnable=0 AND json_extract(scheduling_meta,'$.quotaAutomaticHold')=1 FROM work WHERE work_id=?", [current.work_id.to_string()], |r|r.get::<_,Option<bool>>(0))?.unwrap_or(false);
+        if held {
+            break;
+        }
+    }
+    assert!(tx.query_row("SELECT status='queued' AND runnable=0 AND json_extract(scheduling_meta,'$.quotaAutomaticHold')=1 AND json_extract(scheduling_meta,'$.quotaAutomaticReplacements')=? FROM work WHERE work_id=?", params![i64::try_from(super::super::quota_limits::MAX_AUTOMATIC_REPLACEMENTS).unwrap(),current.work_id.to_string()], |r|r.get::<_,bool>(0))?);
+    let marker: i64 = tx.query_row("SELECT seq FROM events WHERE kind='system.notice' AND sender='system' AND json_extract(payload,'$.code')='FREE_QUOTA_AUTOMATIC_LIMIT' AND json_extract(payload,'$.workId')=? ORDER BY seq DESC LIMIT 1", [current.work_id.to_string()], |r|r.get(0))?;
+    assert!(tx.query_row("SELECT EXISTS(SELECT 1 FROM events WHERE kind='error' AND json_extract(payload,'$.recovery.details.freeQuotaHold.workId')=? AND json_extract(payload,'$.recovery.details.freeQuotaHold.state')='held')", [current.work_id.to_string()], |r|r.get::<_,bool>(0))?);
+
+    // The same first preview still refuses if its real current marker is
+    // absent. A savepoint restores exactly the production-created hold.
+    let original = paid_preview_protected_rows(tx)?;
+    tx.execute_batch("SAVEPOINT paid_fixture_without_marker")?;
+    assert_eq!(tx.execute("UPDATE events SET payload=json_set(payload,'$.code','FIXTURE_NO_HELD_MARKER') WHERE seq=?", [marker])?, 1);
+    let without_marker = paid_preview_protected_rows(tx)?;
+    assert!(
+        super::super::free_quota::paid(tx, group, EventId::new(), None, 1_000_000).is_err(),
+        "removing the actual held marker must refuse the unchanged paid preview"
+    );
+    assert_eq!(
+        paid_preview_protected_rows(tx)?,
+        without_marker,
+        "missing-marker refusal changes no durable state"
+    );
+    tx.execute_batch(
+        "ROLLBACK TO paid_fixture_without_marker; RELEASE paid_fixture_without_marker",
+    )?;
+    assert_eq!(
+        paid_preview_protected_rows(tx)?,
+        original,
+        "restore the exact original held state"
+    );
+    Ok(current)
+}
+
+fn paid_preview_protected_rows(tx: &rusqlite::Transaction<'_>) -> Result<Vec<String>> {
+    let mut saved = Vec::new();
+    for table in [
+        "work",
+        "reservations",
+        "contest_private_maps",
+        "attempts",
+        "spend_daily",
+        "events",
+        "contests",
+    ] {
+        let mut query = tx.prepare(&format!("SELECT * FROM {table} ORDER BY rowid"))?;
+        let width = query.column_count();
+        let rows = query
+            .query_map([], |row| {
+                let values = (0..width)
+                    .map(|i| row.get::<_, rusqlite::types::Value>(i))
+                    .collect::<rusqlite::Result<Vec<_>>>()?;
+                Ok(format!("{values:?}"))
+            })?
+            .collect::<rusqlite::Result<Vec<_>>>()?;
+        saved.extend(rows.into_iter().map(|row| format!("{table}:{row}")));
+    }
+    Ok(saved)
+}
+
 fn paid_review_fixture(
     tx: &rusqlite::Transaction<'_>,
     group: &mut squad_store::commit::CommitGroup,
@@ -827,7 +1175,7 @@ fn paid_review_fixture(
     error.provider_status = Some(429);
     error.work_id = Some(work.work_id);
     error.contest_id = Some(contest);
-    error.provider_message = Some(serde_json::json!({"error":{"message":"free-models-per-day-high-balance","metadata":{"quota_reset_ms":(group.accepted_at+chrono::Duration::hours(12)).timestamp_millis()}}}).to_string());
+    error.provider_message = Some(serde_json::json!({"error":{"message":"free-models-per-day-high-balance","metadata":{"quota_received_ms":group.accepted_at.timestamp_millis(),"quota_reset_ms":(group.accepted_at+chrono::Duration::hours(12)).timestamp_millis()}}}).to_string());
     tx.execute("UPDATE work SET error_json=?,scheduling_meta=json_set(scheduling_meta,'$.binding.model','fixture/model:free','$.planId',?) WHERE work_id=?",params![serde_json::to_string(&error)?,plan.to_string(),work.work_id.to_string()])?;
     for (model, pricing) in [
         (
@@ -844,7 +1192,7 @@ fn paid_review_fixture(
             params![model, pricing.to_string(), group.accepted_at.to_rfc3339()],
         )?;
     }
-    tx.execute("UPDATE contests SET active=1,plan_json=? WHERE contest_id=?",params![serde_json::json!({"planId":plan,"estimate":{"reservedUsd":0},"settings":{"reservedAttempts":4}}).to_string(),contest.to_string()])?;
+    tx.execute("UPDATE contests SET active=1,plan_json=?,plan_id=? WHERE contest_id=?",params![serde_json::json!({"planId":plan,"estimate":{"reservedUsd":0},"settings":{"reservedAttempts":4}}).to_string(),plan.to_string(),contest.to_string()])?;
     let day = group
         .accepted_at
         .with_timezone(&chrono::Local)
@@ -880,16 +1228,18 @@ fn paid_quote_for_stopped_a_cannot_switch_unreviewed_b_with_identical_price_and_
             let tx = db.transaction()?;
             let mut group = squad_store::commit::CommitGroup::speculative(&tx)?;
             let a = paid_review_fixture(&tx, &mut group)?;
+            let a = held_work_after_nonheld_preview_refusal(&tx, &mut group, &a)?;
             let (quote_a, amount_a, mapping_a) = paid_review(&tx, &mut group)?;
             tx.execute(
                 "UPDATE contests SET active=0,state_version=state_version+1 WHERE contest_id=?",
                 [a.contest_id.unwrap().to_string()],
             )?;
             tx.execute(
-                "UPDATE work SET status='cancelled',runnable=0 WHERE contest_id=?",
+                "UPDATE work SET status='cancelled',runnable=0 WHERE contest_id=? AND status='queued'",
                 [a.contest_id.unwrap().to_string()],
             )?;
             let b = paid_review_fixture(&tx, &mut group)?;
+            let b = held_work_after_nonheld_preview_refusal(&tx, &mut group, &b)?;
             let before: String = tx.query_row(
                 "SELECT scheduling_meta FROM work WHERE work_id=?",
                 [b.work_id.to_string()],
@@ -965,7 +1315,8 @@ fn paid_quote_is_consumed_once_without_a_second_reservation_or_dispatch() {
     store.call(|db| {
         let tx = db.transaction()?;
         let mut group = squad_store::commit::CommitGroup::speculative(&tx)?;
-        paid_review_fixture(&tx,&mut group)?;
+        let work = paid_review_fixture(&tx,&mut group)?;
+        held_work_after_nonheld_preview_refusal(&tx, &mut group, &work)?;
         let (quote,amount,_) = paid_review(&tx,&mut group)?;
         super::super::free_quota::paid(&tx,&mut group,EventId::new(),Some(quote),1_000_000)?;
         let day = group.accepted_at.with_timezone(&chrono::Local).format("%Y-%m-%d").to_string();
@@ -986,6 +1337,7 @@ fn paid_quote_refuses_changed_plan_material_mapping_or_price_before_spending() {
             let tx = db.transaction()?;
             let mut group = squad_store::commit::CommitGroup::speculative(&tx)?;
             let work = paid_review_fixture(&tx,&mut group)?;
+            let work = held_work_after_nonheld_preview_refusal(&tx, &mut group, &work)?;
             let (quote,amount,_) = paid_review(&tx,&mut group)?;
             match change {
                 "plan" => {tx.execute("UPDATE contests SET plan_json=json_set(plan_json,'$.reviewedBrief','A revised plan') WHERE contest_id=?",[work.contest_id.unwrap().to_string()])?;},
@@ -1006,4 +1358,266 @@ fn paid_quote_refuses_changed_plan_material_mapping_or_price_before_spending() {
             Ok(())
         }).unwrap();
     }
+}
+
+#[test]
+fn quota_replaced_reply_cannot_allocate_a_second_manual_retry() {
+    let store = squad_store::Store::open(":memory:").unwrap();
+    let id = EventId::new();
+    store.commit(id,"fixture".into(),"quota-retry".into(),move |tx,group| {
+        let (_, mut work) = review_work(tx,group,WorkKind::ForgeRank)?;
+        work.work_id = WorkId::new();
+        work.message_id = MessageId::new();
+        work.kind = WorkKind::Reply;
+        work.contest_id = None;
+        work.step_id = None;
+        work.prompt_ref = None;
+        work.max_output_tokens = None;
+        work.context_id = ContextId("alice".into());
+        work.in_reply_to_message_id = Some(MessageId::new());
+        let binding = ExecutorBinding {model:Text::new("fixture/model:free").unwrap(),effort:ReasoningEffort::Low};
+        squad_store::work::insert(tx,&work,&binding,None)?;
+        let original = work.work_id;
+        work.work_id = WorkId::new();
+        work.message_id = MessageId::new();
+        squad_store::work::insert(tx,&work,&binding,None)?;
+        tx.execute("UPDATE work SET status='failed',runnable=0 WHERE work_id=?",[original.to_string()])?;
+        tx.execute("UPDATE work SET scheduling_meta=json_set(scheduling_meta,'$.replacedBy',?) WHERE work_id=?",params![work.work_id.to_string(),original.to_string()])?;
+        assert!(super::super::retry::apply(tx,group,EventId::new(),original).is_err(),"a retained replacement already owns this logical reply");
+        Ok(group.accepted(id))
+    }).unwrap();
+}
+
+#[test]
+fn quota_pause_does_not_mark_a_patch_author_exhausted() {
+    let store = squad_store::Store::open(":memory:").unwrap();
+    let id = EventId::new();
+    store.commit(id,"fixture".into(),"quota-patch-author".into(),move |tx,group| {
+        let source = SavedFollowup {mode:FollowupMode::Patch,question:EventId::new(),plan:Some(EventId::new()),final_entries:vec![],findings:vec![EventId::new()],participants:vec!["alice".parse().unwrap()],leader:Some("alice".parse().unwrap()),summary:false,prd_staged:false,prd_free_roster:false};
+        let text = format!("{SAVED_FOLLOWUP_PREFIX}{}",serde_json::to_string(&source)?);
+        let message_id = MessageId::new();
+        let mut event = super::super::envelope(id,Actor::Me,vec![Recipient::Me],EnvelopePayload::UserMessage(UserMessage {input:UserMessageInput {message_id,text:Text::new(text.clone()).unwrap(),quote:None,reply_to:None,tournament_entry_tokens:None},body:text,resolved_quotes:vec![],debate_id:None,case_id:None,contest_id:None}));
+        event.base.id = message_id.to_string().parse().unwrap();
+        let trigger = event.base.id;
+        group.push(tx,event)?;
+        let (_, mut work) = review_work(tx,group,WorkKind::ForgeRank)?;
+        work.work_id = WorkId::new();
+        work.message_id = MessageId::new();
+        work.trigger_event_id = trigger;
+        work.kind = WorkKind::Reply;
+        work.context_id = ContextId("alice".into());
+        work.contest_id = None;
+        work.step_id = None;
+        work.prompt_ref = None;
+        work.max_output_tokens = None;
+        work.in_reply_to_message_id = Some(message_id);
+        let binding = ExecutorBinding {model:Text::new("fixture/model:free").unwrap(),effort:ReasoningEffort::Low};
+        squad_store::work::insert(tx,&work,&binding,None)?;
+        let mut failure = super::super::error(ErrorCode::RATE_LIMITED,"Daily quota exhausted");
+        failure.provider_status = Some(429);
+        failure.provider_message = Some(serde_json::json!({"error":{"message":"free-models-per-day-high-balance","metadata":{"quota_reset_ms":(group.accepted_at+chrono::Duration::hours(12)).timestamp_millis()}}}).to_string());
+        tx.execute("UPDATE work SET status='failed',error_json=?,scheduling_meta=json_set(scheduling_meta,'$.patchValidation',json('{\"findingIds\":[\"F1\"]}')) WHERE work_id=?",params![serde_json::to_string(&failure)?,work.work_id.to_string()])?;
+        assert!(super::super::followups::failed_patch_models(tx,&source)?.is_empty(),"account quota does not exhaust a physical Patch author");
+        Ok(group.accepted(id))
+    }).unwrap();
+}
+
+async fn quota_chained_substitution(paid: bool) {
+    let store = squad_store::Store::open(":memory:").unwrap();
+    let grant = store.call(move |db| {
+        let mut retained = None;
+        let commit_id = EventId::new();
+        squad_store::commit::commit(db,commit_id,"fixture","paid-forge-history",|tx,group| {
+        let (id, work) = review_work(tx, group, WorkKind::ForgeRank)?;
+        let contest = work.contest_id.unwrap();
+        let frozen = serde_json::json!({"model":{"id":"fixture/model:free","context_length":10000,"output_limit":4096,"supported_parameters":[],"reasoning_efforts":[],"pricing":{"prompt":"0","completion":"0"}},"data":{"plan":"EXACT_ADMITTED_PLAN_AND_FINDINGS"},"prompt":{"system":"frozen system","user":"frozen user"}});
+        let source = squad_store::events::by_id(tx,work.trigger_event_id)?.unwrap();
+        let projection = squad_store::history::attributed(&source,work.context_id.clone(),"fixture",HistoryRole::User,None,frozen.to_string())?;
+        tx.execute("UPDATE history SET content=?,meta=? WHERE context_id=?",params![frozen.to_string(),serde_json::to_string(&projection.meta)?,work.context_id.0])?;
+        let plan_id = PlanId::new();
+        let now = group.accepted_at;
+        let reset = now + chrono::Duration::hours(12);
+        let mut failure = super::super::error(ErrorCode::RATE_LIMITED, "Daily quota exhausted");
+        failure.provider_status = Some(429);
+        failure.provider_message = Some(serde_json::json!({"error":{"message":"free-models-per-day-high-balance","metadata":{"quota_reset_ms":reset.timestamp_millis()}}}).to_string());
+        tx.execute("UPDATE work SET scheduling_meta=json_set(scheduling_meta,'$.binding.model','fixture/model:free','$.planId',?) WHERE work_id=?", params![plan_id.to_string(),work.work_id.to_string()])?;
+        for (model, pricing) in [("fixture/model:free", serde_json::json!({"prompt":"0","completion":"0"})), ("fixture/model", serde_json::json!({"prompt":"0.000001","completion":"0.000001"}))] {
+            tx.execute("INSERT INTO catalog VALUES (?,10000,4096,?,'[]',?)", params![model,pricing.to_string(),now.to_rfc3339()])?;
+        }
+        tx.execute("UPDATE catalog SET context_length=20000,max_output=8192,supported_params_json='[\"reasoning\",\"response_format\",\"structured_outputs\"]' WHERE slug='fixture/model'",[])?;
+        let plan = serde_json::json!({"contestId":contest,"kind":"forge","planId":plan_id,"expiresAt":now+chrono::Duration::minutes(5),"estimate":{"estimatedUsd":0,"reservedUsd":0,"remainingUsd":1,"modelCalls":2},"participants":["alice","bob"],"confirmationRequired":false,"settings":{"reservedAttempts":4}});
+        tx.execute("UPDATE contests SET kind='forge',plan_json=?,plan_id=?,active=1 WHERE contest_id=?", params![plan.to_string(),plan_id.to_string(),contest.to_string()])?;
+        review_candidate(tx,"bob",0,"fixture/alternate:free")?;
+        tx.execute("INSERT INTO catalog VALUES ('fixture/alternate',30000,8192,'{\"prompt\":\"0.000001\",\"completion\":\"0.000001\"}','[]',?)",[now.to_rfc3339()])?;
+        let owner = squad_store::work::owner(&work)?;
+        let original = squad_store::leases::claim(tx,work.work_id,&owner,now,None)?.unwrap();
+        let mut ordinary = super::super::error(ErrorCode::PROVIDER_ERROR,"Original model unavailable");
+        ordinary.provider_status = Some(503);
+        assert!(try_next(tx,group,id,&original.work,&ordinary)?);
+        let next: String = tx.query_row("SELECT json_extract(scheduling_meta,'$.replacedBy') FROM work WHERE work_id=?",[work.work_id.to_string()],|r|r.get(0))?;
+        let next = next.parse().unwrap();
+        let fallback = squad_store::leases::claim(tx,next,&owner,now,None)?.unwrap();
+        assert_eq!(fallback.binding.model.as_str(),"fixture/alternate:free");
+        let work = fallback.work;
+        assert!(try_next(tx,group,id,&work,&failure)?);
+        let next: String = tx.query_row("SELECT json_extract(scheduling_meta,'$.replacedBy') FROM work WHERE work_id=?",[work.work_id.to_string()],|r|r.get(0))?;
+        let mut work = squad_store::work::template(tx,next.parse().unwrap())?.unwrap().0;
+        let day = now.with_timezone(&chrono::Local).format("%Y-%m-%d").to_string();
+        let pool = format!("plan:{plan_id}");
+        squad_store::accounting::reserve(tx,&pool,None,&day,0,1_000_000)?;
+        tx.execute("UPDATE reservations SET contest_id=?,plan_id=? WHERE reservation_id=?",params![contest.to_string(),plan_id.to_string(),pool])?;
+        if paid {
+        work = held_work_after_nonheld_preview_refusal(tx, group, &work)?;
+        super::super::free_quota::paid(tx,group,id,None,1_000_000)?;
+        assert!(squad_store::free_quota::paid_binding(tx, Some(contest), "fixture/model:free")?.is_none());
+        assert_eq!(squad_store::accounting::daily(tx,&day)?.reserved_micros,0);
+        let code: String = tx.query_row("SELECT json_extract(payload,'$.code') FROM events WHERE kind='system.notice' ORDER BY seq DESC LIMIT 1",[],|r| r.get(0))?;
+        let quote_id: EventId = code.strip_prefix("FREE_QUOTA_PAID_QUOTE:").unwrap().parse().unwrap();
+        let quote: i64 = tx.query_row("SELECT json_extract(map_json,'$.amountMicros') FROM contest_private_maps WHERE scope_key=?",[format!("quota.paid.quote:{quote_id}")],|r|r.get(0))?;
+        assert!(quote > 0);
+        assert!(super::super::free_quota::paid(tx,group,EventId::new(),Some(EventId::new()),1_000_000).is_err());
+        super::super::free_quota::paid(tx,group,EventId::new(),Some(quote_id),1_000_000)?;
+        assert_eq!(squad_store::accounting::daily(tx,&day)?.reserved_micros,quote);
+        }
+        let owner = squad_store::work::owner(&work)?;
+        let grant = squad_store::leases::claim(tx,work.work_id,&owner,if paid {now} else {reset+chrono::Duration::seconds(1)},None)?.unwrap();
+        assert_eq!(grant.binding.model.as_str(),if paid {"fixture/alternate"} else {"fixture/alternate:free"});
+        assert_eq!(grant.work.target,work.target);
+        assert_eq!(grant.work.history_through,work.history_through);
+        if paid { squad_store::accounting::start_priced(tx,&grant,now,&day,Some(16),1_000_000)?; }
+        retained = Some(grant);
+        Ok(group.accepted(commit_id))
+        })?;
+        Ok(retained.unwrap())
+    }).unwrap();
+    let history =
+        crate::runtime::contexts::history_reader(store.clone(), grant.owner.clone(), grant.epoch);
+    let entries = history.for_work(grant.work.work_id).await.unwrap();
+    let frozen: serde_json::Value = serde_json::from_str(&entries.last().unwrap().content).unwrap();
+    let model: squad_agents::resolver::Model =
+        serde_json::from_value(frozen["model"].clone()).unwrap();
+    assert_eq!(frozen["data"]["plan"], "EXACT_ADMITTED_PLAN_AND_FINDINGS");
+    let options = squad_protocol::config::LoadOptions {
+        env_file: None,
+        data_dir: None,
+        working_dir: "/unused".into(),
+        config_dir: None,
+        default_data_dir: "/unused/data".into(),
+    };
+    let mut config = SquadConfig::load_with_env(
+        &options,
+        &BTreeMap::from([("OPENROUTER_API_KEY".into(), "fixture".into())]),
+    )
+    .unwrap();
+    config.agents[0].nick = "alice".parse().unwrap();
+    assert!(
+        squad_agents::registry::Registry::new(&config)
+            .unwrap()
+            .work_request(Some(&config.agents[0]), &model, &grant)
+            .is_ok()
+    );
+
+    assert_eq!(
+        model.id,
+        if paid {
+            "fixture/alternate"
+        } else {
+            "fixture/alternate:free"
+        }
+    );
+    assert_eq!(model.context_length, if paid { 30000 } else { 1000000 });
+    assert_eq!(frozen["prompt"]["system"], "frozen system");
+    let work_id = grant.work.work_id;
+    store.call(move |db| {
+        db.execute("UPDATE work SET scheduling_meta=json_remove(scheduling_meta,'$.failedModels') WHERE work_id=?",[work_id.to_string()])?;
+        Ok(())
+    }).unwrap();
+    let entries = history.for_work(work_id).await.unwrap();
+    let frozen: serde_json::Value = serde_json::from_str(&entries.last().unwrap().content).unwrap();
+    assert_eq!(
+        frozen["model"]["id"],
+        grant.binding.model.as_str(),
+        "capability substitution is independent of the exhausted-model list"
+    );
+}
+
+#[tokio::test]
+async fn quota_chained_free_resume_keeps_the_substituted_executor() {
+    quota_chained_substitution(false).await;
+}
+#[tokio::test]
+async fn quota_chained_paid_resume_keeps_the_substituted_executor() {
+    quota_chained_substitution(true).await;
+}
+
+#[test]
+fn quota_missing_control_pauses_original_binding_with_stated_fallback() {
+    for shape in 0..4 {
+        let store = squad_store::Store::open(":memory:").unwrap();
+        let id = EventId::new();
+        store.commit(id,"quota-fixture".into(),id.to_string(),move |tx,group| {
+            let (_,work)=review_work(tx,group,WorkKind::ForgeRank)?;
+            review_candidate(tx,"alice",0,"fixture/failed")?;
+            review_candidate(tx,"bob",1,"fixture/alternate")?;
+            let mut failure=super::super::error(ErrorCode::RATE_LIMITED,"free-models-per-day allowance refused");
+            failure.work_id=Some(work.work_id);
+            failure.contest_id=work.contest_id;
+            failure.case_id=work.case_id;
+            failure.provider_status=Some(429);
+            failure.provider_message=match shape {
+                0=>Some(serde_json::json!({"error":{"metadata":{"limit_source":"openrouter_free_tier_daily"}}}).to_string()),
+                1=>Some(serde_json::json!({"error":{"message":"free-models-per-day exhausted"}}).to_string()),
+                2=>Some(serde_json::json!({"error":{"metadata":{"limit_source":"openrouter_free_tier_daily","quota_reset_ms":"not a timestamp"}}}).to_string()),
+                _=>None,
+            };
+            assert!(try_next(tx,group,id,&work,&failure)?);
+            let next:String=tx.query_row("SELECT work_id FROM contest_assignments WHERE step_id=?",[work.step_id.unwrap().to_string()],|r|r.get(0))?;
+            let(next,binding)=squad_store::work::template(tx,next.parse().unwrap())?.unwrap();
+            assert_eq!(binding.model.as_str(),"fixture/failed","an allowance refusal cannot exhaust or replace the chosen model (shape {shape})");
+            let reset=squad_store::free_quota::active(tx,group.accepted_at)?.expect("missing reset must still install durable pause");
+            assert!(reset>group.accepted_at && reset<=group.accepted_at+chrono::Duration::hours(25));
+            assert!(squad_store::leases::claim(tx,next.work_id,&squad_store::work::owner(&next)?,group.accepted_at,None)?.is_none());
+            let text:String=tx.query_row("SELECT json_extract(payload,'$.text') FROM events WHERE kind='system.notice' AND json_extract(payload,'$.code')='FREE_QUOTA_EXHAUSTED' ORDER BY seq DESC LIMIT 1",[],|r|r.get(0))?;
+            assert!(text.to_ascii_lowercase().contains("fallback"),"the user must know the provider supplied no usable reset");
+            assert!(text.contains("[Enter]")&&text.contains("[p]")&&text.contains("[q]"),"pause must state labelled wait, quote and quit choices");
+            Ok(group.accepted(id))
+        }).unwrap();
+    }
+}
+
+#[test]
+fn quota_header_only_control_without_remaining_preserves_known_reset() {
+    let store = squad_store::Store::open(":memory:").unwrap();
+    let id = EventId::new();
+    store.commit(id,"quota-fixture".into(),id.to_string(),move |tx,group| {
+        let(_,work)=review_work(tx,group,WorkKind::ForgeRank)?;
+        review_candidate(tx,"alice",0,"fixture/failed")?;
+        let mut failure=super::super::error(ErrorCode::RATE_LIMITED,"Daily free allowance exhausted");
+        failure.work_id=Some(work.work_id);failure.contest_id=work.contest_id;failure.case_id=work.case_id;
+        failure.provider_status=Some(429);
+        let reset=group.accepted_at+chrono::Duration::hours(12);
+        failure.provider_message=Some(serde_json::json!({"error":{"message":"free-models-per-day","metadata":{"headers":{"x-ratelimit-reset":reset.timestamp_millis()}}}}).to_string());
+        assert!(try_next(tx,group,id,&work,&failure)?);
+        assert_eq!(squad_store::free_quota::active(tx,group.accepted_at)?.unwrap().timestamp_millis(),reset.timestamp_millis());
+        Ok(group.accepted(id))
+    }).unwrap();
+}
+
+#[test]
+fn failover_inherits_missing_choice_and_exact_accepted_share() {
+    let store = squad_store::Store::open(":memory:").unwrap();
+    store.call(move |db| {
+        let tx=db.transaction()?;
+        let mut group=squad_store::commit::CommitGroup::speculative(&tx)?;
+        let (id,work)=review_work(&tx,&mut group,WorkKind::RankExplain)?;
+        review_candidate(&tx,"bob",0,"fixture/paid")?;
+        tx.execute("UPDATE catalog SET pricing_json='{\"prompt\":\"0.000001\",\"completion\":\"0.000001\"}'",[])?;
+        tx.execute("UPDATE work SET scheduling_meta=json_set(json_remove(scheduling_meta,'$.selectedPriceClass'),'$.attemptReservationMicros',7000000)",[])?;
+        let failure=super::super::error(ErrorCode::RATE_LIMITED,"upstream busy");
+        assert!(try_next(&tx,&mut group,id,&work,&failure)?);
+        let (class,share):(String,i64)=tx.query_row("SELECT json_extract(scheduling_meta,'$.selectedPriceClass'),COALESCE(json_extract(scheduling_meta,'$.attemptReservationMicros'),-1) FROM work WHERE work_id<>?",[work.work_id.to_string()],|r|Ok((r.get(0)?,r.get(1)?)))?;
+        assert_ne!(class,"paid","failover cannot manufacture paid consent");
+        assert_eq!(share,7000000,"original quote survives new identity exactly");
+        Ok(())
+    }).unwrap();
 }

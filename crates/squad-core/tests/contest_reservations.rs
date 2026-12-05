@@ -188,7 +188,17 @@ impl Fixture {
             },
         )
         .await
-        .expect("ordinary replies");
+        .unwrap_or_else(|timeout| {
+            let durable: String = self.db().query_row(
+                "SELECT json_object(
+                    'finals',(SELECT count(*) FROM events WHERE kind='message.final'),
+                    'work',(SELECT json_group_array(json_array(status,json_extract(error_json,'$.code'),json_extract(error_json,'$.text'))) FROM work WHERE contest_id IS NULL),
+                    'wireSends',(SELECT count(*) FROM admission_starts WHERE sent_at IS NOT NULL),
+                    'reviews',(SELECT count(*) FROM admission_approvals WHERE accepted=0))",
+                [], |row| row.get(0),
+            ).unwrap();
+            panic!("ordinary replies: {timeout}; {durable}");
+        });
     }
     /// Submit `command` after `seed` ordinary exchanges and read the frozen preflight.
     async fn quote(
@@ -311,13 +321,13 @@ const MODES: [Scenario; 7] = [
 /// (mode, expected full-plan upper bound USD, tolerance). Probe is checked separately for
 /// every possible role split rather than against a sampled random range.
 const EXPECTED: [(&str, f64, f64); 6] = [
-    ("debate", 7.62, 0.01),
+    ("debate", 7.785260, 0.01),
     // Includes 8,192-token entries and full answers carried into later rounds.
-    ("tournament", 43.27, 0.01),
-    ("grill", 4.19, 0.01),
-    ("census", 19.56, 0.01),
-    ("crosscheck", 13.12, 0.01),
-    ("survey", 14.53, 0.01),
+    ("tournament", 43.541940, 0.01),
+    ("grill", 4.204720, 0.01),
+    ("census", 20.302284, 0.01),
+    ("crosscheck", 13.800432, 0.01),
+    ("survey", 16.186566, 0.01),
 ];
 #[tokio::test]
 async fn default_roster_contests_reserve_from_step_bounds_not_context_windows() {
@@ -384,12 +394,12 @@ async fn probe_reservations_cover_every_role_split() {
     // All six partitions of the four differently priced participants. Each
     // snapshot is role-specific, so random admission cannot change the limit.
     for (names, expected) in [
-        (["gemini", "grok"], 8.561),
-        (["gemini", "muse"], 8.190),
-        (["gemini", "openai"], 10.249),
-        (["grok", "muse"], 8.561),
-        (["grok", "openai"], 10.106),
-        (["muse", "openai"], 10.249),
+        (["gemini", "grok"], 9.075054),
+        (["gemini", "muse"], 8.690582),
+        (["gemini", "openai"], 10.801538),
+        (["grok", "muse"], 9.075054),
+        (["grok", "openai"], 10.649654),
+        (["muse", "openai"], 10.801538),
     ] {
         plan.setup.explainers = names.iter().map(|n| n.parse().unwrap()).collect();
         plan.setup.checkers = members
@@ -427,11 +437,55 @@ async fn probe_reservations_cover_every_role_split() {
     assert!(checked_admitted_split);
 }
 #[tokio::test]
-async fn small_contests_fit_the_default_daily_cap() {
-    // All modes fit $20 initially. The tournament's all-retry upper bound is
+async fn default_daily_cap_admits_fitting_contests_and_refuses_complete_census_bound() {
+    // Census now includes the separately emitted schema allowance and exceeds
+    // $20. Other initial plans fit; the tournament's all-retry upper bound is
     // still larger than $20, but every actual attempt must pass the hard gate.
     for (mode, seed, command) in MODES {
         let f = Fixture::new(20.).await;
+        if mode == "census" {
+            let room = f.open().await;
+            let result = room.submit(f.request(&room, command).await).await;
+            let RequestResult::Rejected { error, .. } = result else {
+                panic!("complete Census bound must stop before starting: {result:?}")
+            };
+            assert_eq!(error.code, ErrorCode::DAILY_MAX_REACHED);
+            assert!(error.text.as_str().contains("$20.31"), "{error:?}");
+            assert!(error.text.as_str().contains("$20.00"), "{error:?}");
+            assert!(
+                error.text.as_str().contains("choose cheaper models"),
+                "{error:?}"
+            );
+            let recovery = error
+                .recovery
+                .expect("daily refusal supplies concrete continuation choices");
+            assert!(recovery.options.iter().any(|o| o.selected));
+            assert!(
+                recovery
+                    .options
+                    .iter()
+                    .all(|o| !o.key.is_empty() && !o.label.is_empty())
+            );
+            assert!(
+                recovery
+                    .options
+                    .iter()
+                    .any(|o| matches!(o.action, RecoveryAction::Cancel))
+            );
+            assert_eq!(
+                f.db()
+                    .query_row("SELECT count(*) FROM contests WHERE active=1", [], |r| r
+                        .get::<_, i64>(0))
+                    .unwrap(),
+                0
+            );
+            assert!(
+                f.fake.captured_bodies().await.is_empty(),
+                "over-cap Census sends no request"
+            );
+            room.shutdown().await.unwrap();
+            continue;
+        }
         let result = f.quote(seed, command).await;
         let q = result.unwrap_or_else(|e| panic!("{mode}: {e:?}"));
         assert!(q.reserved < 20., "{mode}: {q:?}");
@@ -1016,5 +1070,130 @@ async fn run09_nancy_prices_offer_a_computed_version_within_six_dollars() {
                 .any(|o| o.action == RecoveryAction::Cancel)
         );
     }
+    room.shutdown().await.unwrap();
+}
+
+#[tokio::test]
+async fn ordinary_reply_above_default_review_limit_never_prepares_a_wire_send() {
+    let mut f = Fixture::new(1000.).await;
+    f.config.ping.enabled = false;
+    let room = f.open().await;
+    f.db()
+        .execute(
+            "UPDATE catalog SET pricing_json=? WHERE slug=?",
+            [r#"{"prompt":"0.005","completion":"0.005"}"#, ROSTER[0].1],
+        )
+        .unwrap();
+    let result = room
+        .submit(f.request(&room, "@claude Review this design").await)
+        .await;
+    let RequestResult::PendingConfirmation {
+        preflight: PendingPreflight::Question(review),
+        ..
+    } = result
+    else {
+        panic!("expected the exact ordinary quote to require explicit review: {result:?}");
+    };
+    assert_eq!(review.reason, QuestionReviewReason::AboveThreshold);
+    assert!(
+        review.quote.upper_bound_micros
+            > squad_core::admission::ceiling_from_usd(constants::DEFAULT_DEBATE_CONFIRM_USD)
+                .unwrap()
+    );
+    assert!(review.work_ids.is_empty());
+    assert!(!review.receipt_id.is_empty());
+    let counts = f
+        .db()
+        .query_row(
+            "SELECT (SELECT count(*) FROM work), (SELECT count(*) FROM attempts),
+                (SELECT count(*) FROM admission_starts),
+                (SELECT count(*) FROM events WHERE kind='message.final')",
+            [],
+            |row| {
+                Ok((
+                    row.get::<_, i64>(0)?,
+                    row.get::<_, i64>(1)?,
+                    row.get::<_, i64>(2)?,
+                    row.get::<_, i64>(3)?,
+                ))
+            },
+        )
+        .unwrap();
+    assert_eq!(counts, (0, 0, 0, 0));
+    assert!(f.fake.captured_bodies().await.is_empty());
+    room.shutdown().await.unwrap();
+}
+#[tokio::test]
+async fn initial_tournament_reviews_the_worst_case_even_when_the_forecast_fits() {
+    let command = "@claude @openai @gemini $tournament Design a bridge";
+    let forecast_fixture = Fixture::new(150.0).await;
+    let quote = forecast_fixture.quote(&[], command).await.unwrap();
+    let lower = quote.estimated.max(quote.largest_attempt);
+    let threshold = (lower + quote.worst_case) / 2.0;
+    assert!(
+        lower < threshold && threshold < quote.worst_case,
+        "{quote:?}"
+    );
+
+    let mut fixture = Fixture::new(150.0).await;
+    fixture.config.budget.debate_confirm_usd = threshold;
+    let room = fixture.open().await;
+    let request = fixture.request(&room, command).await;
+    let outcome = room.submit(request).await;
+    let RequestResult::PendingConfirmation {
+        preflight: PendingPreflight::Contest(preflight),
+        ..
+    } = outcome
+    else {
+        panic!("worst-case Tournament quote requires review: {outcome:?}");
+    };
+    assert_eq!(preflight.kind, ContestKind::Tournament);
+    assert!(preflight.estimate.estimated_usd < threshold);
+    assert!(preflight.settings["worstCaseUsd"].as_f64().unwrap() > threshold);
+    let (work, reserved): (i64, i64) = fixture.db().query_row(
+        "SELECT (SELECT COUNT(*) FROM work), (SELECT COALESCE(SUM(reserved_micros),0) FROM spend_daily)",
+        [], |row| Ok((row.get(0)?,row.get(1)?)),
+    ).unwrap();
+    assert_eq!((work, reserved), (0, 0));
+    assert!(fixture.fake.captured_bodies().await.is_empty());
+    room.shutdown().await.unwrap();
+}
+
+#[tokio::test]
+async fn a_caller_flag_cannot_approve_a_rolling_tournament() {
+    let command = "@claude @openai @gemini $tournament Design a bridge";
+    let forecast_fixture = Fixture::new(150.0).await;
+    let quote = forecast_fixture.quote(&[], command).await.unwrap();
+    let lower = quote.estimated.max(quote.largest_attempt);
+    let threshold = (lower + quote.worst_case) / 2.0;
+    assert!(
+        lower < threshold && threshold < quote.worst_case,
+        "{quote:?}"
+    );
+    let mut fixture = Fixture::new(150.0).await;
+    fixture.config.budget.debate_confirm_usd = threshold;
+    let room = fixture.open().await;
+    let mut request = fixture.request(&room, command).await;
+    let Request::UserMessage { preconfirmed, .. } = &mut request else {
+        panic!("expected the public Tournament request");
+    };
+    *preconfirmed = true;
+    let outcome = room.submit(request).await;
+    let RequestResult::PendingConfirmation {
+        preflight: PendingPreflight::Contest(preflight),
+        ..
+    } = outcome
+    else {
+        panic!("worst-case Tournament quote requires review: {outcome:?}");
+    };
+    assert_eq!(preflight.kind, ContestKind::Tournament);
+    assert!(preflight.estimate.estimated_usd < threshold);
+    assert!(preflight.settings["worstCaseUsd"].as_f64().unwrap() > threshold);
+    let (work, reserved): (i64, i64) = fixture.db().query_row(
+        "SELECT (SELECT COUNT(*) FROM work), (SELECT COALESCE(SUM(reserved_micros),0) FROM spend_daily)",
+        [], |row| Ok((row.get(0)?,row.get(1)?)),
+    ).unwrap();
+    assert_eq!((work, reserved), (0, 0));
+    assert!(fixture.fake.captured_bodies().await.is_empty());
     room.shutdown().await.unwrap();
 }

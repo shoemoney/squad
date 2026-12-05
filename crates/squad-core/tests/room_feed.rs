@@ -112,74 +112,109 @@ fn assert_feed_matches_history(feed: &[CommittedEnvelope], history: &[CommittedE
 }
 
 #[tokio::test]
-async fn higher_attempt_replacement_deltas_precede_the_ordered_final() {
+async fn lost_attempt_deltas_precede_the_ordered_unknown_without_a_replacement_final() {
     let f = live::Fixture::new().await;
-    f.fake
-        .completions(vec![disconnected(), streaming("replacement text", "stop")])
-        .await;
-    let room = f.open(OpenMode::Interactive).await;
+    let provider = live::InFlightReply::start(&f, GENERATION).await;
+    let room = provider.open(&f, OpenMode::Interactive).await;
     let mut feed = room.subscribe();
-    room.submit(f.request("@member0 stream with a retry")).await;
-    f.finals(1).await;
+    assert!(matches!(
+        room.submit(f.request("@member0 retain a lost stream without retry"))
+            .await,
+        RequestResult::Accepted { .. }
+    ));
     let mut items = Vec::new();
-    squad_test_support::timeout(Duration::from_secs(15), "replacement final delivered to feed", async {
-        loop {
-            let item = feed.recv().await.unwrap();
-            let done = matches!(&item, FeedItem::Committed(e) if matches!(e.content, EnvelopePayload::MessageFinal(_)));
-            items.push(item);
-            if done { break; }
-        }
-    }).await.unwrap();
+    squad_test_support::timeout(
+        Duration::from_secs(15),
+        "provisional delta delivered to feed",
+        async {
+            loop {
+                let item = feed.recv().await.unwrap();
+                let delta = matches!(&item, FeedItem::Delta(_));
+                items.push(item);
+                if delta {
+                    break;
+                }
+            }
+        },
+    )
+    .await
+    .unwrap();
+    let sending: i64 = f.db().query_row(
+        "SELECT COUNT(*) FROM admission_starts WHERE provider_request_id=? AND state='sending' AND sent_at IS NOT NULL",
+        [GENERATION], |row| row.get(0),
+    ).unwrap();
+    assert_eq!(
+        sending, 1,
+        "restart must cut the saved ID before provider EOF"
+    );
+    room.shutdown().await.unwrap();
+    items.extend(drain(&mut feed));
+    drop(room);
+    let room = provider.open(&f, OpenMode::Interactive).await;
+    f.wait(|| f.scalar("SELECT COUNT(*) FROM work WHERE status='failed' AND json_extract(error_json,'$.recovery.details.resultUnknown')=1")==1).await;
+    let cursor = committed(&items).last().map(|event| event.commit.seq);
+    items.extend(
+        room.events_after(cursor, 500)
+            .await
+            .unwrap()
+            .into_iter()
+            .map(FeedItem::Committed),
+    );
     let deltas: Vec<&Delta> = items
         .iter()
-        .filter_map(|i| match i {
+        .filter_map(|item| match item {
             FeedItem::Delta(ProducerEnvelope {
-                content: EnvelopePayload::Delta(d),
+                content: EnvelopePayload::Delta(delta),
                 ..
-            }) => Some(d),
+            }) => Some(delta),
             _ => None,
         })
         .collect();
     assert!(!deltas.is_empty());
-    // One message identity throughout; attempts never go backwards and chunks restart per attempt.
-    assert!(
+    assert!(deltas.iter().all(|delta| delta.generation.message_id
+        == deltas[0].generation.message_id
+        && delta.generation.work_id == deltas[0].generation.work_id
+        && delta.generation.attempt == 1));
+    assert_eq!(deltas[0].chunk_index, 0);
+    assert_eq!(
         deltas
             .iter()
-            .all(|d| d.generation.message_id == deltas[0].generation.message_id)
+            .map(|delta| delta.text.as_str())
+            .collect::<String>(),
+        "partial"
     );
-    assert!(
-        deltas
-            .windows(2)
-            .all(|w| w[0].generation.attempt <= w[1].generation.attempt)
-    );
-    let top = deltas.iter().map(|d| d.generation.attempt).max().unwrap();
-    assert_eq!(top, 2, "the replacement is the higher attempt");
-    let first_of_top = deltas.iter().find(|d| d.generation.attempt == 2).unwrap();
-    assert_eq!(first_of_top.chunk_index, 0);
-    let replacement: String = deltas
+    assert!(!items.iter().any(|item|matches!(item,FeedItem::Committed(e) if matches!(e.content,EnvelopePayload::MessageFinal(_)))),"provisional output never becomes a final or buys a higher attempt");
+    let last_delta = items
         .iter()
-        .filter(|d| d.generation.attempt == 2)
-        .map(|d| d.text.as_str())
-        .collect();
-    assert_eq!(replacement, "replacement text");
-    // The committed final carries the higher attempt and arrives after every delta.
-    let position = |pred: &dyn Fn(&FeedItem) -> bool| items.iter().rposition(pred).unwrap();
-    let last_delta = position(&|i| matches!(i, FeedItem::Delta(_)));
-    let final_at = position(
-        &|i| matches!(i, FeedItem::Committed(e) if matches!(e.content, EnvelopePayload::MessageFinal(_))),
-    );
-    assert!(final_at > last_delta);
-    let FeedItem::Committed(final_event) = &items[final_at] else {
+        .rposition(|item| matches!(item, FeedItem::Delta(_)))
+        .unwrap();
+    let unknown_at=items.iter().position(|item|matches!(item,FeedItem::Committed(e) if matches!(&e.content,EnvelopePayload::WorkState(state) if state.error.as_ref().and_then(|error|error.recovery.as_ref()).is_some_and(|recovery|recovery.details["resultUnknown"]==true)))).unwrap();
+    assert!(unknown_at > last_delta);
+    let FeedItem::Committed(event) = &items[unknown_at] else {
         unreachable!()
     };
-    let EnvelopePayload::MessageFinal(message) = &final_event.content else {
+    let EnvelopePayload::WorkState(state) = &event.content else {
         unreachable!()
     };
-    assert_eq!(message.completed.generation.attempt, 2);
+    assert_eq!(state.work_id, deltas[0].generation.work_id);
+    assert_eq!(state.attempt, 1);
+    assert_eq!(state.status, WorkStatus::Failed);
+    let error = state.error.as_ref().unwrap();
+    assert_eq!(error.code, ErrorCode::WORK_CANCELLED);
+    let recovery = error.recovery.as_ref().unwrap();
+    assert_eq!(recovery.details["automaticResubmission"], false);
     assert_eq!(
-        message.completed.generation.message_id,
-        deltas[0].generation.message_id
+        recovery
+            .options
+            .iter()
+            .filter(|option| option.selected)
+            .count(),
+        1
     );
+    assert_eq!(provider.count() + f.fake.captured_bodies().await.len(), 1);
+    assert_eq!(f.scalar("SELECT COUNT(*) FROM attempts"), 1);
+    assert_eq!(f.scalar("SELECT SUM(unknown_calls) FROM spend_daily"), 1);
+    assert!(f.scalar("SELECT SUM(reserved_micros) FROM spend_daily") > 0);
     assert_feed_matches_history(
         &committed(&items),
         &room.page_events(None, 500).await.unwrap(),

@@ -6,10 +6,6 @@
 //! IDs and provenance live. No raw JSON is emitted and no UUID appears before the
 //! appendix. A contest that did not finish is labelled PARTIAL at the top.
 use serde_json::Value;
-/// Shared classification for rendering retained tournament entries.
-pub use squad_agents::agents::tournament::{
-    is_acknowledgement as is_tournament_acknowledgement, is_non_answer as is_tournament_non_answer,
-};
 use squad_protocol::human_money::{self, Rounding};
 use squad_protocol::{
     CommittedEnvelope, ContestId, ContestKind, DebateTurnOutcome, EnvelopePayload, Target,
@@ -2418,29 +2414,46 @@ pub fn participation_caveat(
         .iter()
         .map(String::as_str)
         .collect::<std::collections::BTreeSet<_>>();
-    let failed = events
-        .iter()
-        .filter_map(|event| match &event.content {
-            EnvelopePayload::WorkState(state)
-                if state.contest_id == Some(contest) && state.status == WorkStatus::Failed =>
-            {
+    // Replacements retain the trigger and execution context. Use the latest
+    // committed state for that logical assignment, so recovered failures do
+    // not masquerade as excluded contributions. Distinct stages still count.
+    let mut assignments = std::collections::BTreeMap::new();
+    let mut failed_members = std::collections::BTreeSet::new();
+    for event in events {
+        match &event.content {
+            EnvelopePayload::WorkState(state) if state.contest_id == Some(contest) => {
                 if let Target::Member(member) = &state.target {
-                    Some(member.as_str())
-                } else {
-                    None
+                    let key = (
+                        state.trigger_event_id,
+                        state.context_id.0.as_str(),
+                        member.as_str(),
+                    );
+                    let current = assignments
+                        .entry(key)
+                        .or_insert((event.commit.seq, state.status.clone()));
+                    if event.commit.seq >= current.0 {
+                        *current = (event.commit.seq, state.status.clone());
+                    }
                 }
             }
             EnvelopePayload::TournamentEntry(entry)
                 if entry.contest_id == contest
                     && matches!(entry.outcome, DebateTurnOutcome::Forfeit { .. }) =>
             {
-                Some(entry.entrant.as_str())
+                failed_members.insert(entry.entrant.as_str());
             }
-            _ => None,
-        })
+            _ => {}
+        }
+    }
+    for ((_, _, member), (_, status)) in assignments {
+        if status == WorkStatus::Failed {
+            failed_members.insert(member);
+        }
+    }
+    let failed = failed_members
+        .into_iter()
         .filter(|member| roster.contains(member))
-        .collect::<std::collections::BTreeSet<_>>()
-        .len();
+        .count();
     if failed == 0 {
         return None;
     }
@@ -2602,6 +2615,73 @@ pub const APPENDIX_HEADING: &str = "## Run details";
 #[cfg(test)]
 mod regression_tests {
     use super::*;
+    #[test]
+    fn resumed_member_completion_replaces_historical_participation_failure() {
+        use squad_protocol::*;
+        let store = squad_store::Store::open(":memory:").unwrap();
+        let contest = ContestId::new();
+        let trigger = EventId::new();
+        let id = EventId::new();
+        let outcome = store
+            .commit(
+                id,
+                "fixture".into(),
+                "resumed-participation".into(),
+                move |tx, group| {
+                    for status in [
+                        WorkStatus::Failed,
+                        WorkStatus::Queued,
+                        WorkStatus::Completed,
+                    ] {
+                        group.push(
+                            tx,
+                            crate::router::envelope(
+                                trigger,
+                                Actor::System,
+                                vec![Recipient::Me],
+                                EnvelopePayload::WorkState(WorkStateEvent {
+                                    work_id: WorkId::new(),
+                                    trigger_event_id: trigger,
+                                    target: Target::Member("alice".parse().unwrap()),
+                                    context_id: ContextId("retained-step:alice".into()),
+                                    attempt: 1,
+                                    status,
+                                    error: None,
+                                    debate_id: None,
+                                    case_id: None,
+                                    contest_id: Some(contest),
+                                }),
+                            ),
+                        )?;
+                    }
+                    Ok(group.accepted(id))
+                },
+            )
+            .unwrap();
+        assert_eq!(
+            participation_caveat(&outcome.events, contest, &["alice".into()]),
+            None
+        );
+        assert!(participation_caveat(&outcome.events[..1], contest, &["alice".into()]).is_some());
+        assert_eq!(
+            participation_caveat(&outcome.events[..2], contest, &["alice".into()]),
+            None
+        );
+        let mut reversed = outcome.events.clone();
+        reversed.reverse();
+        assert_eq!(
+            participation_caveat(&reversed, contest, &["alice".into()]),
+            None
+        );
+        // Completion in one stage must not erase an independent failed stage.
+        let mut other_stage = outcome.events[0].clone();
+        if let EnvelopePayload::WorkState(state) = &mut other_stage.content {
+            state.context_id = ContextId("different-step:alice".into());
+        }
+        reversed.push(other_stage);
+        assert!(participation_caveat(&reversed, contest, &["alice".into()]).is_some());
+    }
+
     #[test]
     fn whole_roster_failure_keeps_a_short_summary_and_every_participation_reason() {
         let mut raw = String::from("# Census\n\nPass 1 failed without a final report.\n");
