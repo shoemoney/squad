@@ -720,6 +720,7 @@ async fn unapproved_above_threshold_prints_quote_and_continuation_without_work()
             command(root.path(), &server)
                 .env("OPENROUTER_BASE_URL", &proxy.base)
                 .env("SQUAD_CONFIRM_USD", "0")
+                .env("SQUAD_DEBATE_CONFIRM_USD", "0")
                 .env("SQUAD_DAILY_MAX_USD", "50000")
                 .args(&args)
                 .output(),
@@ -740,7 +741,8 @@ async fn unapproved_above_threshold_prints_quote_and_continuation_without_work()
         assert!(
             ![2, 3, 4, 5, 6, 7, 130].contains(&result.status.code().unwrap()),
             "approval-required exit for {args:?} must be distinct from usage/config/storage/provider/budget/quota/interrupt: {:?}; stdout: {}",
-            result.status, String::from_utf8_lossy(&result.stdout)
+            result.status,
+            String::from_utf8_lossy(&result.stdout)
         );
         assert!(
             result.stderr.is_empty(),
