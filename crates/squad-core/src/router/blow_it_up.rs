@@ -7,6 +7,11 @@ use squad_protocol::blow_it_up::*;
 use squad_protocol::*;
 use squad_store::{Result, StoreError, commit::CommitGroup};
 
+const ATTACK_VISIBLE: u32 = 2048;
+const CHALLENGE_VISIBLE: u32 = 4096;
+const RULE_VISIBLE: u32 = 4096;
+const COMPACT_RULE_VISIBLE: u32 = 2048;
+
 fn invalid() -> StoreError {
     StoreError::Domain(
         ErrorCode::INVALID_STATE_TRANSITION,
@@ -64,6 +69,15 @@ pub fn steps(
     setup: &BlowItUpSetup,
     words: u32,
 ) -> Result<Vec<super::bounds::Step>> {
+    steps_with_rule_limit(pack, setup, words, RULE_VISIBLE)
+}
+
+fn steps_with_rule_limit(
+    pack: &PromptPack,
+    setup: &BlowItUpSetup,
+    words: u32,
+    rule_visible: u32,
+) -> Result<Vec<super::bounds::Step>> {
     use super::bounds::*;
     let m = setup.participants.len() as u64;
     let attack = json_text(&setup.target)
@@ -79,8 +93,8 @@ pub fn steps(
     let mut out = vec![];
     for n in &setup.participants {
         for (kind, data, visible) in [
-            (WorkKind::BlowItUpAttack, attack, 2048),
-            (WorkKind::BlowItUpChallenge, challenge, 4096),
+            (WorkKind::BlowItUpAttack, attack, ATTACK_VISIBLE),
+            (WorkKind::BlowItUpChallenge, challenge, CHALLENGE_VISIBLE),
         ] {
             out.push(Step {
                 repair_extra: Some(2048),
@@ -109,7 +123,7 @@ pub fn steps(
         template: template(pack, "blow_it_up.rule")?,
         schema: schema_bytes(validation::schema::<BlowItUpRuling>()),
         data: ruling,
-        visible: 4096,
+        visible: rule_visible,
         calls: 1,
         attempts: 3,
     });
@@ -169,8 +183,22 @@ pub fn prepare(
     let pack = PromptPack::from_override_dir(a.config.and_then(|c| c.prompts.directory.as_deref()))
         .map_err(|_| invalid())?;
     let words = a.config.map_or(1200, |c| c.prompts.limits.plan_words);
-    let priced =
-        super::bounds::price_admission(tx, a.bindings, &steps(&pack, &setup, words)?, a.daily_max)?;
+    let price = |rule_visible| {
+        super::bounds::price_admission(
+            tx,
+            a.bindings,
+            &steps_with_rule_limit(&pack, &setup, words, rule_visible)?,
+            a.daily_max,
+        )
+    };
+    let (priced, rule_visible) = match price(RULE_VISIBLE) {
+        Err(error) if error.domain_code() == Some(ErrorCode::CONTEXT_TOO_LARGE) => {
+            // Preserve the entire ruling input and let a shorter answer and
+            // repair envelope fit the same roster where possible.
+            (price(COMPACT_RULE_VISIBLE)?, COMPACT_RULE_VISIBLE)
+        }
+        result => (result?, RULE_VISIBLE),
+    };
     let day = chrono::Local::now().format("%Y-%m-%d").to_string();
     squad_store::accounting::admit(tx, &day, priced.reserved_micros, a.daily_max)?;
     let spend = squad_store::accounting::daily(tx, &day)?;
@@ -188,6 +216,15 @@ pub fn prepare(
         // Remove the shared judge preamble's hard-coded room nick from blind cases.
         let system = system.replace("@fable", "an unrelated room member");
         let repair_system = repair_system.replace("@fable", "an unrelated room member");
+        let (user, repair_user) =
+            if name == "blow_it_up.rule" && rule_visible == COMPACT_RULE_VISIBLE {
+                (
+                    user.replace("4,096 visible tokens", "2,048 visible tokens"),
+                    repair_user.replace("4,096 visible tokens", "2,048 visible tokens"),
+                )
+            } else {
+                (user, repair_user)
+            };
         prompts.insert(name.into(),json!({"system":system,"user":user,"repairSystem":repair_system,"repairUser":repair_user,"hash":squad_store::commit::digest(&(system,user,repair_system,repair_user))?}));
     }
     let mut tokens = a
@@ -224,7 +261,7 @@ pub fn prepare(
             && !a.preconfirmed,
         warning: priced.cap_warning(),
         settings: {
-            cost_settings.as_object_mut().ok_or_else(invalid)?.extend(json!({"attemptShares":priced.shares,"stepInputBounds":priced.input_bounds,"reservedAttempts":setup.attempts(),"memberCalls":2*participants.len(),"judgeCalls":1,"bindings":a.bindings,"admissionMaxMicros":a.daily_max,"packVersion":pack.version(),"prompts":prompts,"planWords":words,"tokens":super::probe::blind_tokens(tokens)}).as_object().ok_or_else(invalid)?.clone());
+            cost_settings.as_object_mut().ok_or_else(invalid)?.extend(json!({"attemptShares":priced.shares,"stepInputBounds":priced.input_bounds,"reservedAttempts":setup.attempts(),"memberCalls":2*participants.len(),"judgeCalls":1,"bindings":a.bindings,"admissionMaxMicros":a.daily_max,"packVersion":pack.version(),"prompts":prompts,"planWords":words,"ruleVisibleTokens":rule_visible,"tokens":super::probe::blind_tokens(tokens)}).as_object().ok_or_else(invalid)?.clone());
             cost_settings
         },
     };
@@ -1227,6 +1264,15 @@ fn allocate(
     };
     let step = StepId::new();
     let name = squad_protocol::blow_it_up::composition(&kind).ok_or_else(invalid)?;
+    let visible = match kind {
+        WorkKind::BlowItUpAttack => ATTACK_VISIBLE,
+        WorkKind::BlowItUpChallenge => CHALLENGE_VISIBLE,
+        WorkKind::BlowItUpRule => {
+            validation::u32_field(&p.settings, "ruleVisibleTokens", Some(RULE_VISIBLE))
+                .map_err(|_| invalid())?
+        }
+        _ => return Err(invalid()),
+    };
     let mut works = vec![];
     let mut assignments = vec![];
     let trigger: String=tx.query_row("SELECT e.id FROM contest_events c JOIN events e ON e.seq=c.event_seq WHERE c.contest_id=? ORDER BY e.seq LIMIT 1",[s.contest_id.to_string()],|r|r.get(0))?;
@@ -1263,7 +1309,7 @@ fn allocate(
                 )
                 .map_err(|_| invalid())?,
             }),
-            max_output_tokens: Some(if ordinal == 1 { 2048 } else { 4096 }),
+            max_output_tokens: Some(visible),
             contest_id: Some(s.contest_id),
             step_id: Some(step),
         };
@@ -1336,7 +1382,7 @@ fn allocate(
         let supports_structured_output = ["response_format", "structured_outputs"]
             .iter()
             .all(|key| parameters.iter().any(|p| p == key));
-        let frozen = json!({"singleAttempt":ordinal==4,"data":data,"prompt":p.settings["prompts"][name],"contextLength":length,"outputLimit":output.unwrap_or(65536),"visibleTokens":if ordinal==1{2048}else{4096},"supportsStructuredOutput":supports_structured_output,"supportsReasoning":parameters.iter().any(|p|p=="reasoning")});
+        let frozen = json!({"singleAttempt":ordinal==4,"data":data,"prompt":p.settings["prompts"][name],"contextLength":length,"outputLimit":output.unwrap_or(65536),"visibleTokens":visible,"supportsStructuredOutput":supports_structured_output,"supportsReasoning":parameters.iter().any(|p|p=="reasoning")});
         let boundary = squad_store::history::project(
             tx,
             &HistoryProjection {
@@ -1388,6 +1434,43 @@ pub fn needs_advance(db: &Connection, c: ContestId) -> Result<bool> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn compact_ruling_fits_four_members_at_128k_with_the_same_evidence_bound() {
+        let pack = PromptPack::from_override_dir(None).unwrap();
+        let setup = BlowItUpSetup {
+            contest_id: ContestId::new(),
+            target: "x".repeat(4000),
+            scope: String::new(),
+            participants: (0..4)
+                .map(|n| format!("member{n}").parse().unwrap())
+                .collect(),
+            lenses: Default::default(),
+            source_event_ids: vec![],
+        };
+        let standard = steps(&pack, &setup, constants::PLAN_WORDS).unwrap();
+        let compact =
+            steps_with_rule_limit(&pack, &setup, constants::PLAN_WORDS, COMPACT_RULE_VISIBLE)
+                .unwrap();
+        let context = 128_000;
+        let required = |step: &super::super::bounds::Step| {
+            super::super::bounds::request_envelope(
+                step,
+                step.visible,
+                constants::REASONING_MEDIUM_TOKENS,
+                context,
+            )
+            .required(step.data)
+        };
+        let standard_rule = standard.last().unwrap();
+        let compact_rule = compact.last().unwrap();
+        assert_eq!(standard_rule.data, compact_rule.data);
+        assert_eq!(standard_rule.attempts, compact_rule.attempts);
+        assert_eq!(standard_rule.alternatives, compact_rule.alternatives);
+        assert!(required(standard_rule) > context);
+        assert!(compact.iter().all(|step| required(step) <= context));
+    }
+
     #[test]
     fn anonymous_quote_maps_back_to_original_utf8_span() {
         let source = "The αlpha operator verifies every write before commit.";
