@@ -1497,7 +1497,31 @@ async fn serve(
     tokio::time::sleep(reply.delay).await;
     if reply.sse {
         let v: Value = serde_json::from_slice(body).unwrap_or(Value::Null);
-        if let Some(model) = v["model"].as_str() {
+        if let Some(model) = v["model"].as_str()
+            && scenario.starts_with("demo-captured-")
+        {
+            // Real providers repeat identity on each JSON frame, including
+            // every 96-character delta. Keep the payload and framing intact.
+            reply.body = reply
+                .body
+                .split_inclusive("\r\n\r\n")
+                .map(|frame| {
+                    let Some(payload) = frame
+                        .strip_prefix("data: ")
+                        .and_then(|value| value.strip_suffix("\r\n\r\n"))
+                    else {
+                        return frame.to_owned();
+                    };
+                    if payload == "[DONE]" {
+                        return frame.to_owned();
+                    }
+                    let mut value: Value = serde_json::from_str(payload).unwrap();
+                    value["id"] = json!(GENERATION);
+                    value["model"] = json!(model);
+                    event(value)
+                })
+                .collect();
+        } else if let Some(model) = v["model"].as_str() {
             reply.body = reply.body.replace(
                 &format!("\"model\":\"{MODEL}\""),
                 &format!("\"model\":\"{model}\""),

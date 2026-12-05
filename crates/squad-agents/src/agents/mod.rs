@@ -387,18 +387,40 @@ pub async fn stream_attempt(
             }
             StreamEvent::RetryAfter { delay } => retry_after = Some(delay),
             StreamEvent::Delta { mut text, attempt } => {
-                // Publish the first text immediately. Subsequent adjacent,
-                // ready deltas can share a durable checkpoint. Never wait for
-                // more text or advance past usage, metadata or finish.
+                // Publish the first text immediately. Batch only already-ready
+                // deltas, allowing activity and unchanged identity between them.
+                // A kill before acknowledgement can lose up to four consumed text deltas.
                 if checkpoint_bursts && chunk_index != 0 {
-                    for _ in 0..3 {
+                    let mut deltas = 1;
+                    // Bound lookahead even if the stream contains only activity.
+                    for _ in 0..12 {
                         match stream.next().now_or_never().flatten() {
                             Some(StreamEvent::Delta {
                                 attempt: next,
                                 text: more,
                             }) if attempt == next => {
                                 text.push_str(&more);
+                                deltas += 1;
+                                if deltas == 4 {
+                                    break;
+                                }
                             }
+                            Some(StreamEvent::Activity) if !warned => {
+                                last_activity = tokio::time::Instant::now();
+                                got_activity = true;
+                            }
+                            Some(StreamEvent::Metadata {
+                                attempt: next,
+                                generation_id,
+                                response_model,
+                            }) if attempt == next
+                                && generation_id.as_ref().is_none_or(|id| {
+                                    account.record.provider_request_id.as_ref() == Some(id)
+                                })
+                                && response_model.as_deref().is_none_or(|model| {
+                                    account.record.response_model.as_ref().map(Text::as_str)
+                                        == Some(model)
+                                }) => {}
                             other => {
                                 deferred = other;
                                 break;

@@ -1040,7 +1040,12 @@ async fn run_resumed_paid_prd_budget_model_repair(approval_key: &[u8]) {
             || s.contains("Choose different models")
             || s.contains("Scan for a cheaper proven free")
     });
-    if repair.contents().contains("Run this step") {
+    {
+        let first_decision = repair.contents();
+        assert!(
+            first_decision.contains("Run this step"),
+            "the explicit approval test must reach a quote before recovery: {first_decision}"
+        );
         let drawn_followup_back = |screen: &str| {
             screen.lines().any(|line| {
                 line.contains("> [q]") && line.contains("Back") && line.contains("(recommended)")
