@@ -151,7 +151,8 @@ fn shareable_evidence_references_the_retained_ledger_without_exporting_settings(
         ..Default::default()
     };
     let exported = squad_core::export::bass_ackwards_prd::render(&snapshot, id).unwrap();
-    assert!(exported.contains(&format!("Record 1 in retained contest {id}")));
+    assert!(exported.contains("Record 1 in the retained contest."));
+    assert!(!exported.contains(&id.to_string()));
     assert!(!exported.contains("```json"));
     assert!(!exported.contains("private-setting-sentinel"));
     assert!(!exported.contains("privateField"));

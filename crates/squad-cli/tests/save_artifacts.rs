@@ -51,7 +51,7 @@ async fn drive_with_session(
             nick: format!("member{i}").parse().unwrap(),
             model: format!(
                 "fixture/member{}",
-                if scenario == "one-member-offline" {
+                if scenario == "one-member-rejected" {
                     let failed = if command.contains("$debate") { 1 } else { 5 };
                     if i == failed {
                         0
@@ -179,7 +179,7 @@ async fn drive_with_session(
         contest,
         kind,
         full,
-        failed: scenario == "one-member-offline",
+        failed: scenario == "one-member-rejected",
         _root: root,
         _server: server,
     }
@@ -563,11 +563,22 @@ async fn partial_rank() {
     partial(12, "malformed").await;
 }
 
-/// Exercise the same committed writers after one real offline member failure.
+/// Exercise the committed writers after a definitive model rejection.
+/// An ambiguous provider failure pauses the contest for reconciliation.
 #[tokio::test]
 async fn every_mode_saves_with_one_member_unavailable() {
     for &(name, command, _, kind) in COMMANDS {
-        let d = drive(command, "one-member-offline", kind).await;
+        let d = drive(command, "one-member-rejected", kind).await;
+        if kind == ContestKind::Debate {
+            let rejected = d
+                ._server
+                .chat_log()
+                .into_iter()
+                .filter(|(model, _)| model == "fixture/member0")
+                .collect::<Vec<_>>();
+            // There is one opening turn and one numbered turn.
+            assert_eq!(rejected, vec![("fixture/member0".into(), 404); 2]);
+        }
         let (_, saved) = save(&d, Some("fixture-session")).await;
         assert!(
             readability::violations(&saved).is_empty(),
@@ -579,6 +590,10 @@ async fn every_mode_saves_with_one_member_unavailable() {
             "export {name}: {:?}",
             readability::violations(&d.full)
         );
+        if kind == ContestKind::Tune {
+            let (_, details) = d.full.split_once("\n## Run details\n").unwrap();
+            assert!(details.contains("\"tuneArchive\": {"));
+        }
         let opening = saved.split("\n\n").nth(1).unwrap().replace('\n', " ");
         let member = if name == "debate" {
             "member1"
@@ -768,16 +783,6 @@ fn standalone_gate_checks_generated_structure_and_preserves_authored_literals() 
 
 #[tokio::test]
 async fn ledger_d26_canonical_native_files_keep_managed_metadata_and_frozen_target() {
-    fn files(path: &std::path::Path, found: &mut Vec<std::path::PathBuf>) {
-        for entry in std::fs::read_dir(path).unwrap().flatten() {
-            let path = entry.path();
-            if path.is_dir() {
-                files(&path, found);
-            } else if path.extension().is_some_and(|s| s == "md") {
-                found.push(path);
-            }
-        }
-    }
     for index in [17, 18] {
         let (_, cmd, scenario, kind) = COMMANDS[index];
         assert!(matches!(
@@ -832,8 +837,16 @@ async fn ledger_d26_canonical_native_files_keep_managed_metadata_and_frozen_targ
                 "Each accepted valid/invalid readback appears once: {resaved}"
             );
         }
-        let mut native = Vec::new();
-        files(driven._root.path(), &mut native);
+        let directory = match kind {
+            ContestKind::NegativeNancy => "data/results",
+            ContestKind::BassAckwardsPrd => "data/exports",
+            _ => unreachable!(),
+        };
+        let native = std::fs::read_dir(driven._root.path().join(directory))
+            .unwrap()
+            .map(|entry| entry.unwrap().path())
+            .filter(|path| path.extension().is_some_and(|extension| extension == "md"))
+            .collect::<Vec<_>>();
         assert!(!native.is_empty(), "No native files for {kind:?}");
         for path in native {
             let text = std::fs::read_to_string(&path).unwrap();

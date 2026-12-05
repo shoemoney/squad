@@ -318,7 +318,19 @@ fn produce(
                 .ok_or_else(super::debates::invalid)?;
             let (work, _) = squad_store::work::template(tx, turn.generation.work_id)?
                 .ok_or_else(super::debates::invalid)?;
-            if record.attempt < 2
+            // A definitive rejection can exhaust a turn on its first send.
+            // An unknown outcome stays paused for reconciliation.
+            let rejected = record
+                .error
+                .as_ref()
+                .is_some_and(|error| matches!(error.provider_status, Some(400 | 404 | 413 | 422)));
+            let unknown = record
+                .error
+                .as_ref()
+                .and_then(|error| error.recovery.as_ref())
+                .is_some_and(|recovery| recovery.details["resultUnknown"] == true);
+            if unknown
+                || (record.attempt < 2 && !rejected)
                 || turn.generation.attempt != record.attempt
                 || turn.generation.trigger_event_id != work.trigger_event_id
                 || record.status != WorkStatus::Failed

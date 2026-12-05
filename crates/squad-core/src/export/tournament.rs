@@ -797,6 +797,32 @@ pub(crate) fn verbatim_exchange(
             _ => {}
         }
     }
+    // Keep the exchange under its archive heading. Status-only records are
+    // paragraphs, while records with evidence get their own subheadings.
+    use pulldown_cmark::{Event, HeadingLevel, Parser, Tag};
+    let headings: Vec<_> = Parser::new(&out)
+        .into_offset_iter()
+        .filter_map(|(event, range)| {
+            (matches!(
+                event,
+                Event::Start(Tag::Heading {
+                    level: HeadingLevel::H2,
+                    ..
+                })
+            ) && out[range.clone()].starts_with("## "))
+            .then_some(range)
+        })
+        .collect();
+    let mut end = out.len();
+    for range in headings.into_iter().rev() {
+        let prefix = if out[range.end..end].trim().is_empty() {
+            ""
+        } else {
+            "#### "
+        };
+        out.replace_range(range.start..range.start + 3, prefix);
+        end = range.start;
+    }
     out
 }
 
