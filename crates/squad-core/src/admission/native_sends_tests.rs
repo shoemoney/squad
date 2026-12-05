@@ -1267,6 +1267,11 @@ async fn approved_quota_paid_seat_uses_saved_receipt_without_second_review() {
                 ],
             )
             .unwrap();
+            db.execute(
+                "UPDATE work SET scheduling_meta=json_set(scheduling_meta,'$.quotaPaidApproval.unitMicros',?)
+                 WHERE work_id=?",
+                params![bound - 1, work.to_string()],
+            ).unwrap();
         } else if scenario == "late-cost" {
             db.execute(
             "INSERT INTO attempts(work_id,attempt,epoch,target,context_id,model,day,started_at,outcome,unresolved,contest_id,reported_cost_micros,settled_cost_micros)
