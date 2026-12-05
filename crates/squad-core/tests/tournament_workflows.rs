@@ -2716,18 +2716,20 @@ async fn held_paid_tournament_later_round(raise_price: bool, reopen_review: bool
         contest_id: Some(contest.parse().unwrap()),
         work_id: Some(held.parse().unwrap()),
     };
+    // The quote freezes contest rows, including the earlier peers' replies.
+    // Let those replies commit before capturing the reviewed material.
+    f.wait(|| {
+        f.db()
+            .query_row(
+                "SELECT COUNT(*)=2 FROM work WHERE kind='reply' AND round=1
+         AND target IN ('member1','member2') AND status='completed'",
+                [],
+                |row| row.get::<_, bool>(0),
+            )
+            .unwrap()
+    })
+    .await;
     if reopen_review {
-        f.wait(|| {
-            f.db()
-                .query_row(
-                    "SELECT COUNT(*)=2 FROM work WHERE kind='reply' AND round=1
-             AND target IN ('member1','member2') AND status='completed'",
-                    [],
-                    |row| row.get::<_, bool>(0),
-                )
-                .unwrap()
-        })
-        .await;
         f.db()
             .execute("UPDATE catalog SET fetched_at='2026-12-01T00:00:00Z'", [])
             .unwrap();
