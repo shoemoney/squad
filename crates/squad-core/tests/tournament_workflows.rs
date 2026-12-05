@@ -2189,6 +2189,9 @@ async fn held_paid_tournament_later_round(raise_price: bool, reopen_review: bool
                 .unwrap()
         })
         .await;
+        f.db()
+            .execute("UPDATE catalog SET fetched_at='2026-12-01T00:00:00Z'", [])
+            .unwrap();
     }
     let preview = room.submit(select(None)).await;
     assert!(
@@ -2207,10 +2210,17 @@ async fn held_paid_tournament_later_round(raise_price: bool, reopen_review: bool
     let room = if reopen_review {
         room.shutdown().await.unwrap();
         drop(room);
-        f.db()
-            .execute("UPDATE catalog SET fetched_at='2026-12-01T00:00:00Z'", [])
+        let reopened = f.open(OpenMode::Interactive).await;
+        let fetched: String = f
+            .db()
+            .query_row(
+                "SELECT fetched_at FROM catalog WHERE slug='fixture/member0'",
+                [],
+                |row| row.get(0),
+            )
             .unwrap();
-        f.open(OpenMode::Interactive).await
+        assert_ne!(fetched, "2026-12-01T00:00:00Z");
+        reopened
     } else {
         room
     };

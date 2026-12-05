@@ -369,7 +369,7 @@ pub(crate) fn settle_unknown(
         )?;
         if !tournament {
             tx.execute("INSERT INTO contest_private_maps(contest_id,scope_key,map_json) VALUES (?,'resultUnknown',?) ON CONFLICT(contest_id,scope_key) DO NOTHING",rusqlite::params![contest.to_string(),serde_json::json!({"workId":work_id,"error":failure,"newProviderStartsPaused":true}).to_string()])?;
-            release_paused_grill_pool(tx, contest)?;
+            release_paused_plan_pool(tx, contest)?;
         }
     }
     // An unknown judge result must not activate the ordinary invalid-ballot
@@ -389,13 +389,13 @@ pub(crate) fn settle_unknown(
     Ok(())
 }
 
-fn release_paused_grill_pool(tx: &rusqlite::Transaction<'_>, contest: ContestId) -> Result<()> {
-    // A paused Grill can only Stop or keep the saved run. The original plan ID
+fn release_paused_plan_pool(tx: &rusqlite::Transaction<'_>, contest: ContestId) -> Result<()> {
+    // A run paused on an unknown result cannot make another provider start. Its plan ID
     // remains available to reconciliation, but only a new review funds new work.
     let mut query = tx.prepare(
         "SELECT r.reservation_id,r.day,r.amount_micros FROM reservations r
           JOIN contests c ON c.contest_id=r.contest_id AND c.plan_id=r.plan_id
-          WHERE c.contest_id=? AND c.kind='grill' AND r.work_id IS NULL
+          WHERE c.contest_id=? AND r.work_id IS NULL
             AND r.unresolved=0 AND r.amount_micros>0",
     )?;
     let rows = query
