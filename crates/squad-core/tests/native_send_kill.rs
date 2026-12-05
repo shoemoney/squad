@@ -2086,6 +2086,16 @@ async fn failed_debate_keeps_a_real_closing_wire_until_duplicate_late_account_se
                 [initial.work.work_id.to_string()],
             )?;
             squad_store::work::insert(&tx, &work, &initial.binding, None)?;
+            tx.execute(
+                "UPDATE work SET scheduling_meta=json_set(scheduling_meta,
+                     '$.selectedPriceClass','paid','$.selectedPriceModel',?,'$.planId',?)
+                 WHERE work_id=?",
+                rusqlite::params![
+                    initial.binding.model.as_str(),
+                    plan.to_string(),
+                    work.work_id.to_string()
+                ],
+            )?;
             let grant = squad_store::leases::claim(
                 &tx,
                 work.work_id,

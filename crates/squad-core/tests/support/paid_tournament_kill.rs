@@ -91,7 +91,7 @@ impl RuntimeLauncher for BeforeRoundTwo {
                         [], |row| row.get(0),
                     ).unwrap();
                     if ready { std::process::exit(73); }
-                }));
+                }))?;
             Ok(())
         })?;
         squad_core::room::default_launcher()

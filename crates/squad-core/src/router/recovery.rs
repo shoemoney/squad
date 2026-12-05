@@ -32,6 +32,8 @@ pub fn recover_on_open_mode(
         let mut recovered_report=None;
         squad_store::commit::commit(db,recovery_id,"startup-recovery","startup-recovery",|tx,group| {
         super::bass_ackwards_prd::retire_historical_admissions(tx)?;
+        crate::admission::restore_admission_in(tx)
+            .map_err(|reason| StoreError::Domain(ErrorCode::UNAVAILABLE, reason.message()))?;
         let interrupted=squad_store::leases::recover(tx,true,now)?;
         for work_id in pending_unknown(tx)? { settle_unknown(tx,group,recovery_id,work_id)?; }
         if mode==OpenMode::OneShot {
