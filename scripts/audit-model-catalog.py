@@ -8,14 +8,34 @@ import json
 from pathlib import Path
 import urllib.request
 import urllib.error
+from urllib.parse import quote
 from datetime import datetime, timezone
 
 ROOT = Path(__file__).resolve().parent.parent
 FIELDS = ("pricing", "context_length", "top_provider", "supported_parameters")
 
 
-def validate_capture(raw):
-    stamp = datetime.fromisoformat(json.loads((raw / "capture.json").read_text())["captured_utc"])
+def endpoint_filename(model_id):
+    return "endpoint-" + quote(model_id, safe="") + ".json"
+
+
+def read_capture(raw):
+    path = raw / "capture.json"
+    return json.loads(path.read_text()) if path.exists() else {}
+
+
+def endpoint_path(raw, capture, model_id):
+    mapping = capture.get("endpoint_files")
+    if mapping is None:
+        return raw / (model_id.replace("/", "__") + ".json")
+    filename = mapping[model_id]
+    if filename != endpoint_filename(model_id):
+        raise ValueError(f"invalid endpoint filename for {model_id}")
+    return raw / filename
+
+
+def validate_capture(capture):
+    stamp = datetime.fromisoformat(capture["captured_utc"])
     age = (datetime.now(timezone.utc) - stamp).total_seconds()
     if not 0 <= age <= 86400:
         raise ValueError("stale capture: fetch into a fresh directory before regeneration")
@@ -36,8 +56,9 @@ def write_retirements(hints, baseline):
 
 
 def audit(raw, write=False):
+    capture = read_capture(raw)
     if write:
-        validate_capture(raw)
+        validate_capture(capture)
     snapshot = ROOT / "crates/squad-agents/src/catalog/builtin-models.json"
     hints_path = ROOT / "catalog.json"
     old = json.loads(snapshot.read_text())
@@ -52,7 +73,7 @@ def audit(raw, write=False):
     for mid in dict.fromkeys([*hints["models"], *previous]):
         before = baseline.get(mid, {}).get("metadata") or previous.get(mid)
         now = live.get(mid)
-        endpoints = json.loads((raw / (mid.replace("/", "__") + ".json")).read_text()).get("data", {}).get("endpoints", [])
+        endpoints = json.loads(endpoint_path(raw, capture, mid).read_text()).get("data", {}).get("endpoints", [])
         operational = sum(e.get("status") == 0 for e in endpoints)
         verdict = []
         if now is None:
@@ -102,10 +123,13 @@ def audit(raw, write=False):
         encoded = json.dumps(hints, indent=2, ensure_ascii=False) + "\n"
         hints_path.write_text(encoded)
         (snapshot.parent / "builtin-catalog.json").write_text(encoded)
-    report = "# OpenRouter release catalog audit\n\nBase: `c1d41a628747342522c37f8ba848c43489e10df2` (`origin/release-1.0.0`). Branch: `fix/v1.0.0-catalog-refresh`. Capture time: raw/capture.json.\n\n"
+    report = "# OpenRouter release catalog audit\n\n"
+    if captured := capture.get("captured_utc"):
+        report += f"Captured {captured}. See [capture manifest](raw/capture.json).\n\n"
     report += f"{len(hints['models'])} curated hints and {len(previous)} snapshot rows. Numeric and availability baselines cover {len(observed)} IDs. Counts overlap: " + json.dumps(counts) + ".\n\n"
     report += "| ID | Shipped metadata | Live metadata | Verdict |\n|---|---|---|---|\n" + "\n".join(rows)
-    report += "\n\n## Problems\n\n" + "\n".join("- " + p for p in sorted(problems, key=lambda p: ("gone" not in p, p))) + "\n"
+    findings = "\n".join("- " + p for p in sorted(problems, key=lambda p: ("gone" not in p, p)))
+    report += "\n\n## Problems\n\n" + (findings or "No metadata drift.") + "\n"
     (raw.parent / "report.md").write_text(report)
     return problems
 
@@ -134,9 +158,12 @@ def main():
         get("https://openrouter.ai/api/v1/models", args.raw / "models.json")
         hints = json.loads((ROOT / "catalog.json").read_text())["models"]
         snapshot = json.loads((ROOT / "crates/squad-agents/src/catalog/builtin-models.json").read_text())
-        for mid in dict.fromkeys([*hints, *(m["id"] for m in snapshot["data"])]):
-            get("https://openrouter.ai/api/v1/models/" + mid + "/endpoints", args.raw / (mid.replace("/", "__") + ".json"))
-        (args.raw / "capture.json").write_text(json.dumps({"captured_utc": datetime.now(timezone.utc).isoformat()}) + "\n")
+        ids = dict.fromkeys([*hints, *(m["id"] for m in snapshot["data"])])
+        files = {mid: endpoint_filename(mid) for mid in ids}
+        for mid, filename in files.items():
+            get("https://openrouter.ai/api/v1/models/" + mid + "/endpoints", args.raw / filename)
+        capture = {"captured_utc": datetime.now(timezone.utc).isoformat(), "endpoint_files": files}
+        (args.raw / "capture.json").write_text(json.dumps(capture, indent=2) + "\n")
     problems = audit(args.raw, args.write)
     print("\n".join(problems) or "No metadata drift.")
     if problems and not args.write:

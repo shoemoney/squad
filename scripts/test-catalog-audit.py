@@ -1,10 +1,13 @@
 #!/usr/bin/env python3
 """Offline regression for release snapshot regeneration; no credentials."""
 import importlib.util
+import io
 import json
+import sys
 from pathlib import Path
 import tempfile
 import unittest
+from unittest.mock import patch
 from datetime import datetime, timezone, timedelta
 
 SPEC = importlib.util.spec_from_file_location("audit", Path(__file__).with_name("audit-model-catalog.py"))
@@ -18,6 +21,38 @@ class AuditTests(unittest.TestCase):
         reasons = json.loads((AUDIT.ROOT / "crates/squad-agents/src/catalog/builtin-retired.json").read_text())
         self.assertEqual(set(reasons), {mid for mid, hint in hints.items() if hint.get("hidden", False)})
         self.assertTrue(all(isinstance(reason, str) and reason for reason in reasons.values()))
+
+    def test_fetch_round_trips_free_endpoint_in_artifact_safe_file(self):
+        model = "p/free-model:free"
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            snapshot = root / "crates/squad-agents/src/catalog"
+            snapshot.mkdir(parents=True)
+            (snapshot / "builtin-models.json").write_text('{"data":[]}')
+            (root / "catalog.json").write_text(json.dumps({"models": {model: {}}}))
+            raw = root / "raw"
+            listing = {"data": [{"id": model, "pricing": {"prompt": "0", "completion": "0"}}]}
+            endpoints = {"data": {"endpoints": [{"status": 0}]}}
+
+            def open_public_metadata(url, timeout):
+                if url == "https://openrouter.ai/api/v1/models":
+                    return io.BytesIO(json.dumps(listing).encode())
+                self.assertEqual(url, f"https://openrouter.ai/api/v1/models/{model}/endpoints")
+                return io.BytesIO(json.dumps(endpoints).encode())
+
+            with patch.object(AUDIT, "ROOT", root), patch.object(
+                sys, "argv", ["audit-model-catalog.py", "--fetch", "--raw", str(raw)]
+            ), patch.object(AUDIT.urllib.request, "urlopen", side_effect=open_public_metadata):
+                AUDIT.main()
+                self.assertEqual(AUDIT.audit(raw), [])
+
+            manifest = json.loads((raw / "capture.json").read_text())
+            filename = manifest["endpoint_files"][model]
+            self.assertEqual(filename, "endpoint-p%2Ffree-model%3Afree.json")
+            self.assertNotEqual(filename, AUDIT.endpoint_filename("p/free-model%3Afree"))
+            self.assertEqual(json.loads((raw / filename).read_text()), endpoints)
+            self.assertIn("providers=1, operational=1", (root / "report.md").read_text())
+            self.assertTrue(all(":" not in item.name for item in raw.iterdir()))
 
     def test_hint_only_price_drift_and_acknowledged_conditions(self):
         with tempfile.TemporaryDirectory() as directory:

@@ -156,7 +156,7 @@
       "pricing": {
         "completion": "0.00000048",
         "input_cache_read": "0.000000018",
-        "prompt": "0.0000000505"
+        "prompt": "0.0000000503"
       },
       "supported_parameters": [
         "frequency_penalty",
@@ -177,7 +177,6 @@
         "temperature",
         "tool_choice",
         "tools",
-        "top_a",
         "top_k",
         "top_logprobs",
         "top_p"
@@ -304,9 +303,7 @@
     }
   },
   "google/lyria-3-pro-preview": {
-    "conditions": [
-      "no operational provider endpoints"
-    ],
+    "conditions": [],
     "metadata": {
       "context_length": 1048576,
       "expiration_date": null,
@@ -447,7 +444,8 @@
       "pricing": {
         "completion": "0.00002",
         "input_cache_read": "0.0000002",
-        "prompt": "0.000004"
+        "prompt": "0.000004",
+        "web_search": "0.0025"
       },
       "supported_parameters": [
         "include_reasoning",
@@ -466,7 +464,7 @@
       ],
       "top_provider": {
         "context_length": 1048576,
-        "is_moderated": false,
+        "is_moderated": true,
         "max_completion_tokens": 943718
       }
     }
