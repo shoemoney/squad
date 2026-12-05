@@ -148,10 +148,10 @@ TUI and MCP/data evidence is owned by the linked sibling inventories.
 | `cli.arg.squad.send.yes` | squad send --yes | [crates/squad-cli/src/args.rs:290](../../crates/squad-cli/src/args.rs#L290) | cli | `scripts/e2e/suite.py::budgets` |
 | `cli.arg.squad.send.yes_paid` | squad send --yes-paid | [crates/squad-cli/src/args.rs:384](../../crates/squad-cli/src/args.rs#L384) | cli | `scripts/e2e/suite.py::cost_admission` |
 | `cli.arg.squad.sessions.delete.help` | squad sessions delete --help / -h | [crates/squad-cli/src/args.rs:1151](../../crates/squad-cli/src/args.rs#L1151) | cli | `scripts/e2e/suite.py::discovery` |
-| `cli.arg.squad.sessions.delete.id` | squad sessions delete &lt;id&gt; | [crates/squad-cli/src/args.rs:1194](../../crates/squad-cli/src/args.rs#L1194) | cli | `scripts/e2e/suite.py::session_delete` |
+| `cli.arg.squad.sessions.delete.id` | squad sessions delete &lt;id&gt; | [crates/squad-cli/src/args.rs:1197](../../crates/squad-cli/src/args.rs#L1197) | cli | `scripts/e2e/suite.py::session_delete` |
 | `cli.arg.squad.sessions.delete.version` | squad sessions delete --version / -V | [crates/squad-cli/src/args.rs:1151](../../crates/squad-cli/src/args.rs#L1151) | cli | `scripts/e2e/suite.py::discovery` |
-| `cli.arg.squad.sessions.delete.with_files` | squad sessions delete --with-files | [crates/squad-cli/src/args.rs:1200](../../crates/squad-cli/src/args.rs#L1200) | cli | `scripts/e2e/suite.py::session_delete` |
-| `cli.arg.squad.sessions.delete.yes` | squad sessions delete --yes | [crates/squad-cli/src/args.rs:1197](../../crates/squad-cli/src/args.rs#L1197) | cli | `scripts/e2e/suite.py::session_delete` |
+| `cli.arg.squad.sessions.delete.with_files` | squad sessions delete --with-files | [crates/squad-cli/src/args.rs:1203](../../crates/squad-cli/src/args.rs#L1203) | cli | `scripts/e2e/suite.py::session_delete` |
+| `cli.arg.squad.sessions.delete.yes` | squad sessions delete --yes | [crates/squad-cli/src/args.rs:1200](../../crates/squad-cli/src/args.rs#L1200) | cli | `scripts/e2e/suite.py::session_delete` |
 | `cli.arg.squad.sessions.help` | squad sessions --help / -h | [crates/squad-cli/src/args.rs:1151](../../crates/squad-cli/src/args.rs#L1151) | cli | `scripts/e2e/suite.py::discovery` |
 | `cli.arg.squad.sessions.list.help` | squad sessions list --help / -h | [crates/squad-cli/src/args.rs:1151](../../crates/squad-cli/src/args.rs#L1151) | cli | `scripts/e2e/suite.py::discovery` |
 | `cli.arg.squad.sessions.list.version` | squad sessions list --version / -V | [crates/squad-cli/src/args.rs:1151](../../crates/squad-cli/src/args.rs#L1151) | cli | `scripts/e2e/suite.py::discovery` |
@@ -162,8 +162,8 @@ TUI and MCP/data evidence is owned by the linked sibling inventories.
 | `cli.arg.squad.sessions.recover.with_files` | squad sessions recover --with-files | [crates/squad-cli/src/args.rs:1164](../../crates/squad-cli/src/args.rs#L1164) | cli | `scripts/e2e/suite.py::session_recover` |
 | `cli.arg.squad.sessions.rename-member.help` | squad sessions rename-member --help / -h | [crates/squad-cli/src/args.rs:1151](../../crates/squad-cli/src/args.rs#L1151) | cli | `scripts/e2e/suite.py::discovery` |
 | `cli.arg.squad.sessions.rename-member.id` | squad sessions rename-member &lt;id&gt; | [crates/squad-cli/src/args.rs:1158](../../crates/squad-cli/src/args.rs#L1158) | cli | `scripts/e2e/suite.py::session_rename` |
-| `cli.arg.squad.sessions.rename-member.new` | squad sessions rename-member &lt;new&gt; | [crates/squad-cli/src/args.rs:1186](../../crates/squad-cli/src/args.rs#L1186) | cli | `scripts/e2e/suite.py::session_rename` |
-| `cli.arg.squad.sessions.rename-member.old` | squad sessions rename-member &lt;old&gt; | [crates/squad-cli/src/args.rs:1184](../../crates/squad-cli/src/args.rs#L1184) | cli | `scripts/e2e/suite.py::session_rename` |
+| `cli.arg.squad.sessions.rename-member.new` | squad sessions rename-member &lt;new&gt; | [crates/squad-cli/src/args.rs:1189](../../crates/squad-cli/src/args.rs#L1189) | cli | `scripts/e2e/suite.py::session_rename` |
+| `cli.arg.squad.sessions.rename-member.old` | squad sessions rename-member &lt;old&gt; | [crates/squad-cli/src/args.rs:1187](../../crates/squad-cli/src/args.rs#L1187) | cli | `scripts/e2e/suite.py::session_rename` |
 | `cli.arg.squad.sessions.rename-member.version` | squad sessions rename-member --version / -V | [crates/squad-cli/src/args.rs:1151](../../crates/squad-cli/src/args.rs#L1151) | cli | `scripts/e2e/suite.py::discovery` |
 | `cli.arg.squad.sessions.rename.help` | squad sessions rename --help / -h | [crates/squad-cli/src/args.rs:1151](../../crates/squad-cli/src/args.rs#L1151) | cli | `scripts/e2e/suite.py::discovery` |
 | `cli.arg.squad.sessions.rename.id` | squad sessions rename &lt;id&gt; | [crates/squad-cli/src/args.rs:1175](../../crates/squad-cli/src/args.rs#L1175) | cli | `scripts/e2e/suite.py::session_rename` |
@@ -270,7 +270,7 @@ TUI and MCP/data evidence is owned by the linked sibling inventories.
 | `cli.command.squad.help.run.plan` | squad help run plan | [crates/squad-cli/src/args.rs:1102](../../crates/squad-cli/src/args.rs#L1102) | cli | `scripts/e2e/suite.py::discovery` |
 | `cli.command.squad.help.send` | squad help send | [crates/squad-cli/src/args.rs:296](../../crates/squad-cli/src/args.rs#L296) | cli | `scripts/e2e/suite.py::discovery` |
 | `cli.command.squad.help.sessions` | squad help sessions | [crates/squad-cli/src/args.rs:322](../../crates/squad-cli/src/args.rs#L322) | cli | `scripts/e2e/suite.py::discovery` |
-| `cli.command.squad.help.sessions.delete` | squad help sessions delete | [crates/squad-cli/src/args.rs:1192](../../crates/squad-cli/src/args.rs#L1192) | cli | `scripts/e2e/suite.py::discovery` |
+| `cli.command.squad.help.sessions.delete` | squad help sessions delete | [crates/squad-cli/src/args.rs:1195](../../crates/squad-cli/src/args.rs#L1195) | cli | `scripts/e2e/suite.py::discovery` |
 | `cli.command.squad.help.sessions.list` | squad help sessions list | [crates/squad-cli/src/args.rs:1168](../../crates/squad-cli/src/args.rs#L1168) | cli | `scripts/e2e/suite.py::discovery` |
 | `cli.command.squad.help.sessions.recover` | squad help sessions recover | [crates/squad-cli/src/args.rs:1156](../../crates/squad-cli/src/args.rs#L1156) | cli | `scripts/e2e/suite.py::discovery` |
 | `cli.command.squad.help.sessions.rename` | squad help sessions rename | [crates/squad-cli/src/args.rs:1173](../../crates/squad-cli/src/args.rs#L1173) | cli | `scripts/e2e/suite.py::discovery` |
@@ -291,9 +291,9 @@ TUI and MCP/data evidence is owned by the linked sibling inventories.
 | `cli.command.squad.run.plan` | squad run plan | [crates/squad-cli/src/args.rs:1102](../../crates/squad-cli/src/args.rs#L1102) | cli | `scripts/e2e/suite.py::plan` |
 | `cli.command.squad.send` | squad send | [crates/squad-cli/src/args.rs:296](../../crates/squad-cli/src/args.rs#L296) | cli | `scripts/e2e/suite.py::send_resume_export` |
 | `cli.command.squad.sessions` | squad sessions | [crates/squad-cli/src/args.rs:322](../../crates/squad-cli/src/args.rs#L322) | cli | `scripts/e2e/suite.py::sessions` |
-| `cli.command.squad.sessions.delete` | squad sessions delete | [crates/squad-cli/src/args.rs:1192](../../crates/squad-cli/src/args.rs#L1192) | cli | `scripts/e2e/suite.py::session_delete` |
+| `cli.command.squad.sessions.delete` | squad sessions delete | [crates/squad-cli/src/args.rs:1195](../../crates/squad-cli/src/args.rs#L1195) | cli | `scripts/e2e/suite.py::session_delete` |
 | `cli.command.squad.sessions.help` | squad sessions help | [crates/squad-cli/src/args.rs:1151](../../crates/squad-cli/src/args.rs#L1151) | cli | `scripts/e2e/suite.py::discovery` |
-| `cli.command.squad.sessions.help.delete` | squad sessions help delete | [crates/squad-cli/src/args.rs:1192](../../crates/squad-cli/src/args.rs#L1192) | cli | `scripts/e2e/suite.py::discovery` |
+| `cli.command.squad.sessions.help.delete` | squad sessions help delete | [crates/squad-cli/src/args.rs:1195](../../crates/squad-cli/src/args.rs#L1195) | cli | `scripts/e2e/suite.py::discovery` |
 | `cli.command.squad.sessions.help.help` | squad sessions help help | [crates/squad-cli/src/args.rs:1151](../../crates/squad-cli/src/args.rs#L1151) | cli | `scripts/e2e/suite.py::discovery` |
 | `cli.command.squad.sessions.help.list` | squad sessions help list | [crates/squad-cli/src/args.rs:1168](../../crates/squad-cli/src/args.rs#L1168) | cli | `scripts/e2e/suite.py::discovery` |
 | `cli.command.squad.sessions.help.recover` | squad sessions help recover | [crates/squad-cli/src/args.rs:1156](../../crates/squad-cli/src/args.rs#L1156) | cli | `scripts/e2e/suite.py::discovery` |

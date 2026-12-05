@@ -1177,6 +1177,9 @@ pub enum SessionCommand {
         name: String,
     },
     /// Rename a saved Tournament selector or its replacement.
+    #[command(
+        after_help = "Examples:\n  squad sessions rename-member <short-id> old-name new-name"
+    )]
     RenameMember {
         /// Saved session UUID or unique prefix of at least 8 characters
         id: String,
