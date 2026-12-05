@@ -302,6 +302,17 @@ async fn remaining_question_budget(
     Ok(Some(remaining))
 }
 
+fn question_approval(fits: bool, approve: &mut bool) -> Result<(), crate::failure::PublicPhrase> {
+    use crate::failure::PublicPhrase;
+    if !fits {
+        return Err(PublicPhrase::PlanQuestionCeiling);
+    }
+    if !std::mem::take(approve) {
+        return Err(PublicPhrase::PlanQuestionReview);
+    }
+    Ok(())
+}
+
 async fn review_question(
     room: &DeferredRoom,
     output: &mut Output<'_>,
@@ -318,8 +329,8 @@ async fn review_question(
         Some(remaining) => room.gate.question_receipt_within(review, remaining)?,
         None => true,
     };
-    let approved = fits && std::mem::take(approve);
-    if approved {
+    let approval = question_approval(fits, approve);
+    if approval.is_ok() {
         let result = room
             .room
             .submit(Request::QuestionConfirm {
@@ -350,13 +361,9 @@ async fn review_question(
         }
     }
     let code = ErrorCode::COST_EXCEEDED_APPROVAL;
-    let phrase = if !fits {
-        crate::failure::PublicPhrase::PlanQuestionCeiling
-    } else if approved {
-        crate::failure::PublicPhrase::PlanQuestionChanged
-    } else {
-        crate::failure::PublicPhrase::PlanQuestionReview
-    };
+    let phrase = approval
+        .err()
+        .unwrap_or(crate::failure::PublicPhrase::PlanQuestionChanged);
     output
         .public_error(
             Some(pending.run_id),
@@ -417,6 +424,10 @@ async fn execute(
             "A different plan is saved. Resume (recommended): squad run plan with no goal. Start over: squad run plan --start-over '<new goal>'. Cancel: retain both inputs.",
         ));
     }
+    job.max_usd = match (job.max_usd, args.max_usd) {
+        (Some(saved), Some(requested)) => Some(saved.min(requested)),
+        (saved, requested) => saved.or(requested),
+    };
     save(&path, &job)?;
     let mut question_approval = args.yes;
     let mut stage = 0;
@@ -436,8 +447,7 @@ async fn execute(
                         _ => None,
                     })
             {
-                let remaining =
-                    remaining_question_budget(room, &job, i, args.max_usd.or(job.max_usd)).await?;
+                let remaining = remaining_question_budget(room, &job, i, job.max_usd).await?;
                 job.steps[i].authorized =
                     Some(review.quote.upper_bound_micros as f64 / 1_000_000.0);
                 save(&path, &job)?;
@@ -525,8 +535,7 @@ async fn execute(
             ..
         }) = &result
         {
-            let remaining =
-                remaining_question_budget(room, &job, index, args.max_usd.or(job.max_usd)).await?;
+            let remaining = remaining_question_budget(room, &job, index, job.max_usd).await?;
             job.steps[index].authorized =
                 Some(review.quote.upper_bound_micros as f64 / 1_000_000.0);
             save(&path, &job)?;
@@ -582,7 +591,7 @@ async fn execute(
             )
             .map_err(io_error)?;
         }
-        let mut limit = args.max_usd.or(job.max_usd);
+        let mut limit = job.max_usd;
         let needs_pricing = future.is_none() && usd > 0.0 && limit.is_none() && !args.yes_paid;
         let decision = if future.is_none()
             && usd > 0.0
@@ -758,4 +767,25 @@ fn latest(
 ) -> Result<EventId, RoomError> {
     state.events.iter().rev().find(|e| serde_json::to_value(e).is_ok_and(|v| v["kind"] == kind) && artifact.is_none_or(|name| matches!(&e.content, EnvelopePayload::ContestArtifact(a) if a.artifact_kind.as_str() == name)))
         .map(|e| e.base.id).ok_or_else(|| failure(ErrorCode::NOT_READY, "Planning step produced no saved material"))
+}
+
+#[cfg(test)]
+mod question_review_tests {
+    use super::question_approval;
+    use crate::failure::PublicPhrase;
+
+    #[test]
+    fn oversized_question_pauses_even_with_yes_and_preserves_consent() {
+        let mut yes = true;
+        assert!(matches!(
+            question_approval(false, &mut yes),
+            Err(PublicPhrase::PlanQuestionCeiling)
+        ));
+        assert!(yes);
+        assert!(question_approval(true, &mut yes).is_ok());
+        assert!(matches!(
+            question_approval(true, &mut yes),
+            Err(PublicPhrase::PlanQuestionReview)
+        ));
+    }
 }

@@ -903,18 +903,14 @@ async fn account_quota_mid_mode_keeps_completed_output_and_exits_seven_once() {
         (false, true, false),
         (true, true, false),
     ] {
-        let reset_ms = if valid_reset {
-            "2026-11-24T01:00:00Z"
-                .parse::<DateTime>()
-                .unwrap()
-                .timestamp_millis()
-        } else {
-            4102444800000_i64
-        };
         let room = FakeRoom::default();
         room.progress.set(Progress::Running);
         let accepted = chrono::Utc::now();
-        let reset = (accepted + chrono::Duration::hours(1)).timestamp_millis();
+        let reset = if valid_reset {
+            (accepted + chrono::Duration::hours(1)).timestamp_millis()
+        } else {
+            4102444800000_i64
+        };
         let raw = json!({"error":{"code":429,"message":"Rate limit exceeded: free-models-per-day-high-balance.","metadata":{"limit_source":"openrouter_free_tier_daily","headers":{"X-RateLimit-Remaining":"0","X-RateLimit-Reset":reset.to_string()}}}}).to_string();
         let mut quota = event(
             3,
@@ -963,14 +959,12 @@ async fn account_quota_mid_mode_keeps_completed_output_and_exits_seven_once() {
             assert_eq!(error["error"]["code"], "RATE_LIMITED");
             assert_eq!(error["error"]["retryable"], false);
             assert_eq!(error["error"]["resumeCommand"], "squad -r");
-            assert_eq!(
-                chrono::DateTime::parse_from_rfc3339(
-                    error["error"]["quotaResetAt"].as_str().unwrap()
-                )
-                .unwrap()
-                .timestamp_millis(),
-                reset
-            );
+            let shown_reset = error["error"]["quotaResetAt"].as_str().map(|value| {
+                chrono::DateTime::parse_from_rfc3339(value)
+                    .unwrap()
+                    .timestamp_millis()
+            });
+            assert_eq!(shown_reset, valid_reset.then_some(reset));
             assert!(output.contains("Accepted matrix is retained."));
         } else if quiet {
             assert!(output.is_empty() && errors.is_empty(), "{output} {errors}");

@@ -323,10 +323,6 @@ where
                 let room=room.clone();
                 result_save=Some(tokio::spawn(async move { (id,crate::save::save_once(&*room,job).await) }));
             }
-            if let Some(run_id) = app.pending_question_refresh.take() {
-                let room = room.clone();
-                ack = Some(tokio::spawn(async move { (room.refresh_question(run_id).await, None) }));
-            }
             if let Some(request) = app.pending.take() {
                 let room = room.clone(); ack = Some(tokio::spawn(async move { (room.submit(request).await,None) }));
             }

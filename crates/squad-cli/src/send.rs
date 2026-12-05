@@ -503,10 +503,6 @@ async fn execute<R: RoomApi>(
                         debate_id: p.debate_id,
                         plan_id: p.plan_id,
                     },
-                    PendingPreflight::Question(p) => Request::QuestionCancel {
-                        request_id: next_id,
-                        run_id: p.run_id,
-                    },
                     PendingPreflight::Debate(p) => Request::DebateCancel {
                         request_id: next_id,
                         debate_id: p.debate_id,
@@ -656,13 +652,10 @@ async fn execute<R: RoomApi>(
                     let reset = squad_protocol::free_quota::reset_at(
                         error,
                         event.commit.accepted_at.timestamp_millis(),
-                    )
-                }) {
-                    if let Some(error) = event_error {
-                        output
-                            .free_quota(request_id, error, reset)
-                            .map_err(io_error)?;
-                    }
+                    );
+                    output
+                        .free_quota(request_id, error, reset)
+                        .map_err(io_error)?;
                     return Ok(7);
                 }
                 if let Some(error) = event_error
