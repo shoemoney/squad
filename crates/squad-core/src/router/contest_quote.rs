@@ -96,7 +96,7 @@ impl ContestApproval {
         if !supports(&request) {
             return Err(StoreError::Domain(
                 ErrorCode::INVALID_COMMAND,
-                "This request has no supported contest quote. [r] Choose a tournament, Grill, Nancy, Blow It Up, or Forge (recommended); [Esc] Cancel.",
+                "This request has no supported contest quote. [r] Choose Tournament, Crosscheck, Grill, Nancy, Blow It Up, or Forge (recommended); [Esc] Cancel.",
             ));
         }
         let prepared = prepare_action(source, config, request)?;

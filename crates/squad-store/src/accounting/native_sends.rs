@@ -448,7 +448,7 @@ impl GenerationHold {
                         AND json_extract(e.payload,'$.status')='confirmed'
                         AND json_extract(e.payload,'$.confirmation')='explicit')
                  FROM contests WHERE contest_id=?1 AND plan_id=?2 AND plan_json IS NOT NULL",
-                params![contest.to_string(), plan, self.grant.epoch],
+                params![contest.to_string(), plan, i64::try_from(self.grant.epoch).map_err(|_| invalid("Invalid generation epoch"))?],
                 |row| Ok((row.get(0)?, row.get(1)?, row.get(2)?, row.get(3)?, row.get(4)?)),
             )
             .optional()?;
