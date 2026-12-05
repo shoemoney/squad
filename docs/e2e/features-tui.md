@@ -9,7 +9,7 @@
 
 768 feature rows; 768 mapped to candidate journeys; 0 GAP rows.
 
-Run `scripts/e2e/run-tui.sh BINARY`; `--fast` selects smoke journeys. Full mode journeys are long (both 80x24 and 120x36). The fixture executable must be next to BINARY at `examples/mock_openrouter`. Evidence lives outside Git; every feature receives PASS, FAIL, XFAIL or NOT_RUN/GAP in JSON. Full release mode exits nonzero with GAP/NOT_RUN.
+Run `scripts/e2e/run-tui.sh BINARY`; `--fast` selects smoke journeys. Full mode journeys are long (both 80x24 and 120x36). The fixture defaults to `examples/mock_openrouter` next to BINARY. Use `--provider` or `SQUAD_E2E_PROVIDER` to override it. Evidence lives outside Git; every feature receives PASS, FAIL, XFAIL or NOT_RUN/GAP in JSON. Full release mode exits nonzero with GAP/NOT_RUN.
 
 Staleness: `cargo test -p squad-tui --test e2e_inventory` checks this table against code and the source lock. The lock deliberately also flags changed handlers, unregistered keys, and new Rust modules. Review changes, then run `python3 scripts/e2e/tui_inventory.py --write`.
 
