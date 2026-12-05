@@ -36,7 +36,7 @@ fn report_with_candidates(
                     .as_ref()
                     .and_then(|v| v.ranking.iter().position(|id| id == label))
                     .map_or_else(
-                        || "Unresolved candidate".into(),
+                        || "Candidate identity was not recorded".into(),
                         |i| format!("Candidate {}", i + 1),
                     )
             })
@@ -52,55 +52,68 @@ fn report_with_candidates(
             super::readable::verbatim(&mut out, &candidate.body);
         }
     }
-    out.push_str(
-        "## Borda\n\n| Author | Mean points | First places | Flaw voters |\n|---|---:|---:|---:|\n",
-    );
-    for s in &r.tally.scores {
-        let _ = writeln!(
-            out,
-            "| @{} | {:.2} | {} | {} |",
-            s.author, s.score, s.first_places, s.flaw_voters
+    if !r.tally.scores.is_empty() {
+        out.push_str(
+            "## Borda\n\n| Author | Mean points | First places | Flaw voters |\n|---|---:|---:|---:|\n",
         );
-    }
-    out.push_str("\n## Provenance\n\n| Element | Source draft | Author |\n|---|---|---|\n");
-    for p in &r.provenance {
-        for label in &p.source_labels {
+        for s in &r.tally.scores {
             let _ = writeln!(
                 out,
-                "| {} | {} | @{} |",
-                super::readable::inline(&p.element),
-                name(label),
-                r.sources
-                    .get(label)
-                    .map(ToString::to_string)
+                "| @{} | {:.2} | {} | {} |",
+                s.author, s.score, s.first_places, s.flaw_voters
+            );
+        }
+    }
+    if r.provenance
+        .iter()
+        .any(|entry| !entry.source_labels.is_empty())
+    {
+        out.push_str("\n## Provenance\n\n| Element | Source draft | Author |\n|---|---|---|\n");
+        for p in &r.provenance {
+            for label in &p.source_labels {
+                let _ = writeln!(
+                    out,
+                    "| {} | {} | @{} |",
+                    super::readable::inline(&p.element),
+                    name(label),
+                    r.sources
+                        .get(label)
+                        .map(ToString::to_string)
+                        .unwrap_or_default()
+                );
+            }
+        }
+    }
+    if !r.notes.is_empty() {
+        out.push_str("\n## Steals and fatal flaws\n\n");
+        for n in &r.notes {
+            let _ = writeln!(
+                out,
+                "- {}: {}{}",
+                name(&n.label),
+                super::readable::inline(&n.steal),
+                n.fatal_flaw
+                    .as_ref()
+                    .map(|f| format!("; fatal flaw: {}", super::readable::inline(f)))
                     .unwrap_or_default()
             );
         }
     }
-    out.push_str("\n## Steals and fatal flaws\n\n");
-    for n in &r.notes {
-        let _ = writeln!(
-            out,
-            "- {}: {}{}",
-            name(&n.label),
-            super::readable::inline(&n.steal),
-            n.fatal_flaw
-                .as_ref()
-                .map(|f| format!("; fatal flaw: {}", super::readable::inline(f)))
-                .unwrap_or_default()
-        );
+    if !r.handled_flaws.is_empty() {
+        out.push_str("\n## Handled flaws\n\n");
+        for f in &r.handled_flaws {
+            let _ = writeln!(
+                out,
+                "- {}: {} — {}",
+                name(&f.label),
+                super::readable::inline(&f.flaw),
+                super::readable::inline(&f.handling)
+            );
+        }
     }
-    out.push_str("\n## Handled flaws\n\n");
-    for f in &r.handled_flaws {
-        let _ = writeln!(
-            out,
-            "- {}: {} — {}",
-            name(&f.label),
-            super::readable::inline(&f.flaw),
-            super::readable::inline(&f.handling)
-        );
-    }
-    if let Some(v) = &r.verdict {
+    if let Some(v) = &r.verdict
+        && (!v.reasons.is_empty() || !v.seam_issues.is_empty())
+    {
         out.push_str("\n## Judge reasons and seams\n\n");
         for reason in &v.reasons {
             let _ = writeln!(

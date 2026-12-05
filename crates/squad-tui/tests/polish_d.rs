@@ -251,7 +251,9 @@ fn human_titles_and_saved_followups_keep_raw_material_private() {
         )
         .unwrap();
         assert!(
-            missing.contains("The final plan is unavailable"),
+            missing.contains("The final plan is unavailable")
+                && missing.contains("Queue drops work")
+                && !missing.contains("choose another result or leave"),
             "{missing}"
         );
 

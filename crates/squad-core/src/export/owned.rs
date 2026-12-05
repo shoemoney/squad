@@ -5,7 +5,7 @@ use super::ExportSnapshot;
 use serde_json::Value;
 use sha2::Digest;
 use squad_protocol::*;
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::fmt::Write;
 
 #[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
@@ -18,8 +18,40 @@ pub struct Source {
 pub struct Registry {
     pub sources: Vec<Source>,
     by_text: BTreeMap<String, usize>,
+    authored_tokens: BTreeSet<String>,
 }
 impl Registry {
+    fn reserve_authored_tokens(&mut self, text: &str) {
+        const PREFIX: &str = "squadsourcefield";
+        for (start, _) in text.match_indices(PREFIX) {
+            if let Some(token) = text.get(start..start + PREFIX.len() + 64 + 3)
+                && token.ends_with("end")
+                && token[PREFIX.len()..PREFIX.len() + 64]
+                    .bytes()
+                    .all(|b| b.is_ascii_hexdigit())
+            {
+                self.authored_tokens.insert(token.to_owned());
+            }
+        }
+    }
+
+    fn allocate_token(&self, context: &str, text: &str) -> String {
+        for suffix in 0.. {
+            let key = if suffix == 0 {
+                format!("{context}\0{text}")
+            } else {
+                format!("{context}\0{text}\0{suffix}")
+            };
+            let token = format!("squadsourcefield{:x}end", sha2::Sha256::digest(key));
+            if !self.authored_tokens.contains(&token)
+                && !self.sources.iter().any(|source| source.token == token)
+            {
+                return token;
+            }
+        }
+        unreachable!("the finite source record cannot reserve every token")
+    }
+
     fn field(&mut self, text: &mut String, context: &str) {
         if text.is_empty() || self.sources.iter().any(|source| source.token == *text) {
             return;
@@ -30,10 +62,7 @@ impl Registry {
             let index = self.sources.len();
             self.by_text.insert(text.clone(), index);
             self.sources.push(Source {
-                token: format!(
-                    "squadsourcefield{:x}end",
-                    sha2::Sha256::digest(format!("{context}\0{text}").as_bytes())
-                ),
+                token: self.allocate_token(context, text),
                 text: text.clone(),
                 contexts: Vec::new(),
             });
@@ -316,6 +345,37 @@ fn visible_event(kind: &str) -> bool {
 pub fn protect(snapshot: &ExportSnapshot, id: ContestId) -> (ExportSnapshot, Vec<Source>) {
     let mut protected = snapshot.clone();
     let mut registry = Registry::default();
+    for event in &snapshot.events {
+        if super::contest_id(&event.content) == Some(id)
+            && let Ok(json) = serde_json::to_string(event)
+        {
+            registry.reserve_authored_tokens(&json);
+        }
+    }
+    for artifact in snapshot.artifacts.values() {
+        match artifact {
+            super::PublicArtifact::Tournament {
+                entries, rankings, ..
+            } => {
+                for (_, body) in entries {
+                    registry.reserve_authored_tokens(body);
+                }
+                for ranking in rankings {
+                    registry.reserve_authored_tokens(&ranking.critique);
+                }
+            }
+            super::PublicArtifact::Grill { plans, questions } => {
+                for plan in plans {
+                    registry.reserve_authored_tokens(&plan.content);
+                }
+                for question in questions {
+                    for text in [&question.question, &question.answer, &question.plan_changes] {
+                        registry.reserve_authored_tokens(text);
+                    }
+                }
+            }
+        }
+    }
     let schema = validation::schema::<EnvelopePayload>();
     for (index, event) in protected.events.iter_mut().enumerate() {
         if super::contest_id(&event.content) != Some(id) {
@@ -832,7 +892,10 @@ fn artifact_schema(kind: &str) -> Option<Value> {
 
 // Explicit machine archives remain valid JSON. Their string leaves are data,
 // not inline Markdown, and only registered slots may be filled.
-fn restore_archives(markdown: &str, sources: &[Source]) -> String {
+fn archive_replacements(
+    markdown: &str,
+    sources: &[Source],
+) -> Vec<(std::ops::Range<usize>, String)> {
     fn leaves(value: &mut Value, sources: &[Source]) {
         match value {
             Value::String(text) => {
@@ -874,11 +937,7 @@ fn restore_archives(markdown: &str, sources: &[Source]) -> String {
             _ => {}
         }
     }
-    let mut out = markdown.to_owned();
-    for (range, replacement) in archives.into_iter().rev() {
-        out.replace_range(range, &replacement);
-    }
-    out
+    archives
 }
 
 fn has_literal(markdown: &str, visible: &str, encoded: &str) -> bool {
@@ -909,7 +968,8 @@ fn has_literal(markdown: &str, visible: &str, encoded: &str) -> bool {
 
 /// Fill registered writer slots only after all structural transformations.
 pub fn restore(markdown: &str, sources: &[Source]) -> String {
-    let mut out = restore_archives(markdown, sources);
+    let archives = archive_replacements(markdown, sources);
+    let mut replacements = Vec::new();
     let mut missing = String::new();
     for (index, source) in sources.iter().enumerate() {
         let visible = super::readable::visible_controls(&source.text);
@@ -919,31 +979,26 @@ pub fn restore(markdown: &str, sources: &[Source]) -> String {
             .unwrap_or_default()
             .replace('`', "\\u0060");
         let replacement = format!("`{encoded}`");
-        if out.contains(&source.token) {
-            // Short names are readable keys wherever they are used. Long answer
-            // bodies have one owning excerpt and subsequent references.
-            if !source.text.contains('\n') && source.text.chars().count() <= 100 {
-                out = out.replace(&source.token, &replacement);
+        if markdown.contains(&source.token) {
+            let short = !source.text.contains('\n') && source.text.chars().count() <= 100;
+            let mut excerpt_shown = false;
+            for (start, token) in markdown.match_indices(&source.token) {
+                if archives.iter().any(|(range, _)| range.contains(&start)) {
+                    continue;
+                }
+                let line_start = markdown[..start].rfind('\n').map_or(0, |last| last + 1);
+                let replacement = if short || markdown[line_start..start].starts_with("# ") {
+                    replacement.clone()
+                } else if excerpt_shown {
+                    format!("Source excerpt {}", index + 1)
+                } else {
+                    excerpt_shown = true;
+                    format!("Source excerpt {}: {replacement}", index + 1)
+                };
+                replacements.push((start..start + token.len(), replacement));
             }
-            // Titles repeat at the export/record boundary; each remains readable.
-            out = out
-                .split_inclusive('\n')
-                .map(|line| {
-                    if line.starts_with("# ") {
-                        line.replace(&source.token, &replacement)
-                    } else {
-                        line.to_owned()
-                    }
-                })
-                .collect();
-            out = out.replacen(
-                &source.token,
-                &format!("Source excerpt {}: {replacement}", index + 1),
-                1,
-            );
-            out = out.replace(&source.token, &format!("Source excerpt {}", index + 1));
-        } else if !(out.contains(&visible) || out.contains(&encoded))
-            || !has_literal(&out, &visible, &encoded)
+        } else if !(markdown.contains(&visible) || markdown.contains(&encoded))
+            || !has_literal(markdown, &visible, &encoded)
         {
             let _ = writeln!(
                 missing,
@@ -953,6 +1008,12 @@ pub fn restore(markdown: &str, sources: &[Source]) -> String {
             );
             super::readable::verbatim(&mut missing, &source.text);
         }
+    }
+    let mut out = markdown.to_owned();
+    replacements.extend(archives);
+    replacements.sort_unstable_by_key(|(range, _)| range.start);
+    for (range, replacement) in replacements.into_iter().rev() {
+        out.replace_range(range, &replacement);
     }
     if !missing.is_empty() {
         let evidence = format!("## Additional accepted evidence\n\n{missing}\n");
@@ -989,6 +1050,7 @@ pub(crate) fn protect_typed<T: serde::Serialize + serde::de::DeserializeOwned>(
 ) -> Result<(T, Vec<Source>), super::ExportError> {
     let mut value = serde_json::to_value(value).map_err(|_| super::ExportError::InvalidSnapshot)?;
     let mut registry = Registry::default();
+    registry.reserve_authored_tokens(&value.to_string());
     walk(&mut value, &[&schema], &schema, "", context, &mut registry);
     let protected =
         serde_json::from_value(value).map_err(|_| super::ExportError::InvalidSnapshot)?;
@@ -1007,6 +1069,7 @@ pub(crate) fn protect_prd_report(
     let mut value =
         serde_json::to_value(report).map_err(|_| super::ExportError::InvalidSnapshot)?;
     let mut registry = Registry::default();
+    registry.reserve_authored_tokens(&value.to_string());
     protect_prd_logs(
         &mut value,
         "Accepted PRD reviews and final requirements",
@@ -1042,6 +1105,43 @@ mod tests {
 
 #[cfg(test)]
 mod restoration_tests {
+    #[test]
+    fn registry_does_not_claim_a_token_spelled_by_an_author() {
+        let context = "Accepted answer";
+        let original = "source";
+        let mut registry = super::Registry::default();
+        let authored = registry.allocate_token(context, original);
+        registry.reserve_authored_tokens(&authored);
+        registry.field(&mut original.to_owned(), context);
+        registry.field(&mut authored.clone(), context);
+        assert_eq!(registry.sources.len(), 2);
+        assert_ne!(registry.sources[0].token, authored);
+        assert_eq!(registry.sources[1].text, authored);
+    }
+
+    #[test]
+    fn restored_text_is_never_interpreted_as_another_slot() {
+        let sources = [
+            super::Source {
+                token: "first-slot".into(),
+                text: "second-slot".into(),
+                contexts: vec!["First accepted answer".into()],
+            },
+            super::Source {
+                token: "second-slot".into(),
+                text: "literal second answer".into(),
+                contexts: vec!["Second accepted answer".into()],
+            },
+        ];
+        let saved = super::restore(
+            "# Result\n\nfirst-slot\n\n```json\n[\"first-slot\"]\n```\n\nsecond-slot\n",
+            &sources,
+        );
+        assert!(saved.contains("`\"second-slot\"`"), "{saved}");
+        assert!(saved.contains("\n  \"second-slot\"\n"), "{saved}");
+        assert!(saved.contains("`\"literal second answer\"`"), "{saved}");
+    }
+
     #[test]
     fn generated_label_does_not_substitute_for_attributed_source() {
         let source = super::Source {

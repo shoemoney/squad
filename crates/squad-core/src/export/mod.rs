@@ -390,6 +390,35 @@ fn public_probe_label(text: &str, kind: &str, number: usize) -> String {
     }
 }
 
+// Retain prose from fields that older projections did not know about.
+fn frozen_finding_prose(value: &serde_json::Value, output: &mut Vec<String>) {
+    match value {
+        serde_json::Value::String(text) if !text.is_empty() => {
+            output.push(result::literal_answer(text));
+        }
+        serde_json::Value::Array(items) => {
+            for item in items {
+                frozen_finding_prose(item, output);
+            }
+        }
+        serde_json::Value::Object(fields) => {
+            for (key, value) in fields {
+                if !owned::identity(key) && !matches!(key.as_str(), "status" | "kind") {
+                    frozen_finding_prose(value, output);
+                }
+            }
+        }
+        _ => {}
+    }
+}
+
+/// Quote the available authored details of a finding, without transport metadata.
+pub fn frozen_finding_details(value: &serde_json::Value) -> String {
+    let mut prose = Vec::new();
+    frozen_finding_prose(value, &mut prose);
+    prose.join("\n")
+}
+
 fn followup_document(input: &UserMessageInput, events: &[CommittedEnvelope]) -> Option<String> {
     let source = saved_followup_source(input.text.as_str())?;
     let content = match resolve_saved_followup(&source, |id| {
@@ -434,15 +463,23 @@ fn followup_document(input: &UserMessageInput, events: &[CommittedEnvelope]) -> 
                 let _ = writeln!(retained, "\n{label}:\n\n{text}");
             }
             for (index, id) in source.findings.iter().enumerate() {
+                let mut prose = Vec::new();
                 if let Some(evidence) = event(*id).and_then(stored_findings) {
+                    if let Ok(value) = serde_json::from_str::<serde_json::Value>(&evidence) {
+                        frozen_finding_prose(&value, &mut prose);
+                    } else {
+                        prose.push(result::literal_answer(&evidence));
+                    }
+                }
+                if prose.is_empty() {
+                    let _ = writeln!(retained, "\nFinding evidence {} is unavailable.", index + 1);
+                } else {
                     let _ = writeln!(
                         retained,
                         "\nFrozen finding evidence {}\n\n{}",
                         index + 1,
-                        result::literal_answer(&evidence)
+                        prose.join("\n")
                     );
-                } else {
-                    let _ = writeln!(retained, "\nFinding evidence {} is unavailable.", index + 1);
                 }
             }
             return Some(retained);
@@ -501,14 +538,22 @@ fn followup_document(input: &UserMessageInput, events: &[CommittedEnvelope]) -> 
                 result::literal_answer(text)
             ));
         }
-        if let Some(occurrences) = value["detail"]["occurrences"].as_array() {
-            for occurrence in occurrences {
-                if let Some(text) = occurrence["evidence"].as_str() {
-                    rows.push(format!(
-                        "Recorded source evidence:\n\n{}",
-                        result::literal_answer(text)
-                    ));
-                }
+        if let Some(mut remaining) = value["detail"].as_object().cloned() {
+            for field in [
+                "title",
+                "exploit",
+                "text",
+                "evidence",
+                "blastRadius",
+                "mitigation",
+                "residual",
+            ] {
+                remaining.remove(field);
+            }
+            let mut prose = Vec::new();
+            frozen_finding_prose(&serde_json::Value::Object(remaining), &mut prose);
+            if !prose.is_empty() {
+                rows.push(format!("Recorded source evidence:\n\n{}", prose.join("\n")));
             }
         }
     }

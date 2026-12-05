@@ -6,10 +6,6 @@
 //! appear only in the optional final Reference command; authored literal blocks
 //! remain intact. A contest that did not finish is labelled PARTIAL at the top.
 use serde_json::Value;
-/// Shared classification for rendering retained tournament entries.
-pub use squad_agents::agents::tournament::{
-    is_acknowledgement as is_tournament_acknowledgement, is_non_answer as is_tournament_non_answer,
-};
 use squad_protocol::*;
 use std::fmt::Write;
 
@@ -2395,6 +2391,22 @@ fn strip_saved_line(full: &str) -> &str {
     }
 }
 
+#[cfg(test)]
+#[test]
+fn provider_details_do_not_override_rate_limit_status() {
+    let typed = "## Call failure details · alice · attempt 1\n\nHTTP 429\n";
+    let diagnostic = "## Provider diagnostic · alice\n\n> {\"provider_name\":\"fixture\",\"error\":\"provider prose sentinel\"}\n";
+    for source in [typed.to_owned(), format!("{typed}\n{diagnostic}")] {
+        let failure = failure_summary(&parse(&source)).join(" ");
+        assert!(failure.contains("alice was rate limited"), "{failure}");
+        assert!(!failure.contains("provider prose sentinel"), "{failure}");
+        assert!(
+            failure.contains("after the provider limit resets"),
+            "{failure}"
+        );
+    }
+}
+
 fn failure_summary(doc: &Doc) -> Vec<String> {
     fn description(member: &str, reason: &str) -> String {
         let lower = reason.to_lowercase();
@@ -2423,7 +2435,10 @@ fn failure_summary(doc: &Doc) -> Vec<String> {
         let member = section.title.split(" · ").nth(1).unwrap_or("A member");
         let classified = description(member, &section.body);
         if classified.contains("was rate limited") {
-            members.insert(member.to_owned(), classified);
+            members.insert(
+                member.to_owned(),
+                format!("{classified} A new run can be attempted after the provider limit resets."),
+            );
             continue;
         }
         let specific = doc.prefixed("Provider diagnostic ·").find_map(|diagnostic| {
@@ -2915,14 +2930,22 @@ pub fn render(full: &str, kind: ContestKind, meta: &ResultMeta) -> String {
                         let _ = write!(prd, "## Requirements\n\n{}\n\n", clean(&done.body));
                     }
                 }
-                prd.push_str(&super::bass_ackwards_prd::readable_risks(full));
             } else {
                 let _ = write!(
                     prd,
                     "# {}\n\nThis legacy PRD has no recorded Overview. Inspect the complete evidence before using it.\n\n",
                     doc.secs[0].title
                 );
+                for section in doc
+                    .secs
+                    .iter()
+                    .skip(1)
+                    .take_while(|s| s.title != "Appendix")
+                {
+                    prd.push_str(&sec_md(section, 0));
+                }
             }
+            prd.push_str(&super::bass_ackwards_prd::readable_risks(full));
         } else {
             for sec in doc.secs.iter().take_while(|s| s.title != "Appendix") {
                 prd.push_str(&sec_md(sec, 0));

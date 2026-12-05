@@ -388,8 +388,7 @@ pub fn disposition_lines(text: &str) -> impl Iterator<Item = &str> {
         .into_offset_iter()
         .filter_map(|(event, range)| match event {
             Event::Start(Tag::CodeBlock(_) | Tag::BlockQuote(_) | Tag::HtmlBlock)
-            | Event::Html(_)
-            | Event::InlineHtml(_) => Some(range),
+            | Event::Html(_) => Some(range),
             _ => None,
         })
         .collect();
@@ -806,7 +805,7 @@ pub fn context_summary_byte_budget(smallest_context: i64) -> usize {
 mod disposition_source_tests {
     #[test]
     fn disposition_examples_cannot_update_frozen_findings() {
-        let text = "[F1] fixed: replaced the <br> marker\n\n````markdown\n[F2] fixed: an example\n````\n\n> [F3] fixed: quoted example\n";
+        let text = "[F1] fixed: replaced the <br> marker\n\n````markdown\n[F2] fixed: an example\n````\n\n> [F3] fixed: quoted example\n\n<div>\n[F4] fixed: markup example\n</div>\n";
         let lines: Vec<_> = super::disposition_lines(text)
             .filter(|line| line.contains("fixed:"))
             .collect();

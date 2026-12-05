@@ -213,13 +213,13 @@ fn path_and_comment_helpers_handle_unicode_and_multiline_metadata() {
 }
 
 #[test]
-fn patch_save_keeps_dispositions_readable_and_machine_tags_in_room_evidence_only() {
+fn patch_save_preserves_literal_dispositions_and_names_the_risk() {
     let chain = squad_tui::plan_chain::PlanChain {
         references:None, id:EventId::new(), question:"Queue".into(), files:vec![], plan:"Old queue".into(), plan_label:"plan".into(),
         findings:vec![squad_tui::plan_chain::ChainFinding { id:"F1".into(), source:PathBuf::from("internal-evidence.md"), detail:serde_json::json!({"title":"Stale worker", "exploit":"An expired worker can commit.", "occurrences":[{"member":"alpha"}]}).to_string(), fixed:false, handling:"Unresolved".into() }],
     };
     let saved = squad_tui::plan_chain::patch_document(
-        "## Queue\nFence every commit.\n\n[F1] fixed: Reject expired lease tokens.",
+        "## Queue\nFence every commit.\n\n[F1] fixed: Reject expired <br> lease tokens.",
         Some(&chain),
     );
     assert!(saved.starts_with("# Patched plan\n"));
@@ -229,8 +229,8 @@ fn patch_save_keeps_dispositions_readable_and_machine_tags_in_room_evidence_only
             && saved.contains("Raised by alpha.")
     );
     assert!(
-        saved.contains("Reject expired lease tokens.")
-            && !saved.contains("F1")
+        saved.contains("[F1] fixed: Reject expired <br> lease tokens.")
+            && !saved.lines().any(|line| line.starts_with("**F1"))
             && !saved.contains("internal-evidence")
     );
 }

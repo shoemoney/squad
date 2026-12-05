@@ -441,13 +441,13 @@ async fn execute<R: RoomApi>(
     let mut produced_result = false;
     loop {
         let state = room.state().await;
-        human_context.set_prices(room.document_prices().await);
         // Capture progress before history, then refresh relevance after reading it:
         // terminal progress cannot outrun the final page, and newly linked events
         // cannot be discarded using a relationship snapshot older than the event.
         let progress = R::progress(&state, request_id);
         let events = recent_events(room, watermark).await?;
         let state = room.state().await;
+        let mut prices_loaded = false;
         for event in events {
             if R::relevant(&state, request_id, &event) && seen.insert(event.base.id) {
                 reported_failure |= matches!(event.content, EnvelopePayload::Error(_));
@@ -538,7 +538,9 @@ async fn execute<R: RoomApi>(
                     _ => None,
                 };
                 if let EnvelopePayload::UsageRecord(record) = &event.content {
-                    human_context.observe(&event);
+                    if !output.json && !output.quiet {
+                        human_context.observe(&event);
+                    }
                     usage.insert((record.work_id, record.attempt), event.clone());
                     if !args.verbose {
                         watermark = Some(event.commit.seq);
@@ -550,6 +552,10 @@ async fn execute<R: RoomApi>(
                         .event_with_round(&event, latest_round)
                         .map_err(io_error)?;
                 } else {
+                    if !output.quiet && !prices_loaded {
+                        human_context.set_prices(room.document_prices().await);
+                        prices_loaded = true;
+                    }
                     output
                         .human_event_with_context(&event, latest_round, &mut human_context)
                         .map_err(io_error)?;
@@ -560,6 +566,9 @@ async fn execute<R: RoomApi>(
         if progress == Progress::AwaitingHuman {
             let ctx = R::parse_context(&state);
             if let Some(pending) = ctx.pending_human.as_ref() {
+                if !output.json && !output.quiet && !prices_loaded {
+                    human_context.set_prices(room.document_prices().await);
+                }
                 output
                     .human_pending_with_context(pending, &human_context)
                     .map_err(io_error)?;

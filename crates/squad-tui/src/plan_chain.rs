@@ -608,27 +608,20 @@ pub fn patch_document_with_metadata(
     chain: Option<&PlanChain>,
     meta: &squad_core::export::result::ResultMeta,
 ) -> String {
-    let mut body = Vec::new();
     let mut ledger = String::new();
     let mut dispositions = BTreeMap::new();
-    let eligible: std::collections::BTreeSet<_> = squad_protocol::disposition_lines(text)
-        .map(|line| line.as_ptr() as usize)
-        .collect();
-    for line in text.split_inclusive('\n') {
-        if eligible.contains(&(line.as_ptr() as usize))
-            && let Some((id, handling)) = line
-                .trim()
-                .strip_prefix('[')
-                .and_then(|l| l.split_once(']'))
+    for line in squad_protocol::disposition_lines(text) {
+        if let Some((id, handling)) = line
+            .trim()
+            .strip_prefix('[')
+            .and_then(|l| l.split_once(']'))
             && id
                 .strip_prefix('F')
                 .is_some_and(|n| !n.is_empty() && n.chars().all(|c| c.is_ascii_digit()))
-            && chain.is_none_or(|chain| chain.findings.iter().any(|finding| finding.id == id))
+            && chain.is_some_and(|chain| chain.findings.iter().any(|finding| finding.id == id))
             && (handling.trim().starts_with("fixed:") || handling.trim().starts_with("accepted:"))
         {
             dispositions.insert(id.to_owned(), handling.trim().to_owned());
-        } else {
-            body.push(line);
         }
     }
     if let Some(chain) = chain {
@@ -639,17 +632,11 @@ pub fn patch_document_with_metadata(
             let record = serde_json::json!({"detail":detail,"status":if finding.fixed || handling.starts_with("fixed:") {"fixed"} else {"surviving"},"handling":handling});
             ledger.push_str(&format!("\nSaved evidence {index}:\n{record}\n"));
         }
-    } else {
-        for (index, handling) in dispositions.values().enumerate() {
-            let record = serde_json::json!({"detail":{"title":"Retained risk"},"status":if handling.starts_with("fixed:") {"fixed"} else {"surviving"},"handling":handling});
-            ledger.push_str(&format!("\nSaved evidence {index}:\n{record}\n"));
-        }
     }
-    let body = body.concat();
-    let answer = if body.is_empty() {
+    let answer = if text.is_empty() {
         "No revised plan text was supplied.\n".into()
     } else {
-        squad_core::export::result::literal_answer(&body)
+        squad_core::export::result::literal_answer(text)
     };
     let mut frozen = String::new();
     if let Some(inputs) = &meta.frozen_inputs {
@@ -669,22 +656,14 @@ pub fn patch_document_with_metadata(
             }
         }
         for (index, finding) in chain.findings.iter().enumerate() {
-            let detail = serde_json::from_str::<serde_json::Value>(&finding.detail).ok();
-            let evidence = detail
-                .as_ref()
-                .and_then(|detail| detail["occurrences"].as_array());
-            if let Some(evidence) = evidence {
-                for (occurrence, entry) in evidence.iter().enumerate() {
-                    if let Some(text) = entry["evidence"].as_str() {
-                        frozen.push_str(&format!(
-                            "Finding {} recorded observation {}\n\n",
-                            index + 1,
-                            occurrence + 1
-                        ));
-                        frozen.push_str(&squad_core::export::result::literal_answer(text));
-                    }
-                }
-            }
+            let detail = serde_json::from_str::<serde_json::Value>(&finding.detail)
+                .unwrap_or_else(|_| serde_json::Value::String(finding.detail.clone()));
+            let evidence = squad_core::export::frozen_finding_details(&detail);
+            let handling = squad_core::export::result::literal_answer(&finding.handling);
+            frozen.push_str(&format!(
+                "### Finding {}\n\n{evidence}\n{handling}",
+                index + 1
+            ));
         }
     }
     format!(

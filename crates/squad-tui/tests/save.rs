@@ -874,7 +874,9 @@ fn patch_document_discloses_unknown_provenance_without_rewriting_authored_text()
         )
     );
     let empty = squad_tui::plan_chain::patch_document("[F1] fixed: Retain the risk.", None);
-    assert!(empty.contains("No revised plan text was supplied."));
+    assert!(empty.contains("[F1] fixed: Retain the risk."));
+    assert!(!empty.contains("## Risks addressed"));
+    assert!(!empty.contains("Retained risk"));
     assert!(
         !empty.contains("above"),
         "a Patch document has no task-risk section above: {empty}"

@@ -1575,6 +1575,7 @@ impl Composed {
                     .any(|pending| match pending {
                         PendingPreflight::Contest(p) => p.contest_id == id,
                         PendingPreflight::Debate(p) => p.debate_id == id,
+                        PendingPreflight::Question(p) => p.run_id == id,
                     })
             });
             if !awaiting_preflight
