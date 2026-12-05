@@ -885,7 +885,7 @@ fn committed_failure(error: &ErrorPayload) -> String {
 }
 
 /// Extract the retained artifact from the plan copy error emitted by plan.rs.
-pub fn retained_plan_artifact(code: ErrorCode, message: &str) -> Option<String> {
+fn retained_plan_artifact(code: ErrorCode, message: &str) -> Option<String> {
     if code != ErrorCode::DATA_DIR_NOT_WRITABLE {
         return None;
     }
