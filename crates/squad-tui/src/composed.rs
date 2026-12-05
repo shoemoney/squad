@@ -1337,6 +1337,18 @@ impl Composed {
                         lines.push(summary);
                     }
                 }
+                if let Some(tournament) = session.tournaments.get(id)
+                    && !tournament.placements.is_empty()
+                {
+                    lines.push("Final placements".into());
+                    lines.extend(
+                        tournament
+                            .placements
+                            .iter()
+                            .enumerate()
+                            .map(|(index, nick)| format!("{}. @{nick}", index + 1)),
+                    );
+                }
                 if self.completion_footer
                     && widgets::contest_status::outcome(state)
                         == widgets::contest_status::RunOutcome::Complete

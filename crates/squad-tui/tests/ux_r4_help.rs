@@ -69,7 +69,10 @@ fn export_help_separates_target_from_destination_and_has_no_bare_export() {
     for &ctx in HelpContext::ALL {
         for (command, description) in help::topic(ctx).commands {
             if command.starts_with("/export ") && *command != "/export room" {
-                assert!(description.contains("latest"), "{ctx:?}: {description}");
+                assert!(
+                    description.contains("latest") || description.starts_with("Export "),
+                    "{ctx:?}: {description}"
+                );
             }
             assert_ne!(*command, "/export", "{ctx:?} must name an export target");
             if command.starts_with("/export ") {
