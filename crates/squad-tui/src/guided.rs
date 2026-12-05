@@ -652,18 +652,33 @@ fn read_material(path: &Path) -> Result<String, squad_protocol::Text> {
 fn read_material_inner(path: &Path) -> Result<String, &'static str> {
     use std::io::Read;
     if !std::fs::metadata(path)
-        .map_err(|_| "Cannot inspect that file.")?
+        .map_err(|error| match error.kind() {
+            std::io::ErrorKind::NotFound => "The plan file does not exist.",
+            std::io::ErrorKind::PermissionDenied => {
+                "File permissions prevent inspecting the plan file."
+            }
+            _ => "The plan file could not be inspected.",
+        })?
         .is_file()
     {
-        return Err("Choose a regular plan file.");
+        return Err(
+            "Choose a regular plan file.\nRecommended: choose a readable regular UTF-8 plan file of at most 64 KiB.\nAlternative: paste a shorter plan. Esc: cancel; keep the draft.",
+        );
     }
-    let file = std::fs::File::open(path).map_err(|_| "Cannot open that plan file.")?;
+    let file = std::fs::File::open(path).map_err(|_| "Cannot open that plan file.\nRecommended: choose a readable regular UTF-8 plan file of at most 64 KiB.\nAlternative: paste a shorter plan. Esc: cancel; keep the draft.")?;
     let mut text = String::new();
     file.take(65_537)
         .read_to_string(&mut text)
-        .map_err(|_| "Cannot read UTF-8 plan text.")?;
+        .map_err(|_| "Cannot read UTF-8 plan text.\nRecommended: choose a readable regular UTF-8 plan file of at most 64 KiB.\nAlternative: paste a shorter plan. Esc: cancel; keep the draft.")?;
     if text.len() > 65_536 {
-        return Err("Plan file exceeds 64 KiB; paste a shorter plan.");
+        return Err(
+            "Plan file exceeds 64 KiB; paste a shorter plan.\nRecommended: choose a readable regular UTF-8 plan file of at most 64 KiB.\nAlternative: paste a shorter plan. Esc: cancel; keep the draft.",
+        );
+    }
+    if text.trim().is_empty() {
+        return Err(
+            "The plan file is empty.\nRecommended: choose a readable regular UTF-8 plan file of at most 64 KiB.\nAlternative: paste a shorter plan. Esc: cancel; keep the draft.",
+        );
     }
     Ok(text)
 }
@@ -1115,6 +1130,20 @@ mod advertised_controls {
                         "inert editor hint on {screen:?}: {key:?}"
                     );
                 }
+            }
+        }
+    }
+}
+
+#[cfg(test)]
+mod public_material_tests {
+    #[test]
+    fn plan_file_failures_offer_local_repair_paste_and_exit() {
+        let root = tempfile::tempdir().unwrap();
+        let path = root.path().join("plan.md");
+        for contents in [None, Some(vec![255]), Some(vec![b'x'; 65537]), Some(vec![])] {
+            if let Some(bytes) = contents {
+                std::fs::write(&path, bytes).unwrap();
             }
             let error = super::read_material(&path).unwrap_err();
             assert!(error.public_cause().is_some());
