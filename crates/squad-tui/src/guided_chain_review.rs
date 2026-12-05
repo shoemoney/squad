@@ -385,8 +385,22 @@ pub fn render(
                 "Tournament: full ceiling unavailable · Back to request a fresh quote".into()
             }),
         );
-        lines.insert(1, Line::raw(view.breakdown()));
-        if plan.settings["defaultField"].is_object() {
+        let breakdown = view.breakdown();
+        let field = plan.settings["defaultField"].is_object();
+        let breakdown = if field {
+            // The separate field controls show the default and available
+            // member counts. Keep the call breakdown and fallback allowance.
+            breakdown
+                .split_once(" · default:")
+                .map_or(breakdown.as_str(), |(calls, _)| calls)
+                .replace("Participants judging", "Peer voting")
+                .replace("honorary judge only if needed", "judge fallback")
+                .replace("reserved attempts", "reserved calls")
+        } else {
+            breakdown
+        };
+        lines.insert(1, Line::raw(breakdown));
+        if field {
             let members = plan
                 .participants
                 .iter()
@@ -501,11 +515,14 @@ pub fn render(
         .iter()
         .any(|stage| stage.context_warning.is_some())
     {
-        lines.push(Line::raw("Future maximum inputs may need a summary or different model; actual source is checked before each stage. F1: details."));
+        lines.push(Line::raw(
+            "Later source may need a summary or a different model. F1: details.",
+        ));
+    } else {
+        lines.push(Line::raw(
+            "F1: assumptions and projections; each later stage is quoted again.",
+        ));
     }
-    lines.push(Line::raw(
-        "F1: assumptions and projections; each later stage is quoted again.",
-    ));
     if review.changing.is_some() {
         lines.insert(
             0,

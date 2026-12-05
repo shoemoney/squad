@@ -455,7 +455,7 @@ squad-tui/src/fx/trace.rs|6d33a8102b5ff8c1|1
 squad-tui/src/fx/tune.rs|d98a4012efbb25a3|1
 squad-tui/src/fx/verdict.rs|aa1d08fb0f5e191f|1
 squad-tui/src/guided.rs|b28892e0dbf48dba|1
-squad-tui/src/guided_chain_review.rs|d8e63b9721a8a42d|1
+squad-tui/src/guided_chain_review.rs|bbc40a0adffa00bb|1
 squad-tui/src/help/bindings.rs|4bf7406dbe4e877e|1
 squad-tui/src/help/content/errors.rs|b026658b1f9b3943|1
 squad-tui/src/help/content/guided.rs|cc37ac7646225469|1
@@ -485,7 +485,7 @@ squad-tui/src/plain.rs|ca58a4a70512b92d|1
 squad-tui/src/plan_chain.rs|5ebedd363ce85a05|1
 squad-tui/src/quotes.rs|ed1e17a67e7e127f|1
 squad-tui/src/readiness_admission.rs|e6807ee3be55505f|1
-squad-tui/src/recovery.rs|873d777aaa5f2714|1
+squad-tui/src/recovery.rs|52f6323a55232e08|1
 squad-tui/src/recovery/debate.rs|e7977d78775416d0|1
 squad-tui/src/recovery/enter_policy.rs|a1f6bfda522aba9d|1
 squad-tui/src/recovery/ordinary.rs|96f7be2508ae1b42|1

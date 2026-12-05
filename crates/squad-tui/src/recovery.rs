@@ -794,7 +794,7 @@ fn presentation_menu(app: &App, recovery: &RecoveryDecision) -> crate::widgets::
     let selected = selected_option(recovery);
     let forward = recovery.options.get(selected).is_some_and(|option| {
         option.action == RecoveryAction::Submit
-            && repair_enter_decision(app, option) == EnterPolicy::Navigate
+            && repair_enter_decision(app, option) != EnterPolicy::Back
     });
     let mut menu = recovery_menu(recovery);
     menu.folded_primary = Some(menu.selected);
