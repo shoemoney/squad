@@ -160,3 +160,4 @@ Fourth wave: `fix-check-spend-2.md` (second read of spend admission, 6411ce4b2),
 | fix-check-core-unit-16.md | core f7a7059bc | New: idless in-band SSE error classified definite, allows paid resend |
 | fix-check-saved-documents-4.md | saved docs 67dadb729 | 4 new: raw provider diagnostics, dropped user input, table pipes, Cancel as write failure |
 | fix-check-tournament-5.md | tournament 115310b43 | All 5 serious split-review items closed; new: Esc discards entrant edits (High), peer prose as judge, checkpoint paging gaps |
+| fix-check-never-guess-9.md | never-guess 0c5f8899b | Review-8 High closed; 1 medium (setup no default at 80x6), 1 low; rows 30-34 need fresh full CLI run |
