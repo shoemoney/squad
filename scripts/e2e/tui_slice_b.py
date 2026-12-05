@@ -351,7 +351,14 @@ def retry(r):
             break
         r.send('Up', label='find-failed-reply')
     visible(r, retry_hint)
+    with db(r) as conn:
+        starts = conn.execute('SELECT count(*) FROM admission_starts WHERE sent_at IS NOT NULL').fetchone()
     r.send('t', label='retry-failed-reply')
+    r.wait('cost.confirmation')
+    visible(r, lambda t: 'Upper bound: $' in t and 'Y approves this exact quote' in t)
+    with db(r) as conn:
+        assert conn.execute('SELECT count(*) FROM admission_starts WHERE sent_at IS NOT NULL').fetchone() == starts
+    r.send('Y', label='approve-reviewed-retry')
     durable(r, 'message.final', 2)
     with db(r) as conn:
         assert conn.execute('SELECT count(*) FROM superseded').fetchone()[0] > 0
@@ -399,6 +406,9 @@ def details(r):
     chat(r)
     r.command('@all $tournament Design a synthetic bounded queue')
     r.settled(); r.send('Escape', label='leave-result-menu')
+    if r.state().get('id') == 'wizard.start':
+        r.send('c', label='open-room-for-status-details')
+        r.wait('room.ready')
     origin = r.state()['id']
     # Terminal-background warnings are optional. Create a deterministic notice
     # through a real harmless control before opening its status details.

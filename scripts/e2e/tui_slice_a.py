@@ -477,7 +477,7 @@ def credits(r):
             r.launch()
         finally:
             r.wait = wait
-        visible(r, lambda t: 'credits' in t.lower() and 'retry' in t.lower(), 'credits-recovery', 30)
+        visible(r, lambda t: 'needs credits' in t.lower() and 'New check; paid checks require approval' in t, 'credits-recovery', 30)
         for key in ('Enter', 'Escape', 'q'):
             r.send('a', label='credits-link')
             visible(r, lambda t: 'https://openrouter.ai/credits' in t, 'credits-link-visible')
@@ -486,7 +486,7 @@ def credits(r):
                     and 'q: Back to recovery options' in t, 'credits-help-visible')
             r.send('Escape', label='credits-help-close')
             r.send(key, label='credits-back-' + key)
-            visible(r, lambda t: 'https://openrouter.ai/credits' not in t and 'retry' in t.lower(), 'credits-recovery-restored')
+            visible(r, lambda t: 'https://openrouter.ai/credits' not in t and 'New check; paid checks require approval' in t, 'credits-recovery-restored')
         r.send('a', label='credits-before-quit')
         visible(r, lambda t: 'https://openrouter.ai/credits' in t, 'credits-before-exit')
         r.send('C-c', label='credits-quit')
