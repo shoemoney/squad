@@ -269,7 +269,7 @@ fn cheap_mid_and_premium_keep_the_chosen_paid_roster_stage_by_stage_above_or_bel
     ] {
         for covers_full_path in [false, true] {
             let mut app = app();
-            app.confirmation_limit_usd = 4.0;
+            app.confirmation_limit_usd = 3.0;
             app.guided_chain_price_class = Some(class);
             app.session.snapshot.context.roster =
                 ["a", "b", "c"].map(|nick| nick.parse().unwrap()).into();
@@ -293,6 +293,9 @@ fn cheap_mid_and_premium_keep_the_chosen_paid_roster_stage_by_stage_above_or_bel
             plan.estimate.remaining_usd = remaining;
             plan.settings["guidedChain"]["remainingUsd"] = remaining.into();
             plan.settings["guidedChain"]["affordable"] = covers_full_path.into();
+            plan.settings["worstCaseUsd"] = 3.5246.into();
+            assert!(plan.estimate.estimated_usd < app.confirmation_limit_usd);
+            assert!(plan.settings["worstCaseUsd"].as_f64().unwrap() > app.confirmation_limit_usd);
             let frozen_estimate = plan.estimate.clone();
             let frozen_projection = plan.settings["guidedChain"].clone();
             app.acknowledge(RequestResult::PendingConfirmation {
@@ -320,15 +323,14 @@ fn cheap_mid_and_premium_keep_the_chosen_paid_roster_stage_by_stage_above_or_bel
                     .collect::<Vec<_>>()
                     .join("\n");
                 assert!(
-                    screen.lines().any(|line| line.contains("> 3/t")),
-                    "Run stage by stage must be preselected when the stage ceiling is within the configured limit: {class:?}, full={covers_full_path}: {screen}"
+                    screen.lines().any(|line| line.contains("> 4/q")),
+                    "Back must be preselected above the configured stage ceiling: {class:?}, full={covers_full_path}: {screen}"
                 );
                 for choice in [
                     "1/f Free models · $0.00; keep the brief",
                     "2/c Choose cheaper paid models; keep the brief",
-                    "3/t/T",
-                    "Enter Use selected",
-                    "Esc/q Cancel",
+                    "4/q Cancel · keep the brief",
+                    "Enter Back",
                 ] {
                     assert!(
                         screen.contains(choice),
