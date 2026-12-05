@@ -260,11 +260,19 @@ pub fn render(
         let events: Vec<_> = snapshot
             .events
             .iter()
-            .filter(|e| matches!(&e.content,EnvelopePayload::ContestArtifact(a)if a.contest_id==id))
+            .filter_map(|event| match &event.content {
+                EnvelopePayload::ContestArtifact(artifact) if artifact.contest_id == id => {
+                    Some(serde_json::json!({
+                        "artifactKind": artifact.artifact_kind,
+                        "body": artifact.body.as_ref().unwrap_or(&artifact.data),
+                    }))
+                }
+                _ => None,
+            })
             .collect();
         return Ok(format!(
             "# TUNE\n\nIn progress or stopped; no final prompt is available.\n{ARCHIVE_HEADING}\n```json\n{}\n```\n",
-            serde_json::to_string_pretty(&events)
+            serde_json::to_string_pretty(&public_archive(events.into(), id))
                 .map_err(|_| super::ExportError::InvalidSnapshot)?
         ));
     };
@@ -272,11 +280,64 @@ pub fn render(
         .map_err(|_| super::ExportError::InvalidSnapshot)?;
     let mut out = report(&run);
     let _ = write!(out, "{ARCHIVE_HEADING}\n{ARCHIVE_DESCRIPTION}\n\n```json\n");
+    let mut reusable =
+        serde_json::to_value(&run).map_err(|_| super::ExportError::InvalidSnapshot)?;
+    if let Some(fields) = reusable.as_object_mut() {
+        fields.remove("jobs");
+        fields.remove("redaction");
+    }
+    let archive = public_archive(
+        serde_json::json!({"tuneArchive": reusable, "executions": archive.get("executions")}),
+        id,
+    );
     out.push_str(
-        &serde_json::to_string_pretty(archive).map_err(|_| super::ExportError::InvalidSnapshot)?,
+        &serde_json::to_string_pretty(&archive).map_err(|_| super::ExportError::InvalidSnapshot)?,
     );
     out.push_str("\n```\n");
     Ok(out)
+}
+
+/// Apply the diagnostic scrubber to JSON values so deeply nested score sheets
+/// remain reusable. Strip internal identities and configuration from every record.
+pub(super) fn public_archive(mut archive: serde_json::Value, id: ContestId) -> serde_json::Value {
+    fn project(value: &mut serde_json::Value, id: &str) {
+        use serde_json::Value;
+        match value {
+            Value::Object(fields) => {
+                fields.retain(|key, _| {
+                    let key = key.replace('_', "").to_ascii_lowercase();
+                    !matches!(
+                        key.as_str(),
+                        "contestid"
+                            | "settings"
+                            | "executor"
+                            | "executorbinding"
+                            | "executorsettings"
+                            | "binding"
+                            | "authorization"
+                            | "requestbody"
+                            | "apikey"
+                    ) && !key.contains(id)
+                });
+                for value in fields.values_mut() {
+                    project(value, id);
+                }
+            }
+            Value::Array(items) => {
+                for item in items {
+                    project(item, id);
+                }
+            }
+            Value::String(text) if text.contains(id) => {
+                *text = text.replace(id, "[retained contest]");
+            }
+            _ => {}
+        }
+    }
+
+    squad_protocol::public_failure::sanitize_value(&mut archive);
+    project(&mut archive, &id.to_string());
+    archive
 }
 
 /// Explain an existing terminal code; this formatter does not assign terminal state.
@@ -291,6 +352,57 @@ pub fn failure_result_line(terminal_code: &str) -> String {
 #[cfg(test)]
 mod human_result_tests {
     use super::*;
+
+    #[test]
+    fn archive_projection_keeps_score_sheets_and_artifacts_private() {
+        let id = ContestId::new();
+        let private = serde_json::json!({
+            "contestId": id,
+            "settings": {"raw": "private settings"},
+            "executor": {"model": "private model"},
+            "executorSettings": {"prompt": "private prompt"},
+            "note": format!("Run {id}"),
+        });
+        let completed = serde_json::json!({
+            "tuneArchive": {
+                "setup": private,
+                "sheets": [{"sheet": {"cases": [{"outputs": [{"scores": [{"score": 4}]}]}]}}]
+            }
+        });
+        let incomplete = serde_json::json!([{"artifactKind": "tune.setup", "body": private}]);
+        let scrub = |archive, description| {
+            let body = format!("# Tune\n{ARCHIVE_HEADING}{description}\n```json\n{archive}\n```\n");
+            let markdown = super::super::scrub_report(
+                &body,
+                &ExportScope::Tune,
+                Some(id),
+                &Default::default(),
+            );
+            let (_, json) = markdown.split_once("\n```json\n").unwrap();
+            let (json, _) = json.split_once("\n```\n").unwrap();
+            serde_json::from_str::<serde_json::Value>(json).unwrap()
+        };
+        let completed = scrub(completed, format!("\n{ARCHIVE_DESCRIPTION}\n"));
+        let incomplete = scrub(incomplete, String::new());
+        assert_eq!(
+            completed["tuneArchive"]["sheets"][0]["sheet"]["cases"][0]["outputs"][0]["scores"][0]["score"],
+            4
+        );
+        assert_eq!(incomplete[0]["artifactKind"], "tune.setup");
+        for public in [completed, incomplete] {
+            let json = public.to_string();
+            assert!(json.contains("[retained contest]"));
+            for forbidden in [
+                "contestId",
+                "settings",
+                "executor",
+                "private",
+                &id.to_string(),
+            ] {
+                assert!(!json.contains(forbidden), "{json}");
+            }
+        }
+    }
 
     #[test]
     fn failure_explains_the_stop_without_claiming_verified_scores() {

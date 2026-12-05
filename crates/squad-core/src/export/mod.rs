@@ -148,9 +148,19 @@ pub(crate) fn export_with_checkpoint_scrubber(
 ) -> Result<String, ExportError> {
     check_scope(&scope, id)?;
     let snapshot = source.snapshot()?;
-    let (display, sources) = id
+    let (display, mut sources) = id
         .map(|id| owned::protect(&snapshot, id))
         .unwrap_or_else(|| (snapshot.clone(), Vec::new()));
+    if scope == ExportScope::Tune
+        && let Some(id) = id
+    {
+        let id = id.to_string();
+        for source in &mut sources {
+            if source.text.contains(&id) {
+                source.text = source.text.replace(&id, "[retained contest]");
+            }
+        }
+    }
     let mut body = render(&display, scope.clone(), id)?;
     for event in &snapshot.events {
         if let EnvelopePayload::UserMessage(message) = &event.content
@@ -169,7 +179,7 @@ pub(crate) fn export_with_checkpoint_scrubber(
         }
     }
     let kind = scope_kind(&scope);
-    let body = scrub_report(&body, &scope, &snapshot);
+    let body = scrub_report(&body, &scope, id, &snapshot);
     let protected_document = result::render_export_with_sources(&body, kind, &sources);
     let mut output = owned::restore(&protected_document, &sources);
     if let Some(session_id) = &snapshot.session_id {
@@ -924,26 +934,34 @@ fn render_document(
             );
         }
     }
-    Ok(scrub_report(&rendered, &scope, &public))
+    Ok(scrub_report(&rendered, &scope, id, &public))
 }
 
-fn scrub_report(body: &str, scope: &ExportScope, snapshot: &ExportSnapshot) -> String {
+fn scrub_report(
+    body: &str,
+    scope: &ExportScope,
+    id: Option<ContestId>,
+    snapshot: &ExportSnapshot,
+) -> String {
     let causes = failure_causes(snapshot);
     let scrub = |text| squad_protocol::public_failure::shareable_report_with_causes(text, &causes);
     // The Tune archive is generated from the sanitized event projection. Its
     // nested score sheets can exceed the legacy diagnostic scanner's depth
-    // limit. Keep the JSON fence intact while scrubbing the surrounding text.
+    // limit. Scrub the JSON structurally and the surrounding text as a report.
     if scope == &ExportScope::Tune
+        && let Some(id) = id
         && let Some((before, section)) = body.rsplit_once(tune::ARCHIVE_HEADING)
         && let Some((intro, json)) = section.split_once("\n```json\n")
         && matches!(intro.trim(), "" | tune::ARCHIVE_DESCRIPTION)
         && let Some((archive, after)) = json.split_once("\n```\n")
+        && let Ok(archive) = serde_json::from_str(archive)
+        && let Ok(archive) = serde_json::to_string_pretty(&tune::public_archive(archive, id))
     {
         return format!(
             "{}{}{intro}\n```json\n{}\n```\n{}",
             scrub(before),
             tune::ARCHIVE_HEADING,
-            squad_protocol::config::redact_credentials(archive),
+            archive,
             scrub(after)
         );
     }
