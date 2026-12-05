@@ -66,7 +66,7 @@ squad-cli/src/mcp/tasks.rs|b6ba23ae865bf789|1
 squad-cli/src/mcp/types.rs|6b49f41e4ae36348|1
 squad-cli/src/models.rs|74f0d7ba56bd4d0d|1
 squad-cli/src/onboarding.rs|fefb60c9028be647|1
-squad-cli/src/output.rs|89b02cf8a8dd0c5c|1
+squad-cli/src/output.rs|8b32744ac480f41a|1
 squad-cli/src/paths.rs|2c9ab2bb3c536234|1
 squad-cli/src/plan.rs|b3bc84c07e822324|1
 squad-cli/src/presentation.rs|83fce995da4a4c11|1
