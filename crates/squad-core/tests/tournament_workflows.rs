@@ -643,8 +643,7 @@ async fn tournament_confirm_cancel_and_busy_entrant_queue_are_durable() {
 async fn six_entrant_tournament_has_k_minus_one_rounds_and_only_one_preceding_result() {
     let f = Fixture::new().await;
     let room = f.open(OpenMode::Interactive).await;
-    room.submit(request(&f.config, "@all $tournament Design a bridge"))
-        .await;
+    confirm_tournament_review(&f, &room, "@all $tournament Design a bridge").await;
     f.wait(|| f.terminal("COMPLETE")).await;
     assert_eq!(f.count("tournament.entry"), 20);
     assert_eq!(f.count("tournament.ranking"), 5);
@@ -1687,10 +1686,7 @@ async fn ballots_receive_complete_long_entries_and_end_with_strict_json_instruct
         .mount(&f.fake.server)
         .await;
     let room = f.open(OpenMode::Interactive).await;
-    assert!(matches!(
-        room.submit(request(&f.config, PEER_COMMAND)).await,
-        RequestResult::Accepted { .. }
-    ));
+    confirm_tournament_review(&f, &room, PEER_COMMAND).await;
     f.wait(|| f.terminal("COMPLETE")).await;
     let mut ballots = 0;
     for body in f.fake.captured_bodies().await {

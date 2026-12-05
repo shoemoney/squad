@@ -97,14 +97,12 @@ async fn run_rejection(
         .mount(&f.fake.server)
         .await;
     let room = f.open(OpenMode::Interactive).await;
-    assert!(matches!(
-        room.submit(request(
-            &f.config,
-            "@all $tournament Original question must survive unchanged"
-        ))
-        .await,
-        RequestResult::Accepted { .. }
-    ));
+    confirm_tournament_review(
+        &f,
+        &room,
+        "@all $tournament Original question must survive unchanged",
+    )
+    .await;
     f.wait(|| f.terminal("COMPLETE")).await;
     f.assert_ledger();
     assert_eq!(f.count("tournament.setup"), 1);

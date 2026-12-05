@@ -71,6 +71,27 @@ async fn tournament_with_prices(priced: bool) -> (Fixture, Router, Vec<(Work, Ex
             None,
         )
         .unwrap();
+    let out = match out.result {
+        RequestResult::PendingConfirmation {
+            preflight: PendingPreflight::Contest(plan),
+            ..
+        } if priced => {
+            assert_eq!(plan.kind, ContestKind::Tournament);
+            assert_eq!(f.counts().1, 0);
+            assert!(f.fake.captured_bodies().await.is_empty());
+            router
+                .process(
+                    Request::ContestConfirm {
+                        request_id: EventId::new(),
+                        contest_id: plan.contest_id,
+                        plan_id: plan.plan_id,
+                    },
+                    None,
+                )
+                .unwrap()
+        }
+        _ => out,
+    };
     assert!(
         matches!(out.result, RequestResult::Accepted { .. }),
         "{:?}",
