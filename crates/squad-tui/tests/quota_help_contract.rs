@@ -62,7 +62,7 @@ fn quota_help_filters_and_closes_without_changing_the_paused_decision() {
     assert_eq!(help.display_context(), HelpContext::FreeQuota);
     let visible = frame(&mut a);
     for action in [
-        "When idle: exit now",
+        "When idle: exit until reset",
         "Review paid switching",
         "exact displayed paid quote",
         "Esc never quits",
@@ -121,16 +121,10 @@ fn quota_help_never_submits_and_paid_review_still_needs_a_quote() {
     key(&mut a, KeyCode::F(1));
     assert!(a.help.is_none());
     key(&mut a, KeyCode::Char('p'));
-    assert!(matches!(
-        a.pending,
-        Some(Request::FreeQuotaPaid { quote_id: None, .. })
-    ));
+    assert!(a.pending.is_none());
     key(&mut a, KeyCode::F(1));
     key(&mut a, KeyCode::Esc);
-    assert!(matches!(
-        a.pending,
-        Some(Request::FreeQuotaPaid { quote_id: None, .. })
-    ));
+    assert!(a.pending.is_none());
     assert!(!a.quit);
 }
 #[test]
@@ -287,7 +281,10 @@ fn quota_paused_native_contest_quits_without_cancelling_queued_resume() {
 #[test]
 fn quota_quote_is_read_only_while_real_running_work_and_paid_approval_cancel_first() {
     let mut review = paused_native_contest();
-    key(&mut review, KeyCode::Char('p'));
+    review.queue(Request::FreeQuotaPaid {
+        request_id: EventId::new(),
+        quote_id: None,
+    });
     assert!(review.awaiting_ack);
     review.handle(
         Event::Key(KeyEvent::new(KeyCode::Char('c'), KeyModifiers::CONTROL)),

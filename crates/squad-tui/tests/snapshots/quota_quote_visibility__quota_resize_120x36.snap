@@ -3,7 +3,7 @@ source: crates/squad-tui/tests/quota_quote_visibility.rs
 expression: visible
 ---
 ╭ Paid quote paused ───────────────────────────────────────────────────────────────────────────────────────────────────╮
-│ Window too small: needs 120×54; has 120×36.                                                                          │
+│ Window too small: needs 120×53; has 120×36.                                                                          │
 │ Resize to read the complete quote. Paid approval is disabled.                                                        │
 │                                                                                                                      │
 │                                                                                                                      │
@@ -34,7 +34,7 @@ expression: visible
 │                                                                                                                      │
 │                                                                                                                      │
 │ > Enter/q: Exit (recommended)                                                                                        │
-│ [p] Review paid switching                                                                                            │
 │ [Esc] Stay here                                                                                                      │
 │ [F1/?] Help · Ctrl+C quit                                                                                            │
+│                                                                                                                      │
 ╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯

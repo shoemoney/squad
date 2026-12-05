@@ -10,8 +10,11 @@ ROOT=HERE.parents[2]
 
 def cost_key(text):
     """Dispatch only a control already rendered by the cost dialog."""
-    if 'Whole guided path' in text and 'Enter Use selected' in text:
-        return 'Enter'
+    if 'Whole guided path' in text:
+        if 'full path at most $' in text and '3/t/T Run the paid tournament' in text:
+            return '3'
+        if 'Enter Use selected' in text:
+            return 'Enter'
     if 'Y Confirm' in text or 'Y Run' in text:
         return 'y'
     return None

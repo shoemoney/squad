@@ -616,10 +616,10 @@ pub fn handle(app: &mut App, event: &Event) -> bool {
         // Esc never exits Squad, abandons a quote, or approves paid work.
         bindings::ESCAPE => {}
         bindings::FREE_QUOTA_REVIEW => {
-            app.queue(Request::FreeQuotaPaid {
-                request_id: EventId::new(),
-                quote_id: None,
-            });
+            app.notice = Some(
+                "Paid review is available for eligible held contests after the automatic retry limit."
+                    .into(),
+            );
         }
         bindings::FREE_QUOTA_APPROVE => {
             let quote = pause_quote(app).and_then(|(quote_id, text)| {
@@ -702,7 +702,7 @@ fn quote_width(app: &App, text: &str, width: u16) -> u16 {
 }
 fn render_quote_too_small(app: &App, frame: &mut Frame<'_>, needed: ratatui::layout::Size) {
     Clear.render(frame.area(), frame.buffer_mut());
-    Paragraph::new(format!("Window too small: needs {}×{}; has {}×{}.\nResize to read the complete paid quote. Paid approval is disabled.\nStay and wait for free allowance (recommended).\nEnter/Esc Stay · q/Ctrl+C quit/cancel · F1 Help",needed.width,needed.height,frame.area().width,frame.area().height))
+    Paragraph::new(format!("Window too small: needs {}×{}; has {}×{}.\nResize to read the complete paid quote. Paid approval is disabled.\nStay and wait for free allowance (recommended).\nEnter Stay · Esc Back · q/Ctrl+C Quit · F1 Help",needed.width,needed.height,frame.area().width,frame.area().height))
       .block(app.theme.panel_focused("Paid quote paused")).wrap(Wrap{trim:false}).render(frame.area(),frame.buffer_mut());
 }
 
@@ -870,7 +870,7 @@ fn content(app: &App, reset: DateTime, quote: Option<&str>) -> String {
         .or(app.transient.as_deref())
         .unwrap_or("");
     format!(
-        "{quote}{notice}\n\n{}\n\n{choices}\n[p] Review paid switching{approval}\n[Esc] Stay here; keep session and quote\n[F1 / ?] Quota help",
+        "{quote}{notice}\n\n{}\n\n{choices}{approval}\n[Esc] Stay here; keep session and quote\n[F1 / ?] Quota help",
         squad_protocol::free_quota::line(reset)
     )
 }
@@ -960,9 +960,9 @@ fn render_pause(app: &mut App, frame: &mut Frame<'_>) -> bool {
             frame.buffer_mut(),
         );
         let actions = if running(app) {
-            "> Enter/q: Cancel work (recommended)\n[p] Review paid switching\n[Esc] Stay here\n[F1/?] Help · Ctrl+C cancel"
+            "> Enter/q: Cancel work (recommended)\n[Esc] Stay here\n[F1/?] Help · Ctrl+C cancel"
         } else {
-            "> Enter/q: Exit (recommended)\n[p] Review paid switching\n[Esc] Stay here\n[F1/?] Help · Ctrl+C quit"
+            "> Enter/q: Exit (recommended)\n[Esc] Stay here\n[F1/?] Help · Ctrl+C quit"
         };
         Paragraph::new(actions).render(
             Rect::new(

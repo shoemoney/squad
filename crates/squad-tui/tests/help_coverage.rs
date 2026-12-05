@@ -431,10 +431,13 @@ fn every_binding_drives_real_dispatch() {
                 Duration::ZERO,
             );
             match binding.key {
-                "p" => assert!(matches!(
-                    a.pending,
-                    Some(Request::FreeQuotaPaid { quote_id: None, .. })
-                )),
+                "p" => assert!(
+                    a.pending.is_none()
+                        && a.notice
+                            .as_deref()
+                            .unwrap()
+                            .contains("eligible held contests")
+                ),
                 "c" => assert!(matches!(
                     a.pending,
                     Some(Request::FreeQuotaPaid { quote_id: Some(id), .. }) if id == quoted

@@ -36,6 +36,7 @@ mod tune;
 
 pub const SCENARIOS: &[&str] = &[
     "quota-reset",
+    "quota-held",
     "wizard-free-rate-limit",
     "wizard-free-account-quota",
     "wizard-free-mixed-quota",
@@ -1001,7 +1002,8 @@ async fn serve(
     let path = headers.split_whitespace().nth(1).unwrap_or("");
     let body = &received[end + 4..];
     let mut claimed = None;
-    let mut reply = if path == "/fixture/quota" && scenario == "quota-reset" {
+    let mut reply = if path == "/fixture/quota" && matches!(scenario, "quota-reset" | "quota-held")
+    {
         ResponseTemplate::new(200).set_body_json(json!({
             "reset_ms": contracts.quota_reset_ms.load(std::sync::atomic::Ordering::SeqCst),
             "requests": traffic.0.lock().unwrap().clone(),
@@ -1040,7 +1042,7 @@ async fn serve(
             } else {
                 catalog_for(members)
             };
-            if scenario == "quota-reset" {
+            if matches!(scenario, "quota-reset" | "quota-held") {
                 let free = catalog["data"].as_array().unwrap().iter().map(|row| {
                     let mut row = row.clone();
                     row["id"] = json!(format!("{}:free", row["id"].as_str().unwrap()));
@@ -1341,7 +1343,7 @@ async fn serve(
         claimed = slot;
         let rejected = model == "fixture/member0" && nth < fail_once_requests(scenario);
         match scenario {
-            "quota-reset"
+            "quota-reset" | "quota-held"
                 if v["messages"].as_array().is_some_and(|messages| {
                     messages.iter().any(|m| {
                         m["content"]
@@ -1357,14 +1359,31 @@ async fn serve(
                         .as_millis(),
                 )
                 .unwrap();
-                let reset = match contracts.quota_reset_ms.compare_exchange(
-                    0,
-                    now + 15_000,
-                    std::sync::atomic::Ordering::SeqCst,
-                    std::sync::atomic::Ordering::SeqCst,
-                ) {
-                    Ok(_) => now + 15_000,
-                    Err(reset) => reset,
+                let reset = if scenario == "quota-held" {
+                    // Two short resets allow the real automatic retries. The
+                    // third refusal leaves enough time to review the saved job.
+                    let refusals = traffic
+                        .0
+                        .lock()
+                        .unwrap()
+                        .iter()
+                        .filter(|(_, code)| *code == 429)
+                        .count();
+                    let reset = now + if refusals < 2 { 2_000 } else { 120_000 };
+                    contracts
+                        .quota_reset_ms
+                        .store(reset, std::sync::atomic::Ordering::SeqCst);
+                    reset
+                } else {
+                    match contracts.quota_reset_ms.compare_exchange(
+                        0,
+                        now + 15_000,
+                        std::sync::atomic::Ordering::SeqCst,
+                        std::sync::atomic::Ordering::SeqCst,
+                    ) {
+                        Ok(_) => now + 15_000,
+                        Err(reset) => reset,
+                    }
                 };
                 if now < reset && model.ends_with(":free") {
                     // Recorded OpenRouter refusal: errors.json / FreeQuotaExhausted.
@@ -1483,6 +1502,7 @@ async fn serve(
                 | "wizard-free-account-quota"
                 | "wizard-free-mixed-quota"
                 | "quota-reset"
+                | "quota-held"
         )
     {
         reply.body = json!({"error":{"code":reply.status,"message":"Synthetic fixture failure"}})
