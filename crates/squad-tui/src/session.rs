@@ -4212,6 +4212,7 @@ impl Session {
                 && w.contest_id.is_some()
                 && let Some(error) = &w.error
             {
+                let public = crate::failure_view::clean(error, Some(event.base.id));
                 lines.push(format!(
                     "{} · attempt {} · code {:?}{}: {}",
                     w.target,
@@ -4221,7 +4222,7 @@ impl Session {
                         .provider_status
                         .map(|s| format!(" (HTTP {s})"))
                         .unwrap_or_default(),
-                    error.text
+                    public.text
                 ));
             }
         }
