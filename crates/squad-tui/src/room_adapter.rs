@@ -215,6 +215,9 @@ impl RoomPort for RoomHandle {
     ) -> RoomFuture<'_, Result<String, RoomError>> {
         Box::pin(async move { self.export(scope, id).await.map_err(error) })
     }
+    fn document_session_id(&self) -> RoomFuture<'_, Option<String>> {
+        Box::pin(async { RoomHandle::document_session_id(self).await.ok().flatten() })
+    }
     fn saved_room_document(&self) -> RoomFuture<'_, Result<String, RoomError>> {
         Box::pin(async move { self.saved_room_document().await.map_err(error) })
     }
@@ -696,6 +699,9 @@ impl RoomPort for SwitchableRoom {
         id: Option<ContestId>,
     ) -> RoomFuture<'_, Result<String, RoomError>> {
         self.inner.export(scope, id)
+    }
+    fn document_session_id(&self) -> RoomFuture<'_, Option<String>> {
+        self.inner.document_session_id()
     }
     fn saved_room_document(&self) -> RoomFuture<'_, Result<String, RoomError>> {
         self.inner.saved_room_document()

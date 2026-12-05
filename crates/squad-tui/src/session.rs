@@ -177,6 +177,14 @@ pub trait RoomPort: Send + Sync {
         scope: ExportScope,
         id: Option<ContestId>,
     ) -> RoomFuture<'_, Result<String, RoomError>>;
+    fn document_session_id(&self) -> RoomFuture<'_, Option<String>> {
+        Box::pin(async {
+            self.export(ExportScope::Room, None)
+                .await
+                .ok()
+                .and_then(|full| squad_core::export::result::managed_session(&full))
+        })
+    }
     fn saved_room_document(&self) -> RoomFuture<'_, Result<String, RoomError>> {
         self.export(ExportScope::Room, None)
     }

@@ -1588,8 +1588,11 @@ async fn rate_limited_champion_fails_over_and_guided_chain_saves_prd() {
     assert!(result.saved.as_ref().unwrap().path.is_file());
     let saved = std::fs::read_to_string(&result.saved.as_ref().unwrap().path).unwrap();
     assert!(
-        !saved.contains("00000000-0000-4000-8000-000000000009") && !saved.contains("Reference:"),
-        "the saved PRD omits session metadata and ends with its exact contest Reference"
+        !saved.contains("00000000-0000-4000-8000-000000000009")
+            && !saved
+                .lines()
+                .any(|line| line.starts_with("Reference: `squad -r ")),
+        "an unmanaged PRD must not publish a resume command for a display-only session ID"
     );
     room.shutdown().await.unwrap();
 }

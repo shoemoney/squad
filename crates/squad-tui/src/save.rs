@@ -514,11 +514,7 @@ async fn prepare_artifact(
     let mut meta = job.meta.clone();
     meta.partial = partial;
     // Native/text saves also obtain identity from the committed store export.
-    meta.session_id = room
-        .export(ExportScope::Room, None)
-        .await
-        .ok()
-        .and_then(|full| result::managed_session(&full));
+    meta.session_id = room.document_session_id().await;
     let mut prompt = job.prompt.clone();
     let exported = match &job.source {
         SaveSource::Export { scope, id } | SaveSource::Partial { scope, id } => {

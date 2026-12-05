@@ -1452,6 +1452,13 @@ impl RoomHandle {
         let _guard = self.gate.read().await;
         crate::export::saved_document(&self.store()?, ExportScope::Room, None).map_err(export_error)
     }
+    /// Identity used by the local document writer.
+    pub async fn document_session_id(&self) -> Result<Option<String>, RoomError> {
+        let _guard = self.gate.read().await;
+        Ok(self
+            .store()?
+            .call(|db| Ok(crate::export::managed_session_id(db)))?)
+    }
     /// Private document provenance; excluded from RoomState and wire events.
     pub async fn document_prices(
         &self,
