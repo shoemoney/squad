@@ -2304,32 +2304,41 @@ impl App {
     pub fn interrupt(&mut self) {
         self.guided_chain_review = None;
         self.retire_prd_stage_admissions();
-        if crate::free_quota::held(self).is_some()
+        let quota_held = crate::free_quota::held(self).is_some()
             || crate::free_quota::legacy_held(self)
-            || crate::free_quota::rearmed_waiting(self)
-            || (crate::free_quota::reset(self).is_some() && !crate::free_quota::running(self))
-        {
+            || crate::free_quota::rearmed_waiting(self);
+        let quota_wait = quota_held || crate::free_quota::reset(self).is_some();
+        let quota_running = quota_wait && crate::free_quota::running(self);
+        if quota_wait && !quota_running {
             // Waiting out an account quota keeps queued native work resumable.
             // A read-only quote is not paid approval or provider execution.
             self.help = None;
             self.request_quit();
             return;
         }
-        if self.now_what.quote_pending && !self.contest_running() && !self.reply_running() {
+        if self.now_what.quote_pending
+            && !quota_running
+            && !self.contest_running()
+            && !self.reply_running()
+        {
             // A read-only price request is not provider work to stop.
             self.request_quit();
             return;
         }
         if let Some(plan) = self
             .cost_review()
-            .filter(|plan| !self.awaiting_ack && self.review_can_cancel(plan))
+            .filter(|plan| !quota_running && !self.awaiting_ack && self.review_can_cancel(plan))
             .cloned()
         {
             self.preflight_cancel_pending = true;
             self.preflight_restore_pending =
                 !matches!(&plan, PendingPreflight::Debate(plan) if plan.judge_only);
             self.queue(actions::preflight(&plan, false));
-        } else if self.contest_running() || self.reply_running() || self.awaiting_ack {
+        } else if quota_running
+            || self.contest_running()
+            || self.reply_running()
+            || self.awaiting_ack
+        {
             // Let the settled cancellation and its recovery menu own the room.
             if self.theme_picker.is_some() {
                 self.theme_event(Event::Key(crossterm::event::KeyEvent::new(

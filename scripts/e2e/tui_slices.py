@@ -8,6 +8,10 @@ from pathlib import Path
 
 SLICES = ('a', 'b', 'c', 'd')
 
+def matches_journey(group, journey):
+    return group.startswith('slice-') and (journey == group or journey.startswith(group+'-'))
+
+
 def owns(slice_id, feature_id):
     if slice_id in ('a', 'b'):
         if not feature_id.startswith('tui-hint-'):

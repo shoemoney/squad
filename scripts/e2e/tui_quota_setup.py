@@ -56,7 +56,7 @@ def query(r, sql):
         return db.execute(sql).fetchall()
 
 
-def start_quota_contest(r, cap="200"):
+def start_quota_contest(r, cap="200", paid_reply=False):
     isolated(r)
     # Concrete free aliases with priced counterparts in the same catalog.
     r.env = {k:v for k,v in r.env.items() if not k.startswith('SQUAD_MODEL_')}
@@ -65,9 +65,14 @@ def start_quota_contest(r, cap="200"):
                  SQUAD_MODEL_MEMBER2='fixture/member2:free',
                  SQUAD_JUDGE_MODEL='fixture/judge:free', SQUAD_JUDGE_FALLBACKS='',
                  SQUAD_DAILY_MAX_USD=cap)
+    if paid_reply:
+        r.env['SQUAD_MODEL_MEMBER3'] = 'fixture/member3'
     r.launch()
     r.wait('wizard.start')
     r.send('c', label='chat')
+    if paid_reply:
+        r.command('@member3 Hold this paid fixture reply open')
+        visible(r, 'PAID_REPLY_STARTED')
     r.command('@member0 @member1 @member2 $decide Select service\n--\nBuild\nBuy')
 
 
@@ -302,6 +307,28 @@ def quota_paid_unknown(r):
     while time.monotonic() < deadline:
         assert provider(r)['requests'] == expected, 'Ambiguous paid request was resent'
         time.sleep(.1)
+
+
+def quota_held_active_cancel(r, key):
+    start_quota_contest(r, paid_reply=True)
+    visible(r, 'Free work saved and held', 'Cancel active work')
+    active = query(r, "SELECT work_id FROM work WHERE target='member3' AND status='running'")
+    assert len(active) == 1, active
+    before = provider(r)['requests']
+    assert sum(model == 'fixture/member3' for model, _ in before) == 1
+    assert sum(status == 429 for _, status in before) == 3
+    r.send(key, label='cancel-paid-reply-from-held-work')
+    r.wait(lambda _: active[0] in query(r, "SELECT work_id FROM work WHERE status='cancelled'"))
+    visible(r, 'Cost unknown', 'billable')
+    cancelled = query(r, "SELECT json_extract(payload,'$.workId'),json_extract(payload,'$.usage') "
+                         "FROM events WHERE kind='usage.record' AND json_extract(payload,'$.outcome')='cancelled'")
+    assert (active[0][0], None) in cancelled, cancelled
+    assert not (r.out/'exit-code').exists()
+    assert provider(r)['requests'] == before
+    assert not query(r, APPROVALS)
+    r.send('C-c', label='quit-after-cancellation')
+    exited(r)
+    assert provider(r)['requests'] == before
 
 
 def quota_active_cancel(r, key):

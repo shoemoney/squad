@@ -9,6 +9,27 @@ from unittest.mock import patch
 import tui_collect
 import tui_inventory
 import tui_manifest
+from tui_slices import matches_journey
+
+
+class SliceEvidenceTests(unittest.TestCase):
+    def test_split_journey_evidence_passes_full_mode_rows(self):
+        groups = {'q': 'quota-quit', 'ctrl-c': 'quota-interrupt',
+                  'enter': 'quota-navigation', 'esc': 'quota-navigation'}
+        registry = [dict(id=key, test='slice-d:'+group) for key, group in groups.items()]
+        variants = ['quota-quit-idle', 'quota-quit-held-active',
+                    'quota-interrupt-idle', 'quota-interrupt-held-active',
+                    'quota-navigation-temporary', 'quota-navigation-held']
+        journeys = []
+        for variant in variants:
+            name = 'slice-d:'+variant
+            ids = [feature['id'] for feature in registry if matches_journey(feature['test'], name)]
+            for size in ('80x24', '120x36'):
+                journeys.append(dict(journey=name+'-'+size, feature_ids=ids, status='PASS'))
+        for feature in tui_manifest.feature_results(registry, journeys):
+            self.assertEqual(feature['status'], 'PASS')
+            self.assertEqual(len(feature['journeys']), 4)
+        self.assertFalse(matches_journey('slice-d:quota-quit', 'slice-d:quota-quitter'))
 
 
 class FrozenEvidenceTests(unittest.TestCase):

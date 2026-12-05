@@ -433,7 +433,7 @@ def main():
     rows=[]; started=time.monotonic(); result_lock=threading.Lock()
     def execute(name, ids, fn, defect=None):
         if args.only and not any(name.startswith(prefix) for prefix in args.only):return
-        test_groups={f['test'] for f in feature_registry if f['test'].startswith('slice-') and name.startswith(f['test']+'-')}
+        test_groups=set()
         if name.startswith('pty:'):test_groups.add(name)
         for mode in MODES:
             if name in (mode+'-80x24',mode+'-120x36'):test_groups.add('mode:'+mode)
@@ -535,12 +535,12 @@ def main():
                 for future in futures:future.result()
         else:
             for name,ids,fn in contract_jobs:execute(name,ids,fn)
-    from tui_slices import registrations, legacy_jobs
+    from tui_slices import registrations, legacy_jobs, matches_journey
     slice_jobs=registrations(Path(__file__).parent)
     legacy=legacy_jobs(Path(__file__).parent,kit_case,binary,out,sizes)
     available={name for _,name,_,_ in slice_jobs}|{name for name,_,_,_ in legacy}
     required={f['test'] for f in feature_registry if f['test'].startswith('slice-')}
-    missing={group for group in required if not any(name==group or name.startswith(group+'-') for name in available)}
+    missing={group for group in required if not any(matches_journey(group,name) for name in available)}
     if missing:
         raise ValueError('Mapped journeys have no registered implementation: '+', '.join(sorted(missing)))
     with ThreadPoolExecutor(max_workers=args.workers) as pool:
@@ -549,11 +549,12 @@ def main():
             if args.fast and not options['fast']:continue
             for size in options['sizes']:
                 if narrow_fast and size!=(80,24):continue
-                ids=[f['id'] for f in feature_registry if f['test']==name]
+                ids=[f['id'] for f in feature_registry if matches_journey(f['test'],name)]
                 futures.append(pool.submit(execute,name+'-'+str(size[0])+'x'+str(size[1]),ids,
                     lambda n=name,z=size,f=fn,o=options:kit_case(n.replace(':','-'),z,o['scenario'],f,o['extra'],o['setup']),options['defect']))
         for name,ids,fn,defect in legacy:
             if args.fast:continue
+            ids=[*ids, *(f['id'] for f in feature_registry if matches_journey(f['test'],name))]
             futures.append(pool.submit(execute,name,ids,fn,defect))
         for future in futures:future.result()
     # Feature rows report missing executions as well as failures. No omitted row

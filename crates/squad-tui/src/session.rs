@@ -4155,6 +4155,27 @@ impl Session {
     pub(crate) fn provider_execution_in_flight(&self) -> bool {
         self.execution_active(false)
     }
+    pub(crate) fn cancelled_charge_notice(&self) -> Option<&'static str> {
+        if self.snapshot.daily_spend.unknown_calls == 0 {
+            return None;
+        }
+        let usage = self
+            .snapshot
+            .events
+            .iter()
+            .rev()
+            .find_map(|event| match &event.content {
+                EnvelopePayload::UsageRecord(usage) => Some(usage),
+                _ => None,
+            })?;
+        (usage.outcome == UsageOutcome::Cancelled
+            && usage
+                .provider_metadata
+                .get("resultUnknown")
+                .and_then(serde_json::Value::as_bool)
+                == Some(true))
+        .then_some("Work cancelled. Cost unknown: started calls may remain billable.")
+    }
     fn execution_active(&self, include_queued: bool) -> bool {
         self.work_started
             .keys()

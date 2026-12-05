@@ -1364,6 +1364,9 @@ impl App {
         {
             title.push(format!("Full log: {}", path.display()));
         }
+        if !good && let Some(charge) = self.session.cancelled_charge_notice() {
+            title.push(charge.into());
+        }
         if !good
             && let Some(state) = self
                 .session

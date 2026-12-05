@@ -803,12 +803,21 @@ pub fn render(app: &mut App, frame: &mut Frame<'_>) -> bool {
             " (recommended)"
         };
         let next = guidance.next();
+        let charge = app
+            .session
+            .cancelled_charge_notice()
+            .map_or(String::new(), |notice| format!("\n{notice}"));
+        let exit = if running(app) {
+            "[q] / Ctrl+C Cancel active work; keep this room open"
+        } else {
+            "[q] Quit · Ctrl+C keeps saved work"
+        };
         let text = format!(
             "{state} · {count} held job{plural}\n{jobs}\n{reset}\nHeld since {since}\n\
              Free retry limit reached (3 replacements or 25 hours).\n{next}\n{chain}\n{refusal}\n\
              > Enter: Stay; wait for free allowance{recommendation}; keep room and quote\n\
-             [q] Quit · Ctrl+C keeps saved work · [↑/↓] Select job\n{paid}\n\
-             {cancel} · [Esc] Back\n{scope}\n{confirmation}\n{quote}\n{notice}"
+             {exit} · [↑/↓] Select job\n{paid}\n\
+             {cancel} · [Esc] Back\n{scope}\n{confirmation}\n{quote}\n{notice}{charge}"
         );
         let quote_id = matched_quote.map(|(id, _, _)| id);
         let area = frame.area();
