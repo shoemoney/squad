@@ -1,7 +1,7 @@
 {
   "tui-hint-freequota-c": "slice-d:quota-navigation-held",
   "tui-hint-freequota-ctrl-c": ["slice-d:quota-interrupt-idle", "slice-d:quota-interrupt-active", "slice-d:quota-interrupt-held-active"],
-  "tui-hint-freequota-enter": ["slice-d:quota-navigation-held", "slice-d:quota-navigation-temporary", "slice-d:quota-enter-active"],
+  "tui-hint-freequota-enter": ["slice-d:quota-navigation-held", "slice-d:quota-navigation-temporary"],
   "tui-hint-freequota-esc": ["slice-d:quota-navigation-held", "slice-d:quota-navigation-temporary"],
   "tui-hint-freequota-f1": "slice-d:quota-navigation-held",
   "tui-hint-freequota-p": "slice-d:quota-navigation-held",

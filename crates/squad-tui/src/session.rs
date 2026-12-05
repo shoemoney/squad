@@ -198,7 +198,13 @@ pub trait RoomPort: Send + Sync {
     fn saved_room_document(&self) -> RoomFuture<'_, Result<String, RoomError>> {
         self.export(ExportScope::Room, None)
     }
+    fn has_active_work(&self) -> RoomFuture<'_, Result<bool, RoomError>> {
+        Box::pin(async { Ok(false) })
+    }
     fn shutdown(&self) -> RoomFuture<'_, Result<(), RoomError>>;
+    fn shutdown_interrupted(&self) -> RoomFuture<'_, Result<(), RoomError>> {
+        self.shutdown()
+    }
 }
 #[derive(Debug, Clone, Default)]
 pub struct ContestView {
@@ -3255,6 +3261,8 @@ pub struct FakeRoom {
     feed: broadcast::Sender<FeedItem>,
     stop: watch::Sender<bool>,
     stopped_nicks: Arc<Mutex<BTreeSet<Nick>>>,
+    #[cfg(test)]
+    pub(crate) work_without_feed: bool,
 }
 impl Default for FakeRoom {
     fn default() -> Self {
@@ -3294,6 +3302,8 @@ impl FakeRoom {
             feed,
             stop,
             stopped_nicks: Arc::default(),
+            #[cfg(test)]
+            work_without_feed: false,
         }
     }
     fn reject(message: &str) -> RequestResult {
@@ -3776,6 +3786,11 @@ fn demo_base(sender: Actor) -> EnvelopeBase {
     }
 }
 impl RoomPort for FakeRoom {
+    #[cfg(test)]
+    fn has_active_work(&self) -> RoomFuture<'_, Result<bool, RoomError>> {
+        Box::pin(async { Ok(self.work_without_feed && !*self.stop.borrow()) })
+    }
+
     fn submit(&self, request: Request) -> RoomFuture<'_, RequestResult> {
         Box::pin(async move {
             let mut accepted_events = Vec::new();

@@ -572,9 +572,14 @@ impl TerminalGuard {
                         }
                     };
                     request_exit_signal(number);
-                    // Give the normal signal path time to restore and exit. On
-                    // hangup this also leaves admitted work untouched for recovery.
-                    tokio::time::sleep(Duration::from_millis(500)).await;
+                    // The room loop gets time to record cancellation and close
+                    // the store. Startup alone has no admitted room work.
+                    let grace = if crate::event_loop::LOOP_OWNS_SIGNALS.load(Ordering::SeqCst) {
+                        Duration::from_secs(4)
+                    } else {
+                        Duration::from_millis(500)
+                    };
+                    tokio::time::sleep(grace).await;
                     // Restoration can itself block on terminal output. It must not
                     // hold up the independent process-exit deadline.
                     let _ = std::thread::spawn(move || {

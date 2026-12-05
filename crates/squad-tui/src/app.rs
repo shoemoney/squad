@@ -115,6 +115,7 @@ pub struct App {
     pub quit_confirmation: bool,
     quit_return_help: Option<crate::widgets::help::HelpState>,
     interrupt_pending: bool,
+    exit_stop: Option<EventId>,
     pub dirty: bool,
     pub redraw: bool,
     pub input_area: ratatui::layout::Rect,
@@ -472,6 +473,7 @@ impl App {
             quit_confirmation: false,
             quit_return_help: None,
             interrupt_pending: false,
+            exit_stop: None,
             dirty: true,
             redraw: false,
             input_area: Default::default(),
@@ -556,18 +558,7 @@ impl App {
         if self.quit {
             return;
         }
-        if matches!(
-            &request,
-            Request::Clear { .. }
-                | Request::UserMessage {
-                    parsed: ParsedInput::Slash {
-                        action: squad_protocol::parser::SlashAction::Clear,
-                        ..
-                    },
-                    ..
-                }
-        ) && self.cancel_before_room_exit()
-        {
+        if Self::replaces_room(&request) && self.cancel_before_room_exit() {
             return;
         }
         self.prepare_guided_chain_request(&mut request);
@@ -786,6 +777,10 @@ impl App {
         }
     }
     pub fn acknowledge(&mut self, result: RequestResult) {
+        if matches!(&result, RequestResult::Accepted { request_id, .. } | RequestResult::Rejected { request_id, .. } if self.exit_stop == Some(*request_id))
+        {
+            self.exit_stop = None;
+        }
         if let RequestResult::Internal(InternalResult::FollowupQuote {
             approval: Some(authority),
             ..
@@ -1153,7 +1148,7 @@ impl App {
             if cancelled_preflight {
                 self.request_quit();
             } else {
-                self.queue(actions::stop());
+                self.cancel_work_for_exit();
             }
         }
     }
@@ -2363,7 +2358,7 @@ impl App {
             self.request_quit();
         }
     }
-    fn cancel_work_for_exit(&mut self) {
+    pub(crate) fn cancel_work_for_exit(&mut self) {
         // Let the settled cancellation and its recovery menu own the room.
         if self.theme_picker.is_some() {
             self.theme_event(Event::Key(crossterm::event::KeyEvent::new(
@@ -2380,15 +2375,26 @@ impl App {
         self.transient = None;
         self.action_menu = false;
         self.stop_confirmation = None;
-        if self.awaiting_ack {
-            self.interrupt_pending = true;
-        } else {
-            self.queue(actions::stop());
+        if self.exit_stop.is_none() {
+            if self.awaiting_ack {
+                self.interrupt_pending = true;
+            } else {
+                let request_id = EventId::new();
+                self.queue(Request::Stop {
+                    request_id,
+                    target: None,
+                });
+                self.exit_stop = Some(request_id);
+            }
         }
         self.notice = Some(
-            "Cancelling work… Keep this room open for the result and recovery choices.".into(),
+            "Cancelling work… Started calls may remain billable. Keep this room open for the result.".into(),
         );
         self.dirty = true;
+    }
+
+    pub(crate) fn exit_cancellation_pending(&self) -> bool {
+        self.interrupt_pending || self.exit_stop.is_some()
     }
 
     /// All user-initiated room exits and replacements use this guard. Cancel
@@ -2403,6 +2409,29 @@ impl App {
         } else {
             false
         }
+    }
+
+    pub(crate) fn return_to_room_after_exit_refusal(&mut self) {
+        self.quit = false;
+        self.picker_requested = false;
+        self.switch_session = None;
+        self.session_switching
+            .store(false, std::sync::atomic::Ordering::Release);
+        self.dirty = true;
+    }
+
+    pub(crate) fn replaces_room(request: &Request) -> bool {
+        matches!(
+            request,
+            Request::Clear { .. }
+                | Request::UserMessage {
+                    parsed: ParsedInput::Slash {
+                        action: squad_protocol::parser::SlashAction::Clear,
+                        ..
+                    },
+                    ..
+                }
+        )
     }
 
     pub(crate) fn finish_room_exit(&mut self) -> bool {

@@ -860,9 +860,27 @@ pub fn render(app: &mut App, frame: &mut Frame<'_>) -> bool {
 /// A larger-window refusal never paints a partial monetary disclosure.
 fn pending_charge(app: &App) -> Option<&'static str> {
     app.session.cancelled_charge_notice().or_else(|| {
-        (app.session.snapshot.daily_spend.unknown_calls > 0)
-            .then_some("Cost unknown: started calls may remain billable.")
+        if app.exit_cancellation_pending() {
+            Some("Cancelling work. Started calls may remain billable.")
+        } else {
+            (app.session.snapshot.daily_spend.unknown_calls > 0)
+                .then_some("Cost unknown: started calls may remain billable.")
+        }
     })
+}
+
+#[cfg(test)]
+#[test]
+fn pause_discloses_possible_charge_before_the_usage_snapshot_arrives() {
+    let caps = crate::fx::TerminalCaps::resolve(|_| None, true, (80, 24).into()).unwrap();
+    let mut app = App::new(caps);
+    assert_eq!(app.session.snapshot.daily_spend.unknown_calls, 0);
+    assert_eq!(pending_charge(&app), None);
+    app.cancel_work_for_exit();
+    assert_eq!(
+        pending_charge(&app),
+        Some("Cancelling work. Started calls may remain billable.")
+    );
 }
 
 fn content(app: &App, reset: DateTime, quote: Option<&str>) -> String {

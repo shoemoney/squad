@@ -350,6 +350,107 @@ def quota_held_active_cancel(r, key, temporary=False):
     assert provider(r)['requests'] == before
 
 
+def paid_exit_roster(r):
+    isolated(r)
+    r.env = {k: v for k, v in r.env.items() if not k.startswith('SQUAD_MODEL_')}
+    r.env.update(SQUAD_MODEL_MEMBER0='fixture/member0:free',
+                 SQUAD_MODEL_MEMBER3='fixture/member3',
+                 SQUAD_DAILY_MAX_USD='200')
+
+
+def quota_quit_before_running(r):
+    paid_exit_roster(r)
+    r.launch()
+    r.wait('wizard.start')
+    r.send('c', label='chat')
+    r.send(text='@member3 Cancel this paid submission immediately', label='compose-paid-work')
+    before = provider(r)['requests']
+    r.tm('send-keys', '-t', 'review', 'Enter', 'F6', 'q')
+    visible(r, 'Cancelling work')
+    r.wait(lambda _: query(r, "SELECT status FROM work WHERE target='member3'") == [('cancelled',)])
+    assert not (r.out/'exit-code').exists()
+    after = provider(r)['requests']
+    assert after == before or after == before + [['fixture/member3', 200]], after
+    r.send('C-c', label='quit-after-immediate-cancellation')
+    exited(r)
+    assert provider(r)['requests'] == after
+
+
+def paid_exit_unknown(r):
+    return query(r, """
+        SELECT w.status, json_extract(e.payload,'$.outcome'),
+               json_extract(e.payload,'$.providerMetadata.resultUnknown')
+        FROM work w JOIN events e ON json_extract(e.payload,'$.workId')=w.work_id
+        WHERE w.target='member3' AND e.kind='usage.record'
+          AND json_extract(e.payload,'$.outcome')='cancelled'
+    """)
+
+
+def quota_interrupted_paid_exit(r, method):
+    import fcntl
+    import os
+    import pty
+    import signal
+    import struct
+    import subprocess
+    import termios
+
+    paid_exit_roster(r)
+    master, slave = pty.openpty()
+    try:
+        fcntl.ioctl(slave, termios.TIOCSWINSZ, struct.pack('HHHH', r.h, r.w, 0, 0))
+        command = [str(r.binary), '--env-file', '/dev/null', '--data-dir',
+                   str(r.state_dir/'data'), '--no-ping']
+        child = subprocess.Popen(command, stdin=slave, stdout=slave, stderr=slave,
+                                 cwd=r.results, env=r.env, start_new_session=True)
+    finally:
+        os.close(slave)
+    try:
+        os.set_blocking(master, False)
+        raw = bytearray()
+
+        def received(marker):
+            try:
+                raw.extend(os.read(master, 65536))
+            except BlockingIOError:
+                pass
+            return marker in raw
+
+        r.wait('wizard.start')
+        os.write(master, b'c')
+        r.wait(lambda state: state.get('focus_input'))
+        os.write(master, b'@member3 Disconnect during this paid reply\r')
+        r.wait(lambda _: received(b'PAID_REPLY_STARTED'))
+        before = provider(r)['requests']
+        assert before == [['fixture/member3', 200]], before
+        if method == 'sigterm':
+            child.send_signal(signal.SIGTERM)
+            assert child.wait(timeout=6) == 143
+        else:
+            os.close(master)
+            master = None
+            assert child.wait(timeout=6) == 129
+        assert paid_exit_unknown(r) == [('cancelled', 'cancelled', 1)], paid_exit_unknown(r)
+        r.launch(resume=True)
+        text = visible(r, 'Cost unknown')
+        if 'billable' not in text:
+            r.send('F7', label='read-full-possible-charge-notice')
+            visible(r, 'Cost unknown', 'billable')
+            r.send('Escape', label='close-notices')
+        time.sleep(1)
+        assert provider(r)['requests'] == before
+        assert paid_exit_unknown(r) == [('cancelled', 'cancelled', 1)]
+        r.send('C-c', label='quit-reopened-room-without-resending')
+        exited(r)
+        assert provider(r)['requests'] == before
+    finally:
+        if master is not None:
+            os.close(master)
+        if child.poll() is None:
+            child.kill()
+            child.wait()
+
+
 def quota_active_cancel(r, key):
     start_quota_contest(r)
     r.wait(lambda _: any(marker in screen(r).lower() for marker in

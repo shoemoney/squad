@@ -431,20 +431,9 @@ def main():
     import tui_inventory
     feature_registry=manifest['feature_registry']
     rows=[]; started=time.monotonic(); result_lock=threading.Lock()
-    def execute(name, ids, fn, defect=None):
+    def execute(name, ids, fn, defect=None, *, tests=()):
         if args.only and not any(name.startswith(prefix) for prefix in args.only):return
-        test_groups=set()
-        if name.startswith('pty:'):test_groups.add(name)
-        for mode in MODES:
-            if name in (mode+'-80x24',mode+'-120x36'):test_groups.add('mode:'+mode)
-        for group in ('navigation','themes','no-color','reader-controls','editor','commands','judge'):
-            if name.startswith(group):test_groups.add(group)
-        for case in ('rate','network','cancel'):
-            if name.startswith('failure-'+case):test_groups.add('failure:'+case)
-        for group in journeys.SCENARIOS:
-            if name.startswith(group+'-'):test_groups.add('kit:'+group)
-        if defect:test_groups.add('expected:'+defect)
-        ids=sorted(set(ids)|{f['id'] for f in feature_registry if f['test'] in test_groups})
+        ids=sorted(set(ids)|{f['id'] for f in feature_registry if f['test'] in tests})
         begin=time.monotonic()
         requires_review=(not name.startswith('pty:') or name[4:] in {
             'canonical_pty_audit::canonical_flow_commands_quotes_recall_search_regeneration_export_stop_and_recovery',
@@ -475,17 +464,17 @@ def main():
         for mode in modes:
             for size in (['80x24'] if narrow_fast else ['80x24','120x36']):
                 kit_args=SimpleNamespace(binary=str(binary),provider=str(provider),output=str(out),wait_enter=False)
-                futures.append(pool.submit(execute,mode+'-'+size, ['tui-mode-'+mode+'-'+phase for phase in ('input','running','result','reader','save','resume')]+['tui-help-'+mode.replace('_','-'),'tui-help-guided-start','tui-help-guided-participants','tui-help-result-menu','tui-help-read-result','tui-slash-save','tui-slash-export','tui-overlay-help','tui-overlay-export-path']+(['tui-slash-answer'] if mode=='debug' else [])+(['tui-slash-continue'] if mode in ('census','readback') else []), lambda m=mode,z=size:ModeJourney(kit_args,m,'happy',z).run_release()))
+                futures.append(pool.submit(execute,mode+'-'+size, ['tui-mode-'+mode+'-'+phase for phase in ('input','running','result','reader','save','resume')]+['tui-help-'+mode.replace('_','-'),'tui-help-guided-start','tui-help-guided-participants','tui-help-result-menu','tui-help-read-result','tui-slash-save','tui-slash-export','tui-overlay-help','tui-overlay-export-path']+(['tui-slash-answer'] if mode=='debug' else [])+(['tui-slash-continue'] if mode in ('census','readback') else []), lambda m=mode,z=size:ModeJourney(kit_args,m,'happy',z).run_release(), tests=('mode:'+mode,)))
         for future in futures:future.result()
     if not args.fast:
         for size in ('80x24','120x36'):
             kit_args=SimpleNamespace(binary=str(binary),provider=str(provider),output=str(out),wait_enter=False)
-            execute('reader-controls-'+size,['tui-reader-controls'],lambda z=size:ModeJourney(kit_args,'tournament','reader',z).run_release())
+            execute('reader-controls-'+size,['tui-reader-controls'],lambda z=size:ModeJourney(kit_args,'tournament','reader',z).run_release(), tests=('reader-controls',))
     if not args.fast:
         for case in ('rate','network','cancel'):
             for size in ('80x24','120x36'):
                 kit_args=SimpleNamespace(binary=str(binary),provider=str(provider),output=str(out),wait_enter=False)
-                execute('failure-'+case+'-'+size,['tui-failure-'+case]+(['tui-recovery-ratelimit'] if case=='rate' else ['tui-recovery-provider'] if case=='network' else []),lambda c=case,z=size:ModeJourney(kit_args,'tournament',c,z).run_release())
+                execute('failure-'+case+'-'+size,['tui-failure-'+case]+(['tui-recovery-ratelimit'] if case=='rate' else ['tui-recovery-provider'] if case=='network' else []),lambda c=case,z=size:ModeJourney(kit_args,'tournament',c,z).run_release(), tests=('failure:'+case,))
     def kit_case(name,size,scenario,fn,extra=None,setup=False):
         r=None
         try:
@@ -497,16 +486,16 @@ def main():
     sizes=[(80,24)] if narrow_fast else [(80,24),(120,36)]
     import tui_inventory
     for size in sizes:
-        execute('navigation-'+str(size),['tui-guided-expert','tui-session-list','tui-size-guard','tui-palette-theme','tui-slash-sessions','tui-overlay-palette','tui-overlay-session-picker'],lambda z=size:kit_case('navigation',z,'happy',navigation))
-        execute('themes-'+str(size),[r['id'] for r in tui_inventory.inventory() if r['id'].startswith('tui-theme-')]+['tui-slash-theme'],lambda z=size:kit_case('themes',z,'happy',themes))
-        execute('judge-'+str(size),['tui-slash-judge'],lambda z=size:kit_case('judge',z,'happy',judge_command))
-        execute('commands-'+str(size),['tui-command-controls'],lambda z=size:kit_case('commands',z,'happy',commands))
-        execute('editor-'+str(size),['tui-editor-controls'],lambda z=size:kit_case('editor',z,'happy',editor))
-        execute('no-color-'+str(size),['tui-no-color'],lambda z=size:kit_case('no-color',z,'happy',no_color,{'NO_COLOR':'1'}))
+        execute('navigation-'+str(size),['tui-guided-expert','tui-session-list','tui-size-guard','tui-palette-theme','tui-slash-sessions','tui-overlay-palette','tui-overlay-session-picker'],lambda z=size:kit_case('navigation',z,'happy',navigation), tests=('navigation',))
+        execute('themes-'+str(size),['tui-slash-theme'],lambda z=size:kit_case('themes',z,'happy',themes), tests=('themes',))
+        execute('judge-'+str(size),['tui-slash-judge'],lambda z=size:kit_case('judge',z,'happy',judge_command), tests=('judge',))
+        execute('commands-'+str(size),['tui-command-controls'],lambda z=size:kit_case('commands',z,'happy',commands), tests=('commands',))
+        execute('editor-'+str(size),['tui-editor-controls'],lambda z=size:kit_case('editor',z,'happy',editor), tests=('editor',))
+        execute('no-color-'+str(size),['tui-no-color'],lambda z=size:kit_case('no-color',z,'happy',no_color,{'NO_COLOR':'1'}), tests=('no-color',))
         if not args.fast:
             for name in ('setup-no-key','setup-bad-key','setup-good-key','setup-all-fail','paid-scan','malformed','save-repair','credential-repair','cost-confirmation','chaos-chain'):
                 scenario,fn,extra=journeys.SCENARIOS[name]
-                execute(name+'-'+str(size),['tui-journey-'+name]+(['tui-recovery-invalidoutput'] if name=='malformed' else []),lambda n=name,z=size,s=scenario,f=fn,e=extra:kit_case(n,z,s,f,e,n.startswith('setup-') or n=='paid-scan'))
+                execute(name+'-'+str(size),['tui-journey-'+name]+(['tui-recovery-invalidoutput'] if name=='malformed' else []),lambda n=name,z=size,s=scenario,f=fn,e=extra:kit_case(n,z,s,f,e,n.startswith('setup-') or n=='paid-scan'), tests=('kit:'+name,))
     if not args.fast and any(f['test'].startswith('expected:TUI-00') for f in feature_registry):
         for action,defect in [('rename','TUI-001'),('delete','TUI-002')]:
             def session_action(r,action=action):
