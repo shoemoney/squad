@@ -163,6 +163,9 @@ pub trait RoomPort: Send + Sync {
         scope: ExportScope,
         id: Option<ContestId>,
     ) -> RoomFuture<'_, Result<String, RoomError>>;
+    fn saved_room_document(&self) -> RoomFuture<'_, Result<String, RoomError>> {
+        self.export(ExportScope::Room, None)
+    }
     fn shutdown(&self) -> RoomFuture<'_, Result<(), RoomError>>;
 }
 #[derive(Debug, Clone, Default)]

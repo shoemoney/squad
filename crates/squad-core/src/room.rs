@@ -1269,6 +1269,11 @@ impl RoomHandle {
         let _guard = self.gate.read().await;
         crate::export::export(&self.store()?, scope, id).map_err(export_error)
     }
+    /// Generate the shareable room document for file publication.
+    pub async fn saved_room_document(&self) -> Result<String, RoomError> {
+        let _guard = self.gate.read().await;
+        crate::export::saved_document(&self.store()?, ExportScope::Room, None).map_err(export_error)
+    }
     /// Private document provenance; excluded from RoomState and wire events.
     pub async fn document_prices(
         &self,
@@ -1422,6 +1427,20 @@ fn export_error(error: crate::export::ExportError) -> RoomError {
     };
     RoomError::new(code, error.to_string())
 }
+/// Read a standalone file from the committed store without starting a room.
+pub fn saved_document_offline(
+    data_dir: &std::path::Path,
+    scope: ExportScope,
+    id: Option<ContestId>,
+) -> Result<String, RoomError> {
+    crate::export::saved_document(
+        &crate::export::StoreExportSource::new(data_dir.join("squad.db")),
+        scope,
+        id,
+    )
+    .map_err(export_error)
+}
+
 /// Read-only export never acquires `main.lock` or starts provider workers.
 pub fn export_offline(
     data_dir: &std::path::Path,

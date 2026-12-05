@@ -154,7 +154,11 @@ async fn execute<R: RoomApi>(
                 scope,
                 id: contest_id,
             } => {
-                let markdown = room.export(scope.clone(), *contest_id).await?;
+                let markdown = if *scope == ExportScope::Room && contest_id.is_none() {
+                    room.saved_room_document().await?
+                } else {
+                    room.export(scope.clone(), *contest_id).await?
+                };
                 let name = serde_json::to_value(scope).expect("scope serializes");
                 let filename = contest_id.map_or_else(
                     || "squad-room.md".to_owned(),
@@ -165,12 +169,16 @@ async fn execute<R: RoomApi>(
                     .json
                     .then(|| crate::export::json_path(&path))
                     .transpose()?;
-                let path = crate::export::write_private_with_prompt(
+                let Some(path) = crate::export::write_private_with_prompt(
                     &path,
                     markdown.as_bytes(),
                     !output.json && !output.quiet,
                 )
-                .map_err(io_error)?;
+                .map_err(io_error)?
+                else {
+                    writeln!(output.stdout, "Export cancelled.").map_err(io_error)?;
+                    return Ok(0);
+                };
                 let filename = path.file_name().unwrap_or_default().to_string_lossy();
                 let json_path = output
                     .json
@@ -447,7 +455,6 @@ async fn execute<R: RoomApi>(
         let progress = R::progress(&state, request_id);
         let events = recent_events(room, watermark).await?;
         let state = room.state().await;
-        let mut prices_loaded = false;
         for event in events {
             if R::relevant(&state, request_id, &event) && seen.insert(event.base.id) {
                 reported_failure |= matches!(event.content, EnvelopePayload::Error(_));
@@ -538,9 +545,6 @@ async fn execute<R: RoomApi>(
                     _ => None,
                 };
                 if let EnvelopePayload::UsageRecord(record) = &event.content {
-                    if !output.json && !output.quiet {
-                        human_context.observe(&event);
-                    }
                     usage.insert((record.work_id, record.attempt), event.clone());
                     if !args.verbose {
                         watermark = Some(event.commit.seq);
@@ -552,10 +556,6 @@ async fn execute<R: RoomApi>(
                         .event_with_round(&event, latest_round)
                         .map_err(io_error)?;
                 } else {
-                    if !output.quiet && !prices_loaded {
-                        human_context.set_prices(room.document_prices().await);
-                        prices_loaded = true;
-                    }
                     output
                         .human_event_with_context(&event, latest_round, &mut human_context)
                         .map_err(io_error)?;
@@ -566,12 +566,7 @@ async fn execute<R: RoomApi>(
         if progress == Progress::AwaitingHuman {
             let ctx = R::parse_context(&state);
             if let Some(pending) = ctx.pending_human.as_ref() {
-                if !output.json && !output.quiet && !prices_loaded {
-                    human_context.set_prices(room.document_prices().await);
-                }
-                output
-                    .human_pending_with_context(pending, &human_context)
-                    .map_err(io_error)?;
+                output.human_pending(pending).map_err(io_error)?;
             }
         }
         if progress != Progress::Running {

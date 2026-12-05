@@ -43,6 +43,74 @@ fn output_file_contains_markdown_and_stdout_only_contains_path() {
     assert!(std::fs::read_to_string(path).unwrap().contains("Answer"));
 }
 
+#[test]
+fn standalone_files_quote_original_input_and_room_uses_only_public_failure_causes() {
+    let temp = tempfile::tempdir().unwrap();
+    let input = "  ORIGINAL @alpha with `literal` spelling  ";
+    let mut user = event(
+        2,
+        "user.message",
+        json!({"messageId":"01900000-0000-7000-8000-000000000002","debateId":ID,"text":input,"body":"NORMALIZED question","resolvedQuotes":[]}),
+    );
+    user.base.sender = Actor::Me;
+    let _db = database(
+        temp.path(),
+        vec![
+            debate_state(1, "ROUND_RUNNING", 1),
+            user,
+            reply(3, "Accepted answer."),
+            event(
+                4,
+                "work.state",
+                json!({
+                    "workId":ID,"triggerEventId":ID,"target":"alpha","contextId":"member:alpha",
+                    "attempt":1,"status":"failed","debateId":ID,"contestId":ID,
+                    "error":{"code":"PROVIDER_ERROR","text":"PRIVATE_ERROR_SENTINEL","retryable":false,
+                             "providerStatus":429,"providerMessage":"PRIVATE_DIAGNOSTIC_SENTINEL"}
+                }),
+            ),
+        ],
+    );
+    for (scope, id) in [
+        (ExportScope::Room, None),
+        (ExportScope::Debate, Some(ID.parse().unwrap())),
+    ] {
+        let path = temp.path().join("standalone.md");
+        let mut stdout = Vec::new();
+        squad_cli::export::run(
+            temp.path(),
+            &Export {
+                scope: scope.clone(),
+                id,
+                output: Some(path),
+            },
+            &mut stdout,
+        )
+        .unwrap();
+        let actual = String::from_utf8(stdout).unwrap();
+        let file = std::fs::read_to_string(actual.trim()).unwrap();
+        assert!(
+            file.contains(&format!(
+                "### Verbatim user input\n\n#### User input 1\n\n````markdown\n{input}\n````"
+            )),
+            "{file}"
+        );
+        assert!(file.contains("NORMALIZED question"), "{file}");
+        assert!(
+            !file.contains("PRIVATE_ERROR_SENTINEL")
+                && !file.contains("PRIVATE_DIAGNOSTIC_SENTINEL"),
+            "{file}"
+        );
+        if scope == ExportScope::Room {
+            assert!(
+                file.contains("Accepted answer.")
+                    && file.contains("The provider rate limited the request."),
+                "{file}"
+            );
+        }
+    }
+}
+
 fn debate_state(n: u32, status: &str, round: u32) -> CommittedEnvelope {
     event(
         n,
@@ -439,6 +507,87 @@ fn new_export_and_numbered_copies_are_private() {
             original_mode
         );
     }
+}
+
+#[cfg(unix)]
+#[test]
+fn cancelling_interactive_export_keeps_the_original_and_exits_cleanly() {
+    use portable_pty::{CommandBuilder, PtySize, native_pty_system};
+    use std::io::{Read, Write};
+    use std::os::unix::fs::PermissionsExt;
+    use std::time::{Duration, Instant};
+
+    let temp = tempfile::tempdir().unwrap();
+    let _db = database(temp.path(), vec![reply(1, "Answer")]);
+    let path = temp.path().join("report.md");
+    std::fs::write(&path, b"original bytes").unwrap();
+    std::fs::set_permissions(&path, std::fs::Permissions::from_mode(0o644)).unwrap();
+    let pair = native_pty_system()
+        .openpty(PtySize {
+            rows: 24,
+            cols: 100,
+            pixel_width: 0,
+            pixel_height: 0,
+        })
+        .unwrap();
+    let mut command = CommandBuilder::new(env!("CARGO_BIN_EXE_squad"));
+    command.env_clear();
+    for (key, value) in squad_test_support::isolated_process_environment() {
+        command.env(key, value);
+    }
+    command.env("HOME", temp.path());
+    command.cwd(temp.path());
+    command.args(["--env-file", "/dev/null", "--data-dir"]);
+    command.arg(temp.path());
+    command.args(["export", "room", "--output", "report.md"]);
+    let mut child = pair.slave.spawn_command(command).unwrap();
+    drop(pair.slave);
+    let mut reader = pair.master.try_clone_reader().unwrap();
+    let mut writer = pair.master.take_writer().unwrap();
+    writer.write_all(b"3\n").unwrap();
+    writer.flush().unwrap();
+    let capture = std::thread::spawn(move || {
+        let mut output = Vec::new();
+        let _ = reader.read_to_end(&mut output);
+        output
+    });
+    let deadline = Instant::now() + Duration::from_secs(15);
+    let status = loop {
+        if let Some(status) = child.try_wait().unwrap() {
+            break status;
+        }
+        if Instant::now() >= deadline {
+            child.kill().unwrap();
+            child.wait().unwrap();
+            panic!("export cancellation did not exit");
+        }
+        std::thread::sleep(Duration::from_millis(10));
+    };
+    drop(writer);
+    drop(pair.master);
+    let output = String::from_utf8_lossy(&capture.join().unwrap()).into_owned();
+    assert!(status.success(), "{output}");
+    assert!(
+        output.contains("Choose 1, 2 or 3") && output.contains("Export cancelled."),
+        "{output}"
+    );
+    assert!(
+        !output.contains("DATA_DIR_NOT_WRITABLE") && !output.contains("Could not write"),
+        "{output}"
+    );
+    assert_eq!(std::fs::read(&path).unwrap(), b"original bytes");
+    assert_eq!(
+        std::fs::metadata(&path).unwrap().permissions().mode() & 0o777,
+        0o644
+    );
+    assert_eq!(
+        std::fs::read_dir(temp.path())
+            .unwrap()
+            .flatten()
+            .filter(|e| e.path().extension().is_some_and(|ext| ext == "md"))
+            .count(),
+        1
+    );
 }
 
 #[cfg(unix)]

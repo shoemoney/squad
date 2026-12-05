@@ -520,7 +520,13 @@ pub fn protect(snapshot: &ExportSnapshot, id: ContestId) -> (ExportSnapshot, Vec
                     );
                 }
             }
+            // The document quotes the committed original input separately.
+            let input = matches!(event.content, EnvelopePayload::UserMessage(_))
+                .then(|| value["payload"]["text"].take());
             walk(&mut value, &[&schema], &schema, "", &context, &mut registry);
+            if let Some(input) = input {
+                value["payload"]["text"] = input;
+            }
         }
         if let Ok(replacement) = serde_json::from_value(value) {
             *event = replacement;
@@ -940,35 +946,14 @@ fn archive_replacements(
     archives
 }
 
-fn has_literal(markdown: &str, visible: &str, encoded: &str) -> bool {
-    use pulldown_cmark::{Event, Parser, Tag, TagEnd};
-    let mut code = None;
-    for event in Parser::new(markdown) {
-        match event {
-            Event::Code(text) if text.as_ref() == encoded => return true,
-            Event::Start(Tag::CodeBlock(_)) => code = Some(String::new()),
-            Event::Text(text) => {
-                if let Some(code) = &mut code {
-                    code.push_str(&text);
-                }
-            }
-            Event::End(TagEnd::CodeBlock) => {
-                if let Some(code) = code.take()
-                    && (code.strip_suffix('\n').unwrap_or(&code) == visible
-                        || code.contains(encoded))
-                {
-                    return true;
-                }
-            }
-            _ => {}
-        }
-    }
-    false
-}
-
 /// Fill registered writer slots only after all structural transformations.
 pub fn restore(markdown: &str, sources: &[Source]) -> String {
+    use pulldown_cmark::{Event, Options, Parser, Tag};
     let archives = archive_replacements(markdown, sources);
+    let cells = Parser::new_ext(markdown, Options::ENABLE_TABLES)
+        .into_offset_iter()
+        .filter_map(|(event, range)| matches!(event, Event::Start(Tag::TableCell)).then_some(range))
+        .collect::<Vec<_>>();
     let mut replacements = Vec::new();
     let mut missing = String::new();
     for (index, source) in sources.iter().enumerate() {
@@ -979,6 +964,7 @@ pub fn restore(markdown: &str, sources: &[Source]) -> String {
             .unwrap_or_default()
             .replace('`', "\\u0060");
         let replacement = format!("`{encoded}`");
+        let table_replacement = replacement.replace('|', "\\|");
         if markdown.contains(&source.token) {
             let short = !source.text.contains('\n') && source.text.chars().count() <= 100;
             let mut excerpt_shown = false;
@@ -987,6 +973,11 @@ pub fn restore(markdown: &str, sources: &[Source]) -> String {
                     continue;
                 }
                 let line_start = markdown[..start].rfind('\n').map_or(0, |last| last + 1);
+                let replacement = if cells.iter().any(|cell| cell.contains(&start)) {
+                    &table_replacement
+                } else {
+                    &replacement
+                };
                 let replacement = if short || markdown[line_start..start].starts_with("# ") {
                     replacement.clone()
                 } else if excerpt_shown {
@@ -997,9 +988,7 @@ pub fn restore(markdown: &str, sources: &[Source]) -> String {
                 };
                 replacements.push((start..start + token.len(), replacement));
             }
-        } else if !(markdown.contains(&visible) || markdown.contains(&encoded))
-            || !has_literal(markdown, &visible, &encoded)
-        {
+        } else {
             let _ = writeln!(
                 missing,
                 "### Source excerpt {}\n\n{}\n",
@@ -1105,6 +1094,45 @@ mod tests {
 
 #[cfg(test)]
 mod restoration_tests {
+    #[test]
+    fn registered_pipe_stays_in_one_gfm_cell() {
+        use pulldown_cmark::{Event, Options, Parser};
+        let source = super::Source {
+            token: "element-slot".into(),
+            text: "A|B".into(),
+            contexts: vec!["Accepted Forge provenance".into()],
+        };
+        let saved = super::restore(
+            "| Element | Draft | Author |\n|---|---|---|\n| element-slot | Original | Alice |\n",
+            &[source],
+        );
+        let cells = Parser::new_ext(&saved, Options::ENABLE_TABLES)
+            .filter_map(|event| match event {
+                Event::Text(text) | Event::Code(text) => Some(text.into_string()),
+                _ => None,
+            })
+            .collect::<Vec<_>>();
+        assert_eq!(
+            cells,
+            ["Element", "Draft", "Author", "\"A|B\"", "Original", "Alice"]
+        );
+    }
+
+    #[test]
+    fn identical_unowned_quote_does_not_hide_attributed_evidence() {
+        let source = super::Source {
+            token: "absent-slot".into(),
+            text: "Same words".into(),
+            contexts: vec!["Accepted answer by Alice".into()],
+        };
+        let saved = super::restore(
+            "## Bob's answer\n\n````markdown\nSame words\n````\n",
+            &[source],
+        );
+        assert!(saved.contains("Accepted answer by Alice"), "{saved}");
+        assert_eq!(saved.matches("Same words").count(), 2, "{saved}");
+    }
+
     #[test]
     fn registry_does_not_claim_a_token_spelled_by_an_author() {
         let context = "Accepted answer";

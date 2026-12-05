@@ -48,14 +48,14 @@ pub trait RoomApi {
         limit: usize,
     ) -> impl Future<Output = Result<Vec<CommittedEnvelope>, RoomError>>;
     fn state(&self) -> impl Future<Output = Self::State>;
-    fn document_prices(&self) -> impl Future<Output = Vec<squad_core::export::advice::WorkPrice>> {
-        async { Vec::new() }
-    }
     fn export(
         &self,
         scope: ExportScope,
         id: Option<ContestId>,
     ) -> impl Future<Output = Result<String, RoomError>>;
+    fn saved_room_document(&self) -> impl Future<Output = Result<String, RoomError>> {
+        self.export(ExportScope::Room, None)
+    }
     fn shutdown(&self) -> impl Future<Output = Result<(), RoomError>>;
     fn parse_context(state: &Self::State) -> ParseContext;
     fn progress(state: &Self::State, request: EventId) -> Progress;

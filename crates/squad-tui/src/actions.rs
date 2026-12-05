@@ -237,7 +237,12 @@ pub struct ExportJob {
 /// File export runs destination I/O away from the terminal scheduler. Existing
 /// files are preserved; choosing another destination is an explicit UI action.
 pub async fn export_file(room: &dyn crate::session::RoomPort, job: ExportJob) -> RequestResult {
-    let result = match room.export(job.scope, job.id).await {
+    let markdown = if job.scope == ExportScope::Room && job.id.is_none() {
+        room.saved_room_document().await
+    } else {
+        room.export(job.scope, job.id).await
+    };
+    let result = match markdown {
         Ok(markdown) => tokio::task::spawn_blocking(move || {
             crate::save::write_document(&job.path, &markdown)?;
             Ok::<_, std::io::Error>(format!(

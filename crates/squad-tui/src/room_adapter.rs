@@ -172,6 +172,9 @@ impl RoomPort for RoomHandle {
     ) -> RoomFuture<'_, Result<String, RoomError>> {
         Box::pin(async move { self.export(scope, id).await.map_err(error) })
     }
+    fn saved_room_document(&self) -> RoomFuture<'_, Result<String, RoomError>> {
+        Box::pin(async move { self.saved_room_document().await.map_err(error) })
+    }
     fn shutdown(&self) -> RoomFuture<'_, Result<(), RoomError>> {
         Box::pin(async move { self.shutdown().await.map_err(error) })
     }
@@ -202,6 +205,9 @@ impl<T: RoomPort + ?Sized> RoomPort for Arc<T> {
         id: Option<ContestId>,
     ) -> RoomFuture<'_, Result<String, RoomError>> {
         (**self).export(scope, id)
+    }
+    fn saved_room_document(&self) -> RoomFuture<'_, Result<String, RoomError>> {
+        (**self).saved_room_document()
     }
     fn shutdown(&self) -> RoomFuture<'_, Result<(), RoomError>> {
         (**self).shutdown()
@@ -624,6 +630,9 @@ impl RoomPort for SwitchableRoom {
         id: Option<ContestId>,
     ) -> RoomFuture<'_, Result<String, RoomError>> {
         self.inner.export(scope, id)
+    }
+    fn saved_room_document(&self) -> RoomFuture<'_, Result<String, RoomError>> {
+        self.inner.saved_room_document()
     }
     fn shutdown(&self) -> RoomFuture<'_, Result<(), RoomError>> {
         if self.switching.load(Ordering::Acquire) {

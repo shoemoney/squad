@@ -38,6 +38,8 @@ pub struct ResultMeta {
     pub sources: Vec<super::owned::Source>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub source_document: Option<String>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub original_inputs: Vec<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub frozen_inputs: Option<String>,
     pub members: Vec<String>,
@@ -212,6 +214,7 @@ pub fn metadata(
         rounds: rounds.and_then(|r| u32::try_from(r).ok()),
         sources: Vec::new(),
         source_document: None,
+        original_inputs: super::original_inputs(events, Some(id)),
         frozen_inputs: None,
         cost_usd: cost,
         charge_usd,
@@ -264,12 +267,14 @@ pub fn contributor_changes(
 }
 
 pub fn reply_metadata(events: &[CommittedEnvelope], trigger: EventId, step: &str) -> ResultMeta {
+    let source = events.iter().find(|event| event.base.id == trigger);
     ResultMeta {
         label: step.into(),
-        frozen_inputs: events
-            .iter()
-            .find(|event| event.base.id == trigger)
-            .and_then(|event| super::admitted_followup(event, events)),
+        frozen_inputs: source.and_then(|event| super::admitted_followup(event, events)),
+        original_inputs: source
+            .and_then(super::original_user_input)
+            .into_iter()
+            .collect(),
         contributor_changes: contributor_changes(events, None, Some(trigger), step),
         provenance: super::advice::reply_provenance(events, trigger),
         ..Default::default()
@@ -3046,12 +3051,24 @@ pub fn managed_session(full: &str) -> Option<String> {
     Some(id)
 }
 
+pub(super) fn append_original_inputs(document: &mut String, originals: &[String]) {
+    if !originals.is_empty() {
+        document.push_str("\n### Verbatim user input\n\n");
+        for (index, source) in originals.iter().enumerate() {
+            let _ = writeln!(document, "#### User input {}\n", index + 1);
+            super::readable::verbatim(document, source);
+        }
+    }
+}
+
 pub fn finish_saved(markdown: &str, meta: &ResultMeta) -> String {
-    let mut document = super::readable::saved_document(markdown);
+    let document = super::readable::saved_document(markdown);
+    let mut document = super::owned::restore(&document, &meta.sources);
+    append_original_inputs(&mut document, &meta.original_inputs);
     if let Some(reference) = reference_line(meta) {
         let _ = write!(document, "\n{reference}\n");
     }
-    super::owned::restore(&document, &meta.sources)
+    document
 }
 
 /// A room file is a readable conversation rather than a machine archive.
@@ -3059,6 +3076,7 @@ pub(super) fn render_room(
     full: &str,
     events: &[CommittedEnvelope],
     session_id: Option<String>,
+    original_inputs: Vec<String>,
 ) -> String {
     let mut doc = parse(strip_note(full));
     doc.secs
@@ -3069,6 +3087,7 @@ pub(super) fn render_room(
     let meta = ResultMeta {
         session_id,
         label: "Room transcript".into(),
+        original_inputs,
         topic: "Accepted conversation".into(),
         scope: "room".into(),
         contributor_changes: contributor_changes(events, None, None, "Room answer"),

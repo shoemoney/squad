@@ -102,9 +102,6 @@ impl RoomApi for RoomHandle {
     ) -> Result<Vec<CommittedEnvelope>, RoomError> {
         self.page_events(before, limit).await.map_err(error)
     }
-    async fn document_prices(&self) -> Vec<squad_core::export::advice::WorkPrice> {
-        RoomHandle::document_prices(self).await.unwrap_or_default()
-    }
     async fn state(&self) -> State {
         let events = squad_tui::room_adapter::history(self).await;
         let room = self.try_state().await;
@@ -120,6 +117,9 @@ impl RoomApi for RoomHandle {
     }
     async fn export(&self, scope: ExportScope, id: Option<ContestId>) -> Result<String, RoomError> {
         self.export(scope, id).await.map_err(error)
+    }
+    async fn saved_room_document(&self) -> Result<String, RoomError> {
+        RoomHandle::saved_room_document(self).await.map_err(error)
     }
     async fn shutdown(&self) -> Result<(), RoomError> {
         self.shutdown().await.map_err(error)
@@ -493,9 +493,6 @@ impl<R: RoomApi> RoomApi for Arc<R> {
     fn startup_checks(&self) -> Option<squad_core::ping::PingReport> {
         (**self).startup_checks()
     }
-    async fn document_prices(&self) -> Vec<squad_core::export::advice::WorkPrice> {
-        (**self).document_prices().await
-    }
     async fn submit(&self, request: Request) -> RequestResult {
         (**self).submit(request).await
     }
@@ -517,6 +514,9 @@ impl<R: RoomApi> RoomApi for Arc<R> {
     }
     async fn export(&self, scope: ExportScope, id: Option<ContestId>) -> Result<String, RoomError> {
         (**self).export(scope, id).await
+    }
+    async fn saved_room_document(&self) -> Result<String, RoomError> {
+        (**self).saved_room_document().await
     }
     async fn shutdown(&self) -> Result<(), RoomError> {
         (**self).shutdown().await

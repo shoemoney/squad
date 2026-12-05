@@ -57,26 +57,6 @@ pub struct HumanContext {
     survey_claims: std::collections::BTreeMap<String, String>,
     survey_ballots: Vec<(bool, squad_protocol::SurveyVote)>,
     progress_shown: bool,
-    events: Vec<CommittedEnvelope>,
-    prices: Vec<squad_core::export::advice::WorkPrice>,
-}
-
-impl HumanContext {
-    pub fn set_prices(&mut self, prices: Vec<squad_core::export::advice::WorkPrice>) {
-        self.prices = prices;
-    }
-    pub fn observe(&mut self, event: &CommittedEnvelope) {
-        if self
-            .events
-            .last()
-            .is_none_or(|last| last.base.id != event.base.id)
-        {
-            self.events.push(event.clone());
-        }
-    }
-    fn trust_line(&self, event: &CommittedEnvelope) -> String {
-        squad_core::export::advice::event_provenance(&self.events, event, &self.prices).line()
-    }
 }
 
 pub struct Output<'a> {
@@ -87,25 +67,9 @@ pub struct Output<'a> {
 }
 impl Output<'_> {
     pub fn human_pending(&mut self, pending: &parser::PendingHuman) -> io::Result<()> {
-        self.human_pending_with_context(pending, &HumanContext::default())
-    }
-    pub fn human_pending_with_context(
-        &mut self,
-        pending: &parser::PendingHuman,
-        context: &HumanContext,
-    ) -> io::Result<()> {
         if self.json {
             self.record(json!({"type":"contest.awaiting_human","contestId":pending.contest_id,"pending":pending}))
         } else {
-            self.human_line(
-                &squad_core::export::advice::provenance_with_prices(
-                    &context.events,
-                    Some(pending.contest_id),
-                    None,
-                    &context.prices,
-                )
-                .line(),
-            )?;
             self.human_line(&format!(
                 "{}: waiting for your answer.",
                 squad_protocol::human::label(&pending.kind)
@@ -379,7 +343,6 @@ impl Output<'_> {
             writeln!(self.stderr, "Collecting results. Press Ctrl+C to cancel.")?;
             context.progress_shown = true;
         }
-        context.observe(event);
         if let EnvelopePayload::SurveyVote(vote) | EnvelopePayload::SurveyRevote(vote) =
             &event.content
         {
@@ -390,22 +353,6 @@ impl Output<'_> {
         }
         let value = serde_json::to_value(event)?;
         let kind = value["kind"].as_str().unwrap_or("");
-        if matches!(
-            &event.content,
-            EnvelopePayload::MessageFinal(_)
-                | EnvelopePayload::AgentReply(_)
-                | EnvelopePayload::Verdict(_)
-                | EnvelopePayload::CaseRuling(_)
-                | EnvelopePayload::GrillPlan(_)
-                | EnvelopePayload::GrillAnswer(_)
-                | EnvelopePayload::GrillComplete(_)
-        ) || kind.ends_with(".report")
-            || kind.ends_with(".verdict")
-            || kind.ends_with(".champion")
-            || matches!(&event.content, EnvelopePayload::ContestArtifact(a) if matches!(a.audience, Some(ArtifactAudience::Human)))
-        {
-            self.human_line(&context.trust_line(event))?;
-        }
         if matches!(
             &event.content,
             EnvelopePayload::GrillPlan(_)
@@ -952,58 +899,6 @@ fn human_key(key: &str) -> String {
 #[cfg(test)]
 mod human_tests {
     use super::*;
-
-    #[test]
-    fn rank4_human_report_names_actual_committed_model_before_advice() {
-        let records: Vec<serde_json::Value> = serde_json::from_str(include_str!(
-            "../../squad-core/tests/fixtures/live_modes/survey.headless.json"
-        ))
-        .unwrap();
-        let payload: EnvelopePayload = serde_json::from_value(
-            records
-                .into_iter()
-                .find(|v| v["kind"] == "survey.report")
-                .unwrap(),
-        )
-        .unwrap();
-        let EnvelopePayload::SurveyReport(report) = &payload else {
-            panic!("report fixture")
-        };
-        let slug = report.completed.model.to_string();
-        let envelope = squad_core::router::envelope(
-            EventId::new(),
-            Actor::System,
-            vec![Recipient::Me],
-            payload,
-        );
-        let event = CommittedEnvelope {
-            base: envelope.base,
-            content: envelope.content,
-            commit: CommitFields {
-                seq: Cursor::new(1).unwrap(),
-                accepted_at: "2026-12-04T00:00:00Z".parse().unwrap(),
-                commit_index: 0,
-                commit_size: 1,
-            },
-        };
-        let mut stdout = Vec::new();
-        let mut stderr = Vec::new();
-        let mut output = Output {
-            quiet: false,
-            json: false,
-            stdout: &mut stdout,
-            stderr: &mut stderr,
-        };
-        output.human_event(&event, None).unwrap();
-        let text = String::from_utf8(stdout).unwrap();
-        let normalized = text.split_whitespace().collect::<Vec<_>>().join(" ");
-        assert!(normalized.contains(&format!("Models: {slug}")), "{text}");
-        assert!(normalized.contains("tier: unknown"), "{text}");
-        assert!(
-            normalized.find("Models:").unwrap() < normalized.find("Model interpretation").unwrap(),
-            "{text}"
-        );
-    }
 
     #[test]
     fn tune_keeps_named_proposals_and_winning_content_without_candidate_metadata() {

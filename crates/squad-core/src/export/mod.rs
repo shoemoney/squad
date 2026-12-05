@@ -145,24 +145,13 @@ pub fn export(
             serde_json::to_string(session_id).map_err(|_| ExportError::InvalidSnapshot)?
         ));
     }
-    let originals = snapshot
-        .events
-        .iter()
-        .filter_map(|event| match &event.content {
-            EnvelopePayload::UserMessage(message)
-                if scope == ExportScope::Room || message.contest_id.or(message.debate_id) == id =>
-            {
-                saved_followup_source(message.input.text.as_str())
-                    .is_none()
-                    .then_some(message.input.text.as_str())
-            }
-            _ => None,
-        })
+    let originals = original_inputs(&snapshot.events, id)
+        .into_iter()
         .collect::<BTreeSet<_>>();
     if !originals.is_empty() {
         output.push_str("\n### Verbatim user input\n\n");
         for source in originals {
-            readable::verbatim(&mut output, source);
+            readable::verbatim(&mut output, &source);
         }
     }
     if let (Some(kind), Some(id)) = (kind, id) {
@@ -178,6 +167,37 @@ pub fn export(
     }
     Ok(output)
 }
+fn original_user_input(event: &CommittedEnvelope) -> Option<String> {
+    let EnvelopePayload::UserMessage(message) = &event.content else {
+        return None;
+    };
+    let text = message.input.text.as_str();
+    saved_followup_source(text)
+        .is_none()
+        .then(|| text.to_owned())
+}
+
+fn original_inputs(events: &[CommittedEnvelope], id: Option<ContestId>) -> Vec<String> {
+    let start = events
+        .iter()
+        .rposition(|event| matches!(event.content, EnvelopePayload::RoomCleared(_)))
+        .map_or(0, |index| index + 1);
+    let events = &events[start..];
+    let questions = transcript_source_messages(events, id);
+    let cases = transcript_cases(events, id);
+    events
+        .iter()
+        .filter(|event| {
+            id.is_none()
+                || contest_id(&event.content) == id
+                || matches!(&event.content, EnvelopePayload::UserMessage(message)
+                if questions.contains(&message.input.message_id)
+                    || message.case_id.is_some_and(|case| cases.contains(&case)))
+        })
+        .filter_map(original_user_input)
+        .collect()
+}
+
 /// Read-only adapter entry point; no model, runtime, credential, or terminal access.
 /// The store integration constructs the source from its data directory and room.
 pub fn export_offline(
@@ -201,14 +221,17 @@ pub fn saved_document(
             Ok(self.0.clone())
         }
     }
-    let full = export(&Frozen(snapshot.clone()), scope.clone(), id)?;
     let Some(kind) = scope_kind(&scope) else {
+        let body = render_document(&snapshot, scope.clone(), id, true)?;
+        let full = result::render_export_with_sources(&body, None, &[]);
         return Ok(result::render_room(
             &full,
             &snapshot.events,
             snapshot.session_id.clone(),
+            original_inputs(&snapshot.events, id),
         ));
     };
+    let full = export(&Frozen(snapshot.clone()), scope.clone(), id)?;
     let id = id.ok_or(ExportError::ContestIdRequired)?;
     let meta = document_metadata(&snapshot, kind, id)?;
     Ok(result::render(&full, kind, &meta))
@@ -598,6 +621,15 @@ pub fn render(
     scope: ExportScope,
     id: Option<ContestId>,
 ) -> Result<String, ExportError> {
+    render_document(snapshot, scope, id, false)
+}
+
+fn render_document(
+    snapshot: &ExportSnapshot,
+    scope: ExportScope,
+    id: Option<ContestId>,
+    shareable_room: bool,
+) -> Result<String, ExportError> {
     let mut public = snapshot.clone();
     for e in &snapshot.events {
         let EnvelopePayload::UserMessage(m) = &e.content else {
@@ -634,7 +666,7 @@ pub fn render(
             }
         }
     }
-    let mut rendered = render_public(&public, scope.clone(), id)?;
+    let mut rendered = render_public(&public, scope.clone(), id, shareable_room)?;
     // Frozen public titles give every reference the same meaning throughout the report.
     for event in &public.events {
         if let EnvelopePayload::CaseOpened(case) = &event.content
@@ -674,6 +706,7 @@ pub fn render(
     for state in work.into_values() {
         if state.status == WorkStatus::Failed
             && let Some(error) = &state.error
+            && !shareable_room
             && !has_failure(&rendered, &state.target.to_string())
         {
             block(
@@ -710,10 +743,61 @@ pub fn render(
     }
     Ok(rendered)
 }
+fn transcript_source_messages<'a>(
+    events: impl IntoIterator<Item = &'a CommittedEnvelope>,
+    id: Option<ContestId>,
+) -> BTreeSet<MessageId> {
+    let mut references = BTreeSet::new();
+    for e in events {
+        if id.is_some() && contest_id(&e.content) == id {
+            match &e.content {
+                EnvelopePayload::SurveySetup(s) => {
+                    references.insert(s.question_message_id);
+                    references.extend(s.answers.iter().map(|a| a.message_id));
+                }
+                EnvelopePayload::DebateSetup(s) => {
+                    references.insert(s.topic_message_id);
+                    references.extend(s.solutions.iter().map(|s| s.message_id));
+                }
+                EnvelopePayload::ContestCollecting(s) => {
+                    references.insert(s.question_message_id);
+                }
+                EnvelopePayload::ContestPicked(s) => {
+                    references.extend(&s.source_message_ids);
+                }
+                EnvelopePayload::ContestState(ContestState::Selection(s)) => {
+                    references.insert(s.question_message_id);
+                    references.extend(s.answers.iter().map(|a| a.message_id));
+                }
+                _ => {}
+            }
+        }
+    }
+    references
+}
+
+fn transcript_cases<'a>(
+    events: impl IntoIterator<Item = &'a CommittedEnvelope>,
+    id: Option<ContestId>,
+) -> BTreeSet<CaseId> {
+    events
+        .into_iter()
+        .filter_map(|e| match &e.content {
+            EnvelopePayload::CaseOpened(s)
+                if s.contest_id.or(s.debate_id) == id && id.is_some() =>
+            {
+                Some(s.case_id)
+            }
+            _ => None,
+        })
+        .collect()
+}
+
 fn render_public(
     snapshot: &ExportSnapshot,
     scope: ExportScope,
     id: Option<ContestId>,
+    shareable_room: bool,
 ) -> Result<String, ExportError> {
     check_scope(&scope, id)?;
     match scope {
@@ -809,32 +893,7 @@ fn render_public(
             return Err(ExportError::ScopeMismatch);
         }
     }
-    let mut references = BTreeSet::new();
-    for e in events {
-        if id.is_some() && contest_id(&e.content) == id {
-            match &e.content {
-                EnvelopePayload::SurveySetup(s) => {
-                    references.insert(s.question_message_id);
-                    references.extend(s.answers.iter().map(|a| a.message_id));
-                }
-                EnvelopePayload::DebateSetup(s) => {
-                    references.insert(s.topic_message_id);
-                    references.extend(s.solutions.iter().map(|s| s.message_id));
-                }
-                EnvelopePayload::ContestCollecting(s) => {
-                    references.insert(s.question_message_id);
-                }
-                EnvelopePayload::ContestPicked(s) => {
-                    references.extend(&s.source_message_ids);
-                }
-                EnvelopePayload::ContestState(ContestState::Selection(s)) => {
-                    references.insert(s.question_message_id);
-                    references.extend(s.answers.iter().map(|a| a.message_id));
-                }
-                _ => {}
-            }
-        }
-    }
+    let mut references = transcript_source_messages(events.iter().copied(), id);
     // Replies and regenerations are linked by logical message identity. Expand
     // within this contest's selected source chain without including other room replies.
     loop {
@@ -858,17 +917,7 @@ fn render_public(
             break;
         }
     }
-    let cases: BTreeSet<_> = events
-        .iter()
-        .filter_map(|e| match &e.content {
-            EnvelopePayload::CaseOpened(s)
-                if s.contest_id.or(s.debate_id) == id && id.is_some() =>
-            {
-                Some(s.case_id)
-            }
-            _ => None,
-        })
-        .collect();
+    let cases = transcript_cases(events.iter().copied(), id);
     let superseded: BTreeSet<_> = events
         .iter()
         .filter_map(|e| match &e.content {
@@ -932,7 +981,8 @@ fn render_public(
             continue;
         }
         if let EnvelopePayload::UsageRecord(u) = &e.content
-            && (!u.provider_metadata.contains_key("provider_error")
+            && (shareable_room
+                || !u.provider_metadata.contains_key("provider_error")
                 || !provider_diagnostics.insert((u.work_id, u.attempt)))
         {
             continue;
@@ -1412,6 +1462,31 @@ fn render_public(
                         readable::verbatim(&mut out, changes);
                     }
                 }
+            }
+            EnvelopePayload::WorkState(w) if shareable_room && w.error.is_some() => {
+                let error = w.error.as_ref().expect("checked");
+                let cause = match (error.code, error.provider_status) {
+                    (ErrorCode::RATE_LIMITED, _) | (_, Some(429)) => {
+                        "The provider rate limited the request."
+                    }
+                    (ErrorCode::PROVIDER_TIMEOUT, _) => {
+                        "The provider did not respond before the time limit."
+                    }
+                    (ErrorCode::PROVIDER_NETWORK_ERROR, _) => {
+                        "A network error prevented the provider from responding."
+                    }
+                    (ErrorCode::WORK_CANCELLED, _) => "The request was cancelled.",
+                    (ErrorCode::MODEL_UNAVAILABLE, _) => "The selected model was unavailable.",
+                    (ErrorCode::MODE_INVALID_OUTPUT | ErrorCode::JUDGE_INVALID_MODE_OUTPUT, _) => {
+                        "The reply could not be used."
+                    }
+                    _ => "The request failed.",
+                };
+                block(
+                    &mut out,
+                    &format!("Request status · {} · attempt {}", w.target, w.attempt),
+                    cause,
+                );
             }
             EnvelopePayload::WorkState(w) if w.contest_id.is_some() && w.error.is_some() => {
                 let error = w.error.as_ref().expect("checked");

@@ -387,8 +387,7 @@ pub fn disposition_lines(text: &str) -> impl Iterator<Item = &str> {
     let excluded: Vec<_> = Parser::new(text)
         .into_offset_iter()
         .filter_map(|(event, range)| match event {
-            Event::Start(Tag::CodeBlock(_) | Tag::BlockQuote(_) | Tag::HtmlBlock)
-            | Event::Html(_) => Some(range),
+            Event::Start(Tag::CodeBlock(_) | Tag::BlockQuote(_) | Tag::HtmlBlock) => Some(range),
             _ => None,
         })
         .collect();
@@ -810,5 +809,65 @@ mod disposition_source_tests {
             .filter(|line| line.contains("fixed:"))
             .collect();
         assert_eq!(lines, ["[F1] fixed: replaced the <br> marker\n"]);
+    }
+
+    #[test]
+    fn subsequent_followup_keeps_the_disposition_with_inline_html() {
+        use super::*;
+        let question = EventId::new();
+        let report = EventId::new();
+        let patch = EventId::new();
+        let contest = ContestId::new();
+        let payload = |value| serde_json::from_value::<EnvelopePayload>(value).unwrap();
+        let inputs = std::collections::BTreeMap::from([
+            (
+                question,
+                payload(serde_json::json!({
+                    "kind":"user.message", "payload":{
+                        "messageId":EventId::new(), "contestId":contest,
+                        "text":"Original request", "body":"Original request", "resolvedQuotes":[]
+                    }
+                })),
+            ),
+            (
+                report,
+                EnvelopePayload::ContestReport(ContestReport {
+                    contest_id: contest,
+                    step_id: StepId::new(),
+                    artifact_event_ids: vec![],
+                    skipped_work_ids: vec![],
+                    data: serde_json::json!({"findings":[{"title":"Line breaks"},{"title":"False disposition"}]}),
+                }),
+            ),
+            (
+                patch,
+                payload(serde_json::json!({
+                    "kind":"message.final", "payload":{
+                        "messageId":EventId::new(), "workId":WorkId::new(), "triggerEventId":question,
+                        "attempt":1, "model":"fixture/member", "finishReason":"stop",
+                        "inReplyToMessageId":EventId::new(),
+                        "content":"[F1] fixed: replaced the <br> marker\n\n<div>\n[F2] fixed: example\n</div>\n"
+                    }
+                })),
+            ),
+        ]);
+        let source = SavedFollowup {
+            mode: FollowupMode::Patch,
+            question,
+            plan: Some(patch),
+            final_entries: vec![],
+            findings: vec![report, patch],
+            participants: vec![],
+            leader: None,
+            summary: false,
+            prd_staged: false,
+            prd_free_roster: false,
+        };
+        let content = resolve_saved_followup(&source, |id| inputs.get(&id).cloned()).unwrap();
+        let first: serde_json::Value = serde_json::from_str(&content.findings[0]).unwrap();
+        let second: serde_json::Value = serde_json::from_str(&content.findings[1]).unwrap();
+        assert_eq!(first["status"], "fixed");
+        assert_eq!(first["handling"], "fixed: replaced the <br> marker");
+        assert_eq!(second["status"], "surviving");
     }
 }

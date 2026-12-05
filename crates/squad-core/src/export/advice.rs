@@ -433,19 +433,3 @@ pub fn reply_provenance(events: &[CommittedEnvelope], trigger: EventId) -> Prove
         .collect::<Vec<_>>();
     provenance(&selected, None, None)
 }
-
-pub fn event_provenance(
-    events: &[CommittedEnvelope],
-    event: &CommittedEnvelope,
-    prices: &[WorkPrice],
-) -> Provenance {
-    let message = match &event.content {
-        EnvelopePayload::MessageFinal(r) | EnvelopePayload::AgentReply(r) => {
-            Some(r.completed.generation.message_id)
-        }
-        EnvelopePayload::Verdict(r) => Some(r.completed.generation.message_id),
-        EnvelopePayload::CaseRuling(r) => Some(r.completed.generation.message_id),
-        _ => None,
-    };
-    provenance_with_prices(events, super::contest_id(&event.content), message, prices)
-}
