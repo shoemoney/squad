@@ -1238,6 +1238,12 @@ async fn tournament_judge_final_daily_refusal_is_terminal_without_a_post() {
                 .0)
         })
         .unwrap();
+    f.store
+        .call(|db| {
+            RunBudget::open(db, "native-room", None).unwrap();
+            Ok(())
+        })
+        .unwrap();
     let executor_key = ExecutorKey::Case(judge.case_id.unwrap());
     let grant = start(&mut router, &judge, &executor_key);
     let policy = AdmissionPolicy {
