@@ -327,6 +327,16 @@ impl StdioMcp {
     }
 
     async fn call(&mut self, method: &str, params: Value) -> Value {
+        self.call_with_timeout(method, params, Duration::from_secs(10))
+            .await
+    }
+
+    async fn call_with_timeout(
+        &mut self,
+        method: &str,
+        params: Value,
+        deadline: Duration,
+    ) -> Value {
         self.next_id += 1;
         let id = self.next_id;
         self.write(request(id, method, params)).await;
@@ -356,7 +366,7 @@ impl StdioMcp {
                 );
             }
         };
-        squad_test_support::timeout(Duration::from_secs(10), "mcp.rs::call", response)
+        squad_test_support::timeout(deadline, "mcp.rs::call", response)
             .await
             .unwrap_or_else(|timeout| panic!("{timeout}; RPC method: {method}"))
     }
@@ -2108,14 +2118,54 @@ async fn direct_tournament_uses_four_members_unless_a_field_is_explicit() {
     let roster = session.tool("squad_roster", json!({})).await;
     let members = roster["participants"].as_array().unwrap();
     assert!(members.len() >= 6, "{roster}");
-    for args in [
-        json!({"subject":"Plan a release", "max_usd":100}),
-        json!({"subject":"Plan a release", "max_usd":100,
+    let mut expected_total_calls = 0;
+    for (args, count, expected_calls, seconds) in [
+        (
+            json!({"subject":"Plan a release", "max_usd":100}),
+            4,
+            24,
+            10,
+        ),
+        // Five rounds with peer voting make 55 calls. The zero-delay fixture
+        // took 15 seconds on Linux while the workspace and TUI suites ran.
+        (
+            json!({"subject":"Plan a release", "max_usd":100,
             "members":["member0","member1","member2","member3","member4","member5"]}),
+            6,
+            55,
+            20,
+        ),
     ] {
-        let count = args["members"].as_array().map_or(4, Vec::len);
-        let result = session.tool("squad_tournament", args).await;
+        let response = session
+            .call_with_timeout(
+                "tools/call",
+                mode_call("squad_tournament", args),
+                Duration::from_secs(seconds),
+            )
+            .await;
+        assert_ne!(response["isError"], true, "{response}");
+        let result = &response["structuredContent"];
         assert_eq!(result["status"], "COMPLETE", "{result}");
+        assert_eq!(result["cost"]["calls"], expected_calls, "{result}");
+        assert_eq!(result["cost"]["unknownCalls"], 0, "{result}");
+        expected_total_calls += expected_calls;
+        assert_eq!(provider.chat_bodies().len(), expected_total_calls);
+        let session_dir = squad_cli::sessions::select(&root.path().join("room"), Some(""), false)
+            .unwrap()
+            .data_dir;
+        let db = rusqlite::Connection::open(session_dir.join("squad.db")).unwrap();
+        let ledger: (i64, i64) = db
+            .query_row(
+                "SELECT SUM(spent_micros), SUM(reserved_micros) FROM spend_daily",
+                [],
+                |row| Ok((row.get(0)?, row.get(1)?)),
+            )
+            .unwrap();
+        // Each successful fixture completion settles exactly 45 microdollars.
+        assert_eq!(
+            ledger,
+            (i64::try_from(expected_total_calls).unwrap() * 45, 0)
+        );
         assert_eq!(
             result["placements"].as_array().unwrap().len(),
             count,
