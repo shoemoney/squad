@@ -335,7 +335,7 @@ squad-protocol/src/parser/validate_context.rs|371aac8ad8411b42|1
 squad-protocol/src/parser/validate_context_tests.rs|b8bddef536d8e641|1
 squad-protocol/src/probe.rs|1e401a8758acba91|1
 squad-protocol/src/public_cause.rs|bf3ae55c92809b40|1
-squad-protocol/src/public_failure.rs|21d067d4fb247fe2|1
+squad-protocol/src/public_failure.rs|e031717cffcd3d20|1
 squad-protocol/src/rank.rs|b3125001857248de|1
 squad-protocol/src/readback.rs|968fefa2846c4b4b|1
 squad-protocol/src/requests.rs|3c2023fc13cd7bfb|1
@@ -413,7 +413,7 @@ squad-tui/src/failure_groups.rs|e3771b38adda3785|1
 squad-tui/src/failure_view.rs|b43b70442cf07d46|1
 squad-tui/src/followup_prices.rs|e2c86727c7529946|1
 squad-tui/src/followup_recovery.rs|e5b1305a2941ee8b|1
-squad-tui/src/followup_sources.rs|b0eae77c64a03bd7|1
+squad-tui/src/followup_sources.rs|1b26f8c72db9e108|1
 squad-tui/src/free_quota.rs|865c82c792eddd23|1
 squad-tui/src/fx/banner.rs|e83ba6163b3e586b|1
 squad-tui/src/fx/bass_ackwards_prd.rs|13cbd883ebfb482d|1
@@ -477,7 +477,7 @@ squad-tui/src/layout.rs|c597688dfc28eefe|1
 squad-tui/src/lib.rs|17c8a38eed59373d|1
 squad-tui/src/markdown.rs|bdcfcf46d0864ac3|1
 squad-tui/src/markdown/highlight.rs|d49b67e452a26f17|1
-squad-tui/src/now_what.rs|adf0d3676ae432a5|1
+squad-tui/src/now_what.rs|226535a7bdc8d987|1
 squad-tui/src/paid_disclosure.rs|cb617e78e5fef2a7|1
 squad-tui/src/palette.rs|dbdc82dbbb48154d|1
 squad-tui/src/pause.rs|5979f329b3dcbedc|1

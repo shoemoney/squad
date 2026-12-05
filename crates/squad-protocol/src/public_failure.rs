@@ -887,11 +887,23 @@ mod tests {
                 assert!(!safe.contains(private), "{reset}");
             }
             if should_keep {
-                assert!(safe.contains(&reset.to_string()), "plausible reset should be kept");
-                assert!(safe.contains("\"quota_reset_ignored\":false"), "plausible reset should not be ignored");
+                assert!(
+                    safe.contains(&reset.to_string()),
+                    "plausible reset should be kept"
+                );
+                assert!(
+                    safe.contains("\"quota_reset_ignored\":false"),
+                    "plausible reset should not be ignored"
+                );
             } else {
-                assert!(!safe.contains(&reset.to_string()), "future bogus reset should be dropped");
-                assert!(safe.contains("\"quota_reset_ignored\":true"), "future bogus reset should be flagged ignored");
+                assert!(
+                    !safe.contains(&reset.to_string()),
+                    "future bogus reset should be dropped"
+                );
+                assert!(
+                    safe.contains("\"quota_reset_ignored\":true"),
+                    "future bogus reset should be flagged ignored"
+                );
             }
         }
     }
