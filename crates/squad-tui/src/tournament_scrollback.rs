@@ -1,5 +1,5 @@
 //! The live view keeps the current round; earlier text is paged from the session log.
-use crate::markdown::wrap_lines;
+use crate::markdown::wrap_chrome_lines;
 use ratatui::{
     style::Stylize,
     text::{Line, Span},
@@ -232,7 +232,7 @@ impl LogPage {
             } else {
                 text
             };
-            for mut row in wrap_lines(
+            for mut row in wrap_chrome_lines(
                 &[Line::raw(text.to_owned())],
                 usize::from(width.saturating_sub(2)).max(1),
             ) {
