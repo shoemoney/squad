@@ -169,7 +169,7 @@ pub(crate) fn export_with_checkpoint_scrubber(
         }
     }
     let kind = scope_kind(&scope);
-    let body = scrub_report(&body, &scope, &snapshot);
+    let body = scrub_report(&body, &scope, &snapshot, id);
     let protected_document = result::render_export_with_sources(&body, kind, &sources);
     let mut output = owned::restore(&protected_document, &sources);
     if let Some(session_id) = &snapshot.session_id
@@ -943,10 +943,15 @@ fn render_document(
             );
         }
     }
-    Ok(scrub_report(&rendered, &scope, &public))
+    Ok(scrub_report(&rendered, &scope, &public, id))
 }
 
-fn scrub_report(body: &str, scope: &ExportScope, snapshot: &ExportSnapshot) -> String {
+fn scrub_report(
+    body: &str,
+    scope: &ExportScope,
+    snapshot: &ExportSnapshot,
+    id: Option<ContestId>,
+) -> String {
     let causes = failure_causes(snapshot);
     let scrub = |text| squad_protocol::public_failure::shareable_report_with_causes(text, &causes);
     // The Tune archive is generated from the sanitized event projection. Its
@@ -958,7 +963,8 @@ fn scrub_report(body: &str, scope: &ExportScope, snapshot: &ExportSnapshot) -> S
         && matches!(intro.trim(), "" | tune::ARCHIVE_DESCRIPTION)
         && let Some((archive, after)) = json.split_once("\n```\n")
         && let Ok(archive) = serde_json::from_str(archive)
-        && let Ok(archive) = serde_json::to_string_pretty(&tune::public_archive(&archive))
+        && let Ok(archive) =
+            serde_json::to_string_pretty(&tune::public_archive(&archive, snapshot, id))
     {
         return format!(
             "{}{}{intro}\n```json\n{}\n```\n{}",

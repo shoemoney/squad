@@ -586,6 +586,8 @@ fn assert_tune_archive_privacy(d: &Driven) {
             "unexpectedField",
             "sk-opaque-fixture1234",
             "fixture-private-value",
+            "opaque-forged-step",
+            "opaque-forged-finalist",
         ] {
             assert!(
                 !markdown.contains(private),
@@ -626,6 +628,23 @@ fn assert_tune_archive_privacy(d: &Driven) {
             {
                 seed(&mut report.data);
                 seed(&mut report.data["tuneArchive"]["setup"]);
+                let run = &mut report.data["tuneArchive"];
+                let forged = WorkId::new().to_string();
+                run["skipped"]
+                    .as_array_mut()
+                    .unwrap()
+                    .push(forged.clone().into());
+                run["skippedSteps"][&forged] = serde_json::json!(["member0", "opaque-forged-step"]);
+                for generation in run["generations"].as_array_mut().into_iter().flatten() {
+                    generation["scores"][ContestId::new().to_string()] = 0.99.into();
+                }
+                if run["holdout"].is_object() {
+                    run["holdout"]["scores"][ContestId::new().to_string()] = 0.99.into();
+                    run["holdout"]["finalists"]
+                        .as_array_mut()
+                        .unwrap()
+                        .push("opaque-forged-finalist".into());
+                }
                 if report.data["tuneArchive"]["maps"].is_object() {
                     seed(&mut report.data["tuneArchive"]["maps"]);
                 }
@@ -639,6 +658,12 @@ fn assert_tune_archive_privacy(d: &Driven) {
             EnvelopePayload::ContestArtifact(artifact) if artifact.contest_id == d.contest => {
                 if let Some(body) = artifact.body.as_mut().filter(|body| body.is_object()) {
                     seed(body);
+                    if matches!(
+                        artifact.artifact_kind.as_str(),
+                        "tune.generation" | "tune.holdout"
+                    ) {
+                        body["scores"][ContestId::new().to_string()] = 0.99.into();
+                    }
                 }
                 if artifact.data.is_object() {
                     seed(&mut artifact.data);
