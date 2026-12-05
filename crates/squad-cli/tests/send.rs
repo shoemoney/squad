@@ -893,22 +893,34 @@ async fn human_usage_and_verbose_hide_records_while_json_retains_them() {
 
 #[tokio::test]
 async fn reservation_refusal_renders_fresh_held_balance_in_both_modes() {
-    for (json_output, kind) in [false, true]
-        .into_iter()
-        .flat_map(|json| ["none", "legacy", "exact"].map(move |kind| (json, kind)))
-    {
+    for (json_output, kind) in [false, true].into_iter().flat_map(|json| {
+        [
+            "none",
+            "legacy",
+            "exact",
+            "damaged-estimate",
+            "damaged-ledger",
+        ]
+        .map(move |kind| (json, kind))
+    }) {
         let room = FakeRoom {
-            daily_spend: Some(json!({"spentUsd":0.18,"reservedUsd":2.0,"limitUsd":2.5})),
+            daily_spend: Some(
+                json!({"spentUsd":0.18,"reservedUsd":if kind == "damaged-ledger" { -1.0 } else { 2.0 },"limitUsd":2.5}),
+            ),
             daily_spend_after_result: Some(
                 json!({"spentUsd":0.18,"reservedUsd":0.0,"limitUsd":2.5}),
             ),
             ..FakeRoom::default()
         };
         let pending = match kind {
-            "legacy" => {
+            "legacy" | "damaged-estimate" => {
                 let mut quote = preflight(ContestKind::Tournament);
                 if let PendingPreflight::Contest(contest) = &mut quote {
-                    contest.estimate.reserved_usd = 0.5;
+                    contest.estimate.reserved_usd = if kind == "damaged-estimate" {
+                        -1.0
+                    } else {
+                        0.5
+                    };
                     contest.settings["worstCaseUsd"] = json!(1.25);
                 }
                 Some(quote)
@@ -961,6 +973,11 @@ async fn reservation_refusal_renders_fresh_held_balance_in_both_modes() {
         } else {
             stderr
         };
+        if kind == "damaged-ledger" {
+            assert!(message.contains("spending allowance"), "{message}");
+            assert!(!message.contains("Before submission"), "{message}");
+            continue;
+        }
         assert!(
             message.contains("Before submission the session showed $0.32 available"),
             "{message}"

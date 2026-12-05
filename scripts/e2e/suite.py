@@ -157,7 +157,12 @@ class Room:
         """A real terminal on stdin/stderr, with the normal isolated process env."""
         self.artifact.verify()
         master, slave = pty.openpty()
-        command = [self.binary, '--env-file', '/dev/null', '--data-dir', str(self.data), *map(str,args)]
+        defaults = []
+        if '--env-file' not in args:
+            defaults += ['--env-file', '/dev/null']
+        if '--data-dir' not in args:
+            defaults += ['--data-dir', str(self.data)]
+        command = [self.binary, *defaults, *map(str,args)]
         process = subprocess.Popen(command, stdin=slave, stderr=slave, stdout=subprocess.PIPE,
                                    env=self.env, cwd=self.home, start_new_session=True)
         prompt = bytearray()
@@ -1368,11 +1373,16 @@ def contest_receipt(room):
     files = list(cancelled.data.glob('sessions/*/contest-draft-*.txt'))
     assert len(files) == 1 and files[0].read_text() == draft
     assert '--file' in result['stdout'] and '--yes' in result['stdout']
-    assert 'Replay command' in result['stdout']
+    replay = next(line for line in result['stdout'].splitlines() if 'Replay command' in line)
+    assert 'approves a fresh quote and sends the draft up to the shown cap' in replay
     through_prompt = result['stdout'] + result['stderr'].split('Choice: ', 1)[0]
     assert through_prompt.count('(recommended)') == 1, through_prompt
     assert '1. Cancel (recommended)' in through_prompt
     assert not room.chat(start)
+    command = shlex.split(replay.split(': squad ', 1)[1])
+    replayed = cancelled.confirm(*command, answer=None)
+    assert 'Choice: ' not in replayed['stderr']
+    assert room.chat(start)
 
     quiet = room.fork('quiet-café', {'LC_ALL': 'C'})
     env_path = quiet.root / 'sélection.env'

@@ -347,7 +347,9 @@ impl ContestDraft {
             } else if let Some(cap) = self.caller_cap {
                 line.push_str(&format!("Your spending ceiling: ${cap} USD.\n"));
             }
-            let action = if chooser_follows {
+            let action = if chooser_follows && ceiling.is_some() {
+                "Replay command (approves a fresh quote and sends the draft up to the shown cap)"
+            } else if chooser_follows {
                 "Replay command"
             } else if ceiling.is_some() {
                 "Approve a fresh quote up to the shown maximum (recommended)"

@@ -906,23 +906,6 @@ fn reservation_balance(
     })
 }
 
-#[cfg(test)]
-fn reservation_diagnostic(
-    state: &serde_json::Value,
-    requested: Option<f64>,
-    fallback: &str,
-) -> String {
-    let requested = match requested {
-        Some(amount) => match diagnostic_micros(amount) {
-            Some(amount) => Some(ReservationAmount::Estimate(amount)),
-            None => return fallback.to_owned(),
-        },
-        None => None,
-    };
-    reservation_balance(state, requested)
-        .map_or_else(|| fallback.to_owned(), |balance| balance.report())
-}
-
 // Diagnostic rounding preserves the existing display convention, while rejecting
 // damaged amounts instead of silently saturating a float-to-integer cast.
 fn diagnostic_micros(usd: f64) -> Option<i64> {
@@ -969,7 +952,10 @@ mod held_diagnostic_tests {
     fn current_holds_are_subtracted_from_cli_left_without_mutating_state() {
         let state = state();
         let before = state.clone();
-        let text = super::reservation_diagnostic(&state, Some(0.5), "DAILY_MAX_REACHED");
+        let text =
+            super::reservation_balance(&state, Some(super::ReservationAmount::Estimate(500_000)))
+                .unwrap()
+                .report();
         assert_truth(&text);
         assert!(text.contains("$0.50"), "{text}");
         assert_eq!(state, before);
@@ -977,7 +963,10 @@ mod held_diagnostic_tests {
     #[test]
     fn fresh_ledger_replaces_legacy_refusal_that_omits_other_holds() {
         let legacy = "Daily max of $2.50 reached. (Spent $0.18 today; this request needs up to $0.50 reserved.)";
-        let text = super::reservation_diagnostic(&state(), Some(0.5), legacy);
+        let text =
+            super::reservation_balance(&state(), Some(super::ReservationAmount::Estimate(500_000)))
+                .unwrap()
+                .report();
         assert_ne!(text, legacy);
         assert_truth(&text);
     }
@@ -986,10 +975,14 @@ mod held_diagnostic_tests {
         let absent = serde_json::json!({"dailySpend":{"spentUsd":0.18,"limitUsd":2.5}});
         let explicit =
             serde_json::json!({"dailySpend":{"spentUsd":0.18,"reservedUsd":0.0,"limitUsd":2.5}});
-        for requested in [Some(3.0), None] {
+        for requested in [Some(super::ReservationAmount::Estimate(3_000_000)), None] {
             assert_eq!(
-                super::reservation_diagnostic(&absent, requested, "DAILY_MAX_REACHED"),
-                super::reservation_diagnostic(&explicit, requested, "DAILY_MAX_REACHED")
+                super::reservation_balance(&absent, requested)
+                    .unwrap()
+                    .report(),
+                super::reservation_balance(&explicit, requested)
+                    .unwrap()
+                    .report()
             );
         }
     }
@@ -1003,14 +996,7 @@ mod held_diagnostic_tests {
             let mut state = state();
             state["dailySpend"]["reservedUsd"] = reserved;
             let before = state.clone();
-            assert_eq!(
-                super::reservation_diagnostic(
-                    &state,
-                    Some(0.5),
-                    "Cannot read current reservations."
-                ),
-                "Cannot read current reservations."
-            );
+            assert!(super::reservation_balance(&state, None).is_none());
             assert_eq!(state, before);
         }
     }
@@ -1019,28 +1005,21 @@ mod held_diagnostic_tests {
 #[cfg(test)]
 mod diagnostic_tests {
     #[test]
-    fn damaged_amounts_preserve_the_original_failure_diagnostic() {
+    fn damaged_amounts_have_no_diagnostic_value() {
         for amount in [-1.0, f64::NAN, f64::INFINITY, f64::MAX, i64::MAX as f64] {
             assert_eq!(super::diagnostic_micros(amount), None);
-            assert_eq!(
-                super::reservation_diagnostic(
-                    &serde_json::json!({"dailySpend":{"spentUsd":0,"limitUsd":2.5}}),
-                    Some(amount),
-                    "Cannot reserve this request."
-                ),
-                "Cannot reserve this request."
-            );
         }
         assert_eq!(super::diagnostic_micros(0.0), Some(0));
         assert_eq!(super::diagnostic_micros(0.000001), Some(1));
     }
     #[test]
     fn low_spend_reservation_refusal_does_not_claim_cap_was_spent() {
-        let text = super::reservation_diagnostic(
+        let text = super::reservation_balance(
             &serde_json::json!({"dailySpend":{"spentUsd":0.18,"limitUsd":2.5}}),
-            Some(3.0),
-            "DAILY_MAX_REACHED",
-        );
+            Some(super::ReservationAmount::Estimate(3_000_000)),
+        )
+        .unwrap()
+        .report();
         assert!(
             text.contains("Before submission the session showed $2.32 available"),
             "{text}"
