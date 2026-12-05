@@ -2539,15 +2539,19 @@ async fn startup_picker_back_returns_to_recovery_instead_of_exiting() {
     });
     pty.send(b"m");
     pty.wait_for("startup failed-model picker", |s| {
-        s.contains("Choose models") && s.contains("Esc Back")
+        s.contains("No models answered")
+            && s.contains("[b] Back")
+            && s.contains("Paid models were not tried")
     });
-    pty.send(b"\x1b");
+    let posts = server.chat_log().len();
+    pty.send(b"b");
     pty.wait_for("picker returns to startup recovery", |s| {
         s.contains("Model check needs attention")
-            && s.contains("q Quit")
+            && s.contains("Enter/q/Esc Leave")
             && s.contains("7 models answered; 1 did not.")
     });
     assert!(pty.child.try_wait().unwrap().is_none());
+    assert_eq!(server.chat_log().len(), posts);
     guided_pty::capture(&pty, "startup-recovery-after-picker-back");
     pty.send(b"q");
     assert_eq!(pty.wait_exit().exit_code(), 0);
