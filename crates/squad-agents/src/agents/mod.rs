@@ -9,7 +9,7 @@ use crate::{
     accounting::{AttemptAccounting, acknowledged},
     openrouter::*,
 };
-use futures::StreamExt;
+use futures::{FutureExt, StreamExt};
 use squad_protocol::*;
 use tokio_util::sync::CancellationToken;
 
@@ -284,7 +284,9 @@ pub async fn stream_attempt(
     }
     provider_status(context, grant, true, limits_text.clone()).await?;
     let initial_silence = class.silent_ms(request.supports_reasoning) / 1000;
-    let mut stream = client.stream_leased_native_generation(request, grant.clone(), cancel.clone());
+    let mut stream = client
+        .stream_leased_native_generation(request, grant.clone(), cancel.clone())
+        .fuse();
     let mut last_activity = tokio::time::Instant::now();
     let mut got_activity = false;
     let mut warned = false;
@@ -300,23 +302,32 @@ pub async fn stream_attempt(
     // Transport emits this marker only after validation and model cooldown.
     let mut transport_started = false;
     let mut error = TransportError::Disconnected;
+    let mut deferred = None;
+    let checkpoint_bursts = forward_deltas
+        && grant.work.contest_id.is_some()
+        && grant.work.round.is_some()
+        && grant.work.kind == WorkKind::Reply;
     loop {
-        let event = tokio::select! {
-            biased;
-            event = stream.next() => { let Some(event) = event else { break; }; event },
-            _ = progress_tick.tick() => {
-                let silent = last_activity.elapsed().as_secs();
-                let bound = if got_activity { constants::IDLE_TIMEOUT_MS / 1000 } else { initial_silence };
-                if silent >= bound / 2 {
-                    let warning = if grant.work.target.to_string().len() > 24 {
-                        format!("{}: silent for {silent}s; limit {bound}s", grant.work.target)
-                    } else {
-                        format!("{}: no response for {silent}s; stops at {bound}s", grant.work.target)
-                    };
-                    provider_status(context, grant, true, format!("{warning}\n{limits_text}")).await?;
-                    warned = true;
+        let event = if let Some(event) = deferred.take() {
+            event
+        } else {
+            tokio::select! {
+                biased;
+                event = stream.next() => { let Some(event) = event else { break; }; event },
+                _ = progress_tick.tick() => {
+                    let silent = last_activity.elapsed().as_secs();
+                    let bound = if got_activity { constants::IDLE_TIMEOUT_MS / 1000 } else { initial_silence };
+                    if silent >= bound / 2 {
+                        let warning = if grant.work.target.to_string().len() > 24 {
+                            format!("{}: silent for {silent}s; limit {bound}s", grant.work.target)
+                        } else {
+                            format!("{}: no response for {silent}s; stops at {bound}s", grant.work.target)
+                        };
+                        provider_status(context, grant, true, format!("{warning}\n{limits_text}")).await?;
+                        warned = true;
+                    }
+                    continue;
                 }
-                continue;
             }
         };
         if matches!(
@@ -375,7 +386,26 @@ pub async fn stream_attempt(
                 )?;
             }
             StreamEvent::RetryAfter { delay } => retry_after = Some(delay),
-            StreamEvent::Delta { text, .. } => {
+            StreamEvent::Delta { mut text, attempt } => {
+                // Publish the first text immediately. Subsequent adjacent,
+                // ready deltas can share a durable checkpoint. Never wait for
+                // more text or advance past usage, metadata or finish.
+                if checkpoint_bursts && chunk_index != 0 {
+                    for _ in 0..3 {
+                        match stream.next().now_or_never().flatten() {
+                            Some(StreamEvent::Delta {
+                                attempt: next,
+                                text: more,
+                            }) if attempt == next => {
+                                text.push_str(&more);
+                            }
+                            other => {
+                                deferred = other;
+                                break;
+                            }
+                        }
+                    }
+                }
                 if forward_deltas {
                     if chunk_index == 0
                         && let ExecutorKey::Member(nick) = &context.executor

@@ -1,11 +1,5 @@
 //! Replay exact first replies from the beta demo; original final replies/finish reasons were absent.
 use super::*;
-// Preserve the captured bytes while keeping replay focused on Markdown and
-// evidence recovery. The ordinary streaming fixtures exercise tiny deltas.
-pub(super) fn stream_capture(text: &str) -> ResponseTemplate {
-    raw_sse(wire::stream_body_chunked(text, "stop", 1024))
-}
-
 pub(super) fn target(scenario: &str) -> Option<&'static str> {
     match scenario {
         scenario
@@ -80,5 +74,5 @@ pub(super) fn attack(request: &Value, scenario: &str, count: usize) -> Option<Re
         .unwrap();
     // Synthetic stop exercises the stored complete object; it makes no claim about the missing original finish reason.
     // Invalid captured first replies are deliberately repeated for the sole repair, not invented as recorded final replies.
-    Some(stream_capture(case["reply"].as_str().unwrap()))
+    Some(streaming(case["reply"].as_str().unwrap(), "stop"))
 }
