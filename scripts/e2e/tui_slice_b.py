@@ -404,7 +404,7 @@ def copy(r):
 
 def details(r):
     chat(r)
-    r.command('@all $tournament Design a synthetic bounded queue')
+    r.command('@all $forecast Will the public status page ship by December 31, 2027?')
     r.settled(); r.send('Escape', label='leave-result-menu')
     if r.state().get('id') == 'wizard.start':
         r.send('c', label='open-room-for-status-details')
