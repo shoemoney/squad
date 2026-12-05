@@ -1177,7 +1177,7 @@ async fn approved_quota_paid_seat_uses_saved_receipt_without_second_review() {
     use futures::StreamExt;
     use squad_agents::openrouter::{OpenRouterClient, StreamEvent};
     use wiremock::{Mock, MockServer, ResponseTemplate, matchers::method};
-    for scenario in ["approved", "changed-mapping", "late-cost"] {
+    for scenario in ["approved", "changed-mapping", "late-cost", "unit-cap"] {
         let (_dir, store, mut db, original) = fixture();
         let work = original.work.work_id;
         let contest = ContestId::new();
@@ -1254,6 +1254,19 @@ async fn approved_quota_paid_seat_uses_saved_receipt_without_second_review() {
             "UPDATE contest_private_maps SET map_json='{}' WHERE contest_id=? AND scope_key='quota.paid'",
             [contest.to_string()],
         ).unwrap();
+        } else if scenario == "unit-cap" {
+            let bound = i64::try_from(send.quote().upper_bound_micros()).unwrap();
+            assert!(bound > 1 && bound < 250);
+            db.execute(
+                "UPDATE contest_private_maps SET map_json=json_set(map_json,'$.unitMicros',?)
+                 WHERE contest_id=? AND scope_key=?",
+                params![
+                    bound - 1,
+                    contest.to_string(),
+                    format!("quota.paid.quote:{receipt}")
+                ],
+            )
+            .unwrap();
         } else if scenario == "late-cost" {
             db.execute(
             "INSERT INTO attempts(work_id,attempt,epoch,target,context_id,model,day,started_at,outcome,unresolved,contest_id,reported_cost_micros,settled_cost_micros)
@@ -1285,7 +1298,7 @@ async fn approved_quota_paid_seat_uses_saved_receipt_without_second_review() {
                     .any(|e| matches!(e, StreamEvent::AttemptFailed { .. })),
                 "{events:?}"
             );
-            if scenario == "late-cost" {
+            if matches!(scenario, "late-cost" | "unit-cap") {
                 assert!(events.iter().any(|event| matches!(
                     event,
                     StreamEvent::AttemptFailed {
