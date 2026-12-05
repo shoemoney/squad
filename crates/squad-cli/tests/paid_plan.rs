@@ -706,7 +706,11 @@ async fn unapproved_above_threshold_prints_quote_and_continuation_without_work()
     for args in [
         vec!["send", "@member0 Design a durable queue", "--json"],
         vec!["send", "@all $tournament Design a durable queue", "--json"],
-        vec!["send", "@all $debate Which queue design?", "--json"],
+        vec![
+            "send",
+            "@member0 @member1 $debate Which queue design?",
+            "--json",
+        ],
         vec!["send", "@all $grill Design a durable queue", "--json"],
         vec!["run", "plan", "Design a durable queue", "--json"],
     ] {
