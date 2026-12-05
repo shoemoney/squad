@@ -964,6 +964,10 @@ Close help to return to key entry.", crate::explain::scrub(cause), squad_tui::he
                 tone = Tone::Plain;
             }
         }
+        // Keep the room's original price class across the scan consent screen.
+        // Choosing a free scan changes the scan, not the roster being replaced.
+        let paid_context_repair =
+            minimum_context.is_some() && session_scan_includes_paid(existing, false);
         let mut include_paid = !free_only
             && (std::mem::take(&mut prefer_paid_scan)
                 || session_scan_includes_paid(existing, free_only));
@@ -1159,8 +1163,13 @@ Close help to return to key entry.", crate::explain::scrub(cause), squad_tui::he
                             let mut help = squad_tui::widgets::help::HelpState::read_only(
                                 squad_tui::help::HelpContext::ScanConsent,
                             );
+                            let scope = if paid_admission.as_ref().is_some_and(|a| !a.refused()) {
+                                squad_store::accounting::SESSION_LIMIT_SCOPE
+                            } else {
+                                ""
+                            };
                             help.notice = Some(format!(
-                                "{} Esc or q returns to key entry.\n{estimate}",
+                                "{} Esc or q returns to key entry.\n{estimate} {scope}",
                                 if paid_admission.is_none() {
                                     "Enter or f checks free models. No paid models are available to check."
                                 } else if paid_admission.as_ref().is_some_and(|a| a.refused()) {
@@ -1450,7 +1459,7 @@ Close help to return to key entry.", crate::explain::scrub(cause), squad_tui::he
                 &mut picker,
                 prices.as_ref().unwrap_or(&Default::default()),
                 minimum,
-                include_paid,
+                include_paid || paid_context_repair,
             );
         }
         if let Some(prices) = prices {
