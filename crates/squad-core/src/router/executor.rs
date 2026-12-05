@@ -187,15 +187,15 @@ pub fn account(
             // diagnostic. An authorized Result publishes only accepted content.
             record.provider_metadata.remove("providerResult");
             record.provider_metadata.remove("providerTerminalResponse");
-            group.push(
-                tx,
-                envelope(
-                    id,
-                    Actor::System,
-                    vec![Recipient::Me],
-                    EnvelopePayload::UsageRecord(record.clone()),
-                ),
-            )?;
+            // Cancellation can arrive after an executor submits Account for its
+            // unsent preparation. An empty provisional attempt is not a public
+            // report of an unknown provider outcome.
+            if record.outcome != UsageOutcome::Unknown || unsent_native_status(tx, &record)?.is_none() {
+                group.push(
+                    tx,
+                    envelope(id, Actor::System, vec![Recipient::Me], EnvelopePayload::UsageRecord(record.clone())),
+                )?;
+            }
             group.push(
                 tx,
                 envelope(
@@ -871,21 +871,7 @@ pub fn stored_usage(db: &rusqlite::Connection, mut record: UsageRecord) -> Resul
         .transpose()
         .map_err(|_| StoreError::Unavailable)?;
     if record.outcome == UsageOutcome::Unknown
-        && db.query_row(
-            "SELECT EXISTS(SELECT 1 FROM attempts a JOIN work w USING(work_id)
-             WHERE a.work_id=?1 AND a.attempt=?2 AND w.attempt=a.attempt
-               AND w.status='cancelled' AND w.provider_may_have_started=0
-               AND json_type(w.scheduling_meta,'$.nativeGenerations.'||a.attempt)='object'
-               AND COALESCE(json_extract(w.scheduling_meta,'$.resultUnknown'),0)=0
-               AND a.unresolved=0 AND a.provider_request_id IS NULL
-               AND a.reported_cost_micros IS NULL AND a.settled_cost_micros IS NULL
-               AND NOT EXISTS(SELECT 1 FROM admission_starts s
-                 WHERE s.generation_work_id=a.work_id AND s.generation_attempt=a.attempt
-                   AND (s.state IN ('sending','unknown','settled')
-                        OR s.sent_at IS NOT NULL OR s.provider_request_id IS NOT NULL)))",
-            params![record.work_id.to_string(), record.attempt],
-            |row| row.get(0),
-        )?
+        && unsent_native_status(db, &record)?.as_deref() == Some("cancelled")
     {
         record.outcome = UsageOutcome::Cancelled;
         record.usage = Some(Usage {
@@ -896,6 +882,28 @@ pub fn stored_usage(db: &rusqlite::Connection, mut record: UsageRecord) -> Resul
         record.estimated_cost_usd = None;
     }
     Ok(record)
+}
+
+/// A prepared native attempt with no wire exposure is not an unknown charge.
+fn unsent_native_status(db: &rusqlite::Connection, record: &UsageRecord) -> Result<Option<String>> {
+    use rusqlite::OptionalExtension;
+    Ok(db
+        .query_row(
+            "SELECT w.status FROM attempts a JOIN work w USING(work_id)
+             WHERE a.work_id=?1 AND a.attempt=?2 AND w.attempt=a.attempt
+               AND w.provider_may_have_started=0
+               AND json_type(w.scheduling_meta,'$.nativeGenerations.'||a.attempt)='object'
+               AND COALESCE(json_extract(w.scheduling_meta,'$.resultUnknown'),0)=0
+               AND a.unresolved=0 AND a.provider_request_id IS NULL
+               AND a.reported_cost_micros IS NULL AND a.settled_cost_micros IS NULL
+               AND NOT EXISTS(SELECT 1 FROM admission_starts s
+                 WHERE s.generation_work_id=a.work_id AND s.generation_attempt=a.attempt
+                   AND (s.state IN ('sending','unknown','settled')
+                        OR s.sent_at IS NOT NULL OR s.provider_request_id IS NOT NULL))",
+            params![record.work_id.to_string(), record.attempt],
+            |row| row.get(0),
+        )
+        .optional()?)
 }
 
 /// Frozen candidate execution is deliberately separate from every prompt adapter.
