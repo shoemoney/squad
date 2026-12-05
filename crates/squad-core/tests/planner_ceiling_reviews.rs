@@ -63,6 +63,12 @@ async fn submit(
     text: &str,
 ) -> RequestResult {
     if kind == ContestKind::Grill {
+        f.fake
+            .completions(vec![support::fake_openrouter::streaming(
+                "Roll out to five percent, check error rates, then expand.",
+                "stop",
+            )])
+            .await;
         let seed = room
             .submit(f.request("@member0 Draft a rollout plan"))
             .await;
