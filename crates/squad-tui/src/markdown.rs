@@ -410,7 +410,7 @@ fn render_report_chunk(source: &[Line<'_>], width: usize) -> Vec<Line<'static>> 
         let raw = line.to_string();
         let mut span_index = 0;
         let mut span_end = line.spans.first().map_or(0, |span| span.content.len());
-        sanitize_chars(&raw, false, |offset, ch| {
+        sanitize_chars(&raw, |offset, ch| {
             while offset >= span_end && span_index + 1 < line.spans.len() {
                 span_index += 1;
                 span_end += line.spans[span_index].content.len();
@@ -447,33 +447,16 @@ pub fn sanitize(input: &str) -> String {
 }
 
 fn sanitize_into(input: &str, output: &mut String) {
-    sanitize_chars(input, false, |_, ch| output.push(ch));
-}
-
-/// Make terminal controls visible in saved text without removing adjacent content.
-pub fn sanitize_for_file(input: &str) -> String {
-    let mut output = String::with_capacity(input.len());
-    sanitize_chars(input, true, |_, ch| output.push(ch));
-    output
-}
-
-fn is_terminal_control(ch: char) -> bool {
-    ch.is_control()
-        || matches!(ch, '\u{061c}' | '\u{200e}' | '\u{200f}' | '\u{202a}'..='\u{202e}' | '\u{2066}'..='\u{2069}')
+    sanitize_chars(input, |_, ch| output.push(ch));
 }
 
 // Emit retained characters with their original byte offsets so styled text uses
 // the same terminal-control parser as plain text, across every span boundary.
-fn sanitize_chars(input: &str, escape_controls: bool, mut emit: impl FnMut(usize, char)) {
+fn sanitize_chars(input: &str, mut emit: impl FnMut(usize, char)) {
     let mut chars = input.char_indices().peekable();
     while let Some((offset, ch)) = chars.next() {
         match ch {
             '\n' | '\t' => emit(offset, ch),
-            c if escape_controls && is_terminal_control(c) => {
-                for escaped in c.escape_unicode() {
-                    emit(offset, escaped);
-                }
-            }
             '\r' if chars.peek().is_some_and(|(_, c)| *c == '\n') => {}
             '\r' => emit(offset, '\n'),
             '\u{1b}' => match chars.next() {
@@ -518,7 +501,7 @@ fn sanitize_chars(input: &str, escape_controls: bool, mut emit: impl FnMut(usize
                     }
                 }
             }
-            c if is_terminal_control(c) => {}
+            c if squad_store::document::is_terminal_control(c) => {}
             c => emit(offset, c),
         }
     }
@@ -1078,7 +1061,7 @@ fn wrap_safe_lines(lines: &[Line<'_>], width: usize, padding: Option<usize>) -> 
                 clean.spans = Vec::new();
                 let mut span_index = 0;
                 let mut span_end = line.spans.first().map_or(0, |s| s.content.len());
-                sanitize_chars(&text, false, |offset, ch| {
+                sanitize_chars(&text, |offset, ch| {
                     while offset >= span_end && span_index + 1 < line.spans.len() {
                         span_index += 1;
                         span_end += line.spans[span_index].content.len();

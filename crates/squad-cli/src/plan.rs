@@ -320,7 +320,7 @@ async fn execute(room: &RoomHandle, args: &Plan, output: &mut Output<'_>) -> Res
         .as_str()
         .ok_or_else(|| failure(ErrorCode::NOT_READY, "PRD content missing"))?;
     let path = if let Some(path) = &args.output {
-        let saved_path = crate::export::write_private_with_prompt(path, markdown.as_bytes(), !output.json && !output.quiet).map_err(|error| {
+        let saved_path = crate::export::write_private_with_prompt(path, markdown, !output.json && !output.quiet).map_err(|error| {
             failure(
                 ErrorCode::DATA_DIR_NOT_WRITABLE,
                 &format!(
@@ -335,7 +335,7 @@ async fn execute(room: &RoomHandle, args: &Plan, output: &mut Output<'_>) -> Res
     };
     if output.json {
         output
-            .record(json!({"type":"plan.saved","path":path,"markdown":markdown}))
+            .record(json!({"type":"plan.saved","path":path,"markdown":squad_store::document::escape_markdown(markdown)}))
             .map_err(io_error)?;
     } else if !output.quiet {
         writeln!(

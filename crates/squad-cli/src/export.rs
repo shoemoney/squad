@@ -27,11 +27,10 @@ pub fn run_with_prompt(
 ) -> Result<(), squad_core::room::RoomError> {
     let markdown = squad_core::room::export_offline(data_dir, "main", args.scope.clone(), args.id)?;
     if let Some(path) = &args.output {
-        let markdown = squad_tui::markdown::sanitize_for_file(&markdown);
         let saved = (if prompt {
-            write_private_with_prompt(path, markdown.as_bytes(), true)
+            write_private_with_prompt(path, &markdown, true)
         } else {
-            write_private(path, markdown.as_bytes())
+            write_private(path, &markdown)
         })
         .map_err(|error| {
             squad_core::room::RoomError::new(
@@ -51,12 +50,12 @@ pub fn run_with_prompt(
     })
 }
 
-pub(crate) fn write_private(path: &Path, bytes: &[u8]) -> std::io::Result<std::path::PathBuf> {
-    write_private_with_prompt(path, bytes, false)
+pub(crate) fn write_private(path: &Path, markdown: &str) -> std::io::Result<std::path::PathBuf> {
+    write_private_with_prompt(path, markdown, false)
 }
 pub(crate) fn write_private_with_prompt(
     path: &Path,
-    bytes: &[u8],
+    markdown: &str,
     prompt: bool,
 ) -> std::io::Result<std::path::PathBuf> {
     use squad_store::document::{EXPORT_CHOICES, ExportChoice};
@@ -85,7 +84,7 @@ pub(crate) fn write_private_with_prompt(
             );
         }
     }
-    squad_store::document::write_export(path, bytes, choice)
+    squad_store::document::export_markdown(path, markdown, choice)
 }
 
 /// JSON paths must preserve the original filesystem name. json!(Path) panics
@@ -107,7 +106,7 @@ mod path_tests {
         let path = root.path().join("report.md");
         std::fs::write(&path, "old longer content").unwrap();
         std::fs::set_permissions(&path, std::fs::Permissions::from_mode(0o644)).unwrap();
-        let saved = super::write_private(&path, b"private").unwrap();
+        let saved = super::write_private(&path, "private").unwrap();
         assert_ne!(saved, path);
         assert_eq!(std::fs::read(&path).unwrap(), b"old longer content");
         assert_eq!(
@@ -121,7 +120,7 @@ mod path_tests {
         );
         let link = root.path().join("link.md");
         symlink(&path, &link).unwrap();
-        assert!(super::write_private(&link, b"replaced").is_err());
+        assert!(super::write_private(&link, "replaced").is_err());
         assert_eq!(std::fs::read(&path).unwrap(), b"old longer content");
         assert_eq!(std::fs::read(&saved).unwrap(), b"private");
     }

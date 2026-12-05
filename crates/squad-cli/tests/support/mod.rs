@@ -30,6 +30,7 @@ pub struct State {
     pub progress: Progress,
 }
 pub struct FakeRoom {
+    pub export_text: Option<String>,
     pub requests: RefCell<Vec<Request>>,
     /// Requests that arrived through the commit-only (`--no-wait`) path.
     pub commit_only: RefCell<Vec<Request>>,
@@ -45,6 +46,7 @@ pub struct FakeRoom {
 impl Default for FakeRoom {
     fn default() -> Self {
         Self {
+            export_text: None,
             requests: RefCell::default(),
             commit_only: RefCell::default(),
             results: RefCell::default(),
@@ -114,7 +116,10 @@ impl RoomApi for FakeRoom {
         }
     }
     async fn export(&self, _: ExportScope, _: Option<ContestId>) -> Result<String, RoomError> {
-        Ok("# Export\n".into())
+        Ok(self
+            .export_text
+            .clone()
+            .unwrap_or_else(|| "# Export\n".into()))
     }
     async fn shutdown(&self) -> Result<(), RoomError> {
         self.shutdowns.set(self.shutdowns.get() + 1);

@@ -174,7 +174,10 @@ async fn export_commands_report_ready_files_with_scope_and_id_without_touching_t
         (format!("/export survey {contest}"), "survey"),
         (format!("/export probe {contest}"), "probe"),
     ] {
-        let room = FakeRoom::default();
+        let room = FakeRoom {
+            export_text: Some("Saved\x1b]52;c;fixture\x07\x1b[31m red\x1b done.".into()),
+            ..Default::default()
+        };
         let (code, output, _) = send(&room, &args(&text, true, false), None).await;
         assert_eq!(code, 0, "{text}");
         let record: serde_json::Value = serde_json::from_str(output.trim()).unwrap();
@@ -190,6 +193,11 @@ async fn export_commands_report_ready_files_with_scope_and_id_without_touching_t
         assert!(
             room.requests.borrow().is_empty(),
             "export is not a room mutation"
+        );
+        assert_eq!(
+            std::fs::read_to_string(temp.path().join(record["filename"].as_str().unwrap()))
+                .unwrap(),
+            r"Saved\u{1b}]52;c;fixture\u{7}\u{1b}[31m red\u{1b} done."
         );
         #[cfg(unix)]
         {

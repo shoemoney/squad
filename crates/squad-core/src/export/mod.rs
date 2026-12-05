@@ -1412,9 +1412,10 @@ pub fn write_export_file(
     }
     let directory = export_dir(data_dir)?;
     let destination = directory.join(filename);
-    squad_store::document::write_export(
+    let markdown = std::str::from_utf8(bytes).map_err(std::io::Error::other)?;
+    squad_store::document::export_markdown(
         &destination,
-        bytes,
+        markdown,
         squad_store::document::ExportChoice::KeepBoth,
     )
 }

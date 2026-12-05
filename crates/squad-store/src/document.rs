@@ -5,6 +5,36 @@ use std::{
     path::Path,
 };
 
+pub fn is_terminal_control(ch: char) -> bool {
+    ch.is_control()
+        || matches!(ch, '\u{061c}' | '\u{200e}' | '\u{200f}' | '\u{202a}'..='\u{202e}' | '\u{2066}'..='\u{2069}')
+}
+
+/// Escape terminal controls in Markdown while preserving tabs and line feeds.
+pub fn escape_markdown(markdown: &str) -> String {
+    let mut output = String::with_capacity(markdown.len());
+    for ch in markdown.chars() {
+        if ch != '\n' && ch != '\t' && is_terminal_control(ch) {
+            output.extend(ch.escape_unicode());
+        } else {
+            output.push(ch);
+        }
+    }
+    output
+}
+
+pub fn write_markdown(path: &Path, markdown: &str, replace: bool) -> io::Result<()> {
+    write_private(path, escape_markdown(markdown).as_bytes(), replace)
+}
+
+pub fn export_markdown(
+    path: &Path,
+    markdown: &str,
+    choice: ExportChoice,
+) -> io::Result<std::path::PathBuf> {
+    write_export(path, escape_markdown(markdown).as_bytes(), choice)
+}
+
 pub fn write_private(path: &Path, bytes: &[u8], replace: bool) -> io::Result<()> {
     write_with(path, bytes, replace, |_| Ok(()))
 }

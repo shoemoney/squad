@@ -406,11 +406,7 @@ fn run_meta(
 }
 
 pub(crate) fn write_document(path: &Path, markdown: &str) -> std::io::Result<()> {
-    squad_store::document::write_private(
-        path,
-        crate::markdown::sanitize(markdown).as_bytes(),
-        false,
-    )
+    squad_store::document::write_markdown(path, markdown, false)
 }
 /// `<dir>/<slug>-N.md` with N one past the highest existing number; never overwrites.
 pub fn write_numbered(dir: &Path, slug: &str, markdown: &str) -> std::io::Result<PathBuf> {
@@ -549,7 +545,7 @@ async fn prepare_artifact(
         (SaveSource::Export { .. }, Some(Err(e))) => return Err(e.message),
         (SaveSource::Export { .. }, None) => unreachable!("export sources always export"),
     };
-    Ok((crate::markdown::sanitize(&markdown), meta, prompt, partial))
+    Ok((markdown, meta, prompt, partial))
 }
 pub async fn save_artifact(room: &dyn RoomPort, job: SaveJob) -> Result<SavedResult, String> {
     let (markdown, meta, prompt, partial) = prepare_artifact(room, &job).await?;
@@ -570,7 +566,7 @@ pub async fn save_artifact(room: &dyn RoomPort, job: SaveJob) -> Result<SavedRes
     let destination = explicit
         .clone()
         .unwrap_or_else(|| cwd.join(format!("{name}-{}.md", next_number(&cwd, &name, "md"))));
-    let saved_markdown = markdown.clone();
+    let saved_markdown = squad_store::document::escape_markdown(&markdown);
     match tokio::task::spawn_blocking(move || match explicit {
         Some(path) => write_explicit(&path, &markdown),
         None => write_numbered(&cwd, &name, &markdown),

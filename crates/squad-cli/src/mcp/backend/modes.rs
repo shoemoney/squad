@@ -755,8 +755,8 @@ impl Backend {
                 BackendError::new(ErrorCode::CONFIG_INVALID, "Configuration unavailable.")
             })?
             .openrouter_api_key;
-        let markdown = squad_tui::markdown::sanitize_for_file(&key.redact(&markdown));
-        squad_store::document::write_private(&path, markdown.as_bytes(), false).map_err(|_| {
+        let markdown = key.redact(&markdown);
+        squad_store::document::write_markdown(&path, &markdown, false).map_err(|_| {
             BackendError::new(
                 ErrorCode::UNAVAILABLE,
                 "Cannot save report; check directory permissions.",
