@@ -1249,7 +1249,7 @@ fn initial_guided_preflight(kind: ContestKind) -> PendingPreflight {
         ],
         confirmation_required: true,
         warning: Some(Text::new("Review the reduced entry ceiling before starting").unwrap()),
-        settings: serde_json::json!({"entryTokens":2048}),
+        settings: serde_json::json!({"entryTokens":2048,"worstCaseUsd":0.0}),
     })
 }
 fn queue_guided_initial(mode: &str, material: &str) -> (App, EventId) {
