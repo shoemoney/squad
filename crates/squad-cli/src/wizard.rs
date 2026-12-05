@@ -1062,6 +1062,8 @@ Close help to return to key entry.", crate::explain::scrub(cause), squad_tui::he
                     &[],
                 );
                 let mut painted_quote = None;
+                let mut quote_clipped = false;
+                let mut resize_only = false;
                 terminal
                     .draw(|f| {
                         if paid_admission
@@ -1092,8 +1094,9 @@ Close help to return to key entry.", crate::explain::scrub(cause), squad_tui::he
                             && let Some(admission) = &paid_admission
                         {
                             painted_quote = admission.painted_quote(f.area(), f.buffer_mut());
-                            if painted_quote.is_none() && !admission.refused() {
-                                scan_admission::render_resize_consent(
+                            quote_clipped = painted_quote.is_none() && !admission.refused();
+                            if quote_clipped {
+                                resize_only = !scan_admission::render_resize_consent(
                                     f.area(),
                                     f.buffer_mut(),
                                     include_paid,
@@ -1152,6 +1155,12 @@ Close help to return to key entry.", crate::explain::scrub(cause), squad_tui::he
                                     "Enter or f checks free models. No paid models are available to check."
                                 } else if paid_admission.as_ref().is_some_and(|a| a.refused()) {
                                     "Paid checks are unavailable. Press f for free checks or Esc to go Back."
+                                } else if resize_only {
+                                    "Make the window larger to see the scan choices."
+                                } else if quote_clipped && include_paid {
+                                    "Enter goes Back without checks. Make the window larger to read the paid maximum. Press f for free checks."
+                                } else if quote_clipped {
+                                    "Enter or f checks free models. Make the window larger to read the paid maximum and see the paid choice."
                                 } else if include_paid
                                     && paid_admission
                                         .as_ref()
@@ -1166,6 +1175,7 @@ Close help to return to key entry.", crate::explain::scrub(cause), squad_tui::he
                             ));
                             scan_help = Some(help);
                         }
+                        bindings::FREE_MODELS | bindings::ENTER if resize_only => (),
                         bindings::FREE_MODELS => {
                             include_paid = false;
                             break;

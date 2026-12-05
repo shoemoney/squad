@@ -477,8 +477,13 @@ pub fn preflight_format(
     resume: Option<&str>,
     allow_new: bool,
 ) -> Result<(), RoomError> {
-    squad_store::format_guard::check(&root.join("squad.db"))
-        .map_err(|error| format_preflight_error(&root.join("squad.db"), error.into()))?;
+    let root_store = root.join("squad.db");
+    squad_store::format_guard::check(&root_store).map_err(|error| {
+        format_preflight_error(
+            &root_store,
+            squad_store::StoreError::from(error).at_path(&root_store),
+        )
+    })?;
     match resume {
         Some(prefix) if !prefix.is_empty() => preflight_resume_version(root, prefix),
         _ if allow_new => Ok(()),

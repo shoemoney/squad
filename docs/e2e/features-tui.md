@@ -610,14 +610,14 @@ Staleness: `cargo test -p squad-tui --test e2e_inventory` checks this table agai
 | tui-palette-stream-stop | Palette x stops a focused in-flight member reply | crates/squad-tui/src/app.rs:1390 | slice-d:palette-stream-stop |
 | tui-palette-theme | Palette effect Theme | crates/squad-tui/src/palette.rs:12 | navigation |
 | tui-palette-topic | Palette effect Topic | crates/squad-tui/src/palette.rs:12 | slice-d:palette-actions |
-| tui-pty-hangup-mid-stream-exits-leaves-the-store-sound-and-the-next-start-recovers | Existing real-binary PTY contract: hangup_mid_stream_exits_leaves_the_store_sound_and_the_next_start_recovers | crates/squad-cli/tests/pty.rs:780 | pty:hangup_mid_stream_exits_leaves_the_store_sound_and_the_next_start_recovers |
-| tui-pty-help-coverage-live-results-and-reader-roundtrip | Existing real-binary PTY contract: help_coverage_live_results_and_reader_roundtrip | crates/squad-cli/tests/pty.rs:2907 | pty:help_coverage_live_results_and_reader_roundtrip |
-| tui-pty-help-coverage-live-setup-topics-and-origin-roundtrip | Existing real-binary PTY contract: help_coverage_live_setup_topics_and_origin_roundtrip | crates/squad-cli/tests/pty.rs:2835 | pty:help_coverage_live_setup_topics_and_origin_roundtrip |
-| tui-pty-help-coverage-live-topics-and-origin-roundtrip | Existing real-binary PTY contract: help_coverage_live_topics_and_origin_roundtrip | crates/squad-cli/tests/pty.rs:2642 | pty:help_coverage_live_topics_and_origin_roundtrip |
-| tui-pty-help-setup-key-and-picker-restore-exact-input-and-selection | Existing real-binary PTY contract: help_setup_key_and_picker_restore_exact_input_and_selection | crates/squad-cli/tests/pty.rs:2362 | pty:help_setup_key_and_picker_restore_exact_input_and_selection |
+| tui-pty-hangup-mid-stream-exits-leaves-the-store-sound-and-the-next-start-recovers | Existing real-binary PTY contract: hangup_mid_stream_exits_leaves_the_store_sound_and_the_next_start_recovers | crates/squad-cli/tests/pty.rs:784 | pty:hangup_mid_stream_exits_leaves_the_store_sound_and_the_next_start_recovers |
+| tui-pty-help-coverage-live-results-and-reader-roundtrip | Existing real-binary PTY contract: help_coverage_live_results_and_reader_roundtrip | crates/squad-cli/tests/pty.rs:2915 | pty:help_coverage_live_results_and_reader_roundtrip |
+| tui-pty-help-coverage-live-setup-topics-and-origin-roundtrip | Existing real-binary PTY contract: help_coverage_live_setup_topics_and_origin_roundtrip | crates/squad-cli/tests/pty.rs:2843 | pty:help_coverage_live_setup_topics_and_origin_roundtrip |
+| tui-pty-help-coverage-live-topics-and-origin-roundtrip | Existing real-binary PTY contract: help_coverage_live_topics_and_origin_roundtrip | crates/squad-cli/tests/pty.rs:2650 | pty:help_coverage_live_topics_and_origin_roundtrip |
+| tui-pty-help-setup-key-and-picker-restore-exact-input-and-selection | Existing real-binary PTY contract: help_setup_key_and_picker_restore_exact_input_and_selection | crates/squad-cli/tests/pty.rs:2370 | pty:help_setup_key_and_picker_restore_exact_input_and_selection |
 | tui-pty-signals-during-stream-leave-work-resumable | Existing real-binary PTY contract: signals_during_stream_leave_work_resumable | crates/squad-cli/tests/pty.rs:513 | pty:signals_during_stream_leave_work_resumable |
-| tui-pty-startup-ping-recovery-cases-at-both-sizes | Existing real-binary PTY contract: startup_ping_recovery_cases_at_both_sizes | crates/squad-cli/tests/pty.rs:1905 | pty:startup_ping_recovery_cases_at_both_sizes |
-| tui-pty-wizard-free-path-and-room-picker-work-at-both-sizes | Existing real-binary PTY contract: wizard_free_path_and_room_picker_work_at_both_sizes | crates/squad-cli/tests/pty.rs:1458 | pty:wizard_free_path_and_room_picker_work_at_both_sizes |
+| tui-pty-startup-ping-recovery-cases-at-both-sizes | Existing real-binary PTY contract: startup_ping_recovery_cases_at_both_sizes | crates/squad-cli/tests/pty.rs:1909 | pty:startup_ping_recovery_cases_at_both_sizes |
+| tui-pty-wizard-free-path-and-room-picker-work-at-both-sizes | Existing real-binary PTY contract: wizard_free_path_and_room_picker_work_at_both_sizes | crates/squad-cli/tests/pty.rs:1462 | pty:wizard_free_path_and_room_picker_work_at_both_sizes |
 | tui-quota-paid-quote | Paid continuation quote and spending refusal | crates/squad-tui/src/free_quota.rs:185 | slice-d:quota |
 | tui-quota-pause | Daily free quota: local reset and preselected wait | crates/squad-tui/src/free_quota.rs:185 | slice-d:quota-lifecycle |
 | tui-quota-quit | Quit a quota-paused session while keeping saved work | crates/squad-tui/src/free_quota.rs:185 | slice-d:quota-lifecycle |
@@ -770,9 +770,9 @@ Staleness: `cargo test -p squad-tui --test e2e_inventory` checks this table agai
 | tui-state-setup-consent | Setup structural step setup.consent | crates/squad-cli/src/wizard.rs:1057 | kit:paid-scan |
 | tui-state-setup-destination | Setup structural step setup.destination | crates/squad-cli/src/wizard/setup_destination.rs:242 | slice-d:setup-destination |
 | tui-state-setup-key | Setup structural step setup.key | crates/squad-cli/src/wizard.rs:753 | kit:setup-good-key |
-| tui-state-setup-picker | Setup structural step setup.picker | crates/squad-cli/src/wizard.rs:1659 | kit:paid-scan |
+| tui-state-setup-picker | Setup structural step setup.picker | crates/squad-cli/src/wizard.rs:1669 | kit:paid-scan |
 | tui-state-setup-quit | Setup structural step setup.quit | crates/squad-cli/src/wizard.rs:261 | pty:keyboard_contract_setup_root_routes_and_terminal_restoration |
-| tui-state-setup-scan | Setup structural step setup.scan | crates/squad-cli/src/wizard.rs:1294 | slice-c:setup-scan-free |
+| tui-state-setup-scan | Setup structural step setup.scan | crates/squad-cli/src/wizard.rs:1304 | slice-c:setup-scan-free |
 | tui-state-setup-unavailable | Setup structural step setup.unavailable | crates/squad-cli/src/wizard/unavailable.rs:31 | slice-d:setup-unavailable |
 | tui-state-terminal-small | terminal.small | crates/squad-tui/src/review_state.rs:41 | navigation |
 | tui-state-theme-picker | theme.picker | crates/squad-tui/src/review_state.rs:45 | themes |

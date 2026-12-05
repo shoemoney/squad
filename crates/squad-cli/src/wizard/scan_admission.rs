@@ -171,7 +171,7 @@ impl ScanAdmission {
         };
         let micros = quote.upper_bound_micros();
         Ok(format!(
-            "Exact scan maximum: ${}.{:06}. Includes each separately quoted ping and up to two ballot checks per role; unused checks are released. Daily budget: ${:.2}.",
+            "Exact scan maximum: ${}.{:06}. Includes each separately quoted ping and up to two ballot checks per role; unused checks are released. Session limit: ${:.2}.",
             micros / 1_000_000,
             micros % 1_000_000,
             self.policy.daily_limit_micros as f64 / 1_000_000.
@@ -598,12 +598,25 @@ pub(super) fn render_free_consent(
         .render(body, buffer);
 }
 
+/// Returns whether the selected scan action and a way back both fit.
 pub(super) fn render_resize_consent(
     area: ratatui::layout::Rect,
     buffer: &mut ratatui::buffer::Buffer,
     include_paid: bool,
-) {
+) -> bool {
     use ratatui::widgets::{Clear, Paragraph, Widget, Wrap};
+    Clear.render(area, buffer);
+    if area.width < 42 || area.height < 4 {
+        let text = match (area.width, area.height, include_paid) {
+            (20.., 2.., true) => "> Back (recommended)\nEnter/Esc Back\nMake window larger",
+            (20.., 2.., false) => "> Free (recommended)\nEnter · Esc Back\nMake window larger",
+            (17.., 0..=1, _) => "Resize · Esc Back",
+            (_, 0..=1, _) => "Resize / Esc",
+            _ => "Resize window\nEsc Back",
+        };
+        Paragraph::new(text).render(area, buffer);
+        return area.width >= 20 && area.height >= 2;
+    }
     let choices = if include_paid {
         "> [Enter/Esc/q] Back (recommended)
   [f] Free scan: $0.00"
@@ -611,7 +624,6 @@ pub(super) fn render_resize_consent(
         "> [Enter/f] Free scan: $0.00 (recommended)
   [Esc/q] Back"
     };
-    Clear.render(area, buffer);
     Paragraph::new(format!(
         "{choices}
 Make the window taller or wider to read the paid scan maximum.
@@ -619,6 +631,7 @@ Make the window taller or wider to read the paid scan maximum.
     ))
     .wrap(Wrap { trim: false })
     .render(area, buffer);
+    true
 }
 
 pub(super) fn render_review(
@@ -738,6 +751,32 @@ mod tests {
             assert_eq!(screen.matches("(recommended)").count(), 1);
             assert!(!screen.contains("[a]"));
         }
+    }
+
+    #[test]
+    fn narrow_consent_keeps_its_default_and_exit_on_screen() {
+        let area = ratatui::layout::Rect::new(0, 0, 20, 2);
+        for (include_paid, selected) in [(false, "Free"), (true, "Back")] {
+            let mut buffer = ratatui::buffer::Buffer::empty(area);
+            assert!(render_resize_consent(area, &mut buffer, include_paid));
+            let row = |y| -> String { (0..area.width).map(|x| buffer[(x, y)].symbol()).collect() };
+            assert!(
+                row(0).starts_with(&format!("> {selected} (recommended)")),
+                "{}",
+                row(0)
+            );
+            assert!(row(1).contains("Esc Back"), "{}", row(1));
+        }
+    }
+
+    #[test]
+    fn resize_notice_keeps_escape_when_the_default_cannot_fit() {
+        let area = ratatui::layout::Rect::new(0, 0, 18, 2);
+        let mut buffer = ratatui::buffer::Buffer::empty(area);
+        assert!(!render_resize_consent(area, &mut buffer, false));
+        let screen: String = buffer.content().iter().map(|cell| cell.symbol()).collect();
+        assert!(screen.contains("Resize window"));
+        assert!(screen.contains("Esc Back"));
     }
 
     #[test]

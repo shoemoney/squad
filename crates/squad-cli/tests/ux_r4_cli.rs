@@ -28,6 +28,41 @@ fn text(out: &Output) -> String {
     )
 }
 #[test]
+fn newer_root_store_refusal_names_the_store_and_compatible_recovery_copy() {
+    let tmp = tempfile::tempdir().unwrap();
+    let root = tmp.path().join("data");
+    std::fs::create_dir(&root).unwrap();
+    let path = root.join("squad.db");
+    let version = squad_store::schema::CURRENT_VERSION;
+    let recovery = root.join(format!(
+        "squad.db.recovery-v{version}-before-v{}.db",
+        version + 1
+    ));
+    for (path, version) in [(&path, version + 1), (&recovery, version)] {
+        let db = rusqlite::Connection::open(path).unwrap();
+        db.pragma_update(None, "user_version", version).unwrap();
+    }
+    let original = std::fs::read(&path).unwrap();
+    let copy = std::fs::read(&recovery).unwrap();
+
+    let out = invoke(
+        tmp.path(),
+        &["send", "@all hello", "--json"],
+        "offline-fixture-key",
+    );
+    assert!(!out.status.success());
+    let diagnostic = text(&out);
+    assert!(diagnostic.contains(path.to_str().unwrap()), "{diagnostic}");
+    assert!(
+        diagnostic.contains(recovery.to_str().unwrap()),
+        "{diagnostic}"
+    );
+    assert_eq!(std::fs::read(&path).unwrap(), original);
+    assert_eq!(std::fs::read(&recovery).unwrap(), copy);
+    assert_eq!(std::fs::read_dir(root).unwrap().count(), 2);
+}
+
+#[test]
 fn failed_terminal_start_leaves_no_session() {
     let tmp = tempfile::tempdir().unwrap();
     let out = invoke(tmp.path(), &[], "offline-fixture-key");

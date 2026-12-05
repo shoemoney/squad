@@ -8,6 +8,8 @@ All notable changes to Squad will be documented in this file, following
 
 Changes since v0.9.0-beta.1.
 
+- **Fixed:** Startup names the newer database and compatible recovery copies. Narrow setup consent preserves Back and the recommendation, and Help describes the action shown on the consent screen.
+
 - **Fixed:** Short setup screens retain a recommended choice and a way back. A Question review uses the same expiry decision for the control it draws and the key it accepts.
 
 - **Fixed:** Paid setup requires the displayed maximum. Question refresh swaps reviews in one transaction, and cached setup pings retain their original timestamp.
