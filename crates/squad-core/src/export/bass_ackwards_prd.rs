@@ -543,7 +543,7 @@ pub fn render(
         let _ = writeln!(out, "PRD saved to {}\n", saved.path);
     }
     if let Some(r) = report {
-        if let Some(_error) = r.save_error {
+        if r.save_error.is_some() {
             let _ = writeln!(
                 out,
                 "The PRD was generated, but its output file was not saved. The accepted document is included below.\n1. Recommended: recover this existing result without another model call: /export bass_ackwards_prd {id}\n2. Choose a writable destination before copying the retained result.\n3. Exit; keep the saved run.\nReference: contest {id}\n{}\n",

@@ -36,6 +36,8 @@ All notable changes to Squad will be documented in this file, following
 
 Changes since v0.9.0-beta.1.
 
+- **Added:** Save standalone documents with accepted evidence, readable labels, ledger costs, recorded judges and persistent locations. Saved reports retain model provenance, distinguish charges from estimates and preserve accepted source as quoted data.
+
 
 - **Added:** `squad ping` checks model reachability. For paid checks above the configured threshold, `--yes` approves one displayed quote.
 
