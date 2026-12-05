@@ -16,7 +16,11 @@ def settle(r, timeout=80):
         if state.get('id')=='cost.confirmation':
             key=cost_key(text)
             if key and not state.get('awaiting_ack'):r.send(key,label='approve-fixture-cost')
-        elif state.get('id')=='decision.admission':r.send('Enter',label='admit-recovery')
+        elif state.get('id')=='decision.admission' and not state.get('awaiting_ack'):
+            if '[Y] Run this step' in text and 'at most $' in text:
+                r.send('Y', label='approve-visible-recovery-ceiling')
+            elif 'Enter Use selected' in text:
+                r.send('Enter', label='admit-recovery')
         elif not state.get('awaiting_ack') and (state.get('pending_human') or state.get('pending_pick') or 'census · waiting for you' in text.lower()) and '[Enter]' in text:
             r.send('Enter',label='human-pause-default')
         time.sleep(.06)
@@ -1024,6 +1028,7 @@ def chain_corruption(r):
     r.wait(lambda s:'could not be loaded' not in r.tm('capture-pane','-p','-t','review'))
     assert any(p.read_bytes()==bad for p in path.parent.glob('plan-chains.json.bad-*'))
     assert json.loads(path.read_text())
+    r.wait(lambda s:s.get('id')=='decision.ready' and not s.get('saving'))
     r.send('v',label='read-preserved-result');r.wait('reader.ready')
     r.send('End',label='reader-end');r.wait(lambda s:'End of document' in r.tm('capture-pane','-p','-t','review'),8);assert 'End of document' in r.tm('capture-pane','-p','-t','review')
 
