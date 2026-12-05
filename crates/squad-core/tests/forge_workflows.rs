@@ -1326,3 +1326,60 @@ async fn paid_forge_reviews_the_reserved_ceiling_when_its_forecast_fits() {
     assert!(f.fake.captured_bodies().await.is_empty());
     room.shutdown().await.unwrap();
 }
+
+#[tokio::test]
+async fn forge_plan_confirmation_persists_the_reviewed_ceiling() {
+    let mut f = Fixture::scenario(6, Scenario::Happy).await;
+    f.config.budget.debate_confirm_usd = 0.0;
+    let room = f.open(OpenMode::OneShot).await;
+    let result = room.submit_commit_only(request(&f.config, BRIEF)).await;
+    let RequestResult::PendingConfirmation {
+        preflight: PendingPreflight::Contest(quote),
+        ..
+    } = result
+    else {
+        panic!("expected a paid Forge review: {result:?}");
+    };
+    let expected =
+        squad_store::accounting::reservation_micros(quote.estimate.reserved_usd).unwrap();
+    assert!(expected > 0);
+    let result = room
+        .submit_commit_only(Request::ContestConfirm {
+            request_id: EventId::new(),
+            contest_id: quote.contest_id,
+            plan_id: quote.plan_id,
+        })
+        .await;
+    assert!(
+        matches!(result, RequestResult::Accepted { .. }),
+        "{result:?}"
+    );
+    let (cap, reserved): (Option<i64>, i64) = f.db().query_row(
+        "SELECT json_extract(c.plan_json,'$.settings.remainingBudgetCapMicros'), r.amount_micros
+         FROM contests c JOIN reservations r ON r.contest_id=c.contest_id AND r.plan_id=c.plan_id
+         WHERE c.contest_id=?",
+        [quote.contest_id.to_string()],
+        |row| Ok((row.get(0)?,row.get(1)?)),
+    ).unwrap();
+    assert_eq!(reserved, expected);
+    assert_eq!(cap, Some(expected));
+    assert!(f.fake.captured_bodies().await.is_empty());
+    room.shutdown().await.unwrap();
+}
+
+#[tokio::test]
+async fn forge_quote_above_the_caller_ceiling_reports_the_typed_refusal() {
+    let f = Fixture::scenario(6, Scenario::Happy).await;
+    let room = f.open(OpenMode::OneShot).await;
+    let quote = room
+        .quote_contest(request(&f.config, BRIEF), None)
+        .await
+        .unwrap();
+    let error = room
+        .quote_contest(request(&f.config, BRIEF), Some(quote.maximum_micros - 1))
+        .await
+        .unwrap_err();
+    assert_eq!(error.code, ErrorCode::COST_EXCEEDED_APPROVAL);
+    assert!(f.fake.captured_bodies().await.is_empty());
+    room.shutdown().await.unwrap();
+}

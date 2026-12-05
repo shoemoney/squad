@@ -1152,3 +1152,42 @@ async fn initial_tournament_reviews_the_worst_case_even_when_the_forecast_fits()
     assert!(fixture.fake.captured_bodies().await.is_empty());
     room.shutdown().await.unwrap();
 }
+
+#[tokio::test]
+async fn a_caller_flag_cannot_approve_a_rolling_tournament() {
+    let command = "@claude @openai @gemini $tournament Design a bridge";
+    let forecast_fixture = Fixture::new(150.0).await;
+    let quote = forecast_fixture.quote(&[], command).await.unwrap();
+    let lower = quote.estimated.max(quote.largest_attempt);
+    let threshold = (lower + quote.worst_case) / 2.0;
+    assert!(
+        lower < threshold && threshold < quote.worst_case,
+        "{quote:?}"
+    );
+    let mut fixture = Fixture::new(150.0).await;
+    fixture.config.budget.debate_confirm_usd = threshold;
+    let room = fixture.open().await;
+    let mut request = fixture.request(&room, command).await;
+    let Request::UserMessage { preconfirmed, .. } = &mut request else {
+        panic!("expected the public Tournament request");
+    };
+    *preconfirmed = true;
+    let outcome = room.submit(request).await;
+    let RequestResult::PendingConfirmation {
+        preflight: PendingPreflight::Contest(preflight),
+        ..
+    } = outcome
+    else {
+        panic!("worst-case Tournament quote requires review: {outcome:?}");
+    };
+    assert_eq!(preflight.kind, ContestKind::Tournament);
+    assert!(preflight.estimate.estimated_usd < threshold);
+    assert!(preflight.settings["worstCaseUsd"].as_f64().unwrap() > threshold);
+    let (work, reserved): (i64, i64) = fixture.db().query_row(
+        "SELECT (SELECT COUNT(*) FROM work), (SELECT COALESCE(SUM(reserved_micros),0) FROM spend_daily)",
+        [], |row| Ok((row.get(0)?,row.get(1)?)),
+    ).unwrap();
+    assert_eq!((work, reserved), (0, 0));
+    assert!(fixture.fake.captured_bodies().await.is_empty());
+    room.shutdown().await.unwrap();
+}
