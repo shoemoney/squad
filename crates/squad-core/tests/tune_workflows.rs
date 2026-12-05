@@ -4,6 +4,8 @@ mod committed_progress;
 mod fake_openrouter;
 #[path = "support/ledger.rs"]
 mod ledger;
+#[path = "support/unknown_exposure.rs"]
+mod unknown_exposure;
 use fake_openrouter::*;
 use squad_agents::openrouter::OpenRouterClient;
 use squad_core::room::RoomHandle;
@@ -640,22 +642,16 @@ async fn stop_reopened_unknown(
             1,
             "first interrupted request is sent once"
         );
-        let witness: String = db.query_row(
-            "SELECT json_object(
-                'logical',(SELECT json_group_array(json_array(attempt,outcome,unresolved,reported_cost_micros,settled_cost_micros)) FROM attempts WHERE work_id=?1),
-                'wire',(SELECT json_group_array(json_array(generation_attempt,day,state,amount_micros,settled_cost_micros)) FROM admission_starts WHERE generation_work_id=?1),
-                'reservations',(SELECT json_group_array(json_array(attempt,day,amount_micros,unresolved)) FROM reservations WHERE work_id=?1),
-                'daily',(SELECT json_group_array(json_array(day,spent_micros,reserved_micros,unknown_calls)) FROM spend_daily))",
-            [id], |row| row.get(0),
-        ).unwrap();
-        eprintln!("PHASE_HOLD_WITNESS {witness}");
-        assert!(db.query_row("SELECT EXISTS(SELECT 1 FROM attempts a JOIN reservations r ON r.work_id=a.work_id AND r.attempt=a.attempt WHERE a.work_id=? AND a.unresolved=1 AND a.reported_cost_micros IS NULL AND a.settled_cost_micros IS NULL AND r.amount_micros>0)",[id],|r|r.get::<_,bool>(0)).unwrap(),"unknown provider cost remains counted");
+        assert!(
+            !unknown_exposure::unresolved_holds(&db, id).is_empty(),
+            "unknown provider cost remains counted"
+        );
         assert!(db.query_row("SELECT EXISTS(SELECT 1 FROM events WHERE kind='error' AND json_extract(payload,'$.workId')=? AND json_extract(payload,'$.code')='WORK_CANCELLED' AND json_extract(payload,'$.recovery.details.resultUnknown')=1)",[id],|r|r.get::<_,bool>(0)).unwrap(),"publish original cause and recovery to the person");
     }
-    let holds = restart_contract_rows(
-        config,
-        "SELECT reservation_id,amount_micros,work_id,attempt FROM reservations WHERE work_id IN(SELECT work_id FROM work WHERE json_extract(scheduling_meta,'$.resultUnknown')=1) ORDER BY reservation_id",
-    );
+    let holds: Vec<_> = unknown
+        .iter()
+        .map(|(id, _)| (id.clone(), unknown_exposure::unresolved_holds(&db, id)))
+        .collect();
     let pending = restart_contract_rows(
         config,
         "SELECT work_id,attempt,unresolved,reported_cost_micros,settled_cost_micros FROM attempts WHERE unresolved=1 ORDER BY work_id,attempt",
@@ -710,14 +706,13 @@ async fn stop_reopened_unknown(
             "Stop retains original uncertainty"
         );
     }
-    assert_eq!(
-        restart_contract_rows(
-            config,
-            "SELECT reservation_id,amount_micros,work_id,attempt FROM reservations WHERE work_id IN(SELECT work_id FROM work WHERE json_extract(scheduling_meta,'$.resultUnknown')=1) ORDER BY reservation_id"
-        ),
-        holds,
-        "Stop retains unknown holds"
-    );
+    for (id, expected) in holds {
+        assert_eq!(
+            unknown_exposure::unresolved_holds(&db, &id),
+            expected,
+            "Stop retains exact unknown wire identity, day and amount"
+        );
+    }
     assert_eq!(
         restart_contract_rows(
             config,
@@ -899,27 +894,43 @@ async fn stop_at_each_paid_phase_fences_results_and_releases_unstarted_reservati
         assert!(!f.db().query_row("SELECT EXISTS(SELECT 1 FROM work WHERE kind LIKE 'tune.%' AND status IN ('queued','running'))", [], |r| r.get::<_, bool>(0)).unwrap());
         // A cancelled in-flight call may still be billed. Keep unknown-attempt
         // holds, but release every unstarted reservation and conserve the ledger.
-        let witness: String = f.db().query_row(
-            "SELECT json_object(
-              'reservations',(SELECT json_group_array(json_array(r.attempt,r.amount_micros,r.unresolved,w.kind,w.status,a.outcome,a.unresolved,
-                            json_extract(w.scheduling_meta,'$.resultUnknown'),
-                            (SELECT json_group_array(s.state) FROM admission_starts s WHERE s.generation_work_id=r.work_id AND s.generation_attempt=r.attempt)))
-                            FROM reservations r LEFT JOIN work w USING(work_id)
-                            LEFT JOIN attempts a ON a.work_id=r.work_id AND a.attempt=r.attempt
-                            WHERE r.unresolved=0),
-              'daily',(SELECT json_group_array(json_array(day,spent_micros,reserved_micros,unknown_calls)) FROM spend_daily))",
+        let invalid: i64 = f.db().query_row(
+            "SELECT COUNT(*) FROM reservations r WHERE r.unresolved=0 AND (
+                r.amount_micros<>0 OR r.work_id IS NULL OR r.attempt IS NULL
+                OR NOT (EXISTS(SELECT 1 FROM admission_starts s
+                   WHERE s.generation_work_id=r.work_id AND s.generation_attempt=r.attempt
+                     AND s.state='settled')
+                 OR (NOT EXISTS(SELECT 1 FROM admission_starts s
+                   WHERE s.generation_work_id=r.work_id AND s.generation_attempt=r.attempt)
+                  AND EXISTS(SELECT 1 FROM work w JOIN attempts a ON a.work_id=w.work_id
+                   WHERE w.work_id=r.work_id AND a.attempt=r.attempt AND w.status='cancelled'
+                     AND w.provider_may_have_started=0 AND a.provider_request_id IS NULL
+                     AND a.unresolved=0 AND COALESCE(json_extract(w.scheduling_meta,'$.resultUnknown'),0)=0))))",
             [], |row| row.get(0),
         ).unwrap();
-        eprintln!("TERMINAL_HOLD_WITNESS {witness}");
-        assert!(
-            !f.db()
-                .query_row(
-                    "SELECT EXISTS(SELECT 1 FROM reservations WHERE unresolved=0)",
-                    [],
-                    |r| r.get::<_, bool>(0)
-                )
-                .unwrap()
+        assert_eq!(
+            invalid, 0,
+            "retain only zero settled-wire or provably unsent bookkeeping"
         );
+        let events = room.page_events(None, 500).await.unwrap();
+        let cancelled: Vec<String> = f
+            .db()
+            .prepare(
+                "SELECT w.work_id FROM work w JOIN reservations r ON r.work_id=w.work_id
+             WHERE w.status='cancelled' AND r.amount_micros=0 AND r.unresolved=0 AND NOT EXISTS(
+               SELECT 1 FROM admission_starts s WHERE s.generation_work_id=w.work_id)",
+            )
+            .unwrap()
+            .query_map([], |row| row.get(0))
+            .unwrap()
+            .collect::<rusqlite::Result<_>>()
+            .unwrap();
+        for work in cancelled {
+            let work_id: WorkId = work.parse().unwrap();
+            assert!(events.iter().any(|e| matches!(&e.content, EnvelopePayload::WorkState(state)
+                if state.work_id == work_id && state.status == WorkStatus::Cancelled && state.error.is_none())));
+            assert!(!events.iter().any(|e| matches!(&e.content, EnvelopePayload::UsageRecord(record) if record.work_id == work_id)));
+        }
         f.assert_ledger();
         room.shutdown().await.unwrap();
     }

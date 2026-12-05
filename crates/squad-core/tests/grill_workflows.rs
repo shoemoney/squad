@@ -1582,7 +1582,7 @@ async fn expired_started_question_keeps_unknown_cost_without_retry_or_late_accep
         "SELECT json_object(
             'logical',(SELECT json_group_array(json_array(attempt,outcome,unresolved,estimated_cost_usd,reported_cost_micros,settled_cost_micros)) FROM attempts WHERE work_id=?1),
             'wire',(SELECT json_group_array(json_array(generation_attempt,day,state,amount_micros,settled_cost_micros)) FROM admission_starts WHERE generation_work_id=?1),
-            'reservations',(SELECT json_group_array(json_array(kind,attempt,r.day,amount_micros,unresolved,r.plan_id IS NOT NULL))
+            'reservations',(SELECT json_group_array(json_array(w.kind,r.attempt,r.day,r.amount_micros,r.unresolved,r.plan_id IS NOT NULL))
                 FROM reservations r LEFT JOIN work w USING(work_id)),
             'all_wires',(SELECT json_group_array(json_array(w.kind,s.generation_attempt,s.day,s.state,s.amount_micros))
                 FROM admission_starts s LEFT JOIN work w ON s.generation_work_id=w.work_id

@@ -5,6 +5,8 @@
 mod fake_openrouter;
 #[path = "support/ledger.rs"]
 mod ledger;
+#[path = "support/unknown_exposure.rs"]
+mod unknown_exposure;
 use fake_openrouter::*;
 use squad_agents::openrouter::OpenRouterClient;
 use squad_core::room::RoomHandle;
@@ -483,18 +485,9 @@ async fn restart_mid_rebuild_keeps_the_lost_result_unknown_without_another_call(
     drop(room);
     let before_calls = f.fake.captured_bodies().await;
     let before = grill_saved_restart_evidence(&f.db());
-    let witness: String = f.db().query_row(
-        "SELECT json_object(
-            'logical',(SELECT json_group_array(json_array(attempt,outcome,unresolved,estimated_cost_usd,reported_cost_micros,settled_cost_micros)) FROM attempts WHERE work_id=?1),
-            'wire',(SELECT json_group_array(json_array(generation_attempt,day,state,amount_micros,settled_cost_micros)) FROM admission_starts WHERE generation_work_id=?1),
-            'reservations',(SELECT json_group_array(json_array(attempt,day,amount_micros,unresolved)) FROM reservations WHERE work_id=?1),
-            'daily',(SELECT json_group_array(json_array(day,spent_micros,reserved_micros,unknown_calls)) FROM spend_daily))",
-        [&unknown], |row| row.get(0),
-    ).unwrap();
-    eprintln!("PHASE_HOLD_WITNESS {witness}");
-    let held_before:i64=f.db().query_row("SELECT COALESCE(SUM(amount_micros),0) FROM reservations WHERE work_id=? AND unresolved=1",[&unknown],|row|row.get(0)).unwrap();
+    let held_before = unknown_exposure::unresolved_holds(&f.db(), &unknown);
     assert!(
-        held_before > 0,
+        !held_before.is_empty(),
         "accepted interrupted rebuild keeps an unknown charge"
     );
     let room = f.open(OpenMode::Interactive).await;
@@ -629,7 +622,10 @@ async fn restart_mid_rebuild_keeps_the_lost_result_unknown_without_another_call(
             .unwrap(),
         0
     );
-    assert_eq!(f.db().query_row("SELECT COALESCE(SUM(amount_micros),0) FROM reservations WHERE work_id=? AND unresolved=1",[&unknown],|row|row.get::<_,i64>(0)).unwrap(),held_before);
+    assert_eq!(
+        unknown_exposure::unresolved_holds(&f.db(), &unknown),
+        held_before
+    );
     assert_eq!(grill_saved_restart_evidence(&f.db()), before);
     f.assert_ledger();
     room.shutdown().await.unwrap();
