@@ -134,7 +134,13 @@ fn refusal_retains_action_types_but_never_echoes_private_drafts_or_details() {
     recovery.details = json!({"body":PRIVATE});
     recovery.options[0].label = PRIVATE.into();
     recovery.options[0].draft = Some(PRIVATE.into());
-    for json_output in [false, true] {
+    let public = squad_cli::failure::PublicCause::fixed(
+        squad_cli::failure::PublicPhrase::ContestDraftReview,
+    );
+    for (json_output, cause) in [false, true]
+        .into_iter()
+        .flat_map(|json| [None, Some(&public)].map(move |cause| (json, cause)))
+    {
         let (mut stdout, mut stderr) = (Vec::new(), Vec::new());
         Output {
             quiet: false,
@@ -142,7 +148,7 @@ fn refusal_retains_action_types_but_never_echoes_private_drafts_or_details() {
             stdout: &mut stdout,
             stderr: &mut stderr,
         }
-        .refusal(support::ID.parse().unwrap(), &error, None)
+        .refusal(support::ID.parse().unwrap(), &error, cause)
         .unwrap();
         let text = format!(
             "{}{}",
