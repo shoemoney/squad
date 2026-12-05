@@ -635,6 +635,9 @@ impl App {
             return;
         }
         if self.awaiting_ack {
+            if self.input.text().trim() == "/clear" {
+                self.cancel_before_room_exit();
+            }
             return;
         }
         if let Some(query) = crate::help::command_query(self.input.text()) {
@@ -778,6 +781,8 @@ impl App {
     }
     pub fn acknowledge(&mut self, result: RequestResult) {
         if matches!(&result, RequestResult::Accepted { request_id, .. } | RequestResult::Rejected { request_id, .. } if self.exit_stop == Some(*request_id))
+            || matches!(&result, RequestResult::Internal(InternalResult::Text { text })
+                if text.starts_with("Nothing is running."))
         {
             self.exit_stop = None;
         }

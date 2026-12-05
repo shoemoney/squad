@@ -697,6 +697,62 @@ mod tests {
         assert!(!app.quit);
     }
 
+    #[test]
+    fn clear_during_submission_cancels_then_idle_stop_allows_a_fresh_stop() {
+        use squad_protocol::{EventId, InternalResult, Request, RequestResult};
+        let mut app = quiet_app();
+        let first = EventId::new();
+        let second = EventId::new();
+        let accepted = |request_id| RequestResult::Accepted {
+            request_id,
+            event_ids: vec![],
+            cursor: None,
+        };
+        app.awaiting_ack = true;
+        app.input.restore_submission("/clear");
+        app.focus_input = true;
+        app.handle(
+            Event::Key(crossterm::event::KeyCode::Enter.into()),
+            Duration::ZERO,
+        );
+        assert!(app.exit_cancellation_pending());
+        assert!(app.pending.is_none(), "Clear must not replace the room");
+        app.acknowledge(accepted(first));
+        let Some(Request::Stop {
+            request_id: first_stop,
+            ..
+        }) = app.pending.take()
+        else {
+            panic!("Clear did not cancel the pending submission");
+        };
+        app.acknowledge(RequestResult::Internal(InternalResult::Text {
+            text: "Nothing is running.\nTry: @all <question>".into(),
+        }));
+        assert!(!app.exit_cancellation_pending());
+
+        app.handle(
+            Event::Key(crossterm::event::KeyCode::Esc.into()),
+            Duration::ZERO,
+        );
+        app.input.accept_submission();
+        app.focus_input = false;
+        app.awaiting_ack = true;
+        app.handle(
+            Event::Key(crossterm::event::KeyCode::Char('q').into()),
+            Duration::ZERO,
+        );
+        app.acknowledge(accepted(second));
+        let Some(Request::Stop {
+            request_id: second_stop,
+            ..
+        }) = app.pending.take()
+        else {
+            panic!("q did not cancel the new submission");
+        };
+        assert_ne!(first_stop, second_stop);
+        assert!(!app.quit);
+    }
+
     #[tokio::test(start_paused = true)]
     async fn ready_frame_does_not_wait_for_timer_resolution() {
         let now = Instant::now();

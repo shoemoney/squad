@@ -1080,7 +1080,7 @@ def register(add):
     from tui_quota_setup import quota_lifecycle, quota_help_and_approval, quota_exit, quota_cap_refusal, quota_paid_unknown, quota_active_cancel, quota_held_active_cancel, destination, unavailable
     from tui_quota_setup import quota_quit_before_running, quota_interrupted_paid_exit
     add('quota-quit-before-running', quota_quit_before_running, scenario='quota-held-active')
-    for method in ('sigterm', 'input-eof'):
+    for method in ('sigterm', 'hangup'):
         add('quota-paid-exit-'+method, lambda r, m=method: quota_interrupted_paid_exit(r, m),
             scenario='quota-held-active')
     add('quota-navigation-held',quota_help_and_approval,scenario='quota-held')
