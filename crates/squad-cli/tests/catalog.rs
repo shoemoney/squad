@@ -248,10 +248,13 @@ async fn unknown_model_at_startup_is_a_nonzero_configuration_error() {
                 ("SQUAD_JUDGE_MODEL", "fixture/healthy"),
             ],
         );
-        assert!(!out.status.success());
+        assert_eq!(out.status.code(), Some(3));
         let text = String::from_utf8(out.stderr).unwrap();
         assert!(
-            text.contains("The configuration contains an invalid setting."),
+            text.contains("This model name could not be resolved.")
+                && text.contains("SQUAD_MODEL_STALE")
+                && text.contains("squad catalog")
+                && !text.contains("particle-ai/particle-1:free"),
             "{text}"
         );
     }

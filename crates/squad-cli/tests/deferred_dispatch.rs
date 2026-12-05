@@ -156,7 +156,7 @@ async fn recovered_work_can_be_released_selectively_without_replaying_requests()
 
 #[tokio::test]
 async fn ordinary_paid_send_requires_approval_and_refuses_a_zero_ceiling_before_dispatch() {
-    for (ceiling, expected) in [(None, 8), (Some(0.0), 6)] {
+    for ceiling in [None, Some(0.0)] {
         let root = tempfile::tempdir().unwrap();
         let mut config = config(root.path());
         config.budget.ordinary_confirm_micros = 0;
@@ -186,7 +186,11 @@ async fn ordinary_paid_send_requires_approval_and_refuses_a_zero_ceiling_before_
             .lines()
             .map(|line| serde_json::from_str(line).unwrap())
             .collect();
-        assert_eq!(code, expected, "{records:?}");
+        assert_eq!(code, 8, "{records:?}");
+        assert_eq!(
+            records.last().unwrap()["error"]["code"],
+            "COST_EXCEEDED_APPROVAL"
+        );
         assert!(stderr.is_empty());
         assert!(room.gate.pending().is_empty(), "refusal formed work");
         assert!(

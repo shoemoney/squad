@@ -49,7 +49,7 @@ fn json_final_remains_roundtrippable_without_raw_escape_bytes() {
 }
 
 #[test]
-fn export_display_strips_osc_but_saved_artifact_preserves_source() {
+fn export_display_and_shareable_artifact_preserve_text_without_osc() {
     let dir = tempfile::tempdir().unwrap();
     let attack = "before\x1b]52;c;YXR0YWNr\x07after";
     let _db = support::database(dir.path(), vec![support::reply(1, attack)]);
@@ -68,5 +68,9 @@ fn export_display_strips_osc_but_saved_artifact_preserves_source() {
     squad_cli::export::run(dir.path(), &args, &mut Vec::new()).unwrap();
     let saved = std::fs::read_to_string(artifact).unwrap();
     assert!(!saved.contains('\u{1b}'));
-    assert!(saved.contains("before") && saved.contains("after") && saved.contains("\\u{001b}"));
+    assert!(
+        saved.contains("before") && saved.contains("after"),
+        "{saved}"
+    );
+    assert!(!saved.contains("52;c;YXR0YWNr"), "{saved}");
 }

@@ -1192,7 +1192,7 @@ async fn offline_empty_directory_tournament_estimates_and_resumed_details() {
             .unwrap();
         assert_eq!(confirm_threshold, 100.0);
         command.env("SQUAD_DAILY_MAX_USD", daily_cap.to_string());
-        command.env("SQUAD_DEBATE_CONFIRM_USD", "200");
+        command.env("SQUAD_DEBATE_CONFIRM_USD", confirm_threshold.to_string());
         // No TUI, session helper, credentials or pre-existing data directory.
         assert!(!root.path().join("room").exists());
         let mut client = StdioMcp::start(&mut command).await;

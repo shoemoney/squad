@@ -567,7 +567,7 @@ fn all_export_scopes_are_visible_typed_and_preserve_renderer_errors() {
         let stderr = String::from_utf8_lossy(&output.stderr);
         assert_eq!(
             stderr.lines().next(),
-            Some("The room is not available to complete this command yet.")
+            Some("The saved result could not be read safely; its files are kept.")
         );
         assert!(stderr.lines().any(|l| l.starts_with("Fix: ")), "{stderr}");
     }
@@ -812,8 +812,21 @@ fn help_help_flag_is_successful_without_configuration() {
 
 fn assert_only_progress(bytes: &[u8]) {
     let text = std::str::from_utf8(bytes).unwrap();
+    let (log, progress) = text.split_once('\n').unwrap();
+    let path = std::path::Path::new(log.strip_prefix("Full log: ").expect(text));
+    assert_eq!(path.file_name().unwrap(), "log.md");
     assert_eq!(
-        text, "Accepted.\nCollecting results. Press Ctrl+C to cancel.\n",
+        path.parent()
+            .unwrap()
+            .parent()
+            .unwrap()
+            .file_name()
+            .unwrap(),
+        "sessions"
+    );
+    assert!(path.is_file(), "{log}");
+    assert_eq!(
+        progress, "Accepted.\nCollecting results. Press Ctrl+C to cancel.\n",
         "human progress must be present once, with no internal event objects or metadata"
     );
 }
