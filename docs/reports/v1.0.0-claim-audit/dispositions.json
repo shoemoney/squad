@@ -53247,6 +53247,24 @@
       "verdict": "false-fixed",
       "source": "crates/squad-tui/src/wizard.rs:1425\u20131469; crates/squad-tui/src/help/bindings.rs:103\u2013140; crates/squad-tui/src/wizard.rs:1545\u20131589",
       "evidence_revision": "c91f93f7d011de9372efbb6d81cbfd42eef2f4c9"
+    },
+    {
+      "id": "8e6274fb866f0248",
+      "classification": "claim",
+      "source": "c91f93f7d:scripts/e2e/tui.py:382\u2013409",
+      "verdict": "false-fixed"
+    },
+    {
+      "id": "a7069f12b3e3b048",
+      "classification": "claim",
+      "source": "0dd4b95f5:scripts/e2e/tui.py:385; scripts/e2e/tui.py:471",
+      "verdict": "true on trunk"
+    },
+    {
+      "id": "e579a401d376ab12",
+      "classification": "claim",
+      "source": "0dd4b95f5:scripts/e2e/tui.py:388; scripts/e2e/tui.py:570",
+      "verdict": "true on trunk"
     }
   ]
 }

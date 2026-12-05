@@ -4,14 +4,14 @@ Release snapshot `0dd4b95f5`. Historical statements are scoped to their recorded
 
 | Verdict | Located rows |
 |:--|--:|
-| true on trunk | 3410 |
+| true on trunk | 3412 |
 | true only on a named unmerged branch | 51 |
-| false-fixed | 284 |
+| false-fixed | 285 |
 | cannot tell | 815 |
 | not a product claim | 7 |
 | reader wrong | 7 |
 
-Queue: 10,138 of 11,340 candidates disposed; 1,202 remain. Structural dispositions are retained in `dispositions.json` and are not counted as true runtime claims.
+Queue: 10,141 of 11,340 candidates disposed; 1,199 remain. Structural dispositions are retained in `dispositions.json` and are not counted as true runtime claims.
 
 | Quoted claim | Document line | Primary source | Verdict | Scope |
 |:--|:--|:--|:--|:--|
@@ -1754,8 +1754,11 @@ Queue: 10,138 of 11,340 candidates disposed; 1,202 remain. Structural dispositio
 | All 19 modes run from the start menu through input and participants to a saved file opened in the reader and scrolled to its end at both sizes. The 38 stores have the expected contest kind, no active contest and SQLite integrity ok. The full suite covers free Enter-only, paid small-context and insufficient-PRD-budget chains; stage quit/resume; failure classes and recovery; cancellation; help, hints, bindings, slash commands and palette actions; all 19 themes, NO_COLOR, size guard and guided/expert persistence. | docs/e2e/tui-report.md:41 | docs/e2e/tui-results.json:1–149; docs/e2e/tui-durable-proof.json:20–797; docs/e2e/tui-slice-d-report.md:5 | true on trunk | Imported reader verdict. |
 | The public installer downloaded and checksum-verified the beta into a temporary directory. The exact installed file was selected with SQUAD_BIN; no development binary was substituted. The latest complete installed check took **54.848 seconds**, exit 1. Hook-dependent journeys are explicitly counted. | docs/e2e/tui-report.md:54 | docs/e2e/tui-installed-beta-report.md:3–18; docs/e2e/tui-installed-beta-results.json:83 | true on trunk | Imported reader verdict. |
 | excluded from `--fast`; slice authors opt smoke journeys in with `fast=True`. | docs/e2e/tui-runner.md:19 | 0dd4b95f5:scripts/e2e/tui.py:547 | true on trunk |  |
+| matching fixture there and pass `--pty-harness /absolute/path/to/pty-test-executable`. | docs/e2e/tui-runner.md:23 | c91f93f7d:scripts/e2e/tui.py:382–409 | false-fixed | The fixture and harness both support explicit paths. The runner can discover a harness automatically. |
 | The existing Rust PTY harness receives `SQUAD_E2E_BINARY` so it launches that exact | docs/e2e/tui-runner.md:24 | 0dd4b95f5:scripts/e2e/tui.py:525 | true on trunk |  |
 | Six independent owned sessions run concurrently by default; `--workers 1` through | docs/e2e/tui-runner.md:27 | 0dd4b95f5:scripts/e2e/tui.py:385 | true on trunk |  |
+| `--workers 6` changes that limit. Each has a private tmux socket, loopback fixture, | docs/e2e/tui-runner.md:28 | 0dd4b95f5:scripts/e2e/tui.py:385; scripts/e2e/tui.py:471 | true on trunk | Verified the upper bound of six workers. The following session isolation statement is separate. |
+| under 25 minutes. `--only` is diagnostic and cannot supply complete release proof. | docs/e2e/tui-runner.md:31 | 0dd4b95f5:scripts/e2e/tui.py:388; scripts/e2e/tui.py:570 | true on trunk | Verified the diagnostic-only scope of --only. The preceding 25-minute sentence is a release target. |
 | `SQUAD_BIN` overrides the positional candidate and must be an absolute path. It | docs/e2e/tui-runner.md:51 | 0dd4b95f5:scripts/e2e/tui.py:391 | true on trunk |  |
 | also supply `SQUAD_E2E_PROVIDER=/absolute/path/to/mock_openrouter` (or `--provider`) | docs/e2e/tui-runner.md:64 | 0dd4b95f5:scripts/e2e/tui.py:398; scripts/e2e/tui.py:413 | true on trunk |  |
 | than copying a macOS executable to Linux. `--fast` and `--only` remain explicitly | docs/e2e/tui-runner.md:78 | 0dd4b95f5:scripts/e2e/tui.py:386; scripts/e2e/tui.py:388; scripts/e2e/tui.py:570 | true on trunk |  |

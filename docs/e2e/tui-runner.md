@@ -18,9 +18,10 @@ rows NOT_RUN. The complete release check includes all mode and slice journeys at
 80x24 and 120x36, plus the existing real-binary PTY contracts. Long journeys are
 excluded from `--fast`; slice authors opt smoke journeys in with `fast=True`.
 
-The fixture executable must be beside the supplied candidate at
-`examples/mock_openrouter`. To run a candidate from another directory, place its
-matching fixture there and pass `--pty-harness /absolute/path/to/pty-test-executable`.
+The fixture defaults to `examples/mock_openrouter` beside the candidate. Use
+`--provider /absolute/path/to/mock_openrouter` or `SQUAD_E2E_PROVIDER` to select
+another location. Use `--pty-harness /absolute/path/to/pty-test-executable` to
+select a prebuilt PTY harness explicitly.
 The existing Rust PTY harness receives `SQUAD_E2E_BINARY` so it launches that exact
 candidate. A missing or incompatible harness explicitly fails its affected contracts and the full check.
 

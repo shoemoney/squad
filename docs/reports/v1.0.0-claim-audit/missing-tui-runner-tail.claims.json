@@ -1,0 +1,32 @@
+{
+  "source_revision": "0dd4b95f5",
+  "claims": [
+    {
+      "claim": "matching fixture there and pass `--pty-harness /absolute/path/to/pty-test-executable`.",
+      "doc": "docs/e2e/tui-runner.md:23",
+      "document_revision": "93a71f277",
+      "queue_id": "8e6274fb866f0248",
+      "verdict": "false-fixed",
+      "source": "c91f93f7d:scripts/e2e/tui.py:382\u2013409",
+      "note": "The fixture and harness both support explicit paths. The runner can discover a harness automatically."
+    },
+    {
+      "claim": "`--workers 6` changes that limit. Each has a private tmux socket, loopback fixture,",
+      "doc": "docs/e2e/tui-runner.md:28",
+      "document_revision": "93a71f277",
+      "queue_id": "a7069f12b3e3b048",
+      "verdict": "true on trunk",
+      "source": "0dd4b95f5:scripts/e2e/tui.py:385; scripts/e2e/tui.py:471",
+      "note": "Verified the upper bound of six workers. The following session isolation statement is separate."
+    },
+    {
+      "claim": "under 25 minutes. `--only` is diagnostic and cannot supply complete release proof.",
+      "doc": "docs/e2e/tui-runner.md:31",
+      "document_revision": "93a71f277",
+      "queue_id": "e579a401d376ab12",
+      "verdict": "true on trunk",
+      "source": "0dd4b95f5:scripts/e2e/tui.py:388; scripts/e2e/tui.py:570",
+      "note": "Verified the diagnostic-only scope of --only. The preceding 25-minute sentence is a release target."
+    }
+  ]
+}

@@ -11,12 +11,10 @@
 | 4 | 6138509f0957e42f | docs/live-smoke-2026-11-27-debug.md |
 | 4 | 6813f7654840ba6c | docs/review-kit/contrast.md |
 | 4 | 77381f675893a9da | docs/live-smoke-2026-11-27-debug.md |
-| 4 | 8e6274fb866f0248 | docs/e2e/tui-runner.md |
 | 4 | 91878beed3f2c075 | docs/media/v0.8.0/recording-pipeline.md |
 | 4 | 96847d7ed0cd98f6 | docs/media/v0.8.0/recording-pipeline.md |
 | 4 | 9b7d4e59bf6d863a | docs/media/v0.8.0/recording-pipeline.md |
 | 4 | 9cfaed5650b34fa2 | docs/live-smoke-2026-11-27-debug.md |
-| 4 | a7069f12b3e3b048 | docs/e2e/tui-runner.md |
 | 4 | a7e885f3401516de | docs/live-smoke-2026-11-27-debug.md |
 | 4 | b606b993819abe52 | docs/media/v0.8.0/recording-pipeline.md |
 | 4 | c6353bbe2516d4aa | docs/investigations/rejected-gate-todo-cycle.md |
@@ -25,7 +23,6 @@
 | 4 | cd7eabacf40df730 | docs/live-smoke-2026-11-27-debug.md |
 | 4 | d1488398b6605648 | docs/live-smoke-2026-11-27-debug.md |
 | 4 | d8d206a2da7c8b57 | docs/media/v0.8.0/recording-pipeline.md |
-| 4 | e579a401d376ab12 | docs/e2e/tui-runner.md |
 | 4 | f79f7352f954dade | docs/media/v0.8.0/recording-pipeline.md |
 | 4 | fe9f7217549310a9 | docs/investigations/rejected-gate-todo-cycle.md |
 | 6 | 07524ae65832de43 | docs/e2e/tui-slice-a-report.md |
