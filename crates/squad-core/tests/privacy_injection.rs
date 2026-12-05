@@ -218,7 +218,7 @@ async fn run(hostile: bool) -> Run {
     let result = room
         .submit(request(
             &f.config,
-            "@member0 @member1 @member2 $tournament Design a bridge",
+            "@member0 @member1 @member2 @judge $tournament Design a bridge",
         ))
         .await;
     assert!(

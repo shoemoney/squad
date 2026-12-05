@@ -270,7 +270,7 @@ async fn assert_isolated_forfeit(scenario: &'static str) {
     assert!(matches!(
         room.submit(request(
             &f.config,
-            if scenario == "sorry-translation" { "@member0 @member1 @member2 $tournament Translate désolé into English; give only the word" } else { "@member0 @member1 @member2 $tournament Design a bridge" }
+            if scenario == "sorry-translation" { "@member0 @member1 @member2 @judge $tournament Translate désolé into English; give only the word" } else { "@member0 @member1 @member2 @judge $tournament Design a bridge" }
         ))
         .await,
         RequestResult::Accepted { .. }
