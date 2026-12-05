@@ -82,8 +82,80 @@ impl Output<'_> {
     }
 
     pub fn record(&mut self, mut value: Value) -> io::Result<()> {
-        // Version the CLI record, leaving nested shared protocol payloads intact.
+        if value["type"] == "usage.total" {
+            let charge = match (
+                value["unknownCostCalls"].as_u64(),
+                value["knownCostUsd"].as_f64(),
+            ) {
+                (Some(0), Some(cost)) if cost.is_finite() && cost >= 0.0 => {
+                    crate::failure::Charge::Known(cost)
+                }
+                _ => crate::failure::Charge::Unknown,
+            };
+            value["chargeMessage"] = json!(crate::failure::charge_text(charge));
+        }
+        if value["type"] == "sessions"
+            && let Some(sessions) = value["sessions"].as_array_mut()
+        {
+            for session in sessions
+                .iter_mut()
+                .filter(|session| session["damaged"] == true)
+            {
+                session["failure"] = json!(crate::failure::render_with_session(
+                    ErrorCode::SESSION_NOT_FOUND,
+                    "The selected session's store is damaged.",
+                    session["id"].as_str()
+                ));
+            }
+        }
+        if value["type"] == "startup.model_checks" {
+            for field in ["models", "droppedMembers"] {
+                if let Some(models) = value[field].as_array_mut() {
+                    for model in models {
+                        if model["ok"] == false {
+                            model["detail"] = json!(
+                                serde_json::from_value::<squad_core::ping::PingResult>(
+                                    model.clone()
+                                )
+                                .map(|check| check.line())
+                                .unwrap_or_else(|_| {
+                                    crate::failure::render(
+                                        ErrorCode::MODEL_UNAVAILABLE,
+                                        "The saved model check could not be read safely.",
+                                    )
+                                })
+                            );
+                        }
+                        if let Some(fields) = model.as_object_mut() {
+                            fields.remove("response");
+                            fields.remove("readiness");
+                        }
+                    }
+                }
+            }
+        }
+        squad_protocol::public_failure::sanitize_value(&mut value);
+        self.record_presented(value)
+    }
+
+    // Only this module can bypass recursive error mapping, after error()/refusal()
+    // have built their message from the boundary's fixed text and safe references.
+    fn record_presented(&mut self, mut value: Value) -> io::Result<()> {
+        // Version the CLI record. Public error text goes through the boundary.
         value["schemaVersion"] = json!(1);
+        if value["type"] == "error"
+            && let Some(error) = value.get_mut("error").and_then(Value::as_object_mut)
+        {
+            let code = error
+                .get("code")
+                .and_then(|code| serde_json::from_value(code.clone()).ok());
+            error.entry("cause").or_insert_with(|| {
+                json!(code.map_or(
+                    crate::explain::MachineCause::OperationFailed,
+                    crate::explain::machine_cause
+                ))
+            });
+        }
         // JSON escapes C0, but serde leaves Unicode C1 controls literal. Escape
         // those too so terminal output stays safe and decoded records stay intact.
         writeln!(
@@ -110,13 +182,18 @@ impl Output<'_> {
                 )
             },
         );
+        let wait = if reset.is_some() {
+            "Wait (recommended): after reset, run squad -r to resume this session."
+        } else {
+            "Check the provider's quota before retrying (recommended). When requests are available, run squad -r to resume this session."
+        };
         let message = format!(
-            "Account daily free-request quota exhausted; completed work is saved. {reset_line}\nWait (recommended): after reset, run squad -r to resume this session.\nReview paid members: run squad -r and review a paid quote before approving.\nLeave: quit; completed work remains saved."
+            "Account daily free-request quota exhausted; completed work is saved. {reset_line}\n{wait}\nReview paid members: run squad -r and review a paid quote before approving.\nLeave: quit; completed work remains saved."
         );
         if self.json {
-            self.record(json!({"type":"error","requestId":id,"error":{
+            self.record_presented(json!({"type":"error","requestId":id,"error":{
                 "code":error.code,"message":message,"retryable":false,
-                "quotaResetAt":reset,"resumeCommand":"squad -r"
+                "cause":crate::explain::MachineCause::FreeQuotaExhausted,"quotaResetAt":reset,"resumeCommand":"squad -r"
             }}))
         } else if !self.quiet {
             writeln!(self.stderr, "{}", crate::presentation::text(&message))
@@ -132,51 +209,176 @@ impl Output<'_> {
         message: &str,
         retryable: bool,
     ) -> io::Result<()> {
-        if self.json
-            && let Ok(report) = serde_json::from_str::<squad_core::ping::PingReport>(message)
-        {
-            return self.record(json!({"type":"error","error":{"code":code,"message":"Model ping check failed. Run squad doctor or squad setup in a terminal.","retryable":retryable,"models":report.models,"freeModelsNotice":report.notice,"recovery":squad_core::router::error(code, "Model checks failed before generation").recovery}}));
+        let _ = message;
+        let message = crate::failure::render(code, "");
+        self.presented_error(id, code, &message, retryable)
+    }
+    pub fn public_error(
+        &mut self,
+        id: Option<EventId>,
+        code: ErrorCode,
+        cause: &crate::failure::PublicCause,
+    ) -> io::Result<()> {
+        self.presented_error(id, code, &crate::failure::render_public(code, cause), false)
+    }
+
+    pub fn failure_cause(
+        &mut self,
+        id: Option<EventId>,
+        code: ErrorCode,
+        diagnostic: &str,
+        retryable: bool,
+        session: Option<&str>,
+        public: Option<&crate::failure::PublicCause>,
+    ) -> io::Result<()> {
+        match public {
+            Some(cause) => self.presented_error_with_reason(
+                id,
+                code,
+                &crate::failure::render_public(code, cause),
+                retryable,
+                cause.machine_reason(),
+            ),
+            None => {
+                let _ = diagnostic;
+                self.presented_error(
+                    id,
+                    code,
+                    &crate::failure::render_with_session(code, "", session),
+                    retryable,
+                )
+            }
         }
-        let message = diagnostic(code, message);
+    }
+    pub fn argument_error(&mut self, error: &clap::Error) -> io::Result<()> {
+        self.presented_error(
+            None,
+            ErrorCode::INVALID_COMMAND,
+            &crate::failure::argument_message(error),
+            false,
+        )
+    }
+    fn presented_error(
+        &mut self,
+        id: Option<EventId>,
+        code: ErrorCode,
+        message: &str,
+        retryable: bool,
+    ) -> io::Result<()> {
+        self.presented_error_with_reason(id, code, message, retryable, None)
+    }
+
+    fn presented_error_with_reason(
+        &mut self,
+        id: Option<EventId>,
+        code: ErrorCode,
+        message: &str,
+        retryable: bool,
+        reason: Option<&'static str>,
+    ) -> io::Result<()> {
         if self.json {
-            let mut value = json!({"type":"error","error":{"code":code,"message":message,"retryable":retryable}});
+            let mut value = json!({"type":"error","error":{"code":code,"cause":crate::explain::machine_cause(code),"message":message,"retryable":retryable}});
+            if let Some(reason) = reason {
+                value["error"]["reason"] = json!(reason);
+            }
             let text = if message.is_empty() {
                 "Request could not start"
             } else {
-                &message
+                message
             };
             if let Some(recovery) = squad_core::router::error(code, text).recovery {
-                value["error"]["recovery"] = serde_json::to_value(recovery)?;
+                value["error"]["recovery"] =
+                    serde_json::to_value(crate::failure::recovery(&recovery))?;
             }
             if let Some(id) = id {
                 value["requestId"] = json!(id);
             }
-            self.record(value)
+            self.record_presented(value)
+        } else {
+            writeln!(self.stderr, "{}", crate::presentation::text(message))
+        }
+    }
+    pub fn error_in_session(
+        &mut self,
+        id: Option<EventId>,
+        code: ErrorCode,
+        message: &str,
+        retryable: bool,
+        session: Option<&str>,
+    ) -> io::Result<()> {
+        if session.is_none() {
+            return self.error(id, code, message, retryable);
+        }
+        let message = crate::failure::render_with_session(code, message, session);
+        if self.json {
+            let mut value = json!({"type":"error","error":{"code":code,"cause":crate::explain::machine_cause(code),"message":message,"retryable":retryable}});
+            if let Some(id) = id {
+                value["requestId"] = json!(id);
+            }
+            self.record_presented(value)
         } else {
             writeln!(self.stderr, "{}", crate::presentation::text(&message))
         }
     }
-    pub fn refusal(&mut self, id: EventId, error: &ErrorPayload, message: &str) -> io::Result<()> {
-        if self.json {
-            self.record(json!({"type":"error", "requestId":id, "error": { "code":error.code, "message":diagnostic(error.code, message), "retryable":error.retryable, "recovery":error.recovery }}))
+    pub fn payload_error(&mut self, id: Option<EventId>, error: &ErrorPayload) -> io::Result<()> {
+        self.presented_error(
+            id,
+            error.code,
+            &crate::failure::render_payload(error),
+            error.retryable,
+        )
+    }
+    pub fn refusal(
+        &mut self,
+        id: EventId,
+        error: &ErrorPayload,
+        cause: Option<&crate::failure::PublicCause>,
+    ) -> io::Result<()> {
+        let message = if let Some(cause) = cause {
+            crate::failure::render_public(error.code, cause)
         } else {
-            self.error(Some(id), error.code, message, error.retryable)?;
-            if let Some(recovery) = &error.recovery {
-                for option in &recovery.options {
-                    writeln!(
-                        self.stderr,
-                        "{} {}. {}",
-                        if option.selected { ">" } else { " " },
-                        sanitize(&option.key),
-                        crate::presentation::text(&option.label)
-                    )?;
+            format!(
+                "{}\n{}",
+                crate::failure::render(error.code, "")
+                    .replace(squad_protocol::public_failure::UNKNOWN_CHARGE, ""),
+                crate::failure::charge_text(crate::failure::Charge::NotStarted)
+            )
+        };
+        if self.json {
+            self.record_presented(json!({"type":"error", "requestId":id, "error":{"code":error.code,"cause":crate::explain::machine_cause(error.code),"message":message,"retryable":error.retryable,"recovery":error.recovery.as_ref().map(crate::failure::recovery)}}))
+        } else {
+            writeln!(self.stderr, "{}", crate::presentation::text(&message))
+        }
+    }
+    pub(crate) fn question_review_refusal(
+        &mut self,
+        request_id: EventId,
+        code: ErrorCode,
+        run_id: EventId,
+        reason: QuestionReviewReason,
+    ) -> io::Result<()> {
+        let what = match reason {
+            QuestionReviewReason::Expired => "The question quote expired.",
+            _ => "The question quote changed.",
+        };
+        let message = format!(
+            "{what}\n1. Get a fresh quote (recommended): repeat the original squad send command without --yes.\n2. Cancel this review: squad -r send --cancel-question {run_id}.\n{}",
+            crate::failure::charge_text(crate::failure::Charge::NotStarted),
+        );
+        if self.json {
+            self.record_presented(json!({
+                "type": "error",
+                "requestId": request_id,
+                "error": {
+                    "code": code,
+                    "cause": crate::explain::machine_cause(code),
+                    "message": message,
+                    "retryable": false,
+                    "questionReview": { "runId": run_id, "reason": reason }
                 }
-                writeln!(
-                    self.stderr,
-                    "No work started. Edit and resend, change models with squad setup, or exit."
-                )?;
-            }
-            Ok(())
+            }))
+        } else {
+            writeln!(self.stderr, "{}", crate::presentation::text(&message))
         }
     }
     pub fn ack(
@@ -203,7 +405,20 @@ impl Output<'_> {
         preflight: &PendingPreflight,
     ) -> io::Result<()> {
         let (kind, mut value) = match preflight {
+            PendingPreflight::Question(p) if !self.json => {
+                let bound = p.quote.upper_bound_micros;
+                return writeln!(
+                    self.stdout,
+                    "Question maximum: ${}.{:06} USD. Review {} (run {}, expires {}).",
+                    bound / 1_000_000,
+                    bound % 1_000_000,
+                    p.receipt_id,
+                    p.run_id,
+                    p.expires_at,
+                );
+            }
             PendingPreflight::Question(p) => ("question".to_owned(), json!(p)),
+
             PendingPreflight::Debate(p) => ("debate".to_owned(), json!(p)),
             PendingPreflight::Contest(p) => (
                 serde_json::to_value(p.kind)?
@@ -217,18 +432,9 @@ impl Output<'_> {
             value["type"] = json!(format!("{kind}.preflight"));
             value["requestId"] = json!(request_id);
             self.record(value)
-        } else if let PendingPreflight::Question(p) = preflight {
-            writeln!(
-                self.stdout,
-                "Room preflight: exact quote up to {}",
-                squad_protocol::human_money::micros(
-                    p.quote.upper_bound_micros,
-                    squad_protocol::human_money::Rounding::Up
-                ),
-            )
         } else {
             let estimate = match preflight {
-                PendingPreflight::Question(_) => unreachable!("room quote handled above"),
+                PendingPreflight::Question(_) => unreachable!(),
                 PendingPreflight::Debate(p) => &p.estimate,
                 PendingPreflight::Contest(p) => &p.estimate,
             };
@@ -257,7 +463,7 @@ impl Output<'_> {
                 "Search fees: Sonar Pro Search per request; unbounded fees refused."
             )?;
             match preflight {
-                PendingPreflight::Question(_) => unreachable!("room quote handled above"),
+                PendingPreflight::Question(_) => unreachable!(),
                 PendingPreflight::Debate(p) => {
                     writeln!(
                         self.stdout,
@@ -659,8 +865,15 @@ impl Output<'_> {
                 Ok(())
             }
             "error" => {
-                let text = payload["text"].as_str().unwrap_or("A member failed.");
-                writeln!(self.stderr, "{}", crate::presentation::text(text))
+                if let EnvelopePayload::Error(error) = &event.content {
+                    writeln!(
+                        self.stderr,
+                        "{}",
+                        crate::presentation::text(&crate::failure::render_payload(error))
+                    )
+                } else {
+                    Ok(())
+                }
             }
             "tournament.entry" | "debate.turn" => {
                 let speaker = payload["entrant"]
@@ -668,6 +881,18 @@ impl Output<'_> {
                     .or_else(|| payload["speaker"].as_str())
                     .unwrap_or(author);
                 let outcome = &payload["outcome"];
+                if outcome["status"].as_str() == Some("forfeit") {
+                    return self.error(
+                        None,
+                        if outcome["reasonCode"] == "timeout" {
+                            ErrorCode::PROVIDER_TIMEOUT
+                        } else {
+                            ErrorCode::PROVIDER_ERROR
+                        },
+                        "",
+                        false,
+                    );
+                }
                 let text = outcome["content"]
                     .as_str()
                     .or_else(|| outcome["text"].as_str());
@@ -711,7 +936,10 @@ impl Output<'_> {
                         self.human_line(&format!("Change: {}. {}", change.what, change.why))?;
                     }
                     if candidate.incomplete {
-                        self.human_line("Evaluation is incomplete.")?;
+                        self.human_line(&crate::failure::render(
+                            ErrorCode::INTERNAL_ERROR,
+                            "Tune evaluation did not finish.",
+                        ))?;
                     }
                 }
             }
@@ -726,9 +954,10 @@ impl Output<'_> {
                         self.reply_line(&report.diff)?;
                     }
                 } else {
-                    self.human_line(
-                        "Tune result is unavailable. Use --json to inspect the saved record.",
-                    )?;
+                    self.human_line(&crate::failure::render(
+                        ErrorCode::UNAVAILABLE,
+                        "Tune result could not be read.",
+                    ))?;
                 }
             }
             _ => {}
@@ -836,7 +1065,8 @@ impl Output<'_> {
             };
         }
         if self.json {
-            self.record(json!({"type":"event","cursor":event.commit.seq,"event":event}))
+            let value = json!({"type":"event","cursor":event.commit.seq,"event":event});
+            self.record(value)
         } else {
             self.human_event(event, latest_round)
         }
@@ -854,16 +1084,6 @@ fn terminal_json(json: String) -> String {
         }
     }
     output
-}
-
-fn diagnostic(code: ErrorCode, message: &str) -> String {
-    if code == ErrorCode::DEBATE_TOPIC_MISMATCH {
-        format!(
-            "{message} Send one shared question to both debaters (for example, @alice @bob your question), wait for both replies, then request the debate."
-        )
-    } else {
-        message.to_owned()
-    }
 }
 
 /// Plan settings without the frozen internals the store reads (per-attempt

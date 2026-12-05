@@ -402,7 +402,7 @@ impl WorkExecutor for MemberExecutor {
                             {
                                 if matches!(error, TransportError::FirstTokenTimeout { .. } | TransportError::IdleTimeout) {
                                     provider_status(context, &grant, false,
-                                        format!("{} {error}; trying once more.", grant.work.target)).await?;
+                                        format!("{}: {error} Trying once more under this request's allowance. Already started calls may remain billable; inspect usage before approving further work.", grant.work.target)).await?;
                                 }
                                 let delay =
                                     std::time::Duration::from_millis(rand::random_range(0..=1000))

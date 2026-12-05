@@ -72,11 +72,18 @@ fn inspect(error: &TransportError, case: &Case, in_flight: bool) {
         source = next.source();
     }
     assert!(!paths.contains(KEY), "credential leaked: {kind}");
+    let public = squad_protocol::public_failure::cause(
+        squad_protocol::ErrorCode::PROVIDER_ERROR,
+        Some(case.status),
+        error.failure_kind().unwrap().message(),
+    );
+    assert!(error.to_string().starts_with(public), "{error}");
     assert!(
         error
             .to_string()
-            .contains(error.failure_kind().unwrap().message())
+            .contains(&format!("details: HTTP {}", case.status))
     );
+
     assert!(error.to_string().len() < 1800);
     tracing::error!(error = %error, diagnostic = ?error, "provider rejection");
 }

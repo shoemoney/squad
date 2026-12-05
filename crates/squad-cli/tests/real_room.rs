@@ -49,14 +49,10 @@ async fn open(config: SquadConfig, mode: OpenMode) -> (RoomHandle, FakeOpenRoute
 }
 fn send(no_wait: bool) -> squad_cli::args::Send {
     squad_cli::args::Send {
-        file: None,
-        tournament_entry_tokens: None,
         message: "@a Explain the fixture".into(),
-        quote: vec![],
-        yes: false,
         json: true,
         no_wait,
-        verbose: false,
+        ..Default::default()
     }
 }
 #[tokio::test]
@@ -315,7 +311,7 @@ fn doctor_without_a_credential_runs_independent_checks() {
         .output()
         .unwrap();
     let text = String::from_utf8(result.stdout).unwrap();
-    assert!(text.contains("Credential presence: FAIL - missing"));
+    assert!(text.contains("Credential presence: FAIL - No OpenRouter key is configured."));
     assert!(text.contains("Data directory:"));
     assert!(text.contains("Accounting:") || text.contains("Daily accounting:"));
     // A missing credential is diagnosed, while the remaining checks still run.
@@ -441,4 +437,69 @@ async fn readback_answer_after_restart_waits_for_rewrite_and_fresh_round() {
         }
         room.shutdown().await.unwrap();
     }
+}
+
+#[tokio::test]
+async fn interrupted_send_cancels_work_durably_before_reopening() {
+    let root = tempfile::tempdir().unwrap();
+    let config = config(root.path());
+    let server = FakeOpenRouter::start().await;
+    server.catalog(fake_openrouter::catalog()).await;
+    server
+        .completions(vec![fake_openrouter::delayed(Duration::from_secs(30))])
+        .await;
+    let client = OpenRouterClient::new(&server.base_url(), "fake-room-key").unwrap();
+    let room = RoomHandle::open_with_client(config.clone(), "main", OpenMode::OneShot, client)
+        .await
+        .unwrap();
+    let (mut stdout, mut stderr) = (Vec::new(), Vec::new());
+    let signal = async {
+        while server.captured_bodies().await.is_empty() {
+            tokio::time::sleep(Duration::from_millis(10)).await;
+        }
+        Ok(())
+    };
+    let result = tokio::time::timeout(
+        Duration::from_secs(15),
+        squad_cli::send::run_until(
+            &room,
+            &send(false),
+            &mut Output {
+                quiet: false,
+                json: true,
+                stdout: &mut stdout,
+                stderr: &mut stderr,
+            },
+            || None,
+            signal,
+        ),
+    )
+    .await
+    .unwrap()
+    .unwrap();
+    assert_eq!(result, 130);
+    assert!(stderr.is_empty());
+    let text = String::from_utf8(stdout).unwrap();
+    let summary: serde_json::Value = text
+        .lines()
+        .filter_map(|l| serde_json::from_str::<serde_json::Value>(l).ok())
+        .find(|r| r["type"] == "usage.total")
+        .unwrap();
+    assert_eq!(summary["stopped"], true);
+    assert_eq!(summary["chargesFinal"], false);
+    assert!(
+        summary["unknownCostCalls"].as_u64().unwrap() >= 1,
+        "{summary}: {text}"
+    );
+    let (reopened, later_server) = open(config, OpenMode::Interactive).await;
+    let events = RoomApi::page_events(&reopened, None, 500).await.unwrap();
+    assert!(events.iter().any(
+        |e| matches!(&e.content,EnvelopePayload::WorkState(w) if w.status==WorkStatus::Cancelled)
+    ));
+    tokio::time::sleep(Duration::from_millis(200)).await;
+    assert!(
+        later_server.captured_bodies().await.is_empty(),
+        "stopped work must not resume"
+    );
+    reopened.shutdown().await.unwrap();
 }

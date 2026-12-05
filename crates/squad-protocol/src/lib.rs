@@ -21,6 +21,7 @@ pub mod human;
 pub mod human_money;
 pub mod identities;
 pub mod parser;
+pub mod public_failure;
 pub use errors::ErrorCode;
 pub mod contest;
 pub mod crosscheck;

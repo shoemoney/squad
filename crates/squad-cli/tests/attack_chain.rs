@@ -335,9 +335,39 @@ async fn judge_fallback_and_unruled_findings_both_leave_patch_material() {
         assert_eq!(report.unruled, scenario == "attack-unruled");
         assert!(!report.findings.is_empty());
         let models=f.db.prepare("SELECT a.model FROM attempts a JOIN work w ON w.work_id=a.work_id WHERE w.kind='blow_it_up.rule' ORDER BY a.started_at").unwrap().query_map([],|r|r.get::<_,String>(0)).unwrap().collect::<Result<Vec<_>,_>>().unwrap();
-        assert_eq!(models.len(), 3);
         assert_eq!(&models[..2], &["fixture/judge", "fixture/judge"]);
-        assert!(models[2].starts_with("fixture/member"));
+        if scenario == "attack-fallback" {
+            assert_eq!(models.len(), 3, "{models:?}");
+            assert!(models[2].starts_with("fixture/member"));
+        } else {
+            // Unruled means exhausting the judge and both replacement bindings,
+            // including each binding's one private format repair.
+            assert_eq!(models.len(), 6, "{models:?}");
+            assert!(models[2].starts_with("fixture/member"));
+            assert!(models[4].starts_with("fixture/member"));
+            assert_eq!(models[2], models[3]);
+            assert_eq!(models[4], models[5]);
+            assert_ne!(models[2], models[4]);
+        }
+        let ruling_models = f
+            .server
+            .chat_bodies()
+            .iter()
+            .filter_map(|body| {
+                let prompt = body["messages"][1]["content"].as_str()?;
+                let (_, input) = prompt.split_once("Authorized input: ")?;
+                let input = serde_json::Deserializer::from_str(input)
+                    .into_iter::<serde_json::Value>()
+                    .next()?
+                    .ok()?;
+                input.get("tallies")?;
+                Some(body["model"].as_str()?.to_owned())
+            })
+            .collect::<Vec<_>>();
+        assert_eq!(
+            ruling_models, models,
+            "every recorded ruling attempt reached the fixture"
+        );
         f.follow(
             FollowupMode::Patch,
             f.event("user.message", None).base.id,

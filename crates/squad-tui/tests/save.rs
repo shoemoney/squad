@@ -407,13 +407,15 @@ async fn missing_save_folder_explains_path_and_restores_draft() {
     let RequestResult::Rejected { error, .. } = &result else {
         panic!("expected rejection");
     };
-    assert_eq!(
-        error.text.as_str(),
-        format!(
-            "Folder {} does not exist. Try: /save out.md",
-            squad_tui::startup::tidy_path(&dir.path().join("nope"))
-        )
+    assert!(
+        error
+            .text
+            .as_str()
+            .starts_with("The save destination's folder does not exist.")
     );
+    assert!(error.text.as_str().contains("/save out.md"));
+    assert!(error.text.as_str().contains("1. Recommended"));
+    assert!(error.text.as_str().contains("Cost unknown:"));
     app.acknowledge(result);
     assert_eq!(app.input.text(), draft);
 }
@@ -436,13 +438,14 @@ async fn permission_denied_names_destination() {
     let RequestResult::Rejected { error, .. } = result else {
         panic!("expected rejection");
     };
-    assert_eq!(
-        error.text.as_str(),
-        format!(
-            "Permission denied saving {}. Try: /save out.md in a writable folder.",
-            squad_tui::startup::tidy_path(&path)
-        )
+    assert!(
+        error
+            .text
+            .as_str()
+            .starts_with("File permissions prevented saving the result.")
     );
+    assert!(error.text.as_str().contains("/save out.md"));
+    assert!(error.text.as_str().contains("Cost unknown:"));
 }
 
 #[test]

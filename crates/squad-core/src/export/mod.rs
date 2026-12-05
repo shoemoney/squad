@@ -125,13 +125,13 @@ pub fn export(
             && saved_followup_source(message.input.text.as_str()).is_some()
             && (scope == ExportScope::Room || message.contest_id.or(message.debate_id) == id)
         {
-            heading(&mut body, "Saved follow-up raw evidence");
+            heading(&mut body, "Saved follow-up source reference");
             paragraph(
                 &mut body,
                 &format!(
-                    "```json\n{}\n```",
-                    serde_json::to_string_pretty(message)
-                        .map_err(|_| ExportError::InvalidSnapshot)?
+                    "Reference: event {}\n{}",
+                    event.base.id,
+                    squad_protocol::public_failure::redact_text(message.input.text.as_str())
                 ),
             );
         }
@@ -165,7 +165,7 @@ pub fn export(
             serde_json::to_string_pretty(&meta).map_err(|_| ExportError::InvalidSnapshot)?
         );
     }
-    Ok(output)
+    Ok(squad_protocol::public_failure::shareable_report(&output))
 }
 fn original_user_input(event: &CommittedEnvelope) -> Option<String> {
     let EnvelopePayload::UserMessage(message) = &event.content else {
@@ -631,6 +631,11 @@ fn render_document(
     shareable_room: bool,
 ) -> Result<String, ExportError> {
     let mut public = snapshot.clone();
+    for event in &mut public.events {
+        let mut value = serde_json::to_value(&*event).map_err(|_| ExportError::InvalidSnapshot)?;
+        squad_protocol::public_failure::sanitize_value(&mut value);
+        *event = serde_json::from_value(value).map_err(|_| ExportError::InvalidSnapshot)?;
+    }
     for e in &snapshot.events {
         let EnvelopePayload::UserMessage(m) = &e.content else {
             continue;
@@ -722,6 +727,25 @@ fn render_document(
             );
         }
     }
+    for event in &public.events {
+        if let EnvelopePayload::UsageRecord(usage) = &event.content
+            && let Some(provider) = usage.provider_metadata.get("provider_error")
+        {
+            block(
+                &mut rendered,
+                "Provider call could not complete",
+                &squad_protocol::public_failure::message(
+                    ErrorCode::PROVIDER_ERROR,
+                    provider
+                        .get("status")
+                        .and_then(serde_json::Value::as_u64)
+                        .and_then(|n| u16::try_from(n).ok()),
+                    "",
+                    &usage.work_id.to_string(),
+                ),
+            );
+        }
+    }
     // A malformed Grill question becomes a pass even when its transport call
     // succeeded. Preserve that participant failure for the result summary too.
     for event in &public.events {
@@ -741,7 +765,7 @@ fn render_document(
             );
         }
     }
-    Ok(rendered)
+    Ok(squad_protocol::public_failure::shareable_report(&rendered))
 }
 fn transcript_source_messages<'a>(
     events: impl IntoIterator<Item = &'a CommittedEnvelope>,
@@ -1479,26 +1503,13 @@ fn render_public(
                         "Call failure details · {} · attempt {}",
                         w.target, w.attempt
                     ),
-                    &format!(
-                        "Code: {:?}{}\n{}",
+                    &squad_protocol::public_failure::message(
                         error.code,
-                        error
-                            .provider_status
-                            .map(|s| format!(" (HTTP {s})"))
-                            .unwrap_or_default(),
-                        error.text
+                        error.provider_status,
+                        error.provider_message.as_deref().unwrap_or(""),
+                        &w.work_id.to_string(),
                     ),
                 );
-                if let Some(raw) = &error.provider_message {
-                    heading(
-                        &mut out,
-                        &format!(
-                            "Provider diagnostic · {} · work {} · attempt {}",
-                            w.target, w.work_id, w.attempt
-                        ),
-                    );
-                    tournament::answer(&mut out, raw);
-                }
             }
             EnvelopePayload::SystemNotice(s) => block(&mut out, "Notice", s.text.as_str()),
             _ => {} // Explicit allowlist: private records and generic JSON never render.

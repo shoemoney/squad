@@ -5,6 +5,7 @@ pub mod clipboard;
 pub mod composed;
 pub mod event_loop;
 pub mod failure_groups;
+mod failure_view;
 pub mod fx;
 pub mod input_events;
 pub mod layout;

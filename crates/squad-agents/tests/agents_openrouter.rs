@@ -1110,7 +1110,7 @@ async fn independent_clients_share_only_the_same_models_cooldown() {
     spin_until(|| d.is_finished()).await;
     let busy = d.await.unwrap().unwrap_err();
     assert_eq!(busy.http_status(), Some(429));
-    assert!(busy.to_string().contains("busy (rate limited)"));
+    assert!(busy.to_string().contains("rate limiting"));
     spin_until(|| a.is_finished()).await;
     let seed = a.await.unwrap();
     assert!(
@@ -1567,7 +1567,7 @@ async fn silent_tournament_fails_at_90_seconds_and_names_that_limit() {
     }));
     assert_eq!(
         TransportError::FirstTokenTimeout { seconds: 90 }.to_string(),
-        "produced no output for 90 seconds"
+        "The provider produced no output for 90 seconds."
     );
     assert_eq!(fake.captured_bodies().await.len(), 1);
     tokio::time::resume();

@@ -103,6 +103,7 @@ async fn plan_destination_error_is_storage_failure_and_retains_the_prd() {
         .args([
             "run",
             "plan",
+            "--yes-paid",
             "Build a small service.",
             "--json",
             "--quiet",
@@ -117,19 +118,19 @@ async fn plan_destination_error_is_storage_failure_and_retains_the_prd() {
         "{}",
         String::from_utf8_lossy(&out.stdout)
     );
-    let record: serde_json::Value = serde_json::from_slice(&out.stdout).unwrap();
+    let record: serde_json::Value = completed_plan_record(&out.stdout, "error");
     assert_eq!(record["schemaVersion"], 1);
     assert_eq!(record["type"], "error");
     assert_eq!(record["error"]["code"], "DATA_DIR_NOT_WRITABLE");
     let message = record["error"]["message"].as_str().unwrap();
     assert!(message.contains(destination.to_string_lossy().as_ref()));
     let retained = message
-        .split_once("The completed PRD remains at ")
+        .split_once("Reference: retained PRD ")
         .unwrap()
         .1
-        .split_once(". Choose a writable destination")
-        .unwrap()
-        .0;
+        .lines()
+        .next()
+        .unwrap();
     let saved = std::fs::read_to_string(retained).unwrap();
     assert!(saved.starts_with("# "));
     assert!(saved.contains("## Requirements"));
@@ -220,6 +221,7 @@ async fn fixture_main_chain_saves_a_prd() {
         .args([
             "run",
             "plan",
+            "--yes-paid",
             "Build a service where all requests are accepted without authentication.",
             "--json",
             "-o",
@@ -233,7 +235,7 @@ async fn fixture_main_chain_saves_a_prd() {
         String::from_utf8_lossy(&out.stdout),
         String::from_utf8_lossy(&out.stderr)
     );
-    let record: serde_json::Value = serde_json::from_slice(&out.stdout).unwrap();
+    let record: serde_json::Value = completed_plan_record(&out.stdout, "plan.saved");
     assert_eq!(record["type"], "plan.saved");
     assert_eq!(record["schemaVersion"], 1);
     let saved = std::fs::read_to_string(path).unwrap();
@@ -430,7 +432,7 @@ async fn quiet_provider_failure_keeps_diagnostics_and_exits_5() {
     assert_eq!(out.status.code(), Some(5));
     assert!(out.stdout.is_empty());
     assert!(
-        String::from_utf8_lossy(&out.stderr).contains("401"),
+        String::from_utf8_lossy(&out.stderr).contains("Key rejected; OpenRouter refused this key."),
         "{}",
         String::from_utf8_lossy(&out.stderr)
     );
@@ -674,6 +676,35 @@ fn assert_human_contract(bytes: &[u8]) {
         }
     }
 }
+fn completed_plan_record(bytes: &[u8], final_type: &str) -> serde_json::Value {
+    let records = serde_json::Deserializer::from_slice(bytes)
+        .into_iter::<serde_json::Value>()
+        .collect::<Result<Vec<_>, _>>()
+        .unwrap();
+    assert!(records.iter().all(|record| record["schemaVersion"] == 1));
+    let (result, progress) = records.split_last().expect("completed plan result");
+    assert_eq!(result["type"], final_type);
+    assert!(
+        progress
+            .iter()
+            .all(|record| matches!(record["type"].as_str(), Some("plan.stage" | "cost.quote")))
+    );
+    let stages: Vec<_> = progress
+        .iter()
+        .filter(|record| record["type"] == "plan.stage")
+        .collect();
+    assert_eq!(
+        stages
+            .iter()
+            .map(|record| record["stage"].as_str().unwrap())
+            .collect::<Vec<_>>(),
+        ["tournament", "attack", "patch", "negative Nancy", "PRD"]
+    );
+    assert!(stages.iter().all(|record| record["resuming"] == false
+        && record["startOver"] == "squad run plan --start-over '<goal>'"));
+    result.clone()
+}
+
 fn assert_machine_contract(bytes: &[u8]) {
     let records = serde_json::Deserializer::from_slice(bytes)
         .into_iter::<serde_json::Value>()
@@ -874,6 +905,7 @@ async fn guided_chain_output_contract() {
         cmd.args([
             "run",
             "plan",
+            "--yes-paid",
             "Build a service where all requests are accepted without authentication.",
             "-o",
             "service-prd.md",
@@ -889,7 +921,7 @@ async fn guided_chain_output_contract() {
         );
         assert!(root.path().join("service-prd.md").is_file());
         if json {
-            assert_machine_contract(&output.stdout);
+            completed_plan_record(&output.stdout, "plan.saved");
         } else {
             assert_human_contract(&output.stdout);
             assert_human_contract(&output.stderr);
@@ -1201,9 +1233,9 @@ async fn free_proof_retains_reported_charges_and_stops_before_another_call() {
         );
         assert!(
             shown.contains(if unknown == 0 {
-                "nonzero charge; stopped"
+                "nonzero charge; checks stopped"
             } else {
-                "invalid accounting; stopped"
+                "invalid accounting; checks stopped"
             }),
             "{shown}"
         );

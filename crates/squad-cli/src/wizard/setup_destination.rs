@@ -198,7 +198,7 @@ fn unavailable(path: &Path) -> bool {
 }
 
 fn destination_title(path: &Path, reason: &str) -> Vec<String> {
-    vec!["Choose where to keep setup".into(),format!("{} cannot save a private key and roster.",squad_tui::startup::path_line(path,72)),reason.into(),"Choose a destination before any further provider checks. No model scan starts until this is resolved.".into()]
+    vec!["Choose where to keep setup".into(),format!("{} cannot save a private key and roster.",squad_tui::startup::path_line(path,72)),reason.into(),"Choose a destination before any further provider checks. No model scan starts until this is resolved.".into(), squad_protocol::public_failure::UNKNOWN_CHARGE.into()]
 }
 
 /// A null input file deliberately isolates the room. Never silently replace it
@@ -248,7 +248,7 @@ pub(super) async fn choose_after_failure(
         );
         terminal.draw(|frame| {
             if editing {
-                let area=squad_tui::wizard::frame(&theme,frame.area(),frame.buffer_mut(),"Choose a writable settings file",&[("Enter","Use path"),("Esc","Destination choices"),("F1","Help"),("Ctrl+C","Exit")]);
+                let area=squad_tui::wizard::frame(&theme,frame.area(),frame.buffer_mut(),"Choose a writable settings file (Recommended)",&[("Enter","Use path"),("Esc","Destination choices"),("F1","Help"),("Ctrl+C","Exit")]);
                 Paragraph::new(format!("Type an absolute path or a path relative to this directory.\nNo model checks start until the destination is accepted.\n\n> {}\n\n{}\n\nEnter: use this path · Esc: destination choices · Ctrl+C: exit",squad_tui::markdown::sanitize(&file),problem)).style(theme.chrome()).wrap(Wrap{trim:false}).render(area,frame.buffer_mut());
             } else {menu.render(frame.area(),frame.buffer_mut(),&theme,false);}
             if let Some(help)=&help {squad_tui::widgets::help::render_themed(help,frame.area(),frame.buffer_mut(),&theme);}

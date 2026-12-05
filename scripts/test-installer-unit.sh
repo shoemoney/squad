@@ -440,9 +440,15 @@ def platform(case, os_name, arch, libc=None):
     case.check("command not found" not in case.result.stdout, "refusal needs undeclared text tools")
     case.check(any(word in case.result.stdout.lower() for word in ("musl", "glibc", "prebuilt", "unsupported", "sysctl")),
                "missing actionable platform refusal")
+    if os_name == "FreeBSD" or (os_name == "Linux" and arch == "aarch64"):
+        case.check("Recommended:" in case.result.stdout, "missing recommended platform choice")
+        case.check("no model charge" in case.result.stdout, "missing explicit model charge state")
+        case.check("3. Exit; nothing was installed" in case.result.stdout, "missing way out")
+        case.check("&& ./setup.sh" not in case.result.stdout, "unsupported source route still recommended")
     case.no_downloads()
 
 
+test("platform/linux-arm", lambda case: platform(case, "Linux", "aarch64"))
 test("platform/unsupported", lambda case: platform(case, "FreeBSD", "x86_64"))
 libc_test("platform/musl", lambda case: platform(case, "Linux", "x86_64", "musl libc (x86_64)\nVersion 1.2.5"))
 libc_test("platform/old-glibc", lambda case: platform(case, "Linux", "x86_64", "ldd (GNU libc) 2.34"))

@@ -8,7 +8,7 @@ use squad_protocol::{ContestId, ExportScope};
     name = "squad",
     version = concat!(env!("CARGO_PKG_VERSION"), " (commit ", env!("SQUAD_BUILD_COMMIT"), "; built ", env!("SQUAD_BUILD_DATE"), "; target ", env!("SQUAD_BUILD_TARGET"), ")"),
     about = "Chat with a team of models, or manage saved sessions",
-    after_help = "Examples:\n  squad                     Start a new interactive session\n  squad -r                  Resume the newest session\n  squad -r <session-id>     Resume a selected session\n  squad sessions            List sessions and their ids\n  squad send '@all hello'   Send to the newest session\n  squad doctor              Check setup without opening a room\n\nExit codes: 0 success; 1 operation failed; 2 usage; 3 configuration/credentials; 4 storage/session; 5 unavailable/provider; 6 budget refusal; 7 daily free quota paused (resume after reset); 130 interrupted",
+    after_help = "Examples:\n  squad                     Start a new interactive session\n  squad -r                  Resume the newest session\n  squad -r <session-id>     Resume a selected session\n  squad sessions            List sessions and their ids\n  squad send '@all hello'   Send to the newest session\n  squad doctor              Check setup without opening a room\n\nExit codes: 0 success; 1 operation failed; 2 usage; 3 configuration/credentials; 4 storage/session; 5 unavailable/provider; 6 budget refusal; 7 daily free quota paused (resume after reset); 8 exact paid quote requires approval; 130 interrupted",
     propagate_version = true
 )]
 pub struct Cli {
@@ -182,7 +182,11 @@ impl Parser for Cli {
             }) => args.json = cli.json,
             _ => {}
         }
-        if matches!(&cli.command, Some(Command::Send(args)) if args.message.is_empty() && args.file.is_none())
+        if matches!(&cli.command, Some(Command::Send(args))
+            if args.message.is_empty()
+                && args.file.is_none()
+                && args.confirm_question.is_none()
+                && args.cancel_question.is_none())
         {
             return Err(clap::Error::raw(
                 clap::error::ErrorKind::MissingRequiredArgument,
@@ -215,6 +219,8 @@ fn normalization_value_arg(arg: &str) -> bool {
             | "--oauth-audience"
             | "--oauth-subject"
             | "--max-usd"
+            | "--confirm-question"
+            | "--cancel-question"
             | "--tournament-entry-tokens"
     )
 }
@@ -276,6 +282,12 @@ pub enum Command {
         after_help = "Examples:\n  squad mcp\n  squad -r <session-id> mcp\n  squad mcp --http 127.0.0.1:8790 --token-file /private/token\n  squad mcp --http 127.0.0.1:8790 --public-url https://squad.example/mcp --oauth-issuer https://issuer.example --oauth-audience squad --oauth-subject owner"
     )]
     Mcp(Box<Mcp>),
+    /// Check model reachability and review paid checks before they start
+    Ping {
+        /// Approve the exact quote shown for this run
+        #[arg(long)]
+        yes: bool,
+    },
     /// Send one message to a saved session without opening the screen
     #[command(
         after_help = "Examples:\n  squad send '@all hello'\n  squad -r <session-id> send '@all hello' --json"
@@ -363,6 +375,12 @@ pub struct Mcp {
 
 #[derive(Debug, Default, Args)]
 pub struct Send {
+    /// Hard complete job ceiling in USD; ordinary replies use an exact quote; skips startup model checks
+    #[arg(long, value_parser=parse_budget, conflicts_with="no_wait")]
+    pub max_usd: Option<f64>,
+    /// Explicitly approve paid headless work above the confirmation threshold; ceilings still apply
+    #[arg(long)]
+    pub yes_paid: bool,
     /// Limit tokens per tournament entry (default: configured limit; range: 256..8192)
     #[arg(long, value_parser = clap::value_parser!(u32).range(256..=8192))]
     pub tournament_entry_tokens: Option<u32>,
@@ -374,13 +392,19 @@ pub struct Send {
         conflicts_with = "file"
     )]
     pub message: String,
+    /// Approve the exact pending Question review in the selected session
+    #[arg(long, value_name = "run-id", conflicts_with_all = ["cancel_question", "message", "file", "quote", "max_usd", "no_wait", "yes", "yes_paid"])]
+    pub confirm_question: Option<squad_protocol::EventId>,
+    /// Cancel the pending Question review in the selected session
+    #[arg(long, value_name = "run-id", conflicts_with_all = ["message", "file", "quote", "max_usd", "no_wait", "yes", "yes_paid"])]
+    pub cancel_question: Option<squad_protocol::EventId>,
     /// Read the message from a UTF-8 file; - reads stdin (default: message argument)
     #[arg(long, value_name = "path")]
     pub file: Option<PathBuf>,
     /// Quote up to 12 saved messages by sequence number
     #[arg(long, value_name = "seq", num_args = 1, value_delimiter = ',', value_parser = clap::value_parser!(u64).range(1..))]
     pub quote: Vec<u64>,
-    /// Approve the proposed run without prompting
+    /// Approve one shown question quote without prompting, within the daily limit and --max-usd
     #[arg(long)]
     pub yes: bool,
     /// Write JSON lines with schemaVersion 1 (ack, event, preflight, usage.total, error); never prompt
@@ -522,87 +546,131 @@ impl FromArgMatches for Export {
     }
 }
 
-/// Keep clap's diagnostic and add a copyable, command-specific recovery line.
-pub fn argument_error(error: &clap::Error, args: &[String]) -> String {
-    argument_error_with_values(error, args, true)
+/// Facts reconstructed from the argv parser, never from Clap's Display.
+#[derive(Clone, Debug)]
+pub struct ArgumentFailure {
+    kind: clap::error::ErrorKind,
+    path: Vec<String>,
+    option: Option<String>,
+    suggestion: Option<String>,
+    budget: bool,
+    quotes: bool,
 }
-
-fn argument_error_with_values(
-    error: &clap::Error,
-    args: &[String],
-    include_values: bool,
-) -> String {
+impl ArgumentFailure {
+    pub fn report(&self) -> String {
+        use clap::error::ErrorKind::*;
+        let phrase = match self.kind {
+            UnknownArgument => "A command-line option is not recognized.",
+            InvalidSubcommand => "The requested command is not recognized.",
+            InvalidValue | ValueValidation => {
+                "A command-line value is not accepted for this option."
+            }
+            MissingRequiredArgument | MissingSubcommand | TooFewValues => {
+                "A required command-line value or option is missing."
+            }
+            TooManyValues => "A command-line option received more values than it accepts.",
+            ArgumentConflict => "These command-line options cannot be combined.",
+            _ => "The command could not be used with these arguments.",
+        };
+        let mut text = phrase.to_owned();
+        if let Some(option) = &self.option {
+            text.push_str(&format!(" Option: {option}."));
+        }
+        if self.budget {
+            text.push_str(" The spending ceiling must be a finite nonnegative amount in USD. Choose a reviewed ceiling (recommended): --max-usd 1. For free-only work use --max-usd 0.");
+        }
+        if self.quotes {
+            text.push(' ');
+            text.push_str(crate::failure::PublicPhrase::TooManyQuotes.text());
+        }
+        if let Some(value) = &self.suggestion {
+            text.push_str(&format!("\ndid you mean '{value}'?"));
+        }
+        text.push_str(&format!("\nFix: run {} --help.\n", self.path.join(" ")));
+        text
+    }
+}
+/// Rejected numeric/opaque values are never reflected: any can be a misplaced
+/// credential, including credentials with no recognizable prefix. Report only
+/// declared names and rules, even for unknown command and enum tokens.
+pub fn argument_error(error: &clap::Error, args: &[String]) -> String {
     use clap::error::{ContextKind, ContextValue};
     let mut root = Cli::command();
     root.build();
     let mut active = &root;
-    let mut path = vec!["squad"];
+    let mut path = vec!["squad".to_owned()];
     let mut values = args.iter().skip(1);
     while let Some(word) = values.next() {
         if normalization_value_arg(word) {
             values.next();
         } else if let Some(child) = active.get_subcommands().find(|c| c.get_name() == word) {
-            path.push(child.get_name());
+            path.push(child.get_name().to_owned());
             active = child;
         }
     }
-    // Parsing runs before credentials/configuration load. Script diagnostics must
-    // never echo arbitrary supplied values, which can themselves be credentials.
-    let mut text = if include_values {
-        error
-            .to_string()
-            .replace("a similar subcommand exists:", "did you mean this command?")
-            .replace("a similar argument exists:", "did you mean this flag?")
-            .replace("a similar value exists:", "did you mean this value?")
-            .replace(
-                "some similar subcommands exist:",
-                "did you mean one of these commands?",
-            )
-            .replace(
-                "some similar arguments exist:",
-                "did you mean one of these flags?",
-            )
-            .replace(
-                "some similar values exist:",
-                "did you mean one of these values?",
-            )
+    let context = error
+        .get(ContextKind::InvalidValue)
+        .or_else(|| error.get(ContextKind::InvalidSubcommand))
+        .or_else(|| error.get(ContextKind::InvalidArg));
+    // Context is used to find the original argv token; it is never printed.
+    let invalid = context.map(ToString::to_string);
+    let raw = invalid
+        .as_ref()
+        .and_then(|invalid| args.iter().skip(1).find(|arg| *arg == invalid));
+    let candidates = if let Some(ContextValue::Strings(values)) = error.get(ContextKind::ValidValue)
+    {
+        // Restrict to clap's declared value list, rather than an error message.
+        active
+            .get_arguments()
+            .flat_map(|arg| arg.get_possible_values())
+            .map(|v| v.get_name().to_owned())
+            .filter(|v| values.contains(v))
+            .collect::<Vec<_>>()
+    } else if error.get(ContextKind::InvalidSubcommand).is_some() {
+        active
+            .get_subcommands()
+            .filter(|c| !c.is_hide_set())
+            .map(|c| c.get_name().to_owned())
+            .collect()
     } else {
-        "error: invalid command arguments.\n".to_owned()
+        active
+            .get_arguments()
+            .filter(|a| !a.is_hide_set())
+            .filter_map(|a| a.get_long().map(|v| format!("--{v}")))
+            .collect()
     };
-    if !text.contains("did you mean") && !text.contains("similar") {
-        let invalid_command = error.get(ContextKind::InvalidSubcommand);
-        let invalid_flag = error.get(ContextKind::InvalidArg);
-        let invalid_value = error.get(ContextKind::InvalidValue);
-        let candidates =
-            if let Some(ContextValue::Strings(values)) = error.get(ContextKind::ValidValue) {
-                values.clone()
-            } else if invalid_command.is_some() {
-                active
-                    .get_subcommands()
-                    .filter(|c| !c.is_hide_set())
-                    .map(|c| c.get_name().to_owned())
-                    .collect::<Vec<_>>()
-            } else if error.kind() == clap::error::ErrorKind::UnknownArgument {
-                active
-                    .get_arguments()
-                    .filter(|a| !a.is_hide_set())
-                    .filter_map(|a| a.get_long().map(|name| format!("--{name}")))
-                    .collect()
-            } else {
-                Vec::new()
-            };
-        if let Some(invalid) = invalid_value.or(invalid_command).or(invalid_flag) {
-            let invalid = invalid.to_string();
-            if let Some(closest) = candidates
+    let suggestion = raw
+        .and_then(|raw| candidates.iter().min_by_key(|v| edit_distance(raw, v)))
+        .cloned();
+    let context_option = error.get(ContextKind::InvalidArg).map(ToString::to_string);
+    let option = active
+        .get_arguments()
+        .filter_map(|arg| arg.get_long())
+        .find(|name| {
+            let flag = format!("--{name}");
+            context_option.as_deref().is_some_and(|ctx| {
+                ctx.strip_prefix(&flag)
+                    .is_some_and(|tail| tail.is_empty() || tail.starts_with([' ', '=', '<']))
+            })
+        })
+        .map(|name| format!("--{name}"));
+    let facts = ArgumentFailure {
+        kind: error.kind(),
+        path,
+        option,
+        suggestion,
+        budget: args
+            .iter()
+            .any(|a| a == "--max-usd" || a.starts_with("--max-usd=")),
+        quotes: error.kind() == clap::error::ErrorKind::TooManyValues
+            && args
                 .iter()
-                .min_by_key(|candidate| edit_distance(&invalid, candidate))
-            {
-                text.push_str(&format!("\ndid you mean '{closest}'?\n"));
-            }
-        }
-    }
-    text.push_str(&format!("Fix: run {} --help.\n", path.join(" ")));
-    text
+                .any(|a| a == "--quote" || a.starts_with("--quote=")),
+    };
+    crate::failure::render_public(
+        squad_protocol::ErrorCode::INVALID_COMMAND,
+        &crate::failure::PublicCause::arguments(facts),
+    )
 }
 
 fn edit_distance(left: &str, right: &str) -> usize {
@@ -643,7 +711,7 @@ impl Cli {
         let args = std::env::args_os()
             .map(|arg| arg.to_string_lossy().into_owned())
             .collect::<Vec<_>>();
-        let text = argument_error_with_values(&error, &args, !json);
+        let text = argument_error(&error, &args);
         if json {
             let _ = crate::output::Output {
                 quiet: false,
@@ -651,12 +719,7 @@ impl Cli {
                 stdout: &mut std::io::stdout(),
                 stderr: &mut std::io::stderr(),
             }
-            .error(
-                None,
-                squad_protocol::ErrorCode::INVALID_COMMAND,
-                &text,
-                false,
-            );
+            .argument_error(&error);
         } else {
             eprint!("{text}");
         }
@@ -920,6 +983,23 @@ mod resume_tests {
         );
     }
     #[test]
+    fn saved_question_review_actions_need_no_message() {
+        let id = "01900000-0000-7000-8000-000000000001";
+        for flag in ["--confirm-question", "--cancel-question"] {
+            let cli = Cli::try_parse_from(["squad", "-r", "send", flag, id]).unwrap();
+            let Some(Command::Send(send)) = cli.command else {
+                panic!("expected send");
+            };
+            assert_eq!(
+                send.confirm_question.or(send.cancel_question),
+                Some(id.parse().unwrap())
+            );
+            assert!(send.message.is_empty());
+            assert!(Cli::try_parse_from(["squad", "send", "another question", flag, id]).is_err());
+        }
+    }
+
+    #[test]
     fn resume_never_consumes_commands_or_messages() {
         let cli = Cli::try_parse_from(["squad", "-r", "doctor"]).unwrap();
         assert_eq!(cli.resume.as_deref(), Some(""));
@@ -1009,7 +1089,7 @@ fn parse_budget(value: &str) -> Result<f64, String> {
         .parse::<f64>()
         .ok()
         .filter(|v| v.is_finite() && *v >= 0.0)
-        .ok_or_else(|| "must be a finite nonnegative amount in USD".into())
+        .ok_or_else(|| "The spending ceiling must be a finite nonnegative amount in USD. Choose a reviewed ceiling (recommended): --max-usd 1. For free-only work use --max-usd 0. Cancel: leave without submitting work.".into())
 }
 
 #[derive(Debug, Subcommand)]
@@ -1020,9 +1100,21 @@ pub enum RunCommand {
     )]
     Plan(Plan),
 }
-#[derive(Debug, clap::Args)]
+#[derive(Debug, Default, clap::Args)]
 pub struct Plan {
-    /// Goal to plan, or - for stdin
+    /// Hard complete-chain ceiling in USD, retained when resuming
+    #[arg(long, value_parser=parse_budget)]
+    pub max_usd: Option<f64>,
+    /// Explicitly approve paid headless stages above the threshold; ceilings still apply
+    #[arg(long)]
+    pub yes_paid: bool,
+    /// Approve one exact Question review in this invocation
+    #[arg(long)]
+    pub yes: bool,
+    /// Start a new chain in a new session, retaining the previous job and its results
+    #[arg(long)]
+    pub start_over: bool,
+    /// Goal to plan, or - for stdin; omit to resume the saved chain
     #[arg(default_value = "", hide_default_value = true, conflicts_with = "file")]
     pub goal: String,
     /// Read the goal from a UTF-8 file; - reads stdin (default: goal argument)
@@ -1058,3 +1150,54 @@ mod malformed_export_matches {
 pub enum SessionCommand {
     /// Resolve an interrupted deletion before reopening the session
     #[command(
+        after_help = "Examples:\n  squad sessions recover <short-id> --action restore\n  squad sessions recover <short-id> --action finish\n  squad sessions recover <short-id> --action later"
+    )]
+    Recover {
+        /// Saved session UUID or unique prefix of at least 8 characters
+        id: String,
+        /// Restore an uncommitted deletion, finish cleanup, or decide later
+        #[arg(long, value_parser=["restore","finish","later"])]
+        action: String,
+        /// Finish removing saved files from a committed deletion
+        #[arg(long, requires = "action")]
+        with_files: bool,
+    },
+    /// List saved sessions (also the default for `squad sessions`)
+    #[command(after_help = "Examples:\n  squad sessions list\n  squad sessions list --json")]
+    List,
+    /// Change a display name without rewriting conversation history
+    #[command(
+        after_help = "Examples:\n  squad sessions rename <short-id> \"Project notes\"\n  squad sessions rename <short-id> \"Project notes\" --json"
+    )]
+    Rename {
+        /// Saved session UUID or unique prefix of at least 8 characters
+        id: String,
+        /// New display name (1 to 256 characters; quote names containing spaces)
+        name: String,
+    },
+    /// Delete conversation data, retaining daily spend and exported files
+    #[command(
+        after_help = "Examples:\n  squad sessions delete <short-id>\n  squad sessions delete <short-id> --yes --json\n  squad sessions delete <short-id> --yes --with-files\nEnter keeps the session at the terminal prompt. JSON never prompts and requires --yes. Daily spend and external exports are retained."
+    )]
+    Delete {
+        /// Saved session UUID or unique prefix of at least 8 characters
+        id: String,
+        /// Confirm deletion without a terminal prompt (required for scripts)
+        #[arg(long)]
+        yes: bool,
+        /// Also remove files inside the session directory; external exports stay
+        #[arg(long)]
+        with_files: bool,
+    },
+}
+
+#[cfg(test)]
+#[test]
+fn invalid_budget_names_a_valid_repair_and_a_way_out() {
+    for value in ["NaN", "-1", "infinity", "oops"] {
+        let error = parse_budget(value).unwrap_err();
+        for text in ["USD", "recommended", "--max-usd 0", "Cancel"] {
+            assert!(error.contains(text), "{error}");
+        }
+    }
+}

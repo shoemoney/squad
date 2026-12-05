@@ -276,11 +276,11 @@ fn human_titles_and_saved_followups_keep_raw_material_private() {
             None,
         )
         .unwrap();
-        assert!(full.contains("Saved follow-up raw evidence"));
+        assert!(full.contains("Saved follow-up source reference"));
         assert!(full.contains("Saved evidence 1:"));
         let saved =
             squad_core::export::result::render(&full, ContestKind::BlowItUp, &Default::default());
-        assert!(!saved.contains("Saved follow-up raw evidence"));
+        assert!(!saved.contains("Saved follow-up source reference"));
         assert!(!saved.contains("Saved evidence 1:"));
 
         assert!(

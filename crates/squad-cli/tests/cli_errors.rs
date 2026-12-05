@@ -152,10 +152,12 @@ fn catalog_down_explains_cause_retry_cache_and_doctor() {
     });
     assert_explained(&output, "catalog down");
     let text = String::from_utf8_lossy(&output.stderr);
+    assert!(text.contains("temporarily unavailable"), "{text}");
     assert!(text.contains("HTTP 503"), "{text}");
-    assert!(text.contains("usually temporary"), "{text}");
-    assert!(text.contains("saved model list"), "{text}");
-    assert!(text.contains("squad send '@all hi'"), "{text}");
+    assert!(text.contains("included or cached model list"), "{text}");
+    assert!(text.contains("Recommended"), "{text}");
+    assert!(!text.contains("upstream unavailable"), "{text}");
+    assert!(!text.contains("@all hi"), "{text}");
     assert!(text.contains("squad doctor --online"), "{text}");
     assert!(!text.contains("MODEL_RESOLUTION_FAILED"), "{text}");
 }
@@ -167,7 +169,7 @@ fn doctor_ends_with_the_next_step_or_ready() {
     let text = String::from_utf8_lossy(&failing.stdout);
     let last = text.lines().last().unwrap();
     assert!(last.starts_with("Most important next step: "), "{text}");
-    assert!(last.contains("OPENROUTER_API_KEY"), "{last}");
+    assert!(last.contains("squad setup"), "{last}");
     assert!(last.ends_with("rerun `squad doctor`."), "{last}");
 
     let passing = squad(
@@ -297,5 +299,27 @@ fn session_prefixes_keep_unicode_boundaries_for_damaged_identifiers() {
     let ids = vec![format!("{}a", "é".repeat(8)), format!("{}b", "é".repeat(8))];
     for id in &ids {
         assert_eq!(squad_cli::sessions::short_id(id, &ids), *id);
+    }
+}
+
+#[test]
+fn owner_handoff_argument_key_never_reflected() {
+    use clap::Parser;
+    let secret = "sk-or-v1-ARGUMENT-PRIVATE-1234567890";
+    let args = [
+        "squad",
+        "send",
+        "hello",
+        "--tournament-entry-tokens",
+        secret,
+    ];
+    let error = squad_cli::args::Cli::try_parse_from(args).unwrap_err();
+    let text = squad_cli::args::argument_error(
+        &error,
+        &args.iter().map(|s| s.to_string()).collect::<Vec<_>>(),
+    );
+    assert!(!text.contains(secret), "{text}");
+    for marker in ["Recommended", "2.", "3.", "--help"] {
+        assert!(text.contains(marker), "{text}");
     }
 }

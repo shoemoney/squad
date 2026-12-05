@@ -487,7 +487,7 @@ pub async fn stream_attempt(
             StreamEvent::AttemptFailed { error: failure, .. } => {
                 if failure.provider_raw().is_some() || failure.http_status().is_some() {
                     account.record.provider_metadata.insert("provider_error".into(), serde_json::json!({
-                        "status": failure.http_status(), "message": failure.provider_reason(), "raw": failure.provider_raw(), "sizeRejected": failure.size_rejected(), "kind": format!("{:?}",failure.failure_kind()), "recovery": format!("{:?}",failure.recovery_class()),
+                        "status": failure.http_status(), "message": squad_protocol::public_failure::cause(ErrorCode::PROVIDER_ERROR, failure.http_status(), failure.failure_kind().map(|kind| kind.message()).unwrap_or("")), "sizeRejected": failure.size_rejected(),
                     }));
                 }
                 error = failure;
@@ -667,21 +667,23 @@ pub async fn failed_detail(
     } else {
         code
     };
-    let (provider_status, provider_message) = match transport {
-        Some(
-            error @ (TransportError::Failure { .. }
-            | TransportError::HttpMessage { .. }
-            | TransportError::ProviderResponse { .. }),
-        ) => (error.http_status(), error.provider_raw().map(str::to_owned)),
-        Some(
-            error @ (TransportError::EmptyResponse(_)
-            | TransportError::FirstTokenTimeout { .. }
-            | TransportError::IdleTimeout),
-        ) => (None, Some(error.to_string())),
-        Some(TransportError::Http(status)) => (Some(*status), None),
-        Some(TransportError::Provider(Some(status))) => (Some(*status), None),
-        _ => (None, None),
-    };
+    let provider_status = transport.and_then(TransportError::http_status);
+    // Persist a local classification, never a provider body or reflected request.
+    let provider_message = transport.and_then(|error| {
+        if error.failure_kind() == Some(crate::openrouter::ProviderFailureKind::FreeQuotaExhausted)
+        {
+            error
+                .provider_raw()
+                .and_then(|raw| squad_protocol::free_quota::public_metadata(provider_status, raw))
+                .or_else(|| error.failure_kind().map(|kind| kind.message().to_owned()))
+        } else if matches!(error, TransportError::RateLimitDeadline { .. }) {
+            Some(squad_protocol::public_failure::RATE_LIMIT_DEADLINE.to_owned())
+        } else if matches!(error, TransportError::RequestNotSent) {
+            Some(squad_protocol::public_failure::NOT_SENT.to_owned())
+        } else {
+            error.failure_kind().map(|kind| kind.message().to_owned())
+        }
+    });
     let rejected = transport.is_some_and(|error| error.request_rejected() || error.size_rejected());
     let retryable = grant.work.kind == WorkKind::Reply
         && admission_refusal.is_none()
@@ -701,48 +703,22 @@ pub async fn failed_detail(
         message.clone()
     } else if let Some((message, _)) = admission_refusal {
         message.clone()
-    } else if let Some(detail) = detail {
-        detail.to_owned()
+    } else if let Some(transport) = transport {
+        transport.to_string()
+    } else if detail
+        == Some(
+            "The answer was cut off, including after a request for a shorter patch. Try another member, review the saved plan, or leave.",
+        )
+    {
+        squad_protocol::public_failure::PATCH_CUT_OFF.to_owned()
     } else if code == ErrorCode::MODE_INVALID_OUTPUT
         && grant.work.context_id.0.starts_with("followup:")
     {
-        "The patch was forfeited: no usable revised plan with finding dispositions after one repair. Review the saved plan, retry with different models, or leave.".to_owned()
-    } else if rejected {
-        format!(
-            "{}'s provider rejected the request: {}",
-            grant.work.target,
-            transport
-                .and_then(TransportError::provider_reason)
-                .map(str::to_owned)
-                .unwrap_or_else(|| format!("HTTP {}", provider_status.unwrap_or(400)))
-        )
-    } else if let Some(
-        error @ (TransportError::FirstTokenTimeout { .. } | TransportError::IdleTimeout),
-    ) = transport
-    {
-        format!("{} {error}.", grant.work.target)
+        squad_protocol::public_failure::PATCH_INVALID.to_owned()
     } else {
-        match (provider_status, &provider_message) {
-            (Some(status), Some(message)) => format!(
-                "{summary} (HTTP {status}): {}",
-                transport
-                    .and_then(TransportError::provider_reason)
-                    .unwrap_or(message)
-            ),
-            (Some(status), None) => format!("{summary} (HTTP {status})"),
-            (None, Some(message)) => format!(
-                "{summary}: {}",
-                transport
-                    .and_then(TransportError::provider_reason)
-                    .unwrap_or(message)
-            ),
-            _ => summary.to_owned(),
-        }
-    };
-    let text = if let Some(kind) = transport.and_then(TransportError::failure_kind) {
-        format!("{text}. {}", kind.message())
-    } else {
-        text
+        // Model-produced validation details can contain the complete request.
+        let _ = detail;
+        summary.to_owned()
     };
     let recovery = admission_refusal.map(|(_, receipt)| RecoveryDecision {
         options: vec![

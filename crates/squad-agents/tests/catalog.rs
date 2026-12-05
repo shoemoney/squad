@@ -304,10 +304,14 @@ async fn review_oversized_catalog_explains_rejection_in_startup_status() {
         "{}",
         loaded.status
     );
-    assert_eq!(
-        loaded.status.to_string(),
-        "Descriptions too large. Using included ones. Model list is current."
+    assert!(
+        loaded
+            .status
+            .to_string()
+            .starts_with("Descriptions too large. Using included ones. Model list is current.")
     );
+    assert!(loaded.status.to_string().contains("Recommended:"));
+    assert!(loaded.status.to_string().contains("no new provider charge"));
 }
 
 #[tokio::test]
@@ -327,27 +331,32 @@ async fn independent_source_outcomes_fit_one_startup_line() {
     let mut fake = Fake::new();
     fake.fail_hints = true;
     let notes = load_with(&options, &fake, 100).await.status.to_string();
-    assert_eq!(
-        notes,
+    assert!(notes.starts_with(
         "Could not download descriptions. Using included ones. Model list is current."
-    );
+    ));
+    assert!(notes.contains("Recommended:"));
+    assert!(notes.contains("no new provider charge"));
     fake.fail = true;
     let mut refresh = options.clone();
     refresh.refresh = true;
     let saved = load_with(&refresh, &fake, 101).await.status.to_string();
-    assert_eq!(
-        saved,
-        "Could not download models. Using your saved list. It may be out of date."
+    assert!(
+        saved.starts_with(
+            "Could not download models. Using your saved list. It may be out of date."
+        )
     );
+    assert!(saved.contains("Recommended:"));
+    assert!(saved.contains("no new provider charge"));
     let dir = tempfile::tempdir().unwrap();
     let shipped = load_with(&LoadOptions::new(dir.path()), &fake, 100)
         .await
         .status
         .to_string();
-    assert_eq!(
-        shipped,
+    assert!(shipped.starts_with(
         "Could not download models. Using this version's list. It may be out of date."
-    );
+    ));
+    assert!(shipped.contains("Recommended:"));
+    assert!(shipped.contains("no new provider charge"));
     for line in [updated, notes, saved, shipped] {
         assert!(line.chars().count() <= 76, "{line}");
         assert!(!line.contains('\n'));

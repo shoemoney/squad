@@ -153,20 +153,19 @@ class Room:
         assert len(files) == 1, files
         return sqlite3.connect(files[0])
 
-    def confirm(self, *args, answer, code=0):
+    def confirm(self, *args, answer, code=0, expected_prompt=b'Type delete to confirm; Enter keeps it:'):
         """A real terminal on stdin/stderr, with the normal isolated process env."""
         self.artifact.verify()
         master, slave = pty.openpty()
         command = [self.binary, '--env-file', '/dev/null', '--data-dir', str(self.data), *map(str,args)]
         process = subprocess.Popen(command, stdin=slave, stderr=slave, stdout=subprocess.PIPE,
                                    env=self.env, cwd=self.home, start_new_session=True)
-        os.close(slave)
         prompt = bytearray()
         deadline = time.monotonic() + 20
         selector = selectors.DefaultSelector();selector.register(master,selectors.EVENT_READ)
         try:
             if answer is not None:
-                while b'Type delete to confirm; Enter keeps it:' not in prompt:
+                while expected_prompt not in prompt:
                     assert time.monotonic() < deadline, ('confirmation prompt missing',bytes(prompt))
                     assert process.poll() is None, ('exited before confirmation',bytes(prompt))
                     if selector.select(.1):prompt.extend(os.read(master,65536))
@@ -186,7 +185,7 @@ class Room:
             self.artifact.verify()
             return self.commands[-1]
         finally:
-            selector.close();os.close(master)
+            selector.close();os.close(master);os.close(slave)
             if process.poll() is None:
                 process.kill();process.wait()
 
@@ -349,7 +348,8 @@ def sessions(room):
     damaged = room.invoke('sessions', '--json', json_output=True)[0]['sessions']
     assert len(damaged) == 1 and damaged[0]['id'] == entry['id'] and damaged[0]['damaged'] is True
     diagnostic = damaged[0]['diagnostic']
-    assert entry['id'] in diagnostic and entry['storePath'] in diagnostic
+    assert entry['id'] in diagnostic
+    assert entry['storePath'] not in diagnostic, 'derived paths are private diagnostics; storePath remains a separate owned record'
     assert 'Restore (recommended):' in diagnostic and 'Start fresh:' in diagnostic
     out = room.invoke('sessions')
     assert entry['id'] in out.stderr and 'Fix: restore' in out.stderr
@@ -407,7 +407,8 @@ def session_rename(room):
     session_id=first['id'];path=Path(first['storePath'])
     db=sqlite3.connect(path)
     before=db.execute('SELECT id,payload FROM events ORDER BY seq').fetchall()
-    attempts=db.execute('SELECT COUNT(*) FROM attempts').fetchone()[0];db.close()
+    attempts=db.execute('SELECT COUNT(*) FROM attempts').fetchone()[0]
+    before_spend=db.execute('SELECT * FROM spend_daily ORDER BY day').fetchall();db.close()
     room.env.pop('OPENROUTER_API_KEY',None)
     room.env['OPENROUTER_BASE_URL']='http://127.0.0.1:9'
     prefix=room.invoke('sessions','rename',first['shortId'],'Prefix selector','--json',json_output=True)
@@ -415,7 +416,22 @@ def session_rename(room):
     other=clone_session(room,session_id)
     # A real saved conversation from the previous schema must migrate on rename.
     db=sqlite3.connect(path)
-    db.executescript('DROP TABLE session_lifecycle; PRAGMA user_version=26;');db.close()
+    assert db.execute('PRAGMA user_version').fetchone()[0] == 28
+    # Reverse every schema-28 addition, not just its first column. The published
+    # v26 rename control proves migration independently of this populated fixture.
+    assert db.execute(
+        "SELECT COUNT(*) FROM admission_starts WHERE state NOT IN ('settled','abandoned')"
+    ).fetchone()[0] == 0
+    for table in ('admission_starts', 'admission_approvals', 'admission_jobs',
+                  'admission_runs', 'retired_billing_evidence', 'upgrade_notice_pending'):
+        db.execute('DROP TABLE '+table)
+    db.executescript("""ALTER TABLE attempts DROP COLUMN settled_cost_micros;
+        DROP INDEX tournament_work_slot;
+        CREATE UNIQUE INDEX tournament_work_slot ON work(contest_id,round,replay,target)
+            WHERE kind='reply' AND round IS NOT NULL AND debate_id IS NULL;
+        DROP TABLE session_lifecycle; PRAGMA user_version=26;""")
+    assert 'settled_cost_micros' not in {row[1] for row in db.execute('PRAGMA table_info(attempts)')}
+    db.close()
     rows=room.invoke('sessions','rename',session_id.upper(),'  Project notes λ  ','--json',json_output=True)
     assert rows==[dict(schemaVersion=1,type='session.updated',message=f'Renamed session {session_id.upper()} to Project notes λ.')],rows
     for command in [('sessions',),('sessions','list')]:
@@ -436,8 +452,10 @@ def session_rename(room):
     db=sqlite3.connect(path)
     assert db.execute('SELECT id,payload FROM events ORDER BY seq').fetchall()==before
     assert db.execute('SELECT COUNT(*) FROM attempts').fetchone()[0]==attempts
+    assert db.execute('SELECT * FROM spend_daily ORDER BY day').fetchall()==before_spend
     assert db.execute('SELECT name FROM session_lifecycle').fetchone()[0]==maximum
-    assert db.execute('PRAGMA user_version').fetchone()[0]==27
+    assert db.execute('PRAGMA user_version').fetchone()[0]==28
+    assert 'settled_cost_micros' in {row[1] for row in db.execute('PRAGMA table_info(attempts)')}
     db.close()
     other_db=sqlite3.connect(room.data/'sessions'/other/'squad.db')
     assert other_db.execute('SELECT name FROM session_lifecycle').fetchone()[0]=='Prefix selector'
@@ -451,8 +469,22 @@ def session_delete(room):
     session_id=first['id'];directory=Path(first['storePath']).parent
     db=sqlite3.connect(directory/'squad.db')
     db.execute("INSERT INTO spend_daily(day,spent_micros,reserved_micros,unknown_calls) VALUES(date('now'),12345,0,0) ON CONFLICT(day) DO UPDATE SET spent_micros=12345")
-    db.commit();spend=db.execute('SELECT * FROM spend_daily ORDER BY day').fetchall();db.close()
-    assert spend and sum(row[1] for row in spend)>0
+    db.execute("UPDATE work SET scheduling_meta=json_set(scheduling_meta,'$.privateInput','PRIVATE-CONVERSATION-MUST-BE-SCRUBBED')")
+    db.commit();spend=db.execute('SELECT * FROM spend_daily ORDER BY day').fetchall()
+    attempts=db.execute('SELECT * FROM attempts ORDER BY work_id,attempt').fetchall()
+    reservations=db.execute('SELECT * FROM reservations ORDER BY reservation_id').fetchall()
+    evidence=db.execute("SELECT a.work_id,a.attempt,json_extract(w.scheduling_meta,'$.selectedPriceClass'),json_extract(w.scheduling_meta,'$.selectedPriceModel') FROM attempts a JOIN work w ON a.work_id=w.work_id WHERE json_extract(w.scheduling_meta,'$.selectedPriceClass') IN ('free','paid','unknown') OR json_type(w.scheduling_meta,'$.selectedPriceModel')='text' ORDER BY a.work_id,a.attempt").fetchall()
+    admission_tables = (
+        'admission_runs', 'admission_jobs', 'admission_approvals', 'admission_starts',
+        'billing_receipt_evidence', 'billing_receipt_conflicts',
+    )
+    existing_tables = {row[0] for row in db.execute("SELECT name FROM sqlite_schema WHERE type='table'")}
+    admission_before = {
+        table: sorted(map(json.dumps, db.execute(f'SELECT * FROM "{table}"')))
+        for table in admission_tables if table in existing_tables
+    }
+    db.close()
+    assert attempts and spend and sum(row[1] for row in spend)>0
     second=clone_session(room,session_id);third=clone_session(room,session_id)
     saved={value:room.data/'sessions'/value/'keep.md' for value in (session_id,second,third)}
     for value,path in saved.items():path.write_text('owned saved file '+value)
@@ -500,8 +532,18 @@ def session_delete(room):
         db=sqlite3.connect(ledger)
         assert db.execute('SELECT * FROM spend_daily ORDER BY day').fetchall()==spend
         assert db.execute('SELECT deleted,name FROM session_lifecycle').fetchone()==(1,None)
-        for table in ('events','attempts','work','session_meta'):
-            assert db.execute('SELECT COUNT(*) FROM '+table).fetchone()[0]==0
+        assert db.execute('SELECT * FROM attempts ORDER BY work_id,attempt').fetchall()==attempts
+        assert db.execute('SELECT * FROM reservations ORDER BY reservation_id').fetchall()==reservations
+        assert db.execute('SELECT work_id,attempt,selected_price_class,selected_price_model FROM retired_billing_evidence ORDER BY work_id,attempt').fetchall()==evidence
+        for table, expected in admission_before.items():
+            kept = sorted(map(json.dumps, db.execute(f'SELECT * FROM "{table}"')))
+            assert kept == expected, table
+        retained = {'session_lifecycle', 'spend_daily', 'attempts', 'reservations',
+                    'retired_billing_evidence', *admission_before}
+        for (table,) in db.execute("SELECT name FROM sqlite_schema WHERE type='table' AND name NOT LIKE 'sqlite_%'").fetchall():
+            rows=db.execute('SELECT * FROM "'+table.replace('\"','\"\"')+'"').fetchall()
+            if table not in retained:assert not rows, (table,rows)
+            assert all(marker not in json.dumps(rows) for marker in ('PRIVATE-CONVERSATION-MUST-BE-SCRUBBED','conversation to retire')),table
         db.close()
         error=room.invoke('sessions','rename',value,'Cannot resurrect','--json',code=4,json_output=True)
         json_error(error,'SESSION_NOT_FOUND')
@@ -511,6 +553,40 @@ def session_delete(room):
     quiet=room.invoke('--quiet','sessions')
     assert not quiet.stdout and not quiet.stderr
     assert external.read_bytes()==external_bytes
+
+
+@case('session_recover')
+def session_recover(room):
+    room.invoke('send', '@member0 Save an interrupted retirement fixture', '--json', json_output=True)
+    session = room.invoke('sessions', '--json', json_output=True)[0]['sessions'][0]
+    identifier = session['id']
+    prefix = identifier[:8]
+    directory = Path(session['storePath']).parent
+    receipt = directory / '.deleted'
+    pending = f'squad-delete-pending-v1:{identifier}\n'
+    room.env.pop('OPENROUTER_API_KEY', None)
+    room.env['OPENROUTER_BASE_URL'] = 'http://127.0.0.1:9'
+
+    def mark_pending():
+        fd = os.open(receipt, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
+        with os.fdopen(fd, 'w') as file:
+            file.write(pending)
+
+    mark_pending()
+    later = room.invoke('sessions', 'recover', prefix, '--action', 'later', '--json', json_output=True)
+    assert 'Left unchanged' in later[0]['message'] and receipt.read_text() == pending
+    restored = room.invoke('sessions', 'recover', prefix, '--action', 'restore', '--json', json_output=True)
+    assert 'Restored session' in restored[0]['message'] and not receipt.exists()
+    assert (directory / 'squad.db').is_file()
+    (directory / 'keep.md').write_text('session-owned file')
+    mark_pending()
+    finished = room.invoke('sessions', 'recover', prefix, '--action', 'finish', '--with-files',
+                           '--json', json_output=True)
+    assert 'Billing evidence retained' in finished[0]['message'] and not directory.exists()
+    ledger = room.data / 'deleted-sessions' / identifier / 'ledger.db'
+    with sqlite3.connect(ledger) as db:
+        assert db.execute('SELECT deleted FROM session_lifecycle').fetchone() == (1,)
+        assert db.execute('SELECT COUNT(*) FROM events').fetchone() == (0,)
 
 
 @case('invalid_arguments')
@@ -548,7 +624,8 @@ def invalid_arguments(room):
     room.invoke('send', '--quote', 'not-a-sequence', '@all hi', code=2)
     room.invoke('send', '@all hi', '--file', binary_file, code=2)
     out = room.invoke('completions', 'unknown-shell', code=2)
-    assert 'unknown-shell' in out.stderr
+    assert 'unknown-shell' not in out.stderr
+    assert 'value is not accepted' in out.stderr and 'squad completions --help' in out.stderr
 
 
 @case('doctor')
@@ -648,13 +725,16 @@ def configuration(room):
     local_config = room.home / '.env'
     local_config.write_text('SQUAD_ROUNDS=4\n')
     out = room.invoke('doctor', '--env', default_env=False, env={'SQUAD_ROUNDS': None})
-    assert f'Configuration: PASS - {local_config}' in out.stdout and 'rounds: 4;' in out.stdout
+    assert 'Configuration: PASS - selected defaults and process environment' in out.stdout and 'rounds: 4;' in out.stdout
+    assert str(local_config) not in out.stdout, 'derived environment path is private'
     local_config.write_text('SQUAD_ROUNDS=0\n')
     out = room.invoke('doctor', code=1, default_env=False, env={'SQUAD_ROUNDS': None})
-    assert f'Working-directory environment file: {local_config}' in out.stdout
+    assert 'Working-directory environment file: selected.' in out.stdout
+    assert str(local_config) not in out.stdout, 'derived environment path is private'
     local_config.unlink()
     out = room.invoke('doctor', '--env', default_env=False, env={'SQUAD_ROUNDS': None})
-    assert f'Configuration: PASS - {os_config / ".env"}' in out.stdout and 'rounds: 5;' in out.stdout
+    assert 'Configuration: PASS - selected defaults and process environment' in out.stdout and 'rounds: 5;' in out.stdout
+    assert str(os_config) not in out.stdout, 'derived environment path is private'
 
 
 
@@ -1055,16 +1135,82 @@ def interrupt(room):
         records = [json.loads(line) for line in stdout.splitlines()]
         assert any(row['type'] == 'ack' for row in records)
         assert all(row['schemaVersion'] == 1 for row in records)
+        totals = [row for row in records if row['type'] == 'usage.total']
+        assert len(totals) == 1, records
+        total = totals[0]
+        assert total['interrupted'] is True and total['stopped'] is True, total
+        assert total['chargesFinal'] is False and total['unknownCostCalls'] >= 1, total
+        assert total['knownCostUsd'] >= 0 and 'export room' in total['checkCommand'], total
         with room.db() as db:
             assert db.execute("SELECT COUNT(*) FROM work WHERE status IN ('queued','running')").fetchone()[0] == 0
             stopped = db.execute("SELECT status FROM work WHERE target='member0' AND kind='reply'").fetchall()
-            assert len(stopped) == 1 and stopped[0][0] in ('failed', 'cancelled'), stopped
+            assert len(stopped) == 1 and stopped[0][0] == 'cancelled', stopped
     finally:
         if process.poll() is None:
             process.kill()
             process.wait()
         process.stdout.close()
         process.stderr.close()
+
+    # Exercise cancellation at an unpaid quote and preserve actual yes/Enter input.
+    for label, answer, expected in [('interrupt', None, 130), ('decline', b'\n', 0),
+                                    ('approve', b'yes\n', 130)]:
+        pending = room.fork('approval-' + label, {'SQUAD_DEBATE_CONFIRM_USD': '0'})
+        master, slave = pty.openpty()
+        command = [pending.binary, '--env-file', '/dev/null', '--data-dir', str(pending.data),
+                   'send', '@all $tournament Plan a durable queue service']
+        process = subprocess.Popen(command, stdin=slave, stderr=slave, stdout=subprocess.PIPE,
+                                   env=pending.env, cwd=pending.home, start_new_session=True)
+        os.close(slave)
+        selector = selectors.DefaultSelector()
+        selector.register(master, selectors.EVENT_READ)
+        prompt = bytearray()
+        try:
+            deadline = time.monotonic() + 15
+            while b'Confirm plan?' not in prompt:
+                assert process.poll() is None, ('exited before paid approval', bytes(prompt))
+                assert time.monotonic() < deadline, ('paid approval prompt missing', bytes(prompt))
+                if selector.select(.05):
+                    prompt.extend(os.read(master, 65536))
+            with pending.db() as db:
+                assert db.execute('SELECT COUNT(*) FROM work').fetchone()[0] == 0
+            if answer is not None:
+                os.write(master, answer)
+            if label == 'approve':
+                deadline = time.monotonic() + 15
+                while True:
+                    with pending.db() as db:
+                        leased = db.execute("SELECT COUNT(*) FROM work WHERE status='running' AND attempt>0").fetchone()[0]
+                    if leased:
+                        break
+                    assert process.poll() is None and time.monotonic() < deadline, 'yes did not admit the quote'
+                    time.sleep(.02)
+            if expected == 130:
+                process.send_signal(signal.SIGINT)
+            try:
+                stdout, _ = process.communicate(timeout=5)
+            except subprocess.TimeoutExpired:
+                raise AssertionError('Ctrl+C or Enter blocked behind terminal approval input')
+            pending.commands.append(dict(args=command[1:], terminalApproval=label,
+                                         exit=process.returncode, stdout=stdout.decode(),
+                                         stderr=prompt.decode(errors='replace'),
+                                         binarySha256=pending.artifact.identity['binarySha256']))
+            assert process.returncode == expected, pending.commands[-1]
+            if expected == 130:
+                assert b'Stopped durably' in stdout and b'unknown/not-final' in stdout, pending.commands[-1]
+                assert b'Charged (known): $0.000000' in stdout, pending.commands[-1]
+            with pending.db() as db:
+                work = db.execute('SELECT COUNT(*) FROM work').fetchone()[0]
+                assert (work > 0) if label == 'approve' else (work == 0), (label, work)
+                assert db.execute('SELECT COUNT(*) FROM contests WHERE active=1').fetchone()[0] == 0
+            pending.artifact.verify()
+        finally:
+            if process.poll() is None:
+                process.kill()
+                process.wait()
+            process.stdout.close()
+            selector.close()
+            os.close(master)
 
 
 @case('budgets')
@@ -1100,16 +1246,265 @@ def provider_failure(room):
 @case('plan')
 def plan(room):
     output = room.root / 'service-prd.md'
-    records = room.invoke('run', 'plan', 'Build a task service', '-o', output, '--json', json_output=True, timeout=240)
+    records = room.invoke('run', 'plan', 'Build a task service', '-o', output, '--yes-paid', '--json', json_output=True, timeout=240)
     assert output.stat().st_size > 100
     assert any(r['type'] == 'plan.saved' for r in records), records[-5:]
     assert records[-1]['markdown'] == output.read_text()
     goal = room.root / 'goal.txt'
     goal.write_text('Build a task service')
     for args, stdin in [(('--file', goal), None), (('-', '--output', room.root / 'stdin-prd.md'), 'Build a task service')]:
-        rows = room.invoke('run', 'plan', *args, '--json', stdin=stdin, json_output=True, timeout=240)
+        rows = room.invoke('run', 'plan', *args, '--yes-paid', '--json', stdin=stdin, json_output=True, timeout=240)
         saved = Path(rows[-1]['path'])
         assert rows[-1]['type'] == 'plan.saved' and saved.read_text() == rows[-1]['markdown']
+    before = set(room.data.glob('sessions/*/cli-plan.json'))
+    rows = room.invoke('run', 'plan', '--start-over', 'Build another task service', '--yes-paid', '--json', json_output=True, timeout=240)
+    assert rows[-1]['type'] == 'plan.saved'
+    assert len(set(room.data.glob('sessions/*/cli-plan.json')) - before) == 1
+    assert all(path.exists() for path in before)
+
+
+@case('plan_question_scope')
+def plan_question_scope(room):
+    child = room.fork('question-only', {'SQUAD_DEBATE_CONFIRM_USD': '0'})
+    start = len(room.traffic())
+    records = child.invoke('run', 'plan', 'Design a durable queue', '--yes', '--json',
+                           code=2, json_output=True)
+    assert any(record['type'] == 'plan.stage' for record in records)
+    error = records[-1]['error']
+    assert '--max-usd' in error['message'] and '--yes-paid' in error['message'], error
+    assert not room.chat(start), '--yes admitted work from a whole-chain forecast'
+    with child.db() as db:
+        assert db.execute('SELECT COUNT(*) FROM work').fetchone()[0] == 0
+
+
+@case('cost_admission')
+def cost_admission(room):
+    for name, args in [
+            ('reply', ('send', '@member0 Give a bounded answer')),
+            ('tournament', ('send', '@all $tournament Design a durable queue')),
+            ('chain', ('run', 'plan', 'Design a durable queue'))]:
+        child = room.fork(name, {'SQUAD_DEBATE_CONFIRM_USD': '0', 'SQUAD_PING': 'on'})
+        start = len(room.traffic())
+        code = 6 if name == 'chain' else 8
+        records = child.invoke(*args, '--max-usd', '0', '--json', code=code, json_output=True)
+        error = next(r['error'] for r in records if r['type'] == 'error')
+        if name == 'chain':
+            assert error['code'] in ('DAILY_MAX_REACHED', 'COST_UNKNOWN'), error
+        else:
+            assert error['code'] == 'COST_EXCEEDED_APPROVAL', error
+            assert error['cause'] == 'approval_required' and '--max-usd' in error['message'], error
+        assert not room.chat(start), 'a refused ceiling formed a generation request, including startup checks'
+        with child.db() as db:
+            assert db.execute('SELECT COUNT(*) FROM work').fetchone()[0] == 0
+    for name, flags in [('cap', ('--max-usd', '200')), ('approval', ('--yes-paid',))]:
+        child = room.fork(name, {'SQUAD_DEBATE_CONFIRM_USD': '0'})
+        start = len(room.traffic())
+        records = child.invoke('send', '@all $tournament Design a durable queue', *flags, '--json', json_output=True)
+        assert room.chat(start), 'paid approval did not prove dispatch'
+        assert any(r['type'] == 'usage.total' and r['calls'] > 0 for r in records), records[-5:]
+        with child.db() as db:
+            active, raw = db.execute("SELECT active,state_json FROM contests WHERE kind='tournament' ORDER BY rowid DESC LIMIT 1").fetchone()
+            assert not active and json.loads(raw)['state'] == 'COMPLETE'
+    refused = room.fork('no-consent', {'SQUAD_DEBATE_CONFIRM_USD': '0'})
+    start = len(room.traffic())
+    records = refused.invoke('run', 'plan', 'Design a durable queue', '--json', code=2, json_output=True)
+    error = next(r['error'] for r in records if r['type'] == 'error')
+    assert '--yes-paid' in error['message'] and '--max-usd' in error['message'], error
+    assert not room.chat(start)
+
+
+@case('contest_receipt')
+def contest_receipt(room):
+    import shlex
+    for name, amount, code in (('refused', '0.000001', 8), ('approved', '200', 0)):
+        child = room.fork(name, {'SQUAD_DEBATE_CONFIRM_USD': '0'})
+        start = len(room.traffic())
+        records = child.invoke('send', '@all $tournament Design a bounded queue',
+                               '--max-usd', amount, '--yes', '--verbose', '--no-ping',
+                               '--no-catalog-update', '--tournament-entry-tokens', '256',
+                               '--json', code=code, json_output=True)
+        with child.db() as db:
+            work = db.execute('SELECT COUNT(*) FROM work').fetchone()[0]
+        if code != 0:
+            assert not room.chat(start) and work == 0
+            saved = next(r for r in records if r['type'] == 'contest.draft.saved')
+            assert Path(saved['draftPath']).read_text() == '@all $tournament Design a bounded queue'
+            command = shlex.split(saved['resumeCommand'])
+            assert command[command.index('--max-usd') + 1] == amount
+            assert command[command.index('--tournament-entry-tokens') + 1] == '256'
+            assert {'--yes', '--verbose', '--no-ping', '--no-catalog-update', '--json'} <= set(command)
+            replay = child.invoke(*command[1:], code=8, json_output=True, default_data=False)
+            assert replay[-1]['error']['code'] == 'COST_EXCEEDED_APPROVAL'
+            with child.db() as db:
+                assert db.execute('SELECT COUNT(*) FROM work').fetchone()[0] == 0
+            assert not room.chat(start)
+        else:
+            quote = next(r for r in records if r['type'] == 'cost.quote')
+            assert quote['receiptId'] and quote['maximumMicros'] > 0
+            assert room.chat(start) and work
+            assert any(r['type'] == 'usage.total' and r['calls'] > 0 for r in records)
+
+    draft = "@all $tournament preserve this unique input line\n  and its spacing λ\n"
+    child = room.fork('draft')
+    start = len(room.traffic())
+    records = child.invoke('send', '--file', '-', '--json', code=8, stdin=draft, json_output=True)
+    saved = next(r for r in records if r['type'] == 'contest.draft.saved')
+    path = Path(saved['draftPath'])
+    assert path.read_text() == draft and path.stat().st_mode & 0o777 == 0o600
+    assert records[-1]['error']['cause'] == 'approval_required'
+    assert '--max-usd' not in records[-1]['error']['message']
+    assert not room.chat(start)
+    with child.db() as db:
+        assert db.execute('SELECT COUNT(*) FROM work').fetchone()[0] == 0
+    command = shlex.split(saved['resumeCommand'])
+    assert command[:2] == ['squad', '--data-dir']
+    assert command[command.index('--env-file') + 1] == '/dev/null'
+    child.invoke(*command[1:], json_output=True, default_data=False)
+    assert room.chat(start)
+
+    cancelled = room.fork('cancelled-draft')
+    start = len(room.traffic())
+    result = cancelled.confirm('send', draft, answer='\r', expected_prompt=b'Choice: ')
+    files = list(cancelled.data.glob('sessions/*/contest-draft-*.txt'))
+    assert len(files) == 1 and files[0].read_text() == draft
+    assert '--file' in result['stdout'] and '--yes' in result['stdout']
+    assert 'Replay command' in result['stdout']
+    assert 'Running the replay command approves and sends a fresh quote up to the stated cap.' in result['stdout']
+    through_prompt = result['stdout'] + result['stderr'].split('Choice: ', 1)[0]
+    assert through_prompt.count('(recommended)') == 1, through_prompt
+    assert '1. Cancel (recommended)' in through_prompt
+    assert not room.chat(start)
+    replay_line = next(line for line in result['stdout'].splitlines() if 'Replay command: squad ' in line)
+    replay = shlex.split(replay_line.split('Replay command: ', 1)[1])
+    assert '--yes' in replay and '--max-usd' in replay, replay
+    cancelled.invoke(*replay[1:], default_data=False)
+    assert room.chat(start)
+
+    quiet = room.fork('quiet-café', {'LC_ALL': 'C'})
+    env_path = quiet.root / 'sélection.env'
+    env_path.write_text('')
+    start = len(room.traffic())
+    result = quiet.invoke('--quiet', '--env-file', env_path, 'send', '--file', '-', code=8, stdin=draft)
+    assert not result.stdout
+    lines = result.stderr.splitlines()
+    maximum_line = next(line for line in lines if line.startswith('Contest maximum: $'))
+    recovery_line = next(line for line in lines if line.startswith('Contest draft saved.'))
+    assert lines.index(maximum_line) < lines.index(recovery_line), result.stderr
+    assert 'recommended' in recovery_line and any(line.startswith('Cancel:') for line in lines)
+    command = shlex.split(recovery_line.split(': squad ', 1)[1])
+    from decimal import Decimal
+    ceiling = Decimal(command[command.index('--max-usd') + 1])
+    maximum = Decimal(maximum_line.removeprefix('Contest maximum: $').removesuffix(' USD.'))
+    assert int(ceiling * 1_000_000) == int(maximum * 1_000_000) > 0
+    assert Path(command[command.index('--data-dir') + 1]) == quiet.data
+    assert Path(command[command.index('--env-file') + 1]) == env_path
+    assert '--quiet' in command and Path(command[command.index('--file') + 1]).read_text() == draft
+    assert not room.chat(start)
+    quiet.invoke(*command, default_data=False)
+    assert room.chat(start)
+
+    busy = room.fork('busy-draft')
+    start = len(room.traffic())
+    busy.invoke('send', '@member0 leave a queued request', '--no-wait', '--json', json_output=True)
+    with busy.db() as db:
+        before = db.execute("SELECT COUNT(*) FROM work WHERE status='queued'").fetchone()[0]
+    assert before > 0
+    records = busy.invoke('-r', 'send', '--file', '-', '--json', code=1,
+                          stdin=draft, json_output=True)
+    saved = next(r for r in records if r['type'] == 'contest.draft.saved')
+    assert Path(saved['draftPath']).read_text() == draft
+    assert not room.chat(start)
+    with busy.db() as db:
+        assert db.execute("SELECT COUNT(*) FROM work WHERE status='queued'").fetchone()[0] == before
+
+    retired = room.fork('retired-proof')
+    room.recorder.catalog_aliases['openrouter/free'] = 'fixture/member0'
+    start = len(room.traffic())
+    result = retired.confirm('catalog', 'prove', 'openrouter/free', answer='3\r', code=130,
+                             expected_prompt=b'Choice [1]: ')
+    assert result['stderr'].count('Pick a replacement (recommended') == 1
+    assert 'Model proof cancelled' in result['stderr']
+    assert not room.chat(start)
+
+
+@case('ping_review')
+def ping_review(room):
+    no_wait = room.fork('no-wait', {'SQUAD_CONFIRM_USD': '200'})
+    start = len(room.traffic())
+    rows = no_wait.invoke('send', '/ping', '--no-wait', '--json', code=2, json_output=True)
+    assert rows[-1]['error']['cause'] == 'usage'
+    assert 'squad send /ping' in rows[-1]['error']['message']
+    assert not room.chat(start)
+    for name, args, ceiling, exit_code in (
+        ('refused', ('ping',), '0', 8),
+        ('approved', ('ping', '--yes'), '0', 0),
+        ('below', ('send', '/ping'), '200', 0),
+    ):
+        child = room.fork(name, {'SQUAD_CONFIRM_USD': ceiling})
+        start = len(room.traffic())
+        records = child.invoke(*args, '--json', code=exit_code, json_output=True)
+        posts = room.chat(start)
+        reviews = [r for r in records if r['type'] == 'question.preflight']
+        if name == 'refused':
+            assert not posts
+            assert len(reviews) == 1 and reviews[0]['quote']['upperBoundMicros'] > 0
+            assert records[-1]['error']['cause'] == 'approval_required'
+            assert 'squad -r ping --yes' in records[-1]['error']['message']
+        else:
+            assert posts and all(r['body']['stream'] is False for r in posts), posts
+            assert len(posts) == len({r['body']['model'] for r in posts}), posts
+            assert len(reviews) == (name == 'approved')
+            assert records[-1]['result']['command'] == 'ping'
+
+
+@case('question_review')
+def question_review(room):
+    for flag in ('--confirm-question', '--cancel-question'):
+        child = room.fork(flag[2:], {'SQUAD_CONFIRM_USD': '0'})
+        start = len(room.traffic())
+        records = child.invoke('send', '@member0 Quote this exact question', '--json',
+                               code=8, json_output=True)
+        quote = next(record for record in records if record['type'] == 'question.preflight')
+        assert quote['quote']['upperBoundMicros'] > 0, quote
+        assert quote['receiptId'] and quote['runId'], quote
+        assert records[-1]['error']['cause'] == 'approval_required', records[-1]
+        assert flag in records[-1]['error']['message'], records[-1]
+        assert not room.chat(start), 'review formed a provider request before approval'
+        with child.db() as db:
+            assert db.execute('SELECT COUNT(*) FROM work').fetchone()[0] == 0
+        records = child.invoke('-r', 'send', flag, quote['runId'], '--json', json_output=True)
+        if flag == '--confirm-question':
+            assert room.chat(start), 'confirming this run did not dispatch'
+            assert any(record['type'] == 'usage.total' and record['calls'] > 0
+                       for record in records), records[-5:]
+        else:
+            assert any(record['type'] == 'question.cancelled'
+                       and record['runId'] == quote['runId'] for record in records), records
+            assert not room.chat(start), 'cancelling a review dispatched work'
+
+    for name, answer, approved in [('number', '2\r', True), ('enter', '\r', False),
+                                   ('escape', '\x1b', False)]:
+        child = room.fork(name, {'SQUAD_CONFIRM_USD': '0'})
+        start = len(room.traffic())
+        output = child.confirm('send', '@member0 Question with a terminal review',
+                               answer=answer, expected_prompt=b'Choice: ')
+        assert '2. Approve this exact quote' in output['stderr']
+        posts = room.chat(start)
+        assert len(posts) == int(approved), (name, posts)
+
+    for option, expected in [(','.join(map(str, range(1, 14))), 'at most 12'),
+                             ('999999', 'No saved message at sequence 999999')]:
+        for machine in (False, True):
+            child = room.fork(f'quote-{option[:3]}-{machine}')
+            flags = ['--json'] if machine else []
+            result = child.invoke('send', '@member0 Quote a saved message', '--quote', option,
+                                  *flags, code=2, json_output=machine)
+            if machine:
+                assert result[-1]['error']['cause'] == 'usage'
+                message = result[-1]['error']['message']
+            else:
+                message = result.stderr
+            assert expected in message, message
 
 
 import semantic_cases
@@ -1165,9 +1560,9 @@ def main():
             print(f'{name:32} NEEDS_DEV_BUILD', flush=True)
             continue
         with tempfile.TemporaryDirectory(prefix='squad-cli-e2e-') as root:
-            scenario = {'provider_failure': 'auth-401', 'interrupt': 'stream-barrier', 'catalog_proof': 'proof-cheap', 'catalog_free': 'ping-free', 'failover': 'attack-fallback', 'network_policy': 'ping-free', 'quota_output': 'ping-free'}.get(name, 'happy')
+            scenario = {'provider_failure': 'auth-401', 'interrupt': 'stream-barrier', 'catalog_proof': 'proof-cheap', 'catalog_free': 'ping-free', 'failover': 'attack-fallback', 'network_policy': 'ping-free', 'quota_output': 'ping-free', 'environment_effects': 'patch-five-failover', 'environment_debate': 'patch-five-failover', 'environment_plan': 'patch-five-failover'}.get(name, 'happy')
             try:
-                with (fixture(args.fixture, scenario, record=name in {'send_resume_export', 'mode_tournament', 'catalog_proof', 'quota_output', 'network_policy', 'environment_effects', 'judge_fallback', 'environment_cache', 'environment_log'}) if args.fixture else nullcontext({})) as env:
+                with (fixture(args.fixture, scenario, record=name in {'send_resume_export', 'mode_tournament', 'catalog_proof', 'quota_output', 'network_policy', 'environment_effects', 'environment_debate', 'environment_plan', 'judge_fallback', 'environment_cache', 'environment_log', 'cost_admission', 'question_review', 'ping_review', 'contest_receipt', 'plan_question_scope'}) if args.fixture else nullcontext({})) as env:
                     room = Room(args.binary, Path(root), env, artifact)
                     commands = room.commands
                     CASES[name](room)

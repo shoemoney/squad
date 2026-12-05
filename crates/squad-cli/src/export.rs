@@ -81,6 +81,10 @@ pub(crate) fn write_private_with_prompt(
             );
         }
     }
+    let safe = std::str::from_utf8(bytes)
+        .map(squad_protocol::public_failure::shareable_report)
+        .ok();
+    let bytes = safe.as_ref().map_or(bytes, |text| text.as_bytes());
     squad_store::document::write_export(path, bytes, choice).map(Some)
 }
 

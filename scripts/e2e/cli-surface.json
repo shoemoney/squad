@@ -196,6 +196,26 @@
   },
   {
     "area": "cli",
+    "feature": "squad run plan --max-usd",
+    "id": "cli.arg.squad.run.plan.max_usd"
+  },
+  {
+    "area": "cli",
+    "feature": "squad run plan --yes-paid",
+    "id": "cli.arg.squad.run.plan.yes_paid"
+  },
+  {
+    "area": "cli",
+    "feature": "squad run plan --yes",
+    "id": "cli.arg.squad.run.plan.yes"
+  },
+  {
+    "area": "cli",
+    "feature": "squad run plan --start-over",
+    "id": "cli.arg.squad.run.plan.start_over"
+  },
+  {
+    "area": "cli",
     "feature": "squad run plan <goal>",
     "id": "cli.arg.squad.run.plan.goal"
   },
@@ -391,8 +411,38 @@
   },
   {
     "area": "cli",
+    "feature": "squad ping",
+    "id": "cli.command.squad.ping"
+  },
+  {
+    "area": "cli",
+    "feature": "squad ping --yes",
+    "id": "cli.arg.squad.ping.yes"
+  },
+  {
+    "area": "cli",
+    "feature": "squad ping --help / -h",
+    "id": "cli.arg.squad.ping.help"
+  },
+  {
+    "area": "cli",
+    "feature": "squad ping --version / -V",
+    "id": "cli.arg.squad.ping.version"
+  },
+  {
+    "area": "cli",
     "feature": "squad send",
     "id": "cli.command.squad.send"
+  },
+  {
+    "area": "cli",
+    "feature": "squad send --max-usd",
+    "id": "cli.arg.squad.send.max_usd"
+  },
+  {
+    "area": "cli",
+    "feature": "squad send --yes-paid",
+    "id": "cli.arg.squad.send.yes_paid"
   },
   {
     "area": "cli",
@@ -403,6 +453,16 @@
     "area": "cli",
     "feature": "squad send <message>",
     "id": "cli.arg.squad.send.message"
+  },
+  {
+    "area": "cli",
+    "feature": "squad send --confirm-question",
+    "id": "cli.arg.squad.send.confirm_question"
+  },
+  {
+    "area": "cli",
+    "feature": "squad send --cancel-question",
+    "id": "cli.arg.squad.send.cancel_question"
   },
   {
     "area": "cli",
@@ -1293,6 +1353,11 @@
     "area": "mcp-data",
     "feature": "squad help mcp",
     "id": "cli.command.squad.help.mcp"
+  },
+  {
+    "area": "cli",
+    "feature": "squad help ping",
+    "id": "cli.command.squad.help.ping"
   },
   {
     "area": "cli",

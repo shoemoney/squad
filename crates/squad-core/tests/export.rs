@@ -725,3 +725,44 @@ fn saved_forge_distinguishes_failed_running_stopped_and_recovered_states() {
         }
     }
 }
+
+#[test]
+fn shareable_exports_replace_old_provider_bodies_with_cause_and_work_reference() {
+    for probe in [
+        "sk-or-v1-another-credential-not-configured",
+        "Bearer another-private-token",
+        r#"{"model":"private/model","messages":[{"role":"user","content":"PRIVATE_FULL_REQUEST_BODY"}]}"#,
+    ] {
+        let mut snapshot = debate();
+        let work_id = uuid(401);
+        snapshot.events.push(event(400, "work.state", json!({"workId":work_id,"triggerEventId":uuid(1),"target":"alpha","contextId":"member:alpha","attempt":1,"status":"failed","contestId":CONTEST,"error":{"code":"PROVIDER_TIMEOUT","text":probe,"providerMessage":probe,"retryable":false,"workId":work_id}})));
+        snapshot.events.push(event(402, "usage.record", json!({"workId":work_id,"attempt":1,"target":"alpha","contextId":"member:alpha","model":"public/model","startedAt":"2026-11-24T00:00:00Z","endedAt":"2026-11-24T00:00:01Z","outcome":"failed","usage":null,"responseModel":null,"day":"2026-11-24","providerMetadata":{"provider_error":{"status":504,"raw":probe,"message":probe}}})));
+        struct Source(ExportSnapshot);
+        impl ExportSource for Source {
+            fn snapshot(&self) -> Result<ExportSnapshot, ExportError> {
+                Ok(self.0.clone())
+            }
+        }
+        for text in [
+            render(&snapshot, ExportScope::Room, None).unwrap(),
+            export(&Source(snapshot.clone()), ExportScope::Room, None).unwrap(),
+        ] {
+            let saved = tempfile::NamedTempFile::new().unwrap();
+            std::fs::write(saved.path(), &text).unwrap();
+            let text = std::fs::read_to_string(saved.path()).unwrap();
+            for private in [
+                "sk-or-v1-another",
+                "another-private-token",
+                "PRIVATE_FULL_REQUEST_BODY",
+            ] {
+                assert!(
+                    !text.contains(private),
+                    "private diagnostic survived export"
+                );
+            }
+            assert!(text.contains("timed out"), "{text}");
+            assert!(text.contains(&work_id));
+            assert!(text.contains("Recommended"));
+        }
+    }
+}

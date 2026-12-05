@@ -126,7 +126,7 @@ fn version_includes_build_identity_and_usage_errors_keep_suggestions() {
             String::from_utf8_lossy(&output.stderr)
         );
         assert!(
-            text.contains("similar") || text.contains("did you mean"),
+            text.contains("not recognized") && text.contains("Recommended"),
             "{text}"
         );
         assert!(text.contains("--help"), "{text}");
@@ -210,14 +210,14 @@ fn distant_unknown_choices_still_have_a_suggestion_and_specific_help() {
         );
         assert!(text.to_lowercase().contains("did you mean"), "{text}");
         assert!(text.contains(help), "{text}");
-        assert!(text.contains("frobnicate"), "{text}");
+        assert!(!text.contains("frobnicate"), "{text}");
     }
 }
 
 #[test]
 fn json_argument_errors_never_echo_arbitrary_values_before_configuration_load() {
     let home = tempfile::tempdir().unwrap();
-    let planted = "synthetic-credential-that-must-not-be-reflected";
+    let planted = "sk-or-v1-synthetic-credential-must-not-be-reflected";
     let output = Command::new(env!("CARGO_BIN_EXE_squad"))
         .env_clear()
         .env("HOME", home.path())
@@ -234,4 +234,5 @@ fn json_argument_errors_never_echo_arbitrary_values_before_configuration_load() 
     let value: serde_json::Value = serde_json::from_str(&stdout).unwrap();
     assert!(value.to_string().contains("INVALID_COMMAND"), "{value}");
     assert!(stdout.contains("squad catalog prove --help"), "{stdout}");
+    assert!(stdout.contains("finite nonnegative"), "{stdout}");
 }

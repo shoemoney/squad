@@ -48,6 +48,7 @@ complete -c squad -n "__fish_squad_needs_command" -f -a "run" -d 'Create a plan 
 complete -c squad -n "__fish_squad_needs_command" -f -a "theme" -d 'List themes or create a custom TOML theme'
 complete -c squad -n "__fish_squad_needs_command" -f -a "setup" -d 'Set up an OpenRouter key and choose a team of models'
 complete -c squad -n "__fish_squad_needs_command" -f -a "mcp" -d 'Serve tools to MCP clients using standard input/output or authenticated HTTP'
+complete -c squad -n "__fish_squad_needs_command" -f -a "ping" -d 'Check model reachability and review paid checks before they start'
 complete -c squad -n "__fish_squad_needs_command" -f -a "send" -d 'Send one message to a saved session without opening the screen'
 complete -c squad -n "__fish_squad_needs_command" -f -a "export" -d 'Export saved conversation or contest results without starting model calls'
 complete -c squad -n "__fish_squad_needs_command" -f -a "catalog" -d 'List free models from the local cache or public catalog'
@@ -121,6 +122,7 @@ complete -c squad -n "__fish_squad_using_subcommand run; and not __fish_seen_sub
 complete -c squad -n "__fish_squad_using_subcommand run; and not __fish_seen_subcommand_from plan help" -s V -l version -d 'Print version'
 complete -c squad -n "__fish_squad_using_subcommand run; and not __fish_seen_subcommand_from plan help" -f -a "plan" -d 'Draft, critique and revise a plan, then save a product requirements document'
 complete -c squad -n "__fish_squad_using_subcommand run; and not __fish_seen_subcommand_from plan help" -f -a "help" -d 'Print this message or the help of the given subcommand(s)'
+complete -c squad -n "__fish_squad_using_subcommand run; and __fish_seen_subcommand_from plan" -l max-usd -d 'Hard complete-chain ceiling in USD, retained when resuming' -r
 complete -c squad -n "__fish_squad_using_subcommand run; and __fish_seen_subcommand_from plan" -l file -d 'Read the goal from a UTF-8 file; - reads stdin (default: goal argument)' -r -F
 complete -c squad -n "__fish_squad_using_subcommand run; and __fish_seen_subcommand_from plan" -s o -l output -d 'Output file ending in -prd.md (default: saved result path)' -r -F
 complete -c squad -n "__fish_squad_using_subcommand run; and __fish_seen_subcommand_from plan" -l theme -d 'Colour theme (default: configured theme or automatic; see squad theme list)' -r
@@ -128,6 +130,9 @@ complete -c squad -n "__fish_squad_using_subcommand run; and __fish_seen_subcomm
 complete -c squad -n "__fish_squad_using_subcommand run; and __fish_seen_subcommand_from plan" -l env-file -d 'Load this environment file (default: project .env, then user config)' -r -F
 complete -c squad -n "__fish_squad_using_subcommand run; and __fish_seen_subcommand_from plan" -l data-dir -d 'Use this data directory (default: SQUAD_DATA_DIR or platform data directory)' -r -F
 complete -c squad -n "__fish_squad_using_subcommand run; and __fish_seen_subcommand_from plan" -l bus-log -d 'Write message delivery diagnostics as JSON lines (default: no file)' -r -F
+complete -c squad -n "__fish_squad_using_subcommand run; and __fish_seen_subcommand_from plan" -l yes-paid -d 'Explicitly approve paid headless stages above the threshold; ceilings still apply'
+complete -c squad -n "__fish_squad_using_subcommand run; and __fish_seen_subcommand_from plan" -l yes -d 'Approve one exact Question review in this invocation'
+complete -c squad -n "__fish_squad_using_subcommand run; and __fish_seen_subcommand_from plan" -l start-over -d 'Start a new chain in a new session, retaining the previous job and its results'
 complete -c squad -n "__fish_squad_using_subcommand run; and __fish_seen_subcommand_from plan" -l json -d 'Emit versioned JSON for programs; never prompt'
 complete -c squad -n "__fish_squad_using_subcommand run; and __fish_seen_subcommand_from plan" -l plain -d 'Avoid fullscreen and show headless alternatives (also SQUAD_PLAIN=1)'
 complete -c squad -n "__fish_squad_using_subcommand run; and __fish_seen_subcommand_from plan" -l quiet -d 'Suppress human command output and progress (JSON results remain available)'
@@ -237,7 +242,27 @@ complete -c squad -n "__fish_squad_using_subcommand mcp" -l bus-log-bodies -d 'I
 complete -c squad -n "__fish_squad_using_subcommand mcp" -l no-catalog-update -d 'Disable catalog network requests (also SQUAD_CATALOG=off in config or environment)'
 complete -c squad -n "__fish_squad_using_subcommand mcp" -s h -l help -d 'Print help'
 complete -c squad -n "__fish_squad_using_subcommand mcp" -s V -l version -d 'Print version'
+complete -c squad -n "__fish_squad_using_subcommand ping" -l theme -d 'Colour theme (default: configured theme or automatic; see squad theme list)' -r
+complete -c squad -n "__fish_squad_using_subcommand ping" -s r -l resume -d 'Resume the newest session, or use -r <id> / --resume <id> for a UUID or unique prefix' -r
+complete -c squad -n "__fish_squad_using_subcommand ping" -l env-file -d 'Load this environment file (default: project .env, then user config)' -r -F
+complete -c squad -n "__fish_squad_using_subcommand ping" -l data-dir -d 'Use this data directory (default: SQUAD_DATA_DIR or platform data directory)' -r -F
+complete -c squad -n "__fish_squad_using_subcommand ping" -l bus-log -d 'Write message delivery diagnostics as JSON lines (default: no file)' -r -F
+complete -c squad -n "__fish_squad_using_subcommand ping" -l yes -d 'Approve the exact quote shown for this run'
+complete -c squad -n "__fish_squad_using_subcommand ping" -l json -d 'Emit versioned JSON for programs; never prompt'
+complete -c squad -n "__fish_squad_using_subcommand ping" -l plain -d 'Avoid fullscreen and show headless alternatives (also SQUAD_PLAIN=1)'
+complete -c squad -n "__fish_squad_using_subcommand ping" -l quiet -d 'Suppress human command output and progress (JSON results remain available)'
+complete -c squad -n "__fish_squad_using_subcommand ping" -l expert -d 'Use compact decision menus (default: saved preference)'
+complete -c squad -n "__fish_squad_using_subcommand ping" -l guided -d 'Show guided decision menus (default: saved preference)'
+complete -c squad -n "__fish_squad_using_subcommand ping" -l no-ping -l skip-ping -d 'Skip startup reachability requests (default: configured ping policy)'
+complete -c squad -n "__fish_squad_using_subcommand ping" -l ping -l force-ping -d 'Check every model even if it passed recently (default: reuse recent checks)'
+complete -c squad -n "__fish_squad_using_subcommand ping" -l bus-log-bodies -d 'Include human-visible message bodies in bus diagnostics; requires --bus-log'
+complete -c squad -n "__fish_squad_using_subcommand ping" -l no-catalog-update -d 'Disable catalog network requests (also SQUAD_CATALOG=off in config or environment)'
+complete -c squad -n "__fish_squad_using_subcommand ping" -s h -l help -d 'Print help'
+complete -c squad -n "__fish_squad_using_subcommand ping" -s V -l version -d 'Print version'
+complete -c squad -n "__fish_squad_using_subcommand send" -l max-usd -d 'Hard complete job ceiling in USD; ordinary replies use an exact quote; skips startup model checks' -r
 complete -c squad -n "__fish_squad_using_subcommand send" -l tournament-entry-tokens -d 'Limit tokens per tournament entry (default: configured limit; range: 256..8192)' -r
+complete -c squad -n "__fish_squad_using_subcommand send" -l confirm-question -d 'Approve the exact pending Question review in the selected session' -r
+complete -c squad -n "__fish_squad_using_subcommand send" -l cancel-question -d 'Cancel the pending Question review in the selected session' -r
 complete -c squad -n "__fish_squad_using_subcommand send" -l file -d 'Read the message from a UTF-8 file; - reads stdin (default: message argument)' -r -F
 complete -c squad -n "__fish_squad_using_subcommand send" -l quote -d 'Quote up to 12 saved messages by sequence number' -r
 complete -c squad -n "__fish_squad_using_subcommand send" -l theme -d 'Colour theme (default: configured theme or automatic; see squad theme list)' -r
@@ -245,7 +270,8 @@ complete -c squad -n "__fish_squad_using_subcommand send" -s r -l resume -d 'Res
 complete -c squad -n "__fish_squad_using_subcommand send" -l env-file -d 'Load this environment file (default: project .env, then user config)' -r -F
 complete -c squad -n "__fish_squad_using_subcommand send" -l data-dir -d 'Use this data directory (default: SQUAD_DATA_DIR or platform data directory)' -r -F
 complete -c squad -n "__fish_squad_using_subcommand send" -l bus-log -d 'Write message delivery diagnostics as JSON lines (default: no file)' -r -F
-complete -c squad -n "__fish_squad_using_subcommand send" -l yes -d 'Approve the proposed run without prompting'
+complete -c squad -n "__fish_squad_using_subcommand send" -l yes-paid -d 'Explicitly approve paid headless work above the confirmation threshold; ceilings still apply'
+complete -c squad -n "__fish_squad_using_subcommand send" -l yes -d 'Approve one shown question quote without prompting, within the daily limit and --max-usd'
 complete -c squad -n "__fish_squad_using_subcommand send" -l verbose -d 'Include additional progress; internal event payloads require --json'
 complete -c squad -n "__fish_squad_using_subcommand send" -l no-wait -d 'Save the message and exit before replies finish (default: wait for replies)'
 complete -c squad -n "__fish_squad_using_subcommand send" -l json -d 'Emit versioned JSON for programs; never prompt'

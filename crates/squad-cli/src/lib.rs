@@ -12,9 +12,15 @@ pub mod args;
 pub mod async_runtime;
 pub mod buslog;
 pub mod catalog;
+mod causal;
+mod confirmation;
+pub mod cost;
+pub mod deferred;
 pub mod diagnostics;
 pub mod explain;
 pub mod export;
+pub mod failure;
+pub mod interruption;
 pub mod lifecycle;
 pub mod mcp;
 pub mod models;
@@ -44,3 +50,5 @@ pub mod plan;
 pub mod writer_version;
 
 pub mod themes;
+
+pub mod configuration_failure;

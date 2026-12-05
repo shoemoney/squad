@@ -1989,7 +1989,7 @@ async fn startup_ping_recovery_cases_at_both_sizes() {
             pty.wait_for("ping recovery", |s| {
                 s.contains("Model check needs attention")
                     && s.contains(reason)
-                    && s.contains("r Retry")
+                    && s.contains("New check; paid approval")
                     && s.contains("q Quit")
             });
             let text = pty.contents();
@@ -2005,7 +2005,10 @@ async fn startup_ping_recovery_cases_at_both_sizes() {
                 flat.contains("c Continue without the failed ones"),
                 can_continue
             );
-            assert!(flat.contains("> Enter/r Retry the check") && flat.contains("q Quit"));
+            assert!(
+                (flat.contains("q/Esc Recommended") || flat.contains("q/Esc: Recommended"))
+                    && flat.contains("q Quit")
+            );
             assert!(flat.contains("m Choose different models"));
             if !can_continue {
                 assert!(flat.contains("0 models answered"));
@@ -3598,7 +3601,7 @@ async fn malformed_writer_marker_does_not_leave_an_empty_startup_session() {
     assert_eq!(pty.wait_exit().exit_code(), 4);
     assert!(
         pty.contents()
-            .contains("Could not save data directory writer version")
+            .contains("The data folder writer-version marker could not be saved")
     );
     assert!(
         pty.cooked(),

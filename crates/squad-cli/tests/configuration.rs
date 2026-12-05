@@ -109,13 +109,12 @@ fn doctor_loads_dotenv_defaults_without_exposing_key_and_rejects_bad_roster() {
     let stderr = std::str::from_utf8(&output.stderr).unwrap();
     assert_eq!(
         stderr.lines().next(),
-        Some("SQUAD_MODEL_CLAUDE must contain an OpenRouter model slug.")
+        Some("The configuration contains an invalid setting.")
     );
     assert!(
         stderr
             .lines()
-            .nth(1)
-            .is_some_and(|l| l.starts_with("Fix: remove SQUAD_MODEL_CLAUDE")),
+            .any(|l| l.starts_with("1. Recommended") && l.contains("squad doctor")),
         "{stderr}"
     );
     assert_secret_absent(&output, &log);
@@ -127,11 +126,8 @@ fn doctor_loads_dotenv_defaults_without_exposing_key_and_rejects_bad_roster() {
     .unwrap();
     let output = invoke(root, &["doctor"], &[]);
     assert_eq!(output.status.code(), Some(1));
-    assert!(stdout(&output).lines().any(|line| line
-        == format!(
-            "Configuration: FAIL - Invalid environment file: {}, line 2.",
-            env_file.display()
-        )));
+    assert!(stdout(&output).contains("The environment file has an invalid entry"));
+    assert!(stdout(&output).contains("NAME=value"));
     assert_secret_absent(&output, &log);
 }
 
@@ -245,7 +241,9 @@ fn file_selection_environment_precedence_and_relative_paths_reach_binary() {
 
     let output = invoke(root, &args, &[("OPENROUTER_API_KEY", "")]);
     assert_eq!(output.status.code(), Some(1));
-    assert!(stdout(&output).contains("Credential presence: FAIL - missing"));
+    assert!(
+        stdout(&output).contains("Credential presence: FAIL - No OpenRouter key is configured.")
+    );
     let output = invoke(root, &args, &[("SQUAD_LOG_LEVEL", "invalid")]);
     assert_eq!(output.status.code(), Some(1));
     assert!(stdout(&output).contains(

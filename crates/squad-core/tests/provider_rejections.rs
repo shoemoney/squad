@@ -117,7 +117,7 @@ async fn run_rejection(
     (f, requests)
 }
 #[tokio::test]
-async fn rejected_http_requests_are_not_requeued_unchanged_and_keep_provider_reason() {
+async fn rejected_http_requests_are_not_requeued_and_share_only_cause_and_status() {
     for status in [400, 404, 413, 422] {
         let (f, requests) = run_rejection(status, false, false).await;
         assert_eq!(
@@ -131,28 +131,19 @@ async fn rejected_http_requests_are_not_requeued_unchanged_and_keep_provider_rea
         let error: ErrorPayload = serde_json::from_str(&raw).unwrap();
         assert!(!error.retryable);
         assert_eq!(error.provider_status, Some(status));
+        assert!(error.text.as_str().contains("The provider"));
+        assert!(error.text.as_str().contains(&format!("HTTP {status}")));
+        assert!(!error.text.as_str().contains("unsupported message role"));
         assert!(
-            error
-                .text
-                .as_str()
-                .contains("member0's provider rejected the request: unsupported message role")
-        );
-        assert!(
-            error
+            !error
                 .provider_message
                 .as_deref()
-                .unwrap()
+                .unwrap_or("")
                 .contains("FixtureCloud")
         );
-        assert!(
-            error
-                .provider_message
-                .as_deref()
-                .unwrap()
-                .contains("metadata")
-        );
-        let saved:String=db.query_row("SELECT json_extract(payload,'$.providerMetadata.provider_error.raw') FROM events WHERE kind='usage.record' AND json_extract(payload,'$.providerMetadata.provider_error.raw') IS NOT NULL LIMIT 1",[],|r|r.get(0)).unwrap();
-        assert!(saved.contains("unsupported message role"));
+        let saved: String = db.query_row("SELECT json_extract(payload,'$.providerMetadata.provider_error.message') FROM events WHERE kind='usage.record' AND json_extract(payload,'$.providerMetadata.provider_error.message') IS NOT NULL LIMIT 1",[],|r|r.get(0)).unwrap();
+        assert!(saved.starts_with("The provider"));
+        assert!(!saved.contains("unsupported message role"));
         let forfeit:String=db.query_row("SELECT payload FROM events WHERE kind='tournament.entry' AND json_extract(payload,'$.entrant')='member0' AND json_extract(payload,'$.round')=2",[],|r|r.get(0)).unwrap();
         assert!(forfeit.contains("provider rejected the request"));
         let id: String = db
@@ -170,7 +161,10 @@ async fn rejected_http_requests_are_not_requeued_unchanged_and_keep_provider_rea
         )
         .unwrap();
         assert!(
-            export.contains("FixtureCloud") && export.contains("unsupported message role"),
+            export.contains("Call failure details")
+                && export.contains("Cost unknown:")
+                && !export.contains("FixtureCloud")
+                && !export.contains("unsupported message role"),
             "{export}"
         );
         let saved = squad_core::export::result::render(
@@ -184,8 +178,10 @@ async fn rejected_http_requests_are_not_requeued_unchanged_and_keep_provider_rea
         );
         let saved_plain = saved.split_whitespace().collect::<Vec<_>>().join(" ");
         assert!(
-            saved_plain.contains("FixtureCloud")
-                && saved_plain.contains("unsupported message role in request"),
+            saved_plain.contains("Call failure details")
+                && saved_plain.contains("Cost unknown:")
+                && !saved_plain.contains("FixtureCloud")
+                && !saved_plain.contains("unsupported message role in request"),
             "{saved}"
         );
     }

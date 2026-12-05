@@ -301,6 +301,41 @@ pub async fn prove_with_progress(
     max_usd: Option<f64>,
     progress: bool,
 ) -> Result<String, String> {
+    prove_typed(config, free, cheap, ids, max_usd, progress)
+        .await
+        .map_err(|error| match error {
+            ProofFailure::Retired(cause) => cause.report(),
+            ProofFailure::Cancelled => "Model proof cancelled.".into(),
+            ProofFailure::Other(diagnostic) => diagnostic,
+        })
+}
+
+#[derive(Debug)]
+pub enum ProofFailure {
+    Cancelled,
+    Retired(crate::failure::PublicCause),
+    Other(String),
+}
+
+impl From<String> for ProofFailure {
+    fn from(diagnostic: String) -> Self {
+        Self::Other(diagnostic)
+    }
+}
+impl From<&str> for ProofFailure {
+    fn from(diagnostic: &str) -> Self {
+        Self::Other(diagnostic.into())
+    }
+}
+
+pub async fn prove_typed(
+    config: &squad_protocol::config::SquadConfig,
+    free: bool,
+    cheap: bool,
+    ids: &[String],
+    max_usd: Option<f64>,
+    progress: bool,
+) -> Result<String, ProofFailure> {
     use squad_agents::readiness::{INPUT_TOKENS, Probe, TOKENS};
     if max_usd.is_some_and(|v| !v.is_finite() || v < 0.0) {
         return Err("--max-usd must be a finite nonnegative amount. Retry with a budget, use --free, or leave with Ctrl+C.".into());
@@ -313,7 +348,14 @@ pub async fn prove_with_progress(
     let inventory = squad_agents::resolver::normalize_catalog(client.fetch_catalog().await.map_err(|_| "Cannot fetch provider inventory. Retry, use squad catalog for cached models, or leave.")?).map_err(|_| "Invalid provider inventory.")?;
     let mut models = Vec::new();
     for id in ids {
-        let chosen = squad_agents::catalog::retirement::choose(id, &inventory, progress)?;
+        use squad_agents::catalog::retirement::{ChoiceError, choose_typed};
+        let chosen = choose_typed(id, &inventory, progress).map_err(|error| match error {
+            ChoiceError::Cancelled => ProofFailure::Cancelled,
+            ChoiceError::Unresolved(diagnostic) => {
+                crate::failure::PublicCause::proof_retirement(id, inventory.contains_key(id))
+                    .map_or(ProofFailure::Other(diagnostic), ProofFailure::Retired)
+            }
+        })?;
         let model = inventory.get(&chosen).ok_or_else(|| {
             format!("Unknown model {id}. Choose an ID from squad catalog, retry, or leave.")
         })?;
@@ -393,11 +435,17 @@ pub async fn prove_with_progress(
                 None => unknown_cost_calls += 1,
             }
             if model.is_free() && normalized_cost.is_none_or(|cost| cost > 0.0) {
-                output.push_str(if normalized_cost.is_some() {
-                    "Free proof returned a nonzero charge; stopped. Inspect provider usage, choose explicitly priced models with a budget, or leave.\n"
-                } else {
-                    "Free proof returned invalid accounting; stopped. Inspect provider usage, choose another model, or leave.\n"
-                });
+                output.push_str(&crate::failure::proof_failure(
+                    if normalized_cost.is_some() {
+                        "A free-model proof reported a nonzero charge; checks stopped."
+                    } else {
+                        "The free-model proof returned an invalid cost receipt; checks stopped."
+                    },
+                    normalized_cost.map_or(
+                        crate::failure::Charge::Unknown,
+                        crate::failure::Charge::Known,
+                    ),
+                ));
                 stop_after_model = true;
                 break;
             }
@@ -412,13 +460,18 @@ pub async fn prove_with_progress(
                         .pointer("/usage/cost")
                         .and_then(serde_json::Value::as_f64);
                     if billed.is_none_or(|v| !v.is_finite() || v < 0.0 || v > cap) {
-                        output.push_str("Paid accounting uncertain; stopped. Retry with --free, inspect your provider usage, or leave.\n");
+                        output.push_str(&crate::failure::proof_failure("The paid-model proof returned a missing or invalid final cost receipt; checks stopped.", crate::failure::Charge::Unknown));
                         stop_after_model = true;
                         break;
                     }
                 }
             } else if !model.is_free() {
-                output.push_str("Paid request failed; stopped before another call. Use --free (recommended), inspect provider usage, or leave.\n");
+                if let Err(error) = result.as_ref() {
+                    output.push_str(&crate::failure::proof_transport_failure(
+                        error,
+                        normalized_cost,
+                    ));
+                }
                 stop_after_model = true;
                 break;
             }

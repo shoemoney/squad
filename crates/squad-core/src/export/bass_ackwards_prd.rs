@@ -543,8 +543,12 @@ pub fn render(
         let _ = writeln!(out, "PRD saved to {}\n", saved.path);
     }
     if let Some(r) = report {
-        if r.save_error.is_some() {
-            out.push_str("The original PRD file could not be written. The accepted document is included below.\n\n");
+        if let Some(_error) = r.save_error {
+            let _ = writeln!(
+                out,
+                "The PRD was generated, but its output file was not saved. The accepted document is included below.\n1. Recommended: recover this existing result without another model call: /export bass_ackwards_prd {id}\n2. Choose a writable destination before copying the retained result.\n3. Exit; keep the saved run.\nReference: contest {id}\n{}\n",
+                squad_protocol::public_failure::UNKNOWN_CHARGE
+            );
         }
         use sha2::{Digest, Sha256};
         let published = saved.as_ref().is_some_and(|saved| {
@@ -568,12 +572,12 @@ pub fn render(
             .flatten();
         out.push_str(&saved_report_text(draft.as_ref().unwrap_or(&r)));
     }
-    out.push_str("\n## Full contest record\n");
-    for (kind, body) in records {
-        let _ = write!(
+    out.push_str("\n## Saved contest references\n");
+    for (index, _) in records.into_iter().enumerate() {
+        let _ = writeln!(
             out,
-            "\n### {kind}\n\n```json\n{}\n```\n",
-            serde_json::to_string_pretty(&body).map_err(|_| super::ExportError::InvalidSnapshot)?
+            "Record {} in retained contest {id}. Technical payloads are omitted from shareable exports.",
+            index + 1
         );
     }
     Ok(out)

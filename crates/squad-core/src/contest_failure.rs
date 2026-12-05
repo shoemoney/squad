@@ -1,16 +1,8 @@
 //! Plain display causes; original ErrorPayload stays in committed evidence.
 use squad_protocol::{ErrorCode, ErrorPayload};
 pub fn reason(error: &ErrorPayload) -> String {
-    // The bounded summary contains the provider's readable reason. Keep it in
-    // the room while the original raw diagnostic stays in F7 and reports.
-    if matches!(error.provider_status, Some(400 | 404 | 413 | 422))
-        && let Some((_, reason)) = error
-            .text
-            .as_str()
-            .split_once("provider rejected the request: ")
-    {
-        return format!("its provider rejected the request: {reason}");
-    }
+    // Historical provider rejection prose can contain the entire upstream body.
+    // Classify from code/status; never echo its suffix in a replayed phase notice.
     if error.text.as_str().contains("answer was cut off") {
         return "the answer was cut off".into();
     }
@@ -19,9 +11,15 @@ pub fn reason(error: &ErrorPayload) -> String {
     if error.code == ErrorCode::PROVIDER_TIMEOUT {
         for prefix in ["produced no output for ", "sent no provider activity for "] {
             if let Some(duration) = message.strip_prefix(prefix)
-                && duration.chars().all(|c| {
-                    c.is_ascii_digit() || c.is_ascii_whitespace() || c.is_ascii_alphabetic()
-                })
+                && {
+                    let parts = duration
+                        .trim_end_matches('.')
+                        .split_whitespace()
+                        .collect::<Vec<_>>();
+                    parts.len() == 2
+                        && parts[0].parse::<u64>().is_ok()
+                        && matches!(parts[1], "second" | "seconds" | "minute" | "minutes")
+                }
             {
                 return format!(
                     "its provider sent no response for {}",

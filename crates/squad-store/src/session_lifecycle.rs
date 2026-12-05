@@ -320,6 +320,22 @@ fn delete_with(
             WHERE json_extract(w.scheduling_meta,'$.selectedPriceClass') IN ('free','paid','unknown')
                 OR json_type(w.scheduling_meta,'$.selectedPriceModel')='text'", [])?;
         checkpoint("billing_evidence_saved")?;
+        let work_ids = tx
+            .prepare("SELECT work_id FROM work")?
+            .query_map([], |row| row.get::<_, String>(0))?
+            .collect::<rusqlite::Result<Vec<_>>>()?;
+        for work in work_ids {
+            let work = work.parse::<squad_protocol::WorkId>().map_err(|error| {
+                rusqlite::Error::FromSqlConversionFailure(
+                    0,
+                    rusqlite::types::Type::Text,
+                    Box::new(std::io::Error::new(std::io::ErrorKind::InvalidData, error)),
+                )
+            })?;
+            crate::accounting::release_prepaid_work_in(&tx, work)
+                .map_err(|error| rusqlite::Error::ToSqlConversionFailure(Box::new(error)))?;
+        }
+        checkpoint("prepaid_released")?;
         let tables = tx
             .prepare(
                 "SELECT name FROM sqlite_schema WHERE type='table' AND name NOT GLOB 'sqlite_*'",
@@ -712,6 +728,15 @@ mod tests {
         let mut db = Connection::open_in_memory().unwrap();
         crate::schema::recovery_tests::published_beta::migrate(&mut db).unwrap();
         crate::schema::migrate(&mut db).unwrap();
+        assert_eq!(
+            db.query_row("PRAGMA user_version", [], |row| row.get::<_, i64>(0))
+                .unwrap(),
+            28
+        );
+        assert!(
+            db.prepare("SELECT settled_cost_micros FROM attempts")
+                .is_ok()
+        );
         super::rename(&db, "Renamed room").unwrap();
         assert!(super::rename(&db, "  ").is_err());
         assert!(super::rename(&db, &"界".repeat(257)).is_err());
@@ -847,6 +872,149 @@ mod tests {
                 1,
                 "{stop}"
             );
+        }
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn deletion_releases_prepaid_jobs_once_across_process_death() {
+        use std::os::unix::process::ExitStatusExt;
+
+        const DATABASE: &str = "SQUAD_TEST_DELETE_PREPAID_DB";
+        const CHECKPOINT: &str = "SQUAD_TEST_DELETE_PREPAID_CHECKPOINT";
+        const DAY: &str = "2026-12-04";
+        if let Some(path) = std::env::var_os(DATABASE) {
+            let stop = std::env::var(CHECKPOINT).unwrap();
+            let mut db = Connection::open(path).unwrap();
+            super::delete_with(&mut db, |at| {
+                if at == stop {
+                    // Crash the real transaction without running any Rust destructors.
+                    let status = std::process::Command::new("/bin/kill")
+                        .args(["-KILL", &std::process::id().to_string()])
+                        .status()
+                        .unwrap();
+                    assert!(status.success());
+                    unreachable!("SIGKILL must terminate the child");
+                }
+                Ok(())
+            })
+            .unwrap();
+            panic!("deletion did not reach {stop}");
+        }
+
+        fn assert_holds(db: &Connection, reserved: i64, charged: i64, held: [i64; 3]) {
+            let spend = crate::accounting::daily(db, DAY).unwrap();
+            assert_eq!(spend.reserved_micros, reserved);
+            assert_eq!(spend.spent_micros, 42);
+            assert_eq!(spend.unknown_calls, 2);
+            let debited = db
+                .query_row("SELECT debited_micros FROM admission_runs", [], |r| {
+                    r.get::<_, i64>(0)
+                })
+                .unwrap();
+            assert_eq!(debited, charged);
+            let actual = db
+                .prepare("SELECT held_micros FROM admission_jobs ORDER BY job_id")
+                .unwrap()
+                .query_map([], |r| r.get::<_, i64>(0))
+                .unwrap()
+                .collect::<rusqlite::Result<Vec<_>>>()
+                .unwrap();
+            assert_eq!(actual, held);
+        }
+
+        for (stop, committed) in [("work", false), ("committed", true)] {
+            let root = tempfile::tempdir().unwrap();
+            let path = root.path().join("squad.db");
+            let mut db = Connection::open(&path).unwrap();
+            crate::schema::migrate(&mut db).unwrap();
+            // The 17 micros and one unknown call already existed before these
+            // jobs. The 220-micro sending hold must also survive retirement.
+            db.execute_batch(
+                r#"
+                INSERT INTO spend_daily VALUES ('2026-12-04',42,757,2);
+                INSERT INTO admission_runs(run_id,ceiling_micros,debited_micros)
+                    VALUES ('retirement-test',1000,757);
+                INSERT INTO admission_jobs
+                    (run_id,job_id,fingerprint,contracts_json,original_fingerprint,
+                     original_amount_micros,original_choice,amount_micros,remaining_micros,
+                     held_micros,choice,day,approved)
+                    VALUES ('retirement-test','terminal','terminal-fingerprint','{"terminal-retry":"terminal-retry-fingerprint","prepared-scope":"prepared-fingerprint"}',
+                        'terminal-fingerprint',320,'paid',320,100,100,'paid','2026-12-04',1),
+                           ('retirement-test','unstarted','unstarted-fingerprint','{"unstarted-reply":"unstarted-reply-fingerprint"}',
+                        'unstarted-fingerprint',200,'paid',200,200,200,'paid','2026-12-04',1),
+                           ('retirement-test','sending','sending-fingerprint','{"sending-scope":"sending-fingerprint"}',
+                        'sending-fingerprint',220,'paid',220,0,0,'paid','2026-12-04',1);
+                INSERT INTO admission_starts
+                    (start_id,run_id,job_id,scope,fingerprint,amount_micros,day,state,prepared_at)
+                    VALUES ('unknown-start','retirement-test','terminal','unknown-scope',
+                        'terminal-fingerprint',17,'2026-12-04','unknown','2026-12-04T00:00:00Z');
+                INSERT INTO admission_starts
+                    (start_id,run_id,job_id,scope,fingerprint,amount_micros,day,state,prepared_at,
+                     sent_at,provider_request_id,generation_work_id,generation_attempt)
+                    VALUES ('prepared-start','retirement-test','terminal','prepared-scope',
+                        'prepared-fingerprint',220,'2026-12-04','prepared','2026-12-04T00:00:00Z',
+                        NULL,NULL,'01900000-0000-7000-8000-000000000001',1),
+                           ('sending-start','retirement-test','sending','sending-scope',
+                        'sending-fingerprint',220,'2026-12-04','sending','2026-12-04T00:00:00Z',
+                        '2026-12-04T00:00:01Z','fixture-request','01900000-0000-7000-8000-000000000003',1);
+            "#,
+            )
+            .unwrap();
+            db.pragma_update(None, "foreign_keys", false).unwrap();
+            db.execute_batch(r#"
+                INSERT INTO work(work_id,kind,target,context_id,trigger_event_seq,trigger_event_id,
+                    message_id,in_reply_to_message_id,status,epoch,attempt,
+                    history_through,lease_owner,lease_until,scheduling_meta)
+                    VALUES ('01900000-0000-7000-8000-000000000001','reply','member','member',1,
+                        'trigger','message-1','parent','failed',1,1,NULL,NULL,NULL,
+                        '{"nativeJob":{"runId":"retirement-test","jobId":"terminal","scopes":{"1":{"scope":"prepared-scope","fingerprint":"prepared-fingerprint","amountMicros":220,"consumed":true},"2":{"scope":"terminal-retry","fingerprint":"terminal-retry-fingerprint","amountMicros":100}}}}'),
+                           ('01900000-0000-7000-8000-000000000002','reply','member','member',1,
+                        'trigger','message-2','parent','queued',1,1,NULL,NULL,NULL,
+                        '{"nativeJob":{"runId":"retirement-test","jobId":"unstarted","scopes":{"1":{"scope":"unstarted-reply","fingerprint":"unstarted-reply-fingerprint","amountMicros":200}}}}'),
+                           ('01900000-0000-7000-8000-000000000003','reply','member','member',1,
+                        'trigger','message-3','parent','running',1,1,1,'fixture-executor','2026-12-04T00:01:00Z',
+                        '{"nativeJob":{"runId":"retirement-test","jobId":"sending","scopes":{"1":{"scope":"sending-scope","fingerprint":"sending-fingerprint","amountMicros":220,"consumed":true}}}}');
+            "#).unwrap();
+            db.pragma_update(None, "foreign_keys", true).unwrap();
+            assert_holds(&db, 757, 757, [0, 100, 200]);
+            drop(db);
+
+            let status = std::process::Command::new(std::env::current_exe().unwrap())
+                .args(["--exact", "session_lifecycle::tests::deletion_releases_prepaid_jobs_once_across_process_death"])
+                .env(DATABASE, &path)
+                .env(CHECKPOINT, stop)
+                .status()
+                .unwrap();
+            assert_eq!(status.signal(), Some(libc::SIGKILL), "{stop}: {status}");
+
+            let mut db = Connection::open(&path).unwrap();
+            if committed {
+                assert_holds(&db, 237, 237, [0, 0, 0]);
+            } else {
+                assert_holds(&db, 757, 757, [0, 100, 200]);
+            }
+            for _ in 0..2 {
+                super::delete(&mut db).unwrap();
+                assert_holds(&db, 237, 237, [0, 0, 0]);
+                let starts = db
+                    .prepare("SELECT state,amount_micros FROM admission_starts ORDER BY start_id")
+                    .unwrap()
+                    .query_map([], |row| {
+                        Ok((row.get::<_, String>(0)?, row.get::<_, i64>(1)?))
+                    })
+                    .unwrap()
+                    .collect::<rusqlite::Result<Vec<_>>>()
+                    .unwrap();
+                assert_eq!(
+                    starts,
+                    [
+                        ("abandoned".to_owned(), 220),
+                        ("sending".to_owned(), 220),
+                        ("unknown".to_owned(), 17)
+                    ]
+                );
+            }
         }
     }
 

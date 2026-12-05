@@ -20,6 +20,8 @@ class RecordingProxy(AbstractContextManager):
         self.records = []
         self.lock = threading.Lock()
         self.quota = False
+        self.quota_reset_ms = (int(time.time()) + 3600) * 1000
+        self.aliases = {}
         self.ping_delay = 0
         # A case may explicitly price an alias using its concrete fixture row.
         # Production still decides whether that held price admits a probe.
@@ -50,7 +52,7 @@ class RecordingProxy(AbstractContextManager):
                         status = 429
                         content_type = 'application/json'
                         data = json.dumps({'error': {'code': 429, 'message': 'Account free-models-per-day quota exhausted',
-                            'metadata': {'limit_source': 'openrouter_free_tier_daily', 'quota_reset_ms': 4102444800000}}}).encode()
+                            'metadata': {'limit_source': 'openrouter_free_tier_daily', 'quota_reset_ms': owner.quota_reset_ms}}}).encode()
                     else:
                         if owner.ping_delay and owner.is_ping(record) and body.get('model') == 'fixture/member0':
                             time.sleep(owner.ping_delay)

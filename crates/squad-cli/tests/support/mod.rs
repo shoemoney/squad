@@ -24,6 +24,8 @@ pub fn reply(n: u32, content: &str) -> CommittedEnvelope {
 #[serde(rename_all = "camelCase")]
 pub struct State {
     pub room: &'static str,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub daily_spend: Option<serde_json::Value>,
     #[serde(skip)]
     pub context: ParseContext,
     #[serde(skip)]
@@ -40,6 +42,11 @@ pub struct FakeRoom {
     pub context: ParseContext,
     pub progress: Cell<Progress>,
     pub fail_shutdown: Cell<bool>,
+    pub stall_stop: Cell<bool>,
+    pub close_feed: Cell<bool>,
+    pub checks: Option<squad_core::ping::PingReport>,
+    pub daily_spend: Option<serde_json::Value>,
+    pub daily_spend_after_result: Option<serde_json::Value>,
     pub feed: broadcast::Sender<FeedItem>,
 }
 impl Default for FakeRoom {
@@ -57,13 +64,29 @@ impl Default for FakeRoom {
             },
             progress: Cell::new(Progress::Succeeded),
             fail_shutdown: Cell::new(false),
+            stall_stop: Cell::new(false),
+            close_feed: Cell::new(false),
+            checks: None,
+            daily_spend: None,
+            daily_spend_after_result: None,
             feed: broadcast::channel(1).0,
         }
     }
 }
 impl RoomApi for FakeRoom {
+    fn startup_checks(&self) -> Option<squad_core::ping::PingReport> {
+        self.checks.clone()
+    }
     type State = State;
     async fn submit(&self, request: Request) -> RequestResult {
+        if self.stall_stop.get() && matches!(request, Request::Stop { .. }) {
+            println!("\nSTOP_WAIT");
+            use std::io::Write;
+            std::io::stdout().flush().unwrap();
+            // Model a synchronous filesystem stall on the runtime thread.
+            std::thread::sleep(std::time::Duration::from_secs(30));
+            std::future::pending::<()>().await;
+        }
         self.requests.borrow_mut().push(request);
         self.events
             .borrow_mut()
@@ -82,6 +105,9 @@ impl RoomApi for FakeRoom {
         self.submit(request).await
     }
     fn subscribe(&self) -> broadcast::Receiver<FeedItem> {
+        if self.close_feed.get() {
+            return broadcast::channel(1).1;
+        }
         self.feed.subscribe()
     }
     async fn page_events(
@@ -109,6 +135,14 @@ impl RoomApi for FakeRoom {
     async fn state(&self) -> State {
         State {
             room: "main",
+            daily_spend: if self.results.borrow().is_empty() {
+                self.daily_spend_after_result
+                    .as_ref()
+                    .or(self.daily_spend.as_ref())
+            } else {
+                self.daily_spend.as_ref()
+            }
+            .cloned(),
             context: self.context.clone(),
             progress: self.progress.get(),
         }
@@ -140,14 +174,10 @@ impl RoomApi for FakeRoom {
 }
 pub fn args(message: &str, json: bool, no_wait: bool) -> squad_cli::args::Send {
     squad_cli::args::Send {
-        file: None,
-        tournament_entry_tokens: None,
         message: message.into(),
-        quote: vec![],
-        yes: false,
         json,
         no_wait,
-        verbose: false,
+        ..Default::default()
     }
 }
 pub async fn send(

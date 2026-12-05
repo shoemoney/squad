@@ -157,6 +157,7 @@ _arguments "${_arguments_options[@]}" : \
         case $line[1] in
             (plan)
 _arguments "${_arguments_options[@]}" : \
+'--max-usd=[Hard complete-chain ceiling in USD, retained when resuming]:MAX_USD:_default' \
 '--file=[Read the goal from a UTF-8 file; - reads stdin (default\: goal argument)]:FILE:_files' \
 '-o+[Output file ending in -prd.md (default\: saved result path)]:OUTPUT:_files' \
 '--output=[Output file ending in -prd.md (default\: saved result path)]:OUTPUT:_files' \
@@ -166,6 +167,9 @@ _arguments "${_arguments_options[@]}" : \
 '--env-file=[Load this environment file (default\: project .env, then user config)]:path:_files' \
 '--data-dir=[Use this data directory (default\: SQUAD_DATA_DIR or platform data directory)]:path:_files' \
 '--bus-log=[Write message delivery diagnostics as JSON lines (default\: no file)]:file:_files' \
+'--yes-paid[Explicitly approve paid headless stages above the threshold; ceilings still apply]' \
+'--yes[Approve one exact Question review in this invocation]' \
+'--start-over[Start a new chain in a new session, retaining the previous job and its results]' \
 '--json[Emit versioned JSON for programs; never prompt]' \
 '--plain[Avoid fullscreen and show headless alternatives (also SQUAD_PLAIN=1)]' \
 '--quiet[Suppress human command output and progress (JSON results remain available)]' \
@@ -181,7 +185,7 @@ _arguments "${_arguments_options[@]}" : \
 '--help[Print help]' \
 '-V[Print version]' \
 '--version[Print version]' \
-'::goal -- Goal to plan, or - for stdin:_default' \
+'::goal -- Goal to plan, or - for stdin; omit to resume the saved chain:_default' \
 && ret=0
 ;;
 (help)
@@ -389,9 +393,38 @@ _arguments "${_arguments_options[@]}" : \
 '--version[Print version]' \
 && ret=0
 ;;
+(ping)
+_arguments "${_arguments_options[@]}" : \
+'--theme=[Colour theme (default\: configured theme or automatic; see squad theme list)]:THEME:_default' \
+'-r+[Resume the newest session, or use -r <id> / --resume <id> for a UUID or unique prefix]::session-id:_default' \
+'--resume=[Resume the newest session, or use -r <id> / --resume <id> for a UUID or unique prefix]::session-id:_default' \
+'--env-file=[Load this environment file (default\: project .env, then user config)]:path:_files' \
+'--data-dir=[Use this data directory (default\: SQUAD_DATA_DIR or platform data directory)]:path:_files' \
+'--bus-log=[Write message delivery diagnostics as JSON lines (default\: no file)]:file:_files' \
+'--yes[Approve the exact quote shown for this run]' \
+'--json[Emit versioned JSON for programs; never prompt]' \
+'--plain[Avoid fullscreen and show headless alternatives (also SQUAD_PLAIN=1)]' \
+'--quiet[Suppress human command output and progress (JSON results remain available)]' \
+'(--guided)--expert[Use compact decision menus (default\: saved preference)]' \
+'(--expert)--guided[Show guided decision menus (default\: saved preference)]' \
+'(--ping)--no-ping[Skip startup reachability requests (default\: configured ping policy)]' \
+'(--ping)--skip-ping[Skip startup reachability requests (default\: configured ping policy)]' \
+'(--no-ping)--ping[Check every model even if it passed recently (default\: reuse recent checks)]' \
+'(--no-ping)--force-ping[Check every model even if it passed recently (default\: reuse recent checks)]' \
+'--bus-log-bodies[Include human-visible message bodies in bus diagnostics; requires --bus-log]' \
+'--no-catalog-update[Disable catalog network requests (also SQUAD_CATALOG=off in config or environment)]' \
+'-h[Print help]' \
+'--help[Print help]' \
+'-V[Print version]' \
+'--version[Print version]' \
+&& ret=0
+;;
 (send)
 _arguments "${_arguments_options[@]}" : \
+'(--no-wait)--max-usd=[Hard complete job ceiling in USD; ordinary replies use an exact quote; skips startup model checks]:MAX_USD:_default' \
 '--tournament-entry-tokens=[Limit tokens per tournament entry (default\: configured limit; range\: 256..8192)]:TOURNAMENT_ENTRY_TOKENS:_default' \
+'(--cancel-question --file --quote --max-usd --no-wait --yes --yes-paid)--confirm-question=[Approve the exact pending Question review in the selected session]:run-id:_default' \
+'(--file --quote --max-usd --no-wait --yes --yes-paid)--cancel-question=[Cancel the pending Question review in the selected session]:run-id:_default' \
 '--file=[Read the message from a UTF-8 file; - reads stdin (default\: message argument)]:path:_files' \
 '*--quote=[Quote up to 12 saved messages by sequence number]:seq:_default' \
 '--theme=[Colour theme (default\: configured theme or automatic; see squad theme list)]:THEME:_default' \
@@ -400,7 +433,8 @@ _arguments "${_arguments_options[@]}" : \
 '--env-file=[Load this environment file (default\: project .env, then user config)]:path:_files' \
 '--data-dir=[Use this data directory (default\: SQUAD_DATA_DIR or platform data directory)]:path:_files' \
 '--bus-log=[Write message delivery diagnostics as JSON lines (default\: no file)]:file:_files' \
-'--yes[Approve the proposed run without prompting]' \
+'--yes-paid[Explicitly approve paid headless work above the confirmation threshold; ceilings still apply]' \
+'--yes[Approve one shown question quote without prompting, within the daily limit and --max-usd]' \
 '--verbose[Include additional progress; internal event payloads require --json]' \
 '--no-wait[Save the message and exit before replies finish (default\: wait for replies)]' \
 '--json[Emit versioned JSON for programs; never prompt]' \

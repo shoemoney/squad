@@ -147,13 +147,10 @@ async fn bound_commands_only_report_real_provider_output() {
     .await;
     assert_eq!(output.status.code(), Some(2), "{output:?}");
     assert!(output.stdout.is_empty(), "{output:?}");
-    assert_eq!(
-        String::from_utf8_lossy(&output.stderr).trim(),
-        format!(
-            "Full-screen UI unavailable: no interactive TTY. {}",
-            squad_cli::onboarding::TERMINAL_HELP
-        )
-    );
+    let diagnostic = String::from_utf8_lossy(&output.stderr);
+    assert!(diagnostic.contains("needs an interactive terminal"));
+    assert!(diagnostic.contains("Recommended"));
+    assert!(diagnostic.contains("3. Exit"));
     assert!(server.captured_bodies().await.is_empty());
     // Terminal setup now precedes room startup, so a piped interactive
     // invocation fails before opening SQLite or touching the provider.
@@ -226,10 +223,10 @@ async fn bound_commands_validate_before_provider_calls() {
     .await;
     assert_eq!(output.status.code(), Some(2), "{output:?}");
     assert!(output.stdout.is_empty(), "{output:?}");
-    assert_eq!(
-        String::from_utf8(output.stderr).unwrap().trim(),
-        "Add at least one recipient: @nick or @all."
-    );
+    let diagnostic = String::from_utf8(output.stderr).unwrap();
+    assert!(diagnostic.contains("message needs a recipient"));
+    assert!(diagnostic.contains("Recommended"));
+    assert!(diagnostic.contains("@all"));
     assert!(data.is_dir());
     let entries = std::fs::read_dir(&data)
         .unwrap()
@@ -257,7 +254,7 @@ async fn bound_commands_validate_before_provider_calls() {
 }
 
 #[tokio::test]
-async fn unavailable_quoted_references_preserve_the_exact_error() {
+async fn unavailable_quoted_references_explain_repair_choices() {
     let temp = tempfile::tempdir().unwrap();
     let server = provider(vec![]).await;
     for mut args in [
@@ -268,10 +265,11 @@ async fn unavailable_quoted_references_preserve_the_exact_error() {
         let output = invoke_provider(temp.path(), &args, &server).await;
         assert_eq!(output.status.code(), Some(2), "{output:?}");
         assert!(output.stdout.is_empty(), "{output:?}");
-        assert_eq!(
-            String::from_utf8(output.stderr).unwrap().trim(),
-            "Quoted message 1 is unavailable."
-        );
+        let text = String::from_utf8(output.stderr).unwrap();
+        assert!(text.contains("available saved reply to quote"), "{text}");
+        assert!(text.contains("Recommended"));
+        assert!(text.contains("squad export room"));
+        assert!(text.contains("3. Exit"));
     }
     assert!(server.captured_bodies().await.is_empty());
     assert!(user_messages(&temp.path().join("data")).is_empty());
@@ -311,7 +309,7 @@ fn doctor_exit_codes_and_secret_exclusion() {
     assert!(
         String::from_utf8(output.stdout)
             .unwrap()
-            .contains("Credential presence: FAIL - missing")
+            .contains("Credential presence: FAIL - No OpenRouter key is configured.")
     );
     let output = invoke(temp.path(), &["doctor"], Some(""));
     assert_eq!(output.status.code(), Some(1));
@@ -322,7 +320,7 @@ fn doctor_exit_codes_and_secret_exclusion() {
     );
     assert_eq!(output.status.code(), Some(1));
     let text = String::from_utf8(output.stdout).unwrap();
-    assert!(text.contains("Environment file not found: missing-file."));
+    assert!(text.contains("The selected environment file does not exist"));
     assert!(text.contains("Data directory: PASS - writable"));
 }
 
@@ -333,8 +331,8 @@ fn doctor_continues_after_unwritable_directory() {
     let output = invoke(temp.path(), &["doctor", "--data-dir", "file"], None);
     assert_eq!(output.status.code(), Some(1));
     let text = String::from_utf8(output.stdout).unwrap();
-    assert!(text.contains("Data directory is not writable:"));
-    assert!(text.contains("Credential presence: FAIL - missing"));
+    assert!(text.contains("The saved-data folder is not writable"));
+    assert!(text.contains("Credential presence: FAIL - No OpenRouter key is configured."));
     assert!(text.contains("Terminal capabilities:"));
     assert!(text.contains("Model identity: no recorded attempts"));
 }
@@ -392,10 +390,10 @@ fn doctor_reports_all_errors_and_uses_file_data_directory() {
     assert_eq!(output.status.code(), Some(1));
     let text = String::from_utf8(output.stdout).unwrap();
     for expected in [
-        "OPENROUTER_API_KEY is required",
+        "No OpenRouter key is configured",
         "SQUAD_ROUNDS must",
         "Reserved member nick",
-        "Credential presence: FAIL - missing",
+        "Credential presence: FAIL - No OpenRouter key is configured.",
     ] {
         assert!(text.contains(expected), "{text}");
     }
@@ -594,7 +592,7 @@ fn all_export_scopes_are_visible_typed_and_preserve_renderer_errors() {
         let stderr = String::from_utf8_lossy(&output.stderr);
         assert_eq!(
             stderr.lines().next(),
-            Some("could not read export snapshot")
+            Some("The saved result could not be read safely; its files are kept.")
         );
         assert!(stderr.lines().any(|l| l.starts_with("Fix: ")), "{stderr}");
     }
@@ -654,7 +652,7 @@ fn models_missing_snapshot_is_read_only_and_requires_no_credential() {
     let temp = tempfile::tempdir().unwrap();
     let output = invoke(temp.path(), &["models"], None);
     assert!(output.status.success());
-    assert!(String::from_utf8_lossy(&output.stdout).contains("Open the room to resolve models"));
+    assert!(String::from_utf8_lossy(&output.stdout).contains("Inspect model availability"));
     assert!(output.stderr.is_empty());
     assert_eq!(std::fs::read_dir(temp.path()).unwrap().count(), 0);
 }
@@ -706,7 +704,7 @@ fn json_startup_failures_have_error_records_without_fabricated_request_ids() {
         value["error"]["message"]
             .as_str()
             .unwrap()
-            .contains("OPENROUTER_API_KEY is required")
+            .contains("No OpenRouter key is configured")
     );
     assert!(value.get("requestId").is_none());
     assert!(value.get("cursor").is_none());
@@ -731,7 +729,7 @@ fn missing_credentials_fail_before_opening_the_room() {
         assert!(diagnostic.contains(if args.is_empty() {
             "needs an interactive terminal"
         } else {
-            "OPENROUTER_API_KEY is required"
+            "No OpenRouter key is configured"
         }));
     }
     assert!(!data.exists());
@@ -800,7 +798,7 @@ async fn doctor_online_uses_only_free_get_endpoints_and_checks_key() {
             text.contains(if status == 200 {
                 "OpenRouter key validity: PASS"
             } else {
-                "OpenRouter key validity: FAIL - HTTP 401"
+                "OpenRouter key validity: FAIL - Key rejected"
             }),
             "{text}"
         );

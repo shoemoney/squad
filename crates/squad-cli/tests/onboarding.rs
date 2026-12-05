@@ -136,7 +136,13 @@ fn doctor_failures_have_adjacent_fixes() {
     for (i, line) in lines.iter().enumerate() {
         if line.contains(": FAIL -") {
             checks += 1;
-            assert!(lines[i + 1].starts_with("Fix:"), "{text}");
+            assert!(
+                lines[i + 1..]
+                    .iter()
+                    .take_while(|line| !line.contains(": FAIL"))
+                    .any(|line| line.starts_with("Fix:")),
+                "{text}"
+            );
         }
     }
     assert!(checks >= 3, "{text}");
@@ -261,8 +267,8 @@ fn locked_room_names_real_owner_and_recovery() {
     assert!(!output.status.success());
     for expected in [
         format!("pid {}", owner.id()),
-        "close the other Squad process".into(),
-        "bare squad".into(),
+        "Close the other Squad process".into(),
+        "Start another session: squad".into(),
     ] {
         assert!(text.contains(&expected), "{text}");
     }
@@ -309,7 +315,13 @@ async fn online_doctor_failures_each_have_a_fix() {
                 .iter()
                 .position(|line| line.starts_with(label))
                 .expect(&text);
-            assert!(lines[i + 1].starts_with("Fix:"), "{text}");
+            assert!(
+                lines[i + 1..]
+                    .iter()
+                    .take_while(|line| !line.contains(": FAIL"))
+                    .any(|line| line.starts_with("Fix:")),
+                "{text}"
+            );
         }
         assert!(!text.contains("offline-fixture-key"));
     }

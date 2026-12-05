@@ -1,0 +1,131 @@
+{
+  "sourceCommit": "0c474c3c100742da9bc9111cbf707ee2be783004",
+  "originalSha256": {
+    "args.rs": "258b32902431daab21e08f54d1632710ab9769982384e1be8ddaee02ab41bcdb",
+    "main.rs": "bed499eb19813cdb79204027c23b35e7e370c2373ee3c9f410d4882a680e5280"
+  },
+  "mutations": [
+    {
+      "removed": "bash",
+      "allowed": [
+        "zsh",
+        "fish",
+        "powershell",
+        "elvish"
+      ],
+      "missingGeneration": {
+        "exit": 2,
+        "stdout": "",
+        "stderr": "error: invalid value 'bash' for '<SHELL>'\n  [possible values: zsh, fish, powershell, elvish]\n\n  tip: did you mean this value? 'zsh'\n\nFor more information, try '--help'.\nFix: run squad completions --help.\n"
+      },
+      "returncode": 1,
+      "killed": true,
+      "runValid": true,
+      "mutantSha256": {
+        "args.rs": "088afad770e30696dfd065a78ac29e5439ee20e1adcce8c38070cb4d011b2e43",
+        "main.rs": "a024fe2a83216f89e21e9722f14716e5e681eaf6e57349f1eabdc97dbe1975be"
+      },
+      "report": "bash.json",
+      "failure": "('promised completion shells changed', ('bash', 'zsh', 'fish', 'powershell', 'elvish'), {'zsh', 'elvish', 'fish', 'powershell'})",
+      "traceback": "Traceback (most recent call last):\n  File \"/Users/shoemoney/.t3/worktrees/Squad/fix-v1.0.0-cli-contract-79260939ff0eec6b/scripts/e2e/suite.py\", line 1141, in main\n    CASES[name](room)\n    ~~~~~~~~~~~^^^^^^\n  File \"/Users/shoemoney/.t3/worktrees/Squad/fix-v1.0.0-cli-contract-79260939ff0eec6b/scripts/e2e/suite.py\", line 284, in completions\n    assert advertised_shells == set(COMPLETION_SHELLS), ('promised completion shells changed', COMPLETION_SHELLS, advertised_shells)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nAssertionError: ('promised completion shells changed', ('bash', 'zsh', 'fish', 'powershell', 'elvish'), {'zsh', 'elvish', 'fish', 'powershell'})\n"
+    },
+    {
+      "removed": "zsh",
+      "allowed": [
+        "bash",
+        "fish",
+        "powershell",
+        "elvish"
+      ],
+      "missingGeneration": {
+        "exit": 2,
+        "stdout": "",
+        "stderr": "error: invalid value 'zsh' for '<SHELL>'\n  [possible values: bash, fish, powershell, elvish]\n\n  tip: did you mean this value? 'fish'\n\nFor more information, try '--help'.\nFix: run squad completions --help.\n"
+      },
+      "returncode": 1,
+      "killed": true,
+      "runValid": true,
+      "mutantSha256": {
+        "args.rs": "326521f223bcf0f730f1e5f8b0a5268f64b5a7114376f4b32994d45124ab03ba",
+        "main.rs": "a024fe2a83216f89e21e9722f14716e5e681eaf6e57349f1eabdc97dbe1975be"
+      },
+      "report": "zsh.json",
+      "failure": "('promised completion shells changed', ('bash', 'zsh', 'fish', 'powershell', 'elvish'), {'elvish', 'bash', 'powershell', 'fish'})",
+      "traceback": "Traceback (most recent call last):\n  File \"/Users/shoemoney/.t3/worktrees/Squad/fix-v1.0.0-cli-contract-79260939ff0eec6b/scripts/e2e/suite.py\", line 1141, in main\n    CASES[name](room)\n    ~~~~~~~~~~~^^^^^^\n  File \"/Users/shoemoney/.t3/worktrees/Squad/fix-v1.0.0-cli-contract-79260939ff0eec6b/scripts/e2e/suite.py\", line 284, in completions\n    assert advertised_shells == set(COMPLETION_SHELLS), ('promised completion shells changed', COMPLETION_SHELLS, advertised_shells)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nAssertionError: ('promised completion shells changed', ('bash', 'zsh', 'fish', 'powershell', 'elvish'), {'elvish', 'bash', 'powershell', 'fish'})\n"
+    },
+    {
+      "removed": "fish",
+      "allowed": [
+        "bash",
+        "zsh",
+        "powershell",
+        "elvish"
+      ],
+      "missingGeneration": {
+        "exit": 2,
+        "stdout": "",
+        "stderr": "error: invalid value 'fish' for '<SHELL>'\n  [possible values: bash, zsh, powershell, elvish]\n\n  tip: did you mean this value? 'elvish'\n\nFor more information, try '--help'.\nFix: run squad completions --help.\n"
+      },
+      "returncode": 1,
+      "killed": true,
+      "runValid": true,
+      "mutantSha256": {
+        "args.rs": "9486f128009245f261bb99e24bfd6b2dcb3d5f790777dc1df115645b9a5228c6",
+        "main.rs": "a024fe2a83216f89e21e9722f14716e5e681eaf6e57349f1eabdc97dbe1975be"
+      },
+      "report": "fish.json",
+      "failure": "('promised completion shells changed', ('bash', 'zsh', 'fish', 'powershell', 'elvish'), {'zsh', 'powershell', 'elvish', 'bash'})",
+      "traceback": "Traceback (most recent call last):\n  File \"/Users/shoemoney/.t3/worktrees/Squad/fix-v1.0.0-cli-contract-79260939ff0eec6b/scripts/e2e/suite.py\", line 1141, in main\n    CASES[name](room)\n    ~~~~~~~~~~~^^^^^^\n  File \"/Users/shoemoney/.t3/worktrees/Squad/fix-v1.0.0-cli-contract-79260939ff0eec6b/scripts/e2e/suite.py\", line 284, in completions\n    assert advertised_shells == set(COMPLETION_SHELLS), ('promised completion shells changed', COMPLETION_SHELLS, advertised_shells)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nAssertionError: ('promised completion shells changed', ('bash', 'zsh', 'fish', 'powershell', 'elvish'), {'zsh', 'powershell', 'elvish', 'bash'})\n"
+    },
+    {
+      "removed": "powershell",
+      "allowed": [
+        "bash",
+        "zsh",
+        "fish",
+        "elvish"
+      ],
+      "missingGeneration": {
+        "exit": 2,
+        "stdout": "",
+        "stderr": "error: invalid value 'powershell' for '<SHELL>'\n  [possible values: bash, zsh, fish, elvish]\n\nFor more information, try '--help'.\n\ndid you mean 'bash'?\nFix: run squad completions --help.\n"
+      },
+      "returncode": 1,
+      "killed": true,
+      "runValid": true,
+      "mutantSha256": {
+        "args.rs": "07230774eb8ebaaa530adcfc3871b37c55f7794bbbe8961423179060b903aabc",
+        "main.rs": "a024fe2a83216f89e21e9722f14716e5e681eaf6e57349f1eabdc97dbe1975be"
+      },
+      "report": "powershell.json",
+      "failure": "('promised completion shells changed', ('bash', 'zsh', 'fish', 'powershell', 'elvish'), {'fish', 'elvish', 'bash', 'zsh'})",
+      "traceback": "Traceback (most recent call last):\n  File \"/Users/shoemoney/.t3/worktrees/Squad/fix-v1.0.0-cli-contract-79260939ff0eec6b/scripts/e2e/suite.py\", line 1141, in main\n    CASES[name](room)\n    ~~~~~~~~~~~^^^^^^\n  File \"/Users/shoemoney/.t3/worktrees/Squad/fix-v1.0.0-cli-contract-79260939ff0eec6b/scripts/e2e/suite.py\", line 284, in completions\n    assert advertised_shells == set(COMPLETION_SHELLS), ('promised completion shells changed', COMPLETION_SHELLS, advertised_shells)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nAssertionError: ('promised completion shells changed', ('bash', 'zsh', 'fish', 'powershell', 'elvish'), {'fish', 'elvish', 'bash', 'zsh'})\n"
+    },
+    {
+      "removed": "elvish",
+      "allowed": [
+        "bash",
+        "zsh",
+        "fish",
+        "powershell"
+      ],
+      "missingGeneration": {
+        "exit": 2,
+        "stdout": "",
+        "stderr": "error: invalid value 'elvish' for '<SHELL>'\n  [possible values: bash, zsh, fish, powershell]\n\n  tip: did you mean this value? 'fish'\n\nFor more information, try '--help'.\nFix: run squad completions --help.\n"
+      },
+      "returncode": 1,
+      "killed": true,
+      "runValid": true,
+      "mutantSha256": {
+        "args.rs": "b9da289d737b8a02126d33f70db2b37251ab00b16dbb82a73c2e905d6687608e",
+        "main.rs": "a024fe2a83216f89e21e9722f14716e5e681eaf6e57349f1eabdc97dbe1975be"
+      },
+      "report": "elvish.json",
+      "failure": "('promised completion shells changed', ('bash', 'zsh', 'fish', 'powershell', 'elvish'), {'zsh', 'fish', 'bash', 'powershell'})",
+      "traceback": "Traceback (most recent call last):\n  File \"/Users/shoemoney/.t3/worktrees/Squad/fix-v1.0.0-cli-contract-79260939ff0eec6b/scripts/e2e/suite.py\", line 1141, in main\n    CASES[name](room)\n    ~~~~~~~~~~~^^^^^^\n  File \"/Users/shoemoney/.t3/worktrees/Squad/fix-v1.0.0-cli-contract-79260939ff0eec6b/scripts/e2e/suite.py\", line 284, in completions\n    assert advertised_shells == set(COMPLETION_SHELLS), ('promised completion shells changed', COMPLETION_SHELLS, advertised_shells)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nAssertionError: ('promised completion shells changed', ('bash', 'zsh', 'fish', 'powershell', 'elvish'), {'zsh', 'fish', 'bash', 'powershell'})\n"
+    }
+  ],
+  "sourceRestored": true,
+  "healthyRestoredCase": "PASS"
+}

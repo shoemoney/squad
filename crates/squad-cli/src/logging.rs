@@ -29,7 +29,8 @@ fn allowed(name: &str) -> bool {
     let credential = ["key", "token"]
         .iter()
         .any(|part| name == *part || name.ends_with(&format!("_{part}")));
-    !credential
+    !matches!(name.as_str(), "error" | "err" | "cause" | "diagnostic")
+        && !credential
         && ![
             "authorization",
             "secret",
@@ -121,6 +122,7 @@ where
 fn redact(value: &mut Value, secrets: &[String]) {
     match value {
         Value::String(text) => {
+            *text = squad_protocol::public_failure::redact_text(text);
             for secret in secrets.iter().filter(|s| !s.is_empty()) {
                 *text = text.replace(secret, "[REDACTED]");
             }

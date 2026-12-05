@@ -1,3 +1,4 @@
+use squad_protocol::ErrorCode;
 use std::{ffi::OsString, fmt::Write};
 
 use squad_protocol::config::{ConfigError, EffectiveEnvironment, LoadOptions, SquadConfig};
@@ -94,17 +95,21 @@ pub fn run(
     match config {
         Ok(config) => {
             let source = options
-                .selected_env_file()
-                .ok()
-                .flatten()
+                .env_file
+                .clone()
                 .map(|path| path.display().to_string())
-                .unwrap_or_else(|| "built-in defaults and process environment".into());
+                .unwrap_or_else(|| "selected defaults and process environment".into());
             let _ = writeln!(
                 text,
                 "Configuration: PASS - {source}; process environment overrides file values; parsing and references validated"
             );
             for agent in &config.agents {
-                let _ = writeln!(text, "  {}: {}", agent.nick, agent.model);
+                let _ = writeln!(
+                    text,
+                    "  {}: {}",
+                    agent.nick,
+                    squad_cli::models::configured_model(config, Some(&agent.nick))
+                );
             }
             let _ = writeln!(
                 text,
@@ -112,7 +117,7 @@ pub fn run(
                 config.defaults.rounds,
                 config.defaults.grill_rounds,
                 usd(config.budget.daily_max_usd, Rounding::Up),
-                config.judge.model
+                squad_cli::models::configured_model(config, None)
             );
             text.push_str(&environment_lines(config, effective));
         }
@@ -121,29 +126,27 @@ pub fn run(
                 && let Ok(Some(path)) = options.selected_env_file()
                 && path == options.working_dir.join(".env")
             {
-                let _ = writeln!(
-                    text,
-                    "Working-directory environment file: {}. --env-file overrides this selection.",
-                    path.display()
-                );
+                text.push_str("Working-directory environment file: selected. --env-file overrides this selection.\n");
             }
             for error in errors {
-                let _ = writeln!(
-                    text,
-                    "Configuration: FAIL - {error}\nFix: {}",
-                    squad_cli::onboarding::config_fix(error, options)
-                );
-            }
-            if errors.iter().any(|error| {
-                matches!(
+                if matches!(
                     error,
-                    ConfigError::MissingApiKey
-                        | ConfigError::EnvironmentFileNotFound(_)
-                        | ConfigError::EnvironmentFileUnreadable(_)
-                        | ConfigError::EnvironmentFileSyntax { .. }
-                )
-            }) {
-                text.push_str(&squad_cli::onboarding::setup(options));
+                    ConfigError::MissingApiKey | ConfigError::InvalidApiKey
+                ) {
+                    let phrase = if *error == ConfigError::MissingApiKey {
+                        "No OpenRouter key is configured.\nFix: run squad setup (recommended). Get a key: https://openrouter.ai/keys. Or cancel without starting work.".to_owned()
+                    } else {
+                        squad_cli::failure::PublicPhrase::InvalidKey
+                            .text()
+                            .to_owned()
+                    };
+                    let _ = writeln!(text, "Configuration: FAIL - {phrase}");
+                } else {
+                    let facts = squad_cli::configuration_failure::ConfigurationFailure::from_error(
+                        error, effective,
+                    );
+                    let _ = writeln!(text, "Configuration: FAIL - {}", facts.report());
+                }
             }
             other_failed = !missing_key_only;
         }
@@ -153,11 +156,11 @@ pub fn run(
             config.prompts.directory.as_deref(),
         ) {
             Ok(_) => text.push_str("Prompt pack: PASS\n"),
-            Err(error) => {
+            Err(_error) => {
                 other_failed = true;
                 let _ = writeln!(
                     text,
-                    "Prompt pack: FAIL - {error}\nFix: use embedded prompts or repair the override.\nEmbedded prompts (recommended): remove SQUAD_PROMPTS_DIR from your selected environment file and run unset SQUAD_PROMPTS_DIR.\nRepair override: set SQUAD_PROMPTS_DIR to a readable, valid prompt-pack directory."
+                    "Prompt pack: FAIL - invalid override; check for an unclosed placeholder, invalid placeholder name, or unreadable template.\nFix: use embedded prompts or repair the override.\nEmbedded prompts (recommended): remove SQUAD_PROMPTS_DIR from your selected environment file and run unset SQUAD_PROMPTS_DIR.\nRepair override: set SQUAD_PROMPTS_DIR to a readable, valid prompt-pack directory."
                 );
             }
         }
@@ -180,18 +183,15 @@ pub fn run(
     text.push_str("Online checks not run (use --online).\n");
     let writable = match resolved_data_dir
         .as_ref()
-        .map_err(ToString::to_string)
+        .map_err(|_| "Data directory could not be resolved. Set --data-dir explicitly.".to_owned())
         .and_then(|path| {
-            crate::paths::check_writable(path).map_err(|error| {
-                format!(
-                    "Data directory is not writable: {}. Cause: {error}",
-                    path.display()
-                )
+            crate::paths::check_writable(path).map_err(|_error| {
+                "Data directory is not writable; check ownership, permissions, and available space.".to_owned()
             })
         }) {
         Ok(()) => {
             let path = resolved_data_dir.as_ref().expect("resolved writable path");
-            let _ = writeln!(text, "Data directory: PASS - writable - {}", path.display());
+            text.push_str("Data directory: PASS - writable\n");
             #[cfg(unix)]
             {
                 use std::os::unix::fs::PermissionsExt;
@@ -199,11 +199,7 @@ pub fn run(
                     let mode = metadata.permissions().mode() & 0o777;
                     let _ = writeln!(text, "Data directory mode: {mode:04o}");
                     if mode & 0o077 != 0 {
-                        let quoted_path = path.to_string_lossy().replace("'", "'\\''");
-                        let _ = writeln!(
-                            text,
-                            "Data directory permissions: WARN - group/world access enabled; run: chmod 700 '{quoted_path}'"
-                        );
+                        text.push_str("Data directory permissions: WARN - group/world access enabled; restrict the selected directory to mode 0700 before storing private work.\n");
                     }
                 }
             }
@@ -269,37 +265,37 @@ pub fn run(
         ] {
             match check {
                 Ok(report) => text.push_str(&report),
-                Err(error) => {
+                Err(_error) => {
                     let _ = writeln!(
                         text,
-                        "Diagnostics: FAIL - {error}\nFix: close other Squad processes; restore squad.db from a backup, or run squad to create a new session."
+                        "Diagnostics: FAIL - saved diagnostic facts could not be read\nFix: close other Squad processes; restore squad.db from a backup, or run squad to create a new session.\n1. Recommended — Follow the repair above, then rerun squad doctor.\n2. Inspect accepted settings: squad doctor --env.\n3. Exit; keep saved files."
                     );
                     other_failed = true;
                 }
             }
         }
-        match squad_cli::models::run(path, config.as_ref().ok()) {
+        match squad_cli::models::diagnostic(path, config.as_ref().ok()) {
             Ok(report) => {
                 let _ = writeln!(text, "Cached model resolution:\n{report}");
             }
-            Err(error) => {
+            Err(_error) => {
                 let _ = writeln!(
                     text,
-                    "Model resolution: FAIL - {error}\nFix: run squad in an interactive terminal to refresh model resolution; check SQUAD_MODEL_<NICK> and SQUAD_JUDGE_MODEL."
+                    "Model resolution: FAIL - cached models could not be read\nFix: run squad in an interactive terminal to refresh model resolution; check SQUAD_MODEL_<NICK> and SQUAD_JUDGE_MODEL.\n1. Recommended — Follow the repair above, then rerun squad doctor.\n2. Inspect accepted settings: squad doctor --env.\n3. Exit; keep saved files."
                 );
                 other_failed = true;
             }
         }
     }
     if writable && let Ok(config) = config {
-        if let Err(error) = crate::logging::init(
+        if let Err(_error) = crate::logging::init(
             &config.data_dir,
             crate::logging::level(config.log_level),
             &config.openrouter_api_key,
         ) {
             let _ = writeln!(
                 text,
-                "Logging: FAIL - {error}\nFix: use squad --data-dir <writable-directory> (logs must be writable by your user)."
+                "Logging: FAIL - log destination is not writable\nFix: use squad --data-dir <writable-directory> (logs must be writable by your user).\n1. Recommended — Follow the repair above, then rerun squad doctor.\n2. Inspect accepted settings: squad doctor --env.\n3. Exit; keep saved files."
             );
             other_failed = true;
         } else {
@@ -320,6 +316,13 @@ pub fn run(
             "PASS"
         }
     );
+    // Each source above has already projected safe facts; never certify a report
+    // as a PublicCause or run it through diagnostic string classification.
+    text.push_str("\n1. Recommended — Follow the specific repair above, then rerun squad doctor.\n2. Inspect command help: squad doctor --help\n3. Exit; keep saved files.\n");
+    text.push_str(&format!(
+        "{}\n",
+        squad_cli::failure::charge_text(squad_cli::failure::Charge::NotStarted)
+    ));
     Report {
         text,
         code: u8::from(other_failed || missing_key_only),
@@ -335,14 +338,14 @@ pub async fn online(config: &SquadConfig, catalog_enabled: bool) -> Report {
         .build()
     else {
         return Report {
-            text: "Online checks: FAIL - HTTP client unavailable\nFix: check system TLS certificates and rerun squad doctor --online.\n".into(),
+            text:                     "Online checks: FAIL - HTTP client unavailable\nFix: check system TLS certificates and rerun squad doctor --online.\n".to_owned(),
             code: 1,
             missing_key_only: false,
         };
     };
     let Ok(base) = reqwest::Url::parse(&config.openrouter_base_url) else {
         return Report {
-            text: "Online checks: FAIL - invalid provider URL\nFix: unset OPENROUTER_BASE_URL and remove its file override to use https://openrouter.ai/api/v1/.\n".into(),
+            text:                     "Online checks: FAIL - invalid provider URL\nFix: unset OPENROUTER_BASE_URL and remove its file override to use https://openrouter.ai/api/v1/.\n".to_owned(),
             code: 1,
             missing_key_only: false,
         };
@@ -354,14 +357,14 @@ pub async fn online(config: &SquadConfig, catalog_enabled: bool) -> Report {
         || base.fragment().is_some()
     {
         return Report {
-            text: "Online checks: FAIL - invalid provider URL\nFix: unset OPENROUTER_BASE_URL and remove its file override to use https://openrouter.ai/api/v1/.\n".into(),
+            text:                     "Online checks: FAIL - invalid provider URL\nFix: unset OPENROUTER_BASE_URL and remove its file override to use https://openrouter.ai/api/v1/.\n".to_owned(),
             code: 1,
             missing_key_only: false,
         };
     }
     let Ok(authorization) = config.openrouter_api_key.authorization_header() else {
         return Report {
-            text: "Online checks: FAIL - invalid credential format\nFix: replace OPENROUTER_API_KEY with a key from https://openrouter.ai/keys without whitespace or control characters.\n".into(),
+            text:                     "Online checks: FAIL - invalid credential format\nFix: replace OPENROUTER_API_KEY with a key from https://openrouter.ai/keys without whitespace or control characters.\n".to_owned(),
             code: 1,
             missing_key_only: false,
         };
@@ -398,10 +401,22 @@ pub async fn online(config: &SquadConfig, catalog_enabled: bool) -> Report {
                 }
             }
             Ok(response) => {
-                let _ = writeln!(text, "{label}: FAIL - HTTP {}", response.status().as_u16());
-                if response.status().as_u16() == 401 || response.status().as_u16() == 403 {
-                    fix = "replace OPENROUTER_API_KEY with a valid key from https://openrouter.ai/keys, then rerun squad doctor --online.";
-                }
+                let status = response.status().as_u16();
+                let (code, cause) = match status {
+                    401 => (ErrorCode::CONFIG_INVALID, squad_cli::failure::KEY_REFUSED),
+                    403 => (
+                        ErrorCode::CONFIG_INVALID,
+                        squad_cli::failure::ACCESS_REFUSED,
+                    ),
+                    _ => (
+                        ErrorCode::UNAVAILABLE,
+                        "OpenRouter could not complete this account check.",
+                    ),
+                };
+                let _ = (code, cause);
+                let rendered = squad_cli::failure::PublicCause::http(status).report();
+                let _ = writeln!(text, "{label}: FAIL - {rendered}\ndetails: HTTP {status}");
+                fix = "";
                 true
             }
             Err(_) => {
@@ -410,13 +425,22 @@ pub async fn online(config: &SquadConfig, catalog_enabled: bool) -> Report {
             }
         };
         if check_failed {
-            let _ = writeln!(text, "Fix: {fix}");
+            if !fix.is_empty() {
+                let _ = writeln!(text, "Fix: {fix}");
+            }
             failed = true;
         }
     }
     text.push_str(
         "Model pings: SKIPPED - doctor never generates billed requests; use /ping in a room.\n",
     );
+    // Each source above has already projected safe facts; never certify a report
+    // as a PublicCause or run it through diagnostic string classification.
+    text.push_str("\n1. Recommended — Follow the specific repair above, then rerun squad doctor.\n2. Inspect command help: squad doctor --help\n3. Exit; keep saved files.\n");
+    text.push_str(&format!(
+        "{}\n",
+        squad_cli::failure::charge_text(squad_cli::failure::Charge::NotStarted)
+    ));
     Report {
         text,
         code: u8::from(failed),
@@ -431,7 +455,7 @@ fn environment_lines(config: &SquadConfig, effective: &EffectiveEnvironment) -> 
         (squad_protocol::constants::DEFAULT_ORDINARY_CONFIRMATION_MICROS / 1_000_000).to_string();
     let source = |name: &str| match effective.source(name) {
         VariableSource::Default => "built-in default".to_owned(),
-        VariableSource::File(path) => format!("environment file {}", path.display()),
+        VariableSource::File(_) => "environment file".into(),
         VariableSource::Process => "process environment".to_owned(),
     };
     let ping = if !config.ping.enabled {
@@ -610,7 +634,21 @@ mod tests {
                 .iter()
                 .position(|line| line.starts_with(label))
                 .expect(&report.text);
-            assert!(lines[i + 1].starts_with("Fix:"), "{}", report.text);
+            let block = lines[i + 1..]
+                .iter()
+                .take_while(|line| !line.contains(": FAIL - "))
+                .copied()
+                .collect::<Vec<_>>();
+            assert!(
+                block.iter().any(|line| line.starts_with("1. Recommended")),
+                "{}",
+                report.text
+            );
+            assert!(
+                block.iter().any(|line| line.starts_with("Fix:")),
+                "{}",
+                report.text
+            );
         }
         assert!(!report.text.contains("offline-fixture-key"));
     }
@@ -672,11 +710,7 @@ mod tests {
             true,
         );
         assert_eq!(report.code, 1);
-        assert!(
-            report
-                .text
-                .contains(&ConfigError::MissingApiKey.to_string())
-        );
+        assert!(report.text.contains("No OpenRouter key is configured."));
         assert!(report.text.contains("Credential presence: FAIL - missing"));
         assert!(report.text.contains("Data directory: FAIL"));
         assert!(report.text.contains("Terminal capabilities:"));

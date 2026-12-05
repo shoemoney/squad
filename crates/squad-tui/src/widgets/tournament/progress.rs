@@ -15,15 +15,15 @@ pub(crate) fn prepare(view: &mut TournamentView, session: &Session, expanded: bo
     for event in &session.snapshot.events {
         if let EnvelopePayload::UsageRecord(u) = &event.content
             && u.contest_id == view.id
-            && let Some(raw) = u
-                .provider_metadata
-                .get("provider_error")
-                .and_then(|e| e["raw"].as_str())
+            && let Some(diagnostic) = u.provider_metadata.get("provider_error")
         {
+            let mut public = serde_json::json!({"provider_error":diagnostic});
+            squad_protocol::public_failure::sanitize_value(&mut public);
+            let detail = public["provider_error"]["message"].as_str().unwrap_or("");
             diagnostics.insert(
                 (u.work_id, u.attempt),
                 format!(
-                    "{} · work {} · attempt {}\n{raw}",
+                    "{} · work {} · attempt {}\n{detail}",
                     u.model, u.work_id, u.attempt
                 ),
             );

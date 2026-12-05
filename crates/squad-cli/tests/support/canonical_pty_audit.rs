@@ -406,4 +406,34 @@ async fn canonical_flow_commands_quotes_recall_search_regeneration_export_stop_a
     drop(pty);
     assert!(integrity_ok(root.path()));
     let mut recovered = Pty::spawn(root.path(), Some(&server), &extra);
+    wait_for_unknown_results(&recovered, 1);
+    recovered.wait_for("interrupted work and its recovery choices", |screen| {
+        screen.contains("AUDIT_HANGUP")
+            && screen.contains("possible charge are unknown")
+            && screen.contains("submit a fresh request for price review")
+    });
+    assert!(!recovered.contents().contains("Now what?"));
+    recovered.wait_for("recovered work committed and idle", |screen| {
+        scalar(
+            root.path(),
+            "SELECT COUNT(*) FROM work WHERE status IN ('queued','running')",
+        ) == 0
+            && screen.contains("Ctrl+C quit")
+            && !screen.contains("Ctrl+C stop")
+    });
+    assert_eq!(
+        total_posts().await,
+        posts_at_hangup,
+        "no POSTs while reopening"
+    );
+    recovered.send(b"\x03");
+    assert_eq!(recovered.wait_exit().exit_code(), 0);
+    assert_restored(&recovered);
     assert_eq!(hangups.load(Ordering::SeqCst), 1);
+    assert_eq!(
+        total_posts().await,
+        posts_at_hangup,
+        "no new generation POSTs after hangup through recovery and shutdown"
+    );
+    assert!(integrity_ok(root.path()));
+}

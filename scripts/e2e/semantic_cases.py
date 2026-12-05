@@ -1,6 +1,7 @@
 """Independent consumer observations for CLI flags and accepted environment values."""
 from collections import Counter
 from decimal import Decimal
+from datetime import datetime
 import json
 import re
 import sqlite3
@@ -44,7 +45,8 @@ def install(m):
                 records = [json.loads(line) for line in out.stdout.splitlines()]
                 error = m.json_error(records, 'RATE_LIMITED')['error']
                 assert records[-1]['type']=='error' and error['retryable'] is False
-                assert error['quotaResetAt'].startswith('2100-01-01') and error['resumeCommand']=='squad -r'
+                assert round(datetime.fromisoformat(error['quotaResetAt'].replace('Z','+00:00')).timestamp()*1000)==room.recorder.quota_reset_ms
+                assert error['resumeCommand']=='squad -r'
             elif '--quiet' in flags:
                 assert not out.stdout and not out.stderr
             else:
@@ -112,11 +114,14 @@ def install(m):
 
     @m.case('environment_cache')
     def environment_cache(room):
-        room.recorder.catalog_aliases['~fixture/member0'] = 'fixture/member0'
+        # A paid alias probe needs its own advertised price before dispatch.
+        room.recorder.catalog_aliases['~fixture/member0']='fixture/member0'
         child = room.fork('aliases', {'SQUAD_MODEL_MEMBER0':'~fixture/member0','SQUAD_ALIAS_CACHE_TTL_SECONDS':'900'})
         def aliases(env=None):
             start = len(room.traffic())
-            child.invoke('send','@member0 alias cache','--json',env=env,json_output=True)
+            # Opening the room resolves member identities. The roster command
+            # observes that setup without creating a separate paid reply.
+            child.invoke('send', '/who', '--json', env=env, json_output=True)
             probes = [r for r in room.chat(start) if (r.get('body') or {}).get('model','').startswith('~')]
             assert all(r['body']['provider']['max_price'] == {'prompt': 1, 'completion': 2, 'request': 0}
                        for r in probes), probes
@@ -139,13 +144,14 @@ def install(m):
         assert log.read_bytes()==before, 'off did not suppress log writes'
         room.observations['logLevels'] = sorted({r['level'] for r in records})
 
+    environment_values = {'SQUAD_USER_NAME':'D7-HUMAN-437','SQUAD_PERSONA_MEMBER0':'D7-PERSONA-829',
+              'SQUAD_REASONING_EFFORT':'low','SQUAD_REASONING_EFFORT_MEMBER0':'high',
+              'SQUAD_JUDGE_MODEL':'fixture/member5','SQUAD_JUDGE_REASONING_EFFORT':'medium',
+              'SQUAD_ROOM_WORDS':'73','SQUAD_TURN_WORDS':'71','SQUAD_FINAL_TURN_WORDS':'79','SQUAD_PLAN_WORDS':'997'}
+
     @m.case('environment_effects')
     def environment_effects(room):
-        values = {'SQUAD_USER_NAME':'D7-HUMAN-437','SQUAD_PERSONA_MEMBER0':'D7-PERSONA-829',
-                  'SQUAD_REASONING_EFFORT':'low','SQUAD_REASONING_EFFORT_MEMBER0':'high',
-                  'SQUAD_JUDGE_MODEL':'fixture/member5','SQUAD_JUDGE_REASONING_EFFORT':'medium',
-                  'SQUAD_ROOM_WORDS':'73','SQUAD_TURN_WORDS':'71','SQUAD_FINAL_TURN_WORDS':'79','SQUAD_PLAN_WORDS':'997'}
-        child = room.fork('effects',values)
+        child = room.fork('effects',environment_values)
         start = len(room.traffic())
         child.invoke('send','@member0 consumer proof','--json',json_output=True)
         member = [r for r in room.chat(start,stream=True) if r['body']['model']=='fixture/member0']
@@ -156,22 +162,32 @@ def install(m):
         child.invoke('send','@member1 global reasoning','--json',json_output=True)
         global_requests = room.chat(start,stream=True)
         assert global_requests and all(r['body']['reasoning']['max_tokens']==1024 for r in global_requests), global_requests
+        room.observations['environmentRequests'] = dict(
+            member=member[-1]['body'], globalMember=[r['body'] for r in global_requests])
+
+    @m.case('environment_debate')
+    def environment_debate(room):
         start = len(room.traffic())
-        debate_room = room.fork('word-turns', values)
+        debate_room = room.fork('word-turns', environment_values)
         m.mode_run(debate_room,'debate',material='@member0 @member1 $debate D7 compare designs @judge')
         debate = room.chat(start,stream=True)
         assert any('71 words' in text(r) for r in debate), debate
         assert any('79 words' in text(r) for r in debate), debate
         judges = [r for r in debate if r['body']['model']=='fixture/member5']
         assert judges and any(r['body']['reasoning']['max_tokens']==4096 for r in judges), judges
-        grill = room.fork('plan-words', dict(values,SQUAD_GRILL_ROUNDS='1'))
+        room.observations['environmentRequests'] = dict(
+            judge=[r['body'] for r in judges], debate=[r['body'] for r in debate])
+
+    @m.case('environment_plan')
+    def environment_plan(room):
+        grill = room.fork('plan-words', dict(environment_values,SQUAD_GRILL_ROUNDS='1'))
         start = len(room.traffic())
         m.mode_run(grill,'grill',material='@member0 @member1 $grill D7 plan a service')
         plans = room.chat(start,stream=True)
         # Grill targets half its configured ceiling to leave room for a complete rebuild.
-        target = int(values['SQUAD_PLAN_WORDS']) // 2
+        target = int(environment_values['SQUAD_PLAN_WORDS']) // 2
         assert any(f'{target} words' in text(r) for r in plans), plans
-        room.observations['environmentRequests'] = dict(member=member[-1]['body'],globalMember=[r['body'] for r in global_requests],judge=[r['body'] for r in judges],debate=[r['body'] for r in debate],plan=[r['body'] for r in plans])
+        room.observations['environmentRequests'] = dict(plan=[r['body'] for r in plans])
 
     @m.case('judge_fallback')
     def judge_fallback(room):

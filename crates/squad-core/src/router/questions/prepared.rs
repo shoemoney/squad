@@ -172,6 +172,36 @@ pub(crate) fn refresh_input(
     )))
 }
 
+pub(crate) fn refresh_input(
+    db: &Connection,
+    run: EventId,
+    id: EventId,
+) -> Result<Option<(Request, Option<u64>)>> {
+    let Some((status, saved)) = load(db, run)? else {
+        return Ok(None);
+    };
+    if status != "pending_confirmation" {
+        return Ok(None);
+    }
+    let mut action = saved.action;
+    match &mut action {
+        Request::UserMessage { input, .. } | Request::QuestionStart { input, .. } => {
+            input.message_id = id.to_string().parse().map_err(|_| invalid())?
+        }
+        Request::Retry { request_id, .. } | Request::Regen { request_id, .. } => *request_id = id,
+        _ => return Ok(None),
+    }
+    let (cap, used): (Option<i64>, i64) = db.query_row(
+        "SELECT ceiling_micros,debited_micros FROM admission_runs WHERE run_id=?",
+        [&saved.budget_run_id],
+        |row| Ok((row.get(0)?, row.get(1)?)),
+    )?;
+    Ok(Some((
+        action,
+        cap.map(|cap| cap.saturating_sub(used).max(0) as u64),
+    )))
+}
+
 pub(crate) fn pending(db: &Connection, now: DateTime) -> Result<Vec<QuestionPreflight>> {
     let mut q = db.prepare(
         "SELECT json_extract(request_json,'$.review') FROM room_questions
@@ -258,6 +288,20 @@ pub(crate) fn process(
         ))
     })?;
     let Some(path) = path else {
+        if let Some(options) = options {
+            let digest = squad_store::commit::digest(&(request, options))?;
+            return store
+                .commit(id, "me".into(), digest, move |_, _| {
+                    Ok(RequestResult::Rejected {
+                        request_id: id,
+                        error: crate::router::error(
+                            ErrorCode::NOT_READY,
+                            "Exact question admission is unavailable. Reopen the room and retry.",
+                        ),
+                    })
+                })
+                .map(Some);
+        }
         return Ok(None);
     };
     let digest = if let Some(options) = options {

@@ -39,6 +39,15 @@ impl CommandReady for Command {
     }
 }
 
+// Local runners can wrap every nested Cargo command to yield to an active CI job.
+// Cargo sets CARGO itself for test processes, so an explicit test-only override
+// is needed; ordinary CI runs keep their existing Cargo executable.
+fn cargo_program() -> std::ffi::OsString {
+    std::env::var_os("SQUAD_TEST_CARGO")
+        .or_else(|| std::env::var_os("CARGO"))
+        .unwrap_or_else(|| "cargo".into())
+}
+
 fn workspace() -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR"))
         .join("../..")
@@ -58,7 +67,7 @@ fn release_binary() -> PathBuf {
     BINARY.with(|binary| {
         binary
             .get_or_init(|| {
-                let cargo = std::env::var("CARGO").unwrap_or_else(|_| "cargo".into());
+                let cargo = cargo_program();
                 // Ask Cargo so config-file and relative target directories work too.
                 let metadata = Command::new(&cargo)
                     .args([
@@ -379,7 +388,7 @@ fn release_binary_reports_the_workspace_version_and_help_has_no_side_effects() {
 
 #[test]
 fn workspace_crates_carry_release_metadata_and_versioned_internal_dependencies() {
-    let output = Command::new(std::env::var("CARGO").unwrap_or_else(|_| "cargo".into()))
+    let output = Command::new(cargo_program())
         .args([
             "metadata",
             "--no-deps",
@@ -471,7 +480,7 @@ fn license_and_notice_records_are_complete() {
 
 #[test]
 fn every_crate_packages_without_secrets_and_the_cli_ships_its_sources() {
-    let cargo = std::env::var("CARGO").unwrap_or_else(|_| "cargo".into());
+    let cargo = cargo_program();
     for krate in [
         "squad-protocol",
         "squad-store",
@@ -524,7 +533,7 @@ fn every_crate_packages_without_secrets_and_the_cli_ships_its_sources() {
 /// `cargo install squad-cli` cannot compile.
 #[test]
 fn packaged_squad_core_contains_every_embedded_prompt() {
-    let output = Command::new(std::env::var("CARGO").unwrap_or_else(|_| "cargo".into()))
+    let output = Command::new(cargo_program())
         .args([
             "package",
             "-p",
@@ -791,11 +800,17 @@ async fn every_contest_requires_pre_confirmation_without_yes_and_admits_with_yes
             records[0]["estimate"]["estimatedUsd"].as_f64().unwrap() > 0.0,
             "{kind}"
         );
-        assert_eq!(
-            records.last().unwrap()["error"]["message"],
-            "Confirmation required. Re-run with --yes in noninteractive mode.",
-            "{kind}"
-        );
+        let error = &records.last().unwrap()["error"];
+        assert_eq!(error["code"], "INVALID_COMMAND", "{kind}");
+        let guidance = error["message"].as_str().unwrap();
+        for choice in [
+            "Run with a ceiling (recommended): --max-usd ",
+            "Explicit paid approval: --yes-paid",
+            "Use free models: squad setup",
+            "Cancel: no work was approved",
+        ] {
+            assert!(guidance.contains(choice), "{kind}: {guidance}");
+        }
         assert!(
             !records.iter().any(|r| r["type"] == "ack"),
             "{kind} admitted without --yes"
@@ -863,11 +878,16 @@ async fn human_preflight_is_printed_and_not_confirmed_when_noninteractive() {
     .0;
     assert_eq!(output.status.code(), Some(2));
     let out = text(&output);
-    assert!(
-        stderr(&output).contains("Confirmation required. Re-run with --yes"),
-        "{}",
-        stderr(&output)
-    );
+    let guidance = stderr(&output);
+    for choice in [
+        "Run with a ceiling (recommended): --max-usd ",
+        "Explicit paid approval: --yes-paid",
+        "Use free models: squad setup",
+        "Cancel: no work was approved",
+    ] {
+        assert!(guidance.contains(choice), "{guidance}");
+    }
+    assert!(guidance.contains("--max-usd 2.823085"), "{guidance}");
     assert!(out.starts_with("census preflight:"), "{out}");
     assert_eq!(
         out.lines().next().unwrap(),
@@ -1482,6 +1502,40 @@ async fn interrupting_a_running_contest_cleans_up_and_leaves_exportable_state() 
     interrupter.await.unwrap();
     assert!(!timed_out);
     assert_eq!(output.status.code(), Some(130), "{}", stderr(&output));
+    assert!(output.stderr.is_empty(), "{}", stderr(&output));
+    let records = String::from_utf8_lossy(&output.stdout)
+        .lines()
+        .map(|line| serde_json::from_str::<serde_json::Value>(line).unwrap())
+        .collect::<Vec<_>>();
+    let summary = records
+        .iter()
+        .find(|row| row["type"] == "usage.total")
+        .expect("interrupt charge summary");
+    assert_eq!(summary["stopped"], true);
+    assert_eq!(summary["chargesFinal"], false);
+    assert!(
+        summary["checkCommand"]
+            .as_str()
+            .unwrap()
+            .contains("export room")
+    );
+    let active: i64 = db(root.path())
+        .query_row("SELECT COUNT(*) FROM contests WHERE active=1", [], |r| {
+            r.get(0)
+        })
+        .unwrap();
+    assert_eq!(active, 0, "Ctrl+C must stop the contest durably");
+    let runnable: i64 = db(root.path())
+        .query_row(
+            "SELECT COUNT(*) FROM work WHERE status IN ('queued','running')",
+            [],
+            |r| r.get(0),
+        )
+        .unwrap();
+    assert_eq!(
+        runnable, 0,
+        "Ctrl+C must cancel work before releasing the room"
+    );
     // The lock is released: a read-only export works and the stop caveat is committed.
     let id: String = db(root.path())
         .query_row(

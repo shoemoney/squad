@@ -17,6 +17,7 @@ name = "squad"
 path = "src/main.rs"
 
 [target.'cfg(unix)'.dependencies]
+signal-hook = "0.3"
 libc = "0.2"
 rustix = { version = "1", default-features = false, features = ["std", "process", "fs"] }
 

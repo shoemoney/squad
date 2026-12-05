@@ -594,6 +594,127 @@ fn new_export_and_numbered_copies_are_private() {
         std::fs::metadata(&path).unwrap().permissions().mode() & 0o777,
         0o600
     );
+    let mut copies = std::collections::BTreeSet::new();
+    for original_mode in [0o644, 0o400] {
+        std::fs::set_permissions(&path, std::fs::Permissions::from_mode(original_mode)).unwrap();
+        let original = std::fs::read(&path).unwrap();
+        let mut stdout = Vec::new();
+        squad_cli::export::run(temp.path(), &options, &mut stdout).unwrap();
+        let stdout = String::from_utf8(stdout).unwrap();
+        let copy = std::path::Path::new(stdout.trim());
+        assert_ne!(copy, path);
+        assert_eq!(copy.parent(), path.parent());
+        assert!(copies.insert(copy.to_path_buf()));
+        assert_eq!(std::fs::read(copy).unwrap(), original);
+        assert_eq!(
+            std::fs::metadata(copy).unwrap().permissions().mode() & 0o777,
+            0o600
+        );
+        assert_eq!(std::fs::read(&path).unwrap(), original);
+        assert_eq!(
+            std::fs::metadata(&path).unwrap().permissions().mode() & 0o777,
+            original_mode
+        );
+    }
+}
+
+#[cfg(unix)]
+#[test]
+fn cancelling_interactive_export_keeps_the_original_and_exits_cleanly() {
+    use portable_pty::{CommandBuilder, PtySize, native_pty_system};
+    use std::io::{Read, Write};
+    use std::os::unix::fs::PermissionsExt;
+    use std::time::{Duration, Instant};
+
+    let temp = tempfile::tempdir().unwrap();
+    let _db = database(temp.path(), vec![reply(1, "Answer")]);
+    let path = temp.path().join("report.md");
+    std::fs::write(&path, b"original bytes").unwrap();
+    std::fs::set_permissions(&path, std::fs::Permissions::from_mode(0o644)).unwrap();
+    let pair = native_pty_system()
+        .openpty(PtySize {
+            rows: 24,
+            cols: 100,
+            pixel_width: 0,
+            pixel_height: 0,
+        })
+        .unwrap();
+    let mut command = CommandBuilder::new(env!("CARGO_BIN_EXE_squad"));
+    command.env_clear();
+    for (key, value) in squad_test_support::isolated_process_environment() {
+        command.env(key, value);
+    }
+    command.env("HOME", temp.path());
+    command.cwd(temp.path());
+    command.args(["--env-file", "/dev/null", "--data-dir"]);
+    command.arg(temp.path());
+    command.args(["export", "room", "--output", "report.md"]);
+    let mut child = pair.slave.spawn_command(command).unwrap();
+    drop(pair.slave);
+    let mut reader = pair.master.try_clone_reader().unwrap();
+    let mut writer = pair.master.take_writer().unwrap();
+    writer.write_all(b"3\n").unwrap();
+    writer.flush().unwrap();
+    let capture = std::thread::spawn(move || {
+        let mut output = Vec::new();
+        let _ = reader.read_to_end(&mut output);
+        output
+    });
+    let deadline = Instant::now() + Duration::from_secs(15);
+    let status = loop {
+        if let Some(status) = child.try_wait().unwrap() {
+            break status;
+        }
+        if Instant::now() >= deadline {
+            child.kill().unwrap();
+            child.wait().unwrap();
+            panic!("export cancellation did not exit");
+        }
+        std::thread::sleep(Duration::from_millis(10));
+    };
+    drop(writer);
+    drop(pair.master);
+    let output = String::from_utf8_lossy(&capture.join().unwrap()).into_owned();
+    assert!(status.success(), "{output}");
+    assert!(
+        output.contains("Choose 1, 2 or 3") && output.contains("Export cancelled."),
+        "{output}"
+    );
+    assert!(
+        !output.contains("DATA_DIR_NOT_WRITABLE") && !output.contains("Could not write"),
+        "{output}"
+    );
+    assert_eq!(std::fs::read(&path).unwrap(), b"original bytes");
+    assert_eq!(
+        std::fs::metadata(&path).unwrap().permissions().mode() & 0o777,
+        0o644
+    );
+    assert_eq!(
+        std::fs::read_dir(temp.path())
+            .unwrap()
+            .flatten()
+            .filter(|e| e.path().extension().is_some_and(|ext| ext == "md"))
+            .count(),
+        1
+    );
+}
+
+#[cfg(unix)]
+#[test]
+fn export_refuses_symlink_without_touching_target() {
+    let temp = tempfile::tempdir().unwrap();
+    let _db = database(temp.path(), vec![reply(1, "Answer")]);
+    let target = temp.path().join("target");
+    let link = temp.path().join("link");
+    std::fs::write(&target, "keep me").unwrap();
+    std::os::unix::fs::symlink(&target, &link).unwrap();
+    let options = Export {
+        scope: ExportScope::Room,
+        id: None,
+        output: Some(link),
+    };
+    assert!(squad_cli::export::run(temp.path(), &options, &mut Vec::new()).is_err());
+    assert_eq!(std::fs::read_to_string(target).unwrap(), "keep me");
 }
 
 #[cfg(unix)]
@@ -603,7 +724,11 @@ fn export_copy_and_replace_keep_output_private() {
     let temp = tempfile::tempdir().unwrap();
     let _db = database(temp.path(), vec![reply(1, "Answer")]);
     let path = temp.path().join("report.md");
-    let options = squad_cli::export::Options { id: None, output: Some(path.clone()) };
+    let options = Export {
+        scope: ExportScope::Room,
+        id: None,
+        output: Some(path.clone()),
+    };
     std::fs::write(&path, "keep this original").unwrap();
     std::fs::set_permissions(&path, std::fs::Permissions::from_mode(0o644)).unwrap();
     let mut output = Vec::new();
@@ -636,3 +761,4 @@ fn export_copy_and_replace_keep_output_private() {
         std::fs::metadata(&path).unwrap().permissions().mode() & 0o777,
         0o600
     );
+}

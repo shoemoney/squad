@@ -3186,13 +3186,13 @@ fn failure_help_leads_with_repair_and_returns_to_the_same_choice() {
             LifecycleStatus::Failed,
             Some(ErrorCode::PROVIDER_ERROR),
             Some(401),
-            "Fix the rejected key",
+            "OpenRouter refused this key",
         ),
         (
             LifecycleStatus::Failed,
             Some(ErrorCode::RATE_LIMITED),
             Some(429),
-            "Wait for",
+            "The provider is rate limiting this request",
         ),
         (
             LifecycleStatus::Failed,

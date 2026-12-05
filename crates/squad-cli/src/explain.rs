@@ -13,7 +13,8 @@ pub fn exit_code(code: ErrorCode) -> u8 {
     use ErrorCode::*;
     match code {
         INVALID_COMMAND | INVALID_REFERENCE | RECIPIENT_REQUIRED | UNKNOWN_RECIPIENT => 2,
-        DAILY_MAX_REACHED | COST_UNKNOWN | COST_EXCEEDED_APPROVAL => 6,
+        DAILY_MAX_REACHED | COST_UNKNOWN => 6,
+        COST_EXCEEDED_APPROVAL => 8,
         WORK_CANCELLED => 130,
         CONFIG_INVALID | CREDENTIALS_MISSING => 3,
         DATA_DIR_NOT_WRITABLE | STORAGE_LIMIT | ROOM_NOT_FOUND | SESSION_NOT_FOUND => 4,
@@ -26,6 +27,40 @@ pub fn exit_code(code: ErrorCode) -> u8 {
         | RATE_LIMITED => 5,
         _ => 1,
     }
+}
+
+/// Stable machine categories for CLI errors.
+#[derive(Clone, Copy, serde::Serialize)]
+#[serde(rename_all = "snake_case")]
+pub enum MachineCause {
+    OperationFailed,
+    Usage,
+    Configuration,
+    Storage,
+    Unavailable,
+    Budget,
+    FreeQuotaExhausted,
+    ApprovalRequired,
+    Cancelled,
+}
+
+impl MachineCause {
+    pub fn from_exit(exit: u8) -> Self {
+        match exit {
+            2 => Self::Usage,
+            3 => Self::Configuration,
+            4 => Self::Storage,
+            5 => Self::Unavailable,
+            6 => Self::Budget,
+            7 => Self::FreeQuotaExhausted,
+            8 => Self::ApprovalRequired,
+            130 => Self::Cancelled,
+            _ => Self::OperationFailed,
+        }
+    }
+}
+pub fn machine_cause(code: ErrorCode) -> MachineCause {
+    MachineCause::from_exit(exit_code(code))
 }
 
 /// The one concrete next step for an error code.
@@ -331,7 +366,13 @@ fn catalog(message: &str, retry: &str) -> Option<String> {
                 .collect::<String>()
         })
         .filter(|s| !s.is_empty());
-    if matches!(status.as_deref(), Some("401" | "403")) {
+    if status.as_deref() == Some("403") {
+        return Some(crate::failure::render(
+            ErrorCode::CONFIG_INVALID,
+            crate::failure::ACCESS_REFUSED,
+        ));
+    }
+    if status.as_deref() == Some("401") {
         return Some("OpenRouter key was refused while loading the model list.\nFix: replace OPENROUTER_API_KEY with a valid key from https://openrouter.ai/keys, then run squad doctor --online.".into());
     }
     let what = match (&status, detail.is_empty()) {

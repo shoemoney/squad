@@ -14,16 +14,21 @@ mod paths;
 mod resource_limits;
 
 use cli::{Cli, Command};
+use squad_cli::failure::{PublicCause, PublicPhrase};
 use squad_protocol::ErrorCode;
 use std::{io::IsTerminal, process::ExitCode};
 
 struct CliFailure {
     code: ErrorCode,
     message: String,
+    session_reference: Option<String>,
+    public_cause: Option<squad_cli::failure::PublicCause>,
 }
 impl From<String> for CliFailure {
     fn from(message: String) -> Self {
         Self {
+            session_reference: None,
+            public_cause: None,
             code: ErrorCode::INTERNAL_ERROR,
             message,
         }
@@ -35,8 +40,43 @@ impl From<&str> for CliFailure {
     }
 }
 impl CliFailure {
+    fn public(code: ErrorCode, cause: PublicCause) -> Self {
+        Self {
+            code,
+            message: cause.report(),
+            public_cause: Some(cause),
+            session_reference: None,
+        }
+    }
+    fn session(error: impl Into<squad_cli::sessions::RoomError>) -> Self {
+        let error = error.into();
+        Self {
+            code: error.code,
+            message: error.message,
+            session_reference: None,
+            public_cause: error.public_cause,
+        }
+    }
+    fn configuration(
+        errors: &[squad_protocol::config::ConfigError],
+        effective: &squad_protocol::config::EffectiveEnvironment,
+    ) -> Self {
+        match errors.first() {
+            Some(error) => Self::public(
+                ErrorCode::CONFIG_INVALID,
+                PublicCause::configuration(
+                    squad_cli::configuration_failure::ConfigurationFailure::from_error(
+                        error, effective,
+                    ),
+                ),
+            ),
+            None => Self::config("Configuration validation failed".into()),
+        }
+    }
     fn config(message: String) -> Self {
         Self {
+            session_reference: None,
+            public_cause: None,
             code: ErrorCode::CONFIG_INVALID,
             message,
         }
@@ -44,7 +84,11 @@ impl CliFailure {
 }
 
 fn main() -> ExitCode {
-    let cli = Cli::validated();
+    squad_cli::failure::install_panic_boundary();
+    let cli = match squad_cli::failure::arguments() {
+        Ok(cli) => cli,
+        Err(code) => return ExitCode::from(code),
+    };
     resource_limits::warn_if_low();
     let json = cli.json
         || matches!(&cli.command, Some(Command::Send(args)) if args.json)
@@ -62,18 +106,25 @@ fn main() -> ExitCode {
                     stdout: &mut std::io::stdout(),
                     stderr: &mut std::io::stderr(),
                 }
-                .error(None, error.code, &error.message, false);
+                .failure_cause(
+                    None,
+                    error.code,
+                    &error.message,
+                    false,
+                    error.session_reference.as_deref(),
+                    error.public_cause.as_ref(),
+                );
             } else {
-                let args: Vec<String> = std::env::args_os()
-                    .map(|arg| arg.to_string_lossy().into_owned())
-                    .collect();
                 eprintln!(
                     "{}",
-                    human_text(&squad_cli::explain::human(
-                        error.code,
-                        &error.message,
-                        &squad_cli::explain::retry_command(&args)
-                    ))
+                    human_literal(&match &error.public_cause {
+                        Some(cause) => squad_cli::failure::render_public(error.code, cause),
+                        None => squad_cli::failure::render_with_session(
+                            error.code,
+                            &error.message,
+                            error.session_reference.as_deref()
+                        ),
+                    })
                 );
             }
             ExitCode::from(squad_cli::explain::exit_code(error.code))
@@ -105,19 +156,38 @@ fn emit(json: bool, quiet: bool, command: &str, text: &str) -> Result<(), CliFai
         .record(serde_json::json!({"type":"command.result", "command":command, "text":text}))
         .map_err(|_| CliFailure::from("Cannot write output"))?;
     } else if !quiet {
-        print!("{}", human_text(text));
+        print!(
+            "{}",
+            human_text(&if matches!(command, "completions" | "man") {
+                // Generated static reference text contains no user diagnostics.
+                text.to_owned()
+            } else {
+                squad_protocol::public_failure::redact_text(text)
+            })
+        );
     }
     Ok(())
 }
 
-fn runtime_error(error: std::io::Error) -> CliFailure {
-    CliFailure {
-        code: if error.kind() == std::io::ErrorKind::InvalidInput {
-            ErrorCode::CONFIG_INVALID
-        } else {
-            ErrorCode::INTERNAL_ERROR
-        },
-        message: format!("Cannot start async runtime: {error}"),
+fn emit_record(value: serde_json::Value) -> Result<(), CliFailure> {
+    squad_cli::output::Output {
+        quiet: false,
+        json: true,
+        stdout: &mut std::io::stdout(),
+        stderr: &mut std::io::stderr(),
+    }
+    .record(value)
+    .map_err(|_| CliFailure::from("Cannot write output"))
+}
+
+fn runtime_error(error: squad_cli::async_runtime::BuildError) -> CliFailure {
+    match error {
+        squad_cli::async_runtime::BuildError::InvalidWorkers(value) => {
+            CliFailure::public(ErrorCode::CONFIG_INVALID, PublicCause::runtime(value))
+        }
+        squad_cli::async_runtime::BuildError::Builder(_) => {
+            CliFailure::from("Cannot start async runtime")
+        }
     }
 }
 
@@ -131,10 +201,10 @@ fn run(mut cli: Cli) -> Result<u8, CliFailure> {
         return Ok(0);
     }
     if cli.json && matches!(cli.command, None | Some(Command::Setup | Command::Mcp(_))) {
-        return Err(CliFailure {
-            code: ErrorCode::INVALID_COMMAND,
-            message: "--json is for headless commands; MCP uses its own JSON-RPC protocol".into(),
-        });
+        return Err(CliFailure::public(
+            ErrorCode::INVALID_COMMAND,
+            PublicCause::fixed(PublicPhrase::HeadlessJson),
+        ));
     }
     if matches!(cli.command, Some(Command::Man)) {
         use clap::CommandFactory;
@@ -175,10 +245,14 @@ fn run(mut cli: Cli) -> Result<u8, CliFailure> {
             }
             return Ok(0);
         }
-        return Err(CliFailure {
-            code: ErrorCode::INVALID_COMMAND,
-            message,
-        });
+        return Err(CliFailure::public(
+            ErrorCode::INVALID_COMMAND,
+            PublicCause::fixed(if plain {
+                PublicPhrase::Plain
+            } else {
+                PublicPhrase::Fullscreen
+            }),
+        ));
     }
     if matches!(cli.command, Some(Command::Modes)) {
         let modes = squad_protocol::parser::export_scopes()
@@ -193,6 +267,14 @@ fn run(mut cli: Cli) -> Result<u8, CliFailure> {
         )?;
         return Ok(0);
     }
+    if let Some(Command::Ping { yes }) = &cli.command {
+        cli.command = Some(Command::Send(cli::Send {
+            message: "/ping".into(),
+            yes: *yes,
+            json: cli.json,
+            ..Default::default()
+        }));
+    }
     let mut plan = None;
     if matches!(cli.command, Some(Command::Run { .. })) {
         let Some(Command::Run {
@@ -201,19 +283,31 @@ fn run(mut cli: Cli) -> Result<u8, CliFailure> {
         else {
             unreachable!()
         };
-        args.goal =
-            squad_cli::material::read(&args.goal, args.file.as_deref()).map_err(|message| {
-                CliFailure {
-                    code: ErrorCode::INVALID_COMMAND,
-                    message,
-                }
-            })?;
+        if !args.goal.is_empty() || args.file.is_some() {
+            args.goal =
+                squad_cli::material::read(&args.goal, args.file.as_deref()).map_err(|message| {
+                    CliFailure {
+                        session_reference: None,
+                        public_cause: None,
+                        code: ErrorCode::INVALID_COMMAND,
+                        message,
+                    }
+                })?;
+        }
+        if args.start_over && (args.goal.trim().is_empty() || cli.resume.is_some()) {
+            return Err(CliFailure::public(
+                ErrorCode::INVALID_COMMAND,
+                PublicCause::fixed(PublicPhrase::StartOver),
+            ));
+        }
         if args
             .output
             .as_ref()
             .is_some_and(|p| !p.to_string_lossy().ends_with("-prd.md"))
         {
             return Err(CliFailure {
+                session_reference: None,
+                public_cause: None,
                 code: ErrorCode::INVALID_COMMAND,
                 message: "Plan output must end in -prd.md".into(),
             });
@@ -223,10 +317,15 @@ fn run(mut cli: Cli) -> Result<u8, CliFailure> {
             ..Default::default()
         }));
         plan = Some(args);
-    } else if let Some(Command::Send(args)) = &mut cli.command {
+    } else if let Some(Command::Send(args)) = &mut cli.command
+        && args.confirm_question.is_none()
+        && args.cancel_question.is_none()
+    {
         args.message =
             squad_cli::material::read(&args.message, args.file.as_deref()).map_err(|message| {
                 CliFailure {
+                    session_reference: None,
+                    public_cause: None,
                     code: ErrorCode::INVALID_COMMAND,
                     message,
                 }
@@ -250,11 +349,8 @@ fn run(mut cli: Cli) -> Result<u8, CliFailure> {
                 }
             }
             cli::ThemeCommand::New { name, from } => {
-                let path =
-                    squad_cli::themes::create(name, from, &dir).map_err(|error| CliFailure {
-                        code: error.code(),
-                        message: error.message(),
-                    })?;
+                let path = squad_cli::themes::create(name, from, &dir)
+                    .map_err(|error| CliFailure::public(error.code(), error.public_cause()))?;
                 emit(
                     cli.json,
                     cli.quiet,
@@ -307,10 +403,7 @@ fn run(mut cli: Cli) -> Result<u8, CliFailure> {
     // Catalog discovery needs neither credentials nor a room/session allocation.
     if let Some(Command::Catalog { refresh, command }) = &cli.command {
         if !effective.errors.is_empty() {
-            return Err(CliFailure::config(squad_cli::onboarding::config_errors(
-                &effective.errors,
-                &options,
-            )));
+            return Err(CliFailure::configuration(&effective.errors, &effective));
         }
         if let Some(squad_cli::args::CatalogCommand::Prove {
             free,
@@ -321,7 +414,17 @@ fn run(mut cli: Cli) -> Result<u8, CliFailure> {
         {
             let config = effective
                 .validate(&options)
-                .map_err(|_| "Proof needs a valid key and configuration. Run squad doctor.")?;
+                .map_err(|errors| match errors.first() {
+                    Some(error) => CliFailure::public(
+                        ErrorCode::CONFIG_INVALID,
+                        PublicCause::configuration(
+                            squad_cli::configuration_failure::ConfigurationFailure::from_error(
+                                error, &effective,
+                            ),
+                        ),
+                    ),
+                    None => CliFailure::config("Configuration validation failed".into()),
+                })?;
             if !cli.quiet && !cli.json {
                 eprintln!(
                     "Contest proof: four checks per model; paid calls require --max-usd.\n> Wait for the model check results (default, automatic)\n  Ctrl+C  Cancel and exit; completed requests remain accounted."
@@ -329,14 +432,26 @@ fn run(mut cli: Cli) -> Result<u8, CliFailure> {
             }
             let output = squad_cli::async_runtime::build()
                 .map_err(runtime_error)?
-                .block_on(squad_cli::catalog::prove_with_progress(
+                .block_on(squad_cli::catalog::prove_typed(
                     &config,
                     *free,
                     *cheap,
                     model_ids,
                     *max_usd,
                     !cli.quiet && !cli.json,
-                ))?;
+                ))
+                .map_err(|error| match error {
+                    squad_cli::catalog::ProofFailure::Cancelled => CliFailure::public(
+                        ErrorCode::WORK_CANCELLED,
+                        PublicCause::fixed(PublicPhrase::ProofCancelled),
+                    ),
+                    squad_cli::catalog::ProofFailure::Retired(cause) => {
+                        CliFailure::public(ErrorCode::UNAVAILABLE, cause)
+                    }
+                    squad_cli::catalog::ProofFailure::Other(diagnostic) => {
+                        CliFailure::from(diagnostic)
+                    }
+                })?;
             let human = output
                 .split("\nRFC 7396 JSON merge patch for catalog.json:")
                 .next()
@@ -467,18 +582,16 @@ fn run(mut cli: Cli) -> Result<u8, CliFailure> {
         && !matches!(cli.command, Some(Command::Export(_) | Command::Mcp(_)))
         && let Err(errors) = &config
     {
-        return Err(CliFailure::config(squad_cli::onboarding::config_errors(
-            errors, &options,
-        )));
+        return Err(CliFailure::configuration(errors, &effective));
     }
     if cli.command.is_none()
         && cli.resume.is_none()
         && !(std::io::stdin().is_terminal() && std::io::stdout().is_terminal())
     {
-        return Err(CliFailure {
-            code: ErrorCode::INVALID_COMMAND,
-            message: squad_cli::onboarding::TERMINAL_HELP.into(),
-        });
+        return Err(CliFailure::public(
+            ErrorCode::INVALID_COMMAND,
+            PublicCause::fixed(PublicPhrase::Fullscreen),
+        ));
     }
     let root = effective.data_dir(&options);
     let log_dir = root.as_ref().ok().cloned();
@@ -494,7 +607,7 @@ fn run(mut cli: Cli) -> Result<u8, CliFailure> {
         && !writing_data
         && let Some(notice) = &writer_notice
     {
-        eprintln!("{}", human_text(notice));
+        eprintln!("{}", human_text(&squad_cli::failure::notice(notice)));
     }
 
     if let Some(Command::Sessions { json, command }) = &cli.command {
@@ -506,22 +619,25 @@ fn run(mut cli: Cli) -> Result<u8, CliFailure> {
                 squad_cli::sessions::rename(&root, id, name).map(|()| format!("Renamed session {id} to {}.", name.trim()))
             }
             Some(SessionCommand::Delete { id, yes, with_files }) => {
-                let session = squad_cli::sessions::select_named(&root, id).map_err(|e| CliFailure { code: e.code, message: e.message })?;
+                let session = squad_cli::sessions::select_named(&root, id).map_err(CliFailure::session)?;
                 if !yes {
                     if *json || !std::io::stdin().is_terminal() || !std::io::stderr().is_terminal() {
-                        return Err(CliFailure { code: ErrorCode::INVALID_COMMAND, message: "Deletion needs confirmation. Use --yes (required with --json or without a terminal), or omit --json and confirm in a terminal.".into() });
+                        return Err(CliFailure::public(ErrorCode::INVALID_COMMAND, PublicCause::fixed(PublicPhrase::DeleteConfirmation)));
                     }
-                    let rows = squad_cli::sessions::list(&root).map_err(|e| CliFailure { code: e.code, message: e.message })?;
+                    let rows = squad_cli::sessions::list(&root).map_err(CliFailure::session)?;
                     let name = rows.iter().find(|r| r.id == session.id).map(|r| r.name.as_str()).unwrap_or(id);
                     eprintln!("{}", human_text(&format!("Delete session {name} ({})? {}\n{}\nType delete to confirm; Enter keeps it:", session.id, if *with_files { "Also remove session directory files." } else { "Keep saved files." }, squad_cli::sessions::files_location(&root, &session.id))));
                     let mut answer = String::new();
                     std::io::stdin().read_line(&mut answer).map_err(|e| e.to_string())?;
                     if answer.trim() != "delete" { return Ok(0); }
                 }
-                squad_cli::sessions::delete(&root, id, *with_files)
+                Ok(squad_cli::sessions::delete_presented(&root, id, *with_files).map_err(|failure|match failure {
+                    squad_cli::sessions::SessionFailure::Public {error,cause} => CliFailure {code:error.code,message:error.message,session_reference:None,public_cause:Some(cause)},
+                    squad_cli::sessions::SessionFailure::Private(error) => CliFailure::session(error),
+                })?)
             }
             _ => Ok(String::new()),
-        }.map_err(|e| CliFailure { code: e.code, message: e.message })?;
+        }.map_err(CliFailure::session)?;
         if !outcome.is_empty() {
             // Lifecycle commands also write data. The advisory read above has
             // already displayed any downgrade notice; retain the highest writer.
@@ -530,10 +646,7 @@ fn run(mut cli: Cli) -> Result<u8, CliFailure> {
                     .map_err(|_| "Could not record data directory writer version.")?;
             }
             if *json {
-                println!(
-                    "{}",
-                    serde_json::json!({"schemaVersion":1,"type":"session.updated","message":outcome})
-                );
+                emit_record(serde_json::json!({"type":"session.updated","message":outcome}))?;
             } else {
                 emit(false, cli.quiet, "session.updated", &outcome)?;
             }
@@ -546,16 +659,9 @@ fn run(mut cli: Cli) -> Result<u8, CliFailure> {
         } else {
             squad_cli::sessions::list(&root)
         };
-        let sessions = listed.map_err(|error| CliFailure {
-            code: error.code,
-            message: error.message,
-        })?;
+        let sessions = listed.map_err(CliFailure::session)?;
         if *json {
-            let text = serde_json::to_string(
-                &serde_json::json!({"schemaVersion":1,"type":"sessions","sessions":sessions}),
-            )
-            .map_err(|_| "Could not format the session list.")?;
-            println!("{text}");
+            emit_record(serde_json::json!({"type":"sessions","sessions":sessions}))?;
         } else {
             emit(
                 false,
@@ -584,10 +690,14 @@ fn run(mut cli: Cli) -> Result<u8, CliFailure> {
             cli.resume.is_none() && cli.command.is_none(),
         )
         .map_err(|error| CliFailure {
+            session_reference: None,
+            public_cause: None,
             code: error.code,
             message: error.message,
         })?;
         squad_core::room::check_data_dir(root).map_err(|error| CliFailure {
+            session_reference: None,
+            public_cause: None,
             code: error.code,
             message: error.message,
         })?;
@@ -597,7 +707,9 @@ fn run(mut cli: Cli) -> Result<u8, CliFailure> {
         None
     } else {
         let root = root.map_err(|error| error.to_string())?;
-        let selected = if matches!(cli.command, Some(Command::Send(_) | Command::Mcp(_))) {
+        let selected = if plan.as_ref().is_some_and(|p| p.start_over) {
+            squad_cli::sessions::select(&root, None, true)
+        } else if matches!(cli.command, Some(Command::Send(_) | Command::Mcp(_))) {
             squad_cli::sessions::select_or_create(&root, cli.resume.as_deref())
         } else {
             squad_cli::sessions::select(&root, cli.resume.as_deref(), cli.command.is_none())
@@ -617,16 +729,15 @@ fn run(mut cli: Cli) -> Result<u8, CliFailure> {
                 None
             }
             Err(error) => {
-                return Err(CliFailure {
-                    code: error.code,
-                    message: error.message,
-                });
+                return Err(CliFailure::session(error));
             }
         }
     };
     if !diagnostic && let Some(session) = &session {
         squad_store::session_lifecycle::ensure_resumable(&session.data_dir).map_err(|error| {
             CliFailure {
+                session_reference: None,
+                public_cause: None,
                 code: error.domain_code().unwrap_or(ErrorCode::NOT_READY),
                 message: error.to_string(),
             }
@@ -650,7 +761,7 @@ fn run(mut cli: Cli) -> Result<u8, CliFailure> {
         && let Some(root) = &log_dir
     {
         writer_notice = squad_cli::writer_version::observe(root, env!("CARGO_PKG_VERSION"), true)
-            .map_err(|_| CliFailure {
+            .map_err(|_| CliFailure { session_reference: None, public_cause: None,
                 code: ErrorCode::DATA_DIR_NOT_WRITABLE,
                 message: "Could not save data directory writer version. Retry or use --data-dir /path/to/separate-folder.".into(),
             })?;
@@ -658,13 +769,13 @@ fn run(mut cli: Cli) -> Result<u8, CliFailure> {
             && !cli.json
             && let Some(notice) = &writer_notice
         {
-            eprintln!("{}", human_text(notice));
+            eprintln!("{}", human_text(&squad_cli::failure::notice(notice)));
         }
     }
     if let Some(session) = &session {
         for notice in &session.notices {
             if !cli.quiet && !cli.json {
-                eprintln!("{}", human_text(notice));
+                eprintln!("{}", human_text(&squad_cli::failure::notice(notice)));
             }
         }
         options.data_dir = Some(session.data_dir.clone());
@@ -677,6 +788,8 @@ fn run(mut cli: Cli) -> Result<u8, CliFailure> {
                 || matches!(cli.command, Some(Command::Send(_) | Command::Mcp(_)))
             {
                 squad_cli::sessions::restore_config(config).map_err(|error| CliFailure {
+                    session_reference: None,
+                    public_cause: None,
                     code: error.code,
                     message: error.message,
                 })?;
@@ -720,7 +833,7 @@ fn run(mut cli: Cli) -> Result<u8, CliFailure> {
         && !cli.quiet
         && !cli.json
     {
-        eprintln!("{}", human_text(notice));
+        eprintln!("{}", human_text(&squad_cli::failure::notice(notice)));
     }
     if let Some(notice) = writer_notice {
         upgrade_notice = Some(match upgrade_notice {
@@ -735,6 +848,8 @@ fn run(mut cli: Cli) -> Result<u8, CliFailure> {
         let mut bytes = Vec::new();
         squad_cli::export::run_with_prompt(&data_dir, export, &mut bytes, !cli.json && !cli.quiet)
             .map_err(|error| CliFailure {
+                session_reference: None,
+                public_cause: None,
                 code: error.code,
                 message: error.message,
             })?;
@@ -767,9 +882,7 @@ fn run(mut cli: Cli) -> Result<u8, CliFailure> {
                 .cloned()
                 .collect();
             if !errors.is_empty() {
-                return Err(CliFailure::config(squad_cli::onboarding::config_errors(
-                    &errors, &options,
-                )));
+                return Err(CliFailure::configuration(&errors, &effective));
             }
         }
         let data_dir = effective
@@ -815,10 +928,7 @@ fn run(mut cli: Cli) -> Result<u8, CliFailure> {
         if let Some(root) = &log_dir {
             use std::os::unix::fs::PermissionsExt;
             if std::fs::metadata(root).is_ok_and(|m| m.permissions().mode() & 0o077 != 0) {
-                report.text.push_str(&format!(
-                    "Root data directory: WARN - group/world access enabled; run: chmod 700 '{}'\n",
-                    root.display()
-                ));
+                report.text.push_str("Root data directory: WARN - group/world access enabled; restrict the selected root directory to mode 0700 before storing private work.\n");
             }
         }
         if let Ok(root) = effective.data_dir(&options) {
@@ -891,6 +1001,11 @@ fn run(mut cli: Cli) -> Result<u8, CliFailure> {
         if let Some(path) = &cli.bus_log {
             squad_cli::buslog::BusLog::open(path, cli.bus_log_bodies, Vec::new())?;
         }
+        if cli.json
+            && let Err(errors) = &config
+        {
+            return Err(CliFailure::configuration(errors, &effective));
+        }
         return Ok(report.code);
     }
     if let Some(Command::Mcp(args)) = cli.command {
@@ -910,13 +1025,13 @@ fn run(mut cli: Cli) -> Result<u8, CliFailure> {
             runtime.shutdown_timeout(std::time::Duration::from_secs(1));
         }
         return result.map(|()| 0).map_err(|message| CliFailure {
+            session_reference: None,
+            public_cause: None,
             code: ErrorCode::UNAVAILABLE,
             message,
         });
     }
-    let mut config = config.map_err(|errors| {
-        CliFailure::config(squad_cli::onboarding::config_errors(&errors, &options))
-    })?;
+    let mut config = config.map_err(|errors| CliFailure::configuration(&errors, &effective))?;
     config.guided_menus = if cli.expert {
         Some(false)
     } else if cli.guided {
@@ -925,6 +1040,8 @@ fn run(mut cli: Cli) -> Result<u8, CliFailure> {
         None
     };
     squad_core::room::check_data_dir(&config.data_dir).map_err(|error| CliFailure {
+        session_reference: None,
+        public_cause: None,
         code: error.code,
         message: error.message,
     })?;
@@ -948,10 +1065,10 @@ fn run(mut cli: Cli) -> Result<u8, CliFailure> {
     tracing::info!("CLI initialized");
     if cli.command.is_none() && !(std::io::stdin().is_terminal() && std::io::stdout().is_terminal())
     {
-        return Err(CliFailure {
-            code: ErrorCode::INVALID_COMMAND,
-            message: squad_cli::onboarding::TERMINAL_HELP.into(),
-        });
+        return Err(CliFailure::public(
+            ErrorCode::INVALID_COMMAND,
+            PublicCause::fixed(PublicPhrase::Fullscreen),
+        ));
     }
     let mut startup = if cli.command.is_none() {
         Some(
@@ -1013,11 +1130,11 @@ fn run(mut cli: Cli) -> Result<u8, CliFailure> {
                         code
                     }),
                 Some(Command::Send(args)) => {
-                    if !cli.quiet && !args.json && std::io::stderr().is_terminal() {
+                    let json = plan.as_ref().map_or(args.json, |p| p.json);
+                    if !cli.quiet && !json && std::io::stderr().is_terminal() {
                         eprintln!("Resolving {} models...", config.agents.len() + 1);
                     }
                     let mut stdout = std::io::stdout();
-                    let json = plan.as_ref().map_or(args.json, |p| p.json);
                     let mut human_stdout = squad_tui::accessibility::TextOutput { inner: std::io::stdout(), ascii: presentation.ascii };
                     let mut human_stderr = squad_tui::accessibility::TextOutput { inner: std::io::stderr(), ascii: presentation.ascii };
                     let mut sink_out = std::io::sink();
@@ -1034,40 +1151,50 @@ fn run(mut cli: Cli) -> Result<u8, CliFailure> {
                         stderr: &mut human_stderr,
                     };
                     if let Some(plan) = &plan {
-                        use squad_cli::lifecycle::Runtime as _;
+                        if cli.force_ping {return Err(CliFailure::public(ErrorCode::INVALID_COMMAND,PublicCause::fixed(PublicPhrase::PlanPing)));}
                         let interrupt = tokio::signal::ctrl_c();
                         tokio::pin!(interrupt);
                         let room = tokio::select! {
                             biased;
-                            signal = &mut interrupt => return signal.map(|()| 130).map_err(|_| CliFailure { code: ErrorCode::NOT_READY, message: "Cannot install interrupt handler".into() }),
-                            room = runtime.open(config, squad_cli::room_api::OpenPolicy::send(false)) => room.map_err(|e| CliFailure { code: e.code, message: e.message })?,
+                            signal = &mut interrupt => return signal.map(|()| 130).map_err(|_| CliFailure { session_reference: None, public_cause: None, code: ErrorCode::NOT_READY, message: "Cannot install interrupt handler".into() }),
+                            room = squad_cli::deferred::DeferredRoom::open(config,true) => room.map_err(|e| CliFailure { session_reference: None, public_cause: None, code: e.code, message: e.message })?,
                         };
-                        return squad_cli::plan::run_until_in_session(&room, plan, &mut output, interrupt, session.as_ref().map(|s| s.id.as_str()))
+                        return squad_cli::plan::run_until(&room, plan, &mut output, interrupt)
                             .await
-                            .map_err(|e| CliFailure {
+                            .map_err(|e| CliFailure { session_reference: None, public_cause: None,
                                 code: e.code,
                                 message: e.message,
                             });
                     }
-                    squad_cli::lifecycle::send(&runtime, config, &args, &mut output, || {
-                        if args.json || !std::io::stdin().is_terminal() {
-                            return None;
-                        }
-                        use std::io::Write;
-                        eprint!("Confirm plan? [y/N] ");
-                        let _ = std::io::stderr().flush();
-                        let mut answer = String::new();
-                        std::io::stdin().read_line(&mut answer).ok()?;
-                        Some(matches!(
-                            answer.trim().to_ascii_lowercase().as_str(),
-                            "y" | "yes"
-                        ))
-                    })
+                    let existing_review = args.confirm_question.is_some() || args.cancel_question.is_some();
+                    let ping = args.message.trim() == "/ping";
+                    if ping && args.no_wait {
+                        return Err(CliFailure::public(ErrorCode::INVALID_COMMAND, PublicCause::fixed(PublicPhrase::PingNoWait)));
+                    }
+                    use squad_protocol::parser::lexer::{TokenKind, tokenize};
+                    let contest = args.quote.is_empty() && !args.message.trim_start().starts_with('/')
+                        && tokenize(&args.message).is_ok_and(|tokens| tokens.iter().any(|token|
+                            matches!(&token.kind, TokenKind::Command(verb) if matches!(
+                                verb.as_str(), "tournament" | "forge" | "negative_nancy" | "blow_it_up"))));
+                    let exact_review = existing_review || ping || ((contest || args.yes || args.yes_paid) && !args.no_wait && !cli.force_ping);
+                    if args.max_usd.is_some() || exact_review {
+                        if cli.force_ping {return Err(CliFailure::public(ErrorCode::INVALID_COMMAND,PublicCause::fixed(PublicPhrase::BudgetPing)));}
+                        let interrupt=tokio::signal::ctrl_c();tokio::pin!(interrupt);
+                        let mut room=tokio::select!{biased;signal=&mut interrupt=>return signal.map(|()|130).map_err(|_|CliFailure { session_reference: None, public_cause: None, code:ErrorCode::NOT_READY,message:"Cannot install interrupt handler".into()}),room=squad_cli::deferred::DeferredRoom::open_for_send(config,args.max_usd.is_some())=>room.map_err(|e|CliFailure { session_reference: None, public_cause: None, code:e.code,message:e.message})?};
+                        room.replay_env_file = options.env_file.as_ref().map(|path| std::path::absolute(path).unwrap_or_else(|_| path.clone()));
+                        room.replay_no_catalog_update = cli.no_catalog_update;
+                        room.replay_skip_ping = cli.skip_ping;
+                        room.replay_raw_stdio = true;
+                        return squad_cli::send::run_until(&room,&args,&mut output,||None,interrupt).await.map_err(|e|CliFailure { session_reference: None, public_cause: None, code:e.code,message:e.message});
+                    }
+                    // The send executor reads approval asynchronously so SIGINT
+                    // can cancel an unpaid preflight while stdin stays open.
+                    squad_cli::lifecycle::send(&runtime, config, &args, &mut output, || None)
                     .await
                 }
                 _ => unreachable!(),
             };
-            result.map_err(|e| CliFailure {
+            result.map_err(|e| CliFailure { session_reference: None, public_cause: None,
                 code: e.code,
                 message: e.message,
             })
@@ -1078,7 +1205,7 @@ fn run(mut cli: Cli) -> Result<u8, CliFailure> {
         allocation.preserve();
     }
     if interactive && matches!(&result, Ok(0)) {
-        let id = exit_session.expect("interactive session");
+        let id = exit_session.clone().expect("interactive session");
         let short = log_dir
             .as_deref()
             .and_then(|root| squad_cli::sessions::list(root).ok())
@@ -1089,5 +1216,23 @@ fn run(mut cli: Cli) -> Result<u8, CliFailure> {
             .unwrap_or(id);
         eprintln!("{}", human_text(&squad_cli::sessions::exit_hint(&short)));
     }
-    result
+    result.map_err(|mut error| {
+        error.session_reference = exit_session;
+        error
+    })
+}
+
+#[cfg(test)]
+mod runtime_source_tests {
+    #[test]
+    fn builder_invalid_input_does_not_certify_its_display() {
+        let error = super::runtime_error(squad_cli::async_runtime::BuildError::Builder(
+            std::io::Error::new(
+                std::io::ErrorKind::InvalidInput,
+                "BUILDER_PRIVATE_CAUSE_CANARY_791",
+            ),
+        ));
+        assert!(error.public_cause.is_none());
+        assert!(!error.message.contains("BUILDER_PRIVATE_CAUSE_CANARY_791"));
+    }
 }

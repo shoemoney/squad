@@ -825,7 +825,11 @@ fn recovery_menu(recovery: &RecoveryDecision) -> crate::widgets::menu::Menu<usiz
             };
             OptionRow {
                 key: o.key.chars().next().unwrap_or('q'),
-                label,
+                label: if o.action == RecoveryAction::Cancel {
+                    format!("Recommended: {label}")
+                } else {
+                    label
+                },
                 compact_label: None,
                 description: recovery.details["stageQuoteApprovals"]
                     .get(&o.key)
@@ -891,7 +895,11 @@ pub fn render(app: &App, frame: &mut Frame<'_>) {
                     "{} {}. {}",
                     if o.selected { ">" } else { " " },
                     o.key,
-                    o.label
+                    if o.action == squad_protocol::RecoveryAction::Cancel {
+                        format!("Recommended: {}", o.label)
+                    } else {
+                        o.label.clone()
+                    }
                 ))
             })
             .collect::<Vec<_>>(),
@@ -1019,6 +1027,13 @@ pub fn render(app: &App, frame: &mut Frame<'_>) {
 #[cfg(test)]
 mod presentation_tests {
     use super::*;
+    #[test]
+    fn shared_recovery_labels_cancel_instead_of_paid_submission() {
+        let recovery = serde_json::from_value(serde_json::json!({"options":[{"key":"s","label":"Submit request","selected":true,"action":"submit"},{"key":"q","label":"Keep draft","selected":false,"action":"cancel"}],"details":{}})).unwrap();
+        let menu = recovery_menu(&recovery);
+        assert!(!menu.options[0].label.contains("Recommended"));
+        assert!(menu.options[1].label.starts_with("Recommended:"));
+    }
     #[test]
     fn refusal_actions_expand_without_changing_the_recovery_inventory() {
         let mut app =
