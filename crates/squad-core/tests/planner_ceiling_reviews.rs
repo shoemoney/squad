@@ -9,7 +9,7 @@ const PLANNERS: [(ContestKind, &str); 11] = [
         ContestKind::Probe,
         "@all $probe Requests stall after deploy; inspect logs and metrics.",
     ),
-    (ContestKind::Grill, "@all Review this rollout plan."),
+    (ContestKind::Grill, "@member0 @member1 @member2 $grill"),
     (
         ContestKind::Survey,
         "@all $survey Which checks improve reliability?",
@@ -48,30 +48,38 @@ const PLANNERS: [(ContestKind, &str); 11] = [
     ),
 ];
 
-fn start(f: &Fixture, kind: ContestKind, text: &str) -> Request {
+fn start(f: &Fixture, text: &str) -> Request {
     let mut request = f.request(text);
-    if kind == ContestKind::Grill {
-        let Request::UserMessage { input, .. } = request else {
-            panic!("expected an ordinary input for the explicit Grill plan");
-        };
-        return Request::GrillPlanPreview {
-            input,
-            plan: "Roll out to five percent, check error rates, then expand.".into(),
-            participants: f
-                .config
-                .agents
-                .iter()
-                .take(3)
-                .map(|agent| agent.nick.clone())
-                .collect(),
-            rounds: 1,
-            focus: "Safe rollback".into(),
-        };
-    }
     if let Request::UserMessage { preconfirmed, .. } = &mut request {
         *preconfirmed = true;
     }
     request
+}
+
+async fn submit(
+    f: &Fixture,
+    room: &squad_core::room::RoomHandle,
+    kind: ContestKind,
+    text: &str,
+) -> RequestResult {
+    if kind == ContestKind::Grill {
+        let seed = room
+            .submit(f.request("@member0 Draft a rollout plan"))
+            .await;
+        assert!(matches!(seed, RequestResult::Accepted { .. }), "{seed:?}");
+        f.finals(1).await;
+        room.submit(start(f, text)).await
+    } else {
+        room.submit_commit_only(start(f, text)).await
+    }
+}
+
+fn mode(kind: ContestKind) -> OpenMode {
+    if kind == ContestKind::Grill {
+        OpenMode::Interactive
+    } else {
+        OpenMode::OneShot
+    }
 }
 
 fn review(outcome: &RequestResult) -> Option<&ContestPreflight> {
@@ -91,8 +99,8 @@ async fn case_planners_review_the_worst_case_when_the_forecast_fits() {
         let mut f = Fixture::with_roster(4).await;
         f.config.budget.daily_max_usd = 100.0;
         f.config.budget.debate_confirm_usd = 0.0;
-        let room = f.open(OpenMode::OneShot).await;
-        let quote = room.submit_commit_only(start(&f, kind, text)).await;
+        let room = f.open(mode(kind)).await;
+        let quote = submit(&f, &room, kind, text).await;
         let Some(plan) = review(&quote) else {
             failures.push(format!("{kind:?}: could not get baseline review {quote:?}"));
             room.shutdown().await.unwrap();
@@ -111,19 +119,27 @@ async fn case_planners_review_the_worst_case_when_the_forecast_fits() {
         let mut f = Fixture::with_roster(4).await;
         f.config.budget.daily_max_usd = 100.0;
         f.config.budget.debate_confirm_usd = threshold;
-        let room = f.open(OpenMode::OneShot).await;
-        let quote = room.submit_commit_only(start(&f, kind, text)).await;
+        let room = f.open(mode(kind)).await;
+        let quote = submit(&f, &room, kind, text).await;
         if let Some(plan) = review(&quote) {
             assert_eq!(plan.kind, kind);
             assert!(plan.estimate.estimated_usd < threshold);
             assert!(plan.estimate.reserved_usd > threshold);
-            assert_eq!(f.scalar("SELECT COUNT(*) FROM work"), 0, "{kind:?}");
             assert_eq!(
-                f.scalar("SELECT COUNT(*) FROM admission_starts"),
+                f.scalar("SELECT COUNT(*) FROM work WHERE contest_id IS NOT NULL"),
                 0,
                 "{kind:?}"
             );
-            assert!(f.fake.captured_bodies().await.is_empty(), "{kind:?}");
+            assert_eq!(
+                f.scalar("SELECT COUNT(*) FROM admission_starts WHERE generation_work_id IN (SELECT work_id FROM work WHERE contest_id IS NOT NULL)"),
+                0,
+                "{kind:?}"
+            );
+            assert_eq!(
+                f.fake.captured_bodies().await.len(),
+                usize::from(kind == ContestKind::Grill),
+                "{kind:?}"
+            );
         } else {
             failures.push(format!("{kind:?}: estimate {estimate}, threshold {threshold}, ceiling {ceiling}, outcome {quote:?}"));
         }
