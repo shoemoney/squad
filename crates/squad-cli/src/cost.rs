@@ -287,7 +287,7 @@ fn approval_refusal(
     Ok(Admission::Stopped(crate::explain::exit_code(code)))
 }
 
-fn replay_ceiling(micros: u64) -> Option<String> {
+pub(crate) fn replay_ceiling(micros: u64) -> Option<String> {
     use squad_core::admission::ceiling_from_usd;
     let decimal = format!("{}.{:06}", micros / 1_000_000, micros % 1_000_000);
     let value: f64 = decimal.parse().ok()?;

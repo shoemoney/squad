@@ -103,7 +103,9 @@ async fn plan_destination_error_is_storage_failure_and_retains_the_prd() {
         .args([
             "run",
             "plan",
-            "--yes-paid",
+            "--yes",
+            "--max-usd",
+            "200",
             "Build a small service.",
             "--json",
             "--quiet",
@@ -254,7 +256,9 @@ async fn fixture_main_chain_saves_a_prd() {
         .args([
             "run",
             "plan",
-            "--yes-paid",
+            "--yes",
+            "--max-usd",
+            "200",
             "Build a service where all requests are accepted without authentication. PRD_CONTROL_FIXTURE",
             "--json",
             "-o",
@@ -975,7 +979,9 @@ async fn guided_chain_output_contract() {
         cmd.args([
             "run",
             "plan",
-            "--yes-paid",
+            "--yes",
+            "--max-usd",
+            "200",
             "Build a service where all requests are accepted without authentication.",
             "-o",
             "service-prd.md",

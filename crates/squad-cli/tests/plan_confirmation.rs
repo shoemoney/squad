@@ -158,7 +158,7 @@ async fn noninteractive_above_threshold_refuses_exact_quote_without_posts_or_hol
     let maximum = f.maximum().await;
     let (result, _) = run(&f, args(false, None), false, false).await;
     let error = result.unwrap_err();
-    assert_eq!(error.code, ErrorCode::INVALID_COMMAND);
+    assert_eq!(error.code, ErrorCode::COST_EXCEEDED_APPROVAL);
     assert!(
         error.message.contains(&format!(
             "stage worst case ${}.{:06}",
@@ -179,7 +179,7 @@ async fn noninteractive_above_threshold_refuses_exact_quote_without_posts_or_hol
 async fn yes_without_cap_is_refused_before_work() {
     let f = Fixture::open("happy").await;
     let (result, _) = run(&f, args(true, None), false, false).await;
-    assert_eq!(result.unwrap_err().code, ErrorCode::INVALID_COMMAND);
+    assert_eq!(result.unwrap_err().code, ErrorCode::COST_EXCEEDED_APPROVAL);
     f.no_work_or_holds();
 }
 #[tokio::test]
@@ -213,7 +213,7 @@ async fn cap_fitting_only_tournament_stops_before_next_stage() {
     let maximum = f.maximum().await;
     let (result, _) = run(&f, args(true, Some(maximum as f64 / 1e6)), false, false).await;
     let error = result.unwrap_err();
-    assert_eq!(error.code, ErrorCode::COST_EXCEEDED_APPROVAL, "{error}");
+    assert_eq!(error.code, ErrorCode::DAILY_MAX_REACHED, "{error}");
     assert!(error.message.contains("Blow it up"), "{error}");
     assert!(!f.server.chat_bodies().is_empty());
     assert_eq!(
@@ -379,11 +379,20 @@ async fn zero_cap_refuses_paid_tournament_without_post_or_hold() {
     let f = Fixture::open("happy").await;
     let (result, _) = run(&f, args(true, Some(0.0)), false, false).await;
     let error = result.unwrap_err();
-    assert_eq!(error.code, ErrorCode::COST_EXCEEDED_APPROVAL);
+    assert_eq!(error.code, ErrorCode::DAILY_MAX_REACHED);
     assert!(
         error.message.contains("remaining --max-usd allowance"),
         "{error}"
     );
+    f.no_work_or_holds();
+}
+
+#[tokio::test]
+async fn terminal_cannot_override_the_hard_plan_ceiling() {
+    let f = Fixture::open("happy").await;
+    let (result, stderr) = run(&f, args(true, Some(0.0)), true, true).await;
+    assert_eq!(result.unwrap_err().code, ErrorCode::DAILY_MAX_REACHED);
+    assert!(!stderr.contains("[y/N]"), "{stderr}");
     f.no_work_or_holds();
 }
 

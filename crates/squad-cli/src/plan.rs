@@ -130,12 +130,9 @@ pub async fn run_until_with_confirmation(
     mut confirm: impl FnMut() -> Option<bool>,
     interrupt: impl std::future::Future<Output = std::io::Result<()>>,
 ) -> Result<u8, PlanFailure> {
-    if (args.yes || args.yes_paid) && args.max_usd.is_none() {
-        let _ = RoomApi::shutdown(&room.room).await;
-        return Err(failure(ErrorCode::INVALID_COMMAND, "--yes requires --max-usd.").into());
-    }
     let mut consent = PlanConsent {
         args,
+        max_usd: args.max_usd,
         interactive,
         confirm: &mut confirm,
     };
@@ -391,6 +388,7 @@ async fn remaining_question_budget(
 
 struct PlanConsent<'a> {
     args: &'a Plan,
+    max_usd: Option<f64>,
     interactive: bool,
     confirm: &'a mut dyn FnMut() -> Option<bool>,
 }
@@ -401,20 +399,12 @@ fn review_stage(
     stage: &str,
     threshold: f64,
     remaining: Option<u64>,
-    usd: f64,
+    maximum: u64,
 ) -> Result<(), RoomError> {
-    let maximum = squad_core::admission::upper_bound_from_usd(usd).map_err(|_| cost::unknown())?;
     let threshold =
         squad_core::admission::ceiling_from_usd(threshold).map_err(|_| cost::unknown())?;
     let exact = format!("${}.{:06}", maximum / 1_000_000, maximum % 1_000_000);
-    if remaining.is_some_and(|remaining| maximum > remaining) {
-        return Err(failure(
-            ErrorCode::COST_EXCEEDED_APPROVAL,
-            &format!(
-                "Stage worst case {exact} exceeds the remaining --max-usd allowance. No work started. Review the saved plan with squad --resume, or stop."
-            ),
-        ));
-    }
+    check_allowance(maximum, remaining)?;
     if maximum == 0 {
         return Ok(());
     }
@@ -432,11 +422,31 @@ fn review_stage(
     }
     if maximum > threshold && !((consent.args.yes || consent.args.yes_paid) && remaining.is_some())
     {
-        let replay = replay_command(consent.args, maximum);
+        let replay_cap = consent
+            .max_usd
+            .map(|cap| cap.to_string())
+            .or_else(|| cost::replay_ceiling(maximum));
+        let replay = replay_cap.map_or_else(
+            || "Choose a cap that covers the shown maximum and run squad run plan --yes --max-usd <cap>.".to_owned(),
+            |cap| replay_command(consent.args, &cap),
+        );
         return Err(failure(
-            ErrorCode::INVALID_COMMAND,
+            ErrorCode::COST_EXCEEDED_APPROVAL,
             &format!(
                 "Confirmation required: stage worst case {exact}. No work started. [1] Review and replay with a bounded cap: {replay}; [2] Run in a terminal to confirm [y/N]; [3] Stop (default)."
+            ),
+        ));
+    }
+    Ok(())
+}
+
+fn check_allowance(maximum: u64, remaining: Option<u64>) -> Result<(), RoomError> {
+    if remaining.is_some_and(|remaining| maximum > remaining) {
+        let exact = format!("${}.{:06}", maximum / 1_000_000, maximum % 1_000_000);
+        return Err(failure(
+            ErrorCode::DAILY_MAX_REACHED,
+            &format!(
+                "Stage worst case {exact} exceeds the remaining --max-usd allowance. No work started. Review the saved plan with squad --resume, or stop."
             ),
         ));
     }
@@ -446,7 +456,7 @@ fn review_stage(
 fn shell_word(value: &str) -> String {
     format!("'{}'", value.replace('\'', "'\"'\"'"))
 }
-fn replay_command(args: &Plan, cap: u64) -> String {
+fn replay_command(args: &Plan, cap: &str) -> String {
     let invocation: Vec<String> = std::env::args().skip(1).collect();
     let mut globals = Vec::new();
     if let Some(run) = invocation
@@ -505,10 +515,8 @@ fn replay_command(args: &Plan, cap: u64) -> String {
         format!("squad {globals}")
     };
     let mut command = format!(
-        "{prefix} run plan {} --yes --max-usd {}.{:06}",
-        shell_word(&args.goal),
-        cap / 1_000_000,
-        cap % 1_000_000
+        "{prefix} run plan {} --yes --max-usd {cap}",
+        shell_word(&args.goal)
     );
     if let Some(path) = &args.output {
         command.push_str(&format!(
@@ -553,7 +561,7 @@ async fn review_question(
             "PRD",
             room.threshold,
             remaining,
-            review.quote.upper_bound_micros as f64 / 1_000_000.0,
+            review.quote.upper_bound_micros,
         )
         .map_err(|error| stage_failure("PRD", error))?;
         Ok(())
@@ -604,7 +612,7 @@ async fn review_question(
     Ok(Some(crate::explain::exit_code(code)))
 }
 
-async fn quote_patch(room: &DeferredRoom, source: &SavedFollowup) -> Result<f64, RoomError> {
+async fn quote_followup(room: &DeferredRoom, source: &SavedFollowup) -> Result<f64, RoomError> {
     match room
         .room
         .submit(Request::FollowupQuote {
@@ -677,6 +685,7 @@ async fn execute(
         (Some(saved), Some(requested)) => Some(saved.min(requested)),
         (saved, requested) => saved.or(requested),
     };
+    consent.max_usd = job.max_usd;
     save(&path, &job)?;
     let mut question_approval = (args.yes || args.yes_paid) && job.max_usd.is_some();
     let mut stage = 0;
@@ -715,7 +724,12 @@ async fn execute(
                 stage += 1;
                 continue;
             }
-            if RoomHandle::progress(&state, id) == Progress::Succeeded {
+            // The cursor is saved before submission. After an interrupt it
+            // can name a stage with no events, which generic progress treats
+            // as idle/succeeded.
+            if RoomHandle::progress(&state, id) == Progress::Succeeded
+                && !crate::causal::related(&state.events, id).is_empty()
+            {
                 stage += 1;
                 continue;
             }
@@ -766,10 +780,29 @@ async fn execute(
             _ => None,
         };
         let patch_bound = if let Some(source) = patch_source {
-            Some(quote_patch(room, source).await?)
+            Some(quote_followup(room, source).await?)
         } else {
             None
         };
+
+        // Inspect a new contest without committing its room record. The
+        // committed preflight is still checked before any dispatch can start.
+        if !has_events
+            && matches!(stage, 1 | 3)
+            && remaining.is_some()
+            && let Request::FollowupStart { source, .. } = &request
+        {
+            let usd = quote_followup(room, source)
+                .await
+                .map_err(|error| stage_failure(STAGE_TITLES[stage], error))?;
+            let maximum =
+                squad_core::admission::upper_bound_from_usd(usd).map_err(|_| cost::unknown())?;
+            if let Err(error) = check_allowance(maximum, remaining) {
+                let shown = maximum as f64 / 1_000_000.0;
+                cost::show(output, STAGE_TITLES[stage], shown, shown, job.max_usd)?;
+                return Err(stage_failure(STAGE_TITLES[stage], error));
+            }
+        }
 
         let result = if !has_events && stage != 2 {
             Some(room.room.submit(request.clone()).await)
@@ -833,8 +866,10 @@ async fn execute(
             )
             .map_err(io_error)?;
         }
-        let limit = job.max_usd;
-        cost::show(output, STAGE_TITLES[stage], usd, usd, limit)?;
+        let maximum =
+            squad_core::admission::upper_bound_from_usd(usd).map_err(|_| cost::unknown())?;
+        let shown = maximum as f64 / 1_000_000.0;
+        cost::show(output, STAGE_TITLES[stage], shown, shown, job.max_usd)?;
         output.stdout.flush().map_err(io_error)?;
         let decision = review_stage(
             consent,
@@ -842,7 +877,7 @@ async fn execute(
             STAGE_TITLES[stage],
             room.threshold,
             remaining,
-            usd,
+            maximum,
         );
         if decision.is_err() {
             if job.steps[index].authorized.is_none() {
@@ -864,7 +899,7 @@ async fn execute(
                 .map(|()| 0);
         }
         if let Some(source) = patch_source
-            && quote_patch(room, source).await? != usd
+            && quote_followup(room, source).await? != usd
         {
             return Err(stage_failure(
                 STAGE_TITLES[stage],

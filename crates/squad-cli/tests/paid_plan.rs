@@ -190,7 +190,7 @@ async fn paid_plan_without_terminal_requires_explicit_consent_and_forms_no_work(
         .unwrap();
     assert_eq!(
         result.status.code(),
-        Some(2),
+        Some(8),
         "stdout: {}\nstderr: {}",
         String::from_utf8_lossy(&result.stdout),
         String::from_utf8_lossy(&result.stderr)
@@ -297,6 +297,7 @@ async fn completed_plan_resumes_without_repeating_any_provider_request() {
             "run",
             "plan",
             "Design a durable queue",
+            "--yes",
             "--max-usd",
             "50000",
             "--json",
@@ -350,6 +351,7 @@ async fn interrupted_plan_resumes_next_stage_and_retains_ceiling() {
             "run",
             "plan",
             "Design a durable queue",
+            "--yes",
             "--max-usd",
             "50000",
             "--json",
@@ -418,7 +420,7 @@ async fn interrupted_plan_resumes_next_stage_and_retains_ceiling() {
     let result = command(root.path(), &server)
         .env("OPENROUTER_BASE_URL", &proxy.base)
         .env("SQUAD_DAILY_MAX_USD", "50000")
-        .args(["run", "plan", "--json"])
+        .args(["run", "plan", "--yes", "--json"])
         .output()
         .await
         .unwrap();
@@ -438,7 +440,13 @@ async fn interrupted_plan_resumes_next_stage_and_retains_ceiling() {
         before_calls,
         "completed tournament was dispatched again"
     );
-    assert!(String::from_utf8_lossy(&result.stdout).contains("resuming"));
+    let records = serde_json::Deserializer::from_slice(&result.stdout)
+        .into_iter::<serde_json::Value>()
+        .collect::<Result<Vec<_>, _>>()
+        .unwrap();
+    assert!(records.iter().any(|record| record["type"] == "plan.stage"
+        && record["stage"] == "attack"
+        && record["resuming"] == true));
 }
 
 #[tokio::test]
@@ -473,17 +481,15 @@ async fn all_free_chain_with_zero_ceiling_needs_no_paid_approval() {
 }
 
 #[cfg(unix)]
-#[tokio::test]
-async fn terminal_reviews_each_paid_stage_before_dispatch() {
-    let root = tempfile::tempdir().unwrap();
-    let server = offline::OfflineServer::start_sized("happy", 0, 0, 6)
-        .await
-        .unwrap();
-    let proxy = full_catalog(&server, false).await;
-    let configured = command(root.path(), &server);
+async fn pause_before_attack(
+    root: &std::path::Path,
+    server: &offline::OfflineServer,
+    proxy: &CatalogProxy,
+) -> f64 {
+    let configured = command(root, server);
     let mut cmd = tokio::process::Command::new("python3");
     cmd.env_clear()
-        .current_dir(root.path())
+        .current_dir(root)
         .stdin(Stdio::null())
         .kill_on_drop(true);
     for (key, value) in configured.as_std().get_envs() {
@@ -522,7 +528,7 @@ finally:
 "#;
     let result = cmd
         .args(["-c", script, env!("CARGO_BIN_EXE_squad")])
-        .arg(root.path().join("data"))
+        .arg(root.join("data"))
         .output()
         .await
         .unwrap();
@@ -531,6 +537,28 @@ finally:
         "{}",
         String::from_utf8_lossy(&result.stderr)
     );
+    let transcript: serde_json::Value = serde_json::from_slice(&result.stdout).unwrap();
+    let review = transcript["second"].as_str().unwrap();
+    review
+        .split_once("Stage worst case: $")
+        .unwrap()
+        .1
+        .split_ascii_whitespace()
+        .next()
+        .unwrap()
+        .parse()
+        .unwrap()
+}
+
+#[cfg(unix)]
+#[tokio::test]
+async fn terminal_reviews_each_paid_stage_before_dispatch() {
+    let root = tempfile::tempdir().unwrap();
+    let server = offline::OfflineServer::start_sized("happy", 0, 0, 6)
+        .await
+        .unwrap();
+    let proxy = full_catalog(&server, false).await;
+    pause_before_attack(root.path(), &server, &proxy).await;
     assert!(!server.chat_bodies().is_empty());
     assert!(
         server
@@ -544,74 +572,46 @@ finally:
 #[cfg(unix)]
 #[tokio::test]
 async fn a_resumed_chain_does_not_replenish_an_admitted_stage_allowance() {
-    use std::time::Duration;
     let root = tempfile::tempdir().unwrap();
     let server = offline::OfflineServer::start_sized("happy", 0, 0, 6)
         .await
         .unwrap();
     let proxy = full_catalog(&server, false).await;
-    let mut cmd = command(root.path(), &server);
-    cmd.env("OPENROUTER_BASE_URL", &proxy.base)
-        .env("SQUAD_DAILY_MAX_USD", "50000")
-        .args([
-            "run",
-            "plan",
-            "Design a durable queue",
-            "--max-usd",
-            "50000",
-            "--json",
-        ])
-        .stdout(Stdio::null())
-        .stderr(Stdio::piped());
-    let mut child = cmd.spawn().unwrap();
-    let journal = tokio::time::timeout(Duration::from_secs(90), async {
-        'found: loop {
-            assert!(
-                child.try_wait().unwrap().is_none(),
-                "plan exited before the admitted tournament finished"
-            );
-            if let Ok(entries) = std::fs::read_dir(root.path().join("data/sessions")) {
-                for entry in entries.flatten() {
-                    let path = entry.path().join("cli-plan.json");
-                    if let Ok(bytes) = std::fs::read(&path)
-                        && let Ok(v) = serde_json::from_slice::<serde_json::Value>(&bytes)
-                        && v["steps"]
-                            .as_array()
-                            .is_some_and(|s| s.iter().any(|s| s["stage"] == 1))
-                    {
-                        break 'found path;
-                    }
-                }
-            }
-            tokio::time::sleep(Duration::from_millis(5)).await;
-        }
-    })
-    .await
-    .unwrap();
-    assert!(
-        std::process::Command::new("kill")
-            .args(["-INT", &child.id().unwrap().to_string()])
-            .status()
-            .unwrap()
-            .success()
-    );
-    assert_eq!(
-        child.wait_with_output().await.unwrap().status.code(),
-        Some(130)
-    );
-    let job: serde_json::Value = serde_json::from_slice(&std::fs::read(&journal).unwrap()).unwrap();
+    let attack = pause_before_attack(root.path(), &server, &proxy).await;
+    let (session, job) = std::fs::read_dir(root.path().join("data/sessions"))
+        .unwrap()
+        .map(|entry| entry.unwrap().path())
+        .find_map(|path| {
+            let bytes = std::fs::read(path.join("cli-plan.json")).ok()?;
+            let job: serde_json::Value = serde_json::from_slice(&bytes).unwrap();
+            Some((path, job))
+        })
+        .expect("saved plan after declining the attack");
+    let db = rusqlite::Connection::open(session.join("squad.db")).unwrap();
+    let spent: i64 = db
+        .query_row("SELECT SUM(spent_micros) FROM spend_daily", [], |row| {
+            row.get(0)
+        })
+        .unwrap();
+    assert!((1..1_000_000).contains(&spent), "settled micros: {spent}");
     let first = job["steps"][0]["authorized"].as_f64().unwrap();
-    let future = job["forecast"].as_array().unwrap()[1..]
-        .iter()
-        .map(|n| n.as_f64().unwrap())
-        .sum::<f64>();
-    let revised = future + 1.0;
     assert!(first > 1.0, "positive admitted allowance is required");
+    assert!(attack > 0.0);
+    // Leave enough for Attack plus the fixture's settled receipts, but less
+    // than the Tournament's committed allowance plus the exact Attack quote.
+    let revised = attack + 1.0;
     let before = server.chat_bodies().len();
     let result = command(root.path(), &server)
         .env("OPENROUTER_BASE_URL", &proxy.base)
         .env("SQUAD_DAILY_MAX_USD", "50000")
-        .args(["run", "plan", "--max-usd", &revised.to_string(), "--json"])
+        .args([
+            "run",
+            "plan",
+            "--yes",
+            "--max-usd",
+            &revised.to_string(),
+            "--json",
+        ])
         .output()
         .await
         .unwrap();
