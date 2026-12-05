@@ -144,3 +144,4 @@ Fourth wave: `fix-check-spend-2.md` (second read of spend admission, 6411ce4b2),
 | fix-check-forecast-warning.md | Forecast numeric warning fix (Kimi read): change first | 988f8568d..eb2defb00 |
 | fix-check-core-unit-7.md | squad-core bridge wiring seventh pass | 234870c3d..09690bcb4 |
 | fix-check-core-unit-8.md | squad-core bridge wiring eighth pass | 09690bcb4..d88f37316 |
+| fix-check-core-unit-9.md | core d6424aed7 | Forecast native gate, Crosscheck overbill latch, Ping typed causes still partly open |
