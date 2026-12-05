@@ -179,3 +179,4 @@ Fourth wave: `fix-check-spend-2.md` (second read of spend admission, 6411ce4b2),
 | fix-check-tournament-9.md | tournament e8999f589 (Kimi) | Memory bound fixed but index moved to a temp file: 1 High (disk linear in log size), 2 medium (double read, JSON index) |
 | fix-check-never-guess-13.md | never guess 0a97f1ec8 (Kimi) | 3 low test gaps only; lane accepted, gaps on the 1.0.x list |
 | docs-readme-claims-3.md | README 09c4d9bb9 (Kimi) | Clean: no false claims, links, images, attribution or secrets |
+| billing-rc-repairs-kimi-2.md | billing RC b07a7959b..bad0fc581 (Kimi) | All 7 ordered money-test items closed fully, none vacuous; no weakened assertions; test-only delta |
