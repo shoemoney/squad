@@ -637,7 +637,7 @@
   },
   {
     "key": "mcp/modes/1616f31f132d65a7",
-    "state": "mcp/modes/419",
+    "state": "mcp/modes/422",
     "cause": "Invalid member nickname.",
     "sites": 1
   },
@@ -655,13 +655,13 @@
   },
   {
     "key": "mcp/modes/2d14735f09c48890",
-    "state": "mcp/modes/804",
+    "state": "mcp/modes/827",
     "cause": "Configuration unavailable.",
     "sites": 2
   },
   {
     "key": "mcp/modes/4709dd808a3a9b39",
-    "state": "mcp/modes/793",
+    "state": "mcp/modes/816",
     "cause": "Report directory resolves outside working directory.",
     "sites": 1
   },
@@ -673,25 +673,25 @@
   },
   {
     "key": "mcp/modes/4fd7bab0537a0dbf",
-    "state": "mcp/modes/790",
+    "state": "mcp/modes/813",
     "cause": "Cannot resolve report directory.",
     "sites": 1
   },
   {
     "key": "mcp/modes/5ae37a6fe617dd55",
-    "state": "mcp/modes/813",
+    "state": "mcp/modes/832",
     "cause": "Cannot save report; check directory permissions.",
     "sites": 1
   },
   {
     "key": "mcp/modes/682200d6068f758d",
-    "state": "mcp/modes/839",
+    "state": "mcp/modes/854",
     "cause": "Cannot encode redacted result.",
     "sites": 1
   },
   {
     "key": "mcp/modes/6850c9f970c6f3fb",
-    "state": "mcp/modes/784",
+    "state": "mcp/modes/807",
     "cause": "Cannot create squad-mcp-reports; check directory permissions and retry.",
     "sites": 1
   },
@@ -703,13 +703,13 @@
   },
   {
     "key": "mcp/modes/776f33873e388fcb",
-    "state": "mcp/modes/750",
+    "state": "mcp/modes/773",
     "cause": "Could not export report.",
     "sites": 1
   },
   {
     "key": "mcp/modes/7861fdc9cdb26b3f",
-    "state": "mcp/modes/973",
+    "state": "mcp/modes/988",
     "cause": "Could not export report. Saved Forge report has invalid skipped entries.",
     "sites": 1
   },
@@ -721,43 +721,43 @@
   },
   {
     "key": "mcp/modes/8dc4b5c0f394f0f9",
-    "state": "mcp/modes/465",
+    "state": "mcp/modes/468",
     "cause": "{} eligible selected members; {min} distinct configured members required.",
     "sites": 1
   },
   {
     "key": "mcp/modes/a22fc065a894fce2",
-    "state": "mcp/modes/659",
+    "state": "mcp/modes/682",
     "cause": "Cancelled; unstarted reservations released. Already started provider calls may remain billable.",
     "sites": 1
   },
   {
     "key": "mcp/modes/a3b574ff85eaa9be",
-    "state": "mcp/modes/391",
+    "state": "mcp/modes/394",
     "cause": "max_usd must be finite and at least 0 USD.",
     "sites": 1
   },
   {
     "key": "mcp/modes/aacd96afd4bbb0ca",
-    "state": "mcp/modes/642",
+    "state": "mcp/modes/665",
     "cause": "Could not read tournament history.",
     "sites": 1
   },
   {
     "key": "mcp/modes/b35d3d936b8a07f7",
-    "state": "mcp/modes/616",
+    "state": "mcp/modes/636",
     "cause": "Cancelled before admission; 0 calls started.",
     "sites": 3
   },
   {
     "key": "mcp/modes/bb3accf58105098f",
-    "state": "mcp/modes/587",
+    "state": "mcp/modes/605",
     "cause": "Expected a preview before dispatch (0 USD authorized).",
     "sites": 1
   },
   {
     "key": "mcp/modes/c17e9d64f869e292",
-    "state": "mcp/modes/374",
+    "state": "mcp/modes/377",
     "cause": "Working directory is unavailable.",
     "sites": 1
   },
@@ -769,19 +769,25 @@
   },
   {
     "key": "mcp/modes/cb51b53d9d69a395",
-    "state": "mcp/modes/434",
+    "state": "mcp/modes/437",
     "cause": "max_usd is absent (0 USD authorized); {} selected members have paid, unknown or unavailable pricing.",
     "sites": 1
   },
   {
+    "key": "mcp/modes/ce8926574675e85a",
+    "state": "mcp/modes/557",
+    "cause": "Worst-case cost {bound:.6} USD exceeds the {threshold:.6} USD confirmation threshold. 0 provider calls started.",
+    "sites": 1
+  },
+  {
     "key": "mcp/modes/d393dca69ef03524",
-    "state": "mcp/modes/400",
+    "state": "mcp/modes/403",
     "cause": "Nancy accepts 1 to 5 rounds; Grill accepts 1 to 10 (default 3); other modes determine their own steps.",
     "sites": 1
   },
   {
     "key": "mcp/modes/d743f86618acb04d",
-    "state": "mcp/modes/518",
+    "state": "mcp/modes/521",
     "cause": "Material exceeds the room input limit.",
     "sites": 1
   },
@@ -793,19 +799,19 @@
   },
   {
     "key": "mcp/modes/ea98368d108b670c",
-    "state": "mcp/modes/485",
+    "state": "mcp/modes/488",
     "cause": "max_usd is absent (0 USD authorized), but this mode's judge/fallback judge is paid or has unknown pricing.",
     "sites": 1
   },
   {
     "key": "mcp/modes/f581d53b82696611",
-    "state": "mcp/modes/1008",
+    "state": "mcp/modes/1023",
     "cause": "Could not export report. Saved contest warnings must be an array.",
     "sites": 1
   },
   {
     "key": "mcp/modes/f86c77aef74855cb",
-    "state": "mcp/modes/621",
+    "state": "mcp/modes/644",
     "cause": "Bounded cost {bound:.6} USD exceeds authorized max_usd {:.6} USD, or call was cancelled. 0 provider calls started.",
     "sites": 1
   },
@@ -4357,19 +4363,19 @@
   },
   {
     "key": "terminal/tournament_recovery/dynamic reason (inspect assignment)",
-    "state": "terminal/tournament_recovery/521/dynamic reason (inspect assignment)",
+    "state": "terminal/tournament_recovery/527/dynamic reason (inspect assignment)",
     "cause": "",
     "sites": 1
   },
   {
     "key": "terminal/tournament_recovery/judge_failed",
-    "state": "terminal/tournament_recovery/895/judge_failed",
+    "state": "terminal/tournament_recovery/912/judge_failed",
     "cause": "",
     "sites": 1
   },
   {
     "key": "terminal/tournaments/dynamic reason (inspect assignment)",
-    "state": "terminal/tournaments/931/dynamic reason (inspect assignment)",
+    "state": "terminal/tournaments/949/dynamic reason (inspect assignment)",
     "cause": "",
     "sites": 2
   },
