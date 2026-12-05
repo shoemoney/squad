@@ -291,25 +291,78 @@ async fn unknown_tournament_requires_a_fresh_explicit_second_purchase() {
     assert!(posted > 0, "a judging request must reach the gateway");
     let count = server.chat_bodies().len();
     assert!(count > 0, "the original field must have run");
-    for flags in [vec![], vec!["--yes"], vec!["--max-usd", "50000"]] {
+    for flags in [
+        vec![],
+        vec!["--yes"],
+        vec!["--max-usd", "50000"],
+        vec!["--yes", "--max-usd", "50000"],
+    ] {
         let refused = run(&flags).output().await.unwrap();
         let text = String::from_utf8_lossy(&refused.stdout);
         assert_eq!(refused.status.code(), Some(8), "{text}");
         assert!(
-            text.contains("outcome unknown") && text.contains("Possible charge up to $"),
+            text.contains("outcome unknown")
+                && text.contains("Possible charge up to $")
+                && text.contains("--yes --max-usd 50000.000000 --retry-unknown"),
             "{text}"
         );
         assert_eq!(server.chat_bodies().len(), count);
         assert_eq!(proxy.proxy_rejected_posts.load(Ordering::SeqCst), posted);
     }
-    let too_small = run(&["--yes", "--max-usd", "0"]).output().await.unwrap();
+    let session = saved_plan_path(root.path());
+    let cursor = std::fs::read(&session).unwrap();
+    let db = rusqlite::Connection::open(session.with_file_name("squad.db")).unwrap();
+    let purchased_tournaments = || {
+        db.query_row(
+            "SELECT COUNT(DISTINCT w.contest_id) FROM work w JOIN contests c USING(contest_id)
+             WHERE c.kind='tournament' AND w.attempt>0",
+            [],
+            |row| row.get::<_, i64>(0),
+        )
+        .unwrap()
+    };
+    assert_eq!(purchased_tournaments(), 1);
+    let work: String = db
+        .query_row(
+            "SELECT work_id FROM work WHERE status='completed' LIMIT 1",
+            [],
+            |row| row.get(0),
+        )
+        .unwrap();
+    db.execute(
+        "UPDATE work SET status='queued',runnable=0 WHERE work_id=?1",
+        [&work],
+    )
+    .unwrap();
+    let busy = run(&["--yes", "--max-usd", "50000", "--retry-unknown"])
+        .output()
+        .await
+        .unwrap();
+    assert_eq!(busy.status.code(), Some(8), "{busy:?}");
+    assert_eq!(
+        std::fs::read(&session).unwrap(),
+        cursor,
+        "queued work must fence replacement"
+    );
+    assert_eq!(server.chat_bodies().len(), count);
+    assert_eq!(proxy.proxy_rejected_posts.load(Ordering::SeqCst), posted);
+    db.execute(
+        "UPDATE work SET status='completed' WHERE work_id=?1",
+        [&work],
+    )
+    .unwrap();
+
+    let too_small = run(&["--yes", "--max-usd", "0", "--retry-unknown"])
+        .output()
+        .await
+        .unwrap();
     assert_eq!(too_small.status.code(), Some(6), "{too_small:?}");
     assert_eq!(server.chat_bodies().len(), count);
     assert_eq!(proxy.proxy_rejected_posts.load(Ordering::SeqCst), posted);
     proxy
         .reject_tournament_judging
         .store(false, Ordering::SeqCst);
-    let resumed = run(&["--yes", "--max-usd", "50000"])
+    let resumed = run(&["--yes", "--max-usd", "50000", "--retry-unknown"])
         .output()
         .await
         .unwrap();
@@ -320,8 +373,40 @@ async fn unknown_tournament_requires_a_fresh_explicit_second_purchase() {
         "{text}"
     );
     assert!(text.contains("plan.saved"), "{text}");
+    let stages = text
+        .lines()
+        .filter_map(|line| serde_json::from_str::<serde_json::Value>(line).ok())
+        .collect::<Vec<_>>();
+    assert_eq!(
+        stages
+            .iter()
+            .filter(|record| record["type"] == "plan.second_purchase")
+            .count(),
+        1
+    );
+    assert_eq!(
+        stages
+            .iter()
+            .filter(|record| record["type"] == "plan.stage" && record["stage"] == "tournament")
+            .count(),
+        1
+    );
     assert!(server.chat_bodies().len() > count);
+    assert_eq!(purchased_tournaments(), 2);
     assert_eq!(proxy.proxy_rejected_posts.load(Ordering::SeqCst), posted);
+    let after = server.chat_bodies().len();
+    let finished = run(&["--yes", "--max-usd", "50000"])
+        .output()
+        .await
+        .unwrap();
+    assert!(finished.status.success(), "{finished:?}");
+    let text = String::from_utf8_lossy(&finished.stdout);
+    assert!(
+        text.contains("plan.possible_charge") && text.contains("Possible charge up to $"),
+        "{text}"
+    );
+    assert_eq!(purchased_tournaments(), 2);
+    assert_eq!(server.chat_bodies().len(), after);
 }
 
 #[tokio::test]
@@ -395,6 +480,82 @@ async fn positive_ceiling_admits_native_paid_tournament() {
     assert!(!server.chat_bodies().is_empty());
     assert!(String::from_utf8_lossy(&result.stdout).contains("cost.quote"));
 }
+fn saved_plan_path(root: &std::path::Path) -> std::path::PathBuf {
+    std::fs::read_dir(root.join("data/sessions"))
+        .unwrap()
+        .map(|entry| entry.unwrap().path().join("cli-plan.json"))
+        .find(|path| path.is_file())
+        .expect("saved plan cursor")
+}
+
+#[tokio::test]
+async fn tournament_cap_between_rolling_reserve_and_full_ceiling_leaves_no_approval() {
+    let root = tempfile::tempdir().unwrap();
+    let server = offline::OfflineServer::start_sized("happy", 0, 0, 6)
+        .await
+        .unwrap();
+    let proxy = full_catalog(&server, false).await;
+    let run = |cap: &str| {
+        let mut cmd = command(root.path(), &server);
+        cmd.env("OPENROUTER_BASE_URL", &proxy.base)
+            .env("SQUAD_DAILY_MAX_USD", "50000")
+            .args([
+                "run",
+                "plan",
+                "Design a durable queue",
+                "--json",
+                "--yes",
+                "--max-usd",
+                cap,
+            ]);
+        cmd
+    };
+    let seed = run("0").output().await.unwrap();
+    assert_eq!(seed.status.code(), Some(6), "{seed:?}");
+    let path = saved_plan_path(root.path());
+    let db = rusqlite::Connection::open(path.with_file_name("squad.db")).unwrap();
+    let raw: String = db.query_row(
+        "SELECT payload FROM events WHERE kind='tournament.preflight' ORDER BY seq DESC LIMIT 1",
+        [], |row| row.get(0),
+    ).unwrap();
+    let quote: serde_json::Value = serde_json::from_str(&raw).unwrap();
+    let quote = quote.get("base").unwrap_or(&quote);
+    let reserved = quote["estimate"]["reservedUsd"].as_f64().unwrap();
+    let ceiling = quote["settings"]["worstCaseUsd"].as_f64().unwrap();
+    let cap = (reserved + ceiling) / 2.0;
+    assert!(reserved < cap && cap < ceiling, "{quote}");
+
+    // A cap is retained and can only be lowered on an ordinary resume.
+    // Use the probe solely to measure, then test a fresh job at the midpoint.
+    let tested = tempfile::tempdir().unwrap();
+    let outcome = command(tested.path(), &server)
+        .env("OPENROUTER_BASE_URL", &proxy.base)
+        .env("SQUAD_DAILY_MAX_USD", "50000")
+        .args([
+            "run",
+            "plan",
+            "Design a durable queue",
+            "--json",
+            "--yes",
+            "--max-usd",
+            &cap.to_string(),
+        ])
+        .output()
+        .await
+        .unwrap();
+    assert_eq!(outcome.status.code(), Some(6), "{outcome:?}");
+    let db = rusqlite::Connection::open(saved_plan_path(tested.path()).with_file_name("squad.db"))
+        .unwrap();
+    assert_eq!(
+        db.query_row("SELECT COUNT(*) FROM admission_approvals", [], |r| r
+            .get::<_, i64>(0))
+            .unwrap(),
+        0
+    );
+    assert_eq!(work_count(tested.path()), 0);
+    assert!(server.chat_bodies().is_empty());
+}
+
 #[tokio::test]
 async fn completed_plan_resumes_without_repeating_any_provider_request() {
     let root = tempfile::tempdir().unwrap();
@@ -445,6 +606,148 @@ async fn completed_plan_resumes_without_repeating_any_provider_request() {
         count,
         "completed chain reran a stage"
     );
+    let path = saved_plan_path(root.path());
+    let original = std::fs::read(&path).unwrap();
+    let job: serde_json::Value = serde_json::from_slice(&original).unwrap();
+    let resume = |flags: &[&str]| {
+        let mut cmd = command(root.path(), &server);
+        cmd.env("OPENROUTER_BASE_URL", &proxy.base)
+            .env("SQUAD_DAILY_MAX_USD", "50000")
+            .args(["run", "plan"])
+            .args(flags);
+        cmd
+    };
+
+    // Each resumed stage is independently gated. Retaining a cap in the
+    // journal cannot supply a missing --max-usd flag.
+    for (stage, title) in ["Blow it up", "Patch", "Negative Nancy", "PRD"]
+        .into_iter()
+        .enumerate()
+    {
+        let mut cursor = job.clone();
+        cursor["steps"].as_array_mut().unwrap().truncate(stage + 1);
+        for flags in [
+            ["--json", "--max-usd", "50000"].as_slice(),
+            ["--json", "--yes"].as_slice(),
+        ] {
+            std::fs::write(&path, serde_json::to_vec(&cursor).unwrap()).unwrap();
+            let refused = resume(flags).output().await.unwrap();
+            assert_eq!(refused.status.code(), Some(8), "{title}: {refused:?}");
+            let text = String::from_utf8_lossy(&refused.stdout);
+            assert!(
+                text.contains(&format!("Planning stopped during {title}")),
+                "{text}"
+            );
+            assert_eq!(
+                server.chat_bodies().len(),
+                count,
+                "{title} sent a new request"
+            );
+        }
+    }
+    std::fs::write(&path, &original).unwrap();
+
+    let db = rusqlite::Connection::open(path.with_file_name("squad.db")).unwrap();
+    assert_eq!(
+        db.execute(
+            "INSERT INTO admission_starts(start_id,run_id,job_id,scope,fingerprint,amount_micros,
+                    day,state,prepared_at,sent_at,generation_work_id,generation_attempt)
+         SELECT 'test-unknown','test-run','test-job','test-scope','test-fp',123456,
+                '2026-12-05','unknown','2026-12-05T00:00:00Z','2026-12-05T00:00:00Z',work_id,42
+         FROM work WHERE contest_id IN (SELECT contest_id FROM contests WHERE kind='tournament')
+         LIMIT 1",
+            [],
+        )
+        .unwrap(),
+        1
+    );
+    let resumed = resume(&["--json"]).output().await.unwrap();
+    assert!(resumed.status.success(), "{resumed:?}");
+    let notice = serde_json::Deserializer::from_slice(&resumed.stdout)
+        .into_iter::<serde_json::Value>()
+        .map(Result::unwrap)
+        .find(|record| record["type"] == "plan.possible_charge")
+        .expect("a completed Tournament discloses its unresolved charge");
+    assert_eq!(notice["stage"], "tournament");
+    assert_eq!(notice["possibleChargeUsd"], 0.123456);
+    let human = resume(&[]).output().await.unwrap();
+    assert!(human.status.success(), "{human:?}");
+    assert!(String::from_utf8_lossy(&human.stderr).contains("Possible charge up to $0.123456"));
+    assert_eq!(server.chat_bodies().len(), count);
+
+    // Restore the first four committed stages and put a pending Question
+    // receipt at the PRD cursor, as on a resume at the review boundary.
+    use squad_protocol::{
+        AdmissionPriceClass, AdmissionQuoteView, EventId, QuestionPreflight, QuestionReviewReason,
+    };
+    let run_id = EventId::new();
+    let expires_at = chrono::Utc::now() + chrono::Duration::minutes(5);
+    let review = QuestionPreflight {
+        run_id,
+        receipt_id: "test-prd-review".into(),
+        quote: AdmissionQuoteView {
+            fingerprint: "test-prd-ceiling".into(),
+            upper_bound_micros: 60_000_000_000,
+            price_class: AdmissionPriceClass::Paid,
+        },
+        work_ids: vec![],
+        expires_at,
+        reason: QuestionReviewReason::AboveThreshold,
+    };
+    let mut cursor = job;
+    cursor["steps"][4] = serde_json::json!({"stage":4,"id":run_id,"authorized":null});
+    std::fs::write(&path, serde_json::to_vec(&cursor).unwrap()).unwrap();
+    db.execute(
+        "INSERT INTO admission_runs(run_id,ceiling_micros) VALUES (?1,60000000000)",
+        [run_id.to_string()],
+    )
+    .unwrap();
+    db.execute(
+        "INSERT INTO admission_approvals(approval_id,run_id,job_id,fingerprint,quote_micros,price_class)
+         VALUES ('test-prd-review',?1,?1,'test-prd-ceiling',60000000000,'paid')",
+        [run_id.to_string()],
+    ).unwrap();
+    db.execute(
+        "INSERT INTO room_questions(run_id,request_json,participants_json,estimated_usd,worst_case_usd,status,expires_at)
+         VALUES (?1,?2,'[]',1,60000,'pending_confirmation',?3)",
+        rusqlite::params![run_id.to_string(),serde_json::json!({"budgetRunId":run_id,"review":review}).to_string(),expires_at.to_rfc3339()],
+    ).unwrap();
+    let refused = resume(&["--json", "--yes", "--max-usd", "50000"])
+        .output()
+        .await
+        .unwrap();
+    let text = String::from_utf8_lossy(&refused.stdout);
+    assert_eq!(refused.status.code(), Some(6), "{text}");
+    assert!(
+        text.contains("question.preflight") && text.contains("Planning stopped during PRD"),
+        "{text}"
+    );
+    assert_eq!(server.chat_bodies().len(), count);
+
+    assert_eq!(
+        db.query_row(
+            "SELECT accepted+consumed FROM admission_approvals WHERE approval_id='test-prd-review'",
+            [],
+            |row| row.get::<_, i64>(0),
+        )
+        .unwrap(),
+        0
+    );
+
+    // An unreadable event feed is a storage failure, even with every retry flag.
+    db.execute(
+        "UPDATE events SET sender='invalid actor' WHERE seq=(SELECT MIN(seq) FROM events)",
+        [],
+    )
+    .unwrap();
+    let before = std::fs::read(&path).unwrap();
+    let unreadable = resume(&["--json", "--yes", "--max-usd", "50000", "--retry-unknown"])
+        .output()
+        .await
+        .unwrap();
+    assert_eq!(unreadable.status.code(), Some(4), "{unreadable:?}");
+    assert_eq!(server.chat_bodies().len(), count);
+    assert_eq!(std::fs::read(path).unwrap(), before);
 }
 
 #[cfg(unix)]

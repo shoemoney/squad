@@ -286,6 +286,12 @@ impl Gate {
     }
     pub async fn owned(&self, room: &RoomHandle, id: EventId) -> Result<Vec<WorkId>, CliError> {
         let state = RoomApi::state(room).await;
+        if state.read_failed {
+            return Err(crate::cost::error(
+                ErrorCode::DATA_DIR_NOT_WRITABLE,
+                "Could not read saved work ownership.",
+            ));
+        }
         let mut events = BTreeSet::from([id.to_string()]);
         let mut contests = BTreeSet::new();
         let mut work = BTreeSet::new();
@@ -347,6 +353,49 @@ impl Gate {
                 )
             })
     }
+    pub(crate) fn require_terminal_plan_stage(
+        &self,
+        state: &crate::adapter::State,
+        id: EventId,
+    ) -> Result<(), CliError> {
+        if state.read_failed {
+            return Err(crate::cost::error(
+                ErrorCode::DATA_DIR_NOT_WRITABLE,
+                "Could not read the saved stage. Repair storage before resuming.",
+            ));
+        }
+        let ids = crate::adapter::invocation_events(state, id)
+            .map(|event| event.base.id)
+            .collect::<Vec<_>>();
+        let ids = serde_json::to_string(&ids).map_err(|_| crate::cost::unknown())?;
+        let terminal = self
+            .store()?
+            .call(move |db| {
+                Ok(db.query_row(
+                "SELECT EXISTS(SELECT 1 FROM events WHERE id IN (SELECT value FROM json_each(?1)))
+                     AND NOT EXISTS(SELECT 1 FROM work WHERE status IN ('queued','running'))
+                     AND NOT EXISTS(SELECT 1 FROM contests WHERE active=1)
+                     AND NOT EXISTS(SELECT 1 FROM room_questions
+                                    WHERE status='pending_confirmation')",
+                [ids],
+                |row| row.get::<_, bool>(0),
+            )?)
+            })
+            .map_err(|_| {
+                crate::cost::error(
+                    ErrorCode::DATA_DIR_NOT_WRITABLE,
+                    "Could not verify saved stage termination. Repair storage before resuming.",
+                )
+            })?;
+        if !terminal {
+            return Err(crate::cost::error(
+                ErrorCode::COST_EXCEEDED_APPROVAL,
+                "The prior stage is not confirmed terminal or still has queued or running work. Inspect the saved room (recommended): squad --resume. Stop the active work there before reviewing a replacement. Cancel: keep saved results.",
+            ));
+        }
+        Ok(())
+    }
+
     pub fn unfinished(&self) -> Result<Vec<WorkId>, CliError> {
         self.store()?
             .call(|db| {

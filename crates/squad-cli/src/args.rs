@@ -1112,6 +1112,9 @@ pub struct Plan {
     /// Approve paid stages headlessly with --max-usd (terminals still prompt)
     #[arg(long)]
     pub yes: bool,
+    /// Authorize one second purchase after an unknown outcome, with --yes and --max-usd
+    #[arg(long)]
+    pub retry_unknown: bool,
     /// Start a new chain in a new session, retaining the previous job and its results
     #[arg(long)]
     pub start_over: bool,
