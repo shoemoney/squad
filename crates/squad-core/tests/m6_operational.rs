@@ -91,7 +91,15 @@ async fn gateway_failure_holds_possible_charge_and_fences_resubmission() {
                 work_id: work_id.parse().unwrap(),
             })
             .await;
-        assert!(matches!(retry, RequestResult::Rejected { .. }), "{retry:?}");
+        let RequestResult::PendingConfirmation {
+            preflight: PendingPreflight::Question(review),
+            ..
+        } = retry
+        else {
+            panic!("HTTP {status}: Retry must request fresh approval: {retry:?}");
+        };
+        assert_eq!(review.reason, QuestionReviewReason::Requested);
+        assert!(review.quote.upper_bound_micros > 0);
         room.shutdown().await.unwrap();
         assert_eq!(f.fake.captured_bodies().await.len(), 1, "HTTP {status}");
     }
