@@ -418,6 +418,7 @@ pub fn disposition_lines(text: &str) -> impl Iterator<Item = std::borrow::Cow<'_
         {
             let from = range.start.max(start);
             visible.push_str(&text[cursor..from]);
+            visible.push(' ');
             cursor = range.end.min(offset);
         }
         if cursor == start {
@@ -876,7 +877,7 @@ mod disposition_source_tests {
                         "messageId":EventId::new(), "workId":WorkId::new(), "triggerEventId":question,
                         "attempt":1, "model":"fixture/member", "finishReason":"stop",
                         "inReplyToMessageId":EventId::new(),
-                        "content":"Proposed changes <!--\n[F1] fixed: hidden example\n-->\n\n[F2] fixed: replaced the <br> marker <!-- ignored note -->\n\n<div>\n[F1] fixed: example\n</div>\n"
+                        "content":"Proposed changes <!--\n[F1] fixed: hidden example\n-->\n\n[F<!-- note -->1] fixed: editorial example\n\n[F2] fixed: replaced the <br> marker <!-- ignored note -->\n\n<div>\n[F1] fixed: example\n</div>\n"
                     }
                 })),
             ),

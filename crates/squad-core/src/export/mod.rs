@@ -1465,12 +1465,10 @@ fn render_public(
             }
             EnvelopePayload::WorkState(w) if shareable_room && w.error.is_some() => {
                 let error = w.error.as_ref().expect("checked");
-                let (cause, next_step) =
-                    squad_protocol::errors::public_failure(error.code, error.provider_status);
                 block(
                     &mut out,
                     &format!("Request status · {} · attempt {}", w.target, w.attempt),
-                    &format!("{cause} {next_step}"),
+                    &room_failure_prose(error, e.commit.accepted_at),
                 );
             }
             EnvelopePayload::WorkState(w) if w.contest_id.is_some() && w.error.is_some() => {
@@ -1508,6 +1506,33 @@ fn render_public(
     }
     Ok(out)
 }
+fn room_failure_prose(error: &ErrorPayload, received: DateTime) -> String {
+    let (cause, next_step) =
+        squad_protocol::errors::public_failure(error.code, error.provider_status);
+    if error
+        .recovery
+        .as_ref()
+        .is_some_and(|decision| decision.details["resultUnknown"] == true)
+    {
+        return format!(
+            "{cause} The result is unknown and the provider may still charge for this request. Review provider billing and reconcile any outstanding charge before starting new paid work."
+        );
+    }
+    if free_quota::is_allowance_refusal(error) {
+        let cause = "The account's daily free-request allowance is exhausted.";
+        return match free_quota::provider_reset_at(error, received.timestamp_millis()) {
+            Some(reset) => format!(
+                "{cause} The recorded provider reset is {} UTC. Wait until that time before resuming free work.",
+                reset.format("%Y-%m-%d %H:%M:%S")
+            ),
+            None => format!(
+                "{cause} The provider reset time is unknown. Check the account's free-request allowance before resuming free work."
+            ),
+        };
+    }
+    format!("{cause} {next_step}")
+}
+
 fn contest_kind(p: &EnvelopePayload) -> Option<(ContestId, ContestKind)> {
     Some(match p {
         EnvelopePayload::TournamentSetup(s) => (s.contest_id, ContestKind::Tournament),

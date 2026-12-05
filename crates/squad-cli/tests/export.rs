@@ -126,6 +126,99 @@ fn standalone_files_quote_original_input_and_room_uses_only_public_failure_cause
     }
 }
 
+fn save_room_with_failures(dir: &std::path::Path, failures: &[serde_json::Value]) -> String {
+    let _db = database(
+        dir,
+        failures
+            .iter()
+            .enumerate()
+            .map(|(index, failure)| {
+                event(
+                    index as u32 + 1,
+                    "work.state",
+                    json!({
+                        "workId":ID,"triggerEventId":ID,"target":"alpha","contextId":"member:alpha",
+                        "attempt":index + 1,"status":"failed","error":failure
+                    }),
+                )
+            })
+            .collect(),
+    );
+    let file = dir.join("room.md");
+    squad_cli::export::run(
+        dir,
+        &Export {
+            scope: ExportScope::Room,
+            id: None,
+            output: Some(file.clone()),
+        },
+        &mut Vec::new(),
+    )
+    .unwrap();
+    std::fs::read_to_string(file).unwrap()
+}
+
+#[test]
+fn saved_room_keeps_unknown_paid_outcome_and_sends_reader_to_billing() {
+    let temp = tempfile::tempdir().unwrap();
+    let room = save_room_with_failures(
+        temp.path(),
+        &[json!({
+            "code":"PROVIDER_NETWORK_ERROR","text":"PRIVATE_NETWORK_SENTINEL","retryable":false,
+            "providerMessage":"PRIVATE_PROVIDER_SENTINEL",
+            "recovery":{"options":[],"details":{"resultUnknown":true,"automaticResubmission":false}}
+        })],
+    );
+    let prose = room.split_whitespace().collect::<Vec<_>>().join(" ");
+    for expected in [
+        "The result is unknown",
+        "the provider may still charge",
+        "Review provider billing",
+    ] {
+        assert!(prose.contains(expected), "{room}");
+    }
+    for excluded in [
+        "retry",
+        "private_network_sentinel",
+        "private_provider_sentinel",
+    ] {
+        assert!(!prose.to_lowercase().contains(excluded), "{room}");
+    }
+}
+
+#[test]
+fn saved_room_preserves_daily_allowance_reset_and_distinguishes_ordinary_429() {
+    let temp = tempfile::tempdir().unwrap();
+    let received: DateTime = "2026-11-24T00:00:00Z".parse().unwrap();
+    let reset: DateTime = "2026-11-24T08:30:00Z".parse().unwrap();
+    let room = save_room_with_failures(
+        temp.path(),
+        &[
+            json!({
+                "code":"RATE_LIMITED","text":"PRIVATE_ALLOWANCE_SENTINEL","retryable":false,
+                "providerStatus":429,"providerMessage":json!({"error":{"metadata":{
+                    "limit_source":"openrouter_free_tier_daily","quota_received_ms":received.timestamp_millis(),
+                    "quota_reset_ms":reset.timestamp_millis(),"private":"PRIVATE_RESET_SENTINEL"
+                }}}).to_string()
+            }),
+            json!({"code":"RATE_LIMITED","text":"PRIVATE_ORDINARY_SENTINEL","providerStatus":429,"retryable":false}),
+        ],
+    );
+    let prose = room.split_whitespace().collect::<Vec<_>>().join(" ");
+    for expected in [
+        "daily free-request allowance is exhausted",
+        "The recorded provider reset is 2026-11-24 08:30:00 UTC",
+        "The provider is rate limiting this request; the reset time is unknown.",
+    ] {
+        assert!(prose.contains(expected), "{room}");
+    }
+    assert!(
+        !prose.contains("quota_reset_ms") && !prose.contains("PRIVATE_"),
+        "{room}"
+    );
+    assert_eq!(prose.matches("reset time is unknown").count(), 1, "{room}");
+}
+
 fn debate_state(n: u32, status: &str, round: u32) -> CommittedEnvelope {
     event(
         n,

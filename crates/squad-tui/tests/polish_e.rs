@@ -228,6 +228,28 @@ fn patch_save_preserves_literal_dispositions_and_names_the_risk() {
         "{hidden}"
     );
     assert!(hidden.contains("[F1] fixed: hidden example"));
+    let mut chain = chain;
+    let mut second = chain.findings[0].clone();
+    second.id = "F2".into();
+    second.detail =
+        serde_json::json!({"title":"Late writes","exploit":"An old write can land."}).to_string();
+    chain.findings.push(second);
+    let split = squad_tui::plan_chain::patch_document(
+        "[F<!-- note -->1] fixed: editorial example\n\n[F2] fixed: replaced the <br> marker <!-- hidden rationale -->",
+        Some(&chain),
+    );
+    let (addressed, open) = split.split_once("## Risks still open").unwrap();
+    let (_, addressed) = addressed.split_once("## Risks addressed").unwrap();
+    assert!(
+        open.contains("Stale worker") && !addressed.contains("Stale worker"),
+        "{split}"
+    );
+    assert!(
+        addressed.contains("Late writes") && addressed.contains("replaced the <br> marker"),
+        "{split}"
+    );
+    assert!(!addressed.contains("hidden rationale"), "{split}");
+
     let saved = squad_tui::plan_chain::patch_document(
         "## Queue\nFence every commit.\n\n[F1] fixed: Reject expired <br> lease tokens.",
         Some(&chain),
