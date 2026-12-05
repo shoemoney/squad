@@ -341,7 +341,7 @@ The four new AST variants enter their respective scripts directly. They do not u
 
 Ordinary recipients are configured room members. Recipient arrays preserve first-occurrence order and remove duplicates. `@all` expands to the current configured roster in configuration order, excluding reserved roles.
 
-The roster comes from `SQUAD_MODEL_<NICK>` variables under the configuration contract in **Foundations**. Roster changes take effect on restart.
+`SQUAD_MODEL_<NICK>` variables supply model entries under **Foundations**. Resuming a session restores its saved roster when one is available.
 
 `@all -nick [-nick...]` removes the named members from that expansion. Exclusions form one uninterrupted whitespace-separated group directly after `@all`. Repeated exclusions have the same effect as one exclusion. Every exclusion must name a configured member.
 
@@ -357,7 +357,7 @@ Census, crosscheck, survey, and probe participant lists use the same expansion, 
 
 ### Room variables
 
-`ROUNDS`, `GRILL_ROUNDS`, and `CENSUS_PASSES` are the v1 variables. Bare `$ROUNDS`, `$GRILL_ROUNDS`, and `$CENSUS_PASSES` expand to their effective values for this submission.
+The room variables are `ROUNDS`, `GRILL_ROUNDS`, `CENSUS_PASSES`, `NEGOTIATE_ROUNDS`, `READBACK_ROUNDS`, `DEBUG_ROUNDS`, `TUNE_GENERATIONS`, and `PRD_HUMAN_REVIEW`. A bare reference such as `$ROUNDS` expands to its effective value for this submission.
 
 `SQUAD_ROUNDS` seeds `ROUNDS` when the room has no stored value. Its default is 10, with a minimum of 1 and maximum of 20. A stored room value takes precedence over that seed.
 
@@ -585,8 +585,8 @@ The following table uses distinct configured member counts after deduplication. 
 | `$debate` | Three or more explicit members, with free text | Question-first debate; judging requested by default. |
 | `$debate` | `@all` or `@all -nick...`, with free text and at least two candidates | Question-first debate; judging requested by default. |
 | `$debate` | Question-first selector without free text | `Add a question after $debate.` |
-| `$debate` | `@all` leaves fewer than two candidates | `$debate needs at least two candidates.` |
-| `$debate` | Fewer than two explicit members without `@all` | `$debate requires exactly two distinct debaters.` |
+| `$debate` | `@all` leaves one candidate | `$debate needs at least two candidates. Use /models to add members; a judged debate also needs a separate judge.` |
+| `$debate` | Fewer than two explicit members without `@all` | `$debate requires exactly two distinct debaters. Name exactly two existing members before $debate. Use /models to add a second member only if the room has fewer than two; a judged debate also needs a separate judge.` |
 | `$grill` | Exactly one explicit member, with or without free text, and an eligible prior or selected plan | Direct grill; all other configured members grill. |
 | `$grill` | Exactly one explicit member without an eligible prior or selected plan | `@{nick} has no plan to grill yet. Ask it something first.` |
 | `$grill` | Two or more explicit members, no free text | Direct grill; first member leads, remaining members grill. |
@@ -596,7 +596,7 @@ The following table uses distinct configured member counts after deduplication. 
 | `$grill` | Question-first selector leaves fewer than two candidates | `$grill needs at least two candidates.` |
 | `$grill` | No member selector | `$grill needs a leader or at least two candidates.` |
 | `$tournament` | At least three explicit entrants or an `@all` expansion, with free text | Tournament; judging implied; no pick. |
-| `$tournament` | Fewer than three entrants | `$tournament needs at least three entrants.` |
+| `$tournament` | Fewer than three entrants | `Tournament needs at least 3 entrants; {count} selected. Add @members or choose them in /models; Esc cancels and keeps your draft.` |
 | `$tournament` | At least three entrants without free text | `Add a prompt after $tournament.` |
 
 Question-first extraction removes the command, active candidate selectors and exclusions, and active assignments, then applies the same variable expansion, escape handling, protected-text preservation, whitespace normalization, and trimming as direct extraction. A debate’s active `@judge` tokens remain instruction text once a real question is present.
@@ -635,12 +635,12 @@ This is the complete v1 slash command set. Commands are case-sensitive and consu
 
 | Form | Parser result and behavior |
 |---|---|
-| `/set NAME value` | Accept `NAME=ROUNDS`, `NAME=GRILL_ROUNDS`, or `NAME=CENSUS_PASSES`; emit the equivalent variable update. |
+| `/set NAME value` | Update any variable in the room-variable registry. Use `/set` to list settings and ranges. |
 | `/stop` | Emit a room-wide stop action under the cancellation contracts in **Agents and OpenRouter** and **Contests**. |
 | `/stop @nick` | Emit a stop action for one configured member. |
 | `/judge [debateId]` | Request judging of an eligible stopped or finished debate’s existing transcript under **Contests**. |
 | `/regen [messageId]` | Request reply regeneration under **Message protocol and bus** and **Room API and CLI**. |
-| `/export room\|debate\|grill\|tournament\|census\|crosscheck\|survey\|probe [id]` | Request a markdown export under **Room API and CLI**. The scope is required. |
+| `/export scope [id]` | Request a Markdown export under **Room API and CLI**. Use `/help export` to list scopes. The `room` scope takes no ID. |
 | `/continue ["<plan>"]` | Continue the active census at `WAITING_FOR_PLAN`; absent plan keeps the current plan, while a quoted string supplies replacement text. A single eligible quote attachment may supply the replacement instead. |
 | `/accept <cellId…> -- <reason>` | Explicitly accept the named residual risks on the current `COMPLETE` crosscheck, bound to its plan, grid and state version. |
 | `/clear` | Wipe the persistent room under **Message protocol and bus**. This is not a display-only action. |
@@ -668,7 +668,7 @@ The exact usage strings are:
 
 `/accept` requires one or more unique UUIDv4 `CellId` values, a literal `--` separator, and a non-whitespace reason consuming the remainder unchanged. It targets the latest retained `COMPLETE` crosscheck in the supplied summaries; the front end freezes its contest ID, plan/grid event IDs and expected state version in `Request::CrosscheckAccept`. The router rejects stale or unavailable targets. These controls are parsed in M1, with execution enabled only when the corresponding mode lands in M5.
 
-Argument counts are checked before argument values. For an incorrect `/set` argument count, the usage is `/set ROUNDS <1-20> | /set GRILL_ROUNDS <1-10> | /set CENSUS_PASSES <1-5>`. Optional IDs use the identifier validation defined by their owning contracts. The parser does not resolve optional targets from prose.
+Argument counts are checked before argument values. With no arguments, `/set` lists settings and ranges. An invalid argument count produces `Use /set NAME VALUE; /set lists settings and ranges.` followed on the next line by `Try: /set ROUNDS 10`. Optional IDs use the identifier validation defined by their owning contracts. The parser does not resolve optional targets from prose.
 
 Stopping does not require an active contest. Stop scope, queued-work cancellation, and terminal-transition arbitration follow the owning cancellation contracts. A stopped debate preserves its transcript and skips automatic judging.
 
@@ -703,12 +703,12 @@ Placeholders are substituted without additional quoting. This table owns each ex
 | Unterminated inline code | `INVALID_COMMAND` | `Close the inline code with a backtick.` |
 | Unterminated fence | `INVALID_COMMAND` | `Close the code block with three backticks.` |
 | Invalid active sigil token | `INVALID_COMMAND` | `Invalid token: {token}. Escape the sigil to use it literally.` |
-| Unknown `$verb` | `INVALID_COMMAND` | `Unknown command: ${verb}.` |
+| Unknown `$verb` | `INVALID_COMMAND` | `Unknown mode; did you mean ${best}?`<br>`Try: @all ${best} <prompt>` |
 | Reserved future command | `COMMAND_NOT_IMPLEMENTED` | `Command ${verb} is reserved and unavailable in v1.` |
 | More than one `$verb` | `INVALID_COMMAND` | `Use only one $ command per submission.` |
 | Unknown slash command | `INVALID_COMMAND` | `Unknown slash command: /{name}.` |
 | Wrong slash argument count | `INVALID_COMMAND` | `Usage: {usage}` |
-| Unknown variable, including `/set` | `INVALID_COMMAND` | `Unknown variable: {name}.` |
+| Unknown variable, including `/set` | `INVALID_COMMAND` | `Unknown variable; did you mean {best}? Valid: {names}.`<br>`Try: /set {best} {default}` |
 | Invalid `ROUNDS` value | `INVALID_COMMAND` | `ROUNDS must be an integer from 1 to 20.` |
 | Invalid slash identifier | `INVALID_COMMAND` | `Invalid {argument}: {value}.` |
 | Too many quotes | `INVALID_REFERENCE` | `Attach no more than 12 quoted messages.` |
@@ -722,7 +722,7 @@ Placeholders are substituted without additional quoting. This table owns each ex
 | `@all` mixed with member mentions | `INVALID_COMMAND` | `Use @all by itself or name individual recipients.` |
 | Exclusion names an unconfigured member | `UNKNOWN_RECIPIENT` | `Unknown recipient: @{nick}.` |
 | Exclusions remove every member | `INVALID_COMMAND` | `@all exclusions must leave at least one recipient.` |
-| Direct debate lacks exactly two distinct members | `INVALID_COMMAND` | `$debate requires exactly two distinct debaters.` |
+| Direct debate lacks exactly two distinct members | `INVALID_COMMAND` | `$debate requires exactly two distinct debaters. Name exactly two existing members before $debate. Use /models to add a second member only if the room has fewer than two; a judged debate also needs a separate judge.` |
 | Ordinary message lacks recipients | `RECIPIENT_REQUIRED` | `Add at least one recipient: @nick or @all.` |
 | Ordinary message has no non-whitespace body | `INVALID_COMMAND` | `Enter message text after the recipients.` |
 | Standalone judge request has no question text | `INVALID_COMMAND` | `Enter message text after the recipients.` |
@@ -730,14 +730,14 @@ Placeholders are substituted without additional quoting. This table owns each ex
 | Selected solutions answer different messages | `DEBATE_TOPIC_MISMATCH` | `Debaters' solutions must answer the same user message.` |
 | Another contest is active | `DEBATE_BUSY for a debate request; otherwise CONTEST_BUSY` | `A {kind} is already running. Stop it before starting another.` |
 | Invalid `GRILL_ROUNDS` value | `INVALID_COMMAND` | `GRILL_ROUNDS must be an integer from 1 to 10.` |
-| Tournament has fewer than three entrants | `TOURNAMENT_ENTRANTS_REQUIRED` | `$tournament needs at least three entrants.` |
+| Tournament has fewer than three entrants | `TOURNAMENT_ENTRANTS_REQUIRED` | `Tournament needs at least 3 entrants; {count} selected. Add @members or choose them in /models; Esc cancels and keeps your draft.` |
 | Tournament has no prompt | `INVALID_COMMAND` | `Add a prompt after $tournament.` |
 | Direct grill has no eligible prior or selected leader plan | `GRILL_SOURCE_MISSING` | `@{nick} has no plan to grill yet. Ask it something first.` |
 | Direct grill has no griller | `GRILL_PARTICIPANTS_REQUIRED` | `$grill needs at least one griller.` |
 | Grill has no member selector | `GRILL_PARTICIPANTS_REQUIRED` | `$grill needs a leader or at least two candidates.` |
 | Quoted direct-grill selection lacks exactly one eligible leader reply | `GRILL_SOURCE_MISSING` | `Select exactly one reply from @{nick} as the plan to grill.` |
 | Active `@judge` in a grill | `INVALID_COMMAND` | `@judge cannot be used with $grill.` |
-| Question-first debate has fewer than two candidates | `INVALID_COMMAND` | `$debate needs at least two candidates.` |
+| Question-first debate has fewer than two candidates | `INVALID_COMMAND` | `$debate needs at least two candidates. Use /models to add members; a judged debate also needs a separate judge.` |
 | Question-first grill has fewer than two candidates | `INVALID_COMMAND` | `$grill needs at least two candidates.` |
 | Question-first debate has no question | `INVALID_COMMAND` | `Add a question after $debate.` |
 | Question-first grill has no question | `INVALID_COMMAND` | `Add a question after $grill.` |
@@ -751,7 +751,7 @@ Placeholders are substituted without additional quoting. This table owns each ex
 | Census has fewer than three resolved participants | `CENSUS_PARTICIPANTS_REQUIRED` | `$census needs at least three participants.` |
 | Crosscheck has fewer than three resolved participants | `CROSSCHECK_PARTICIPANTS_REQUIRED` | `$crosscheck needs at least three participants.` |
 | Survey has no member selector | `SURVEY_PARTICIPANTS_REQUIRED` | `Add at least one recipient: @nick or @all.` |
-| Probe has fewer than four selected members | `PROBE_PARTICIPANTS_REQUIRED` | `$probe needs at least four members; an odd selection leaves the last member out.` |
+| Probe has fewer than four selected members | `PROBE_PARTICIPANTS_REQUIRED` | `$probe needs at least four participating members; the judge is separate. Choose at least four models in /models (TUI), then retry the saved brief. An odd selection leaves the last member out.` |
 | Census has no quoted, pasted, or latest-reply plan source | `CENSUS_SOURCE_MISSING` | `Add a plan for $census: quote one plan, paste it, or use @nick for that member's latest reply.` |
 | Crosscheck has no quoted, pasted, or latest-reply plan source | `CROSSCHECK_SOURCE_MISSING` | `Add a plan for $crosscheck: quote one plan, paste it, or use @nick for that member's latest reply.` |
 | Census supplies both quotes and non-whitespace pasted-plan text | `INVALID_COMMAND` | `Supply the $census plan by quote or pasted text, not both.` |
@@ -762,13 +762,13 @@ Placeholders are substituted without additional quoting. This table owns each ex
 | Survey reuse has no eligible parallel-answer set for the selected members | `SURVEY_SOURCE_MISSING` | `No parallel answers are available for $survey. Add a question after $survey.` |
 | Probe has no non-whitespace brief | `PROBE_INPUT_REQUIRED` | `Add an observation, what is ruled out, and what can be inspected after $probe.` |
 | Invalid `/continue` quoted text, empty replacement, or both attachment and text | `INVALID_COMMAND` | `Usage: /continue ["<plan>"]` |
-| `/continue` has no waiting census or no remaining pass | `INVALID_STATE_TRANSITION` | `No census is waiting for a plan.` |
+| `/continue` has no resumable census pass or paused human review | `INVALID_STATE_TRANSITION` | `Nothing is waiting; /continue resumes a paused plan or review.`<br>`Try: @all $census Draft a plan` |
 | `/continue` quote cannot select one eligible plan | `CENSUS_SOURCE_MISSING` | `Select exactly one member reply or grill plan version for /continue.` |
 | `/accept` has missing cells, duplicate cells, no separator, or empty reason | `INVALID_COMMAND` | `Usage: /accept <cellId…> -- <reason>` |
 | `/accept` has no retained COMPLETE crosscheck | `CONTEST_NOT_FOUND` | `No complete crosscheck is available for acceptance.` |
 | `/accept` references stale plan, grid, state or cell | `CROSSCHECK_ACCEPTANCE_STALE` | `Crosscheck acceptance is stale. Refresh the coverage ledger.` |
 
-Invalid `/accept` cell syntax uses `INVALID_COMMAND` with `Invalid cellId: {value}.`; an unknown but well-formed cell uses `CROSSCHECK_ACCEPTANCE_STALE`.
+Invalid `/accept` cell syntax uses `INVALID_COMMAND` with `Invalid cellId; find IDs in /export room.` followed on the next line by `Try: /export room`. An unknown but well-formed cell uses `CROSSCHECK_ACCEPTANCE_STALE` when checked against the retained crosscheck.
 
 For invalid slash identifiers, `{argument}` is exactly `debateId`, `messageId`, `cellId`, or `id`, as applicable.
 
@@ -791,7 +791,7 @@ Assume the default roster, `ROUNDS=10`, `GRILL_ROUNDS=2`, and `CENSUS_PASSES=2` 
 | `@claude Hello` | None | Message to `claude`; body `Hello`. |
 | `@grok @gemini Compare this` | None | Message to both members. |
 | `@all Suggest a use case` | Default roster | Message to all configured members. |
-| `@all -grok -muse Suggest a use case` | Default roster | Explicit recipients `claude`, `fable`, `openai`, `gemini`. |
+| `@all -grok -muse Suggest a use case` | Default roster | Explicit recipients `claude`, `fable`, `openai`, `gemini`, `perplexity`. |
 | `@all -grok -grok Hello` | Default roster | Exclude `grok` once. |
 | `@all -unknown Hello` | None | `Unknown recipient: @unknown.` |
 | `@all -grok Hello` | Roster contains only `grok` | `@all exclusions must leave at least one recipient.` |
@@ -816,11 +816,11 @@ Assume the default roster, `ROUNDS=10`, `GRILL_ROUNDS=2`, and `CENSUS_PASSES=2` 
 | `@grok Hello $ROUNDS=5` | None | Same message and staged update. |
 | `@grok Use $ROUNDS rounds $ROUNDS=5` | None | Body `Use 5 rounds`; staged sticky value 5. |
 | `$ROUNDS=4 $ROUNDS=5` | None | Assignment-only operation setting 5. |
-| `$ROUNDS=0` | None | `ROUNDS must be an integer from 1 to 20.` |
-| `$ROUNDS=3.5` | None | Same integer error. |
-| `$ROUNDS=` | None | Same integer error. |
+| `$ROUNDS=0` | None | `ROUNDS must be an integer from 1 to 20.`<br>`Try: /set ROUNDS 10` |
+| `$ROUNDS=3.5` | None | `ROUNDS must be an integer from 1 to 20.`<br>`Try: /set ROUNDS 10` |
+| `$ROUNDS=` | None | `ROUNDS must be an integer from 1 to 20.`<br>`Try: /set ROUNDS 10` |
 | `@grok Hello $ROUNDS=0` | Current value 3 | Reject; current value remains 3. |
-| `$OTHER=2` | None | `Unknown variable: OTHER.` |
+| `$OTHER=2` | None | `Unknown variable; did you mean ROUNDS? Valid: ROUNDS, GRILL_ROUNDS, CENSUS_PASSES, NEGOTIATE_ROUNDS, READBACK_ROUNDS, DEBUG_ROUNDS, TUNE_GENERATIONS, PRD_HUMAN_REVIEW.`<br>`Try: /set ROUNDS 10` |
 | `@grok Use $OTHER` | None | `Unknown variable: OTHER.` |
 | `@grok $Rounds` | None | `Invalid token: $Rounds. Escape the sigil to use it literally.` |
 | `@grok $vote Yes` | None | `Command $vote is reserved and unavailable in v1.` |
@@ -840,7 +840,7 @@ Assume the default roster, `ROUNDS=10`, `GRILL_ROUNDS=2`, and `CENSUS_PASSES=2` 
 | `@grok @gemini $debate until 7` | Compatible prior solutions | Ten rounds; numeric prose does not assign `ROUNDS`. |
 | `@grok @gemini $debate Compare these` | `replyTo: [g1, g2]`; valid shared-topic replies from the two debaters | Explicit solution selections override recency. |
 | `@grok @gemini $debate Compare these` | Explicit selections answer different messages | `Debaters' solutions must answer the same user message.` |
-| `@grok $debate` | None | `$debate requires exactly two distinct debaters.` |
+| `@grok $debate` | None | `$debate requires exactly two distinct debaters. Name exactly two existing members before $debate. Use /models to add a second member only if the room has fewer than two; a judged debate also needs a separate judge.` |
 | `@grok @gemini @muse $debate` | None | `Add a question after $debate.` |
 | `@all $debate` | None | `Add a question after $debate.` |
 | `@all -muse $debate` | None | `Add a question after $debate.` |
@@ -858,19 +858,19 @@ Assume the default roster, `ROUNDS=10`, `GRILL_ROUNDS=2`, and `CENSUS_PASSES=2` 
 | `/regen m1` | m1 represents a valid message identifier | Regeneration action targeting m1. |
 | `/export room` | None | Markdown room-export action. |
 | `/export debate d1` | d1 represents a valid debate identifier | Markdown debate-export action. |
-| `/export` | None | `Usage: /export room\|debate\|grill\|tournament\|census\|crosscheck\|survey\|probe [id]` |
-| `/unknown` | None | `Unknown slash command: /unknown.` |
+| `/export` | None | `Invalid export scope or arguments; see /help export.`<br>`Try: /export room` |
+| `/unknown` | None | `Unknown command; did you mean /answer? See /help.`<br>`Try: /answer` |
 | `$GRILL_ROUNDS=3` | None | Assignment-only operation setting `GRILL_ROUNDS` to 3. |
 | `/set GRILL_ROUNDS 3` | None | Equivalent variable update. |
-| `$GRILL_ROUNDS=0` | None | `GRILL_ROUNDS must be an integer from 1 to 10.` |
-| `$GRILL_ROUNDS=11` | None | Same integer error. |
+| `$GRILL_ROUNDS=0` | None | `GRILL_ROUNDS must be an integer from 1 to 10.`<br>`Try: /set GRILL_ROUNDS 2` |
+| `$GRILL_ROUNDS=11` | None | `GRILL_ROUNDS must be an integer from 1 to 10.`<br>`Try: /set GRILL_ROUNDS 2` |
 | `$ROUNDS=5 $GRILL_ROUNDS=3` | None | One assignment control operation staging both independent updates. |
 | `$ROUNDS=5 $GRILL_ROUNDS=0` | Stored values 10 and 2 | Reject; both stored values remain unchanged. |
 | `@claude Use $ROUNDS and $GRILL_ROUNDS $GRILL_ROUNDS=3 $ROUNDS=5` | None | Body `Use 5 and 3`; stages both updates. |
-| `@all $tournament Design a useful CLI` | Default roster | Tournament with all six entrants; judging implied; no pick. |
-| `@all -muse $tournament Design a useful CLI` | Default roster | Tournament with the five remaining entrants. |
+| `@all $tournament Design a useful CLI` | Default roster | Tournament with all seven default entrants. Judging is implicit and there is no pick. |
+| `@all -muse $tournament Design a useful CLI` | Default roster | Tournament with the six remaining entrants. |
 | `@grok @gemini @claude $tournament Design a useful CLI @judge` | None | Three entrants; prompt `Design a useful CLI`; judging implied. |
-| `@grok @gemini $tournament Design a useful CLI` | None | `$tournament needs at least three entrants.` |
+| `@grok @gemini $tournament Design a useful CLI` | None | `Tournament needs at least 3 entrants; 2 selected. Add @members or choose them in /models; Esc cancels and keeps your draft.` |
 | `@grok @grok @gemini $tournament Design a useful CLI` | None | Same entrant-count error. |
 | `@all $tournament` | Default roster | `Add a prompt after $tournament.` |
 | `@grok $grill` | `grok` has an eligible prior plan | Direct two-round grill; every other member grills. |
@@ -883,7 +883,7 @@ Assume the default roster, `ROUNDS=10`, `GRILL_ROUNDS=2`, and `CENSUS_PASSES=2` 
 | `@grok $grill $GRILL_ROUNDS=3` | `grok` has an eligible prior plan | Direct three-round grill; staged sticky value 3. |
 | `@grok $grill @judge` | `grok` has an eligible prior plan | `@judge cannot be used with $grill.` |
 | `@all $debate Design a backup plan` | Default roster | Question-first debate; ordinary answers, then a two-member pick; judging requested by default. |
-| `@all -muse $debate Design a backup plan` | Default roster | Same flow with five candidates. |
+| `@all -muse $debate Design a backup plan` | Default roster | Same flow with six candidates. |
 | `@grok @gemini @claude $debate Design a backup plan` | None | Question-first debate with three candidates. |
 | `@grok @gemini $debate Design a backup plan` | None | Direct debate; fresh-topic opening round if required; no pick. |
 | `@all $grill Design a backup plan` | Default roster | Question-first grill; ordinary answers, then a one-member leader pick. |
@@ -915,10 +915,10 @@ Assume the default roster, `ROUNDS=10`, `GRILL_ROUNDS=2`, and `CENSUS_PASSES=2` 
 | `@all $census $CENSUS_PASSES=5` | `quote: [p1]` | Five passes; stages `CENSUS_PASSES=5`. |
 | `$CENSUS_PASSES=1` | None | Assignment-only operation setting the pass count to 1. |
 | `/set CENSUS_PASSES 3` | None | Equivalent variable update. |
-| `$CENSUS_PASSES=0` | None | `CENSUS_PASSES must be an integer from 1 to 5.` |
-| `$CENSUS_PASSES=6` | None | Same integer error. |
-| `$CENSUS_PASSES=2.5` | None | Same integer error. |
-| `$CENSUS_PASSES=` | None | Same integer error. |
+| `$CENSUS_PASSES=0` | None | `CENSUS_PASSES must be an integer from 1 to 5.`<br>`Try: /set CENSUS_PASSES 2` |
+| `$CENSUS_PASSES=6` | None | `CENSUS_PASSES must be an integer from 1 to 5.`<br>`Try: /set CENSUS_PASSES 2` |
+| `$CENSUS_PASSES=2.5` | None | `CENSUS_PASSES must be an integer from 1 to 5.`<br>`Try: /set CENSUS_PASSES 2` |
+| `$CENSUS_PASSES=` | None | `CENSUS_PASSES must be an integer from 1 to 5.`<br>`Try: /set CENSUS_PASSES 2` |
 | `@claude Use $CENSUS_PASSES passes $CENSUS_PASSES=3` | None | Body `Use 3 passes`; stages the sticky value 3. |
 | `$ROUNDS=5 $GRILL_ROUNDS=3 $CENSUS_PASSES=0` | Stored values 10, 2, and 2 | Reject; all stored values remain unchanged. |
 | `@all $crosscheck Keep service available; no extra staff.` | `quote: [p1]` | Crosscheck of p1 with the supplied goal-and-constraints brief. |
@@ -932,10 +932,10 @@ Assume the default roster, `ROUNDS=10`, `GRILL_ROUNDS=2`, and `CENSUS_PASSES=2` 
 | `@all $survey` | Most recent eligible parallel-answer set exists | Survey reusing that set’s selected-member answers and original question. |
 | `@all -muse $survey` | Same condition | Reuse restricted to the five selected members. |
 | `@all $survey` | No eligible parallel-answer set | `No parallel answers are available for $survey. Add a question after $survey.` |
-| `@all $probe Requests stall after deploy; database ruled out; inspect logs and metrics.` | Default roster | Probe with six selected members and the extracted brief. |
-| `@all -muse $probe Requests stall; inspect logs.` | Default roster | Five selected members accepted; the last in resolved roster order sits out before the engine splits roles. |
+| `@all $probe Requests stall after deploy; database ruled out; inspect logs and metrics.` | Default roster | Probe with seven selected members and the extracted brief. The last member in roster order sits out during execution. |
+| `@all -muse $probe Requests stall; inspect logs.` | Default roster | Six selected members are accepted and all six participate. |
 | `@grok @gemini @claude @openai $probe Requests stall; inspect logs.` | None | Four-member probe. |
-| `@grok @grok @gemini @claude $probe Requests stall.` | None | `$probe needs at least four members; an odd selection leaves the last member out.` |
+| `@grok @grok @gemini @claude $probe Requests stall.` | None | `$probe needs at least four participating members; the judge is separate. Choose at least four models in /models (TUI), then retry the saved brief. An odd selection leaves the last member out.` |
 | `@all $probe` | Default roster | `Add an observation, what is ruled out, and what can be inspected after $probe.` |
 | `@all $census @judge` | `quote: [p1]` | Census; script judging implied; no extra ruling. |
 | `@all $survey Which rollout? @judge` | None | Survey question `Which rollout?`; script judging implied. |
@@ -973,7 +973,7 @@ The parser and contextual validation tests use supplied snapshots and record sum
 
 Contest cases cover every row of the decision table, including two-member direct debates, three-member question-first debates, single-leader direct grills, multiple-member grills with and without free text, `@all` exclusions, required questions, tournament minimums, implicit judging, and prohibited grill judging.
 
-Variable cases cover all three defaults and ranges, independent last-assignment precedence, expansion before assignments, mixed-variable assignment-only operations, and rejection of all staged changes when any assignment is invalid.
+Variable cases cover defaults and ranges for all three settings, mixed-variable assignment-only operations, and rejection of the submission when any assignment is invalid. They also check that the last assignment for each variable wins and supplies the value for references anywhere in the submission.
 
 Pick cases cover both modes, distinct-member counts, ineligible answers, duplicate mentions, exact eligible-list formatting, pending contest IDs, ordinary messages during a pick, mentions-only input without a pick, and rejection against stale authoritative pick state. Protected, quoted, or expanded text never becomes a pick or an executable command.
 
@@ -1005,7 +1005,7 @@ refusals and do not enter help, completion or idle tips.
 | `$blow_it_up` | Pasted plan, one quote, or a single member's latest reply; optional `--` scope. |
 | `$readback` | Pasted specification, one quote, or a single member's latest reply. |
 | `$debug` | Symptom and evidence; optional `--` runnable checks and limits. |
-| `$trace` | Question, then one to twelve `--` source segments; quoted sources append. |
+| `$trace` | Question and one to twelve total sources. Separate pasted sources with `--`. Quoted sources append. |
 | `$rank` | Criterion, then `--` and three to forty item lines, at most sixty words each. |
 | `$tune` | Prompt, `--` task, optional `-- @nick` executor. Exactly one quote can supply an empty prompt segment. |
 | `$bass_ackwards_prd` | End result; optional `--` current resources and constraints. |
