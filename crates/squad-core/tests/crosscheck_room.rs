@@ -1246,3 +1246,51 @@ async fn unit_review4_native_crosscheck_quota_hardkill_reopens_saved_step_and_co
 async fn unit_review4_native_crosscheck_provider_accepted_hardkill_never_resends_unknown_step() {
     native_crosscheck_hardkill(true).await;
 }
+#[tokio::test]
+async fn paid_crosscheck_requires_exact_review_with_either_caller_flag() {
+    for supplied in [false, true] {
+        let mut f = Fixture::new().await;
+        f.config.budget.debate_confirm_usd = 0.0;
+        let room = f.open(OpenMode::Interactive).await;
+        let Request::UserMessage { input, parsed, .. } = request(
+            &f.config,
+            "@all $crosscheck Maintain service.\n--\nKeep service available.",
+        ) else {
+            panic!("expected Crosscheck input")
+        };
+        let result = room
+            .submit(Request::UserMessage {
+                input,
+                parsed,
+                preconfirmed: supplied,
+            })
+            .await;
+        let RequestResult::PendingConfirmation {
+            preflight: PendingPreflight::Contest(quote),
+            ..
+        } = result
+        else {
+            panic!("caller flag {supplied} bypassed Crosscheck review: {result:?}");
+        };
+        assert_eq!(quote.kind, ContestKind::Crosscheck);
+        assert!(quote.estimate.reserved_usd > 0.0);
+        let (work, reserved): (i64,i64) = f.db().query_row(
+            "SELECT (SELECT COUNT(*) FROM work),(SELECT COALESCE(SUM(reserved_micros),0) FROM spend_daily)",
+            [], |row| Ok((row.get(0)?,row.get(1)?))
+        ).unwrap();
+        assert_eq!((work, reserved), (0, 0));
+        assert!(f.fake.captured_bodies().await.is_empty());
+        assert!(matches!(
+            room.submit(Request::ContestConfirm {
+                request_id: EventId::new(),
+                contest_id: quote.contest_id,
+                plan_id: quote.plan_id,
+            })
+            .await,
+            RequestResult::Accepted { .. }
+        ));
+        f.wait(|| f.count("crosscheck.report") == 1).await;
+        assert_eq!(f.fake.captured_bodies().await.len(), 16);
+        room.shutdown().await.unwrap();
+    }
+}

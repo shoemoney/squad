@@ -1283,3 +1283,46 @@ async fn paid_fixed_plan_ignores_caller_preconfirmation_until_exact_plan_review(
         room.shutdown().await.unwrap();
     }
 }
+#[tokio::test]
+async fn paid_forge_reviews_the_reserved_ceiling_when_its_forecast_fits() {
+    let mut forecast = Fixture::scenario(6, Scenario::Happy).await;
+    forecast.config.budget.debate_confirm_usd = 0.0;
+    let room = forecast.open(OpenMode::OneShot).await;
+    let result = room
+        .submit_commit_only(request(&forecast.config, BRIEF))
+        .await;
+    let RequestResult::PendingConfirmation {
+        preflight: PendingPreflight::Contest(quote),
+        ..
+    } = result
+    else {
+        panic!("expected a paid Forge quote: {result:?}")
+    };
+    let expected = quote.estimate.estimated_usd;
+    let ceiling = quote.estimate.reserved_usd;
+    assert!(0.0 < expected && expected < ceiling);
+    let threshold = (expected + ceiling) / 2.0;
+    assert!(expected < threshold && threshold < ceiling);
+    room.shutdown().await.unwrap();
+
+    let mut f = Fixture::scenario(6, Scenario::Happy).await;
+    f.config.budget.debate_confirm_usd = threshold;
+    let room = f.open(OpenMode::Interactive).await;
+    let result = room.submit(request(&f.config, BRIEF)).await;
+    let RequestResult::PendingConfirmation {
+        preflight: PendingPreflight::Contest(quote),
+        ..
+    } = result
+    else {
+        panic!("Forge reserved ceiling requires review: {result:?}")
+    };
+    assert!(quote.estimate.estimated_usd < threshold);
+    assert!(quote.estimate.reserved_usd > threshold);
+    let (work,reserved): (i64,i64) = f.db().query_row(
+        "SELECT (SELECT COUNT(*) FROM work),(SELECT COALESCE(SUM(reserved_micros),0) FROM spend_daily)",
+        [], |row| Ok((row.get(0)?,row.get(1)?))
+    ).unwrap();
+    assert_eq!((work, reserved), (0, 0));
+    assert!(f.fake.captured_bodies().await.is_empty());
+    room.shutdown().await.unwrap();
+}
