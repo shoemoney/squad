@@ -1438,3 +1438,81 @@ fn oversized_receipt_blocks_funded_followup(already_prepared: bool) {
         actual as i64
     );
 }
+
+#[tokio::test]
+async fn nonstreaming_start_preserves_typed_daily_and_quote_refusals_without_post() {
+    use squad_agents::openrouter::ProbeRequest;
+    use std::time::Duration;
+    use tokio_util::sync::CancellationToken;
+
+    for expected in [Refusal::DailyLimitReached, Refusal::InvalidQuote] {
+        let mut db = database(true);
+        let policy = policy(100_000);
+        let contract = DispatchContract::build_nonstream(
+            &db,
+            NonstreamSpec {
+                job_id: "ping-review9".into(),
+                scope: "vendor/model".into(),
+                request: ProbeRequest::ping("vendor/model", 16, ReasoningEffort::Low).unwrap(),
+            },
+        )
+        .unwrap();
+        let mut run = RunBudget::open(&mut db, "ping-review9", Some(100_000)).unwrap();
+        let AdmissionDecision::Run(funding) = decide_admission(
+            &mut db,
+            &mut run,
+            AdmissionRequest::Job(JobContract::build(vec![contract.clone()]).unwrap()),
+            &policy,
+            None,
+        ) else {
+            panic!("expected funding");
+        };
+        drop(funding);
+        let AdmissionDecision::Run(permit) = decide_admission(
+            &mut db,
+            &mut run,
+            AdmissionRequest::Invocation(contract),
+            &policy,
+            None,
+        ) else {
+            panic!("expected invocation permit");
+        };
+        if expected == Refusal::InvalidQuote {
+            db.execute("UPDATE catalog SET pricing_json=?", [prices(false)])
+                .unwrap();
+        }
+        let owner = owner(&db, &policy);
+        if expected == Refusal::DailyLimitReached {
+            owner.set_policy(AdmissionPolicy {
+                daily_limit_micros: 0,
+                ..policy
+            });
+        }
+        let server = wiremock::MockServer::start().await;
+        let client =
+            OpenRouterClient::new(&format!("{}/api/v1/", server.uri()), "fixture-key").unwrap();
+        let result = permit
+            .start_nonstreaming(
+                &owner,
+                &client,
+                CancellationToken::new(),
+                Duration::from_secs(5),
+            )
+            .await;
+        assert!(
+            matches!(result, Err(ProviderStartError::Admission(reason)) if reason == expected),
+            "{result:?}"
+        );
+        owner.flush_cleanup().unwrap();
+        assert!(server.received_requests().await.unwrap().is_empty());
+        assert_eq!(
+            db.query_row(
+                "SELECT COUNT(*) FROM admission_starts WHERE sent_at IS NOT NULL",
+                [],
+                |row| row.get::<_, u32>(0)
+            )
+            .unwrap(),
+            0
+        );
+    }
+}

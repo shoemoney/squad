@@ -310,9 +310,14 @@ impl AdmissionOwner {
                 Ok(value)
             }
             Err(error) => {
+                let refusal = guard
+                    .status
+                    .lock()
+                    .unwrap_or_else(std::sync::PoisonError::into_inner)
+                    .admission_refusal;
                 guard.observe_error(&error);
                 guard.finish(true).map_err(ProviderStartError::Transport)?;
-                Err(error.into())
+                Err(refusal.map_or_else(|| error.into(), ProviderStartError::Admission))
             }
         }
     }
@@ -334,6 +339,7 @@ struct Observation {
     http_proof: Option<HttpRejectionProof>,
     last_error: Option<TransportError>,
     retry_not_before_ms: Option<i64>,
+    admission_refusal: Option<Refusal>,
 }
 struct SendGate {
     owner: AdmissionOwner,
@@ -401,6 +407,7 @@ impl SendGate {
             .lock()
             .unwrap_or_else(std::sync::PoisonError::into_inner);
         if status.sending || status.finished {
+            status.admission_refusal = Some(Refusal::InvalidQuote);
             return Err(refused(Refusal::InvalidQuote, None));
         }
         let policy = self.owner.policy.clone();
@@ -419,14 +426,23 @@ impl SendGate {
                     .unwrap_or_else(std::sync::PoisonError::into_inner);
                 Ok(send_gate(db, &id, &expected, &policy, binding.as_deref()))
             })
-            .map_err(|_| refused(Refusal::InvalidDailyState, None))?
-            .map_err(|reason| refused(reason, None))?;
+            .unwrap_or(Err(Refusal::InvalidDailyState));
+        let decision = match decision {
+            Ok(decision) => decision,
+            Err(reason) => {
+                status.admission_refusal = Some(reason);
+                return Err(refused(reason, None));
+            }
+        };
         match decision {
             GateDecision::Allowed => {
                 status.sending = true;
                 Ok(())
             }
-            GateDecision::Refused { reason, receipt_id } => Err(refused(reason, receipt_id)),
+            GateDecision::Refused { reason, receipt_id } => {
+                status.admission_refusal = Some(reason);
+                Err(refused(reason, receipt_id))
+            }
         }
     }
 }
