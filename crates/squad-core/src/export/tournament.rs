@@ -559,7 +559,17 @@ pub(crate) fn interrupted_evidence(author: &str, attempt: u32, text: &str) -> St
     out
 }
 
-pub(super) fn verbatim_exchange(events: &[CommittedEnvelope], id: ContestId) -> String {
+pub(crate) fn checkpoint_evidence(author: &str, attempt: u32, text: &str) -> String {
+    let mut out = format!("## Submission in progress · {author} · attempt {attempt}\n\n");
+    super::readable::verbatim(&mut out, text);
+    out
+}
+
+pub(crate) fn verbatim_exchange(
+    events: &[CommittedEnvelope],
+    id: ContestId,
+    scrub_checkpoint: &impl Fn(&str) -> String,
+) -> String {
     let mut events = events
         .iter()
         .filter(|event| super::contest_id(&event.content) == Some(id))
@@ -570,22 +580,40 @@ pub(super) fn verbatim_exchange(events: &[CommittedEnvelope], id: ContestId) -> 
     let mut counts = BTreeMap::<(u32, u8), usize>::new();
     let mut voters = BTreeMap::<(u32, u8), usize>::new();
     let mut expected = BTreeMap::new();
+    let round_voters = events
+        .iter()
+        .filter_map(|event| {
+            let EnvelopePayload::TournamentRanking(ranking) = &event.content else {
+                return None;
+            };
+            let peer = ranking.peer.as_ref()?;
+            Some(((ranking.round, ranking.replay), peer.ballots.len()))
+        })
+        .collect::<BTreeMap<_, _>>();
     let mut roster_size = 0;
     let mut ranks = BTreeMap::new();
-    let mut checkpoints = BTreeMap::<(WorkId, u32), String>::new();
+    let mut checkpoints = BTreeMap::<(WorkId, u32), (Cursor, String, String)>::new();
     let mut ballot_reports = std::collections::BTreeSet::new();
     for event in events {
+        let mut new_ballot = false;
         if let EnvelopePayload::ContestReport(report) = &event.content
             && let Some(chunk) = report.entry_checkpoint()
         {
-            checkpoints
+            let state = checkpoints
                 .entry((chunk.generation.work_id, chunk.generation.attempt))
-                .or_default()
-                .push_str(&chunk.text);
+                .or_insert_with(|| {
+                    (
+                        event.commit.seq,
+                        event.base.sender.to_string(),
+                        String::new(),
+                    )
+                });
+            state.0 = event.commit.seq;
+            state.2.push_str(&chunk.text);
             continue;
         }
         if let Some((work, attempt, author)) = interrupted_attempt(event)
-            && let Some(body) = checkpoints.remove(&(work, attempt))
+            && let Some((_, _, body)) = checkpoints.remove(&(work, attempt))
         {
             out.push_str(&interrupted_evidence(&author, attempt, &body));
         }
@@ -598,7 +626,7 @@ pub(super) fn verbatim_exchange(events: &[CommittedEnvelope], id: ContestId) -> 
                     report.data["round"].as_u64(),
                     report.data["peerBallot"]["voter"].as_str(),
                 ) {
-                    ballot_reports.insert((
+                    new_ballot = ballot_reports.insert((
                         round,
                         report.data["replay"].as_u64().unwrap_or_default(),
                         voter,
@@ -653,7 +681,7 @@ pub(super) fn verbatim_exchange(events: &[CommittedEnvelope], id: ContestId) -> 
                     let _ = writeln!(out, "Now: {phase} · {received} of {total} in\n");
                 }
             }
-            EnvelopePayload::ContestReport(report) if report.data.get("peerBallot").is_some() => {
+            EnvelopePayload::ContestReport(report) if new_ballot => {
                 if let Some(round) = report.data["round"]
                     .as_u64()
                     .and_then(|round| u32::try_from(round).ok())
@@ -664,7 +692,11 @@ pub(super) fn verbatim_exchange(events: &[CommittedEnvelope], id: ContestId) -> 
                         .unwrap_or(0);
                     let received = voters.entry((round, replay)).or_default();
                     *received += 1;
-                    let _ = writeln!(out, "{received} of {roster_size} ballots resolved\n");
+                    let total = report
+                        .peer_voter_count()
+                        .or_else(|| round_voters.get(&(round, replay)).copied())
+                        .unwrap_or(roster_size);
+                    let _ = writeln!(out, "{received} of {total} ballots resolved\n");
                 }
             }
             EnvelopePayload::TournamentRanking(ranking) => {
@@ -690,6 +722,17 @@ pub(super) fn verbatim_exchange(events: &[CommittedEnvelope], id: ContestId) -> 
                 }
             }
             _ => {}
+        }
+    }
+    let mut unsettled = checkpoints.into_iter().collect::<Vec<_>>();
+    unsettled.sort_by_key(|(_, (seq, _, _))| *seq);
+    for ((_, attempt), (_, author, body)) in unsettled {
+        if !body.is_empty() {
+            out.push_str(&checkpoint_evidence(
+                &author,
+                attempt,
+                &scrub_checkpoint(&body),
+            ));
         }
     }
     out

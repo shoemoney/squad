@@ -36,7 +36,7 @@ pub(super) fn record_stopped_voters(
                 step_id: StepId::new(),
                 artifact_event_ids: Vec::new(),
                 skipped_work_ids: Vec::new(),
-                data: serde_json::json!({"peerBallot":ballot,"round":state.round,"replay":state.replay}),
+                data: serde_json::json!({"peerBallot":ballot,"round":state.round,"replay":state.replay,"voterCount":setup.entrants.len()}),
             }),
         )?;
     }
@@ -253,7 +253,7 @@ pub fn advance(
                 step_id: step,
                 artifact_event_ids: vec![],
                 skipped_work_ids: vec![],
-                data: serde_json::json!({"peerBallot":p.ballots.last(),"round":s.round,"replay":s.replay}),
+                data: serde_json::json!({"peerBallot":p.ballots.last(),"round":s.round,"replay":s.replay,"voterCount":setup.entrants.len()}),
             }),
         )?;
     }

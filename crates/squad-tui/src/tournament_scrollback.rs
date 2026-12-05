@@ -208,6 +208,7 @@ fn is_tournament_record(line: &str) -> bool {
         "## Round ",
         "Round ",
         "## Peer ballot ·",
+        "## Judge ·",
         "## Interrupted submission ·",
         "## Champion @",
         "Eliminated @",
@@ -285,6 +286,40 @@ mod tests {
             LogPage::open(file.path(), 5, Some(latest.first), Some(&latest), 80).unwrap();
         assert_eq!(previous.first, 512);
         assert_eq!(previous.source.first().unwrap(), "## Round 3");
+    }
+
+    #[test]
+    fn backward_page_includes_the_full_saved_judge_ruling() {
+        let mut file = tempfile::NamedTempFile::new().unwrap();
+        writeln!(file, "# Squad session log\n").unwrap();
+        let ruling = "Only this saved ruling explains why the cantilever was cut.";
+        for (seq, body) in [
+            (1, format!("## Judge · fixture/judge\n\n    {ruling}\n")),
+            (
+                2,
+                format!("## Round 2\n{}", "later submission\n".repeat(255)),
+            ),
+        ] {
+            write!(
+                file,
+                "<!-- squad-event {seq} fixture {} -->\n{body}<!-- squad-end fixture -->\n",
+                body.len()
+            )
+            .unwrap();
+        }
+        let latest = LogPage::open(file.path(), 3, None, None, 80).unwrap();
+        assert!(!latest.source.iter().any(|line| line.contains(ruling)));
+        let previous =
+            LogPage::open(file.path(), 3, Some(latest.first), Some(&latest), 80).unwrap();
+        assert_eq!(
+            previous
+                .source
+                .iter()
+                .filter(|line| line.contains(ruling))
+                .count(),
+            1
+        );
+        assert_eq!(previous.source[0], "## Judge · fixture/judge");
     }
 
     #[test]

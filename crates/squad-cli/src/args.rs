@@ -1078,11 +1078,11 @@ pub enum SessionCommand {
         /// New display name (1 to 256 characters; quote names containing spaces)
         name: String,
     },
-    /// Rename a saved member whose nickname is now a Tournament selector.
+    /// Rename a saved Tournament selector or its replacement.
     RenameMember {
         /// Saved session UUID or unique prefix of at least 8 characters
         id: String,
-        /// Reserved nickname in the saved roster, without @
+        /// Reserved nickname or its current replacement, without @
         old: String,
         /// New, unused member nickname
         new: String,

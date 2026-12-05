@@ -1,18 +1,20 @@
 //! Append-only human transcript projected from the room's committed events.
 use crate::export::tournament::{
-    embedded_ballot_evidence, evidence, interrupted_attempt, interrupted_evidence,
+    checkpoint_evidence, embedded_ballot_evidence, evidence, interrupted_attempt,
+    interrupted_evidence,
 };
-use squad_protocol::{SquadConfig, config::OpenRouterApiKey};
+use squad_protocol::{EnvelopePayload, SquadConfig, WorkId, config::OpenRouterApiKey};
 use squad_store::{Result, Store, StoreError};
 use std::{
+    collections::BTreeMap,
     fs::{File, OpenOptions},
     io::{BufRead, BufReader, Seek, SeekFrom, Write},
     path::Path,
     sync::LazyLock,
 };
 
-const TITLE: &str = "# Squad session log\n\n<!-- squad-log-format: 3 -->\n";
-const FORMAT_LINE: &str = "<!-- squad-log-format: 3 -->\n";
+const TITLE: &str = "# Squad session log\n\n<!-- squad-log-format: 4 -->\n";
+const FORMAT_LINE: &str = "<!-- squad-log-format: 4 -->\n";
 const FRAME: &str = "<!-- squad-event ";
 const PAGE_SIZE: i64 = 256;
 
@@ -40,6 +42,8 @@ pub(crate) fn install(store: &Store, config: &SquadConfig) -> Result<()> {
 struct Log {
     file: File,
     cursor: i64,
+    active_checkpoints: BTreeMap<(WorkId, u32), String>,
+    reopened_at: i64,
 }
 impl Log {
     fn open(path: &Path) -> std::io::Result<Self> {
@@ -76,14 +80,15 @@ impl Log {
                 input.read_line(&mut format)?;
                 if format == FORMAT_LINE {
                     end = input.stream_position()?;
-                } else if format != "<!-- squad-log-format: 2 -->\n"
-                    && format.starts_with("<!-- squad-log-format:")
+                } else if !matches!(
+                    format.as_str(),
+                    "<!-- squad-log-format: 2 -->\n" | "<!-- squad-log-format: 3 -->\n"
+                ) && format.starts_with("<!-- squad-log-format:")
                     && format.ends_with('\n')
                 {
                     return Err(std::io::Error::other("Unrecognized session log format"));
                 }
-                // Version 1 predates complete control stripping. Rebuild this
-                // derived file from SQLite before exposing it again.
+                // Older logs lack safe live checkpoints. Replay saved events once.
             }
         }
         if end > 0 {
@@ -138,7 +143,12 @@ impl Log {
             file.write_all(TITLE.as_bytes())?;
             file.sync_data()?;
         }
-        Ok(Self { file, cursor })
+        Ok(Self {
+            file,
+            cursor,
+            active_checkpoints: BTreeMap::new(),
+            reopened_at: cursor,
+        })
     }
 
     fn catch_up(&mut self, db: &rusqlite::Connection, secret: &OpenRouterApiKey) -> Result<()> {
@@ -154,25 +164,37 @@ impl Log {
             for seq in sequences {
                 let event = squad_store::events::at(db, seq)?;
                 let mut record = String::new();
+                let mut checkpoint = None;
+                if let EnvelopePayload::ContestReport(report) = &event.content
+                    && let Some(chunk) = report.entry_checkpoint()
+                {
+                    let key = (chunk.generation.work_id, chunk.generation.attempt);
+                    let mut body = match self.active_checkpoints.remove(&key) {
+                        Some(body) => body,
+                        None if self.reopened_at > 0 || chunk.chunk_index > 1 => {
+                            checkpoint_body(db, seq, key.0, key.1)?
+                        }
+                        None => String::new(),
+                    };
+                    body.push_str(&chunk.text);
+                    record.push_str(&checkpoint_evidence(
+                        &event.base.sender.to_string(),
+                        chunk.generation.attempt,
+                        &secret.redact_checkpoint(&plain(&body)),
+                    ));
+                    checkpoint = Some((key, body));
+                }
                 if let Some((work, attempt, author)) = interrupted_attempt(&event) {
-                    let work = work.to_string();
                     let already_written = db.query_row(
                         "SELECT EXISTS(SELECT 1 FROM events WHERE seq<? AND json_extract(payload,'$.workId')=? AND json_extract(payload,'$.attempt')=? AND ((kind='work.state' AND json_extract(payload,'$.status') IN ('failed','cancelled')) OR (kind='tournament.entry' AND json_extract(payload,'$.outcome.status')='forfeit')))",
-                        rusqlite::params![seq, work, attempt],
+                        rusqlite::params![seq, work.to_string(), attempt],
                         |row| row.get::<_, bool>(0),
                     )?;
                     if !already_written {
-                        let mut chunks = db.prepare_cached(
-                            "SELECT json_extract(payload,'$.data.tournamentEntryChunk.text') FROM events WHERE kind='contest.report' AND seq<? AND json_extract(payload,'$.data.tournamentEntryChunk.workId')=? AND json_extract(payload,'$.data.tournamentEntryChunk.attempt')=? ORDER BY seq",
-                        )?;
-                        let parts = chunks
-                            .query_map(rusqlite::params![seq, work, attempt], |row| {
-                                row.get::<_, String>(0)
-                            })?;
-                        let mut body = String::new();
-                        for part in parts {
-                            body.push_str(&part?);
-                        }
+                        let body = match self.active_checkpoints.remove(&(work, attempt)) {
+                            Some(body) => body,
+                            None => checkpoint_body(db, seq, work, attempt)?,
+                        };
                         if !body.is_empty() {
                             record.push_str(&interrupted_evidence(
                                 &author,
@@ -205,25 +227,61 @@ impl Log {
                 }
                 record.push_str(&evidence(&event));
                 if !record.is_empty() {
-                    let record = secret.redact(&plain(&record));
+                    let record = if checkpoint.is_some() {
+                        record
+                    } else {
+                        secret.redact(&plain(&record))
+                    };
                     let id = event.base.id;
                     let start = self.file.stream_position().map_err(log_error)?;
                     let result = (|| {
                         writeln!(self.file, "{FRAME}{seq} {id} {} -->", record.len())?;
                         self.file.write_all(record.as_bytes())?;
                         writeln!(self.file, "<!-- squad-end {id} -->")?;
-                        self.file.sync_data()
+                        if checkpoint.is_some() {
+                            self.file.flush()
+                        } else {
+                            self.file.sync_data()
+                        }
                     })();
                     if let Err(error) = result {
+                        self.reopened_at = self.cursor;
                         self.file.set_len(start).map_err(log_error)?;
                         self.file.seek(SeekFrom::Start(start)).map_err(log_error)?;
                         return Err(log_error(error));
                     }
                 }
+                if let Some((key, body)) = checkpoint {
+                    self.active_checkpoints.insert(key, body);
+                }
+                if let EnvelopePayload::TournamentEntry(entry) = &event.content {
+                    self.active_checkpoints
+                        .remove(&(entry.generation.work_id, entry.generation.attempt));
+                }
                 self.cursor = seq;
             }
         }
     }
+}
+
+fn checkpoint_body(
+    db: &rusqlite::Connection,
+    before: i64,
+    work: WorkId,
+    attempt: u32,
+) -> Result<String> {
+    let mut query = db.prepare_cached(
+        "SELECT json_extract(payload,'$.data.tournamentEntryChunk.text') FROM events WHERE kind='contest.report' AND seq<? AND json_extract(payload,'$.data.tournamentEntryChunk.workId')=? AND json_extract(payload,'$.data.tournamentEntryChunk.attempt')=? ORDER BY seq",
+    )?;
+    let parts = query.query_map(
+        rusqlite::params![before, work.to_string(), attempt],
+        |row| row.get::<_, String>(0),
+    )?;
+    let mut body = String::new();
+    for part in parts {
+        body.push_str(&part?);
+    }
+    Ok(body)
 }
 
 fn plain(text: &str) -> String {
@@ -292,6 +350,130 @@ pub(crate) fn strip_controls(text: &str) -> String {
 #[cfg(test)]
 mod tests {
     use super::{Log, TITLE, plain, strip_controls};
+
+    #[test]
+    fn unsettled_checkpoint_is_visible_in_log_and_export() {
+        use squad_protocol::*;
+        let root = tempfile::tempdir().unwrap();
+        let options = config::LoadOptions {
+            env_file: None,
+            data_dir: Some(root.path().into()),
+            working_dir: root.path().into(),
+            config_dir: None,
+            default_data_dir: root.path().into(),
+        };
+        let config = SquadConfig::load_with_env(
+            &options,
+            &std::collections::BTreeMap::from([(
+                "OPENROUTER_API_KEY".into(),
+                "fixture-stream-secret".into(),
+            )]),
+        )
+        .unwrap();
+        let db_path = root.path().join("squad.db");
+        let store = squad_store::Store::open(&db_path).unwrap();
+        let db = squad_store::open(&db_path).unwrap();
+        let path = root.path().join("log.md");
+        let mut log = Log::open(&path).unwrap();
+        let id = ContestId::new();
+        let author: MemberNick = "writer".parse().unwrap();
+        let setup = TournamentSetup {
+            contest_id: id,
+            prompt_message_id: MessageId::new(),
+            prompt: "Fixture".into(),
+            entrants: vec![
+                author.clone(),
+                "reader".parse().unwrap(),
+                "third".parse().unwrap(),
+            ],
+            total_rounds: 2,
+            judge_model: String::new(),
+            jury: TournamentJury::Peers,
+            entry_tokens: None,
+        };
+        let generation = GenerationIdentity {
+            work_id: WorkId::new(),
+            message_id: MessageId::new(),
+            trigger_event_id: EventId::new(),
+            attempt: 1,
+        };
+        let mut events = Vec::new();
+        for content in [
+            EnvelopePayload::TournamentSetup(setup),
+            EnvelopePayload::ContestReport(checkpoint(
+                id,
+                &generation,
+                0,
+                "First sentence. fixture-stream-",
+            )),
+            EnvelopePayload::ContestReport(checkpoint(
+                id,
+                &generation,
+                1,
+                "secret. Newest complete sentence.",
+            )),
+        ] {
+            let request = EventId::new();
+            let sender = if matches!(content, EnvelopePayload::TournamentSetup(_)) {
+                Actor::System
+            } else {
+                Actor::Member(author.clone())
+            };
+            let result = store
+                .commit(
+                    request,
+                    "me".into(),
+                    request.to_string(),
+                    move |tx, group| {
+                        let mut event =
+                            crate::router::envelope(request, sender, vec![Recipient::Me], content);
+                        event.base.correlation_id = request;
+                        group.push(tx, event)?;
+                        Ok(group.accepted(request))
+                    },
+                )
+                .unwrap();
+            events.extend(result.events);
+            log.catch_up(&db, &config.openrouter_api_key).unwrap();
+        }
+        let markdown = std::fs::read_to_string(&path).unwrap();
+        let export = crate::export::tournament::verbatim_exchange(&events, id, &|text| {
+            config.openrouter_api_key.redact_checkpoint(text)
+        });
+        for evidence in [&markdown, &export] {
+            assert!(evidence.contains("Submission in progress") && evidence.contains("writer"));
+            assert!(evidence.contains("First sentence. [REDACTED]. Newest complete sentence."));
+            assert!(!evidence.contains("fixture-stream-"));
+        }
+        let mut reopened = Log::open(&path).unwrap();
+        reopened.catch_up(&db, &config.openrouter_api_key).unwrap();
+        assert_eq!(std::fs::read_to_string(path).unwrap(), markdown);
+
+        fn checkpoint(
+            id: ContestId,
+            generation: &GenerationIdentity,
+            index: u64,
+            text: &str,
+        ) -> ContestReport {
+            let delta = Delta {
+                generation: generation.clone(),
+                chunk_index: index,
+                text: text.into(),
+                round: Some(1),
+                contest_id: Some(id),
+                debate_id: None,
+                case_id: None,
+                step_id: None,
+            };
+            ContestReport {
+                contest_id: id,
+                step_id: StepId::new(),
+                artifact_event_ids: vec![],
+                skipped_work_ids: vec![],
+                data: serde_json::json!({"tournamentEntryChunk":delta}),
+            }
+        }
+    }
 
     #[test]
     fn legacy_control_unsafe_log_is_reset_for_sqlite_replay() {

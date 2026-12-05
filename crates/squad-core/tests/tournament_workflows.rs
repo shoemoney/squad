@@ -1393,14 +1393,14 @@ async fn check_renamed_legacy_peer_resume(command: &str) {
             scheduling_meta=replace(replace(scheduling_meta, '"member0"', '"peers"'), ':member0"', ':peers"')
             WHERE target='member0' AND contest_id IN (SELECT contest_id FROM contests WHERE active=1 AND kind='tournament');
     "#).unwrap();
-    f.config.agents[0].nick = nick("reviewer");
-    f.config.resume_tournament_peer_as = Some(nick("reviewer"));
+    f.config.agents[0].nick = nick("analyst");
+    f.config.resume_tournament_peer_as = Some(nick("analyst"));
     let room = f.open(OpenMode::Interactive).await;
     let roster = room.state().await.participants;
     assert!(
         roster
             .iter()
-            .any(|presence| presence.nick.as_str() == "reviewer")
+            .any(|presence| presence.nick.as_str() == "analyst")
     );
     assert!(
         roster
@@ -1424,7 +1424,7 @@ async fn check_renamed_legacy_peer_resume(command: &str) {
     );
     f.assert_ledger();
     let fresh = room
-        .submit(request(&f.config, "@reviewer Summarize the bridge plan."))
+        .submit(request(&f.config, "@analyst Summarize the bridge plan."))
         .await;
     assert!(matches!(fresh, RequestResult::Accepted { .. }), "{fresh:?}");
     f.wait(|| f.count("message.final") > 0).await;

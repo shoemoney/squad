@@ -390,3 +390,37 @@ fn cheap_mid_and_premium_keep_the_chosen_paid_roster_stage_by_stage_above_or_bel
         }
     }
 }
+
+#[test]
+fn guided_enter_goes_back_when_the_ceiling_exceeds_the_limit() {
+    for (key, approve) in [(KeyCode::Enter, false), (KeyCode::Char('t'), true)] {
+        let mut app = app();
+        app.confirmation_limit_usd = 0.50;
+        let mut pending = paid_plan();
+        let PendingPreflight::Contest(plan) = &mut pending else {
+            unreachable!()
+        };
+        plan.estimate.estimated_usd = 0.20;
+        plan.estimate.reserved_usd = 0.35;
+        plan.settings["worstCaseUsd"] = serde_json::json!(1.25);
+        let plan_id = plan.plan_id;
+        app.session.snapshot.preflights = vec![pending.clone()];
+        app.acknowledge(RequestResult::PendingConfirmation {
+            request_id: EventId::new(),
+            preflight: pending,
+            cursor: Cursor::new(1).unwrap(),
+        });
+        draw_current(&mut app);
+        app.handle(
+            Event::Key(KeyEvent::new(key, KeyModifiers::NONE)),
+            Duration::ZERO,
+        );
+        if approve {
+            assert!(
+                matches!(app.pending, Some(Request::ContestConfirm { plan_id: id, .. }) if id == plan_id)
+            );
+        } else {
+            assert!(!matches!(app.pending, Some(Request::ContestConfirm { .. })));
+        }
+    }
+}

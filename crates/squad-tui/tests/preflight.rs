@@ -380,6 +380,15 @@ fn default_tournament_quote_names_the_field_and_separates_honorary_attempts() {
             "worstCaseUsd": 58.25
         }),
     );
+    let mut ceiling_review = view.clone();
+    let PendingPreflight::Contest(plan) = &mut ceiling_review.plan else {
+        unreachable!()
+    };
+    plan.estimate.estimated_usd = 0.20;
+    plan.estimate.reserved_usd = 0.35;
+    plan.settings["worstCaseUsd"] = json!(1.25);
+    assert!(!ceiling_review.enter_runs(0.50));
+    assert!(ceiling_review.enter_runs(1.25));
     assert!(!view.enter_runs(58.249999));
     assert!(view.enter_runs(58.25));
     let area = ratatui::layout::Rect::new(0, 0, 80, 24);

@@ -320,6 +320,10 @@ impl ContestReport {
         self.data.get("tournamentEntryChunk").is_some()
     }
 
+    pub fn peer_voter_count(&self) -> Option<usize> {
+        usize::try_from(self.data.get("voterCount")?.as_u64()?).ok()
+    }
+
     pub fn entry_checkpoint(&self) -> Option<crate::Delta> {
         serde_json::from_value(self.data.get("tournamentEntryChunk")?.clone()).ok()
     }

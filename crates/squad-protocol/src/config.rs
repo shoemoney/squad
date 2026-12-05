@@ -54,6 +54,16 @@ pub fn redact_credentials(text: &str) -> String {
     SECRETS.replace_all(text, "[REDACTED]").into_owned()
 }
 
+pub fn redact_checkpoint_credentials(text: &str) -> String {
+    static INCOMPLETE: std::sync::LazyLock<regex::Regex> = std::sync::LazyLock::new(|| {
+        regex::Regex::new(r"(?i)\b(?:sk-[0-9a-z_-]*|gh[pousr]_[0-9a-z_-]*|github_pat_[0-9a-z_-]*|xox[baprs]-[0-9a-z_-]*|AIza[0-9a-z_-]*|(?:AKIA|ASIA)[A-Z0-9]*|Bearer[ 	]+[0-9a-z._~+/-]*)$")
+                .expect("constant checkpoint credential expression")
+    });
+    INCOMPLETE
+        .replace(&redact_credentials(text), "[REDACTED]")
+        .into_owned()
+}
+
 impl OpenRouterApiKey {
     pub fn has_standard_prefix(&self) -> bool {
         self.0.starts_with("sk-or-")
@@ -64,6 +74,26 @@ impl OpenRouterApiKey {
         } else {
             redact_credentials(&text.replace(&self.0, "[REDACTED]"))
         }
+    }
+
+    /// Redact a saved prefix before it can be persisted outside the event store.
+    pub fn redact_checkpoint(&self, text: &str) -> String {
+        let mut text = if self.0.is_empty() {
+            text.to_owned()
+        } else {
+            text.replace(&self.0, "[REDACTED]")
+        };
+        let partial = self
+            .0
+            .char_indices()
+            .rev()
+            .map(|(i, _)| i)
+            .find(|&i| i >= 3 && text.ends_with(&self.0[..i]));
+        if let Some(bytes) = partial {
+            let start = text.len() - bytes;
+            text.replace_range(start.., "[REDACTED]");
+        }
+        redact_checkpoint_credentials(&text)
     }
 
     /// Construct a sensitive OpenRouter authorization header.

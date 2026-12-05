@@ -113,6 +113,19 @@ pub fn export(
     scope: ExportScope,
     id: Option<ContestId>,
 ) -> Result<String, ExportError> {
+    export_with_checkpoint_scrubber(source, scope, id, &|text| {
+        squad_protocol::config::redact_checkpoint_credentials(&crate::session_log::strip_controls(
+            text,
+        ))
+    })
+}
+
+pub(crate) fn export_with_checkpoint_scrubber(
+    source: &impl ExportSource,
+    scope: ExportScope,
+    id: Option<ContestId>,
+    scrub_checkpoint: &impl Fn(&str) -> String,
+) -> Result<String, ExportError> {
     check_scope(&scope, id)?;
     let snapshot = source.snapshot()?;
     let mut body = render(&snapshot, scope.clone(), id)?;
@@ -148,7 +161,7 @@ pub fn export(
     };
     let mut archive = String::new();
     for id in tournament_ids {
-        let evidence = tournament::verbatim_exchange(&snapshot.events, id);
+        let evidence = tournament::verbatim_exchange(&snapshot.events, id, scrub_checkpoint);
         if !evidence.is_empty() {
             archive.push_str(TOURNAMENT_EXCHANGE_HEADING);
             archive.push_str(&evidence);

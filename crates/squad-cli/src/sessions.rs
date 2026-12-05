@@ -180,6 +180,17 @@ fn rename_saved_member(directory: &Path, old: &str, new: &str) -> Result<(), Roo
             "That member name is already in use. Choose another name.",
         ));
     }
+    if !matches!(old, "judge" | "peers")
+        && !roster
+            .resume_tournament_peer_as
+            .as_ref()
+            .is_some_and(|alias| alias.as_str() == old)
+    {
+        return Err(RoomError::new(
+            ErrorCode::INVALID_COMMAND,
+            "This repair renames a reserved Tournament selector or its saved replacement.",
+        ));
+    }
     let member = roster
         .members
         .iter_mut()
@@ -191,20 +202,19 @@ fn rename_saved_member(directory: &Path, old: &str, new: &str) -> Result<(), Roo
             )
         })?;
     member.nick = new.to_string();
-    if old == "peers" {
+    if old == "peers"
+        || roster
+            .resume_tournament_peer_as
+            .as_ref()
+            .is_some_and(|alias| alias.as_str() == old)
+    {
         roster.resume_tournament_peer_as = Some(new);
     }
     write_saved_roster(directory, &roster)
 }
 
-/// Repair a reserved nickname in a closed session's saved roster.
+/// Repair a reserved nickname or rename its saved replacement in a closed session.
 pub fn rename_member(root: &Path, prefix: &str, old: &str, new: &str) -> Result<(), RoomError> {
-    if !matches!(old, "judge" | "peers") {
-        return Err(RoomError::new(
-            ErrorCode::INVALID_COMMAND,
-            "This repair renames a saved member using a Tournament selector.",
-        ));
-    }
     let session = select_named(root, prefix)?;
     let _lock = SessionLease::acquire(&session.data_dir.join("main.lock"))
         .map_err(|_| unavailable("Close this session before renaming its member."))?;
@@ -1887,6 +1897,15 @@ fn resume_cleanup_steps(
 /// Retain the ledger under a retired UUID; a disposable index rebuild cannot
 /// resurrect a tombstoned database. The room lease also excludes other processes.
 pub fn delete(root: &Path, prefix: &str, with_files: bool) -> Result<String, RoomError> {
+    delete_with_checkpoint(root, prefix, with_files, || {})
+}
+
+fn delete_with_checkpoint(
+    root: &Path,
+    prefix: &str,
+    with_files: bool,
+    after_commit: impl FnOnce(),
+) -> Result<String, RoomError> {
     let session = select_named(root, prefix)?;
     let _index_lock = SessionLease::acquire(&root.join("sessions.lock")).map_err(unavailable)?;
     managed_directory(&root.join("sessions"), false)?;
@@ -1931,6 +1950,7 @@ pub fn delete(root: &Path, prefix: &str, with_files: bool) -> Result<String, Roo
     .map_err(unavailable)?;
     squad_store::session_lifecycle::delete(&mut db).map_err(unavailable)?;
     receipt.committed = true;
+    after_commit();
     drop(db);
     drop(_room_lock);
     resume_cleanup_one(root, &session.id, &mut |_| Ok(()))?;
@@ -2508,6 +2528,38 @@ mod tests {
     }
 
     #[test]
+    fn saved_peer_alias_follows_the_public_rename_chain() {
+        let root = tempfile::tempdir().unwrap();
+        let session = select(root.path(), None, true).unwrap();
+        let mut db = squad_store::open(session.data_dir.join("squad.db")).unwrap();
+        squad_store::schema::migrate(&mut db).unwrap();
+        drop(db);
+        write_saved_roster(
+            &session.data_dir,
+            &SavedRoster {
+                members: vec![SavedMember {
+                    nick: "peers".into(),
+                    model: "fixture/member".into(),
+                    effort: None,
+                }],
+                judge: "fixture/judge".into(),
+                judge_effort: squad_protocol::config::ReasoningEffort::High,
+                paid: false,
+                resume_tournament_peer_as: None,
+            },
+        )
+        .unwrap();
+        rename_member(root.path(), &session.id, "peers", "reviewer").unwrap();
+        rename_member(root.path(), &session.id, "reviewer", "analyst").unwrap();
+        let roster = saved_roster(&session.data_dir).unwrap().unwrap();
+        assert_eq!(roster.members[0].nick, "analyst");
+        assert_eq!(
+            roster.resume_tournament_peer_as.unwrap().as_str(),
+            "analyst"
+        );
+    }
+
+    #[test]
     fn picker_preserves_microdollars_and_separate_session_ledgers() {
         let root = tempfile::tempdir().unwrap();
         let session = select(root.path(), None, true).unwrap();
@@ -2567,6 +2619,69 @@ mod tests {
         let mut db = squad_store::open(session.data_dir.join("squad.db")).unwrap();
         squad_store::schema::migrate(&mut db).unwrap();
         assert!(DeleteReceipt::claim(&session.data_dir).is_ok());
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn deletion_restart_removes_log_after_process_dies_at_commit() {
+        const CHILD: &str = "SQUAD_DELETE_LOG_TEST_ROOT";
+        if let Some(root) = std::env::var_os(CHILD) {
+            let root = Path::new(&root);
+            let sessions = list(root).unwrap();
+            delete_with_checkpoint(root, &sessions[0].id, false, || {
+                std::fs::write(root.join("committed"), "").unwrap();
+                loop {
+                    std::thread::park();
+                }
+            })
+            .unwrap();
+            return;
+        }
+        let root = tempfile::tempdir().unwrap();
+        let session = select(root.path(), None, true).unwrap();
+        let mut db = squad_store::open(session.data_dir.join("squad.db")).unwrap();
+        squad_store::schema::migrate(&mut db).unwrap();
+        db.execute_batch("INSERT INTO spend_daily(day,spent_micros,reserved_micros,unknown_calls) VALUES ('2026-12-04',42,0,0);").unwrap();
+        drop(db);
+        let log = session.data_dir.join("log.md");
+        let saved = session.data_dir.join("saved-result.md");
+        std::fs::write(&log, "private session fixture").unwrap();
+        std::fs::write(&saved, "saved artifact fixture").unwrap();
+        let mut child = std::process::Command::new(std::env::current_exe().unwrap())
+            .args([
+                "--exact",
+                "sessions::tests::deletion_restart_removes_log_after_process_dies_at_commit",
+            ])
+            .env(CHILD, root.path())
+            .spawn()
+            .unwrap();
+        let deadline = std::time::Instant::now() + std::time::Duration::from_secs(10);
+        while !root.path().join("committed").exists() && std::time::Instant::now() < deadline {
+            assert!(child.try_wait().unwrap().is_none());
+            std::thread::sleep(std::time::Duration::from_millis(10));
+        }
+        child.kill().unwrap();
+        use std::os::unix::process::ExitStatusExt;
+        assert_eq!(child.wait().unwrap().signal(), Some(9));
+        assert!(root.path().join("committed").exists());
+        assert!(log.exists());
+        assert!(list(root.path()).unwrap().is_empty());
+        assert!(!log.exists());
+        assert_eq!(
+            std::fs::read_to_string(saved).unwrap(),
+            "saved artifact fixture"
+        );
+        let ledger = Connection::open(
+            root.path()
+                .join("deleted-sessions")
+                .join(&session.id)
+                .join("ledger.db"),
+        )
+        .unwrap();
+        let spend: i64 = ledger
+            .query_row("SELECT spent_micros FROM spend_daily", [], |row| row.get(0))
+            .unwrap();
+        assert_eq!(spend, 42);
     }
 
     #[test]

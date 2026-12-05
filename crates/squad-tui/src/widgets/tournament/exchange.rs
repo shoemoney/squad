@@ -142,6 +142,24 @@ pub(crate) fn cards(
     let mut prior_entries = BTreeMap::new();
     let mut received = BTreeMap::<RoundKey, (usize, usize)>::new();
     let mut ballots = BTreeMap::<RoundKey, usize>::new();
+    let mut round_voters = rankings
+        .iter()
+        .filter_map(|(key, ranking)| Some((*key, ranking.peer.as_ref()?.ballots.len())))
+        .collect::<BTreeMap<_, _>>();
+    for event in &events {
+        if let EnvelopePayload::ContestReport(report) = &event.content
+            && let Some(total) = report.peer_voter_count()
+            && let Some(round) = report.data["round"]
+                .as_u64()
+                .and_then(|n| u32::try_from(n).ok())
+        {
+            let replay = report.data["replay"]
+                .as_u64()
+                .and_then(|n| u8::try_from(n).ok())
+                .unwrap_or(0);
+            round_voters.insert((report.contest_id, round, replay), total);
+        }
+    }
     let mut cards = Vec::new();
     let mut reported = std::collections::BTreeSet::new();
     let mut replays = BTreeMap::new();
@@ -224,7 +242,13 @@ pub(crate) fn cards(
                     TournamentStatus::Judging => card(
                         event,
                         if setup.jury == TournamentJury::Peers {
-                            format!("Now: voting · 0 of {} ballots in", setup.entrants.len())
+                            format!(
+                                "Now: voting · 0 of {} ballots in",
+                                round_voters
+                                    .get(&key)
+                                    .copied()
+                                    .unwrap_or(setup.entrants.len())
+                            )
                         } else {
                             "Now: judge scoring · 0 of 1 in".into()
                         },
@@ -366,7 +390,10 @@ pub(crate) fn cards(
                     "",
                 );
                 ballot_lines(&mut message, &ballot);
-                let expected = setups[&report.contest_id].entrants.len();
+                let expected = round_voters
+                    .get(&key)
+                    .copied()
+                    .unwrap_or(setups[&report.contest_id].entrants.len());
                 message.after_body.push(Line::raw(if *received == expected {
                     format!("Now: tallying the round · {received} of {expected} ballots resolved")
                 } else {
@@ -392,14 +419,20 @@ pub(crate) fn cards(
                     && let CaseMaterial::Tournament { material } = &case.material
                     && let Some(setup) = setups.get(&contest)
                     && setup.jury == TournamentJury::Peers
-                    && ballots.get(&(
-                        contest,
-                        material.round,
-                        replays
+                    && {
+                        let replay = replays
                             .get(&(contest, material.round))
                             .copied()
-                            .unwrap_or_default(),
-                    )) == Some(&setup.entrants.len()) =>
+                            .unwrap_or_default();
+                        let key = (contest, material.round, replay);
+                        ballots.get(&key).copied()
+                            == Some(
+                                round_voters
+                                    .get(&key)
+                                    .copied()
+                                    .unwrap_or(setup.entrants.len()),
+                            )
+                    } =>
             {
                 card(
                     event,
