@@ -11,6 +11,7 @@ Free · Session limit $0.00 · paid requests disabled · request limits apply
                      │ Ctrl+P commands · F1 help · Ctrl+C quit                                  │
                      ╰──────────────────────────────────────────────────────────────────────────╯
 
+
           ┌ Preflight ───────────────────────────────────────────────────────────────────────────────────────┐
           │ Cost           10 calls · estimate $0.12 · reserve $0.50 · session remaining $20.00              │
           │ Session limit  Applies to this session only; resets each local calendar day. New sessions have   │
@@ -24,7 +25,6 @@ Free · Session limit $0.00 · paid requests disabled · request limits apply
           │ Mode           census · 2 passes · 20 reserved attempts                                          │
           │ Search         Search fees: Sonar Pro Search per request; unbounded fees refused.                │
           │ Breakdown      2 passes × (12 members × 2 + 2) calls · 20 reserved attempts                      │
-          │                                                                                                  │
           │                                                                                                  │
           │ ▶ [Enter/Y: Run (recommended)] · N Cancel · Esc Back                                             │
           └──────────────────────────────────────────────────────────────────────────────────────────────────┘

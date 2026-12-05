@@ -24,6 +24,6 @@ expression: visible
 │                refused.                                                      │
 │ Breakdown      2 passes × (12 members × 2 + 2) calls · 20 reserved attempts  │
 │                                                                              │
-│                                                                              │
 │ ▶ [Enter/Y: Run (recommended)] · N Cancel · Esc Back                         │
 └──────────────────────────────────────────────────────────────────────────────┘
+PANEL · Ctrl+F search · F6 focus · ? help · Ctrl+C quit · Ctrl+P commands
