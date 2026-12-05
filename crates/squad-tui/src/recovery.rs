@@ -791,12 +791,24 @@ fn presentation_menu(app: &App, recovery: &RecoveryDecision) -> crate::widgets::
     {
         return menu.clone();
     }
+    let selected = selected_option(recovery);
+    let forward = recovery.options.get(selected).is_some_and(|option| {
+        option.action == RecoveryAction::Submit
+            && repair_enter_decision(app, option) == EnterPolicy::Navigate
+    });
     let mut menu = recovery_menu(recovery);
     menu.folded_primary = Some(menu.selected);
     if recovery.details["budget"] != true
         && recovery.options[menu.exit].action == RecoveryAction::Cancel
     {
-        menu.selected = menu.exit;
+        if forward {
+            let label = &mut menu.options[menu.exit].label;
+            if let Some(plain) = label.strip_prefix("Recommended: ") {
+                *label = plain.to_owned();
+            }
+        } else {
+            menu.selected = menu.exit;
+        }
     }
     menu
 }

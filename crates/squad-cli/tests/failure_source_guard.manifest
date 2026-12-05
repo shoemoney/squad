@@ -485,7 +485,7 @@ squad-tui/src/plain.rs|ca58a4a70512b92d|1
 squad-tui/src/plan_chain.rs|5ebedd363ce85a05|1
 squad-tui/src/quotes.rs|ed1e17a67e7e127f|1
 squad-tui/src/readiness_admission.rs|e6807ee3be55505f|1
-squad-tui/src/recovery.rs|5b41d74bf6382b29|1
+squad-tui/src/recovery.rs|873d777aaa5f2714|1
 squad-tui/src/recovery/debate.rs|e7977d78775416d0|1
 squad-tui/src/recovery/enter_policy.rs|a1f6bfda522aba9d|1
 squad-tui/src/recovery/ordinary.rs|96f7be2508ae1b42|1

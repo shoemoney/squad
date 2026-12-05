@@ -240,6 +240,7 @@ fn locked_room_names_real_owner_and_recovery() {
             break;
         }
     }
+    let owner_pid = owner.id();
     let output = invoke(
         root.path(),
         &[
@@ -255,7 +256,9 @@ fn locked_room_names_real_owner_and_recovery() {
     let text = String::from_utf8_lossy(&output.stderr);
     assert!(!output.status.success());
     assert!(
-        text.contains("The room is not available to complete this command yet."),
+        text.contains("This session is already open in another Squad process.")
+            && text.contains(&format!("owner pid {owner_pid}"))
+            && text.contains("Close the other Squad process before reopening this session"),
         "{text}"
     );
 }
