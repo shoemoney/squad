@@ -400,6 +400,7 @@ async fn execute<R: RoomApi>(
     let mut reported_failure = false;
     let mut failure = None::<ErrorPayload>;
     let mut produced_result = false;
+    let mut feed_closed = false;
     loop {
         let state = room.state().await;
         // Capture progress before history, then refresh relevance after reading it:
@@ -489,7 +490,7 @@ async fn execute<R: RoomApi>(
                 output.human_pending(pending).map_err(io_error)?;
             }
         }
-        if progress != Progress::Running {
+        if progress != Progress::Running || feed_closed {
             if !usage.is_empty() {
                 let mut total = 0.0;
                 let mut unknown = 0;
@@ -514,6 +515,13 @@ async fn execute<R: RoomApi>(
                     )
                     .map_err(io_error)?;
                 }
+            }
+            if progress == Progress::Running {
+                return Err(RoomError {
+                    code: ErrorCode::NOT_READY,
+                    message: "Room feed closed before request completion.".into(),
+                    retryable: true,
+                });
             }
             if progress == Progress::Failed && !reported_failure {
                 let (code, message) = failure.as_ref().map_or(
@@ -563,7 +571,9 @@ async fn execute<R: RoomApi>(
             _ = tokio::time::sleep(Duration::from_millis(500)) => {},
             received = feed.recv() => {
                 if matches!(received, Err(tokio::sync::broadcast::error::RecvError::Closed)) {
-                    return Err(RoomError { code: ErrorCode::NOT_READY, message: "Room feed closed before request completion.".into(), retryable: true });
+                    // One last pass reports saved events and usage before failing.
+                    feed_closed = true;
+                    continue;
                 }
                 tokio::time::sleep(Duration::from_millis(50)).await;
                 while let Ok(_item) = feed.try_recv() {}

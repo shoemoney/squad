@@ -905,3 +905,52 @@ async fn account_quota_mid_mode_keeps_completed_output_and_exits_seven_once() {
         assert!(!errors.contains("failed; no result"));
     }
 }
+
+#[tokio::test]
+async fn closed_feed_still_reports_saved_events_and_usage_before_failing() {
+    let room = FakeRoom::default();
+    room.close_feed.set(true);
+    room.progress.set(Progress::Running);
+    room.emitted.borrow_mut().extend([
+        reply(2, "A saved answer."),
+        event(
+            3,
+            "usage.record",
+            json!({
+                "workId": ID, "attempt": 1, "target": "alpha", "contextId": "member:alpha",
+                "model": "p/model", "startedAt": "2026-11-24T00:00:00Z",
+                "endedAt": "2026-11-24T00:00:01Z", "outcome": "completed",
+                "usage": {"inputTokens": 10, "outputTokens": 5, "costUsd": 0.001},
+                "responseModel": "p/model", "day": "2026-11-24"
+            }),
+        ),
+    ]);
+    let options = args("@alpha hello", true, false);
+    let (mut stdout, mut stderr) = (Vec::new(), Vec::new());
+    let result = squad_cli::send::run(
+        &room,
+        &options,
+        &mut squad_cli::output::Output {
+            quiet: false,
+            json: true,
+            stdout: &mut stdout,
+            stderr: &mut stderr,
+        },
+        || None,
+    )
+    .await;
+    let output = String::from_utf8(stdout).unwrap();
+    let records = lines(&output);
+    assert_eq!(records[0]["type"], "ack");
+    assert!(records.iter().any(|r| r["event"]["kind"] == "message.final"
+        || r["event"]["kind"] == "agent.reply"
+        || r["type"] == "event"));
+    let total = records
+        .iter()
+        .find(|r| r["type"] == "usage.total")
+        .expect("usage total survives a closed feed");
+    assert_eq!(total["calls"], 1);
+    let error = result.expect_err("a closed feed is still a failure");
+    assert_eq!(error.code, ErrorCode::NOT_READY);
+    assert!(error.message.contains("Room feed closed"));
+}

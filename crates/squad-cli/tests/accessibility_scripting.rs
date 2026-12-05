@@ -122,19 +122,37 @@ async fn plan_destination_error_is_storage_failure_and_retains_the_prd() {
     assert_eq!(record["type"], "error");
     assert_eq!(record["error"]["code"], "DATA_DIR_NOT_WRITABLE");
     let message = record["error"]["message"].as_str().unwrap();
-    assert!(message.contains(destination.to_string_lossy().as_ref()));
-    let retained = message
-        .split_once("Reference: retained PRD ")
+    let text = String::from_utf8_lossy(&out.stdout);
+    assert!(!message.contains(destination.to_string_lossy().as_ref()));
+    assert!(!text.contains(root.path().to_string_lossy().as_ref()));
+    assert!(record["error"].get("artifactId").is_none());
+    let calls = server.chat_bodies().len();
+    assert!(calls > 6);
+    // The error response alone must be enough to recover the saved PRD.
+    let command_line: Vec<String> = record["error"]["recovery"]["command"]
+        .as_array()
         .unwrap()
-        .1
-        .lines()
-        .next()
+        .iter()
+        .map(|part| part.as_str().unwrap().to_owned())
+        .collect();
+    assert_eq!(command_line[0], "squad");
+    let recovered = command(root.path(), Some(&server))
+        .args(&command_line[1..])
+        .output()
         .unwrap();
-    let saved = std::fs::read_to_string(retained).unwrap();
-    assert!(saved.starts_with("# "));
-    assert!(saved.contains("## Requirements"));
+    assert!(
+        recovered.status.success(),
+        "{}",
+        String::from_utf8_lossy(&recovered.stderr)
+    );
+    let saved = String::from_utf8_lossy(&recovered.stdout);
+    assert!(saved.contains("## Requirements"), "{saved}");
+    assert_eq!(
+        server.chat_bodies().len(),
+        calls,
+        "recovery called a provider"
+    );
     assert!(!destination.exists());
-    assert!(server.chat_bodies().len() > 6);
 }
 #[test]
 fn administrative_json_envelopes_are_versioned_and_quiet_preserves_json() {

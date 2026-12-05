@@ -2359,7 +2359,7 @@ pub fn render(full: &str, kind: ContestKind, meta: &ResultMeta) -> String {
         &squad_protocol::human::deduplicate_finding_descriptions(&rendered),
     );
     if !failure_details.is_empty() {
-        rendered.push_str("\n");
+        rendered.push('\n');
         rendered.push_str(&squad_protocol::public_failure::shareable_report(
             &failure_details,
         ));

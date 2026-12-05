@@ -40,7 +40,14 @@ pub async fn run_until(
         signal = interrupt => signal.map(|()| 130).map_err(|_| failure(ErrorCode::NOT_READY, "Cannot install interrupt handler")),
     };
     let result = match result {
-        Err(error) if error.code == ErrorCode::PROVIDER_ERROR => {
+        Err(error)
+            if matches!(
+                error.code,
+                ErrorCode::PROVIDER_ERROR
+                    | ErrorCode::PROVIDER_TIMEOUT
+                    | ErrorCode::MODE_INVALID_OUTPUT
+            ) =>
+        {
             let state = RoomApi::state(room).await;
             let partial = state.events.iter().any(|e| {
                 start.is_none_or(|seq| e.commit.seq > seq)
@@ -137,6 +144,24 @@ async fn submit(room: &RoomHandle, request: Request) -> Result<EventId, RoomErro
         }
     }
 }
+fn contest_of(events: &[CommittedEnvelope], artifact: EventId) -> Option<ContestId> {
+    events.iter().find_map(|e| match &e.content {
+        EnvelopePayload::ContestArtifact(a) if e.base.id == artifact => Some(a.contest_id),
+        _ => None,
+    })
+}
+fn failure_code(code: Option<ErrorCode>) -> ErrorCode {
+    match code {
+        Some(
+            code @ (ErrorCode::DAILY_MAX_REACHED
+            | ErrorCode::COST_UNKNOWN
+            | ErrorCode::WORK_CANCELLED
+            | ErrorCode::PROVIDER_TIMEOUT
+            | ErrorCode::MODE_INVALID_OUTPUT),
+        ) => code,
+        _ => ErrorCode::PROVIDER_ERROR,
+    }
+}
 async fn wait(room: &RoomHandle, id: EventId) -> Result<crate::adapter::State, RoomError> {
     let mut feed = room.subscribe();
     loop {
@@ -154,14 +179,7 @@ async fn wait(room: &RoomHandle, id: EventId) -> Result<crate::adapter::State, R
                         EnvelopePayload::WorkState(work) => work.error.as_ref(),
                         _ => None,
                     });
-                let code = match error.map(|error| error.code) {
-                    Some(
-                        code @ (ErrorCode::DAILY_MAX_REACHED
-                        | ErrorCode::COST_UNKNOWN
-                        | ErrorCode::WORK_CANCELLED),
-                    ) => code,
-                    _ => ErrorCode::PROVIDER_ERROR,
-                };
+                let code = failure_code(error.map(|error| error.code));
                 return Err(failure(code, error.map_or("Planning step failed; saved events remain available with squad export room", |error| error.text.as_str())));
             }
             Progress::AwaitingHuman => {
@@ -311,12 +329,20 @@ async fn execute(
     let markdown = body["markdown"]
         .as_str()
         .ok_or_else(|| failure(ErrorCode::NOT_READY, "PRD content missing"))?;
+    let contest_id = contest_of(&state.events, id)
+        .ok_or_else(|| failure(ErrorCode::NOT_READY, "PRD report missing"))?;
     let path = if let Some(path) = &args.output {
         if let Err(error) = crate::export::write_private(path, markdown.as_bytes()) {
             output
-                .plan_copy_failure(session, std::path::Path::new(saved), path, id, &error)
+                .plan_copy_failure(
+                    session,
+                    std::path::Path::new(saved),
+                    path,
+                    contest_id,
+                    &error,
+                )
                 .map_err(io_error)?;
-            return Ok(1);
+            return Ok(4);
         }
         path.to_string_lossy().into_owned()
     } else {
@@ -335,4 +361,148 @@ async fn execute(
         .map_err(io_error)?;
     }
     Ok(0)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use squad_core::export::{self, ExportError, ExportSnapshot, ExportSource};
+
+    fn prd_report(marker: &str) -> (CommittedEnvelope, ContestId) {
+        let contest_id = ContestId::new();
+        let report = bass_ackwards_prd::BassAckwardsPrdReport {
+            review_log: vec![],
+            must_have_log: vec![],
+            decisions: vec![],
+            human_notes: vec![],
+            human_application: vec![],
+            skipped_members: vec![],
+            dropped_quotes: 0,
+            provenance: Default::default(),
+            markdown: format!("# PRD\n\n{marker}\n"),
+            checks: bass_ackwards_prd::BassAckwardsPrdChecks {
+                mapped: true,
+                covered: true,
+                dependencies: true,
+                acyclic: true,
+                uncovered: vec![],
+                levels: vec![],
+                critical_path: vec![],
+            },
+            path: None,
+            save_error: None,
+        };
+        let event = squad_core::router::envelope(
+            EventId::new(),
+            Actor::System,
+            vec![Recipient::Me],
+            EnvelopePayload::ContestArtifact(ContestArtifact {
+                kind: Some(ContestKind::BassAckwardsPrd),
+                round: None,
+                actor: None,
+                audience: None,
+                body: Some(serde_json::to_value(report).unwrap()),
+                contest_id,
+                step_id: StepId::new(),
+                artifact_kind: "bass_ackwards_prd.report".parse().unwrap(),
+                work_id: None,
+                source_refs: vec![],
+                data: serde_json::Value::Null,
+            }),
+        );
+        let committed = CommittedEnvelope {
+            base: event.base,
+            content: event.content,
+            commit: CommitFields {
+                seq: Cursor::new(1).unwrap(),
+                accepted_at: chrono::Utc::now(),
+                commit_index: 0,
+                commit_size: 1,
+            },
+        };
+        (committed, contest_id)
+    }
+
+    #[test]
+    fn copy_failure_error_alone_recovers_the_right_prd_without_provider_calls() {
+        let (first, _) = prd_report("FIRST_FIXTURE_PRD");
+        let (second, second_contest) = prd_report("SECOND_FIXTURE_PRD");
+        let events = vec![first.clone(), second.clone()];
+        let wanted = contest_of(&events, second.base.id).unwrap();
+        assert_eq!(wanted, second_contest);
+
+        let mut stdout = Vec::new();
+        let mut stderr = Vec::new();
+        let destination = std::path::Path::new("/private-fixture-dir/copy.md");
+        crate::output::Output {
+            quiet: false,
+            json: true,
+            stdout: &mut stdout,
+            stderr: &mut stderr,
+        }
+        .plan_copy_failure(
+            Some("fixture-session"),
+            std::path::Path::new("/private-fixture-dir/Secret Title-prd.md"),
+            destination,
+            wanted,
+            &std::io::Error::from(std::io::ErrorKind::PermissionDenied),
+        )
+        .unwrap();
+        let text = String::from_utf8(stdout).unwrap();
+        assert!(!text.contains("Secret Title") && !text.contains("private-fixture-dir"));
+        let record: serde_json::Value = serde_json::from_str(&text).unwrap();
+        let command: Vec<&str> = record["error"]["recovery"]["command"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|part| part.as_str().unwrap())
+            .collect();
+        assert_eq!(
+            &command[..5],
+            [
+                "squad",
+                "-r",
+                "fixture-session",
+                "export",
+                "bass_ackwards_prd"
+            ]
+        );
+        let id: ContestId = command[5].parse().unwrap();
+
+        struct Source(ExportSnapshot);
+        impl ExportSource for Source {
+            fn snapshot(&self) -> Result<ExportSnapshot, ExportError> {
+                Ok(self.0.clone())
+            }
+        }
+        // The exporter reads only saved events, so recovery cannot reach a provider.
+        let exported = export::export(
+            &Source(ExportSnapshot {
+                events: events.clone(),
+                ..Default::default()
+            }),
+            parser::ExportScope::BassAckwardsPrd,
+            Some(id),
+        )
+        .unwrap();
+        assert!(exported.contains("SECOND_FIXTURE_PRD"));
+        assert!(!exported.contains("FIRST_FIXTURE_PRD"));
+    }
+
+    #[test]
+    fn timeout_and_invalid_output_keep_their_codes() {
+        assert_eq!(
+            failure_code(Some(ErrorCode::PROVIDER_TIMEOUT)),
+            ErrorCode::PROVIDER_TIMEOUT
+        );
+        assert_eq!(
+            failure_code(Some(ErrorCode::MODE_INVALID_OUTPUT)),
+            ErrorCode::MODE_INVALID_OUTPUT
+        );
+        assert_eq!(
+            failure_code(Some(ErrorCode::RATE_LIMITED)),
+            ErrorCode::PROVIDER_ERROR
+        );
+        assert_eq!(failure_code(None), ErrorCode::PROVIDER_ERROR);
+    }
 }

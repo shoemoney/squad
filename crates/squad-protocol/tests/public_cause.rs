@@ -343,7 +343,14 @@ fn bearer_redaction_preserves_boundaries_and_punctuation() {
             "Authorization:Bearer [REDACTED]",
         ),
         ("Bearer:       tok", "Bearer:       [REDACTED]"),
-        ("Bearer:        tok", "Bearer:        tok"),
+        ("Bearer:        tok", "Bearer:        [REDACTED]"),
+        ("Bearer         fixture", "Bearer         [REDACTED]"),
+        ("Bearer ~~fixture", "Bearer [REDACTED]"),
+        ("~~Bearer~~ fixture", "~~Bearer~~ [REDACTED]"),
+        (
+            "role-bearer permissions are inherited",
+            "role-bearer permissions are inherited",
+        ),
         ("Bearer", "Bearer"),
         ("a/bearer/path prose", "a/bearer/path prose"),
         (

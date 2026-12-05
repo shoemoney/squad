@@ -362,7 +362,7 @@ impl HelpState {
                 && error.contest_id == Some(result.id)
                 && (!Self::retained_outcome(result.status) || app.now_what.blocked_action.is_some())
             {
-                lines.insert(0, help::recovery::provider_repair(error).into());
+                lines.insert(0, help::recovery::provider_repair(error));
             }
             if let Some(result) = &app.now_what.result
                 && !Self::retained_outcome(result.status)

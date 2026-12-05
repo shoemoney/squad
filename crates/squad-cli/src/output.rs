@@ -180,7 +180,7 @@ impl Output<'_> {
             let text = if message.is_empty() {
                 "Request could not start"
             } else {
-                &message
+                message
             };
             if let Some(recovery) = squad_core::router::error(code, text).recovery {
                 value["error"]["recovery"] =
@@ -191,7 +191,7 @@ impl Output<'_> {
             }
             self.record_presented(value)
         } else {
-            writeln!(self.stderr, "{}", crate::presentation::text(&message))
+            writeln!(self.stderr, "{}", crate::presentation::text(message))
         }
     }
     pub fn error_in_session(
@@ -221,7 +221,7 @@ impl Output<'_> {
         session: Option<&str>,
         retained: &std::path::Path,
         destination: &std::path::Path,
-        artifact_id: EventId,
+        contest_id: ContestId,
         error: &io::Error,
     ) -> io::Result<()> {
         #[cfg(unix)]
@@ -241,9 +241,19 @@ impl Output<'_> {
             "{cause} Your PRD is saved.\n1. Recommended: open the retained PRD.\n2. Copy it to a writable folder.\n3. Exit and keep the saved PRD."
         );
         if self.json {
+            let mut command = vec!["squad".to_owned()];
+            if let Some(session) = session {
+                command.extend(["-r".to_owned(), session.to_owned()]);
+            }
+            command.extend([
+                "export".to_owned(),
+                "bass_ackwards_prd".to_owned(),
+                contest_id.to_string(),
+            ]);
             self.record_presented(json!({"type":"error","error":{
                 "code":ErrorCode::DATA_DIR_NOT_WRITABLE,"message":message,"retryable":false,
-                "sessionId":session,"artifactId":artifact_id
+                "sessionId":session,"contestId":contest_id,
+                "recovery":{"action":"export","scope":"bass_ackwards_prd","contestId":contest_id,"command":command}
             }}))
         } else {
             writeln!(
@@ -1023,7 +1033,7 @@ mod plan_copy_tests {
         let directory = tempfile::tempdir().unwrap();
         let destination = directory.path().join("delivery-prd.md");
         std::fs::create_dir(&destination).unwrap();
-        let artifact_id = EventId::new();
+        let artifact_id = ContestId::new();
         #[cfg(unix)]
         let error = {
             let error = crate::export::write_private(&destination, b"fixture").unwrap_err();
@@ -1053,7 +1063,19 @@ mod plan_copy_tests {
             .unwrap();
         }
         let record: Value = serde_json::from_slice(&stdout).unwrap();
-        assert_eq!(record["error"]["artifactId"], json!(artifact_id));
+        assert_eq!(record["error"]["contestId"], json!(artifact_id));
+        assert!(record["error"].get("artifactId").is_none());
+        assert_eq!(
+            record["error"]["recovery"]["command"],
+            json!([
+                "squad",
+                "-r",
+                "fixture-session",
+                "export",
+                "bass_ackwards_prd",
+                artifact_id.to_string()
+            ])
+        );
         assert_eq!(record["error"]["sessionId"], "fixture-session");
         let json = String::from_utf8(stdout).unwrap();
         assert!(!json.contains("request body: project"));
@@ -1084,7 +1106,7 @@ mod plan_copy_tests {
             Some("fixture-session"),
             &root.path().join("retained.md"),
             &destination,
-            EventId::new(),
+            ContestId::new(),
             &error,
         )
         .unwrap();

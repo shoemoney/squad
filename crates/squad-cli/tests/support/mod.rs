@@ -41,6 +41,8 @@ pub struct FakeRoom {
     pub progress: Cell<Progress>,
     pub fail_shutdown: Cell<bool>,
     pub feed: broadcast::Sender<FeedItem>,
+    /// Hand out receivers whose sender is already gone.
+    pub close_feed: Cell<bool>,
 }
 impl Default for FakeRoom {
     fn default() -> Self {
@@ -58,6 +60,7 @@ impl Default for FakeRoom {
             progress: Cell::new(Progress::Succeeded),
             fail_shutdown: Cell::new(false),
             feed: broadcast::channel(1).0,
+            close_feed: Cell::new(false),
         }
     }
 }
@@ -82,6 +85,9 @@ impl RoomApi for FakeRoom {
         self.submit(request).await
     }
     fn subscribe(&self) -> broadcast::Receiver<FeedItem> {
+        if self.close_feed.get() {
+            return broadcast::channel(1).1;
+        }
         self.feed.subscribe()
     }
     async fn page_events(
