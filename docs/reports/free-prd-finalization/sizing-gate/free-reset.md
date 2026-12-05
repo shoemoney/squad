@@ -30,3 +30,15 @@ free requests forwarded so far. The remaining items have no verified result.
 The private continuation and its eventual exit receipt are under
 `~/.cache/squad-free-resume-dec05/bench`. The artifact scan at checkpoint
 found zero credential-prefix matches. No paid or judging request was sent.
+
+The pilot later exited 1 at the 30-minute item deadline. Item 2 used 19 free
+calls. Its Patch author hit the output limit again after a shorter retry.
+Squad queued member1 as the replacement, but kept that work at attempt 0
+until the runner timed out. The reason the queued work did not dispatch is
+unconfirmed. No final output exists for item 2. Items 3–5 and judging were
+never started. Both item ledgers show zero spent, reserved and unknown.
+The exit receipt records 84 free completions overall. All 84 upstream
+response bodies reached EOF (83 HTTP 200 and one 429). Item 2's database
+passed quick-check. The exit evidence scan found zero credential-prefix
+matches. The original pilot total remains $0.70014008, and the stopped
+continuation remains on disk.
