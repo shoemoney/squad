@@ -79,7 +79,7 @@ Every output ceiling limits visible output. For a model whose catalog entry list
 
 The alias probe sends `max_tokens: 16` with the lowest reasoning setting the model accepts. On a 400 response it retries once with `max_tokens: 2048`. The response `model` field supplies the concrete slug.
 
-`SquadConfig` is the Foundations-owned type in `crates/squad-protocol/src/config.rs`. Configuration comes from one `.env` file, loaded with `dotenvy`; process environment variables take precedence. File lookup follows `--env-file <path>`, `./.env`, then `<OS config dir>/squad/.env`.
+`SquadConfig` is the Foundations-owned type in `crates/squad-protocol/src/config.rs`. Squad parses one selected `.env` file as literal settings. Process environment variables take precedence. File lookup follows `--env-file <path>`, `./.env`, then `<OS config dir>/squad/.env`.
 
 `SQUAD_ROUNDS` seeds `ROUNDS` only when the room has no stored value. Its default is 10, with range 1 to 20. A stored runtime value wins until `/clear`, which restores configured defaults.
 
@@ -89,7 +89,7 @@ The alias probe sends `max_tokens: 16` with the lowest reasoning setting the mod
 
 The startup roster comes from `SQUAD_MODEL_<NICK>` variables under the Foundations configuration contract. Model versions are resolved by Agents and OpenRouter and cached in `models`, fixed until restart. Personas and the user name come from their optional environment variables. This section does not introduce configuration settings.
 
-Timeouts, attempt counts, queue depth, reasoning budgets, output token ceilings, plan expiry, lease timing, channel capacities and input size limits are compile-time constants in `squad-protocol`. Credentials never enter the database.
+Shared timeouts, attempt counts, queue depth, reasoning budgets, output token ceilings, plan expiry, lease timing, channel capacities and input size limits are defined in `squad-protocol`. Individual runtime paths also have local limits. Credentials never enter the database.
 
 Foundations owns `setup.sh`, including creating `.env` with mode 0600, preserving an existing file, installing build dependencies and building the single binary.
 
@@ -97,7 +97,7 @@ Foundations owns `setup.sh`, including creating `.env` with mode 0600, preservin
 
 Every boundary uses serde types with validation. Unknown fields are rejected before semantic checks.
 
-Rust declarations below retain the contract field spellings. Implementations may use Rust field naming conventions with serde renames. Repeated derives are omitted. Validation uses two passes: first validate JSON against a schema with `additionalProperties: false` across the complete object and required entries for every required nullable field; then deserialize with serde. Flattened structures do not rely on `deny_unknown_fields` derives. An `Option` field is omitted when `None` unless marked `// nullable`; implementations use `#[serde(default, skip_serializing_if = "Option::is_none")]` for omitted fields. A field marked `// nullable` is required and serializes as `null` when `None`. This rule applies to every Rust declaration in the specification, including Parser, Foundations and Contests. Required nullable fields, including `tallyOverrideReason`, must be present even when their value is `null`.
+Rust declarations below retain the contract field spellings. Implementations may use Rust field naming conventions with serde renames. Repeated derives are omitted. Payloads with a strict JSON schema validate the schema before deserializing with serde. Flattened structures do not rely on `deny_unknown_fields` derives. An `Option` field is omitted when `None` unless marked `// nullable`; implementations use `#[serde(default, skip_serializing_if = "Option::is_none")]` for omitted fields. A field marked `// nullable` is required and serializes as `null` when `None`. The owning Rust type and validator define which fields are omitted, nullable, or required for each payload. Required nullable fields, including `tallyOverrideReason`, must be present even when their value is `null`.
 
 - `EventId`, `MessageId`, `WorkId`, `ContestId`, `CaseId`, `PlanId`, correlation IDs and judge invocation IDs are UUIDv7 values. `DebateId` is the debate-specific alias of `ContestId`; it is not an unrelated event identity.
 - `roomId` is the literal `main`.
@@ -1128,7 +1128,7 @@ pub enum ContestTransition {
 
 Mode status enums and allowed transitions are owned by [Contests](08-contests-debate-tournament-grill-census-crosscheck-survey-probe.md); generic carriers do not duplicate those enums or admit unbuilt modes.
 
-All seven modes are scripts over the shared `collect`, `pick`, `fanout`, `turns`, `judge`, `tally`, `barrier` and `report` moves. Their declarations and validated step contracts live in `squad-protocol`; the engine runs in `squad-core`. Build order is debate, grill, census, crosscheck, tournament, survey, probe. This section stores step identity, assignments, input references, committed artifacts and delivery decisions; Contests owns move behavior, each script, preflight call counts, tally formulas and M5.
+The seven M5 modes use combinations of the shared `collect`, `pick`, `fanout`, `turns`, `judge`, `tally`, `barrier` and `report` moves. Protocol types define the shared moves and payloads, and `squad-core` defines and runs the executable steps. Build order is debate, grill, census, crosscheck, tournament, survey, probe. This section stores step identity, assignments, input references, committed artifacts and delivery decisions; Contests owns move behavior, each script, preflight call counts, tally formulas and M5.
 
 A step record freezes its script version, move, inputs and assignments before work becomes runnable. Per-member payload references are separate assignments, not a shared room broadcast. A barrier records its committed outcome and delivers exactly the projections named by the script in one transaction. `pick`, `tally`, `barrier` and an app-assembled `report` allocate no provider work. A model-assisted report allocates its named judge work. Existing debate, tournament and grill envelope kinds and behavior remain unchanged when represented by these moves.
 
@@ -2884,7 +2884,7 @@ Survey question-first collection also uses `contest_answers`, without creating `
 
 `mode_artifacts` indexes committed artifact events without duplicating their payload text. `contest_private_maps` retains identity-bearing provenance outside executable history. Scoped readers receive only the script-authorized projections of these records. The generic tables also support shared moves for the three existing scripts without changing their established payloads.
 
-`census_passes` retains plan and ledger versions and the app-computed tally snapshot for each pass. `census_finders` counts each initial finder once per merged gap and pass; rating additions cannot become initial finds. Ratings, covered citations, finalized gaps, estimate bounds and discovery-curve points remain in their canonical artifact payloads. Rust validation checks their item references and recomputes Chao1 arithmetic from accepted records. `estimateLow` and `estimateHigh` are required nullable `Option<f64>` fields retained with the input gap IDs, `f1`, `f2`, formula branch and unrounded Chao1 value. Until the range rule is decided, only Chao1 is validated; bounds remain null and cannot justify a quiet-stop result. This typed census work lands in M5.P7, not M1.
+`census_passes` retains plan and ledger versions and the app-computed tally snapshot for each pass. `census_finders` counts each initial finder once per merged gap and pass; rating additions cannot become initial finds. Ratings, covered citations, finalized gaps, estimate bounds and discovery-curve points remain in their canonical artifact payloads. Rust validation checks their item references and recomputes Chao1 arithmetic from accepted records. `estimateLow` and `estimateHigh` are required nullable `Option<f64>` fields retained with the input gap IDs, `f1`, `f2`, formula branch and unrounded Chao1 value. The validator checks the Chao1 estimate and its Chao (1987) log-normal range. Bounds are null when the range cannot be computed. This typed census work lands in M5.P7, not M1.
 
 `crosscheck_cells` retains every admitted grid cell and its current evidence, reviewer, ruling and explicit human acceptance. Rust validation checks inventory origins, the pre-grid cap, assignment coverage and the prohibition on self-origin review. `crosscheck_audit_samples` freezes sampled closure evidence and its plan and grid references through the assignment payload. A ruling cannot erase a cell. An acceptance is valid only for its recorded current plan and grid.
 
