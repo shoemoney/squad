@@ -65,6 +65,7 @@
   - [x] M2.P2.L1.T4 — Test contest drain and hold signals with controlled scheduler fixtures in crate `squad-agents`, file `crates/squad-agents/tests/agents_worker.rs`.
   - [x] M2.P2.L1.T5 — Test pending-work recovery and missed mailbox wake-ups using temporary SQLite databases in crate `squad-core`, file `crates/squad-core/tests/agents_worker.rs`.
   - [x] M2.P2.L1.T6 — Test deferred held-message history writes and reuse of the round’s frozen boundary across debate attempts in crate `squad-core`, file `crates/squad-core/tests/agents_worker.rs`.
+    - 2026-12-04 release note. `crates/squad-core/tests/m5_debate_audit.rs` checks that held messages and quotes stay out of history and both turn attempts until release. `crates/squad-core/tests/agents_judge.rs` checks that the round boundary stays frozen.
   - [x] M2.P2.L1.T7 — Test capacity-1 wake-up coalescing and progress while ingress is full, without the router awaiting an agent channel, in crate `squad-core`, file `crates/squad-core/tests/agents_worker.rs`.
   - [x] M2.P2.L1.T8 — Test that one-shot opens do not resume unrelated work and that interactive opens recover pending accepted work in crate `squad-core`, file `crates/squad-core/tests/agents_worker.rs`.
   - [x] M2.P2.L1.T9 — Execute canonical per-member `fanout` payloads without reading another assignment or broadcasting a shared payload superset in crate `squad-agents`, file `crates/squad-agents/src/worker.rs`.
@@ -79,8 +80,10 @@
   - [x] M2.P2.L2.T7 — Test that neither debater context contains round scores or tallies before the verdict, and that the verdict announcement supplies the authorized score material, in crate `squad-agents`, file `crates/squad-agents/tests/agents_context.rs`.
   - [x] M2.P2.L2.T8 — Test mandatory accumulated round scores, unscored-round notices, and verdict announcement material against context budgets in crate `squad-agents`, file `crates/squad-agents/tests/agents_context.rs`.
   - [x] M2.P2.L2.T9 — Add compile-fail tests rejecting foreign-reader construction, event access, and direct store access in crate `squad-agents`, file `crates/squad-agents/tests/isolation_compile_fail.rs`.
+    - 2026-12-04 release note. The compile-fail harness in `crates/squad-agents/tests/isolation.rs` runs fixtures that reject foreign context construction, bus access, and direct store access.
   - [x] M2.P2.L2.T10 — Test `debate.setup.md` and `debate.opening.md` role mappings and judge requests containing exactly one system message and one rendered user message with evidence once in crate `squad-agents`, file `crates/squad-agents/tests/agents_context.rs`.
   - [x] M2.P2.L2.T11 — Test repair-context budgeting with rejected output and validation errors supplied through attempt-scoped records in crate `squad-agents`, file `crates/squad-agents/tests/agents_context.rs`.
+    - 2026-12-04 release note. `crates/squad-agents/tests/agents_judge.rs` checks that repair reads use the exact work attempt, include rejected output and validation errors, and respect the two-message budget.
   - [x] M2.P2.L2.T12 — Consume step-bound readers and mandatory per-member projections without falling back to ordinary running history in crate `squad-agents`, file `crates/squad-agents/src/context.rs`.
   - [x] M2.P2.L2.T13 — Test anonymised payload bodies, provider names, serialized placeholders, and mandatory-material overflow without dropping entries or creating extra calls in crate `squad-agents`, file `crates/squad-agents/tests/agents_context.rs`.
 
@@ -94,28 +97,42 @@
   - [x] M2.P2.L3.T7 — Test executor consumption of orchestrator-authorized round-score repair attempts within the two-attempt allowance, and final prompt fixtures containing existing scores and unscored rounds, in crate `squad-agents`, file `crates/squad-agents/tests/agents_judge.rs`.
   - [x] M2.P2.L3.T8 — Read rejected output and validation errors only from case-bound `(work_id, attempt)` repair records and render the owning repair template in crate `squad-agents`, file `crates/squad-agents/src/judge.rs`.
   - [x] M2.P2.L3.T9 — Spawn, recover, reuse, and retire case-bound executors through router-owned lifecycle management in crate `squad-core`, file `crates/squad-core/src/router/cases.rs`.
+    - 2026-12-04 release note. The runtime supervisor finds unfinished cases, reuses active case workers, and spawns or reaps them as needed. The router constructs standalone case work.
   - [x] M2.P2.L3.T10 — Test final-judge and round-score deadlines, recovered repair records, foreign-case repair exclusion, and rejected-output absence from conversational history in crate `squad-core`, file `crates/squad-core/tests/agents_judge.rs`.
   - [x] M2.P2.L3.T11 — Execute the four new modes’ structured judge Work through case-bound readers, medium effort, the 4,096-token visible ceiling, and owning validation and repair paths in crate `squad-agents`, file `crates/squad-agents/src/judge.rs`. (covered by crates/squad-agents/tests/agents_judge.rs::all_four_new_modes_judge_with_medium_effort_and_the_4096_ceiling_whatever_the_binding_says; agents/{census,crosscheck,survey,probe}.rs; agents/mod.rs preserves medium effort and the visible ceiling through transport; agents_integration.rs::attempt_tracing_audit::real_stream_attempts_emit_all_new_mode_identities_without_bodies)
+    - 2026-12-04 release note. The case-worker runtime routes census, crosscheck, survey, and probe judge work to their own execution paths. The registry sets medium effort for models that support reasoning and a 4,096-token visible ceiling for these judge requests.
   - [x] M2.P2.L3.T12 — Test new-mode judge evidence inclusion once, absent member personas and unrelated history, supported reasoning reservations, and one call per authorized attempt in crate `squad-agents`, file `crates/squad-agents/tests/agents_judge.rs`. (covered by crates/squad-agents/tests/agents_integration.rs::judge_evidence_and_repair_are_budgeted_once_in_one_user_message; agents_judge.rs; crates/squad-core/tests/census_workflows.rs and survey_workflows.rs captured requests)
 
 - **M2.P2.L4 — Execute retries and regenerated replies**
   - [x] M2.P2.L4.T1 — Handle router-enqueued replacement reply Work in crate `squad-agents`, file `crates/squad-agents/src/worker.rs`.
   - [x] M2.P2.L4.T2 — Test superseded-reply exclusion and unchanged quote and case snapshots in crate `squad-agents`, file `crates/squad-agents/tests/agents_context.rs`.
   - [x] M2.P2.L4.T3 — Test user-requested retry work without duplicating the human message in crate `squad-agents`, file `crates/squad-agents/tests/agents_worker.rs`. (covered by crates/squad-core/tests/agent_retry_audit.rs::user_retry_executes_new_work_without_repeating_the_human_message)
+    - 2026-12-04 release note. `crates/squad-agents/tests/agents_context.rs` checks the single human message in the retry projection. The core retry audit checks that retry executes new work without repeating that message.
 
 - **M2.P2.L5 — Embed and register Prompt pack templates**
   - [x] M2.P2.L5.T1 — Embed Prompt pack’s root `prompts/room.system.md` and `prompts/room.user.md` in crate `squad-core`, file `crates/squad-core/src/prompts/mod.rs`.
+    - 2026-12-04 release note. The room system and user templates ship from `crates/squad-core/prompts/` and are embedded by `src/prompts/embedded.rs` within that crate.
   - [x] M2.P2.L5.T2 — Embed root `prompts/debate.round0.md`, `prompts/debate.round1.md`, `prompts/debate.rebuttal.md`, and `prompts/debate.closing.md` in crate `squad-core`, file `crates/squad-core/src/prompts/mod.rs`.
+    - 2026-12-04 release note. The four debate turn templates ship from `crates/squad-core/prompts/` and are embedded by `src/prompts/embedded.rs` within that crate.
   - [x] M2.P2.L5.T3 — Embed root `prompts/judge.system.md`, `prompts/judge.user.md`, `prompts/judge.repair.md`, `prompts/judge.standalone.md`, and `prompts/judge.followup.md` in crate `squad-core`, file `crates/squad-core/src/prompts/mod.rs`.
+    - 2026-12-04 release note. The five judge templates ship from `crates/squad-core/prompts/` and are embedded by `src/prompts/embedded.rs` within that crate.
   - [x] M2.P2.L5.T4 — Embed root `prompts/squad.notice.md`, `prompts/debate.forfeit.md`, and `prompts/debate.verdict.md` in crate `squad-core`, file `crates/squad-core/src/prompts/mod.rs`.
+    - 2026-12-04 release note. The notice, forfeit, and verdict templates ship from `crates/squad-core/prompts/` and are embedded by `src/prompts/embedded.rs` within that crate.
   - [x] M2.P2.L5.T5 — Load and embed template IDs, required placeholders, composition rules, and pack version from root `prompts/manifest.json` in crate `squad-core`, file `crates/squad-core/src/prompts/mod.rs`.
+    - 2026-12-04 release note. `crates/squad-core/src/prompts/embedded.rs` embeds the crate-local manifest. The prompt loader reads its version, template contracts, and compositions.
   - [x] M2.P2.L5.T6 — Embed root `prompts/judge.round.md` and register its target-round placeholders and composition in crate `squad-core`, file `crates/squad-core/src/prompts/mod.rs`.
+    - 2026-12-04 release note. `crates/squad-core/src/prompts/embedded.rs` embeds the crate-local round judge template. The manifest registers its target-round placeholders and composition.
   - [x] M2.P2.L5.T7 — Load the Prompt pack’s round-scoring system mode, final score evidence, `tallyOverrideReason` guidance, and verdict-announcement composition with its pack version in crate `squad-core`, file `crates/squad-core/src/prompts/mod.rs`.
   - [x] M2.P2.L5.T8 — Embed and register root `prompts/debate.setup.md` and `prompts/debate.opening.md` with their user-role composition in crate `squad-core`, file `crates/squad-core/src/prompts/mod.rs`.
+    - 2026-12-04 release note. `crates/squad-core/src/prompts/embedded.rs` embeds the crate-local debate setup and opening templates. The router projects both into participant history as user messages.
   - [x] M2.P2.L5.T9 — Embed and register root `prompts/census.hunt.md`, `prompts/census.merge.md`, `prompts/census.rate.md`, and `prompts/census.final.md` with Prompt pack’s placeholders, schemas, and composition in crate `squad-core`, file `crates/squad-core/src/prompts/mod.rs`.
+    - 2026-12-04 release note. The four census templates ship from `crates/squad-core/prompts/` and are embedded by `src/prompts/embedded.rs` within that crate. The crate-local manifest registers their contracts.
   - [x] M2.P2.L5.T10 — Embed and register root `prompts/crosscheck.inventory.md`, `prompts/crosscheck.normalize.md`, `prompts/crosscheck.cell.md`, `prompts/crosscheck.audit.md`, and `prompts/crosscheck.rule.md` with Prompt pack’s placeholders, schemas, and composition in crate `squad-core`, file `crates/squad-core/src/prompts/mod.rs`.
+    - 2026-12-04 release note. The five crosscheck templates ship from `crates/squad-core/prompts/` and are embedded by `src/prompts/embedded.rs` within that crate. The crate-local manifest registers their contracts.
   - [x] M2.P2.L5.T11 — Embed and register root `prompts/survey.extract.md`, `prompts/survey.vote.md`, `prompts/survey.revote.md`, and `prompts/survey.report.md` with Prompt pack’s placeholders, schemas, and composition in crate `squad-core`, file `crates/squad-core/src/prompts/mod.rs`.
+    - 2026-12-04 release note. The four survey templates ship from `crates/squad-core/prompts/` and are embedded by `src/prompts/embedded.rs` within that crate. The crate-local manifest registers their contracts.
   - [x] M2.P2.L5.T12 — Embed and register root `prompts/probe.explain.md`, `prompts/probe.check.md`, `prompts/probe.predict.md`, and `prompts/probe.report.md` with Prompt pack’s placeholders, schemas, and composition in crate `squad-core`, file `crates/squad-core/src/prompts/mod.rs`.
+    - 2026-12-04 release note. The four probe templates ship from `crates/squad-core/prompts/` and are embedded by `src/prompts/embedded.rs` within that crate. The crate-local manifest registers their contracts.
 
 - **M2.P2.L6 — Render and load configured prompts**
   - [x] M2.P2.L6.T1 — Implement strict single-pass rendering and `serde_json` serialization in crate `squad-core`, file `crates/squad-core/src/prompts/render.rs`.
@@ -126,37 +143,50 @@
 
 - **M2.P2.L7 — Execute tournament and grill work**
   - [x] M2.P2.L7.T1 — Execute reply-like tournament entry Work with contest identity, ordinary output limits, and own-result inputs through the injected Prompt pack renderer in crate `squad-agents`, file `crates/squad-agents/src/worker.rs`.
+    - 2026-12-04 release note. The member executor uses the tournament entry allowance and frozen prompts, checks the entrant’s own previous entry through its scoped reader, and submits a contest entry.
   - [x] M2.P2.L7.T2 — Execute `judge.tournament` with blind case material, the owning ranking and repair templates, a 120-second deadline, and one provider call per authorized attempt in crate `squad-agents`, file `crates/squad-agents/src/judge.rs`.
   - [x] M2.P2.L7.T3 — Test that entrant requests contain only their own tournament answers and results and that judge requests contain no entrant nicks, model names, personas, roster, or label map in crate `squad-agents`, file `crates/squad-agents/tests/agents_tournament.rs`.
   - [x] M2.P2.L7.T4 — Execute `grill.question`, `grill.answer`, and `grill.rebuild` through their owning templates, word limits, output reservations, and result paths in crate `squad-agents`, file `crates/squad-agents/src/worker.rs`.
+    - 2026-12-04 release note. The member runtime dispatches question, answer, and rebuild work to the grill adapter, which uses the owning prompts and limits and submits typed grill results.
   - [x] M2.P2.L7.T5 — Assemble the latest plan, current-round shared floor, assigned angle, and earlier-question list without earlier full answers in crate `squad-agents`, file `crates/squad-agents/src/context.rs`.
   - [x] M2.P2.L7.T6 — Test grill attribution, exact `PASS`, answer and rebuild limits, frozen retry inputs, and absence of executor-owned judging or scheduling in crate `squad-agents`, file `crates/squad-agents/tests/agents_grill.rs`.
   - [x] M2.P2.L7.T7 — Test controlled router fixtures delivering grill content to exactly the participants and retaining full history while supplying the round working projection in crate `squad-core`, file `crates/squad-core/tests/agents_grill.rs`.
+    - 2026-12-04 release note. `crates/squad-core/tests/grill_isolation.rs` checks that the shared floor reaches exactly the grill participants, that the human transcript stays verbatim, and that the working projection carries only the current round.
   - [x] M2.P2.L7.T8 — Test question-first collection as ordinary mutually invisible replies, continued chat while a pick is pending, and retention of collected answers after cancellation in crate `squad-core`, file `crates/squad-core/tests/agents_worker.rs`.
+    - 2026-12-04 release note. The grill workflow test checks reuse of ordinary replies. The room and debate tests cover continued chat during a pending pick and preservation of collected answers and histories after cancellation.
 
 - **M2.P2.L8 — Execute census work**
   - [x] M2.P2.L8.T1 — Execute census hunt and rating Work with the assigned lens, frozen plan version, anonymous ledger, and owning result schemas in crate `squad-agents`, file `crates/squad-agents/src/worker.rs`.
+    - 2026-12-04 release note. The member runtime sends census hunt and rating work to the census adapter, which reads the assigned work inputs and validates each result against its census schema.
   - [x] M2.P2.L8.T2 — Execute census merge and finalization Work through the case-bound judge adapter and owning templates in crate `squad-agents`, file `crates/squad-agents/src/judge.rs`.
+    - 2026-12-04 release note. The case-worker runtime dispatches census merge and finalization to the census adapter, which renders the owning templates.
   - [x] M2.P2.L8.T3 — Capture requests to verify blind hunts, the eight-gap bound, anonymous rating inputs without finder counts, covered citations, and no executor-computed authoritative estimate in crate `squad-agents`, file `crates/squad-agents/tests/agents_census.rs`.
   - [x] M2.P2.L8.T4 — Test committed per-member delivery, patched plan versions between passes, frozen retry inputs, and exclusion of the human’s provenance table from member contexts in crate `squad-core`, file `crates/squad-core/tests/agents_census.rs`.
 
 - **M2.P2.L9 — Execute crosscheck work and fresh audits**
   - [x] M2.P2.L9.T1 — Execute crosscheck inventory and cell-review Work with only the authorized goal, constraints, lens, plan, and assigned-cell projection in crate `squad-agents`, file `crates/squad-agents/src/worker.rs`.
+    - 2026-12-04 release note. The member runtime prepares crosscheck inventory and cell-review work through the crosscheck adapter. Inventory receives the goal and lens, and cell review receives the plan and its assigned cell.
   - [x] M2.P2.L9.T2 — Execute crosscheck normalization, optional goal-and-constraints extraction, and audit-ruling Work through the case-bound judge adapter in crate `squad-agents`, file `crates/squad-agents/src/judge.rs`.
+    - 2026-12-04 release note. The case-worker runtime sends crosscheck goal extraction, normalization, and ruling to the crosscheck adapter, which reads scoped case material and exact-attempt repair data.
   - [x] M2.P2.L9.T3 — Construct and recover fresh audit-step `AgentContext` capabilities with no ordinary, inventory, review, or prior audit history while retaining member execution and accounting identity in crate `squad-core`, file `crates/squad-core/src/router/cases.rs`.
   - [x] M2.P2.L9.T4 — Execute audit Work from the committed plan, grid, and frozen sample without reviewer identity, resampling, or executor-selected replacements in crate `squad-agents`, file `crates/squad-agents/src/worker.rs`.
+    - 2026-12-04 release note. The crosscheck runtime assembles fresh auditor requests from each work item’s committed plan, grid, and frozen sample. The request omits reviewer identities.
   - [x] M2.P2.L9.T5 — Capture inventory, review, audit, and ruling requests to verify plan blindness, assigned-cell limits, anonymous evidence, and one call per authorized batch in crate `squad-agents`, file `crates/squad-agents/tests/agents_crosscheck.rs`.
   - [x] M2.P2.L9.T6 — Test plan-bearing quote and ordinary-history canaries, exclusion of self-authored inventory cells, fresh auditor readers, frozen samples after recovery, and the one-active-generation rule in crate `squad-core`, file `crates/squad-core/tests/agents_crosscheck.rs`.
 
 - **M2.P2.L10 — Execute survey work**
   - [x] M2.P2.L10.T1 — Execute optional ordinary collection and survey vote and revote Work through the owning templates and result paths in crate `squad-agents`, file `crates/squad-agents/src/worker.rs`.
+    - 2026-12-04 release note. The member runtime uses ordinary reply work for collection and sends survey vote and revote work to the survey adapter for rendering and ballot validation.
   - [x] M2.P2.L10.T2 — Execute survey extraction and report Work with private case provenance and application-supplied tallies in crate `squad-agents`, file `crates/squad-agents/src/judge.rs`.
+    - 2026-12-04 release note. The case-worker runtime sends survey extraction and reporting to the survey adapter, which reads the work’s private inputs, including the application tally for reporting.
   - [x] M2.P2.L10.T3 — Capture requests to verify the claim bound, vote enums, confidence range, anonymous reasons, and absence of other whole answers, authorship, and vote counts from voting contexts in crate `squad-agents`, file `crates/squad-agents/tests/agents_survey.rs`.
   - [x] M2.P2.L10.T4 — Test reuse of an existing parallel answer set without replacement calls, step-bound voting contexts, frozen revote inputs, and no broadcast of private report provenance in crate `squad-core`, file `crates/squad-core/tests/agents_survey.rs`.
 
 - **M2.P2.L11 — Execute probe work**
   - [x] M2.P2.L11.T1 — Execute probe explanation, check, and prediction Work using the committed role assignment and owning templates in crate `squad-agents`, file `crates/squad-agents/src/worker.rs`.
+    - 2026-12-04 release note. The member runtime sends probe explanation, check, and prediction to the probe runtime, which renders the frozen composition and passes the scoped inputs to the probe adapter.
   - [x] M2.P2.L11.T2 — Execute probe report Work from the locked explanations, checks, and prediction matrix through the case-bound judge adapter in crate `squad-agents`, file `crates/squad-agents/src/judge.rs`.
+    - 2026-12-04 release note. The case-worker runtime dispatches probe reporting to the probe runtime and adapter. The workflow test checks that repair and exhaustion preserve the locked prediction matrix.
   - [x] M2.P2.L11.T3 — Capture requests to verify mutually blind initial proposals, own-explanation-plus-all-checks prediction inputs, explicit inability to predict, and no rival explanation or prediction leakage in crate `squad-agents`, file `crates/squad-agents/tests/agents_probe.rs`.
   - [x] M2.P2.L11.T4 — Test committed role delivery, no generation for the member sitting out, frozen prediction inputs, and absence of executor-run checks or role reshuffling in crate `squad-core`, file `crates/squad-core/tests/agents_probe.rs`.
 
@@ -165,10 +195,13 @@
 - **M2.P3.L1 — Stream and submit responses**
   - [x] M2.P3.L1.T1 — Implement `reqwest` streaming requests and fragmented SSE parsing in crate `squad-agents`, file `crates/squad-agents/src/openrouter.rs`.
   - [x] M2.P3.L1.T2 — Submit canonical attempt-scoped deltas through ingress in crate `squad-agents`, file `crates/squad-agents/src/openrouter.rs`.
+    - 2026-12-04 release note. OpenRouter emits provider stream deltas. The agent executor wraps them with generation identity and submits them through ingress with the attempt’s fence and epoch.
   - [x] M2.P3.L1.T3 — Submit ordinary `agent.reply` results and await router acknowledgement in crate `squad-agents`, file `crates/squad-agents/src/worker.rs`.
+    - 2026-12-04 release note. The member executor builds the ordinary `agent.reply` result, submits it through ingress, and awaits the router acknowledgement.
   - [x] M2.P3.L1.T4 — Test finish reasons, terminal usage, duplicate result submissions, and reasoning-text exclusion in crate `squad-agents`, file `crates/squad-agents/tests/agents_openrouter.rs`.
   - [x] M2.P3.L1.T5 — Send resolved concrete slugs, capability-gated reasoning parameters, explicit reasoning budgets, and complete output reservations, and capture response model identity, in crate `squad-agents`, file `crates/squad-agents/src/openrouter.rs`.
   - [x] M2.P3.L1.T6 — Submit each new-mode artifact through its owning typed result and validation path without treating partial deltas as committed output in crate `squad-agents`, file `crates/squad-agents/src/worker.rs`.
+    - 2026-12-04 release note. Census, crosscheck, survey, and probe adapters validate completed provider output and submit typed results through their own paths.
 
 - **M2.P3.L2 — Bound failures and cancellation**
   - [x] M2.P3.L2.T1 — Implement constant ordinary deadlines, one automatic retry, jitter, and `Retry-After` in crate `squad-agents`, file `crates/squad-agents/src/openrouter.rs`.
@@ -180,6 +213,7 @@
   - [x] M2.P3.L2.T7 — Test tournament and grill cancellation, attempt exhaustion, and preservation of billing information after result fencing in crate `squad-core`, file `crates/squad-core/tests/agents_integration.rs`.
   - [x] M2.P3.L2.T8 — Test all four new modes’ cancellation, late-result rejection, interrupted-attempt consumption, frozen payload recovery, and absence of hidden retries or repairs in crate `squad-core`, file `crates/squad-core/tests/agents_integration.rs`.
   - [x] M2.P3.L2.T9 — Test member failure returned for an engine-owned skip and judge exhaustion returned through the owning failure path without executor-owned state transitions in crate `squad-agents`, file `crates/squad-agents/tests/agents_worker.rs`.
+    - 2026-12-04 release note. `crates/squad-agents/tests/agents_integration.rs` checks that permanent member failure is reported without a retry or engine transition. `crates/squad-core/tests/agents_judge.rs` checks that exhausted round judging fails and leaves the round unscored.
 
 ## Phase M2.P4 — Accounting and integration
 
