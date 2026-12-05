@@ -93,10 +93,13 @@ async fn forced_ping_is_only_a_cache_option_and_cannot_approve_paid_work() {
     let (f, room) = ping_room(0, false).await;
     let result = room.ping(true).await;
     assert!(posts(&f).await.is_empty(), "{result:?}");
-    assert!(
-        result.is_err(),
-        "direct force must surface the required quote review"
-    );
+    let error = result.expect_err("direct force must surface the required quote review");
+    assert_eq!(error.code, ErrorCode::INVALID_STATE_TRANSITION);
+    let state = room.state().await;
+    let [PendingPreflight::Question(review)] = state.pending_preflights.as_slice() else {
+        panic!("direct Ping must leave an actionable review");
+    };
+    assert!(error.message.contains(&review.run_id.to_string()));
     assert_eq!(
         f.scalar("SELECT COALESCE(SUM(reserved_micros),0) FROM spend_daily"),
         0

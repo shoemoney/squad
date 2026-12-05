@@ -634,7 +634,7 @@ impl RoomHandle {
             PingOutcome::Complete(report) => Ok(report),
             PingOutcome::Review(view, sweep) => {
                 let error = RoomError::new(
-                    ErrorCode::INVALID_COMMAND,
+                    crate::admission::Refusal::ApprovalRequired.public_code(),
                     format!(
                         "This model check requires approval for up to USD {}.{:06}. Review {} (recommended), or cancel.",
                         view.quote.upper_bound_micros / 1_000_000,
