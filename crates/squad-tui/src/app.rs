@@ -3299,6 +3299,35 @@ impl App {
 #[cfg(test)]
 mod cancelled_editor_tests {
     #[test]
+    fn tournament_field_choice_keeps_edits_made_while_cancel_was_in_flight() {
+        use crossterm::event::{Event, KeyCode, KeyEvent, KeyModifiers};
+        use squad_protocol::{EventId, RequestResult};
+        let mut app = super::App::new(
+            crate::fx::TerminalCaps::resolve(|_| None, false, (80, 24).into()).unwrap(),
+        );
+        app.tournament_field_change = Some((
+            "$tournament First brief".into(),
+            "$tournament First brief @".into(),
+            false,
+            1024,
+        ));
+        app.preflight_restore_pending = true;
+        app.awaiting_ack = true;
+        app.input.restore_submission("Newer draft");
+        app.acknowledge(RequestResult::Accepted {
+            request_id: EventId::new(),
+            event_ids: vec![],
+            cursor: None,
+        });
+        assert_eq!(app.input.text(), "$tournament First brief @");
+        app.handle(
+            Event::Key(KeyEvent::new(KeyCode::Esc, KeyModifiers::NONE)),
+            std::time::Duration::ZERO,
+        );
+        assert_eq!(app.input.text(), "Newer draft");
+    }
+
+    #[test]
     fn repeated_feed_recovery_keeps_the_empty_everyone_participant_field() {
         let mut app = super::App::new(
             crate::fx::TerminalCaps::resolve(|_| None, false, (80, 24).into()).unwrap(),
