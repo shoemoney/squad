@@ -238,6 +238,7 @@ async fn priced_navigation(size: (u16, u16), mode: FollowupMode) {
             let estimate = match preflight {
                 PendingPreflight::Contest(plan) => &plan.estimate,
                 PendingPreflight::Debate(plan) => &plan.estimate,
+                PendingPreflight::Question(_) => panic!("expected a mode preflight"),
             };
             assert!(
                 estimate.estimated_usd.is_finite() && estimate.estimated_usd > LIMIT,
