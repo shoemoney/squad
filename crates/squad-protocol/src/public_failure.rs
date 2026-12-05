@@ -717,35 +717,21 @@ pub fn redact_text(text: &str) -> String {
 
 /// Redact credentials in committed answer content without interpreting its examples.
 pub fn redact_credentials(text: &str) -> String {
-    let mut bearer = false;
+    static BEARER: std::sync::LazyLock<regex::Regex> = std::sync::LazyLock::new(|| {
+        regex::Regex::new(
+            r#"((?:^|[\s"'`:\[\]{}(),])(?i:bearer)\s+[(\[{"'`]*?)(?:\[REDACTED\](?:[A-Za-z0-9._~+/-]+=*)?|[A-Za-z0-9._~+/-]+=*)"#,
+        )
+        .expect("valid Bearer credential pattern")
+    });
+
+    // Capture the marker and opening punctuation so only the value changes.
+    let text = BEARER.replace_all(text, "${1}[REDACTED]");
     let mut out = String::new();
+    let is_token = |c: char| c.is_ascii_alphanumeric() || "-._~+/=".contains(c);
     for word in text.split_inclusive(char::is_whitespace) {
-        let mut token = word.trim_end_matches(char::is_whitespace);
+        let token = word.trim_end_matches(char::is_whitespace);
         let whitespace = &word[token.len()..];
-        if token.is_empty() {
-            out.push_str(whitespace);
-            continue;
-        }
-        let is_token = |c: char| c.is_ascii_alphanumeric() || "-._~+/=".contains(c);
-        if bearer {
-            let value = token.trim_start_matches(['"', '\'']);
-            let remainder = value.strip_prefix("[REDACTED]").unwrap_or(value);
-            let start = token.len() - remainder.len();
-            let end = remainder
-                .find(|c| !is_token(c))
-                .map_or(token.len(), |i| start + i);
-            out.push_str(&token[..start]);
-            if end > start {
-                out.push_str("[REDACTED]");
-            }
-            bearer = end == start && remainder == value && remainder.is_empty();
-            token = &token[end..];
-        }
         let lower = token.to_ascii_lowercase();
-        let marker = lower.trim_end_matches(|c: char| !c.is_ascii_alphanumeric());
-        bearer |= marker
-            .strip_suffix("bearer")
-            .is_some_and(|prefix| !prefix.ends_with(|c: char| c.is_ascii_alphanumeric()));
         let mut written = 0;
         for (start, _) in lower.match_indices("sk-") {
             if start < written || token[..start].ends_with(|c: char| c.is_ascii_alphanumeric()) {

@@ -223,9 +223,18 @@ impl Output<'_> {
         destination: &std::path::Path,
         kind: io::ErrorKind,
     ) -> io::Result<()> {
+        let destination_type = destination
+            .symlink_metadata()
+            .ok()
+            .map(|metadata| metadata.file_type());
         let cause = match kind {
+            _ if destination_type.is_some_and(|kind| kind.is_symlink()) => {
+                "The requested destination is a symbolic link. Choose a regular path for the copy."
+            }
             io::ErrorKind::IsADirectory => "The requested destination is a directory.",
-            _ if destination.is_dir() => "The requested destination is a directory.",
+            _ if destination_type.is_some_and(|kind| kind.is_dir()) => {
+                "The requested destination is a directory."
+            }
             io::ErrorKind::NotFound => "The requested destination folder does not exist.",
             io::ErrorKind::PermissionDenied => "The requested destination is not writable.",
             _ => "Squad could not write the requested copy.",
@@ -1043,5 +1052,33 @@ mod plan_copy_tests {
         assert!(human.contains(path.to_str().unwrap()));
         assert!(human.contains(destination.to_str().unwrap()));
         assert!(human.contains("The requested destination is a directory."));
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn plan_copy_refuses_a_symlink_without_calling_it_a_directory() {
+        let root = tempfile::tempdir().unwrap();
+        let destination = root.path().join("delivery-prd.md");
+        std::os::unix::fs::symlink(root.path(), &destination).unwrap();
+        let error = crate::export::write_private(&destination, b"fixture").unwrap_err();
+        let mut stdout = Vec::new();
+        let mut stderr = Vec::new();
+        Output {
+            quiet: false,
+            json: false,
+            stdout: &mut stdout,
+            stderr: &mut stderr,
+        }
+        .plan_copy_failure(
+            Some("fixture-session"),
+            &root.path().join("retained.md"),
+            &destination,
+            error.kind(),
+        )
+        .unwrap();
+        let human = String::from_utf8(stderr).unwrap();
+        assert!(human.contains("The requested destination is a symbolic link."));
+        assert!(human.contains("Choose a regular path for the copy."));
+        assert!(!human.contains("The requested destination is a directory."));
     }
 }

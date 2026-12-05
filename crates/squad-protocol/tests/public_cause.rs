@@ -311,3 +311,41 @@ fn exported_bearer_example_keeps_json_delimiters() {
         }
     }
 }
+
+#[test]
+fn bearer_redaction_preserves_boundaries_and_punctuation() {
+    for (input, expected) in [
+        (
+            "Authorization: Bearer fixture",
+            "Authorization: Bearer [REDACTED]",
+        ),
+        (
+            r#"{"Authorization":"Bearer fixture"}"#,
+            r#"{"Authorization":"Bearer [REDACTED]"}"#,
+        ),
+        ("Bearer \"fixture\"", "Bearer \"[REDACTED]\""),
+        ("Bearer (fixture)", "Bearer ([REDACTED])"),
+        ("Bearer [fixture]", "Bearer [[REDACTED]]"),
+        ("Bearer {fixture}", "Bearer {[REDACTED]}"),
+        ("Bearer 'fixture'", "Bearer '[REDACTED]'"),
+        ("Bearer `fixture`", "Bearer `[REDACTED]`"),
+        ("Bearer aZ09._~+/-==,", "Bearer [REDACTED],"),
+        (
+            "Authorization:\nBEARER\n  fixture\r\n",
+            "Authorization:\nBEARER\n  [REDACTED]\r\n",
+        ),
+        ("Bearer", "Bearer"),
+        ("a/bearer/path prose", "a/bearer/path prose"),
+        (
+            "role/bearer permissions are inherited",
+            "role/bearer permissions are inherited",
+        ),
+        ("unbearer fixture", "unbearer fixture"),
+        ("1Bearer fixture", "1Bearer fixture"),
+        ("Bearer [REDACTED]fixture", "Bearer [REDACTED]"),
+    ] {
+        let once = public_failure::redact_credentials(input);
+        assert_eq!(once, expected, "input: {input:?}");
+        assert_eq!(public_failure::redact_credentials(&once), once);
+    }
+}
