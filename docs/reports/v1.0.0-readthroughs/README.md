@@ -182,3 +182,6 @@ Fourth wave: `fix-check-spend-2.md` (second read of spend admission, 6411ce4b2),
 | billing-rc-repairs-kimi-2.md | billing RC b07a7959b..bad0fc581 (Kimi) | All 7 ordered money-test items closed fully, none vacuous; no weakened assertions; test-only delta |
 | fix-check-tournament-10.md | tournament a6000785a (Kimi) | Sparse anchors in place; tail: 100 MB single record re-read per page, patch spans grow with round count (both deferred to 1.0.x: bounded by max output and entrant count), truncation maps to UnexpectedEof (fix now) |
 | fix-check-tournament-11.md | tournament 024ea97f6 (Kimi) | All T8/T9/T10 ordered items closed; no new defects; lane ACCEPTED (deferred 1.0.x: huge single record, patch-span growth) |
+| fix-check-upgrade-notice-1.md | upgrade notice 14d6c59ff (Kimi) | ACCEPT, no defects |
+| fix-check-quota-held-1.md | quota-held 0b06a1187 (Kimi) | CHANGES NEEDED: contest-scoped paid quote hidden when work_id is None (approve without seeing price); held status overwrites billing notices; Today rollover untested in TUI |
+| fix-check-catalog-refresh-1.md | catalog refresh d545a9496 (Kimi) | ACCEPT: 3 models match live data; artifact-safe filenames tested |
