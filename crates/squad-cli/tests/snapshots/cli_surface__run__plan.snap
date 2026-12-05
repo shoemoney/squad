@@ -33,7 +33,7 @@ Options:
   -h, --help                   Print help
   -V, --version                Print version
 
-Resume exits 8 on an unknown outcome or unsettled provider request. Start a new plan with --start-over or use squad send for a fresh quote of the individual stage.
+Resume reports possible charges for completed stages and exits 8 if an unfinished stage has an unknown outcome or unsettled provider request. Start a new plan with --start-over or use squad send for a fresh quote of the individual stage.
 
 Examples:
   squad run plan 'Build a task service' -o service-prd.md
