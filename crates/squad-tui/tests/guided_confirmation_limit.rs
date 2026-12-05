@@ -102,33 +102,36 @@ fn guided_between_estimate_and_ceiling_120x36() {
 }
 fn guided_between_estimate_and_ceiling(size: (u16, u16)) {
     let draft = "@claude test the three-dollar boundary";
-
-    // Enter cancels and keeps the draft intact.
-    {
-        let mut a = app();
-        a.viewport_size = size.into();
-        a.confirmation_limit_usd = 3.;
-        a.input.restore_submission(draft);
+    let draw_review = || {
+        let mut app = app();
+        app.viewport_size = size.into();
+        app.confirmation_limit_usd = 3.;
+        app.input.restore_submission(draft);
         let plan = paid_plan();
-        let PendingPreflight::Contest(tournament) = &plan else { unreachable!() };
-        let plan_id = tournament.plan_id;
-        a.acknowledge(RequestResult::PendingConfirmation {
+        let PendingPreflight::Contest(tournament) = &plan else {
+            unreachable!();
+        };
+        let id = (tournament.contest_id, tournament.plan_id);
+        assert!(tournament.estimate.estimated_usd < app.confirmation_limit_usd);
+        assert!(app.confirmation_limit_usd < tournament.estimate.reserved_usd);
+        app.acknowledge(RequestResult::PendingConfirmation {
             request_id: EventId::new(),
             preflight: plan,
             cursor: Cursor::new(1).unwrap(),
         });
-        let mut t =
+        let mut terminal =
             ratatui::Terminal::new(ratatui::backend::TestBackend::new(size.0, size.1)).unwrap();
-        t.draw(|f| squad_tui::ui::render(&mut a, f, Duration::ZERO))
+        terminal
+            .draw(|f| squad_tui::ui::render(&mut app, f, Duration::ZERO))
             .unwrap();
-        let visible: String = t
+        let visible: String = terminal
             .backend()
             .buffer()
             .content
             .iter()
             .map(|c| c.symbol())
             .collect();
-        assert!(visible.contains("> 4/q"), "{size:?}: {visible}");
+        assert!(visible.contains("> 4/q Cancel"), "{size:?}: {visible}");
         assert_eq!(
             visible.matches("(recommended)").count(),
             1,
@@ -138,47 +141,52 @@ fn guided_between_estimate_and_ceiling(size: (u16, u16)) {
             visible.contains("Explicit paid approval required"),
             "{size:?}: {visible}"
         );
-        a.handle(
-            Event::Key(KeyEvent::new(KeyCode::Enter, KeyModifiers::NONE)),
-            Duration::ZERO,
-        );
-        assert!(
-            matches!(a.pending, Some(Request::ContestCancel { plan_id: id, .. }) if id == plan_id),
-            "{size:?}: {:?}",
-            a.pending
-        );
-        assert_eq!(a.input.text(), draft, "{size:?}: draft must survive Enter");
-        assert!(a.guided_chain_review.is_none());
-    }
+        assert!(visible.contains("3/t/T Run"), "{size:?}: {visible}");
+        (app, id)
+    };
 
-    // The advertised explicit key approves only the displayed plan.
-    {
-        let mut a = app();
-        a.viewport_size = size.into();
-        a.confirmation_limit_usd = 3.;
-        let plan = paid_plan();
-        let PendingPreflight::Contest(tournament) = &plan else { unreachable!() };
-        let plan_id = tournament.plan_id;
-        a.acknowledge(RequestResult::PendingConfirmation {
-            request_id: EventId::new(),
-            preflight: plan,
-            cursor: Cursor::new(1).unwrap(),
-        });
-        let mut t =
-            ratatui::Terminal::new(ratatui::backend::TestBackend::new(size.0, size.1)).unwrap();
-        t.draw(|f| squad_tui::ui::render(&mut a, f, Duration::ZERO))
-            .unwrap();
-        a.handle(
-            Event::Key(KeyEvent::new(KeyCode::Char('t'), KeyModifiers::NONE)),
-            Duration::ZERO,
-        );
-        assert!(
-            matches!(a.pending, Some(Request::ContestConfirm { plan_id: id, .. }) if id == plan_id),
-            "{size:?}: {:?}",
-            a.pending
-        );
-        assert!(a.guided_chain_review.is_none());
-    }
+    let (mut app, expected) = draw_review();
+    app.handle(
+        Event::Key(KeyEvent::new(KeyCode::Enter, KeyModifiers::NONE)),
+        Duration::ZERO,
+    );
+    let Some(Request::ContestCancel {
+        request_id,
+        contest_id,
+        plan_id,
+    }) = app.pending.take()
+    else {
+        panic!("{size:?}: Enter must cancel: {:?}", app.pending);
+    };
+    assert_eq!((contest_id, plan_id), expected);
+    assert_eq!(app.input.text(), draft);
+    app.acknowledge(RequestResult::Accepted {
+        request_id,
+        event_ids: vec![],
+        cursor: None,
+    });
+    assert_eq!(
+        app.input.text(),
+        draft,
+        "{size:?}: draft must survive cancellation"
+    );
+    assert!(app.guided_chain_review.is_none());
+
+    let (mut app, expected) = draw_review();
+    app.handle(
+        Event::Key(KeyEvent::new(KeyCode::Char('t'), KeyModifiers::NONE)),
+        Duration::ZERO,
+    );
+    let Some(Request::ContestConfirm {
+        contest_id,
+        plan_id,
+        ..
+    }) = app.pending
+    else {
+        panic!("{size:?}: explicit key must confirm: {:?}", app.pending);
+    };
+    assert_eq!((contest_id, plan_id), expected);
+    assert!(app.guided_chain_review.is_none());
 }
 #[test]
 fn guided_no_limit_80x24() {

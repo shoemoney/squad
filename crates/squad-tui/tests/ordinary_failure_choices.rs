@@ -251,127 +251,7 @@ fn ledger_receipts_and_saved_partial_output_are_explicit_at_both_sizes() {
     }
 }
 
-#[test]
-fn selected_retry_still_requires_provider_start_admission() {
-    for size in [(80, 24), (120, 36)] {
-        let store = squad_store::Store::open(":memory:").unwrap();
-        let nick = Nick::new("claude").unwrap();
-        let mut router = squad_core::router::Router::new(
-            store.clone(),
-            vec![nick.clone()],
-            std::collections::BTreeMap::from([(
-                "claude".into(),
-                ExecutorBinding {
-                    model: Text::new("test/model").unwrap(),
-                    effort: ReasoningEffort::Low,
-                },
-            )]),
-            0,
-        )
-        .unwrap();
-        store.call(|db|{db.execute("INSERT INTO catalog VALUES ('test/model',131072,65536,'{\"prompt\":\"0\",\"completion\":\"0\"}','[]','2026-11-25T00:00:00Z')",[])?;Ok(())}).unwrap();
-        let meta = parser::SubmissionMeta::default();
-        let parsed = parse("@claude retry", &meta, &router.parse_context().unwrap()).unwrap();
-        router
-            .process(
-                Request::from_parsed(EventId::new(), parsed, &meta, false).unwrap(),
-                None,
-            )
-            .unwrap();
-        let (work, message, trigger): (String, String, String) = store
-            .call(|db| {
-                Ok(db.query_row(
-                    "SELECT work_id,message_id,trigger_event_id FROM work LIMIT 1",
-                    [],
-                    |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)),
-                )?)
-            })
-            .unwrap();
-        store
-            .call(|db| {
-                db.execute("UPDATE work SET status='failed',attempt=1", [])?;
-                Ok(())
-            })
-            .unwrap();
-        let g = GenerationIdentity {
-            work_id: work.parse().unwrap(),
-            message_id: message.parse().unwrap(),
-            trigger_event_id: trigger.parse().unwrap(),
-            attempt: 1,
-        };
-        let mut a = App::new(TerminalCaps::resolve(|_| None, false, size.into()).unwrap());
-        status(&mut a.session, &g, WorkStatus::Failed);
-        a.session.error_payload.as_mut().unwrap().provider_status = Some(500);
-        a.handle(
-            crossterm::event::Event::Key(crossterm::event::KeyEvent::new(
-                crossterm::event::KeyCode::Char('r'),
-                crossterm::event::KeyModifiers::NONE,
-            )),
-            Duration::ZERO,
-        );
-        let request = a.pending.take().expect("explicit Retry choice");
-        assert!(matches!(request,Request::Retry{work_id,..} if work_id==g.work_id));
-        router.process(request, None).unwrap();
-        let replacement: String = store
-            .call(|db| {
-                Ok(
-                    db.query_row("SELECT replacement_work_id FROM superseded", [], |r| {
-                        r.get(0)
-                    })?,
-                )
-            })
-            .unwrap();
-        let replacement: WorkId = replacement.parse().unwrap();
-        let owner = ExecutorKey::Member(nick);
-        let claimed = router
-            .process(
-                Request::Internal(InternalRequest::Executor(ExecutorRequest::Claim {
-                    work_id: replacement,
-                })),
-                Some(owner.clone()),
-            )
-            .unwrap();
-        let RequestResult::Internal(InternalResult::Claimed(grant)) = claimed.result else {
-            panic!("claim")
-        };
-        store
-            .call(|db| {
-                db.execute(
-                    "UPDATE catalog SET pricing_json='{\"prompt\":\"1\",\"completion\":\"1\"}'",
-                    [],
-                )?;
-                Ok(())
-            })
-            .unwrap();
-        let started = router
-            .process(
-                Request::Internal(InternalRequest::Executor(ExecutorRequest::StartAttempt {
-                    work_id: replacement,
-                    attempt: grant.work.attempt,
-                    fence: grant.fence,
-                    input_tokens: Some(10),
-                })),
-                Some(owner),
-            )
-            .unwrap();
-        assert!(
-            matches!(&started.result,RequestResult::Rejected{error,..} if error.code == ErrorCode::INVALID_STATE_TRANSITION
-                && error.text.as_str().contains("selected as free")),
-            "{:?}",
-            started.result
-        );
-        let attempts: i64 = store
-            .call(|db| Ok(db.query_row("SELECT COUNT(*) FROM attempts", [], |r| r.get(0))?))
-            .unwrap();
-        assert_eq!(
-            attempts, 0,
-            "a free retry has no provider attempt after a paid reprice"
-        );
-    }
-}
-
-#[test]
-fn same_class_retry_reaches_daily_max_with_zero_starts_and_no_hold() {
+fn retry_start_refusal(reprice: bool) {
     for size in [(80, 24), (120, 36)] {
         let store = squad_store::Store::open(":memory:").unwrap();
         let nick = Nick::new("claude").unwrap();
@@ -389,16 +269,14 @@ fn same_class_retry_reaches_daily_max_with_zero_starts_and_no_hold() {
             daily_max,
         )
         .unwrap();
-        // Paid catalog so the retry stays in the paid class.
-        store
-            .call(|db| {
-                db.execute(
-                    "INSERT INTO catalog VALUES ('test/model',131072,65536,'{\"prompt\":\"1\",\"completion\":\"1\"}','[]','2026-11-25T00:00:00Z')",
-                    [],
-                )?;
-                Ok(())
-            })
-            .unwrap();
+        let initial_price = if reprice { "0" } else { "1" };
+        store.call(move |db| {
+            db.execute(
+                "INSERT INTO catalog VALUES ('test/model',131072,65536,?,'[]','2026-11-25T00:00:00Z')",
+                [serde_json::json!({"prompt":initial_price,"completion":initial_price}).to_string()],
+            )?;
+            Ok(())
+        }).unwrap();
         let meta = parser::SubmissionMeta::default();
         let parsed = parse("@claude retry", &meta, &router.parse_context().unwrap()).unwrap();
         router
@@ -443,11 +321,11 @@ fn same_class_retry_reaches_daily_max_with_zero_starts_and_no_hold() {
         router.process(request, None).unwrap();
         let replacement: String = store
             .call(|db| {
-                Ok(db.query_row(
-                    "SELECT replacement_work_id FROM superseded",
-                    [],
-                    |r| r.get(0),
-                )?)
+                Ok(
+                    db.query_row("SELECT replacement_work_id FROM superseded", [], |r| {
+                        r.get(0)
+                    })?,
+                )
             })
             .unwrap();
         let replacement: WorkId = replacement.parse().unwrap();
@@ -463,6 +341,17 @@ fn same_class_retry_reaches_daily_max_with_zero_starts_and_no_hold() {
         let RequestResult::Internal(InternalResult::Claimed(grant)) = claimed.result else {
             panic!("claim: {:?}", claimed.result);
         };
+        if reprice {
+            store
+                .call(|db| {
+                    db.execute(
+                        "UPDATE catalog SET pricing_json='{\"prompt\":\"1\",\"completion\":\"1\"}'",
+                        [],
+                    )?;
+                    Ok(())
+                })
+                .unwrap();
+        }
         let started = router
             .process(
                 Request::Internal(InternalRequest::Executor(ExecutorRequest::StartAttempt {
@@ -474,31 +363,54 @@ fn same_class_retry_reaches_daily_max_with_zero_starts_and_no_hold() {
                 Some(owner),
             )
             .unwrap();
-        assert!(
-            matches!(
-                &started.result,
-                RequestResult::Rejected { error, .. } if error.code == ErrorCode::DAILY_MAX_REACHED
-            ),
-            "{:?}",
-            started.result
-        );
-        let attempts: i64 = store
-            .call(|db| Ok(db.query_row("SELECT COUNT(*) FROM attempts", [], |r| r.get(0))?))
-            .unwrap();
-        assert_eq!(attempts, 0, "daily cap refusal leaves zero provider starts");
-        let (spent, reserved, holds): (i64, i64, i64) = store
+        let RequestResult::Rejected { error, .. } = started.result else {
+            panic!("expected provider start refusal: {:?}", started.result);
+        };
+        if reprice {
+            assert_eq!(error.code, ErrorCode::INVALID_STATE_TRANSITION);
+            assert!(error.text.as_str().contains("selected as free"));
+        } else {
+            assert_eq!(error.code, ErrorCode::DAILY_MAX_REACHED, "{error:?}");
+        }
+        let ledger: (i64, i64, i64, i64, i64, i64) = store
             .call(|db| {
                 Ok(db.query_row(
-                    "SELECT COALESCE(SUM(spent_micros),0), COALESCE(SUM(reserved_micros),0), COALESCE((SELECT COUNT(*) FROM reservations),0) FROM spend_daily",
+                    "SELECT (SELECT COUNT(*) FROM attempts),
+                        (SELECT COUNT(*) FROM admission_starts),
+                        (SELECT COUNT(*) FROM reservations),
+                        COALESCE(SUM(spent_micros),0),
+                        COALESCE(SUM(reserved_micros),0),
+                        COALESCE(SUM(unknown_calls),0) FROM spend_daily",
                     [],
-                    |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)),
+                    |r| {
+                        Ok((
+                            r.get(0)?,
+                            r.get(1)?,
+                            r.get(2)?,
+                            r.get(3)?,
+                            r.get(4)?,
+                            r.get(5)?,
+                        ))
+                    },
                 )?)
             })
             .unwrap();
-        assert_eq!(spent, 0, "daily spend unchanged");
-        assert_eq!(reserved, 0, "no hold reserved after cap refusal");
-        assert_eq!(holds, 0, "no reservation created after cap refusal");
+        assert_eq!(
+            ledger,
+            (0, 0, 0, 0, 0, 0),
+            "a refusal cannot start or hold provider work"
+        );
     }
+}
+
+#[test]
+fn selected_retry_still_requires_provider_start_admission() {
+    retry_start_refusal(true);
+}
+
+#[test]
+fn same_class_retry_reaches_daily_max_with_zero_starts_and_no_hold() {
+    retry_start_refusal(false);
 }
 
 #[test]
