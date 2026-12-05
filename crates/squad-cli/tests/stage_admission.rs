@@ -314,6 +314,7 @@ fn d_shaped_nancy_quote_continue_is_the_only_stage_approval_at_size(size: (u16, 
         "the same frozen, affordable Nancy plan must consume its first explicit quote approval; result={}",
         match &started.result {
             RequestResult::PendingConfirmation { preflight, .. } => match preflight {
+                PendingPreflight::Question(plan) => format!("pending room quote {}", plan.run_id),
                 PendingPreflight::Contest(plan) => format!(
                     "pending kind={:?} calls={} max={:.6} reason={}",
                     plan.kind,
@@ -481,6 +482,9 @@ fn every_stage_second_review_is_forward_only_with_correlated_prior_approval_at_s
                         });
                         if resumed {
                             let mut preflight = saved_followups::committed(match &plan {
+                                PendingPreflight::Question(_) => {
+                                    panic!("expected a saved contest plan")
+                                }
                                 PendingPreflight::Debate(plan) => {
                                     EnvelopePayload::DebatePreflight(plan.clone())
                                 }
