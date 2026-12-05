@@ -46,6 +46,22 @@ fn cancel_unsent(
     id: EventId,
     debate: DebateId,
 ) -> Result<()> {
+    // A closing wire can still settle after failure. Only the generation's
+    // untransferred cash is returned while the active wire remains counted.
+    let mut live = tx.prepare(
+        "SELECT DISTINCT w.work_id FROM work w
+         JOIN admission_starts s ON s.generation_work_id=w.work_id
+         WHERE w.debate_id=? AND s.state IN ('sending','unknown')",
+    )?;
+    for work in live
+        .query_map([debate.to_string()], |row| row.get::<_, String>(0))?
+        .collect::<rusqlite::Result<Vec<_>>>()?
+    {
+        squad_store::accounting::release_unstarted_work(
+            tx,
+            work.parse().map_err(|_| StoreError::Unavailable)?,
+        )?;
+    }
     let mut work = tx.prepare(
         "SELECT w.work_id FROM work w
          WHERE w.debate_id=? AND w.status IN ('queued','running')
