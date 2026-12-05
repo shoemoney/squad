@@ -64,3 +64,10 @@ inventory were reconciled. Both protected Tournament widgets match main.
 | 9 | The funded setup scenario now checks the real paid-consent boundary. |
 | 10–17, 31–32 | Existing action routes, text and error choices, counts and evidence qualifications stand. EOF cancels native price reviews and never approves work. |
 | 30 | Ordinary requests use native Question admission. The legacy adapters reuse the integer threshold comparator for presentation and retain the native engine as the final authority. Unknown started work is not retried in plain mode. |
+
+Verification on source `0f99b7c09fe66771f20584817719d0445bd34e0a`:
+
+- `plain_interactive` passed all 88 checks, including all eight ceiling regressions and the exact runtime quota switch. The quota journey recorded zero paid POSTs before a typed approval and one after.
+- `plain_pipes_r2` passed all three pipe journeys.
+- Workspace formatting and all-target Clippy with warnings denied for `squad-cli`, `squad-tui`, and `squad-core` passed.
+- The unchanged full-terminal choices remain available for switching the whole-path roster. The exact frozen PRD and paid-subset recovery paths use the shared handler and fresh confirmation. Existing recovery journeys passed, while those two specific variants still lack their own PTY journeys.
