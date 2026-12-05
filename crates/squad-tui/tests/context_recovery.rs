@@ -942,6 +942,12 @@ fn fitting_budget_alternative_never_claims_all_funds_are_exhausted() {
             ErrorCode::DAILY_MAX_REACHED,
             "Selected maximum $4.85; $4.37 remains of today's $5.00 limit.",
         );
+        error.recovery.as_mut().unwrap().details = serde_json::json!({
+            "budget": true,
+            "preStart": true,
+            "reservedUsd": 4.85,
+            "remainingUsd": 4.37
+        });
         error.recovery.as_mut().unwrap().options.insert(
             0,
             RecoveryOption {

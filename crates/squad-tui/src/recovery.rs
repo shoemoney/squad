@@ -1069,6 +1069,23 @@ pub fn render(app: &mut App, frame: &mut Frame<'_>) {
     } else {
         text
     };
+    let text = if recovery.details["budget"] == true
+        && let Some(required) = recovery.details["reservedUsd"].as_f64()
+        && let Some(remaining) = recovery.details["remainingUsd"].as_f64()
+        && required.is_finite()
+        && remaining.is_finite()
+        && required >= 0.0
+        && remaining >= 0.0
+    {
+        use squad_protocol::human_money::{Rounding, compare_usd};
+        let [required, remaining] =
+            compare_usd((required, Rounding::Up), (remaining, Rounding::Down));
+        std::borrow::Cow::Owned(format!(
+            "Reserve needed {required} · session remaining {remaining}.\n\n{text}"
+        ))
+    } else {
+        text
+    };
     let text = if unavailable.is_empty() {
         text
     } else {
