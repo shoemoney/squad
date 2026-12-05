@@ -44,7 +44,7 @@ Staleness: `cargo test -p squad-tui --test e2e_inventory` checks this table agai
 | tui-binding-debug-q-escape | Debug: q | crates/squad-tui/src/help/bindings.rs:413 | slice-c:room-help |
 | tui-binding-freequota-c-confirm | FreeQuota: c | crates/squad-tui/src/help/bindings.rs:573 | slice-d:quota-navigation-held |
 | tui-binding-freequota-p-menuchoice | FreeQuota: p | crates/squad-tui/src/help/bindings.rs:565 | slice-d:quota-navigation-held |
-| tui-binding-freequota-q-cancel | FreeQuota: q | crates/squad-tui/src/help/bindings.rs:581 | slice-d:quota-quit-idle, slice-d:quota-quit-active, slice-d:quota-quit-held-active, slice-d:quota-quit-transcript |
+| tui-binding-freequota-q-cancel | FreeQuota: q | crates/squad-tui/src/help/bindings.rs:581 | slice-d:quota-quit-idle, slice-d:quota-quit-active, slice-d:quota-quit-held-active, slice-d:quota-temporary-cancel-charge |
 | tui-binding-global-alt-down-historynext | Alt+Down: Recall next submitted input | crates/squad-tui/src/help/bindings.rs:242 | editor |
 | tui-binding-global-alt-up-historyprevious | Alt+Up: Recall previous submitted input | crates/squad-tui/src/help/bindings.rs:235 | editor |
 | tui-binding-global-ctrl-c-quit | Ctrl+C: Cancel running work; otherwise quit | crates/squad-tui/src/help/bindings.rs:204 | pty:guided_pty::keyboard_contract_root_exits_restore_terminal |
@@ -102,7 +102,7 @@ Staleness: `cargo test -p squad-tui --test e2e_inventory` checks this table agai
 | tui-binding-scanconsent-f-select | ScanConsent: f | crates/squad-tui/src/help/bindings.rs:501 | slice-c:setup-scan-free |
 | tui-binding-settings-q-escape | Settings: q | crates/squad-tui/src/help/bindings.rs:421 | slice-c:room-help |
 | tui-binding-streaming-enter-stop | Enter opens Actions; Enter Stop cancels a focused in-flight member reply | crates/squad-tui/src/app.rs:1437 | slice-c:stop-reply-enter |
-| tui-binding-transcript-q-quit | Transcript: q | crates/squad-tui/src/help/bindings.rs:445 | slice-c:transcript-quit |
+| tui-binding-transcript-q-quit | Transcript: q | crates/squad-tui/src/help/bindings.rs:445 | slice-c:transcript-quit, slice-d:quota-quit-transcript |
 | tui-binding-wizardkey-alt-o-setup | WizardKey: Alt+o | crates/squad-tui/src/help/bindings.rs:86 | slice-c:open-key-page |
 | tui-cancel-mid-run | Cancel active work and complete retry | crates/squad-tui/src/now_what.rs:20 | pty:keyboard_contract_interrupt_retains_completed_sibling_output |
 | tui-canonical-transcript | Commands, quotes, recall, search, regeneration, export, stop and recovery | crates/squad-cli/tests/support/canonical_pty_audit.rs:118 | pty:canonical_pty_audit::canonical_flow_commands_quotes_recall_search_regeneration_export_stop_and_recovery |
@@ -282,7 +282,7 @@ Staleness: `cargo test -p squad-tui --test e2e_inventory` checks this table agai
 | tui-hint-freequota-esc | Esc: Close help, stay on a temporary pause, or go back from a held job | crates/squad-tui/src/help/content/room.rs:330 | slice-d:quota-navigation-held, slice-d:quota-navigation-temporary |
 | tui-hint-freequota-f1 | F1: Open or close quota help | crates/squad-tui/src/help/content/room.rs:330 | slice-d:quota-navigation-held |
 | tui-hint-freequota-p | p: Review paid switching for an eligible held contest; requests a quote without approval | crates/squad-tui/src/help/content/room.rs:330 | slice-d:quota-navigation-held |
-| tui-hint-freequota-q | q: Quit when idle; cancel active work first and keep the room open | crates/squad-tui/src/help/content/room.rs:330 | slice-d:quota-quit-idle, slice-d:quota-quit-active, slice-d:quota-quit-held-active, slice-d:quota-quit-transcript |
+| tui-hint-freequota-q | q: Quit when idle; cancel active work first and keep the room open | crates/squad-tui/src/help/content/room.rs:330 | slice-d:quota-quit-idle, slice-d:quota-quit-active, slice-d:quota-quit-held-active, slice-d:quota-temporary-cancel-charge |
 | tui-hint-grid-grid | Grid: canonical Grid binding | crates/squad-tui/src/help/content/panels.rs:33 | slice-a:grid |
 | tui-hint-grill-escape | Grill: canonical Escape binding | crates/squad-tui/src/help/content/modes.rs:32 | pty:help_coverage_live_topics_and_origin_roundtrip |
 | tui-hint-grill-help | Grill: canonical Help binding | crates/squad-tui/src/help/content/modes.rs:32 | pty:help_coverage_live_topics_and_origin_roundtrip |
