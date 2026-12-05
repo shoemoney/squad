@@ -830,13 +830,41 @@ async fn every_contest_requires_pre_confirmation_without_yes_and_admits_with_yes
         assert_eq!(error["code"], "COST_EXCEEDED_APPROVAL", "{kind}");
         assert_eq!(error["cause"], "approval_required", "{kind}");
         let guidance = error["message"].as_str().unwrap();
-        for choice in [
-            "Review the quoted ceiling and run with --max-usd (recommended)",
-            "explicitly approve with --yes-paid",
-            "Use free models: squad setup",
-            "Cancel: no work was approved",
-        ] {
-            assert!(guidance.contains(choice), "{kind}: {guidance}");
+        if kind == "tournament" {
+            assert!(
+                guidance.contains("Run the printed command (recommended)"),
+                "{guidance}"
+            );
+            assert!(
+                guidance.contains("Cancel: keep the draft without running the contest"),
+                "{guidance}"
+            );
+            let draft = records
+                .iter()
+                .find(|record| record["type"] == "contest.draft.saved")
+                .expect("the refused Tournament retains a replayable draft");
+            let replay = draft["resumeCommand"].as_str().unwrap();
+            let ceiling = replay
+                .split_ascii_whitespace()
+                .skip_while(|word| *word != "--max-usd")
+                .nth(1)
+                .unwrap()
+                .parse::<f64>()
+                .unwrap();
+            assert!(replay.contains(" --yes "), "{replay}");
+            assert_eq!(
+                squad_core::admission::ceiling_from_usd(ceiling).unwrap(),
+                records[0]["maximumMicros"].as_u64().unwrap()
+            );
+        } else {
+            for choice in [
+                "Review the quoted ceiling and run with --max-usd (recommended)",
+                "explicitly approve with --yes-paid",
+                "Use free models: squad setup",
+                "Cancel: no work was approved",
+            ] {
+                assert!(guidance.contains(choice), "{kind}: {guidance}");
+            }
         }
         assert!(
             !records.iter().any(|r| r["type"] == "ack"),

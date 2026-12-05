@@ -297,7 +297,7 @@ There is no offline demo in the installed app yet. The recordings use developer 
 | `squad doctor` | Check setup |
 | `squad help` | Show command help |
 
-`squad run plan` shows each paid stage’s exact worst case and asks `[y/N]` in a terminal (Enter declines). Free stages need no confirmation. For automation above `SQUAD_DEBATE_CONFIRM_USD`, use `squad run plan 'your goal' --yes --max-usd 4`. `--yes` requires a cap; every stage must fit the remaining allowance. The allowance deducts each approved stage ceiling. If a stage is refused, earlier results remain saved. [Benchmark setup](docs/bench-runner.md).
+`squad run plan` shows each paid stage’s exact worst case and asks `[y/N]` in a terminal (Enter declines). Free stages need no confirmation. For automation above `SQUAD_DEBATE_CONFIRM_USD`, use `squad run plan 'your goal' --yes --max-usd 4`. `--yes` by itself supplies no paid approval above the threshold. With a cap, every stage must fit the remaining allowance. The allowance deducts each approved stage ceiling. If a stage is refused, earlier results remain saved. [Benchmark setup](docs/bench-runner.md).
 
 </details>
 
