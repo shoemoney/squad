@@ -163,7 +163,22 @@ fn administrative_json_envelopes_are_versioned_and_quiet_preserves_json() {
             .args([name, "--json", "--quiet"])
             .output()
             .unwrap();
-        let record: serde_json::Value = serde_json::from_slice(&out.stdout).unwrap();
+        let records = serde_json::Deserializer::from_slice(&out.stdout)
+            .into_iter::<serde_json::Value>()
+            .collect::<Result<Vec<_>, _>>()
+            .unwrap();
+        assert!(out.stderr.is_empty(), "{name}: {:?}", out.stderr);
+        if name == "doctor" {
+            assert_eq!(out.status.code(), Some(3));
+            assert_eq!(records.len(), 2, "{records:?}");
+            assert_eq!(records[1]["schemaVersion"], 1);
+            assert_eq!(records[1]["type"], "error");
+            assert_eq!(records[1]["error"]["code"], "CONFIG_INVALID");
+        } else {
+            assert!(out.status.success(), "{name}: {:?}", out.status);
+            assert_eq!(records.len(), 1, "{records:?}");
+        }
+        let record = &records[0];
         assert_eq!(record["schemaVersion"], 1);
         if name == "sessions" {
             assert_eq!(record["type"], "sessions");
