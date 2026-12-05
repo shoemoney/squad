@@ -6,6 +6,8 @@
 
 This section specifies nine contest modes added after v0.1.2: `$forge`, `$forecast`, `$decide`, `$negotiate`, `$blow_it_up`, `$readback`, `$debug`, `$trace` and `$rank`. The names are final (D73). With the seven existing modes Squad has sixteen.
 
+**2026-12-04 release note.** The release defines nineteen contest kinds, including these nine.
+
 This is section 11; section 10 is [Hardening and launch](10-hardening-and-launch.md).
 
 Everything in [Contests](08-contests-debate-tournament-grill-census-crosscheck-survey-probe.md) still applies unless this section says otherwise: the shared contest engine and its eight moves, one active-contest claim per room, structural blindness, blind text redaction, preflight and admission, participant holds, the daily cap, `/stop`, restart recovery, and the markdown export path. The nine modes are scripts over the same moves. They add one engine capability, the **human step**, specified below.
@@ -23,7 +25,7 @@ Vocabulary used below: m is the number of participating members; *accepted* mean
 
 | Need | Mode | Why not an existing mode |
 |---|---|---|
-| One finished artifact that is better than any single draft | `$forge` | Tournament crowns one whole entry and discards the rest. |
+| One finished artifact chosen from fused and original drafts | `$forge` | Tournament selects a winning entry. |
 | A dated probability with spread, cruxes and signposts | `$forecast` | Survey bands claims; it produces no number. |
 | A choice among two to four options on several criteria | `$decide` | Debate is two-sided and rewards rhetoric; tournament ranks answers, not options. |
 | Preparation and rehearsal for a negotiation | `$negotiate` | No existing mode has hidden private information or role play. |
@@ -111,7 +113,7 @@ One scaffold worker lands every shared-file change first (milestone phase M8.P1)
 | `ContestState` | Nine typed variants, `Forge(ForgeState)` through `Rank(RankState)`. | `crates/squad-protocol/src/contest.rs` |
 | `ContestTransition` | Nine variants carrying each mode's transition enum. | `crates/squad-protocol/src/envelopes.rs` |
 | Status enums and state structs | For each mode, the `<Mode>Status` enum exactly as listed in that mode's section, and `<Mode>State { contestId, stateVersion, state, stepId, round, artifactEventIds, terminalReason }` with a `validate()`. `round` is 0 for modes without rounds. | `crates/squad-protocol/src/<module>.rs` (created by the scaffold, then owned by the mode) |
-| Enable switch | `pub const ENABLED: bool = false;` in each mode's protocol module. The parser, typeahead and `/help` list a verb only when its switch is true. A mode worker flips it in its own file as its last task. | `crates/squad-protocol/src/<module>.rs` |
+| Enable switch | `pub const ENABLED: bool = false;` in each mode's protocol module. The parser, typeahead and `/help` list a verb only when its switch is true. A mode worker flips it in its own file as its last task. <br>**2026-12-04 release note.** All nine switches ship enabled. | `crates/squad-protocol/src/<module>.rs` |
 | Envelope kinds | `<mode>.setup`, `<mode>.state` and `<mode>.preflight` per mode, plus the shared `contest.artifact`, `contest.human_requested` and `contest.human_answered`. | `crates/squad-protocol/src/envelopes.rs` |
 | Artifact carrier (D74) | `ContestArtifact { contestId, kind, artifactKind, stepId, round, actor, audience, body }`. `artifactKind` is a string such as `forge.draft`; `audience` is `human`, `case`, or `members` with an explicit recipient list; `body` is a JSON object validated by the owning mode's `validate_artifact(artifactKind, body)`. Every artifact named in this section, including each `<mode>.report`, travels in this carrier, so adding an artifact type never touches a shared enum again. The typed Rust structs in the mode's protocol module remain the normative schema. | `crates/squad-protocol/src/contest.rs`, `envelopes.rs` |
 | `WorkKind` | Every work kind in the table below, with `attempt_limit` returning `FINAL_JUDGE_ATTEMPTS` for judge kinds and `DEBATE_TURN_ATTEMPTS` for member kinds, plus deadline classes. | `crates/squad-protocol/src/work.rs`, `constants.rs`; `crates/squad-agents/src/agents/mod.rs` |
@@ -165,7 +167,7 @@ For `@nick $blow_it_up` and `@nick $readback` the single mention names the sourc
 | Rule | String |
 |---|---|
 | Count, eight modes | `${mode} needs at least three members.` |
-| Count, negotiate | `$negotiate needs at least four members.` |
+| Count, negotiate | `$negotiate needs at least four participating members; the judge is separate. Choose at least four models in /models (TUI), then retry the saved brief.` |
 | Judge refused | `@judge cannot be used with ${mode}.` |
 | Missing text | `Add a brief after $forge.` · `Add a question after $forecast.` · `Add the decision after $decide.` · `Add your side of the negotiation after $negotiate.` · `Add a symptom and the evidence after $debug.` · `Add a question after $trace.` · `Add what to rank by after $rank.` |
 | Missing source | `Add something to attack for $blow_it_up: quote one message, paste it, or use @nick for that member's latest reply.` · `Add a spec for $readback: quote one message, paste it, or use @nick for that member's latest reply.` |
@@ -177,7 +179,7 @@ For `@nick $blow_it_up` and `@nick $readback` the single mention names the sourc
 | Readback answer | `Answer with entry and reading, like 1b 2a, or /answer 3: your own reading.` · `Entry {n} has no reading {x}.` |
 | Debug answer | `Answer with an outcome label and what you saw, like /answer O2 p99 fell to 180 ms, or /answer other <what you saw>, or /answer unknown.` |
 
-**Typeahead and TIP lists.** `MODES` gains, in this order after `$probe`:
+**Typeahead and TIP lists.** `MODE_INVENTORY` includes all nine modes. The table lists their hints.
 
 | Token | Hint |
 |---|---|
@@ -195,13 +197,15 @@ For `@nick $blow_it_up` and `@nick $readback` the single mention names the sourc
 
 **MCP exposure (D87).** M8 adds no MCP tool. The MCP server continues to expose roster discovery and the tournament workflow only, and `squad_contests_list` continues to list tournament runs. Each new tool would need a start schema, a result schema and a spend-approval path, and two of the nine modes pause for a human, which the MCP flow cannot do today. The six modes with no human step and a self-contained result (`forge`, `forecast`, `decide`, `blow_it_up`, `trace`, `rank`) are the candidates for a later milestone.
 
+**2026-12-04 release note.** MCP exposes roster discovery, Ask, Negative Nancy, Blow It Up, Grill, Forge and Tournament. `squad_contests_list` lists question and tournament runs.
+
 **Files each mode worker owns.** `<module>` is the module name from the identifier table.
 
 | Crate | Files |
 |---|---|
 | `squad-protocol` | `src/<module>.rs`, `tests/<module>.rs` |
 | `squad-store` | `src/<module>.rs`, its numbered migration, `tests/<module>.rs` |
-| `squad-agents` | `src/agents/<module>.rs`, `tests/agents_<module>.rs` |
+| `squad-agents` | `src/agents/<module>.rs`, `tests/agents_<module>.rs` <br>**2026-12-04 release note.** Forge ships its agent in `src/agents/forge.rs` and its offline fixture in `tests/support/offline/forge.rs`. |
 | `squad-core` | `src/orchestrator/<module>.rs` (script and pure tally functions), `src/router/<module>.rs` (commits and transitions), `src/runtime/<module>.rs`, `src/prompts/inputs_<module>.rs`, `prompts/<wire name>.*.md`, `src/export/<module>.rs`, `tests/<module>_workflows.rs`, `tests/<module>_tallies.rs`, `tests/<module>_export.rs` |
 | `squad-tui` | `src/widgets/<module>.rs`, `src/fx/<module>.rs`, `tests/<module>_view.rs` |
 | docs | `docs/modes/<wire name>.md`, the user-facing section in the README's mode-section format. One integration worker folds these into `README.md` at the end. |

@@ -23,7 +23,7 @@ Lifecycle signals use Protocol’s `ContestTransitionSubmission { contestId, kin
 
 The router uses the transactional API in `squad-store`. A dedicated writer thread accesses SQLite in WAL mode using `rusqlite` with its `bundled` feature. Live communication uses the in-process `Bus` implementation and tokio channels. Events, history, work, and state commit before feed publication or mailbox wake-ups.
 
-The workspace contains six crates: `squad-protocol`, `squad-store`, `squad-agents`, `squad-core`, `squad-tui`, and `squad-cli`. Executors, the OpenRouter client, and the model registry live in `squad-agents`. That crate depends on `squad-protocol` and reader/submit traits, never on `squad-store` or `rusqlite`. `squad-core` constructs context-bound capabilities and hands them to executors. Compile-fail tests enforcing this boundary live in `squad-agents`.
+The workspace contains seven crates: `squad-protocol`, `squad-store`, `squad-agents`, `squad-core`, `squad-tui`, `squad-cli`, and `squad-test-support`. Executors, the OpenRouter client, and the model registry live in `squad-agents`. That crate depends on `squad-protocol` and reader/submit traits, never on `squad-store` or `rusqlite`. `squad-core` constructs context-bound capabilities and hands them to executors. Compile-fail tests enforcing this boundary live in `squad-agents`.
 
 Canonical values are defined in [Protocol’s canonical numbers and configuration](02-message-protocol-store-and-bus.md#canonical-numbers-and-configuration).
 
@@ -502,9 +502,9 @@ Scoring does not block debate turns. Round scores may arrive after later turns. 
 
 ### Judge selection
 
-The default judge uses a fresh instance of the startup-resolved Fable model, separate from the member `fable`.
+The judge defaults to `baidu/ernie-5.5-flash-preview:free` unless `SQUAD_JUDGE_MODEL` is set.
 
-A debate judge conflicts when its resolved concrete model equals either debater’s resolved concrete model, regardless of nick. Select the first nonconflicting configured fallback, defaulting to Claude’s model and then OpenAI’s model. Skip unconfigured default fallback nicks, participating fallback members, and models that match either debater. Validate explicitly configured fallback entries at startup.
+A debate judge conflicts if it shares a nick or resolved concrete model with either debater. Select the first eligible fallback. By default the fallback list contains every configured member in roster order. Skip unconfigured default fallback nicks, participating fallback members, and models that match either debater. Validate explicitly configured fallback entries at startup.
 
 The preflight warning is exactly:
 
