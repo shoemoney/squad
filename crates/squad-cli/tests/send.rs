@@ -976,6 +976,8 @@ async fn reservation_refusal_renders_fresh_held_balance_in_both_modes() {
         if kind == "damaged-ledger" {
             assert!(message.contains("spending allowance"), "{message}");
             assert!(!message.contains("Before submission"), "{message}");
+            assert!(!message.contains("Reservation estimate"), "{message}");
+            assert!(!message.contains("Reviewed maximum"), "{message}");
             continue;
         }
         assert!(
@@ -984,6 +986,10 @@ async fn reservation_refusal_renders_fresh_held_balance_in_both_modes() {
         );
         assert!(message.contains("$2.00 held for other work"), "{message}");
         assert!(!message.contains("$2.32"), "{message}");
+        if kind == "damaged-estimate" {
+            assert!(!message.contains("Reservation estimate"), "{message}");
+            assert!(!message.contains("Reviewed maximum"), "{message}");
+        }
         assert!(!message.contains("Reviewed maximum $0.50"), "{message}");
         assert_eq!(
             message.contains("Reservation estimate $0.50"),
