@@ -9,7 +9,7 @@ squad-agents/src/agents/forecast.rs|210b2feeac51fac4|1
 squad-agents/src/agents/forge.rs|e8bf9bdb1832f5b5|1
 squad-agents/src/agents/grill.rs|685a924dcf0d227c|1
 squad-agents/src/agents/member.rs|88ee17c99096cf8c|1
-squad-agents/src/agents/mod.rs|8d5f29f9afa47f00|1
+squad-agents/src/agents/mod.rs|c37e0d4f81f3f32e|1
 squad-agents/src/agents/negative_nancy.rs|36ec3cd1b944da6a|1
 squad-agents/src/agents/negotiate.rs|03c4d58b376e8ebc|1
 squad-agents/src/agents/probe.rs|09c1458bec7f08fc|1
@@ -117,7 +117,7 @@ squad-core/src/export/debugging.rs|0c68dfa84ffcdac5|1
 squad-core/src/export/decide.rs|f833309052fc1831|1
 squad-core/src/export/forecast.rs|032b9fcce40cadd7|1
 squad-core/src/export/forge.rs|812db33de9edd1c6|1
-squad-core/src/export/mod.rs|83f38e875d341a1c|1
+squad-core/src/export/mod.rs|0c801d308b375aa8|1
 squad-core/src/export/negative_nancy.rs|4375df117885d371|1
 squad-core/src/export/negotiate.rs|5101c9dcd389003b|1
 squad-core/src/export/owned.rs|92d255c0ef88acb4|1
@@ -288,7 +288,7 @@ squad-core/src/runtime/rank.rs|a566566cfd6990ba|1
 squad-core/src/runtime/readback.rs|d2f828942be01c85|1
 squad-core/src/runtime/trace.rs|92ee74e633f86dff|1
 squad-core/src/runtime/tune.rs|693f37016052a04f|1
-squad-core/src/session_log.rs|0ebc67bf827c17b7|1
+squad-core/src/session_log.rs|663db04359890840|1
 squad-core/src/startup_consent.rs|c26265ae54b602b4|1
 squad-core/src/state.rs|89800c9e36f688c4|1
 squad-protocol/src/bass_ackwards_prd.rs|e9bf48dfa8a6f47e|1
