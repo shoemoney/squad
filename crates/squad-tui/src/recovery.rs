@@ -462,7 +462,7 @@ pub fn key(app: &mut App, key: &KeyEvent) -> bool {
             crate::widgets::menu::Choice::Prompt => return false,
         }
     }
-    let selected = selected_option(recovery);
+    let selected = selected_option(&recovery);
     if matches!(key.code, KeyCode::Up | KeyCode::Down) {
         let len = recovery.options.len();
         if len == 0 {

@@ -676,7 +676,9 @@ pub async fn save_file(room: &dyn RoomPort, job: SaveJob) -> RequestResult {
 /// Reuse a result already saved by /save or an earlier TUI session. Only files
 /// with this result's filename prefix and exact provenance marker are read.
 pub async fn save_once(room: &dyn RoomPort, job: SaveJob) -> Result<SavedResult, String> {
-    let (prepared, committed_meta, _, _) = prepare_artifact(room, &job).await?;
+    let (prepared, committed_meta, _, _) = prepare_artifact(room, &job)
+        .await
+        .map_err(|failure| failure.message)?;
     let mut lookup = job.clone();
     lookup.meta = committed_meta;
     let existing = tokio::task::spawn_blocking(move || {
