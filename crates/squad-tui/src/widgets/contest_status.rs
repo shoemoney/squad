@@ -226,6 +226,9 @@ pub fn terminal_lines(state: &ContestState) -> Option<Vec<String>> {
         "PROVIDER_ERROR" => "The model provider could not finish the request.".into(),
         "PROVIDER_TIMEOUT" => "The model timed out.".into(),
         "PROVIDER_NETWORK_ERROR" => "The connection dropped.".into(),
+        "no_shared_done" | "insufficient_done" => {
+            "The squad did not agree on completion criteria.".into()
+        }
         "insufficient_comparisons" => {
             "Too few valid comparisons were returned to rank the items.".into()
         }

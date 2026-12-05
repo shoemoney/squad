@@ -1,6 +1,10 @@
 //! Cause-specific repairs for MCP diagnostics. Reading help never retries a request.
 pub const REPAIRS: &[(&str, &str)] = &[
     (
+        "Retry without confirm to get the exact quote and receipt.",
+        "Request a fresh quote without confirmation. Review its exact maximum, then confirm with the receipt from that quote.",
+    ),
+    (
         "Path is not safe review material. Set --allow-path DIR to an explicit project root, or supply subject text.",
         "Choose text input or a non-secret UTF-8 file inside an explicit --allow-path project directory. Keep private files outside review material.",
     ),

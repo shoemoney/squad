@@ -63,7 +63,9 @@ fn advertised_error_details_keep_the_error_identity() {
         );
         let details = app.transient.as_deref().unwrap_or("");
         assert!(
-            details.contains("current failure") && details.contains(&work.to_string()),
+            details.contains("OpenRouter refused this key.")
+                && !details.contains("current failure")
+                && details.contains(&work.to_string()),
             "{details}"
         );
     }
@@ -93,7 +95,8 @@ fn advertised_details_survive_old_material_and_failure_choices() {
         );
         let text = app.transient.as_ref().expect("advertised current event");
         assert!(
-            text.contains("new 500 failure")
+            text.contains("The provider service could not process this request.")
+                && !text.contains("new 500 failure")
                 && text.contains(&event.to_string())
                 && text.contains(&work.to_string())
         );
