@@ -145,3 +145,4 @@ Fourth wave: `fix-check-spend-2.md` (second read of spend admission, 6411ce4b2),
 | fix-check-core-unit-7.md | squad-core bridge wiring seventh pass | 234870c3d..09690bcb4 |
 | fix-check-core-unit-8.md | squad-core bridge wiring eighth pass | 09690bcb4..d88f37316 |
 | fix-check-core-unit-9.md | core d6424aed7 | Forecast native gate, Crosscheck overbill latch, Ping typed causes still partly open |
+| fix-check-never-guess-6.md | never-guess a338d43d3 | High: follow-up Run recommended on estimate, not ceiling; refresh stall; hidden-Question cancel |
