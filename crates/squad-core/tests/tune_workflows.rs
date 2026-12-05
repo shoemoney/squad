@@ -900,6 +900,11 @@ async fn stop_at_each_paid_phase_fences_results_and_releases_unstarted_reservati
                 OR NOT (EXISTS(SELECT 1 FROM admission_starts s
                    WHERE s.generation_work_id=r.work_id AND s.generation_attempt=r.attempt
                      AND s.state='settled')
+                 OR EXISTS(SELECT 1 FROM admission_starts s JOIN attempts a
+                   ON a.work_id=s.generation_work_id AND a.attempt=s.generation_attempt
+                   WHERE s.generation_work_id=r.work_id AND s.generation_attempt=r.attempt
+                     AND s.state IN ('sending','unknown') AND s.amount_micros>0
+                     AND a.unresolved=1 AND a.settled_cost_micros IS NULL)
                  OR (NOT EXISTS(SELECT 1 FROM admission_starts s
                    WHERE s.generation_work_id=r.work_id AND s.generation_attempt=r.attempt)
                   AND EXISTS(SELECT 1 FROM work w JOIN attempts a ON a.work_id=w.work_id
