@@ -1031,7 +1031,7 @@ async fn realistic_large_tournament_keeps_every_option_and_loads_only_selected_a
     send(
         &mut app,
         &room,
-        "@all $tournament LARGE_ORIGINAL_QUESTION build a resilient marketplace",
+        "@all $tournament LARGE_ORIGINAL_QUESTION build a resilient marketplace @judge",
     )
     .await;
     settle(&mut app, &room).await;
@@ -1332,7 +1332,7 @@ async fn cancelled_rematch_keeps_original_final_entries_for_forge() {
     send(
         &mut app,
         &room,
-        "@all $tournament Keep the accepted plans after a cancelled rematch",
+        "@all $tournament Keep the accepted plans after a cancelled rematch @judge",
     )
     .await;
     settle(&mut app, &room).await;
@@ -1711,7 +1711,16 @@ async fn saved_budget_refusal_offers_a_computed_roster_raise_and_back() {
     assert!(!error.text.as_str().contains("Daily max"));
     let recovery = error.recovery.as_ref().unwrap();
     assert_eq!(recovery.options.len(), 3);
-    assert!(recovery.options[0].selected);
+    assert!(!recovery.options[0].selected);
+    assert!(recovery.options[2].selected);
+    assert_eq!(
+        recovery
+            .options
+            .iter()
+            .filter(|option| option.selected)
+            .count(),
+        1
+    );
     assert_eq!(recovery.options[0].action, RecoveryAction::Submit);
     let fitted: SavedFollowup =
         serde_json::from_str(recovery.options[0].draft.as_ref().unwrap()).unwrap();
