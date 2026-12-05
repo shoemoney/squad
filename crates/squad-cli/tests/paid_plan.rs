@@ -1350,13 +1350,22 @@ try:
         p.send_signal(signal.SIGINT)
     else:
         os.write(master,b'\n')
-    stdout,_=p.communicate(timeout=30)
+    # Read the pty master and stdout while the child is still alive. macOS drops
+    # unread pty output once the last slave fd closes and reports EOF as b''
+    # (Linux raises EIO), so draining after exit loses 'Plan paused.' or spins.
+    selector.register(p.stdout,selectors.EVENT_READ)
+    stopped=bytearray();stdout=bytearray();deadline=time.monotonic()+30
+    while selector.get_map():
+        assert time.monotonic()<deadline, ('no exit after SIGINT',second,stopped)
+        for key,_ in selector.select(.1):
+            try: chunk=os.read(key.fd,65536)
+            except OSError: chunk=b''
+            if not chunk:selector.unregister(key.fileobj)
+            elif key.fd==master:stopped.extend(chunk)
+            else:stdout.extend(chunk)
+    p.wait(timeout=30)
     assert p.returncode==130, (p.returncode,first,second,stdout)
     if sys.argv[3]=='interrupt':
-        stopped=bytearray()
-        while selector.select(.1):
-            try: stopped.extend(os.read(master,65536))
-            except OSError: break
         assert b'Plan paused.' in stopped,(second,stopped)
     print(json.dumps({'first':first,'second':second}))
 finally:
