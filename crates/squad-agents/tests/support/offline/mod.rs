@@ -37,6 +37,8 @@ mod tune;
 pub const SCENARIOS: &[&str] = &[
     "quota-reset",
     "quota-held",
+    "quota-held-active",
+    "quota-temporary-paid",
     "quota-paid-unknown",
     "quota-active",
     "wizard-free-rate-limit",
@@ -1006,10 +1008,16 @@ async fn serve(
     let body = &received[end + 4..];
     let mut claimed = None;
     let mut truncate_paid = false;
+    let mut hold_paid = false;
     let mut reply = if path == "/fixture/quota"
         && matches!(
             scenario,
-            "quota-reset" | "quota-held" | "quota-paid-unknown" | "quota-active"
+            "quota-reset"
+                | "quota-held"
+                | "quota-paid-unknown"
+                | "quota-active"
+                | "quota-held-active"
+                | "quota-temporary-paid"
         ) {
         ResponseTemplate::new(200).set_body_json(json!({
             "reset_ms": contracts.quota_reset_ms.load(std::sync::atomic::Ordering::SeqCst),
@@ -1049,7 +1057,7 @@ async fn serve(
             } else {
                 catalog_for(members)
             };
-            if matches!(scenario, "quota-reset" | "quota-held" | "quota-paid-unknown" | "quota-active") {
+            if matches!(scenario, "quota-reset" | "quota-held" | "quota-paid-unknown" | "quota-active" | "quota-held-active" | "quota-temporary-paid") {
                 let free = catalog["data"].as_array().unwrap().iter().map(|row| {
                     let mut row = row.clone();
                     row["id"] = json!(format!("{}:free", row["id"].as_str().unwrap()));
@@ -1221,6 +1229,8 @@ async fn serve(
         } else {
             ResponseTemplate::new(200).set_body_json(json!({"data":{"label":"Offline fixture","is_free_tier":!matches!(scenario, "wizard-paid" | "wizard-free-account-quota" | "session-c-picker" | "wizard-recording-compact" | "run12-paid-refusal" | "run12-paid-admission" | "chain-paid-8192" | "run13-patch-cycle"),"limit_remaining":if matches!(scenario, "wizard-paid" | "wizard-free-account-quota" | "session-c-picker" | "wizard-recording-compact" | "run12-paid-refusal" | "run12-paid-admission" | "chain-paid-8192" | "run13-patch-cycle") {100.0}else{0.0}}}))
         }
+    } else if path.starts_with("/api/v1/generation") && path.contains("gen-held-paid") {
+        ResponseTemplate::new(404)
     } else if path.starts_with("/api/v1/generation") {
         if scenario == "accounting-timeout" {
             tokio::time::sleep(Duration::from_secs(3600)).await;
@@ -1354,11 +1364,27 @@ async fn serve(
                 truncate_paid = true;
                 raw_sse(event(json!({"choices":[{"delta":{"content":"partial"}}]})))
             }
+            "quota-held-active" | "quota-temporary-paid" if model == "fixture/member3" => {
+                hold_paid = true;
+                raw_sse(wire::stream_body_chunked_with_identity(
+                    "PAID_REPLY_STARTED completion held by fixture.",
+                    "stop",
+                    20,
+                    "gen-held-paid",
+                    &model,
+                ))
+            }
             "quota-active" if model == "fixture/member0:free" => raw_sse(
                 wire::stream_body_chunked("FIRST_TOKEN completion after release.", "stop", 11),
             ),
-            "quota-reset" | "quota-held" | "quota-paid-unknown" | "quota-active"
-                if (scenario == "quota-active" && model == "fixture/member1:free")
+            "quota-reset"
+            | "quota-held"
+            | "quota-paid-unknown"
+            | "quota-active"
+            | "quota-held-active"
+            | "quota-temporary-paid"
+                if (matches!(scenario, "quota-active" | "quota-temporary-paid")
+                    && model == "fixture/member1:free")
                     || v["messages"].as_array().is_some_and(|messages| {
                         messages.iter().any(|m| {
                             m["content"]
@@ -1374,7 +1400,10 @@ async fn serve(
                         .as_millis(),
                 )
                 .unwrap();
-                let reset = if matches!(scenario, "quota-held" | "quota-paid-unknown") {
+                let reset = if matches!(
+                    scenario,
+                    "quota-held" | "quota-paid-unknown" | "quota-held-active"
+                ) {
                     // Two short resets allow the real automatic retries. The
                     // third refusal leaves enough time to review the saved job.
                     let refusals = traffic
@@ -1392,7 +1421,7 @@ async fn serve(
                 } else {
                     match contracts.quota_reset_ms.compare_exchange(
                         0,
-                        now + if scenario == "quota-active" {
+                        now + if matches!(scenario, "quota-active" | "quota-temporary-paid") {
                             120_000
                         } else {
                             15_000
@@ -1549,6 +1578,8 @@ async fn serve(
                 | "wizard-free-mixed-quota"
                 | "quota-reset"
                 | "quota-held"
+                | "quota-held-active"
+                | "quota-temporary-paid"
                 | "quota-paid-unknown"
                 | "quota-active"
         )
@@ -1557,7 +1588,7 @@ async fn serve(
             .to_string();
     }
     socket.write_all(format!("HTTP/1.1 {} Fixture\r\nContent-Type: {ct}\r\n{extra}Connection: close\r\nContent-Length: {}\r\n\r\n",reply.status,reply.body.len()+usize::from((scenario=="partial-stream" || truncate_paid) && reply.sse)*100).as_bytes()).await?;
-    if matches!(scenario, "stream-barrier" | "quota-active") && reply.sse {
+    if (matches!(scenario, "stream-barrier" | "quota-active") || hold_paid) && reply.sse {
         // Include the first complete visible delta, then hold finish/usage/DONE.
         let end = reply
             .body

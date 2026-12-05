@@ -803,12 +803,21 @@ pub fn render(app: &mut App, frame: &mut Frame<'_>) -> bool {
             " (recommended)"
         };
         let next = guidance.next();
+        let charge = app
+            .session
+            .cancelled_charge_notice()
+            .map_or(String::new(), |notice| format!("\n{notice}"));
+        let exit = if running(app) {
+            "[q] / Ctrl+C Cancel active work; keep this room open"
+        } else {
+            "[q] Quit · Ctrl+C keeps saved work"
+        };
         let text = format!(
             "{state} · {count} held job{plural}\n{jobs}\n{reset}\nHeld since {since}\n\
              Free retry limit reached (3 replacements or 25 hours).\n{next}\n{chain}\n{refusal}\n\
              > Enter: Stay; wait for free allowance{recommendation}; keep room and quote\n\
-             [q] Quit · Ctrl+C keeps saved work · [↑/↓] Select job\n{paid}\n\
-             {cancel} · [Esc] Back\n{scope}\n{confirmation}\n{quote}\n{notice}"
+             {exit} · [↑/↓] Select job\n{paid}\n\
+             {cancel} · [Esc] Back\n{scope}\n{confirmation}\n{quote}\n{notice}{charge}"
         );
         let quote_id = matched_quote.map(|(id, _, _)| id);
         let area = frame.area();
@@ -849,6 +858,31 @@ pub fn render(app: &mut App, frame: &mut Frame<'_>) -> bool {
 
 /// The same wrapped content is measured before drawing and before accepting c.
 /// A larger-window refusal never paints a partial monetary disclosure.
+fn pending_charge(app: &App) -> Option<&'static str> {
+    app.session.cancelled_charge_notice().or_else(|| {
+        if app.exit_cancellation_pending() {
+            Some("Cancelling work. Started calls may remain billable.")
+        } else {
+            (app.session.snapshot.daily_spend.unknown_calls > 0)
+                .then_some("Cost unknown: started calls may remain billable.")
+        }
+    })
+}
+
+#[cfg(test)]
+#[test]
+fn pause_discloses_possible_charge_before_the_usage_snapshot_arrives() {
+    let caps = crate::fx::TerminalCaps::resolve(|_| None, true, (80, 24).into()).unwrap();
+    let mut app = App::new(caps);
+    assert_eq!(app.session.snapshot.daily_spend.unknown_calls, 0);
+    assert_eq!(pending_charge(&app), None);
+    app.cancel_work_for_exit();
+    assert_eq!(
+        pending_charge(&app),
+        Some("Cancelling work. Started calls may remain billable.")
+    );
+}
+
 fn content(app: &App, reset: DateTime, quote: Option<&str>) -> String {
     let choices = if running(app) {
         "> Enter: cancel active work; keep this room open (recommended)\n[q] Cancel active work; keep this room open · Ctrl+C cancels"
@@ -863,9 +897,8 @@ fn content(app: &App, reset: DateTime, quote: Option<&str>) -> String {
     let quote = quote
         .map(|quote| format!("{quote}\n\n"))
         .unwrap_or_default();
-    let notice = app
-        .notice
-        .as_deref()
+    let notice = pending_charge(app)
+        .or(app.notice.as_deref())
         .or(app.session.last_error.as_deref())
         .or(app.transient.as_deref())
         .unwrap_or("");
@@ -957,8 +990,9 @@ fn render_pause(app: &mut App, frame: &mut Frame<'_>) -> bool {
         let body = block.inner(area);
         block.render(area, frame.buffer_mut());
         let footer_rows = body.height.min(4);
+        let charge = pending_charge(app).map_or(String::new(), |notice| format!("{notice}\n"));
         let reason = format!(
-            "Window too small: needs {}×{}; has {}×{}.\n{resize_help}",
+            "{charge}Window too small: needs {}×{}; has {}×{}.\n{resize_help}",
             needed.width, needed.height, area.width, area.height
         );
         Paragraph::new(reason).wrap(Wrap { trim: false }).render(

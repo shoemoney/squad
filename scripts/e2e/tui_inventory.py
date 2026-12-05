@@ -181,7 +181,7 @@ def inventory():
     }
     for identifier,(name,path) in existing.items():
         row=rows['tui-'+identifier];row['test']='pty:'+name
-    for name in ('help_coverage_live_topics_and_origin_roundtrip','help_coverage_live_setup_topics_and_origin_roundtrip','help_coverage_live_results_and_reader_roundtrip','startup_ping_recovery_cases_at_both_sizes','wizard_free_path_and_room_picker_work_at_both_sizes','help_setup_key_and_picker_restore_exact_input_and_selection','signals_during_stream_leave_work_resumable','hangup_mid_stream_exits_leaves_the_store_sound_and_the_next_start_recovers'):
+    for name in ('help_coverage_live_topics_and_origin_roundtrip','help_coverage_live_setup_topics_and_origin_roundtrip','help_coverage_live_results_and_reader_roundtrip','startup_ping_recovery_cases_at_both_sizes','wizard_free_path_and_room_picker_work_at_both_sizes','help_setup_key_and_picker_restore_exact_input_and_selection','signals_during_stream_record_cancelled_work','hangup_mid_stream_exits_leaves_the_store_sound_and_the_next_start_recovers'):
         path='crates/squad-cli/tests/pty.rs'; text=source(path)
         add('pty-'+name.replace('_','-'),'Existing real-binary PTY contract: '+name,path,text.index('async fn '+name),'pty:'+name)
     path='crates/squad-cli/src/main.rs'
@@ -291,7 +291,7 @@ def inventory():
         ('quota-wait-resume','Keep accepted work and resume after reset'),
         ('quota-quit','Quit a quota-paused session while keeping saved work'),
     ]:
-        add(identifier,description,path,source(path).index('pub fn render'),'slice-d:quota-cap-refusal' if identifier == 'quota-paid-quote' else 'slice-d:quota-navigation-temporary')
+        add(identifier,description,path,source(path).index('pub fn render'),'slice-d:quota-cap-refusal, slice-d:quota-cap-refusal-positive' if identifier == 'quota-paid-quote' else 'slice-d:quota-navigation-temporary')
     path='crates/squad-tui/src/upgrade_notice.rs'; text=source(path)
     for identifier,description in [
         ('upgrade-notice','First upgraded room shows version and full wrapped recovery path once'),

@@ -510,8 +510,8 @@ async fn startup_signals_discard_empty_new_sessions() {
 }
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
-async fn signals_during_stream_leave_work_resumable() {
-    if pty_deadline::run_test("signals_during_stream_leave_work_resumable") {
+async fn signals_during_stream_record_cancelled_work() {
+    if pty_deadline::run_test("signals_during_stream_record_cancelled_work") {
         return;
     }
     for (signal, code) in [("TERM", 143), ("HUP", 129), ("QUIT", 131), ("INT", 130)] {
@@ -522,7 +522,7 @@ async fn signals_during_stream_leave_work_resumable() {
         pty.send(b"@all interrupted work\r");
         let deadline = squad_test_support::Deadline::new(
             WAIT,
-            "pty.rs::signals_during_stream_leave_work_resumable requests reaching the fixture",
+            "pty.rs::signals_during_stream_record_cancelled_work requests reaching the fixture",
         );
         while server.captured_bodies().await.len() < 2 {
             assert!(
@@ -539,11 +539,10 @@ async fn signals_during_stream_leave_work_resumable() {
         let interrupted = work_statuses(root.path());
         assert_eq!(interrupted.len(), 2);
         assert!(
-            interrupted
-                .iter()
-                .all(|(_, status)| status == "running" || status == "queued"),
-            "{signal} cancelled work: {interrupted:?}"
+            interrupted.iter().all(|(_, status)| status == "cancelled"),
+            "{signal} did not cancel work: {interrupted:?}"
         );
+        assert_eq!(cancelled_unknown_usage(root.path()), 2);
     }
 }
 
@@ -751,6 +750,22 @@ fn work_statuses(root: &Path) -> Vec<(String, String)> {
         .collect()
 }
 
+fn cancelled_unknown_usage(root: &Path) -> i64 {
+    let db = rusqlite::Connection::open_with_flags(
+        session_dir(root).join("squad.db"),
+        rusqlite::OpenFlags::SQLITE_OPEN_READ_ONLY,
+    )
+    .unwrap();
+    db.query_row(
+        "SELECT COUNT(DISTINCT json_extract(payload,'$.workId')) FROM events
+         WHERE kind='usage.record' AND json_extract(payload,'$.outcome')='cancelled'
+         AND json_extract(payload,'$.providerMetadata.resultUnknown')=1",
+        [],
+        |row| row.get(0),
+    )
+    .unwrap()
+}
+
 fn wait_for_unknown_results(pty: &Pty, expected: i64) {
     pty.wait_for(
         "interrupted work retained without automatic resend",
@@ -867,22 +882,26 @@ async fn hangup_mid_stream_exits_leaves_the_store_sound_and_the_next_start_recov
         "both replies were recorded: {interrupted:?}"
     );
     assert!(
-        interrupted
-            .iter()
-            .all(|(_, status)| status == "running" || status == "queued"),
-        "interrupted work stays unfinished in the store: {interrupted:?}"
+        interrupted.iter().all(|(_, status)| status == "cancelled"),
+        "interrupted work was not durably cancelled: {interrupted:?}"
     );
 
+    assert_eq!(cancelled_unknown_usage(root.path()), 2);
     let fresh = provider(vec![]).await;
     let mut pty = Pty::spawn(root.path(), Some(&fresh), &[]);
-    wait_for_unknown_results(&pty, 2);
+    pty.wait_for("retained possible charge", |screen| {
+        screen.contains("Cost unknown")
+    });
     pty.send(b"\x03");
     assert_eq!(pty.wait_exit().exit_code(), 0);
     assert_restored(&pty);
     let recovered = work_statuses(root.path());
     assert_eq!(
         recovered,
-        [("a".into(), "failed".into()), ("b".into(), "failed".into())]
+        [
+            ("a".into(), "cancelled".into()),
+            ("b".into(), "cancelled".into())
+        ]
     );
     assert_eq!(server.captured_bodies().await.len(), 2);
     assert!(fresh.captured_bodies().await.is_empty());

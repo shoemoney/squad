@@ -236,6 +236,12 @@ impl RoomPort for RoomHandle {
     fn saved_room_document(&self) -> RoomFuture<'_, Result<String, RoomError>> {
         Box::pin(async move { self.saved_room_document().await.map_err(error) })
     }
+    fn has_active_work(&self) -> RoomFuture<'_, Result<bool, RoomError>> {
+        Box::pin(async move { RoomHandle::has_active_work(self).await.map_err(error) })
+    }
+    fn shutdown_interrupted(&self) -> RoomFuture<'_, Result<(), RoomError>> {
+        Box::pin(async move { RoomHandle::shutdown_interrupted(self).await.map_err(error) })
+    }
     fn shutdown(&self) -> RoomFuture<'_, Result<(), RoomError>> {
         Box::pin(async move { self.shutdown().await.map_err(error) })
     }
@@ -279,6 +285,12 @@ impl<T: RoomPort + ?Sized> RoomPort for Arc<T> {
     }
     fn saved_room_document(&self) -> RoomFuture<'_, Result<String, RoomError>> {
         (**self).saved_room_document()
+    }
+    fn has_active_work(&self) -> RoomFuture<'_, Result<bool, RoomError>> {
+        (**self).has_active_work()
+    }
+    fn shutdown_interrupted(&self) -> RoomFuture<'_, Result<(), RoomError>> {
+        (**self).shutdown_interrupted()
     }
     fn shutdown(&self) -> RoomFuture<'_, Result<(), RoomError>> {
         (**self).shutdown()
@@ -764,6 +776,12 @@ impl RoomPort for SwitchableRoom {
     }
     fn saved_room_document(&self) -> RoomFuture<'_, Result<String, RoomError>> {
         self.inner.saved_room_document()
+    }
+    fn has_active_work(&self) -> RoomFuture<'_, Result<bool, RoomError>> {
+        self.inner.has_active_work()
+    }
+    fn shutdown_interrupted(&self) -> RoomFuture<'_, Result<(), RoomError>> {
+        self.inner.shutdown_interrupted()
     }
     fn shutdown(&self) -> RoomFuture<'_, Result<(), RoomError>> {
         if self.switching.load(Ordering::Acquire) {

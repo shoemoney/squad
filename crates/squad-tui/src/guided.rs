@@ -542,8 +542,7 @@ impl App {
                         .apply(EditorAction::Insert(format!("@all {m}\n{input}")));
                     self.guided.admission_origin =
                         Some((d, m.clone(), input.clone(), "@all".into()));
-                    self.picker_requested = true;
-                    self.quit = true;
+                    self.request_model_picker();
                     return true;
                 }
                 let selection_input = self.input.text().to_owned();

@@ -1488,7 +1488,35 @@ impl RoomHandle {
             .call(|db| crate::export::advice::retained_prices(db))
             .map_err(RoomError::from)
     }
+    fn store_has_active_work(store: &Store) -> squad_store::Result<bool> {
+        store.call(|db| {
+            let running: bool = db.query_row(
+                "SELECT EXISTS(SELECT 1 FROM work WHERE status='running' AND epoch=(SELECT epoch FROM room_meta))",
+                [],
+                |row| row.get(0),
+            )?;
+            Ok(running || !squad_store::leases::eligible(db)?.is_empty())
+        })
+    }
+
+    /// Read the committed queue under the room gate, even if the client feed
+    /// has not yet delivered the accepted work.
+    pub async fn has_active_work(&self) -> Result<bool, RoomError> {
+        let _guard = self.gate.read().await;
+        Ok(Self::store_has_active_work(&self.store()?)?)
+    }
+
     pub async fn shutdown(&self) -> Result<(), RoomError> {
+        self.shutdown_room(false).await
+    }
+
+    /// The terminal disappeared. Stop admitted work durably before closing the
+    /// runtime, which records the final usage evidence for interrupted sends.
+    pub async fn shutdown_interrupted(&self) -> Result<(), RoomError> {
+        self.shutdown_room(true).await
+    }
+
+    async fn shutdown_room(&self, interrupted: bool) -> Result<(), RoomError> {
         let _guard = self.gate.write().await;
         let resources = self
             .resources
@@ -1502,6 +1530,26 @@ impl RoomHandle {
                 store,
                 _lock,
             } = resources;
+            let cancellation = if interrupted {
+                match Self::store_has_active_work(&store) {
+                    Ok(true) => match bus
+                        .send(Request::Stop {
+                            request_id: EventId::new(),
+                            target: None,
+                        })
+                        .await
+                    {
+                        RequestResult::Rejected { error, .. } => {
+                            Err(RoomError::new(error.code, error.text.to_string()))
+                        }
+                        _ => Ok(()),
+                    },
+                    Ok(false) => Ok(()),
+                    Err(error) => Err(error.into()),
+                }
+            } else {
+                Ok(())
+            };
             let result = runtime.shutdown().await;
             drop(bus);
             let persisted = store.call(|db| {
@@ -1511,6 +1559,7 @@ impl RoomHandle {
             store.close();
             drop(store);
             drop(_lock);
+            cancellation?;
             result?;
             persisted?;
         }

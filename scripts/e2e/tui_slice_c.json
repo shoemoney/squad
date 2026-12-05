@@ -1,7 +1,7 @@
 {
   "tui-binding-freequota-c-confirm": "slice-d:quota-navigation-held",
-  "tui-binding-freequota-p-menuchoice": "slice-d:quota-navigation",
-  "tui-binding-freequota-q-cancel": "slice-d:quota-quit",
+  "tui-binding-freequota-p-menuchoice": "slice-d:quota-navigation-held",
+  "tui-binding-freequota-q-cancel": ["slice-d:quota-quit-idle", "slice-d:quota-quit-active", "slice-d:quota-quit-held-active", "slice-d:quota-temporary-cancel-charge"],
   "tui-help-free-quota": "slice-d:quota-navigation-held",
   "tui-binding-actions-q-escape": "slice-c:actions",
   "tui-binding-commands-g-globals": "slice-c:help-controls",
@@ -48,7 +48,7 @@
   "tui-binding-scanconsent-a-confirm": "slice-c:setup-picker",
   "tui-binding-scanconsent-f-select": "slice-c:setup-scan-free",
   "tui-binding-settings-q-escape": "slice-c:room-help",
-  "tui-binding-transcript-q-quit": "slice-c:transcript-quit",
+  "tui-binding-transcript-q-quit": ["slice-c:transcript-quit", "slice-d:quota-quit-transcript"],
   "tui-binding-wizardkey-alt-o-setup": "slice-c:open-key-page",
   "tui-help-account-credits": "slice-c:startup-credits",
   "tui-help-actions": "slice-c:actions",

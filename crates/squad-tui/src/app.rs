@@ -115,6 +115,7 @@ pub struct App {
     pub quit_confirmation: bool,
     quit_return_help: Option<crate::widgets::help::HelpState>,
     interrupt_pending: bool,
+    exit_stop: Option<EventId>,
     pub dirty: bool,
     pub redraw: bool,
     pub input_area: ratatui::layout::Rect,
@@ -472,6 +473,7 @@ impl App {
             quit_confirmation: false,
             quit_return_help: None,
             interrupt_pending: false,
+            exit_stop: None,
             dirty: true,
             redraw: false,
             input_area: Default::default(),
@@ -553,6 +555,12 @@ impl App {
         self.clock.now()
     }
     pub fn queue(&mut self, mut request: Request) {
+        if self.quit {
+            return;
+        }
+        if Self::replaces_room(&request) && self.cancel_before_room_exit() {
+            return;
+        }
         self.prepare_guided_chain_request(&mut request);
         if !self.awaiting_ack && !self.palette_replay && self.readiness_intercept(&request) {
             return;
@@ -622,12 +630,14 @@ impl App {
             self.refuse_palette_spend();
             return;
         }
-        if self.awaiting_ack {
+        if self.input.text().trim() == "/models" {
+            self.request_model_picker();
             return;
         }
-        if self.input.text().trim() == "/models" {
-            self.picker_requested = true;
-            self.quit = true;
+        if self.awaiting_ack {
+            if self.input.text().trim() == "/clear" {
+                self.cancel_before_room_exit();
+            }
             return;
         }
         if let Some(query) = crate::help::command_query(self.input.text()) {
@@ -770,6 +780,12 @@ impl App {
         }
     }
     pub fn acknowledge(&mut self, result: RequestResult) {
+        if matches!(&result, RequestResult::Accepted { request_id, .. } | RequestResult::Rejected { request_id, .. } if self.exit_stop == Some(*request_id))
+            || matches!(&result, RequestResult::Internal(InternalResult::Text { text })
+                if text.starts_with("Nothing is running."))
+        {
+            self.exit_stop = None;
+        }
         if let RequestResult::Internal(InternalResult::FollowupQuote {
             approval: Some(authority),
             ..
@@ -795,7 +811,6 @@ impl App {
                 .preflights
                 .retain(|p| !matches!(p, PendingPreflight::Question(q) if q.run_id == run_id));
         }
-        self.finish_guided_chain_change(&result);
         if self.retired_prd_result(&result) {
             return;
         }
@@ -812,6 +827,7 @@ impl App {
         }
         self.awaiting_ack = false;
         self.quota_quote_pending = false;
+        self.finish_guided_chain_change(&result);
         self.pending_updates.clear();
         let accepted = matches!(result, RequestResult::Accepted { .. });
         let cancelled_preflight = std::mem::take(&mut self.preflight_cancel_pending);
@@ -1137,7 +1153,7 @@ impl App {
             if cancelled_preflight {
                 self.request_quit();
             } else {
-                self.queue(actions::stop());
+                self.cancel_work_for_exit();
             }
         }
     }
@@ -2157,6 +2173,9 @@ impl App {
     }
 
     pub fn handle(&mut self, event: Event, now: Duration) {
+        if self.quit {
+            return;
+        }
         if self.tournament_archive_event(&event) {
             return;
         }
@@ -2304,62 +2323,142 @@ impl App {
     pub fn interrupt(&mut self) {
         self.guided_chain_review = None;
         self.retire_prd_stage_admissions();
-        if crate::free_quota::held(self).is_some()
+        let quota_held = crate::free_quota::held(self).is_some()
             || crate::free_quota::legacy_held(self)
-            || crate::free_quota::rearmed_waiting(self)
-            || (crate::free_quota::reset(self).is_some() && !crate::free_quota::running(self))
-        {
+            || crate::free_quota::rearmed_waiting(self);
+        let quota_wait = quota_held || crate::free_quota::reset(self).is_some();
+        let quota_running = quota_wait && crate::free_quota::running(self);
+        if quota_wait && !quota_running {
             // Waiting out an account quota keeps queued native work resumable.
             // A read-only quote is not paid approval or provider execution.
             self.help = None;
             self.request_quit();
             return;
         }
-        if self.now_what.quote_pending && !self.contest_running() && !self.reply_running() {
+        if self.now_what.quote_pending
+            && !quota_running
+            && !self.contest_running()
+            && !self.reply_running()
+        {
             // A read-only price request is not provider work to stop.
             self.request_quit();
             return;
         }
         if let Some(plan) = self
             .cost_review()
-            .filter(|plan| !self.awaiting_ack && self.review_can_cancel(plan))
+            .filter(|plan| !quota_running && !self.awaiting_ack && self.review_can_cancel(plan))
             .cloned()
         {
             self.preflight_cancel_pending = true;
             self.preflight_restore_pending =
                 !matches!(&plan, PendingPreflight::Debate(plan) if plan.judge_only);
             self.queue(actions::preflight(&plan, false));
-        } else if self.contest_running() || self.reply_running() || self.awaiting_ack {
-            // Let the settled cancellation and its recovery menu own the room.
-            if self.theme_picker.is_some() {
-                self.theme_event(Event::Key(crossterm::event::KeyEvent::new(
-                    bindings::ESCAPE,
-                    KeyModifiers::NONE,
-                )));
-            }
-            self.help = None;
-            self.palette = None;
-            self.palette_return_help = None;
-            self.session_picker = None;
-            self.debug_open = false;
-            self.participant_details = false;
-            self.transient = None;
-            self.action_menu = false;
-            self.stop_confirmation = None;
-            if self.awaiting_ack {
-                self.interrupt_pending = true;
-            } else {
-                self.queue(actions::stop());
-            }
-            self.notice = Some(
-                "Cancelling work… Keep this room open for the result and recovery choices.".into(),
-            );
-            self.dirty = true;
+        } else if quota_running
+            || self.contest_running()
+            || self.reply_running()
+            || self.awaiting_ack
+        {
+            self.cancel_work_for_exit();
         } else {
             self.request_quit();
         }
     }
+    pub(crate) fn cancel_work_for_exit(&mut self) {
+        // Let the settled cancellation and its recovery menu own the room.
+        if self.theme_picker.is_some() {
+            self.theme_event(Event::Key(crossterm::event::KeyEvent::new(
+                bindings::ESCAPE,
+                KeyModifiers::NONE,
+            )));
+        }
+        self.help = None;
+        self.palette = None;
+        self.palette_return_help = None;
+        self.session_picker = None;
+        self.debug_open = false;
+        self.participant_details = false;
+        self.transient = None;
+        self.action_menu = false;
+        self.stop_confirmation = None;
+        if self.exit_stop.is_none() {
+            if self.awaiting_ack {
+                self.interrupt_pending = true;
+            } else {
+                let request_id = EventId::new();
+                self.queue(Request::Stop {
+                    request_id,
+                    target: None,
+                });
+                self.exit_stop = Some(request_id);
+            }
+        }
+        self.notice = Some(
+            "Cancelling work… Started calls may remain billable. Keep this room open for the result.".into(),
+        );
+        self.dirty = true;
+    }
+
+    pub(crate) fn exit_cancellation_pending(&self) -> bool {
+        self.interrupt_pending || self.exit_stop.is_some()
+    }
+
+    /// All user-initiated room exits and replacements use this guard. Cancel
+    /// first and let a new action choose the destination after work settles.
+    pub(crate) fn cancel_before_room_exit(&mut self) -> bool {
+        if self.session.provider_execution_in_flight()
+            || (self.awaiting_ack && !self.quota_quote_pending && !self.now_what.quote_pending)
+        {
+            self.quit_confirmation = false;
+            self.cancel_work_for_exit();
+            true
+        } else {
+            false
+        }
+    }
+
+    pub(crate) fn return_to_room_after_exit_refusal(&mut self) {
+        self.quit = false;
+        self.picker_requested = false;
+        self.switch_session = None;
+        self.session_switching
+            .store(false, std::sync::atomic::Ordering::Release);
+        self.dirty = true;
+    }
+
+    pub(crate) fn replaces_room(request: &Request) -> bool {
+        matches!(
+            request,
+            Request::Clear { .. }
+                | Request::UserMessage {
+                    parsed: ParsedInput::Slash {
+                        action: squad_protocol::parser::SlashAction::Clear,
+                        ..
+                    },
+                    ..
+                }
+        )
+    }
+
+    pub(crate) fn finish_room_exit(&mut self) -> bool {
+        if self.cancel_before_room_exit() {
+            return false;
+        }
+        self.quit = true;
+        true
+    }
+
+    pub(crate) fn request_model_picker(&mut self) -> bool {
+        if !self.finish_room_exit() {
+            return false;
+        }
+        self.picker_requested = true;
+        true
+    }
+
     pub fn request_quit(&mut self) {
+        if self.cancel_before_room_exit() {
+            return;
+        }
         if !self.input.text().is_empty()
             || self.export_path.is_some()
             || matches!(&self.guided.screen, Some(crate::guided::Screen::Participants(_, _, material)) if !material.is_empty())
@@ -2368,7 +2467,7 @@ impl App {
             self.notice = None;
             self.dirty = true;
         } else {
-            self.quit = true;
+            self.finish_room_exit();
         }
     }
     fn handle_filtered(&mut self, event: Event, now: Duration) {
@@ -2401,8 +2500,8 @@ impl App {
                     return;
                 }
                 if key.kind == KeyEventKind::Press {
-                    if bindings::matches(key, Action::Confirm) {
-                        self.quit = true;
+                    if bindings::matches(key, Action::Confirm) && !self.finish_room_exit() {
+                        return;
                     }
                     self.quit_confirmation = false;
                     self.notice = None;
@@ -2670,7 +2769,7 @@ impl App {
             }
             if let Some(help) = &mut self.help {
                 if crate::help::bindings::matches(key, crate::help::bindings::Action::Quit) {
-                    self.quit = true;
+                    self.finish_room_exit();
                 } else if help.key(key) {
                     self.help = None;
                 }
@@ -2696,7 +2795,7 @@ impl App {
             // Settle animation without consuming the key. Input always proceeds.
             self.fx.settle();
             if crate::help::bindings::matches(key, crate::help::bindings::Action::Quit) {
-                self.quit = true;
+                self.finish_room_exit();
                 return;
             }
             if key.kind == KeyEventKind::Press && bindings::matches(key, Action::Escape) {

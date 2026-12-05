@@ -656,14 +656,14 @@ pub fn key(app: &mut App, key: &KeyEvent) -> bool {
                         app.dirty = true;
                         return true;
                     }
-                    app.recovery_entry_tokens = Some(
-                        option
-                            .entry_tokens
-                            .unwrap_or(constants::TOURNAMENT_ENTRY_VISIBLE_TOKENS),
-                    );
-                    app.prd_free_scan_requested = prd_free_scan;
-                    app.picker_requested = true;
-                    app.quit = true;
+                    if app.request_model_picker() {
+                        app.recovery_entry_tokens = Some(
+                            option
+                                .entry_tokens
+                                .unwrap_or(constants::TOURNAMENT_ENTRY_VISIBLE_TOKENS),
+                        );
+                        app.prd_free_scan_requested = prd_free_scan;
+                    }
                 }
                 RecoveryAction::Edit | RecoveryAction::Cancel => {
                     if option.action == RecoveryAction::Edit

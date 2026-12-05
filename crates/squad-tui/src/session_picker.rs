@@ -119,7 +119,7 @@ impl App {
         }
         self.dirty = true;
         if key.code == KeyCode::Char('c') && key.modifiers.contains(KeyModifiers::CONTROL) {
-            self.quit = true;
+            self.finish_room_exit();
             return;
         }
         if key.code == KeyCode::F(1) {
@@ -277,7 +277,19 @@ impl App {
             return;
         }
         if key.code == KeyCode::Char('c') && key.modifiers.contains(KeyModifiers::CONTROL) {
-            self.quit = true;
+            self.finish_room_exit();
+            return;
+        }
+        if key.code == KeyCode::Enter
+            && self
+                .session_picker
+                .as_ref()
+                .and_then(|p| p.entries.get(p.selected))
+                .is_some_and(|entry| {
+                    !entry.unavailable && self.session_id.as_deref() != Some(&entry.id)
+                })
+            && self.cancel_before_room_exit()
+        {
             return;
         }
         let Some(picker) = &mut self.session_picker else {
@@ -356,10 +368,12 @@ impl App {
                     {
                         picker.notice = Some("Finish or /stop active work and cancel pending plans before switching. Esc returns to the room.".into());
                     } else {
-                        self.switch_session = Some(entry.id.clone());
-                        self.session_switching
-                            .store(true, std::sync::atomic::Ordering::Release);
-                        self.quit = true;
+                        let target = entry.id.clone();
+                        if self.finish_room_exit() {
+                            self.switch_session = Some(target);
+                            self.session_switching
+                                .store(true, std::sync::atomic::Ordering::Release);
+                        }
                     }
                 } else {
                     self.session_picker = None;

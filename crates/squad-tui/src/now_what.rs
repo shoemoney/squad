@@ -1364,6 +1364,9 @@ impl App {
         {
             title.push(format!("Full log: {}", path.display()));
         }
+        if !good && let Some(charge) = self.session.cancelled_charge_notice() {
+            title.push(charge.into());
+        }
         if !good
             && let Some(state) = self
                 .session
@@ -2257,9 +2260,9 @@ impl App {
                 self.dirty = true;
                 return;
             }
-            self.recovery_review = true;
-            self.picker_requested = true;
-            self.quit = true;
+            if self.request_model_picker() {
+                self.recovery_review = true;
+            }
             return;
         }
         if action == Action::Models {
@@ -2268,9 +2271,9 @@ impl App {
                 self.dirty = true;
                 return;
             }
-            self.recovery_review = true;
-            self.picker_requested = true;
-            self.quit = true;
+            if self.request_model_picker() {
+                self.recovery_review = true;
+            }
             return;
         }
         if action == Action::Save {

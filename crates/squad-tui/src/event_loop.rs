@@ -170,18 +170,26 @@ impl ExitSignals {
                 })
             });
             let mut waits: Vec<_> = waits.collect();
-            if waits.is_empty() {
-                return pending().await;
-            }
-            std::future::poll_fn(move |cx| {
+            let os_signal = std::future::poll_fn(move |cx| {
                 for wait in &mut waits {
                     if let std::task::Poll::Ready(number) = wait.as_mut().poll(cx) {
                         return std::task::Poll::Ready(number);
                     }
                 }
                 std::task::Poll::Pending
-            })
-            .await
+            });
+            tokio::pin!(os_signal);
+            let mut tick = tokio::time::interval(Duration::from_millis(100));
+            loop {
+                tokio::select! {
+                    number = &mut os_signal => return number,
+                    _ = tick.tick() => {
+                        if let Some(number) = terminal::pending_exit_signal() {
+                            return number;
+                        }
+                    }
+                }
+            }
         }
         #[cfg(not(unix))]
         pending().await
@@ -262,9 +270,8 @@ where
     .map(|_| ())
 }
 
-/// The whole loop. `exit_signal` resolving ends it (in-flight requests are aborted, the room is
-/// left as a hangup always left it, so interrupted work is recovered by the next start) and
-/// returns the signal number.
+/// The whole loop. A lost terminal stops admitted work before closing the
+/// room. A handled OS signal is returned to the terminal owner.
 pub async fn run_with<B: Backend, W: io::Write>(
     app: &mut App,
     room: Arc<dyn RoomPort>,
@@ -279,12 +286,15 @@ where
 {
     tokio::pin!(exit_signal);
     let mut signalled: Option<i32> = None;
+    let mut input_closed = false;
     let mut copy_job: Option<tokio::task::JoinHandle<CopyOutcome>> = None;
     // Subscribe first. Events committed during state() queue in the receiver;
     // canonical identity reconciliation removes duplicates after restoration.
     let mut feed = match room.subscribe(None) {
         Ok(feed) => feed,
         Err(error) => {
+            let _deadline = terminal::exit_deadline(None);
+            let _ = tokio::time::timeout(Duration::from_secs(2), room.shutdown_interrupted()).await;
             return Err(Box::new(error));
         }
     };
@@ -317,7 +327,23 @@ where
     let mut restoration: Option<tokio::task::JoinHandle<RoomSnapshot>> = None;
     let mut result_save: Option<tokio::task::JoinHandle<crate::save::GuidedSave>> = None;
     let result = async {
-        while !app.quit {
+        loop {
+            if app.quit {
+                if signalled.is_some() || input_closed {
+                    break;
+                }
+                match room.has_active_work().await {
+                    Ok(false) if ack.is_none() || app.quota_quote_pending || app.now_what.quote_pending => break,
+                    Ok(_) => {
+                        app.return_to_room_after_exit_refusal();
+                        app.cancel_work_for_exit();
+                    }
+                    Err(error) => {
+                        app.return_to_room_after_exit_refusal();
+                        app.notice = Some(format!("Cannot leave until work status is confirmed. {error}"));
+                    }
+                }
+            }
             #[cfg(feature = "review-state")]
             crate::review_state::observe(app, None);
             let now = app.now(); app.expire(now);
@@ -332,6 +358,25 @@ where
                 }));
             }
             if let Some(request) = app.pending.take() {
+                if App::replaces_room(&request) {
+                    match room.has_active_work().await {
+                        Ok(false) => {}
+                        result => {
+                            // This replacement was never sent, so no ack can
+                            // arrive for it. Cancel admitted work instead.
+                            app.awaiting_ack = false;
+                            match result {
+                                Ok(true) => app.cancel_work_for_exit(),
+                                Err(error) => {
+                                    app.notice = Some(format!("Cannot clear until work status is confirmed. {error}"));
+                                    app.dirty = true;
+                                }
+                                Ok(false) => unreachable!(),
+                            }
+                            continue;
+                        }
+                    }
+                }
                 let room = room.clone(); ack = Some(tokio::spawn(async move { (room.submit(request).await,None) }));
             }
             if let Some(job) = app.pending_save.take() {
@@ -354,7 +399,7 @@ where
             let clock_second = now.as_secs();
             tokio::select! {
                 biased;
-                event = input.recv(), if input_batch < INPUT_BATCH => match event { Some(Ok(event)) => { input_batch += 1; app.handle(event, app.now()); input_pending |= app.dirty; if let Some(job) = deliver_copy_via(app, clipboard, tool) { copy_job = Some(job); } }, Some(Err(e)) if terminal::disconnection_error(&e) => { signalled = Some(1); app.quit = true; }, Some(Err(e)) => return Err(Box::new(e) as Box<dyn std::error::Error>), None => { if terminal::terminal_owned() { signalled = Some(1); } app.quit = true; } },
+                event = input.recv(), if input_batch < INPUT_BATCH => match event { Some(Ok(event)) => { input_batch += 1; app.handle(event, app.now()); input_pending |= app.dirty; if let Some(job) = deliver_copy_via(app, clipboard, tool) { copy_job = Some(job); } }, Some(Err(e)) if terminal::disconnection_error(&e) => { signalled = Some(1); app.quit = true; }, Some(Err(e)) => return Err(Box::new(e) as Box<dyn std::error::Error>), None => { input_closed = true; if terminal::terminal_owned() { signalled = Some(1); } app.quit = true; } },
                 _ = wait_frame(deadline) => {
                     let started = std::time::Instant::now();
                     let now = app.now(); app.expire(now);
@@ -464,7 +509,8 @@ where
         }
         Ok(())
     }.await;
-    let resume_hint = (result.is_ok() && signalled.is_none()).then(|| {
+    let interrupted = input_closed || signalled.is_some() || result.is_err();
+    let resume_hint = (!interrupted).then(|| {
         let id = app
             .session_id
             .as_ref()
@@ -473,51 +519,68 @@ where
         format!("Resume with: squad --resume{id}")
     });
     let _exit_deadline = terminal::exit_deadline(resume_hint);
-    // The quote swap commits atomically, so exit can stop waiting without
-    // leaving the room between retirement and replacement.
-    if let Some(mut task) = question_refresh
-        && tokio::time::timeout(Duration::from_secs(1), &mut task)
+    // Let a submitted request finish its admission before shutdown checks
+    // the durable queue. If it stalls, the room gate still orders shutdown
+    // against any commit already in progress.
+    if let Some(mut task) = ack
+        && tokio::time::timeout(Duration::from_millis(250), &mut task)
             .await
             .is_err()
+    {
+        task.abort();
+        let _ = task.await;
+    }
+    let shutdown = if interrupted {
+        Some(tokio::time::timeout(Duration::from_secs(2), room.shutdown_interrupted()).await)
+    } else {
+        None
+    };
+    if let Some(mut task) = question_refresh
+        && (interrupted
+            || tokio::time::timeout(Duration::from_millis(250), &mut task)
+                .await
+                .is_err())
     {
         task.abort();
     }
     if let Some(task) = question_reconcile {
         task.abort();
     }
-    if let Some(task) = ack {
-        task.abort();
-        let _ = task.await;
-    }
+    let mut result_save_error = None;
     if let Some(task) = result_save {
-        if signalled.is_none() {
-            let (id, saved) = task.await?;
-            app.finish_now_what_save(id, saved);
-        } else {
+        if interrupted {
             task.abort();
+        } else {
+            match task.await {
+                Ok((id, saved)) => app.finish_now_what_save(id, saved),
+                Err(error) => result_save_error = Some(error),
+            }
         }
     }
     if let Some(task) = restoration {
         task.abort();
-        let _ = task.await;
     }
-    // A signal is the process being taken away (a closed window, a service stop), not the user
-    // leaving: work in flight stays unfinished in the store, as it always has after a hangup, and
-    // the next start recovers it. The store is crash-safe; only the terminal needed fixing.
-    let shutdown = if signalled.is_some() || result.is_err() {
-        Ok(())
-    } else {
-        tokio::time::timeout(Duration::from_secs(2), room.shutdown())
-            .await
-            .unwrap_or(Ok(()))
-    };
     if let Some(job) = copy_job {
         // A copy still running when the room closes is let go; the tool finishes on its own.
         drop(job);
     }
+    if let Some(shutdown) = shutdown {
+        match shutdown {
+            Ok(Ok(())) => {}
+            Ok(Err(error)) => eprintln!("Interrupted room shutdown failed: {error}"),
+            Err(error) => eprintln!("Interrupted room shutdown timed out: {error}"),
+        }
+    } else {
+        tokio::time::timeout(Duration::from_secs(2), room.shutdown()).await??;
+    }
     result?;
-    shutdown?;
-    Ok(signalled)
+    if let Some(signal) = signalled {
+        return Ok(Some(signal));
+    }
+    if let Some(error) = result_save_error {
+        return Err(Box::new(error));
+    }
+    Ok(None)
 }
 fn reduce(app: &mut App, delivery: FeedDelivery) {
     let now = app.now();
@@ -604,6 +667,90 @@ mod tests {
         assert_eq!(input_deadline(now, true, true, paced), Some(now));
         assert_eq!(input_deadline(now, true, false, paced), paced);
         assert_eq!(input_deadline(now, false, true, None), None);
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn quit_checks_committed_work_when_the_feed_has_not_caught_up() {
+        let mut room = FakeRoom::new();
+        room.work_without_feed = true;
+        let room = Arc::new(room);
+        let mut app = quiet_app();
+        assert!(!app.awaiting_ack);
+        assert!(!app.session.provider_execution_in_flight());
+        app.request_quit();
+        assert!(app.quit, "the projection has not seen the submitted work");
+
+        let mut terminal = Terminal::new(ratatui::backend::TestBackend::new(80, 24)).unwrap();
+        let (_tx, mut rx) = mpsc::channel(8);
+        // Keep input open and stop the driver once it has had time to dispatch
+        // Stop. EOF would be allowed to close the room even with active work.
+        let run = run(&mut app, room.clone(), &mut terminal, &mut rx);
+        assert!(
+            tokio::time::timeout(Duration::from_millis(200), run)
+                .await
+                .is_err()
+        );
+        assert!(
+            !room.has_active_work().await.unwrap(),
+            "Stop reached the room"
+        );
+        assert!(!app.quit);
+    }
+
+    #[test]
+    fn clear_during_submission_cancels_then_idle_stop_allows_a_fresh_stop() {
+        use squad_protocol::{EventId, InternalResult, Request, RequestResult};
+        let mut app = quiet_app();
+        let first = EventId::new();
+        let second = EventId::new();
+        let accepted = |request_id| RequestResult::Accepted {
+            request_id,
+            event_ids: vec![],
+            cursor: None,
+        };
+        app.awaiting_ack = true;
+        app.input.restore_submission("/clear");
+        app.focus_input = true;
+        app.handle(
+            Event::Key(crossterm::event::KeyCode::Enter.into()),
+            Duration::ZERO,
+        );
+        assert!(app.exit_cancellation_pending());
+        assert!(app.pending.is_none(), "Clear must not replace the room");
+        app.acknowledge(accepted(first));
+        let Some(Request::Stop {
+            request_id: first_stop,
+            ..
+        }) = app.pending.take()
+        else {
+            panic!("Clear did not cancel the pending submission");
+        };
+        app.acknowledge(RequestResult::Internal(InternalResult::Text {
+            text: "Nothing is running.\nTry: @all <question>".into(),
+        }));
+        assert!(!app.exit_cancellation_pending());
+
+        app.handle(
+            Event::Key(crossterm::event::KeyCode::Esc.into()),
+            Duration::ZERO,
+        );
+        app.input.accept_submission();
+        app.focus_input = false;
+        app.awaiting_ack = true;
+        app.handle(
+            Event::Key(crossterm::event::KeyCode::Char('q').into()),
+            Duration::ZERO,
+        );
+        app.acknowledge(accepted(second));
+        let Some(Request::Stop {
+            request_id: second_stop,
+            ..
+        }) = app.pending.take()
+        else {
+            panic!("q did not cancel the new submission");
+        };
+        assert_ne!(first_stop, second_stop);
+        assert!(!app.quit);
     }
 
     #[tokio::test(start_paused = true)]

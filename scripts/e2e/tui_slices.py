@@ -8,6 +8,18 @@ from pathlib import Path
 
 SLICES = ('a', 'b', 'c', 'd')
 
+def journey_names(test):
+    return test.split(', ') if test.startswith('slice-') else ()
+
+
+def legacy_journey_name(journey):
+    return re.sub(r'-\(\d+, \d+\)$', '', journey)
+
+
+def matches_journey(test, journey):
+    return legacy_journey_name(journey) in journey_names(test)
+
+
 def owns(slice_id, feature_id):
     if slice_id in ('a', 'b'):
         if not feature_id.startswith('tui-hint-'):
@@ -39,12 +51,18 @@ def apply_mappings(rows, directory):
                 rows[identifier]['test']='GAP';rows[identifier]['gap_reason']=journey
                 seen.add(identifier)
                 continue
-            if not isinstance(journey, str) or not journey.startswith(tuple('slice-'+part+sep for part in SLICES for sep in (':','-'))):
-                raise ValueError('Mapping must name a registered slice journey: '+identifier)
-            if journey.startswith('slice-'+owner+'-'):
-                journey='slice-'+owner+':'+journey[len('slice-'+owner+'-'):]
+            names = journey if isinstance(journey, list) else [journey]
+            if not names or any(not isinstance(name, str) or not name.startswith(
+                tuple('slice-'+part+sep for part in SLICES for sep in (':','-'))
+            ) for name in names):
+                raise ValueError('Mapping must name registered slice journeys: '+identifier)
+            names = [name.replace('slice-'+owner+'-', 'slice-'+owner+':', 1)
+                     if name.startswith('slice-'+owner+'-') else name for name in names]
+            if len(names) != len(set(names)):
+                raise ValueError('Duplicate journey for feature: '+identifier)
             seen.add(identifier)
-            rows[identifier]['test'] = journey
+            rows[identifier]['test'] = ', '.join(names)
+
 
 def registrations(directory):
     """Yield (slice, name, callable, options) from module register(add)."""
