@@ -153,7 +153,7 @@ Every output ceiling limits visible output. For a model whose catalog entry list
 
 Attempts, retry ownership, model capability checks, and daily-spend enforcement follow their owning contracts. Reasoning text is never forwarded or shown. The router never awaits a channel owned by an agent.
 
-All durable room transcript data remains until `/clear`. There is no automatic history trimming in v1. `/clear` deletes the room’s rows in one transaction and runs `VACUUM`, following Protocol, store and bus. Shared daily accounting is not erased by clearing room history.
+All durable room transcript data remains until `/clear`. There is no automatic history trimming in v1. `/clear` deletes the room’s rows in one transaction and then attempts `VACUUM`. If that attempt fails, compaction remains pending. Shared daily accounting is not erased by clearing room history.
 
 ### Configuration and environment
 
@@ -438,7 +438,7 @@ Flags are:
 | `--no-build` | Skip the release build and built-binary diagnostics; report those skipped steps |
 | `--help` | Print supported platforms, steps, and flags; make no changes |
 
-Never overwrite an existing `.env`. Never run `sudo` before printing the exact command. Unattended `sudo` requires `--yes`. The script installs dependencies only and registers no services. It installs neither `toilet` nor `figlet`; banners are rendered in-process using embedded fonts in `squad-core`, following the TUI presentation contract.
+Never overwrite an existing `.env`. Never run `sudo` before printing the exact command. Unattended `sudo` requires `--yes`. The script installs prerequisites, creates configuration if needed, builds Squad, and runs doctor when supported. It installs neither `toilet` nor `figlet`; banners are rendered in-process using embedded fonts in `squad-core`, following the TUI presentation contract.
 
 A missing key does not prevent compilation. Diagnostics must report the missing credential and its nonzero result clearly. Re-running the script preserves user configuration and installed compatible dependencies.
 
@@ -658,7 +658,7 @@ A contest whose preflight estimate exceeds the remaining daily amount is refused
 
 `subscribe` returns the in-process feed of committed events and ephemeral token deltas and presence. Agent tasks never receive this feed.
 
-On opening the TUI, page durable events backward from the newest sequence. Load older pages on scroll. `page_events(None, limit)` selects the newest page; `Some(before)` selects events strictly before that cursor. Returned events are ascending by sequence. Page size defaults to 100 and accepts 1 through 500. An empty page is an empty vector.
+On opening, the TUI replays durable events in ascending order before consuming the live feed. `page_events(None, limit)` selects the newest page; `Some(before)` selects events strictly before that cursor. Returned events are ascending by sequence. The caller supplies a target size from 1 through 500. A page can exceed the target to keep a commit group intact. An empty page is an empty vector.
 
 `Cursor` follows the integer `events.seq` contract. Each event receives its sequence inside its transaction. UUIDs and timestamps never determine ordering. Invalid or future cursors use `CURSOR_INVALID`. Clear-boundary handling follows Protocol, store and bus.
 
@@ -672,7 +672,7 @@ Preserve each new mode’s setup, state, committed-artifact, and report events t
 
 Banners are derived from committed contest state transitions under TUI. They do not create events or consume cursors. Text rendering and embedded fonts are provided by `squad-core`.
 
-Preserve shared delta identities: `messageId`, `workId`, integer `attempt`, `chunkIndex`, `triggerEventId`, optional contest or debate identity, optional `round`, and text, using the Protocol, store and bus schema. A higher attempt replaces the previous attempt’s provisional text. Batch presentation updates every 50 ms or 8 KiB without losing chunk identity or order. Apply pending deltas before their final event.
+Preserve shared delta identities: `messageId`, `workId`, integer `attempt`, `chunkIndex`, `triggerEventId`, optional contest or debate identity, optional `round`, and text, using the Protocol, store and bus schema. A higher attempt replaces the previous attempt’s provisional text. Batch presentation updates on a 50 ms deadline without losing chunk identity or order. Apply pending deltas before their final event.
 
 Token deltas are never durable. Startup recovery restores finalized events and fresh room state. It does not imply recovery of unfinished token text. A stalled feed consumer cannot block database commits or create unbounded memory growth.
 
@@ -865,11 +865,11 @@ Each new mode’s export includes its committed report, skipped-member disclosur
 squad sessions [--json]
 ```
 
-List sessions newest first as `<short-id>  <last opened>  <N messages>  <first prompt…>`. It applies the usual session migration and index repair but opens no room and never creates a session. With no sessions it prints `No sessions yet.` and a `Fix:` line, and exits 0. `--json` prints a single array of `{id, shortId, lastOpened, messages, firstPrompt}`. Messages count `user.message` and `message.final` events. The short ID is resolvable by `-r`.
+List sessions newest first as `<last opened>  <N messages>  <session name>`. It applies the usual session migration and index repair but opens no room and never creates a session. With no sessions it prints `No sessions yet.` and a `Fix:` line, and exits 0. `--json` prints a single array with `id`, `shortId`, `lastOpened`, `messages`, `firstPrompt`, `name`, `mode`, `costMicros`, `damaged`, and `storePath`. Messages count `user.message` and `message.final` events. The short ID is resolvable by `-r`.
 
 #### CLI failure contract
 
-Every error exit of `squad`, `squad send`, `squad export`, `squad models`, `squad doctor` and `squad mcp` prints (a) one sentence saying what happened, (b) a `Fix:` line naming a concrete command or setting, and (c) no raw debug formatting such as `Some(..)`, `Err(..)` or `os error N`. A table keyed by `ErrorCode` supplies the fix; the match is exhaustive, so a new code cannot ship without one. Command-line syntax errors append a `Fix:` pointing to `--help`. When the OpenRouter catalog cannot be loaded, the message states the cause, that the failure is usually temporary, the exact command to run again, that `squad doctor --online` checks connectivity, and that a saved catalog less than 24 hours old is used automatically for temporary failures. `--json` error records keep their schema and only drop debug fragments from `message`.
+Human-readable runtime failures returned to the CLI print (a) one sentence saying what happened, (b) a `Fix:` line naming a concrete command or setting, and (c) no raw debug formatting such as `Some(..)`, `Err(..)` or `os error N`. A table keyed by `ErrorCode` supplies the fix; the match is exhaustive, so a new code cannot ship without one. Command-line syntax errors append a `Fix:` pointing to `--help`. When the OpenRouter catalog cannot be loaded, the message states the cause, that the failure is usually temporary, the exact command to run again, that `squad doctor --online` checks connectivity, and that a saved catalog less than 24 hours old is used automatically for temporary failures. `--json` error records keep their schema and only drop debug fragments from `message`.
 
 #### `squad models`
 
@@ -879,7 +879,7 @@ squad models
 
 Read the `models` cache without alias probes or opening the room. If no startup snapshot exists, report that the room must be opened to resolve models. Print the resolved roster in roster order, showing nick, configured slug, concrete resolved version, and any resolution error. Identify the separate judge selection and ordered fallback nicks.
 
-Use the registry and startup-resolution contracts without opening the room or acquiring its exclusive runtime lock. Catalog fetches and alias probes live in `squad-agents`; this command never resumes room work.
+Use the registry and startup-resolution contracts without opening the room or acquiring its exclusive runtime lock. Online doctor checks the provider’s models and key endpoints without probing aliases or resuming room work.
 
 #### `squad doctor`
 
@@ -900,11 +900,11 @@ Run independent checks and print one labeled result per check, followed by the o
 | Daily accounting | Report today’s actual spend, reservations, effective daily max, and unknown-cost call count from the shared ledger |
 | Model identity | Report recorded response-model mismatches against the concrete slug selected for each attempt |
 
-After the overall result, doctor prints one closing line: `Most important next step: <the first failing check's Fix>. Then rerun `squad doctor`.` when anything fails, or ``You're ready: run `squad`.`` when everything passes.
+After the overall result, doctor prints a closing line. It prints ``Most important next step: <the first failing check's Fix>. Then rerun `squad doctor`.`` when a failing check supplies a fix. Successful online checks close with ``Checks passed: run `squad`.`` A successful offline run tells the user to run `squad doctor --online` before starting Squad.
 
 Diagnostic checks do not open the room, acquire its exclusive runtime lock, resume work, or start ordinary generation. Alias probes run only at room open under synthetic accounting work; diagnostics read the `models` cache and report that a room open is needed when no resolution exists.
 
-`--env` additionally prints every supported variable, its default, effective nonsecret value, and source. Include wildcard member, persona, and per-member reasoning variables, `SQUAD_BANNERS`, `SQUAD_FX`, `SQUAD_FX_DEBUG`, `SQUAD_DAILY_MAX_USD`, `SQUAD_GRILL_ROUNDS`, `SQUAD_PLAN_WORDS`, and `SQUAD_CENSUS_PASSES`. For the key, print only `present` or `missing`. Explain that persisted `ROUNDS`, `GRILL_ROUNDS`, and `CENSUS_PASSES` override their environment seeds.
+`--env` adds the environment reference and an effective-setting summary for selected variables. The reference includes wildcard member, persona, and per-member reasoning variables, `SQUAD_BANNERS`, `SQUAD_FX`, `SQUAD_FX_DEBUG`, `SQUAD_DAILY_MAX_USD`, `SQUAD_GRILL_ROUNDS`, `SQUAD_PLAN_WORDS`, and `SQUAD_CENSUS_PASSES`. For the key, print only `present` or `missing`. Explain that persisted `ROUNDS`, `GRILL_ROUNDS`, and `CENSUS_PASSES` override their environment seeds.
 
 An unsuitable terminal is reported clearly. It does not invalidate otherwise usable noninteractive commands.
 
@@ -916,7 +916,7 @@ squad --bus-log <file> [--bus-log-bodies]
 
 Record every request, commit, and mailbox wake-up as JSON lines. Preserve the owning diagnostic identities, destinations, and sequence information. Redact message bodies by default.
 
-`--bus-log-bodies` includes human-visible transcript content only. It never includes credentials, authorization headers, reasoning text, internal prompts, or unrestricted private histories. The TUI debug pane, opened with F12, uses the same diagnostic source.
+`--bus-log-bodies` includes human-visible transcript content only. It never includes credentials, authorization headers, reasoning text, internal prompts, or unrestricted private histories. F12 opens the TUI diagnostics pane, which displays local rendering and feed counters.
 
 ### Slash commands
 

@@ -10,7 +10,7 @@
 
 The external SSD disappeared at the start of the final workspace gate. `/Volumes/storage` is absent; `~/squad-targets` is a broken symlink to `/Volumes/storage/squad/targets`. `diskutil list external` lists no device. Cargo exited 101 before Clippy could start: “failed to create directory /Users/shoemoney/squad-targets: File exists”. No service was stopped, internal rebuild attempted, or shared symlink changed.
 
-The required final gate and deletion of the dedicated cache are unfinished. This is **not a qualified release**. Reattach the SSD, run the exact command below on this product tree, then remove only `~/squad-targets/e2e-tui`. Frozen binaries and raw proof remain available under `/tmp` independently of that cache.
+The required final gate and deletion of the dedicated cache are unfinished. This is **not a qualified release**. Reattach the SSD, run the exact command below on this product tree, then remove only `~/squad-targets/e2e-tui`. The report recorded frozen binaries and raw proof under `/tmp` on 2026-12-04, outside that cache.
 
 ## Final table
 
@@ -21,7 +21,7 @@ The required final gate and deletion of the dedicated cache are unfinished. This
 
 The complete suite passed at both 80×24 and 120×36 in **881.374 seconds (14m41s)**, exit 0. The fast CI subset passed all 13 journeys in 74.753 seconds; its other rows are explicitly NOT_RUN. No journey was skipped in the complete run. [Inventory](features-tui.md), [full results](tui-results.json), [durable database proof](tui-durable-proof.json), [human controls](tui-human-command-proof.json), [free roster](tui-free-roster-proof.json) and [former defect proof](tui-product-fixes-proof.json) retain the evidence.
 
-The immutable candidate is source **625400a2fd2438285f990592b08754896d934ba2**, binary SHA-256 **ac3ebad02f15b8fed068d8a4ea71bf532c8d97780c785c9dc3065789c1224c8c**. Application, fixture provider and PTY kit are frozen in `/tmp/squad-tui-final-release-candidate-r2`; raw complete proof is `/tmp/squad-tui-final-release-complete-r2`. All executed provider traffic uses isolated loopback fixtures and synthetic credentials. Six independent sessions keep the complete suite below 25 minutes. One Cargo build runs at a time with eight jobs.
+The immutable candidate is source **625400a2fd2438285f990592b08754896d934ba2**, binary SHA-256 **ac3ebad02f15b8fed068d8a4ea71bf532c8d97780c785c9dc3065789c1224c8c**. The 2026-12-04 run recorded the application, fixture provider and PTY kit in `/tmp/squad-tui-final-release-candidate-r2` and the raw proof in `/tmp/squad-tui-final-release-complete-r2`. The run used isolated loopback fixtures and synthetic credentials. Six independent sessions kept the run below 25 minutes. The report recorded one Cargo build at a time with eight jobs.
 
 ## Last gaps closed
 

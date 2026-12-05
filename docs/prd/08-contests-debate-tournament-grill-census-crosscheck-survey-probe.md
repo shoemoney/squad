@@ -8,7 +8,7 @@
 
 Squad is one self-contained Rust binary running one process, with one TUI front end per room. The orchestrator coordinates contests and judge cases. The router is the only writer of durable events, contest state, transcripts, private histories, work, budget reservations, and score records.
 
-This section owns the shared contest engine, all seven state machines and mode scripts, admission, preflight estimates, contest event payloads, `DebateState`, the `debate.setup` payload, the verdict schema, contest deadlines, and contest attempt limits. This section owns each mode’s typed payloads. Once a mode is built, its Rust types in `squad-protocol` are the normative contract. M1 implements the core and debate typed contracts only; grill, census, crosscheck, tournament, survey and probe payloads, statuses, mode-specific tables and visibility tests are added in their respective M5 phases. Protocol (02) owns generic carriers and shared interfaces. Orchestration lives in `crates/squad-core/src/orchestrator/`.
+This section owns the shared contest engine, the seven M5 state machines and mode scripts, admission, preflight estimates, contest event payloads, `DebateState`, the `debate.setup` payload, the verdict schema, contest deadlines, and contest attempt limits. This section owns each mode’s typed payloads. Once a mode is built, its Rust types in `squad-protocol` are the normative contract. M1 implements the core and debate typed contracts only; grill, census, crosscheck, tournament, survey and probe payloads, statuses, mode-specific tables and visibility tests are added in their respective M5 phases. Protocol (02) owns generic carriers and shared interfaces. Orchestration lives in `crates/squad-core/src/orchestrator/`.
 
 Other contracts retain their owners:
 
@@ -123,7 +123,7 @@ These scripts preserve the detailed behavior specified below.
 | Tournament step | Move, actors and visibility | Template, output and limit | Failure rule |
 |---|---|---|---|
 | Each round’s entries | `collect` from survivors in round 1; `fanout` thereafter with only each survivor’s own previous result. Entries remain mutually invisible. | `tournament.entrant.md`; `TournamentEntry`; `roomWords`. | Ordinary retry, then forfeit. |
-| Blind judging input | `barrier` to the judge case with newly shuffled anonymous labels; identity map remains router-only. | No model call; blind current-round projection. | Identity-bearing text cannot enter the judge projection. |
+| Blind judging input | `barrier` to the judge case with newly shuffled anonymous labels; identity map remains router-only. | No model call; blind current-round projection. | The router redacts known identity tokens from projected answer text. |
 | Ranking | `judge` on current anonymised entries. | `tournament.judge.md`; `TournamentJudgeResponse`; existing tournament-judge limits. | Three attempts; one replay of the logical round after exhaustion; replay exhaustion fails the tournament. |
 | Elimination and own-result delivery | `tally`, then `barrier`; human sees full ranking, each entrant sees only its own result using `tournament.result.md`. | Validated ranks, elimination and `TournamentResult`; no additional model call. | Exactly one elimination per accepted round; failed judging commits none. |
 | Champion | `report` and `barrier` using `tournament.final.md`; original entrants receive final placements only. | `TournamentChampion`; no model call. | Champion, placements and trophy commit once. |
@@ -748,7 +748,7 @@ The orchestrator asks the router to claim the active-contest pointer, prepares t
 
 Confirmed judge-only work enters `JUDGING` directly and creates a fresh case. Its ID is appended to the debate’s case list. Its authorized evidence includes existing round scores and unscored-round information. Its eventual verdict uses the same schema, delivery, and atomic scoreboard commit as automatic judging.
 
-A debate with an accepted verdict retains that sealed result. Repeating `/judge` returns the existing result and case rather than creating another scored verdict. Questions about that result use case follow-ups.
+A debate with an accepted verdict retains that sealed result. The router rejects another `/judge` request once a verdict is accepted. Questions about that result use case follow-ups.
 
 ### Tournament execution
 
@@ -1147,7 +1147,7 @@ Each new mode starts in `PREFLIGHT`, applies the shared confirmation and daily-a
 
 Each mode has `<mode>.setup`, `<mode>.state`, one event per committed artifact, and `<mode>.report`. Protocol owns generic envelope registration; each mode’s M5 phase adds its typed kinds and validators. Non-debate preflights and outcomes use the durable `contest.preflight` and `contest.preflight.result` carriers, not `<mode>.state`. Setup retains the source IDs and text snapshots, participant order, resolved models, prompt hashes, limits, assignments and mode settings. State retains `contestId`, `stateVersion`, current step, nullable terminal reason, and references to committed artifacts and unfinished work. Census also retains pass and plan version; crosscheck retains grid and assignment versions; survey retains ballot stage; probe retains its role assignment.
 
-All generated objects use Protocol’s nullable/omitted `Option` rule. All generated objects use strict JSON schemas with unknown properties rejected, required nullable fields explicitly required, bounded arrays, unique local IDs, and validated references to the supplied inputs. Contests owns the full mode payload schemas and validators, implemented in `squad-protocol` when that mode is built. The **Prompt pack** owns prompt text and rendering only; **Protocol, store and bus** owns common validation and carriers. Prose string fields together use the step’s word budget. Identifiers, enums and numeric fields do not count as prose.
+Generated objects follow their own protocol types and validators. Each payload defines which fields are required or nullable and which constraints apply to arrays, identifiers, and input references. Contests owns the full mode payload schemas and validators, implemented in `squad-protocol` when that mode is built. The **Prompt pack** owns prompt text and rendering only; **Protocol, store and bus** owns common validation and carriers. Prose string fields together use the step’s word budget. Identifiers, enums and numeric fields do not count as prose.
 
 Member steps use `roomWords` and the new-mode member-call limits. Judge steps use `planWords` and the new-mode judge-call limits. Repairs consume the same attempt counter as transport retries. A failed member is skipped after its retry and named, with its failed step, in the human report. Missing output is never converted into an empty successful answer, a vote, a closure, or a prediction. Exhausted judge attempts enter `FAILED`; accepted partial artifacts remain exportable.
 
