@@ -1,5 +1,6 @@
 ---
 source: crates/squad-tui/tests/session_limit_words.rs
+assertion_line: 81
 expression: visible
 ---
 
@@ -10,18 +11,18 @@ expression: visible
  Approval cannot bypass the session limit. Applies to this session only; resets
  each local calendar day. New sessions have separate ledgers.
 
- This step may cost up to $0.00011; $0.000001 is left of this session limit of
- $0.00010. Applies to this session only; resets each local calendar day. New
- sessions have separate ledgers. Raise SQUAD_DAILY_MAX_USD, choose cheaper
- models, or go back.
-
-
-
-
-
-
-
+ This request exceeds the remaining spending allowance.
+ 1. Recommended: inspect retained evidence and account settings before starting
+ more work.
+ 2. Edit the request or model settings without submitting new work.
+ 3. Exit; keep saved work.
+ Reference: saved event; use its event or run identifier
+ Cost unknown: unknown counts calls without a final cost. Already started
+ provider calls may remain billable. Check the accompanying usage total or
+ OpenRouter usage at https://openrouter.ai/activity before retrying; a retry
+ starts a new potentially billable call.
+ details: DAILY_MAX_REACHED
 
  > 1. Edit the draft and retry
    Esc. Recommended: Cancel; keep the draft
- ↑/↓ move · Enter choose · PgUp/PgDn read · F1 help · Esc cancel · Ctrl+C exit
+ Use option key · Enter choose · Esc cancel · PgUp/PgDn read · F1 help · Ctrl+C

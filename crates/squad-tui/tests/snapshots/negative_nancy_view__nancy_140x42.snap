@@ -1,12 +1,13 @@
 ---
 source: crates/squad-tui/tests/negative_nancy_view.rs
+assertion_line: 13
 expression: screen
 ---
  SQUAD / New room
 Free · Session limit $0.00 · paid requests disabled · request limits apply
                           Models: unknown · tier: unknown · Cross-check: unknown (independent verification unknown).
                         Complete
-                        Review capacity before release.
+                        The run ended without a recognized public explanation; retained evidence is kept.
                         Save the result: /save
                         Reasons this will fail
                         1 failure reason remains. Review capacity before release.
