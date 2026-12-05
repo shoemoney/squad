@@ -378,6 +378,9 @@ fn save_contest_draft(room: &DeferredRoom, args: &Send) -> Result<ContestDraft, 
         quote_path(root),
         quote_path(&path)
     );
+    if let Some(env_file) = &room.replay_env_file {
+        command.push_str(&format!(" --env-file {}", quote_path(env_file)));
+    }
     if let Some(tokens) = args.tournament_entry_tokens {
         command.push_str(&format!(" --tournament-entry-tokens {tokens}"));
     }

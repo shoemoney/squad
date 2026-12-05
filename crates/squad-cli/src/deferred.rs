@@ -372,6 +372,7 @@ pub struct DeferredRoom {
     pub gate: Gate,
     pub config: SquadConfig,
     pub threshold: f64,
+    pub replay_env_file: Option<std::path::PathBuf>,
 }
 impl DeferredRoom {
     pub async fn open(config: SquadConfig, recover: bool) -> Result<Self, CliError> {
@@ -439,6 +440,7 @@ impl DeferredRoom {
             gate,
             config,
             threshold,
+            replay_env_file: None,
         })
     }
 }

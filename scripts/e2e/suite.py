@@ -1349,6 +1349,7 @@ def contest_receipt(room):
     import shlex
     command = shlex.split(saved['resumeCommand'])
     assert command[:2] == ['squad', '--data-dir']
+    assert command[command.index('--env-file') + 1] == '/dev/null'
     child.invoke(*command[1:], '--json', json_output=True, default_data=False)
     assert room.chat(start)
 
