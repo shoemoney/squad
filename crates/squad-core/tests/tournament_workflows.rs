@@ -2329,3 +2329,6 @@ async fn held_paid_tournament_later_round(raise_price: bool, reopen_review: bool
     );
     room.shutdown().await.unwrap();
 }
+
+#[path = "support/paid_tournament_kill.rs"]
+mod paid_tournament_kill;
