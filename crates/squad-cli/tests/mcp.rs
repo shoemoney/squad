@@ -1516,6 +1516,26 @@ async fn stdio_peer_jury_argument_estimate_and_vote_export() {
     assert!(!summary.contains("score 9.000/10"));
     assert!(exchange.contains("saved feedback for @"));
     assert!(exchange.contains("score 9.000/10"));
+    let id = result["rankings"][0]["contestId"]
+        .as_str()
+        .unwrap()
+        .parse()
+        .unwrap();
+    let file = root.path().join("parity.md");
+    let mut cli_stdout = Vec::new();
+    let mut args = squad_cli::args::Export {
+        scope: squad_protocol::ExportScope::Tournament,
+        id: Some(id),
+        output: None,
+    };
+    squad_cli::export::run(&data, &args, &mut cli_stdout).unwrap();
+    args.output = Some(file.clone());
+    squad_cli::export::run(&data, &args, &mut Vec::new()).unwrap();
+    let mut tui_export = Vec::new();
+    squad_tui::actions::save_export(&mut tui_export, markdown).unwrap();
+    assert_eq!(cli_stdout, markdown.as_bytes());
+    assert_eq!(std::fs::read(file).unwrap(), markdown.as_bytes());
+    assert_eq!(tui_export, markdown.as_bytes());
     session.finish().await;
 }
 

@@ -431,6 +431,32 @@ fn tournament_entry_streams_before_commit_and_yields_to_saved_entry() {
             .iter()
             .any(|line| line.to_string().contains("first chunk before finish"))
     );
+    let prepared = app.composed.prepared_tournament_cards;
+    let mut next_chunk = checkpoint;
+    next_chunk.chunk_index = 1;
+    next_chunk.text = "\nsecond checkpoint".into();
+    commit(
+        &mut app.session,
+        &g,
+        EnvelopePayload::ContestReport(ContestReport {
+            contest_id: id,
+            step_id: StepId::new(),
+            artifact_event_ids: Vec::new(),
+            skipped_work_ids: Vec::new(),
+            data: serde_json::json!({"tournamentEntryChunk": next_chunk}),
+        }),
+    );
+    draw(&mut app, 80);
+    assert_eq!(app.composed.prepared_tournament_cards, prepared);
+    assert!(
+        app.composed
+            .transcript
+            .message(checkpoint_id)
+            .unwrap()
+            .before_body
+            .iter()
+            .any(|line| line.to_string() == "second checkpoint")
+    );
     status(&mut app.session, &g, WorkStatus::Failed);
     let mut recovered = Session::default();
     recovered.restore(app.session.snapshot.clone());

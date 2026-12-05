@@ -77,6 +77,7 @@ pub struct Composed {
     transcript_epoch: u64,
     artifact_signature: Option<(usize, usize, u16, Option<Cursor>)>,
     exchange_ids: std::collections::BTreeSet<MessageId>,
+    live_checkpoints: BTreeMap<(WorkId, u32), MessageId>,
 }
 #[derive(Clone, Copy, PartialEq, Eq)]
 struct TerminalKey {
@@ -264,6 +265,39 @@ impl Composed {
         );
         if self.signature == Some(signature) && !self.outcome_dirty {
             return;
+        }
+        if !self.outcome_dirty
+            && let Some((old_count, cards, revision, old_width, old_cursor)) = self.signature
+            && signature.0 > old_count
+            && (cards, revision, old_width) == (signature.1, signature.2, width)
+            && session
+                .snapshot
+                .events
+                .get(old_count.wrapping_sub(1))
+                .map(|event| event.commit.seq)
+                == old_cursor
+        {
+            let updates = session.snapshot.events[old_count..]
+                .iter()
+                .map(|event| {
+                    let EnvelopePayload::ContestReport(report) = &event.content else {
+                        return None;
+                    };
+                    let chunk = report.entry_checkpoint()?;
+                    let id = *self
+                        .live_checkpoints
+                        .get(&(chunk.generation.work_id, chunk.generation.attempt))?;
+                    self.transcript.message(id)?;
+                    Some((id, chunk.text))
+                })
+                .collect::<Option<Vec<_>>>();
+            if let Some(updates) = updates {
+                for (id, text) in updates {
+                    self.transcript.append_checkpoint(id, &text);
+                }
+                self.signature = Some(signature);
+                return;
+            }
         }
         self.outcome_dirty = false;
         let full = self.signature.is_none_or(|old| old.1 > signature.1);
@@ -748,6 +782,10 @@ impl Composed {
                 &session.tournament_entry_changes,
                 session.archived_tournament_through,
             );
+            self.live_checkpoints = exchange
+                .iter()
+                .filter_map(|card| card.checkpoint.map(|key| (key, card.id)))
+                .collect();
             self.prepared_tournament_cards += exchange.len();
             let exchange_ids = exchange
                 .iter()

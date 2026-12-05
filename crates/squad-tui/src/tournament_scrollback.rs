@@ -264,6 +264,30 @@ mod tests {
     }
 
     #[test]
+    fn backward_page_seeks_past_the_log_prefix() {
+        let mut file = tempfile::NamedTempFile::new().unwrap();
+        writeln!(file, "# Squad session log\n").unwrap();
+        for round in 1..=4 {
+            let body = format!("## Round {round}\n{}", "fixture\n".repeat(255));
+            writeln!(
+                file,
+                "<!-- squad-event {round} fixture {bytes} -->",
+                bytes = body.len()
+            )
+            .unwrap();
+            write!(file, "{body}<!-- squad-end fixture -->\n").unwrap();
+        }
+        let latest = LogPage::open(file.path(), 5, None, None, 80).unwrap();
+        assert_eq!(latest.first, 768);
+        file.as_file_mut().seek(SeekFrom::Start(0)).unwrap();
+        file.as_file_mut().write_all(&[0xff]).unwrap();
+        let previous =
+            LogPage::open(file.path(), 5, Some(latest.first), Some(&latest), 80).unwrap();
+        assert_eq!(previous.first, 512);
+        assert_eq!(previous.source.first().unwrap(), "## Round 3");
+    }
+
+    #[test]
     fn an_incomplete_log_frame_cannot_enable_archive_eviction() {
         let mut file = tempfile::NamedTempFile::new().unwrap();
         writeln!(file, "# Squad session log\n").unwrap();

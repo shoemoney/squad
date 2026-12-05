@@ -183,6 +183,9 @@ pub(crate) fn cards(
                     body,
                 );
                 message.complete = !active;
+                if active && !body.is_empty() {
+                    message.checkpoint = Some(key);
+                }
                 message
             }
             EnvelopePayload::TournamentState(state) => {

@@ -56,6 +56,7 @@ pub struct TranscriptMessage {
     /// wrapped height participates in the same lookup and anchor calculations.
     pub before_body: Vec<Line<'static>>,
     literal_lines: std::collections::BTreeSet<usize>,
+    pub(crate) checkpoint: Option<(squad_protocol::WorkId, u32)>,
     /// Precomposed widget rows, already measured at the transcript body width.
     pub widget_rows: Vec<Line<'static>>,
     pub after_body: Vec<Line<'static>>,
@@ -78,6 +79,7 @@ impl TranscriptMessage {
             presentation: PresentationKey::default(),
             before_body: vec![],
             literal_lines: Default::default(),
+            checkpoint: None,
             widget_rows: vec![],
             after_body: vec![],
         }
@@ -414,6 +416,57 @@ impl TranscriptView {
     }
     pub fn message(&self, id: MessageId) -> Option<&TranscriptMessage> {
         self.indexes.get(&id).map(|i| &self.messages[*i].model)
+    }
+    pub(crate) fn append_checkpoint(&mut self, id: MessageId, text: &str) {
+        if text.is_empty() {
+            return;
+        }
+        let message_index = self.indexes[&id];
+        let message = &mut self.messages[message_index];
+        let old_height = message.height;
+        let width = message.prepared_width.saturating_sub(2);
+        if let Some(index) = message.model.literal_lines.pop_last() {
+            let layout = message
+                .literal_layouts
+                .remove(&index)
+                .expect("prepared checkpoint");
+            message
+                .prefix
+                .truncate(message.prefix.len() - layout.rows.len());
+            let mut tail = message
+                .model
+                .before_body
+                .pop()
+                .expect("checkpoint tail")
+                .to_string();
+            tail.push_str(text);
+            message.model.push_literal(&tail);
+            for (index, line) in message.model.before_body.iter().enumerate().skip(index) {
+                let mut rows = wrap_lines(std::slice::from_ref(line), width);
+                for row in &mut rows {
+                    row.spans.insert(0, ratatui::text::Span::raw("│ "));
+                }
+                message.prefix.extend(rows.iter().cloned());
+                message.literal_layouts.insert(
+                    index,
+                    LiteralLayout {
+                        source: line.clone(),
+                        width,
+                        rows,
+                    },
+                );
+            }
+            message.height = message.header_rows()
+                + message.prefix.len()
+                + message.body_rows
+                + message.suffix.len()
+                + 1;
+        }
+        let mut node = message_index + 1;
+        while node < self.heights.len() {
+            self.heights[node] = self.heights[node] - old_height + message.height;
+            node += node.isolate_lowest_one();
+        }
     }
     /// Update in place: concurrent streams cannot reorder reserved cards. Call
     /// once per reducer batch; terminal outcomes may call immediately.

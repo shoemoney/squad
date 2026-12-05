@@ -773,7 +773,7 @@ pub fn render_themed_with_limit(
         && let Some((picked, available)) = tournament_field(plan)
     {
         controls = format!(
-            "{picked} models (recommended) · [y] Run · [2] All {available} models · [3] Choose… · [Esc] Back"
+            "{picked} models (recommended) · y Run · 2 All {available} models · 3 Choose… · Esc Back"
         );
     }
     if unicode_width::UnicodeWidthStr::width(controls.as_str()) > usize::from(inner.width) {

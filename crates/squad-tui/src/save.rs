@@ -588,6 +588,7 @@ fn render_saved_export(md: &str, kind: ContestKind, meta: &result::ResultMeta) -
     }
     rendered
 }
+
 pub async fn save_artifact(room: &dyn RoomPort, job: SaveJob) -> Result<SavedResult, String> {
     let (markdown, meta, prompt, partial) = prepare_artifact(room, &job).await?;
     let lines = result::line_count(&markdown);
@@ -705,5 +706,23 @@ pub async fn save_once(room: &dyn RoomPort, job: SaveJob) -> Result<SavedResult,
     match existing {
         Some(saved) if prepare_artifact(room, &job).await?.0 == saved.markdown => Ok(saved),
         _ => save_artifact(room, job).await,
+    }
+}
+
+#[cfg(test)]
+mod tournament_exchange_tests {
+    #[test]
+    fn saved_result_keeps_the_export_exchange_bytes() {
+        let exchange = format!(
+            "{}## Round 1\n\n```markdown\n  First | line  \n\tsecond\n```\n",
+            squad_core::export::TOURNAMENT_EXCHANGE_HEADING
+        );
+        let export = format!("# Tournament\n{exchange}\n## Complete record\n");
+        let saved = super::render_saved_export(
+            &export,
+            squad_protocol::ContestKind::Tournament,
+            &Default::default(),
+        );
+        assert!(saved.ends_with(&exchange));
     }
 }
