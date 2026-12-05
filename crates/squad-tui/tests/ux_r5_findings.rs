@@ -300,16 +300,31 @@ fn finding_11_picker_has_forward_back_help_and_keeps_draft() {
     a.awaiting_ack = true;
     press(&mut a, KeyCode::Enter);
     assert!(!a.quit && a.switch_session.is_none());
-    assert!(
-        a.session_picker
-            .as_ref()
-            .unwrap()
-            .notice
-            .as_deref()
-            .unwrap()
-            .contains("/stop")
-    );
-    a.awaiting_ack = false;
+    assert!(a.session_picker.is_none());
+    assert!(a.pending.is_none(), "wait for the outstanding admission");
+    assert!(frame(&mut a).contains("Cancelling work"));
+    assert_eq!(a.input.text(), "draft stays here");
+
+    a.acknowledge(RequestResult::Accepted {
+        request_id: EventId::new(),
+        event_ids: vec![],
+        cursor: None,
+    });
+    let Some(Request::Stop {
+        request_id,
+        target: None,
+    }) = a.pending.take()
+    else {
+        panic!("switch with pending admission must queue a room stop");
+    };
+    a.acknowledge(RequestResult::Accepted {
+        request_id,
+        event_ids: vec![],
+        cursor: None,
+    });
+    assert!(!a.quit && a.switch_session.is_none());
+    assert_eq!(a.input.text(), "draft stays here");
+    a.open_sessions();
     press(&mut a, KeyCode::Enter);
     assert_eq!(a.switch_session.as_deref(), Some("other"));
     assert!(a.quit);
