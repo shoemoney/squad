@@ -353,6 +353,15 @@ pub struct PickView {
 }
 #[derive(Debug, Default)]
 pub struct Session {
+    /// Initial interactive replay boundary; reopening is not a provider start.
+    pub quota_reopen_cursor: Option<Cursor>,
+    pub quota_held_back: bool,
+    pub quota_discard_confirmation: bool,
+    pub quota_held_selection: Option<crate::free_quota::HeldJob>,
+    pub quota_discard_target: Option<(WorkId, Cursor)>,
+    pub(crate) quota_paid_pending: BTreeMap<EventId, (WorkId, Cursor)>,
+    pub(crate) quota_paid_refusals: BTreeMap<(WorkId, Cursor), String>,
+    pub(crate) quota_paid_error_row: Option<(WorkId, Cursor)>,
     pub presentation_epoch: u64,
     pub followup_cards: BTreeMap<MessageId, FollowupDisplay>,
     pub snapshot: RoomSnapshot,
@@ -441,6 +450,13 @@ impl Session {
     }
 
     pub fn restore(&mut self, mut snapshot: RoomSnapshot) {
+        if self.quota_reopen_cursor.is_none() && self.seen.is_empty() {
+            self.quota_reopen_cursor = snapshot
+                .cursor
+                .or_else(|| snapshot.events.iter().map(|e| e.commit.seq).max());
+        }
+        self.quota_held_back = false;
+        self.quota_discard_confirmation = false;
         self.presentation_epoch = self.presentation_epoch.wrapping_add(1);
         let anchor = self.transcript.anchor;
         let follow = self.transcript.follow;
@@ -845,6 +861,15 @@ impl Session {
         ) {
             self.dismiss_error();
         }
+        if let Request::FreeQuotaPaidFor {
+            request_id,
+            work_id: Some(work),
+            ..
+        } = request
+            && let Some(marker) = crate::free_quota::marker_for(self, *work)
+        {
+            self.quota_paid_pending.insert(*request_id, (*work, marker));
+        }
         self.current_kind = Some(std::mem::discriminant(request));
         if let Request::QuestionConfirm {
             request_id, run_id, ..
@@ -869,6 +894,7 @@ impl Session {
         }
     }
     pub fn dismiss_error(&mut self) {
+        self.quota_paid_error_row = None;
         self.recovery_dismissed = true;
         self.last_error = None;
         self.error_payload = None;
@@ -933,6 +959,7 @@ impl Session {
         format!("{who} · {phase}")
     }
     fn set_error(&mut self, error: &ErrorPayload) {
+        self.quota_paid_error_row = None;
         self.recovery_dismissed = false;
         self.last_error = Some(if error.contest_id.is_some() {
             format!(
@@ -1047,6 +1074,23 @@ impl Session {
                 self.dismiss_error()
             }
             _ => {}
+        }
+        let response = match result {
+            RequestResult::Accepted { request_id, .. }
+            | RequestResult::Rejected { request_id, .. } => Some(*request_id),
+            _ => None,
+        };
+        if let Some(key) = response.and_then(|id| self.quota_paid_pending.remove(&id)) {
+            match result {
+                RequestResult::Rejected { error, .. } => {
+                    self.quota_paid_refusals.insert(key, error.text.to_string());
+                    self.quota_paid_error_row = Some(key);
+                }
+                RequestResult::Accepted { .. } => {
+                    self.quota_paid_refusals.remove(&key);
+                }
+                _ => {}
+            }
         }
     }
     /// Resolve pause actions against canonical contest state after a resync. Most
@@ -1556,6 +1600,52 @@ impl Session {
             )
         {
             return false;
+        }
+        if base.sender == Actor::System
+            && let Some(commit) = committed
+        {
+            let epoch = crate::free_quota::current_epoch(self);
+            let resolved = self
+                .error_payload
+                .as_ref()
+                .is_some_and(|error| match content {
+                    EnvelopePayload::WorkState(work)
+                        if matches!(
+                            work.status,
+                            WorkStatus::Running
+                                | WorkStatus::Completed
+                                | WorkStatus::Failed
+                                | WorkStatus::Cancelled
+                        ) =>
+                    {
+                        crate::free_quota::resolves_hold_error(
+                            error,
+                            work.work_id,
+                            commit.seq,
+                            epoch,
+                        )
+                    }
+                    EnvelopePayload::SystemNotice(notice)
+                        if notice.code.as_str() == "FREE_QUOTA_REARMED" =>
+                    {
+                        notice.work_id.is_some_and(|work| {
+                            crate::free_quota::resolves_hold_error(error, work, commit.seq, epoch)
+                        })
+                    }
+                    EnvelopePayload::SystemNotice(notice)
+                        if notice.code.as_str() == "FREE_QUOTA_PAID_APPROVED"
+                            && notice.contest_id.is_some()
+                            && notice.contest_id == error.contest_id =>
+                    {
+                        crate::free_quota::hold_facts(error).is_some_and(|facts| {
+                            facts.marker_epoch == epoch && facts.marker_seq < commit.seq
+                        })
+                    }
+                    _ => false,
+                });
+            if resolved {
+                self.dismiss_error();
+            }
         }
         if let EnvelopePayload::WorkState(w) = content
             && w.status == WorkStatus::Completed
@@ -2925,9 +3015,70 @@ impl Session {
                         .supersede(s.superseded_message_id, s.replacement_message_id);
                 }
             }
+            EnvelopePayload::SystemNotice(notice)
+                if matches!(
+                    notice.code.as_str(),
+                    "FREE_QUOTA_AUTOMATIC_LIMIT"
+                        | "FREE_QUOTA_REARMED"
+                        | "FREE_QUOTA_HELD_CANCELLED"
+                        | "FREE_QUOTA_PAID_APPROVED"
+                ) && base.sender == Actor::System
+                    && committed.is_some_and(|commit| {
+                        self.snapshot.events.iter().all(|event| {
+                            !matches!(event.content, EnvelopePayload::RoomCleared(_))
+                                || event.commit.seq < commit.seq
+                        })
+                    }) =>
+            {
+                if notice.code.as_str() == "FREE_QUOTA_AUTOMATIC_LIMIT" {
+                    self.quota_held_back = false;
+                }
+                self.quota_discard_confirmation = false;
+                if let Ok(message) = base.id.to_string().parse::<MessageId>() {
+                    self.record(
+                        base,
+                        committed,
+                        "quota.report",
+                        Some(message),
+                        None,
+                        notice.text.to_string(),
+                    );
+                    self.transcript
+                        .complete(message, Actor::System, 1, notice.text.to_string());
+                }
+            }
             EnvelopePayload::Error(e) => {
-                self.annotate_error(e);
-                self.set_error(e)
+                let facts = crate::free_quota::hold_facts(e);
+                if facts.as_ref().is_some_and(|facts| {
+                    facts.state == squad_protocol::free_quota::FreeQuotaHoldState::Rearmed
+                }) && committed.is_some_and(|commit| {
+                    facts
+                        .as_ref()
+                        .is_some_and(|facts| facts.marker_seq < commit.seq)
+                }) && base.sender == Actor::System
+                    && facts.as_ref().is_some_and(|facts| {
+                        facts.marker_epoch == crate::free_quota::current_epoch(self)
+                    })
+                    && self
+                        .error_payload
+                        .as_ref()
+                        .and_then(crate::free_quota::hold_facts)
+                        .is_some_and(|old| {
+                            facts.as_ref().is_some_and(|new| {
+                                old.work_id == new.work_id && old.marker_seq == new.marker_seq
+                            })
+                        })
+                {
+                    self.dismiss_error();
+                }
+                if facts.is_none()
+                    || (committed.is_some()
+                        && base.sender == Actor::System
+                        && crate::free_quota::is_current_hold_error(self, e))
+                {
+                    self.annotate_error(e);
+                    self.set_error(e)
+                }
             }
             EnvelopePayload::RoomCleared(_) => {
                 self.cleared_notice = true;

@@ -595,8 +595,11 @@ impl App {
             self.track_prd_admission(&request);
             self.track_guided_initial_admission(&request);
             self.session.begin_request(&request);
-            self.quota_quote_pending =
-                matches!(&request, Request::FreeQuotaPaid { quote_id: None, .. });
+            self.quota_quote_pending = matches!(
+                &request,
+                Request::FreeQuotaPaid { quote_id: None, .. }
+                    | Request::FreeQuotaPaidFor { quote_id: None, .. }
+            );
             if let Request::QuestionConfirm {
                 request_id, run_id, ..
             }
@@ -2301,7 +2304,11 @@ impl App {
     pub fn interrupt(&mut self) {
         self.guided_chain_review = None;
         self.retire_prd_stage_admissions();
-        if crate::free_quota::reset(self).is_some() && !crate::free_quota::running(self) {
+        if crate::free_quota::held(self).is_some()
+            || crate::free_quota::legacy_held(self)
+            || crate::free_quota::rearmed_waiting(self)
+            || (crate::free_quota::reset(self).is_some() && !crate::free_quota::running(self))
+        {
             // Waiting out an account quota keeps queued native work resumable.
             // A read-only quote is not paid approval or provider execution.
             self.help = None;

@@ -3898,6 +3898,7 @@ dependencies = [
 name = "squad-tui"
 version = "0.9.0-beta.1"
 dependencies = [
+ "chrono",
  "criterion",
  "crossterm",
  "insta",
