@@ -374,9 +374,7 @@ fn reason(error: &TransportError) -> String {
         }
         TransportError::ModelNotFound => failure_detail(Some(404), ""),
         TransportError::Provider(code) => failure_detail(*code, ""),
-        TransportError::RequestNotSent => {
-            "connection failed; could not reach OpenRouter".into()
-        }
+        TransportError::RequestNotSent => "connection failed; could not reach OpenRouter".into(),
         TransportError::Network | TransportError::Disconnected => {
             "connection failed; check your connection, then retry".into()
         }
