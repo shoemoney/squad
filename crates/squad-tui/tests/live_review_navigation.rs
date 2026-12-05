@@ -533,6 +533,7 @@ impl PlanIdForTest for PendingPreflight {
         match self {
             Self::Contest(plan) => plan.plan_id,
             Self::Debate(plan) => plan.plan_id,
+            Self::Question(_) => panic!("expected a debate or contest review"),
         }
     }
 }

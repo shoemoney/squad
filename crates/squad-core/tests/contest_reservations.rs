@@ -323,7 +323,7 @@ const MODES: [Scenario; 7] = [
 const EXPECTED: [(&str, f64, f64); 6] = [
     ("debate", 7.785260, 0.01),
     // Includes 8,192-token entries and full answers carried into later rounds.
-    ("tournament", 43.541940, 0.01),
+    ("tournament", 69.980890, 0.01),
     ("grill", 4.204720, 0.01),
     ("census", 20.302284, 0.01),
     ("crosscheck", 13.800432, 0.01),

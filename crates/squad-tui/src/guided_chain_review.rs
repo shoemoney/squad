@@ -357,9 +357,16 @@ pub fn render(
         ),
     })];
     if let PendingPreflight::Contest(plan) = &review.plan {
+        let view = crate::widgets::preflight::PreflightView {
+            plan: review.plan.clone(),
+            pending: false,
+        };
+        let maximum = view
+            .tournament_ceiling()
+            .unwrap_or(plan.estimate.reserved_usd);
         let prices = squad_protocol::human_money::quote_usd(
             plan.estimate.estimated_usd,
-            plan.estimate.reserved_usd,
+            maximum,
             plan.estimate.remaining_usd,
         );
         // Reuse a repeated ceiling only when it belongs to this exact frozen
@@ -368,10 +375,7 @@ pub fn render(
             .forecast
             .stages
             .iter()
-            .position(|stage| {
-                stage.stage == "tournament"
-                    && stage.reserved_usd == Some(plan.estimate.reserved_usd)
-            })
+            .position(|stage| stage.stage == "tournament" && stage.reserved_usd == Some(maximum))
             .and_then(|index| linked.as_ref()?.0.get(index))
             .unwrap_or(&prices[1]);
         lines.insert(
@@ -381,16 +385,16 @@ pub fn render(
                 prices[0], ceiling
             )),
         );
-        lines.insert(
-            1,
-            Line::raw(
-                crate::widgets::preflight::PreflightView {
-                    plan: review.plan.clone(),
-                    pending: false,
-                }
-                .breakdown(),
-            ),
-        );
+        lines.insert(1, Line::raw(view.breakdown()));
+        if plan.settings["defaultField"].is_object() {
+            let members = plan
+                .participants
+                .iter()
+                .map(squad_protocol::MemberNick::as_str)
+                .collect::<Vec<_>>()
+                .join(", ");
+            lines.insert(2, Line::raw(format!("Members: {members}")));
+        }
     }
     lines.push(Line::raw(format!(
         "Session limit: {}",

@@ -14,6 +14,10 @@ pub struct ContestRunQuote {
     pub kind: ContestKind,
     pub maximum_micros: u64,
     pub participants: Vec<MemberNick>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub voting_calls: Option<u64>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub honorary_judge_attempts_only_if_needed: Option<u64>,
     pub expires_at: DateTime,
 }
 
@@ -36,11 +40,14 @@ impl ContestQuotes {
         self.0.push_back(approval);
     }
 
-    pub(crate) fn take(&mut self, receipt: EventId) -> Option<ContestApproval> {
-        let index = self
-            .0
-            .iter()
-            .position(|quote| quote.view.receipt_id == receipt)?;
+    pub(crate) fn take(
+        &mut self,
+        receipt: EventId,
+        run: Option<EventId>,
+    ) -> Option<ContestApproval> {
+        let index = self.0.iter().position(|quote| {
+            quote.view.receipt_id == receipt && run.is_none_or(|id| quote.view.run_id == id)
+        })?;
         self.0.remove(index)
     }
 }
@@ -118,6 +125,9 @@ impl ContestApproval {
                 kind: plan.kind,
                 maximum_micros,
                 participants: plan.participants.clone(),
+                voting_calls: plan.settings["votingCalls"].as_u64(),
+                honorary_judge_attempts_only_if_needed: plan.settings["honoraryJudgeReservedCalls"]
+                    .as_u64(),
                 expires_at: plan.expires_at,
             },
             plan: super::stage_approval::plan_digest(plan)?,

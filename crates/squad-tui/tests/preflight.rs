@@ -206,6 +206,14 @@ fn probe_shows_adjusted_participant_count_and_estimate() {
     );
 }
 
+fn plan_id_for(plan: &PendingPreflight) -> PlanId {
+    match plan {
+        PendingPreflight::Debate(plan) => plan.plan_id,
+        PendingPreflight::Contest(plan) => plan.plan_id,
+        PendingPreflight::Question(_) => panic!("expected a debate or contest"),
+    }
+}
+
 #[test]
 fn controls_bind_to_plan_identity_and_pending_state_blocks_them() {
     let view = debate(3, true, false, false, 10);
@@ -216,10 +224,10 @@ fn controls_bind_to_plan_identity_and_pending_state_blocks_them() {
     let Request::DebateConfirm { plan_id, .. } = actions::preflight(&view.plan, true) else {
         panic!()
     };
-    assert_eq!(plan_id, view.plan_id());
+    assert_eq!(plan_id, plan_id_for(&view.plan));
     assert!(matches!(
         actions::preflight(&view.plan, false),
-        Request::DebateCancel { plan_id: p, .. } if p == view.plan_id()
+        Request::DebateCancel { plan_id: p, .. } if p == plan_id_for(&view.plan)
     ));
     let mut pending = view.clone();
     pending.pending = true;
@@ -372,6 +380,8 @@ fn default_tournament_quote_names_the_field_and_separates_honorary_attempts() {
             "worstCaseUsd": 58.25
         }),
     );
+    assert!(!view.enter_runs(58.249999));
+    assert!(view.enter_runs(58.25));
     let area = ratatui::layout::Rect::new(0, 0, 80, 24);
     let mut buffer = ratatui::buffer::Buffer::empty(area);
     squad_tui::widgets::preflight::render_with_source(&view, "", area, &mut buffer);
@@ -402,9 +412,9 @@ fn enter_policy_preserves_plan_and_rejects_pending_or_unfunded_reservations() {
         debate(3, true, false, false, 10),
         contest(ContestKind::Probe, 2, 4, json!({})),
     ] {
-        let plan_id = view.plan_id();
+        let plan_id = plan_id_for(&view.plan);
         assert!(view.enter_runs(1.0));
-        assert_eq!(view.plan_id(), plan_id);
+        assert_eq!(plan_id_for(&view.plan), plan_id);
         assert!(
             matches!(actions::preflight(&view.plan,true), Request::DebateConfirm { plan_id: p,.. } | Request::ContestConfirm { plan_id:p,.. } if p == plan_id)
         );
@@ -414,6 +424,7 @@ fn enter_policy_preserves_plan_and_rejects_pending_or_unfunded_reservations() {
         let estimate = match &mut view.plan {
             PendingPreflight::Debate(p) => &mut p.estimate,
             PendingPreflight::Contest(p) => &mut p.estimate,
+            PendingPreflight::Question(_) => panic!("expected a debate or contest"),
         };
         estimate.remaining_usd = 0.1;
         assert!(!view.enter_runs(1.0));
@@ -423,8 +434,8 @@ fn enter_policy_preserves_plan_and_rejects_pending_or_unfunded_reservations() {
 #[test]
 fn enter_policy_respects_exact_allowance_and_reservation_boundaries() {
     let mut view = debate(3, true, false, false, 10);
-    assert!(view.enter_runs(0.1234));
-    assert!(!view.enter_runs(0.123399));
+    assert!(view.enter_runs(0.5));
+    assert!(!view.enter_runs(0.499999));
     for absent in [0.0, -1.0, f64::INFINITY, f64::NEG_INFINITY, f64::NAN] {
         assert!(!view.enter_runs(absent));
     }
@@ -432,12 +443,12 @@ fn enter_policy_respects_exact_allowance_and_reservation_boundaries() {
         unreachable!()
     };
     plan.estimate.remaining_usd = plan.estimate.reserved_usd;
-    assert!(view.enter_runs(0.1234));
+    assert!(view.enter_runs(0.5));
     let PendingPreflight::Debate(plan) = &mut view.plan else {
         unreachable!()
     };
     plan.estimate.remaining_usd -= 0.000001;
-    assert!(!view.enter_runs(0.1234));
+    assert!(!view.enter_runs(0.5));
 }
 #[test]
 fn enter_confirmation_contract_inside_above_and_without_limit() {

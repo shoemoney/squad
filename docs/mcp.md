@@ -224,15 +224,15 @@ WebSocket transport. See the [research and primary sources](plans/v0.8.0-mcp-res
 | --- | --- | --- |
 | `squad_roster` | `{}` | Configured roster to use when selecting entrants. |
 | `squad_ask` | `prompt`, optional `participants`, `request_id`, and `confirm` | Ask chosen members (at least one), or all members. No judging or elimination. Returns a durable `runId`. |
-| `squad_tournament_start` | `prompt`, optional `participants`, `request_id`, and `confirm` | Starts or prepares a tournament. Returns `runId`, `contestId`, status and cost estimates. |
-| `squad_contest_confirm` | `run_id`, `confirm` | Approves (`true`, requires `--allow-self-confirm`) or declines (`false`) a pending estimate. |
+| `squad_tournament_start` | `prompt`, optional `participants`, `request_id`, `confirm`, and `max_usd` | Starts or prepares a tournament. Returns `runId`, `contestId`, status and cost estimates. |
+| `squad_contest_confirm` | `run_id`, `confirm`, and `receipt_id` for ceiling quotes | Approves (`true`, requires `--allow-self-confirm`) or declines (`false`) a pending estimate. |
 | `squad_contest_status` | `run_id` | Current status, phase, work, and usage. |
 | `squad_contest_result` | `run_id` | Each chosen member’s reply, status and error for an ordinary question; champion, winning plan, rankings, placements, and Markdown for a tournament. |
 | `squad_contest_cancel` | `run_id` | Cancels the specified run. Provider requests already started can still incur charges. |
 | `squad_contests_list` | `{}` | Run summaries in this room. |
 
-1. Start with a brief and optionally a list of roster nicknames. Omit `participants` to use the full roster. Supply a client-generated UUID as `request_id` and reuse it with the same arguments, including `confirm`, if the start response is lost. Conflicting retries return `IDEMPOTENCY_CONFLICT`. Repeating the same confirmation decision is safe after reconnecting or restarting the server.
-2. If the response status is `pending_confirmation`, show expected `estimatedUsd`, `reservedUsd`, and separately labelled `worstCaseUsd` to the operator. With `--allow-self-confirm` enabled, send `squad_contest_confirm` with the returned `runId` as `run_id` and the operator's decision as `confirm`. Start with `confirm: true` only when the operator has already authorized the spend. Squad still applies the daily cap.
+1. Start with a brief and optionally a list of roster nicknames. Omit `participants` to ask the full roster or enter the first four available members in a Tournament. Supply a client-generated UUID as `request_id` and reuse it with the same arguments, including `confirm`, if the start response is lost. Conflicting retries return `IDEMPOTENCY_CONFLICT`. Repeating the same confirmation decision is safe after reconnecting or restarting the server.
+2. If the response status is `pending_confirmation`, show expected `estimatedUsd`, `reservedUsd`, and separately labelled `worstCaseUsd` to the operator. With `--allow-self-confirm` enabled, send `squad_contest_confirm` with the returned `runId` as `run_id` and the operator's decision as `confirm`. Approve an above-limit Tournament from its pending quote. Squad still applies the daily cap.
 3. When status is `running`, poll `squad_contest_status` every few seconds. The room advances the run while the server stays running. Stop polling at `complete`, `cancelled`, `expired`, or `failed`. For `complete`, call `squad_contest_result` with the same `run_id`.
 
 Status reports work and provider attempts from durable rows, including in-flight calls with unresolved charges. `usage.costUsd` is the known ledger charge; `usage.unknownCalls` counts attempts whose charge is still unresolved. For tournaments, `reservedUsd` retains the **initial** reservation; `worstCaseUsd` is the separate all-attempt upper bound. The remaining room hold is in `squad_roster.dailySpend.reservedUsd`. For ordinary questions, `reservedUsd` is the current hold for that question, initially zero: normal reply dispatch reserves the complete cost of each permitted attempt before calling a provider. An expired confirmation is released durably, so another tournament can start in the same server process.
@@ -350,6 +350,13 @@ Omit `participants` to enter the first four available members in roster order.
 Use `"participants":["@all"]` for everyone or pass a list of member nicknames.
 The preview lists the selected members. The completed result includes
 `fullLogPath`, the path to the room’s local Markdown session log.
+
+Set `max_usd` on `squad_tournament_start` to request a read-only Tournament quote.
+It returns the entrants, `maximumMicros`, `runId` and `receiptId`, along with voting
+calls and reserved honorary judge attempts when applicable. To approve or decline,
+call `squad_contest_confirm` with `run_id`, `receipt_id` and `confirm`. Approval needs
+`--allow-self-confirm`. Each receipt authorizes one run at the quoted maximum and
+expires if the room closes or the plan changes.
 
 `squad_tournament_start` accepts optional `jury`: `"peers"` (default, participants judging) or
 `"judge"` (single judge). Unknown values return `INVALID_COMMAND` with the allowed values.

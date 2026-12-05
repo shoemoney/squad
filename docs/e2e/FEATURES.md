@@ -443,6 +443,7 @@ TUI and MCP/data evidence is owned by the linked sibling inventories.
 | `mcp-data.argument.squad_blow_it_up.subject` | — | — | mcp-data | [mcp-data owner evidence](features-mcp-data.md) |
 | `mcp-data.argument.squad_contest_cancel.run_id` | — | — | mcp-data | [mcp-data owner evidence](features-mcp-data.md) |
 | `mcp-data.argument.squad_contest_confirm.confirm` | — | — | mcp-data | [mcp-data owner evidence](features-mcp-data.md) |
+| `mcp-data.argument.squad_contest_confirm.receipt_id` | — | — | mcp-data | [mcp-data owner evidence](features-mcp-data.md) |
 | `mcp-data.argument.squad_contest_confirm.run_id` | — | — | mcp-data | [mcp-data owner evidence](features-mcp-data.md) |
 | `mcp-data.argument.squad_contest_result.run_id` | — | — | mcp-data | [mcp-data owner evidence](features-mcp-data.md) |
 | `mcp-data.argument.squad_contest_status.run_id` | — | — | mcp-data | [mcp-data owner evidence](features-mcp-data.md) |
@@ -473,6 +474,7 @@ TUI and MCP/data evidence is owned by the linked sibling inventories.
 | `mcp-data.argument.squad_tournament_start.confirm` | — | — | mcp-data | [mcp-data owner evidence](features-mcp-data.md) |
 | `mcp-data.argument.squad_tournament_start.entry_tokens` | — | — | mcp-data | [mcp-data owner evidence](features-mcp-data.md) |
 | `mcp-data.argument.squad_tournament_start.jury` | — | — | mcp-data | [mcp-data owner evidence](features-mcp-data.md) |
+| `mcp-data.argument.squad_tournament_start.max_usd` | — | — | mcp-data | [mcp-data owner evidence](features-mcp-data.md) |
 | `mcp-data.argument.squad_tournament_start.participants` | — | — | mcp-data | [mcp-data owner evidence](features-mcp-data.md) |
 | `mcp-data.argument.squad_tournament_start.prompt` | — | — | mcp-data | [mcp-data owner evidence](features-mcp-data.md) |
 | `mcp-data.argument.squad_tournament_start.request_id` | — | — | mcp-data | [mcp-data owner evidence](features-mcp-data.md) |

@@ -11,6 +11,7 @@ Changes since v0.9.0-beta.1.
 - **Changed:** Use exact reviewed ceilings for paid room work, including model checks, and preserve the approved plan across retries and restarts. Each provider send is accounted for separately. Unconfirmed charges remain visible until reconciled or conservatively estimated.
 - **Changed:** Saved sessions upgrade to schema 28 with a recovery copy before migration. Keep that copy if you need to reopen the session with an older build.
 - Tournament defaults to participants judging, with an honorary judge only if needed. Add `@judge` or set MCP `jury: "judge"` for single-judge scoring. Tournament supports two or more entrants.
+- MCP Tournament quotes with `max_usd` return a one-use receipt. The direct Tournament tool funds the exact quoted ceiling before dispatch.
 - A Tournament with no participant selectors uses the first four available roster members. Use `@all` for everyone or select entrants by name.
 - Renaming a historical member named `peers` lets an unfinished Tournament continue with its original bracket and the new nickname available for future work.
 - Each session appends saved conversation and Tournament evidence to a local Markdown log. The terminal reads earlier Tournament text from that log on scrollback.

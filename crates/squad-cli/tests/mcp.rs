@@ -556,6 +556,66 @@ async fn stdio_requires_server_opt_in_for_self_confirmation() {
 }
 
 #[tokio::test]
+async fn stdio_tournament_ceiling_quote_requires_its_exact_one_use_receipt() {
+    let root = tempfile::tempdir().unwrap();
+    let provider = tournament_provider().await;
+    let mut session = StdioMcp::start(&mut configured_squad(root.path(), &provider)).await;
+    let request = json!({"prompt": "Write a plan", "max_usd": 100.0});
+    let quote = session
+        .tool("squad_tournament_start", request.clone())
+        .await;
+    assert_eq!(quote["status"], "pending_confirmation", "{quote}");
+    assert_eq!(quote["participants"], json!(["a", "b", "c"]));
+    assert_eq!(quote["votingCalls"], 6);
+    assert_eq!(quote["honoraryJudgeAttemptsOnlyIfNeeded"], 6);
+    let maximum = quote["maximumMicros"].as_u64().unwrap();
+    assert!(maximum > 0);
+    let mut too_low = request;
+    too_low["max_usd"] = json!((maximum - 1) as f64 / 1e6);
+    session
+        .assert_tool_error("squad_tournament_start", too_low, "COST_EXCEEDED_APPROVAL")
+        .await;
+    let approval = json!({
+        "run_id": quote["runId"],
+        "receipt_id": quote["receiptId"],
+        "confirm": true,
+    });
+    let mut wrong_run = approval.clone();
+    wrong_run["run_id"] = json!("019a0000-0000-7000-8000-000000000099");
+    session
+        .assert_tool_error(
+            "squad_contest_confirm",
+            wrong_run,
+            "INVALID_STATE_TRANSITION",
+        )
+        .await;
+    assert!(provider.captured_bodies().await.is_empty());
+    let start = session
+        .tool("squad_contest_confirm", approval.clone())
+        .await;
+    assert_eq!(start["runId"], quote["runId"]);
+    let session_dir = squad_cli::sessions::select(&root.path().join("room"), Some(""), false)
+        .unwrap()
+        .data_dir;
+    let db = rusqlite::Connection::open(session_dir.join("squad.db")).unwrap();
+    let cap: i64 = db.query_row(
+        "SELECT json_extract(plan_json,'$.base.settings.remainingBudgetCapMicros') FROM contests WHERE contest_id=?",
+        [start["contestId"].as_str().unwrap()],
+        |row| row.get(0),
+    ).unwrap();
+    assert_eq!(u64::try_from(cap).unwrap(), maximum);
+    session
+        .assert_tool_error(
+            "squad_contest_confirm",
+            approval,
+            "INVALID_STATE_TRANSITION",
+        )
+        .await;
+    session.tool("squad_contest_cancel", run_args(&start)).await;
+    session.finish().await;
+}
+
+#[tokio::test]
 async fn stdio_tournament_confirms_runs_and_retries_once_per_request() {
     let root = tempfile::tempdir().unwrap();
     let provider = tournament_provider().await;
@@ -1111,6 +1171,7 @@ async fn offline_empty_directory_tournament_estimates_and_resumed_details() {
         // forecast. Keep forecast < cap < worst case; all money assertions stay.
         let daily_cap = if count == 4 { 1.0 } else { 4.0 };
         command.env("SQUAD_DAILY_MAX_USD", daily_cap.to_string());
+        command.env("SQUAD_DEBATE_CONFIRM_USD", "200");
         // No TUI, session helper, credentials or pre-existing data directory.
         assert!(!root.path().join("room").exists());
         let mut client = StdioMcp::start(&mut command).await;
@@ -1386,7 +1447,8 @@ async fn stdio_ordinary_question_expiry_is_durable_and_validates_recipients() {
         .data_dir;
     let db = rusqlite::Connection::open(data.join("squad.db")).unwrap();
     db.execute(
-        "UPDATE room_questions SET expires_at='2000-01-01T00:00:00Z' WHERE run_id=?",
+        "UPDATE room_questions SET expires_at='2000-01-01T00:00:00Z',
+             request_json=json_set(request_json,'$.review.expiresAt','2000-01-01T00:00:00Z') WHERE run_id=?",
         [start["runId"].as_str().unwrap()],
     )
     .unwrap();

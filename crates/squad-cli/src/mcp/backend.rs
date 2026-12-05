@@ -349,6 +349,41 @@ impl Backend {
             Some(key) => request_id(key)?,
             None => EventId::new(),
         };
+        if let Some(max_usd) = args.max_usd {
+            if args.confirm {
+                return Err(BackendError::new(
+                    ErrorCode::INVALID_COMMAND,
+                    "Review the returned receipt before confirming.",
+                ));
+            }
+            let ceiling = tournament_ceiling_micros(max_usd)?;
+            let slot = self.room_without_ping().await?;
+            let room = slot.handle();
+            let context = RoomHandle::parse_context(&read_snapshot(room).await?);
+            let Request::UserMessage { input, parsed, .. } =
+                start_request(id, &raw, &context, false, args.entry_tokens)?
+            else {
+                unreachable!("start_request returns a user message")
+            };
+            let ParsedInput::Tournament { prompt, .. } = &parsed else {
+                unreachable!("start_request validates tournament mode")
+            };
+            let quote = room
+                .quote_contest(
+                    Request::ContestPreview {
+                        input,
+                        material: prompt.clone(),
+                        parsed,
+                        focus: None,
+                    },
+                    Some(ceiling),
+                )
+                .await
+                .map_err(|error| BackendError::new(error.code, error.message))?;
+            let mut output = json!(quote);
+            output["status"] = json!("pending_confirmation");
+            return Ok(output);
+        }
         let slot = self.room().await?;
         let room = slot.handle();
         let state = expire_and_read_state(room).await?;
@@ -377,24 +412,40 @@ impl Backend {
     pub async fn confirm(&self, args: ConfirmArgs) -> Result<Value, BackendError> {
         self.check_confirmation(args.confirm)?;
         let id = run_id(&args.run_id)?;
-        let slot = self.room().await?;
+        let slot = if args.receipt_id.is_some() {
+            self.room_without_ping().await?
+        } else {
+            self.room().await?
+        };
         let room = slot.handle();
+        if let Some(receipt) = args.receipt_id {
+            let receipt = run_id(&receipt)?;
+            if !args.confirm {
+                return if room.decline_contest_quote(receipt, id) {
+                    Ok(json!({"runId": id, "status": "cancelled"}))
+                } else {
+                    Err(BackendError::expired())
+                };
+            }
+            check_submission(room.confirm_contest_run_quote(receipt, Some(id)).await)?;
+            return summary_for(room, id).await;
+        }
         if question(room, id).await?.is_some() {
             let request_id = stable_request_id("squad:mcp:question:confirm", &id.to_string())?;
-            check_submission(
-                room.submit(Request::QuestionConfirm {
+            let confirmation = room
+                .submit(Request::QuestionConfirm {
                     request_id,
                     run_id: id,
                     confirm: args.confirm,
                 })
-                .await,
-            )?;
+                .await;
             let summary = question(room, id)
                 .await?
                 .ok_or_else(BackendError::not_found)?;
             if summary["status"] == "expired" {
                 return Err(BackendError::expired());
             }
+            check_submission(confirmation)?;
             return Ok(summary);
         }
         let state = expire_and_read_state(room).await?;
@@ -685,6 +736,17 @@ fn room_command(
         raw.push(ch);
     }
     Ok(raw)
+}
+
+fn tournament_ceiling_micros(usd: f64) -> Result<u64, BackendError> {
+    let micros = (usd * 1_000_000.0).floor();
+    if !micros.is_finite() || micros < 0.0 || micros >= i64::MAX as f64 {
+        return Err(BackendError::new(
+            ErrorCode::INVALID_COMMAND,
+            "max_usd must be finite, nonnegative and within the supported range.",
+        ));
+    }
+    Ok(micros as u64)
 }
 
 fn start_request(
@@ -1076,6 +1138,7 @@ mod command_tests {
     #[test]
     fn tournament_jury_is_separate_from_question_text() {
         let mut args = StartArgs {
+            max_usd: None,
             entry_tokens: None,
             prompt: "Compare @peers and $tournament literally".into(),
             participants: None,

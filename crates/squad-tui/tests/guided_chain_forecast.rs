@@ -178,7 +178,7 @@ fn completed_external_confirmation_retires_only_its_stale_chain_review() {
     );
     draw_current(&mut app);
     app.handle(
-        Event::Key(KeyEvent::new(KeyCode::Enter, KeyModifiers::NONE)),
+        Event::Key(KeyEvent::new(KeyCode::Char('t'), KeyModifiers::NONE)),
         Duration::ZERO,
     );
     assert!(
@@ -300,7 +300,7 @@ fn cheap_mid_and_premium_keep_the_chosen_paid_roster_stage_by_stage_above_or_bel
             });
             assert!(
                 app.pending.is_none(),
-                "a paid choice must wait for explicit Enter: {class:?}, full={covers_full_path}"
+                "a paid choice must wait for explicit approval: {class:?}, full={covers_full_path}"
             );
             for (width, height) in [(80, 24), (120, 36)] {
                 let mut terminal =
@@ -318,14 +318,14 @@ fn cheap_mid_and_premium_keep_the_chosen_paid_roster_stage_by_stage_above_or_bel
                     .collect::<Vec<_>>()
                     .join("\n");
                 assert!(
-                    screen.lines().any(|line| line.contains("> 3/t")),
-                    "stage-by-stage must be preselected for every deliberate paid choice: {class:?}, full={covers_full_path}: {screen}"
+                    screen.lines().any(|line| line.contains("> 4/q")),
+                    "Back must be preselected above the configured stage ceiling: {class:?}, full={covers_full_path}: {screen}"
                 );
                 for choice in [
                     "1/f Free models · $0.00; keep the brief",
                     "2/c Choose cheaper paid models; keep the brief",
                     "4/q Cancel · keep the brief",
-                    "Enter Use selected",
+                    "Enter Back",
                 ] {
                     assert!(
                         screen.contains(choice),
@@ -362,12 +362,12 @@ fn cheap_mid_and_premium_keep_the_chosen_paid_roster_stage_by_stage_above_or_bel
             assert!(!app.picker_requested && !app.prd_free_scan_requested);
             draw_current(&mut app);
             app.handle(
-                Event::Key(KeyEvent::new(KeyCode::Enter, KeyModifiers::NONE)),
+                Event::Key(KeyEvent::new(KeyCode::Char('t'), KeyModifiers::NONE)),
                 Duration::ZERO,
             );
             assert!(
                 matches!(app.pending,Some(Request::ContestConfirm {contest_id:actual_contest,plan_id:actual_plan,..}) if actual_contest==contest_id && actual_plan==plan_id),
-                "Enter approves only the displayed current stage: {class:?}, full={covers_full_path}"
+                "Explicit approval applies only to the displayed current stage: {class:?}, full={covers_full_path}"
             );
             assert_eq!(
                 app.session.snapshot.models, original_models,

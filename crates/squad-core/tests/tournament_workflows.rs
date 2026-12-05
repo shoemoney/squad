@@ -1364,32 +1364,14 @@ async fn check_renamed_legacy_peer_resume(command: &str) {
         .mount(&f.fake.server)
         .await;
     f.config.agents.truncate(4);
-    Mock::given(method("POST"))
-        .and(path("/api/v1/chat/completions"))
-        .and(wiremock::matchers::body_string_contains(
-            "\"model\":\"fixture/member0\"",
-        ))
-        .and(wiremock::matchers::body_string_contains(
-            "Tournament entry task:",
-        ))
-        .respond_with(
-            raw_sse(stream_body_chunked(
-                "A legacy entrant's proposal.",
-                "stop",
-                8,
-            ))
-            .set_delay(Duration::from_secs(2)),
-        )
-        .with_priority(1)
-        .mount(&f.fake.server)
-        .await;
-    let room = f.open(OpenMode::Interactive).await;
-    let result = room.submit(request(&f.config, command)).await;
+    // Save the bracket before dispatch. The billing RC preserves an already-sent
+    // interruption as result-unknown, which is intentionally not retried.
+    let room = f.open(OpenMode::OneShot).await;
+    let result = room.submit_commit_only(request(&f.config, command)).await;
     assert!(
         matches!(result, RequestResult::Accepted { .. }),
         "{result:?}"
     );
-    f.wait(|| f.count("tournament.entry") > 0).await;
     let count_entries = |fixture: &Fixture, name: &str| {
         fixture.db().query_row(
             "SELECT COUNT(*) FROM events WHERE kind='tournament.entry' AND json_extract(payload,'$.entrant')=? AND json_extract(payload,'$.outcome.status')='completed'",

@@ -318,7 +318,7 @@ impl SquadMcp {
     }
 
     #[tool(
-        description = "Start a multi-model elimination tournament. jury is peers (default, participants judging with an honorary judge only if needed) or judge (single judge). For a brief, such as selecting the best comprehensive product/build plan. Omit participants for the first four available roster members, pass [@all] for everyone, or list member nicknames. Returns a runId immediately; poll status and retrieve result separately. Paid work starts automatically when estimated cost is at or below SQUAD_DEBATE_CONFIRM_USD (default $2); larger estimates require human approval unless --allow-self-confirm allows the client to confirm=true. SQUAD_DAILY_MAX_USD (default $150 per day) always applies; there is no per-run hard cap. Returns expected estimatedUsd, initial reservedUsd and separately labelled worstCaseUsd even for automatic starts. Reservations grow before bounded calls and work can stop at the daily cap. Supply a stable request_id UUID when retrying to avoid duplicate runs.",
+        description = "Start a multi-model elimination tournament. jury is peers (default, participants judging with an honorary judge only if needed) or judge (single judge). For a brief, such as selecting the best comprehensive product/build plan. Omit participants for the first four available roster members, pass [@all] for everyone, or list member nicknames. Returns a runId immediately; poll status and retrieve result separately. Paid work can start automatically when the full ceiling is within SQUAD_DEBATE_CONFIRM_USD (default $2). Above the limit, approve the exact quote separately. Supply max_usd to get a read-only quote with the exact maximum and a receiptId to approve separately. SQUAD_DAILY_MAX_USD (default $150 per day) always applies. The threshold path returns expected estimatedUsd, initial reservedUsd and separately labelled worstCaseUsd even for automatic starts. Reservations grow before bounded calls and work can stop at the daily cap. Supply a stable request_id UUID when retrying to avoid duplicate runs.",
         annotations(
             read_only_hint = false,
             destructive_hint = false,
@@ -334,7 +334,7 @@ impl SquadMcp {
     }
 
     #[tool(
-        description = "Approve or decline the cost preview of a pending question or tournament. Use its runId and confirm=true to begin paid model calls (requires --allow-self-confirm), or false to decline. Ordinary questions use SQUAD_CONFIRM_USD; tournaments use SQUAD_DEBATE_CONFIRM_USD (both default to $2). SQUAD_DAILY_MAX_USD (default $150 per day) always applies.",
+        description = "Approve or decline the cost preview of a pending question or tournament. Use its runId and confirm=true to begin paid model calls (requires --allow-self-confirm), or false to decline. For a max_usd quote, also pass its receiptId as receipt_id. Ordinary questions use SQUAD_CONFIRM_USD; tournaments use SQUAD_DEBATE_CONFIRM_USD (both default to $2). SQUAD_DAILY_MAX_USD (default $150 per day) always applies.",
         annotations(
             read_only_hint = false,
             destructive_hint = false,
@@ -497,7 +497,7 @@ impl ServerHandler for SquadMcp {
     fn get_info(&self) -> ServerConfig {
         ServerConfig::new(ServerCapabilities::builder().enable_tools().enable_tasks().build())
             .with_server_info(Implementation::new("squad", env!("CARGO_PKG_VERSION")))
-            .with_instructions("Use the five direct review tools to attack plans, cross-examine and revise them, or select a peer-voted champion. Supply subject or a confined file path. Omit max_usd for verified free models only; paid or unknown-price rosters require an explicit max_usd ceiling covering worst-case retries. Daily cap always applies. Supply progressToken for progress; tasks-capable clients poll tasks/get. Results include full plans, findings, cost, warnings and report_path for chaining. Legacy squad_ask and squad_tournament_start return runId and retain threshold-based cost confirmation. Results are proposals, not evidence that code was built or tested. Never send credentials in a brief.")
+            .with_instructions("Use the five direct review tools to attack plans, cross-examine and revise them, or select a peer-voted champion. Supply subject or a confined file path. Omit max_usd for verified free models only; paid or unknown-price rosters require an explicit max_usd ceiling covering worst-case retries. Daily cap always applies. Supply progressToken for progress; tasks-capable clients poll tasks/get. Results include full plans, findings, cost, warnings and report_path for chaining. squad_ask and squad_tournament_start return runId and use threshold-based cost confirmation. Supply max_usd to squad_tournament_start for a read-only, one-use approval receipt. Results are proposals, not evidence that code was built or tested. Never send credentials in a brief.")
     }
 }
 

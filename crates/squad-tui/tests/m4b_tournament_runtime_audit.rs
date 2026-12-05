@@ -56,7 +56,7 @@ async fn fake_provider_tournament_reaches_the_static_tui_and_exports_the_same_ch
         agent.nick = support::nick(&format!("m{index}"));
         config.agents.push(agent);
     }
-    config.budget.debate_confirm_usd = 100.;
+    config.budget.debate_confirm_usd = 10_000.;
     let server = support::server().await;
     Mock::given(method("POST"))
         .and(path("/chat/completions"))

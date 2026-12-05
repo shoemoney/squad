@@ -564,3 +564,18 @@ Installed mode: `SQUAD_BIN=/absolute/path/to/squad scripts/e2e/run-mcp-data.sh`.
 Seeded harness negatives run separate suite processes and require nonzero exit plus FAIL JSON: SHA, version and commit mismatch; an empty zero-exit companion and /bin/true substitution; leaked tasks and failed async entry; a real HTTP failure alongside passing stdio; deletion without consent; an unsupported presence code; a clock that did not expire the task; and a missing race barrier. Case-owned processes, tasks, futures and PTY readers are closed before the next case. Separate process sessions cannot retrieve the prior case's task, on either transport.
 
 Historical migration evidence remains: every semantic sqlite_master column is compared with fresh schema plus identical custom objects; physical root-page allocation is excluded. Released v0.8.0 directly reproduces old custom-index loss. Already-lost arbitrary DDL requires a backup or original definition; every canonical application object is present after migration. The immutable released diagnostic remains N/A with the current refusal as the requirement.
+
+## Billing RC additions
+
+| Feature | Source | Contract | Verification |
+| --- | --- | --- | --- |
+| `data-budget-ordinary-confirm-micros` | `crates/squad-protocol/src/config.rs:185` | BudgetConfig.ordinary_confirm_micros: `u64` | RC source inventory; focused native gate |
+| `data-migration-28` | `crates/squad-store/migrations/0028_settled_cost.sql:1` | Schema v28: settled_cost; creates tournament_work_slot, admission_runs, admission_jobs, admission_approvals, admission_starts, admission_live_scope, admission_work_attempt, admission_generation_send, upgrade_notice_pending, retired_billing_evidence | RC source inventory; focused native gate |
+| `mcp-input-confirmargs-receipt-id` | `crates/squad-cli/src/mcp/types.rs:85` | ConfirmArgs.receipt_id: `Option<String>` | Focused MCP schema and response gate |
+| `mcp-input-startargs-max-usd` | `crates/squad-cli/src/mcp/types.rs:59` | StartArgs.max_usd: `Option<f64>` | Focused MCP schema and response gate |
+| `mcp-output-acceptedat` | `crates/squad-cli/src/mcp/mod.rs:123` | Serialized projection/schema key `acceptedAt` (phase dependent) | Focused MCP schema and response gate |
+| `mcp-output-billingnotices` | `crates/squad-cli/src/mcp/mod.rs:467` | Serialized projection/schema key `billingNotices` (phase dependent) | Focused MCP schema and response gate |
+| `mcp-output-details` | `crates/squad-cli/src/mcp/mod.rs:465` | Serialized projection/schema key `details` (phase dependent) | Focused MCP schema and response gate |
+| `mcp-output-eventid` | `crates/squad-cli/src/mcp/mod.rs:123` | Serialized projection/schema key `eventId` (phase dependent) | Focused MCP schema and response gate |
+| `mcp-output-review` | `crates/squad-core/src/router/questions.rs:376` | Serialized projection/schema key `review` (phase dependent) | Focused MCP schema and response gate |
+| `mcp-output-text` | `crates/squad-cli/src/mcp/mod.rs:122` | Serialized projection/schema key `text` (phase dependent) | Focused MCP schema and response gate |

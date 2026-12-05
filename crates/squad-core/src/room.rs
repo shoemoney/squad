@@ -855,6 +855,14 @@ impl RoomHandle {
     /// Consume the exact preview once. Changed, expired and replayed receipts
     /// refuse before any work can be queued.
     pub async fn confirm_contest_quote(&self, receipt_id: EventId) -> RequestResult {
+        self.confirm_contest_run_quote(receipt_id, None).await
+    }
+
+    pub async fn confirm_contest_run_quote(
+        &self,
+        receipt_id: EventId,
+        run_id: Option<EventId>,
+    ) -> RequestResult {
         let _guard = self.gate.read().await;
         let _serial = self.submissions.lock().await;
         let resources = self
@@ -870,7 +878,7 @@ impl RoomHandle {
             .contest_quotes
             .lock()
             .unwrap_or_else(std::sync::PoisonError::into_inner)
-            .take(receipt_id);
+            .take(receipt_id, run_id);
         let Some(approval) = approval else {
             return crate::router::rejected(
                 receipt_id,
@@ -883,6 +891,15 @@ impl RoomHandle {
         let result = bus.confirm_contest(approval).await;
         self.wake_accepted(&store, &result);
         result
+    }
+
+    /// Decline a tool quote without creating a run or changing its budget.
+    pub fn decline_contest_quote(&self, receipt: EventId, run: EventId) -> bool {
+        self.contest_quotes
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .take(receipt, Some(run))
+            .is_some()
     }
 
     async fn submit_scheduled(
