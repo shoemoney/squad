@@ -684,7 +684,11 @@ pub(crate) fn verbatim_exchange(
         if let Some((work, attempt, author)) = interrupted_attempt(event)
             && let Some((_, _, body)) = checkpoints.remove(&(work, attempt))
         {
-            out.push_str(&interrupted_evidence(&author, attempt, &body));
+            out.push_str(&interrupted_evidence(
+                &author,
+                attempt,
+                &scrub_checkpoint(&super::canonical_markdown(&body)),
+            ));
         }
         if let EnvelopePayload::TournamentEntry(entry) = &event.content {
             checkpoints.remove(&(entry.generation.work_id, entry.generation.attempt));

@@ -1155,6 +1155,19 @@ fn tournament(doc: &Doc, _: &ResultMeta) -> Option<Parts> {
         .collect::<std::collections::BTreeSet<_>>()
         .len();
     let mut appendix = String::new();
+    for section in &doc.secs {
+        if section.title.starts_with("Round ")
+            && section.body.contains("<!-- squad tournament answer -->")
+            && !answer.is_some_and(|champion| std::ptr::eq(champion, section))
+        {
+            let _ = writeln!(
+                appendix,
+                "### {}\n\n{}\n",
+                section.title,
+                literal_answer(&tournament_answer(&section.body))
+            );
+        }
+    }
     for s in doc.prefixed("Accepted ranking") {
         appendix.push_str(&sec_md(s, 0));
     }
@@ -1183,7 +1196,7 @@ fn tournament(doc: &Doc, _: &ResultMeta) -> Option<Parts> {
         format!("Ballots from {members} did not contribute in some rounds. ")
     };
     let replay = if rankings != rounds {
-        format!(" ({rankings} accepted rankings)")
+        format!(" ({rankings} accepted rankings, including replays)")
     } else {
         String::new()
     };
