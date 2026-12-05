@@ -1920,3 +1920,55 @@ fn failed_budget_refresh_preserves_request_and_receipt() {
         "receipt must match the returned result"
     );
 }
+
+#[test]
+fn explicit_debate_confirmation_pins_the_exact_reserved_ceiling() {
+    let (store, mut router) = fixture();
+    let state = prepared(&mut router);
+    let quote = plan(&state, 3.0);
+    let preview = router
+        .produce(envelope(
+            EventId::new(),
+            Actor::System,
+            vec![Recipient::Me],
+            EnvelopePayload::DebatePreflight(quote.clone()),
+        ))
+        .unwrap();
+    assert!(matches!(
+        preview.result,
+        RequestResult::PendingConfirmation { .. }
+    ));
+    assert_eq!(
+        store
+            .call(
+                |db| Ok(db.query_row("SELECT COUNT(*) FROM reservations", [], |r| r
+                    .get::<_, i64>(0),)?)
+            )
+            .unwrap(),
+        0
+    );
+    let confirmation = router
+        .process(
+            Request::DebateConfirm {
+                request_id: EventId::new(),
+                debate_id: state.debate_id,
+                plan_id: quote.plan_id,
+            },
+            None,
+        )
+        .unwrap();
+    assert!(matches!(
+        confirmation.result,
+        RequestResult::Accepted { .. }
+    ));
+    let (cap, pool): (i64, i64) = store
+        .call(move |db| {
+            Ok(db.query_row(
+        "SELECT json_extract(c.plan_json,'$.settings.remainingBudgetCapMicros'),r.amount_micros
+         FROM contests c JOIN reservations r USING (contest_id,plan_id) WHERE c.contest_id=?",
+        [state.debate_id.to_string()], |row| Ok((row.get(0)?,row.get(1)?)),
+    )?)
+        })
+        .unwrap();
+    assert_eq!((cap, pool), (3_000_000, 3_000_000));
+}

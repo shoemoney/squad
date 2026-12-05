@@ -543,7 +543,7 @@ fn public_unknown_retains_resend_barrier_after_receipt() {
     )
     .unwrap();
     assert!(matches!(
-        gate_start_in(&tx, send.start_id(), &contract, &policy, None, true),
+        gate_start_in(&tx, send.start_id(), &contract, &policy, None, &day),
         Ok(GateDecision::Allowed)
     ));
     tx.commit().unwrap();
@@ -1772,6 +1772,112 @@ async fn native_send_uses_the_injected_start_day_for_admission_and_settlement() 
         } else {
             assert_eq!(actual_posts, 1, "{events:?}");
             assert_eq!(yesterday_spend.spent_micros, 7);
+        }
+    }
+}
+
+#[tokio::test]
+async fn prepared_native_send_checks_the_new_day_at_the_http_gate() {
+    use futures::StreamExt;
+    use squad_agents::openrouter::{OpenRouterClient, StreamEvent, TransportError};
+    use wiremock::{Mock, MockServer, ResponseTemplate, matchers::method};
+
+    for today_full in [true, false] {
+        let (_dir, store, mut db, mut grant) = fixture();
+        let server = MockServer::start().await;
+        Mock::given(method("POST"))
+            .respond_with(ResponseTemplate::new(429).set_body_json(serde_json::json!({
+                "error": {"code": 429}
+            })))
+            .mount(&server)
+            .await;
+        let client =
+            OpenRouterClient::new(&format!("{}/api/v1/", server.uri()), "fixture-key").unwrap();
+        let yesterday = "2026-12-03";
+        let today = "2026-12-04";
+        let max = 1_000_000;
+        let policy = AdmissionPolicy {
+            daily_limit_micros: max as u64,
+            confirmation_threshold_micros: max as u64,
+            force_review: false,
+        };
+        let tx = db.transaction().unwrap();
+        let req = request();
+        prepare_native_generation_in(
+            &tx,
+            &mut grant,
+            chrono::Utc::now(),
+            yesterday,
+            Some(squad_agents::context::estimate_request(&req)),
+            max,
+        )
+        .unwrap();
+        let mut run = RunBudget::open_in(&tx, "midnight-send", None).unwrap();
+        let NativeSendDecision::Run(send) =
+            decide_native_send_in(&tx, &mut run, &grant, req, &policy, None)
+        else {
+            panic!("yesterday's send must prepare");
+        };
+        let id = send.start_id().to_string();
+        tx.commit().unwrap();
+
+        let busy_day = if today_full { today } else { yesterday };
+        db.execute(
+            "INSERT INTO spend_daily(day,spent_micros,reserved_micros,unknown_calls)
+             VALUES (?, ?, 0, 0)
+             ON CONFLICT(day) DO UPDATE SET spent_micros=excluded.spent_micros",
+            params![busy_day, max],
+        )
+        .unwrap();
+        let owner = AdmissionOwner::new(store, policy).with_billing_day(move || today.into());
+        let events = send
+            .start_provider(&owner, &client, CancellationToken::new())
+            .collect::<Vec<_>>()
+            .await;
+        if today_full {
+            assert!(
+                events.iter().any(|event| matches!(
+                    event,
+                    StreamEvent::AttemptFailed {
+                        error: TransportError::AdmissionRefused {
+                            code: ErrorCode::DAILY_MAX_REACHED,
+                            ..
+                        },
+                        ..
+                    }
+                )),
+                "{events:?}"
+            );
+        }
+        let (day, sent): (String, bool) = db
+            .query_row(
+                "SELECT day,sent_at IS NOT NULL FROM admission_starts WHERE start_id=?",
+                [&id],
+                |row| Ok((row.get(0)?, row.get(1)?)),
+            )
+            .unwrap();
+        assert_eq!(
+            (day.as_str(), sent),
+            if today_full {
+                (yesterday, false)
+            } else {
+                (today, true)
+            }
+        );
+        assert_eq!(
+            server.received_requests().await.unwrap().len(),
+            usize::from(!today_full)
+        );
+        if today_full {
+            let new_day = squad_store::accounting::daily(&db, today).unwrap();
+            assert_eq!(
+                (
+                    new_day.spent_micros,
+                    new_day.reserved_micros,
+                    new_day.unknown_calls
+                ),
+                (max, 0, 0)
+            );
         }
     }
 }
