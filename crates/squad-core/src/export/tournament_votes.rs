@@ -93,6 +93,19 @@ pub fn critiques(p: &TournamentPeerRound, nick: &MemberNick) -> String {
 pub fn judge_critique<'a>(peer: &'a TournamentPeerRound, entrant: &MemberNick) -> Option<&'a str> {
     peer.honorary_critiques.get(entrant).map(String::as_str)
 }
+/// Older rounds stored the peer and judge text in one field. Preserve it
+/// without guessing which writer produced any particular line.
+pub fn legacy_mixed_feedback<'a>(
+    peer: &TournamentPeerRound,
+    row: &'a squad_protocol::TournamentRank,
+) -> Option<&'a str> {
+    (peer.honorary_critiques.is_empty()
+        && !peer.rule.contains("unavailable")
+        && (peer.rule.starts_with("judge fallback") || peer.rule.contains("tie-break: judge")))
+    .then_some(row.critique.as_deref())
+    .flatten()
+}
+
 pub(super) fn attributed_critiques(p: &TournamentPeerRound, nick: &MemberNick) -> String {
     p.ballots
         .iter()

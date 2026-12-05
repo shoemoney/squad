@@ -523,6 +523,15 @@ pub(crate) fn cards(
                                 note.into()
                             };
                             message.push_literal(&note);
+                        } else if let Some(legacy) = round
+                            .peer
+                            .as_ref()
+                            .and_then(|peer| display::legacy_mixed_feedback(peer, row))
+                        {
+                            message
+                                .before_body
+                                .push(Line::raw("Saved mixed feedback · attribution unavailable"));
+                            message.push_literal(legacy);
                         }
                     }
                 }

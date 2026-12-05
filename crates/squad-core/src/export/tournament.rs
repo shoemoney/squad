@@ -161,6 +161,11 @@ pub(super) fn render(out: &mut String, payload: &EnvelopePayload) -> bool {
                     );
                     if let Some(judge) = super::tournament_votes::judge_critique(peer, &row.nick) {
                         paragraph(out, &judge.replacen("Judge (", "Honorary judge (", 1));
+                    } else if let Some(legacy) =
+                        super::tournament_votes::legacy_mixed_feedback(peer, row)
+                    {
+                        paragraph(out, "Saved mixed feedback · attribution unavailable");
+                        super::readable::verbatim(out, legacy);
                     }
                 }
                 if let Some(last) = r.ranking.last() {
@@ -413,6 +418,13 @@ pub(crate) fn evidence(event: &CommittedEnvelope) -> String {
                 };
                 if let Some(note) = note {
                     super::readable::verbatim(&mut out, note);
+                } else if let Some(legacy) = ranking
+                    .peer
+                    .as_ref()
+                    .and_then(|peer| super::tournament_votes::legacy_mixed_feedback(peer, row))
+                {
+                    let _ = writeln!(out, "Saved mixed feedback · attribution unavailable\n");
+                    super::readable::verbatim(&mut out, legacy);
                 }
             }
             if let Some(cut) = ranking.ranking.last() {

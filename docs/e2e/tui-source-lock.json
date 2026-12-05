@@ -150,7 +150,7 @@
   "crates/squad-tui/src/widgets/rank.rs": "272c2cba583ad93d2dc8f52704cc5e5d47d99cbb0c5acbc843f780e36ee01e91",
   "crates/squad-tui/src/widgets/readback.rs": "d8f7b1c2d08b82095136f383c3fc60bdf995f136ffdfc7b9b0da807de74e58f1",
   "crates/squad-tui/src/widgets/survey.rs": "e236494dab111fd09ce5d086be3834f44221cfe6937f57bfc79b24ba6576a9b6",
-  "crates/squad-tui/src/widgets/tournament/exchange.rs": "d322d2ff57b7696b13d6f209c9be3f10a04a0342133ae1c554b2314361cc8a3b",
+  "crates/squad-tui/src/widgets/tournament/exchange.rs": "8e4f6f5621e8b3bfaea050b29e9397aa39a83465565e7c1fae965c7b4f85afef",
   "crates/squad-tui/src/widgets/tournament/paint.rs": "20a93f24e19f8c682d2bf384f94e8d7fb2c272a11b4d77fde88050977939d887",
   "crates/squad-tui/src/widgets/tournament/votes.rs": "95895b27d98f69df308592eea39c51fcd62f84633b086a8a4cefee3634c94008",
   "crates/squad-tui/src/widgets/tournament.rs": "bbba2764c0eb1a0e9afd2e4773d8d3c2c0ffb743e024f48a4f52f2158901078a",
