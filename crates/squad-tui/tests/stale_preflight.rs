@@ -143,6 +143,9 @@ fn key(app: &mut App, code: KeyCode) {
 }
 fn id(plan: &PendingPreflight) -> PlanId {
     match plan {
+        PendingPreflight::Question(_) => {
+            panic!("stale-preflight fixture expected a contest or debate plan")
+        }
         PendingPreflight::Contest(p) => p.plan_id,
         PendingPreflight::Debate(p) => p.plan_id,
     }

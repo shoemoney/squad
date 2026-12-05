@@ -531,6 +531,7 @@ trait PlanIdForTest {
 impl PlanIdForTest for PendingPreflight {
     fn plan_id_for_test(&self) -> PlanId {
         match self {
+            Self::Question(_) => panic!("navigation fixture expected a contest or debate plan"),
             Self::Contest(plan) => plan.plan_id,
             Self::Debate(plan) => plan.plan_id,
         }

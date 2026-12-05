@@ -116,7 +116,6 @@ fn canonical_rows(
     let mut query = tx.prepare(sql)?;
     let columns: Vec<_> = query
         .column_names()
-        .into_iter()
         .map(|name| {
             (
                 name.ends_with("_json") || matches!(name, "payload" | "scheduling_meta"),

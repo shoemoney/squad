@@ -1987,7 +1987,7 @@ async fn native_post_accounting_write_fault_still_reports_typed_unknown() {
         drop(sender);
         drop(owner);
         drop(db);
-        let reopened = squad_store::Store::open(&dir.path().join("squad.db")).unwrap();
+        let reopened = squad_store::Store::open(dir.path().join("squad.db")).unwrap();
         let recovered = crate::router::recovery::recover_on_open(&reopened).unwrap();
         assert!(
             recovered
