@@ -727,6 +727,15 @@ async fn seven_member_all_and_perplexity_replies_preserve_sources_and_actual_cos
     .await
     .unwrap();
     let db = rusqlite::Connection::open(config.data_dir.join("squad.db")).unwrap();
+    let (startup_spent, startup_reserved, startup_unknown): (i64, i64, i64) = db
+        .query_row(
+            "SELECT COALESCE(SUM(spent_micros),0), COALESCE(SUM(reserved_micros),0),
+                    COALESCE(SUM(unknown_calls),0) FROM spend_daily",
+            [],
+            |row| Ok((row.get(0)?, row.get(1)?, row.get(2)?)),
+        )
+        .unwrap();
+    assert_eq!((startup_reserved, startup_unknown), (0, 0));
     for (command, count) in [
         ("@all Give a release tip", 7_i64),
         ("@perplexity Give a source", 8),
@@ -804,7 +813,7 @@ async fn seven_member_all_and_perplexity_replies_preserve_sources_and_actual_cos
         )
         .unwrap();
     assert!(actual > 0);
-    assert_eq!((spent, reserved, unknown), (actual, 0, 0));
+    assert_eq!((spent, reserved, unknown), (startup_spent + actual, 0, 0));
 
     assert!(events.iter().any(|e| matches!(&e.content,EnvelopePayload::UsageRecord(u) if u.provider_metadata.contains_key("citations") && u.provider_metadata.contains_key("search_results"))));
 }
