@@ -1458,14 +1458,20 @@ async fn nonstreaming_start_preserves_typed_daily_and_quote_refusals_without_pos
         )
         .unwrap();
         let mut run = RunBudget::open(&mut db, "ping-review9", Some(100_000)).unwrap();
-        let AdmissionDecision::Run(funding) = decide_admission(
-            &mut db,
-            &mut run,
-            AdmissionRequest::Job(JobContract::build(vec![contract.clone()]).unwrap()),
-            &policy,
-            None,
-        ) else {
-            panic!("expected funding");
+        let request = AdmissionRequest::Job(JobContract::build(vec![contract.clone()]).unwrap());
+        let funding = match decide_admission(&mut db, &mut run, request.clone(), &policy, None) {
+            AdmissionDecision::Run(permit) => permit,
+            AdmissionDecision::NeedsApproval { review, .. } => {
+                let token = review.accept(&db).unwrap();
+                match decide_admission(&mut db, &mut run, request, &policy, Some(token)) {
+                    AdmissionDecision::Run(permit) => permit,
+                    AdmissionDecision::Refuse(reason) => panic!("funding refused: {reason:?}"),
+                    AdmissionDecision::NeedsApproval { reason, .. } => {
+                        panic!("funding needs a second review: {reason:?}")
+                    }
+                }
+            }
+            AdmissionDecision::Refuse(reason) => panic!("funding refused: {reason:?}"),
         };
         drop(funding);
         let AdmissionDecision::Run(permit) = decide_admission(
