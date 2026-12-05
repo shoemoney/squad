@@ -813,8 +813,9 @@ async fn queue_full_commits_input_without_a_native_quote_or_reservation() {
 }
 
 #[tokio::test]
-async fn held_ordinary_input_commits_without_rendering_or_funding_that_member() {
-    let f = Fixture::with_roster(3).await;
+async fn mixed_ordinary_message_waits_for_one_complete_quote() {
+    let mut f = Fixture::with_roster(3).await;
+    f.config.budget.ordinary_confirm_micros = 0;
     let mut router = prepared_question_router(&f, 0.0).await;
     let contest = ContestId::new();
     let state = DebateState {
@@ -837,30 +838,67 @@ async fn held_ordinary_input_commits_without_rendering_or_funding_that_member() 
             rusqlite::params![contest.to_string(), serde_json::to_string(&state).unwrap()],
         )
         .unwrap();
+    let body = "@all one member is held and another is immediately ready";
+    let before = counts(&f.db());
+    let outcome = router.process(f.request(body), None).unwrap();
+    let RequestResult::Rejected { error, .. } = outcome.result else {
+        panic!("expected whole-message refusal: {:?}", outcome.result);
+    };
+    assert_eq!(error.code, ErrorCode::DEBATE_BUSY);
+    let options = error
+        .recovery
+        .expect("a labelled way to keep the draft")
+        .options;
+    assert_eq!(options.len(), 2);
+    assert!(options[0].selected);
+    assert_eq!(
+        options[0].label,
+        "Wait until the contest ends, then send (recommended)"
+    );
+    assert_eq!(options[0].draft.as_deref(), Some(body));
+    assert_eq!(options[1].action, RecoveryAction::Cancel);
+    assert_eq!(counts(&f.db()), before);
+    assert_eq!(f.scalar("SELECT COUNT(*) FROM work"), 0);
+    assert_eq!(f.scalar("SELECT COUNT(*) FROM deferred_history"), 0);
+    assert!(f.fake.captured_bodies().await.is_empty());
+    f.db()
+        .execute(
+            "UPDATE contests SET active=0 WHERE contest_id=?",
+            [contest.to_string()],
+        )
+        .unwrap();
+    let outcome = router.process(f.request(body), None).unwrap();
+    let RequestResult::PendingConfirmation {
+        preflight: PendingPreflight::Question(review),
+        ..
+    } = outcome.result
+    else {
+        panic!("expected a fresh whole-job quote: {:?}", outcome.result);
+    };
+    assert!(review.quote.upper_bound_micros > 0);
     let outcome = router
         .process(
-            question(
-                &f,
-                "@all one member is held and another is immediately ready",
-            ),
+            Request::QuestionConfirm {
+                request_id: EventId::new(),
+                run_id: review.run_id,
+                confirm: true,
+            },
             None,
         )
         .unwrap();
-    assert!(
-        matches!(outcome.result, RequestResult::Accepted { .. }),
-        "{:?}",
-        outcome.result
+    assert!(matches!(outcome.result, RequestResult::Accepted { .. }));
+    assert_eq!(
+        f.scalar(
+            "SELECT COUNT(*) FROM work WHERE json_type(scheduling_meta,'$.nativeJob')='object'"
+        ),
+        3
     );
-    assert_eq!(f.scalar("SELECT COUNT(*) FROM work WHERE target='member0' AND held_by_contest_id IS NOT NULL AND history_through IS NULL AND json_type(scheduling_meta,'$.nativeJob') IS NULL"), 1);
-    assert_eq!(f.scalar("SELECT COUNT(*) FROM work WHERE target='member1' AND held_by_contest_id IS NULL AND json_type(scheduling_meta,'$.nativeJob')='object'"), 1);
-    let jobs = f.scalar("SELECT COUNT(*) FROM admission_jobs");
-    let mut db = f.db();
-    let tx = db.transaction().unwrap();
-    squad_store::history::release(&tx, contest).unwrap();
-    tx.commit().unwrap();
-    assert_eq!(f.scalar("SELECT COUNT(*) FROM deferred_history"), 0);
-    assert_eq!(f.scalar("SELECT COUNT(*) FROM work WHERE target='member0' AND runnable=1 AND held_by_contest_id IS NULL"), 1);
-    assert_eq!(f.scalar("SELECT COUNT(*) FROM admission_jobs"), jobs);
+    assert_eq!(
+        f.scalar(
+            "SELECT COUNT(DISTINCT json_extract(scheduling_meta,'$.nativeJob.jobId')) FROM work"
+        ),
+        1
+    );
     assert!(f.fake.captured_bodies().await.is_empty());
 }
 
