@@ -173,7 +173,20 @@ impl Respond for Answers {
         } else {
             serde_json::json!({"cruxes":[{"text":"Readiness","higherLabels":[data["labels"][0].clone()],"lowerLabels":[data["labels"][1].clone()]}],"signposts":[{"observable":"Public beta","direction":"up","byWhen":"2027-06-30"}],"sharedAssumptions":["The project continues"],"weakEvidence":["No verified reference class"]})
         };
-        let response = streaming(&output.to_string(), "stop");
+        let response = if text.contains("OVERBILL_FRAME") && text.contains("Freeze a forecast") {
+            let raw = stream_body_chunked_with_identity(
+                &output.to_string(),
+                "stop",
+                2048,
+                "forecast-overbill",
+                model,
+            );
+            let raw = raw.replace("\"cost\":0.000045", "\"cost\":50.0");
+            assert!(raw.contains("\"cost\":50.0"));
+            raw_sse(raw)
+        } else {
+            streaming(&output.to_string(), "stop")
+        };
         if (text.contains("SLOW_FRAME") && text.contains("Freeze a forecast"))
             || (text.contains("SLOW_REVISION") && text.contains("Revise your own"))
         {
@@ -593,5 +606,64 @@ async fn supplied_binary_rule_and_deadline_are_fixed_before_forecasting_and_disc
             assert!(user.contains("2026-12-03"));
         }
     }
+    room.shutdown().await.unwrap();
+}
+
+#[tokio::test]
+async fn approved_forecast_overbill_blocks_later_paid_estimates() {
+    let mut f = Fixture::new().await;
+    f.config.budget.debate_confirm_usd = 0.0;
+    let room = f.open(OpenMode::Interactive).await;
+    let preview = f
+        .start(
+            &room,
+            "@all $forecast OVERBILL_FRAME: Will the launch happen by 2027-12-31?",
+        )
+        .await;
+    let RequestResult::PendingConfirmation {
+        preflight: PendingPreflight::Contest(plan),
+        ..
+    } = preview
+    else {
+        panic!("expected Forecast review: {preview:?}");
+    };
+    let cap = squad_store::accounting::reported_micros(plan.estimate.reserved_usd).unwrap();
+    assert!(cap > 0 && cap < 50_000_000);
+    assert!(f.fake.captured_bodies().await.is_empty());
+    let result = room
+        .submit(Request::ContestConfirm {
+            request_id: EventId::new(),
+            contest_id: plan.contest_id,
+            plan_id: plan.plan_id,
+        })
+        .await;
+    assert!(
+        matches!(result, RequestResult::Accepted { .. }),
+        "{result:?}"
+    );
+    f.wait(|| state(&f).state.is_terminal()).await;
+    let (code, approved): (String, i64) = f
+        .db()
+        .query_row(
+            "SELECT json_extract(map_json,'$.code'),json_extract(map_json,'$.approvedMicros')
+         FROM contest_private_maps WHERE contest_id=? AND scope_key='billing.approval.exceeded'",
+            [plan.contest_id.to_string()],
+            |row| Ok((row.get(0)?, row.get(1)?)),
+        )
+        .unwrap();
+    assert_eq!((code.as_str(), approved), ("COST_EXCEEDED_APPROVAL", cap));
+    assert_eq!(f.db().query_row(
+        "SELECT settled_cost_micros FROM admission_starts WHERE provider_request_id='forecast-overbill'",
+        [], |row| row.get::<_, i64>(0),
+    ).unwrap(), 50_000_000);
+    assert_eq!(f.fake.captured_bodies().await.len(), 1);
+    assert_eq!(
+        f.db()
+            .query_row("SELECT SUM(reserved_micros) FROM spend_daily", [], |row| {
+                row.get::<_, i64>(0)
+            })
+            .unwrap(),
+        0
+    );
     room.shutdown().await.unwrap();
 }

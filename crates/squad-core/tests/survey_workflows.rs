@@ -1625,3 +1625,90 @@ fn assert_provider_failure(db: &rusqlite::Connection, status: i64, message: Opti
         }
     }
 }
+
+#[tokio::test]
+async fn reopened_legacy_survey_requires_distinct_human_confirmation_for_an_over_threshold_plan() {
+    let brief = "@all $survey Which checks help?";
+    let mut quote_fixture = Fixture::new().await;
+    quote_fixture.config.budget.debate_confirm_usd = 0.0;
+    let room = quote_fixture.open(OpenMode::OneShot).await;
+    let quote = room
+        .submit_commit_only(request(&quote_fixture.config, brief))
+        .await;
+    let RequestResult::PendingConfirmation {
+        preflight: PendingPreflight::Contest(plan),
+        ..
+    } = quote
+    else {
+        panic!("expected baseline quote: {quote:?}");
+    };
+    let threshold = (plan.estimate.estimated_usd + plan.estimate.reserved_usd) / 2.0;
+    assert!(plan.estimate.estimated_usd < threshold && threshold < plan.estimate.reserved_usd);
+    room.shutdown().await.unwrap();
+
+    for human in [false, true] {
+        let mut f = Fixture::new().await;
+        f.config.budget.debate_confirm_usd = if human { threshold } else { 100.0 };
+        let room = f.open(OpenMode::OneShot).await;
+        let result = room.submit_commit_only(request(&f.config, brief)).await;
+        if human {
+            let RequestResult::PendingConfirmation {
+                preflight: PendingPreflight::Contest(plan),
+                ..
+            } = result
+            else {
+                panic!("expected human review: {result:?}");
+            };
+            assert!(matches!(
+                room.submit_commit_only(Request::ContestConfirm {
+                    request_id: EventId::new(),
+                    contest_id: plan.contest_id,
+                    plan_id: plan.plan_id,
+                })
+                .await,
+                RequestResult::Accepted { .. }
+            ));
+        } else {
+            assert!(
+                matches!(result, RequestResult::Accepted { .. }),
+                "{result:?}"
+            );
+        }
+        assert!(f.fake.captured_bodies().await.is_empty());
+        room.shutdown().await.unwrap();
+        // Reproduce the old writer's exact persisted difference: both resolutions
+        // were labelled Explicit and the result had no contest_events link.
+        let db = f.db();
+        assert_eq!(db.execute(
+            "UPDATE events SET payload=json_set(payload,'$.confirmation','explicit')
+             WHERE kind='contest.preflight.result' AND json_extract(payload,'$.status')='confirmed'", [],
+        ).unwrap(), 1);
+        assert_eq!(db.execute(
+            "DELETE FROM contest_events WHERE event_seq IN (SELECT seq FROM events WHERE kind='contest.preflight.result')", [],
+        ).unwrap(), 1);
+        drop(db);
+        f.config.budget.debate_confirm_usd = threshold;
+        let room = f.open(OpenMode::Interactive).await;
+        if human {
+            f.wait(|| f.count("survey.report") == 1).await;
+            assert_eq!(f.fake.captured_bodies().await.len(), 20);
+        } else {
+            f.wait(|| f.db().query_row(
+                "SELECT EXISTS(SELECT 1 FROM work WHERE json_extract(error_json,'$.code')='INVALID_STATE_TRANSITION')",
+                [], |row| row.get::<_, bool>(0),
+            ).unwrap()).await;
+            assert!(f.fake.captured_bodies().await.is_empty());
+            assert_eq!(
+                f.db()
+                    .query_row(
+                        "SELECT COUNT(*) FROM admission_starts WHERE sent_at IS NOT NULL",
+                        [],
+                        |row| row.get::<_, i64>(0)
+                    )
+                    .unwrap(),
+                0
+            );
+        }
+        room.shutdown().await.unwrap();
+    }
+}

@@ -340,7 +340,7 @@ pub fn resolve(
             Some(Text::new(if expired { "expired" } else { "cancelled" }).expect("reason"));
     } else {
         let day = chrono::Local::now().format("%Y-%m-%d").to_string();
-        let amount = squad_store::accounting::reservation_micros(plan.estimate.reserved_usd)
+        let amount = squad_store::accounting::reported_micros(plan.estimate.reserved_usd)
             .map_err(|_| invalid())?;
         squad_store::accounting::reserve(
             tx,
@@ -358,6 +358,13 @@ pub fn resolve(
                 format!("plan:{plan_id}")
             ],
         )?;
+        if plan.confirmation_required && pending["preconfirmed"] != true {
+            tx.execute(
+                "UPDATE contests SET plan_json=json_set(plan_json,'$.settings.remainingBudgetCapMicros',?)
+                 WHERE contest_id=? AND plan_id=?",
+                params![amount, contest.to_string(), plan_id.to_string()],
+            )?;
+        }
         state.state = ForecastStatus::WaitingForParticipants;
     }
     push(

@@ -547,6 +547,7 @@ pub enum TransportError {
     },
     /// A local durable admission gate refused before any HTTP request was sent.
     AdmissionRefused {
+        code: squad_protocol::ErrorCode,
         message: String,
         receipt_id: Option<String>,
     },
@@ -617,6 +618,7 @@ impl fmt::Display for TransportError {
         if let Self::AdmissionRefused {
             message,
             receipt_id,
+            ..
         } = self
         {
             f.write_str(message)?;
