@@ -137,7 +137,9 @@ pub fn generation_zero_exhausted(db: &Connection, work: WorkId) -> Result<bool> 
     generation_has_only_sealed_zeros(db, work, constants::MAX_RATE_LIMIT_SENDS)
 }
 
-pub(crate) fn generation_has_only_sealed_zeros(
+/// Prove that the current generation has at least the given number of sealed
+/// zero-charge rejections and no other non-abandoned sends.
+pub fn generation_has_only_sealed_zeros(
     db: &Connection,
     work: WorkId,
     minimum: u32,
@@ -1701,6 +1703,14 @@ mod tests {
         fixture_for_contest(db, None)
     }
     fn fixture_for_contest(db: &mut Connection, contest: Option<ContestId>) -> ExecutionGrant {
+        fixture_for_kind(db, contest, WorkKind::Reply)
+    }
+
+    fn fixture_for_kind(
+        db: &mut Connection,
+        contest: Option<ContestId>,
+        kind: WorkKind,
+    ) -> ExecutionGrant {
         let id = EventId::new();
         let result = crate::commit::commit(db, id, "fixture", "native-generation", |tx, group| {
             group.push(
@@ -1736,7 +1746,11 @@ mod tests {
         })
         .unwrap();
         let nick: MemberNick = "alice".parse().unwrap();
-        let context = ContextId("alice".into());
+        let step = kind.new_mode_kind().map(|_| StepId::new());
+        let context = match (contest, step) {
+            (Some(contest), Some(step)) => ContextId(format!("contest:{contest}:{step}:{nick}")),
+            _ => ContextId(nick.to_string()),
+        };
         let pos = crate::history::project(
             db,
             &crate::history::attributed(
@@ -1760,13 +1774,17 @@ mod tests {
         )
         .unwrap();
         if let Some(contest) = contest {
-            db.execute("INSERT INTO contests(contest_id,kind,epoch,state_version,state_json,active) VALUES (?,'probe',1,1,'{}',0)",[contest.to_string()]).unwrap();
+            let contest_kind = kind.new_mode_kind().unwrap_or(ContestKind::Probe);
+            db.execute(
+                "INSERT INTO contests(contest_id,kind,epoch,state_version,state_json,active) VALUES (?,?,1,1,'{}',0)",
+                params![contest.to_string(), serde_json::to_value(contest_kind).unwrap().as_str()],
+            ).unwrap();
         }
         let work = Work {
             work_id: WorkId::new(),
             message_id: MessageId::new(),
-            in_reply_to_message_id: Some(id.to_string().parse().unwrap()),
-            kind: WorkKind::Reply,
+            in_reply_to_message_id: step.is_none().then(|| id.to_string().parse().unwrap()),
+            kind: kind.clone(),
             target: Target::Member(nick.clone()),
             context_id: context,
             trigger_event_id: id,
@@ -1776,11 +1794,36 @@ mod tests {
             round: None,
             replay: None,
             case_id: None,
-            prompt_ref: None,
+            prompt_ref: kind.new_mode_composition().map(|template| PromptRef {
+                template_id: Text::diagnostic(template),
+                pack_version: Text::diagnostic("fixture"),
+                template_hash: Text::diagnostic("fixture"),
+            }),
             max_output_tokens: Some(100),
             contest_id: contest,
-            step_id: None,
+            step_id: step,
         };
+        if let (Some(contest), Some(step)) = (contest, step) {
+            crate::contest_steps::insert(
+                db,
+                &ContestStep {
+                    contest_id: contest,
+                    step_id: step,
+                    ordinal: 1,
+                    script_version: Text::diagnostic("fixture"),
+                    move_name: ContestMove::Fanout,
+                    inputs: vec![id],
+                    assignments: vec![ContestAssignment {
+                        target: work.target.clone(),
+                        context_id: work.context_id.clone(),
+                        payload_refs: vec![id],
+                        work_id: Some(work.work_id),
+                    }],
+                },
+                result.events[0].commit.seq,
+            )
+            .unwrap();
+        }
         crate::work::insert(
             db,
             &work,
@@ -2236,6 +2279,7 @@ mod tests {
             store
                 .call(move |db| {
                     let mut grant = fixture(db);
+                    let work = grant.work.work_id;
                     let tx = db.transaction()?;
                     let hold = prepare_generation(
                         &tx,
@@ -2259,31 +2303,44 @@ mod tests {
                     } else {
                         settle_wire(&tx, "prior", 0, Some(429))?;
                         finish_generation_send(&tx, "prior", true)?;
-                        abandon_generation(&tx, &grant, chrono::Utc::now())?;
+                        for ordinal in 2..=constants::MAX_RATE_LIMIT_SENDS {
+                            let hold = GenerationHold::load(&tx, &grant, chrono::Utc::now())?;
+                            let start = format!("rejection-{ordinal}");
+                            prepare_wire(&tx, &hold, &start, 220)?;
+                            send_wire(&tx, &start)?;
+                            settle_wire(&tx, &start, 0, Some(429))?;
+                            finish_generation_send(&tx, &start, true)?;
+                        }
                     }
-                    crate::leases::recover(&tx, true, chrono::Utc::now())?;
-                    grant = crate::leases::claim(
-                        &tx,
-                        grant.work.work_id,
-                        &grant.owner,
-                        chrono::Utc::now(),
-                        None,
-                    )?
-                    .unwrap();
-                    assert_eq!(grant.work.attempt, 2);
                     let before = daily(&tx, "2026-12-04")?;
+                    let error = check_previous_generations(&tx, work, 2)
+                        .expect_err("a new ordinal cannot bypass the physical send history");
                     assert!(
-                        prepare_generation(
-                            &tx,
-                            &mut grant,
-                            chrono::Utc::now(),
-                            "2026-12-04",
-                            Some(20),
-                            1_000_000
-                        )
-                        .is_err()
+                        error
+                            .to_string()
+                            .contains("cannot authorize an automatic resend")
                     );
-                    assert_eq!(daily(&tx, "2026-12-04")?, before);
+                    crate::leases::recover(&tx, true, chrono::Utc::now())?;
+                    let saved = crate::work::record(&tx, work)?.unwrap();
+                    assert_eq!(saved.status, WorkStatus::Failed);
+                    assert_eq!(saved.attempt, u32::from(unknown));
+                    assert_eq!(
+                        saved.error.unwrap().code,
+                        if unknown {
+                            ErrorCode::PROVIDER_ERROR
+                        } else {
+                            ErrorCode::RATE_LIMITED
+                        }
+                    );
+                    assert!(
+                        crate::leases::claim(&tx, work, &grant.owner, chrono::Utc::now(), None)?
+                            .is_none()
+                    );
+                    let after = daily(&tx, "2026-12-04")?;
+                    assert_eq!(after.spent_micros, if unknown { 7 } else { 0 });
+                    assert_eq!(after.spent_micros, before.spent_micros);
+                    assert_eq!(after.unknown_calls, 0);
+                    assert_eq!(after.reserved_micros, 0);
                     assert_eq!(
                         tx.query_row("SELECT COUNT(*) FROM attempts", [], |r| r.get::<_, i64>(0))?,
                         1
@@ -2480,7 +2537,8 @@ mod tests {
         let store = crate::Store::open(":memory:").unwrap();
         store
             .call(|db| {
-                let mut grant = fixture(db);
+                let mut grant =
+                    fixture_for_kind(db, Some(ContestId::new()), WorkKind::ForecastEstimate);
                 let tx = db.transaction()?;
                 let hold = prepare_generation(
                     &tx,
@@ -2494,6 +2552,15 @@ mod tests {
                 send_wire(&tx, "actual")?;
                 settle_wire(&tx, "actual", 7, None)?;
                 finish_generation_send(&tx, "actual", false)?;
+                crate::judge_repairs::save_mode(
+                    &tx,
+                    &grant.work,
+                    &JudgeRepairData {
+                        attempt: 2,
+                        rejected_output: "invalid estimate".into(),
+                        validation_errors: vec!["Expected a structured forecast estimate".into()],
+                    },
+                )?;
                 crate::leases::recover(&tx, true, chrono::Utc::now())?;
                 grant = crate::leases::claim(
                     &tx,

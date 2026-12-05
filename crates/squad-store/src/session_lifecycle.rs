@@ -558,8 +558,11 @@ mod tests {
             Authorization::Allow
         }))
         .unwrap();
-        db.execute_batch(include_str!("../migrations/0028_settled_cost.sql"))
-            .unwrap();
+        crate::schema::migrate_settled_cost(
+            &db,
+            include_str!("../migrations/0028_settled_cost.sql"),
+        )
+        .unwrap();
         db.execute_batch(extra_sql).unwrap();
         let mut discovered = created.lock().unwrap().clone();
         // Renames are not CREATE events. Include final names from both schemas.
