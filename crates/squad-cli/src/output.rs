@@ -221,19 +221,17 @@ impl Output<'_> {
         session: Option<&str>,
         retained: &std::path::Path,
         destination: &std::path::Path,
-        kind: io::ErrorKind,
+        artifact_id: EventId,
+        error: &io::Error,
     ) -> io::Result<()> {
-        let destination_type = destination
-            .symlink_metadata()
-            .ok()
-            .map(|metadata| metadata.file_type());
-        let cause = match kind {
-            _ if destination_type.is_some_and(|kind| kind.is_symlink()) => {
-                "The requested destination is a symbolic link. Choose a regular path for the copy."
-            }
+        #[cfg(unix)]
+        let symlink_refusal = error.raw_os_error() == Some(libc::ELOOP);
+        #[cfg(not(unix))]
+        let symlink_refusal = false;
+        let cause = match error.kind() {
             io::ErrorKind::IsADirectory => "The requested destination is a directory.",
-            _ if destination_type.is_some_and(|kind| kind.is_dir()) => {
-                "The requested destination is a directory."
+            _ if symlink_refusal => {
+                "The requested destination path contains a symbolic link that Squad could not follow. Choose a regular path for the copy."
             }
             io::ErrorKind::NotFound => "The requested destination folder does not exist.",
             io::ErrorKind::PermissionDenied => "The requested destination is not writable.",
@@ -245,7 +243,7 @@ impl Output<'_> {
         if self.json {
             self.record_presented(json!({"type":"error","error":{
                 "code":ErrorCode::DATA_DIR_NOT_WRITABLE,"message":message,"retryable":false,
-                "sessionId":session,"artifactName":retained.file_name().map(|name| name.to_string_lossy())
+                "sessionId":session,"artifactId":artifact_id
             }}))
         } else {
             writeln!(
@@ -1021,10 +1019,21 @@ mod plan_copy_tests {
 
     #[test]
     fn retained_plan_reference_keeps_local_path_out_of_json() {
-        let path = std::path::Path::new("/tmp/request body: project/retained.md");
+        let path = std::path::Path::new("/tmp/request body: project/private-title-prd.md");
         let directory = tempfile::tempdir().unwrap();
         let destination = directory.path().join("delivery-prd.md");
         std::fs::create_dir(&destination).unwrap();
+        let artifact_id = EventId::new();
+        #[cfg(unix)]
+        let error = {
+            let error = crate::export::write_private(&destination, b"fixture").unwrap_err();
+            assert_eq!(error.kind(), io::ErrorKind::IsADirectory);
+            std::fs::remove_dir(&destination).unwrap();
+            std::os::unix::fs::symlink(directory.path(), &destination).unwrap();
+            error
+        };
+        #[cfg(not(unix))]
+        let error = io::Error::from(io::ErrorKind::IsADirectory);
         let mut stdout = Vec::new();
         let mut stderr = Vec::new();
         for json in [true, false] {
@@ -1038,15 +1047,17 @@ mod plan_copy_tests {
                 Some("fixture-session"),
                 path,
                 &destination,
-                io::ErrorKind::IsADirectory,
+                artifact_id,
+                &error,
             )
             .unwrap();
         }
         let record: Value = serde_json::from_slice(&stdout).unwrap();
-        assert_eq!(record["error"]["artifactName"], "retained.md");
+        assert_eq!(record["error"]["artifactId"], json!(artifact_id));
         assert_eq!(record["error"]["sessionId"], "fixture-session");
         let json = String::from_utf8(stdout).unwrap();
         assert!(!json.contains("request body: project"));
+        assert!(!json.contains("private-title-prd.md"));
         assert!(!json.contains(destination.to_str().unwrap()));
         let human = String::from_utf8(stderr).unwrap();
         assert!(human.contains(path.to_str().unwrap()));
@@ -1073,11 +1084,12 @@ mod plan_copy_tests {
             Some("fixture-session"),
             &root.path().join("retained.md"),
             &destination,
-            error.kind(),
+            EventId::new(),
+            &error,
         )
         .unwrap();
         let human = String::from_utf8(stderr).unwrap();
-        assert!(human.contains("The requested destination is a symbolic link."));
+        assert!(human.contains("contains a symbolic link"));
         assert!(human.contains("Choose a regular path for the copy."));
         assert!(!human.contains("The requested destination is a directory."));
     }

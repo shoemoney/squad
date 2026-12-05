@@ -719,13 +719,13 @@ pub fn redact_text(text: &str) -> String {
 pub fn redact_credentials(text: &str) -> String {
     static BEARER: std::sync::LazyLock<regex::Regex> = std::sync::LazyLock::new(|| {
         regex::Regex::new(
-            r#"((?:^|[\s"'`:\[\]{}(),])(?i:bearer)\s+[(\[{"'`]*?)(?:\[REDACTED\](?:[A-Za-z0-9._~+/-]+=*)?|[A-Za-z0-9._~+/-]+=*)"#,
+            r#"((?:^|[^\p{L}\p{N}/])(?i:bearer))(?:([\s*_:=~"'`(\[{]{1,8}?)\[REDACTED\](?:[A-Za-z0-9._~+/-]+=*)?|([\s*_:=~"'`(\[{]{1,8})[A-Za-z0-9._~+/-]+=*)"#,
         )
         .expect("valid Bearer credential pattern")
     });
 
     // Capture the marker and opening punctuation so only the value changes.
-    let text = BEARER.replace_all(text, "${1}[REDACTED]");
+    let text = BEARER.replace_all(text, "${1}${2}${3}[REDACTED]");
     let mut out = String::new();
     let is_token = |c: char| c.is_ascii_alphanumeric() || "-._~+/=".contains(c);
     for word in text.split_inclusive(char::is_whitespace) {

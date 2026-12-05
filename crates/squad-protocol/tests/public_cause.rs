@@ -334,6 +334,16 @@ fn bearer_redaction_preserves_boundaries_and_punctuation() {
             "Authorization:\nBEARER\n  fixture\r\n",
             "Authorization:\nBEARER\n  [REDACTED]\r\n",
         ),
+        ("**Bearer** tok", "**Bearer** [REDACTED]"),
+        ("__Bearer__ tok", "__Bearer__ [REDACTED]"),
+        ("Bearer: tok", "Bearer: [REDACTED]"),
+        ("`Bearer` tok", "`Bearer` [REDACTED]"),
+        (
+            "Authorization:Bearer tok",
+            "Authorization:Bearer [REDACTED]",
+        ),
+        ("Bearer:       tok", "Bearer:       [REDACTED]"),
+        ("Bearer:        tok", "Bearer:        tok"),
         ("Bearer", "Bearer"),
         ("a/bearer/path prose", "a/bearer/path prose"),
         (
