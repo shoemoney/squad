@@ -58,6 +58,8 @@ pub const SCENARIOS: &[&str] = &[
     "patch-champion-429",
     "patch-format",
     "patch-length",
+    "tournament-length",
+    "tournament-all-length",
     "judge-429",
     "patch-all-429",
     "attack-degraded",
@@ -445,6 +447,13 @@ fn answer(body: &[u8], contracts: &Contracts, scenario: &str) -> ResponseTemplat
         .and_then(|messages| messages.last())
         .and_then(|message| message["content"].as_str())
         .unwrap_or("");
+
+    if prompt.starts_with("Tournament entry task: round 1.")
+        && (scenario == "tournament-all-length"
+            || (scenario == "tournament-length" && v["model"] == "fixture/member0"))
+    {
+        return streaming("Incomplete tournament draft", "length");
+    }
 
     if scenario == "singleton-429"
         && v["model"] == "fixture/judge"

@@ -1035,6 +1035,7 @@ fn run(mut cli: Cli) -> Result<u8, CliFailure> {
                     };
                     if let Some(plan) = &plan {
                         use squad_cli::lifecycle::Runtime as _;
+                        let threshold = config.budget.debate_confirm_usd;
                         let interrupt = tokio::signal::ctrl_c();
                         tokio::pin!(interrupt);
                         let room = tokio::select! {
@@ -1042,7 +1043,11 @@ fn run(mut cli: Cli) -> Result<u8, CliFailure> {
                             signal = &mut interrupt => return signal.map(|()| 130).map_err(|_| CliFailure { code: ErrorCode::NOT_READY, message: "Cannot install interrupt handler".into() }),
                             room = runtime.open(config, squad_cli::room_api::OpenPolicy::send(false)) => room.map_err(|e| CliFailure { code: e.code, message: e.message })?,
                         };
-                        return squad_cli::plan::run_until(&room, plan, &mut output, interrupt)
+                        return squad_cli::plan::run_until_with_confirmation(&room, plan, &mut output, threshold, std::io::stdin().is_terminal(), || {
+                            let mut answer = String::new();
+                            std::io::stdin().read_line(&mut answer).ok()?;
+                            Some(matches!(answer.trim().to_ascii_lowercase().as_str(), "y" | "yes"))
+                        }, interrupt)
                             .await
                             .map_err(|e| CliFailure {
                                 code: e.code,

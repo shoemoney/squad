@@ -211,6 +211,16 @@
   },
   {
     "area": "cli",
+    "feature": "squad run plan --yes",
+    "id": "cli.arg.squad.run.plan.yes"
+  },
+  {
+    "area": "cli",
+    "feature": "squad run plan --max-usd",
+    "id": "cli.arg.squad.run.plan.max_usd"
+  },
+  {
+    "area": "cli",
     "feature": "squad run plan --help / -h",
     "id": "cli.arg.squad.run.plan.help"
   },

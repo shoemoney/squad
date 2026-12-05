@@ -123,11 +123,13 @@ complete -c squad -n "__fish_squad_using_subcommand run; and not __fish_seen_sub
 complete -c squad -n "__fish_squad_using_subcommand run; and not __fish_seen_subcommand_from plan help" -f -a "help" -d 'Print this message or the help of the given subcommand(s)'
 complete -c squad -n "__fish_squad_using_subcommand run; and __fish_seen_subcommand_from plan" -l file -d 'Read the goal from a UTF-8 file; - reads stdin (default: goal argument)' -r -F
 complete -c squad -n "__fish_squad_using_subcommand run; and __fish_seen_subcommand_from plan" -s o -l output -d 'Output file ending in -prd.md (default: saved result path)' -r -F
+complete -c squad -n "__fish_squad_using_subcommand run; and __fish_seen_subcommand_from plan" -l max-usd -d 'Hard total planning allowance in USD; each stage must fit the remaining allowance' -r
 complete -c squad -n "__fish_squad_using_subcommand run; and __fish_seen_subcommand_from plan" -l theme -d 'Colour theme (default: configured theme or automatic; see squad theme list)' -r
 complete -c squad -n "__fish_squad_using_subcommand run; and __fish_seen_subcommand_from plan" -s r -l resume -d 'Resume the newest session, or use -r <id> / --resume <id> for a UUID or unique prefix' -r
 complete -c squad -n "__fish_squad_using_subcommand run; and __fish_seen_subcommand_from plan" -l env-file -d 'Load this environment file (default: project .env, then user config)' -r -F
 complete -c squad -n "__fish_squad_using_subcommand run; and __fish_seen_subcommand_from plan" -l data-dir -d 'Use this data directory (default: SQUAD_DATA_DIR or platform data directory)' -r -F
 complete -c squad -n "__fish_squad_using_subcommand run; and __fish_seen_subcommand_from plan" -l bus-log -d 'Write message delivery diagnostics as JSON lines (default: no file)' -r -F
+complete -c squad -n "__fish_squad_using_subcommand run; and __fish_seen_subcommand_from plan" -l yes -d 'Approve paid stages headlessly; requires --max-usd (terminals still prompt)'
 complete -c squad -n "__fish_squad_using_subcommand run; and __fish_seen_subcommand_from plan" -l json -d 'Emit versioned JSON for programs; never prompt'
 complete -c squad -n "__fish_squad_using_subcommand run; and __fish_seen_subcommand_from plan" -l plain -d 'Avoid fullscreen and show headless alternatives (also SQUAD_PLAIN=1)'
 complete -c squad -n "__fish_squad_using_subcommand run; and __fish_seen_subcommand_from plan" -l quiet -d 'Suppress human command output and progress (JSON results remain available)'

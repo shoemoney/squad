@@ -468,7 +468,8 @@ async fn guided_and_expert_pty_short_prd_path_survives_quit_and_resume() {
         return;
     }
     for expert in [false, true] {
-        let server = guided_offline::OfflineServer::start("happy", 0, 0)
+        let scenario = if expert { "happy" } else { "tournament-length" };
+        let server = guided_offline::OfflineServer::start(scenario, 0, 0)
             .await
             .unwrap();
         let root = tempfile::tempdir().unwrap();
@@ -499,6 +500,13 @@ async fn guided_and_expert_pty_short_prd_path_survives_quit_and_resume() {
                 });
             s.contains("Congratulations!") && saved && saved_result_screen(s, expert)
         });
+        if !expert {
+            assert!(
+                work_statuses(root.path())
+                    .iter()
+                    .any(|(target, status)| { target == "member0" && status == "failed" })
+            );
+        }
         pty.send(b"\t");
         pty.wait_for("expanded tournament PRD action", |s| {
             s.contains("[w]") && s.contains("Write the PRD")

@@ -644,7 +644,18 @@ impl Router {
         {
             return Ok(outcome);
         }
-        if options.is_some() {
+        let bounded_patch = options.is_some()
+            && matches!(
+                &request,
+                Request::FollowupStart {
+                    source: SavedFollowup {
+                        mode: FollowupMode::Patch,
+                        ..
+                    },
+                    ..
+                }
+            );
+        if options.is_some() && !bounded_patch {
             return Err(StoreError::Domain(
                 ErrorCode::NOT_READY,
                 "Exact question admission is unavailable for this action. [r] Review a supported ordinary question (recommended); [Esc] cancel.",
@@ -773,6 +784,7 @@ impl Router {
         let id = request_id(&request);
         let digest = match &contest_approval {
             Some(approval) => squad_store::commit::digest(&(&request, approval.view.receipt_id))?,
+            None if bounded_patch => squad_store::commit::digest(&(&request, options))?,
             None => squad_store::commit::digest(&request)?,
         };
         let approval = if let Request::FollowupApprove {
@@ -846,6 +858,16 @@ impl Router {
                     if let Some(result)=tournament_recovery::submit_followup(tx,group,request_id,&source,max,recovery_threshold)? { return Ok(result); }
                     let source=followups::normalize_prd_source(tx,source,&roster)?;
                     bindings=prd_recovery::bindings_for_source(tx,&source,&bindings,&roster)?;
+                    if bounded_patch && let Some(options) = options {
+                        if options.force_review {
+                            return Err(StoreError::Domain(ErrorCode::INVALID_COMMAND,"Bounded Patch requires prior quote approval. [1] Review the Patch quote (recommended); [2] Open squad --resume; [3] Stop."));
+                        }
+                        let estimate=followups::patch_quote(tx,request_id,source.clone(),&roster,&bindings,engine_config.as_ref().ok_or(StoreError::Unavailable)?,max)?;
+                        let current=squad_store::accounting::reported_micros(estimate.reserved_usd).map_err(|_|StoreError::Unavailable)?;
+                        if options.ceiling_micros.is_some_and(|ceiling| current as u64 > ceiling) {
+                            return Err(StoreError::DomainOwned(ErrorCode::COST_EXCEEDED_APPROVAL,format!("Patch worst case changed to ${}.{:06} above the approved ceiling. No work started. [1] Review a new Patch quote (recommended); [2] Inspect with squad export room --resume; [3] Stop.",current / 1_000_000,current % 1_000_000)));
+                        }
+                    }
                     let resolved=followups::resolve(tx,request_id,source.clone(),&roster,&bindings)?;
                     if approval.is_some() {
                         if !stage_approval::supported(&resolved) { return Err(StoreError::Domain(ErrorCode::INVALID_COMMAND,"This action has no matching quoted stage. Review its own admission before work starts.")); }

@@ -294,7 +294,7 @@ struct Resources {
     runtime: Box<dyn RoomRuntime>,
     _lock: RoomLease,
 }
-/// Optional limits for one exact ordinary job, persisted under its request ID.
+/// Optional limits for one exact ordinary job, or a transaction-checked Patch forecast.
 #[derive(Debug, Clone, Copy, serde::Serialize)]
 pub struct QuestionAdmissionOptions {
     /// Hard whole-run ceiling in microdollars, rounded down from user input.
@@ -798,7 +798,8 @@ impl RoomHandle {
     pub async fn submit_commit_only(&self, request: Request) -> RequestResult {
         self.submit_scheduled(request, false, None).await
     }
-    /// Prepare and fund one exact ordinary question, Retry, or Regen. Any
+    /// Prepare and fund one exact ordinary question, Retry, or Regen, or
+    /// revalidate a bounded Patch forecast before queueing it. Any
     /// returned Question review uses the normal QuestionConfirm or Cancel.
     pub async fn submit_bounded_question(
         &self,
@@ -892,6 +893,13 @@ impl RoomHandle {
                     ..
                 } | Request::Retry { .. }
                     | Request::Regen { .. }
+                    | Request::FollowupStart {
+                        source: SavedFollowup {
+                            mode: FollowupMode::Patch,
+                            ..
+                        },
+                        ..
+                    }
             )
         {
             return crate::router::rejected(

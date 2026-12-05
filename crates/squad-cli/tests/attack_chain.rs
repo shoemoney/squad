@@ -15,8 +15,12 @@ struct Fixture {
 }
 impl Fixture {
     async fn open(scenario: &str) -> Self {
+        Self::open_sized(scenario, 5, OpenMode::Interactive).await
+    }
+
+    async fn open_sized(scenario: &str, members: usize, mode: OpenMode) -> Self {
         let root = tempfile::tempdir().unwrap();
-        let server = offline::OfflineServer::start_sized(scenario, 0, 0, 5)
+        let server = offline::OfflineServer::start_sized(scenario, 0, 0, members)
             .await
             .unwrap();
         let options = config::LoadOptions {
@@ -34,7 +38,7 @@ impl Fixture {
             ]),
         )
         .unwrap();
-        config.agents = (0..5)
+        config.agents = (0..members)
             .map(|i| config::AgentConfig {
                 nick: format!("member{i}").parse().unwrap(),
                 model: format!("fixture/member{i}"),
@@ -49,7 +53,7 @@ impl Fixture {
         let room = RoomHandle::open_with_client(
             config.clone(),
             "main",
-            OpenMode::Interactive,
+            mode,
             OpenRouterClient::new(&server.base_url, "fixture-key").unwrap(),
         )
         .await
@@ -673,4 +677,86 @@ async fn nancy_critique_cutoffs_exhaust_repair_instead_of_becoming_nonanswers() 
         .unwrap();
     assert_eq!(completed, 8, "the other four critics finish both phases");
     f.room.shutdown().await.unwrap();
+}
+
+async fn run_headless_plan(
+    fixture: &Fixture,
+) -> (Result<u8, squad_cli::room_api::RoomError>, String) {
+    let mut stdout = Vec::new();
+    let mut stderr = Vec::new();
+    let result = squad_cli::plan::run_until(
+        &fixture.room,
+        &squad_cli::args::Plan {
+            goal: "Design a bounded queue".into(),
+            file: None,
+            output: None,
+            yes: true,
+            max_usd: Some(200.),
+            json: true,
+        },
+        &mut squad_cli::output::Output {
+            quiet: false,
+            json: true,
+            stdout: &mut stdout,
+            stderr: &mut stderr,
+        },
+        async {
+            tokio::time::sleep(Duration::from_secs(120)).await;
+            Ok(())
+        },
+    )
+    .await;
+    (result, String::from_utf8(stdout).unwrap())
+}
+
+#[tokio::test]
+async fn headless_plan_continues_after_tournament_entrant_cutoff() {
+    let fixture = Fixture::open_sized("tournament-length", 3, OpenMode::OneShot).await;
+    let (result, stdout) = run_headless_plan(&fixture).await;
+    let forfeits: u32 = fixture
+        .db
+        .query_row(
+            "SELECT COUNT(*) FROM events e JOIN work w
+             ON w.work_id=json_extract(e.payload,'$.workId')
+             WHERE e.kind='tournament.entry' AND w.status='failed'
+             AND json_extract(e.payload,'$.outcome.status')='forfeit'
+             AND json_extract(e.payload,'$.outcome.text') LIKE '%cut off by the output limit%'",
+            [],
+            |row| row.get(0),
+        )
+        .unwrap();
+    assert_eq!(forfeits, 1);
+    let champion = fixture.event("tournament.champion", None);
+    assert!(matches!(
+        champion.content,
+        EnvelopePayload::TournamentChampion(_)
+    ));
+    assert!(matches!(result, Ok(0)), "{result:?}: {stdout}");
+    fixture.event("contest.artifact", Some("blow_it_up.report"));
+    fixture.event("contest.artifact", Some("bass_ackwards_prd.report"));
+    let saved: serde_json::Value = serde_json::from_str(stdout.trim()).unwrap();
+    assert_eq!(saved["type"], "plan.saved");
+    assert!(std::path::Path::new(saved["path"].as_str().unwrap()).is_file());
+}
+
+#[tokio::test]
+async fn headless_plan_reports_a_tournament_without_usable_entries() {
+    let fixture = Fixture::open_sized("tournament-all-length", 3, OpenMode::OneShot).await;
+    let (result, stdout) = run_headless_plan(&fixture).await;
+    let error = result.unwrap_err();
+    assert_eq!(error.code, ErrorCode::INVALID_STATE_TRANSITION);
+    assert_eq!(squad_cli::explain::exit_code(error.code), 1);
+    assert!(
+        error.message.contains("Planning stopped during Tournament"),
+        "{error}"
+    );
+    assert!(
+        error.message.contains("No usable entrant answers"),
+        "{error}"
+    );
+    assert!(
+        error.message.contains("squad export room --resume"),
+        "{error}"
+    );
+    assert!(stdout.is_empty(), "{stdout}");
 }

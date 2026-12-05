@@ -202,6 +202,8 @@ Options:
   -o, --output <OUTPUT>        Output file ending in -prd.md (default: saved result path)
       --plain                  Avoid fullscreen and show headless alternatives (also SQUAD_PLAIN=1)
       --quiet                  Suppress human command output and progress (JSON results remain available)
+      --yes                    Approve paid stages headlessly; requires --max-usd (terminals still prompt)
+      --max-usd <MAX_USD>      Hard total planning allowance in USD; each stage must fit the remaining allowance
       --theme <THEME>          Colour theme (default: configured theme or automatic; see squad theme list)
       --expert                 Use compact decision menus (default: saved preference)
       --guided                 Show guided decision menus (default: saved preference)

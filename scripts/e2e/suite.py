@@ -1100,14 +1100,19 @@ def provider_failure(room):
 @case('plan')
 def plan(room):
     output = room.root / 'service-prd.md'
-    records = room.invoke('run', 'plan', 'Build a task service', '-o', output, '--json', json_output=True, timeout=240)
+    env = {'SQUAD_DAILY_MAX_USD': '1000',
+           **{f'SQUAD_MODEL_MEMBER{i}': None for i in range(3, 6)}}
+    approval = ('--yes', '--max-usd', '1000', '--json')
+    records = room.invoke('run', 'plan', 'Build a task service', '-o', output,
+                          *approval, env=env, json_output=True, timeout=240)
     assert output.stat().st_size > 100
     assert any(r['type'] == 'plan.saved' for r in records), records[-5:]
     assert records[-1]['markdown'] == output.read_text()
     goal = room.root / 'goal.txt'
     goal.write_text('Build a task service')
     for args, stdin in [(('--file', goal), None), (('-', '--output', room.root / 'stdin-prd.md'), 'Build a task service')]:
-        rows = room.invoke('run', 'plan', *args, '--json', stdin=stdin, json_output=True, timeout=240)
+        rows = room.invoke('run', 'plan', *args, *approval, env=env,
+                           stdin=stdin, json_output=True, timeout=240)
         saved = Path(rows[-1]['path'])
         assert rows[-1]['type'] == 'plan.saved' and saved.read_text() == rows[-1]['markdown']
 

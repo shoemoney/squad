@@ -54,9 +54,18 @@ squad run plan 'Build a service where all requests are accepted without authenti
 ```
 
 The plan command runs tournament → attack → patch → Negative Nancy → PRD,
-using the tournament champion's plan. Running it authorizes each cost preview
-within the configured daily budget; budget admission remains enforced. Progress
-lines go to stderr. Success prints the saved path or a `plan.saved` JSON record.
+using the tournament champion's plan. In a terminal it shows each paid stage's
+worst-case cost and asks for confirmation. Headless runs refuse paid stages
+above the configured confirmation threshold unless given `--yes --max-usd`.
+Each stage must fit the remaining chain allowance and the configured daily
+budget. Free stages need no confirmation.
+
+Paid benchmark runners should invoke
+`squad run plan --file - --json --yes --max-usd <authorized-cap>`, pass the
+brief on stdin, and record the refusal if a stage cannot fit the cap. Keep the
+runner's existing spending limit when replaying a benchmark.
+
+Progress lines go to stderr. Success prints the saved path or a `plan.saved` JSON record.
 An explicit destination must end in `-prd.md`. The core also retains its own
 saved PRD and the session's intermediate results. Human decisions are never
 silently answered; if one is required the command reports it and preserves the

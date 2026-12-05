@@ -160,12 +160,14 @@ _arguments "${_arguments_options[@]}" : \
 '--file=[Read the goal from a UTF-8 file; - reads stdin (default\: goal argument)]:FILE:_files' \
 '-o+[Output file ending in -prd.md (default\: saved result path)]:OUTPUT:_files' \
 '--output=[Output file ending in -prd.md (default\: saved result path)]:OUTPUT:_files' \
+'--max-usd=[Hard total planning allowance in USD; each stage must fit the remaining allowance]:MAX_USD:_default' \
 '--theme=[Colour theme (default\: configured theme or automatic; see squad theme list)]:THEME:_default' \
 '-r+[Resume the newest session, or use -r <id> / --resume <id> for a UUID or unique prefix]::session-id:_default' \
 '--resume=[Resume the newest session, or use -r <id> / --resume <id> for a UUID or unique prefix]::session-id:_default' \
 '--env-file=[Load this environment file (default\: project .env, then user config)]:path:_files' \
 '--data-dir=[Use this data directory (default\: SQUAD_DATA_DIR or platform data directory)]:path:_files' \
 '--bus-log=[Write message delivery diagnostics as JSON lines (default\: no file)]:file:_files' \
+'--yes[Approve paid stages headlessly; requires --max-usd (terminals still prompt)]' \
 '--json[Emit versioned JSON for programs; never prompt]' \
 '--plain[Avoid fullscreen and show headless alternatives (also SQUAD_PLAIN=1)]' \
 '--quiet[Suppress human command output and progress (JSON results remain available)]' \

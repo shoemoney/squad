@@ -8,6 +8,7 @@ use serde_json::json;
 use squad_core::room::RoomHandle;
 use squad_protocol::human_money::{Rounding, usd};
 use squad_protocol::*;
+use std::io::IsTerminal;
 
 fn failure(code: ErrorCode, message: &str) -> RoomError {
     RoomError {
@@ -30,13 +31,61 @@ pub async fn run_until(
     output: &mut Output<'_>,
     interrupt: impl std::future::Future<Output = std::io::Result<()>>,
 ) -> Result<u8, RoomError> {
+    run_until_with_confirmation(
+        room,
+        args,
+        output,
+        2.0,
+        std::io::stdin().is_terminal(),
+        || {
+            if !std::io::stdin().is_terminal() {
+                return None;
+            }
+            let mut answer = String::new();
+            std::io::stdin().read_line(&mut answer).ok()?;
+            Some(matches!(
+                answer.trim().to_ascii_lowercase().as_str(),
+                "y" | "yes"
+            ))
+        },
+        interrupt,
+    )
+    .await
+}
+
+/// The callback returns None for noninteractive input and false for Enter/No.
+#[allow(clippy::too_many_arguments)]
+pub async fn run_until_with_confirmation(
+    room: &RoomHandle,
+    args: &Plan,
+    output: &mut Output<'_>,
+    threshold_usd: f64,
+    interactive: bool,
+    mut confirm: impl FnMut() -> Option<bool>,
+    interrupt: impl std::future::Future<Output = std::io::Result<()>>,
+) -> Result<u8, RoomError> {
+    if args.yes && args.max_usd.is_none() {
+        let _ = RoomApi::shutdown(room).await;
+        return Err(failure(
+            ErrorCode::INVALID_COMMAND,
+            "--yes requires --max-usd <cap>. Choose a bounded allowance or run in a terminal to review each paid stage.",
+        ));
+    }
+    let mut consent = Consent {
+        args,
+        threshold_usd,
+        interactive,
+        authorized: 0,
+        remaining: args.max_usd.map(cap_micros),
+        confirm: &mut confirm,
+    };
     let start = RoomApi::state(room)
         .await
         .events
         .last()
         .map(|e| e.commit.seq);
     let result = tokio::select! {
-        result = execute(room, args, output) => result,
+        result = execute(room, args, output, &mut consent) => result,
         signal = interrupt => signal.map(|()| 130).map_err(|_| failure(ErrorCode::NOT_READY, "Cannot install interrupt handler")),
     };
     let result = match result {
@@ -104,79 +153,245 @@ pub async fn run_until(
         }
     }
 }
-async fn submit(room: &RoomHandle, request: Request) -> Result<EventId, RoomError> {
-    let mut result = room.submit(request).await;
-    loop {
-        match result {
-            RequestResult::Accepted { request_id, .. } => return Ok(request_id),
-            RequestResult::PendingConfirmation { preflight, .. } => {
-                // Running the chain explicitly authorizes its plans, within the
-                // configured daily budget. Admission still enforces that budget.
-                let request = match preflight {
-                    PendingPreflight::Question(p) => {
-                        let _ = room
-                            .submit_commit_only(Request::QuestionCancel {
-                                request_id: EventId::new(),
-                                run_id: p.run_id,
-                            })
-                            .await;
-                        return Err(failure(
-                            ErrorCode::INVALID_COMMAND,
-                            "This chain requires a separate room quote. Open the saved room to review it.",
-                        ));
-                    }
-                    PendingPreflight::Contest(p) => Request::ContestConfirm {
-                        request_id: EventId::new(),
-                        contest_id: p.contest_id,
-                        plan_id: p.plan_id,
-                    },
-                    PendingPreflight::Debate(p) => Request::DebateConfirm {
-                        request_id: EventId::new(),
-                        debate_id: p.debate_id,
-                        plan_id: p.plan_id,
-                    },
-                };
-                result = room.submit(request).await;
+// Preserve exact six-decimal replay ceilings despite binary floating-point
+// multiplication, while still rounding genuinely fractional microdollars down.
+fn cap_micros(usd: f64) -> u64 {
+    let scaled = usd * 1e6;
+    let nearest = scaled.round();
+    if nearest / 1e6 <= usd {
+        nearest as u64
+    } else {
+        scaled.floor() as u64
+    }
+}
+
+struct Consent<'a> {
+    args: &'a Plan,
+    threshold_usd: f64,
+    interactive: bool,
+    authorized: u64,
+    remaining: Option<u64>,
+    confirm: &'a mut dyn FnMut() -> Option<bool>,
+}
+impl Consent<'_> {
+    fn review(
+        &mut self,
+        stage: &str,
+        maximum: u64,
+        output: &mut Output<'_>,
+    ) -> Result<(), RoomError> {
+        let exact = format!("${}.{:06}", maximum / 1_000_000, maximum % 1_000_000);
+        let replay = replay_command(self.args, self.authorized.saturating_add(maximum));
+        if self.remaining.is_some_and(|remaining| maximum > remaining) {
+            return Err(failure(
+                ErrorCode::COST_EXCEEDED_APPROVAL,
+                &format!(
+                    "Stage worst case {exact} exceeds the remaining --max-usd allowance. No work started. [1] Review a larger cap and replay: {replay}; [2] Open saved work: squad --resume; [3] Stop (default)."
+                ),
+            ));
+        }
+        if maximum > 0 && (!self.args.yes || (self.interactive && !output.json)) {
+            // JSON output never prompts. A TTY callback is consulted for
+            // every paid stage; noninteractive input only refuses above threshold.
+            let answer = if output.json || !self.interactive {
+                None
+            } else {
+                writeln!(output.stderr, "Stage worst case: {exact} ({stage})").map_err(io_error)?;
+                write!(output.stderr, "Confirm paid stage? [y/N] ").map_err(io_error)?;
+                output.stderr.flush().map_err(io_error)?;
+                (self.confirm)()
+            };
+            match answer {
+                Some(true) => {}
+                Some(false) => {
+                    return Err(failure(
+                        ErrorCode::WORK_CANCELLED,
+                        "Paid stage declined. No work started. [1] Stop (default); [2] Inspect: squad export room --resume; [3] Continue in the saved room: squad --resume.",
+                    ));
+                }
+                None if maximum as f64 / 1e6 > self.threshold_usd => {
+                    return Err(failure(
+                        ErrorCode::INVALID_COMMAND,
+                        &format!(
+                            "Confirmation required: stage worst case {exact}. No work started. [1] Review and replay with a bounded cap: {replay}; [2] Run in a terminal to confirm [y/N]; [3] Stop (default)."
+                        ),
+                    ));
+                }
+                None => {}
             }
-            RequestResult::Rejected { error, .. } => {
-                return Err(failure(error.code, error.text.as_str()));
-            }
-            _ => {
-                return Err(failure(
-                    ErrorCode::INVALID_ENVELOPE,
-                    "Unexpected plan response",
-                ));
+        }
+        if let Some(remaining) = &mut self.remaining {
+            *remaining -= maximum;
+        }
+        self.authorized = self.authorized.saturating_add(maximum);
+        Ok(())
+    }
+}
+fn shell_word(value: &str) -> String {
+    format!("'{}'", value.replace('\'', "'\"'\"'"))
+}
+fn replay_command(args: &Plan, cap: u64) -> String {
+    let invocation: Vec<String> = std::env::args().skip(1).collect();
+    let mut globals = Vec::new();
+    if let Some(run) = invocation
+        .windows(2)
+        .position(|pair| pair == ["run", "plan"])
+    {
+        globals.extend(
+            invocation[..run]
+                .iter()
+                .filter(|word| word.as_str() != "--json")
+                .cloned(),
+        );
+        let mut tail = invocation[run + 2..].iter().peekable();
+        while let Some(flag) = tail.next() {
+            let name = flag.split('=').next().unwrap_or(flag);
+            if matches!(
+                name,
+                "--env-file" | "--data-dir" | "--theme" | "--bus-log" | "--resume" | "-r"
+            ) {
+                globals.push(flag.clone());
+                if !flag.contains('=')
+                    && (!matches!(name, "--resume" | "-r")
+                        || tail.peek().is_some_and(|value| !value.starts_with('-')))
+                    && let Some(value) = tail.next()
+                {
+                    globals.push(value.clone());
+                }
+            } else if matches!(
+                name,
+                "--no-ping"
+                    | "--skip-ping"
+                    | "--ping"
+                    | "--force-ping"
+                    | "--no-catalog-update"
+                    | "--plain"
+                    | "--quiet"
+                    | "--expert"
+                    | "--guided"
+            ) {
+                globals.push(flag.clone());
+            } else if matches!(name, "--file" | "--output" | "-o" | "--max-usd")
+                && !flag.contains('=')
+            {
+                let _ = tail.next();
             }
         }
     }
+    let globals = globals
+        .iter()
+        .map(|word| shell_word(word))
+        .collect::<Vec<_>>()
+        .join(" ");
+    let prefix = if globals.is_empty() {
+        "squad".into()
+    } else {
+        format!("squad {globals}")
+    };
+    let mut command = format!(
+        "{prefix} run plan {} --yes --max-usd {}.{:06}",
+        shell_word(&args.goal),
+        cap / 1_000_000,
+        cap % 1_000_000
+    );
+    if let Some(path) = &args.output {
+        command.push_str(&format!(
+            " --output {}",
+            shell_word(&path.to_string_lossy())
+        ));
+    }
+    if args.json {
+        command.push_str(" --json");
+    }
+    command
 }
+fn accepted(result: RequestResult) -> Result<EventId, RoomError> {
+    match result {
+        RequestResult::Accepted { request_id, .. } => Ok(request_id),
+        RequestResult::Rejected { error, .. } => Err(failure(error.code, error.text.as_str())),
+        _ => Err(failure(
+            ErrorCode::INVALID_ENVELOPE,
+            "Unexpected plan response; open squad --resume to inspect the saved session.",
+        )),
+    }
+}
+fn stage_failure(stage: &str, mut error: RoomError) -> RoomError {
+    error.message = format!(
+        "Planning stopped during {stage}. {}\nRun squad export room --resume to inspect the saved session, or squad --resume to open it.",
+        error.message
+    );
+    error
+}
+
+fn is_tournament_recovery(error: &ErrorPayload) -> bool {
+    error
+        .recovery
+        .as_ref()
+        .is_some_and(|decision| decision.details["tournamentRecovery"] == true)
+}
+
+fn step_failure(state: &crate::adapter::State, request: EventId) -> RoomError {
+    if state.read_failed {
+        return failure(ErrorCode::UNAVAILABLE, "Could not read saved progress.");
+    }
+    let events: Vec<_> = crate::adapter::invocation_events(state, request).collect();
+    let mut errors = events
+        .iter()
+        .rev()
+        .filter_map(|event| match &event.content {
+            EnvelopePayload::Error(error) => Some(error),
+            EnvelopePayload::WorkState(work) => work.error.as_ref(),
+            _ => None,
+        });
+    let latest = errors.next();
+    // A Tournament recovery offer can follow the underlying provider or budget error.
+    let error = latest
+        .filter(|error| !is_tournament_recovery(error))
+        .or_else(|| errors.find(|error| !is_tournament_recovery(error)))
+        .or(latest);
+    if let Some(error) = error {
+        let message = match error.provider_status {
+            Some(status) => format!("{} (provider status {status})", error.text.as_str()),
+            None => error.text.as_str().to_owned(),
+        };
+        return failure(error.code, &message);
+    }
+    if let Some(tournament) = events.iter().rev().find_map(|event| match &event.content {
+        EnvelopePayload::TournamentState(tournament) if tournament.state.is_terminal() => {
+            Some(tournament)
+        }
+        _ => None,
+    }) {
+        return match tournament.state {
+            TournamentStatus::Stopped => failure(
+                ErrorCode::WORK_CANCELLED,
+                tournament
+                    .terminal_reason
+                    .as_deref()
+                    .unwrap_or("Tournament stopped."),
+            ),
+            _ => failure(
+                ErrorCode::PROVIDER_ERROR,
+                tournament
+                    .terminal_reason
+                    .as_deref()
+                    .unwrap_or("Tournament ended without an accepted champion."),
+            ),
+        };
+    }
+    failure(
+        ErrorCode::NOT_READY,
+        "The saved stage ended without a usable result or an error detail.",
+    )
+}
+
 async fn wait(room: &RoomHandle, id: EventId) -> Result<crate::adapter::State, RoomError> {
     let mut feed = room.subscribe();
     loop {
         let state = RoomApi::state(room).await;
         match RoomHandle::progress(&state, id) {
             Progress::Succeeded => return Ok(state),
-            Progress::Failed => {
-                let error = state
-                    .events
-                    .iter()
-                    .rev()
-                    .filter(|event| RoomHandle::relevant(&state, id, event))
-                    .find_map(|event| match &event.content {
-                        EnvelopePayload::Error(error) => Some(error),
-                        EnvelopePayload::WorkState(work) => work.error.as_ref(),
-                        _ => None,
-                    });
-                let code = match error.map(|error| error.code) {
-                    Some(
-                        code @ (ErrorCode::DAILY_MAX_REACHED
-                        | ErrorCode::COST_UNKNOWN
-                        | ErrorCode::WORK_CANCELLED),
-                    ) => code,
-                    _ => ErrorCode::PROVIDER_ERROR,
-                };
-                return Err(failure(code, error.map_or("Planning step failed; saved events remain available with squad export room", |error| error.text.as_str())));
-            }
+            Progress::Failed => return Err(step_failure(&state, id)),
             Progress::AwaitingHuman => {
                 return Err(failure(
                     ErrorCode::INVALID_STATE_TRANSITION,
@@ -202,38 +417,158 @@ async fn follow(
     question: EventId,
     plan: EventId,
     findings: Vec<EventId>,
+    consent: &mut Consent<'_>,
+    output: &mut Output<'_>,
 ) -> Result<crate::adapter::State, RoomError> {
     let state = RoomApi::state(room).await;
     let roster = RoomHandle::parse_context(&state).roster;
-    let id = submit(
-        room,
-        Request::FollowupStart {
+    let source = SavedFollowup {
+        prd_staged: false,
+        prd_free_roster: false,
+        mode,
+        question,
+        plan: Some(plan),
+        findings,
+        final_entries: vec![],
+        participants: roster.clone(),
+        leader: roster.first().cloned(),
+        summary: false,
+    };
+    let quote = room
+        .submit(Request::FollowupQuote {
             request_id: EventId::new(),
-            source: SavedFollowup {
-                prd_staged: false,
-                prd_free_roster: false,
-                mode,
-                question,
-                plan: Some(plan),
-                findings,
-                final_entries: vec![],
-                participants: roster.clone(),
-                leader: roster.first().cloned(),
-                summary: false,
-            },
+            source: source.clone(),
+        })
+        .await;
+    let (estimate, approval) = match quote {
+        RequestResult::Internal(InternalResult::FollowupQuote { estimate, approval }) => {
+            (estimate, approval)
+        }
+        other => {
+            accepted(other)?;
+            return Err(failure(ErrorCode::INVALID_ENVELOPE, "Missing stage quote"));
+        }
+    };
+    let maximum = squad_store::accounting::reported_micros(estimate.reserved_usd)
+        .map_err(|_| failure(ErrorCode::INVALID_ENVELOPE, "Invalid stage ceiling"))?
+        as u64;
+    let stage = match mode {
+        FollowupMode::BlowItUp => "Blow it up",
+        FollowupMode::Patch => "Patch",
+        FollowupMode::NegativeNancy => "Negative Nancy",
+        FollowupMode::Prd => "PRD",
+        _ => "Planning",
+    };
+    consent.review(stage, maximum, output)?;
+    let request = match approval {
+        Some(approval) => Request::FollowupApprove {
+            request_id: EventId::new(),
+            quote_request_id: approval.quote_request_id,
+            fingerprint: approval.fingerprint,
+            source,
         },
-    )
-    .await?;
+        None => Request::FollowupStart {
+            request_id: EventId::new(),
+            source,
+        },
+    };
+    let result = if mode == FollowupMode::Patch {
+        room.submit_bounded_question(
+            request,
+            squad_core::room::QuestionAdmissionOptions {
+                ceiling_micros: Some(maximum),
+                force_review: false,
+            },
+        )
+        .await
+    } else {
+        room.submit(request).await
+    };
+    let id = match result {
+        RequestResult::PendingConfirmation {
+            preflight: PendingPreflight::Question(p),
+            ..
+        } => {
+            if p.quote.upper_bound_micros > maximum {
+                let _ = room
+                    .submit_commit_only(Request::QuestionCancel {
+                        request_id: EventId::new(),
+                        run_id: p.run_id,
+                    })
+                    .await;
+                return Err(failure(
+                    ErrorCode::COST_EXCEEDED_APPROVAL,
+                    "Patch quote changed. No work started. Review the saved room with squad --resume or stop.",
+                ));
+            }
+            accepted(
+                room.submit(Request::QuestionConfirm {
+                    request_id: EventId::new(),
+                    run_id: p.run_id,
+                    confirm: true,
+                })
+                .await,
+            )?
+        }
+        RequestResult::PendingConfirmation { preflight, .. } => {
+            let cancel = match preflight {
+                PendingPreflight::Question(p) => Request::QuestionCancel {
+                    request_id: EventId::new(),
+                    run_id: p.run_id,
+                },
+                PendingPreflight::Contest(p) => Request::ContestCancel {
+                    request_id: EventId::new(),
+                    contest_id: p.contest_id,
+                    plan_id: p.plan_id,
+                },
+                PendingPreflight::Debate(p) => Request::DebateCancel {
+                    request_id: EventId::new(),
+                    debate_id: p.debate_id,
+                    plan_id: p.plan_id,
+                },
+            };
+            let _ = room.submit_commit_only(cancel).await;
+            return Err(failure(
+                ErrorCode::COST_EXCEEDED_APPROVAL,
+                "Stage quote changed. No work started. [1] Review in squad --resume (recommended); [2] Inspect with squad export room --resume; [3] Stop.",
+            ));
+        }
+        other => accepted(other)?,
+    };
     wait(room, id).await
 }
-async fn execute(room: &RoomHandle, args: &Plan, output: &mut Output<'_>) -> Result<u8, RoomError> {
+async fn execute(
+    room: &RoomHandle,
+    args: &Plan,
+    output: &mut Output<'_>,
+    consent: &mut Consent<'_>,
+) -> Result<u8, RoomError> {
     let message = format!("@all $tournament {}", args.goal);
     let state = RoomApi::state(room).await;
     let context = RoomHandle::parse_context(&state);
     let meta = parser::SubmissionMeta::default();
     let parsed = parse(&message, &meta, &context).map_err(|e| failure(e.code, &e.message))?;
-    let request = Request::from_parsed_with_context(EventId::new(), parsed, &meta, &context, true)
-        .map_err(|e| failure(e.code, &e.message))?;
+    let Request::UserMessage { input, parsed, .. } =
+        Request::from_parsed_with_context(EventId::new(), parsed, &meta, &context, false)
+            .map_err(|e| failure(e.code, &e.message))?
+    else {
+        return Err(failure(ErrorCode::INVALID_COMMAND, "Expected tournament"));
+    };
+    let quote = room
+        .quote_contest(
+            Request::ContestPreview {
+                input,
+                parsed,
+                material: args.goal.clone(),
+                focus: None,
+            },
+            None,
+        )
+        .await
+        .map_err(|error| stage_failure("Tournament", crate::adapter::error(error)))?;
+    consent
+        .review("Tournament", quote.maximum_micros, output)
+        .map_err(|error| stage_failure("Tournament", error))?;
     if !output.quiet && !output.json {
         writeln!(
             output.stderr,
@@ -249,7 +584,11 @@ async fn execute(room: &RoomHandle, args: &Plan, output: &mut Output<'_>) -> Res
 
         writeln!(output.stderr, "Planning: tournament").map_err(io_error)?;
     }
-    let state = wait(room, submit(room, request).await?).await?;
+    let id = accepted(room.confirm_contest_quote(quote.receipt_id).await)
+        .map_err(|error| stage_failure("Tournament", error))?;
+    let state = wait(room, id)
+        .await
+        .map_err(|error| stage_failure("Tournament", error))?;
     let question = latest(&state, "user.message", None)?;
     let champion = state
         .events
@@ -273,12 +612,32 @@ async fn execute(room: &RoomHandle, args: &Plan, output: &mut Output<'_>) -> Res
     if !output.quiet && !output.json {
         writeln!(output.stderr, "Planning: attack").map_err(io_error)?;
     }
-    let state = follow(room, FollowupMode::BlowItUp, question, plan, vec![]).await?;
+    let state = follow(
+        room,
+        FollowupMode::BlowItUp,
+        question,
+        plan,
+        vec![],
+        consent,
+        output,
+    )
+    .await
+    .map_err(|error| stage_failure("Blow it up", error))?;
     let attack = latest(&state, "contest.artifact", Some("blow_it_up.report"))?;
     if !output.quiet && !output.json {
         writeln!(output.stderr, "Planning: patch").map_err(io_error)?;
     }
-    let state = follow(room, FollowupMode::Patch, question, plan, vec![attack]).await?;
+    let state = follow(
+        room,
+        FollowupMode::Patch,
+        question,
+        plan,
+        vec![attack],
+        consent,
+        output,
+    )
+    .await
+    .map_err(|error| stage_failure("Patch", error))?;
     let patch = latest(&state, "message.final", None)?;
     if !output.quiet && !output.json {
         writeln!(output.stderr, "Planning: negative Nancy").map_err(io_error)?;
@@ -289,8 +648,11 @@ async fn execute(room: &RoomHandle, args: &Plan, output: &mut Output<'_>) -> Res
         question,
         patch,
         vec![attack, patch],
+        consent,
+        output,
     )
-    .await?;
+    .await
+    .map_err(|error| stage_failure("Negative Nancy", error))?;
     let nancy = latest(&state, "negative_nancy.state", None)?;
     let report = latest(&state, "contest.artifact", Some("negative_nancy.report"))?;
     if !output.quiet && !output.json {
@@ -302,8 +664,11 @@ async fn execute(room: &RoomHandle, args: &Plan, output: &mut Output<'_>) -> Res
         question,
         nancy,
         vec![attack, patch, report],
+        consent,
+        output,
     )
-    .await?;
+    .await
+    .map_err(|error| stage_failure("PRD", error))?;
     let id = latest(&state, "contest.artifact", Some("bass_ackwards_prd.report"))?;
     let body = state
         .events
