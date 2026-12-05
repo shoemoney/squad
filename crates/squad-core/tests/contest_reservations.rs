@@ -1119,7 +1119,7 @@ async fn ordinary_reply_above_default_review_limit_never_prepares_a_wire_send() 
 }
 #[tokio::test]
 async fn initial_tournament_reviews_the_worst_case_even_when_the_forecast_fits() {
-    let command = "@claude @openai @gemini @grok @muse $tournament Design a bridge";
+    let command = "@claude @openai @gemini $tournament Design a bridge";
     let forecast_fixture = Fixture::new(150.0).await;
     let quote = forecast_fixture.quote(&[], command).await.unwrap();
     let lower = quote.estimated.max(quote.largest_attempt);

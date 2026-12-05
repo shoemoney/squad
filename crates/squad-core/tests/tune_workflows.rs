@@ -901,9 +901,12 @@ async fn stop_at_each_paid_phase_fences_results_and_releases_unstarted_reservati
         // holds, but release every unstarted reservation and conserve the ledger.
         let witness: String = f.db().query_row(
             "SELECT json_object(
-              'reservations',(SELECT json_group_array(json_array(r.attempt,r.amount_micros,r.unresolved,
+              'reservations',(SELECT json_group_array(json_array(r.attempt,r.amount_micros,r.unresolved,w.kind,w.status,a.outcome,a.unresolved,
+                            json_extract(w.scheduling_meta,'$.resultUnknown'),
                             (SELECT json_group_array(s.state) FROM admission_starts s WHERE s.generation_work_id=r.work_id AND s.generation_attempt=r.attempt)))
-                            FROM reservations r WHERE r.unresolved=0),
+                            FROM reservations r LEFT JOIN work w USING(work_id)
+                            LEFT JOIN attempts a ON a.work_id=r.work_id AND a.attempt=r.attempt
+                            WHERE r.unresolved=0),
               'daily',(SELECT json_group_array(json_array(day,spent_micros,reserved_micros,unknown_calls)) FROM spend_daily))",
             [], |row| row.get(0),
         ).unwrap();

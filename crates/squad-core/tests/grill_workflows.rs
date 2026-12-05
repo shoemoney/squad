@@ -1582,7 +1582,12 @@ async fn expired_started_question_keeps_unknown_cost_without_retry_or_late_accep
         "SELECT json_object(
             'logical',(SELECT json_group_array(json_array(attempt,outcome,unresolved,estimated_cost_usd,reported_cost_micros,settled_cost_micros)) FROM attempts WHERE work_id=?1),
             'wire',(SELECT json_group_array(json_array(generation_attempt,day,state,amount_micros,settled_cost_micros)) FROM admission_starts WHERE generation_work_id=?1),
-            'reservations',(SELECT json_group_array(json_array(attempt,day,amount_micros,unresolved)) FROM reservations WHERE work_id=?1),
+            'reservations',(SELECT json_group_array(json_array(kind,attempt,r.day,amount_micros,unresolved,r.plan_id IS NOT NULL))
+                FROM reservations r LEFT JOIN work w USING(work_id)),
+            'all_wires',(SELECT json_group_array(json_array(w.kind,s.generation_attempt,s.day,s.state,s.amount_micros))
+                FROM admission_starts s LEFT JOIN work w ON s.generation_work_id=w.work_id
+                WHERE s.state IN ('prepared','sending','unknown')),
+            'prepaid',(SELECT json_group_array(json_array(day,held_micros)) FROM admission_jobs WHERE held_micros<>0),
             'daily',(SELECT json_group_array(json_array(day,spent_micros,reserved_micros,unknown_calls)) FROM spend_daily))",
         [&unknown], |row| row.get(0),
     ).unwrap();
