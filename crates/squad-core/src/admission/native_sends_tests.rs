@@ -1779,6 +1779,7 @@ async fn native_send_uses_the_injected_start_day_for_admission_and_settlement() 
 #[tokio::test]
 async fn prepared_native_send_checks_the_new_day_at_the_http_gate() {
     use futures::StreamExt;
+    use squad_agents::openrouter::{OpenRouterClient, StreamEvent, TransportError};
     use wiremock::{Mock, MockServer, ResponseTemplate, matchers::method};
 
     for today_full in [true, false] {
@@ -1829,19 +1830,24 @@ async fn prepared_native_send_checks_the_new_day_at_the_http_gate() {
         )
         .unwrap();
         let owner = AdmissionOwner::new(store, policy).with_billing_day(move || today.into());
-        let mut events = send.start_provider(&owner, &client, CancellationToken::new());
+        let events = send
+            .start_provider(&owner, &client, CancellationToken::new())
+            .collect::<Vec<_>>()
+            .await;
         if today_full {
-            let err = events.next().await.expect("typed refusal").unwrap_err();
             assert!(
-                matches!(
-                    err,
-                    TransportError::AdmissionRefused { code, .. }
-                        if code == ErrorCode::DAILY_MAX_REACHED
-                ),
-                "{err:?}"
+                events.iter().any(|event| matches!(
+                    event,
+                    StreamEvent::AttemptFailed {
+                        error: TransportError::AdmissionRefused {
+                            code: ErrorCode::DAILY_MAX_REACHED,
+                            ..
+                        },
+                        ..
+                    }
+                )),
+                "{events:?}"
             );
-        } else {
-            while events.next().await.is_some() {}
         }
         let (day, sent): (String, bool) = db
             .query_row(
